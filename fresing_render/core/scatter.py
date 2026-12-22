@@ -32,6 +32,7 @@ from dataclasses import dataclass, field, asdict
 
 import numpy as np
 
+from . import plant_regions as R
 from . import terrain as T
 
 FORMAT = 1
@@ -41,6 +42,7 @@ MAX_LAYERS = 8
 _TWO53 = float(2 ** -53)
 SIZE_MAX = 20.0                  # a layer's scale at most (x the source's own size)
 NAME_MAX = 64
+MIX_MAX = 16                     # plants of its own a layer may name
 _ID = re.compile(r"[a-z0-9_]{1,22}\Z")    # "s_" + id is a terrain channel name (at most 24)
 
 # splitmix64's constants (Steele, Lea, Flood 2014): a good 64-bit mix in three multiplies
@@ -63,29 +65,39 @@ class Kind:
     cell: float                  # m: one candidate per cell – at most 1 / cell² per m² at full paint
     size: tuple                  # (min, max) scale of the source's own size
     height: float                # m at scale 1: the culling margin, the shadow ring
-    lod: float                   # m from the camera: beyond it the light version (a 35 mm lens; longer: further)
+    lod: float                   # m from the camera: beyond it the light version – for a thing ``height`` m tall, a
+                                 # 35 mm lens and a picture 1,280 points wide; what counts is its size in the picture
     grows: dict                  # ground kind -> share kept (missing = 0)
     up_min: float                # the ground normal's z at least (0.82 ≈ 35°, 0.64 ≈ 50°; 0 = any slope)
     align: float                 # 0 = upright, 1 = along the ground's normal
     sink: float                  # share of its height pushed into the ground (rocks)
     variants: int                # app-made shapes of this kind
     reach: float = 0.0           # m at scale 1: how far it spreads from its point (a crown) – stamps keep it that far off
+    far: float = 1e9             # m, as ``lod``: beyond it the far version (1e9 = none)
     dense: bool = False          # made near the camera by Geometry Nodes (grass), never as points
     salt: int = 0                # the kind's own number in the hash (two kinds on one channel never share places)
+    lean: float = 0.0            # how far a plant may stand off upright (m per m)
+    slim: float = 0.0            # how much slimmer or wider than its shape (share)
+    sorts: tuple = ()            # its own shapes sorted by plant (0814's); () = one sort
+    sort_of: int = 1             # how many the sort is drawn from (0814's numbers: every tree keeps its sort)
 
 
 KINDS = {k.id: k for k in (
     Kind("broadleaf", "Broadleaf trees", "plant", 9.0, (0.75, 1.25), 12.0, 100.0,
-         {"grass": 1.0, "mud": 0.5, "sand": 0.2}, 0.82, 0.0, 0.0, 6, reach=7.0, salt=11),
+         {"grass": 1.0, "mud": 0.5, "sand": 0.2}, 0.82, 0.0, 0.0, 12, reach=7.0, far=300.0, salt=11,
+         lean=0.045, slim=0.11, sorts=((0, 3, 6, 9), (1, 4, 7, 10), (2, 5, 8, 11)), sort_of=6),
     Kind("conifer", "Conifers", "plant", 10.0, (0.8, 1.2), 14.0, 100.0,
-         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "rock": 0.3}, 0.77, 0.0, 0.0, 6, reach=4.0, salt=12),
+         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "rock": 0.3}, 0.77, 0.0, 0.0, 8, reach=4.0, far=300.0, salt=12,
+         lean=0.025, slim=0.12, sorts=((0, 1, 3, 4), (0, 1, 3, 4), (2, 5, 6, 7)), sort_of=6),
     Kind("bush", "Bushes", "plant", 2.9, (0.6, 1.4), 1.4, 45.0,
-         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "gravel": 0.1}, 0.71, 0.2, 0.0, 9, reach=1.0, salt=13),
+         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "gravel": 0.1}, 0.71, 0.2, 0.0, 12, reach=1.0, far=110.0, salt=13,
+         lean=0.08, slim=0.16, sorts=((0, 3, 6, 9), (1, 4, 7, 10), (2, 5, 8, 11)), sort_of=9),
     Kind("boulder", "Boulders", "rock", 3.5, (0.3, 1.6), 1.0, 30.0,
-         {"grass": 0.6, "gravel": 1.0, "sand": 0.8, "rock": 1.0, "mud": 0.6, "snow": 0.5}, 0.0, 0.8, 0.25, 3,
-         reach=0.8, salt=14),
+         {"grass": 0.6, "gravel": 1.0, "sand": 0.8, "rock": 1.0, "mud": 0.6, "snow": 0.5}, 0.0, 0.8, 0.25, 4,
+         reach=0.8, salt=14, slim=0.14),
     Kind("stones", "Stones", "rock", 0.9, (0.15, 0.45), 1.0, 20.0,
-         {"grass": 0.3, "gravel": 1.0, "sand": 0.6, "rock": 1.0, "mud": 0.4}, 0.0, 1.0, 0.3, 3, reach=0.2, salt=15),
+         {"grass": 0.3, "gravel": 1.0, "sand": 0.6, "rock": 1.0, "mud": 0.4}, 0.0, 1.0, 0.3, 4, reach=0.2, salt=15,
+         slim=0.14),
     Kind("grass", "Grass", "plant", 0.16, (0.7, 1.3), 0.3, 1e9,
          {"grass": 1.0, "mud": 0.25, "sand": 0.1, "gravel": 0.05}, 0.5, 0.6, 0.0, 6, dense=True, salt=16),
 )}
@@ -102,6 +114,8 @@ class Layer:
     size: tuple | None = None    # (min, max) scale; None = the kind's
     seed: int = 1
     name: str = ""
+    place: str = ""              # what it stands for (core/plant_regions.PLACES: a wood, a row along a road …)
+    mix: dict | None = None      # {plant id: share} the user picked instead of the region's; None = the region's
 
     def __post_init__(self):
         if isinstance(self.size, list):
@@ -133,6 +147,9 @@ class Layer:
     def to_data(self) -> dict:
         d = asdict(self)
         d["size"] = list(self.size) if self.size is not None else None
+        for k in ("place", "mix"):                      # written only when set: an older app opens what has none
+            if not d[k]:
+                del d[k]
         return d
 
 
@@ -163,6 +180,11 @@ def check_layer(ly: Layer) -> None:
         raise ScatterError("A layer's source is 'kind:<a kind>' or 'lib:<a picker prop>'")
     if not isinstance(ly.name, str) or len(ly.name) > NAME_MAX:
         raise ScatterError(f"A layer's name is a text of at most {NAME_MAX} characters")
+    if not isinstance(ly.place, str) or (ly.place and ly.place not in R.PLACES):
+        raise ScatterError(f"A layer's place is one of {', '.join(R.PLACES)} – or none")
+    if ly.mix is not None and not (isinstance(ly.mix, dict) and len(ly.mix) <= MIX_MAX and all(
+            isinstance(k, str) and _num(v) and 0.0 <= v <= 1e6 for k, v in ly.mix.items())):
+        raise ScatterError(f"A layer's own plants are at most {MIX_MAX} names, each with its share from 0")
 
 
 # ---------------------------------------------------------------------------------------------- the hash
@@ -209,13 +231,17 @@ def _rect(rect, finite: bool) -> tuple:
     return r
 
 
+NUMBERS = {"u": 3, "yaw": 4, "size": 5, "var": 6, "slim": 7, "flip": 8, "lx": 9, "ly": 10, "age": 11, "stray": 12,
+           "px": 13, "py": 14}            # a candidate's own numbers -> which of its hash (never change one: places move)
+
+
 def candidates(kind: Kind, seed: int, rect) -> dict:
-    """The candidates whose place lies in ``rect`` = (x0, y0, x1, y1), half-open: [x0, x1) x [y0, y1). Each: x, y and
-    the numbers u (grows?), yaw, size and variant."""
+    """The candidates whose place lies in ``rect`` = (x0, y0, x1, y1), half-open: [x0, x1) x [y0, y1). Each: x, y, its
+    cell (i, j) and its own numbers 0 … 1 (``NUMBERS``: u = grows?, yaw, size, variant …)."""
     c = float(kind.cell)
     x0, y0, x1, y1 = _rect(rect, finite=True)
     if x1 <= x0 or y1 <= y0:
-        return {k: np.zeros(0) for k in ("x", "y", "u", "yaw", "size", "var")}
+        return {k: np.zeros(0) for k in ("x", "y", *NUMBERS)} | {k: np.zeros(0, np.int64) for k in ("i", "j")}
     if (x1 - x0) / c * (y1 - y0) / c > CANDIDATES_MAX:
         raise ScatterError("That rectangle is too large to work out at once: ask for it tile by tile")
     i0, i1 = int(np.floor(x0 / c)), int(np.floor(x1 / c))
@@ -229,16 +255,59 @@ def candidates(kind: Kind, seed: int, rect) -> dict:
         y = (J + 0.5 + (jy - 0.5) * JITTER) * c
         inside = (x >= x0) & (x < x1) & (y >= y0) & (y < y1)
         h = h[inside]
-        return {"x": x[inside], "y": y[inside], "u": _u(h, 3), "yaw": _u(h, 4), "size": _u(h, 5), "var": _u(h, 6)}
+        return {"x": x[inside], "y": y[inside], "i": I[inside], "j": J[inside],
+                **{name: _u(h, k) for name, k in NUMBERS.items()}}
 
 
-def grows_on(t: T.Terrain, kind: Kind, x, y):
+def shape_no(i, j, n: int):
+    """Which of ``n`` shapes the plant of cell (i, j) takes: no two of the 3 x 3 cells round any plant the same from 4
+    shapes on – neighbours never share one."""
+    return (np.asarray(i, np.int64) + 2 * np.asarray(j, np.int64)) % int(n)
+
+
+PATCH_CELLS = 4.5                # how many cells wide a patch of one sort is
+
+
+def _patch_number(kind: Kind, seed: int, c: dict, share: float):
+    """The number 0 … 1 that picks each candidate's sort: its own, or (``share`` of them) the one of the patch it stands
+    in – every sort keeps its share, but one rules here and another there. The patches' edges fray."""
+    if share <= 0.0:
+        return c["var"]
+    size = kind.cell * PATCH_CELLS
+    pi = np.floor((c["x"] + (c["px"] - 0.5) * 0.7 * size) / size).astype(np.int64)
+    pj = np.floor((c["y"] + (c["py"] - 0.5) * 0.7 * size) / size).astype(np.int64)
+    return np.where(c["stray"] < share, _u(cell_hash(pi, pj, seed, kind.salt + 100), 1), c["var"])
+
+
+def choose(mix: R.Mix, u, tall=None):
+    """Which plant of the mix each candidate is (its number in ``mix.plants``), from its number ``u``. ``tall``: the
+    height asked for there (m; 0 = nobody knows) – plants that do not get that tall, or never are that small, step back."""
+    n = len(mix.plants)
+    w = []
+    for p, s in zip(mix.plants, mix.shares):
+        fit = np.full(np.shape(u), float(s))
+        if tall is not None:
+            lo, hi = p.tall
+            fit = np.where((tall <= 0) | ((tall >= 0.6 * lo) & (tall <= 1.3 * hi)), fit, fit * 1e-3)
+        w.append(fit)
+    total = w[0]
+    for k in range(1, n):
+        total = total + w[k]
+    out, run = np.zeros(np.shape(u), np.int32), w[0]
+    for k in range(1, n):
+        out = np.where(u * total >= run, k, out)
+        run = run + w[k]
+    return out
+
+
+def grows_on(t: T.Terrain, kind: Kind, x, y, also: dict | None = None):
     """0 … 1 per point: the share of the kind the ground allows – the slots' shares as drawn x the kind's table, added
-    slot by slot in order (never ``np.sum``: the same bits on any PC)."""
+    slot by slot in order (never ``np.sum``: the same bits on any PC). ``also``: a plant's own ground, where it takes
+    more than its kind (a palm on sand)."""
     sh = t.shares_at(x, y)                                      # (…, 8)
     out = np.zeros(np.shape(x))
     for k, slot in enumerate(t.slots):
-        w = kind.grows.get(slot.kind, 0.0)
+        w = max(kind.grows.get(slot.kind, 0.0), (also or {}).get(slot.kind, 0.0))
         if w:
             out = out + sh[..., k] * w
     return np.minimum(out, 1.0)
@@ -270,26 +339,48 @@ def _normal(t: T.Terrain, x, y):
     return -gx * nz, -gy * nz, nz
 
 
-def density_at(t: T.Terrain, layer: Layer, x, y):
-    """The chance a candidate at (x, y) grows: paint x ground x slope x stamps x the layer's density."""
+def _reach_of(layer: Layer, plant, heights: bool = False) -> float:
+    """m a region's plant spreads in this layer at its largest."""
+    most = plant.tall[1] / plant.height * (layer.size[1] if layer.size is not None else 1.0)
+    return plant.spread * most * (1.3 if heights else 1.0)
+
+
+def reach_of(layer: Layer, mix: R.Mix | None = None) -> float:
+    """m the layer's things spread from their points at most – with a region's plants."""
+    if mix is None:
+        return layer.reach
+    return max(_reach_of(layer, p, True) for p in mix.plants)
+
+
+def density_at(t: T.Terrain, layer: Layer, x, y, plant=None):
+    """The chance a candidate at (x, y) grows: paint x ground x slope x stamps x the layer's density. ``plant``: a
+    region's plant (its own ground, slope and reach)."""
     kind = KINDS[layer.kind]
     ch = t.channels.get(layer.channel)
     if ch is None:
         return np.zeros(np.shape(x))
-    d = t._bilinear(ch, x, y).astype(np.float64) * grows_on(t, kind, x, y)
-    if kind.up_min > 0:
-        d = d * (up_z(t, x, y) >= kind.up_min)
-    d = d * t.keep(x, y, layer.reach)
+    d = t._bilinear(ch, x, y).astype(np.float64) * grows_on(t, kind, x, y, plant.ground if plant is not None else None)
+    up_min = min(kind.up_min, plant.steep) if plant is not None and plant.steep else kind.up_min
+    if up_min > 0:
+        d = d * (up_z(t, x, y) >= up_min)
+    d = d * t.keep(x, y, layer.reach if plant is None else _reach_of(layer, plant))
     return np.clip(d * float(layer.density), 0.0, 1.0)
 
 
-EMPTY = {k: np.zeros(0) for k in ("x", "y", "z", "yaw", "scale", "nx", "ny", "nz")} | {"var": np.zeros(0, np.int32)}
+EMPTY = {k: np.zeros(0) for k in ("x", "y", "z", "yaw", "scale", "nx", "ny", "nz", "wide", "age", "tall")} \
+    | {"var": np.zeros(0, np.int32)}
+TALL_LEAST, TALL_MOST = 0.15, 4.0      # a height given from outside: a plant is made at most this small / large (x its own)
 
 
-def points(t: T.Terrain, layer: Layer, rect=None) -> dict:
+def points(t: T.Terrain, layer: Layer, rect=None, mix: R.Mix | None = None, heights=None) -> dict:
     """The layer's things in ``rect`` (half-open; None = the terrain's whole area): x, y, z (on the ground, sunk by the
-    kind's ``sink``), yaw (radians), scale, variant, and the up direction (nx, ny, nz – upright mixed with the ground's
-    normal by the kind's ``align``)."""
+    kind's ``sink``), yaw (radians), scale, variant, the up direction (nx, ny, nz – upright mixed with the ground's
+    normal by the kind's ``align``, a little lean of its own), wide (its width x the scale; negative = mirrored), age
+    (0 young … 1 old) and tall (its height / the kind's ``height``: how large it is in the picture).
+
+    ``mix``: a region's plants (``core/plant_regions.mix``; the variant is a number of ``mix.shapes``) instead of the
+    kind's own shapes. ``heights(x, y)`` → the height in m to grow at each point, NaN or 0 = not known there (a canopy
+    height map; without it the region's own heights)."""
     kind = KINDS[layer.kind]
     if kind.dense:
         return dict(EMPTY)
@@ -301,18 +392,55 @@ def points(t: T.Terrain, layer: Layer, rect=None) -> dict:
     c = candidates(kind, layer.seed, (x0, y0, x1, y1))
     if not len(c["x"]):
         return dict(EMPTY)
-    d = density_at(t, layer, c["x"], c["y"])
+    asked = None
+    if heights is not None:
+        asked = np.broadcast_to(np.asarray(heights(c["x"], c["y"]), float), c["x"].shape)
+        asked = np.where(np.isfinite(asked) & (asked > 0), asked, 0.0)
+    if mix is None:
+        d = density_at(t, layer, c["x"], c["y"])
+        which = None
+    else:
+        which = choose(mix, _patch_number(kind, layer.seed, c, mix.patch), asked)
+        d = np.zeros(len(which))
+        for k, p in enumerate(mix.plants):
+            s = which == k
+            if s.any():
+                d[s] = density_at(t, layer, c["x"][s], c["y"][s], p)
     keep = c["u"] < d
-    x, y = c["x"][keep], c["y"][keep]
-    lo, hi = layer.sizes
-    scale = lo + c["size"][keep] * (hi - lo)
+    c = {k: v[keep] for k, v in c.items()}
+    asked = asked[keep] if asked is not None else None
+    x, y = c["x"], c["y"]
+    lo, hi = layer.sizes if mix is None else layer.size or (1.0, 1.0)
+    scale = lo + c["size"] * (hi - lo)
+    own = np.full(len(x), kind.height)                           # each thing's height at scale 1
+    if mix is None:
+        sorts = kind.sorts or (tuple(range(kind.variants)),)
+        n = len(sorts[0])
+        sort = np.minimum((c["var"] * kind.sort_of).astype(np.int64), kind.sort_of - 1) % len(sorts)
+        var = np.asarray(sorts, np.int32)[sort, shape_no(c["i"], c["j"], n)]
+    else:
+        which = which[keep]
+        shapes = np.array([p.shapes for p in mix.plants])[which]
+        var = (np.array(mix.firsts)[which] + (c["i"] + 2 * c["j"]) % shapes).astype(np.int32)
+        own = np.array([p.height for p in mix.plants], float)[which]
+        t0 = np.array([p.tall[0] for p in mix.plants], float)[which]
+        t1 = np.array([p.tall[1] for p in mix.plants], float)[which]
+        scale = scale * (t0 + c["size"] * (t1 - t0)) / own
+    if asked is not None:
+        scale = np.where(asked > 0, np.minimum(np.maximum(asked / own, TALL_LEAST), TALL_MOST), scale)
+    prop = layer.source.startswith("lib:")                       # a picker prop stands as it was made
+    age = 0.7 * c["size"] + 0.3 * c["age"]
+    if prop:
+        wide, lx, ly = np.ones(len(x)), 0.0, 0.0
+    else:                                                        # the young are slimmer; half of them mirrored
+        wide = (1.0 + kind.slim * (1.6 * (c["slim"] - 0.5) + 0.8 * (age - 0.5))) * np.where(c["flip"] < 0.5, -1.0, 1.0)
+        lx, ly = (2.0 * c["lx"] - 1.0) * kind.lean, (2.0 * c["ly"] - 1.0) * kind.lean
     gx, gy, gz = _normal(t, x, y)
-    ux, uy, uz = gx * kind.align, gy * kind.align, 1.0 - (1.0 - gz) * kind.align
+    ux, uy, uz = gx * kind.align + lx, gy * kind.align + ly, 1.0 - (1.0 - gz) * kind.align
     ln = np.sqrt(ux * ux + uy * uy + uz * uz)
     z = t.height(x, y).astype(np.float64) - kind.sink * kind.height * scale
-    return {"x": x, "y": y, "z": z, "yaw": c["yaw"][keep] * (2.0 * np.pi), "scale": scale,
-            "var": np.minimum((c["var"][keep] * kind.variants).astype(np.int32), kind.variants - 1),
-            "nx": ux / ln, "ny": uy / ln, "nz": uz / ln}
+    return {"x": x, "y": y, "z": z, "yaw": c["yaw"] * (2.0 * np.pi), "scale": scale, "var": var,
+            "nx": ux / ln, "ny": uy / ln, "nz": uz / ln, "wide": wide, "age": age, "tall": own * scale / kind.height}
 
 
 def tile_rect(t: T.Terrain, tx: int, ty: int) -> tuple:
@@ -329,7 +457,7 @@ def join(parts) -> dict:
 
 # ---------------------------------------------------------------------------------------------- the live scatter
 
-_KEYS = ("x", "y", "z", "yaw", "scale", "var", "nx", "ny", "nz")
+_KEYS = ("x", "y", "z", "yaw", "scale", "var", "nx", "ny", "nz", "wide", "age", "tall")
 STAMP_MARGIN = 2.0               # m past a stamp's bounds + the layers' reach whose plants a stamp change may move
 
 
@@ -349,9 +477,36 @@ class Scatter:
     version: int = 0
     stamps_seen: dict = field(default_factory=dict)    # a stamp's saved settings (JSON) -> its bounds, at the last update
     pending: set = field(default_factory=set)          # tiles near a changed stamp not yet worked out for every layer
+    region: str = ""                                   # core/plant_regions.REGIONS; "" = none picked: as 0814 made them
+    heights: object = None                             # ``points``' heights – set by who has a height map; never saved
 
     def layer(self, lid: str) -> Layer | None:
         return next((ly for ly in self.layers if ly.id == lid), None)
+
+    def mix_of(self, ly: Layer) -> R.Mix | None:
+        """The region's plants this layer shows – None: the kind's own (no region, rocks, a picker prop). Plants or a
+        region a newer app knows and this one does not are left out."""
+        if KINDS[ly.kind].group != "plant" or ly.source.startswith("lib:"):
+            return None
+        known = R.plant_sets.plants()
+        own = {k: v for k, v in (ly.mix or {}).items() if v > 0 and k in known and known[k].kind == ly.kind}
+        region = self.region if self.region in R.REGIONS else ""
+        return R.mix(region, ly.place, ly.kind, own) if own or region else None
+
+    def bare(self, ly: Layer) -> bool:
+        """Nothing of this layer grows in the region (ice) – unless the user picked plants of his own."""
+        return self.region == "ice" and KINDS[ly.kind].group == "plant" and not ly.source.startswith("lib:") and not ly.mix
+
+    def set_region(self, t: T.Terrain, region: str) -> set:
+        """Another region: every painted layer keeps its places, its plants become the region's. Returns the layers whose
+        points changed."""
+        if region and region not in R.REGIONS:
+            raise ScatterError(f"There is no region '{region}'")
+        if region == self.region:
+            return set()
+        self.region = region
+        self.version += 1
+        return self.update(t, None)
 
     def add(self, t: T.Terrain, ly: Layer) -> Layer:
         """Add a layer (its channel is made on the terrain, unpainted: no plants yet)."""
@@ -380,14 +535,14 @@ class Scatter:
         return True
 
     def change(self, t: T.Terrain, lid: str, **settings) -> bool:
-        """Change a layer's settings (kind, source, density, size, seed, name; never its id). A wrong value is refused
+        """Change a layer's settings (kind, source, density, size, seed, name, place, mix; never its id). A wrong value is refused
         in words and changes nothing. Returns True when its points changed (they are all worked out again)."""
         ly = self.layer(lid)
         if ly is None:
             raise ScatterError(f"There is no layer '{lid}'")
         if "id" in settings:
             raise ScatterError("A layer's id never changes")
-        unknown = set(settings) - {"kind", "source", "density", "size", "seed", "name"}
+        unknown = set(settings) - {"kind", "source", "density", "size", "seed", "name", "place", "mix"}
         if unknown:
             raise ScatterError(f"A layer has no setting '{sorted(unknown)[0]}'")
         d = ly.to_data()
@@ -428,7 +583,7 @@ class Scatter:
         bounds = [now.get(k) or old.get(k) for k in diff]
         if any(bd is None for bd in bounds):
             return set(t.tile_ids())
-        reach = max((ly.reach for ly in self.layers), default=0.0) + STAMP_MARGIN
+        reach = max((reach_of(ly, self.mix_of(ly)) for ly in self.layers), default=0.0) + STAMP_MARGIN
         size = T.TILE * t.step
         tx0, ty0, tx1, ty1 = t.tiles
         out = set()
@@ -457,8 +612,9 @@ class Scatter:
             if KINDS[ly.kind].dense:
                 continue
             per = self.tiles.setdefault(ly.id, {})
+            mix, bare = self.mix_of(ly), self.bare(ly)
             for tid in ids:
-                p = points(t, ly, tile_rect(t, *tid))
+                p = dict(EMPTY) if bare else points(t, ly, tile_rect(t, *tid), mix, self.heights)
                 old = per.get(tid)
                 if old is None and not len(p["x"]):
                     continue
@@ -495,7 +651,10 @@ class Scatter:
 
     def to_data(self) -> dict:
         """The layers as one plain JSON-ready dict (what a project stores; the points are worked out again)."""
-        return {"format": FORMAT, "layers": [ly.to_data() for ly in self.layers]}
+        d = {"format": FORMAT, "layers": [ly.to_data() for ly in self.layers]}
+        if self.region:
+            d["region"] = self.region
+        return d
 
     @classmethod
     def from_data(cls, d) -> "Scatter":
@@ -511,7 +670,10 @@ class Scatter:
         layers = d.get("layers", [])
         if not isinstance(layers, list) or len(layers) > MAX_LAYERS:
             raise ScatterError("The saved plants are damaged")
-        out = cls()
+        region = d.get("region", "")
+        if not isinstance(region, str) or len(region) > NAME_MAX:
+            raise ScatterError("The saved plants are damaged")
+        out = cls(region=region)
         for ld in layers:
             if not isinstance(ld, dict):
                 raise ScatterError("The saved plants are damaged")

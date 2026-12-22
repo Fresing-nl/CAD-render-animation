@@ -2,9 +2,11 @@
 stores: a layer names a kind, never a shape.
 
 Every maker returns a :class:`MeshBuf` in metres, standing on z = 0 at the origin. ``shape(kind, variant, lod)`` gives
-the shape of one of ``core/scatter.KINDS`` in one of three versions: ``"DETAILED"`` (near the camera), ``"LIGHT"`` (far)
-and ``"VIEW"`` (the 3D view: at most ``VIEW_MAX`` triangles – 100k trees must still draw). Pure Python + NumPy; the
-same seed gives the same shape.
+the shape of one of ``core/scatter.KINDS`` in one of four versions: ``"DETAILED"`` (near the camera), ``"LIGHT"`` (further
+off), ``"FAR"`` (small in the picture, task 0818a: at most ``FAR_MAX`` triangles) and ``"VIEW"`` (the 3D view: at most
+``VIEW_MAX`` triangles – 100k trees must still draw). Pure Python + NumPy; the same seed gives the same shape. These are
+the plants of the Netherlands; the rest of the world's grow in ``core/plant_ways.py`` from the rows of
+``core/plant_sets/`` (task 0818), with the helpers here.
 
 **How a plant grows (0814).** ``_crown`` strews points through the crown – lumps with gaps between them, more points on
 the outside than inside. ``_grow`` ties them together from the stems outwards: each time the point that is cheapest to
@@ -223,10 +225,11 @@ def _soften(P, par, main, nf: int, rounds: int = 2):
     return P
 
 
-def _wood(buf, P, par, main, R, mat, detailed: bool, fine: float = 0.0, mat_top=None, top: float = 0.0):
+def _wood(buf, P, par, main, R, mat, detailed: bool, fine: float = 0.0, mat_top=None, top: float = 0.0, skip: int = 0):
     """The branches as tubes: each runs on along its thickest child. ``fine``: thinner ones are left out (the light
-    version draws them as twigs only). ``mat_top``: another bark for what starts above ``top`` m."""
-    starts = [i for i in range(len(P)) if par[i] < 0] + [i for i in range(len(P)) if par[i] >= 0 and main[par[i]] != i]
+    version draws them as twigs only). ``mat_top``: another bark for what starts above ``top`` m. ``skip``: the first
+    points (a trunk drawn another way) left out."""
+    starts = [i for i in range(skip, len(P)) if par[i] < 0] + [i for i in range(skip, len(P)) if par[i] >= 0 and main[par[i]] != i]
     for i in starts:
         chain, rad = [], []
         if par[i] >= 0:                         # begins inside the branch it leaves
@@ -241,6 +244,35 @@ def _wood(buf, P, par, main, R, mat, detailed: bool, fine: float = 0.0, mat_top=
         sides = (12 if r > 0.08 else 6 if r > 0.02 else 4 if r > 0.006 else 3) if detailed else (7 if r > 0.08 else 3)
         m = mat_top if mat_top is not None and chain[0][2] > top else mat
         tube(buf, chain, rad, m, sides)
+
+
+def _wood_far(buf, P, par, main, R, mat, most: int = 60, mat_top=None, top: float = 0.0, skip: int = 0):
+    """The far version's wood: the ``most`` pieces that show most (thickness x length), three-sided, every branch drawn
+    with a third of its points."""
+    starts = [i for i in range(skip, len(P)) if par[i] < 0] \
+        + [i for i in range(skip, len(P)) if par[i] >= 0 and main[par[i]] != i]
+    found = []
+    for i in starts:
+        chain = [par[i]] if par[i] >= 0 else []
+        r0 = R[i]
+        while i >= 0:
+            chain.append(i)
+            i = main[i]
+        if len(chain) < 2:
+            continue
+        k = sorted({0, len(chain) - 1, *range(0, len(chain), 1 + max(len(chain) // 6, 2))})
+        c = np.array(chain)[k]
+        rad = np.minimum(R[c], r0) if par[c[0]] >= 0 else R[c]
+        found.append((float(r0 * np.linalg.norm(np.diff(P[c], axis=0), axis=1).sum()), len(found), P[c], rad))
+    left = most
+    for _size, _n, pts, rad in sorted(found, key=lambda f: (-f[0], f[1])):
+        if len(pts) - 1 > left:
+            continue
+        left -= len(pts) - 1
+        m = mat_top if mat_top is not None and pts[0][2] > top else mat
+        tube(buf, pts, rad, m, 3, False)
+        if left <= 0:
+            break
 
 
 def _twigs(P, par, R, rng, count: int, length, bend: float, up: float, thin: float, centre, side: float = 0.8):
@@ -274,11 +306,13 @@ def _on_twig(tw, i, t):
     return start[i] + d[i] * x + sag, _unit(d[i] + (2 * bend[i] * t)[:, None] * np.array((0.0, 0.0, -1.0)))
 
 
-def _sticks(buf, tw, radius: float, mat: str, detailed: bool, bent: bool = False):
+def _sticks(buf, tw, radius: float, mat: str, detailed: bool, bent: bool = False, pieces: int = 0):
     """The twigs drawn: thin three-sided sticks with one bend, in the light version one flat blade each."""
     n = len(tw[0])
     i = np.arange(n)
     ts = (0.0, 0.5, 1.0) if detailed or bent else (0.0, 1.0)
+    if pieces:                                              # a long hanging one: enough bends to stay with its leaves
+        ts = tuple(np.linspace(0.0, 1.0, pieces + 1))
     rings = []
     for t in ts:
         p, d = _on_twig(tw, i, np.full(n, t))
@@ -303,10 +337,11 @@ OUTLINES = {"oval": ((0.0, 0.0, 0.0), (0.30, 0.46, 0.16), (0.68, 0.40, 0.14), (1
 
 
 def _leaves(buf, tw, rng, per: int, size: float, wide: float, mat: str, outline: str, stalk: float, up: float,
-            droop: float, share: float, detailed: bool, spiral: float = 2.4):
+            droop: float, share: float, detailed: bool, spiral: float = 2.4, far: float = 0.0):
     """``per`` leaves on each twig, each starting on it (a stalk of ``stalk`` x its length first), spread round it,
     turned to the light (``up``) and hanging a little (``droop``). ``share`` < 1 (the light version): that share of the
-    very same leaves, longer and wider by 1 / sqrt(share) – the same leaf area."""
+    very same leaves, longer and wider by 1 / sqrt(share) – the same leaf area. ``far`` (x their size): a few big ones that stand for
+    a twig full of leaves each – they lie across their place on the twig, so the outline stays where it is."""
     n = len(tw[0]) * per
     i = np.repeat(np.arange(len(tw[0])), per)
     t = (np.tile(np.arange(per), len(tw[0])) + rng.random(n)) / per
@@ -320,6 +355,7 @@ def _leaves(buf, tw, rng, per: int, size: float, wide: float, mat: str, outline:
         keep = np.flatnonzero(rng.random(n) < share)
         i, t, turn, nod, u, fwd = (a[keep] for a in (i, t, turn, nod, u, fwd))
         L = L[keep] / math.sqrt(share)
+    L = L * (far or 1.0)
     p, d = _on_twig(tw, i, t)
     s, q = _frames(d)
     way = _unit(np.cos(turn)[:, None] * s + np.sin(turn)[:, None] * q + fwd[:, None] * d
@@ -328,7 +364,7 @@ def _leaves(buf, tw, rng, per: int, size: float, wide: float, mat: str, outline:
     normal = _unit(normal - (normal * way).sum(1)[:, None] * way)
     across = np.cross(normal, way)
     st = stalk if share >= 1.0 else stalk * 0.3           # a larger leaf stays as near its twig
-    base = p + way * (st * L)[:, None]
+    base = p + way * ((-0.5 if far else st) * L)[:, None]
     L = L[:, None]
     half = OUTLINES[outline]
     if not detailed:                                        # one fold less: four corners, the same area
@@ -395,6 +431,18 @@ SHARE = {"bush": 0.24, "broadleaf": 0.22, "spruce": 0.22, "pine": 0.22}    # lea
 # A tree is never seen from as near as a bush: up close it draws this share of its leaves, each larger by the same
 # rule – measured in a forest of 13,651 trees, the nearest trees' 200,000 triangles were what made a picture slow.
 NEAR = {"broadleaf": 0.62, "spruce": 0.45, "pine": 0.45}
+FAR_MAX = 1500                    # triangles of a "FAR" shape at most
+# the leaves it keeps, and how much longer than their area asks (big leaves lie over each other: measured against the light
+# version's outline at 40 points high, tests/test_plants_far_0818.py)
+FAR_LEAVES = {"broadleaf": 600, "spruce": 620, "pine": 590, "bush": 420}
+FAR_GROW = {"broadleaf": 1.30, "spruce": 1.66, "pine": 1.62, "bush": 1.16, "birch": 1.52}
+
+
+def _share(what: str, lod: str, leaves: int) -> float:
+    """The share of a plant's leaves a version draws."""
+    if lod == "FAR":
+        return min(1.0, FAR_LEAVES[what] / max(leaves, 1))
+    return NEAR.get(what, 1.0) if lod == "DETAILED" else SHARE[what]
 
 
 def bush(seed: int = 1, size: float = 1.4, lod: str = "DETAILED", kind: int | None = None) -> MeshBuf:
@@ -426,15 +474,19 @@ def bush(seed: int = 1, size: float = 1.4, lod: str = "DETAILED", kind: int | No
     P, par = _grow(foot, np.full(B.stems, -1), pts, 0.55)
     R, main = _thick(P, par, 0.0017, 2.15)
     P = _soften(P, par, main, B.stems)
-    _wood(b, P * k, par, main, R * k, B.bark, detailed, 0.0 if detailed else 0.0024 * k)
+    if lod == "FAR":
+        _wood_far(b, P * k, par, main, R * k, B.bark, 24)
+    else:
+        _wood(b, P * k, par, main, R * k, B.bark, detailed, 0.0 if detailed else 0.0024 * k)
     tw = _twigs(P * k, par, R, rng, B.twigs, (B.twig[0] * k, B.twig[1] * k), 0.10, B.up, 0.0042,
                 (0.0, 0.0, B.height * 0.35 * k))
     tw[0][:, 2] = np.maximum(tw[0][:, 2], 0.02 * k)
     low = tw[0][:, 2] + tw[1][:, 2] * tw[2] < 0.03 * k        # none grows into the ground
     tw[1][low] = _unit(tw[1][low] * np.array((1.0, 1.0, 0.0)) + np.array((0.0, 0.0, 0.35)))
-    _sticks(b, tw, 0.0013 * k, B.bark, detailed)
+    if lod != "FAR":
+        _sticks(b, tw, 0.0013 * k, B.bark, detailed)
     _leaves(b, tw, rng, B.per, B.leaf * k, B.wide, B.mat, B.outline, 0.12, 0.85, 0.12,
-            1.0 if detailed else SHARE["bush"], detailed)
+            _share("bush", lod, len(tw[0]) * B.per), detailed, far=FAR_GROW["bush"] if lod == "FAR" else 0.0)
     return b
 
 
@@ -523,16 +575,21 @@ def tree(seed: int = 1, height: float = 12.0, lod: str = "DETAILED", kind: int |
     R, main = _thick(P, par, 0.0055, 2.05)
     P = _soften(P, par, main, nf)
     R = _flare(P, R, nf, T.trunk)
-    _wood(b, P * k, par, main, R * k, T.bark, detailed, 0.0 if detailed else 0.012 * k)
+    if lod == "FAR":
+        _wood_far(b, P * k, par, main, R * k, T.bark, 32)
+    else:
+        _wood(b, P * k, par, main, R * k, T.bark, detailed, 0.0 if detailed else 0.012 * k)
     tw = _twigs(P * k, par, R, rng, T.twigs, (T.twig[0] * k, T.twig[1] * k), T.bend, T.up, 0.016,
                 (0.0, 0.0, (T.base + crown * 0.4) * k))
-    _sticks(b, tw, 0.0032 * k, "bark", False, detailed or T.bend > 0.3)      # a birch's hang: never drawn straight
+    if lod != "FAR":
+        _sticks(b, tw, 0.0032 * k, "bark", False, detailed or T.bend > 0.3)  # a birch's hang: never drawn straight
     _leaves(b, tw, rng, T.per, T.leaf * k, T.wide, T.mat, T.outline, 0.14, 0.85, 0.25,
-            (NEAR if detailed else SHARE)["broadleaf"], False)
+            _share("broadleaf", lod, len(tw[0]) * T.per), False, far=FAR_GROW.get(T.name.lower(), FAR_GROW["broadleaf"]) if lod == "FAR" else 0.0)
     return b
 
 
-def _needles(buf, tw, rng, per: int, length: float, wide: float, mat: str, fwd: float, share: float, up: float = 0.0):
+def _needles(buf, tw, rng, per: int, length: float, wide: float, mat: str, fwd: float, share: float, up: float = 0.0,
+             far: float = 0.0):
     """Needles round each twig: ``per`` thin blades (four corners), leaning along it by ``fwd``; the light version as
     ``_leaves`` does it."""
     n = len(tw[0]) * per
@@ -547,8 +604,15 @@ def _needles(buf, tw, rng, per: int, length: float, wide: float, mat: str, fwd: 
     p, d = _on_twig(tw, i, t)
     s, q = _frames(d)
     way = _unit(np.cos(turn)[:, None] * s + np.sin(turn)[:, None] * q + fwd * d + np.array((0.0, 0.0, up)))
+    if far:                                                 # a few that stand for a twig's needles: along it, as wide
+        way = _unit(way + 1.2 * d)                          # as those stood out, across their place on it
+        w = far * 0.5 * np.sqrt(2.0 * wide) * L
+        L = far * np.sqrt(2.0 * wide) * L
+        p = p - way * (0.5 * L)[:, None]
+    else:
+        w = wide * L
     across = _unit(np.cross(way, d))
-    w = (wide * L)[:, None]
+    w = w[:, None]
     L = L[:, None]
     V = np.stack([p, p + way * L * 0.5 + across * w, p + way * L, p + way * L * 0.5 - across * w], 1)
     k = np.arange(len(p))[:, None] * 4
@@ -599,7 +663,10 @@ def spruce(seed: int = 1, height: float = 14.0, lod: str = "DETAILED") -> MeshBu
     main[:nf - 1] = np.arange(1, nf)                       # the trunk runs on to its top
     R[:nf] = 0.15 * np.clip(1.0 - P[:nf, 2] / H, 0.05, 1.0) ** 0.9 * (1 + 0.8 * np.exp(-np.maximum(P[:nf, 2], 0) / 0.22))
     R[nf:] = np.minimum(R[nf:], 0.032)
-    _wood(b, P * k, par, main, R * k, "bark", detailed, 0.0 if detailed else 0.014 * k)
+    if lod == "FAR":
+        _wood_far(b, P * k, par, main, R * k, "bark", 26)
+    else:
+        _wood(b, P * k, par, main, R * k, "bark", detailed, 0.0 if detailed else 0.014 * k)
     # the fans: side twigs left and right of every branch, shorter towards its end; each carries needles
     st, di, le, sg = [], [], [], []
     for p, step, out, L, q in fans:
@@ -624,8 +691,10 @@ def spruce(seed: int = 1, height: float = 14.0, lod: str = "DETAILED") -> MeshBu
     le.append(np.array([0.55] + [0.3] * 6))
     sg.append(np.zeros(7))
     tw = (np.concatenate(st) * k, _unit(np.concatenate(di)), np.concatenate(le) * k, np.concatenate(sg))
-    _sticks(b, tw, 0.0045 * k, "bark", False, detailed)
-    _needles(b, tw, rng, 17, 0.088 * k, 0.12, "needles_spruce", 0.8, (NEAR if detailed else SHARE)["spruce"])
+    if lod != "FAR":
+        _sticks(b, tw, 0.0045 * k, "bark", False, detailed)
+    _needles(b, tw, rng, 17, 0.088 * k, 0.12, "needles_spruce", 0.8, _share("spruce", lod, len(tw[0]) * 17),
+             far=FAR_GROW["spruce"] if lod == "FAR" else 0.0)
     return b
 
 
@@ -654,16 +723,25 @@ def pine(seed: int = 1, height: float = 14.0, lod: str = "DETAILED") -> MeshBuf:
     R, main = _thick(P, par, 0.0065, 2.0)
     P = _soften(P, par, main, nf)
     R = _flare(P, R, nf, 0.16)
-    _wood(b, P * k, par, main, R * k, "bark_pine", detailed, 0.0 if detailed else 0.014 * k)
+    if lod == "FAR":
+        _wood_far(b, P * k, par, main, R * k, "bark_pine", 34)
+    else:
+        _wood(b, P * k, par, main, R * k, "bark_pine", detailed, 0.0 if detailed else 0.014 * k)
     tw = _twigs(P * k, par, R, rng, 3300, (0.12 * k, 0.28 * k), 0.0, 0.75, 0.016, (0.0, 0.0, base * k))
-    _sticks(b, tw, 0.005 * k, "bark_pine", False)
-    _needles(b, tw, rng, 26, 0.110 * k, 0.060, "needles_pine", 0.75, (NEAR if detailed else SHARE)["pine"], 0.1)
+    if lod != "FAR":
+        _sticks(b, tw, 0.005 * k, "bark_pine", False)
+    _needles(b, tw, rng, 26, 0.110 * k, 0.060, "needles_pine", 0.75, _share("pine", lod, len(tw[0]) * 26), 0.1,
+             far=FAR_GROW["pine"] if lod == "FAR" else 0.0)
     return b
 
 
 def conifer(seed: int = 1, height: float = 14.0, lod: str = "DETAILED") -> MeshBuf:
     """A spruce, every third one a Scots pine."""
     return pine(seed, height, lod) if seed % 3 == 0 else spruce(seed, height, lod)
+
+
+# the seeds of the conifers' variants: 4 spruces (0, 1, 3, 4) and 4 pines (2, 5, 6, 7) – neighbours of one kind need 4
+CONIFER_SEEDS = (1, 2, 3, 4, 5, 6, 9, 12)
 
 
 @dataclass(frozen=True)
@@ -683,10 +761,11 @@ CLUMPS = (Clump(12, 1.0, 0.09, 0.42, 0.0043, 0, 0.0), Clump(15, 0.62, 0.11, 0.62
           Clump(9, 1.15, 0.06, 0.50, 0.0055, 2, 0.12), Clump(14, 0.75, 0.10, 0.70, 0.0043, 0, 0.08))
 
 
-def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, spread: float | None = None) -> MeshBuf:
+def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, spread: float | None = None,
+                clump: Clump | None = None, mat: str = "grass_blade") -> MeshBuf:
     """Bent blades from one spot (3 pieces, the last to a point), some of them dry, now and then a stalk with a seed
     head; ``CLUMPS`` by the seed: short and thick, tall, lying over, half dry."""
-    C = CLUMPS[(seed - 1) % len(CLUMPS)]
+    C = clump or CLUMPS[(seed - 1) % len(CLUMPS)]
     rng = np.random.default_rng(5000 + seed)
     b = MeshBuf()
     n = C.blades if blades is None else blades
@@ -711,7 +790,7 @@ def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, 
     V = np.stack([c - side[:, None] * ww[:, :, None], c + side[:, None] * ww[:, :, None]], 2)
     F = np.array([(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(3)])
     F = (F[None] + (np.arange(m) * 8)[:, None, None]).reshape(-1, 4)
-    b.add(V.reshape(-1, 3), F, "grass_blade", np.repeat(u, 3))
+    b.add(V.reshape(-1, 3), F, mat, np.repeat(u, 3))
     for j in np.flatnonzero(stalk):                         # the seed head: small grains up the stalk's end
         g = 11
         t = np.linspace(0.0, 1.0, g)
@@ -720,7 +799,7 @@ def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, 
         o = np.column_stack([np.cos(a), np.sin(a), np.full(g, 1.1)]) * (0.013 * (1.15 - t))[:, None]
         s = np.column_stack([-np.sin(a), np.cos(a), np.zeros(g)]) * 0.0022
         V = np.stack([p, p + o * 0.5 + s, p + o, p + o * 0.5 - s], 1).reshape(-1, 3)
-        b.add(V, np.arange(g * 4).reshape(-1, 4), "grass_blade", np.full(g, 0.05))
+        b.add(V, np.arange(g * 4).reshape(-1, 4), mat, np.full(g, 0.05))
     return b
 
 
@@ -739,7 +818,7 @@ def rock(seed: int = 1, size: float = 1.0, lod: str = "DETAILED") -> MeshBuf:
 # one entry for the Blender side (0628b)
 # ---------------------------------------------------------------------------
 
-LODS = ("DETAILED", "LIGHT", "VIEW")
+LODS = ("DETAILED", "LIGHT", "VIEW", "FAR")
 VIEW_MAX = 40                     # triangles of a "VIEW" shape at most
 
 
@@ -757,7 +836,7 @@ def _view(kind: str, variant: int) -> MeshBuf:
         _lump(b, (0, 0, mid), (T.radius * 0.95, T.radius * 0.95, (11.6 - T.base) / 2), T.mat, variant + 1)
         return b
     if kind == "conifer":
-        if (variant + 1) % 3 == 0:                            # the pine: a flat crown on a long trunk
+        if CONIFER_SEEDS[variant] % 3 == 0:                   # the pine: a flat crown on a long trunk
             tube(b, [(0, 0, -0.3), (0, 0, 9.0)], [0.22, 0.13], "bark_pine", 3, False)
             _lump(b, (0, 0, 10.0), (3.1, 3.1, 2.9), "needles_pine", variant + 1)
             return b
@@ -801,7 +880,7 @@ def shape(kind: str, variant: int = 0, lod: str = "DETAILED") -> MeshBuf:
     if kind == "broadleaf":
         return tree(seed, 12.0, lod)
     if kind == "conifer":
-        return conifer(seed, 14.0, lod)
+        return conifer(CONIFER_SEEDS[int(variant)], 14.0, lod)
     if kind == "bush":
         return bush(seed, 1.4, lod)
     if kind == "boulder":
@@ -809,5 +888,5 @@ def shape(kind: str, variant: int = 0, lod: str = "DETAILED") -> MeshBuf:
     if kind == "stones":
         return rock(seed + 10, 1.0, lod)
     if kind == "grass":
-        return grass_clump(seed, None if lod == "DETAILED" else 6)
+        return grass_clump(seed, None if lod == "DETAILED" else 6 if lod == "LIGHT" else 5)
     raise ValueError(f"No shape for the kind '{kind}'")
