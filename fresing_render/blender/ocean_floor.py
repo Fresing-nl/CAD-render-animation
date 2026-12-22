@@ -33,7 +33,8 @@ MOD = "FR ocean floor"
 RIM = "FR floor rim"                        # on the soil section and the water ring: their edges follow the floor
 LIGHT = "fr_bed_light"                      # object property (RGB): core.ocean_floor.bed_light
 BOX = "fr_bed_box_"                         # + o, u, s: object properties, the cut-away's walls (``set_light``)
-BEHIND = (0.18, 0.72, 0.90)                 # the share of the bed's light behind them
+BEHIND = (0.10, 0.70, 0.90)                 # the share of the bed's light behind them
+LOOK = "fr_look"                            # point attribute of the ground: (coarse patches, clouds, the ripples' bend)
 PLAIN = "fr_floor_ring"                     # point attribute of the plain square: (x ±1, y ±1, 1 = inner corner)
 SINK = 0.08                                 # m: the window's edge ends this far under the plain square
 OFF = 0.8                                   # m: the plain square reaches this far in under the window's edge
@@ -135,7 +136,7 @@ def _tree(name: str, ins, outs):
 
 
 def _coarse(b, xy, gravel):
-    """Patches of coarser ground, 0 … 1 (the same in the ground's material and where the stones lie)."""
+    """Patches of coarser ground, 0 … 1 (where the stones lie; the ground's look reads it from :data:`LOOK`)."""
     n = b.noise(xy, 0.13, 3.0, 0.55)
     mid = b.math("MULTIPLY_ADD", gravel, -0.42, 0.71)
     return b.ramp(n, b.math("SUBTRACT", mid, 0.05), b.add(mid, 0.05), smooth=True)
@@ -356,6 +357,11 @@ def _ground_group():
     pos = b.new("GeometryNodeInputPosition").outputs[0]
     h, way = b.call(_height_group(), Position=pos, Ways=ways, Centre=centre, Boulders=boulders, **_passed(G, _HEIGHT))
     geo = b.store(move.outputs[0], "fr_way", way)
+    # the slow patterns of the look, once per point (in the material they cost a close-up 0.4 x more render time)
+    flat = b.comb(b.sep(pos)["X"], b.sep(pos)["Y"], 0.0)
+    geo = b.store(geo, LOOK, b.comb(_coarse(b, flat, G["Gravel"]), b.noise(flat, 0.31, 3.0, 0.6),
+                                    b.noise(flat, 0.35, 1.0)), "FLOAT_VECTOR")
+    geo = b.store(geo, "fr_ledge", _ledge(b, flat))
     lift = b.new("GeometryNodeSetPosition")
     b.put(lift.inputs["Geometry"], geo)
     b.put(lift.inputs["Offset"], b.comb(0.0, 0.0, h))
@@ -369,7 +375,7 @@ def _ground_group():
     b.put(ring.inputs["Selection"], b.math("GREATER_THAN", k["Z"], 0.5))
     b.put(ring.inputs["Position"], b.comb(corner(k["X"], G["Size X"], c["X"]), corner(k["Y"], G["Size Y"], c["Y"]), 0.0))
     smooth = b.new("GeometryNodeSetShadeSmooth")
-    b.put(smooth.inputs[0], b.join(ring.outputs[0], lift.outputs[0]))
+    b.put(smooth.inputs[0], b.join(b.store(ring.outputs[0], LOOK, (0.0, 0.5, 0.5), "FLOAT_VECTOR"), lift.outputs[0]))
     mat = b.new("GeometryNodeSetMaterial")
     b.put(mat.inputs["Geometry"], smooth.outputs[0])
     b.put(mat.inputs["Material"], G["Material"])
@@ -449,7 +455,9 @@ def _things_group():
     made = []
     bp, bt = placed(boulders, F.SUNK["boulders"], 0.25)
     made.append(put(bp, bt, rocks, F.VARIANTS["rock"], full))
-    sp, st = placed(cells("stones", G["Stones"], F.SIZES["stones"], 0.75), F.SUNK["stones"], 0.35)
+    full_picture = b.new("FunctionNodeBooleanMath", operation="NOT")         # (the 3D view plays: boulders only)
+    b.put(full_picture.inputs[0], view)
+    sp, st = placed(cells("stones", G["Stones"], F.SIZES["stones"], 0.75, full_picture.outputs[0]), F.SUNK["stones"], 0.35)
     made.append(put(sp, st, rocks, F.VARIANTS["rock"], full))
     # seaweed on the boulders and the bigger stones: all of it bent the same way by the current
     for pts, least, tall, part in ((bp, 0.0, 0.42, 1.0), (sp, 0.26, 0.75, 0.4)):
@@ -548,6 +556,18 @@ def set_light(ob, s, box) -> None:
     ob[BOX + "s"] = (float(box["length"]), float(box["width"]) / 2, 1.0) if box else (0.0, 0.0, 0.0)
 
 
+def seen(t, b, shader, colour):
+    """``shader`` for what the camera sees; light that only bounces off it meets one plain colour (Cycles then skips
+    the whole look: a close-up took 1.4 x today's time without this, most of it for bounces nobody can tell apart)."""
+    plain = b.new("ShaderNodeBsdfDiffuse")
+    b.put(plain.inputs["Color"], lit(b, colour))
+    mix = b.new("ShaderNodeMixShader")
+    b.put(mix.inputs["Fac"], b.new("ShaderNodeLightPath").outputs["Is Camera Ray"])
+    t.link(plain.outputs[0], mix.inputs[1])
+    t.link(shader, mix.inputs[2])
+    return mix.outputs[0]
+
+
 def _draw_ground(f: F.Floor):
     def draw(t, b):
         from .surroundings import _mix_color, _principled, _ripples_socket  # noqa: F401
@@ -555,15 +575,15 @@ def _draw_ground(f: F.Floor):
         p = b.sep(co)
         xy = b.comb(p["X"], p["Y"], 0.0)
         way = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="fr_way").outputs["Fac"]
-        grain = b.noise(co, 24.0, 3.0, 0.65)
-        cloud = b.noise(xy, 0.31, 4.0, 0.6)
+        slow = b.sep(b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=LOOK).outputs["Vector"])
+        coarse, cloud = slow["X"], slow["Y"]
+        grain = b.noise(co, 24.0, 2.0, 0.65)
         col = _mix_color(t, b.ramp(cloud, 0.36, 0.66), f.dark, f.base)
-        height = b.mul(grain, 0.004)
-        coarse = _coarse(b, xy, f.gravel)
+        height = 0.0                         # (every node under the bump is worked out three times: only what shows)
         # ripples: crests across the current, bent and broken up; none on the coarse ground
-        bend = b.mul(b.noise(xy, 0.35, 2.0), 7.0)
+        bend = b.mul(slow["Z"], 7.0)
         rip = b.math("SINE", b.add(b.vec("DOT_PRODUCT", xy, (22.0, 5.0, 0.0)), b.mul(bend, 2.2)))
-        faint = b.mul(b.ramp(b.noise(xy, 0.21, 1.0), 0.34, 0.56, 0.25, 1.0),
+        faint = b.mul(b.ramp(cloud, 0.34, 0.56, 0.25, 1.0),
                       b.math("MULTIPLY_ADD", coarse, -0.85, 1.0))
         height = b.add(height, b.mul(b.mul(rip, faint), f.ripples / 2))
         if f.ripples > 0.005:
@@ -571,40 +591,37 @@ def _draw_ground(f: F.Floor):
         col = _mix_color(t, b.ramp(grain, 0.35, 0.7, 0.0, 0.35), col, tuple(c * 1.35 for c in f.base))
         # gravel and shell grit: two sizes of round stones, each its own colour
         if f.gravel > 0.0:
-            for scale, tall, a in ((9.0, 0.035, 1.0), (27.0, 0.012, 0.9)):
+            for scale, tall, a in ((9.0, 0.035, 1.0), (27.0, 0.0, 0.9)):
                 v = b.new("ShaderNodeTexVoronoi", feature="F1", distance="EUCLIDEAN")
                 v.inputs["Scale"].default_value = scale
                 b.put(v.inputs["Vector"], co)
                 rnd = b.sep(v.outputs["Color"])
-                dome = b.ramp(v.outputs["Distance"], 0.12, 0.5, 1.0, 0.0, True)
+                wide = b.math("MULTIPLY_ADD", b.mul(rnd["Z"], rnd["Z"]), 0.36, 0.16)          # few big ones
+                dome = b.ramp(v.outputs["Distance"], 0.05, wide, 1.0, 0.0, True)
                 here = b.mul(coarse, b.math("LESS_THAN", rnd["X"], 0.55 if scale < 20 else 0.8))
-                tone = _mix_color(t, rnd["Y"], (0.055, 0.052, 0.046), (0.27, 0.235, 0.175))
-                tone = _mix_color(t, b.math("GREATER_THAN", rnd["Z"], 0.95), tone, (0.55, 0.50, 0.42))     # shell
+                tone = _mix_color(t, rnd["Y"], (0.050, 0.046, 0.040), (0.20, 0.170, 0.122))
+                tone = _mix_color(t, b.math("GREATER_THAN", rnd["Y"], 0.95), tone, (0.55, 0.50, 0.42))     # shell
                 col = _mix_color(t, b.mul(b.ramp(dome, 0.1, 0.35), b.mul(here, a)), col, tone)
-                height = b.add(height, b.mul(b.mul(dome, here), tall))
+                if tall and f.gravel > 0.1:
+                    height = b.add(height, b.mul(b.mul(dome, here), tall))
         rough = 0.93
         if f.rock > 0.0:
-            led = _ledge(b, xy)
+            led = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="fr_ledge").outputs["Fac"]
             bare = b.mul(b.ramp(b.add(led, b.mul(b.math("SUBTRACT", cloud, 0.5), 0.5)), 0.30, 0.42),
                          b.math("SUBTRACT", 1.0, way))
-            n = b.noise(co, 1.7, 8.0, 0.62)
-            # long joints in two directions, here and there; dark steps where a ledge ends
-            warp = b.vec("SCALE", b.comb(n, cloud, 0.0), scale=2.2)
+            n = b.noise(co, 1.7, 4.0, 0.66)
+            # long joints in two directions, here and there (where a noise crosses its middle); dark steps at a ledge
             line = 0.0
-            for sx, sy, off in ((0.16, 0.62, 0.0), (0.50, 0.13, 31.0)):
-                crack = b.new("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
-                crack.inputs["Scale"].default_value = 1.0
-                b.put(crack.inputs["Vector"], b.vec("MULTIPLY", b.vec("ADD", xy, warp), (sx, sy, 0.0)))
-                here = b.ramp(b.noise(b.vec("ADD", xy, (off, 9.0, 0.0)), 0.17, 2.0), 0.46, 0.60)
-                line = b.math("MAXIMUM", line, b.mul(b.ramp(crack.outputs["Distance"], 0.0, 0.022, 1.0, 0.0), here))
+            for sx, sy, here in ((0.10, 0.42, b.ramp(cloud, 0.46, 0.60)), (0.40, 0.09, b.ramp(cloud, 0.54, 0.40))):
+                mid = b.math("ABSOLUTE", b.math("SUBTRACT", b.noise(b.vec("MULTIPLY", xy, (sx, sy, 0.0)), 1.0, 2.0), 0.5))
+                line = b.math("MAXIMUM", line, b.mul(b.ramp(mid, 0.0, 0.009, 1.0, 0.0), here))
             r5 = b.math("FRACT", b.mul(led, 5.0))
             riser = b.mul(b.ramp(r5, 0.50, 0.66), b.ramp(r5, 0.92, 1.0, 1.0, 0.0))
             stone = _mix_color(t, b.ramp(n, 0.3, 0.7), (0.045, 0.047, 0.047), (0.150, 0.142, 0.122))
-            stone = _mix_color(t, b.ramp(b.noise(co, 0.8, 5.0, 0.7), 0.50, 0.66, 0.0, 0.75), stone, (0.080, 0.072, 0.030))
+            stone = _mix_color(t, b.ramp(b.noise(co, 0.8, 3.0, 0.7), 0.50, 0.66, 0.0, 0.75), stone, (0.080, 0.072, 0.030))
             stone = _mix_color(t, b.mul(riser, 0.55), stone, (0.030, 0.031, 0.031))
             stone = _mix_color(t, b.mul(line, 0.85), stone, (0.016, 0.016, 0.015))
-            grit = b.noise(co, 5.0, 4.0, 0.65)
-            high = b.add(b.math("SUBTRACT", b.mul(n, 0.34), b.mul(line, 0.08)), b.mul(grit, 0.05))
+            high = b.mul(n, 0.38)
             col = _mix_color(t, bare, col, stone)
             height = b.add(b.mul(height, b.math("SUBTRACT", 1.0, bare)), b.mul(high, bare))
         if f.pits > 0.0:                     # burrows: a dark mouth in a low mound, about one in two square metres
@@ -619,12 +636,14 @@ def _draw_ground(f: F.Floor):
             col = _mix_color(t, b.mul(mound, 0.45), col, tuple(c * 1.5 for c in f.base))
             col = _mix_color(t, hole, col, (0.008, 0.008, 0.007))
             height = b.add(height, b.math("SUBTRACT", b.mul(mound, 0.05), b.mul(hole, 0.10)))
-            height = b.add(height, b.mul(b.noise(xy, 3.0, 4.0, 0.6), 0.035))
+            height = b.add(height, b.mul(b.noise(xy, 3.0, 2.0, 0.6), 0.035))
         bump = b.new("ShaderNodeBump")
         bump.inputs["Distance"].default_value = 1.0
         bump.inputs["Strength"].default_value = 1.0
         b.put(bump.inputs["Height"], height)
-        return _principled(t, lit(b, col), rough, normal=bump.outputs["Normal"])
+        shader = _principled(t, lit(b, col), rough, normal=bump.outputs["Normal"])
+        mean = tuple((a + c) / 2 for a, c in zip(f.dark, f.base))
+        return seen(t, b, shader, tuple(0.6 * v + 0.4 * 0.10 for v in mean) if f.rock else mean)
     return draw
 
 
@@ -668,7 +687,7 @@ def _draw_thing(kind: str):
             t.link(shader, mix.inputs[1])
             t.link(thin.outputs[0], mix.inputs[2])
             shader = mix.outputs[0]
-        return shader
+        return seen(t, b, shader, tuple((a + c) / 2 for a, c in zip(dark, pale)))
     return draw
 
 
@@ -700,7 +719,8 @@ def _shapes(s, box, cut: bool) -> dict:
     """The shapes' collections by name, made once per version; their light, box and materials set for this build."""
     from . import surroundings as sur
     top = bpy.data.collections.get(SHAPES)
-    if top is None or top.get("fr_floor_v") != VERSION:
+    # (``surroundings.clear`` takes the shapes' objects with the rest of the surroundings: then they are made again)
+    if top is None or top.get("fr_floor_v") != VERSION or not all(len(c.objects) for c in top.children):
         drop_shapes()
         top = bpy.data.collections.new(SHAPES)
         top["fr_floor_v"] = VERSION

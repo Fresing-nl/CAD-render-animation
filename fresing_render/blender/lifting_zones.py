@@ -31,7 +31,7 @@ from ..core import lifting_path as P
 from ..core import lifting_zones as Z
 from . import build, joints, lifting, logic
 
-GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "spray", "hull_foam", "sea_cut", "photo_dome",
+GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "floor_ways", "spray", "hull_foam", "sea_cut", "photo_dome",
                 "photo_ground", "root", "lights", "sky"}
 ENV_TAG = "fr_env"                     # surroundings.TAG
 RIGGING_TAG = "fr_rigging"             # lifting_rig.TAG

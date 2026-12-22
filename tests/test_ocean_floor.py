@@ -270,6 +270,26 @@ def test_the_ground_cut_meets_the_floor(bed, scene, detail):                    
         assert np.ptp(edge[:, 2]) > 0.2                                              # it follows, it is no straight line
 
 
+def test_the_stones_stay_when_everything_is_made_again(bed, scene):                  # noqa: F811
+    n = len(_things()["rock"])
+    surroundings.root_object()["fr_key"] = ""                           # (another background and back, a model update)
+    _apply(scene)
+    assert len(_things()["rock"]) == n > 50
+    scene.fresing.background = "COLOR"
+    _apply(scene)
+    assert not [o for o in bpy.data.objects if o.name.startswith("FR floor")]
+
+
+def test_another_wave_height_leaves_the_floor_as_it_is(bed, scene):                 # noqa: F811
+    s = scene.fresing
+    s.sea.type = "NORTH_SEA"
+    _apply(scene)
+    ob, n = _env("stones")[0], surroundings.STATS["in place"]
+    s.sea.hs = s.sea.hs * 1.3
+    _apply(scene)
+    assert surroundings.STATS["in place"] > n and _env("stones")[0] == ob and len(_things()["rock"]) > 50
+
+
 def test_a_new_cable_clears_its_way_without_a_new_sea(bed, scene, monkeypatch):      # noqa: F811
     ob = _env("seabed")[0]
     monkeypatch.setattr(ocean_floor, "_cable_ways", lambda sc, length, z: [F.cable_way((-20, -5), (-1, 0), 0.3, length)])

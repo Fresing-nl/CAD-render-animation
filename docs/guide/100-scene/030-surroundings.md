@@ -134,6 +134,27 @@ Switching the type builds only the sea again (the deck, the quay and the props s
 new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
 ([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
 
+<a id="ocean-floor"></a>
+**Detailed ocean floor** (open sea, under Water depth) draws the seabed you see in the cut-away as a real one. New
+projects have it on; a project you made before keeps its plain sand until you tick it.
+
+- **Ocean floor**: **Sand** (ripples, long waves, shells, a stone here and there), **Gravel and stones**, **Stones and
+  boulders** (half sunk in, each in its small hollow), **Mud** (smooth and dark, with burrows) or **Rock** (ledges and
+  cracks, sand in the low places);
+- **How much lies on it**: more or fewer stones, shells and plants. Halfway is usual for that floor, 0 is bare ground;
+- **Things people left behind** (off): an old anchor, a piece of rope or chain, a tyre, a lobster pot here and there.
+
+![Stones and boulders under a cable](img/view_ocean_floor.jpg)
+
+You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, and so does
+the ground round every part that stands on the seabed. A pile gets the hollow the current digs round it. While a ship
+lays cable, new ground keeps coming in ahead; it never repeats, and the same film looks the same every time you render it.
+Seaweed grows on the stones down to about 35 m (115 ft): it needs light.
+
+The deeper the water, the dimmer and bluer the seabed – also with the switch off, where the sand used to glow. The 3D
+view shows the ground and the boulders; the small things come in the Rendered view and in renders. The web 3D model keeps
+its own plain sand. Without the cut-away you see no seabed, so the switch changes nothing then.
+
 <a id="fine-sea"></a>
 **The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.
 **Medium** and **High** add the real short wind waves near the camera, and white water where the water is squeezed at a

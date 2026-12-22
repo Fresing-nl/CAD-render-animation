@@ -2122,6 +2122,22 @@
    "code": "5e721376e7ed80d2"
   },
   {
+   "id": "scene.ocean_floor",
+   "title": "The detailed ocean floor under a cable",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another picture, no glowing sand, and how much longer it takes (task 0805)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_ocean_floor",
+   "code": "b108cd1ae4cb5dff"
+  },
+  {
    "id": "weather.time",
    "title": "Weather: time of day, sunrise to night",
    "since": "0.2.88",
@@ -3175,7 +3191,7 @@
   {
    "id": "video.multi_lift",
    "title": "Each crane's share over a video of a multi-crane lift",
-   "since": "next",
+   "since": "0.2.616",
    "modes": [
     "full"
    ],
@@ -6582,6 +6598,7 @@
   "scene_hall",
   "scene_hall_floor",
   "scene_looks",
+  "scene_ocean_floor",
   "scene_ocean_types",
   "scene_props",
   "scene_render_view",
@@ -6793,6 +6810,7 @@
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
+   "scene.ocean_floor",
    "weather.time",
    "weather.rain",
    "weather.snow",
@@ -7276,6 +7294,7 @@
     "scene.sea_detail",
     "scene.sea_horizon",
     "scene.sea_ground",
+    "scene.ocean_floor",
     "weather.time",
     "weather.rain",
     "weather.snow",
@@ -7580,6 +7599,7 @@
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
+    "tour.sea_floor",
     "tour.lay_touchdown",
     "tour.lay_whole",
     "tour.vessel_work",
@@ -7858,6 +7878,7 @@
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
+   "scene.ocean_floor",
    "weather.time",
    "weather.rain",
    "weather.snow",

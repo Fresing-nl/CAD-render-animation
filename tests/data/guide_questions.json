@@ -26,6 +26,7 @@
  ["camera", ["camera"]],
  ["video", ["animation", "product-video"]],
  ["sea waves", ["ocean-types", "surroundings"]],
+ ["stones on the seabed", ["ocean-floor"]],
  ["update", ["updates"]],
  ["wire rope drum", ["drums", "learn-drums"]],
  ["joint", ["motion", "move-joints"]],

@@ -93,6 +93,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       test_sea.step, task 0081).
   sea   the sea cable test model through the cut-away: the cable from the horn down to the seabed, the CPS set on it
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
+  ocean_floor   the same model close to the touch-down on the detailed ocean floor (view_ocean_floor.jpg, task 0805).
   tracks   the tensioner of the tracks test model after 0.42 m of cable with the top track lifted 0.08 m
       (view_tracks.jpg; Cycles on the processor, as "render").
   spools   the spooling test model after 5 m of wire and 8 m of cable have run: the drum with its level wind and the
@@ -3045,9 +3046,9 @@ def render_tracks():
     log("saved view_tracks", f"{os.path.getsize(out) // 1024} KB")
 
 
-def render_sea():
+def render_sea(floor=False):
     """Task 0081: the sea cable test model through the cut-away after 8 m paid out: the cable from the horn down to
-    the seabed, the CPS set on the catenary."""
+    the seabed, the CPS set on the catenary. ``floor`` (task 0805): close to the touch-down, on Stones and boulders."""
     import addon_utils
     import numpy as np
     addon_utils.enable(pkg(), default_set=True)
@@ -3073,19 +3074,26 @@ def render_sea():
     mod("blender.sea_cut").fit_now(sc)          # task 0532d: the cut-away fitted so this camera sees the touch-down
     mod("blender.sea_cut").redraw(sc)
     log("seen", f"{mod('blender.sea_cut').seen(sc):.3f}")
+    name = "view_ocean_floor" if floor else "view_sea_cutaway"
+    if floor:
+        from mathutils import Matrix, Vector
+        s.sea_floor_kind, s.sea_floor = "BOULDERS", True
+        eye, look = Vector((-14.0, -9.0, -8.0)), Vector((-23.0, 1.0, -15.0))
+        cam.matrix_world = Matrix.Translation(eye) @ (look - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        cam.data.lens = 26.0
     s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 1100, 620, False, SCRATCH
     mod("blender.render").apply_output(sc, s)
     t = time.time()
     assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
     log("render", f"{time.time() - t:.0f} s")
-    out = os.path.join(OUT, "view_sea_cutaway.jpg")
+    out = os.path.join(OUT, name + ".jpg")
     subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", out], check=True)
-    log("saved view_sea_cutaway", f"{os.path.getsize(out) // 1024} KB")
+    log("saved", name, f"{os.path.getsize(out) // 1024} KB")
 
 
-if MODE == "sea":
+if MODE in ("sea", "ocean_floor"):
     try:
-        render_sea()
+        render_sea(floor=MODE == "ocean_floor")
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

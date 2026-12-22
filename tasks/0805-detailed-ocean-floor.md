@@ -43,10 +43,40 @@ The ocean floor looks like a real one wherever it shows: in the cut-away, and la
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, branch `claude/sweet-brown-s71x0m`, 22 Dec 2026 (Opus · effort: see the end).
 
-**What changed:**
+**What a real floor looks like** (Do 1)
 
-**Tested and measured** (name the machine and the model):
+| Floor | What the sources say | What the app draws |
+| --- | --- | --- |
+| Sand | ripples centimetres high, decimetres long; megaripples 10–25 m, sand waves 100–200 m long ([Brown Bank](https://www.mdpi.com/2076-3263/9/3/142/html), [Langeraar](https://www.defensie.nl/binaries/defence/documenten/publications/2019/10/17/sand-waves-in-the-north-sea.-w.-langeraar/Tekst%20Langeraar.pdf)) | ripples 0.28 m apart, megaripples ~6 m apart in patches, long waves ~18 m (shorter than real: a cut-away is 20–60 m wide) |
+| Gravel, stones, boulders | cobbles 64–256 mm, boulders 256–4096 mm ([Remote Sensing 14, 2069](https://epic.awi.de/56026/1/remotesensing-14-02069.pdf)); a mosaic of sand, gravel, shells and big stones ([Cleaver Bank](https://europe.oceana.org/reports/protecting-north-sea-cleaver-bank/), [Borkum](https://europe.oceana.org/reports/protecting-north-sea-borkum-stones/)) | pebbles 3–10 cm, stones 12–50 cm, boulders 0.4–2.6 m, more of them in the coarse patches |
+| Mud | 0.35–0.52 burrows per m² ([NIFCA 2025](https://nifca.gov.uk/wp-content/uploads/2026/04/NIFCA-Burrow-Count-Survey-2025-Report.pdf)) | about 0.6 burrows per m² in low mounds |
+| Scour at a pile | 1.3 x the pile's width is the design guidance, measured ~1.05 and up to 0.44 x ([WES 2025](https://wes.copernicus.org/articles/10/2189/2025/wes-10-2189-2025.pdf), [Garcia 2025](https://tethys.pnnl.gov/sites/default/files/publications/Garcia_et_al_2025.pdf)) | 0.22 x, at most 1 m: shallower on purpose, a deep hole hides the pile's foot |
 
-**Open points / follow-up tasks:**
+At 3 m a viewer must see ripples, shells and pebbles; at 20 m stones, their hollows, patches of coarser ground; at 100 m the
+patches, the long waves and the boulders. No source found for how deep seaweed grows (12–35 m here: an assumption).
+
+**What changed**
+
+- New `core/ocean_floor.py` (the five floors as numbers, the light on the bed, the clear ways, the shapes) and
+  `blender/ocean_floor.py` (Geometry Nodes for the ground and the things, materials, ways). Everything lies on cells counted in the
+  seabed's own coordinates, in a window that stays with the vessel: ground comes in for ever, no repeat, the same every time.
+- `surroundings.py`: the hook in `_build_under_water`, the bed's light in the seabed's and stones' materials, the soil
+  section's and the water's lower edge follow the floor. **The hook was made before 0638 merged** (it still runs).
+- Settings: `sea_floor` (off in every older project, on in a new one), `sea_floor_kind`, `sea_floor_much`, `sea_floor_left`.
+- Function `scene.ocean_floor`, tour stop `sea_floor`, PC-check line `scene.ocean_floor`, guide section with a picture.
+
+**Tested and measured** (4-core web machine, no graphics card)
+
+@@MEASURED@@
+
+**Open points / follow-up tasks**
+
+- The 3D view draws the ground and the boulders only (playing stays quick); stones, pebbles, shells and seaweed come in a render.
+- The web 3D page keeps its own plain sand (said in the guide).
+- Study 0597 F / 0646 (a camera under water without the cut-away): `ocean_floor.make` takes any box; without a cut-away
+  only the plain square is made, as nobody sees it from above.
+- 0795 (moving sand) can add to the height group "FR floor height".
+
+**Model and effort:** @@EFFORT@@

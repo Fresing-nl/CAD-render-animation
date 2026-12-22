@@ -3397,7 +3397,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
 # volume that absorbs and glows in the water's colour, ``core/sea.py``) fades whatever is seen through its walls.
 
 SEABED_MOTION = "FR seabed motion"         # the empty the seabed follows (made and driven by the sea cables: paths_sea)
-UNDER_ROLES = ("seabed", "stones", "sea_cut", "soil")
+UNDER_ROLES = ("seabed", "stones", "sea_cut", "soil", "floor_ways")
 CUT_ATTRS = ("fr_seacut_o", "fr_seacut_u", "fr_seacut_s")
 STONES = 420
 STONES_NEAR = 0.6                          # share of the stones within 12 m of the box (the rest within 250 m)
