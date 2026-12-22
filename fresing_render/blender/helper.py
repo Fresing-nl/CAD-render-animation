@@ -38,17 +38,19 @@ def _on_load(*_args) -> None:
 
 
 class Bound:
-    """The scene a conversation is about – by its name, and only as long as its project is open (every new project's
-    scene is called "Scene")."""
+    """The scene a conversation is about, only as long as its project is open (every new project's scene is called
+    "Scene"); a scene renamed meanwhile is still the same."""
 
     def __init__(self, scene):
-        self._scene, self._opened = scene.name, _OPENED[0]
+        self._name, self._uid, self._opened = scene.name, scene.session_uid, _OPENED[0]
 
     @property
     def scene(self):
-        sc = bpy.data.scenes.get(self._scene) if self._opened == _OPENED[0] else None
-        if sc is None:
+        if self._opened != _OPENED[0]:
             raise H.Refused(ENDED)
+        sc = next((s for s in bpy.data.scenes if s.session_uid == self._uid), None) or bpy.data.scenes.get(self._name)
+        if sc is None:
+            raise H.Refused(f"The scene '{self._name}' this conversation is about is no longer in the project.")
         return sc
 
 

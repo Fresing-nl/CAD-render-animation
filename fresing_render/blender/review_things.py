@@ -653,8 +653,7 @@ def _know_again() -> None:
     if not f or not S.Store(f, who()).exists():
         return
     h = S.Store(f, who()).head()
-    if not h.get("broken") and (h["project"] == project_id()
-                                or S.same_file(h.get("file"), bpy.path.abspath(bpy.data.filepath))):
+    if not h.get("broken") and _is_own(h, project_id()):
         _MINE.update(path=_norm(bpy.data.filepath), id=h["project"], seen=True)
 
 
@@ -765,6 +764,22 @@ def _stamp(scene=None) -> None:
             sc[STAMP] = pid
 
 
+def _is_own(h: dict, pid: str) -> bool:
+    """Is the folder with the head ``h`` the open project's (its id ``pid``)? By the id; for a file written before it
+    got its id (a mark, then closed; Save As) also by what the folder noted of it: the file's size and time, or the id
+    it was copied from. A project known in this session goes by its id alone."""
+    if pid and h["project"] == pid:
+        return True
+    if _MINE["id"] and _MINE["path"] == _norm(bpy.data.filepath):
+        return False
+    return bool(pid) and h.get("from") == pid or S.same_file(h.get("file"), bpy.path.abspath(bpy.data.filepath))
+
+
+def _in_the_way(f: str) -> bool:
+    """Something lies under the folder's name that is not a normal folder: a file, a link."""
+    return os.path.lexists(f) and (S._is_link(f) or not os.path.isdir(f))
+
+
 def _source(f: str, pid: str) -> str:
     """Where this project's own notes lie when they are not beside it ('' = not found)."""
     src = _LEFT["src"]
@@ -789,6 +804,12 @@ def state(scene=None) -> dict:
     seen = _MINE["seen"] and _MINE["path"] == _norm(bpy.data.filepath)
     name = os.path.basename(f)
     st = S.Store(f, who())
+    if _in_the_way(f):
+        src = _source(f, pid)
+        out.update(kind="other", says=f"The review notes cannot be kept: \"{name}\" beside the project is not a normal "
+                                      "folder (a file, or a link to another place)",
+                   choices=[(ASIDE, "Rename it, copy the notes here" if src else "Rename it, start new notes")])
+        return out
     if not st.exists() and not st.has_lines():
         out["kind"] = "missing" if pid else "none"
         if pid:
@@ -807,8 +828,7 @@ def state(scene=None) -> dict:
         if seen:
             out["kind"], out["choices"] = "own", []
         return out
-    known = bool(_MINE["id"]) and _MINE["path"] == _norm(bpy.data.filepath)     # (then its id decides, never the file)
-    if pid and h["project"] == pid or not known and S.same_file(h.get("file"), bpy.path.abspath(bpy.data.filepath)):
+    if _is_own(h, pid):
         out["kind"] = "own"
         return out
     if pid:
@@ -878,12 +898,12 @@ def solve(scene, action: str) -> str:
         return "These are this project's review notes now"
     src = _source(f, pid) if action in (BRING, ASIDE) else ""
     said = ""
-    if action == ASIDE:
+    if action == ASIDE or action == BRING and _holds_something(f):
         said = f" – the other folder is called \"{os.path.basename(S.put_aside(f))}\" now"
     if src:
         new = S.new_project_id()
         try:
-            S.copy_to(src, f, who(), new, file)
+            S.copy_to(src, f, who(), new, file, pid)
         except S.Refused as exc:
             _LEFT.update(src=src, why=str(exc))
             raise
@@ -891,6 +911,13 @@ def solve(scene, action: str) -> str:
         return "This project has its own copy of its review notes now" + said
     _be(S.Store(f, who()).make(file)["project"], scene)
     return "New review notes started" + said
+
+
+def _holds_something(f: str) -> bool:
+    try:
+        return bool(os.listdir(f))
+    except OSError:
+        return False
 
 
 def _save_begins(*args) -> None:
@@ -907,46 +934,64 @@ def _save_ends(failed: bool = False) -> None:
         return
     old, target = _SAVES.pop()
     here = bpy.data.filepath
-    if failed or not target or _norm(here) != _norm(target) or _norm(old) == _norm(target):
+    if failed or not target or _norm(here) != _norm(target):
         return
     was = _norm(old)
+    if was == _norm(target):                               # an ordinary save: the file carries its id now
+        if _MINE["id"] and _MINE["path"] == was and may_write():
+            st = S.Store(folder(), who())
+            if st.exists() and st.head().get("project") == _MINE["id"]:
+                st.settled()
+        return
+    trust = folder(old) if old and _MINE["seen"] and _MINE["path"] == was else ""
     pid = _MINE["id"] if _MINE["id"] and _MINE["path"] == was else _stamped(_local_scenes())
     _MINE.update(path=_norm(here), id=pid, seen=False)
     left = dict(_LEFT)
     _LEFT.update(src="", why="")
     try:
-        _take_along(old, pid, left["src"])
+        _take_along(old, pid, left["src"], trust)
     finally:
         from . import review_marks
         review_marks.changed()
 
 
-def _take_along(old: str, pid: str, left: str) -> None:
+def _take_along(old: str, pid: str, left: str, trust: str = "") -> None:
+    """``trust``: the first project's folder, seen to be its own in this session – taken also when its own file cannot
+    be read by now."""
     if not pid:
         return
     f = folder()
     st = S.Store(f, who())
-    if st.exists() or st.has_lines():
-        # its own notes lie there already (saved back from a recovered copy): fine; another's: ``state`` says so
-        if not st.exists() or st.head().get("project") != pid:
-            _LEFT.update(src=_first_own((folder(old) if old else "", left), pid))
-        return
-    src = _first_own((folder(old) if old else "", left), pid) or S.find_beside(f, pid)
+    src = _first_own((folder(old) if old else "", left), pid, trust)
+    twin = False
+    if st.exists() or st.has_lines() or _in_the_way(f):
+        if src and S.same_place(src, f):        # the same file on the disk by another way to it (a mapped drive, a link)
+            return
+        twin = st.exists() and not _in_the_way(f) and st.head().get("project") == pid
+        if not twin or not src:
+            # another's: ``state`` says so. Its own, and no other: saved back from a recovered copy, fine
+            _LEFT.update(src="" if twin else src)
+            return
+    src = src or S.find_beside(f, pid)
     if not src:
         return
     new = S.new_project_id()
     try:
-        S.copy_to(src, f, who(), new, S.fingerprint(bpy.path.abspath(bpy.data.filepath)))
+        if twin or _holds_something(f):         # a copy made by hand, with the same id: the project saved over it
+            S.put_aside(f)                      # brings its newer notes; that copy's stay beside
+        S.copy_to(src, f, who(), new, S.fingerprint(bpy.path.abspath(bpy.data.filepath)), pid)
     except S.Refused as exc:
         _LEFT.update(src=src, why=str(exc))
         return
     _be(new)
 
 
-def _first_own(folders, pid: str) -> str:
+def _first_own(folders, pid: str, trust: str = "") -> str:
     for p in folders:
-        if p and S.Store(p, who()).exists() and S.Store(p, who()).head().get("project") == pid:
-            return p
+        if p and S.Store(p, who()).exists():
+            h = S.Store(p, who()).head()
+            if h.get("project") == pid or h.get("broken") and p == trust:
+                return p
     return ""
 
 

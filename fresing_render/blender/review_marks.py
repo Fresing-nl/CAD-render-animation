@@ -130,6 +130,9 @@ def refresh(scene) -> list:
                     S["deep"][key_of(st)] = (ln.get("print", ""), [c for c in ln["checks"] if _is_check(c)])
         kids = RM._cad_children(scene) if S["deep"] else None
         prints = {key_of(st): RM.print_now(scene, st, kids)["print"] for st in all_steps if key_of(st) in S["deep"]}
+    elif not lock:                                        # no motions, but perhaps notes of cards: still asked
+        _none, why = _store(scene)
+        why = why if S["choices"] else ""
     windows = RM._step_windows(scene) if all_steps else None
     rows = []
     for i, st in enumerate(all_steps):

@@ -95,7 +95,8 @@ def changes(scene, state: str) -> list:
     for ln in list(store.lines() if store is not None else ()) + [dict(b, e=e, id=i) for e, i, b in S["held"]]:
         if ln["e"] == "record":
             rows[ln["id"]] = {"id": ln["id"], "title": ln.get("title", ""), "state": ln.get("state", ""),
-                              "thing": (ln.get("thing") or {}).get("name", ""), "field": ln.get("field", "")}
+                              "thing": ln["thing"].get("name", "") if isinstance(ln.get("thing"), dict) else "",
+                              "field": ln.get("field", "")}
         elif ln["e"] == "record.set" and ln["id"] in rows:
             rows[ln["id"]]["state"] = ln.get("state", "")
     return [r for r in rows.values() if state in ("all", "", r["state"])]
@@ -544,13 +545,16 @@ def _make(scene, rec: dict, notes: list, undo: list) -> str:
             if under is None:
                 raise No(f"It rides on '{v['rides_on']}', which is not in the project: accept that card first")
             base = next(iter(joints.members(under)), None)
+        def back():                                     # (known before: also a joint made half when the app failed)
+            j = joints.find(scene, name)
+            if j is not None:
+                joints.remove(scene, j)
+        undo.append(back)
         try:
             j = joints.create(scene, v["kind"], objs, origin, d, name=name, base=base, ref=ref)
         except RuntimeError as exc:
             raise No(str(exc)) from None
-        made = j.name
-        undo.append(lambda: joints.remove(scene, joints.find(scene, made)))
-        return made
+        return j.name
     if make == "cylinder":
         _free_name(s.cylinders, name, "cylinder")
         (b, r), pb, pr = helper.cylinder_pins(scene, v["barrel"], v["rod"], v["barrel_pin"], v["rod_pin"])
@@ -670,10 +674,6 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
             setattr(s, f, v)
     elif f in LIMITS:
         was = (ref.use_limits, float(getattr(ref, f)), float(joints.get_value(ref)))
-        ref.use_limits = True
-        setattr(ref, f, float(v))
-        joints.apply_limits(ref, joints._model_size(scene))
-        review_motions.settle(scene)
 
         def back(name=ref.name):
             j = joints.find(scene, name)
@@ -683,6 +683,10 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
                 joints.apply_limits(j, joints._model_size(scene))
                 joints.set_value(j, was[2], use_limits=False)       # (a new limit had pulled it inside)
         undo.append(back)
+        ref.use_limits = True
+        setattr(ref, f, float(v))
+        joints.apply_limits(ref, joints._model_size(scene))
+        review_motions.settle(scene)
     elif f == "parts":
         objs = helper.objects(scene, v)
         try:
@@ -723,7 +727,7 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
 def _settings_back(scene):
     """Puts the scene's own settings (light, background, floor …) back as they are now."""
     s = scene.fresing
-    was = {}
+    was, there, water = {}, {o.name for o in scene.objects}, scene.get("fr_waterline_z")
     for p in s.bl_rna.properties:
         if p.type in ("BOOLEAN", "INT", "FLOAT", "STRING", "ENUM") and not p.is_readonly:
             v = getattr(s, p.identifier)
@@ -742,6 +746,10 @@ def _settings_back(scene):
             s.live_update = live
         if wrong:
             world.apply(scene, s)
+        for ob in [o for o in scene.objects if o.name not in there and o.type == "EMPTY" and not o.children]:
+            bpy.data.objects.remove(ob)                     # the root the app hangs surroundings on, empty again
+        if water is None and "fr_waterline_z" in scene:
+            del scene["fr_waterline_z"]
     return back
 
 
@@ -770,31 +778,55 @@ def _looks_back(scene, thing: str):
     return back
 
 
-def _film(scene) -> str:
-    """The built film's name ('' = none)."""
+def _film(scene) -> dict:
+    """The built film (its name, '' = none; out of date by now?), the frame shown and the range."""
     from . import animation
-    return scene.fresing.anim_baked if animation.has_keys(scene) else ""
+    on = animation.has_keys(scene)
+    return {"name": scene.fresing.anim_baked if on else "", "stale": on and animation.is_stale(scene),
+            "frame": scene.frame_current, "range": (scene.frame_start, scene.frame_end)}
 
 
-def _film_back(scene, was: str) -> str:
+def _inventory(scene) -> tuple:
+    """What a function of the app that failed half way may have left: things, and what each joint moves."""
+    from . import joints
+    s = scene.fresing
+    return ({o.name for o in scene.objects},
+            {j.name: len(joints.members(j)) for j in s.joints},
+            {c.name for c in s.cylinders})
+
+
+def _film_back(scene, film: dict, card: dict) -> str:
     """A refused card leaves the film as it was: built again when it came off, taken off when the card had built one.
     Returns what could not be done, in words."""
     from . import animation
-    if _film(scene) == was:
+    was, now = film["name"], _film(scene)
+    built = any(r["p"]["field"] == "built" for r in card["records"])
+    if now["name"] == was and not built:
         return ""
+    said = ""
     if not was:
-        animation.clear_keys(scene)
+        if now["name"]:
+            animation.clear_keys(scene)
+        scene.frame_start, scene.frame_end = film["range"]
+        if scene.frame_current != film["frame"]:
+            scene.frame_set(film["frame"])
         return ""
+    if now["name"] == was:                                 # the card built the same film again
+        if film["stale"] and not now["stale"]:
+            said = f". The animation '{was}' was out of date and is built new"
+        scene.frame_set(film["frame"])
+        return said
     a = scene.fresing.animations.get(was)
-    frame = scene.frame_current
     try:
         if a is None:
             raise RuntimeError("it is no longer in the project")
         animation.bake(scene, a)
-        scene.frame_set(frame)
+        scene.frame_set(film["frame"])
+        if film["stale"]:
+            said = f". The animation '{was}' was out of date and is built new"
     except Exception as exc:  # noqa: BLE001 - said on the card
-        return f" The animation '{was}' came off and could not be built again ({exc}): Build it"
-    return ""
+        return f". The animation '{was}' came off and could not be built again ({exc}): Build it"
+    return said
 
 
 def _can_be_done(scene, card: dict) -> None:
@@ -881,7 +913,7 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
     except H.Refused as exc:
         raise No(str(exc)) from None
     notes, undo = [], []
-    film = _film(scene)
+    film, had = _film(scene), _inventory(scene)
     motion = any(r["p"]["field"] in (*LIMITS, "parts") or r["op"] == "make" and
                  r["p"]["value"]["make"] in ("joint", "cylinder") for r in card["records"])
     was_busy, review_marks.S["busy"] = review_marks.S["busy"], True
@@ -908,9 +940,14 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
                 try:
                     fn()
                 except Exception as bad:  # noqa: BLE001
-                    left = f" Not all of it could be put back ({bad}): press Ctrl+Z or look at it yourself"
+                    left = f" ({bad})"
             bpy.context.view_layer.update()
-            left += _film_back(scene, film)
+            left = left or (" " if _inventory(scene) != had else "")
+            if left:
+                left = f" – not all of it could be put back{left.rstrip()}: press Ctrl+Z once"
+                from . import ops_panels
+                ops_panels.undo_step("A refused change, half made")       # (Ctrl+Z then stands before the card)
+            left += _film_back(scene, film, card)
             for rec in card["records"]:
                 rec.update(made="", written=None, said="")
             raise No((f"Nothing was changed: {exc}" if len(card["records"]) > 1 and not left else str(exc)) + left) \

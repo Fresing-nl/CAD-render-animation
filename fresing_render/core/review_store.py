@@ -136,6 +136,13 @@ def _is_link(path: str) -> bool:
     return os.path.islink(path) or getattr(os.path, "isjunction", lambda _p: False)(path)
 
 
+def same_place(a: str, b: str) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def _copy_files(src: str, dst: str, skip=()) -> None:
     """Every normal file and folder of ``src`` (links are never followed, half files of a writer never taken)."""
     os.makedirs(dst)
@@ -149,10 +156,11 @@ def _copy_files(src: str, dst: str, skip=()) -> None:
             shutil.copyfile(a, b)
 
 
-def copy_to(src: str, dst: str, who: dict, project: str, file=None) -> None:
+def copy_to(src: str, dst: str, who: dict, project: str, file=None, came_from: str = "") -> None:
     """The review folder ``src`` copied whole to ``dst`` as the notes of ANOTHER project (id ``project``, its owner
     ``who``); ``src`` stays as it is. Made beside ``dst`` under a passing name and renamed when it is whole: never half
-    a folder. Refused in words when it cannot be made; nothing is written over."""
+    a folder. Refused in words when it cannot be made; nothing is written over. ``came_from``: the id the project file
+    on the disk still carries (kept as "from" until its next save: ``settled``)."""
     if _is_link(src) or not os.path.isdir(src):
         raise Refused("the review folder is not there or is a link to another place")
     if os.path.lexists(dst):
@@ -167,7 +175,7 @@ def copy_to(src: str, dst: str, who: dict, project: str, file=None) -> None:
         _copy_files(src, tmp, skip=("project.json",))
         st = Store(tmp, who)
         with open(st.head_file, "w", encoding="utf-8") as fh:
-            json.dump(st._head(project, file), fh)
+            json.dump(dict(st._head(project, file), **({"from": came_from} if came_from else {})), fh)
         os.rename(tmp, dst)
     except OSError as exc:
         raise Refused(f"the review folder could not be copied ({exc.strerror or exc})") from exc
@@ -520,22 +528,35 @@ class Store:
     def note_file(self, file) -> None:
         """The user said that this folder is the open project's: its file's fingerprint goes into ``project.json``
         (written whole, renamed over the old one)."""
-        why, h = self.problem(), self.head()
-        if why or h.get("broken") or not file:
+        h = self.head()
+        if not h.get("broken") and file:
+            self._write_head(dict(h, file=file))
+
+    def settled(self) -> None:
+        """The project file carries its own id now: what stood in for it ("file", "from") goes, so that another
+        project's file under this name is never taken for this one."""
+        h = self.head()
+        if not h.get("broken") and ("file" in h or "from" in h):
+            self._write_head({k: v for k, v in h.items() if k not in ("file", "from")})
+
+    def _write_head(self, d: dict) -> None:
+        if self.problem():
             return
         tmp = f"{self.head_file}.{self.who['id']}.part"
         try:
             with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump(dict(h, file=file), fh)
+                json.dump(d, fh)
             os.replace(tmp, self.head_file)
         except OSError:                              # (read-only: asked again when it is opened unsaved next time)
             if os.path.lexists(tmp):
                 os.remove(tmp)
 
     def has_lines(self) -> bool:
-        """Writers' files lie in the folder (also when its own file is gone)."""
+        """Somebody's notes lie in the folder – writers' files, a colleague's – also when its own file is gone."""
         try:
-            return any(is_writer_file(n) for n in os.listdir(self.folder))
+            if any(is_writer_file(n) for n in os.listdir(self.folder)):
+                return True
+            return any(n.endswith(NOTES_SUFFIX) for n in os.listdir(os.path.join(self.folder, "in")))
         except OSError:
             return False
 
@@ -546,7 +567,7 @@ class Store:
                 d = json.load(fh)
         except (OSError, ValueError, RecursionError):
             d = None
-        if not isinstance(d, dict) or not isinstance(d.get("project"), str):
+        if not isinstance(d, dict) or not isinstance(d.get("project"), str) or not d["project"].isascii():
             return {"broken": True, "says": "The review folder's own file could not be read – nobody counts as the "
                                             "project's owner until it can"}
         self.project_id = d["project"]

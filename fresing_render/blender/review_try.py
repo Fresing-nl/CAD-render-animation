@@ -489,13 +489,14 @@ _SHARED: dict = {}                   # (the try's mark, a scene's session id) ->
 def _shares(owner, scene, raw) -> bool:
     """Does ``scene`` show the objects a try of the scene ``owner`` moves (Blender's New Scene > Linked Copy)? The
     joints' helpers, the cylinders' and mechanisms' frames; a try has one answer per scene, looked up once."""
-    key = (raw, scene.session_uid)
+    key = (raw, scene.session_uid, len(scene.objects))      # (parts linked in or taken out: looked up again)
     if key not in _SHARED:
         s = owner.fresing
         mine = [x for j in s.joints for x in (j.frame, j.motion)] + \
                [getattr(c, "frame", None) for lst in (s.cylinders, s.mechanisms) for c in lst]
         names = {o.name for o in mine if o is not None}
-        _SHARED.clear()
+        if len(_SHARED) > 50:
+            _SHARED.clear()
         _SHARED[key] = any(o.name in names and o.library is None for o in scene.objects)
     return _SHARED[key]
 
