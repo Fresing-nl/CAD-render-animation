@@ -42,7 +42,7 @@ def _clean() -> None:
     MOVED.clear()
     S.update(on=False, scene="", key="", rows=None, dirty=True, at=0.0, timer=False, said="", field="", typed=None,
              small=False, job=None, words="", deep={}, move=None, card=None, side="", hover="", refused="",
-             points=[], busy=False)
+             points=[], busy=False, choices=[])
 
 
 _clean()
@@ -63,12 +63,13 @@ def locked(scene) -> bool:
 
 
 def _store(scene):
-    """(the review folder or None, why there is none in words)."""
+    """(the review folder or None, why there is none in words) – never another project's (task 0835h)."""
     from ..core.review_store import Refused
     from . import review_things as R
     try:
         st = R.state(scene)
-        if not st["exists"]:
+        S["choices"] = st["choices"]
+        if st["kind"] not in ("own", "broken"):
             return None, st["says"]
         return R.store(scene, make=False), st["says"]
     except (Refused, OSError) as exc:
@@ -110,6 +111,7 @@ def refresh(scene) -> list:
     lock = locked(scene)
     all_steps = RM.steps(scene)
     marks, prints, why = {}, {}, ""
+    S["choices"] = []
     if not lock and all_steps:
         store, why = _store(scene)
         if store is not None:
@@ -120,7 +122,8 @@ def refresh(scene) -> list:
                 last = RM.last_checks(scene, store)
             except Exception as exc:  # noqa: BLE001 – a folder that cannot be read: the list without it
                 why, last = f"The review notes could not be read: {exc}", {}
-            by_id = {k: ln for k, ln in last.items() if isinstance(ln.get("checks"), list)}
+            by_id = {k: ln for k, ln in last.items() if isinstance(ln.get("checks"), list)
+                     and isinstance(ln.get("print", ""), str)}
             for st in all_steps:
                 ln = by_id.get(C.about(st["link"], "c"))
                 if ln is not None and key_of(st) not in S["deep"]:
@@ -142,7 +145,7 @@ def refresh(scene) -> list:
             if m["state"] == "fell":
                 row["why"] = B.fallen(m["says"], row["day"])
         rows.append(row)
-    if not lock and RT.STAMP in scene:                    # a tried value counts for nothing yet: no mark moves for it
+    if not lock and RT.blocked(scene):                    # a tried value counts for nothing yet: no mark moves for it
         old = {r["key"]: r for r in S["rows"] or ()} if S["scene"] == scene.name else {}
         for r in rows:
             if r["key"] in old:
@@ -791,6 +794,8 @@ def mark(scene) -> str:
     row = _open_card(scene)
     if RT.STAMP in scene:
         raise No("A value is being tried: Apply or Reset it first")
+    if RT.blocked(scene):                                 # in another scene that shows the same parts (task 0835h)
+        raise No(RT.blocked(scene))
     if RM.ref(scene, row["step"]) is None:
         raise No("That motion is no longer in the project")
     stop_move()
@@ -812,6 +817,8 @@ def job_start(scene, only: str = ""):
         raise No("In the Client view the motions can only be looked at")
     if RT.STAMP in scene:
         raise No("A value is being tried: Apply or Reset it first")
+    if RT.blocked(scene):                                 # in another scene that shows the same parts (task 0835h)
+        raise No(RT.blocked(scene))
     if S["job"] is not None:
         raise No("The motions are being checked already")
     stop_move()

@@ -16,6 +16,7 @@ import tempfile
 
 import bpy
 import numpy as np
+from bpy.app.handlers import persistent
 from mathutils import Vector
 
 from ..core import helper_tools as H
@@ -26,6 +27,29 @@ PICTURE = (960, 540)   # px: the largest picture a helper gets
 MOST_HIDDEN = 40
 
 _PARTS: dict = {"key": None, "rows": None, "objs": None}
+_OPENED = [0]          # how many projects were opened: a conversation belongs to the one it began in (task 0835h)
+ENDED = "Another project was opened: this conversation ended with the project it was about. Start a new one."
+
+
+@persistent
+def _on_load(*_args) -> None:
+    _OPENED[0] += 1
+    _PARTS.update(key=None, rows=None, objs=None)
+
+
+class Bound:
+    """The scene a conversation is about – by its name, and only as long as its project is open (every new project's
+    scene is called "Scene")."""
+
+    def __init__(self, scene):
+        self._scene, self._opened = scene.name, _OPENED[0]
+
+    @property
+    def scene(self):
+        sc = bpy.data.scenes.get(self._scene) if self._opened == _OPENED[0] else None
+        if sc is None:
+            raise H.Refused(ENDED)
+        return sc
 
 
 # ------------------------------------------------------------------------------------------------ parts by name
@@ -173,18 +197,8 @@ def joint_axis(scene, spec: dict) -> tuple:
 
 # ------------------------------------------------------------------------------------------------ the project
 
-class Project:
+class Project(Bound):
     """The open project, as ``core.helper_tools.Project`` asks for it."""
-
-    def __init__(self, scene):
-        self._scene = scene.name
-
-    @property
-    def scene(self):
-        sc = bpy.data.scenes.get(self._scene)
-        if sc is None:
-            raise H.Refused("Another project is open now: ask again.")
-        return sc
 
     # ---------------------------------------------------------------- what is there
     def parts(self) -> list:
@@ -487,6 +501,16 @@ def _named(scene, geo, left: list, moved) -> list:
                 up = build.logical_parent(up)
         names.append(name)
     return sorted(set(names))
+
+
+def register() -> None:
+    if _on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load)
+
+
+def unregister() -> None:
+    while _on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_on_load)
 
 
 # ------------------------------------------------------------------------------------------------ the door
