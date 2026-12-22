@@ -219,6 +219,8 @@ def flow():
     w2, area = browser()
     area.spaces.active.params.directory = TMP.encode()
     area.spaces.active.params.filename = "by hand"
+    win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=win.x + 900, y=win.y + 700)      # (the question opens there)
+    yield 0.3
     with bpy.context.temp_override(window=w2, area=area, region=next(r for r in area.regions if r.type == "WINDOW")):
         bpy.ops.file.execute("INVOKE_DEFAULT")
     yield lambda: browser()[1] is None

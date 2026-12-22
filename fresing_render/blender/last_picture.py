@@ -304,6 +304,7 @@ class FRESING_OT_save_picture(bpy.types.Operator, ExportHelper):
         return {"CANCELLED"}
 
     def execute(self, context):
+        from ..core import picture_file
         from . import render
         scene = context.scene
         rcp, _final = self._recipe(scene)
@@ -314,7 +315,7 @@ class FRESING_OT_save_picture(bpy.types.Operator, ExportHelper):
         if self.over == "ASK" and os.path.lexists(out):
             return self._question(context, out)
         try:
-            os.makedirs(os.path.dirname(out), exist_ok=True)
+            picture_file.make_folder(os.path.dirname(out))
             path_ = render.write_picture(scene, rcp, out, replace=self.over == "REPLACE")
         except Exception as exc:  # noqa: BLE001 - any refusal: said, and the picture stays in memory
             log(f"Save picture… to {out} failed: {exc!r}")

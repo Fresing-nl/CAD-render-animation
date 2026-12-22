@@ -535,10 +535,13 @@ def _make_and_put(scene, make, final: str, replace: bool) -> str:
     """Task 0835b: ``make(working folder)`` makes the finished picture and returns its file; it is brought to ``final``
     whole or not at all. The working folder is the PC's own temporary one; when that has no room, one beside the target."""
     room = _room(scene)
-    places = [tempfile.gettempdir(), os.path.dirname(os.path.abspath(final))]
-    free = picture_file.free_space(places[0])
-    if free is not None and free < 3 * room:
-        places.reverse()
+    places = [os.path.dirname(os.path.abspath(final))]
+    try:
+        temp = tempfile.gettempdir()
+        free = picture_file.free_space(temp)
+        places.insert(1 if free is not None and free < 3 * room else 0, temp)
+    except OSError:                                      # no temporary folder that works
+        pass
     error = None
     for place in places:
         work = ""
@@ -601,7 +604,7 @@ def save_picture(scene, rcp: dict, final: str) -> tuple[str, str]:
     file, '' or why its own folder refused it); raises when both refused."""
     from . import last_picture
     try:
-        os.makedirs(os.path.dirname(final), exist_ok=True)
+        picture_file.make_folder(os.path.dirname(final))
         return write_picture(scene, rcp, final), ""      # (a name taken while it rendered: the next free one)
     except Exception as exc:  # noqa: BLE001 - rights, a drive that is gone, a folder Windows guards, a full disk
         last_picture.log(f"{final} was refused: {exc!r}")
@@ -610,7 +613,7 @@ def save_picture(scene, rcp: dict, final: str) -> tuple[str, str]:
             raise
         first = exc
     try:
-        os.makedirs(folder, exist_ok=True)
+        picture_file.make_folder(folder)
         path = write_picture(scene, rcp, os.path.join(folder, os.path.basename(final)))
     except Exception as exc:  # noqa: BLE001
         last_picture.log(f"{folder} was refused too: {exc!r}")

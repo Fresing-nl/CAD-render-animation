@@ -510,6 +510,14 @@ def test_no_room_in_the_temporary_folder_is_no_reason_to_fail(noisy, tmp_path, m
     assert render.write_picture(noisy, _rcp(noisy), final) == final and os.listdir(tmp_path) == ["Front.png"]
 
 
+def test_without_any_temporary_folder_it_is_made_beside_the_target(noisy, tmp_path, monkeypatch):
+    def none():
+        raise FileNotFoundError(errno.ENOENT, "No usable temporary directory found")
+    monkeypatch.setattr(render.tempfile, "gettempdir", none)
+    final = str(tmp_path / "Front.png")
+    assert render.write_picture(noisy, _rcp(noisy), final) == final and os.listdir(tmp_path) == ["Front.png"]
+
+
 def test_a_full_folder_sends_it_to_pictures_with_plain_words(noisy, tmp_path, monkeypatch):
     monkeypatch.setattr(render, "rescue_dir", lambda: str(tmp_path / "Pictures"))
     real = render.picture_file.put

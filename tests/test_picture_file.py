@@ -108,7 +108,7 @@ def test_a_picture_open_in_another_program_is_kept_and_so_is_the_new_one(made, m
         real(a, b)
     monkeypatch.setattr(P.os, "replace", held)
     new = P.put(str(f), str(old), replace=True)
-    assert os.path.basename(new) == "Front_002.png" and P.check(new) == (7, 5) and len(asked) == P.TRIES + 1
+    assert os.path.basename(new) == "Front_002.png" and P.check(new) == (7, 5) and len(asked) == P.TRIES
     assert old.read_bytes() == b"the approved picture" and len(os.listdir(old.parent)) == 2
 
 
@@ -126,3 +126,44 @@ def test_the_words_are_plain_on_any_windows(monkeypatch):
     monkeypatch.setattr(P, "WINDOWS", True)
     assert "too long (300 characters" in P.words(err(errno.ENOENT, None, "x" * 300))
     assert P.words(err(errno.EINVAL, None, "a?.png")) == "that name cannot be used for a file"
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Front.png")
+    assert "Controlled folder access" in P.words(err(errno.ENOENT, None, here))      # the folder is there all the same
+    assert P.words(err(errno.EINVAL, 1326, here)) == P.words(err(errno.EMFILE)) == "the PC refused to write there"
+    monkeypatch.setattr(P, "_there", lambda _p: False)
+    assert P.words(err(errno.ENOENT, 3, here)) == P.LOST
+
+
+def test_a_name_taken_in_the_last_moment_is_not_written_over(made, monkeypatch):
+    f, old = made
+    old.unlink()
+    real = P._rename_new
+
+    def late(part, final):
+        if final == str(old) and not old.exists():
+            old.write_bytes(b"a colleague's picture")
+        real(part, final)
+    monkeypatch.setattr(P, "_rename_new", late)
+    assert os.path.basename(P.put(str(f), str(old), replace=True)) == "Front_002.png"
+    assert old.read_bytes() == b"a colleague's picture"
+
+
+def test_a_drive_without_flush_and_a_share_without_rename_still_take_it(made, monkeypatch):
+    f, old = made
+    monkeypatch.setattr(P, "PAUSE", 0.0)
+
+    def no_flush(_fd):
+        raise OSError(errno.EBADF, "Bad file descriptor")
+
+    def no_rename(_a, _b):
+        raise PermissionError(errno.EACCES, "no")
+    monkeypatch.setattr(P.os, "fsync", no_flush)
+    assert P.check(P.put(str(f), str(old), replace=True)) == (7, 5)
+    monkeypatch.setattr(P, "_rename_new", no_rename)
+    new = P.put(str(f), str(old))
+    assert P.check(new) == (7, 5) and sorted(os.listdir(old.parent)) == ["Front.png", "Front_002.png"]
+
+
+def test_a_refused_folder_leaves_no_empty_ones(tmp_path):
+    with pytest.raises(OSError) as exc:
+        P.make_folder(str(tmp_path / "a" / "b" / ("x" * 300)))
+    assert "too long" in P.words(exc.value) and os.listdir(tmp_path) == []

@@ -159,46 +159,110 @@ def _same(a: str, b: str) -> bool:
                 return True
 
 
+def _write(made: str, path: str) -> None:
+    """``made`` into the new file ``path``, on disk and compared byte for byte."""
+    with open(made, "rb") as src, open(path, "xb") as dst:
+        shutil.copyfileobj(src, dst, BLOCK)
+        dst.flush()
+        try:
+            os.fsync(dst.fileno())
+        except OSError as exc:            # (a drive or share that knows no flush; Windows says EBADF for each: the
+            if exc.errno not in (errno.EINVAL, errno.ENOTSUP, errno.ENOSYS, errno.EBADF):     # comparison judges)
+                raise
+    if not _same(made, path):
+        raise Broken("the folder did not keep the whole picture")
+
+
+def _rename_new(part: str, final: str) -> None:
+    """``part`` becomes ``final``, never over a file that came there meanwhile (FileExistsError)."""
+    if WINDOWS:
+        os.rename(part, final)                            # (Windows refuses a name that is there)
+        return
+    try:
+        os.link(part, final)
+    except FileExistsError:
+        raise
+    except OSError:                                       # a file system without links
+        if os.path.lexists(final):
+            raise FileExistsError(errno.EEXIST, "File exists", final) from None
+        os.replace(part, final)
+
+
+def _as_new(made: str, part: str, final: str) -> str:
+    """``part`` under the name ``final``, or the first free one behind it."""
+    tries = 0
+    while True:
+        final = free_name(final)
+        try:
+            _rename_new(part, final)
+            return final
+        except FileExistsError:
+            continue                                      # taken in this very moment: the next one
+        except OSError as exc:
+            if not _held(exc):
+                raise
+            tries += 1
+            if tries < TRIES:
+                time.sleep(PAUSE)
+                continue
+        # a share where files may be made but not renamed: written straight under its name
+        try:
+            _write(made, final)
+            return final
+        except FileExistsError:
+            continue
+        except BaseException:
+            _remove(final)
+            raise
+
+
+def _remove(path: str) -> None:
+    """Takes a file of ours away; one a virus scan still holds is tried again for ~2 s."""
+    for _i in range(TRIES):
+        try:
+            os.remove(path)
+            return
+        except PermissionError:
+            time.sleep(PAUSE)
+        except OSError:
+            return
+
+
 def put(made: str, final: str, replace: bool = False) -> str:
     """Bring the checked picture ``made`` to ``final``; returns where it is. ``replace``: over an older picture of that
     name (else, and when that one cannot be replaced, the next free name). Raises when the folder refuses it; the older
     picture is untouched then and nothing half is left behind."""
     part = os.path.join(os.path.dirname(final), f".fr{uuid.uuid4().hex[:6]}")   # (short: a deep folder stays possible)
     try:
-        with open(made, "rb") as src, open(part, "xb") as dst:
-            shutil.copyfileobj(src, dst, BLOCK)
-            dst.flush()
-            try:
-                os.fsync(dst.fileno())
-            except OSError as exc:                        # (some shares know no fsync: the comparison below judges)
-                if exc.errno not in (errno.EINVAL, errno.ENOTSUP, errno.ENOSYS):
-                    raise
-        if not _same(made, part):
-            raise Broken("the folder did not keep the whole picture")
-        if not replace:
-            final = free_name(final)
-        for i in range(TRIES):
+        _write(made, part)
+        for i in range(TRIES if replace and os.path.lexists(final) else 0):
             try:
                 os.replace(part, final)
-                break
+                return final
             except OSError as exc:
                 if not _held(exc):
                     raise
-                if i + 1 < TRIES:
-                    time.sleep(PAUSE)
-                    continue
-                if not os.path.lexists(final):
-                    raise
-                final = free_name(final)                  # the older one stays as it is
-                os.replace(part, final)
-        if os.path.getsize(final) != os.path.getsize(made):
-            raise Broken("the folder did not keep the whole picture")
-        return final
+                time.sleep(PAUSE)
+        return _as_new(made, part, final)                 # an older one that is held stays as it is
     finally:
-        try:
-            os.remove(part)
-        except OSError:
-            pass
+        _remove(part)
+
+
+def make_folder(folder: str) -> None:
+    """``os.makedirs``; when it is refused half way the folders it made are taken away again."""
+    missing, at = [], os.path.abspath(folder)
+    while at and not os.path.isdir(at) and os.path.dirname(at) != at:
+        missing.append(at)
+        at = os.path.dirname(at)
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError:
+        for f in missing:
+            try:
+                os.rmdir(f)                               # (only an empty one goes)
+            except OSError:
+                pass
+        raise
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -228,32 +292,41 @@ _ERRNO = {
     "the file is too big for that drive": ("EFBIG",),
     "the folder and the name together are too long": ("ENAMETOOLONG",),
     "the folder is not there": ("ENOENT",),
+    "a file stands where the folder should be": ("ENOTDIR", "EEXIST"),
 }
 
 
+def _there(path: str) -> bool:
+    """The drive or share of ``path`` answers."""
+    at = os.path.abspath(path)
+    while os.path.dirname(at) != at:
+        at = os.path.dirname(at)
+    return os.path.isdir(at)
+
+
 def words(exc) -> str:
-    """Why a save failed, in a few plain words."""
+    """Why a save failed, in a few plain words – never the system's own text (Windows gives it in its own language)."""
     if isinstance(exc, OSError):
         win = getattr(exc, "winerror", None)
         for text, codes in _WINDOWS.items():
             if win in codes:
                 return text
-        # Windows answers "not there" for a path it finds too long (a folder: 248 characters)
-        longest = max((len(p) for p in (exc.filename, exc.filename2) if isinstance(p, str)), default=0)
-        gone = win in (2, 3) or (win is None and exc.errno == errno.ENOENT)
-        if WINDOWS and gone and longest >= 248:
-            return f"the folder and the name together are too long ({longest} characters; Windows takes {WINDOWS_PATH})"
-        if WINDOWS and gone and isinstance(exc.filename, str):
-            drive = os.path.splitdrive(exc.filename)[0]
-            if drive and not os.path.exists(drive + os.sep):
+        names = [p for p in (exc.filename, exc.filename2) if isinstance(p, str)]
+        if WINDOWS and names:                             # (Python's own ``open`` says little there: look)
+            longest = max(len(p) for p in names)
+            if any(c in os.path.basename(p) for p in names for c in '<>:"|?*'):
+                return "that name cannot be used for a file"
+            if exc.errno == errno.ENOENT and longest >= 248:   # "not there" is its word for a path it finds too long
+                return (f"the folder and the name together are too long ({longest} characters; Windows takes "
+                        f"{WINDOWS_PATH})")
+            if exc.errno in (errno.ENOENT, errno.EINVAL) and not _there(names[-1]):
                 return LOST
-        if WINDOWS and exc.errno == errno.EINVAL:         # (Python's own file calls say no more than this)
-            bad = any(c in os.path.basename(str(exc.filename or "")) for c in '<>:"|?*')
-            return "that name cannot be used for a file" if bad else LOST
-        for text, names in _ERRNO.items():
-            if exc.errno is not None and exc.errno in [getattr(errno, n, None) for n in names]:
+            if exc.errno == errno.ENOENT and os.path.isdir(os.path.dirname(names[-1])):
+                return "Windows does not let the app write there (Controlled folder access?)"
+        for text, codes in _ERRNO.items():
+            if exc.errno is not None and exc.errno in [getattr(errno, n, None) for n in codes]:
                 return text
-        if exc.strerror:
-            return exc.strerror
+        if exc.errno is not None:
+            return "the PC refused to write there"
     text = " ".join(str(exc).split())
     return text[len("Error: "):] if text.startswith("Error: ") else (text or type(exc).__name__)
