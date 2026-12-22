@@ -787,7 +787,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836g | **Vehicles in the app: choose, random, change afterwards, many at once** | worker | Opus · Medium | open – beside 0836c, lands after it | tasks/0836-vehicles-build.md |
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836c – g | tasks/0836-vehicles-build.md |
 | 0837a | **Lights on the app's own ships** (owner 22 Dec) – navigation lights by the rules, deck floodlights, lit windows | worker | Opus · Medium | open – after 0836a and 0815 | tasks/0837-ships-lights-and-paint.md |
-| 0837b | **Paint and set-ups of the work vessel** (owner 22 Dec) | worker | Opus · Medium | open – after 0815 | tasks/0837-ships-lights-and-paint.md |
+| 0837b | **Paint and set-ups of the work vessel** (owner 22 Dec) | worker | Opus · Medium | open – can start (0815 merged, 0.2.641) | tasks/0837-ships-lights-and-paint.md |
 | 0837c | **More ships and boats, drawn from real ones** (owner 22 Dec) | worker | Opus · High | open – after 0837b; numbers from 0839c; the lead splits it | tasks/0837-ships-lights-and-paint.md |
 | 0838a | **The wake's core: the track through the water, the passage map, the formulas** (owner 22 Dec, 0597 A: the wake first) | worker | Opus · High | running (22 Dec, `claude/sleepy-planck-4x2zkw`) | tasks/0838-wake-round-2.md |
 | 0838b | **The sea draws the new wake** – white, turquoise, calm lane, waves along the curve, slider Trail; pictures for his OK | worker | Opus · High | open – after 0838a, 0805, 0815; lands after 0804 | tasks/0838-wake-round-2.md |
@@ -825,11 +825,16 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – after 0847c, 0800, 0629d | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – after 0847c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c, 0846b | tasks/0847-vehicles-on-their-wheels.md |
-| 0848 | **The new cranes go in together: one Condition, small files** – lands 0807b, c, d, which each built a Condition of their own (65 MB of crane files together, limit 40) | worker | Opus · High | open – after the owner's OK to the pictures of 0807b, c, d; **those three do not queue themselves** | tasks/0848-cranes-together.md |
+| 0848 | **The new cranes go in together: one Condition, small files** – lands 0807b, c, d, which each built a Condition of their own (65 MB of crane files together, limit 40) | worker | Opus · High | open – 0807b, c: pictures OK (owner, 22 / 23 Dec); waits for his OK to 0807d's round 3; **those three do not queue themselves** | tasks/0848-cranes-together.md |
 | 0849 | **A video is only "made" when it can be played** (0835b's report, item 4) | worker | Opus · Medium | open – after 0835b | tasks/0849-video-really-saved.md |
 | 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | running (23 Dec, `claude/elegant-hypatia-8rd6o6`) | tasks/0850-falling-water.md |
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
+| 0851a | **From file to film: cameras and film steps** (0830c C4; **owner 22 Dec: "Where I look now" keeps exactly his view**) – Cut to for a second camera, a copied step keeps its length, better camera names | worker | Sonnet · Medium | open – can start | tasks/0851-from-file-to-film-fixes.md |
+| 0851b | **From file to film: one Time test, one length** (0830c C5) | worker | Sonnet · Medium | open – can start; beside 0849 (not `queue.py`) | tasks/0851-from-file-to-film-fixes.md |
+| 0851c | **From file to film: the ship floats** (0830c C6; **owner 22 Dec: the app suggests a water level**) – a third of the hull's height, said in words | worker | Opus · Medium | open – can start | tasks/0851-from-file-to-film-fixes.md |
+| 0851d | **From file to film: tracks say what was clicked** (0830c C7) | worker | Sonnet · Medium | open – can start | tasks/0851-from-file-to-film-fixes.md |
+| 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | brief later (lead) – after 0845b | tasks/0851-from-file-to-film-fixes.md |
 
 ## Done
 
