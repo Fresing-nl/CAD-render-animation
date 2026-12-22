@@ -1,6 +1,6 @@
 # 0817 – Lifting on a moving ship: the load moves with the deck once, and one spreader after a model update
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** claude/wonderful-tesla-gseljr
 **Started by:** lead, 22 Dec 2026 (0735's report, "Open points"; owner 22 Dec: write the brief)
 **Area:** `blender/vessel_motion.py` (`followers`), `blender/lifting.py` and `blender/lifting_multi*.py` (what rides on the deck), `blender/lifting_wrap.py` (`after_model_update`, `put_on`, `take_off`); in `blender/lifting_rig.py` only `_attach`, `_detach` and `after_model_update`; their tests
 **Not:** `_draw`, `_draw_wrap_spreader` and `core/lifting_shapes.py`: **0813 runs there** · the crane models (0807b – d run) · ratings (0816) · swinging loads (0803)

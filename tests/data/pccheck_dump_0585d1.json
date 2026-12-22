@@ -3708,6 +3708,22 @@
    "code": "d021f5e1010a4ff0"
   },
   {
+   "id": "place.ground_drag",
+   "title": "Place: Drag over the ground – the crane leans with the hillside, an IBC tank stays upright, one step back, the time of a mouse step",
+   "since": "0.2.629",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane on a made-up terrain: dragged off its pad onto the slope it stands on it leaning (Follow the ground), an IBC tank beside it upright; neither sinks nor floats (looked at afresh, corner by corner); 60 mouse steps timed; saved and opened again both stand where they were; rendered small (processor, draft): judge the crane leaning with the slope, the tank straight with a gap under one end",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "place_ground_drag",
+   "code": "cb5b2951e1fddff9"
+  },
+  {
    "id": "place.copy",
    "title": "Copy and paste: the crane copied with its joints and cylinder, both move by themselves",
    "since": "0.2.227",
@@ -5081,7 +5097,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked out again), the project saved (its plants' points emptied in the file) and opened again (the same plants back, point for point); rendered small (processor, draft) from a low camera: judge green trees and darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, nothing pink or floating",
+   "what": "Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked out again), the project saved (its plants' points emptied in the file) and opened again (the same plants back, point for point); rendered small (processor, draft) from a low camera: judge green trees and darker conifers on the hills, a row of bushes (branches with leaves, no balls), grey rocks on the gravel and grass near the camera, nothing pink or floating",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -6316,6 +6332,24 @@
    "code": "6c311f4651fd5b32"
   },
   {
+   "id": "stress.ground_drag",
+   "title": "Stress model: dragging the whole model and a prop over the ground",
+   "since": "0.2.234",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.import_normal"
+   ],
+   "what": "Task 0797: the whole big model, then a tool trolley beside it, dragged over the floor for 120 mouse steps each and put back: the time to take hold and the app's own work per mouse step",
+   "expected": 10,
+   "shows": "That a machine of thousands of parts follows the mouse at once (own work under 5 ms a step)",
+   "not_shown": "Blender's own drawing of the view while it is dragged",
+   "limit": 30,
+   "fn": "stress_ground_drag",
+   "code": "4fd20835bf9e4fdc"
+  },
+  {
    "id": "stress.find_in",
    "title": "Stress model: right-click Find in opens at once",
    "since": "0.2.484",
@@ -6809,6 +6843,7 @@
   "place_copy",
   "place_copy_cable",
   "place_from_project",
+  "place_ground_drag",
   "place_move",
   "place_paste_across",
   "place_remove",
@@ -7148,6 +7183,7 @@
    "structure.move",
    "structure.unlock_popup",
    "place.move",
+   "place.ground_drag",
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
@@ -7652,6 +7688,7 @@
     "structure.move",
     "structure.unlock_popup",
     "place.move",
+    "place.ground_drag",
     "place.copy",
     "place.copy_cable",
     "place.use_setup_on",
@@ -7930,6 +7967,8 @@
     "tour.backtocad",
     "tour.people",
     "tour.place",
+    "tour.ground_lean",
+    "tour.ground_upright",
     "tour.remove",
     "tour.copy",
     "tour.from_project",
@@ -8262,6 +8301,7 @@
    "structure.move",
    "structure.unlock_popup",
    "place.move",
+   "place.ground_drag",
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
