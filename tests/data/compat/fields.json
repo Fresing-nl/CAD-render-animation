@@ -8368,6 +8368,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRPlaceSettings.ground_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRPlaceSettings.name": {
    "default": "",
    "file": "blender/props.py",
@@ -13595,6 +13601,7 @@
     "blender/doublearm.py",
     "blender/finishes.py",
     "blender/gear_window.py",
+    "blender/ground_drag.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/linkages.py",
@@ -13632,6 +13639,7 @@
     "blender/build.py",
     "blender/finishes.py",
     "blender/gear_window.py",
+    "blender/ground_drag.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/machining.py",
@@ -14364,6 +14372,7 @@
   "fr_decal": {
    "files": [
     "blender/decals.py",
+    "blender/ground_drag.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -14453,6 +14462,12 @@
    ],
    "kind": "derived"
   },
+  "fr_dry": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_dtop": {
    "files": [
     "blender/surroundings.py"
@@ -14475,6 +14490,7 @@
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
+    "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_zones.py",
     "blender/maker_water.py",
@@ -15038,6 +15054,13 @@
    "json": true,
    "kind": "choice"
   },
+  "fr_ground": {
+   "files": [
+    "blender/ground_drag.py"
+   ],
+   "json": true,
+   "kind": "choice"
+  },
   "fr_ground_key": {
    "files": [
     "blender/ground_looks.py"
@@ -15181,6 +15204,7 @@
   "fr_house": {
    "files": [
     "blender/cameras.py",
+    "blender/ground_drag.py",
     "blender/house_import.py",
     "blender/toolbox_inbox.py"
    ],
@@ -15576,6 +15600,7 @@
     "blender/assets_scene.py",
     "blender/build.py",
     "blender/fade.py",
+    "blender/ground_drag.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -15635,6 +15660,12 @@
   "fr_lead_rebuild": {
    "files": [
     "blender/lead_motions.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_leaf": {
+   "files": [
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
@@ -16479,6 +16510,7 @@
   },
   "fr_prop": {
    "files": [
+    "blender/ground_drag.py",
     "blender/lifting_zones.py",
     "blender/props.py",
     "blender/surroundings.py"
@@ -16685,6 +16717,7 @@
   },
   "fr_road": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_roads.py"
    ],
    "kind": "derived"
@@ -16846,6 +16879,7 @@
   },
   "fr_scatter_layer": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_scatter.py"
    ],
    "kind": "name"
@@ -17420,6 +17454,7 @@
   },
   "fr_terrain_water": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_water.py"
    ],
    "kind": "derived"
@@ -18427,6 +18462,7 @@
   "fr_ws_part": {
    "files": [
     "blender/cameras.py",
+    "blender/ground_drag.py",
     "blender/maker_workshop.py"
    ],
    "kind": "derived"

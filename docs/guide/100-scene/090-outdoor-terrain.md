@@ -116,7 +116,14 @@ out from about 15 m and is gone beyond about 45 m, so a far meadow is the ground
 renders the full plants. A plant layer may also scatter one of your own props from the asset picker; the travel check
 lists it like any other picked item.
 
-The shapes are simple for now – more realistic trees follow. The test tour's stop "Trees, bushes, rocks and grass"
+**What grows:** three broadleaf trees (oak, birch, alder), two conifers (spruce and Scots pine), three bushes
+(hawthorn, dogwood, grey willow) and tufts of grass, each in several shapes. Every leaf sits on a twig, light shines
+through the leaves, and each plant has its own shade of green with a dry leaf here and there; grass stands higher in
+some patches than in others, with dry blades between. Far from the camera a plant is drawn with fewer, larger leaves –
+the same plant, so nothing jumps when the camera moves closer. A project made before this keeps every plant in its place
+and gets the new shapes when it is opened.
+
+The test tour's stop "Trees, bushes, rocks and grass"
 shows a painted example.
 
 <a id="plants-brush"></a>
