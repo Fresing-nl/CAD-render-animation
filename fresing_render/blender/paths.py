@@ -388,6 +388,8 @@ def grips_of(scene, item, rel: np.ndarray, slots, scale: float, W: int | None = 
     """Task 0532c: the grips as ``core.paths.solve_frames(grips=)`` takes them – [(k, entry (F, 3), exit (F, 3))] in
     the cable part's coordinates: the cable's middle half a diameter off the standing track's pad faces, along the
     grip's length. ``W``: only the grips before that many wheels (a cable into the sea: up to its hang-off)."""
+    if "sub" in _STATE:                         # (prep 0532g: the end is past every tensioner)
+        return []
     index = {sl.name: i for i, sl in enumerate(slots)}
     out = []
     half_d = 0.5 * float(item.diameter) / scale
@@ -2884,6 +2886,9 @@ def _solve_parts(scene, item, rel: np.ndarray, _slots=None, known: bool = True, 
                                   starts)
     else:
         starts = point(a_slot, item.a_point)
+    if item.a_kind == "SPOOL" and let_go and _held_start(item):     # (prep 0532g: the quadrant holds the second end)
+        from . import second_end
+        starts = second_end.starts(item, w_slots, rel, _slots, scene, starts, point)
     if let_go and _let_goes(item):              # ends and contacts let go stay where they were (task 0082)
         values = {"a": starts}
         for k, i in enumerate(_wheel_indices(item)):
@@ -2892,6 +2897,9 @@ def _solve_parts(scene, item, rel: np.ndarray, _slots=None, known: bool = True, 
         for k, i in enumerate(_wheel_indices(item)):
             centres[:, k], axes[:, k] = values[str(i)][:, :3], values[str(i)][:, 3:]
     on0 = item.a_kind == "WHEEL" and W > 0
+    if let_go:                                  # (prep 0532g: a quadrant beside the line is not on the cable yet)
+        from . import second_end
+        second_end.set_aside(item, wheels, centres, axes, radii, sides, scale)
     wraps0 = None
     if known and W and all(c.wrap_cad >= 0.0 for c in wheels):
         wraps0 = [float(c.wrap_cad) for c in wheels] if ref is None or len(ref) != W else [float(w) for w in ref]
@@ -2921,7 +2929,13 @@ def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, firs
     F, W = rel.shape[0], len(wheels)
     if item.b_kind == "SEA":
         from . import paths_sea as _sea
-        res = _sea.solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale, first=first)
+        from . import second_end
+        if let_go and not math.isinf(second_end.off_at(item)):       # (prep 0532g: a cable with a second end)
+            res = second_end.solve(scene, item, rel, slots, (starts, centres, axes, radii, sides, on0, wraps0, scale),
+                                   first)
+        else:
+            res = _sea.solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale,
+                             first=first)
     else:
         ends = _end_points(scene, item, rel, slots, b_slot, first, let_go)
         on1 = item.b_kind == "WHEEL" and W > 0
@@ -2947,7 +2961,7 @@ def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, firs
 def start_ease(scene, item, rel: np.ndarray, slots, scale: float) -> tuple:
     """(dirs (F, 3), radius (F,)) where the cable starts on a spool: the free span eases off the wound rope (task 0409,
     ``spool.start_ease``); else (None, None) – it starts at a point and has no direction of its own there."""
-    if item.a_kind != "SPOOL":
+    if item.a_kind != "SPOOL" or "sub" in _STATE:
         return None, None
     from . import spool as _spool
     return _spool.start_ease(scene, item, rel, slots, scale)
@@ -3216,10 +3230,16 @@ LAY_ROUNDS = 3                          # rounds of the slide forward (exact in 
 LAY_HALVES = 10                         # halvings when a slide that far would make it hang from a wheel before
 
 
+def _held_start(item) -> bool:
+    """A spool's cable whose second end a wheel holds (prep 0532g): that end can be let go."""
+    from . import second_end
+    return second_end.holder(item)[1] is not None
+
+
 def _let_goes(item) -> list:
     """[(which, frame)]: the ends ("a", "b") and contacts (their index, as text) let go, and from which frame."""
     out = []
-    if item.a_let_go_frame >= 0 and item.a_kind != "SPOOL":
+    if item.a_let_go_frame >= 0 and (item.a_kind != "SPOOL" or _held_start(item)):
         out.append(("a", int(item.a_let_go_frame)))
     if item.b_let_go_frame >= 0 and item.b_kind != "SEA":
         out.append(("b", int(item.b_let_go_frame)))
@@ -3391,7 +3411,7 @@ def let_go_keep(scene, item, h: int, idx, first) -> dict:
     idx = np.asarray(idx, dtype=np.int64)
     out = {"keep": np.full(len(idx), np.nan), "frozen_span": np.full(len(idx), np.nan),
            "frozen_extra": np.zeros(len(idx))}
-    wi = _wheel_indices(item)
+    wi = _wheel_indices(item)[_STATE.get("sub", 0):]
     if not 0 <= int(h) < len(wi):
         return out
     f0 = int(item.contacts[wi[int(h)]].let_go_frame)
@@ -3617,7 +3637,7 @@ def _which_of(item, which) -> str:
     """'a', 'b' or a contact's index as text; raises PathError when that cannot be let go."""
     w = str(which).lower()
     if w == "a":
-        if item.a_kind == "SPOOL":
+        if item.a_kind == "SPOOL" and not _held_start(item):
             raise PathError("The start comes off a drum or carousel: it cannot be let go")
         return w
     if w == "b":

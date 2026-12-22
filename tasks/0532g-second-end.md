@@ -50,6 +50,31 @@ At the end of a lay the cable's second end comes off the carousel, runs through 
 - [ ] one green `[full run]`, `changes/0532g.md`, report with an "Owner's check" line (it also says whether his private demo kit must be run by hand), queued for the merge train
 - [ ] a clip of the whole job in `tasks/0532g/` for the owner (no OK needed before queueing)
 
+## Design (fixed before any subagent starts, 22 Dec 2026)
+
+**Told by the metres paid out** (`pay`), never by a frame: SPOOL (`pay` ≤ `a_off_at`) → OFF → HELD (`pay` ≥ the holder's
+`holds_at`). Only a let go is a frame, as before.
+
+| Where | What |
+| --- | --- |
+| `core/second_end.py` (no Blender) | `tail_of`, `place_at`, `trim`, `passed`, `pad` (prototype); new `sag_span` = the hanging piece between the wheel before and the quadrant (a catenary on the same level of no tension as the hang below it: at first touch the two are one curve, so nothing jumps), `pull_for` = the catenary parameter while lowering, `advance_for` = the seabed's shift that gives it |
+| `blender/second_end.py` | `off_at(item)`, `spool_pay(item, p)`, `holder(item)` → (wheel, contact), `held_from(item)`, `state(scene, item)` → "NONE" / "SPOOL" / "OFF" / "HELD" (pose shown), `solve(...)`, `starts(...)`, `set_aside(...)`; the seabed while lowering: `carry(scene, item, rel, slots, first)` → (rel, shift), `carry_now`, `write_shift`, `ahead(scene, item)` → m the vessel went on since the hold (panel); **buttons:** `add_later(scene, item, ob, hit)`, `comes_off(scene, item, metres or None)`, `hold(scene, item, index)`, `unhold(scene, item)`, `forget(scene, item)`, `set_lower_ahead(scene, item, on)`; **words:** `loose_note(scene, item)` = answer 4's line or "", `metres_wound(scene, item)`; every refusal = `paths.PathError` with a sentence that says what to do |
+| `blender/paths_sea.py` | `solve(..., gone=0)`: the first `gone` wheels are off the cable – an **argument** down to `_Arrive`, `_landing`, `_settled_bend`, `let_go_keep`, `grips_of`, `start_ease` |
+| `blender/paths.py`, `spool.py` | hand-over, letting go of a held start; coil, followers and rope stop at `spool_pay` |
+
+**The seabed while lowering (answer 3).** From the hold on the seabed is moved (its `delta_location`, one key a frame at Build, set
+live in a pose) so that the catenary keeps the pull it had at the hold – less only where the quadrant's end tangent would no longer
+touch. No step for the vessel is needed. From the let go on it stays as it was at that frame, and the speed joint moves the vessel again.
+`FRCable.lower_ahead` off = by hand: the speed joint moves the vessel on (the prototype).
+
+**Saved fields** (kind choice): `FRCable.a_off_at` (−1), `FRCable.lower_ahead` (True), `FRCableContact.holds_at` (−1), `holds_point` (3), and
+one more than the brief's four: `FRCableContact.holds_pull` (m, the catenary parameter at the hold – it cannot be worked out again
+from another pose).
+
+**Pieces:** A (session): all above. B: `ui_paths.py`, `ops_paths.py`, tooltips. C: `core/lay_list.py`, `lay_window.py`, `ops_lay_window.py`,
+`ui_lay_window.py`. D: `lay_stations.py`, `core/lay_line.py`, independent tests in `tests/test_second_end_checks.py`. The worker keeps
+`props.py`, `paths*.py`, `spool.py`, tour, PC check, functions, guide, lesson. One owner per file.
+
 ---
 
 ## Report (filled in by the chat that did the task)
