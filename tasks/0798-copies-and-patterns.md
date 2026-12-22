@@ -63,7 +63,7 @@ Select a machine, choose **Pattern…**, see the copies at once in the 3D view, 
 - The 38 s was more than six minutes at first (stopped, never finished): Blender keeps objects in one list sorted by name, so copies are now made part by part, and the logos and welds are done in one pass.
 - The test crane here has no joints; with joints the PC-check line makes 10 cranes as working copies in 0.6 s.
 - Pictures of every layout with both kinds, crane and mill: `tasks/img/0798_layouts.jpg` (rows: crane light, crane working – one boom raised –, mill light, mill working).
-- GitHub: 2 full runs, no lane runs. The first (run 1, 9cf4ec1) was red on two unit-list checks – the window's fields were listed under a group that exists only once the window was opened –, the second (50941759424, 485ad1e) all green, 14.6 min.
+- GitHub: 2 full runs, no lane runs. The first (run 1, 9cf4ec1) was red on two unit-list checks – the window's fields were listed under a group that exists only once the window was opened –, the second (50941759424, 485ad1e) all green, 14.6 min. The train then sent the branch back (conflicts with `main` 0.2.624 in three test files: the Client view's name list, the guide search's limit, the tour sets' seconds). `main` was merged in and they were settled as `main` now has them (0792's rules, the pattern set's line in `tour_set_seconds.json`); no app code was in conflict. Third full run (51009082046, 543b835) all green, 20.4 min.
 
 **Open points / follow-up tasks:**
 - **Turning the view was not timed** (no graphics card here): the table has the scene update instead. On the owner's PC: 100 light copies and 10 working copies of a real machine, turn the view.
