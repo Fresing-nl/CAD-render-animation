@@ -145,7 +145,7 @@ B, C and D share no file. `paths.py` / `paths_sea.py` / `spool.py` stay with one
 6. **The tensioners' tracks keep running** after the end has passed, because they follow the speed joint.
 7. **Paying back in** (the speed joint going backwards through the off or the hold) was not tested.
 8. **The end tips sideways** while it settles (2.2 m beside the lay line): the group turns flat about the quadrant's centre, as in 0125.
-9. **One test model, one size.** The quadrant moves on four plain joints; nothing on this ship lifts it (question 5). The 25k / 100k part
+9. **One test model, one size.** The quadrant moves on four plain joints; nothing on this ship lifts it (question 5). The clash check was not run on the job, and the 25k / 100k part
    projects and the real app's clicks were not tried.
 10. Motion blur across the frames where the end comes off or is held was not looked at.
 

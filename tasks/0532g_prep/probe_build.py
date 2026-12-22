@@ -1,5 +1,5 @@
 """Prep 0532g probe 4: the whole animation built; prints the notes and what is right / wrong per frame."""
-import os, sys, time, json
+import os, sys, time, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scene as S
 import numpy as np, bpy
@@ -31,5 +31,5 @@ w = [c.name for c in paths._wheels(paths.find(sc, made["cable"]))]
 h = r["sea"]["hang"]
 for f in ([0, 124, 299, 499, 509] + list(range(511, 560, 4)) + [F - 1] if len(sys.argv) > 1 else list(range(0, F, 25)) + [F - 1]):
     print(f + 1, "hang", w[h[f]], "len", round(float(L[f]), 2), "tail", round(float(tail[f]), 2), "end", np.round(P[f, 0], 2).tolist(), "layb", round(float(r["sea"]["layback"][f]), 1), "top", round(float(r["sea"]["top"][f]), 2), "kind", int(r["sea"]["kind"][f]), "laid", round(float(r["sea"]["laid"][f]), 1), "off", np.flatnonzero(r["released"][f]).tolist(), "wrap", np.round(np.degrees(r["wrap"][f]), 0).tolist())
-np.savez_compressed("/tmp/claude-0/s/635499940336/scratchpad/res%s.npz" % os.environ.get("DEEP", ""), P=P, s=s, tail=tail)
-bpy.ops.wm.save_as_mainfile(filepath="/tmp/claude-0/s/635499940336/scratchpad/second_end%s.blend" % os.environ.get("DEEP", ""))
+np.savez_compressed(tempfile.gettempdir() + "/second_end_%s.npz" % os.environ.get("DEEP", ""), P=P, s=s, tail=tail)
+bpy.ops.wm.save_as_mainfile(filepath=tempfile.gettempdir() + "/second_end_%s.blend" % os.environ.get("DEEP", ""))
