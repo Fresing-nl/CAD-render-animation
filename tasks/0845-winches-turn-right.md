@@ -74,7 +74,9 @@ post for the free end), PC check line `cables.wheels_at_sea`,
 underside now winds the right way too when drawn from the drum.
 
 **Model:** Opus · effort High, right for this. No subagent; the second AI's review after the merge is the independent check.
-**GitHub runs:** RUNS
+**GitHub runs:** two full ones. The first (51191767129) was red twice: my new test file left the app registered for the next file (repaired), and
+`crashstart` (task 0821's real-app test) failed at random. **For the lead:** the same `crashstart` checks were red in four other runs today, two of
+them the merge train's (51164446509, 51187509425): it needs a look. The second (51194261856) is green, 172 jobs.
 
 ---
 
