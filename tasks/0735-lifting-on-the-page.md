@@ -72,11 +72,15 @@ the time went into places (what rides on what) and into the independent tester's
   the export frame was missing in the Film, the hidden crane, gear with a modifier, the leaked copies, the lost "not
   shown" line after renaming the load. Left: the first two open points. It also tried a model update (≤ 0.20 mm), two
   lifts (≤ 0.37 mm), exploded views (≤ 0.48 mm). Not tried: a lead motion made of several, halls and decks around the lift.
-- **GitHub runs:** two full runs. 50949192312: 1 test of 162 jobs red – `test_part_with_other_modifiers` expected a part
+- **GitHub runs:** three full runs. 50949192312: 1 test of 162 jobs red – `test_part_with_other_modifiers` expected a part
   with a user's subdivision to be sorted as a still shape; it rides along now, so that expectation was changed (shape
   check kept, its place per frame added). 50951714817: all green, 13.6 min.
+  50960678332: all green, 12.7 min – needed because 0772, 0623d and 0754 merged meanwhile and clashed in the tour list.
 
 **Open points / follow-up tasks:**
+- Merge train: `tests/data/tour_dump_0585d3.json` stores every tour stop's running number, so **any two tasks that each add
+  a stop clash there** and the train sends the later one back (22 Dec: 0532e, 0657d, 0798 and 0797 clashed with `main` in
+  it). Let the train write the file itself, or leave the number out of it.
 - Lifting lane: after a **model update** the app itself draws the spreader, its top legs and the link **twice** (`FR
   spreader …` and `FR gear …`); the page copies it. On `main` too.
 - Lifting lane: the rim of a **reeved hoist drum** is 1.1–1.5 mm off on the page (many turns; 0613a). On `main` too.
