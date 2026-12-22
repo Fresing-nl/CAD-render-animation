@@ -176,6 +176,11 @@
    "changed": "0.2.604",
    "fp": "719143ff752144ad"
   },
+  "lifting_wrap_across": {
+   "added": "0.2.620",
+   "changed": "",
+   "fp": "ad46965cf80e0999"
+  },
   "lifting_wrap_spreader": {
    "added": "0.2.590",
    "changed": "0.2.604",

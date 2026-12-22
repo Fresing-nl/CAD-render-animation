@@ -67,7 +67,7 @@ fn(id="lifting.wrap_spreader", order=1823, short="From a spreader", title="Sling
 fn(id="lifting.wrap_across", order=1824, short="Two padeyes", title="One sling under a part, its two ends on two padeyes of "
    "a spreader: a basket across two padeyes, level when both ends pull alike", family="lifting",
    panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-across",
-   tour=("lifting_wrap_across",), pccheck=("lifting.wrap_across",), since="next", workspaces=_LIFT)   # task 0655e
+   tour=("lifting_wrap_across",), pccheck=("lifting.wrap_across",), since="0.2.620", workspaces=_LIFT)   # task 0655e
 
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",

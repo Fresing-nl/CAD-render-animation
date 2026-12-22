@@ -77,7 +77,7 @@ def set_up_example(scene, crane=None, hang: bool = True):
     return ld, put
 
 
-@tour_set("lifting_wrap_across", "Lifting plan, one sling across two padeyes", "test_wrap.step", added="next", order=608)
+@tour_set("lifting_wrap_across", "Lifting plan, one sling across two padeyes", "test_wrap.step", added="0.2.620", order=608)
 def build_lifting_wrap_across(b: Build):
     """Task 0655e: the box beam on a quayside yard in one web sling under it, one end up to each padeye of the SB-10, on
     the hook of the AT-40 behind it."""
@@ -113,5 +113,5 @@ stop("lifting_wrap_across", MOTION, "lifting_wrap_across", "Lifting: a sling on 
      "across the spreader and both ends of the sling pull alike. Rigging says 'Sling A round BOX BEAM – basket across two "
      "padeyes'; the C4 row is amber: the sling's ends run far off the plumb, and one sling holds the beam level "
      "on its width alone (two slings, or tag lines).",
-     where="8 Lifting plan > Rigging > Lifting gear…", since="next", check=_check_lifting_wrap_across,
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.620", check=_check_lifting_wrap_across,
      setup=None, models=ALL, order=814)

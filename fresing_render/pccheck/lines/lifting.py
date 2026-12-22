@@ -373,7 +373,7 @@ def lifting_wrap_spreader(ctx):
     return msg
 
 
-@line("lifting.wrap_across", "One sling across two padeyes: a basket under a box beam, one end up to each padeye of the SB-10", "next",
+@line("lifting.wrap_across", "One sling across two padeyes: a basket under a box beam, one end up to each padeye of the SB-10", "0.2.620",
       what="Task 0655e: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without "
            "the window – the card 'Beam + 2 slings round a part', sling B taken off, sling A made 6 m long and set to Hitch > "
            "2 padeyes, its spot clicked on the beam's middle, Put on the load – then hung on the AT-40's hook: the beam "
