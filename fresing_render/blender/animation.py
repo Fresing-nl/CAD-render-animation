@@ -1879,6 +1879,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     else:
         fade.after_clear(scene)
     trails.after_clear(scene)
+    from . import swing
+    swing.after_clear(scene)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
     from . import flex
     flex.after_clear(scene)                        # hoses and drag chains follow the parts live again (task 0058)
@@ -2487,6 +2489,8 @@ def _bake(scene, anim) -> dict:
             _write(cb, "location", i, [(f, loc[i], it, ez) for f, loc, _r, it, ez in rows])
         for i in range(4):
             _write(cb, "rotation_quaternion", i, [(f, rot[i], it, ez) for f, _l, rot, it, ez in rows])
+    from . import swing                                  # prep 0803: loads that swing on the hook – before the
+    warnings += swing.bake(scene, anim, f_end)           # camera, trails, hoses and cables, which see it
     # Parts that only appear/disappear (or fade), all at the same moments, share ONE action and slot:
     # a subassembly of 1,000 parts then costs one action instead of 1,000.
     from . import fade

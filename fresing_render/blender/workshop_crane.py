@@ -294,32 +294,25 @@ def _rope_keys(scene, root, ob, piece: core.Piece) -> None:
         ob.shape_key_clear()
     v = piece.mesh.v.astype(np.float32)
     low = np.asarray(piece.moves, dtype=bool)
-    base = v.copy()
-    base[low, 2] += core.ROPE_SHORT
-    me.attributes["position"].data.foreach_set("vector", base.reshape(-1))
+    me.attributes["position"].data.foreach_set("vector", v.reshape(-1))      # (the hook at its highest)
     me.update()
-    ob.shape_key_add(name="Basis", from_mix=False)
-    key = ob.shape_key_add(name=ROPE_KEY, from_mix=False)
-    key.slider_min, key.slider_max = 0.0, 10.0
-    far = base.copy()
-    far[low, 2] -= core.ROPE_KEY
-    key.data.foreach_set("co", far.reshape(-1))
-    key.value = core.rope_value(0.0)
+    vg = ob.vertex_groups.get("block") or ob.vertex_groups.new(name="block")
+    vg.remove(range(len(v)))
+    vg.add([int(i) for i in np.nonzero(low)[0]], 1.0, "REPLACE")
     _rope_driver(scene, root, ob)
 
 
 def _rope_driver(scene, root, ob) -> None:
-    me = ob.data
+    """Prep 0803: the falls' lower ends hang on the hoist joint's motion (a Hook modifier, as the lifting cranes' ropes,
+    task 0232), so they go down with the hook AND lean with it when it swings. No Python, no driver."""
     j = joint(scene, root, "hoist")
-    if me.shape_keys is None or j is None or j.motion is None:
+    if j is None or j.motion is None or ob.vertex_groups.get("block") is None:
         return
-    path = f'key_blocks["{ROPE_KEY}"].value'
-    try:
-        me.shape_keys.driver_remove(path)
-    except TypeError:
-        pass
-    fc = me.shape_keys.driver_add(path)
-    joints._scripted(fc, j.motion, joints.expression(1.0 / core.ROPE_KEY, core.ROPE_SHORT / core.ROPE_KEY))
+    bpy.context.view_layer.update()
+    m = ob.modifiers.get("FR hook block") or ob.modifiers.new("FR hook block", "HOOK")
+    m.object, m.vertex_group, m.falloff_type = j.motion, "block", "NONE"
+    m.matrix_inverse = j.frame.matrix_world.inverted() @ ob.matrix_world
+    j.swing_top = core.sizes(crane_of(root)).block_gap
 
 
 def _under(ob, owner) -> None:

@@ -970,6 +970,14 @@ class FRJoint(bpy.types.PropertyGroup):
                ("jack", "Jack", "Lowers an outrigger jack or stabiliser leg (+ = down)"),
                ("track", "Track", "A crawler track's wheel"),
                ("travel", "Travel", "Drives the whole crane along the ground")])
+    # prep 0803: the load on this hoist swings (worked out at Build)
+    swing: EnumProperty(name="Load swings", default="NONE", description="How much the load on this hook swings when the "
+                        "crane starts, stops or turns. Worked out when you press Build", items=[
+                            ("NONE", "None", "The load always hangs straight"),
+                            ("CALM", "Calm", "A good crane driver: a small swing that soon dies out"),
+                            ("LIVELY", "Lively", "A clear swing that goes on for a while")])
+    swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
+                             description="How far above the joint's start the rope comes off its sheave")
 
 
 class FRPoseJoint(bpy.types.PropertyGroup):
