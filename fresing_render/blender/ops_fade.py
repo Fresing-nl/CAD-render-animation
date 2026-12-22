@@ -26,6 +26,7 @@ class FRESING_OT_xray_selected(bpy.types.Operator):
     """Gives the selected subassembly (or part) the X-ray look: see-through with glowing edges, so what is inside
     or behind shows. Colour and strength are set above. Shows in rendered view, pictures and videos"""
     bl_idname = "fresing.xray_selected"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "X-ray the selected"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -48,6 +49,7 @@ class FRESING_OT_xray_selected(bpy.types.Operator):
 class FRESING_OT_xray_group(bpy.types.Operator):
     """Gives every part of the material group selected above the X-ray look (the parts in it now)"""
     bl_idname = "fresing.xray_group"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "X-ray this group"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -73,6 +75,7 @@ class FRESING_OT_xray_group(bpy.types.Operator):
 class FRESING_OT_xray_clear(bpy.types.Operator):
     """Takes the X-ray look off the selected subassembly (or part): it looks as before"""
     bl_idname = "fresing.xray_clear"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Back to own look"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -87,6 +90,7 @@ class FRESING_OT_xray_clear(bpy.types.Operator):
 class FRESING_OT_xray_clear_all(bpy.types.Operator):
     """Takes the X-ray look off every part"""
     bl_idname = "fresing.xray_clear_all"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "All back to own look"
     bl_options = {"REGISTER", "UNDO"}
 

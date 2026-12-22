@@ -56,6 +56,7 @@ class FRESING_OT_focus_pick(bpy.types.Operator):
     blurred. In pictures the spot moves with its part. Esc cancels"""
 
     bl_idname = "fresing.focus_pick"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Pick the sharp spot"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -119,6 +120,7 @@ class FRESING_OT_focus_clear(bpy.types.Operator):
     """Makes the middle of the machine the sharp spot again (instead of the spot you clicked)"""
 
     bl_idname = "fresing.focus_clear"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Sharp in the middle"
     bl_options = {"REGISTER", "UNDO"}
 

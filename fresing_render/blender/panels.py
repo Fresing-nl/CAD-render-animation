@@ -811,6 +811,9 @@ def install(classes) -> None:
     for cls in classes:                                # task 0181: every fresing.* button counts its clicks
         if isinstance(cls, type) and issubclass(cls, bpy.types.Operator):
             usage.wrap(cls)
+    from . import review_try
+    for cls in classes:                                # task 0777: a button that changes the project waits while a
+        review_try.guard(cls)                          # try is open (around the counting: a refusal is not a click)
     if not OPEN:
         OPEN.update(DEFAULT_OPEN)
         apply_left()

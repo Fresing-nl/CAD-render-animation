@@ -194,3 +194,34 @@ without bars.
 - For the lead: 0735 waited for this – the rope is on the page now.
 
 **Model / effort:** Opus · Medium was right. **GitHub runs:** 2 full runs, both green (11.5 and 11.2 min): the `[full run]`, and the landing, which ran full because 0613b had edited the same tour text (a conflict settled by hand). Landed by the claim path: the task was already queued when 0584e switched to the merge train.
+
+## Report – 0613d (22 Dec 2026, Claude Code on the web, 4 cores; nothing measured on the owner's PC)
+
+**What changed**
+- A video of a multi-crane lift gets a panel at the bottom left: per crane its share ("West 6.0 t · 50 %"), how much of
+  its limit is used, its rope's off-plumb angle, and a bar. On by itself; off with 6 Animation > Finishing > "Each
+  crane's share (multi-crane lift)". Also in the camera view ("Show in the camera view") and the Time test's picture.
+- New `core/lift_overlay.py` (the panel, no Blender) and `blender/video_lift.py` (the slider's % per frame from the keys
+  Build wrote, the rows from the lift's table, the strips); small hooks in the video, queue, quick look, e-mail clip
+  and product video code. New saved choice `FRAnimation.fin_lift` (default on).
+- PC-check line `video.multi_lift` (skipped on GitHub's Windows: a long render), tour stop `multi_lift_film`, function
+  `animation.lift_shares`, guide section "lift-shares" with a search question.
+
+**Tested and measured** (`tests/test_video_lift.py`, 23 tests)
+- 0610's 12 t beam as a 10 s clip through the render queue (251 frames, 960 x 540): **41 strips over 226 frames**; no
+  panel before the lift; just after lift-off and half way both cranes read 6.0 t · 50 %. Only 4 frames were really
+  rendered (37–45 s each on the processor, the whole film would take ~3 h); the others were copies of a rendered frame
+  that the queue took over. The panel and the encoding were the real path.
+- Tick off: no panel, the clip as before. Tour clash check of the set: 0 clashes. PC-check line: OK in 73 s.
+
+**Open points**
+- A bar turns amber by the app's own status; on the test cranes that includes "limit not entered".
+- Frames saved as PNG pictures do not get the panel, only the video.
+- For the lead: `tests/test_client_pin.py::test_the_stored_value_is_a_salted_hash_never_the_digits` fails by pure chance
+  (the random salt can contain "4821"); it cost this task a re-run and 0657b one before.
+- For the lead: `docs/SEARCH-WORDS.md` is at its limit of 110 rows; no row was added (the question is found without).
+
+**Model / effort:** Opus · Medium was right; no subagents. **GitHub runs:** 3 full runs. The first `[full run]` was red
+for a real gap (the tick missing in the Animator workspace), the second green after one re-run (the PIN test), the
+landing ran full (a conflict in two test data files settled by hand) and was green after one re-run (Edge's debugging
+connection timed out in `heavy.web3d_turn` on Windows). Landed by the claim path as 0.2.616; ~2 h 20 min in the queue.

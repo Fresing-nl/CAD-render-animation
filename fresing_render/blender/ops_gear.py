@@ -5,6 +5,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import EnumProperty, FloatProperty, StringProperty
 
+from ..core import gear_layout as GL
 from ..core import gear_points as GP
 from ..core import lifting_library as LL
 from ..core import lifting_set as LS
@@ -407,7 +408,7 @@ class FRESING_OT_gear_point_remove(bpy.types.Operator):
 # the settings of a "Round a part" end (task 0604d): the choices are keys of the end's node in the set's text (the truth),
 # written through ONE function, one undo step per button; the spot itself is ``lifting_wrap``'s stored end
 
-END_CHOICES = {"hitch": ("choke", "basket"), "wraps": ("1", "2")}
+END_CHOICES = {"hitch": ("choke", "basket", "across"), "wraps": ("1", "2")}   # across: a basket on two padeyes (0655e)
 TURN_STEP = 15.0                                     # the ‹ 15° › buttons
 END_WORDS = {"hitch": "hitch", "wraps": "wraps", "turn": "turn of the plane", "choke_at": "choke point",
              "pads": "pads on the edges"}
@@ -427,7 +428,7 @@ def end_value(key: str, value):
     v = str(value).strip()
     if key in END_CHOICES:
         if v not in END_CHOICES[key]:
-            raise ValueError(f"The {END_WORDS[key]} is {' or '.join(END_CHOICES[key])}, not '{v}'.")
+            raise ValueError(f"The {END_WORDS[key]} is {' or '.join(END_CHOICES[key][:2])}, not '{v}'.")
         return int(v) if key == "wraps" else v
     if key == "pads":
         if v.lower() not in ("1", "0", "true", "false", "yes", "no"):
@@ -453,6 +454,8 @@ def set_end(ld, nid: str, key: str, value) -> str:
     if n is None or n.get("kind") != LS.ROUND_PART:
         raise ValueError("That is not a sling round a part: select its end on the canvas first.")
     new = end_value(key, value)
+    if key == "hitch":
+        return _set_hitch(ld, g, n, new)
     if new is None:
         if key not in n:
             return ""
@@ -463,10 +466,32 @@ def set_end(ld, nid: str, key: str, value) -> str:
         n[key] = new
     g.touch()
     GN.set_graph(ld, g, "end")
-    shown = {"hitch": new, "wraps": {1: "once", 2: "twice"}.get(new), "turn": f"{new}°",
+    shown = {"wraps": {1: "once", 2: "twice"}.get(new), "turn": f"{new}°",
              "choke_at": "towards the hook" if new is None else f"{new}°", "pads": "on" if new else "off"}[key]
     who = g.title(nid)
     return f"{who[:1].upper() + who[1:]}: {END_WORDS[key]} {shown} – Put on the load to see it"
+
+
+def _set_hitch(ld, g, n: dict, new: str) -> str:
+    """``set_end`` for the hitch: choke, basket – or a basket across two padeyes of the spreader above it (task 0655e),
+    which gives the sling a second way up; choosing one of the others takes that way off again."""
+    from . import lifting_rig as RG
+    nid = n["id"]
+    was = "across" if LS.across(g, nid) else n.get("hitch", "")
+    if was == new:
+        return ""
+    who = g.title(nid)
+    who = who[:1].upper() + who[1:]
+    if new == "across":
+        GL.put_across(g, nid, RG.lookup())
+        said = "a basket across two padeyes, one end of the sling on each"
+    else:
+        GL.take_across(g, nid)
+        n["hitch"] = new
+        said = f"hitch {new}" + (", on one padeye again" if was == "across" else "")
+    g.touch()
+    GN.set_graph(ld, g, "end")
+    return f"{who}: {said} – Put on the load to see it"
 
 
 class FRESING_OT_gear_end_set(bpy.types.Operator):
@@ -485,6 +510,9 @@ class FRESING_OT_gear_end_set(bpy.types.Operator):
     def description(cls, context, properties):
         k, v = properties.key, properties.value
         if k == "hitch":
+            if v == "across":
+                return ("The sling goes under the part like a cradle, one end up to each of two bottom padeyes of the "
+                        "spreader (a basket across two padeyes). Needs a spreader above the sling with a free padeye")
             return ("The sling goes round the part and through its own loop and pulls tight (a choke, the natural way)"
                     if v == "choke" else
                     "The sling hangs under the part like a cradle, both ends up on the hook (a basket)")

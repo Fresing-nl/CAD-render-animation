@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.614"
+__version__ = "0.2.623"
 
 _modules = []
 
@@ -269,8 +269,14 @@ def register():
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
+    from .blender import auto_joints
+    auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
+    from .blender import review_try
+    review_try.register_handlers()           # task 0777: a try never reaches a saved file; a file carrying one repaired
+    from .blender import review_motions
+    review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -399,8 +405,14 @@ def unregister():
     from .blender import maker_water
     maker_water.unregister()
     from .blender import maker_terrain, maker_map, maker_scatter
+    from .blender import auto_joints
+    auto_joints.unregister()                 # task 0754
     from .blender import review_things
     review_things.unregister()               # task 0776
+    from .blender import review_try
+    review_try.unregister_handlers()         # task 0777
+    from .blender import review_motions
+    review_motions.unregister()              # task 0778
     from .blender import maker_roads
     maker_roads.unregister()
     maker_scatter.unregister()
