@@ -192,6 +192,8 @@ with a test that failed before (`test_a_new_project_does_not_work_out_the_world`
 way on the web machine and passed on `main`'s code, so it was the fault above and not a random stop. 51198193134, with the
 repair and 0815 merged: green, `tourui` in 7.0 instead of 11.1 min (part of that may be the runner). `TASKS.md`: row 0815 stood
 above the Done table's divider on `main`; put straight here.
+Queued with `--as-merged`: in `fields.json` the row of the saved key `fr_s0` differs from `main`'s on purpose – `compat_fields.py
+--record` added `blender/web3d_doors.py`, which reads that key since 0736 and was missing from its list. No row was lost.
 
 **Open points / follow-up tasks**
 
