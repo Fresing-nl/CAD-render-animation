@@ -27,7 +27,11 @@ comes back when the hall is big enough again. Every change is one Ctrl+Z.
 (a room without a roof) takes no crane.
 
 **Lift and move** makes the crane's move for you: the hook goes up just inside the room's largest door, travels at its
-highest and comes down half a metre over the machine. It is a lead motion: drag it under **Lead motions** in the top
-bar, or play it in an animation with a *Lead motion* step in [6 Animation](#animation). The crane's three joints
-(bridge, trolley, hoist) are in 4 Motion > Joints. More about the crane itself: [Overhead crane](#overhead-crane).
-
+highest and comes down half a metre over the machine. **Play** and the slider under the button move it right there; it
+is also a lead motion under **Lead motions** in the top bar, and plays in an animation with a *Lead motion* step in
+[6 Animation](#animation). Press the button again and the same motion is made again, for instance after you moved the
+machine; a motion you changed yourself is kept and a new one is made. With two cranes on one runway a red sentence under
+the buttons says when this motion would run into the other crane: set that crane's *Bridge* joint back to 0 first. When
+the room's lamps hang too low for a crane (after you changed the room), the whole sentence stands at the bottom of the
+step with **Set it**, which raises them. The crane's three joints (bridge, trolley, hoist) are in 4 Motion > Joints.
+More about the crane itself: [Overhead crane](#overhead-crane).

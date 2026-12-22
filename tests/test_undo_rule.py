@@ -65,6 +65,8 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "ws_environment_save":
+        "It writes a file into the asset library; the copies it makes in the project are removed before it ends",
     "blender_all":
         "A view switch: the Client view's world look is put back, no project work; task 0647 chose no undo step here",
     "blender_switch":

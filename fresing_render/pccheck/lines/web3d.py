@@ -462,6 +462,54 @@ def web3d_multi_lift(ctx):
     return f"{text}; the page at 50 % gives the app's places in {os.path.basename(browser)}"
 
 
+@line("web3d.lifting", "Web 3D model: the lifting gear on the page – slings round a beam, the spreader, its legs, the link", "0.2.625",
+      what="Task 0735: the box beam of test_wrap.step on two web slings under the built-in spreader beam SB-10, hung on an "
+           "AT-40 (the set-up of lifting.wrap_spreader), saved as a web 3D model: all six pieces between hook and beam are "
+           "on the page, at 0 / 25 / 50 / 75 / 100 % of the slider 'Swing the beam' within 1 mm of the app; opened in "
+           "Edge or Chrome without a window with the slider at 50 %, the page gives the app's places", order=1367)
+def web3d_lifting(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lead_motions, lifting
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ...blender.tour_sets import lifting_wrap_spreader as TS
+    from ...core import web3d_env as env
+    from ...core.web3d_lead import _trs
+    from ..checks import DATA
+    scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TW.WRAP_CRANE), (*TW.WRAP_CRANE_AT, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    lifting._update()
+    TS.set_up_example(scene, c)
+    TS.add_slider(scene, c)
+    t0 = time.perf_counter()
+    got = TS.page(scene, os.path.join(ctx.work, "web3d"), 512)
+    ctx.metric("export + compare", round(time.perf_counter() - t0, 2), "s")
+    ctx.metric("page", round(os.path.getsize(got["out"]["html"]) / 1e6, 2), "MB")
+    _check(len(got["pieces"]) == 6, f"{len(got['pieces'])} pieces of lifting gear on the page (want 6: two slings, the "
+           "spreader, its two legs, the link)")
+    text = f"{len(got['pieces'])} pieces, worst {got['worst'] * 1000:.2f} mm off the app"
+    browser = env.find_browser()
+    if not browser:
+        return f"{text}; no Edge or Chrome on this PC: the page was not opened"
+    k = got["slider"]
+    places = _web_page(got["out"]["html"], browser, f"auto=0&frames=2&places=1&lead={k}:50").get("places") or {}
+    m = lead_motions.find(scene, TS.SLIDER)
+    m.position = 50.0
+    bpy.context.view_layer.update()
+    try:
+        for ob, n in zip(got["pieces"], got["nodes"]):
+            _check(str(n) in places, f"the browser's page has no {ob.name}")
+            x = np.array(places[str(n)], np.float64)
+            off = np.linalg.norm(_trs(x[:3], x[3:7], x[7:])[:3, 3] - np.array(ob.matrix_world)[:3, 3])
+            _check(off <= 1e-3, f"in the browser {ob.name} is {off * 1000:.1f} mm off the app's")
+    finally:
+        m.position = 0.0
+        bpy.context.view_layer.update()
+    return f"{text}; the page in {os.path.basename(browser)} the same at 50 %"
+
+
 @line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.420",
       what="Task 0480g: the crane with an exploded view (Levels), saved as a web 3D model: the file holds one clip "
            "for the view (tracks only for the parts it moves, the view's name in its extras) and the page lists the "

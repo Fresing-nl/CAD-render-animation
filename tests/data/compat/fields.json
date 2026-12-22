@@ -9167,6 +9167,16 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.env_look": {
+   "default": "PLAIN",
+   "file": "blender/props.py",
+   "items": {
+    "PLAIN": 0,
+    "REAL": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.env_show_in_view": {
    "default": true,
    "file": "blender/props.py",
@@ -13505,6 +13515,7 @@
   },
   "fr_axes": {
    "files": [
+    "blender/auto_joints.py",
     "blender/build.py",
     "blender/cylinders.py",
     "blender/doublearm.py",
@@ -13543,6 +13554,7 @@
   },
   "fr_axis_faces": {
    "files": [
+    "blender/auto_joints.py",
     "blender/build.py",
     "blender/finishes.py",
     "blender/gear_window.py",
@@ -14161,6 +14173,12 @@
    ],
    "kind": "derived"
   },
+  "fr_crane_mat": {
+   "files": [
+    "blender/lifting.py"
+   ],
+   "kind": "derived"
+  },
   "fr_credit": {
    "files": [
     "blender/mesh_import.py"
@@ -14458,6 +14476,7 @@
   },
   "fr_face_starts": {
    "files": [
+    "blender/auto_joints.py",
     "blender/compat.py",
     "blender/faces.py",
     "blender/finishes.py",
@@ -15061,6 +15080,12 @@
    ],
    "kind": "derived"
   },
+  "fr_hole": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_home": {
    "files": [
     "blender/people.py",
@@ -15586,6 +15611,7 @@
   },
   "fr_lesson_placed": {
    "files": [
+    "blender/lessons/second_end.py",
     "blender/lessons/winch.py"
    ],
    "kind": "stamp"
@@ -15726,8 +15752,7 @@
    "files": [
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
-    "blender/vessel_motion.py",
-    "blender/web3d.py"
+    "blender/vessel_motion.py"
    ],
    "kind": "derived"
   },
@@ -16076,8 +16101,10 @@
     "blender/lessons/drums.py",
     "blender/lessons/film.py",
     "blender/lessons/lay.py",
+    "blender/lessons/lay_film.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
+    "blender/review_motions.py",
     "blender/review_things.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",
@@ -16221,6 +16248,12 @@
     "blender/person_rig.py"
    ],
    "kind": "stamp"
+  },
+  "fr_pad": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_page": {
    "files": [
@@ -16467,8 +16500,7 @@
   "fr_reeved": {
    "files": [
     "blender/lifting_rope.py",
-    "blender/tour_sets/lifting.py",
-    "blender/web3d.py"
+    "blender/tour_sets/lifting.py"
    ],
    "kind": "derived"
   },
@@ -17604,6 +17636,7 @@
    "files": [
     "blender/build.py",
     "blender/models_listing.py",
+    "blender/review_motions.py",
     "blender/review_things.py",
     "blender/tour.py",
     "blender/tour_sets/crane.py",
@@ -17674,6 +17707,7 @@
   },
   "fr_v": {
    "files": [
+    "blender/outdoor_looks.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py"
    ],

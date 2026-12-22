@@ -291,6 +291,23 @@ def _sea_water_changed(self, context):
         paths_sea.water_changed(context.scene)
 
 
+KEEP_LOOK = [False]          # a saved scene or an old project's own background is put back: its look stays as it is
+
+
+def _background_changed(self, context):
+    """Task 0638: the first background picked in a project gives the outdoor ones their real look. A project saved
+    before has none stored: it keeps the plain shapes until a background is picked in it (a new project, a click)."""
+    if not KEEP_LOOK[0] and self.background in ("SKY", "HDRI", "DECK", "QUAY") \
+            and not self.is_property_set("env_look"):
+        live = self.live_update
+        self.live_update = False
+        try:
+            self.env_look = "REAL"
+        finally:
+            self.live_update = live
+    _world_changed(self, context)
+
+
 @_one_rebake
 def _world_changed(self, context):
     if self.live_update:
@@ -7565,7 +7582,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- background & light (and the surroundings: task 0016) ----
     live_update: BoolProperty(name="Live update", default=True)
     background: EnumProperty(
-        name="Background", default="COLOR", update=_world_changed, items=BACKGROUND_ITEMS,
+        name="Background", default="COLOR", update=_background_changed, items=BACKGROUND_ITEMS,
         description="Where the machine stands: a studio background, a 360° photo, or one of the built-in "
                     "surroundings (sea, vessel deck, quay, factory halls, warehouse). Its settings appear below")
     background_color: FloatVectorProperty(name="Colour", subtype="COLOR", size=3, min=0, max=1,
@@ -7625,6 +7642,15 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         items=[("USED", "Used", "Paint worn where people and trucks go, tyre marks, stains near the machines, dust "
                                 "along the walls. Renders about a fifth slower than Clean"),
                ("CLEAN", "Clean", "A spotless floor, as on the day the hall opened")])
+    env_look: EnumProperty(
+        name="Look", default="PLAIN", update=_world_changed,
+        description="How the place outdoors is drawn: as a real place, or with the plain shapes of before. Pick Plain "
+                    "for a quiet picture with nothing round the machine",
+        items=[("PLAIN", "Plain", "The plain shapes of before: a grey ground under the sky, a box as the ship, a bare "
+                                  "quay. Renders fastest", 0),
+               ("REAL", "Real", "A real place: a gravel pad, grass and fields to the horizon; a ship with a bow and a "
+                                "house; a used quay with a vessel alongside. It leaves a terrain of the Outdoor tab "
+                                "free", 1)])
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",

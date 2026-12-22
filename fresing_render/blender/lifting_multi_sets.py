@@ -564,3 +564,31 @@ def draw_spreaders(scene, it) -> list:
         ob[BODY] = b
         ob.hide_select = True
     return spreader_objects(scene, it)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the web 3D page (task 0735, ``web3d.hooks``)
+
+def web_objects(scene) -> list:
+    """The spreaders drawn for the multi-crane lifts (each rides on the hang empty of its body)."""
+    return [ob for ob in scene.objects if ob.get(BODY) and ob.type == "MESH"]
+
+
+def web_left_out(scene) -> list:
+    """The app draws no slings and shackles for a lift with more than one crane: said by the lift's name while its load
+    is shown."""
+    from . import lifting, web3d
+    out = []
+    L = lifting.plan(scene)
+    for it in L.multi_lifts:
+        if not it.master or not (len(it.holds) or any(r.start for r in it.cranes)):
+            continue
+        load = L.loads.get(it.load)              # (a load renamed after the lift was made: its own spreaders tell)
+        if any(web3d._visible(ob) for ob in (lifting.load_parts(load) if load is not None else
+                                             [ob for ob in web_objects(scene) if ob.get(_tag()) == it.uid])):
+            out.append(f"the slings and shackles of {it.name} (the app does not draw them for more than one crane)")
+    return out
+
+
+WEB_PARTS = web_objects
+WEB_LEFT = web_left_out

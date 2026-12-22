@@ -472,21 +472,6 @@ def _unmerged(cwd: str) -> list[str]:
     return git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.split()
 
 
-def make_whole(cwd: str) -> bool:
-    """A clone without its file contents (``--filter=blob:none``, the workflow's checkout) becomes a whole one before a
-    train is built (~30 s). Task 0792: git fetches such contents in the middle of a merge, in one request with files that
-    exist only in the train's own merges; GitHub refuses the whole request ("not our ref"), the merge does not start –
-    on 22 Dec 2026 every train step died so. True = it was fetched; ``Later`` when that failed."""
-    if not git("config", "--get", "remote.origin.partialclonefilter", cwd=cwd, check=False).stdout.strip():
-        return False
-    r = git("fetch", "-q", "--refetch", "--no-filter", "origin", cwd=cwd, check=False)
-    if r.returncode:
-        raise Later(f"git could not fetch the whole repository: {(r.stderr or r.stdout).strip()[-300:]}")
-    for key in ("partialclonefilter", "promisor"):         # nothing is asked for one by one any more
-        git("config", "--unset-all", f"remote.origin.{key}", cwd=cwd, check=False)
-    return True
-
-
 def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=None, tasks=("", "")) -> list[str]:
     """Merge ``sha`` into the worktree's HEAD (counts driver, counts summed again); [] = merged and committed, else the
     files left in conflict (the merge is undone). ``task_side``: which side's words a task-list row takes. ``lists``
@@ -583,7 +568,6 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     import shared_lists
     import stamps
     install_driver(cwd)
-    make_whole(cwd)
     lists = shared_lists.Expected(cwd)           # task 0792: the lists every task writes again
     merged, back, wait = [], {}, {}
     started = False
@@ -1253,7 +1237,6 @@ def _land(env, state, t, main_sha, now, log) -> int:
             git("checkout", "-q", "--detach", t["sha"], cwd=wt)
             install_driver(wt)
             try:
-                make_whole(wt)
                 left = _merge(wt, main_sha, "Train: main moved – merged in again")
             except Later as exc:
                 log(f"The green train waits: {exc} – the next step tries again.")

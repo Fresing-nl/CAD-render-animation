@@ -900,6 +900,37 @@ def scene_hall_floor(ctx):
     return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
 
 
+@line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "0.2.625",
+      what="The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches "
+           "the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered "
+           "small (processor, draft); then Look: Plain gives the shapes of before", order=1457)
+def scene_outdoor_look(ctx):
+    from ...blender import surroundings
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _small_output(s)
+    said = []
+    for bg, kind, title in (("SKY", "GROUND", "Sky"), ("DECK", "DECK", "Vessel deck"), ("QUAY", "QUAY", "Quayside")):
+        t0 = time.time()
+        s.background = bg
+        ctx.metric(f"build {title} (Real)", time.time() - t0, "s")
+        _check(s.env_look == "REAL", f"a new project's Look is not on Real under {title}")
+        root = surroundings.root_object()
+        _check(root is not None and root["fr_kind"] == kind, f"{title}: nothing was built")
+        names = {m.name[len(surroundings.MAT_PREFIX):] for ob in surroundings._objects(scene)
+                 for m in ob.data.materials if m is not None}
+        want = {"SKY": "open_ground", "DECK": "hull_sea", "QUAY": "quay_used"}[bg]
+        _check(want in names, f"{title}: '{want}' is not there: {sorted(names)}")
+        info = _cpu_still(ctx, scene, f"outdoor_{bg.lower()}", f"{title}, Look: Real (processor, draft)", model_check=False)
+        said.append(f"{title} {info['seconds']} s")
+    s.env_look = "PLAIN"
+    names = {m.name for ob in surroundings._objects(scene) for m in ob.data.materials if m is not None}
+    _check(surroundings.MAT_PREFIX + "quay_used" not in names, "Look: Plain still shows the used quay")
+    s.background = "SKY"
+    _check(not list(surroundings._objects(scene)), "Look: Plain still has a ground under the sky")
+    return "renders: " + ", ".join(said)
+
+
 @line("scene.props", "Props for scale and people in detail", "0.2.124",
       what="Every prop beside the crane and three people in other poses and clothes (task 0155): all on the floor, "
            "detailed near the camera and light far away, rendered small (processor, draft)", order=1460)
@@ -2017,6 +2048,61 @@ def maker_crane(ctx):
     ctx.picture(path, "maker_crane", "The workshop's overhead crane over the mill (processor, draft)", model_check=False)
     return (f"{note}; added in {r['added']:.2f} s, the eaves + 1 m took it along in {followed:.2f} s; render "
             f"{info['seconds']} s")
+
+
+@line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "0.2.625",
+      what="Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from "
+           "A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the "
+           "same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, "
+           "the project left as it was; the hall rendered small from inside (processor, draft): judge a large hall with "
+           "columns along its walls, the mill in the middle under rows of lamps", order=2581)
+def maker_presets(ctx):
+    import bpy
+
+    from ...blender import locations, maker_presets as MP, maker_workshop as M, render
+    from ...core import workshop_presets as P
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_environment_save"), "the Workshop tab's Save as environment is missing")
+    entry = next(e for e in MP.presets() if e.key == "builtin:ASSEMBLY")
+    t0 = time.perf_counter()
+    MP.use(scene, MP.load(entry, scene), how="replace", where="model")
+    made = time.perf_counter() - t0
+    first = P.summary(M.get(scene))
+    _check(len(M.get(scene).rooms) == 1, "the assembly hall is not one room")
+    t0 = time.perf_counter()
+    path = MP.save(scene, "PC check hall", ctx.work)
+    saved_s = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    MP.use(scene, P.read(path), how="replace", where="model")
+    used = time.perf_counter() - t0
+    back = P.summary(M.get(scene))
+    _check(dict(back, name="") == dict(first, name=""), f"the saved hall did not come back the same: {first} / {back}")
+    folder = os.path.join(ctx.work, "Environments")
+    os.makedirs(folder, exist_ok=True)
+    was = [dict(m) for m in locations.mine_list("environments")]
+    locations.state()["mine"]["environments"] = [{"path": folder, "on": True, "ready": False}]
+    locations.made(folder)
+    try:
+        count = (len(bpy.data.objects), len(bpy.data.collections))
+        env, _note = MP.save_environment(scene, "PC check hall")
+        _check(os.path.isfile(env), "the environment's file was not written")
+        _check((len(bpy.data.objects), len(bpy.data.collections)) == count, "Save as environment left things behind")
+    finally:
+        locations.state()["mine"]["environments"] = was
+    env_s = MP.LAST["environment"]
+    for key, v in (("make", made), ("save", saved_s), ("use", used), ("environment", env_s)):
+        ctx.metric(f"maker_presets.{key}", v, "s")
+    _outside, inside = M.test_cameras(scene)
+    _small_output(s)
+    s.use_gpu = False
+    scene.camera = inside
+    path = os.path.join(ctx.work, "maker_presets.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_presets", "The ready-made assembly hall round the test mill (processor, draft)",
+                model_check=False)
+    return (f"{P.line(first, M._show)}; made in {made:.2f} s, saved in {saved_s:.2f} s, used in {used:.2f} s, as an "
+            f"environment in {env_s:.2f} s; render {info['seconds']} s")
 
 
 def _plain_looks(scene) -> list:

@@ -9,6 +9,9 @@
   machine: 0468), "beside" (with "add": to the right of the one there, 0625b) or "own" (its own coordinates – a company's real hall where the machines are placed by hand). It
   pushes no undo step of its own: the button that calls it is the one step (a text property + new objects, as every
   maker change).
+* ``save_environment(scene, name, level)`` (task 0625d) – the workshop as it stands (walls, floor, doors, cranes, a
+  light under every lamp) as plain meshes in ONE collection, in a ``.blend`` of its own in an Environments folder
+  (0507's ``add_own``): for people and PCs that do not use the maker. The project is left as it was.
 * ``presets()`` – the four built-in halls, then every ``.frsurr`` of the Surroundings folders with its level badge.
 * ``source_of(scene)`` – where the workshop came from (``FRMaker.source``: name, level, file, sha256), while it is
   that workshop: a token in the source and in the workshop's settings must agree (a new rectangle drops it).
@@ -173,6 +176,128 @@ def save(scene, name: str, folder: str, keep_plan: bool = True) -> str:
     path = os.path.join(folder, name + P.EXT)
     return P.write(path, ws, MW.detail(scene), plan=plan, plan_bytes=pdata, app=__version__,
                    source={"project": os.path.basename(bpy.data.filepath or "")}, plan_lines=lines)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# save as environment (task 0625d; study 0571 §2.9)
+# ----------------------------------------------------------------------------------------------------------------------
+
+DRAWN = ("MESH", "CURVE", "FONT", "SURFACE")
+
+
+def _drawn_objects(scene) -> tuple:
+    """(the workshop's, doors' and cranes' objects that are drawn, their collections) – from those collections and the
+    cranes' own trees, never a walk of the scene."""
+    from . import maker_cranes, maker_doors, tree_maps
+    objs, colls = [], []
+    for col in (MW.collection(scene, make=False), maker_doors.collection(scene, make=False)):
+        if col is not None:
+            colls.append(col)
+            objs += [ob for ob in col.objects if MW.LAMP_TAG not in ob]
+    roots = list(maker_cranes.roots(scene).values())
+    if roots:
+        with tree_maps.operation():
+            for root in roots:
+                own = list(root.users_collection)
+                if any(c.hide_render for c in own if c != scene.collection):
+                    continue                        # a crane that does not fit is hidden: it stays out
+                colls += [c for c in own if c != scene.collection]
+                stack = [root]
+                while stack:
+                    ob = stack.pop()
+                    objs.append(ob)
+                    stack += tree_maps.children(ob)
+    return [ob for ob in dict.fromkeys(objs) if ob.type in DRAWN and not ob.hide_render], colls
+
+
+def environment_copy(scene, name: str) -> tuple:
+    """(a new collection holding the workshop as plain objects, what to remove afterwards). The models' middle (else
+    the main room's) is at the collection's origin: an environment is put under the machine there. Heights are kept –
+    the workshop's floor is at 0."""
+    from mathutils import Matrix
+    from . import floor_looks as FL
+    read_off = (FL.ATTR_A, FL.ATTR_B, FL.ATTR_C, FL.ATTR_MAP_A, FL.ATTR_MAP_B)     # what the floor's looks read
+    ws = MW.get(scene)
+    mid = models_middle(scene) or P.main_room_middle(ws)
+    shift = Matrix.Translation((-mid[0], -mid[1], 0.0))
+    coll = bpy.data.collections.new(name)
+    made = [coll]
+    objs, colls = _drawn_objects(scene)
+    hidden = [c for c in dict.fromkeys(colls) if c.hide_viewport]
+    try:
+        for c in hidden:                            # a hidden collection is not worked out: shown for this moment
+            c.hide_viewport = False
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        for ob in objs:
+            ev = ob.evaluated_get(dg)
+            me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg)
+            made.append(me)
+            for i, slot in enumerate(ev.material_slots):
+                if i < len(me.materials):
+                    me.materials[i] = slot.material.original if slot.material is not None else None
+            new = bpy.data.objects.new(ob.name, me)
+            made.append(new)
+            for key in read_off:
+                if key in ob:
+                    new[key] = ob[key]
+            new.matrix_world = shift @ ob.matrix_world
+            coll.objects.link(new)
+        pts = MW.lamp_positions(scene, ws)
+        if pts:
+            light = MW._lamp_light().objects[0].data
+            for i, at in enumerate(pts):
+                new = bpy.data.objects.new(f"lamp {i + 1}", light)
+                made.append(new)
+                new.location = shift @ type(shift.translation)(at)
+                coll.objects.link(new)
+    except BaseException:
+        _remove(made)
+        raise
+    finally:
+        for c in hidden:
+            c.hide_viewport = True
+    return coll, made
+
+
+def _remove(made: list) -> None:
+    for kind in (bpy.types.Object, bpy.types.Mesh, bpy.types.Collection):
+        ids = [x for x in made if isinstance(x, kind)]
+        if ids:
+            bpy.data.batch_remove(ids)
+
+
+def save_environment(scene, name: str, level: str = "mine") -> tuple:
+    """The project's workshop as a ``.blend`` with one collection in the first Environments folder of ``level`` that
+    may be written. Returns (the file, a note or ''). PresetError / ValueError / OSError in words."""
+    from ..core import lifting_pictures as LP
+    from ..core import locations as L
+    from . import ops_library_keep as LK
+    if not MW.has_workshop(scene):
+        raise P.PresetError("There is no workshop in this project yet.")
+    ws = MW.get(scene)
+    name = (name or "").strip() or ws.name or "My workshop"
+    if "/" in name or "\\" in name:
+        raise P.PresetError("A name cannot hold / or \\.")
+    bad = L._bad_name(name)
+    if bad:
+        raise P.PresetError(bad)
+    t0 = time.perf_counter()
+    coll, made = environment_copy(scene, name)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            blend = os.path.join(tmp, name + ".blend")
+            bpy.data.libraries.write(blend, {coll}, fake_user=True, compress=True)
+            path, note = LK.add_own(blend, kind="environment", level=level)
+    finally:
+        _remove(made)
+    try:                                            # its picture in the asset lists: the hall from above
+        with open(os.path.join(os.path.dirname(path), "preview.png"), "wb") as fh:
+            fh.write(LP.png_bytes(P.top_picture(ws)))
+    except OSError as exc:
+        print("Fresing Render: the environment's picture was not written:", exc)
+    LAST["environment"] = time.perf_counter() - t0
+    return path, note
 
 
 # ----------------------------------------------------------------------------------------------------------------------

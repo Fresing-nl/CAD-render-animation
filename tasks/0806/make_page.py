@@ -49,7 +49,7 @@ ANIMALS = [  # key, name, ticked, scene, does it live there, seen from, feeling,
     ("cormorant", "Cormorant with its wings open", 1, "Railing of a foundation, buoy, quay", "Yes, they rest on wind farm foundations.", "10 – 60 m", "●●", "Stands still and dries its wings. Hardly any movement to make."),
     ("seal", "Seal's head above the water", 0, "Quiet harbour, sandbank, wind farm", "Yes, some seals hunt round the foundations.", "20 – 80 m", "●●", "A nice surprise in a quiet shot. Not beside loud work."),
     ("geese", "Geese high up in a V", 0, "Coast, field, autumn", "Yes, in spring and autumn", "100 m and more", "●●", "A few dots in a big sky."),
-    ("crabs", "Crabs and starfish", 0, "Seabed, stones round a foundation", "Yes (the exact kinds not checked)", "1 – 3 m", "●", "They hardly move. Belongs with the ocean floor (task 0805)."),
+    ("crabs", "Crabs and starfish", 0, "Seabed, stones round a foundation", "Yes (the exact kinds not checked)", "1 – 3 m", "●", "They hardly move. Free scans of real ones exist. Belongs with the ocean floor (task 0805)."),
     ("horses", "Horses", 0, "Field", "Yes", "30 m and more", "●●", "Everybody knows how a horse moves, so mistakes show at once."),
     ("deer", "Deer", 0, "Edge of a wood, early or late", "Yes, but not beside a working machine", "40 m and more", "●", "Only for quiet landscape shots."),
     ("dog", "Dog on a farm road", 0, "Farm", "Yes", "15 m and more", "●●", "Draws all eyes away from the machine."),
@@ -68,8 +68,8 @@ def main():
     p.append('<h2>In short</h2><ul>'
              "<li><b>Birds and fish that we make ourselves look real</b> at the distance your films need. Gulls add the most.</li>"
              "<li><b>Our cow is good only from far off</b> (about 25 m or more). Closer, its head and legs look wrong.</li>"
-             f"<li><b>They cost little:</b> {R['lo']} to {R['hi']} times the render time in these clips, and the big machine of 11,000 parts still "
-             "plays as before. Numbers at the bottom.</li>"
+             f"<li><b>They cost little:</b> {R['lo']} to {R['hi']} times the render time in these clips. A moving machine of 11,000 parts plays "
+             "about as fast with them as without. Numbers at the bottom.</li>"
              "<li><b>They keep clear</b> of the machine and people, and in the built version also of the cable, the crane's load and the camera.</li></ul>")
     p.append("<h2>Words on this page</h2><dl>" + "".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in WORDS) + "</dl>")
     p.append('<h2 id="clips">The four clips</h2><p>Left without animals, right with. Same camera, same light. All models are the app\'s own invented '
@@ -92,14 +92,14 @@ def main():
          "No licence questions, now or when you sell the app. Tiny files. Works in this public project.", "Farm animals stay far off. A cow that looks real close up is not something I can promise.",
          "animals pass by in your films and are never the subject."),
         ("B", "Ours, plus free CC0 models where ours are weak", 0, "Birds and fish ours. For cows, sheep and horses we look for a good free model.",
-         "Perhaps better farm animals.", "The free ones I could open look like toys: worse than ours. One big site is still to be searched (see Licences).", "you want better farm animals and accept that we may not find them."),
+         "Perhaps better farm animals.", "The free farm animals I found look like toys: worse than ours. A moving cow on Sketchfab may be used only if you name its maker in every film, and I could not see how it looks.", "you want better farm animals and accept that we may not find them."),
         ("C", "Bought models", 0, "We buy a set, for example a cow with hair and ready-made movements.", "The best close-up quality.",
          "The shops allow a sold film. They do not allow the model in a public project, and in an app you sell only if nobody can take it out. Our projects can be opened in Blender, so everybody could.",
          "you need one close-up in one film. Then buy it for that film only, outside the app.")],
         "take A. If a film ever needs a close-up, buy one model for that film only."))
     dist = ('<div class="dist"><h3>How close can they come?</h3><p class="small">Cut out of a Full HD picture (1920 wide, 35 mm lens) at real size: this is what your '
-            "viewer sees. Scroll sideways on a phone.</p>"
-            + "".join(f'<div class="scroll"><img src="dist_{k}.jpg" alt="{a}" loading="lazy"></div><p class="small">{a}</p>' for k, a in (
+            "viewer sees. Scroll each picture sideways to see the farther animals.</p>"
+            + "".join(f'<div class="scroll"><img src="dist_{k}.jpg" alt="{a}"></div><p class="small">{a}</p>' for k, a in (
                 ("gull", "Gull at 4, 8, 15 and 30 m. Good from 8 m. At 4 m it is smooth, like a good plastic model."),
                 ("stand", "Standing gull at 4, 8, 15 and 30 m. Good from 8 m. At 4 m the legs are sticks."),
                 ("silver", "Fish at 0.7, 1.5, 3 and 6 m. Good from 3 m. Closer, the fins have hard corners."),
