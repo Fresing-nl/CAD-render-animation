@@ -813,7 +813,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0407, 0838b | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
-| 0845a | **Wheels turn right on a moving ship** (0830c row 1) – with Move with the sea on, Build turns drums, sheaves and rollers too little and not back | worker | Opus · High | open – **can start** | tasks/0845-winches-turn-right.md |
+| 0845a | **Wheels turn right on a moving ship** (0830c row 1) – with Move with the sea on, Build turns drums, sheaves and rollers too little and not back | worker | Opus · High | running (22 Dec, `claude/peaceful-dijkstra-hqdaxs`) | tasks/0845-winches-turn-right.md |
 | 0845b | **The whole winch turns, not only its wire** (0830c rows 2, 3) | worker | Opus · High | open – after 0845a, 0532g | tasks/0845-winches-turn-right.md |
 
 ## Done
