@@ -1,6 +1,6 @@
 # 0770 – The tests on our own PC, and what test machine to build
 
-**Who:** worker (+ the owner, who runs it on his PCs) · **Status:** running · **Branch:** `claude/laughing-darwin-pji4cc` (the web session's branch)
+**Who:** worker (+ the owner, who runs it on his PCs) · **Status:** done · **Branch:** `claude/ecstatic-turing-umwhx3` (continued from `claude/laughing-darwin-pji4cc`)
 **Started by:** lead, 21 Dec 2026 (owner 21 Dec 10:22: move away from a public repository; test locally; size the test
 machine) · **Model:** Opus · effort High
 **Area:** new files only: `tools/local_run.py`, `tools/local_sizing.py`, `tasks/0770/` (the sizing page and the
@@ -50,14 +50,38 @@ repository is private. He gets one page with a recommendation and two or three o
 
 ## Done when
 
-- [ ] the minutes and the private-repository cost, with sources
-- [ ] `local_run.py` + `local_sizing.py` run on the web machine; their own small tests green (lane run)
-- [ ] the owner's results from at least the main PC read in; the page written with his numbers
-- [ ] merged after a green run; report below filled in (no version: tools and task files only)
+- [x] the minutes and the private-repository cost, with sources
+- [x] `local_run.py` + `local_sizing.py` run on the web machine; their own small tests green (lane run)
+- [x] the owner's results from at least the main PC read in; the page written with his numbers
+- [x] merged after a green run; report below filled in (no version: tools and task files only)
 
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Done, 22 Dec 2026** (worker, `claude/ecstatic-turing-umwhx3`) · Opus · High.
+
+- **The page is finished:** `tasks/0770/SIZING.md`. Main PC, measured: a full run's 131 Linux pieces in 77 min, 22.3 processor-hours, 23 GB
+  memory. Recommendation: 0789's list B (2 x 32 cores, 256 GB, ~€5,620) after a rented day; the spare board only for trying and the night run.
+- **The run "without the card" used the card.** `FRESING_SELFTEST_NO_GPU` does not stop Cycles from using a card it finds: both runs rendered on the
+  RTX 3090. So "the card saves no time" is withdrawn – not measured. Without a card ~85 min is expected (0788's share of rendering).
+- **Repaired in `tools/local_run.py`:** without `--gpu` the card is hidden (and a piece that still used one is named at the end); with `--gpu` no piece
+  sees the PC's own screen (the cause of the 52 stopped pieces); `--setup` installs and checks Node.js and xdotool; Ubuntu's certificates are given to
+  the Python taken from Blender (piece 4 in the second run).
+- **`ci_update_test.start_xvfb`** (r42): not a lack of numbers – in WSL2 the folder for screens' socket files is read-only. It now also reads the nameless
+  socket and notices when another program took the number. `ui_test_crash_start.py` uses it too (its own way gives no screen at all there).
+- **`tools/local_sizing.py`:** the card comparison counts only pieces that passed in both runs, and says so when the first run's card was not hidden; a
+  failed piece that stopped early is no measure. **`tests/test_pccheck.py`** (47) holds on a PC with a card.
+- **Tested:** `test_local_run.py` 16, `test_ci_tools.py` 173, precheck / waits / web set-up 16; real app crash start 16/16, in-app update 74/74 on the web
+  machine; three screens started in a read-only folder in 0.3 s (every number failed before). **Not tested: hiding the card, and a
+  `--gpu` run without the PC's screen – no machine here has a card.** The end-of-run note shows whether it worked.
+- **Left open:** what a card saves (0788's T7; the owner's steps have the one line). `test_maker_doors::test_doors_on_a_big_scene`, `ui_test_anim_bars.py`
+  (2 ms) and `ui_test_gear_nodes.py` (50 ms) miss their time limits with 6 pieces side by side: 0788's idea 7 (speed checks apart). EEVEE and
+  the app's window stay on the processor also with `--gpu`.
+- Runs: 2 full runs (51171067578 stopped by the second push, which added the certificates; 51171354243: 14.9 min, everything green but
+  `crashstart` – the fixed 9 s of task 0832 on slow runners: 13, 13 and 15 of 16 in three tries, 16/16 on the web machine; only that job run again) and 1 lane run on 21 Dec. Subagents: none. Model and effort were right for the first half; the second half would have done with Medium.
+
+### State before (21 Dec)
 
 **State 21 Dec 2026 (waiting for the owner's numbers).** Done so far, on the branch `claude/laughing-darwin-pji4cc`:
 

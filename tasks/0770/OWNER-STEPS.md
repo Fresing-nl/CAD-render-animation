@@ -1,5 +1,17 @@
 # Task 0770 – measure the tests on your own PC (main PC first, the laptop if you like)
 
+> **Done: the main PC, 21 and 22 Dec 2026.** Nothing more is needed for choosing the machine (`SIZING.md`).
+>
+> **One more run, only if you want to know what a graphics card saves** (the first run used the card by mistake). Turn sleep off (step 3),
+> open **Ubuntu 24.04**, paste this line, press **Enter**, let it run for the night (expected ~1½ hours):
+>
+> ```
+> cd ~/fr && git fetch origin main && git checkout -q FETCH_HEAD && python3 tools/local_run.py --setup && python3 tools/local_run.py
+> ```
+>
+> It asks for your Ubuntu password once. At the end it must **not** say "pieces rendered on the graphics card although it was hidden". The next night
+> the same with the card: `cd ~/fr && python3 tools/local_run.py --gpu`. Send both `result.json` files (step 6).
+
 What it does: runs every Linux test piece of a full GitHub run on your PC, one after the other and several at a time,
 and writes down per piece how long it took, how many cores and how much memory and disk it used. From that file the
 worker works out what a test machine needs. Nothing on Windows changes except that Ubuntu is added (WSL2 – a Linux
@@ -47,7 +59,7 @@ plugged in, put my device to sleep after" → **Never**. (Put it back after the 
 In the Ubuntu window, paste this one line (right-click pastes) and press **Enter**:
 
 ```
-git clone -b claude/laughing-darwin-pji4cc https://github.com/Fresing-nl/CAD-render-animation.git ~/fr && cd ~/fr && python3 tools/local_run.py --setup
+git clone https://github.com/Fresing-nl/CAD-render-animation.git ~/fr && cd ~/fr && python3 tools/local_run.py --setup
 ```
 
 It asks for your Ubuntu **password** once (`[sudo] password`). It downloads Blender 5.2.3, the Python packages and a
