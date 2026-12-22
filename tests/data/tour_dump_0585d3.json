@@ -728,7 +728,7 @@
    "models": [],
    "build": "build_multi_lift",
    "added": "0.2.575",
-   "changed": "0.2.611"
+   "changed": "0.2.616"
   },
   {
    "id": "multi_window",
@@ -3170,7 +3170,7 @@
    "title": "Each crane's share over a video",
    "see": "The animation 'Beam in tandem film' plays the lift in 10 s. Look through its camera (Numpad 0) and press Space: from the moment the lift starts a panel at the bottom left shows each crane's share of the beam, the use of its limit and its rope off plumb, with a bar; half way both say 6.0 t · 50 %. The finished MP4 has the same panel. 6 Animation > Finishing > 'Each crane's share (multi-crane lift)' switches it off.",
    "where": "6 Animation > Finishing",
-   "since": "next",
+   "since": "0.2.616",
    "changed": "",
    "shot": "",
    "animation": "Beam in tandem film",
@@ -7885,7 +7885,7 @@
    }
   },
   "crane_setup": {
-   "fp": "b509a3a7c6dae2b6",
+   "fp": "9ae72783f1620e05",
    "added": "0.2.161",
    "changed": "0.2.370",
    "models": [
@@ -7904,7 +7904,7 @@
    }
   },
   "lifting_make": {
-   "fp": "d0500ea242ad3db7",
+   "fp": "0031cf14a872d431",
    "added": "0.2.159",
    "changed": "0.2.604",
    "models": [
@@ -7962,7 +7962,7 @@
   "multi_lift": {
    "fp": "d7553df8c9294ff9",
    "added": "0.2.575",
-   "changed": "0.2.611",
+   "changed": "0.2.616",
    "models": [],
    "helpers": [
     "_check_multi_lift_film",
@@ -7980,7 +7980,7 @@
     },
     "multi_lift_film": {
      "fp": "2e00e2a3c9cd27f9",
-     "since": "next",
+     "since": "0.2.616",
      "changed": ""
     }
    }

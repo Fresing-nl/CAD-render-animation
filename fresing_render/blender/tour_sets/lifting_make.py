@@ -29,6 +29,7 @@ def build_lifting_make(b: Build):
     lifting.apply_pose(sc, c, "Working")
     v = lifting.values(sc, c)
     v["Slew"] = 90.0                           # the boom over the yard, not over the water
+    v["Hoist"] = 9500.0                        # the hook clears the container (and the yard) with the boom pulled in
     lifting.set_values(sc, c, v)
     c.pose = ""
     _update()
