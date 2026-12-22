@@ -1311,7 +1311,7 @@
    "id": "outdoor_look",
    "group": "Look",
    "set": "weather",
-   "title": "A quay in use, a vessel alongside",
+   "title": "A quay in use, a vessel moored",
    "see": "The crane on the Quayside with Look on Real, on a clear day: stained concrete with repaired patches and worn lines, bollards and crane rails, a small offshore vessel moored with its lines, sheds and containers to the side, grass and fields behind. Set Look to Plain to see the bare quay of before; Background on Sky shows the ground to the horizon, Vessel deck the ship with its bow.",
    "where": "5 Scene & Render > Background & surroundings > Look",
    "since": "next",
@@ -7620,7 +7620,7 @@
    }
   },
   "weather": {
-   "fp": "71e967a0352a393c",
+   "fp": "eefe726899fa4f45",
    "added": "0.2.88",
    "changed": "0.2.370",
    "models": [
@@ -7646,7 +7646,7 @@
      "changed": ""
     },
     "outdoor_look": {
-     "fp": "9cf56294ddb9b869",
+     "fp": "6216281d42fab006",
      "since": "next",
      "changed": ""
     },

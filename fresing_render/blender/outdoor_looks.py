@@ -20,6 +20,7 @@ POROUS = {"open_ground": 0.5, "riprap": 0.45, "deck_sea": 0.45, "quay_used": 0.5
 HAZE = "FR_env haze"
 HAZE_VERSION = 1
 HAZE_FROM, HAZE_FULL = 250.0, 2500.0       # m from the camera
+HOLE = "fr_hole"                            # the terrain's place (half sizes; "_at" its middle; "_tint" its border's colour)
 PAD = "fr_pad"                              # on the ground object: half sizes of the gravel pad and its middle
 
 
@@ -149,15 +150,25 @@ def _ground(t):
     blades = b.mul(b.step(n_fine, 0.35, 0.68), close)
     base = b.mix(b.mul(blades, 0.6), base, F._scaled(grass["a"], 0.35))
     base = b.mix(0.34, base, (0.085, 0.085, 0.052))              # (grass seen in the open is greyer than its blades)
+
+    def value(name):
+        at = t.node("ShaderNodeAttribute")
+        at.attribute_type, at.attribute_name = "OBJECT", name
+        return at.outputs["Vector"]
+
+    def outside(name):
+        """Metres to a rectangle kept on the object, and its half length (0: there is none)."""
+        hx, hy, _ = b.xyz(value(name))
+        mx, my, _ = b.xyz(value(name + "_at"))
+        qx, qy = b.sub(b.m("ABSOLUTE", b.sub(x, mx)), hx), b.sub(b.m("ABSOLUTE", b.sub(y, my)), hy)
+        return b.vec("LENGTH", b.combine(b.mx(qx, 0.0), b.mx(qy, 0.0))), hx
+
+    # beside a terrain: its border's colour, going over into the ground's own within some 60 m
+    away, there = outside(HOLE)
+    near = b.mul(b.step(b.m("MULTIPLY_ADD", n_big, 50.0, away), 25.0, 95.0, 1.0, 0.0), b.m("GREATER_THAN", there, 0.0))
+    base = b.mix(near, base, value(HOLE + "_tint"))
     # the pad: distance to its rounded rectangle, ragged by two noises
-    at = t.node("ShaderNodeAttribute")
-    at.attribute_type, at.attribute_name = "OBJECT", PAD
-    hx, hy, _ = b.xyz(at.outputs["Vector"])
-    mid = t.node("ShaderNodeAttribute")
-    mid.attribute_type, mid.attribute_name = "OBJECT", PAD + "_at"
-    mx, my, _ = b.xyz(mid.outputs["Vector"])
-    qx, qy = b.sub(b.m("ABSOLUTE", b.sub(x, mx)), hx), b.sub(b.m("ABSOLUTE", b.sub(y, my)), hy)
-    out = b.vec("LENGTH", b.combine(b.mx(qx, 0.0), b.mx(qy, 0.0)))
+    out, hx = outside(PAD)
     edge = b.add(out, b.m("MULTIPLY_ADD", n_mid, 3.2, b.m("MULTIPLY_ADD", n_big, 6.0, -4.6)))
     pad = b.mul(b.step(edge, 0.2, 1.7, 1.0, 0.0), b.m("GREATER_THAN", hx, 0.0))
     # the track: along -x, wandering, two worn ruts

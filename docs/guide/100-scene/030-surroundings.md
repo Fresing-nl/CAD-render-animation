@@ -78,7 +78,8 @@ terrain is never covered, and the ground joins its edge. Under a workshop the gr
 **A project made before this** keeps its plain look. Pick a background again, or press **Real**, to change it. Its saved
 scenes keep the look they were saved with.
 
-<!-- times -->
+A real place renders about as fast as the plain one: at most 1.25 times as long for the test crane and the AT-100 mobile
+crane, in most views the same (measured on a 4-core test machine without a graphics card, 640 px, Preview).
 
 <a id="hall-floor"></a>
 #### A hall's floor: Used or Clean

@@ -150,7 +150,7 @@ class Hull:
 
         wl = -self.freeboard
         keel = self.keel(s_top)
-        low, boot = wl - 0.12, wl + 0.32
+        low, boot = wl + 0.38, wl + 0.75                 # a hand of red shows above the water
         r = min(1.7, 0.45 * (low - keel))
         bottom = []
         hb = self.half_at(at(keel), keel)

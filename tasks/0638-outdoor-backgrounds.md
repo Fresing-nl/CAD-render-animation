@@ -39,10 +39,39 @@ One click on Sky, Vessel deck or Quayside gives a place that looks real, also in
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Opus · Medium, 21–22 Dec 2026. Branch `claude/stoic-gauss-nhnfnx`.
 
-**What changed:**
+**What changed:** a row **Look: Real / Plain** under Background & surroundings (`env_look`; unset = an older project = Plain;
+picking a background again or pressing Real switches it). Real gives:
+- **Sky, and 360° photo without a photo:** open ground to the horizon (gravel pad sized to the machine, grass, fields, rows
+  of trees, haze). A terrain gets a hole, the ground meets its border's heights and takes its colour within ~60 m; under a
+  workshop the ground lies lower.
+- **Vessel deck:** a ship's hull (bow, stern, sheer, bulwark, house, red below the waterline); the sea reads its outline.
+- **Quayside:** the same ship moored with lines, used concrete, land behind, the shed out of the camera's line. No moored
+  ship beside a machine over 38 m half length, nor where a terrain lies over the water.
 
-**Tested and measured** (name the machine and the model):
+**For 0641 – the hull:** `fresing_render/core/ship_hull.py`, `Hull(length, beam, depth, freeboard, stern_x, y, z, bow=-1,
+foredeck=2.6, fore_from, coaming=.35, bulwark=1.15)`: `shapes()`, `decks()`, `house()`, `foredeck_gear()`, `outline()` = the
+waterline, `half_beam(x)`. Metres; `bow` -1 = the bow towards -x. Looks: `blender/outdoor_looks.py` `KEYS`.
+
+**Also fixed (Lifting lane's file, one number in `ops_lifting.py`):** Ctrl+Z during Lifting > Move… took a 2.4 µm rounding
+difference for a move and undid that instead of the last change; now a move counts from 0.1 mm. An older fault: the real quay only
+shifted the numbers enough to show it (real-app test `modalundo`, red on GitHub run 50941020749 and here, green on `main`).
+
+**Tested and measured** (4-core web machine, no graphics card; before = `main` at 6dd9540):
+- Render time, same picture, 640 x 360, Preview, each picture rendered once: 18 views (3 backgrounds x 3 views x test crane
+  and AT-100) 0.66–1.23 x before; the slowest is the quay at eye height with the test crane, 11.4 -> 14.0 s. (These runs
+  were made before the last small colour changes to the hull's waterline and the ground beside a terrain.)
+- 3D view, one redraw with a new frame, Solid, AT-100, software drawing, median of 20 (before -> after): Sky 87 -> 88 ms,
+  Vessel deck 189 -> 178, Quayside 174 -> 179. Not measured on a graphics card.
+- Rendered and looked at: a terrain under Sky and at the quay, a workshop under Sky, snow under Sky, rain at the quay and
+  on the deck, vessel motion on the deck. The 3D page: its environment tests pass. The cut-away exists on Open sea only,
+  which this task does not change.
+- Saved project: a Real quay or open ground adds ~0.6 MB. The limit of two compat test projects was raised for it
+  (`lifting` 1.2 -> 2.0 MB – it was 6 KB under before –, `outdoor` 1.2 -> 1.5 MB).
+- Pictures: `tasks/0638/before-after-sky.jpg`, `-deck.jpg`, `-quay.jpg` (made by `tasks/0638/shots.py`).
 
 **Open points / follow-up tasks:**
+- Frames a second on the owner's PC: only he can see that.
+- A terrain laid at the quay covers the water and the dock with its own ground (as before); its edge at the sea is a
+  straight cut.

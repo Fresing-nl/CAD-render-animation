@@ -29,6 +29,7 @@ ap.add_argument("--size", default="1280x720")
 ap.add_argument("--quality", default="preview")
 ap.add_argument("--set", action="append", default=[], help="a setting: env_look=PLAIN, sun_elevation=20 …")
 ap.add_argument("--weather", default="", help="a Weather & time preset")
+ap.add_argument("--add", action="append", default=[], help="terrain | workshop | cut | vessel: does it still work with it")
 ap.add_argument("--save", default="")
 ap.add_argument("--out", default="")
 A = ap.parse_args()
@@ -110,9 +111,26 @@ s.background = A.kind
 first = time.time() - t
 if A.weather:
     from fresing_render.blender import weather
-    s.weather.preset = A.weather
     s.weather.enabled = True
+    weather.use_preset(sc, A.weather)
 from fresing_render.blender import surroundings as SB
+for what in A.add:
+    if what == "terrain":
+        from fresing_render.blender import maker_terrain
+        maker_terrain.make(sc, 90.0, 70.0)
+        ter = maker_terrain.current(sc)
+        for _ in range(12):                                     # a hill in the corner, and one over the border
+            ter.dab("raise", 28.0, 22.0, 13.0, 0.6)
+            ter.dab("raise", -20.0, 35.0, 8.0, 0.25)
+        maker_terrain.update(sc)
+    elif what == "workshop":
+        from fresing_render.blender import maker_workshop
+        from fresing_render.core import workshop
+        maker_workshop.new_from(sc, workshop.rectangle(18.0, 12.0))
+    elif what == "cut":
+        s.sea_cutaway = True
+    elif what == "vessel":
+        s.vessel.enabled = True
 t = time.time()
 SB.ensure(sc, s, replace=True)
 info = {"model": A.model, "kind": A.kind, "view": A.view, "set": A.set, "first_s": round(first, 2),

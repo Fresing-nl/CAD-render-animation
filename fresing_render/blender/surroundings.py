@@ -130,7 +130,25 @@ def _hole_key(scene) -> list:
         return []
     h = t.h
     rim = np.concatenate([h[0], h[-1], h[:, 0], h[:, -1]]).astype(np.float32)
-    return [round(float(v), 3) for v in t.rect] + [hashlib.md5(np.round(rim, 2).tobytes()).hexdigest()[:12]]
+    return [round(float(v), 3) for v in t.rect] + [hashlib.md5(np.round(rim, 2).tobytes()).hexdigest()[:12],
+                                                   _border_look(t)]
+
+
+def _border_look(t) -> str:
+    """The ground look that covers most of the terrain's border."""
+    w = t.shares
+    most = [float(v[0].sum() + v[-1].sum() + v[:, 0].sum() + v[:, -1].sum()) for v in w]
+    return str(t.slots[int(np.argmax(most))].look)
+
+
+def _border_colour(t) -> tuple | None:
+    """Its colour (None: a photo ground, which has none): the open ground takes it on beside the terrain."""
+    from ..core import ground_looks
+    try:
+        # (+ 0.06: the gloss the terrain has at a low angle; the open ground has none – judged on renders of both)
+        return tuple(float(v) + 0.06 for v in ground_looks.swatch(_border_look(t)))
+    except (KeyError, ValueError):
+        return None
 
 
 def _sinks(scene) -> list:
@@ -675,6 +693,13 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
             if lay.pad is not None and role == "floor":     # task 0638: where the ground is gravel
                 ob[outdoor_looks.PAD] = (float(lay.pad[2]), float(lay.pad[3]), 0.0)
                 ob[outdoor_looks.PAD + "_at"] = (float(lay.pad[0]), float(lay.pad[1]), 0.0)
+                ter = _terrain(scene)
+                tint = _border_colour(ter) if ter is not None else None
+                if tint is not None:                        # beside the terrain the ground has its colour
+                    x0, y0, x1, y1 = (float(v) for v in ter.rect)
+                    ob[outdoor_looks.HOLE] = ((x1 - x0) / 2, (y1 - y0) / 2, 0.0)
+                    ob[outdoor_looks.HOLE + "_at"] = ((x0 + x1) / 2 - root.location.x, (y0 + y1) / 2 - root.location.y, 0.0)
+                    ob[outdoor_looks.HOLE + "_tint"] = tint
         if pack:
             root["fr_env_pack"] = pack
         if lay.water_level is not None:

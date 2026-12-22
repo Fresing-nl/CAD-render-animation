@@ -649,6 +649,8 @@ def test_hull_is_one_closed_ship(length, beam, bow):
 def test_quay_vessel_makes_way_for_a_big_model():
     assert S.build("QUAY", (6.4, 2.4, 2.0), look="REAL").moored is not None
     assert S.build("QUAY", (110.0, 22.0, 40.0), look="REAL").moored is None
+    over = S.build("QUAY", (6.4, 2.4, 2.0), look="REAL", hole=(-45.0, -35.0, 45.0, 35.0))      # a terrain over the water
+    assert over.moored is None
 
 
 def test_hull_sides_look_outwards_in_blender(scene):

@@ -809,8 +809,8 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None) -> None:
     for y in (edge - 4.0, edge - 16.0):
         for xa, xb in ((-qx + 1, -kx - 0.5), (kx + 0.5, qx - 1)) if abs(y) < ky + 0.3 else ((-qx + 1, qx - 1),):
             lay.add("floor", [Box("rail_steel", (xa + xb) / 2, y, 0.0, xb - xa, 0.12, 0.005)])
-    # the vessel alongside
-    if kx <= MOORED_MAX:
+    # the vessel alongside (not where a terrain lies over the water)
+    if kx <= MOORED_MAX and not (hole is not None and hole[3] > edge + 0.5 and hole[0] < qx and hole[2] > -qx):
         beam = 17.0
         length = 78.0
         fore = -(kx + 13.0)

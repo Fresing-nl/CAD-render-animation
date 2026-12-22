@@ -15029,6 +15029,12 @@
    ],
    "kind": "derived"
   },
+  "fr_hole": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_home": {
    "files": [
     "blender/people.py",

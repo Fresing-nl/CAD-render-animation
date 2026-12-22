@@ -223,7 +223,7 @@ stop("weather", LOOK, "weather", "Weather: grey North Sea",
      "haze in the distance; the crane and the quay look wet (darker, glossy, puddles on flat parts).",
      where="5 Scene & Render > Weather & time", since="0.2.88", check=_check_weather, order=190)
 
-stop("outdoor_look", LOOK, "weather", "A quay in use, a vessel alongside",
+stop("outdoor_look", LOOK, "weather", "A quay in use, a vessel moored",
      "The crane on the Quayside with Look on Real, on a clear day: stained concrete with repaired patches and worn "
      "lines, bollards and crane rails, a small offshore vessel moored with its lines, sheds and containers to the side, "
      "grass and fields behind. Set Look to Plain to see the bare quay of before; Background on Sky shows the ground to "
