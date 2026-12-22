@@ -60,7 +60,7 @@ hand-over note `tasks/0802/HEIGHT-API.md`, one entry in `CLAUDE.md` section 3. N
 - Time without the network, and memory on top of NumPy: Copernicus **1 km 0.5 s / 166 MB, 10 km 0.4 s / 169 MB**; WorldCover
   0.2 s / 94 MB and 0.4 s / 96 MB; height tiles 0.6 s and 3.7 s (64 tiles). A 0.5 m file with 4 million points for
   1 km: 0.8 s (deflate) to 7.2 s (LZW, strips), at most 307 MB. The table is in `HEIGHT-API.md`.
-- GitHub: one `[full run]` on 49efeac77 (result added when it ends).
+- GitHub: one `[full run]`, green the first time (run 50936596240, 13.1 min, 161 jobs).
 
 **Open points / follow-up tasks:**
 
