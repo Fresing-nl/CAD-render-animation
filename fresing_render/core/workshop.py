@@ -2845,7 +2845,10 @@ ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site") 
 
 def _addons() -> list:
     import importlib
-    return [importlib.import_module(f"{__package__}.{name}") for name in ADDONS]
+    return [importlib.import_module(f"{__package__}.{name}") for name in ADDONS + LOOK_ADDONS]
+
+
+LOOK_ADDONS = ("workshop_fittings",)                 # task 0820b: what two looks need as real shapes: rails, solar panels
 
 
 def _ceiling(T: _Topo, sh: _Shape, v: float):
@@ -3090,7 +3093,7 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     if opening is not None:
         o = next((o for o in T.ws.openings if o.id == opening), None)
         if o is not None:
-            out.update((f"wall {o.wall}", f"flashings {o.wall}"))
+            out.update((f"wall {o.wall}", f"flashings {o.wall}", f"rails {o.wall}"))
             ops.add(o.id)
     for o in T.ws.openings:
         if o.wall in door_walls or o.id in ops:

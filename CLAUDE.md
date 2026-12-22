@@ -657,6 +657,12 @@ fresing_render/            the Blender extension (Python package)
                            stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
                            ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
                            lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
+                           workshop_sets.py / workshop_fittings.py (task 0820b: seven sets of looks that belong together –
+                           ``apply(ws, set, number, rooms)`` writes the ordinary choices; what has no choice of its own (steel,
+                           frame, lamp colour, ceiling, one building's age) goes into ``Room.more["looks"]``; ``number`` =
+                           Shuffle, pinned: never change a table or ``_step`` without a new way to read old numbers; fittings =
+                           the parts "rails <wall>" and "solar <room>" two looks bring; in Blender ``maker_looks.put_set`` /
+                           ``shuffle_set``, the recipes in ``maker_looks_more_walls / _roofs / _floors``)
                            ground_catch.py + ground_place.py (task 0797: a thing dragged over the background – ``ground_catch`` = faces and
                            edges that catch, typed distances, 0756's rules for any outline; ``ground_place`` = put
                            down on what is under it: ``Underside`` (feet + hull), ``settle`` upright or leaning on ≥ 3

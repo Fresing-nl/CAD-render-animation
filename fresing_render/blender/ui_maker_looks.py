@@ -40,7 +40,14 @@ ROWS = {
     "leaf": ("opening", "material", "leaf", "leaf", "opening {id} leaf", "Door"),
     "glass": ("opening", "material", "glass", "glass", "opening {id} frame", "Glass"),
 }
-NO_COLOUR = ("concrete_panel", "concrete", "bitumen", "fibre_cement", "glass_clear", "glass_opal")
+NO_COLOUR = ("concrete_panel", "concrete", "bitumen", "fibre_cement", "glass_clear", "glass_opal",
+             # task 0820b
+             "cast_concrete", "roof_green", "roof_solar", "concrete_worn", "concrete_stained", "concrete_patched",
+             "wood_blocks")
+#: looks of a material with a colour of its own (task 0820b): picking one drops the paint colour of the look before it
+OWN_FIRST = ("larch", "roof_tiles", "floor_tiles", "door_timber")
+#: looks that are more than a surface: the part they bring (rails, solar panels) is made or taken away with them
+SHAPED = ("steel_rails", "roof_solar")
 STANDARD = "STANDARD"
 TONES = tuple(WL.BRICK_TONES)
 WEATHER_WORDS = {"new": ("New", "Clean, as built: hardly any dirt, no streaks"),
@@ -98,7 +105,7 @@ def with_look(choice: str, look_id: str) -> str:
     _lid, text = WL.parse(choice)
     lk = WL.LOOK[look_id]
     kind = takes(lk)
-    keep = text and ((kind == "tone" and text in TONES) or (kind == "ral" and text not in TONES))
+    keep = text and look_id not in OWN_FIRST and ((kind == "tone" and text in TONES) or (kind == "ral" and text not in TONES))
     return f"{look_id} {text}" if keep else look_id
 
 
@@ -110,6 +117,12 @@ def with_colour(choice: str, res: WL.Resolved, colour: str) -> str:
 def _sheet(choice: str) -> bool:
     head = (choice or "").split()
     return not head or head[0] in W.SHEET_LOOKS          # core/workshop._sheet: a sheet wall has corner flashings
+
+
+def _shaped(choice: str) -> str:
+    """The look of ``SHAPED`` a choice names ("" = only a surface)."""
+    head = (choice or "").split()
+    return head[0] if head and head[0] in SHAPED else ""
 
 
 def set_choice(scene, row: str, ident: str, value: str) -> str:
@@ -128,6 +141,9 @@ def set_choice(scene, row: str, ident: str, value: str) -> str:
         return "rebuilt"
     if what == "wall" and attr == "material" and _sheet(old) != _sheet(value):
         MW.set_wall(scene, ident, **{attr: value})
+        return "rebuilt"
+    if _shaped(old) != _shaped(value):                   # task 0820b: rails or solar panels come or go
+        (MW.set_wall if what == "wall" else MW.set_room)(scene, ident, **{attr: value})
         return "rebuilt"
     setattr(item, attr, value)
     restyle(scene, ws, W.changes(ws, detail=MW.detail(scene), **{what: ident}))
@@ -153,7 +169,7 @@ def same_for_every_wall(scene, wid: str) -> int:
     for w in ws.walls:
         if (w.material, w.lining) == (src.material, src.lining):
             continue
-        building |= _sheet(w.material) != _sheet(src.material)
+        building |= _sheet(w.material) != _sheet(src.material) or _shaped(w.lining) != _shaped(src.lining)
         w.material, w.lining = src.material, src.lining
         changed.append(w.id)
     if not changed:
@@ -173,7 +189,7 @@ def set_weather(scene, weather: str) -> None:
     if weather not in W.WEATHERS:
         raise MW.WorkshopError(f"The weather is one of {', '.join(W.WEATHERS)}, not \"{weather}\".")
     ws = MW.copy(scene)
-    if ws.weather == weather:
+    if not WL.forget_ages(ws) and ws.weather == weather:       # task 0820b: a building with an age of its own follows
         return
     ws.weather = weather
     restyle(scene, ws, set(MW.objects(scene)))
@@ -228,8 +244,9 @@ def draw_workshop(layout, ws) -> None:
     left.alignment = "RIGHT"
     left.label(text="Weather")
     right = sp.row(align=True)
+    mixed = WL.own_ages(ws)                              # task 0820b: buildings of different ages: none is pressed
     for w in W.WEATHERS:
-        op = right.operator(FRESING_OT_ws_weather.bl_idname, text=WEATHER_WORDS[w][0], depress=ws.weather == w)
+        op = right.operator(FRESING_OT_ws_weather.bl_idname, text=WEATHER_WORDS[w][0], depress=ws.weather == w and not mixed)
         op.weather = w
 
 
