@@ -16,3 +16,7 @@
   small bake (1 sample): no crash; a file saved mid-bake reopens without the temporary bake scene.
 - not a fault: ws_pick after a redo (a pick is a selection, no undo step)
 - order from 02:30: new-function cases (212) → ship days → big days + modal + window → buttons whose code changed since 0.2.523 (259) → the rest (511)
+- **F4 surprise** leave the Client view → Ctrl+Z → the project is back in the Client view and locked; Ctrl+Z / Ctrl+Shift+Z then do nothing (only
+  Unlock helps). Hub, `repro/client_view_undo.json`. A workspace switch is an undo step (`blender/ops_workspace.py` pick, `blender/lock.py`).
+- not a fault: weather "Sun" → "Overcast" after save + reopen in the Client view (looks changed there are not saved, by design, `lock.LOOK_PROPS`)
+- 02:5x UTC: container restarted, 3 rounds started again; day.py now leaves the Client view when an undo put it back
