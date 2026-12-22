@@ -1788,7 +1788,7 @@
   {
    "id": "motion.proposals",
    "title": "Review: proposed changes accepted and skipped",
-   "since": "next",
+   "since": "0.2.636",
    "modes": [
     "full"
    ],

@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.637 – 22 Dec 2026 – No more crash when windows and panels open or close (task 0821)
+
+- **Fixed:** the app could stop at the next mouse move after a window (Lead motions, Settings, Lifting gear …) was opened
+  or closed while a function in the side panel was still sliding open or shut.
+- **Windows follow when you make them larger or smaller**, at any moment: the page always fills the window, and the Lead
+  motions window always has its strip of bars.
+- **After a crash, one click less:** press **Restart** in Blender's crash box and Fresing Render opens again by itself,
+  with your project – and asks about a newer backup if there is one.
+
 ## 0.2.636 – 22 Dec 2026 – Proposed changes on cards (task 0780)
 
 - **Review** (left panel) has a new part **Proposed**: what a helper wants to change waits there, grouped by what was

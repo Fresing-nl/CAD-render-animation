@@ -270,7 +270,7 @@ fn(id="help.open_read_only", order=3150, short="Read-only", title="Open read-onl
 fn(id="help.app_layout", order=3160, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="App layout back", title="Started without the Fresing Render layout (a cube, Blender's "
    "splash – after Blender's own crash box's Restart): right after a crash the app opens again by itself, "
    "else the left panel says so and Open Fresing Render starts it; New project opens the Fresing start", family="help", panel="FRESING_PT_app_layout", button="fresing.open_app_layout",
-   guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.442", changed="next")      # task 0563
+   guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.442", changed="0.2.637")      # task 0563
 fn(id="help.tools", order=3170, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")
