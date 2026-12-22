@@ -57,7 +57,7 @@ The owner starts real animation work with the app after New Year. Find what make
 
 Small, no work lost: paint mode is off after save + reopen; the studio floor can come back in another size after a reopen when a lead motion had moved the model.
 
-**Seen but not repeated:** in four long ship days a reopened project showed its model assembled while an exploded view had been on at the save. The saved files are fine: opened alone they come back exploded, with and without a second window (4 of 4), and 100 steps of day 5 again gave no difference.
+**Checked, not a fault:** in some working days a reopened project measured assembled while an exploded view had been on at the save. The app puts the view back a moment after opening; the test looked too early. Big-ship day 4, looked at twice: 0 parts moved at the reopen, 241 parts 8 seconds later.
 
 ### Fix tasks (grouped by files: all six can run side by side)
 
@@ -86,7 +86,7 @@ Machine: 4-core Linux web machine, the real app 0.2.615 under xvfb, no graphics 
 | --- | --- | --- |
 | 0670's repeat files on today's app | 32 | no crash; crane Check started by a script still holds the app (its button has progress and Cancel since 0683) |
 | New functions since 0.2.523: undo, save, open, New project, model update, Client view, window closed, two windows | 212 | no app crash; every stop traced to the test itself (its window closed by the test, a scripted form no button uses, memory of the test machine) |
-| Working day, ship project, seeds 1–5 | 5 × 200 steps | seed 4: F1 at step 48; again without Duplicate step: all 200. Parts, joints, steps and looks the same after each reopen, except the exploded view above |
+| Working day, ship project, seeds 1–5 | 5 × 200 steps | seed 4: F1 at step 48; again without Duplicate step: all 200. Parts, joints, steps and looks the same after each reopen |
 | Working day, 25,000-part ship | § | § |
 | Something else happens while a tool is in use | § | F7 |
 | A window open, or closed at a bad moment | § | § |
