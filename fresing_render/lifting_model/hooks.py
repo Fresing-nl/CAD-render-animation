@@ -148,19 +148,26 @@ def _shank(r: float, z0: float, z1: float):
 
 def double_hook(a: float, top: float, light: bool = False):
     """The forged double hook: two horns along y, a hole along x through its middle whose bottom is the origin."""
-    rows = _scaled(DOUBLE, a)
+    # OpenCascade now and then cannot join the four pieces at one exact size and can a hair beside it (one made crane in
+    # some hundred, found by the independent tester): the horns and the middle are then made that hair larger or smaller
+    for hair in (1.0, 1.0007, 0.9993, 1.002, 0.998, 1.005, 0.995):
+        s = _double_hook(a, a * hair, top, light)
+        if g.solids(s) == 1 and g.volume(s) > 0:
+            return s
+    raise ValueError("The double hook cannot be made at this size: change the hook block height a little.")
+
+
+def _double_hook(a: float, k: float, top: float, light: bool):
+    rows = _scaled(DOUBLE, k)
     if light:
         rows = [rows[i] for i in (0, 2, 3, 4, 5, 6, 8, 9)]
     horn = D.forge(rows, 8 if light else 10, plane="yz", light=light)
     other = g.xform(horn, g.Rot((0, 0, 1), 180.0))
     # the middle: a rounded body round the hole, running up into the shank
     c = 0.26 * a
-    body = D.forge(_scaled(MIDDLE, a), 8 if light else 10, plane="yz", light=light)
+    body = D.forge(_scaled(MIDDLE, k), 8 if light else 10, plane="yz", light=light)
     s = g.fuse(horn, other, body, _shank(0.29 * a, 1.25 * a, top))
-    s = g.cut(s, g.cyl(c, 2 * a, (-a, 0, c), (1, 0, 0)))
-    if g.solids(s) != 1:
-        raise ValueError("double hook: not one solid")
-    return s
+    return g.cut(s, g.cyl(c, 2 * a, (-a, 0, c), (1, 0, 0)))
 
 
 def latch(a: float, light: bool = False):
@@ -268,7 +275,8 @@ def _frame(z: float, y: float):
 
 
 def load_words(rated: float) -> str:
-    return f"{rated:.1f} t".replace(".0 t", " t")
+    """The crane's own load as its plate says it, to the kilogram: "40 t", "6.45 t" – never rounded up."""
+    return f"{math.floor(rated * 1000.0 + 0.01) / 1000.0:.3f}".rstrip("0").rstrip(".") + " t"
 
 
 def block(s: Spec, light: bool = False) -> list:

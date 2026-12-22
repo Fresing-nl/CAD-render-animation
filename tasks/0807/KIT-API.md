@@ -4,11 +4,11 @@ For the sessions of 0807b – e. Two files in `fresing_render/lifting_model/`, n
 ball hook, the rope's fixed end) and **`details.py`** (everything else). Everything is invented: no maker's shape, colour,
 name or sign – keep it that way.
 
-![Large parts](a/kit_large.png)
+![Large parts](a/kit_large.jpg)
 
-![Small parts](a/kit_small.png)
+![Small parts](a/kit_small.jpg)
 
-![Hook blocks: AT-100, CC-300, KB-200](a/kit_hooks.png)
+![Hook blocks: AT-100, CC-300, KB-200](a/kit_hooks.jpg)
 
 ## How to use it
 
@@ -72,6 +72,28 @@ Helpers for your own shapes: `rounded(points, r)` and `inset(points, d)` (a poly
 
 ## Cost (normal detail, as the app reads it)
 
-TABLE
+| Piece (size on the sheets) | Triangles near | light | STEP KB near | light |
+| --- | ---: | ---: | ---: | ---: |
+| hook blocks AT-100 + CC-300 + KB-200 | 127,360 | 36,530 | 2,256 | 1,121 |
+| `cab` | 9,548 | 1,720 | 405 | 142 |
+| `ladder` | 1,292 | 164 | 44 | 51 |
+| `steps` | 424 | 124 | 118 | 40 |
+| `handrail` | 2,981 | 168 | 145 | 56 |
+| `winch` | 82,524 | 1,492 | 455 | 29 |
+| `tyre` | 13,552 | 2,208 | 567 | 9 |
+| `wheel_rim` | 14,398 | 1,204 | 401 | 10 |
+| `work_lamp` | 1,372 | 520 | 79 | 32 |
+| `beacon` | 13,408 | 1,322 | 19 | 9 |
+| `mirror` | 2,306 | 520 | 46 | 32 |
+| `hydraulic_hose` | 9,768 | 1,771 | 140 | 13 |
+| `cylinder_eye` | 3,131 | 544 | 36 | 35 |
+| `cylinder_gland` | 1,240 | 688 | 11 | 8 |
+| `pin` | 1,764 | 164 | 44 | 5 |
+| `stripes` | 140 | 140 | 46 | 46 |
+| `load_plate` | 840 | 252 | 129 | 14 |
+| `warning_sign` | 100 | 100 | 38 | 38 |
+
+The winch is the heaviest (every turn of rope is drawn, three layers): use the light one where a cover or the counterweight hides it.
+The 12 cranes with the new hooks are 21 MB together: about 19 MB is left for 0807b – d (the owner's pick: about 40).
 
 Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`. Tests: `tests/test_lifting_hooks.py`.

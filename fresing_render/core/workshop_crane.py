@@ -1030,7 +1030,7 @@ def _wheel(d: float, tread: float, flanges: int = 2, n: int = 32) -> Mesh:
     return join(lathe(p, n, smooth_deg=25.0), hub)
 
 
-def _sheave(pitch_d: float, rope_d: float, width: float, n: int = 36, plain: bool = False) -> Mesh:
+def _sheave(pitch_d: float, rope_d: float, width: float, n: int = 28, plain: bool = False) -> Mesh:
     """A rope sheave about z, centred on z = 0: grooved rim, a thinner web, a hub (``plain``: a disc, for sheaves
     behind cheek plates)."""
     r = pitch_d / 2.0
@@ -1748,16 +1748,18 @@ def _block(c: Crane, s: Sizes) -> list:
     blk = Piece("Hook block", "block")
     d, rs, ws, a1 = s.rope_d, s.sheave_d / 2.0, s.sheave_w, s.hook_a
     us = [0.0] if s.falls == 2 else [-s.u_in, s.u_in] if s.falls == 4 else [-s.u_out, -s.u_in, s.u_in, s.u_out]
-    sh = _sheave(s.sheave_d, d, ws, n=44, plain=True)            # (between cheek plates: only the rims are seen)
-    a = np.radians(np.linspace(180.0, 360.0, 23))
+    few = s.falls >= 8                                           # four sheaves: fewer sides each, for the ``BUDGET``
+    ns, nh, nc = (28, 16, 16) if few else (44, 20, 28)
+    sh = _sheave(s.sheave_d, d, ws, n=ns, plain=True)            # (between cheek plates: only the rims are seen)
+    a = np.radians(np.linspace(180.0, 360.0, 15 if few else 23))
     for u in us:
         blk.add(sh.at(M @ T(u, 0.0, 0.0) @ ALONG_X), "steel")
         blk.add(tube([(u, rs * math.cos(t), rs * math.sin(t)) for t in a], d / 2.0, 8, caps=False).at(M), "rope")
     # cheek plates: round over the sheaves, drawn in to the crosshead
     rg, zc, rc = s.block_r, -s.cross_drop, s.cross_r
     wc_ = max(1.9 * rc, 0.45 * rg)
-    outl = np.concatenate((arc(0.0, 0.0, rg, -32.0, 212.0, 45), arc(-wc_ + 0.3 * rc, zc - 0.3 * rc, rc, 180.0, 270.0, 9),
-                           arc(wc_ - 0.3 * rc, zc - 0.3 * rc, rc, 270.0, 360.0, 9)))
+    outl = np.concatenate((arc(0.0, 0.0, rg, -32.0, 212.0, 33 if few else 45), arc(-wc_ + 0.3 * rc, zc - 0.3 * rc, rc, 180.0, 270.0, 6 if few else 9),
+                           arc(wc_ - 0.3 * rc, zc - 0.3 * rc, rc, 270.0, 360.0, 6 if few else 9)))
     w2 = s.block_w / 2.0
     inner = [0.0] if s.falls >= 4 else []
     for u in [-w2 + s.cheek_t / 2.0, w2 - s.cheek_t / 2.0] + inner:
@@ -1774,24 +1776,24 @@ def _block(c: Crane, s: Sizes) -> list:
         m = M @ T(sg * w2, 0.0, 0.0) @ (ALONG_X if sg > 0 else R("y", -90.0))
         blk.add(_cover(max(0.03, 2.6 * d), max(0.006, 0.4 * d), bolts=4).at(m), "steel")
         m = M @ T(sg * w2, 0.0, zc) @ (ALONG_X if sg > 0 else R("y", -90.0))
-        blk.add(cyl(0.8 * rc, 0.0, 0.012, 28, chamfer=0.003).at(m), "steel")
-    blk.add(cyl(1.5 * d, -w2, w2, 24).at(M @ ALONG_X), "steel")
-    blk.add(cyl(rc, -w2, w2, 28).at(M @ T(0.0, 0.0, zc) @ ALONG_X), "steel")
+        blk.add(cyl(0.8 * rc, 0.0, 0.012, nc, chamfer=0.003).at(m), "steel")
+    blk.add(cyl(1.5 * d, -w2, w2, nc).at(M @ ALONG_X), "steel")
+    blk.add(cyl(rc, -w2, w2, nc).at(M @ T(0.0, 0.0, zc) @ ALONG_X), "steel")
     for ang in (-20.0, 55.0, 125.0, 200.0):                      # spacer bolts round the rim, clear of the ropes
         t = math.radians(ang)
         v, z = (rg - 0.012) * math.cos(t), (rg - 0.012) * math.sin(t)
-        blk.add(tube(((-w2 - 0.004, v, z), (w2 + 0.004, v, z)), 0.006, 12).at(M), "steel")
+        blk.add(tube(((-w2 - 0.004, v, z), (w2 + 0.004, v, z)), 0.006, 8 if few else 12).at(M), "steel")
         for sg in (-1.0, 1.0):
             blk.add(ngon(0.011, 6, 0.0, 0.008).at(M @ T(sg * w2, v, z) @ (ALONG_X if sg > 0 else R("y", -90.0))),
                     "steel")
     # the hook under the crosshead, on its nut
-    hook, latch = _hook(a1)
+    hook, latch = _hook(a1, nh)
     zt = zc - rc - 0.3 * a1
     blk.add(hook.at(M @ T(0.0, 0.0, zt)), "hook")
     blk.add(latch.at(M @ T(0.0, 0.0, zt)), "steel")
-    blk.add(cyl(0.42 * a1, zc + 0.7 * rc, zc + rc + 0.22 * a1, 28, chamfer=0.03 * a1).at(M), "steel")
+    blk.add(cyl(0.42 * a1, zc + 0.7 * rc, zc + rc + 0.22 * a1, nc, chamfer=0.03 * a1).at(M), "steel")
     blk.add(lathe(((0.3 * a1, zt + 0.3 * a1), (0.5 * a1, zt + 0.3 * a1), (0.5 * a1, zc - 0.9 * rc),
-                   (0.3 * a1, zc - 0.9 * rc)), 28).at(M), "hook")
+                   (0.3 * a1, zc - 0.9 * rc)), nc).at(M), "hook")
     return [blk]
 
 

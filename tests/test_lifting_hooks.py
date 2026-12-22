@@ -179,6 +179,22 @@ def test_the_light_block_is_the_same_size_with_few_triangles(name):
     assert n2 < 0.4 * n, (n, n2)
 
 
+def test_a_double_hook_the_shape_library_cannot_join_at_once():
+    """Found by the independent tester: at this exact size OpenCascade's join gives loose pieces; the hook is then made
+    a hair (under a mm) beside it – same seat, same shank."""
+    c = P.to_class("CC", dict(P.of_class("CC-300"), rated=2928.4, hook_falls=30, line_pull=22.577, block_h=3255.0, boom_w=3012.7), "X")
+    s = H.spec_of(c)
+    rows = H.block(s)
+    good(rows)
+    assert steel_at(rows, 0, 0, -1.0) and not steel_at(rows, 0, 0, 1.0)
+
+
+def test_the_plate_never_says_more_than_the_crane_lifts():
+    assert [H.load_words(x) for x in (0.55, 0.96, 6.45, 1.25, 16.0, 40.0, 1200.0, 0.5, 12.3456)] == [
+        "0.55 t", "0.96 t", "6.45 t", "1.25 t", "16 t", "40 t", "1200 t", "0.5 t", "12.345 t"]
+    assert g.solids(D.stencil(H.load_words(102.345), 300, 160, 2)) == 1
+
+
 # --- the rope's fixed end ---------------------------------------------------------------------------------------------
 
 def test_the_fixed_end_sits_where_the_rope_ends():

@@ -1,8 +1,8 @@
-"""The centres of gravity of the 12 built-in cranes as fixed numbers (task 0807a; mm in the crane's CAD pose, as the
-crane files write them): measured on the shapes of 0.2.560 and kept, so that a crane drawn in more detail keeps its load
-charts to the last digit (the charts' tipping limit reads them). A crane made from a user's own numbers is still measured
-from its shapes (``common.group_cogs``) – unless its numbers are a class's own. Never measure these again when a shape
-changes: ``tests/test_lifting_hooks.py`` compares them with the crane files."""
+"""The centres of gravity of the 12 built-in cranes as fixed numbers (task 0807a; metres in the crane's CAD pose, as the
+crane files write them): measured on the shapes the cranes had before task 0807a and kept, so that a crane drawn in more
+detail keeps its load charts to the last digit (the charts' tipping limit reads them). A crane made from a user's own
+numbers is still measured from its shapes (``common.group_cogs``) – unless its numbers are a class's own. Never measure
+these again when a shape changes: ``tests/test_lifting_hooks.py`` compares them with the crane files."""
 
 FIXED = {
     "AT-40": {
