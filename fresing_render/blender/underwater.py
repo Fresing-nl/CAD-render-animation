@@ -140,13 +140,19 @@ def _group():
     veil = b.new("ShaderNodeBsdfTranslucent")
     veil.inputs["Color"].default_value = (*sea_core.FOAM, 1.0)
     below = mix(b.math("MULTIPLY", gin["Foam"], FOAM_VEIL), glass.outputs[0], veil.outputs[0])
+    # far off: the water's own colour, as the wall under it (``core.underwater.WALL``)
+    end = b.new("ShaderNodeEmission")
+    b.put(end.inputs["Color"], gin["Colour"])
+    b.put(end.inputs["Strength"], b.math("MULTIPLY", gin["Light"], U.LOOK[1]))
+    dist = b.new("ShaderNodeCameraData").outputs["View Distance"]
+    below = mix(b.math("GREATER_THAN", dist, 0.75 * U.WALL), below, end.outputs[0])
     face = mix(geo["Backfacing"], gin["Above"], below)
     # daylight passes, with the net of dancing light
     net = b.new("ShaderNodeBsdfTransparent")
     b.put(net.inputs["Color"], _net(b, gin, lp))
     face = mix(lp["Is Shadow Ray"], face, net.outputs[0])
     # the ball of air round the lens
-    near = b.math("LESS_THAN", b.new("ShaderNodeCameraData").outputs["View Distance"], U.LENS)
+    near = b.math("LESS_THAN", dist, U.LENS)
     clear = b.new("ShaderNodeBsdfTransparent").outputs[0]
     lens = b.math("MULTIPLY", near, lp["Is Camera Ray"])
     b.put(gout["Surface"], mix(lens, face, clear))
@@ -430,12 +436,21 @@ def _ring(radius: float, bottom: float, top: float, n: int = 64):
 
 
 def _make_wall(col, level, x, y):
-    """Ends a level look in the water's colour: farther out the sea bends down and showed as a white line."""
+    """Ends a level look in the water's colour, a ring that goes with the camera (``core.underwater.WALL``)."""
     mat, b, glow, light = _material("wall")
     b.put(glow.inputs["Strength"], b.math("MULTIPLY", light, U.LOOK[1]))
     out = b.new("ShaderNodeOutputMaterial")
     b.put(out.inputs["Surface"], glow.outputs[0])
-    _new("wall", _mesh("wall", *_ring(U.WALL, -400.0, -0.3), mat), col, level, x, y)
+    ob = _new("wall", _mesh("wall", *_ring(U.WALL, -400.0, 0.0), mat), col, level, x, y)
+    ob.visible_glossy = ob.visible_transmission = True         # what the surface mirrors ends there too
+
+    def build(b):
+        c = b.sep(_camera_place(b))
+        move = b.new("GeometryNodeTransform")
+        b.put(move.inputs["Geometry"], b.new("NodeGroupInput").outputs[0])
+        b.put(move.inputs["Translation"], b.comb(c["X"], c["Y"], 0.0))
+        return move.outputs[0]
+    _geometry("wall", ob, build, takes=True)
 
 
 def _make_fog(col, level, x, y):
@@ -465,12 +480,14 @@ def _camera_place(b):
     return info.outputs["Location"]
 
 
-def _geometry(role: str, ob, build):
+def _geometry(role: str, ob, build, takes: bool = False):
     ng = _kept("node_groups", f"FR under water {role}", "GeometryNodeTree")
     ng["fr_v"] = VERSION
     ng.nodes.clear()
     ng.interface.clear()
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    if takes:
+        ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     b = _nb(ng)
     out = build(b)
     b.put(b.new("NodeGroupOutput").inputs[0], out)
@@ -610,14 +627,16 @@ def _ensure_helpers(scene, ob) -> None:
     if col is None:
         return
     at = ob.matrix_world.translation
-    for o in helpers():
-        if (o.location - at).length > 1e-4:
-            o.location = at
     for role, make in (("wall", _make_wall), ("fog", _make_fog), ("specks", _make_specks)):
         if _helper(role) is None:
             make(col, at.z, at.x, at.y)
     if scene.fresing.sea_light_shafts and _helper("shafts") is None:
         _make_shafts(scene, col, at.z, at.x, at.y)
+    under_waves = U.trough(json.loads(ob.data.materials[0].get("fr_waves", "[]")))
+    for o in helpers():
+        to = (at.x, at.y, at.z - (under_waves if o.get(ROLE) == "wall" else 0.0))
+        if max(abs(o.location[i] - to[i]) for i in range(3)) > 1e-4:
+            o.location = to
 
 
 def _show(scene, on: bool) -> None:
@@ -667,7 +686,7 @@ def _foam_from_below(mat, on: bool) -> None:
         want.is_active_output = True
 
 
-FOAM_CLEAR = 0.65                              # how much of the light the foam round the hull lets through from below
+FOAM_CLEAR = 0.8                               # how much of the light the foam round the hull lets through from below
 
 
 def _bed_light(o, on: bool) -> None:

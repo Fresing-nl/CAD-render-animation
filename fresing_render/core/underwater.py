@@ -18,15 +18,16 @@ from . import sea
 IOR = 1.333
 LENS = 0.35                    # m: the ball of air round the lens (a dome port): no water nearer than this is drawn
 MARGIN = 0.25                  # m: the water's look is switched on this far before the lens' ball touches it
-LIGHT_SHARE = 0.3              # daylight on its way down loses this share of what a straight look loses
+LIGHT_SHARE = 0.22             # daylight on its way down loses this share of what a straight look loses
 RED = (0.0, 0.25, 0.3)         # absorption colour of the daylight: red goes first
 LOOK = (0.25, 0.8, 2.2)        # the water's brightness looking straight down / level / straight up
 SEEN = 0.15                    # share of a thing's own light left when it can just be made out as a shape
-WALL = 3000.0                  # m: where the water ends in its own colour (the far sea bends down behind it)
+WALL = 150.0                   # m round the camera: the water ends here in its own colour. Cycles (5.2.3) takes nothing off a look
+                               # that ends far away or nowhere: the floor and the surface some 300 m off shone through at full light
 NORTH_SEA_SCATTER = (0.016, 0.085, 0.075)
 
 # the net of dancing light: cells (m), line width (m), floor + gain, drift (m/s), change (1/s), warp (m)
-NET = {"cell": 1.1, "cell2": 0.7, "line": 0.065, "base": 0.6, "gain": 2.5, "drift": 0.8, "evolve": 0.35, "warp": 1.2}
+NET = {"cell": 1.1, "cell2": 0.7, "line": 0.065, "base": 0.45, "gain": 6.0, "drift": 0.8, "evolve": 0.35, "warp": 1.2}
 SHAFT_BOX = (60.0, 60.0, 16.0)         # m, round the camera, from just under the surface down
 SHAFT_CELL = 1.6
 SHAFTS = 2.0                           # glow x the absorption
@@ -64,6 +65,12 @@ def water_height(x: float, y: float, t: float, rows, chop: float = 0.0) -> float
     if not rows:
         return 0.0
     return float(sea.as_drawn(rows, chop).height(float(x), float(y), float(t)))
+
+
+def trough(rows) -> float:
+    """How far (m) the drawn water's deepest troughs lie under its still level – never less than they do in a film
+    (4.8 x the waves' standard deviation; the wall of ``WALL`` stays under them, or it showed from above)."""
+    return 1.0 + 4.8 * math.sqrt(sum(float(r[0]) ** 2 for r in rows) / 2.0)
 
 
 def is_under(x: float, y: float, z: float, t: float, rows, chop: float = 0.0) -> bool:
