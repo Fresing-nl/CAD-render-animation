@@ -25,6 +25,10 @@
 - The Windows part was read by a helper that did not write it: 8 points, all mended (a drive that cannot flush, a name
   taken in the last moment, Windows' guarded folders in words, a broken temporary folder, leftovers …).
 
+- **Runs:** one `[full run]` (51181297922). Only real-app `crashstart` was red (13 of 16, three times or more; the known
+  slow-runner fault of task 0832, no file of this task); 16 of 16 on the web machine with this branch, green on GitHub after
+  re-running that one job.
+
 ## Item 4 – who else says "saved" blindly (proof: `tasks/0835/blind_saves.py <small disk> <work folder>`)
 
 | Output | On a full disk | For the lead |
