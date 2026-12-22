@@ -159,7 +159,7 @@ def make(context, a) -> dict:
 
 def _finishing(scene, a, first: int, last: int, frames: int, size):
     """(Finishing, captions) of the quick look: what the real video of this film (or piece) has on top."""
-    from . import callouts, video
+    from . import callouts, video, video_lift
     fps = int(a.fps)
     fin = video.finishing_for_animation(scene, a)
     steps = video.captions_of(a, scene)
@@ -171,4 +171,5 @@ def _finishing(scene, a, first: int, last: int, frames: int, size):
         fin.label_px = callouts.C.font_px(size[1], scene.fresing.callout_size)
         track = callouts.track_for_animation(scene, a, frames, fps, size, fin.font)
         fin.label_track = {f - first + 1: v for f, v in track.items() if first <= f <= last} if piece else track
+    fin.lift_track = video_lift.track(scene, a, frames, first, last)             # task 0613d
     return fin, steps

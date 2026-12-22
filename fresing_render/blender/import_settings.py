@@ -1081,6 +1081,8 @@ def start(context, op) -> None:
     tree = _tree(context)
     if tree is not None:
         tree.clear()
+    if hasattr(context.window_manager, "fresing_import_words"):
+        context.window_manager.fresing_import_words = ""          # task 0785: each file starts with an empty line
     op.floor = not STATE["has_model"]                 # task 0342: the first model of an empty project
     got = saved() if not op.update_root and not op.again else None
     if got is not None:                               # a new file starts from the saved choices
@@ -1360,6 +1362,12 @@ def draw_window(op, layout, context) -> None:
     else:
         hint(layout, context, "No colours in this file: every part comes in as its CAD material or by its name")
     gap(layout)
+    if STATE.get("mode") != "update":                # task 0785: looks from words
+        layout.label(text="Describe the looks", icon="FONT_DATA")
+        row = layout.row(align=True)
+        row.prop(context.window_manager, "fresing_import_words", text="", placeholder="frame RAL 5010, cylinders chrome")
+        row.operator("fresing.looks_words_last", text="Use last words", icon="RECOVER_LAST").at_import = True
+        gap(layout)
     layout.label(text="Welds", icon="MOD_SIMPLEDEFORM")
     layout.prop(op, "welds", text="Weld beads become welds")
     named = STATE.get("welds_named", -1)
@@ -1644,6 +1652,9 @@ class FRESING_OT_import_settings(bpy.types.Operator):
                 keep.update(leave_choices(self, context, here))
             keep.update(quality=self.quality, up_axis=self.up_axis, floor=self.floor)
             save_choices(keep)
+        words = context.window_manager.fresing_import_words if not self.update_root else ""
+        if words.strip():                            # task 0785: the words go with the choices
+            data = dict(data if data is not None else defaults(), words=words)
         if path:
             if data is not None:
                 PENDING[path_key(path)] = data

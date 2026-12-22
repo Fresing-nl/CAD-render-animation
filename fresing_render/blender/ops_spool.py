@@ -167,6 +167,7 @@ class FRESING_OT_spool_select(_NeedsItem, bpy.types.Operator):
     """Selects the drum's barrel or the carousel's turntable in the 3D view"""
 
     bl_idname = "fresing.spool_select"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select its part"
 
     def execute(self, context):

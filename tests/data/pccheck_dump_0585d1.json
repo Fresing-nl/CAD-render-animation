@@ -455,6 +455,22 @@
    "code": "b0b87f5f2e8d5766"
   },
   {
+   "id": "lifting.wrap_across",
+   "title": "One sling across two padeyes: a basket under a box beam, one end up to each padeye of the SB-10",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0655e: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without the window – the card 'Beam + 2 slings round a part', sling B taken off, sling A made 6 m long and set to Hitch > 2 padeyes, its spot clicked on the beam's middle, Put on the load – then hung on the AT-40's hook: the beam level (< 0.5°), the sling's two legs within 2 % of each other, no C4 row red; a small picture of it (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_wrap_across",
+   "code": "7d7c3668e24d38e9"
+  },
+  {
    "id": "lifting.gear_fold",
    "title": "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold",
    "since": "0.2.450",
@@ -2449,13 +2465,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, each crane's hoist rope (task 0613c: its points within 1 mm of the app's rope), every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_multi_lift",
-   "code": "14baf3795a6e2a88"
+   "code": "c9112e6b41bf16a7"
   },
   {
    "id": "web3d.explode",
@@ -2760,6 +2776,22 @@
    "limit": 0.0,
    "fn": "scene_camera_names",
    "code": "6efdf2e8f316fc50"
+  },
+  {
+   "id": "scene.shots",
+   "title": "Propose three shots: rules kept over the whole motion",
+   "since": "0.2.615",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Propose three shots on the test crane with its boom going up in an animation: three cameras in the list, every rule of a good picture kept, the whole motion inside the first two pictures, no two alike; Three others changes them, a renamed one stays; the first one rendered with the boom up",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_shots",
+   "code": "a1dbd9aecd3b8610"
   },
   {
    "id": "scene.format_fit",
@@ -3155,6 +3187,22 @@
    "limit": 0.0,
    "fn": "video_labels",
    "code": "550ba807ed994737"
+  },
+  {
+   "id": "video.multi_lift",
+   "title": "Each crane's share over a video of a multi-crane lift",
+   "since": "0.2.616",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two cranes lift a 12 t beam in a 10 s animation; two frames half way go through the background queue as an MP4: a panel at the bottom left says 6.0 t · 50 % for each crane",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "video_multi_lift",
+   "code": "59df9473b064db90"
   },
   {
    "id": "queue.frame_shown",
@@ -3635,13 +3683,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away",
+   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away. Task 0787: six support rollers all called SUPPORT.ASM under a carousel, at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_use_setup_on",
-   "code": "747daecafd7f2122"
+   "code": "f44732d82f9b4168"
   },
   {
    "id": "place.from_project",
@@ -4364,6 +4412,22 @@
    "code": "df74a45d109a8b20"
   },
   {
+   "id": "panel.addon_guard",
+   "title": "A program that lets others in: the app warns and the Client view stays off",
+   "since": "0.2.613",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "With nothing extra on, this app must listen on no network port (else it would warn you for no reason). Then a port is opened inside the app as a code add-on would: the warning names it, Client view stays off, and opens again when the port is closed",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "panel_addon_guard",
+   "code": "7cd567de54066669"
+  },
+  {
    "id": "demo.cancel",
    "title": "Demo project: Cancel stops every program of the build",
    "since": "0.2.277",
@@ -5042,6 +5106,22 @@
    "code": "96031c53221a2505"
   },
   {
+   "id": "scene.water",
+   "title": "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them",
+   "since": "0.2.619",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge water in dug banks and a river that follows the ground, nothing pink, black or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_water_line",
+   "code": "94c290b7d834c7c9"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -5056,6 +5136,22 @@
    "limit": 0.0,
    "fn": "app_client_pin",
    "code": "29a72b95b72df896"
+  },
+  {
+   "id": "looks.words",
+   "title": "Looks from words: the parts get the looks typed",
+   "since": "0.2.614",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane the words 'frame RAL 5010, cylinders chrome, gratings galvanised' are read: boom and pedestal turn blue, the cylinder chrome, and 'gratings' is listed as not understood (the crane has none)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_words",
+   "code": "df9e461f469ca4d4"
   },
   {
    "id": "heavy.scene",
@@ -6432,6 +6528,7 @@
   "lifting_setup",
   "lifting_user_tests",
   "lifting_wrap",
+  "lifting_wrap_across",
   "lifting_wrap_spreader",
   "lifting_zones",
   "line",
@@ -6450,6 +6547,7 @@
   "looks_weld_gap",
   "looks_weld_symbols",
   "looks_welds",
+  "looks_words",
   "machining_waycover",
   "machining_waycover_two",
   "make_instructions",
@@ -6462,6 +6560,7 @@
   "maker_plants_brush",
   "maker_terrain",
   "maker_terrain_photo",
+  "maker_water_line",
   "maker_without_model",
   "maker_workshop",
   "milling_air",
@@ -6508,6 +6607,7 @@
   "own_import",
   "own_time_eevee",
   "own_time_preview",
+  "panel_addon_guard",
   "panel_app_layout",
   "panel_client_unlock",
   "panel_folds",
@@ -6560,6 +6660,7 @@
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
+  "scene_shots",
   "scene_turntable",
   "scene_vessel_motion",
   "scene_vessel_on_type",
@@ -6594,6 +6695,7 @@
   "video_email_clip",
   "video_finishing",
   "video_labels",
+  "video_multi_lift",
   "video_quick_look",
   "view_measure",
   "view_size_export",
@@ -6655,6 +6757,7 @@
    "lifting.gear_window",
    "lifting.wrap",
    "lifting.wrap_spreader",
+   "lifting.wrap_across",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -6799,6 +6902,7 @@
    "scene.render_view_window",
    "scene.views",
    "scene.camera_names",
+   "scene.shots",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -6823,6 +6927,7 @@
    "render.eevee",
    "queue.video",
    "video.labels",
+   "video.multi_lift",
    "queue.frame_shown",
    "queue.schemes",
    "queue.eevee",
@@ -6897,6 +7002,7 @@
    "tour.make_6",
    "tour.go_shows",
    "demo.kit",
+   "panel.addon_guard",
    "demo.cancel",
    "updates.check",
    "updates.window",
@@ -6935,7 +7041,9 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin"
+   "scene.water",
+   "app.client_pin",
+   "looks.words"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7136,6 +7244,7 @@
     "lifting.gear_window",
     "lifting.wrap",
     "lifting.wrap_spreader",
+    "lifting.wrap_across",
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
@@ -7280,6 +7389,7 @@
     "scene.render_view_window",
     "scene.views",
     "scene.camera_names",
+    "scene.shots",
     "scene.format_fit",
     "scene.blur",
     "scene.turntable",
@@ -7304,6 +7414,7 @@
     "render.eevee",
     "queue.video",
     "video.labels",
+    "video.multi_lift",
     "queue.frame_shown",
     "queue.schemes",
     "queue.eevee",
@@ -7378,6 +7489,7 @@
     "tour.make_6",
     "tour.go_shows",
     "demo.kit",
+    "panel.addon_guard",
     "demo.cancel",
     "updates.check",
     "updates.window",
@@ -7416,7 +7528,9 @@
     "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready",
-    "app.client_pin"
+    "scene.water",
+    "app.client_pin",
+    "looks.words"
    ],
    "heavy": [
     "heavy.scene",
@@ -7461,6 +7575,7 @@
     "tour.look_adjust",
     "tour.group_parts",
     "tour.faces",
+    "tour.look_words",
     "tour.decals",
     "tour.welds",
     "tour.welds_cad",
@@ -7493,6 +7608,8 @@
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.water_bodies",
+    "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7566,6 +7683,8 @@
     "tour.lifting_wrap",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
+    "tour.multi_lift_film",
+    "tour.lifting_wrap_across",
     "tour.lifting_multi_window",
     "tour.lifting_own_gear",
     "tour.lifting_path",
@@ -7630,6 +7749,7 @@
     "tour.setup",
     "tour.still",
     "tour.blur",
+    "tour.shots",
     "tour.turntable",
     "tour.finishing",
     "tour.labels",
@@ -7715,6 +7835,7 @@
    "lifting.gear_window",
    "lifting.wrap",
    "lifting.wrap_spreader",
+   "lifting.wrap_across",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -7859,6 +7980,7 @@
    "scene.render_view_window",
    "scene.views",
    "scene.camera_names",
+   "scene.shots",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -7883,6 +8005,7 @@
    "render.eevee",
    "queue.video",
    "video.labels",
+   "video.multi_lift",
    "queue.frame_shown",
    "queue.schemes",
    "queue.eevee",
@@ -7957,6 +8080,7 @@
    "tour.make_6",
    "tour.go_shows",
    "demo.kit",
+   "panel.addon_guard",
    "demo.cancel",
    "updates.check",
    "updates.window",
@@ -7995,7 +8119,9 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin"
+   "scene.water",
+   "app.client_pin",
+   "looks.words"
   ]
  }
 }

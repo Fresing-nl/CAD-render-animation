@@ -1,0 +1,19 @@
+# Merge train – green tasks waiting to merge (task 0584d)
+
+A task whose `[full run]` is green runs `python3 tools/merge_train.py --queue` and ends its turn. The workflow
+"Merge train" (`.github/workflows/merge-train.yml`) takes up to 6 waiting tasks at a time, merges them onto main,
+writes ONE version for them, tests that on `train/<version>` and fast-forwards main when it is green. A task that
+does not merge or turns the train red is sent back: its line leaves, the log at the bottom says why.
+`tools/merge_train.py` writes this file – never edit it by hand. A `tasks/`-only push starts no test run.
+Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon HH:MM>` (Amsterdam time).
+
+## Waiting
+
+task 0790 · claude/compassionate-planck-mj8214 · d4f1d9c35804533c377b571a223d4acc293651d5 · run 50928273788 · queued 22 Dec 01:03
+task 0532e · claude/lucid-euler-thr021 · 8290370d1e30b4e8dfdb0eef78e749e77c75774d · run 50926948024 · queued 22 Dec 01:07
+task 0657d · claude/funny-fermat-mn0hgy · eb069fbb4c85174390fc0c8a898e72c7d530c80e · run 50930542937 · queued 22 Dec 01:12
+task 0802 · claude/sleepy-keller-o6lrr9 · 49efeac779353a066a80e11ba6c94766abc24839 · run 50936596240 · no version · queued 22 Dec 01:50
+task 0801 · claude/fervent-gates-jvkz34 · 1f977bd25bf371785f78db6e100278efbf0fddd5 · run 50937795421 · no version · queued 22 Dec 02:02
+task 0798 · claude/optimistic-cerf-ptulso · 485ad1e77dc8bbde09b86548d72d1c94e76eae1a · run 50941759424 · queued 22 Dec 02:24
+task 0731 · claude/trusting-wright-2o7xz2 · 675f1ec1cab12bcd1420e6b83d5751f241253f80 · run 50940757435 · no version · queued 22 Dec 02:30
+task 0797 · claude/inspiring-fermat-2r88bf · 2a85482e6f582e5c5502a8f07420e0bd5100b5d3 · run 50945566089 · queued 22 Dec 02:48

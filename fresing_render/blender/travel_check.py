@@ -465,6 +465,7 @@ class FRESING_OT_save_copy(bpy.types.Operator):
     leave it out, put a grey box in its place, or save it anyway"""
 
     bl_idname = "fresing.save_copy"
+    fr_try_gate = "writes the project to a file"  # task 0777
     bl_label = "Save Copy"
     bl_options = {"REGISTER"}
 

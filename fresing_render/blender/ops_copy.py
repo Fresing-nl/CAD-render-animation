@@ -95,6 +95,7 @@ class FRESING_OT_copy(bpy.types.Operator):
     it is left out"""
 
     bl_idname = "fresing.copy"
+    fr_try_gate = "copies what is selected"  # task 0777
     bl_label = "Copy"
 
     names: StringProperty(options={"SKIP_SAVE", "HIDDEN"})          # object names, one per line (else the selection)
@@ -153,6 +154,7 @@ class FRESING_OT_copy_key(bpy.types.Operator):
     """Ctrl+C in the 3D view outside Full access: Copy what is selected (in Full access the key is Blender's own)"""
 
     bl_idname = "fresing.copy_key"
+    fr_try_gate = "copies what is selected"  # task 0777
     bl_label = "Copy (Ctrl+C)"
     bl_options = {"INTERNAL"}
 
@@ -214,7 +216,7 @@ def fill_same(context, source) -> dict:
     found = same_setup.find(context.scene, source)
     for d in found["same"]:
         r = rows.add()
-        r.target, r.label, r.use = d["name"], d["label"], True
+        r.target, r.label, r.use = d["name"], same_setup._shown(d), True
     return found
 
 
@@ -275,8 +277,10 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
                                                              ("_mechanisms", "mechanism"), ("_cables", "cable"),
                                                              ("_flex", "hose"), ("_covers", "way cover"))
                 if one.get(k)]
-        wrap(layout, context, f"{same_setup.label(src)}: " + (", ".join(bits) or "nothing set up yet"),
-             icon="LINKED")
+        last = same_setup.LAST.get("find") or {}
+        here = last.get("source_place", "") if last.get("source") == src.name else ""
+        wrap(layout, context, f"{same_setup.label(src)}" + (f" – {here} (this one)" if here else "") + ": "
+             + (", ".join(bits) or "nothing set up yet"), icon="LINKED")
         if not len(rows):
             wrap(layout, context, "No other sub-assembly in this project is the same (the same parts, in the same "
                                   "places in it).", icon="INFO")
