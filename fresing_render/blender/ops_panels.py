@@ -125,6 +125,7 @@ class FRESING_OT_show_only_selected(bpy.types.Operator):
     """Show only the selected parts and subassemblies; Show all brings everything back. After Build it takes the built animation off: Build again"""
 
     bl_idname = "fresing.show_only_selected"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show only selected"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -148,6 +149,7 @@ class FRESING_OT_show_only_end(bpy.types.Operator):
     """Show everything that Show only hid (parts you hid yourself stay hidden). After Build it takes the built animation off: Build again"""
 
     bl_idname = "fresing.show_only_end"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Back to everything"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -215,6 +217,7 @@ class FRESING_OT_find_select(bpy.types.Operator):
     2 Structure"""
 
     bl_idname = "fresing.find_select"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select ticked"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -313,6 +316,7 @@ class FRESING_OT_show_only_group(bpy.types.Operator):
     """Shows only the parts of one group and hides the rest. After Build it takes the built animation off: Build again"""
 
     bl_idname = "fresing.show_only_group"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show only these"
     bl_options = {"REGISTER", "UNDO"}
 

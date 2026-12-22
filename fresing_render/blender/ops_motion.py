@@ -97,6 +97,7 @@ class FRESING_OT_report_select_new(bpy.types.Operator):
     """Select the parts that are new in this revision"""
 
     bl_idname = "fresing.report_select_new"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select new parts"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -584,6 +585,7 @@ class FRESING_OT_joint_value(bpy.types.Operator):
     """Set the joint to a value (0 = CAD position)"""
 
     bl_idname = "fresing.joint_value"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     bl_label = "Joint to value"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -686,6 +688,7 @@ class FRESING_OT_pose_apply(bpy.types.Operator):
     """Move everything to this pose"""
 
     bl_idname = "fresing.pose_apply"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     bl_label = "Use pose"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -731,6 +734,7 @@ class FRESING_OT_pose_reset(bpy.types.Operator):
     """Put every joint and subassembly back where the CAD file has it"""
 
     bl_idname = "fresing.pose_reset"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     bl_label = "Back to CAD position"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -1935,6 +1939,7 @@ class FRESING_OT_queue_start(bpy.types.Operator):
     """Start rendering the queue in the background (keeps going when you close the app)"""
 
     bl_idname = "fresing.queue_start"
+    fr_try_gate = "starts the render queue"  # task 0777
     fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start queue"
 
@@ -1987,6 +1992,7 @@ class FRESING_OT_queue_start_later(bpy.types.Operator):
     """Start the queue by itself later: in a few hours or at a clock time (keep the app open until then)"""
 
     bl_idname = "fresing.queue_start_later"
+    fr_try_gate = "starts the render queue"  # task 0777
     fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start later"
 
@@ -2033,6 +2039,7 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
     """Start the queue now, without waiting for the delayed start time"""
 
     bl_idname = "fresing.queue_start_now"
+    fr_try_gate = "starts the render queue"  # task 0777
     fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start now"
 

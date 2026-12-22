@@ -12,7 +12,7 @@ from __future__ import annotations
 from . import fn
 
 fn(id="animation.finishing", order=2370, task_ws=('sales', 'animator', 'video'), title="Video finishing: title, end card, captions", family="video",
-   panel="FRESING_PT_finishing", prop="fin_title_on", guide="finishing", tour=("finishing",), since="0.2.23")
+   panel="FRESING_PT_finishing", prop="fin_title_on", guide="finishing", tour=("finishing",), lesson="lay_film:7", since="0.2.23")
 fn(id="animation.lift_shares", order=2375, task_ws=('animator', 'video'), short="Crane shares", title="Each crane's share over a video", family="video",
    panel="FRESING_PT_finishing", prop="fin_lift", guide="lift-shares", tour=("multi_lift_film",), pccheck=("video.multi_lift",),
    since="0.2.616")   # task 0613d
@@ -24,7 +24,7 @@ fn(id="animation.labels", order=2400, task_ws=('animator', 'reviewer', 'video'),
    button="fresing.callout_add", guide="labels", tour=("labels",), pccheck=("video.labels",), lesson="ws_animator:2", since="0.2.27")
 fn(id="animation.brand", order=2410, task_ws=('sales', 'animator', 'video'), title="Brand kit & logo", family="video", panel="FRESING_PT_brand",
    button="fresing.brand_save", guide="brand-kit", tour=("finishing",), pccheck=("video.finishing",),
-   since="0.2.23")
+   lesson="lay_film:9", since="0.2.23")
 fn(id="animation.watermark", order=2420, task_ws=('sales', 'animator', 'video'), title="Watermark", family="video", panel="FRESING_PT_watermark", prop="wm_on",
    guide="watermark", tour=("finishing",), pccheck=("video.finishing",), since="0.2.23")
 # task 0514 (user tests V4, V5): the finishing before the video, the e-mail clip

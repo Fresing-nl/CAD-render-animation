@@ -866,7 +866,8 @@ def wrap_words(w: dict) -> str:
     """'Sling A round PIPE – choke 120°, 1.60 t' – one sling round a part in Rigging's list (``w``: a row of the
     result's ``wraps``)."""
     what = f"Sling {w['name']}" + (f" round {w['part']}" if w.get("part") else "")
-    hitch = w["hitch"] + (" twice" if int(w.get("wraps", 1)) >= 2 else "")
+    hitch = w["hitch"] + (" twice" if int(w.get("wraps", 1)) >= 2 else "") + (" across two padeyes" if w.get("across")
+                                                                                else "")
     if w["hitch"] == "choke" and w.get("angle") is not None:
         hitch += f" {ut.deg(w['angle'], 0)}"
     return f"{what} – {hitch}, {ut.t(core.tonnes(w['wll']), 2)}" if w.get("wll") else f"{what} – {hitch}, not rated"
@@ -891,7 +892,8 @@ def _wrap_results(scene, h, used, load) -> dict:
                      "length": lg.length, "planned": lg.force, "sling": path.name if path is not None else lg.name,
                      "bottom_rest": [float(x) for x in (Pi @ np.r_[np.asarray(lg.bottom, float), 1.0])[:3]]})
     for path in res.paths:
-        carried = CW.carried_by(path.hitch, [lg for lg in h.legs if owner.get(lg.name) is path])   # task 0689
+        carried = CW.carried_by(path.hitch, [lg for lg in h.legs if owner.get(lg.name) is path],   # task 0689
+                                path.across)
         r = path.rating
         wll = float(r.wll) if r is not None else 0.0
         use = carried / wll if wll > 0 else None
@@ -901,11 +903,14 @@ def _wrap_results(scene, h, used, load) -> dict:
                "angle": (path.choke or {}).get("angle"), "wll": wll, "factor": float(r.factor) if r else 0.0,
                "straight": float(path.wll), "carried": carried, "use": use, "status": status,
                "rating": r.words if r else "", "checks": [list(c) for c in (r.checks if r else [])]}
+        if path.across:                                  # task 0655e: only then, so older results read the same
+            row["across"] = True
         row["words"] = wrap_words(row)
         wraps.append(row)
         bad = [c for c in (r.checks if r else []) if c[0] != "ok"]
         msg = bad[0][1] if bad else (r.words if r else "")
-        title = f"sling {path.name}" + (f" round {row['part']}" if row["part"] else "") + f" ({path.hitch})"
+        title = (f"sling {path.name}" + (f" round {row['part']}" if row["part"] else "")
+                 + f" ({path.hitch}{' across two padeyes' if path.across else ''})")
         parts.append({"title": title, "status": status, "use": use, "message": msg})
     worst = max((p["status"] for p in parts), key=lambda x: core._RANK.get(x, 1), default=core.NOT_CHECKED)
     use = max((p["use"] for p in parts if p["use"] is not None), default=None)
@@ -975,6 +980,8 @@ def wrap_rows(scene, load) -> list:
     ends = wrap_ends(load)
     if not ends:
         return []
+    from ..core import lifting_set as LS
+    flat = LS.flatten(set_of(load))
     r = result(load)
     if r is not None and r.get("wraps") and load.rig_state != "NONE" and not stale(scene, load):
         return [w["words"] for w in r["wraps"]]
@@ -986,7 +993,8 @@ def wrap_rows(scene, load) -> list:
             out.append(f"Sling {name} – pick the spot on the part in the Lifting gear window")
             continue
         part = str(p.obj.get(build.PROP_NAME) or p.obj.name)
-        hitch = n.get("hitch", "choke") + (" twice" if int(n.get("wraps", 1) or 1) >= 2 else "")
+        hitch = (n.get("hitch", "choke") + (" twice" if int(n.get("wraps", 1) or 1) >= 2 else "")
+                 + (" across two padeyes" if LS.across(flat, n["id"]) else ""))
         out.append(f"Sling {name} round {part} – {hitch}")
     return out
 
