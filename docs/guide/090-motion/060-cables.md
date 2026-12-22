@@ -500,7 +500,8 @@ every frame when you build the animation. Three things help with that.
 when they come back. Tick **Winch keeps it tight** under the cable's speed: the app sets the cable speed itself so
 the free length (from where the wire leaves its drum, or its start, to its end – or to where it arrives on the horn
 it hangs from into the sea) stays as in the CAD file. The panel says how much the winch has paid out now; the drum,
-the sheaves and the stripes turn and run with it. Build & play writes that payout for every frame. Do not move
+the sheaves and the stripes turn and run with it. Draw the wire from the drum to the load: the cable is paid out at
+the end you click first, and that decides which way the wheels turn. Build & play writes that payout for every frame. Do not move
 that cable's speed with a step in 6 Animation as well: the app then leaves it to the step and says so.
 
 **The cable hangs on from the next sheave.** A cable into the sea hangs from the last contact it still bends

@@ -73,7 +73,8 @@ fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", 
    button="fresing.spool_add", guide="drums", tour=("spool", "drums"), pccheck=("motion.spool", "app.lesson_drums"), lesson="drums:5", since="0.2.85", changed="0.2.607")
 fn(id="offshore.vessel_motion", order=1160, title="Vessel motion at sea", family="offshore", panel="FRESING_PT_vessel_motion",
    prop="enabled", guide="vessel-motion", tour=("vessel", "vessel_type", "ship_at_sea"),
-   pccheck=("scene.vessel_motion", "scene.vessel_on_type", "app.lesson_ship_at_sea"), lesson="ship_at_sea:3", since="0.2.65", changed="0.2.479")
+   pccheck=("scene.vessel_motion", "scene.vessel_on_type", "cables.wheels_at_sea", "app.lesson_ship_at_sea"),
+   lesson="ship_at_sea:3", since="0.2.65", changed="next")
 fn(id="offshore.vessel_work", order=1170, title="Vessel at work: wake, waves, thruster jets", family="offshore",
    panel="FRESING_PT_vessel_work", prop="mode", guide="vessel-work", tour=("vessel_work",),
    pccheck=("scene.vessel_work",), lesson="ship_at_sea:4", since="0.2.127")

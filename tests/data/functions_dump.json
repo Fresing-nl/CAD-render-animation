@@ -4589,11 +4589,12 @@
 "pccheck": [
 "scene.vessel_motion",
 "scene.vessel_on_type",
+"cables.wheels_at_sea",
 "app.lesson_ship_at_sea"
 ],
 "lesson": "ship_at_sea:3",
 "since": "0.2.65",
-"changed": "0.2.479",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

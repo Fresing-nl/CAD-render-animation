@@ -1290,6 +1290,22 @@
    "code": "cd1e5bef43b0e966"
   },
   {
+   "id": "cables.wheels_at_sea",
+   "title": "A lay line's wheels turn the same on a moving ship as on a still one",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model set up as in 'cables.lay_line' and built twice, without and with 'Move with the sea' at 100 %: at every frame each roller, the guide sheave and the carousel stand at the same angle, within 0.1° (before task 0845a the rollers turned up to 445° too little)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_wheels_at_sea",
+   "code": "11ea99177b04a580"
+  },
+  {
    "id": "cables.lay_route",
    "title": "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
    "since": "0.2.552",
@@ -6810,6 +6826,7 @@
   "cables_grip",
   "cables_lay_line",
   "cables_lay_route",
+  "cables_wheels_at_sea",
   "camera_curve",
   "camera_path",
   "couplings_motor",
@@ -7172,6 +7189,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.wheels_at_sea",
    "cables.lay_route",
    "motion.lay_window",
    "cables.grip",
@@ -7685,6 +7703,7 @@
     "motion.sea_cable_current",
     "motion.sea_bends",
     "cables.lay_line",
+    "cables.wheels_at_sea",
     "cables.lay_route",
     "motion.lay_window",
     "cables.grip",
@@ -8314,6 +8333,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.wheels_at_sea",
    "cables.lay_route",
    "motion.lay_window",
    "cables.grip",
