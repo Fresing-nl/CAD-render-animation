@@ -1,6 +1,6 @@
 # 0735 – The lifting gear on the 3D page
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Branch:** `task/0735-lifting-on-the-page`
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `task/0735-lifting-on-the-page`
 **Started by:** lead, 22 Dec 2026 (study 0678, package B1, picked; the reeved rope is done in 0613c)
 **Area:** `blender/web3d.py` (`objects()` gets a hook list), `blender/web3d_drawn.py`; one new function each in `lifting_rig.py`, `lifting.py`, `lifting_multi_sets.py`; page scripts only if a shape must be drawn per moment; tests, PC check, tour, guide.
 **Not:** the hoist rope (`web3d_rope.py`, 0613c: use it) · how gear is worked out or drawn in the app (0655, 0656) · workshop and doors on the page (0736) · the sea on the page (0407).
