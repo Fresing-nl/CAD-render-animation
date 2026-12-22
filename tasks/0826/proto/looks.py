@@ -119,6 +119,7 @@ def material(key):
         bp = _n(nt, "ShaderNodeBump", Strength=.035, Distance=.0015, Height=no.outputs[0])
         nt.links.new(bp.outputs[0], p.inputs["Coat Normal"])
         amt = BODY["dirt"]
+        own = _n(nt, "ShaderNodeObjectInfo").outputs["Color"] if key == "body" else None
     elif key == "rubber":
         p = _n(nt, "ShaderNodeBsdfPrincipled", Roughness=.72)
         col, rough, coat, amt = (.018, .018, .019, 1), .72, 0.0, .22
@@ -140,11 +141,15 @@ def material(key):
         raise KeyError(key)
     p.inputs["Base Color"].default_value = col
     p.inputs["Coat Weight"].default_value = coat
+    if key == "body":
+        nt.links.new(own, p.inputs["Base Color"])
     p.inputs["Roughness"].default_value = rough
     if amt and OPT["dirt"]:
         d = _dirt(nt, amt)
         mc = _n(nt, "ShaderNodeMix", _data_type="RGBA", i0=d)
         mc.inputs[6].default_value, mc.inputs[7].default_value = col, (.20, .165, .125, 1)
+        if key == "body":
+            nt.links.new(own, mc.inputs[6])
         nt.links.new(mc.outputs[2], p.inputs["Base Color"])
         mr = _n(nt, "ShaderNodeMapRange", Value=d)
         mr.inputs[3].default_value, mr.inputs[4].default_value = rough, .92

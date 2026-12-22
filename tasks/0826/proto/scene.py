@@ -49,14 +49,14 @@ def mesh_of(name, parts, material):
     return me
 
 
-def build(name, parts, material, col=None):
+def build(name, parts, material, col=None, paint=(.80, .81, .80)):
     """One object per node (body, wheel_fl …), all under an empty."""
     sc = bpy.context.scene
     root = bpy.data.objects.new(name, None); (col or sc.collection).objects.link(root)
     for node in sorted({p.node for p in parts}):
         ps = [p for p in parts if p.node == node]
         ob = bpy.data.objects.new(f"{name} {node}", mesh_of(f"{name} {node}", ps, material))
-        (col or sc.collection).objects.link(ob); ob.parent = root
+        (col or sc.collection).objects.link(ob); ob.parent = root; ob.color = (*paint, 1)
     return root
 
 
@@ -102,3 +102,23 @@ def render(sc, path, w=960, h=540, spp=24):
     sc.render.filepath = path
     t = time.time(); bpy.ops.render.render(write_still=True)
     return time.time() - t
+
+
+def put(root, x, y, z, heading_deg, pitch=0.0):
+    root.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(heading_deg), 4, "Z") @ Matrix.Rotation(math.radians(pitch), 4, "Y")
+    return root
+
+
+def copy(root, name=None):
+    """Another one of the same (the meshes are shared)."""
+    sc = bpy.context.scene
+    r = root.copy(); sc.collection.objects.link(r)
+    for c in root.children:
+        d = c.copy(); sc.collection.objects.link(d); d.parent = r
+    return r
+
+
+def single(name, me, paint=(.80, .81, .80)):
+    root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
+    ob = bpy.data.objects.new(name + " far", me); bpy.context.scene.collection.objects.link(ob); ob.parent = root; ob.color = (*paint, 1)
+    return root

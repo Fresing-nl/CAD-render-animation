@@ -274,11 +274,11 @@ def sides(S, out, near, well):
     P, N = side_line(S, [(-.44, 1.19), (1.0, 1.62)])
     side.append(dress(S, "SIDE MARKER", "reflex_amber", P[0] + N[0] * .008, N[0], (.12, .035, .018), .006))
     # mirrors: two heads on one arm; a ramp mirror over the door
-    big = [p.moved(t=(1.06, 1.375, 2.25)) for p in mirror(.44, .25, .16, "body", near)] + [p.moved(t=(1.06, 1.375, 1.90)) for p in mirror(.24, .25, .15, "body", near)]
+    big = [p.moved(t=(1.06, 1.30, 2.25)) for p in mirror(.44, .25, .16, "body", near)] + [p.moved(t=(1.06, 1.30, 1.90)) for p in mirror(.24, .25, .15, "body", near)]
     side += big
     for z in (2.40, 2.06, 1.86):
-        side.append(tube("MIRROR ARM", "black", [(1.02, 1.12, z), (1.07, 1.28, z + .01), (1.09, 1.42, z + .01)], [.018, .018, .015], 8))
-    side.append(tube("MIRROR ARM", "black", [(1.075, 1.36, 1.80), (1.075, 1.36, 2.46)], .016, 8))
+        side.append(tube("MIRROR ARM", "black", [(1.02, 1.12, z), (1.07, 1.24, z + .01), (1.09, 1.36, z + .01)], [.018, .018, .015], 8))
+    side.append(tube("MIRROR ARM", "black", [(1.075, 1.29, 1.80), (1.075, 1.29, 2.46)], .016, 8))
     # air vanes behind the cab
     zz = np.linspace(0, 1, 7)
     ed = [(BACK - .02, 1.232, 1.18), (BACK - .02, 1.222, 2.3), (BACK - .02, 1.185, 2.9), (BACK - .02, 1.10, 3.36)]
@@ -387,3 +387,4 @@ def wheels_of(near):
 AXLES = [(0, 1.04, RT), (0, -1.04, RT), (RX, .92, RT), (RX, -.92, RT)]
 VIEWS = {"c": ((3.6, 2.4, 2.2), (1.0, .75, 2.0), 45), "q": ((5.6, 4.4, 1.7), (-.7, .15, 1.62), 30), "s": ((-1.7, 14, 1.7), (-1.7, 0, 1.75), 60), "f": ((11, .8, 1.7), (0, 0, 1.8), 80),
          "r": ((-8.6, 4.6, 2.3), (-2.4, 0, 1.45), 32), "lamp": ((3.2, 2.1, 1.1), (1.15, .82, .85), 45), "t": ((-6.5, -4.5, 4.6), (-2.2, 0, 1.2), 34)}
+FAR = ([((3.95, .95, .30), (-2.8, 0, .90)), ((1.75, 2.36, .62), (-1.75, 0, .68)), ((1.0, 2.4, .10), (RX, 0, 1.06))], [(0, 1.04, RT, .3), (0, -1.04, RT, .3), (RX, .92, RT, .62), (RX, -.92, RT, .62)])
