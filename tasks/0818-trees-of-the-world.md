@@ -83,4 +83,43 @@ One row **Region** above the plant layers: a list with a small picture each, and
 
 ## Report – 0818a (each part adds its own section below)
 
-_Not started._
+**What there is now** (no button yet: 0818d). Hand-over note: `tasks/0818/PLANT-API.md`; facts + links: `LOOK.md`; which
+ecoregion gives which region: `REGIONS.md`; pictures: `ways.jpg`, `regions.jpg`.
+
+- **13 ways of growing** (`core/plant_ways.py`), each with a test kind: palm, umbrella, column, hanging, tiers, thick trunk,
+  bamboo, several stems, stilt roots, cactus, rosette, dead tree, tall dry grass. A new kind = one row in a set file.
+- **15 regions** from latitude / longitude without network (`core/plant_regions.py`; grid 0.84 MB, 847 ecoregions, 0.05°, made
+  by `tools/make_plant_regions.py`; Ecoregions2017 © Resolve, CC BY 4.0, in the notices). The test holds 58 places. What a map
+  says (OSM, WorldCover) goes before the region.
+- **Variety:** a plant's shape, turn, size, width, age and mirror come from its place alone; no plant shares its shape with one
+  beside it (1,000 trees: 0); in a thin wood a neighbour further off may have the same shape, at most 1 % also the same
+  turn and size.
+- **Far version** (≤ 1,500 triangles) and the switch by size in the picture. Rendered at the switch: as full 0.96 – 1.12 x, as
+  bright 0.89 – 1.18 x the light one.
+- Heights per point from outside (`maker_scatter.HEIGHTS`); a taller tree keeps its crown off pads and roads.
+- An older project keeps every plant's place and its Dutch plants until a region is picked (golden test: places the same).
+- Seasons: places kept free in the rows, nothing built.
+
+**Measured** (4-core web machine, processor time, best of 3, old = 0814's code; alternating runs):
+
+| | old | new | |
+| --- | --- | --- | --- |
+| Forest of 1,446 trees, 960 x 540 | 13.6 s | 13.3 s | 0.97 x |
+| Forest of 3,754 trees | 12.8 s | 12.9 s | 1.01 x (single runs scatter by 15 %) |
+| 0628's test area | 14.3 s | 13.6 s | 0.95 x |
+| Camera move in the 3D view (1,446 trees), the plants' own share, median of 3 runs | 1.8 ms | 1.1 ms | |
+| Peak memory, 1,446 trees | 1.11 GB | 1.23 GB | the far shapes |
+| Making the test area's layers the first time | 3.6 s | 7.3 s | the shapes of the far version and more variants |
+
+Not measured: a graphics card (only on the owner's PC); the Heavy line `heavy.plants` ran green on GitHub, its time was not compared.
+
+**The independent tester** (one subagent, did not write the code) found 13 faults and 25 wrong regions; fixed with tests: palms
+at the Bohai Sea, Lake Victoria counted as sea, crowns over a pad when heights are given, a saved project showing the wrong
+plants after a mix changes, same shapes in a slanting row, numbers that crashed a way of growing. Left as they are:
+Khartoum = savanna, Ushuaia = tundra, Bogotá and Quito = rainforest, Xiamen = East Asia (doubtful, `REGIONS.md`); Berbera
+and Namibe = savanna (their ecoregion runs far inland).
+
+**Left open:** 0814's spruce (147,533 near / 69,911 light), birch and pine (light) stay above the new limits, as merged · the
+rainforest has no plants of its own yet (0818c) · where a region has no bushes or grass of its own the Dutch ones show (0818b, c).
+
+
