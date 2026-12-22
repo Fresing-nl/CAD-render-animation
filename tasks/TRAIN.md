@@ -9,11 +9,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0798 · claude/optimistic-cerf-ptulso · d04503b536317e37d27126d7b7460de73683eaa7 · run 51168625429 · queued 22 Dec 22:18
 
 ## On the train
 
-train 0.2.633 · train/0.2.633 · cf8410daf9d8cbf4bb6ca9be7fc19983cabcab91 · tasks 0624d · started 22 Dec 15:36
-task 0624d · claude/beautiful-babbage-115u3m · 493d94b910a6464d526d038e5bf63276d101f889 · run 51081037850 · queued 22 Dec 15:35
+train 0.2.638 · train/0.2.638 · 09efe5972ff9ed913d853f3180236d6efc5878db · tasks 0732, 0824 · started 22 Dec 22:05 · re-runs 1
+task 0732 · claude/zen-bohr-z02w4e · ea3a98f20c5f46935eea23ad9bff84ce7de3571f · run 51163363636 · queued 22 Dec 21:48
+task 0824 · claude/dazzling-faraday-ooe3y2 · 8302ed6f553d467810b51f1cd1e19896bfa84ecb · run 51161503834 · queued 22 Dec 21:50
 
 ## Left the train
 
@@ -39,3 +41,11 @@ task 0624d · claude/beautiful-babbage-115u3m · 493d94b910a6464d526d038e5bf6327
 - 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
 - 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
+- 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
+- 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
+- 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
+- 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
+- 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
+- 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
+- 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
+- 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again

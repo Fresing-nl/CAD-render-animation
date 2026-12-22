@@ -1,0 +1,83 @@
+# 0831 – Small workshop cranes (0831a, 0831b)
+
+**Started by:** lead, 22 Dec 2026 (owner, on 0639's hall of at least 30 × 15 m: "Also allow overhead cranes for smaller workshops, there are different types and sizes. they can get very small and be in small spaces.")
+**Order:** 0626a → **0831a** → **0831b** (after 0626b too) → 0639d (the ready-made small workshop)
+
+## Goal
+
+A small workshop, down to a garage, can have a lifting crane that really fits it: a light crane under the ceiling or on its own frame, a single track, or a gantry on castors. They move in poses, lead motions and "Lift and move" like the big ones.
+
+## Today (lead, `main` 22 Dec, the app's own rules worked out in plain Python – check again)
+
+- The overhead crane is 5 – 35 m between its rails, 1 – 50 t, rail at least 2.5 m high (`core/workshop_crane.py` `SPAN`, `CAPACITY`, `RAIL_Z`).
+- The smallest room that takes one (1 t, one girder, flat roof, no lamps): **6.5 m wide, 6.5 m long, 3.95 m eaves**, and the hook then reaches only 1.87 m. A 6 × 10 × 4 m room is refused ("crane_fit"); a 6 × 3.5 × 2.6 m garage is refused twice.
+- 0626a (running) makes pillar and wall jibs from 0.25 t and 2 m reach, and gantries from 1 t and 4 m span. Nothing lighter.
+
+## What exists in the real world (lead's research, `tasks/0831/SMALL-CRANES.md`: numbers and links)
+
+| Kind | Where | Capacity | Size |
+| --- | --- | --- | --- |
+| **Light crane, hung** – two closed tracks under the ceiling or roof steel, a bridge pushed by hand | workshops with a roof that can carry it | 80 kg – 2 t (one girder), to 3.2 t (two) | bridge 2 – 14 m, shorter as the load grows |
+| **Light crane on its own frame** – the same on 4 or 6 posts | weak ceilings, garages | 45 kg – 1.8 t | from about 1.2 m wide, 2.4 m long and 2.4 m high |
+| **Single track (monorail)** | over a bench, a line, through a door | 80 kg – 2.5 t | any length, a support every 2 – 10 m |
+| **Gantry on castors** | no fixed crane, moved by hand | 0.25 – 2 t | 2 – 7.9 m wide, 1.9 – 5 m high, height adjustable |
+| **Jib** (0626a) | at one machine | from 80 kg | arm 2 – 7 m for the light ones |
+
+## Rules for both parts
+
+1. Invented, no maker's shape, profile or name in the app. Sizes are rules of thumb with their source in the code, for pictures and motion, not a design. The app never says that a crane is safe or that a ceiling can carry it.
+2. A crane made before stays exactly as it was: parts, triangles, joints.
+3. One frame, one rig: the groups `runway`, `bridge`, `trolley`, `hook`, `rope` and the joints bridge – trolley – hoist of 0617, so poses, lead motions, the 3D page and 0803's swing work unchanged. Read `tasks/0626/KINDS-API.md` first and follow 0626a's way of adding a kind.
+
+---
+
+# 0831a – Shapes and joints (no button)
+
+**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** open – waits: 0626a merged · **Branch:** the session's
+**Area:** new `core/workshop_crane_light.py`; additive in `core/workshop_crane.py` (kinds, the hand-over) and `blender/workshop_crane.py`; tests
+**Not:** the Workshop tab (0626b, 0831b) · the overhead crane's rope (0803c runs in it) · the gear window's hoists (0825c)
+
+1. **Kind LIGHT:** two closed C-shaped tracks, a bridge of the same track under them (one or two girders), end stops, the trailing cable in loops. Hung on short rods with clamps every bay, or on its own frame (choice `supports`): posts with base plates and anchors, cross beams, 4 posts up to about 6 m, then more. The track's depth follows load and span (table in SMALL-CRANES.md). 0.08 – 3.2 t, span 1.2 – 10 m.
+2. **Kind MONORAIL:** one such track with a trolley, hung or on posts. Joints: trolley and hoist only. Straight; bends are a later wish.
+3. **Kind GANTRY_CASTORS:** two A-frames on four castors with brakes, a beam that is set higher or lower on pins, a trolley. The frame rolls both ways: one slide joint along its travel, one across. 0.25 – 2 t, 2 – 8 m wide, 1.9 – 5 m high.
+4. **The hoist for these:** a compact electric chain hoist (body, chain bag, small hook, pendant on its cable) and a hand chain hoist as a choice. The load chain is a real chain near the camera, a simple one far away, and hangs on a **Hook modifier** (as 0803 does for ropes), so it can swing later. Find the height a chain hoist takes under its track in two makers' tables and write it with its source.
+5. **0626a's jibs get lighter:** from 0.08 t, with this chain hoist up to 1 t. Jibs already made stay as they are.
+6. `sizes`, `envelope`, `hook_point`, `rig`, `parts` for every kind, at any size in range, so 0831b can fit a room.
+7. **Pictures for the owner:** each kind smallest and largest, a person beside it, eye height; the light crane in a 6 × 3.5 × 2.6 m garage.
+
+**Done when:**
+- [ ] 200 random cranes per kind: closed solids, no part through another over the whole travel, at most 40,000 triangles
+- [ ] joints right at both limits, chain plumb, hook where `hook_point` says
+- [ ] an independent subagent that did not write it tried extreme sizes (smallest span with the largest load, 1.9 m high)
+- [ ] every kind of 0617 and 0626a: the same parts and joints as before (test)
+- [ ] the hand-over note `tasks/0831/LIGHT-API.md`
+- [ ] **the owner's OK on the pictures before queueing**
+- [ ] one green `[full run]`, report, queued with `--no-version`
+
+# 0831b – In the Workshop tab, by the room's size
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0831a, 0626b and the fix rows F and G of review 0829a merged · **Branch:** the session's
+**Area:** `core/workshop_runway.py`, `blender/maker_cranes.py`, `ops_maker_cranes.py`, step 6's rows, `maker_simple.py` (the crane's words), tour, PC check, guide
+
+1. **Add crane by size** gets smaller answers. Where the overhead crane fits: as today (5 t / 10 t). Where it does not: a light crane that spans the room; hung when the room has a roof, else on its own frame. The Simple page's *Overhead crane* tick does the same, so it no longer ends in "No crane" in a small hall.
+2. The kinds are also in the list, to be picked by hand in any room. The gantry on castors and the frame are put down by a click on the floor.
+3. **The fit** for these kinds: track to ceiling, bridge to wall, doors, columns, lamps, other cranes. When the hook would stay under 1.5 m the line says so and names what helps ("Raise the eaves to 2.9 m or take the frame").
+4. The line under a hung crane always says: "Hangs from the roof. The app does not check whether the roof can carry it."
+5. "Lift and move" for every kind.
+6. Tour stop (a garage with a light crane), PC-check line, function entry, search words (garage crane, light crane, workstation crane, monorail, chain hoist), a guide section with a picture and a guide question.
+
+**Done when:**
+- [ ] a test per row: 6 × 3.5 × 2.6 m, 7 × 6 × 3 m, 10 × 6 × 4 m (all refused today) get a crane with its hook at least 1.5 m high; 12 × 8 × 4.5 m and larger get the same crane as today
+- [ ] each kind added, dragged, changed, undone, saved and opened again; a room made larger or smaller keeps the kind and the user's choices
+- [ ] a real-app test
+- [ ] one green `[full run]`, `changes/0831b.md`, report, queued for the merge train
+
+## Not in this task
+
+Bends, switches and extending bridges in the track · vacuum lifters and balancers · floor cranes (engine hoists) · a check of the roof's strength · the ready-made small workshop (0639d).
+
+---
+
+## Report – 0831a (0831b adds its own section below)
+
+_Not started._

@@ -36,6 +36,7 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.props import StringProperty
 
+from .areas import set_regions
 from . import ops_setup, panels, ui, ui_top
 from .ops_setup import FIRST_SETUP_MARK, FORM_MARK, OUTPUT_MARK, OUTPUT_TAB, SETTINGS_MARK, STRIP, STRIP_SETTLE
 
@@ -311,9 +312,9 @@ def _settle_tick(win, job):
             return 0.1
         if job["step"] == 0:                      # the side panel off, the strip on
             if sp.show_region_ui:
-                sp.show_region_ui = False
+                set_regions(area, show_region_ui=False)
             if not sp.show_region_toolbar:
-                sp.show_region_toolbar = True
+                set_regions(area, show_region_toolbar=True)
             job["step"] = 1
             return 0.1
         if job["step"] == 1:                      # the strip drawn: make it narrow
@@ -325,7 +326,7 @@ def _settle_tick(win, job):
             job["step"] = 2
             return 0.1
         if not sp.show_region_ui:
-            sp.show_region_ui = True              # the settings back
+            set_regions(area, show_region_ui=True)              # the settings back
             return 0.1
         fill(win)                                 # … filling what the strip leaves (no empty view beside them)
     except Exception as exc:  # noqa: BLE001 - the window works with any strip
@@ -333,7 +334,7 @@ def _settle_tick(win, job):
         try:
             area = _view_area(win)
             if area is not None:
-                area.spaces.active.show_region_ui = True
+                set_regions(area, show_region_ui=True)
         except Exception:  # noqa: BLE001
             pass
     try:
@@ -345,24 +346,28 @@ def _settle_tick(win, job):
     return None
 
 
-FILL_SLACK = 6                 # px the settings may be off the room the strip leaves before they are fitted again
+FILL_SLACK = 4                 # px the settings may be off the room the strip leaves before they are fitted again
 FILL_GAP = ops_setup.STRIP_GAP # … and leave this many px: a side panel that only just fits is drawn empty (measured)
 _FILL = {"pending": set()}
 
 
-def fill(win) -> bool:
-    """The settings fill the room the strip leaves (the user dragged the strip wider or narrower). False when there
-    is nothing to change or it cannot be done."""
-    from . import ui_left
+def fill_px(win) -> int | None:
+    """How wide the settings should be to fill the room the strip leaves; None when they do (or do not show)."""
     area = _view_area(win)
     tools, side = _region(area, "TOOLS"), _region(area, "UI")
     if area is None or tools is None or side is None or not area.spaces.active.show_region_ui:
-        return False
+        return None
     strip = tools.width if area.spaces.active.show_region_toolbar and tools.width > 1 else 0
-    want = area.width - strip - FILL_GAP
-    if abs(side.width - want) <= FILL_SLACK:
-        return False
-    return ui_left.fit_side(area, want)
+    want = area.width - strip - (FILL_GAP if strip else ops_setup.EDGE)   # (the Set-up window has no strip, task 0821)
+    return want if abs(side.width - want) > FILL_SLACK else None
+
+
+def fill(win) -> bool:
+    """The settings fill the room the strip leaves (the user dragged the strip wider or narrower, or the window). False
+    when there is nothing to change or it cannot be done."""
+    from . import ui_left
+    want = fill_px(win)
+    return want is not None and ui_left.fit_side(_view_area(win), want)
 
 
 def keep_filled(win) -> None:

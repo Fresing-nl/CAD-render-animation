@@ -5,6 +5,54 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.637 – 22 Dec 2026 – No more crash when windows and panels open or close (task 0821)
+
+- **Fixed:** the app could stop at the next mouse move after a window (Lead motions, Settings, Lifting gear …) was opened
+  or closed while a function in the side panel was still sliding open or shut.
+- **Windows follow when you make them larger or smaller**, at any moment: the page always fills the window, and the Lead
+  motions window always has its strip of bars.
+- **After a crash, one click less:** press **Restart** in Blender's crash box and Fresing Render opens again by itself,
+  with your project – and asks about a newer backup if there is one.
+
+## 0.2.636 – 22 Dec 2026 – Proposed changes on cards (task 0780)
+
+- **Review** (left panel) has a new part **Proposed**: what a helper wants to change waits there, grouped by what was
+  asked. Click one: its parts light up and its card over the model says what would change, what stands now and what the
+  checks say.
+- **Accept** writes it, reads it back and checks it – one Ctrl+Z takes the whole card back and it waits again. **Skip**
+  leaves the project as it is. **Accept all** takes the rest of a request one by one and stops at a problem.
+- Groundwork for the link to an AI app: its tools now work on the open project, and never change anything without a card.
+  There is no link yet; the test tour (Proposed changes on cards) shows the cards with an example.
+
+## 0.2.635 – 22 Dec 2026 – A finished picture always says where it went (task 0822)
+
+- **The picture's window** says what is true: **Saving the picture…**, **Saved: …**, **Not saved: why**, or
+  **Stopped – nothing saved**. Before, it could say only "The rendered picture" while a big picture was still being saved.
+- **Save picture…** is new, in the picture's window and under **Render image**. It appears when the picture on the screen
+  is in no file yet, and gives it the same logo, labels and background as the normal save.
+- When the folder does not take the picture (rights, a drive that is gone), it goes to `Pictures\Fresing Render` and the
+  line says so.
+- The save no longer waits for one timer only: when that does not come, your next mouse move or key saves the picture.
+- **Show in folder** under Files & graphics card opens the folder of your last picture or video, with the file selected.
+  Before, it opened the (often empty) `Renders` folder while finished pictures go to "*project* – for the customer". It
+  makes no empty folders any more, and the line above it names both folders.
+- **7 Render queue**: a Time test is called **Time test** in its row, and its box says that it makes no video.
+
+## 0.2.634 – 22 Dec 2026 – Two rare faults found by the tests (task 0791)
+
+- **Import**: bringing in a second model could freeze the app for good while Blender was still drawing the small
+  material pictures. It no longer does.
+- **File > Save** on a new project: when you closed the save window and opened it again, it could show Blender's own
+  "Untitled" instead of the first model's name. Now every save window gets the name.
+
+## 0.2.633 – 22 Dec 2026 – Workshop: saw-tooth roof, roof steel, mezzanine and floor markings in the tour and the guide (task 0624d)
+
+- The Learning hub has four new stops in your workshop: a saw-tooth roof, steel under the roof, a mezzanine with a
+  stair, and floor markings.
+- The user guide has a section for each, with pictures.
+- The PC check draws the four kinds of roof outside and inside, and a mezzanine with floor markings.
+- Fixed: the workshop floor could show black in a picture when the machine's lowest point sat exactly on the floor.
+
 ## 0.2.632 – 22 Dec 2026 – Lifting on a ship at sea (task 0817)
 
 - **8 Lifting plan with Vessel motion**: crane, hook, slings, load, spreader, lifting gear of your own and crane mats now move together with the deck. Before, a load on one crane swung through the ship's motion twice, and the beam of a two-crane lift and the crane mats stood still (up to about 0.6 m off).

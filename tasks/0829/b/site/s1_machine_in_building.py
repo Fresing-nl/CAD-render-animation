@@ -1,0 +1,31 @@
+"""0797 + 0630b: a machine dragged into a building that stands on the hill, then the building moved / used."""
+from common import *
+def report(sc, root, bid, what):
+    b = MS.building(sc, bid)
+    x, y = root.matrix_world.translation[:2]
+    print(f"  {what}: floor {b.level:.3f} m, machine's lowest point {low(root):.3f} m, machine at ({x:.1f}, {y:.1f}), "
+          f"floats {low(root) - b.level:+.3f} m; ground there {float(MS.terrain(sc).height(x, y)):.3f}")
+print("A. drag the machine into a store on the hill, then move the store 3 m")
+sc = scene(); root = machine(sc); hills(sc)
+bid = MS.add(sc, "store", 45.0, 30.0)
+report(sc, root, bid, "store added, machine still outside")
+D.drag_to(sc, [root], 45.0, 30.0)
+report(sc, root, bid, "machine dragged in")
+print("  in the store by the app's own test:", [r.name for r in MS.machines_in(sc, MS.building(sc, bid))], "| problems:", MS.problems(sc))
+try: MS.fit(sc, bid)
+except Exception as e: print("  Fit to the ground says:", e)
+MS.move(sc, bid, 3.0, 0.0)
+report(sc, root, bid, "store moved 3 m")
+print("  problems:", MS.problems(sc), "| ground changed line:", D.changed(sc, root, look=True))
+print("B. machine dragged onto the hillside, then a store added round it, then moved")
+sc = scene(); root = machine(sc); hills(sc)
+D.drag_to(sc, [root], 45.0, 30.0)
+print(f"  machine on the hill at {low(root):.3f} m")
+bid = MS.add(sc, "store", 45.0, 30.0)
+report(sc, root, bid, "store added round it")
+MS.move(sc, bid, 0.0, 3.0)
+report(sc, root, bid, "store moved 3 m")
+print("C. as A, but 'Edit': the level field / Place X typed")
+sc = scene(); root = machine(sc); hills(sc)
+bid = MS.add(sc, "store", 45.0, 30.0); D.drag_to(sc, [root], 45.0, 30.0)
+MS.place(sc, bid, x=46.0); report(sc, root, bid, "X typed 46")

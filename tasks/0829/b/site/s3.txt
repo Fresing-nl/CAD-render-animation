@@ -1,0 +1,15 @@
+s3_fuzz_undo.py in the real Blender 5.2.3 (background), 12 seeds: every undo, every redo, a save and an open compared.
+"DIFF" lines that were the script's own mistakes: seeds 13, 14 (gravel / farm tracks have no ribbon by design), 18, 20
+(kind "stone" does not exist), 19 (plants asked for without a terrain: refused in words). Nothing else differed; no crash.
+DONE seed 1: 14 steps, 0 differences, 28 s, file 1738 kB
+DONE seed 2: 14 steps, 0 differences, 11 s, file 385 kB
+DONE seed 11: 16 steps, 0 differences, 8 s, file 229 kB
+DONE seed 12: 16 steps, 0 differences, 24 s, file 1466 kB
+DONE seed 13: 16 steps, 26 differences, 10 s, file 439 kB
+DONE seed 14: 16 steps, 22 differences, 14 s, file 780 kB
+DONE seed 15: 16 steps, 0 differences, 25 s, file 920 kB
+DONE seed 16: 16 steps, 0 differences, 34 s, file 619 kB
+DONE seed 17: 16 steps, 0 differences, 6 s, file 622 kB
+DONE seed 18: 16 steps, 1 differences, 28 s, file 209 kB
+DONE seed 19: 16 steps, 1 differences, 4 s, file 564 kB
+DONE seed 20: 16 steps, 1 differences, 13 s, file 263 kB

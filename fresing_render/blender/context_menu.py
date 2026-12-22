@@ -29,6 +29,7 @@ import bpy
 from bpy.props import EnumProperty, FloatVectorProperty, StringProperty
 from mathutils import Vector
 
+from .areas import set_regions
 from . import build, logic
 
 MENU = "VIEW3D_MT_object_context_menu"
@@ -499,7 +500,7 @@ class FRESING_OT_ctx_tree(_OnPart, bpy.types.Operator):
         if area is not None:
             sp = area.spaces.active
             if not sp.show_region_ui:
-                sp.show_region_ui = True
+                set_regions(area, show_region_ui=True)
             for r in area.regions:
                 if r.type == "UI":
                     try:

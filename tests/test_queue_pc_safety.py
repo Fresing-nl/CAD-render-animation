@@ -200,7 +200,10 @@ def test_the_client_view_touches_only_its_own_projects_jobs(tmp_path, store, mon
     qdir = queue._start_pc(bpy.context, start_at=time.time() + 3600)       # Start: its own jobs only
     run = [j["id"] for j in queue._queued_jobs(qdir)]
     assert sorted(run) == sorted([jb, jb2]) and qs.find(qs.read(store), ja)["status"] == "WAITING"
+    pid = queue.current(b)[0]
     queue.kill(b)
+    # task 0791: killed is not gone yet – the next Start would hear "already running" until the program has ended
+    queue._PROCS[pid].wait(timeout=30)
     # a renderer started outside the Client view with every project's jobs: Stop there stops its own jobs only
     client_view(False)
     queue._ALIVE_CACHE.clear()

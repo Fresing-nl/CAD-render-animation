@@ -3,19 +3,6 @@
 
 <img src="img/maker_workshop_inside.jpg" alt="Inside the made-up hall: the test mill placed in the middle of the floor, high-bay lamps under the roof">
 
-**7 Mezzanines** – the row of view tools (**Draw mezzanine**, **Add stair**, **Draw marking**) and **Add along a
-wall**: a mezzanine with one stair against the back or front wall of the room chosen beside it, 60 % of the room long,
-its deck as high as the roof leaves head room for. Pick one in its list to change its **Length**, **Depth**, **Deck
-height**, **Turn** (with the link button it runs along the room), its place (**X**, **Y**) and **Rails** (the open
-edges, all edges or none: **Open**, **All**, **None**). Its stairs are listed under it: pick one to change its **Edge**, **Place** along the edge,
-**Width** and which way it **Runs** (out, or along the edge to the left or right from a landing); **Add stair** puts
-one more at a free edge, **Remove stair** takes the picked one out. The line under the buttons always says whether it
-fits, or what is wrong (too little head room, a stair into a wall).
-
-**8 Floor markings** – every marking drawn on the floor is listed; pick one to change its **Kind** (line, walkway, zone
-or hatched area), the **Walkway width**, the **Line width** and the **Colour** (yellow or white), or **Remove** it.
-Every change is one Ctrl+Z.
-
 **9 The machine** – **Place the machine**: move the mouse in the view and the machine follows; **R** (or Ctrl and the
 wheel) turns it 15°; a click puts it down, Esc puts it back. All the models in the project move together, keeping
 their places to each other – or, when you have selected a part or a sub-assembly of the model in the main window

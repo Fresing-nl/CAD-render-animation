@@ -1,0 +1,8 @@
+saved: hall (-10.0, -6.0, 10.0, 6.0) yard [[10.0, -6.0], [20.0, -6.0], [20.0, 6.0], [10.0, 6.0]]
+read back the same: True
+placed at a machine at x=50: hall [40.0, -6.0, 60.0, 6.0] yard still [[10.0, -6.0], [20.0, -6.0], [20.0, 6.0], [10.0, 6.0]]
+Add to it: rooms 2 yards 0 stops []
+Clean factory hall: 2 rooms · 40.00 m × 12.00 m · eaves 6.00 m · 4 doors
+in the scene: yards 0 yard parts []
+Clean factory hall: 1 room · 20.00 m × 12.00 m · eaves 6.00 m · 2 doors
+floor x [39.85, 60.15] yard slab x [10.0, 20.0]

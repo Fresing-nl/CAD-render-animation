@@ -1,0 +1,2 @@
+problems said: ['2 starts (crane hook, crane hook): two hoists or cranes on one load. Set it up with Multi-crane lift… (8 Lifting plan > Rigging).']
+rating 10000.0 Rating 10.00 t: 1 × 5 t (1 leg up to 0°, uniform load method); 1 × 5 t (1 leg up to 0°, uniform load method). [('round sling', 0.8), ('round sling', 0.8)]

@@ -381,6 +381,8 @@ def go(context, key: str, said: str = "") -> bool:
         redraw()
         return False
     step = row["step"]
+    from . import review_proposals
+    review_proposals.close()                              # one card over the view at a time (task 0780)
     S.update(on=True, key=key, said=said, field="", typed=None, hover="", side="")
     path = _path(scene, step)
     ok = False
@@ -407,7 +409,8 @@ def close() -> None:
     if S["on"] and (part_show._S.get("source") or ("",))[0] == "review":
         part_show.clear()
     S.update(on=False, key="", card=None, typed=None, field="", hover="")
-    show_handler(False)
+    from . import review_proposals
+    show_handler(bool(review_proposals.S["open"]))
     wm = bpy.context.window_manager
     if hasattr(wm, "fresing_review_index"):
         _FILLING[0] = True

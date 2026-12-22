@@ -16,7 +16,7 @@ ui_test_review.log and pictures go to $UITEST_OUT (default ~/fresing_ui_test_rev
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "review",
-    "checks": 35,
+    "checks": 45,
     "run": "app",
     "about": ("Real app: the review of the crane's motions – list, card, test move, slider, a typed try with Enter / "
               "Esc / Ctrl+Z, checked and next, a mark that falls off by itself, the Client view (ui_test_review.py)"),
@@ -439,6 +439,107 @@ def s_beside_click():
 def s_beside_seen():
     check("a click beside the card still selects a part", len(bpy.context.selected_objects) > 0,
           f"{len(bpy.context.selected_objects)} selected")
+    return 0.3
+
+
+def P():
+    return mod("blender.review_proposals")
+
+
+def cover():
+    return mod("blender.helper").objects(bpy.context.scene, "COVER")[0].hide_render
+
+
+def cards():
+    return [P().S["cards"][c]["state"] for c in P().S["order"]]
+
+
+WAIT, DONE = "waiting for the user", "accepted"
+
+
+@step
+def s_proposed():
+    with override():
+        bpy.ops.fresing.review_close("INVOKE_DEFAULT")
+        P().example(bpy.context.scene)
+        bpy.ops.ed.undo_push(message="Ready 2")
+        bpy.ops.fresing.proposal_open("INVOKE_DEFAULT", card=P().S["order"][0])
+    return 1.2
+
+
+@step
+def s_proposed_seen():
+    lay = mod("blender.ui_review").placed(*ui()[1:], ui()[1].spaces.active.region_3d, bpy.context.scene)[0]
+    soon("a helper's proposal opens as a card", lay is not None and any(i["id"] == "p_accept" for i in lay["items"]))
+    check("nothing is changed yet", cards() == [WAIT] * 3 and not cover(), str(cards()))
+    shot("4_proposed")
+    click("p_accept")
+    return 1.2
+
+
+@step
+def s_accepted():
+    soon("a click on Accept writes the card", cards() == [DONE, WAIT, WAIT] and cover(), f"{cards()} {P().S['said']}")
+    check("… and the next card opens", P().S["open"] == P().S["order"][1])
+    tap("RET")
+    return 1.2
+
+
+@step
+def s_accepted_2():
+    soon("Enter accepts the open card", cards() == [DONE, DONE, WAIT] and len(bpy.context.scene.fresing.callouts) > 0,
+         f"{cards()} {P().S['said']}")
+    key("Z", ctrl=True)
+    return 1.2
+
+
+@step
+def s_card_back():
+    soon("Ctrl+Z takes one card back, and it waits again", cards() == [DONE, WAIT, WAIT] and cover(), str(cards()))
+    key("Z", ctrl=True)
+    return 1.2
+
+
+@step
+def s_card_back_2():
+    soon("Ctrl+Z once more: the first one too", cards() == [WAIT] * 3 and not cover(), str(cards()))
+    key("Z", ctrl=True, shift=True)
+    return 1.2
+
+
+@step
+def s_card_again():
+    soon("a redo accepts it again", cards() == [DONE, WAIT, WAIT] and cover(), str(cards()))
+    with override():
+        bpy.ops.fresing.proposal_open("INVOKE_DEFAULT", card=P().S["order"][1])
+    return 1.0
+
+
+@step
+def s_skip():
+    SNAP["labels"] = len(bpy.context.scene.fresing.callouts)
+    click("p_skip")
+    return 1.0
+
+
+@step
+def s_skipped():
+    soon("a click on Skip changes nothing", cards() == [DONE, "skipped", WAIT]
+         and len(bpy.context.scene.fresing.callouts) == SNAP["labels"], str(cards()))
+    click("p_close")
+    return 0.8
+
+
+@step
+def s_proposed_closed():
+    soon("× closes a proposal; it keeps waiting", not P().S["open"] and cards()[2] == WAIT)
+    with override():
+        bpy.ops.fresing.review_go("INVOKE_DEFAULT", True, key=row()["key"])
+    return 1.0
+
+
+@step
+def s_to_client():
     SNAP["marks"] = len(mod("blender.review_things").store(bpy.context.scene).lines())
     mod("blender.workspaces").switch(bpy.context.scene, "Client view")
     mod("blender.workspaces").apply(bpy.context.scene)
