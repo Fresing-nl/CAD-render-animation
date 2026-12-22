@@ -232,8 +232,9 @@ def sheave_groove(r: float) -> tuple[float, float]:
 
 def sheave_part(name: str, centre, r: float, width: float, color=STEEL) -> Part:
     """A head or block sheave about y through ``centre`` (model coordinates)."""
+    from . import hooks
     rr, rp = sheave_groove(r)
-    s = g.sheave(rp, rr, width=width)
+    s = hooks.sheave_shape(rp, rr / 0.54, width, 0.13 * r, holes=6, tip=r)
     M = g.Frame(np.asarray(centre, float), (1, 0, 0), (0, 1, 0))
     return Part(name, g.xform(s, M), color)
 
@@ -270,31 +271,18 @@ class _Route:
         self.segments = segments
 
 
-def hook_block(sheave_c, sheave_r: float, d0: float, block_h: float, block_w: float, rope_r: float,
-               name: str = "HOOK BLOCK") -> tuple:
-    """The hook block hanging under a head sheave centre (model coordinates, CAD pose): the block (cheek plates with
-    its sheaves, one solid), the hook (shank + bowl, one solid; its saddle at sheave - d0, plumb under the sheave
-    centre) and the hoist rope from the head sheave's bottom down to the block. Returns (block, hook, rope) Parts
-    and the hook point."""
+def hook_block(sheave_c, sheave_r: float, d0: float, block_h: float, rope_r: float, spec, light: bool = False,
+               fixed_end: bool = False) -> tuple:
+    """The hook block hanging under a head sheave centre (model coordinates, CAD pose; ``hooks.block``, its hook point
+    at sheave - d0, plumb under the sheave centre), the rope's fixed end at the head, and the one-piece hoist rope from
+    the head sheave down to the block. Returns (block rows, fixed-end rows, rope Part, hook point); a row = (Part, 4 x 4)."""
+    from . import hooks
     s = np.asarray(sheave_c, float)
     hook_z = s[2] - d0
     top = hook_z + block_h
-    body_h = 0.58 * block_h
-    t = 0.42 * block_w
-    body = g.fuse(g.box(s[0] - block_w / 2, -t / 2, top - body_h, block_w, t, body_h),
-                  g.cyl(0.42 * block_w, 0.8 * t, (s[0], -0.4 * t, top - 0.42 * body_h), (0, 1, 0)))
-    tb = 0.075 * block_h                                  # the hook's bar radius
-    R = 0.13 * block_h + tb                               # its bowl's middle line
-    cz = hook_z + R - tb
-    # the trunnion (the hook's nut housing) starts 2 mm above the bowl's top (task 0425: the bowl stood 63 mm in it)
-    neck_top = max(top - body_h - 0.08 * block_h, cz + R + tb + 2.0)
-    trunnion = g.box(s[0] - 0.18 * block_w, -0.3 * t, neck_top, 0.36 * block_w, 0.6 * t, top - body_h - neck_top + 1.0)
-    block = Part(name, g.fuse(body, trunnion), HOOK_RED)
-    shank = g.cyl(0.8 * tb, neck_top - (cz + R) + 0.5 * tb, (s[0], 0.0, cz + R - 0.5 * tb), (0, 0, 1))
-    bowl = g.torus_piece((s[0], 0.0, cz), (0, -1, 0), (s[0], 0.0, cz + R), 290.0, tb)
-    tip_a = math.radians(90.0 - 290.0)          # the bar runs from the top towards +x and round
-    tip = g.sphere(tb, (s[0] + R * math.cos(tip_a), 0.0, cz + R * math.sin(tip_a)))
-    hook = Part(f"{name} HOOK", g.fuse(shank, bowl, tip), STEEL)
+    at = g.T(s[0], 0.0, hook_z)
+    rows = [(p, at @ M) for p, M in hooks.block(spec, light)]
+    fixed = [(p, g.T(s[0], 0.0, s[2]) @ M) for p, M in hooks.fixed_point(spec, light)] if fixed_end else []
     rr, rp = sheave_groove(sheave_r)
     rope_r = min(rope_r, 0.85 * rr)
     x_t = s[0] + rp                                       # the rope leaves the sheave here, straight down
@@ -304,13 +292,15 @@ def hook_block(sheave_c, sheave_r: float, d0: float, block_h: float, block_w: fl
                     _Seg("arc", (x_t, 0.0, s[2]), (s[0], 0.0, s[2] + rp), c),
                     _Seg("line", (s[0], 0.0, s[2] + rp), (s[0] - 0.6 * sheave_r, 0.0, s[2] + rp))])
     rope = Part("HOIST ROPE", g.route_solid(route, rope_r), ROPE)
-    return block, hook, rope, (float(s[0]), 0.0, float(hook_z))
+    return rows, fixed, rope, (float(s[0]), 0.0, float(hook_z))
 
 
-def hook_tree(parent: Asm, sheave_c, sheave_r: float, d0: float, block_h: float, block_w: float, rope_r: float,
-              swings: int = 1) -> Asm:
-    """HOOK SWING.ASM (+ HOOK SWING 2.ASM) holding the rope and HOOK BLOCK.ASM, added to ``parent``."""
-    block, hook, rope, _hp = hook_block(sheave_c, sheave_r, d0, block_h, block_w, rope_r)
+def hook_tree(parent: Asm, sheave_c, sheave_r: float, d0: float, block_h: float, rope_r: float, spec,
+              swings: int = 1, light: bool = False, fixed_end: bool = False) -> Asm:
+    """HOOK SWING.ASM (+ HOOK SWING 2.ASM) holding the rope, its fixed end and HOOK BLOCK.ASM, added to ``parent``.
+    ``spec``: ``hooks.spec_of(crane)``. ``fixed_end``: with the wedge socket and its link at the head (a boom head must
+    leave room for it: 0807b – d switch it on with their new heads)."""
+    rows, fixed, rope, _hp = hook_block(sheave_c, sheave_r, d0, block_h, rope_r, spec, light, fixed_end)
     swing = Asm("HOOK SWING.ASM")
     put(parent, swing)
     inner = swing
@@ -318,10 +308,12 @@ def hook_tree(parent: Asm, sheave_c, sheave_r: float, d0: float, block_h: float,
         inner = Asm("HOOK SWING 2.ASM")
         put(swing, inner)
     put(inner, rope)
+    for p, M in fixed:
+        put(inner, p, M)
     hb = Asm("HOOK BLOCK.ASM")
     put(inner, hb)
-    put(hb, block)
-    put(hb, hook)
+    for p, M in rows:
+        put(hb, p, M)
     return hb
 
 

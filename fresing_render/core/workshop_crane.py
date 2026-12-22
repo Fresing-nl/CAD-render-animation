@@ -1030,7 +1030,7 @@ def _wheel(d: float, tread: float, flanges: int = 2, n: int = 32) -> Mesh:
     return join(lathe(p, n, smooth_deg=25.0), hub)
 
 
-def _sheave(pitch_d: float, rope_d: float, width: float, n: int = 28, plain: bool = False) -> Mesh:
+def _sheave(pitch_d: float, rope_d: float, width: float, n: int = 36, plain: bool = False) -> Mesh:
     """A rope sheave about z, centred on z = 0: grooved rim, a thinner web, a hub (``plain``: a disc, for sheaves
     behind cheek plates)."""
     r = pitch_d / 2.0
@@ -1116,7 +1116,7 @@ def _rail(head: float, height: float, foot: float):
                      (-tw / 2 - 0.01, tfo), (-foot / 2, 0.6 * tfo)))
 
 
-def _hook(a1: float, n: int = 12) -> tuple:
+def _hook(a1: float, n: int = 20) -> tuple:
     """A forged single hook in the v–z plane (x = 0), its shank's top at z = 0 on the line through the seat's
     centre: (the hook, the latch). The seat circle (diameter ``a1``) has its centre 1.3 a1 below the shank's top."""
     zc = -1.3 * a1
@@ -1126,13 +1126,12 @@ def _hook(a1: float, n: int = 12) -> tuple:
     # the neck: from the shank down and out to the back of the bowl (a cubic curve)
     p0, p1 = np.array((0.0, 0.0)), np.array((0.0, -0.55 * a1))
     p2, p3 = np.array((-rc, zc + 0.75 * a1)), np.array((-rc, zc))
-    tt = np.linspace(0.0, 1.0, 8)[:-1]
+    tt = np.linspace(0.0, 1.0, 11)[:-1]
     neck = [(1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3 * p3 for t in tt]
     ra = [rsh + (hd / 2.0 - rsh) * (3 * t * t - 2 * t ** 3) for t in tt]
     rb = [rsh + (bw / 2.0 - rsh) * (3 * t * t - 2 * t ** 3) for t in tt]
     pts, da, db = list(neck), list(ra), list(rb)
-    for ang in np.linspace(180.0, 398.0, 23):
-        k = (ang - 180.0) / 218.0
+    for ang in np.linspace(180.0, 398.0, 31):
         if ang <= 270.0:
             dep = hd + (hb - hd) * (ang - 180.0) / 90.0
             wid = bw
@@ -1145,27 +1144,39 @@ def _hook(a1: float, n: int = 12) -> tuple:
         pts.append((r * math.cos(a), zc + r * math.sin(a)))
         da.append(dep / 2.0)
         db.append(wid / 2.0)
-        del k
     # round the tip off
     a = math.radians(398.0)
     tip = np.array(pts[-1])
     tdir = np.array((-math.sin(a), math.cos(a)))
-    for f, sc in ((0.1, 0.8), (0.17, 0.45)):
+    ea, eb = da[-1], db[-1]
+    for f, sc in ((0.07, 0.93), (0.12, 0.78), (0.155, 0.56), (0.175, 0.28)):
         pts.append(tuple(tip + tdir * f * a1))
-        da.append(da[22 + 7] * sc)
-        db.append(db[22 + 7] * sc)
-    path = [(0.0, v, z) for v, z in pts]
+        da.append(ea * sc)
+        db.append(eb * sc)
+    path = np.array([(0.0, v, z) for v, z in pts])
     body = tube(path, da, n, side=(1.0, 0.0, 0.0), rb=db)
+    # a forged section: narrower on the outside than where the sling lies
+    m = len(path)
+    ring_v = body.v[:m * n].reshape(m, n, 3)
+    out_ = np.linalg.norm(ring_v[:, :, 1:] - (0.0, zc), axis=2) - np.linalg.norm(path[:, 1:] - (0.0, zc), axis=1)[:, None]
+    lean = np.clip(out_ / np.maximum(np.asarray(da)[:, None], 1e-9), -1.0, 1.0)
+    share = np.clip((np.arange(m) - 4.0) / 8.0, 0.0, 1.0)[:, None]                  # none at the round neck
+    ring_v[:, :, 0] *= 1.0 - 0.17 * share * lean
+    ends = np.concatenate((ring_v[0], ring_v[-1]))
+    body = Mesh(np.concatenate((ring_v.reshape(-1, 3), ends)), body.t, body.s)
     shank = cyl(rsh, 0.0, 0.5 * a1, n)                            # up into the crosshead
-    # the latch: a flat spring-loaded strip from the neck across the mouth to the inside of the tip
+    # the latch: a pressed tongue from two ears on the neck across the mouth to the inside of the tip
     tip_in = np.array((0.5 * a1 * math.cos(a) + 0.02 * a1, zc + 0.5 * a1 * math.sin(a)))
-    piv = np.array((0.34 * a1, -0.42 * a1))
+    piv = np.array((0.36 * a1, -0.36 * a1))
     ln = float(np.linalg.norm(tip_in - piv))
     ang = math.degrees(math.atan2(tip_in[1] - piv[1], tip_in[0] - piv[0]))
-    latch = box(-0.16 * a1, 0.16 * a1, -0.04 * a1, ln, -0.02 * a1, 0.02 * a1) \
-        .at(T(0.0, piv[0], piv[1]) @ R("x", ang))
-    lug = join(box(-0.2 * a1, 0.2 * a1, 0.1 * a1, 0.42 * a1, -0.52 * a1, -0.3 * a1, chamfer=0.02 * a1),
-               cyl(0.05 * a1, -0.24 * a1, 0.24 * a1, 8).at(T(0.0, piv[0], piv[1]) @ ALONG_X))
+    w, e = 0.37 * a1, 0.035 * a1
+    tongue = prism(_ccw([(-w, -0.06 * a1), (w, -0.06 * a1), (w, 0.10 * a1), (0.13 * a1, 0.6 * ln), (0.13 * a1, ln),
+                         (-0.13 * a1, ln), (-0.13 * a1, 0.6 * ln), (-w, 0.10 * a1)]), -0.02 * a1, 0.02 * a1)
+    latch = tongue.at(T(0.0, piv[0], piv[1]) @ R("x", ang))
+    ear = np.concatenate((arc(0.0, -0.26 * a1, 0.085 * a1, 90.0, 270.0, 9), arc(piv[0], piv[1], 0.06 * a1, -90.0, 90.0, 7)))
+    lug = join(*[ext_x(_ccw(ear), x0, x0 + e, smooth_deg=30.0) for x0 in (-w, w - e)],
+               cyl(0.05 * a1, -w - 0.02 * a1, w + 0.02 * a1, 16).at(T(0.0, 0.0, -0.26 * a1) @ ALONG_X))
     return join(body, shank), join(latch, lug)
 
 
@@ -1708,6 +1719,26 @@ def _monorail(c: Crane, s: Sizes) -> list:
     return [frame, drum, drive, elec]
 
 
+def _clip(pts, n, d: float) -> np.ndarray:
+    """A convex outline's part where ``n`` · p >= ``d``."""
+    p = np.asarray(pts, dtype=np.float64)
+    if len(p) < 3:
+        return p[:0]
+    h = p @ np.asarray(n, dtype=np.float64) - d
+    out = []
+    for i in range(len(p)):
+        j = (i + 1) % len(p)
+        if h[i] >= 0.0:
+            out.append(p[i])
+        if (h[i] >= 0.0) != (h[j] >= 0.0):
+            out.append(p[i] + (p[j] - p[i]) * (h[i] / (h[i] - h[j])))
+    q = np.array(out)
+    if len(q) < 3:
+        return p[:0]
+    keep = np.linalg.norm(q - np.roll(q, 1, axis=0), axis=1) > 1e-6
+    return q[keep]
+
+
 def _block(c: Crane, s: Sizes) -> list:
     """The hook block: sheaves between cheek plates, the crosshead, the hook on its nut with a latch – and the rope
     round the sheaves."""
@@ -1717,31 +1748,39 @@ def _block(c: Crane, s: Sizes) -> list:
     blk = Piece("Hook block", "block")
     d, rs, ws, a1 = s.rope_d, s.sheave_d / 2.0, s.sheave_w, s.hook_a
     us = [0.0] if s.falls == 2 else [-s.u_in, s.u_in] if s.falls == 4 else [-s.u_out, -s.u_in, s.u_in, s.u_out]
-    sh = _sheave(s.sheave_d, d, ws, n=28)
-    a = np.radians(np.linspace(180.0, 360.0, 15))
+    sh = _sheave(s.sheave_d, d, ws, n=44, plain=True)            # (between cheek plates: only the rims are seen)
+    a = np.radians(np.linspace(180.0, 360.0, 23))
     for u in us:
         blk.add(sh.at(M @ T(u, 0.0, 0.0) @ ALONG_X), "steel")
         blk.add(tube([(u, rs * math.cos(t), rs * math.sin(t)) for t in a], d / 2.0, 8, caps=False).at(M), "rope")
     # cheek plates: round over the sheaves, drawn in to the crosshead
     rg, zc, rc = s.block_r, -s.cross_drop, s.cross_r
     wc_ = max(1.9 * rc, 0.45 * rg)
-    outl = np.concatenate((arc(0.0, 0.0, rg, -32.0, 212.0, 22), arc(-wc_ + 0.3 * rc, zc - 0.3 * rc, rc, 180.0, 270.0, 3),
-                           arc(wc_ - 0.3 * rc, zc - 0.3 * rc, rc, 270.0, 360.0, 3)))
+    outl = np.concatenate((arc(0.0, 0.0, rg, -32.0, 212.0, 45), arc(-wc_ + 0.3 * rc, zc - 0.3 * rc, rc, 180.0, 270.0, 9),
+                           arc(wc_ - 0.3 * rc, zc - 0.3 * rc, rc, 270.0, 360.0, 9)))
     w2 = s.block_w / 2.0
     inner = [0.0] if s.falls >= 4 else []
     for u in [-w2 + s.cheek_t / 2.0, w2 - s.cheek_t / 2.0] + inner:
         blk.add(ext_x(outl, u - s.cheek_t / 2.0, u + s.cheek_t / 2.0, smooth_deg=30.0).at(M))
+    lo, hi = outl.min(axis=0), outl.max(axis=0)
+    step = 0.5 * rg
+    for k in range(int((hi[0] - lo[0] + hi[1] - lo[1]) / step) + 1):      # warning stripes: every other band, 1 mm
+        q0 = lo[0] - (hi[1] - lo[1]) + k * step                           # on the cheeks' outer faces
+        band = _clip(_clip(outl, (1.0, -1.0), q0 - lo[1]), (-1.0, 1.0), lo[1] - q0 - 0.5 * step)
+        if len(band) >= 3:
+            for u0 in (-w2 - 0.001, w2):
+                blk.add(ext_x(band, u0, u0 + 0.001, smooth_deg=30.0).at(M), "rubber")
     for sg in (-1.0, 1.0):                                       # shaft ends with keeper plates, crosshead ends
         m = M @ T(sg * w2, 0.0, 0.0) @ (ALONG_X if sg > 0 else R("y", -90.0))
         blk.add(_cover(max(0.03, 2.6 * d), max(0.006, 0.4 * d), bolts=4).at(m), "steel")
         m = M @ T(sg * w2, 0.0, zc) @ (ALONG_X if sg > 0 else R("y", -90.0))
-        blk.add(cyl(0.8 * rc, 0.0, 0.012, 14, chamfer=0.003).at(m), "steel")
-    blk.add(cyl(1.5 * d, -w2, w2, 12).at(M @ ALONG_X), "steel")
-    blk.add(cyl(rc, -w2, w2, 16).at(M @ T(0.0, 0.0, zc) @ ALONG_X), "steel")
+        blk.add(cyl(0.8 * rc, 0.0, 0.012, 28, chamfer=0.003).at(m), "steel")
+    blk.add(cyl(1.5 * d, -w2, w2, 24).at(M @ ALONG_X), "steel")
+    blk.add(cyl(rc, -w2, w2, 28).at(M @ T(0.0, 0.0, zc) @ ALONG_X), "steel")
     for ang in (-20.0, 55.0, 125.0, 200.0):                      # spacer bolts round the rim, clear of the ropes
         t = math.radians(ang)
         v, z = (rg - 0.012) * math.cos(t), (rg - 0.012) * math.sin(t)
-        blk.add(tube(((-w2 - 0.004, v, z), (w2 + 0.004, v, z)), 0.006, 6).at(M), "steel")
+        blk.add(tube(((-w2 - 0.004, v, z), (w2 + 0.004, v, z)), 0.006, 12).at(M), "steel")
         for sg in (-1.0, 1.0):
             blk.add(ngon(0.011, 6, 0.0, 0.008).at(M @ T(sg * w2, v, z) @ (ALONG_X if sg > 0 else R("y", -90.0))),
                     "steel")
@@ -1750,9 +1789,9 @@ def _block(c: Crane, s: Sizes) -> list:
     zt = zc - rc - 0.3 * a1
     blk.add(hook.at(M @ T(0.0, 0.0, zt)), "hook")
     blk.add(latch.at(M @ T(0.0, 0.0, zt)), "steel")
-    blk.add(cyl(0.42 * a1, zc + 0.7 * rc, zc + rc + 0.22 * a1, 12).at(M), "steel")
+    blk.add(cyl(0.42 * a1, zc + 0.7 * rc, zc + rc + 0.22 * a1, 28, chamfer=0.03 * a1).at(M), "steel")
     blk.add(lathe(((0.3 * a1, zt + 0.3 * a1), (0.5 * a1, zt + 0.3 * a1), (0.5 * a1, zc - 0.9 * rc),
-                   (0.3 * a1, zc - 0.9 * rc)), 14).at(M), "hook")
+                   (0.3 * a1, zc - 0.9 * rc)), 28).at(M), "hook")
     return [blk]
 
 
