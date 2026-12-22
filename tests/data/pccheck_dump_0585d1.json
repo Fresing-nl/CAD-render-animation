@@ -970,6 +970,22 @@
    "code": "acfca369c1dfee2f"
   },
   {
+   "id": "joints.find",
+   "title": "Find joints: the app looks for what can move",
+   "since": "0.2.623",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, the trolley from its name (not ticked by itself); made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_find",
+   "code": "108c463b64b7b0f0"
+  },
+  {
    "id": "joints.stack",
    "title": "Joints: slide riding on a rotate (stack)",
    "since": "0.2.10",
@@ -4029,19 +4045,19 @@
   },
   {
    "id": "app.lessons",
-   "title": "Lessons: the crane in Build it yourself to the end, Show me's first three steps",
+   "title": "Lessons: the crane in Build it yourself to the end, Show me's first four steps",
    "since": "0.2.189",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (13 steps: joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (14 steps: Find joints, joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "505eed6909fa2bc0"
+   "code": "6ac756d8f6479cef"
   },
   {
    "id": "app.lesson_lay",
@@ -6533,6 +6549,7 @@
   "import_up_axis",
   "joint_arrows",
   "joints_cylinder",
+  "joints_find",
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
@@ -6824,6 +6841,7 @@
    "workspace.essentials",
    "workspace.round3",
    "joints.rotate",
+   "joints.find",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -7316,6 +7334,7 @@
     "workspace.essentials",
     "workspace.round3",
     "joints.rotate",
+    "joints.find",
     "joints.stack",
     "joints.sits_on",
     "joints.show",
@@ -7759,6 +7778,7 @@
     "tour.overhead_crane",
     "tour.maker_crane",
     "tour.maker_doors",
+    "tour.find_joints",
     "tour.operator",
     "tour.screen",
     "tour.screen_pause",
@@ -7910,6 +7930,7 @@
    "workspace.essentials",
    "workspace.round3",
    "joints.rotate",
+   "joints.find",
    "joints.stack",
    "joints.sits_on",
    "joints.show",

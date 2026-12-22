@@ -24,7 +24,7 @@ LESSONS = os.path.join(ROOT, "fresing_render", "blender", "lessons")
 def test_the_lessons_are_read_without_blender_and_every_link_is_right():
     steps = functions.read_lessons(LESSONS)
     assert {"crane", "mill", "weather"} <= set(steps)        # task 0304: + the Basics and Workspaces chapters
-    assert len(steps["crane"]) == 13 and 10 <= len(steps["mill"]) <= 14 and len(steps["weather"]) == 4
+    assert len(steps["crane"]) == 14 and 10 <= len(steps["mill"]) <= 14 and len(steps["weather"]) == 4
     assert steps["crane"][0] == steps["mill"][0] == steps["weather"][0] == "import.step"
     linked = {f.id: f.lesson for f in functions.FUNCTIONS.values() if f.lesson}
     for fid, link in linked.items():
@@ -53,7 +53,7 @@ def test_a_broken_lesson_link_is_refused():
 def test_the_precheck_reads_the_lessons():
     got = functions.read_repo(ROOT)
     assert {k: got["lessons"][k] for k in ("crane", "mill", "weather")} == {
-        "crane": 13, "mill": len(got["lesson_steps"]["mill"]), "weather": 4}
+        "crane": 14, "mill": len(got["lesson_steps"]["mill"]), "weather": 4}
     assert functions.problems(**got) == []
 
 
@@ -215,7 +215,7 @@ def test_a_step_done_another_way_counts_and_the_lesson_follows_the_scene(blender
     lesson.tick(sc)
     assert lesson.state()["phase"] == "done"
     lesson.tick(sc, now=time.time() + 5)
-    assert lesson.state()["step"] == 3
+    assert lesson.state()["step"] == 4                       # past "Let the app look for joints" too: there is one
     lesson.do_step(sc)                                       # trolley
     lesson.tick(sc, now=time.time() + 5)
     # a camera from another view (Front) and a scene saved under the user's own name count too
@@ -225,11 +225,11 @@ def test_a_step_done_another_way_counts_and_the_lesson_follows_the_scene(blender
     states.save_shot(sc, "Mine")
     lesson.tick(sc)
     lesson.tick(sc, now=time.time() + 5)
-    assert lesson.state()["step"] == 6
+    assert lesson.state()["step"] == 7
     # taking something away in the scene (as undo does) moves the lesson back to that step
     sc.fresing.shots.remove(0)
     lesson._after_undo()
-    assert lesson.state()["step"] == 5 and lesson.state()["phase"] == "wait"
+    assert lesson.state()["step"] == 6 and lesson.state()["phase"] == "wait"
     lesson.stop(forget=True)
 
 
@@ -242,7 +242,7 @@ def test_a_function_opens_its_lesson_at_its_step(blender):
     bpy = blender
     from fresing_render.blender import lesson
     les, k = lesson.of_function("animation.joint_step")
-    assert les.id == "crane" and les.steps[k].function == "animation.joint_step" and k == 7
+    assert les.id == "crane" and les.steps[k].function == "animation.joint_step" and k == 8
     assert lesson.of_function("looks.decals") == (None, -1)
     lesson.open_lesson("crane", "SHOW", at=k)
     sc = bpy.context.scene
@@ -279,11 +279,11 @@ def test_every_function_of_the_list_opens_its_lesson_at_its_own_step(blender):
 def test_a_step_that_fails_says_why_and_stays(blender):
     from fresing_render.blender import lesson, tour
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "BUILD", at=2)
+    lesson.start(sc, "crane", "BUILD", at=3)
     pin = tour._ob(sc, "BOOM.ASM")
     pin["fr_name"] = "SOMETHING ELSE"                        # the part the step needs is gone (a model update)
     assert not lesson.do_step(sc)
-    assert lesson.state()["step"] == 2 and "BOOM.ASM" in lesson.state()["failed"]
+    assert lesson.state()["step"] == 3 and "BOOM.ASM" in lesson.state()["failed"]
     lesson.stop(forget=True)
 
 
