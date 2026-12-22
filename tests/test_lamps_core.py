@@ -19,7 +19,7 @@ def _dir(bearing, up=0.0):
 @pytest.mark.parametrize("k", L._K, ids=lambda k: k.id)
 def test_every_kind_is_complete(k):
     assert k.function in L.FUNCTIONS
-    assert k.source and re.match(r"(R48 \d|COLREG \d|R65|app)", k.source), k.source
+    assert k.source and re.match(r"(R48 \d|COLREG \d|R65 \d|app)", k.source), k.source
     assert k.group in ("road", "sea", "work")
     assert k.retro or k.id == "window" or k.beam or k.glow > 0.0
     if k.beam:
@@ -32,15 +32,64 @@ def test_every_kind_is_complete(k):
 def test_colours_are_the_rules_colours():
     def hue(k):
         r, g, b = L.KINDS[k].colour
-        return "red" if r > 0.9 and g < 0.1 else "green" if g > 0.9 and r < 0.1 else \
-            "amber" if r > 0.9 and 0.2 < g < 0.5 else "yellow" if r > 0.9 and 0.5 < g < 0.7 and b < 0.1 else \
+        return "red" if r > 0.9 and g < 0.05 else "green" if g > 0.9 and r < 0.1 else \
+            "amber" if r > 0.9 and 0.15 < g < 0.5 else "yellow" if r > 0.9 and 0.5 < g < 0.7 and b < 0.1 else \
             "white" if min(r, g, b) > 0.5 else "?"
     want = {"dipped": "white", "main": "white", "front_position": "white", "reversing": "white", "plate": "white",
             "daytime": "white", "indicator": "amber", "side_marker": "amber", "stop": "red", "tail": "red",
             "rear_fog": "red", "outline_front": "white", "outline_rear": "red", "beacon": "amber",
-            "masthead": "white", "side_red": "red", "side_green": "green", "stern": "white", "towing": "yellow",
+            "masthead": "white", "side_red": "red", "side_green": "green", "stern": "white", "towing": "amber",
             "round_red": "red", "round_white": "white", "round_green": "green"}
     assert {k: hue(k) for k in want} == want
+
+
+def _hue(rgb):
+    """Linear screen colour -> CIE (x, y)."""
+    m = ((0.4124, 0.3576, 0.1805), (0.2126, 0.7152, 0.0722), (0.0193, 0.1192, 0.9505))
+    v = [sum(a * c for a, c in zip(row, rgb)) for row in m]
+    return v[0] / sum(v), v[1] / sum(v)
+
+
+@pytest.mark.parametrize("kind, rule, colour", [
+    ("dipped", L.R48_COLOURS, "white"), ("daytime", L.R48_COLOURS, "white"), ("reversing", L.R48_COLOURS, "white"),
+    ("indicator", L.R48_COLOURS, "amber"), ("side_marker", L.R48_COLOURS, "amber"), ("stop", L.R48_COLOURS, "red"),
+    ("tail", L.R48_COLOURS, "red"), ("masthead", L.COLREG_COLOURS, "white"), ("stern", L.COLREG_COLOURS, "white"),
+    ("side_red", L.COLREG_COLOURS, "red"), ("side_green", L.COLREG_COLOURS, "green"),
+    ("towing", L.COLREG_COLOURS, "yellow"), ("round_red", L.COLREG_COLOURS, "red")])
+def test_each_colour_against_the_rules_own_numbers(kind, rule, colour):
+    """White and green lie inside the rule's field; amber, red and yellow are stronger there than a screen can show:
+    seen from neutral grey they lie in the field's direction (the same hue)."""
+    x, y = _hue(L.KINDS[kind].colour)
+    pts = rule[colour]
+    if colour in ("white", "green"):
+        inside = False
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+            if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                inside = not inside
+        assert inside, (x, y)
+    else:
+        turn = [math.degrees(math.atan2(b - 0.3290, a - 0.3127)) for a, b in pts]
+        assert min(turn) <= math.degrees(math.atan2(y - 0.3290, x - 0.3127)) <= max(turn), (x, y)
+
+
+def test_the_dipped_beams_edge():
+    """R48 6.2.6.1.2: the edge falls 1.0 to 1.5 % (half as bright there, as the light's soft edge gives it)."""
+    b = L.KINDS["dipped"].beam
+    cos_edge = math.cos(math.radians(b.half_w))
+    half = math.acos(1.0 - 0.5 * b.edge * (1.0 - cos_edge))         # the light's soft edge runs in the cosine
+    up = math.tan(half) / math.tan(math.radians(b.half_w)) * math.tan(math.radians(b.half_h))
+    slope = math.tan(math.radians(b.tilt) + math.atan(up))
+    assert L.CUT_OFF[1] - 0.001 <= slope <= L.CUT_OFF[0] + 0.001, slope
+
+
+def test_places_on_the_vehicle():
+    ok = [L.Lamp("dipped.L", "dipped", (0, 0.92, 0.75), w=0.17, h=0.17), L.Lamp("fog", "rear_fog", (-6, 0.4, 0.8), (-1, 0, 0)),
+          L.Lamp("side", "side_marker", (-2, 1.25, 0.85), (0, 1, 0)), L.Lamp("work", "work", (0, 0, 3.4))]
+    assert L.places(ok, 1.25) == []
+    bad = [L.Lamp("a", "dipped", (0, 0.2, 1.6)), L.Lamp("b", "tail", (-6, 1.0, 0.3), (-1, 0, 0))]
+    text = "; ".join(L.places(bad, 1.25))
+    for part in ("a: up to 1660 mm", "a: 990 mm from the vehicle's side", "a: 280 mm from the one", "b: 240 mm above"):
+        assert part in text, text
 
 
 @pytest.mark.parametrize("kind, seen, gone", [
@@ -105,6 +154,8 @@ def test_flashing_rate():
         assert ups == pytest.approx(10.0 * r, abs=1.5)
         assert 0.4 < sum(x > 0.5 for x in v) / len(v) < 0.65
     assert L.blink("", 3.3, 0.2) == 1.0
+    assert all(1.0 <= r <= 2.0 for r in L.BLINK["INDICATOR"][:2])                   # R48 6.5.9: 90 +- 30 a minute
+    assert all(2.0 <= r <= 4.0 for r in L.BLINK["BEACON"][:2])                      # R65 annex 5: 2 to 4 a second
 
 
 def test_check_says_what_is_wrong():

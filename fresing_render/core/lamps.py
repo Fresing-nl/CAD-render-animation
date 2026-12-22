@@ -4,7 +4,9 @@ No Blender here. ``blender/lamps.py`` draws what this file says; ``tasks/0836/LA
 makes a model.
 
 * A :class:`Kind` knows its colour, where it may be seen from (its arc), its beam and when it is on; ``source`` names
-  the rule it follows. Road lamps: UN Regulation No. 48; lights at sea: COLREG 1972 (rules 20 – 30, annex I).
+  the rule it follows, read at :data:`R48` and :data:`COLREG` on 22 Dec 2026. Road lamps: UN Regulation No. 48 as the
+  EU's Official Journal has it; lights at sea: COLREG 1972 as deposited at the United Nations (rules 20 – 30, annex I;
+  later amendments of annex I were not read).
 * A :class:`Lamp` is one lamp of a model: a kind, a place, a direction, a size. Its **function** is what switches it
   (``low``, ``left``, ``stop`` …); a kind has a usual one.
 * A **state** (``STATES``, ``SEA_STATES``) is a level per function: 0 off, 1 on, :data:`DUSK` on from dusk (the same
@@ -130,7 +132,7 @@ def rate(kind_blink: str, seed: float) -> float:
 
 
 def phase(kind_blink: str, seconds: float, seed: float) -> float:
-    """Where in its period (0 … 1) a flashing lamp is, or how far round (0 … 1) a turning one."""
+    """Where in its period (0 … 1) a flashing lamp is, or how far round (0 … 1, clockwise from above) a turning one."""
     return math.fmod(max(seconds, 0.0) * rate(kind_blink, seed) + PHASE * seed, 1.0)
 
 
@@ -148,13 +150,28 @@ def blink(kind_blink: str, seconds: float, seed: float) -> float:
 
 WHITE = (1.0, 0.95, 0.88)
 WARM = (1.0, 0.82, 0.58)
-AMBER = (1.0, 0.36, 0.015)
-RED = (1.0, 0.018, 0.010)
+# the rules' amber and red are more saturated than a screen can show: the same hue, as strong as a screen has it
+AMBER = (1.0, 0.23, 0.004)
+RED = (1.0, 0.010, 0.006)
 GREEN = (0.02, 1.0, 0.30)
-YELLOW = (1.0, 0.66, 0.06)
+YELLOW = (1.0, 0.66, 0.06)      # yellow contour tape. The "yellow" of a towing light is the rule's amber
+SEA_RED = (1.0, 0.006, 0.030)
 
-R48 = "https://unece.org/transport/vehicle-regulations-wp29/standards/addenda-1958-agreement-regulations-41-60"
+R48 = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:42019X0057"
 COLREG = "https://treaties.un.org/doc/Publication/UNTS/Volume%201050/volume-1050-I-15824-English.pdf"
+R65 = "https://treaties.un.org/doc/Publication/UNTS/Volume%201428/volume-1428-I-4789-English.pdf"      # the text of 1986
+# the corners (x, y) of the colours in the rules: R48 2.29, COLREG annex I 7
+R48_COLOURS = {
+    "white": ((0.310, 0.348), (0.453, 0.440), (0.500, 0.440), (0.500, 0.382), (0.443, 0.382), (0.310, 0.283)),
+    "amber": ((0.545, 0.425), (0.560, 0.440), (0.609, 0.390), (0.597, 0.390)),
+    "red": ((0.645, 0.335), (0.665, 0.335), (0.735, 0.265), (0.721, 0.259)),
+}
+COLREG_COLOURS = {
+    "white": ((0.525, 0.382), (0.525, 0.440), (0.452, 0.440), (0.310, 0.348), (0.310, 0.283), (0.443, 0.382)),
+    "green": ((0.028, 0.385), (0.009, 0.723), (0.300, 0.511), (0.203, 0.356)),
+    "red": ((0.680, 0.320), (0.660, 0.320), (0.735, 0.265), (0.721, 0.259)),
+    "yellow": ((0.612, 0.382), (0.618, 0.382), (0.575, 0.425), (0.575, 0.406)),
+}
 
 
 @dataclass(frozen=True)
@@ -192,12 +209,12 @@ class Kind:
 _K = (
     # -- road: UN Regulation 48; the paragraph of each kind
     Kind("dipped", "Dipped beam", "low", WHITE, "R48 6.2", rank=1, glow=0.9, bright=5.0, facing=5.0,
-         beam=Beam(26000, 28.0, 3.4, -2.0, 1.0, 0.03, (0.115, 50.0, 9.0, -4.0))),
+         beam=Beam(26000, 28.0, 2.7, -2.4, 1.0, 0.03, (0.115, 50.0, 9.0, -4.0))),      # its edge: CUT_OFF below
     Kind("main", "Main beam", "high", WHITE, "R48 6.1", rank=1, glow=1.1, bright=7.0, facing=9.0,
          beam=Beam(45000, 12.0, 5.0, -0.8, 0.7, 0.045)),
     Kind("front_fog", "Front fog lamp", "fogf", WHITE, "R48 6.3", rank=2, glow=0.5, bright=3.5, facing=4.0,
          beam=Beam(3500, 50.0, 5.0, -6.0, 0.25, 0.04)),
-    Kind("daytime", "Daytime running lamp", "drl", (0.95, 0.97, 1.0), "R48 6.19", glow=0.45, bright=4.5, facing=1.5),
+    Kind("daytime", "Daytime running lamp", "drl", (0.97, 0.985, 1.0), "R48 6.19", glow=0.45, bright=4.5, facing=1.5),
     Kind("front_position", "Front position lamp", "pos", WHITE, "R48 6.9", glow=0.25, bright=1.8, facing=1.0),
     Kind("indicator", "Direction indicator", "left", AMBER, "R48 6.5 (hazard 6.6)", blink="INDICATOR", rank=2,
          glow=0.45, bright=2.2, lens=(0.95, 0.36, 0.03), facing=0.8,
@@ -226,21 +243,21 @@ _K = (
     # -- work
     Kind("work", "Work light", "work", (0.97, 0.98, 1.0), "app: no rule on its colour used", "work", rank=1, glow=0.7,
          bright=5.0, facing=2.0, beam=Beam(5000, 50.0, 42.0, -22.0, 0.6, 0.06)),
-    Kind("beacon", "Beacon", "beacon", AMBER, "R65", "work", blink="BEACON", rank=1, glow=0.8, bright=3.0,
+    Kind("beacon", "Beacon", "beacon", AMBER, "R65 5.4, annexes 3 and 5", "work", blink="BEACON", rank=1, glow=0.8, bright=3.0,
          lens=(0.95, 0.36, 0.03), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
     Kind("cab", "Cab light", "cab", WARM, "app", "work", rank=2, glow=0.0, bright=1.5, facing=0.5,
          beam=Beam(25, 80.0, 80.0, 0.0, 0.9, 0.08)),
     # -- sea: COLREG
     Kind("masthead", "Masthead light", "mast", WHITE, "COLREG 21(a), 23(a)", "sea", (-112.5, 112.5), glow=1.4,
          bright=3.5),
-    Kind("side_red", "Side light, port", "side", RED, "COLREG 21(b)", "sea", (-112.5, 0.0), glow=1.2, bright=2.2,
+    Kind("side_red", "Side light, port", "side", SEA_RED, "COLREG 21(b)", "sea", (-112.5, 0.0), glow=1.2, bright=2.2,
          lens=(0.55, 0.010, 0.008)),
     Kind("side_green", "Side light, starboard", "side", GREEN, "COLREG 21(b)", "sea", (0.0, 112.5), glow=1.2,
          bright=2.2, lens=(0.01, 0.42, 0.13)),
-    Kind("stern", "Stern light", "stern", WHITE, "COLREG 21(c)", "sea", (-67.5, 67.5), glow=1.2, bright=3.0),
-    Kind("towing", "Towing light", "tow", YELLOW, "COLREG 21(d)", "sea", (-67.5, 67.5), glow=1.2, bright=2.5,
-         lens=(0.95, 0.55, 0.04)),
-    Kind("round_red", "All-round light, red", "ram", RED, "COLREG 21(e), 27", "sea", (-180.0, 180.0), glow=1.2,
+    Kind("stern", "Stern light", "stern", WHITE, "COLREG 21(c), 23(a)", "sea", (-67.5, 67.5), glow=1.2, bright=3.0),
+    Kind("towing", "Towing light", "tow", AMBER, "COLREG 21(d), 24(a)", "sea", (-67.5, 67.5), glow=1.2, bright=2.5,
+         lens=(0.95, 0.36, 0.03)),
+    Kind("round_red", "All-round light, red", "ram", SEA_RED, "COLREG 21(e), 27", "sea", (-180.0, 180.0), glow=1.2,
          bright=2.2, lens=(0.55, 0.010, 0.008)),
     Kind("round_white", "All-round light, white", "anchor", WHITE, "COLREG 21(e), 30", "sea", (-180.0, 180.0),
          glow=1.2, bright=3.0),
@@ -253,6 +270,19 @@ _K = (
     Kind("window", "Lit window", "window", WARM, "app", "sea", glow=0.0, bright=0.8, facing=0.3),
 )
 KINDS = {k.id: k for k in _K}
+CUT_OFF = (-0.010, -0.015)      # R48 6.2.6.1.2: how far a dipped beam's edge falls per metre (headlamps below 0.8 m)
+
+# R48: where a kind may sit on a road vehicle (mm): (lowest edge, highest edge above the ground, the outer edge at most
+# this far from the vehicle's side, the two at least this far apart); None = the rule asks nothing. The higher limits
+# the rule allows where the bodywork leaves no other place are not here: ``places`` then only says so.
+PLACE = {
+    "dipped": (500, 1200, 400, 600), "front_fog": (250, 1200, 400, None), "reversing": (250, 1200, None, None),
+    "indicator": (350, 1500, 400, 600), "stop": (350, 1500, None, 600), "front_position": (250, 1500, 400, 600),
+    "tail": (350, 1500, 400, 600), "rear_fog": (250, 1000, None, None), "outline_front": (None, None, 400, None),
+    "outline_rear": (None, None, 400, None), "reflector_red": (250, 900, 400, 600),
+    "reflector_white": (250, 900, 400, 600), "reflector_amber": (250, 900, None, None),
+    "side_marker": (250, 1500, None, None), "daytime": (250, 1500, None, 600),
+}
 
 
 @dataclass(frozen=True)
@@ -320,6 +350,30 @@ def check(lamps) -> list[str]:
             out.append(f"lamp '{p.name}' has an arc: its aim is the ship's own direction, not straight up or down")
         if min(p.w, p.h) <= 0.0:
             out.append(f"lamp '{p.name}' has no size")
+    return out
+
+
+def places(lamps, half_width: float) -> list[str]:
+    """Where a road vehicle's lamps sit outside :data:`PLACE`, in plain words ([] = all as R48 asks). ``at`` with z = 0
+    on the road and y = 0 in the middle; ``half_width`` of the vehicle (m). A hint for whoever draws it, no approval."""
+    out = []
+    for p in lamps:
+        if p.kind not in PLACE:
+            continue
+        lo, hi, side, apart = PLACE[p.kind]
+        across = abs(frame(p.aim)[1][1]) * 0.5 * p.w              # half its width across the vehicle
+        z0, z1 = 1000.0 * (p.at[2] - 0.5 * p.h), 1000.0 * (p.at[2] + 0.5 * p.h)
+        if lo is not None and z0 < lo - 0.5:
+            out.append(f"{p.name}: {z0:.0f} mm above the road, at least {lo}")
+        if hi is not None and z1 > hi + 0.5:
+            out.append(f"{p.name}: up to {z1:.0f} mm above the road, at most {hi}")
+        if abs(p.aim[1]) > 0.7 * math.hypot(*p.aim) or abs(p.at[1]) < 0.02:
+            continue                                                # at the side, or one in the middle
+        gap, inner = 1000.0 * (half_width - abs(p.at[1]) - across), 2000.0 * (abs(p.at[1]) - across)
+        if side is not None and gap > side + 0.5:
+            out.append(f"{p.name}: {gap:.0f} mm from the vehicle's side, at most {side}")
+        if apart is not None and inner < apart - 0.5:
+            out.append(f"{p.name}: {inner:.0f} mm from the one on the other side, at least {apart}")
     return out
 
 

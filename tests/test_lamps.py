@@ -118,7 +118,7 @@ def test_beacon_turns_right_at_any_frame(scene):
         scene.frame_set(frame)
         return lob.evaluated_get(bpy.context.evaluated_depsgraph_get()).rotation_euler[2]
     a, b = turned(3), turned(11)
-    want = 2 * math.pi * (core.phase("BEACON", 11 / fps, 0.0) - core.phase("BEACON", 3 / fps, 0.0))
+    want = -2 * math.pi * (core.phase("BEACON", 11 / fps, 0.0) - core.phase("BEACON", 3 / fps, 0.0))
     assert math.cos(b - a - want) == pytest.approx(1.0, abs=1e-4)
     turned(200)
     assert turned(3) == pytest.approx(a, abs=1e-6)
@@ -172,6 +172,20 @@ def test_beams_in_the_air_only_in_mist_with_the_lamp_on(scene):
     lamps.set_state(t, "OFF")
     _sun(scene, -8.0, mist=20.0)
     assert shown() == set()
+
+
+def test_the_bench_follows_the_rules_places(scene):
+    from fresing_render.blender import lamps_bench as b
+    road = {"truck": (b.truck_lamps(), 1.25), "trailer": (b.trailer_lamps(), 1.275), "van": (b.van_lamps(), 1.0)}
+    for name, (rows, half) in road.items():
+        assert core.check(rows) == [], name
+        # a trailer's side reflectors sit in the strip under the body: the rule allows 1200 mm there
+        assert [t for t in core.places(rows, half) if not t.startswith("reflex_")] == [], name
+    ship = {p.name: p for p in b.ship_lamps()}
+    assert core.check(list(ship.values())) == []
+    assert ship["masthead"].at[2] - 2.5 >= 6.0                                 # COLREG annex I 2(a): 6 m over the hull
+    assert ship["side.L"].at[2] - 2.5 <= 0.75 * (ship["masthead"].at[2] - 2.5)              # 2(g)
+    assert ship["towing"].at[2] > ship["stern"].at[2] and ship["masthead"].at[2] > ship["side.L"].at[2]
 
 
 def test_one_lamp_by_hand(scene):
@@ -289,6 +303,26 @@ def test_picture_the_glass_flashes_as_the_light(scene, tmp_path):
     top = max(got.values())
     for f in got:
         assert got[f] / top == pytest.approx(want[f], abs=0.12), (got, want)
+
+
+def test_picture_a_beacon_turns_clockwise_with_its_light(scene, tmp_path):
+    """R65 5.4: clockwise seen from above; its glass flashes towards you when the light points at you."""
+    from mathutils import Vector
+
+    from fresing_render.blender import lamps
+    ob = _one(scene, core.Lamp("b", "beacon", (0, 0, 0), (1, 0, 0), 0.2, 0.2), "WORKING")
+    lamps.refresh(scene)
+    lob = next(o for o in scene.objects if lamps.LIGHT in o)
+    fps = scene.render.fps / scene.render.fps_base
+    f = next(f for f in range(1, 40) if abs(core.phase("BEACON", f / fps, 0.0) - 0.25) < 0.05)       # a quarter round
+    scene.frame_set(f)
+    _sun(scene, -8.0)
+    aim = lob.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.to_3x3() @ Vector((0, 0, -1))
+    assert aim.y < -0.8                                                # from +x to the right: -y
+    lob.hide_render = True
+    right = _render(scene, (0, -4, 0), (0, 0, 0), tmp_path, "right", samples=4)[..., 0].max()
+    left = _render(scene, (0, 4, 0), (0, 0, 0), tmp_path, "left", samples=4)[..., 0].max()
+    assert ob and right > 2.0 * left
 
 
 def test_picture_night_exposure_is_taken_off(scene, tmp_path):

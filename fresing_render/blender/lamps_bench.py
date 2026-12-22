@@ -69,7 +69,7 @@ def truck_lamps() -> list:
             Lamp("outline.L", "outline_front", (0.0, 1.05, 3.45), F, 0.10, 0.05, round=False),
             Lamp("side_indicator.L", "indicator", (-0.35, 1.25, 1.05), (0, 1, 0), 0.10, 0.05, round=False),
             Lamp("side_marker_1.L", "side_marker", (-2.6, 1.25, 0.85), (0, 1, 0), 0.11, 0.04, round=False),
-            Lamp("side_marker_2.L", "side_marker", (-4.8, 1.25, 0.85), (0, 1, 0), 0.11, 0.04, round=False),
+            Lamp("side_marker_2.L", "side_marker", (-5.1, 1.25, 0.85), (0, 1, 0), 0.11, 0.04, round=False),
             Lamp("tail.L", "tail", (-6.0, y, 0.80), B, 0.13, 0.13, round=False),
             Lamp("stop.L", "stop", (-6.0, y - 0.15, 0.80), B, 0.13, 0.13, round=False),
             Lamp("rear_indicator.L", "indicator", (-6.0, y + 0.15, 0.80), B, 0.13, 0.13, round=False),
@@ -86,9 +86,9 @@ def truck_lamps() -> list:
 
 def trailer_lamps() -> list:
     """A box trailer: 10 m long, 2.55 m wide, 4.0 m high, its front at x = 0."""
-    two = [Lamp("tail.L", "tail", (-10.0, 1.02, 1.0), B, 0.13, 0.13),
-           Lamp("stop.L", "stop", (-10.0, 0.86, 1.0), B, 0.13, 0.13),
-           Lamp("indicator.L", "indicator", (-10.0, 0.70, 1.0), B, 0.13, 0.13, function="left"),
+    two = [Lamp("tail.L", "tail", (-10.0, 0.86, 1.0), B, 0.13, 0.13),
+           Lamp("stop.L", "stop", (-10.0, 0.70, 1.0), B, 0.13, 0.13),
+           Lamp("indicator.L", "indicator", (-10.0, 1.02, 1.0), B, 0.13, 0.13, function="left"),
            Lamp("outline.L", "outline_rear", (-10.0, 1.15, 3.85), B, 0.05, 0.12, round=False),
            Lamp("triangle.L", "reflector_red", (-10.0, 1.02, 0.80), B, 0.15, 0.15),
            Lamp("tape_top.L", "tape_red", (-10.0, 0.62, 3.93), B, 1.15, 0.05, round=False),
@@ -122,6 +122,7 @@ def ship_lamps() -> list:
            Lamp("side.R", "side_green", (-3.0, -2.6, 7.6), F, 0.26, 0.30),
            Lamp("stern", "stern", (-12.9, 0.0, 4.4), B, 0.26, 0.30),
            Lamp("towing", "towing", (-12.9, 0.0, 5.0), B, 0.26, 0.30),
+           Lamp("masthead_tow", "masthead", (-5.0, 0.0, 10.0), F, 0.28, 0.32, function="tow"),   # 24(a): two when towing
            Lamp("anchor", "round_white", (-5.0, 0.0, 13.0), F, 0.26, 0.30),
            Lamp("ram_top", "round_red", (-5.0, 0.7, 11.4), F, 0.26, 0.30),
            Lamp("ram_middle", "round_white", (-5.0, 0.7, 10.4), F, 0.26, 0.30, function="ram"),

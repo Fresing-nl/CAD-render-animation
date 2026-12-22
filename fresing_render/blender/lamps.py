@@ -199,8 +199,8 @@ def _group(kind: str, function: str):
         ax, ay, _az = b.split(aim)
         tx, ty, _tz = b.split(to)
         turn = b.m("SUBTRACT", b.m("ARCTAN2", ay, ax), b.m("ARCTAN2", ty, tx))     # + to its right (core.bearing)
-        if k.blink == "BEACON":                                    # the reflector turns: a flash as it passes
-            c = b.m("COSINE", b.m("ADD", turn, b.m("MULTIPLY", u, 2.0 * math.pi)))
+        if k.blink == "BEACON":                                    # the reflector turns, clockwise from above: a flash as it passes
+            c = b.m("COSINE", b.m("SUBTRACT", turn, b.m("MULTIPLY", u, 2.0 * math.pi)))
             look = b.m("ADD", 0.16, b.m("MULTIPLY", b.m("POWER", b.m("MAXIMUM", c, 0.0), 14.0), 1.5))
         elif k.arc[1] - k.arc[0] >= 360.0:
             look = 1.0
@@ -875,7 +875,7 @@ def _light(scene, col, ob, r, lamps) -> None:
     X, Y, _Z = (Vector(v) for v in core.frame(r.aim))
     ahead = 0.04 + 0.25 * lamps[r.lamps[0]].radius
     if k.blink == "BEACON":
-        # it turns about the lamp's own upright line; its middle points a little down
+        # it turns about the lamp's own upright line, clockwise seen from above (R65 5.4); its middle points a little down
         rot = Matrix.Rotation(math.radians(90.0 + bm.tilt), 4, "X")
         lob.matrix_basis = Matrix.Translation(Vector(r.at)) @ rot
         lob.rotation_mode = "XYZ"
@@ -883,7 +883,7 @@ def _light(scene, col, ob, r, lamps) -> None:
         start = math.atan2(r.aim[1], r.aim[0]) - math.pi / 2.0
         lo, hi, _on = core.BLINK["BEACON"]
         fc = lob.driver_add("rotation_euler", 2)
-        _expr(fc, f"{start:.4f}+6.283185*fmod(frame*b/f*({lo:g}+{hi - lo:g}*s)+{core.PHASE:g}*s,1)", scene, ob, "")
+        _expr(fc, f"{start:.4f}-6.283185*fmod(frame*b/f*({lo:g}+{hi - lo:g}*s)+{core.PHASE:g}*s,1)", scene, ob, "")
     else:
         d = (X * math.cos(math.radians(bm.tilt)) + X.cross(Y) * math.sin(math.radians(bm.tilt))).normalized()
         z = -d
