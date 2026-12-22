@@ -483,8 +483,8 @@ def _layout_timer():
 
 
 def _split(win, area, direction, factor):
-    with bpy.context.temp_override(window=win, screen=win.screen, area=area):
-        bpy.ops.screen.area_split(direction=direction, factor=max(0.05, min(0.95, factor)))
+    from . import areas
+    areas.split(win, area, direction, max(0.05, min(0.95, factor)))
 
 
 def strip_px(n_cranes: int) -> float:

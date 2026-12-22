@@ -184,6 +184,14 @@ def page_width() -> int:
     return int(round(PAGE_W * scale))
 
 
+def page_px(area) -> int:
+    """How wide the page should be in this window as it is now (task 0821, ``page_fit``): as it is while the view beside
+    it keeps its room (the user may have dragged it), else the page's own width or what the window leaves."""
+    now = next((r.width for r in area.regions if r.type == "TOOLS"), 0)
+    most = max(200, area.width - 320)
+    return now if 1 < now <= most else min(page_width(), most)
+
+
 def layout_step() -> bool:
     """One step of laying the window out; True when it is done."""
     from . import editors, ui_left

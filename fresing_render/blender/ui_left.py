@@ -162,7 +162,7 @@ def fit_side(area, px: int) -> bool:
     else:
         return False
     ratio = _SIDE[key][1] or 1.0
-    ctypes.c_short.from_address(addr).value = int(max(160, min(900, px / ratio)))
+    ctypes.c_short.from_address(addr).value = int(max(160, min(4000, px / ratio)))     # (task 0821: a window as wide as the screen)
     space = area.spaces.active
     space.show_region_ui = False
     space.show_region_ui = True
@@ -170,18 +170,34 @@ def fit_side(area, px: int) -> bool:
     return True
 
 
+_PAGE: dict = {}             # task 0821: toolbar region (pointer) -> (address of its stored width, px per stored unit)
+
+
 def fit_width(area, px: int) -> bool:
     """Task 0271: make the toolbar region ``px`` real pixels wide. Blender scales a stored width by its own DPI factor
     (not only the UI scale): the factor is read from the region as it is now (its pixels / its stored width). A
-    region made wider than its area leaves is hidden by Blender ("too small"), so ``px`` must fit."""
+    region made wider than its area leaves is squeezed or hidden by Blender ("too small"), so ``px`` must fit; when the
+    *window* was made narrower than its page (task 0821) the address found before is used, after checking that the bytes
+    beside it still say "toolbar, on the left"."""
     region = tools_region(area)
+    if region is None:
+        return False
+    key = region.as_pointer()
     addr = sizex_address(region)
-    if addr is None:
+    if addr is not None:
+        stored = ctypes.c_short.from_address(addr).value
+        if stored <= 0:
+            return False
+        _PAGE[key] = (addr, region.width / stored)
+    elif key in _PAGE:
+        addr = _PAGE[key][0]
+        if tuple(ctypes.c_short.from_address(addr - k).value for k in (6, 4)) != _KINDS["TOOLS"]:
+            _PAGE.pop(key, None)
+            return False
+    else:
         return False
-    stored = ctypes.c_short.from_address(addr).value
-    if stored <= 0:
-        return False
-    ctypes.c_short.from_address(addr).value = int(max(STRIP_WIDTH, min(2400, px * stored / region.width)))  # 0273: the Materials window is wider than 900
+    ratio = _PAGE[key][1] or 1.0
+    ctypes.c_short.from_address(addr).value = int(max(STRIP_WIDTH, min(4000, px / ratio)))  # 0273: wider than 900
     space = area.spaces.active
     space.show_region_toolbar = False
     space.show_region_toolbar = True

@@ -151,6 +151,7 @@ def _layout_timer():
 def layout_step() -> bool:
     """One step of laying the window out (True when it is done): split, the page in the left view's toolbar region,
     the right view dressed and framed."""
+    from . import areas as areas_
     from . import editors, ui_left
     win = window()
     if win is None:
@@ -163,8 +164,7 @@ def layout_step() -> bool:
         a = areas[0]
         if a.width < 400:
             return False
-        with bpy.context.temp_override(window=win, screen=win.screen, area=a):
-            bpy.ops.screen.area_split(direction="VERTICAL", factor=max(0.2, min(0.6, PAGE_W * scale / a.width)))
+        areas_.split(win, a, "VERTICAL", max(0.2, min(0.6, PAGE_W * scale / a.width)))
         return False
     p = parts(win)
     page, view = p["page"], p["view"]

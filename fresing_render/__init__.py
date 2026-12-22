@@ -180,6 +180,9 @@ def register():
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
+    from .blender import areas, page_fit
+    areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
+    page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
     from .blender import ops_lead_strip
     ops_lead_strip.register()                # task 0572c: the lead motions window's strip (draw handler, its keys)
     from .blender import first_setup
@@ -517,8 +520,10 @@ def unregister():
     xview_client.unregister()                # task 0480g
     from .blender import anim_bars, ops_anim_bars
     ops_anim_bars.unregister()               # task 0480d
-    from .blender import ops_lead_strip
+    from .blender import areas, ops_lead_strip, page_fit
     ops_lead_strip.unregister()              # task 0572c
+    page_fit.unregister()                    # task 0821
+    areas.unregister()
     anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514

@@ -32,7 +32,7 @@ STRIP_TYPE = "TEXT_EDITOR"
 STRIP_PX = 230                        # the strip's height at UI scale 1 (ruler + 8 lanes + the hint line)
 HINT = "Drag a bar to move it, its ends to change when it starts and ends (Shift: snap). Drag the ruler to try it."
 STATE = {"hover": None, "part": None, "busy": None, "said": "", "mouse": None, "warn": None, "warn_key": None,
-         "draw_ms": [], "split": 0, "refused": "", "drawn_key": None}
+         "draw_ms": [], "split": 0, "watch": None, "refused": "", "drawn_key": None}
 _CACHE = {"key": None, "bars": None}
 # Record bars: the composite's name, its start, (s, lead motion, %), each slider's place at Start
 REC = {"on": "", "t0": 0.0, "events": [], "at": {}}
@@ -373,22 +373,26 @@ def redraw() -> None:
 
 def watch() -> None:
     """Called by Edit lead motions…'s invoke: lay the strip out once the window is there (its first open makes the
-    split; opened again it only hides the Text editor's own header and side bar)."""
-    if bpy.app.background:
+    split; opened again it only hides the Text editor's own header and side bar). ``page_fit`` calls it again when the
+    window has no strip – resized before its page was fitted (task 0821)."""
+    if bpy.app.background or (STATE["watch"] is not None and bpy.app.timers.is_registered(STATE["watch"])):
         return
     tries = [0]
 
     def step():
         tries[0] += 1
         try:
-            return None if _step() else (0.1 if tries[0] < 120 else None)
+            if not _step() and tries[0] < 120:
+                return 0.1
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: the lead motions strip was not laid out:", exc)
-            return None
+        return None
+    STATE["watch"] = step
     bpy.app.timers.register(step, first_interval=0.3)
 
 
 def _step() -> bool:
+    from . import areas as areas_
     from . import editors, ui_left
     win = window()
     if win is None or not editors.settled():
@@ -415,8 +419,7 @@ def _step() -> bool:
         if tools is None or tools.width <= 1 or abs(tools.width - (a.width - 4)) > 6:
             return False                                  # the page is not fitted yet (ops_settings._settle)
         f = STRIP_PX * scale() / max(1, a.height)
-        with bpy.context.temp_override(window=win, screen=win.screen, area=a):
-            bpy.ops.screen.area_split(direction="HORIZONTAL", factor=max(0.1, min(0.6, f)))
+        areas_.split(win, a, "HORIZONTAL", max(0.1, min(0.6, f)))
         STATE["split"] += 1
         return False
     low = min(areas, key=lambda x: x.y)
