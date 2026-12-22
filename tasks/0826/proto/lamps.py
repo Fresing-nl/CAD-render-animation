@@ -84,11 +84,11 @@ def put(root, lights):
     sc = bpy.context.scene
     for kind, at in lights:
         if kind == "dipped":
-            d = _dipped(); R = Vector((1, 0, 0)).to_track_quat("-Z", "Z").to_matrix().to_4x4()
+            d = _dipped(); R = Vector((1, 0, 0)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         elif kind == "work":
             d = bpy.data.lights.get("V work") or bpy.data.lights.new("V work", "SPOT")
             d.energy, d.color, d.spot_size, d.spot_blend, d.shadow_soft_size = 600, (.95, .98, 1), math.radians(110), .7, .05
-            R = Vector((-1, 0, -.55)).to_track_quat("-Z", "Z").to_matrix().to_4x4()
+            R = Vector((-1, 0, -.55)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         else:
             e, c = {"tail": (1.5, (1, .02, .01)), "beacon": (30, (1, .30, .01)), "plate": (1.2, (1, .97, .9))}[kind]
             d = bpy.data.lights.get("V " + kind) or bpy.data.lights.new("V " + kind, "POINT")

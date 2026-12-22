@@ -30,12 +30,23 @@ def lettering(root, side, text, size, x, z, y0, mat):
     ob = bpy.data.objects.new(text, c); bpy.context.scene.collection.objects.link(ob); ob.parent = root
     R = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))).to_4x4() if side < 0 else Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0))).to_4x4()
     ob.matrix_basis = Matrix.Translation((x, side * y0, z)) @ R
-    # stand on the side: the outermost skin under the text, and its lean
+    ob.matrix_basis = Matrix.Translation((x, side * 3, z)) @ R
+    # as a sticker: cut fine, every point laid on the skin
+    import bmesh
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=bm.faces)
+    for _ in range(4):
+        long = [e for e in bm.edges if e.calc_length() > .04]
+        if long: bmesh.ops.subdivide_edges(bm, edges=long, cuts=1); bmesh.ops.triangulate(bm, faces=bm.faces)
     body = next(o for o in root.children if o.name.endswith("body"))
-    hit = lambda zz: max((p.y * side for p in [body.ray_cast((x + q, side * 3, zz), (0, -side, 0))[1] for q in np.linspace(-.9, .9, 9)]), default=y0)
-    a, b = hit(z), hit(z + size)
-    ob.matrix_basis = Matrix.Translation((x, side * (max(a, b) + .007), z)) @ Matrix.Rotation(math.atan2(a - b, size) * side, 4, "X") @ R
-    c.materials.append(looks.material(mat)); return ob
+    for v in bm.verts:
+        p = ob.matrix_basis @ v.co
+        ok, q, n, _ = body.ray_cast((p.x, side * 3, p.z), (0, -side, 0))
+        v.co = (p.x, (q.y if ok else side * y0) + side * .0015, p.z)
+    bm.to_mesh(me); bm.free(); bpy.data.objects.remove(ob)
+    ob = bpy.data.objects.new(text, me); bpy.context.scene.collection.objects.link(ob); ob.parent = root
+    me.materials.clear(); me.materials.append(looks.material(mat)); return ob
 
 
 def cell(name):
