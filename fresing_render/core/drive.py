@@ -355,7 +355,7 @@ def clean_points(points, closed: bool = False, with_map: bool = False):
     number is refused, fewer than two different points too. ``with_map``: also which kept point each given one became."""
     try:
         P = np.asarray(points, float)
-        P = P.reshape(len(P), -1)[:, :2]
+        P = P.reshape(len(P), -1)[:, :2] if len(P) else np.zeros((0, 2))
     except (TypeError, ValueError):
         raise ValueError("A path needs a list of points (x, y).") from None
     if len(P) and P.shape[1] != 2:

@@ -451,17 +451,21 @@ def speeds(p: Piece, cv: Curve, model, want: np.ndarray, v0: float, v1: float, g
         ok = rm[None, :] <= rad[:, None] * D.TIGHT
         first_bad = np.where(ok.all(1), len(us) - 1, np.argmin(ok, 1) - 1)
         cap = np.minimum(cap, us[np.maximum(first_bad, 0)])
-    v = np.minimum(np.minimum(want, top), np.maximum(cap, floor))
-    flat = v.copy()
+    flat = np.minimum(np.minimum(want, top), np.maximum(cap, floor))
+    return _eased(flat, np.diff(cv.ss), model, p, v0, v1, slope), flat
+
+
+def _eased(v, ds, model, p: Piece, v0, v1, slope=None) -> np.ndarray:
+    """The speeds lowered so that it speeds up and brakes no harder than it can (or than the person drove it)."""
+    _lim, top, us, ls = _limits_table(model, p.reverse)
+    pull = p.pull if p.pull is not None else (0.0, 0.0, 0.0, 0.0)
     share = D._of(model, "brake_share")
     share = share if share is not None else (0.5 if model.follows == "piloted" else 1.0)
-    acc = [max(q.acc, pull[1]) for q in ls]
-    dec = [max(q.dec * share, pull[2]) for q in ls]
-    ds = np.diff(cv.ss)
+    acc = [max(q.acc, 1.05 * pull[1]) for q in ls]
+    dec = [max(q.dec * share, 1.05 * pull[2]) for q in ls]
     g = np.zeros(len(v)) if slope is None else GRAVITY * np.asarray(slope, float) / np.sqrt(1.0 + np.asarray(slope, float) ** 2)
     k = (len(us) - 1) / top
-    w = v.tolist()
-    ds, g = ds.tolist(), g.tolist()
+    w, ds, g = v.tolist(), ds.tolist(), g.tolist()
     least_a, least_d = 0.1 * max(acc), 0.1 * max(dec)
     w[0] = min(w[0], v0)
     for i in range(1, len(w)):
@@ -477,7 +481,7 @@ def speeds(p: Piece, cv: Curve, model, want: np.ndarray, v0: float, v1: float, g
         lim_v = math.sqrt(q * q + 2.0 * a * ds[i])
         if lim_v < w[i]:
             w[i] = lim_v
-    return np.array(w), flat
+    return np.array(w)
 
 
 def _exact(p: Piece, ctx: Ctx):
@@ -517,7 +521,11 @@ def _exact(p: Piece, ctx: Ctx):
     gap = math.hypot(s.x - cv.xy[0, 0], s.y - cv.xy[0, 1])
     tight = _tight_on(p, cv, lim)
     if tight or gap > D.SAME_PLACE or abs(turn) > D.SAME_TURN:
-        path = _real_line(path, cv, p, model, lim, s, turn, tight, v)
+        path[:, 6] = flat
+        path = _real_line(path, cv, p, model, lim, s, turn, tight, flat)
+        ds = np.hypot(np.diff(path[:, 0]), np.diff(path[:, 1]))
+        path[:, 6] = _eased(path[:, 6], ds, model, p, v0, _end_speed(p, 1),
+                            None if slope is None else np.interp(path[:, 4], cv.ss, slope))
         far = np.abs(path[:, 5]).max()
         if tight:
             worst = min(tight, key=lambda q: q[2])
@@ -601,6 +609,11 @@ def _run_wide(cv: Curve, p: Piece, lim: Limits, v, i0: int, start, tight):
     ho = ho.tolist()
     kmax = 1.0 / lim.r_min if lim.r_min > 0 else math.inf
     ell = max(0.4 * lim.r_min, 0.6)                              # how hard it steers back
+    # off the path it goes slowly enough to turn the wheels over in a third of its turning circle
+    slow = 0.33 * lim.r_min * lim.r_min * lim.steer_rate if lim.steer_rate > 0 and lim.r_min > 0 else math.inf
+    if math.isfinite(lim.a_lat) and lim.r_min > 0:
+        slow = min(slow, math.sqrt(lim.a_lat * lim.r_min))
+    slow = max(slow, 0.3)
     look = 0.35 * lim.r_min
     ds = 0.02
     n = len(ss)
@@ -617,7 +630,8 @@ def _run_wide(cv: Curve, p: Piece, lim: Limits, v, i0: int, start, tight):
         cd, sd = math.cos(dirs[i]), math.sin(dirs[i])
         e = -sd * (x - xs[i]) + cd * (y - ys[i])
         he = D.wrap(c - dirs[i])
-        rows.append((x, y, dirs[i] + he, k + dho[i], ss[i], e, vs[i], ho[i]))
+        speed = min(vs[i], slow) if abs(e) > 0.02 or abs(he) > 0.02 else vs[i]
+        rows.append((x, y, dirs[i] + he, k + dho[i], ss[i], e, speed, ho[i]))
         if i >= n - 1 or moved > longest:
             return np.array(rows), n
         clear = not any(q[0] - 0.3 * lim.r_min <= ss[i] <= q[1] for q in tight)
@@ -631,7 +645,7 @@ def _run_wide(cv: Curve, p: Piece, lim: Limits, v, i0: int, start, tight):
         want = max(-kmax, min(kmax, kaps[j] if abs(kaps[j]) > abs(kaps[i]) else kaps[i])) + 2.0 * D.wrap(aim - he) / ell
         want = max(-kmax - dho[i], min(kmax - dho[i], want))
         if lim.steer_rate > 0:
-            most = lim.steer_rate / max(vs[i], 0.3) * ds
+            most = lim.steer_rate / max(speed, 0.3) * ds
             k += max(-most, min(most, want - k))
         else:
             k = want

@@ -537,6 +537,8 @@ def _drive_piece(a, i, j, i0, model, tol):
         course[fast[-1] + 1:] = course[fast[-1]]
         d0, d1 = tuple(course[0]), tuple(course[-1])
     gap = 0.15 * D._of(model, "length") if piloted else 1.0
+    if r_min > 0.0:
+        gap = min(gap, 0.4 * r_min)                            # something small that turns tightly: points closer together
     K, along = path_points(xy, d0, d1, tol, r_min, min(gap, 0.45 * way), None if piloted else course)
     p = Piece(points=xy[K].copy(), start_dir=d0, end_dir=d1, reverse=bool(reverse), wait=float(b[0, 0] - a[i0, 0]),
               samples=_rebased(a[i0:j + 1]))
@@ -614,8 +616,10 @@ JOIN_ANGLE = math.radians(20.0)
 class _Old:
     """The old line of one piece, as rows: metres along its curve, place, direction of travel, speed, heading off it."""
 
-    def __init__(self, p: Piece, model):
+    def __init__(self, p: Piece, model, at: float | None = None):
         self.p, self.cv = p, D.curve_of(p, model)
+        if at is not None:                                     # the place it is cut at is a row of its own
+            self.cv.insert([self.cv.at_to_s(at)])
         if p.samples is not None:
             a = p.samples
             i = int(np.searchsorted(a[:, 0], p.wait + 1e-6, side="right")) - 1 if p.wait > 0 else 0
@@ -761,7 +765,7 @@ def redrive(drive: Drive, model, i: int, at: float, samples, tol: float | None =
         return drive, {"changed": False, "rejoined": False, "why": "The take never moved: nothing is changed."}
     while new[-1].kind == "wait":                              # it stood at the end: the old path goes on, or the drive ends
         tail = new.pop()
-    old = _Old(p, model)
+    old = _Old(p, model, at)
     c0 = old.row(float(old.cv.at_to_s(at)))
     out = list(drive.pieces[:i])
     head = _stretch(old, 0, c0, model)
