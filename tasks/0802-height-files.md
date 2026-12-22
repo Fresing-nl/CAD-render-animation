@@ -1,6 +1,6 @@
 # 0802 – Real place, part 2: reading height and land-cover files
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0802-height-files`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/sleepy-keller-o6lrr9`
 **Started by:** lead, 22 Dec 2026 (study 0636, build task R3)
 **Area:** new `core/geotiff.py`, its tests, `tasks/0802/HEIGHT-API.md`. No Blender, nothing visible.
 **Not:** the download itself (R4: this task only says which bytes it needs) · place and projection (0801) · satellite photos beyond what the same reader gives for free · the terrain (0627's `core/terrain.py`: call it in a test, do not change it).

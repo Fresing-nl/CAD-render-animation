@@ -1,6 +1,6 @@
 # 0638 – The outdoor backgrounds: ground under the sky, a real ship under the deck, a quay with life
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0638-outdoor-backgrounds`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** `claude/stoic-gauss-nhnfnx`
 **Started by:** lead, 22 Dec 2026 (study 0570, picks F3, F4, F5; study 0676 measured the same faults again)
 **Area:** `core/surroundings.py`; in `blender/surroundings.py` everything but the sea; `blender/world.py` only the ground part of `_env_branch`; tests, PC check, tour, guide.
 **Not:** the sea, its foam and the seabed (Sea lane, 0804) · exposure, colours and studio light (the owner decides on 0676's page) · `ground_looks.py` (0800 runs there: call it, do not edit it) · `ui_maker_outdoor.py` / `ops_maker_terrain.py` (0630b) · `place.py` (0797).
