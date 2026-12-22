@@ -63,6 +63,9 @@ CHOSEN = "fr_road_country"       # on the scene: the page's country before there
 LINE = "fr_road_line"            # on a ribbon: 1 = a yellow centre line
 COLOUR = "fr_road_colour"        # point attribute: the colour of a junction's signs and shrubs
 MARK = "fr_road_mark"            # point attribute: 1 = an edge line may be drawn here, 0 = a mouth
+WEAR = "fr_road_wear"            # point attribute: how much the wheels' tracks show (0 at a junction's seams)
+RING = "fr_road_ring"            # on a ribbon: a roundabout's lane, m from its middle (0 = a road, its tracks along it)
+WEAR_FADE = 9.0                  # m: the tracks come in over this from a junction or a mouth
 HIDE = "fr_hide"                 # FACE attribute on a tile: the faces under a ribbon
 HOLE_GROUP = "FR terrain hole"
 HOLE_MOD = "FR terrain hole"
@@ -187,32 +190,52 @@ def _asphalt(nt):
     lane_line = op("LESS_THAN", op("ABSOLUTE", op("SUBTRACT", au, inner)), 0.06)
     lanes = op("MULTIPLY", op("MULTIPLY", op("MULTIPLY", lane_line, ldash), has_lane), op("GREATER_THAN", mark, 0.5))
     paint = op("MAXIMUM", op("MAXIMUM", centre, edges), lanes)
-    place = N.new("ShaderNodeNewGeometry")               # task 0629d: patches and grain in the world's metres – a road
-    tex = N.new("ShaderNodeTexNoise")                    # and the crossing it meets have the same
-    tex.inputs["Scale"].default_value = 0.35
-    tex.inputs["Detail"].default_value = 6.0
-    L.new(place.outputs["Position"], tex.inputs["Vector"])
-    grain = N.new("ShaderNodeTexNoise")
-    L.new(place.outputs["Position"], grain.inputs["Vector"])
-    grain.inputs["Scale"].default_value = 60.0
+    place = N.new("ShaderNodeNewGeometry").outputs["Position"]   # task 0629d: all wear in the world's metres – a road
+    age, grain, crack, chips = _wear(nt, place)                   # and the crossing it meets have the same
+
+    # the wheels' tracks: two smooth bands per lane, along the road or round a roundabout's ring
+    ring = attr(RING)
+    rad = op("SQRT", op("ADD", op("MULTIPLY", u, u), op("MULTIPLY", v, v)))
+    lane_at = op("MULTIPLY", op("MULTIPLY", inner, 0.5), op("GREATER_THAN", inner, 2.4))   # (a narrow road: one lane)
+    along = op("ABSOLUTE", op("SUBTRACT", au, lane_at))
+    round_ = op("ABSOLUTE", op("SUBTRACT", rad, ring))
+    is_ring = op("GREATER_THAN", ring, 0.1)
+    off = op("ADD", op("MULTIPLY", round_, is_ring), op("MULTIPLY", along, op("SUBTRACT", 1.0, is_ring)))
+    wide = op("ADD", 0.30, op("MULTIPLY", is_ring, 0.22))
+    q = op("DIVIDE", op("SUBTRACT", off, 0.80), wide)
+    track = op("EXPONENT", op("MULTIPLY", op("MULTIPLY", q, q), -1.0))
+    track = op("MULTIPLY", op("MULTIPLY", track, attr(WEAR, "GEOMETRY")),       # (uneven; weaker round the ring)
+               op("MULTIPLY", op("MAXIMUM", op("SUBTRACT", op("MULTIPLY", age, 2.6), 0.55), 0.0),
+                  op("SUBTRACT", 1.0, op("MULTIPLY", is_ring, 0.35))))
+
     ramp = N.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.028, 0.028, 0.03, 1)
-    ramp.color_ramp.elements[1].color = (0.075, 0.073, 0.07, 1)
-    L.new(op("ADD", op("MULTIPLY", tex.outputs["Fac"], 0.7), op("MULTIPLY", grain.outputs["Fac"], 0.3)),
-          ramp.inputs[0])
+    for el, c, at in zip(ramp.color_ramp.elements, ASPHALT, (0.28, 0.72)):
+        el.color, el.position = c + (1,), at
+    L.new(op("ADD", op("MULTIPLY", age, 0.62), op("MULTIPLY", grain, 0.38)), ramp.inputs[0])
     mix = N.new("ShaderNodeMix")
     mix.data_type = "RGBA"
+    paint = op("MULTIPLY", paint, op("SUBTRACT", 1.0, chips))
     L.new(paint, mix.inputs["Factor"])
     rr = N.new("ShaderNodeValToRGB")
-    for el, c in zip(rr.color_ramp.elements, RED):
-        el.color = c + (1,)
+    for el, c, at in zip(rr.color_ramp.elements, RED, (0.3, 0.7)):
+        el.color, el.position = c + (1,), at
     L.new(ramp.inputs[0].links[0].from_socket, rr.inputs[0])
     base = N.new("ShaderNodeMix")
     base.data_type = "RGBA"
     L.new(red, base.inputs["Factor"])
     L.new(ramp.outputs[0], base.inputs[6])
     L.new(rr.outputs[0], base.inputs[7])
-    L.new(base.outputs[2], mix.inputs[6])
+    dark = N.new("ShaderNodeMix")                        # tracks, cracks filled with bitumen
+    dark.data_type = "RGBA"
+    dark.blend_type = "MULTIPLY"
+    dark.inputs["Factor"].default_value = 1.0
+    L.new(base.outputs[2], dark.inputs[6])
+    shade = op("MULTIPLY", op("SUBTRACT", 1.0, op("MULTIPLY", track, 0.34)), op("SUBTRACT", 1.0, op("MULTIPLY", crack, 0.6)))
+    grey = N.new("ShaderNodeCombineColor")
+    for k in range(3):
+        L.new(shade, grey.inputs[k])
+    L.new(grey.outputs[0], dark.inputs[7])
+    L.new(dark.outputs[2], mix.inputs[6])
     yellow = N.new("ShaderNodeMix")                      # the centre line's colour (yellow in the United States)
     yellow.data_type = "RGBA"
     L.new(op("MULTIPLY", centre, attr(LINE)), yellow.inputs["Factor"])
@@ -220,11 +243,85 @@ def _asphalt(nt):
     yellow.inputs[7].default_value = RL.YELLOW + (1,)
     L.new(yellow.outputs[2], mix.inputs[7])
     L.new(mix.outputs[2], bsdf.inputs["Base Color"])
-    L.new(op("SUBTRACT", 0.88, op("MULTIPLY", paint, 0.25)), bsdf.inputs["Roughness"])
+    L.new(op("SUBTRACT", 0.90, op("ADD", op("MULTIPLY", paint, 0.25), op("MULTIPLY", track, 0.22))),
+          bsdf.inputs["Roughness"])
     bump = N.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.15
-    L.new(grain.outputs["Fac"], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.25
+    bump.inputs["Distance"].default_value = 0.006
+    L.new(grain, bump.inputs["Height"])
     L.new(bump.outputs[0], bsdf.inputs["Normal"])
+
+
+def _wear(nt, place) -> tuple:
+    """What years of traffic and weather do to a road, in the world's metres, the same on asphalt, coloured asphalt and
+    paint: (age: broad patches, grain, crack: thin lines here and there, chips: where paint is worn off)."""
+    N, L = nt.nodes, nt.links
+
+    def noise(scale, detail, rough=0.55):
+        n = N.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = detail
+        n.inputs["Roughness"].default_value = rough
+        L.new(place, n.inputs["Vector"])
+        return n
+
+    def ramp(x, lo, hi):
+        r = N.new("ShaderNodeMapRange")
+        r.interpolation_type = "SMOOTHSTEP"
+        L.new(x, r.inputs["Value"])
+        r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = lo, hi
+        return r.outputs["Result"]
+
+    def times(a, b):
+        m = N.new("ShaderNodeMath")
+        m.operation = "MULTIPLY"
+        L.new(a, m.inputs[0])
+        L.new(b, m.inputs[1])
+        return m.outputs[0]
+
+    age, grain = noise(0.22, 7.0, 0.62), noise(38.0, 3.0, 0.7)
+    bend = N.new("ShaderNodeVectorMath")                 # the cracks: the edges of big cells, bent, only in some places
+    bend.operation = "MULTIPLY_ADD"
+    L.new(noise(0.9, 4.0).outputs["Color"], bend.inputs[0])
+    bend.inputs[1].default_value = (1.6, 1.6, 0.0)
+    L.new(place, bend.inputs[2])
+    flat = N.new("ShaderNodeVectorMath")
+    flat.operation = "MULTIPLY"
+    flat.inputs[1].default_value = (1.0, 1.0, 0.0)
+    L.new(bend.outputs[0], flat.inputs[0])
+    cell = N.new("ShaderNodeTexVoronoi")
+    cell.feature = "DISTANCE_TO_EDGE"
+    cell.inputs["Scale"].default_value = 0.16
+    L.new(flat.outputs[0], cell.inputs["Vector"])
+    crack = times(ramp(cell.outputs["Distance"], 0.0045, 0.002), ramp(noise(0.13, 2.0).outputs["Fac"], 0.50, 0.58))
+    chips = times(ramp(noise(9.0, 9.0, 0.72).outputs["Fac"], 0.52, 0.66), ramp(noise(0.8, 3.0).outputs["Fac"], 0.25, 0.75))
+    return age.outputs["Fac"], grain.outputs["Fac"], crack, chips
+
+
+def _marking(nt):
+    """White paint on asphalt, worn through here and there."""
+    N, L = nt.nodes, nt.links
+    b = N["Principled BSDF"]
+    place = N.new("ShaderNodeNewGeometry").outputs["Position"]
+    age, grain, _crack, chips = _wear(nt, place)
+    mix = N.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    L.new(chips, mix.inputs["Factor"])
+    mix.inputs[6].default_value = WHITE + (1,)
+    mix.inputs[7].default_value = tuple(0.5 * (a + c) for a, c in zip(*ASPHALT)) + (1,)
+    soil = N.new("ShaderNodeMix")                        # and dirty in broad patches
+    soil.data_type = "RGBA"
+    soil.blend_type = "MULTIPLY"
+    soil.inputs["Factor"].default_value = 0.35
+    L.new(mix.outputs[2], soil.inputs[6])
+    L.new(age, soil.inputs[7])
+    L.new(soil.outputs[2], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.66
+    bp = N.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = 0.2
+    bp.inputs["Distance"].default_value = 0.004
+    L.new(grain, bp.inputs["Height"])
+    L.new(bp.outputs[0], b.inputs["Normal"])
 
 
 def _plain(colour, rough):
@@ -237,6 +334,36 @@ def _plain(colour, rough):
         r.color_ramp.elements[1].color = tuple(min(1.0, c * 1.1) for c in colour) + (1,)
         nt.links.new(n.outputs["Fac"], r.inputs[0])
         nt.links.new(r.outputs[0], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = rough
+    return build
+
+
+def _stone(colour, rough):
+    """Kerb stones: concrete, weathered in patches, every stone (1 m) a little different, dark specks."""
+    def build(nt):
+        N, L = nt.nodes, nt.links
+        b = N["Principled BSDF"]
+        place = N.new("ShaderNodeNewGeometry").outputs["Position"]
+        cell = N.new("ShaderNodeTexVoronoi")
+        cell.inputs["Scale"].default_value = 1.0
+        L.new(place, cell.inputs["Vector"])
+        bw = N.new("ShaderNodeSeparateColor")
+        L.new(cell.outputs["Color"], bw.inputs[0])
+        last = bw.outputs[0]
+        for scale, share in ((3.0, 0.6), (45.0, 0.35)):
+            n = N.new("ShaderNodeTexNoise")
+            n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, 5.0
+            L.new(place, n.inputs["Vector"])
+            m = N.new("ShaderNodeMix")
+            m.inputs["Factor"].default_value = share
+            L.new(last, m.inputs[2])
+            L.new(n.outputs["Fac"], m.inputs[3])
+            last = m.outputs[0]
+        r = N.new("ShaderNodeValToRGB")
+        for el, f, at in zip(r.color_ramp.elements, (0.62, 1.22), (0.3, 0.72)):
+            el.color, el.position = tuple(c * f for c in colour) + (1,), at
+        L.new(last, r.inputs[0])
+        L.new(r.outputs[0], b.inputs["Base Color"])
         b.inputs["Roughness"].default_value = rough
     return build
 
@@ -316,16 +443,17 @@ def _painted(nt):
     b.inputs["Roughness"].default_value = 0.5
 
 
-RED = ((0.13, 0.026, 0.018), (0.23, 0.05, 0.034))     # red asphalt, coloured through
-KERB = (0.55, 0.54, 0.52)
-WALK = (0.42, 0.40, 0.38)
+ASPHALT = ((0.034, 0.034, 0.036), (0.112, 0.110, 0.106))   # dark … bleached
+RED = ((0.115, 0.027, 0.020), (0.235, 0.062, 0.044))  # red asphalt, coloured through
+KERB = (0.36, 0.35, 0.33)
+WALK = (0.29, 0.28, 0.265)
 WHITE = (0.72, 0.72, 0.70)       # the markings (``_asphalt``'s own white)
 
 
 def materials(new: bool = True) -> list:
     """The three road materials (slot 0 asphalt, 1 kerb, 2 pavement – ``core/roads.MAT_*``); made when missing."""
-    out = [_mat(MAT_NAMES[0], _asphalt, new), _mat(MAT_NAMES[1], _plain(KERB, 0.8), new),
-           _mat(MAT_NAMES[2], _tiles((0.33, 0.32, 0.30), (0.40, 0.385, 0.36), (0.14, 0.135, 0.13), 0.3, 0.3, 0.35), new)]
+    out = [_mat(MAT_NAMES[0], _asphalt, new), _mat(MAT_NAMES[1], _stone(KERB, 0.85), new),
+           _mat(MAT_NAMES[2], _tiles((0.27, 0.262, 0.25), (0.37, 0.36, 0.34), (0.10, 0.097, 0.09), 0.3, 0.3, 0.35), new)]
     for m, c in zip(out[1:], (KERB, WALK)):
         if m is not None and tuple(m.diffuse_color)[:3] != c:
             m.diffuse_color = c + (1.0,)                 # the solid view's colour
@@ -336,7 +464,7 @@ def materials(new: bool = True) -> list:
 
 def white_material(new: bool = True):
     """The white of a junction's stop lines and blocks; made when missing."""
-    m = _mat(MAT_WHITE, _plain(WHITE, 0.63), new)
+    m = _mat(MAT_WHITE, _marking, new)
     if m is not None and tuple(m.diffuse_color)[:3] != WHITE:
         m.diffuse_color = WHITE + (1.0,)
     return m
@@ -395,6 +523,8 @@ def _fill(ob, m: dict, lift: float) -> None:
     uv.data.foreach_set("uv", m["uv"][loops].astype(np.float32).ravel())
     a = me.attributes.get(MARK) or me.attributes.new(MARK, "FLOAT", "POINT")
     a.data.foreach_set("value", m["mark"].astype(np.float32))
+    a = me.attributes.get(WEAR) or me.attributes.new(WEAR, "FLOAT", "POINT")
+    a.data.foreach_set("value", m["wear"].astype(np.float32))
     if m.get("colour") is not None:                      # a country's signs and shrubs
         c = me.attributes.get(COLOUR) or me.attributes.new(COLOUR, "FLOAT_COLOR", "POINT")
         c.data.foreach_set("color", np.column_stack([m["colour"], np.ones(len(V))]).astype(np.float32).ravel())
@@ -425,6 +555,20 @@ def _key(t: T.Terrain, road) -> str:
     return hashlib.sha1(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def _tracks(road, uv: np.ndarray) -> np.ndarray:
+    """How much the wheels' tracks show at a road ribbon's points (``uv``: offset, station): they fade out towards its
+    junctions and the road it ends on."""
+    s, L = uv[:, 1], road.line().length
+    out = np.ones(len(s))
+    for i, _z, _gx, _gy, back, ahead, _fb, _fa in road.nodes:
+        d = s - R._pin_s(road, int(i))
+        out = np.minimum(out, T.smoothstep(0.0, WEAR_FADE, np.where(d < 0, -d - back, d - ahead)))
+    for k, d in enumerate((s, L - s)):
+        if road.joins[k]:
+            out = np.minimum(out, T.smoothstep(0.0, WEAR_FADE, d))
+    return out
+
+
 def _write_one(ob, t, road, rds) -> bool:
     junction = isinstance(road, J.Junction)
     m = J.mesh(t, road) if junction else R.mesh(road, rds, t)
@@ -435,6 +579,8 @@ def _write_one(ob, t, road, rds) -> bool:
         ob.location = loc
     ob[STYLE] = 0.0 if junction else float(STYLES.get(road.markings, 0))
     ob[HALF] = float(road.radius if junction else road.half)
+    ob[RING] = float(road.radius - 0.5 * road.ring) if junction and road.kind == "roundabout" else 0.0
+    m["wear"] = _tracks(road, m["uv"]) if not junction else np.full(len(m["uv"]), 1.0 if ob[RING] else 0.0)
     c = RL.country(road.country)
     ob[LINE] = 1.0 if not junction and c is not None and c.line == "yellow" else 0.0
     ob[CYCLE] = float(RL.CYCLE_W if not junction and road.cycle else 0.0)

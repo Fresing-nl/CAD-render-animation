@@ -16889,7 +16889,19 @@
    ],
    "kind": "derived"
   },
+  "fr_road_ring": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
   "fr_road_style": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_wear": {
    "files": [
     "blender/maker_roads.py"
    ],

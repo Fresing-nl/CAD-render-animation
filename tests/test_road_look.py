@@ -89,13 +89,14 @@ def test_the_side_driven_on():
         g = j.geo()
         assert all(r.drive == L.COUNTRIES[cid].drive for r in R.roads(t))
         white = [p for ps, mat, _l in g.look.flats if mat == J.MAT_WHITE for p in ps]
-        near = [p.mean(axis=0) - g.C for p in white]
-        near = [q for q in near if np.hypot(*q) < g.Rc + 1.0]
-        assert len(near) >= 12
-        for q in near:
+        near = [(p.mean(axis=0) - g.C, float(np.hypot(*np.ptp(p, axis=0)))) for p in white]
+        near = [(q, wide > 0.9) for q, wide in near if np.hypot(*q) < g.Rc + 1.0]
+        assert len([q for q, out in near if not out]) >= 12
+        assert any(out for _q, out in near) == L.COUNTRIES[cid].ring_line     # the ring's own line, 1 m dashes …
+        for q, out in near:
             a = min(g.arms, key=lambda a: abs((np.arctan2(q[1], q[0]) - a.ang + np.pi) % (2 * np.pi) - np.pi))
             off = (np.arctan2(q[1], q[0]) - a.ang + np.pi) % (2 * np.pi) - np.pi
-            assert off * way > 0
+            assert off * way * (-1.0 if out else 1.0) > 0            # … across the way out
 
 
 def test_raised_islands_are_part_of_the_ground():
@@ -233,3 +234,30 @@ def test_a_narrow_road_with_a_wide_pavement_has_no_step_at_a_small_roundabout():
     R.add(t, R.new("farm", ((-60, -5), (0, 0), (60, 3)), id="a", width=3.0, kerb_h=0.15, walk=3.8))
     j = J.junctions(t)[0]
     assert step(t, j) < 1e-3
+
+
+def test_the_ground_itself_shows_inside_the_green_islands():
+    """The owner, 22 Dec 2026, second round: grass and plants grow on the islands beside a Dutch roundabout – the ground's
+    own faces show there, painted as grass, with room for plants; never on the asphalt or the cycle path."""
+    t, j, _s = made("NL", "roundabout")
+    g = j.geo()
+    assert len(g.look.open) >= 4
+    for loop in g.look.open:
+        c = np.array([[*loop.mean(axis=0)]])
+        x, y = c[:, 0], c[:, 1]
+        if not L.inside(loop, x, y)[0]:
+            continue
+        assert not g.cover(x, y, 0.05)[0] and j.keep(x, y)[0] == 1.0
+        assert g.weights(x, y)[2][0] == 1.0 and g.weights(x, y)[0][0] == 0.0
+        assert any(top == L.MAT_GRASS and L.inside(P, *loop.T).all() for P, _h, top in g.look.decks)
+        d = L.nudge(loop, 0.5)                       # half a metre further out its ribbon covers the ground again
+        assert g.cover(d[:, 0], d[:, 1], 0.0).all()
+    k = np.linspace(0.0, 2 * np.pi, 90)
+    for r in (g.Rc - 2.0, g.Ro - 0.5 * L.CYCLE_W):
+        x, y = g.C[0] + r * np.cos(k), g.C[1] + r * np.sin(k)
+        assert g.cover(x, y, 0.05).all() and (j.keep(x, y) == 0.0).all()
+
+
+def test_no_country_no_open_ground():
+    t, j, _s = made("GB", "roundabout")
+    assert j.geo().look.open == []

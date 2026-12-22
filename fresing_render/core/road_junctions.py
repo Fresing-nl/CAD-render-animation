@@ -631,6 +631,9 @@ class Geo:
         if self.round:
             q = np.sqrt((x - self.C[0]) ** 2 + (y - self.C[1]) ** 2)
             out &= q >= self.Rin - RIM + margin
+        if self.look is not None:                        # (the ground itself inside the green islands)
+            for loop in self.look.open:
+                out &= ~L.inside(loop if abs(margin) < 1e-9 else L.nudge(loop, margin), x, y)
         return out
 
     def weights(self, x, y):
@@ -670,6 +673,14 @@ class Geo:
                 m = self.on_split(a, x, y, loc)
                 if m is not None:
                     paved = np.maximum(paved, m.astype(float))
+        if self.look is not None:                        # the green islands: grass under their own ribbon, so plants can
+            for loop, _h, top in self.look.decks:        # grow on them
+                if top == L.MAT_GRASS:
+                    m = L.inside(loop, x, y).astype(float)
+                    carr = carr * (1.0 - m)
+                    grass = m if grass is None else np.maximum(grass, m)
+        if grass is not None and paved is None:
+            paved = np.zeros(x.shape)
         return carr, sides, grass, paved
 
 
@@ -957,6 +968,10 @@ class Junction(T.Stamp):
         if g.round:
             q = np.sqrt((x - g.C[0]) ** 2 + (y - g.C[1]) ** 2)
             k = np.maximum(k, T.smoothstep(0.5 + reach, 1.5 + reach, g.Ri - RIM - q))
+        if g.look is not None:                           # … and low plants on its green islands
+            for loop in g.look.open:
+                for P in L.loops(L._grow(L._cs(loop - g.C), -reach)):
+                    k = np.where(L.inside(P + g.C, x, y), 1.0, k)
         out[m] = k
         return out
 
@@ -1911,7 +1926,8 @@ def mesh(t: T.Terrain, j: Junction) -> dict | None:
             b0 = points(np.vstack(rim), np.vstack([Pi] + rim[1:]))
             tris.extend(tuple(b0 + int(v) for v in q) for q in _tri(rim))
             tmat.extend([R.MAT_KERB] * (len(tris) - len(tmat)))
-            lay([q + g.C for q in inner], top, 0.0)
+            gap = [q[::-1] for q in g.look.open if L.inside(P, q[:1, 0], q[:1, 1])[0]] if top == L.MAT_GRASS else []
+            lay([q + g.C for q in inner] + gap, top, 0.0)
         for ps, mat, lift in g.look.flats:
             lay(ps, mat, lift)
     for P in whites:
@@ -1934,18 +1950,17 @@ def mesh(t: T.Terrain, j: Junction) -> dict | None:
     z = t.height_fine(RD[:, 0], RD[:, 1]) + R.LIFT
     for b0, n, lift in up:
         z[b0:b0 + n] += lift
-    colour = np.zeros((len(XY), 3))
+    colour, more = np.zeros((len(XY), 3)), np.zeros((0, 3), np.int64)
     got = g.look.things.arrays() if g.look is not None else None
     if got is not None:                              # signs, lamps, shrubs: straight up from the ground at their foot
-        TV, TF, TC, foot = got
-        z = np.concatenate([z, t.height_fine(foot[:, 0], foot[:, 1]) + TV[:, 2]])
-        tris += [tuple(q) for q in (TF + len(XY)).tolist()]
-        tmat += [L.MAT_PAINT] * len(TF)
+        TV, TF, TC, _foot = got
+        z = np.concatenate([z, g.look.things.on(t.height_fine) + TV[:, 2]])
+        more = TF + len(XY)
         XY = np.vstack([XY, TV[:, :2]])
         colour = np.vstack([colour, TC])
     return {"colour": colour, "co": np.column_stack([XY, z]), "faces": np.array(quads, np.int64).reshape(-1, 4),
-            "mat": np.array(qmat, np.int64), "tris": np.array(tris, np.int64).reshape(-1, 3),
-            "tri_mat": np.array(tmat, np.int64), "uv": XY - g.C, "mark": np.zeros(len(XY))}
+            "mat": np.array(qmat, np.int64), "tris": np.vstack([np.array(tris, np.int64).reshape(-1, 3), more]),
+            "tri_mat": np.concatenate([np.array(tmat, np.int64), np.full(len(more), L.MAT_PAINT, np.int64)]), "uv": XY - g.C, "mark": np.zeros(len(XY))}
 
 
 def _parts(ps: list) -> list:

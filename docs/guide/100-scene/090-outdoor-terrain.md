@@ -225,6 +225,7 @@ and the ones you add later.
 - Click a crossing or roundabout for its own ticks: **Cycle paths**, **Zebra crossings**, **Signs and lamps** and, on a
   roundabout, **Shrubs on the island**. Under **More**: the **Lorry strip** round the island.
 - Yards, lanes and tracks get no signs.
+- Grass and other plants you paint in step **5 Plants and rocks** also grow on the green islands.
 - They are made to look right in a picture. They are no road design: check a real one against the country's own rules.
 
 <a id="roads-crossings"></a>
@@ -253,7 +254,7 @@ than 30°) or two crossings lie too close together.
    alone, and you end roads on it later.
 3. Move the mouse for its size and click. **Enter** instead takes a size that fits its roads.
 
-<img src="img/maker_roads_roundabout.png" alt="The same place as a roundabout: a flower bed, a red cycle path round it, small islands on each road, and its settings on the page: Crossing or Roundabout, Diameter, Cycle paths, Zebra crossings, Splitter islands and Height">
+<img src="img/maker_roads_roundabout.png" alt="The same place as a roundabout: a flower bed with a small tree, a red cycle path round it, small islands on each road, and its settings on the page: Crossing or Roundabout, Diameter, Cycle paths, Zebra crossings, Splitter islands and Height">
 
 Click it to change it: **drag its middle** to move it, **drag its edge** for its size, or type the **Diameter**.
 **Splitter islands** are the small islands between the traffic in and out. **Crossing** at the top of its settings makes it a

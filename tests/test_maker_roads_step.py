@@ -710,3 +710,36 @@ def test_problems_are_said_and_kept(ground):
     from fresing_render.blender import ui_maker_roads
     OR().say("")
     assert ui_maker_roads.message(sc, OR().road(sc, rid)) == (words[0], True)
+
+
+def test_the_wheels_tracks_fade_out_at_a_junction():
+    """The owner, 22 Dec 2026, second round: worn asphalt – the wheels' tracks run along the roads and round the ring, and
+    are gone where a road meets its junction (else a line would show there)."""
+    from fresing_render.blender import maker_roads as MR
+    from fresing_render.blender import maker_terrain as MT
+    from fresing_render.core import road_junctions as J
+    from fresing_render.core import roads as R
+    sc = bpy.context.scene
+    if not MR.junctions(sc):
+        MT.set_up_test(sc)
+        MR.set_up_junctions(sc)
+    t = MT.current(sc)
+    js = {j.id: j for j in J.junctions(t)}
+    seen = 0
+    for ob in MR.ribbons(sc):
+        a = ob.data.attributes[MR.WEAR]
+        w = np.zeros(len(ob.data.vertices), np.float32)
+        a.data.foreach_get("value", w)
+        j = js.get(str(ob[MR.TAG]))
+        if j is not None:
+            ring = j.radius - 0.5 * j.ring if j.kind == "roundabout" else 0.0
+            assert ob[MR.RING] == pytest.approx(ring) and np.all(w == (1.0 if ring else 0.0))
+            continue
+        road = t.stamp(ob[MR.TAG])
+        assert ob[MR.RING] == 0.0 and w.max() > 0.5
+        for i, _z, _gx, _gy, back, ahead, _fb, _fa in road.nodes:
+            s = R._pin_s(road, int(i))
+            for at in ([s - back] if back else []) + ([s + ahead] if ahead else []):
+                assert MR._tracks(road, np.array([[0.0, at]]))[0] < 1e-6
+                seen += 1
+    assert seen >= 6

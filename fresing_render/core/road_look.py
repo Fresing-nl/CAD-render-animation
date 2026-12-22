@@ -32,10 +32,13 @@ CYCLE_GAP = 5.0           # m between a roundabout's ring and its cycle path: ro
 TIGHT = 4.0                # m: the corner radius a junction takes by itself where a road is short …
 CYCLE_TIGHT = 13.0         # … and its cycle path's
 CYCLE_ANGLE = 55.0         # degrees: roads that cross more sharply get no cycle paths round it (they would lie on the lanes)
+MOUTH = 6.0               # m: the green islands' corners at a roundabout's ways in and out (tight: the ring stays a ring)
 CYCLE_BEND = 18.0         # m: the radius a cycle path turns a crossing's corner with (it then crosses the road about 5 m
                           # outside the other road's kerb)
 ZEBRA_W = 3.0             # m along the road
 ZEBRA_ON = 5.0            # m from the ring to a zebra without a cycle path: room for one car
+DECK_IN = 0.95            # m inside a green island's edge its own ribbon ends and the ground itself shows (> a ground cell's
+                          # diagonal): the terrain's grass and plants grow there
 DECK_H = 0.12             # m: an island's kerb
 APRON_H = (0.04, 0.08)    # m: the lorry strip, at the ring … at the island's kerb
 LANE = 2.75               # m of lane beside a splitter island at least
@@ -49,7 +52,10 @@ BLACK = (0.015, 0.015, 0.015)
 STEEL = (0.32, 0.33, 0.34)
 ORANGE = (0.85, 0.42, 0.01)
 GREEN = ((0.035, 0.085, 0.018), (0.055, 0.12, 0.025), (0.09, 0.14, 0.03))
-FLOWER = ((0.55, 0.05, 0.12), (0.70, 0.45, 0.05), (0.42, 0.12, 0.45))
+PALE = ((0.07, 0.12, 0.03), (0.11, 0.16, 0.035), (0.14, 0.17, 0.05))
+FLOWER = ((0.62, 0.10, 0.18), (0.70, 0.30, 0.34), (0.75, 0.62, 0.58))
+LAVENDER = ((0.17, 0.10, 0.36), (0.24, 0.15, 0.44), (0.30, 0.22, 0.46))
+BARK = (0.10, 0.075, 0.055)
 
 
 @dataclass(frozen=True)
@@ -65,6 +71,7 @@ class Country:
     cycle: bool = False              # red cycle paths in town
     apron: float = 1.5               # m: the lorry strip round the island
     apron_look: str = "setts"        # setts | red | plain
+    ring_line: bool = False          # dashes along the ring's edge across the ways out
     corner: float = 12.0             # m: a roundabout's mouths
     stops: str = "side"              # a crossing's lines: the side roads give way, or all stop
     line: str = "white"              # the centre line's colour
@@ -75,14 +82,14 @@ class Country:
 
 
 COUNTRIES = {c.id: c for c in (
-    Country("NL", "Netherlands", cycle=True, post=YELLOW),
-    Country("DE", "Germany", give="blocks", mark=(0.50, 0.50, 0.25)),
+    Country("NL", "Netherlands", cycle=True, post=YELLOW, ring_line=True),
+    Country("DE", "Germany", give="blocks", mark=(0.50, 0.50, 0.25), ring_line=True),
     Country("GB", "United Kingdom", drive="left", give="double", mark=(0.60, 0.20, 0.30), zebra=False, apron=1.25,
             apron_look="plain", island="chevron", sign="triangle", post=WHITE),
     Country("FR", "France", give="blocks", mark=(0.50, 0.50, 0.50), apron=1.75, apron_look="red", island="none",
             sign="triangle", post=WHITE),
     Country("US", "United States", mark=(0.45, 0.65, 0.20), stripe=(0.60, 0.60), apron=2.0, apron_look="red",
-            corner=14.0, stops="all", line="yellow", island="chevron", sign="plate", keep="plate", post=STEEL),
+            corner=14.0, stops="all", line="yellow", island="chevron", sign="plate", keep="plate", post=STEEL, ring_line=True),
 )}
 
 
@@ -233,7 +240,18 @@ class Look:
     def __init__(self):
         self.decks: list = []
         self.flats: list = []
-        self.things = Things()
+        self._things = None
+        self._furnish = None                         # makes them, when somebody asks: only the ribbon needs them
+        self.open: list = []                         # loops: the ground itself inside the green islands
+
+    @property
+    def things(self) -> "Things":
+        """Signs, lamps, plants."""
+        if self._things is None:
+            self._things = Things()
+            if self._furnish is not None:
+                self._furnish()
+        return self._things
 
 
 def _strip(g, a, e0, e1, lo, hi, n=None):
@@ -332,7 +350,7 @@ def build(g) -> Look:
     # ---- the carriageway inside it ----
     if g.paths:
         arms = [_strip(g, a, 0.0, a.m + far, -a.half, a.half) for a in g.arms]
-        rho = 9.0 if g.round else (j.corner or 6.0)
+        rho = MOUTH if g.round else (j.corner or 6.0)
         core = _join(([_disc(g.Rc)] if g.round else []) + arms)
         road = _grow(_grow(core, rho), -rho)
         inner = _grow(ext, -CYCLE_W)
@@ -397,6 +415,9 @@ def build(g) -> Look:
             P = max(loops(p.simplify(0.004)), key=_area)
             if len(P) >= 3:
                 look.decks.append((P + g.C, DECK_H, top))
+                if top == MAT_GRASS:
+                    look.open += [q + g.C for q in loops(_open(_grow(_cs(P), -DECK_IN), 0.3).simplify(0.01))
+                                  if _area(q) > 2.0]
     raised = _join(green + split)
     # ---- on the road ----
     free = _grow(V, -0.12) - _grow(raised, 0.08)
@@ -420,6 +441,8 @@ def build(g) -> Look:
                 marks.row(_frame(g, a, r["wait"]), way, span, shape, n, deep, gap, start=0.1)
                 marks.row(_frame(g, a, r["leave"]), -way, span, shape, n, deep, gap, -1.0, start=0.1)
             marks.row(_frame(g, a, g.Rc + 0.25), way, span + 4.0, shape, n, deep, gap, start=0.1)
+            if c.ring_line:
+                marks.row(_frame(g, a, g.Rc + 0.05), -way, span + 4.0, "blocks", 1.0, 0.15, 1.0, start=0.1)
             continue
         side = a.k != g.through[0]
         if j.stops == "none" or (j.stops == "side" and not side):
@@ -444,7 +467,7 @@ def build(g) -> Look:
     if not white.is_empty():
         look.flats.append((_w(g, white), J.MAT_WHITE, 2 * OVER))
     if j.signs or j.planting != "none":
-        _furnish(g, c, way, rows, look, split)
+        look._furnish = lambda: _furnish(g, c, way, rows, look, split)
     return look
 
 
@@ -557,13 +580,18 @@ class Things:
         self.f.append(np.asarray(F, np.int64).reshape(-1, 3) + self.n)
         col = np.asarray(colour, float)
         self.c.append(np.broadcast_to(col, (len(V), 3)) if col.ndim == 1 else col)
-        self.foot.append(np.broadcast_to(np.asarray(foot, float), (len(V), 2)))
+        self.foot.append((float(foot[0]), float(foot[1]), len(V)))
         self.n += len(V)
 
     def arrays(self):
         if not self.v:
             return None
-        return np.vstack(self.v), np.vstack(self.f), np.vstack(self.c), np.vstack(self.foot)
+        return np.vstack(self.v), np.vstack(self.f), np.vstack(self.c), self.on(lambda x, y: np.column_stack([x, y]))
+
+    def on(self, fn) -> np.ndarray:
+        """``fn(x, y)`` at every vertex's foot, asked once per thing (a shrub's hundreds of leaves stand on one spot)."""
+        f = np.array(self.foot, float).reshape(-1, 3)
+        return np.repeat(fn(f[:, 0], f[:, 1]), f[:, 2].astype(int), axis=0)
 
     def pole(self, at, z0, z1, r, colour, foot=None, top=None, sides=10):
         k = np.arange(sides) * (2 * math.pi / sides)
@@ -813,43 +841,71 @@ def _lamps(g, th) -> None:
                                                                       (i, 4 + (i + 1) % 4, 4 + i))], STEEL, at)
 
 
+def _leaves(th, rng, at, z, r, h, n, size, colours, tips=None, share=0.0) -> None:
+    """``n`` small leaves over a rounded shrub ``r`` m wide (its half) and ``h`` m high at ``at``, its foot ``z`` m up;
+    ``tips``: flowers on ``share`` of its upper leaves. A dark body inside keeps the light from shining through."""
+    k = np.arange(10) * (2 * math.pi / 10)
+    lo, mid = np.column_stack([np.cos(k), np.sin(k)]), 0.78 * r
+    V = np.vstack([np.column_stack([at + lo * mid * 0.8, np.full(10, z)]),
+                   np.column_stack([at + lo * mid, np.full(10, z + 0.45 * h)]),
+                   np.column_stack([at + lo * mid * 0.6, np.full(10, z + 0.74 * h)]), [[at[0], at[1], z + 0.84 * h]]])
+    F = [q for c in (0, 10) for i in range(10)
+         for q in ((c + i, c + (i + 1) % 10, c + 10 + (i + 1) % 10), (c + i, c + 10 + (i + 1) % 10, c + 10 + i))]
+    F += [(20 + i, 20 + (i + 1) % 10, 30) for i in range(10)]
+    th.add(V, F, np.asarray(colours[0]) * 0.45, at)
+    u = rng.normal(size=(n, 3))
+    u[:, 2] = np.abs(u[:, 2]) * 0.9 - 0.15
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    p = np.column_stack([at + u[:, :2] * r, z + h * (0.22 + 0.78 * np.maximum(u[:, 2], 0.0)) + 0.25 * h * np.minimum(u[:, 2], 0)])
+    p += rng.normal(size=(n, 3)) * 0.05 * r
+    d = u + rng.normal(size=(n, 3)) * 0.7                # a leaf leans any way, mostly outwards
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    e = np.cross(d, rng.normal(size=(n, 3)))
+    e /= np.maximum(np.linalg.norm(e, axis=1), 1e-6)[:, None]
+    f = np.cross(d, e)
+    w = (size * (0.7 + 0.6 * rng.random(n)))[:, None]
+    V = np.stack([p - e * w * 0.5 - f * w * 0.6, p + e * w * 0.5 - f * w * 0.6, p + f * w], axis=1).reshape(-1, 3)
+    c = np.asarray(colours)[rng.integers(0, len(colours), n)] * (0.75 + 0.5 * np.maximum(u[:, 2:], 0.0))
+    if tips is not None:
+        m = (rng.random(n) < share) & (u[:, 2] > 0.1)
+        c[m] = np.asarray(tips)[rng.integers(0, len(tips), int(m.sum()))]
+    V[:, 2] = np.maximum(V[:, 2], 0.0)
+    th.add(V, np.arange(3 * n).reshape(-1, 3), np.repeat(c, 3, axis=0), at)
+
+
 def _planting(g, th) -> None:
-    """Low shrubs and flowers in the middle of the island (leaves, not balls: small upright blades in tufts)."""
-    top = g.Rin - 0.85 - 1.2
+    """The island's bed: low flowering shrubs round its edge, higher ones inside, on a large island a small tree with
+    several stems in the middle."""
+    top = g.Rin - 0.85 - 1.0
     if top < 0.8:
         return
     rng = np.random.default_rng(7)
-    n = int(min(26 * top * top, 1500))
-    r, k = top * 0.8 * np.sqrt(rng.random(n)), rng.random(n) * 2 * math.pi
-    at = g.C + np.column_stack([r * np.cos(k), r * np.sin(k)])
-    ring = r / max(top * 0.8, 1e-6)
-    leaves = 16
-    for band, (lo, hi) in enumerate(((0.0, 0.45), (0.45, 0.8), (0.8, 1.01))):
-        m = (ring >= lo) & (ring < hi)
-        q = at[m]
-        if not len(q):
-            continue
-        tall = (0.95, 0.6, 0.35)[band]
-        c = np.repeat(q, leaves, axis=0)
-        t = rng.random(len(c)) * 2 * math.pi
-        out = rng.random(len(c)) * 0.30
-        base = c + np.column_stack([np.cos(t), np.sin(t)]) * out[:, None]
-        h = tall * (0.45 + 0.55 * rng.random(len(c))) * (1.15 - out)
-        turn = rng.random(len(c)) * 2 * math.pi
-        w = np.column_stack([np.cos(turn), np.sin(turn)]) * 0.07
-        lean = np.column_stack([np.cos(t), np.sin(t)]) * (0.35 * h)[:, None]
-        V = np.stack([np.column_stack([base - w, h * 0.35]), np.column_stack([base + w, h * 0.35]),
-                      np.column_stack([base + lean, h])], axis=1).reshape(-1, 3)
-        col = np.asarray(GREEN)[rng.integers(0, 3, len(c))]
-        if band > 0:
-            fl = rng.random(len(c)) < 0.16
-            col[fl] = np.asarray(FLOWER)[(rng.integers(0, len(FLOWER), len(q)))[np.repeat(np.arange(len(q)), leaves)]][fl]
-        foot = np.repeat(c, 3, axis=0)
-        th.v.append(V)
-        th.f.append(np.arange(len(V)).reshape(-1, 3) + th.n)
-        th.c.append(np.repeat(col, 3, axis=0))
-        th.foot.append(foot)
-        th.n += len(V)
+    tree = top > 3.4
+    step = 0.62
+    rings = int(top / step)
+    for q in range(rings, 0 if tree else -1, -1):
+        r = top * q / rings
+        share = r / top
+        n = max(1, int(2 * math.pi * r / (0.95 * (1.0 if share > 0.55 else 1.15))))
+        kind = 0 if share > 0.82 else 1 if share > 0.55 else 2
+        half, h, tips, part = ((0.36, 0.42, LAVENDER, 0.42), (0.46, 0.55, None, 0.0), (0.55, 0.85, FLOWER, 0.16))[kind]
+        green = (GREEN, PALE, GREEN)[kind]
+        for i in range(n):
+            k = 2 * math.pi * (i + 0.5 * (q % 2)) / n + 0.12 * rng.normal() / max(r, 1.0)
+            at = g.C + (r + 0.05 * rng.normal()) * np.array([math.cos(k), math.sin(k)])
+            f = 0.85 + 0.3 * rng.random()
+            _leaves(th, rng, at, 0.0, half * f, h * f, int(170 * half / 0.4), 0.085, green, tips, part)
+    if tree:
+        for i in range(4):
+            k = i * 0.5 * math.pi + 0.4
+            u = np.array([math.cos(k), math.sin(k)])
+            a, b, c = g.C + u * 0.10, g.C + u * 0.32, g.C + u * 0.85
+            th.pole(a, 0.0, 1.5, (0.055, 0.045), BARK, foot=g.C, top=b)
+            th.pole(b, 1.5, 3.2, (0.045, 0.02), BARK, foot=g.C, top=c)
+        for i in range(7):                               # its crown: a few clouds of leaves, never one ball
+            k = 2 * math.pi * i / 6 + 0.3
+            r, z, w = (0.95, 2.1 + 0.55 * (i % 2), 0.85) if i < 6 else (0.0, 2.9, 1.0)
+            _leaves(th, rng, g.C + r * np.array([math.cos(k), math.sin(k)]), z, w, 1.5, 620, 0.12, GREEN)
 
 
 # --------------------------------------------------------------------------------------------------------------------

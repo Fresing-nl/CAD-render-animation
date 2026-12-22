@@ -384,11 +384,31 @@ before the claim; report.
 
 ## Report (0629d, 22 Dec 2026)
 
+**Round 3 – the owner on round 2's pictures: "Not good enough yet"** (no detail given; judged beside a drawing of a Dutch protected
+roundabout and the guides' sizes; Wikimedia's photos refused the web machine with "too many requests").
+
+- **Shapes:** the ways in and out of a roundabout are tight (6 m corners on the green islands, were 9), so the ring reads as a ring;
+  dashes along the ring's edge across the ways out (Netherlands, Germany, United States).
+- **Surfaces:** grey, patchy asphalt with wheel tracks (along each lane, round the ring; gone at every seam) and a crack here and
+  there; white paint worn through in places; concrete kerbs and pavements in a natural grey, were nearly white.
+- **Green islands are the ground itself** inside a 0.95 m edge: the grass and plants layers grow on them.
+- **The flower bed** is made of rounded shrubs with leaves (low ones with purple tips at the edge, flowering ones inside) and, where
+  there is room, a small tree with several stems.
+- **The pictures** are made on a larger ground with straight streets, trees, grass and buildings, all made with the app's own
+  Surroundings maker, under the app's "Outdoor sun". Cycles.
+- An older project keeps the road materials it has.
+- **Tested** (web machine, 4 cores): the road, junction and maker tests (the second independent tester's 51 and the first one's 52
+  included), the tour set, the guide and list tests, 42 random edits with every country (no hole, no step, no ground showing
+  through), the PC-check lines `scene.roads`, `roads_edit`, `road_junctions`, the real app `maker_roads` 25/25 (before the last speed fix).
+  One old check changed on purpose: the new dashes lie on the way OUT, give-way marks on the way in.
+- **Measured:** moving the roundabout 1.2 – 1.7 s a step (round 2's code on the same machine that hour: 1.2 – 1.6 s).
+- Seen, not changed: a few grass blades stand on the pavement's outer edge (the plants layer works on the 0.5 m ground cells, since 0628b).
+
 **Round 2 – after the owner saw the first pictures** ("Can be much better. look at examples from different contries from
 the internet. for example the netherlands and other contires").
 
-Pictures for his OK: `tasks/img/0629d_crossing.jpg`, `0629d_roundabout.jpg` (Netherlands), `0629d_countries.jpg` (the same
-roundabout: Netherlands, Germany, United Kingdom, United States). Cycles, the tour's test ground.
+(Its pictures were replaced by round 3's: `tasks/img/0629d_crossing.jpg`, `0629d_roundabout.jpg` (Netherlands),
+`0629d_countries.jpg` (the same roundabout: Netherlands, Germany, United Kingdom, United States).)
 
 - **Country** (a list under Add road; new projects start with Netherlands): Netherlands, Germany, United Kingdom, France, United States or Plain. It sets every road
   and junction: driving side, lines, give-way marks, zebras, cycle paths, corner islands, the lorry strip, signs, lamps, flowers.

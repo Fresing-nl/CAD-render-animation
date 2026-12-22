@@ -233,6 +233,11 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
   its own choices (`country, cycle, zebra, apron, signs, planting`), per road `country, cycle, drive`. `L.build(geo)` → `Look`:
   raised `decks`, `flats` (paint, red paths), `things` (signs, lamps, flowers with their colours); `J.mesh` lays them into the
   ribbon. **A new country = one row in `COUNTRIES` + one item at the END of `FRMaker.road_country`.**
+- **Green islands** are the terrain itself: their ribbon is a kerb and `L.DECK_IN` = 0.95 m of grass, inside it (`Look.open`)
+  the ground's own faces show, painted as grass, and `keep` lets plants grow there.
+- **Wear** (`blender/maker_roads.py` `_wear`): patches, cracks and worn paint in the world's metres, so a road and its junction
+  have the same; the wheels' tracks from the point attribute `fr_road_wear` (0 at every seam) and the ribbon's `fr_road_ring` (a
+  ring's lane, m from its middle). Derived, no new setting.
 - **For maps of a real place** (the owner's wish of 22 Dec): the place's country code picks the row – `J.dress(t, "DE")` after the
   roads are made; a country without a row takes the nearest one (left-hand traffic → `GB`), a value the maker picks.
 - **For 0629e:** a slip road's end is a taper on a road, not a junction; a flyover's deck has to be skipped in
