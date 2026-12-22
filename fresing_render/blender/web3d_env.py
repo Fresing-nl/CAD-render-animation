@@ -116,15 +116,16 @@ def vessel_modes(scene) -> dict:
     vm = _vm()
     if not vm.effective(scene):
         return {}
-    owners = vm._still_owners(scene, vm.marked(scene))
-    if not owners:
+    owners = vm.modes(scene)                 # task 0817: and how the load of a lift moves (with its crane)
+    if not any(owners.values()):
         return {}
     out = {}
     for ob in scene.objects:
         p = ob
         while p is not None:
             if p.name in owners:
-                out[ob.name] = owners[p.name]
+                if owners[p.name]:
+                    out[ob.name] = owners[p.name]
                 break
             p = p.parent
     return out

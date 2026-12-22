@@ -33,6 +33,7 @@ file only draws them – **nothing here is a saved choice**.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import time
@@ -49,6 +50,8 @@ COLL = "FR roads"
 COLL_TAG = "fr_roads"            # on the roads' collection (inside the terrain's)
 TAG = "fr_road"                  # on a ribbon: its road's id
 STYLE = "fr_road_style"          # on a ribbon: the markings as a number (the asphalt material reads it)
+KEY = "fr_road_key"              # on a ribbon: what it was written from (``_key``) – task 0629c: on the ribbon itself, so
+#                                  an undo brings it back with the ribbon and nothing is written while a page draws
 HALF = "fr_road_half"            # on a ribbon: half the carriageway (m)
 MARK = "fr_road_mark"            # point attribute: 1 = an edge line may be drawn here, 0 = a mouth
 HIDE = "fr_hide"                 # FACE attribute on a tile: the faces under a ribbon
@@ -63,7 +66,6 @@ CENTRE_LINE_W = 0.12             # m
 DASH, DASH_EVERY = 3.0, 9.0      # m: the centre line's dashes (owner 14 Dec, Q3)
 
 TIMES: dict = {}                 # the last operations' times (s) – tests and the PC check read them
-_KEYS: dict = {}                 # (collection pointer, road id) -> what the ribbon was written from (``_key``)
 _PENDING: list = []              # inside a page call: the ribbons the hook found, written once at the call's end
 
 
@@ -108,8 +110,8 @@ def _ribbon_map(coll) -> dict:
 
 
 def forget() -> None:
-    """Drop what was kept of the ribbons (a load, an undo): the next change writes a ribbon it is not sure of."""
-    _KEYS.clear()
+    """Nothing is kept outside the ribbons any more (task 0629c: ``KEY``); an operation half done is dropped."""
+    _PENDING.clear()
 
 
 # ---------------------------------------------------------------------------------------------------- materials
@@ -256,7 +258,7 @@ def _key(t: T.Terrain, road) -> str:
         a0, b0, a1, b1 = st.bounds()
         if a1 >= x0 and a0 <= x1 and b1 >= y0 and b0 <= y1:
             parts.append(st.to_data())
-    return json.dumps(parts, sort_keys=True, default=str)
+    return hashlib.sha1(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
 
 
 def _write_one(ob, t, road, rds) -> bool:
@@ -298,7 +300,6 @@ def write(scene, ids=None, new: bool = True) -> int:
     if coll is None:
         return 0
     have = _ribbon_map(coll)
-    ck = coll.as_pointer()
     mats = materials() if new else None
     n = 0
     for r in rds:
@@ -310,14 +311,12 @@ def write(scene, ids=None, new: bool = True) -> int:
                 continue
             ob = _new_ribbon(coll, r, mats)
         if _write_one(ob, t, r, rds):
-            _KEYS[(ck, r.id)] = _key(t, r)
+            ob[KEY] = _key(t, r)
             n += 1
     if new:
         keep = {r.id for r in rds if r.surface == "ribbon"}
         gone = [ob for rid, ob in have.items() if rid not in keep]
         if gone:
-            for ob in gone:
-                _KEYS.pop((ck, str(ob.get(TAG))), None)
             MT._remove_objects(gone)
     TIMES["write"] = time.perf_counter() - t0
     return n
@@ -422,8 +421,6 @@ def _drop_orphans() -> None:
         if obs:
             MT._remove_objects(obs)
         bpy.data.collections.remove(c)
-    if gone:
-        _KEYS.clear()
 
 
 def on_tiles(scene, ids) -> None:
@@ -444,13 +441,12 @@ def on_tiles(scene, ids) -> None:
     tiles = {(int(i[0]), int(i[1])) for i in ids}
     step = t.step * T.TILE
     have = _ribbon_map(coll)
-    ck = coll.as_pointer()
     want = set()
     for r in R.roads(t):
         ob = have.get(r.id)
         if ob is None or r.surface != "ribbon":
             continue
-        if _empty(ob) or (_KEYS.get((ck, r.id)) != _key(t, r) and _meets(r, tiles, step)):
+        if _empty(ob) or (ob.get(KEY) != _key(t, r) and _meets(r, tiles, step)):
             want.add(r.id)
     if _PENDING:
         _PENDING[-1].update(want)
@@ -459,9 +455,18 @@ def on_tiles(scene, ids) -> None:
     TIMES["hook"] = time.perf_counter() - t0
 
 
+def stroke_end(scene) -> None:
+    """``ops_maker_terrain.STROKE_END`` (task 0629c): the roads with "Follow the ground" a stroke met fitted again,
+    inside the stroke's undo step and before the water and the open ground look at the new ground."""
+    fit_stale(scene)
+
+
 def register_hook() -> None:
     if on_tiles not in MT.AFTER_UPDATE:
         MT.AFTER_UPDATE.append(on_tiles)
+    from . import ops_maker_terrain
+    if stroke_end not in ops_maker_terrain.STROKE_END:
+        ops_maker_terrain.STROKE_END.insert(0, stroke_end)
 
 
 # ---------------------------------------------------------------------------------------------------- the page's calls
@@ -626,6 +631,9 @@ def register() -> None:
 def unregister() -> None:
     while on_tiles in MT.AFTER_UPDATE:
         MT.AFTER_UPDATE.remove(on_tiles)
+    from . import ops_maker_terrain
+    while stroke_end in ops_maker_terrain.STROKE_END:
+        ops_maker_terrain.STROKE_END.remove(stroke_end)
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:

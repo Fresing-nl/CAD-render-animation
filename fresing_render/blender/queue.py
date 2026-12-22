@@ -2025,7 +2025,8 @@ def busy_job(scene) -> str:
             return "Drag over the ground"
     except Exception:                                # noqa: BLE001
         pass
-    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check")):
+    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),
+                       ("review_marks", "Check of the motions")):
         try:
             module = importlib.import_module(f"{__package__}.{mod}")
             if module.runtime(scene).get("running"):

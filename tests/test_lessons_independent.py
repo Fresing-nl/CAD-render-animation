@@ -51,8 +51,8 @@ def cameras(sc):
 def test_show_me_does_not_do_again_what_the_user_did_while_it_pointed(les):
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "SHOW", at=5)                     # step 6: "A camera view of your own"
-    assert lesson.state()["step"] == 5 and lesson.state()["phase"] == "point"
+    lesson.start(sc, "crane", "SHOW", at=6)                     # step 7: "A camera view of your own"
+    assert lesson.state()["step"] == 6 and lesson.state()["phase"] == "point"
     assert cameras(sc) == 1
     # the user does not wait the 1.6 s: they click the glowing camera button themselves
     assert bpy.ops.fresing.camera_add(view="HIGH") == {"FINISHED"}
@@ -65,7 +65,7 @@ def test_show_me_does_not_do_again_what_the_user_did_while_it_pointed(les):
 def test_next_in_show_me_after_the_user_did_the_step(les):
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "SHOW", at=5)
+    lesson.start(sc, "crane", "SHOW", at=6)
     assert bpy.ops.fresing.camera_add(view="FRONT") == {"FINISHED"}
     assert bpy.ops.fresing.lesson_next() == {"FINISHED"}
     assert cameras(sc) == 2, f"{cameras(sc)} cameras after Next"
@@ -78,12 +78,12 @@ def test_next_in_show_me_after_the_user_did_the_step(les):
 def test_trying_another_light_look_later_does_not_send_the_lesson_back(les):
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "BUILD", at=4)                    # light look, joints done; at the camera
-    assert lesson.state()["step"] == 4
+    lesson.start(sc, "crane", "BUILD", at=6)                    # light look, joints, review done; at the camera
+    assert lesson.state()["step"] == 6
     assert bpy.ops.fresing.light_look(look="WHITE") == {"FINISHED"}   # the user tries White on the way
     assert lesson.do_step(sc)                                   # Do it for me: the camera
     lesson.tick(sc, now=time.time() + lesson.DONE_PAUSE + 0.1)
-    assert lesson.state()["step"] == 5, f"the lesson went to step {lesson.state()['step'] + 1}"
+    assert lesson.state()["step"] == 7, f"the lesson went to step {lesson.state()['step'] + 1}"
 
 
 def test_mill_chips_off_later_does_not_send_the_lesson_back(les):
@@ -201,8 +201,8 @@ def test_model_update_half_way_the_lesson_goes_on(les):
     (the boom's and the trolley's joints kept) and Do it for me finishes the lesson."""
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "BUILD", at=5)
-    assert lesson.state()["step"] == 5
+    lesson.start(sc, "crane", "BUILD", at=6)
+    assert lesson.state()["step"] == 6
     try:
         res = bpy.ops.fresing.import_step(filepath=CRANE_B, quality="draft", update_root=_root(sc).name)
     except RuntimeError as exc:
@@ -211,9 +211,9 @@ def test_model_update_half_way_the_lesson_goes_on(les):
     bpy.context.view_layer.update()
     sc = bpy.context.scene
     from fresing_render.blender import lesson as L
-    assert L.first_not_done(sc, L.LESSONS["crane"]) == 5, L.first_not_done(sc, L.LESSONS["crane"])
+    assert L.first_not_done(sc, L.LESSONS["crane"]) == 6, L.first_not_done(sc, L.LESSONS["crane"])
     lesson.tick(sc)
-    assert lesson.state()["step"] == 5 and lesson.state()["phase"] == "wait"
+    assert lesson.state()["step"] == 6 and lesson.state()["phase"] == "wait"
     guard = 0
     while lesson.step() is not None:
         guard += 1
@@ -267,7 +267,7 @@ def test_opening_another_project_ends_the_lesson_and_leaves_nothing(les, tmp_pat
 def test_saved_while_running_reopened_goes_on_in_both_modes(les, tmp_path):
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "SHOW", at=5)
+    lesson.start(sc, "crane", "SHOW", at=6)
     path = str(tmp_path / "half way é.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
@@ -275,7 +275,7 @@ def test_saved_while_running_reopened_goes_on_in_both_modes(les, tmp_path):
     assert not lesson.running() and sc.get(lesson.KEY) == "crane"
     for mode in ("SHOW", "BUILD"):
         assert bpy.ops.fresing.lesson_resume(mode=mode) == {"FINISHED"}
-        assert lesson.state()["step"] == 5 and lesson.state()["mode"] == mode
+        assert lesson.state()["step"] == 6 and lesson.state()["mode"] == mode
         lesson.stop()
 
 
@@ -304,14 +304,14 @@ def test_crane_saved_scene_alone_does_not_pass_the_explode_step(les):
     from fresing_render.blender import joints, states
     from fresing_render.blender.lessons import crane
     sc = lesson.new_project("crane")
-    lesson.run(sc, "crane", until=9)
+    lesson.run(sc, "crane", until=11)
     j = crane.joint_on(sc, "BOOM.ASM", "ROTATE")
     joints.set_value(j, math.radians(20))
     t = crane.joint_on(sc, "TROLLEY.ASM", "SLIDE")
     joints.set_value(t, 0.2)
     bpy.context.view_layer.update()
     states.save_shot(sc, "Boom up a bit")
-    assert not lesson.is_done(sc, lesson.LESSONS["crane"].steps[9])
+    assert not lesson.is_done(sc, lesson.LESSONS["crane"].steps[11])
 
 
 def test_play_on_goes_on_by_itself_and_off_waits(les, monkeypatch):

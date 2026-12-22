@@ -1683,7 +1683,7 @@ def mark_checked(scene, step: dict, store=None) -> dict:
             R.give_id(scene, "joint", scene.fresing.joints.get(r.joint))
     lk = link_of(scene, step, give=give)
     p = print_now(scene, step)
-    mark = {"thing": lk, "print": p["print"], "parts": p["parts"]}
+    mark = {"thing": lk, "print": p["print"], "parts": p["parts"], "scene": scene.name}   # 0779: a copied scene says so
     store.append("mark", C.about(lk, "m"), mark)
     return mark
 
@@ -1704,7 +1704,7 @@ def marks_now(scene, store=None, all_steps: list | None = None) -> list:
         lk = ln.get("thing") or {}
         st = step_of_link(scene, lk, all_steps) if T.is_link(lk) else None
         who = str(ln.get("by", ""))
-        row = {"thing": lk, "by": who, "when": ln.get("t", ""), "step": st}
+        row = {"thing": lk, "by": who, "when": ln.get("t", ""), "step": st, "scene": str(ln.get("scene", ""))}
         if st is None:
             row.update(state="gone", says=f"{T.words(lk) if T.is_link(lk) else 'A motion'} is no longer in the "
                                           "project – its mark went with it")
