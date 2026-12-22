@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.628"
+__version__ = "0.2.630"
 
 _modules = []
 
@@ -170,6 +170,8 @@ def register():
     search_window.register()                 # task 0537c: the search window's keys, the Learning hub's field
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
+    from .blender import ops_ground_drag
+    ops_ground_drag.register()               # task 0797: press on a selected machine or prop and drag it over the ground
     from .blender import xview_trails
     xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
@@ -496,6 +498,8 @@ def unregister():
     pick_header.unregister()
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
+    from .blender import ops_ground_drag
+    ops_ground_drag.unregister()             # task 0797
     from .blender import xviews
     xviews.unregister()                      # task 0480c
     from .blender import xview_trails

@@ -98,3 +98,5 @@ chance or on the test before them.
 **Model and effort:** Opus · Medium: right. No subagents.
 
 **Sent back by the train, 22 Dec 2026:** a conflict with task 0790 in `.github/workflows/tests.yml` (the "Offer the release" check). Settled by keeping 0790's check. The second `[full run]`, on the merged code (51060998318), was green at the first try (14 min, 167 jobs).
+
+**Sent back a second time, 22 Dec 2026:** two tasks had added a lesson at the same place at the end of `CLAUDE.md` section 8. Both kept; this task's lesson now stands with the other test lessons, away from the end where every task adds.

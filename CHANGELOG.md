@@ -5,6 +5,44 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.630 – 22 Dec 2026 – Two slings on shackles: some sets now get a lower rating (task 0816)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: **two slings from one hook or ring** that hang through a shackle (or a
+  hook, a swivel, a link, a hoist) now get the **same rating as without the shackles**. The app forgot the slings'
+  angle there and always counted two full slings. Example with 1 t slings: it read 2 t at any angle; it now reads 1.4 t up
+  to 45° from the vertical and 1 t up to 60°. That was 43 % too high up to 45° and double at 60°.
+- The shackles and other pieces on top of the two slings count the same pull as the sling under them.
+- With **a shackle on one of the two slings only**, the rating was too low (1 t); it now reads the same 1.4 t / 1 t.
+- Two slings straight down from a **spreader** stay as they were: each carries half.
+- Shackles on top of slings that themselves hang **below another sling or a frame** now count the slings' angle too:
+  before, such a shackle could carry double its share unseen.
+- A sling in a basket **straight on two padeyes** of a spreader now counts as one drop, not half a drop, in the rating
+  of the set.
+- **Check your plans again** when they use such a set. The plan's C2 row was right all along, but the gear window and the
+  sheet's gear list could be green where they now turn amber or red. A load already on the hook with such a set shows the
+  red line "… Hang on the hook again": press it once to get the new numbers.
+
+## 0.2.629 – 22 Dec 2026 – Drag anything over the ground (0797) · Plants that look real (0814)
+
+### Drag anything over the ground (task 0797)
+
+- **Take hold of a machine, a subassembly or a prop and drag it over the background; let go and it stands on what is under it** – the terrain, a workshop floor, the quay, a ship's deck, a road, another machine's platform. Nothing sinks into the ground, nothing floats above it. Select it first, then press on it and drag; **Ctrl+Z** takes the whole drag back.
+- **Stay upright or Follow the ground**, one click per machine (2 Structure > Place, or **L** while you drag): a crane stays level and the app says the largest gap under it; what has wheels or tracks leans with the slope.
+- The button **Drag over the ground** in Place and in the right-click menu does the same without holding the mouse button. A part that is locked in place offers its whole machine.
+- While you drag: **R** turns 15° (R 9 0 = 90°), a number is the distance in metres, the arrow keys step, **H** sets a height above the ground, **Page Up / Down** goes to the next level, **Ctrl** switches the catching on edges off, **Esc** puts it back.
+- Joints, cylinders, cables, hoses, labels and cameras come along; the workshop's own doors stay in their wall. When the ground is changed later nothing moves by itself: Place then says **The ground under it changed: stand on it again**.
+
+### Plants that look real (task 0814)
+
+- **Surroundings maker › Outdoor › 5 Plants and rocks**: bushes, trees and grass look like real ones. Every leaf sits on
+  a twig, bushes branch from the ground and are dense outside and dark inside, and crowns have gaps.
+- **More kinds**: oak, birch and alder; spruce and Scots pine; hawthorn, dogwood and grey willow – each in several shapes,
+  so a hedge is no row of copies.
+- **Leaves** let the light through, are paler underneath and differ in shade from plant to plant, with a few dry ones;
+  grass stands at different heights with dry blades between.
+- **Far plants** keep their shape: fewer, larger leaves instead of a ball or a cone.
+- A project you already made keeps every plant in its place and gets the new shapes when you open it.
+
 ## 0.2.628 – 22 Dec 2026 – Real hooks on the cranes (0807a) · Milling: undo after a model update no longer stops the app (0810) · Hiding a big part of a model takes seconds, not minutes (0811)
 
 ### Real hooks on the cranes (task 0807a)

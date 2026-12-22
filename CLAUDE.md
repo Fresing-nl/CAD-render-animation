@@ -657,6 +657,10 @@ fresing_render/            the Blender extension (Python package)
                            stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
                            ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
                            lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
+                           ground_catch.py + ground_place.py (task 0797: a thing dragged over the background – ``ground_catch`` = faces and
+                           edges that catch, typed distances, 0756's rules for any outline; ``ground_place`` = put
+                           down on what is under it: ``Underside`` (feet + hull), ``settle`` upright or leaning on ≥ 3
+                           contacts with the heading kept, largest gap, the words; metres, no Blender)
                            shot_rules.py (task 0784, study 0596: the rules of a good picture S1–S9 as numbers – ``propose`` = three
                            ``Shot``s for a ``Model``, ``check`` / ``check_framing`` = the broken rules, ``differ`` = two views
                            alike or not, ``Taste``, pacing; no AI)
@@ -765,7 +769,9 @@ fresing_render/            the Blender extension (Python package)
                            scatter" Geometry Nodes (camera culling + reach, a ring for shadows, Far, LOD, view shapes,
                            Cull in view / Full in view) and "FR grass" (per tile near the camera, 15–45 m thinning, a
                            hash of the place: no shimmer); point meshes emptied in `save_pre`, refilled after; a picker
-                           prop as a layer's source; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
+                           prop as a layer's source; task 0814: the shapes are grown by core/plant_shapes.py
+                           (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
+                           `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
                            `set_up_test` = tour stop outdoor_plants, PC check scene.plants
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
@@ -993,6 +999,13 @@ fresing_render/            the Blender extension (Python package)
                            motion: ``motion_points``), ``propose`` / ``replace``, Three others / More / Less, the light row;
                            what is a proposal is session memory only (``MADE``), the taste is the user's
                            (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
+    ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
+                           part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
+                           per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before
+                           ``release``, which goes through ``place.move``), the choice + what it stands on per thing in ONE
+                           property ``fr_ground`` (JSON), ``changed`` / ``stand_again``; ops: the press-and-drag (CLICK_DRAG
+                           in the select tools' keymaps; passes on what is not its own), ``Hold`` = the plain Python state the
+                           drawing reads (Blender frees an operator by itself), ``set_up_test`` = tour + PC check
     same_setup.py          task 0769: Use this set-up on… – ``find`` = the sub-assemblies the same as one (shapes by mesh
                            points / faces / size to 0.1 mm, places by the CAD matrices; the odd one named), ``apply`` =
                            the source's joints, cylinders, mechanisms, way covers, hoses, cables + drums onto each, placed
@@ -2123,6 +2136,21 @@ the release → Delete); the next run on `main` publishes it again.
   shows that copy for a follower (Motion lane open point).
 - A test that is near its time box on a 4-core machine times out on a busy GitHub runner: give each piece its own box
   (`tests/test_tour_clash.py`: one test per tour set, each builds only its own project, task 0127).
+- **Why tests failed at random (task 0791, 914 runs of 11–21 Dec 2026).** (1) A real-app test's step timer counts from
+  the step's START: a slow screenshot ate the whole wait and the check ran before the window was drawn. Wait for the
+  thing itself: the step returns "again" while `ui_wait.more("what", ready)` (`tools/ui_wait.py`; a wait
+  that runs out fails the test by itself – a slide that never came to rest passed every check). (2) A new project opened inside a save handler (`save_post`) stopped Blender (exit 139, 10 of 20 runners): the
+  scene being saved was freed under it. What must follow a save runs from a timer, or after the save call in a
+  background run (`project_name.go_on_pending`). (3) A test that sets an environment variable takes it away again: the
+  next file in the same worker fails. (4) Made-up data with a fixed date grows old (the inbox drops jobs after 30 days).
+  (5) Random salt in a check "holds no digits" fails by chance: fix the salt. (6) A test waits for a queued render with
+  `tests/queue_wait.py`: its limit fits the 15-minute job and the renderer's log says where it stood; every pytest
+  piece prints where its threads are 90 s before the job's limit (`tools/ci_shard.py`). (7) The first start of a browser
+  on a fresh machine takes 2–42 s, every later page at most 6 s (`web3d_env.wake`). (8) A window or editor known by its
+  memory address (`as_pointer()`) is taken for the closed one that stood there: add its screen's `session_uid`
+  (`project_name._key`; a user's second Save window kept "Untitled").
+  (9) `scene.render.engine = "CYCLES"` on a scene that has it already still waits for a running material preview, and a
+  Cycles preview waits for the Python lock: a second import froze the app. Always `render._set` (`tests/test_ci_waits.py`).
 - Never key a cache that outlives a project on a datablock's memory address (`as_pointer()`): after a project is opened,
   a new mesh of the same size often gets the old one's address. `gcode._rest_tip` did, and the PC check's 4-axis tool
   got the 5-axis tool's tip (same name, mesh name and point count, 40 mm apart): the bar was left uncut on 3 GitHub runs
@@ -2498,21 +2526,11 @@ the release → Delete); the next run on `main` publishes it again.
   on the yardstick (`steady.scaled(clock, steady.yard())`); a ~1 ms effect inside a threaded update cannot be clocked
   steadily – count what makes it cheap instead (the sea view cut). A check that something is *never waited for* keeps
   the clock.
-- **Why tests failed at random (task 0791, 914 runs of 11–21 Dec 2026).** (1) A real-app test's step timer counts from
-  the step's START: a slow screenshot ate the whole wait and the check ran before the window was drawn. Wait for the
-  thing itself: the step returns "again" while `ui_wait.more("what", ready)` (`tools/ui_wait.py`; a wait
-  that runs out fails the test by itself – a slide that never came to rest passed every check). (2) A new project opened inside a save handler (`save_post`) stopped Blender (exit 139, 10 of 20 runners): the
-  scene being saved was freed under it. What must follow a save runs from a timer, or after the save call in a
-  background run (`project_name.go_on_pending`). (3) A test that sets an environment variable takes it away again: the
-  next file in the same worker fails. (4) Made-up data with a fixed date grows old (the inbox drops jobs after 30 days).
-  (5) Random salt in a check "holds no digits" fails by chance: fix the salt. (6) A test waits for a queued render with
-  `tests/queue_wait.py`: its limit fits the 15-minute job and the renderer's log says where it stood; every pytest
-  piece prints where its threads are 90 s before the job's limit (`tools/ci_shard.py`). (7) The first start of a browser
-  on a fresh machine takes 2–42 s, every later page at most 6 s (`web3d_env.wake`). (8) A window or editor known by its
-  memory address (`as_pointer()`) is taken for the closed one that stood there: add its screen's `session_uid`
-  (`project_name._key`; a user's second Save window kept "Untitled").
-  (9) `scene.render.engine = "CYCLES"` on a scene that has it already still waits for a running material preview, and a
-  Cycles preview waits for the Python lock: a second import froze the app. Always `render._set` (`tests/test_ci_waits.py`).
+- **A CLICK_DRAG event stands where the mouse is NOW, not where it was pressed** (task 0797): after a quick flick that is
+  metres past a small thing. Pick with ``event.mouse_prev_press_x / _y``. And ``hover.pick`` / ``hover.cast`` answer for a
+  machine's parts only: a prop reads as "nothing" – use ``hover.ray`` when anything may be under the mouse. A drawing
+  handler never reads a modal operator's ``self`` (Blender frees it on an error, an undo, another project – "StructRNA …
+  has been removed" at every redraw): keep the state in a plain Python object. ``self.name`` of an operator is read-only.
 - **GitHub's `schedule` is no clock** (task 0584e): the merge train's `cron: "4,19,34,49 * * * *"` (every 15 min) ran 26
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events

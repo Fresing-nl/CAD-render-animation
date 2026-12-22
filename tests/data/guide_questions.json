@@ -246,5 +246,7 @@
  ["use a ready-made hall", ["workshop-presets"]],
  ["save my workshop for another project", ["workshop-presets"]],
  ["move a building", ["outdoor-buildings"]],
- ["draw a yard", ["outdoor-buildings"]]
+ ["draw a yard", ["outdoor-buildings"]],
+ ["put the machine on a slope", ["ground-drag"]],
+ ["drag a crane over the terrain", ["ground-drag"]]
 ]
