@@ -224,6 +224,8 @@ def register():
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
     from .blender import paths
     paths.register()                         # cables and paths (task 0078): live shapes, clash hook
+    from .blender import lay_window
+    lay_window.register()                    # task 0532e: the Lay line window's lists dropped on load
     from .blender import spool
     spool.register()                         # drums and carousels (task 0080): clash hook, caches
     from .blender import tracks
@@ -437,6 +439,8 @@ def unregister():
     from .blender import spool
     spool.unregister()
     from .blender import paths
+    from .blender import lay_window
+    lay_window.unregister()
     paths.unregister()
     from .blender import flex
     flex.unregister()

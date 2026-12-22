@@ -972,7 +972,7 @@
   {
    "id": "joints.find",
    "title": "Find joints: the app looks for what can move",
-   "since": "next",
+   "since": "0.2.623",
    "modes": [
     "full"
    ],
@@ -1304,6 +1304,22 @@
    "limit": 0.0,
    "fn": "cables_lay_route",
    "code": "90b181ac7f00491d"
+  },
+  {
+   "id": "motion.lay_window",
+   "title": "Lay line window: the stations found, a forgotten tensioner marked, the cable made",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model: Find stations lists carousel, guide sheave, both tensioners, two deck rollers and the chute, Into the sea adds the seabed. Without the tensioners the list marks the two rows the cable runs into the machine between and one button puts the tensioner back. Make the cable gives ONE cable of 119.5 m from the carousel to the seabed (task 0532e)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_lay_window",
+   "code": "184f98552486e8d8"
   },
   {
    "id": "cables.grip",
@@ -4916,7 +4932,7 @@
   {
    "id": "maker.crane",
    "title": "Surroundings maker: an overhead crane that follows the workshop",
-   "since": "next",
+   "since": "0.2.622",
    "modes": [
     "full"
    ],
@@ -5776,7 +5792,7 @@
   {
    "id": "heavy.maker_crane",
    "title": "Big machine: an overhead crane in the workshop round it follows the hall",
-   "since": "next",
+   "since": "0.2.622",
    "modes": [
     "heavy"
    ],
@@ -6641,6 +6657,7 @@
   "motion_gcode",
   "motion_hose_clash",
   "motion_hover",
+  "motion_lay_window",
   "motion_moving_cable",
   "motion_paths",
   "motion_realistic",
@@ -6862,6 +6879,7 @@
    "motion.sea_bends",
    "cables.lay_line",
    "cables.lay_route",
+   "motion.lay_window",
    "cables.grip",
    "cables.big_part",
    "cables.along",
@@ -7355,6 +7373,7 @@
     "motion.sea_bends",
     "cables.lay_line",
     "cables.lay_route",
+    "motion.lay_window",
     "cables.grip",
     "cables.big_part",
     "cables.along",
@@ -7719,6 +7738,7 @@
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
+    "tour.lay_window",
     "tour.lay_touchdown",
     "tour.lay_whole",
     "tour.vessel_work",
@@ -7951,6 +7971,7 @@
    "motion.sea_bends",
    "cables.lay_line",
    "cables.lay_route",
+   "motion.lay_window",
    "cables.grip",
    "cables.big_part",
    "cables.along",

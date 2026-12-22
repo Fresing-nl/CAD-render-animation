@@ -25,6 +25,11 @@ fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one
    tour=("lay_line", "lay_whole"), pccheck=("cables.lay_line", "app.lesson_lay"), lesson="lay:3", since="0.2.403",
    changed="0.2.550", manual_estimate=("use", 3600, "draw the cable from the carousel over every tensioner and the chute into the sea, "
                                  "and keep the carousel, the arm and the cable in step through the lay"))
+fn(id="paths.lay_window", order=1072, short="Lay line window", title="The Lay line window: name the stations in order, the cable follows",
+   family="offshore", panel="FRESING_PT_cables", button="fresing.lay_window", guide="lay-window",
+   tour=("lay_window",), pccheck=("motion.lay_window",), since="next",
+   manual_estimate=("use", 1800, "find every station of the lay line, draw the cable over them in order and look for "
+                                 "where it would run into the machine"))
 fn(id="paths.grip", order=1075, short="Tensioner grip", title="A tensioner that grips the cable: pads closed on its Ø, tension steps",
    family="offshore", panel="FRESING_PT_cables", prop="grips", text="Grips the cable", guide="grip",
    tour=("lay_line",), pccheck=("cables.grip",), lesson="lay:5", since="0.2.477", changed="0.2.600",

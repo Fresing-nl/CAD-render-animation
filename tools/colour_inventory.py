@@ -370,7 +370,8 @@ ALERT_ONLY = [B + n for n in (
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
     "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water "
-    "steps/cylinder steps/mechanism ops_screen_steps").split()]   # task 0585g: their step boxes moved out of ui_motion
+    "steps/cylinder steps/mechanism ops_screen_steps "
+    "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {
     "alert-only files (layout.alert / alert=True)": (ALERT_ONLY, row(
@@ -444,6 +445,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_paths.py": "REAL APP: theme wcol_list_item.inner_sel (l.140) vs the picked row's pixels.",
     "tools/ui_test_spool.py": "REAL APP: theme wcol_list_item.inner_sel (l.143) vs the picked row's pixels.",
     "tools/ui_test_lead_strip.py": "REAL APP: a picked bar is drawn in the app colour's base (the strip's probe, read from colours.shades): theme neutral.",
+    "tools/ui_test_lay_window.py": "REAL APP: finds a button of the Lay line window by drawing it red (ui_lay_window.MARK) and comparing the page with and without it (task 0532e): theme neutral.",
     "tools/ui_test_screens_window.py": "REAL APP: finds a button of the Screens window's When by drawing it red (ops_screen_steps.MARK) and comparing the page with and without it (task 0579d): theme neutral.",
     "tools/ui_test_lead_first.py": "REAL APP: finds each + button by greying it and comparing screenshots (task 0695): theme neutral.",
     "tools/ui_test_find_joints.py": "REAL APP: counts green arrow pixels over the model (task 0754), with the dark and with the light theme.",

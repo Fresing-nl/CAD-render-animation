@@ -29,7 +29,8 @@ _ACTIVE: list = []             # the maps of the operations under way (innermost
 class Maps:
     """The maps of one operation, each made at its first use."""
 
-    def __init__(self):
+    def __init__(self, reads: bool = False):
+        self.reads = reads                      # the operation only looks: nothing is made or parented meanwhile
         self._kids: dict | None = None
         self._cols: dict | None = None
 
@@ -90,15 +91,22 @@ class Maps:
 
 
 @contextmanager
-def operation():
+def operation(reads: bool = False):
     """The maps of one operation (``with tree_maps.operation() as maps:``). Nested: the inner one gets its own maps,
-    so an inner step that made objects never reads an outer step's old map."""
-    m = Maps()
+    so an inner step that made objects never reads an outer step's old map. ``reads``: the operation makes, removes and
+    parents nothing, so the readers that otherwise make a map of their own may take this one (``reading``)."""
+    m = Maps(reads)
     _ACTIVE.append(m)
     try:
         yield m
     finally:
         _ACTIVE.remove(m)
+
+
+def reading() -> Maps:
+    """The maps of the operation under way when it only looks (``operation(reads=True)``), else new ones."""
+    m = active()
+    return m if m is not None and m.reads else Maps()
 
 
 def active() -> Maps | None:
