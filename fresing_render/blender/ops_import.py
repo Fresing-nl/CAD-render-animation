@@ -8,6 +8,7 @@ import bpy
 from bpy.props import BoolProperty, CollectionProperty, EnumProperty, StringProperty
 from bpy_extras.io_utils import ImportHelper
 
+from .areas import set_regions
 from ..importer.runner import ImportJob
 from ..core.words import plural
 from . import build, cameras, files, logic, prefs, render, world
@@ -170,7 +171,7 @@ def show_import_panel(context) -> None:
         space = area.spaces.active
         try:
             if not space.show_region_ui:
-                space.show_region_ui = True
+                set_regions(area, show_region_ui=True)
             for region in area.regions:
                 if region.type == "UI":
                     try:

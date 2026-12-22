@@ -525,6 +525,7 @@
 "machines.mechanism",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
 "motion.review",
 "motion.review_try",
 "panel.client_view",
@@ -632,6 +633,7 @@
 "looks.xray",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
 "motion.review",
 "motion.review_try",
 "panel.client_view",
@@ -856,6 +858,7 @@
 "make.instructions",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
 "motion.review",
 "motion.review_try",
 "panel.client_view",
@@ -7077,11 +7080,33 @@
 ],
 "lesson": "basics_render:3",
 "since": "0.1.0",
-"changed": "0.2.306",
+"changed": "0.2.635",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.save_picture",
+"title": "Save picture…: a rendered picture that is in no file yet (the folder refused it, the render was stopped, or Blender's own render), with its logo, labels and background",
+"family": "scene",
+"panel": "FRESING_PT_output",
+"fold": "",
+"button": "fresing.save_picture",
+"text": "",
+"prop": "",
+"guide": "save-picture",
+"tour": [],
+"pccheck": [
+"render.saved"
+],
+"lesson": "",
+"since": "0.2.635",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Save picture"
 },
 {
 "id": "web.for_customer",
@@ -9107,6 +9132,40 @@
 ],
 "headline": false,
 "short": "Try a value"
+},
+{
+"id": "motion.proposals",
+"title": "Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.proposal_accept",
+"text": "",
+"prop": "",
+"guide": "review-proposed",
+"tour": [
+"proposals"
+],
+"pccheck": [
+"motion.proposals"
+],
+"lesson": "",
+"since": "0.2.636",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"read what was proposed, find the setting, type the value and check it"
+],
+"headline": false,
+"short": "Proposed changes"
 },
 {
 "id": "view.measure",
@@ -11522,7 +11581,7 @@
 },
 {
 "id": "help.app_layout",
-"title": "Started without the Fresing Render layout (a cube, Blender's splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; New project opens the Fresing start",
+"title": "Started without the Fresing Render layout (a cube, Blender's splash – after Blender's own crash box's Restart): right after a crash the app opens again by itself, else the left panel says so and Open Fresing Render starts it; New project opens the Fresing start",
 "family": "help",
 "panel": "FRESING_PT_app_layout",
 "fold": "",
@@ -11536,7 +11595,7 @@
 ],
 "lesson": "",
 "since": "0.2.442",
-"changed": "",
+"changed": "0.2.637",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

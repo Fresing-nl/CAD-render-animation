@@ -324,3 +324,17 @@ def test_a_click_in_the_middle_of_a_hole_looks_through_it_and_still_picks_it(tmp
     off = axis.orthogonal().normalized() * 0.03
     h, why2, _nid = GW.look(bpy.context, origin + off, axis, GW.the_load())
     assert why2 and h.kind != "hole"
+
+
+def test_the_window_closed_before_the_timers_first_look(monkeypatch):
+    """Task 0821: closed within half a second of opening, the timer that puts the main view's side panel back stopped
+    with an error – and never started again."""
+    _b, _n, gear_window, _l, _r, _o = _m()
+    monkeypatch.setattr(gear_window, "window", lambda: None)
+    monkeypatch.setattr(gear_window, "_main_views", lambda win: [])
+    monkeypatch.setattr(gear_window, "W", {"side": [(292, 1.0)], "watching": True})
+    looks = 0
+    while gear_window._watch_close() is not None:
+        looks += 1
+        assert looks < 40
+    assert looks > 5 and gear_window.W["watching"] is False

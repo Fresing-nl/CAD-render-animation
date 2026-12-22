@@ -36,3 +36,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
 - 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
 - 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
+- 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
+- 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
+- 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
+- 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
+- 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)

@@ -1002,6 +1002,15 @@ fresing_render/            the Blender extension (Python package)
                            job. ``S`` = this session only; nothing is saved in the project, marks lie in the review folder. A
                            card button that changes the project runs through ``ops_review.later`` (its own undo step); the
                            Client view: list, card and test move only
+    helper.py review_proposals.py  task 0780: the helper's tools (core/helper_tools.py, 0774) on the open project –
+                           ``helper.session(scene, run)`` + ``helper.call(ses, tool, args)`` is the ONE door (0781's link uses it;
+                           lock and AI level read at every call, faults said in words). A changing tool writes nothing: ``Sink.propose``
+                           makes ONE card per call (its records in 0776's store with ``before`` / ``parts`` / checks), a refusal of
+                           the app (``_not_movable``) comes before the card. ``accept`` = the card whole or not at all, one undo
+                           step, values read back; the scene stamp ``fr_rv_accepted`` lets undo / redo move the card along; a value
+                           changed meanwhile is said, not written; ``example`` = three cards for the tour, PC check and pictures.
+                           The list "Proposed" is in ui_review.py, the card's layout ``core/review_bar.proposal_layout``. A new
+                           field a tool may change = ``target`` / ``read`` / ``words`` / ``_set`` there
     bodies.py ops_bodies.py  task 0760: Split into its bodies / One part again – the choice on the model root's import
                            settings (``split``, ``split_names``), applied by a model update on the same cache
                            (``reimport.update_model``: ``_split_pairs`` pairs the part with its new sub-assembly);
@@ -1082,6 +1091,10 @@ fresing_render/            the Blender extension (Python package)
                            prefs.py (the Add-ons page only has Open Fresing Settings). ``FRESING_OT_presence`` in the
                            add-on keymap "Window" (mouse move / click / wheel, PASS_THROUGH) is the usage tracker's only
                            sign of the user besides clicks and panel openings (``usage.presence``)
+    last_picture.py        task 0822: what became of the last picture, per scene, in memory (Ctrl+Z does not take it back):
+                           saved / not saved and why / stopped – the picture window's header, the line under Render image,
+                           Save picture… (`fresing.save_picture`) and Show in folder read it; `<config>/fresing_pictures.log`;
+                           the save itself: `ops_main._poll`, started again by `tend` (a draw) or `look_after` (mouse, keys)
     ops_render_view.py     task 0308: **Render this view** (`fresing.render_view`, under Make and in the header's Make
                            list): a temporary camera at the main 3D view's eye, as wide as the view (core/view_camera.py:
                            the angle read from `RegionView3D.window_matrix`, the Picture's shape fitted round the view),
@@ -1114,6 +1127,12 @@ fresing_render/            the Blender extension (Python package)
                            (``prefs.window_places``, ``ops_make.remember`` / ``kept_size``); Esc / Return over it;
                            another project closes them. ``WINDOWS`` / ``POPUPS`` = the inventory, built at register from
                            each operator's ``fr_form`` (task 0585c; ``tests/test_form_window.py``)
+    areas.py page_fit.py   task 0821: ``areas`` = the ONE place that splits and closes areas (never while a panel in them may
+                           slide: Blender stops; ``set_regions`` = the ONE way to switch a side region or header; ``split_off`` a piece for a window, ``close`` / ``close_all`` rest first);
+                           ``page_fit`` = every app window's page (and the lead motions' strip) follows a resize; checked with
+                           ``tools/panel_slides.py`` (reads Blender 5.2.3's memory: slides that point at a panel that is gone)
+    app_layout.py          task 0563: the app's own Blender started without its layout (Blender's Restart): Open Fresing Render;
+                           task 0821: right after a crash it does so by itself, once per crash (``<config>/fresing_crash_start.json``)
     editors.py             task 0221: Blender's right-hand column (Outliner + Properties next to the main 3D view) closed on
                            every load the app tidies, Fresing > Show / Hide Blender's editors, the choice in
                            `<config>/fresing_layout.json` (default hidden; always hidden in the Client view: `lock.apply`
@@ -1483,6 +1502,7 @@ python3 tools/ci_precheck.py                   # the precheck's checks, on a cha
 python3 tools/merge_train.py --queue --task NNNN   # after the green [full run] AND the report push: queue, end the turn
 python3 tools/merge_train.py --settle          # task 0792: in YOUR merge that git stopped – the lists every task writes again
 python3 tools/merge_train.py --queued          # the merge train (tasks/TRAIN.md): waiting, on the train, left, main red
+python3 tools/merge_train.py --red <run id>    # a red run's failing tests, as the train reads them (task 0823)
 python3 tools/merge_train.py --step --dry --branches <a>,<b>   # build a train of these green branches, push train/dry-<time>
 python3 tools/stamps.py --check                 # "next" stamps and changes/ files in this tree
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383) – the train's too
@@ -2564,3 +2584,26 @@ the release → Delete); the next run on `main` publishes it again.
   the rest afterwards is no cure: `git fetch --refetch` takes only the branches that moved since the clone, when any did
   (the second train died of that). The train's checkout has no filter (~15 s more), and a merge git gives up on sends
   nobody back.
+- **Never close an area whose panels may slide** (task 0821, the owner's crash of 22 Dec: `ui::handler_panel`, an access
+  violation at the next mouse move). When a function opens, closes or changes height, the panels under it slide for 0.3 s;
+  the slide hangs on the *window*, and Blender 5.2.3 stops only the slides of an area's top panels when it closes – a
+  sliding **sub-panel** is freed with the area. The app closed such an area at every window it opened (a piece bigger than
+  half of the view is the user's own view: Blender makes the smaller half new). **`blender/areas.py` is the only file that
+  may split or close an area** (`split`, `split_off`, `close`, `close_all`; `tests/test_areas.py` refuses the operators
+  elsewhere). Reduce Motion is no cure: with it on a slide still lives until the next timer tick. `tools/panel_slides.py`
+  sees a slide left behind without needing the crash. In the same way a tooltip's timer (0.5 s) points at the region the
+  mouse rested in: a piece has its gizmos off and rests 0.6 s when it was the user's view.
+- **Never set `show_region_*` directly** (task 0821, found by its independent tester): a timer sometimes runs while
+  `bpy.context.window` is None, and switching a side panel, toolbar or header then stops Blender 5.2.3 (5 of 5 runs with a
+  1000 x 700 main window). `areas.set_regions(area, show_region_ui=True)` names the area's own window; `tests/test_areas.py`
+  refuses the direct way. Give `temp_override` the window and area, never `screen=` (refused while an area is full screen).
+- **A load does not always bring new windows** (task 0821): with Blender's *Load UI* off the windows, screens and areas stay
+  at their addresses (only the screens' `session_uid` changes), and every timer that is not `persistent` is gone – what was
+  half done stayed so. Keep an `areas.Place`, make the timer persistent, and clear what is known of areas in `load_post`,
+  not `load_pre` (a file that cannot be opened runs `load_pre` too).
+- **A page as wide as its area is drawn empty** (task 0821): Blender squeezes a toolbar region that no longer fits to the
+  area's edge (556 px in an area of 556) and shows nothing; the page wants 4 px less. `blender/page_fit.py` fits every app
+  window's page again after a resize – a new window with a page adds its mark to `page_fit.wanted`.
+- **The status bar is no area of the screen either** (task 0822): words appended to it stayed after the render ended;
+  `screen.show_statusbar = …` does not draw it again. Keep `context.area` from its own draw and tag that
+  (`ops_main._BARS`), only while its window is open. And `render_complete` handlers run on the render's own thread.

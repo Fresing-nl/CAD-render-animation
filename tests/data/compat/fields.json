@@ -13508,6 +13508,12 @@
    "kind": "stamp",
    "why": "the app version that saved the project (task 0416a; was fr_saved_by)"
   },
+  "fr_area_blank": {
+   "files": [
+    "blender/areas.py"
+   ],
+   "kind": "derived"
+  },
   "fr_arm_side": {
    "files": [
     "blender/doublearm.py"
@@ -13608,6 +13614,7 @@
     "blender/finishes.py",
     "blender/gear_window.py",
     "blender/ground_drag.py",
+    "blender/helper.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/linkages.py",
@@ -13962,6 +13969,7 @@
    "files": [
     "blender/cameras.py",
     "blender/email_clip.py",
+    "blender/helper.py",
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/lessons/film.py",
@@ -14873,6 +14881,7 @@
    "files": [
     "blender/form_window.py",
     "blender/ops_setup.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -14993,6 +15002,7 @@
     "blender/gear_window.py",
     "blender/ops_make.py",
     "blender/ops_setup.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -15127,6 +15137,7 @@
     "blender/paths.py",
     "blender/props.py",
     "blender/reimport.py",
+    "blender/review_proposals.py",
     "blender/rule_sets.py",
     "blender/screen_models.py",
     "blender/tour_sets/finishes.py",
@@ -15157,6 +15168,7 @@
   "fr_hidden": {
    "files": [
     "blender/context_menu.py",
+    "blender/helper.py",
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/tree.py",
@@ -15943,6 +15955,7 @@
     "blender/maker_window.py",
     "blender/ops_make.py",
     "blender/ops_setup.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -16172,6 +16185,7 @@
     "blender/multi_window.py",
     "blender/ops_make.py",
     "blender/ops_setup.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -16339,6 +16353,7 @@
     "blender/ops_make.py",
     "blender/ops_setup.py",
     "blender/own_gear_view.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -16633,8 +16648,8 @@
   },
   "fr_render_note": {
    "files": [
+    "blender/last_picture.py",
     "blender/ops_main.py",
-    "blender/ui.py",
     "pccheck/lines/animation.py"
    ],
    "kind": "derived"
@@ -16681,6 +16696,12 @@
    ],
    "kind": "derived",
    "why": "the id of the review folder beside the project (task 0776); without it the folder beside is still read, only a moved project's notes are not told apart"
+  },
+  "fr_review_proposed": {
+   "files": [
+    "blender/ui_review.py"
+   ],
+   "kind": "name"
   },
   "fr_review_says": {
    "files": [
@@ -16849,6 +16870,12 @@
     "blender/welds.py"
    ],
    "kind": "derived"
+  },
+  "fr_rv_accepted": {
+   "files": [
+    "blender/review_proposals.py"
+   ],
+   "kind": "stamp"
   },
   "fr_s": {
    "files": [
@@ -18017,6 +18044,7 @@
   },
   "fr_wcrane": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_workshop.py",
     "blender/video.py",
     "blender/workshop_crane.py"
@@ -18420,6 +18448,7 @@
   },
   "fr_ws_doors": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_doors.py",
     "blender/maker_workshop.py",
     "blender/video.py"
