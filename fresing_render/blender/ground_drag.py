@@ -47,6 +47,7 @@ REAL_FILE = 8000                  # … in a file of at most this many objects (
 CHANGED = 0.002                   # m: ground that moved this much under it = "the ground under it changed"
 STATS: dict = {}                  # the last drag's times (the PC check, the report)
 NOT_GROUND_ENV = {"sea", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root"}
+WORKSHOPS = ("fr_ws_doors", "fr_wcrane")      # the workshop's own doors and cranes: they go with their wall and rails
 VEHICLES = ("forklift", "truck", "trailer", "van", "car", "excavator", "loader", "tractor", "trolley", "reach truck",
             "heftruck", "vrachtwagen", "aanhanger", "stapler", "lkw", "anhänger", "bagger")
 
@@ -115,6 +116,8 @@ def what_moves(context, offer: bool = True) -> tuple:
             continue
         if top not in out:
             out.append(top)
+    fixed = [o for o in out if any(t in (build.model_root_of(o) or o) for t in WORKSHOPS)]
+    out = [o for o in out if o not in fixed]
     # a subassembly under a machine that goes as a whole goes with it
     names = {o.name for o in out if place.is_root(o)}
     out = [o for o in out if place.is_root(o) or getattr(build.model_root_of(o), "name", "") not in names]
@@ -123,6 +126,8 @@ def what_moves(context, offer: bool = True) -> tuple:
     held = [p for p in props if all(p.lock_location)]
     out += [p for p in props if p not in held]
     if not out:
+        if fixed:
+            return [], False, f"'{name_of(fixed[0])}' belongs to the workshop: move it in the Surroundings maker"
         if held:
             return [], False, f"'{held[0].name}' is locked (Blender's own lock on its place)"
         if objs:
@@ -995,8 +1000,21 @@ class Drag:
         w = got["who"]
         real = w[w != -2]
         self.who = sorted({int(i) for i in w})
-        self.on = self.ground.name(int(np.bincount(real + 2).argmax()) - 2) if len(real) else self.ground.name(-2)
+        self.on = self.ground.name(self._on(st, real))
         self.open = float((w == -2).mean())
+
+    def _on(self, st, real) -> int:
+        """Which object it stands on: the one most of its contacts touch (another may lie under most of it)."""
+        if not len(real):
+            return -2
+        if len(self.who) > 1 or st.gap > G.FLAT:
+            p = _spread(st.points, 8)
+            z, who = _heights(self.ground, p, np.asarray(self.top(p[:, :2])))
+            off = np.minimum(np.abs(z - p[:, 2]), np.abs(z - p[:, 2] + self.offset))
+            touched = who[off < 0.005]
+            if len(touched):
+                real = touched
+        return int(np.bincount(real + 2).argmax()) - 2
 
     def _catch(self, radius) -> None:
         if self.edges is None:

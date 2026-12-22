@@ -317,3 +317,25 @@ def test_the_operators_have_an_undo_step_and_the_keys_words():
     assert "UNDO" in ops_ground_drag.FRESING_OT_ground_drag.bl_options
     for w in ("R", "Ctrl", "Esc", "Page"):
         assert w in ops_ground_drag.HINT
+
+
+def test_the_words_name_what_it_touches():
+    """Half on a block, most of it over the floor: "On 'Block'", not the floor under the rest of it."""
+    scene, _ = fresh(None)
+    slab("Floor", -40, -40, 40, 40, 0.0)
+    slab("Block", 4.4, -0.8, 6, 0.8, 0.5)
+    t = slab("T", -2, -2, 2, 2, 0.4)
+    t["fr_prop"] = "BOX"
+    d = D.Drag(scene, [t])
+    d.put(5.2, 0.0)
+    assert d.words().startswith("On 'Block'"), d.words()
+    d.release()
+    assert d.words().startswith("On 'Block'"), d.words()
+
+
+def test_the_workshops_own_doors_stay(monkeypatch):
+    scene, root = fresh()
+    root["fr_ws_doors"] = 1
+    select(root)
+    objs, _offered, why = D.what_moves(bpy.context)
+    assert objs == [] and "workshop" in why
