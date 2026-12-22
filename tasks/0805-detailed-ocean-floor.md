@@ -164,10 +164,9 @@ Pictures: `tasks/0805/round3_*.jpg` (round 2 left, round 3 right). The guide's p
 
 | 20 x 20 m, usual amount, no lost things | Sand, round 3 · 4 | Gravel, round 3 · 4 | Boulders, round 3 · 4 |
 | --- | --- | --- | --- |
-| Things lying there | 1,020 · 967 | 2,896 · 2,842 | 2,664 · 2,689 |
+| Things lying there | 1,020 · 969 | 2,896 · 2,912 | 2,664 · 2,689 |
 | of them stones and boulders | 38 · 26 | 232 · 433 | 161 · 289 |
-
-(Sand and Gravel counted before the last step, which made the stands of plants denser.)
+| of them plants | 25 · 3 | 162 · 196 | 149 · 128 |
 
 | Check (4-core web machine, no graphics card) | Result |
 | --- | --- |
