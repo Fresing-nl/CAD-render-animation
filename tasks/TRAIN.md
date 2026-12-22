@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0791 · claude/eloquent-gates-210qid · 292693f179e4663170c1fa9a23ecac14f23ee441 · run 51060998318 · queued 22 Dec 14:00
 
 ## Left the train
 
@@ -30,3 +29,4 @@ task 0791 · claude/eloquent-gates-210qid · 292693f179e4663170c1fa9a23ecac14f23
 - 22 Dec 11:55 train 0.2.627 landed on main: tasks 0657d, 0809 (6c904b6)
 - 22 Dec 12:14 train 0.2.628 landed on main: tasks 0811, 0810, 0807a (bdf22d9)
 - 22 Dec 14:11 train 0.2.629 landed on main: tasks 0797, 0814 (0794792)
+- 22 Dec 14:12 task 0791 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
