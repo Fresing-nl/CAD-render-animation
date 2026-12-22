@@ -43,7 +43,7 @@ Know which ideas make forests, grass and terrain of kilometres run smoothly, whi
 ### In short
 
 - **One idea is worth building: draw far plants in fewer, simpler pieces.** With 1 million plants on 2 km and a machine of 11,000 parts in
-  view, a turn of the 3D view cost 2.6 – 3.1 s a picture as the app draws today and 0.75 – 0.93 s with it; the machine without any plants costs
+  view, a turn of the 3D view cost 1.9 – 3.2 s a picture (three runs) as the app draws today and 0.7 – 0.9 s with it; the machine without any plants costs
   0.63 – 0.71 s. (Test machine **without** a graphics card: only the comparison counts, not the speeds.)
 - **It matters only for big sites.** 100,000 plants: a little faster on 2 km, nothing gained on 260 m.
 - **Skipping what stands behind hills is not worth it**: it helps only low between hills, and adds nothing on top of the first idea.
@@ -90,7 +90,7 @@ Nothing was copied, no code of any of them was read.
 ### 3 + 4. Tried and measured
 
 **Where:** web machine, 4 cores Intel Xeon 2.1 GHz, **no graphics card** (drawn by the processor), Blender 5.2.3, Solid view 1374 × 925, the app's
-invented test model of 11,228 parts in a clearing of 75 m. The middle of 4 – 6 pictures while turning; **two runs of the same case differ by up to ~35 %** (mostly under 15 %).
+invented test model of 11,228 parts in a clearing of 75 m. The middle of 4 – 6 pictures while turning; **three runs of the same case differ by up to ~40 %** (today, 1 million, stand: 1.9 – 2.6 s; mostly under 15 %).
 *stand* = 8 m above the ground beside the machine, *high* = 260 m up (260 m site: 70 m).
 
 Seconds per picture, stand / high:
