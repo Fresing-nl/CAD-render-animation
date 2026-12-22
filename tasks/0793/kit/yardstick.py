@@ -208,6 +208,8 @@ def measure():
     for k, v in (("use_raytracing", True), ("use_shadows", True), ("taa_samples", 16)):
         if hasattr(ee, k):
             setattr(ee, k, v)
+    if os.environ.get("FR0793_PASSES"):                # a machine without a graphics card: only to see that it runs
+        ee.taa_render_samples = ee.taa_samples = int(os.environ["FR0793_PASSES"])
     stage("EEVEE still")
     # the still first: it waits until EEVEE's shaders are made, the live view would show an unfinished picture instead
     os.makedirs(PICS, exist_ok=True)
@@ -252,7 +254,7 @@ def measure():
         cam.matrix_world = m0
         R[f"cycles_{n}_samples_s"] = round(statistics.median(got), 2)
         save()
-    R["cycles_still_s"] = still(sc, "CYCLES", os.path.join(PICS, "cycles.png"), 512)
+    R["cycles_still_s"] = still(sc, "CYCLES", os.path.join(PICS, "cycles.png"), int(os.environ.get("FR0793_PASSES") or 512))
 
 
 def finish():

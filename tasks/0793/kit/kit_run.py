@@ -212,7 +212,7 @@ def yardstick(exe, model):
            os.path.join(HERE, "yardstick.py"), "--", job["out"], job["pics"]]
     env = {"FRESING_NO_WELCOME": "1", "FRESING_NO_USAGE": "1", "FR0793_SIZE": "x".join(map(str, SIZE))}
     for _try in (1, 2):                                # once more when it stopped at the very start
-        got = run(cmd, os.path.join(OUT, f"yardstick_{model}.log"), env, 420, job["out"])
+        got = run(cmd, os.path.join(OUT, f"yardstick_{model}.log"), env, 900, job["out"])
         if load(job["out"]).get("done"):
             break
     return finish(job, *got)
@@ -332,6 +332,36 @@ def report():
     return z
 
 
+def about(exe):
+    """How big each engine is on the disk, and the licence text that came with Unreal (Epic's site shows it to people only)."""
+    path = os.path.join(OUT, "about.json")
+    got = load(path)
+    roots = {"godot": exe.get("godot", ""), "unreal": exe.get("unreal", "")}
+    if roots["unreal"]:
+        roots["unreal"] = os.path.abspath(os.path.join(os.path.dirname(roots["unreal"]), "..", "..", ".."))
+    for k, root in roots.items():
+        if not root or got.get(k):
+            continue
+        n = size = 0
+        texts = []
+        for d, ds, fs in os.walk(root) if os.path.isdir(root) else [(os.path.dirname(root), [], [os.path.basename(root)])]:
+            for f in fs:
+                try:
+                    size += os.path.getsize(os.path.join(d, f))
+                except OSError:
+                    continue
+                n += 1
+                if k == "unreal" and f.lower().endswith((".txt", ".pdf", ".rtf", ".html", ".md")) and (
+                        "eula" in f.lower() or (f.lower().startswith("license") and os.path.relpath(d, root).count(os.sep) < 1)):
+                    texts.append(os.path.join(d, f))
+        for t in texts[:12]:
+            os.makedirs(os.path.join(OUT, "licence"), exist_ok=True)
+            shutil.copy(t, os.path.join(OUT, "licence", os.path.relpath(t, root).replace(os.sep, "__")))
+        got[k] = {"GB": round(size / 1e9, 2), "files": n, "licence files": len(texts)}
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(got, fh, indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default=",".join(PROGRAMS))
@@ -357,6 +387,10 @@ def main():
     with open(os.path.join(OUT, "programs.json"), "w", encoding="utf-8") as fh:
         json.dump(keep, fh, indent=1)
     say(f"  Graphics card: {card_mb()[1] or 'no NVIDIA card found'}")
+    try:
+        about(exe)
+    except OSError as exc:
+        say(f"  (sizes not read: {exc})")
     todo = [(p, m) for p in only if exe[p] for m in MODELS if m in a.models.split(",")]
     for n, (p, m) in enumerate(todo, 1):
         name = {"yardstick": "Fresing Render", "godot": "Godot", "unreal": "Unreal"}[p]
