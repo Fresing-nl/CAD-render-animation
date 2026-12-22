@@ -1722,6 +1722,22 @@
    "code": "0467aa8a7e088557"
   },
   {
+   "id": "motion.review",
+   "title": "Review: the motions checked one by one",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane's motions in the review's order; the Boom's card opened, its test move run (the model exactly back), another highest angle tried and put back, every motion checked, the Boom marked – and the mark falls off with its reason when a limit changes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "review",
+   "code": "98f31e64687bc95b"
+  },
+  {
    "id": "animation.user_keys",
    "title": "Build keeps your own keys and steps",
    "since": "0.2.247",
@@ -3175,7 +3191,7 @@
   {
    "id": "video.multi_lift",
    "title": "Each crane's share over a video of a multi-crane lift",
-   "since": "next",
+   "since": "0.2.616",
    "modes": [
     "full"
    ],
@@ -6574,6 +6590,7 @@
   "render_gpu",
   "render_pace",
   "render_stop",
+  "review",
   "roads_line",
   "rules_switch",
   "scene_blur",
@@ -6768,6 +6785,7 @@
    "view.size_export",
    "motion.lead_motion",
    "motion.lead_bars",
+   "motion.review",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7251,6 +7269,7 @@
     "view.size_export",
     "motion.lead_motion",
     "motion.lead_bars",
+    "motion.review",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -7555,6 +7574,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
+    "tour.review",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -7833,6 +7853,7 @@
    "view.size_export",
    "motion.lead_motion",
    "motion.lead_bars",
+   "motion.review",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",

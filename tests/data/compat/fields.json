@@ -14957,6 +14957,7 @@
     "blender/kinds.py",
     "blender/logic.py",
     "blender/merged.py",
+    "blender/ops_looks_words.py",
     "blender/ops_main.py",
     "blender/part_rows.py",
     "blender/paths.py",
@@ -15229,6 +15230,12 @@
   "fr_how_place": {
    "files": [
     "blender/ui_place.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_review": {
+   "files": [
+    "blender/ui_review.py"
    ],
    "kind": "name"
   },
@@ -16036,6 +16043,7 @@
     "blender/lessons/lay.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
+    "blender/review_motions.py",
     "blender/review_things.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",
@@ -16490,6 +16498,12 @@
    ],
    "kind": "derived",
    "why": "the id of the review folder beside the project (task 0776); without it the folder beside is still read, only a moved project's notes are not told apart"
+  },
+  "fr_review_says": {
+   "files": [
+    "blender/ui_review.py"
+   ],
+   "kind": "name"
   },
   "fr_ride": {
    "files": [
@@ -17561,6 +17575,7 @@
    "files": [
     "blender/build.py",
     "blender/models_listing.py",
+    "blender/review_motions.py",
     "blender/review_things.py",
     "blender/tour.py",
     "blender/tour_sets/crane.py",

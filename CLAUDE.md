@@ -928,6 +928,13 @@ fresing_render/            the Blender extension (Python package)
                            ``fr_m``; wheels' joints coupled one tooth per link; default speed = the nearest cable;
                            ``set_up_test_model`` (test_tracks.step from tools/make_test_tracks.py); ops_tracks.py
                            (Add track: wheels, Enter, a link, pads, Enter), ui_tracks.py (4 Motion > Tracks and belts)
+    review_marks.py ui_review.py ops_review.py  task 0779: **Review** (left panel) – the motions' list, the card over the
+                           3D view (core/review_bar.py = where its pieces lie, what a click hits, typed values; tested without
+                           Blender), test move (``Move``: puts the pose back, also before a save / undo / load), a try from the
+                           card (review_try), marks that fall with their reason (never while a try is open), Check all as a
+                           job. ``S`` = this session only; nothing is saved in the project, marks lie in the review folder. A
+                           card button that changes the project runs through ``ops_review.later`` (its own undo step); the
+                           Client view: list, card and test move only
     bodies.py ops_bodies.py  task 0760: Split into its bodies / One part again – the choice on the model root's import
                            settings (``split``, ``split_names``), applied by a model update on the same cache
                            (``reimport.update_model``: ``_split_pairs`` pairs the part with its new sub-assembly);
@@ -2412,6 +2419,11 @@ the release → Delete); the next run on `main` publishes it again.
   on the yardstick (`steady.scaled(clock, steady.yard())`); a ~1 ms effect inside a threaded update cannot be clocked
   steadily – count what makes it cheap instead (the sea view cut). A check that something is *never waited for* keeps
   the clock.
+- **A key over the main 3D view goes in the keymap "Frames"** (task 0779, measured in the real app): Blender looks there
+  before "3D View Generic" (where the app swallows T) and "3D View"; the arrows, Esc and T registered in "3D View" never
+  arrived, Enter did. ``part_show``'s Esc sits there too: whoever needs Esc first adds a function to
+  ``part_show.ESC_FIRST``. And a window-manager property with ``update=`` updates the whole scene at every set: a list
+  that is read again after an update then reads itself again for ever – use ``get=`` / ``set=``.
 - **GitHub's `schedule` is no clock** (task 0584e): the merge train's `cron: "4,19,34,49 * * * *"` (every 15 min) ran 26
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
