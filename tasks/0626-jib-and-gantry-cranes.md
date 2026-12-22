@@ -51,4 +51,37 @@ Beside the overhead crane a workshop or yard can have a pillar jib, a wall jib, 
 
 ## Report – 0626a (0626b adds its own section below)
 
-_Not started._
+**State:** built and tested, full run green; the pictures wait for the owner's OK, then queue with `--no-version`.
+
+**What was made (no button yet – 0626b):** four new kinds beside the overhead crane: **pillar jib**, **wall jib**, **gantry**
+(rails or tyres, one or two girders, cantilevers on either side) and **semi-gantry**. Shapes, sizes, rig and zones in the new
+`core/workshop_crane_kinds.py`, reached through `core/workshop_crane.py` (same functions for every kind); 0617's hoist,
+trolley, crab, hook block and rope are used again. `blender/workshop_crane.py`: a slew is a Rotate joint, a travel a Slide;
+poses, lead motions, "Lift and move" and a built animation work as for the overhead crane. Hand-over for 0626b:
+`tasks/0626/KINDS-API.md` (choices, origins, zones to test a room with). Invented shapes; sizes are rules of thumb, their
+sources are at the top of the module. Nothing says a crane is safe.
+
+**Tested (4-core web machine and GitHub):**
+- 200 random cranes per kind: closed solids, no part through another over the whole travel, every part inside a zone. (0617's
+  hook block has small open pieces of its own – rope arcs, the hook; left as they were, not counted.)
+- Joints right at both limits, rope plumb, hook where `hook_point` says – also turned, tilted, saved and opened again.
+- Triangles: at most about 39,100 found (limit 40,000) – a tall two-girder gantry with walkway and ladder.
+- The overhead crane is unchanged: frozen numbers of the code before this task; the tester compared 340 random ones too.
+
+**Independent tester (a subagent that did not write the code):** eight faults, all fixed, its 71 tests are in the suite. The two
+that mattered: a double-girder gantry's pendant arm ran through its control cabinet (91 mm) at some pendant places; and
+changing a wall jib's capacity, or a jib into a gantry, **deleted a joint the user had made on the hook**. Joints are now
+changed in place. Found while fixing it, older than this task (0617): **removing** a crane sent a load on its hook to the
+origin and left a broken joint – fixed for every kind.
+
+**GitHub:** 2 runs. The first push was meant as a lane run but ran in full mode (red: a tall gantry over the triangle limit and
+two older tests that used "GANTRY" as their example of an unknown kind). The `[full run]` 51178315631 was green first time,
+170 jobs, 19.7 min.
+
+**Pictures:** `tasks/0626/1_pillar_small.jpg` … `9_gantry_tyres.jpg` (`tools/workshop_crane_kinds_pictures.py`).
+
+**Model and effort:** Opus · High, right for this one (new geometry; the tester found faults the author's tests had not).
+
+**Open:** a load hung on the hook by the user's own joint keeps its place when the crane gets another size; it rides on, but is
+not moved to the new hook height (as for the overhead crane before). On 32–50 t two-girder cranes the power collector's bracket
+sinks 13–35 mm into the end carriage – the overhead crane has the same and had to stay the same. Not made: see KINDS-API.md.
