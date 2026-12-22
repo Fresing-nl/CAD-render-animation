@@ -11,14 +11,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 0815 · claude/sleepy-lovelace-grotoy · 44f34eb20a1d1d7e08a9b08f10cfd41031c971f1 · run 51175860712 · queued 22 Dec 23:08
 
-## On the train
-
-train no version · train/no-version-22-Dec-2304 · 3865f298d66e19f673a0625cab51d78ba6bea9ba · tasks 0770 · started 22 Dec 23:04 · re-runs 1
-task 0770 · claude/ecstatic-turing-umwhx3 · 4082114a984142cfb48033cbd8cccf22dfb63d81 · run 51171354243 · no version · queued 22 Dec 22:58
-
 ## Left the train
 
-- 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
 - 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
 - 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
 - 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
@@ -48,3 +42,4 @@ task 0770 · claude/ecstatic-turing-umwhx3 · 4082114a984142cfb48033cbd8cccf22df
 - 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
 - 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
 - 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
+- 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
