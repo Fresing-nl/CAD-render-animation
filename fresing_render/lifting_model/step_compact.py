@@ -1,7 +1,8 @@
 """A STEP file made smaller without changing what is in it (task 0807b).
 
 OpenCascade writes every point, direction and vector once per use and every number with 17 digits. Here equal ones are
-written once, numbers are rounded far below OpenCascade's own tolerance (a point to 1e-9 mm, a direction to 1e-14) and the entities
+written once, numbers are rounded far below OpenCascade's own tolerance (a point to 1e-9 mm, a direction to 1e-14)
+and the entities
 are numbered again: the same solids, faces, names and colours in a little over half the bytes. Plain text work on what
 OpenCascade writes (one entity after the other, ``#12 = NAME(…);``, long ones over several lines); a file that looks
 different is left as it is."""

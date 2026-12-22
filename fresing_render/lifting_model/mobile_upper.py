@@ -19,6 +19,7 @@ from . import hooks as H
 from .mobile_carrier import Look, _louvred, both_sides, outside, rbox, soft_box
 
 LUG_T = 60.0
+FOLDS = 4                                           # flats in each lower corner of the boom
 
 
 def lug_y(c) -> float:
@@ -321,8 +322,18 @@ def cylinder(root: Asm, L, light: bool) -> None:
 # the boom
 
 def section_profile(w: float, h: float, r: float, rt: float) -> list:
-    """A boom section's outline (y, z) round its middle: the lower corners with radius r, the upper ones rt."""
-    return D.rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], (r, r, rt, rt))
+    """A boom section's outline (y, z) round its middle, folded from plate as real booms are: the lower corners (radius r)
+    in ``FOLDS`` flats, the upper ones (rt) in one. Flats, not arcs: a round corner 10 m long is hundreds of slivers, and
+    the clash check compares every section with every other one at every moment (4 x as long with arcs)."""
+    out = []
+    for sy, sz, q, n in ((-1, -1, r, FOLDS), (1, -1, r, FOLDS), (1, 1, rt, 1), (-1, 1, rt, 1)):
+        cy, cz = sy * (w / 2 - q), sz * (h / 2 - q)
+        turn = [90.0 * k / n for k in range(n + 1)]                 # 0: the side's wall, 90: the bottom or top
+        if (sy < 0) == (sz > 0):
+            turn.reverse()
+        # upright side first or last, so that the outline runs one way round
+        out += [(cy + sy * q * math.cos(math.radians(a)), cz + sz * q * math.sin(math.radians(a))) for a in turn]
+    return out
 
 
 class Boom:
@@ -419,15 +430,14 @@ def _between(x: float, half: float, rings: list) -> float:
 
 
 def _slide_blocks(a: Asm, B: Boom, k: int, a1: float) -> None:
-    """The slide blocks in a section's mouth the next one runs on: a round one below, one above."""
-    c = B.c
-    w, h, _r = B.size(k)
-    ring = g.cut(B.prism(k, a1 - 130.0, a1 - 3.0, -c.wall - 0.6), B.prism(k + 1, a1 - 140.0, a1 + 10.0, 1.6))
-    x = B.xp + a1 - 200.0
-    low = K.largest(g.common(ring, g.box(x, -w, B.zp - h, 400.0, 2 * w, 0.78 * h)))
-    up = K.largest(g.common(ring, g.box(x, -0.36 * w, B.zp + 0.2 * h, 400.0, 0.72 * w, h)))
-    for s in (low, up):
-        K.put(a, Part("BOOM SLIDE BLOCK", s, D.BLACK))
+    """The slide block in a section's mouth that the next one runs on: a flat pad under it, 2 mm clear."""
+    w, h, r = B.size(k + 1)
+    flat = w - 2 * r - 10.0
+    top = B.zp - h / 2 - 2.0
+    z0 = B.zp - B.size(k)[1] / 2 + B.c.wall + 0.6
+    if flat < 40.0 or top - z0 < 3.0:
+        return
+    K.put(a, Part("BOOM SLIDE BLOCK", g.box(B.xp + a1 - 130.0, -flat / 2, z0, 127.0, flat, top - z0), D.BLACK))
 
 
 def _on_base(a: Asm, c, L, B: Boom, lk: Look, e: dict, rpin, light: bool) -> None:

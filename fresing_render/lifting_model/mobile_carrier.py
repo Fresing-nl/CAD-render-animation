@@ -376,7 +376,8 @@ def _side_item(kind, x0, x1, ya, yb, z0, z1, light) -> list:
         out = [(Part("FUEL TANK", K.largest(s), K.STEEL), 0.0)]
         if not light:
             band = g.cut(g.prism(D.round_rect(wd + 8, z1 - z0 - 32.0, 0.9 * q + 4, mid), 45.0, D._face((-22.5, 0, 0))),
-                         g.prism(prof, 60.0, D._face((-30, 0, 0))))
+                         # (1.5 mm of air: meshed, a strap right on the round corners cuts into them)
+                         g.prism(D.round_rect(wd + 3, z1 - z0 - 37.0, 0.9 * q + 1.5, mid), 60.0, D._face((-30, 0, 0))))
             strap = Part("TANK STRAP", band, D.BLACK)
             out += [(strap, u * (x1 - x0)) for u in (-0.3, 0.3)]
         return out
