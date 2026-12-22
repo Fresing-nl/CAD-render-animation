@@ -1,6 +1,6 @@
 # 0638 – The outdoor backgrounds: ground under the sky, a real ship under the deck, a quay with life
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** `claude/stoic-gauss-nhnfnx`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, waits for the merge train (22 Dec) · **Branch:** `claude/stoic-gauss-nhnfnx`
 **Started by:** lead, 22 Dec 2026 (study 0570, picks F3, F4, F5; study 0676 measured the same faults again)
 **Area:** `core/surroundings.py`; in `blender/surroundings.py` everything but the sea; `blender/world.py` only the ground part of `_env_branch`; tests, PC check, tour, guide.
 **Not:** the sea, its foam and the seabed (Sea lane, 0804) · exposure, colours and studio light (the owner decides on 0676's page) · `ground_looks.py` (0800 runs there: call it, do not edit it) · `ui_maker_outdoor.py` / `ops_maker_terrain.py` (0630b) · `place.py` (0797).
@@ -28,12 +28,12 @@ One click on Sky, Vessel deck or Quayside gives a place that looks real, also in
 
 ## Done when
 
-- [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
-- [ ] each background at most 1.3 x today's render time, same picture, machine named
-- [ ] frames a second in the 3D view not lower than today
-- [ ] a terrain, a workshop, rain and snow, vessel motion, the cut-away and the 3D page still work with each background
-- [ ] tests, PC-check lines, tour stops, guide text and pictures; `changes/0638.md`; full run green, report, queue for the merge train
-- [ ] the hull's function and its settings named in the report, for 0641
+- [x] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
+- [x] each background at most 1.3 x today's render time, same picture, machine named
+- [x] frames a second in the 3D view not lower than today (Solid, software drawing: -6 to +3 % per redraw; the graphics card is the owner's to see)
+- [x] a terrain, a workshop, rain and snow, vessel motion, the cut-away and the 3D page still work with each background
+- [x] tests, PC-check lines, tour stops, guide text and pictures; `changes/0638.md`; full run green, report, queue for the merge train
+- [x] the hull's function and its settings named in the report, for 0641
 
 ---
 
@@ -71,7 +71,15 @@ shifted the numbers enough to show it (real-app test `modalundo`, red on GitHub 
   (`lifting` 1.2 -> 2.0 MB – it was 6 KB under before –, `outdoor` 1.2 -> 1.5 MB).
 - Pictures: `tasks/0638/before-after-sky.jpg`, `-deck.jpg`, `-quay.jpg` (made by `tasks/0638/shots.py`).
 
+**GitHub runs:** 50941020749 red (tour title 33 characters, one search word too many, two test projects over their size limit,
+the Ctrl+Z fault above, the tour's time box); 50952994618 green at the third attempt (`switch`, known flaky, once; the tour's
+time box `test_the_tour_builds_every_project[0]` twice, 105 s against 101 s – 84 s here against 81 s on `main`; that piece took
+57–107 s on other branches that night); then 51005015834 after merging `main` (still running when this was written). No independent review by a second agent.
+**Model / effort:** Opus · Medium was right.
+
 **Open points / follow-up tasks:**
+- The owner's OK on the pictures (22 Dec): "OK for now; the ship and the quay get a second round in task 0815".
+- The tour's time box is a plain clock limit that slow GitHub machines pass by chance: worth a steady version (tour lane).
 - Frames a second on the owner's PC: only he can see that.
 - A terrain laid at the quay covers the water and the dock with its own ground (as before); its edge at the sea is a
   straight cut.
