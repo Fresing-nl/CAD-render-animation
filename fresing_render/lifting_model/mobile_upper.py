@@ -165,7 +165,7 @@ def houses(sup: Asm, c, L, f: dict, lk: Look, light: bool) -> None:
         if not light:
             xe, ye = ex0 + 170.0, 0.5 * (ey0 + ey1)
             pipe = g.fuse(g.cyl(70.0, 260.0, (xe, ye, ez + 0.5)), g.cyl(38.0, 380.0, (xe, ye, ez + 0.5)),
-                          g.sphere(38.0, (xe, ye, ez + 380.5)), g.cyl(38.0, 110.0, (xe, ye, ez + 380.5), (-1, 0, 0)))
+                          g.sphere(40.0, (xe, ye, ez + 380.5)), g.cyl(38.0, 110.0, (xe, ye, ez + 380.5), (-1, 0, 0)))
             K.put(sup, Part("EXHAUST PIPE", pipe, K.STEEL))
     if light:
         return
@@ -385,9 +385,7 @@ def boom(sup: Asm, c, L, f: dict, lk: Look, light: bool) -> Asm:
         if k == 1:
             outer += K.lug_pair(rpin, (0, 0, 1), e["w"] + 10.0, 40.0, e["lug"], zp - c.boom_h / 2 - rpin[2] + B.r1 * 0.6, e["pin"] + 1.0)
             if not light:
-                outer += [B.prism(1, a1 - 190.0, a1, 22.0), B.prism(1, a1 - 720.0, a1 - 680.0, 22.0),
-                          B.prism(1, 0.40 * c.L0 - 1.25 * e["lug"], 0.40 * c.L0 - 1.25 * e["lug"] + 50.0, 22.0),
-                          B.prism(1, 0.40 * c.L0 + 1.25 * e["lug"] - 50.0, 0.40 * c.L0 + 1.25 * e["lug"], 22.0)]
+                outer += [B.prism(1, u, v, 22.0) for u, v in _rings(c, B, e)]
         elif not last and not light:                                # a collar before the next bigger section's mouth
             outer.append(B.prism(k, a1 - 38.0, a1, B.q))
         shape = g.fuse(*outer)
@@ -404,6 +402,20 @@ def boom(sup: Asm, c, L, f: dict, lk: Look, light: bool) -> Asm:
             _on_base(a, c, L, B, lk, e, rpin, light)
     head(a, c, L, B, light)
     return a
+
+
+def _rings(c, B: Boom, e: dict) -> list:
+    """The stiffening rings round the base section (from, to along the boom): its mouth, one behind it, one each side of
+    the luffing cylinder's lugs."""
+    a1, at, lug = B.secs[0]["a1"], 0.40 * c.L0, 1.25 * e["lug"]
+    return [(a1 - 190.0, a1), (a1 - 720.0, a1 - 680.0), (at - lug, at - lug + 50.0), (at + lug - 50.0, at + lug)]
+
+
+def _between(x: float, half: float, rings: list) -> float:
+    """The place nearest ``x`` where something 2 x ``half`` long lies between the rings."""
+    tries = [x] + [v for u, w in rings for v in (u - half - 12.0, w + half + 12.0)]
+    free = [t for t in tries if all(t + half + 5.0 < u or t - half - 5.0 > w for u, w in rings)]
+    return min(free or [x], key=lambda t: abs(t - x))
 
 
 def _slide_blocks(a: Asm, B: Boom, k: int, a1: float) -> None:
@@ -435,12 +447,12 @@ def _on_base(a: Asm, c, L, B: Boom, lk: Look, e: dict, rpin, light: bool) -> Non
         for sy in ((-1,) if lk.jib else (-1, 1)):
             both_sides(a, q, xp + at, sy, w / 2, zs)
     if lk.jib:
-        _jib(a, c, B, light)
+        _jib(a, c, B, [] if light else _rings(c, B, e), light)
     if lk.guy:
         _guy(a, c, B, light)
 
 
-def _jib(a: Asm, c, B: Boom, light: bool) -> None:
+def _jib(a: Asm, c, B: Boom, rings: list, light: bool) -> None:
     """The folding jib carried along the boom's left side: a slim lattice on two brackets."""
     s = min(0.36 * c.boom_h, 420.0)
     a0, a1 = 0.30 * c.L0, B.secs[0]["a1"] - 260.0
@@ -463,7 +475,7 @@ def _jib(a: Asm, c, B: Boom, light: bool) -> None:
     for q in fr:
         K.put(sub, Part("FOLDING JIB FRAME", q, K.BOOM_YELLOW))
     K.lattice(sub, kit, "FOLDING JIB", (B.xp, y, z), (1, 0, 0), (0, 0, 1), s, a0, a1, r, 0.6 * r)
-    for x in (a0 + 0.12 * (a1 - a0), a0 + 0.86 * (a1 - a0)):
+    for x in (_between(a0 + u * (a1 - a0), 40.0, rings) for u in (0.12, 0.86)):
         q = [g.box(B.xp + x - 40, c.boom_w / 2, z - e - 60.0, 80.0, y + e - c.boom_w / 2, 59.0),
              g.box(B.xp + x - 40, c.boom_w / 2, z - e - 60.0, 80.0, 16.0, 2 * e + 60.0),
              g.box(B.xp + x - 40, y + e + 1.0, z - e - 60.0, 80.0, 16.0, 200.0)]

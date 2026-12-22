@@ -574,7 +574,7 @@ def bonnet(car: Asm, c, p, lk: Look, light: bool) -> None:
     top = min(p["cab_top"] - 120.0, z1 + 560.0)
     if top - z1 > 250.0:
         pipe = g.fuse(g.cyl(95.0, top - z1 - 160.0, (xe, ye, z1 + 0.5)), g.cyl(48.0, top - z1 - 60.0, (xe, ye, z1 + 0.5)),
-                      g.sphere(48.0, (xe, ye, top - 60.0)), g.cyl(48.0, 150.0, (xe, ye, top - 60.0), (-1, 0, 0)))
+                      g.sphere(50.0, (xe, ye, top - 60.0)), g.cyl(48.0, 150.0, (xe, ye, top - 60.0), (-1, 0, 0)))
         K.put(car, Part("EXHAUST PIPE", pipe, K.STEEL))
 
 
