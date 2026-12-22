@@ -44,7 +44,7 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0807b – Mobile cranes (AT-40, 100, 250, 500)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0807a · **Area:** `lifting_model/mobile.py`, `data/lifting/AT-*`
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/funny-franklin-8vno1q` · **Area:** `lifting_model/mobile.py`, `data/lifting/AT-*`
 Carrier with frame, both cabs, engine house, mudguards and decks; steered axles; outriggers with cylinders and pads; boom with a rounded lower side, wear pads and a real head with sheaves; counterweight in slabs; luffing cylinder; winch. The four sizes must differ as real ones do: today AT-100 and AT-500 look alike.
 
 # 0807c – Crawler cranes (CC-100, 300, 750, 1600)

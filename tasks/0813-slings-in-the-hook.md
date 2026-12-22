@@ -1,6 +1,6 @@
 # 0813 – Slings and links that really hang in the hook
 
-**Who:** worker · **Model:** Opus · effort High (new shapes, and the lift's sums must stay right) · **Status:** open – waits: 0807a and 0735 merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new shapes, and the lift's sums must stay right) · **Status:** running (22 Dec 2026) · **Branch:** `claude/exciting-pasteur-l57zkh`
 **Started by:** lead, 22 Dec 2026 (owner, on 0807a's pictures: "The hooks looks good, but slings dont hook around it")
 **Area:** `blender/lifting_rig.py` (`_draw`, `_draw_wrap_spreader`), `core/lifting_shapes.py` (additive), their tests, tour, PC check, guide picture
 **Not:** the hooks themselves (`lifting_model/hooks.py`, 0807) · the gear window and its pictures · swinging (0803) · points and slings in one set (0656) · the rating of drops (0812)
