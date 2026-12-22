@@ -20,7 +20,7 @@ from statistics import NormalDist
 
 import numpy as np
 
-from .plant_shapes import MeshBuf, fbm, icosphere, tube
+from .plant_shapes import MeshBuf as _MeshBuf, fbm, icosphere, tube
 
 
 # ---- the light on the bed --------------------------------------------------------------------------------------
@@ -64,6 +64,18 @@ class Floor:
     muck: float = 0.15                       # ... a dark patch,
     clay: float = 0.0                        # ... a strip of clay
     rooted: float = 0.0                      # share of the places on bare rock where a plant can hold on
+
+
+class MeshBuf(_MeshBuf):
+    """The plants' mesh buffer, for shapes whose faces have three, four or more corners in one go."""
+
+    def faces(self, faces, mat: str, base: int = 0, u=None):
+        if isinstance(faces, np.ndarray):
+            return super().faces(faces, mat, base, u)
+        sizes = np.array([len(f) for f in faces])
+        for k in np.unique(sizes):
+            super().faces([f for f, n in zip(faces, sizes) if n == k], mat, base,
+                          None if u is None else np.asarray(u)[sizes == k])
 
 
 SAND = ((0.21, 0.175, 0.12), (0.125, 0.110, 0.080))

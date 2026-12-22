@@ -1005,16 +1005,17 @@ def _fill(me, buf) -> None:
         me.attributes.new("foot", "FLOAT", "POINT").data.foreach_set("value", np.arange(len(buf), dtype=np.float32))
         me.update()
         return
-    count = np.array([len(f) for f in buf.f], np.int32)
+    faces, mats = buf.f, buf.m
+    count = np.array([len(f) for f in faces], np.int32)
     v = buf.verts()
     me.vertices.add(len(v))
     me.vertices.foreach_set("co", v.astype(np.float32).ravel())
     me.loops.add(int(count.sum()))
-    me.loops.foreach_set("vertex_index", np.array([i for f in buf.f for i in f], np.int32))
+    me.loops.foreach_set("vertex_index", np.array([i for f in faces for i in f], np.int32))
     me.polygons.add(len(count))
     me.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(count)[:-1]]).astype(np.int32))
-    kinds = sorted(set(buf.m))
-    me.polygons.foreach_set("material_index", np.array([kinds.index(m) for m in buf.m], np.int32))
+    kinds = sorted(set(mats))
+    me.polygons.foreach_set("material_index", np.array([kinds.index(m) for m in mats], np.int32))
     me.polygons.foreach_set("use_smooth", np.ones(len(count), bool))
     me.update(calc_edges=True)
     if not set(kinds) & set(F.PLANTS):
