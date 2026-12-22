@@ -1,0 +1,859 @@
+"""A vehicle on its wheels (task 0847a, study 0598 V1): wheels, steering and suspension as plain joints – no Blender.
+
+**One text for one vehicle – the spec** (a plain dict, kept as JSON): the vehicle's frame, its axles, per side the wheel,
+the knuckle and the suspension's parts and points, the steering wheel, the coupling. ``vehicle_find.py`` proposes it from
+a model's shapes; a library vehicle (task 0836) brings it ready. The format is described in ``tasks/0847/RIG-API.md``.
+
+**The plan.** ``plan(spec)`` turns the spec into a list of ``Joint``s: which parts, on which other joint, about or along
+which axis, and the **table** by which it follows one of the leaders. Only three kinds of joints are leaders – values a
+user, a lead motion, an animation step or a drive (0846c) sets:
+
+* ``steer``            the angle of a bicycle's front wheel, + = left: tan(steer) = |L| x the curve's 1/R. Every steered
+                       wheel gets its own angle from it (Ackermann, about the line of the axles that do not steer);
+* ``<axle><side>.roll``    the wheel's turn, + = forward: metres rolled / tyre radius;
+* ``<axle><side>.travel``  metres the wheel centre stands higher against the body than in the CAD.
+
+Everything else (arms, uprights, dampers, tie rods, rack, track rod, steering wheel) follows them by tables, so the app
+needs no Python while it plays. The tables of the planar suspensions come from the app's mechanism solver
+(``core/linkages.py``), as study 0306's ``tasks/0598/proto/kin.py`` (a test holds them equal).
+
+Vehicle frame: x forward, y left, z up, metres; z = 0 the ground, x = 0 the front axle, y = 0 the middle.
+Sides: "L", "R", or "M" for a single wheel in the middle.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import linkages as LK
+
+FORMAT = 1
+NONE, SIMPLE, WISHBONE, STRUT, TRAILING, RIGID = "NONE", "SIMPLE", "DOUBLE_WISHBONE", "STRUT", "TRAILING_ARM", "RIGID"
+KINDS = (NONE, SIMPLE, WISHBONE, STRUT, TRAILING, RIGID)
+WORDS = {NONE: "None", SIMPLE: "Up and down", WISHBONE: "Double wishbone", STRUT: "Strut", TRAILING: "Trailing arm",
+         RIGID: "Rigid axle"}
+SIDES = {"L": 1.0, "R": -1.0, "M": 1.0}
+SIDE_WORDS = {"L": "left", "R": "right", "M": ""}
+# the parts a kind moves besides wheel and knuckle: (role, words, needed)
+ROLES = {
+    NONE: (), SIMPLE: (),
+    WISHBONE: (("lower_arm", "lower arm", True), ("upper_arm", "upper arm", True)),
+    STRUT: (("lower_arm", "lower arm", True), ("damper_high", "strut's rod", False)),
+    TRAILING: (("arm", "trailing arm", True),),
+    RIGID: (),
+}
+MORE_ROLES = (("damper_low", "damper's lower part"), ("damper_high", "damper's upper part"), ("spring", "spring"),
+              ("tie_rod", "tie rod"))
+NEED = {WISHBONE: ("lca_in_f", "lca_in_r", "lca_out", "uca_in_f", "uca_in_r", "uca_out"),
+        STRUT: ("lca_in_f", "lca_in_r", "lca_out", "strut_top"), TRAILING: ("arm_pivot",)}
+POINT_WORDS = {
+    "lca_in_f": "the lower arm's round holes on the body", "lca_in_r": "the lower arm's round holes on the body",
+    "lca_out": "the lower arm's outer joint", "uca_in_f": "the upper arm's round holes on the body",
+    "uca_in_r": "the upper arm's round holes on the body", "uca_out": "the upper arm's outer joint",
+    "strut_top": "the strut's top", "arm_pivot": "the arm's round hole on the body"}
+
+ROWS = 37                       # keys of a suspension table (the study's)
+STEER_ROWS = 41                 # keys of a steering table
+SKEW_ARMS = 10.0                # degrees: two wishbones' pivots may point this far apart (the mechanism is flat)
+SKEW_ALONG = 25.0               # … and a wishbone's pivot off the vehicle's length
+SKEW_TRAILING = 30.0            # … and a trailing arm's off its width
+MAX_STEER = math.radians(35.0)
+RATIO = 15.0                    # turns of the steering wheel per turn of the wheels (a car's usual 14 – 18)
+X, Y, Z = np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])
+
+
+class NoFit(ValueError):
+    """A suspension kind does not fit the parts: the text says why, in words."""
+
+
+# ---------------------------------------------------------------------------------------------------- small helpers
+
+def unit(v) -> np.ndarray:
+    v = np.asarray(v, float)
+    n = float(np.linalg.norm(v))
+    return v / n if n > 1e-12 else v * 0.0
+
+
+def angle_between(a, b) -> float:
+    """Degrees between two lines (their directions' signs do not count)."""
+    return math.degrees(math.acos(min(1.0, abs(float(unit(a) @ unit(b))))))
+
+
+def turn(axis, angle: float) -> np.ndarray:
+    """3 x 3: right-handed turn about ``axis``."""
+    a = unit(axis)
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + math.sin(angle) * K + (1 - math.cos(angle)) * (K @ K)
+
+
+def turn_about(p, axis, angle: float) -> np.ndarray:
+    """4 x 4: turn about the line through ``p`` along ``axis``."""
+    M = np.eye(4)
+    M[:3, :3] = turn(axis, angle)
+    M[:3, 3] = np.asarray(p, float) - M[:3, :3] @ np.asarray(p, float)
+    return M
+
+
+def shift(d) -> np.ndarray:
+    M = np.eye(4)
+    M[:3, 3] = d
+    return M
+
+
+def key(axle: int, side: str = "", what: str = "") -> str:
+    """The name of a joint inside a vehicle: ``key(0, "L", "roll")`` = "1L.roll"."""
+    return f"{axle + 1}{side}" + (f".{what}" if what else "")
+
+
+def axle_name(spec: dict, i: int) -> str:
+    n = str(spec["axles"][i].get("name") or "")
+    if n:
+        return n
+    last = len(spec["axles"]) - 1
+    return "Front" if i == 0 else "Rear" if i == last else f"Axle {i + 1}"
+
+
+def wheel_words(spec: dict, i: int, side: str) -> str:
+    """"Front left", "Rear right", "Front" (a single wheel)."""
+    return f"{axle_name(spec, i)} {SIDE_WORDS[side]}".strip()
+
+
+def sides_of(axle: dict) -> list:
+    return [s for s in ("L", "R", "M") if s in axle.get("sides", {})]
+
+
+def stations(spec: dict) -> list:
+    """[(axle number, side, its data)], front to back, left first."""
+    return [(i, s, a["sides"][s]) for i, a in enumerate(spec["axles"]) for s in sides_of(a)]
+
+
+def centre(side: dict) -> np.ndarray:
+    return np.asarray(side["wheel"]["at"], float)
+
+
+def radius(side: dict) -> float:
+    return float(side["wheel"]["r"])
+
+
+def axle_x(axle: dict) -> float:
+    return float(np.mean([centre(axle["sides"][s])[0] for s in sides_of(axle)]))
+
+
+# ---------------------------------------------------------------------------------------------------- steering
+
+def steered(spec: dict) -> list:
+    return [i for i, a in enumerate(spec["axles"]) if a.get("steered") and sides_of(a)]
+
+
+def turn_line(spec: dict) -> float:
+    """x of the line the vehicle turns about: the middle of the axles that do not steer; all steer: of all."""
+    st = set(steered(spec))
+    xs = [axle_x(a) for i, a in enumerate(spec["axles"]) if i not in st and sides_of(a)]
+    return float(np.mean(xs or [axle_x(a) for a in spec["axles"] if sides_of(a)] or [0.0]))
+
+
+def steer_base(spec: dict) -> float:
+    """|L|: from the turning line to the steered axle furthest from it (m); 0 = this vehicle does not steer."""
+    xc = turn_line(spec)
+    return max((abs(axle_x(spec["axles"][i]) - xc) for i in steered(spec)), default=0.0)
+
+
+def curve_of(spec: dict, steer: float) -> float:
+    """1 / R of the way of the turning line's middle, + = left."""
+    L = steer_base(spec)
+    return math.tan(steer) / L if L > 1e-6 else 0.0
+
+
+def steer_of(spec: dict, curve: float) -> float:
+    """The Steer joint's value for a way's 1 / R – what a drive writes."""
+    return math.atan(curve * steer_base(spec))
+
+
+def heading(spec: dict, at, curve: float) -> float:
+    """The direction a wheel at ``at`` must roll in on a curve (rad, + = left)."""
+    return math.atan2(curve * (float(at[0]) - turn_line(spec)), 1.0 - curve * float(at[1]))
+
+
+def largest_steer(spec: dict) -> float:
+    """The Steer value at which the innermost steered wheel stands at the vehicle's largest angle."""
+    most = float(spec.get("max_steer") or MAX_STEER)
+    at = [centre(d) for i, _s, d in stations(spec) if i in steered(spec)]
+    if not at or steer_base(spec) < 1e-6:
+        return 0.0
+
+    def worst(v):
+        c = curve_of(spec, v)
+        return max(abs(heading(spec, p, s * c)) for p in at for s in (1.0, -1.0))
+    lo, hi = 0.0, min(most, math.radians(80.0))
+    if worst(hi) <= most:
+        return hi
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if worst(mid) <= most else (lo, mid)
+    return lo
+
+
+def knuckle_angle(pin, wheel_axis, want: float) -> float:
+    """The turn about the (leaning) king pin that makes the wheel roll in direction ``want``."""
+    pin, a0 = unit(pin), unit(wheel_axis)
+    zero = math.atan2(-a0[0], a0[1])
+
+    def head(phi):
+        a = turn(pin, phi) @ a0
+        return math.atan2(-a[0], a[1]) - zero
+    lo, hi = want - 0.35, want + 0.35
+    if (head(lo) - want) * (head(hi) - want) > 0:
+        return want
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if head(mid) < want else (lo, mid)
+    return (lo + hi) / 2
+
+
+def king_pin(axle: dict, side: str) -> tuple:
+    """(a point, the direction upwards) of the line a wheel is steered about."""
+    d = axle["sides"][side]
+    pt, kind = d.get("points", {}), axle.get("suspension", NONE)
+    if kind == WISHBONE and "lca_out" in pt and "uca_out" in pt:
+        p, q = pt["lca_out"], pt["uca_out"]
+    elif kind == STRUT and "lca_out" in pt and "strut_top" in pt:
+        p, q = pt["lca_out"], pt["strut_top"]
+    elif "kingpin" in pt:
+        p = np.asarray(pt["kingpin"], float)
+        q = pt.get("kingpin_top", p + Z)
+    else:
+        p = centre(d)
+        q = p + Z
+    p, v = np.asarray(p, float), unit(np.asarray(q, float) - np.asarray(p, float))
+    return p, (v if v[2] >= 0 else -v)
+
+
+# ---------------------------------------------------------------------------------------------------- suspension tables
+
+def mechanism(kind: str, p: dict):
+    """(linkage, the wheel's link, its links' names) of a flat suspension; ``p``: 2D points by name (the study's
+    ``proto/kin.py``; the strut is its MACPHERSON)."""
+    if kind == TRAILING:
+        return LK.Linkage(["Body", "Arm"], pins=[LK.Pin(0, 1, p["arm_pivot"])], input=("pin", 0)), 1
+    low = LK.Pin(0, 1, p["lca_in"]), LK.Pin(1, 2, p["lca_out"])
+    if kind == WISHBONE:
+        return LK.Linkage(["Body", "Lower arm", "Upright", "Upper arm"],
+                          pins=[*low, LK.Pin(2, 3, p["uca_out"]), LK.Pin(3, 0, p["uca_in"])], input=("pin", 0)), 2
+    top, o = p["strut_top"], p["lca_out"]
+    return LK.Linkage(["Body", "Lower arm", "Upright", "Strut rod"], pins=[*low, LK.Pin(3, 0, top)],
+                      slides=[LK.Slide(2, 3, top, (top[0] - o[0], top[1] - o[1]))], input=("pin", 0)), 2
+
+
+def poses(kind: str, p: dict, travel, up=(0.0, 1.0), n: int = ROWS) -> tuple:
+    """(travels, [links' poses per travel]): the mechanism at ``n`` wheel heights from ``travel[0]`` to ``travel[1]``
+    and at 0. The solver walks from the CAD pose out to both ends. Where it cannot follow any more the rows end there:
+    the caller compares with what it asked for. Raises ``NoFit`` when it cannot move at all."""
+    try:
+        lk, wl = mechanism(kind, p)
+    except (LK.SetupError, ValueError) as exc:
+        raise NoFit(str(exc)) from exc
+    wheel = p["wheel"]
+    meas = LK.Height(wl, wheel, wheel, up)
+    want = np.unique(np.concatenate([np.linspace(travel[0], travel[1], n), [0.0]]))
+    want = want[np.concatenate([[True], np.diff(want) > 1e-9])]
+    rows = {}
+    for part in (want[want >= -1e-12], want[want < -1e-12][::-1]):
+        s = LK.Solver(lk)
+        s.reset()
+        s.solve(0.0)
+        for t in part:
+            if abs(t) > 1e-12:
+                try:
+                    s.value_for(meas, float(t))
+                except LK.Unreachable:
+                    break
+            rows[0.0 if abs(t) <= 1e-12 else float(t)] = [tuple(q) for q in s.poses]
+    ts = sorted(rows)
+    if len(ts) < 2:
+        raise NoFit("the mechanism cannot move the wheel up or down from here")
+    return np.array(ts), [rows[t] for t in ts]
+
+
+class Plane:
+    """The plane a suspension moves in: normal ``n`` (a turn about it takes the first direction into the second)."""
+
+    def __init__(self, n, out):
+        self.n = unit(n)
+        out = np.asarray(out, float)
+        self.e1 = unit(out - self.n * (out @ self.n))
+        self.e2 = np.cross(self.n, self.e1)
+
+    def at(self, p) -> tuple:
+        p = np.asarray(p, float)
+        return float(p @ self.e1), float(p @ self.e2)
+
+    @property
+    def up(self) -> tuple:
+        return float(self.e1[2]), float(self.e2[2])
+
+
+def plane_of(kind: str, side: str, pt: dict) -> Plane:
+    """The plane of a wheel's suspension from its points; raises ``NoFit`` in words."""
+    for k in NEED.get(kind, ()):
+        if k not in pt:
+            raise NoFit(f"{POINT_WORDS[k]} was not found")
+    s = SIDES[side]
+    if kind == TRAILING:
+        d = np.asarray(pt.get("arm_axis", Y), float)
+        if angle_between(d, Y) > SKEW_TRAILING:
+            raise NoFit(f"the arm's hole points {angle_between(d, Y):.0f}° away from the vehicle's width: this is not a "
+                        "trailing arm")
+        return Plane(-d if d[1] > 0 else d, X)
+
+    def along(a, b):
+        v = np.asarray(pt[a], float) - np.asarray(pt[b], float)
+        return v if np.linalg.norm(v) > 1e-6 else np.asarray(pt.get(a[:3] + "_axis", X), float)
+    d = along("lca_in_f", "lca_in_r")
+    if angle_between(d, X) > SKEW_ALONG:
+        raise NoFit(f"the lower arm's holes point {angle_between(d, X):.0f}° away from the vehicle's length")
+    if kind == WISHBONE:
+        u = along("uca_in_f", "uca_in_r")
+        if angle_between(d, u) > SKEW_ARMS:
+            raise NoFit(f"the two arms' holes point {angle_between(d, u):.0f}° away from each other: they cannot move in "
+                        "one plane")
+    return Plane(d * s if d[0] > 0 else -d * s, Y * s)
+
+
+def flat_points(kind: str, side: str, d: dict, plane: Plane) -> dict:
+    pt = d["points"]
+    out = {"wheel": plane.at(centre(d))}
+    mid = lambda a, b: (np.asarray(pt[a], float) + np.asarray(pt[b], float)) / 2     # noqa: E731
+    if kind == TRAILING:
+        out["arm_pivot"] = plane.at(pt["arm_pivot"])
+        return out
+    out["lca_in"], out["lca_out"] = plane.at(mid("lca_in_f", "lca_in_r")), plane.at(pt["lca_out"])
+    if kind == WISHBONE:
+        out["uca_in"], out["uca_out"] = plane.at(mid("uca_in_f", "uca_in_r")), plane.at(pt["uca_out"])
+    else:
+        out["strut_top"] = plane.at(pt["strut_top"])
+    return out
+
+
+@dataclass
+class Moves:
+    """One wheel's suspension worked out: per travel each link's turn, and the numbers a user compares with the CAD."""
+    plane: Plane
+    travel: np.ndarray
+    links: list                         # per row the poses (theta, x, y) of body, arm, upright, …
+    asked: tuple = (0.0, 0.0)
+
+    def angle(self, link: int) -> np.ndarray:
+        return np.array([p[link][0] for p in self.links])
+
+    def points(self, link: int, p) -> np.ndarray:
+        """(rows, 2): where a point of a link stands in the plane."""
+        q = self.plane.at(p)
+        return np.array([LK.place(r[link], q) for r in self.links])
+
+    @property
+    def short(self) -> bool:
+        return self.travel[0] > self.asked[0] + 1e-6 or self.travel[-1] < self.asked[1] - 1e-6
+
+
+_KEPT: dict = {}
+
+
+def moves(axle: dict, side: str) -> Moves:
+    """The suspension of one wheel (kept: a panel asks at every redraw). Raises ``NoFit``."""
+    kind, d = axle["suspension"], axle["sides"][side]
+    tr = travel_of(axle, side)
+    k = (kind, side, tuple(tr), tuple(d["wheel"]["at"]),
+         tuple(sorted((n, tuple(v)) for n, v in d.get("points", {}).items() if n in NEED.get(kind, ()) or "axis" in n)))
+    hit = _KEPT.get(k)
+    if hit is None:
+        if len(_KEPT) > 64:
+            _KEPT.clear()
+        try:
+            plane = plane_of(kind, side, d.get("points", {}))
+            ts, links = poses(kind, flat_points(kind, side, d, plane), tr, plane.up)
+            hit = Moves(plane, ts, links, tuple(tr))
+        except NoFit as exc:
+            hit = str(exc)
+        _KEPT[k] = hit
+    if isinstance(hit, str):
+        raise NoFit(hit)
+    return hit
+
+
+def travel_of(axle: dict, side: str) -> tuple:
+    """(down, up) of the wheel against the body in metres, down negative."""
+    t = axle.get("travel")
+    if t:
+        return -abs(float(t[0])), abs(float(t[1]))
+    r = 0.25 * radius(axle["sides"][side])
+    return -r, r
+
+
+# ---------------------------------------------------------------------------------------------------- the plan
+
+@dataclass
+class Joint:
+    """One joint to make. ``base``: another joint's key ("" = the body). ``leader``: the key it follows through
+    (``xs``, ``ys``), "" = moved by itself. Points and directions in the vehicle frame."""
+    key: str
+    kind: str                           # "ROTATE" | "SLIDE"
+    at: np.ndarray
+    axis: np.ndarray
+    parts: list = field(default_factory=list)
+    base: str = ""
+    leader: str = ""
+    xs: np.ndarray | None = None
+    ys: np.ndarray | None = None
+    limits: tuple | None = None
+    name: str = ""
+    ratio: float = 0.0                  # follows by this ratio instead of a table (the steering wheel)
+
+    def value(self, values: dict) -> float:
+        if not self.leader:
+            return float(values.get(self.key, 0.0))
+        x = float(values.get(self.leader, 0.0))
+        return self.ratio * x if self.xs is None else float(np.interp(x, self.xs, self.ys))
+
+
+def _angles(a: np.ndarray) -> np.ndarray:
+    return np.unwrap(a)
+
+
+def _steer_rows(spec: dict) -> np.ndarray:
+    m = largest_steer(spec)
+    return np.linspace(-m, m, STEER_ROWS) if m > 1e-6 else np.zeros(0)
+
+
+def roll_axis(d: dict) -> np.ndarray:
+    a = unit(d["wheel"].get("axis", Y))
+    return a if a[1] >= 0 else -a
+
+
+def plan(spec: dict) -> list:
+    """Every joint of the vehicle, a base before what rides on it. Raises ``NoFit`` naming the wheel."""
+    out: list = []
+    xs = _steer_rows(spec)
+    st = steered(spec) if len(xs) else []
+    if st:
+        i = max(st, key=lambda k: abs(axle_x(spec["axles"][k]) - turn_line(spec)))
+        m = float(xs[-1])
+        out.append(Joint("steer", "ROTATE", np.array([axle_x(spec["axles"][i]), 0.0, 0.0]), Z, limits=(-m, m),
+                         name="Steer"))
+    for i, axle in enumerate(spec["axles"]):
+        try:
+            _axle(spec, i, axle, out, xs if i in st else None)
+        except NoFit as exc:
+            raise NoFit(f"{axle_name(spec, i)} axle, {WORDS[axle['suspension']]}: {exc}") from exc
+    sw = spec.get("steering_wheel") or {}
+    if sw.get("parts") and st:
+        a = unit(sw["axis"])
+        out.append(Joint("steering_wheel", "ROTATE", np.asarray(sw["at"], float), a, list(sw["parts"]), "", "steer",
+                         ratio=float(sw.get("ratio") or RATIO), name="Steering wheel"))
+    if st and spec.get("rack", {}).get("parts"):
+        _rack(spec, st, out, xs)
+    return out
+
+
+def _phi(spec, axle, side, xs) -> np.ndarray:
+    d = axle["sides"][side]
+    _p, pin = king_pin(axle, side)
+    return np.array([knuckle_angle(pin, roll_axis(d), heading(spec, centre(d), curve_of(spec, float(v)))) for v in xs])
+
+
+def _axle(spec, i, axle, out, xs) -> None:
+    kind = axle.get("suspension", NONE)
+    if kind not in KINDS:
+        raise NoFit(f"'{kind}' is not a kind of suspension")
+    sides = sides_of(axle)
+    if not sides:
+        return
+    name = axle_name(spec, i)
+    beam = axle.get("beam") or {}
+    if kind == RIGID and set(sides) != {"L", "R"}:
+        raise NoFit("a rigid axle needs a wheel on both sides")
+    if kind == RIGID and not beam.get("parts"):
+        raise NoFit("the axle itself was not found: click it and press Use clicked")
+    for s in sides:                                                     # the leaders first
+        if kind != NONE:
+            lo, hi = travel_of(axle, s)
+            if kind in NEED:
+                m = moves(axle, s)
+                lo, hi = float(m.travel[0]), float(m.travel[-1])
+            simple = kind == SIMPLE
+            d = axle["sides"][s]
+            out.append(Joint(key(i, s, "travel"), "SLIDE", centre(d), Z, limits=(lo, hi),
+                             parts=(_corner(d, bool(xs is not None)) if simple else []),
+                             name=f"{wheel_words(spec, i, s)} up / down"))
+    carried = {}                                                        # side -> the joint the knuckle rides on
+    if kind == RIGID:
+        L, R = centre(axle["sides"]["L"]), centre(axle["sides"]["R"])
+        T = float(L[1] - R[1])
+        for a, (s, at, ax) in enumerate((("L", R, X), ("R", L, -X))):
+            t = np.linspace(*travel_of(axle, s), ROWS)
+            parts = []
+            if a:
+                parts = list(beam["parts"])
+                for q in sides:
+                    d = axle["sides"][q]
+                    parts += list(d.get("damper_low") or [])
+                    if xs is None:
+                        parts += list(d.get("knuckle") or [])
+            out.append(Joint(key(i, "", "axle" + ("" if a else ".tilt")), "ROTATE", at, ax, parts,
+                             "" if not a else key(i, "", "axle.tilt"), key(i, s, "travel"), t,
+                             np.arcsin(np.clip(t / T, -1, 1)), name=f"{name} axle" + ("" if a else " tilt")))
+        carried = {s: key(i, "", "axle") for s in sides}
+        for s in sides:
+            _damper_on_beam(spec, i, axle, s, out)
+    for s in sides:
+        d = axle["sides"][s]
+        if kind == SIMPLE:
+            carried[s] = key(i, s, "travel")
+        elif kind in NEED:
+            carried[s] = _links(spec, i, axle, s, out, xs is not None)
+        base = carried.get(s, "")
+        if xs is not None:
+            p, pin = king_pin(axle, s)
+            parts = list(d.get("knuckle") or [])
+            out.append(Joint(key(i, s, "steer"), "ROTATE", p, pin, parts, base, "steer", xs, _phi(spec, axle, s, xs),
+                             name=f"{wheel_words(spec, i, s)} steer"))
+            base = key(i, s, "steer")
+        out.append(Joint(key(i, s, "roll"), "ROTATE", centre(d), roll_axis(d), list(d["wheel"]["parts"]), base,
+                         name=f"{wheel_words(spec, i, s)} wheel"))
+        if d.get("tie_rod") and kind != RIGID and {"tie_in", "tie_out"} <= set(d.get("points", {})):
+            _tie_rod(spec, i, axle, s, out, xs)
+    if kind == RIGID and xs is not None and beam.get("track_rod"):
+        _track_rod(spec, i, axle, out, xs)
+
+
+def _corner(d: dict, steers: bool) -> list:
+    """What goes up and down with the wheel in the simple suspension: the knuckle (unless the steering takes it)."""
+    out = [] if steers else list(d.get("knuckle") or [])
+    for r in ("arm", "lower_arm", "upper_arm"):
+        out += list(d.get(r) or [])
+    return out
+
+
+def _links(spec, i, axle, s, out, steers: bool) -> str:
+    """The arms, the upright, the damper of one wheel; returns the key of what the knuckle rides on."""
+    kind, d = axle["suspension"], axle["sides"][s]
+    m = moves(axle, s)
+    pt, n, t = d["points"], m.plane.n, m.travel
+    words, lead = wheel_words(spec, i, s), key(i, s, "travel")
+    mid = lambda a, b: (np.asarray(pt[a], float) + np.asarray(pt[b], float)) / 2     # noqa: E731
+
+    def add(what, at, parts, base, ys, name):
+        out.append(Joint(key(i, s, what), "ROTATE", np.asarray(at, float), n, list(parts), base, lead, t, _angles(ys),
+                         name=f"{words} {name}"))
+        return key(i, s, what)
+    knuckle = [] if steers else list(d.get("knuckle") or [])
+    if kind == TRAILING:
+        arm = add("arm", pt["arm_pivot"], list(d.get("arm") or []) + knuckle, "", m.angle(1), "arm")
+        on = {"arm": (arm, 1), "knuckle": (arm, 1)}
+        carrier = arm
+    else:
+        low = add("lower_arm", mid("lca_in_f", "lca_in_r"), d.get("lower_arm") or [], "", m.angle(1), "lower arm")
+        strut = kind == STRUT
+        up = add("upright", pt["lca_out"], knuckle, low, m.angle(2) - m.angle(1), "upright")
+        on = {"lower_arm": (low, 1), "knuckle": (up, 2)}
+        if strut:
+            rod = list(d.get("damper_high") or []) + list(d.get("spring") or [])
+            if rod:
+                add("strut_rod", pt["strut_top"], rod, "", m.angle(3), "strut rod")
+        else:
+            on["upper_arm"] = (add("upper_arm", mid("uca_in_f", "uca_in_r"), d.get("upper_arm") or [], "", m.angle(3),
+                                   "upper arm"), 3)
+        carrier = up
+    if kind != STRUT and {"spring_low", "spring_top"} <= set(pt):
+        base, link = on.get(d.get("damper_on") or ("arm" if kind == TRAILING else "lower_arm"), (carrier, 1))
+        q, top = m.points(link, pt["spring_low"]), np.array(m.plane.at(pt["spring_top"]))
+        v = top - q
+        aim = _angles(np.arctan2(v[:, 1], v[:, 0]))
+        zero = int(np.argmin(np.abs(t)))
+        aim = aim - aim[zero]
+        high = list(d.get("damper_high") or []) + list(d.get("spring") or [])
+        if high:
+            add("damper_high", pt["spring_top"], high, "", aim, "damper top")
+        if d.get("damper_low"):
+            add("damper_low", pt["spring_low"], d["damper_low"], base, aim - m.angle(link), "damper")
+    return carrier
+
+
+def _damper_on_beam(spec, i, axle, s, out) -> None:
+    """A rigid axle's damper: its lower part stands on the axle, its upper part keeps aiming at the lower eye."""
+    d = axle["sides"][s]
+    pt, high = d.get("points", {}), list(d.get("damper_high") or [])
+    if not high or not {"spring_low", "spring_top"} <= set(pt):
+        return
+    low, top = np.asarray(pt["spring_low"], float), np.asarray(pt["spring_top"], float)
+    t = np.linspace(*travel_of(axle, s), ROWS)
+    aim = _angles(np.arctan2(top[2] - low[2] - t, np.full(len(t), top[1] - low[1])))
+    a0 = math.atan2(top[2] - low[2], top[1] - low[1])
+    out.append(Joint(key(i, s, "damper_high"), "ROTATE", top, X, high, "", key(i, s, "travel"), t, aim - a0,
+                     name=f"{wheel_words(spec, i, s)} damper top"))
+
+
+def rack_shift(spec, i, axle, s, xs) -> np.ndarray:
+    """How far (m, + = left) the rack must slide so this side's tie rod keeps its length while the wheel steers."""
+    pt = axle["sides"][s]["points"]
+    p, pin = king_pin(axle, s)
+    a, o = np.asarray(pt["tie_in"], float), np.asarray(pt["tie_out"], float)
+    L2, sg = float((o - a) @ (o - a)), 1.0 if o[1] >= a[1] else -1.0
+    out = []
+    for f in _phi(spec, axle, s, xs):
+        q = (turn_about(p, pin, f) @ np.append(o, 1.0))[:3]
+        out.append(q[1] - a[1] - sg * math.sqrt(max(0.0, L2 - (q[0] - a[0]) ** 2 - (q[2] - a[2]) ** 2)))
+    return np.array(out)
+
+
+def _rack_rows(spec, i, axle, xs) -> np.ndarray:
+    got = [rack_shift(spec, i, axle, s, xs) for s in sides_of(axle)
+           if {"tie_in", "tie_out"} <= set(axle["sides"][s].get("points", {}))]
+    return np.mean(got, 0) if got else np.zeros(len(xs))
+
+
+def _rack(spec, st, out, xs) -> None:
+    for i in st:
+        axle = spec["axles"][i]
+        ys = _rack_rows(spec, i, axle, xs)
+        if axle["suspension"] != RIGID and np.any(np.abs(ys) > 1e-6):
+            out.append(Joint("rack", "SLIDE", np.array([axle_x(axle), 0.0, 0.0]), Y, list(spec["rack"]["parts"]), "",
+                             "steer", xs, ys, name="Steering rack"))
+            return
+
+
+def _tie_rod(spec, i, axle, s, out, xs) -> None:
+    """The tie rod hangs on the knuckle's outer joint and is turned back so its inner end stays at the rack: once for
+    the steering, once for the wheel's height."""
+    kind, d = axle["suspension"], axle["sides"][s]
+    pt, base = d["points"], key(i, s, "steer") if xs is not None else ""
+    a, o = np.asarray(pt["tie_in"], float), np.asarray(pt["tie_out"], float)
+    words = wheel_words(spec, i, s)
+    moving = kind in NEED or kind == SIMPLE
+    parts = list(d["tie_rod"])
+    if xs is not None:
+        p, pin = king_pin(axle, s)
+        phi, slide = _phi(spec, axle, s, xs), _rack_rows(spec, i, axle, xs)
+        e1 = unit(np.cross(pin, X) if abs(pin @ X) < 0.9 else np.cross(pin, Y))
+        e2 = np.cross(pin, e1)
+        flat = lambda v: math.atan2(v @ e2, v @ e1)                     # noqa: E731
+        yaw = _angles(np.array([flat(a + Y * r - (turn_about(p, pin, f) @ np.append(o, 1.0))[:3])
+                                for f, r in zip(phi, slide)]))
+        yaw = yaw - yaw[len(xs) // 2]
+        out.append(Joint(key(i, s, "tie_rod"), "ROTATE", o, pin, [] if moving else parts, base, "steer", xs, yaw - phi,
+                         name=f"{words} tie rod"))
+        base = key(i, s, "tie_rod")
+    if not moving:
+        return
+    if kind == SIMPLE:
+        plane, t = Plane(X * SIDES[s], Y * SIDES[s]), np.linspace(*travel_of(axle, s), ROWS)
+        own, q = np.zeros(len(t)), np.array(plane.at(o)) + np.outer(t, plane.up)
+        base = base or key(i, s, "travel")
+    else:
+        m = moves(axle, s)
+        plane, t, link = m.plane, m.travel, 1 if kind == TRAILING else 2
+        own, q = m.angle(link), m.points(link, o)
+        base = base or key(i, s, "arm" if kind == TRAILING else "upright")
+        if kind == TRAILING:                        # its plane runs along the vehicle: the rod swings across it
+            return
+    v = np.array(plane.at(a)) - q
+    aim = _angles(np.arctan2(v[:, 1], v[:, 0]))
+    aim = aim - aim[int(np.argmin(np.abs(t)))]
+    out.append(Joint(key(i, s, "tie_rod.height"), "ROTATE", o, plane.n, parts, base, key(i, s, "travel"), t, aim - own,
+                     name=f"{words} tie rod height"))
+
+
+def _track_rod(spec, i, axle, out, xs) -> None:
+    """A rigid axle's track rod: carried by its two ends on the steering arms – along, across and a small turn."""
+    ends, rows = {}, {}
+    for s in ("L", "R"):
+        o = axle["sides"][s].get("points", {}).get("tie_out")
+        if o is None:
+            return
+        ends[s] = np.asarray(o, float)
+        p, pin = king_pin(axle, s)
+        rows[s] = np.array([(turn_about(p, pin, f) @ np.append(ends[s], 1.0))[:3] for f in _phi(spec, axle, s, xs)])
+    mid0, mid = (ends["L"] + ends["R"]) / 2, (rows["L"] + rows["R"]) / 2 - (ends["L"] + ends["R"]) / 2
+    v = rows["L"] - rows["R"]
+    v0 = ends["L"] - ends["R"]
+    yaw = np.arctan2(-v[:, 0], v[:, 1]) - math.atan2(-v0[0], v0[1])
+    nm, on = f"{axle_name(spec, i)} track rod", key(i, "", "axle")
+    parts = list(axle["beam"]["track_rod"])
+    out.append(Joint(key(i, "", "track_rod.x"), "SLIDE", mid0, X, [], on, "steer", xs, mid[:, 0], name=f"{nm} along"))
+    out.append(Joint(key(i, "", "track_rod.y"), "SLIDE", mid0, Y, [], key(i, "", "track_rod.x"), "steer", xs, mid[:, 1],
+                     name=f"{nm} across"))
+    out.append(Joint(key(i, "", "track_rod"), "ROTATE", mid0, Z, parts, key(i, "", "track_rod.y"), "steer", xs, yaw,
+                     name=nm))
+
+
+def tidy(joints: list) -> list:
+    """The plan without joints that move nothing at all: a follower with no parts and nothing riding on it."""
+    out = list(joints)
+    while True:
+        used = {j.base for j in out}
+        keep = [j for j in out if j.parts or j.key in used or not j.leader]
+        if len(keep) == len(out):
+            return out
+        out = keep
+
+
+def place(joints: list, values: dict) -> dict:
+    """Where every joint's parts stand (4 x 4 against the CAD pose, vehicle frame) at the leaders' ``values`` – what
+    Blender works out from the same joints; the tests compare the two."""
+    out = {"": np.eye(4)}
+    for j in joints:
+        v = j.value(values)
+        out[j.key] = out[j.base] @ (turn_about(j.at, j.axis, v) if j.kind == "ROTATE" else shift(unit(j.axis) * v))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- driving on the flat
+
+def roll_step(spec: dict, steer: float, ds: float) -> tuple:
+    """The vehicle drives ``ds`` metres (its turning line's middle) with the steering held: (4 x 4 move in the vehicle
+    frame as it stands before, {roll joint's key: how far the wheel turns, rad}). No wheel slides: each rolls its own
+    arc."""
+    c, xc = curve_of(spec, steer), turn_line(spec)
+    a = c * ds
+    M = np.eye(4)
+    M[:3, :3] = turn(Z, a)
+    sx, sy = (ds, 0.0) if abs(a) < 1e-12 else (math.sin(a) / c, (1 - math.cos(a)) / c)
+    p = np.array([xc, 0.0, 0.0])
+    M[:3, 3] = p + np.array([sx, sy, 0.0]) - M[:3, :3] @ p
+    st = set(steered(spec))
+    rolls = {}
+    for i, s, d in stations(spec):
+        w = centre(d)
+        v = np.array([1.0 - c * w[1], c * (w[0] - xc)])
+        h = heading(spec, w, c) if i in st else 0.0
+        rolls[key(i, s, "roll")] = float(v @ np.array([math.cos(h), math.sin(h)])) * ds / radius(d)
+    return M, rolls
+
+
+# ---------------------------------------------------------------------------------------------------- the check
+
+@dataclass
+class Note:
+    """One line of the Check: ``bad`` = the set-up cannot be made as asked."""
+    text: str
+    bad: bool = False
+    axle: int = -1
+
+
+def check(spec: dict) -> list:
+    """What is wrong or worth knowing, in words; empty = all well."""
+    out: list = []
+    ax = [a for a in spec["axles"] if sides_of(a)]
+    if not ax:
+        return [Note("No wheels are ticked", True)]
+    if len(ax) == 1:
+        out.append(Note("Only one axle: the vehicle rolls, but it cannot steer by itself"))
+    seen: dict = {}
+    for i, a in enumerate(spec["axles"]):
+        name, kind = axle_name(spec, i), a.get("suspension", NONE)
+        ss = sides_of(a)
+        if ss in (["L"], ["R"]):
+            out.append(Note(f"{name} axle: no wheel on the {'right' if ss == ['L'] else 'left'}", False, i))
+        if kind == RIGID and set(ss) != {"L", "R"}:
+            out.append(Note(f"{name} axle: a rigid axle needs a wheel on both sides", True, i))
+        elif kind == RIGID and not (a.get("beam") or {}).get("parts"):
+            out.append(Note(f"{name} axle: the axle itself was not found. Click it and press Use clicked", True, i))
+        for s in ss:
+            words = wheel_words(spec, i, s)
+            d = a["sides"][s]
+            for role, what, need in ROLES[kind]:
+                if need and not d.get(role):
+                    out.append(Note(f"{words}: no {what}. Click it and press Use clicked, or take another kind", True, i))
+                    break
+            else:
+                if kind in NEED:
+                    try:
+                        m = moves(a, s)
+                        if m.short:
+                            out.append(Note(f"{words}: the suspension reaches only {1000 * m.travel[0]:+.0f} … "
+                                            f"{1000 * m.travel[-1]:+.0f} mm", False, i))
+                    except NoFit as exc:
+                        out.append(Note(f"{words}, {WORDS[kind]} does not fit: {exc}", True, i))
+            for part in _all_parts(d):
+                if seen.setdefault(part, (i, s)) != (i, s):
+                    out.append(Note(f"{words}: a part is used at two wheels", True, i))
+                    break
+    if not steered(spec):
+        out.append(Note("No axle steers: the vehicle drives straight on"))
+    elif steer_base(spec) < 0.05:
+        out.append(Note("The steered axles stand on the line the vehicle turns about: untick one of them", True))
+    return out
+
+
+def _all_parts(d: dict) -> set:
+    out = set(d["wheel"]["parts"])
+    for r in ("knuckle", "lower_arm", "upper_arm", "arm", "damper_low", "damper_high", "spring", "tie_rod"):
+        out.update(d.get(r) or [])
+    return out
+
+
+def part_lists(spec: dict) -> list:
+    """Every list of part ids in the spec (the lists themselves: a caller may change them in place)."""
+    out = []
+    for a in spec["axles"]:
+        for r in ("parts", "track_rod"):
+            if (a.get("beam") or {}).get(r):
+                out.append(a["beam"][r])
+        for s in sides_of(a):
+            d = a["sides"][s]
+            out.append(d["wheel"]["parts"])
+            out += [d[r] for r in ("knuckle", "lower_arm", "upper_arm", "arm", "damper_low", "damper_high", "spring",
+                                   "tie_rod") if d.get(r)]
+    for k in ("steering_wheel", "rack"):
+        if (spec.get(k) or {}).get("parts"):
+            out.append(spec[k]["parts"])
+    return out
+
+
+def all_parts(spec: dict) -> set:
+    return {p for ps in part_lists(spec) for p in ps}
+
+
+def problems(spec) -> list:
+    """What is wrong with a spec's FORM (a text brought by a library vehicle or a preset), in plain words."""
+    if not isinstance(spec, dict):
+        return ["This is not a vehicle's text"]
+    if spec.get("format") != FORMAT:
+        return [f"This vehicle's text is of format {spec.get('format')}; this app reads {FORMAT}"]
+    out = []
+
+    def nums(v, n):
+        return isinstance(v, (list, tuple)) and len(v) == n and all(
+            isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in v)
+    if "frame" in spec and not nums(spec["frame"], 16):
+        out.append("frame: 16 numbers are needed")
+    if not isinstance(spec.get("axles"), list) or not spec["axles"]:
+        return out + ["axles: a list with at least one axle is needed"]
+    for i, a in enumerate(spec["axles"], 1):
+        if not isinstance(a, dict) or not isinstance(a.get("sides"), dict) or not a["sides"]:
+            out.append(f"axle {i}: no wheels")
+            continue
+        if a.get("suspension", NONE) not in KINDS:
+            out.append(f"axle {i}: '{a.get('suspension')}' is not a kind of suspension")
+        if a.get("travel") and not nums(a["travel"], 2):
+            out.append(f"axle {i}: travel needs two numbers (down, up)")
+        if "M" in a["sides"] and len(a["sides"]) > 1:
+            out.append(f"axle {i}: a middle wheel stands alone")
+        for s, d in a["sides"].items():
+            if s not in SIDES:
+                out.append(f"axle {i}: side '{s}' is not L, R or M")
+                continue
+            w = d.get("wheel") if isinstance(d, dict) else None
+            if not isinstance(w, dict) or not nums(w.get("at"), 3) or not w.get("parts") or \
+                    not isinstance(w.get("r"), (int, float)) or not w["r"] > 0:
+                out.append(f"axle {i} {s}: a wheel needs parts, at (3 numbers) and r")
+                continue
+            for n, p in (d.get("points") or {}).items():
+                if not nums(p, 3):
+                    out.append(f"axle {i} {s}: point {n} needs 3 numbers")
+    sw = spec.get("steering_wheel")
+    if sw and not (sw.get("parts") and nums(sw.get("at"), 3) and nums(sw.get("axis"), 3)):
+        out.append("steering_wheel: parts, at and axis are needed")
+    return out
