@@ -8499,6 +8499,30 @@
 "short": "Page lift gear"
 },
 {
+"id": "web.workshop",
+"title": "Web 3D page: the workshop round the machine – its doors open with the slider and in the animation",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-workshop",
+"tour": [
+"doors_page"
+],
+"pccheck": [
+"web3d.workshop"
+],
+"lesson": "",
+"since": "0.2.640",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page workshop"
+},
+{
 "id": "web.exploded_views",
 "title": "Web 3D page: the exploded views as sliders (Motions)",
 "family": "web",

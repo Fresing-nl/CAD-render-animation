@@ -1391,6 +1391,13 @@ def mesh_arrays(me, own_uv: bool = False, uv: bool = True):
 # the export
 # ---------------------------------------------------------------------------
 
+def rest_co(me) -> np.ndarray:
+    """The points of a mesh (n, 3)."""
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3)
+
+
 def meshopt_paths() -> list:
     """Where Blender keeps its meshopt library (task 0105): the glTF add-on's bridge (Windows: next to the add-on;
     Linux: Blender's ``lib`` folder), or ``libmeshoptimizer`` next to Blender as a Python module (the tests)."""
@@ -1490,6 +1497,9 @@ class Job:
         self.lead_motions = bool(lead_motions)  # task 0310: one clip per lead motion, sliders on the page
         self.lead_time = 0.0                   # the main animation's moment of the frame shown (s)
         self._lead_block = None
+        self._hall = False                     # task 0736: a workshop's parts are on the page
+        self._start = None                     # ... which then opens where the app's 3D view stands
+        self._bends: dict = {}                 # ... and bends these parts itself (web3d_doors.Bend)
 
     # -- names
     def _name(self, ob, k: int, what: str = "Part") -> str:
@@ -1565,7 +1575,14 @@ class Job:
         from . import animation as _anim
         self._drawn = web3d_drawn.Drawn(scene, parts, animated=self.animation and _anim.has_keys(scene))
         parts = [ob for ob in parts if self._drawn.kind(ob) != web3d_drawn.HIDDEN]
+        from . import maker_workshop, web3d_doors      # task 0736: the curtain and the panels a door's joint bends
+        self._bends = web3d_doors.find(scene, parts, self._drawn)
+        if any(maker_workshop.TAG in ob for ob in parts):
+            self._hall = True
+            self._start = maker_workshop.start_view(scene)
         left = [text for fn in hooks("WEB_LEFT") for text in fn(scene)]      # task 0735: said by name in the result
+        if self._hall and self.light == "LIVE" and maker_workshop.lamp_lights(scene):
+            left.append("the light of the workshop's lamps (Baked light brings it)")
         if left:
             self.result["left_out"] = left
         self._modes = {}
@@ -1602,7 +1619,10 @@ class Job:
         for ob in parts:
             if ob.name in own_set or ob.name in weld_set:
                 continue
-            for slot in ob.material_slots:
+            used = maker_workshop.used_slots(ob)      # task 0736: a workshop's part holds a slot for every surface
+            for i, slot in enumerate(ob.material_slots):
+                if used is not None and i not in used:
+                    continue
                 if slot.material is not None and slot.material.name not in looks:
                     looks[slot.material.name] = Look(slot.material)
         decal_looks = {}
@@ -1835,6 +1855,8 @@ class Job:
             if own is not None and key not in mesh_of:
                 mesh_of[key] = self._mesh(me, mats, False, True, len(mesh_of) + 1,
                                           light["first_uv"].get(me.name_full) if light else None, bake_uv=own[0])
+            if key not in mesh_of and ob.name in self._bends and not is_decal:      # task 0736: bent by the page
+                mesh_of[key] = self._bent_mesh(self._bends[ob.name], me, mats, len(mesh_of) + 1, light)
             if key not in mesh_of:
                 need_uv = is_decal or any(_textured(self.gltf.doc["materials"][m]) for m in mats if m >= 0)
                 own = not is_decal and any(m in own_uv for m in mats) and me.uv_layers.active is not None
@@ -1864,6 +1886,18 @@ class Job:
                 self.text = f"Writing part {k + 1} of {len(everything)}"
                 yield 0.5 + 0.4 * k / max(len(everything), 1)
 
+        for bend in self._bends.values():      # task 0736: each such door's joint as a place without a mesh
+            node = next((n for ob, n in self._nodes if ob == bend.ob), None)
+            if node is None:
+                continue
+            by = next((n for ob, n in self._nodes if ob == bend.motion), None)
+            if by is None:
+                by = self.gltf.node({"name": f"Door {len(self._nodes) + 1}", "matrix": _matrix_list(bend.motion.matrix_world)},
+                                    root)
+                self._nodes.append((bend.motion, by))
+            self.gltf.doc["nodes"][node].setdefault("extras", {})["bend"] = bend.spec(by)
+        if self._bends:
+            self.result["bent"] = len(self._bends)
         from . import web3d_rope               # task 0613c: the cranes' reeved ropes, on the parts just placed
         self._ropes = web3d_rope.read(self)
 
@@ -2075,12 +2109,14 @@ class Job:
 
     def _mesh(self, me, mats: tuple, is_decal: bool, need_uv: bool, number: int,
               light_uv: np.ndarray | None = None, own_uv: bool = False,
-              bake_uv: np.ndarray | None = None) -> tuple[int, int]:
+              bake_uv: np.ndarray | None = None, bend=None) -> tuple[int, int]:
         """``own_uv``: the mesh's own UVs (a mesh model's picture, task 0117), not the tiles' box UVs. ``bake_uv``:
         the UVs of a part's own bake (task 0161), per corner of the mesh's triangles."""
         co, vert, nrm, uv, mi = mesh_arrays(me, own_uv=is_decal or own_uv, uv=need_uv and bake_uv is None)
         if bake_uv is not None:
             uv, own_uv = np.asarray(bake_uv, np.float32), True
+        if bend is not None and uv is not None:          # task 0736: a curtain's look lies on it as when it is shut
+            uv = core.box_uv(rest_co(bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
         vidx, qn, uvw, inverse, first = core.weld(vert, nrm, uv, light_uv, corners=True)
         tri = inverse.reshape(-1, 3)
         groups = []
@@ -2091,11 +2127,24 @@ class Job:
         step = core.POS_STEP if (is_decal or me.name_full in self._decal_meshes) else core.POS_STEP_BIG
         k = self.gltf.mesh(name, co[vidx], qn, uvw, groups, max_step=step, tiled_uv=not (is_decal or own_uv))
         self._welded[k] = (first, inverse)
+        if bend is not None:                             # task 0736: where each point stands when the door is shut
+            from ..core import web3d_doors as wd
+            acc = self.gltf.vertex_attribute(k, bend.rest()[vidx], "VEC3", core.FLOAT, normalized=False)
+            for p in self.gltf.doc["meshes"][k]["primitives"]:
+                p["attributes"][wd.ATTRIBUTE] = acc
         if self.faces and not is_decal:
             got = face_data(me, co, vert.reshape(-1, 3), mi, self.gltf.dequantize[k])
             if got is not None:
                 self._faces[k] = got
         return k, len(tri)
+
+    def _bent_mesh(self, bend, me, mats: tuple, number: int, light) -> tuple[int, int]:
+        """Task 0736: a curtain's / the panels' mesh at the frame shown, with each point's place when shut."""
+        need_uv = any(_textured(self.gltf.doc["materials"][m]) for m in mats if m >= 0)
+        got = self._mesh(me, mats, False, need_uv, number, light["first_uv"].get(me.name_full) if light else None,
+                         bend=bend)
+        self._faces.pop(got[0], None)
+        return got
 
     def _write_faces(self) -> None:
         """Task 0135: the face data of every written mesh (core/web3d_faces.py ``write``)."""
@@ -2105,8 +2154,9 @@ class Job:
     # -- baked light (task 0107)
     def _bake_light(self, parts, marks):
         from . import lightbake
-        targets = [ob for ob in parts + marks if not len(ob.modifiers)]
-        live = [ob for ob in parts if len(ob.modifiers)]       # hoses and cables drawn by modifiers stay live
+        bent = {ob.name: self._drawn.mesh(ob) for ob in parts if ob.name in self._bends}     # task 0736
+        targets = [ob for ob in parts + marks if not len(ob.modifiers) or ob.name in bent]
+        live = [ob for ob in parts if len(ob.modifiers) and ob.name not in bent]  # hoses and cables stay live
         ch = self.surroundings or {}
         sky = None
         if ch.get("sky_source") == "TIME":
@@ -2117,9 +2167,15 @@ class Job:
             if long_bake(est["seconds"]):
                 self.long_note = long_bake_line(est["seconds"], est["gpu"])
                 print("Fresing Render web 3D:", self.long_note)
+        more: dict = {}
+        if self._hall:                         # task 0736: the hall's lamps light it, as in the app
+            from . import maker_workshop
+            more = {"more_lamps": maker_workshop.lamp_lights(self.scene)}
+        if bent:
+            more["meshes"] = bent
         self._bake = lightbake.Bake(targets, self.light, sky=sky, occluders=live, quality=self.light_quality,
                                     texels_per_m=self.light_texels or None, samples=self.light_samples or None,
-                                    scene=self.scene)
+                                    scene=self.scene, **more)
         for f in self._bake.steps():
             self.text = self._bake.text
             yield ("light", f)
@@ -2144,7 +2200,7 @@ class Job:
         for ob in self.scene.objects:
             it = by_name.get(ob.name)
             if it is not None and it.kind == "MAP" and it.uv is not None and ob.data is not None:
-                first_uv.setdefault(ob.data.name_full, it.uv)
+                first_uv.setdefault(self._drawn.mesh(ob).name_full, it.uv)
         self._light_bytes = self.gltf.image_bytes - before
         return {"scale": scale, "atlas": atlas, "lit": {}, "first_uv": first_uv, "ref": ref, "by_name": by_name,
                 "px": [int(max(np.asarray(a).shape[:2])) for a in res.atlases]}
@@ -2389,6 +2445,10 @@ class Job:
             if self.surroundings is None:
                 st["plain"] = True
             st["views"] = views(self.scene, numbered=self.view_names == "NUMBERED")
+            if self._hall:                                # task 0736
+                st["hall"] = {"start": self._start}
+            if self._bends:
+                st["bent"] = len(self._bends)
             from . import units_choice                 # task 0536i: the words follow the project's Units for outputs
             st["units"] = env.units_block(units_choice.output_choice(self.scene))
             if self._film_block is not None and animated:      # task 0252: the Film button and its camera
@@ -2553,34 +2613,36 @@ def views(scene, numbered: bool = False) -> list[dict]:
     (metres, degrees of the render's frame). The names are the cameras' own names, or "View 1", "View 2" … with
     ``numbered`` (task 0179: the View names setting). The target lies along the camera's view at its sharp distance
     (the model's middle)."""
-    from . import cameras
     names = view_names(scene, numbered)
-    out = []
+    return [{"name": names[k], **view_of(scene, ob)} for k, ob in enumerate(page_cameras(scene))]
+
+
+def view_of(scene, ob) -> dict:
+    """What camera ``ob`` sees, for the page: {eye, target, vfov, hfov} (see ``views``)."""
+    from . import cameras
     r = scene.render
     aspect = (r.resolution_x * r.pixel_aspect_x) / max(1.0, r.resolution_y * r.pixel_aspect_y)
-    for k, ob in enumerate(page_cameras(scene)):
-        cam = ob.data
-        mw = ob.matrix_world
-        eye = mw.translation
-        fwd = (mw.to_3x3() @ mathutils.Vector((0.0, 0.0, -1.0))).normalized()
-        try:
-            dist = cameras.focus_distance(ob, scene)
-        except Exception:  # noqa: BLE001 - a camera without a model in front: a few metres on
-            dist = 5.0
-        target = eye + fwd * max(dist, 0.01)
-        if cam.type == "ORTHO":
-            # task 0161 (0147 row 14): the page has only perspective views; the angle that shows ortho_scale at the
-            # target's distance gives the same frame there (the Isometric view came out 1.96 x too wide)
-            fov = 2 * math.atan(cam.ortho_scale / 2 / max(dist, 0.01))
-        else:
-            fov = 2 * math.atan(cam.sensor_width / 2 / max(cam.lens, 1e-3))   # across the wider side (Auto fit)
-        if cam.sensor_fit == "VERTICAL" or (cam.sensor_fit == "AUTO" and aspect < 1):
-            vfov, hfov = fov, 2 * math.atan(math.tan(fov / 2) * aspect)
-        else:
-            hfov, vfov = fov, 2 * math.atan(math.tan(fov / 2) / max(aspect, 1e-3))
-        out.append({"name": names[k], "eye": [float(v) for v in eye], "target": [float(v) for v in target],
-                    "vfov": round(math.degrees(vfov), 3), "hfov": round(math.degrees(hfov), 3)})
-    return out
+    cam = ob.data
+    mw = ob.matrix_world
+    eye = mw.translation
+    fwd = (mw.to_3x3() @ mathutils.Vector((0.0, 0.0, -1.0))).normalized()
+    try:
+        dist = cameras.focus_distance(ob, scene)
+    except Exception:  # noqa: BLE001 - a camera without a model in front: a few metres on
+        dist = 5.0
+    target = eye + fwd * max(dist, 0.01)
+    if cam.type == "ORTHO":
+        # task 0161 (0147 row 14): the page has only perspective views; the angle that shows ortho_scale at the
+        # target's distance gives the same frame there (the Isometric view came out 1.96 x too wide)
+        fov = 2 * math.atan(cam.ortho_scale / 2 / max(dist, 0.01))
+    else:
+        fov = 2 * math.atan(cam.sensor_width / 2 / max(cam.lens, 1e-3))   # across the wider side (Auto fit)
+    if cam.sensor_fit == "VERTICAL" or (cam.sensor_fit == "AUTO" and aspect < 1):
+        vfov, hfov = fov, 2 * math.atan(math.tan(fov / 2) * aspect)
+    else:
+        hfov, vfov = fov, 2 * math.atan(math.tan(fov / 2) / max(aspect, 1e-3))
+    return {"eye": [float(v) for v in eye], "target": [float(v) for v in target],
+            "vfov": round(math.degrees(vfov), 3), "hfov": round(math.degrees(hfov), 3)}
 
 
 def light_targets(scene) -> list:

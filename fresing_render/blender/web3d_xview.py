@@ -104,7 +104,7 @@ def read(job, block: dict | None) -> dict | None:
     views = list(getattr(scene.fresing, "exploded_views", []))
     if not views:
         return block
-    pairs = [(ob, node) for ob, node in job._nodes if not job._drawn.kind(ob)]
+    pairs = [(ob, node) for ob, node in job._nodes if not job._drawn.kind(ob) or ob.name in job._bends]
     obs = [ob for ob, _n in pairs]
     if not obs:
         return block
