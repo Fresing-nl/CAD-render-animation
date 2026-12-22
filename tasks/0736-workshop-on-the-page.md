@@ -1,6 +1,6 @@
 # 0736 – The workshop and its doors on the 3D page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** claude/bold-einstein-65hnmh
 **Started by:** lead, 22 Dec 2026 (study 0678, B2; the owner's choice 2 ★, 14 Dec)
 **Area:** `blender/maker_workshop.py`, `blender/maker_doors.py` (their `WEB_PARTS`), `blender/web3d_drawn.py`, `web/fr_page.js` only if the curtain needs it, their tests
 **Not:** new hall shapes and looks (0820a, b run in `core/workshop*.py` and `maker_looks*.py`) · the lifting parts of the page (0813) · each look at its own size (0737) · grounds, people, props (0738)
