@@ -1,0 +1,56 @@
+"""Task 0791: what a red run says when a piece stops, and the real-app tests' wait for the thing itself."""
+
+import os
+import subprocess
+import sys
+import time
+
+import pytest
+
+TOOLS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
+sys.path.insert(0, TOOLS)
+
+import ci_shard  # noqa: E402
+import ui_wait  # noqa: E402
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the pieces that load ci_shard run on Linux")
+@pytest.mark.parametrize("workers", [[], ["-n", "1"]], ids=["alone", "xdist"])
+def test_a_stopped_piece_says_where_it_stands(tmp_path, workers):
+    """90 s before the job's limit every test process prints its threads – also after a failed test (pytest takes the
+    timer off there), also from a worker – and nothing is stopped: the slow test still passes."""
+    # the limit is far off until the first test runs (a worker's start may take long); then the dump is due in 5 s
+    (tmp_path / "test_slow.py").write_text(
+        "import time\nimport ci_shard\n\ndef test_a_fails():\n    ci_shard._DUMP['at'] = time.time() + 5\n    assert 0\n\n"
+        "def test_b_stands_still():\n    time.sleep(max(ci_shard._DUMP['at'] - time.time(), 0) + 2)\n")
+    env = dict(os.environ, JOB_T0=str(time.time()), FR_JOB_MIN="15", PYTHONPATH=TOOLS)
+    env.pop("FR_DUMP_TO", None)
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "ci_shard", "-p", "no:cacheprovider", *workers,
+                        f"--rootdir={tmp_path}", str(tmp_path / "test_slow.py")], capture_output=True, text=True,
+                       timeout=120, env=env, cwd=tmp_path)
+    assert "1 failed, 1 passed" in r.stdout, r.stdout + r.stderr
+    assert "in test_b_stands_still" in r.stderr, r.stderr[-3000:]
+
+
+def test_outside_a_job_nothing_is_printed():
+    assert ci_shard.dump_at({}) == 0.0 and ci_shard.dump_at({"JOB_T0": "x", "FR_JOB_MIN": "15"}) == 0.0
+    assert ci_shard.dump_at({"JOB_T0": "1000", "FR_JOB_MIN": "15"}) == 1000 + 900 - ci_shard.DUMP_BEFORE_S
+
+
+def test_a_step_waits_for_the_thing_and_a_fault_still_ends(capsys):
+    now = [100.0]
+    there = [False]
+
+    def more():
+        return ui_wait.more("the pill", lambda: there[0], clock=lambda: now[0])
+    assert more()
+    now[0] += 3.0
+    assert more()
+    there[0] = True
+    assert not more() and "waited 3.0 s for: the pill" in capsys.readouterr().out
+    there[0] = False                                      # a second wait starts its own time
+    now[0] += 100.0
+    assert more()
+    now[0] += ui_wait.END
+    assert not more()                                     # it never came: the step goes on and its check fails
+    assert "it never came" in capsys.readouterr().out
