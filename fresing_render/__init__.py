@@ -37,7 +37,8 @@ def _all_classes():
     tab = [c for c in classes if isinstance(c, type) and issubclass(c, bpy.types.Panel)
            and getattr(c, "bl_region_type", "") == "UI" and getattr(c, "bl_category", "") == "Fresing"]
     left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_lesson",
-                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_favourites", "FRESING_PT_next"]
+                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_review",
+                  "FRESING_PT_favourites", "FRESING_PT_next"]
     left = sorted((c for c in classes if panels.is_left(c)),
                   key=lambda c: left_order.index(c.__name__) if c.__name__ in left_order else len(left_order))
     rest = [c for c in classes if c not in tab and c not in left]
@@ -286,6 +287,8 @@ def register():
     review_try.register_handlers()           # task 0777: a try never reaches a saved file; a file carrying one repaired
     from .blender import review_motions
     review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
+    from .blender import ops_review
+    ops_review.register()                    # task 0779: the review's list, card, keys and handlers
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -422,6 +425,8 @@ def unregister():
     review_things.unregister()               # task 0776
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
+    from .blender import ops_review
+    ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
     from .blender import maker_roads

@@ -325,11 +325,12 @@ def s_trolley_up_refused():
 
 
 wait_until("step 5 done another way counts", lambda: les().state()["step"] >= 5, 10)
-_click_step(6, "3/4 hero, high")
-_do_step(7)
-_click_step(8, "+ (new animation)")
-_do_step(9)
-_click_step(10, "Build & play")
+_do_step(6)                        # task 0779: the review (its own clicks: ui_test_review.py)
+_click_step(7, "3/4 hero, high")
+_do_step(8)
+_click_step(9, "+ (new animation)")
+_do_step(10)
+_click_step(11, "Build & play")
 
 
 @step
@@ -340,10 +341,10 @@ def s_stop_playing():
     return 0.3
 
 
-_do_step(11)
-_click_step(12, "Queue this")
-_do_step(13)                       # task 0309: a lead motion (its editor is a window of its own: Do it for me)
-_do_step(14)                       # task 0572d: the stop chip (the slider put on the stop)
+_do_step(12)
+_click_step(13, "Queue this")
+_do_step(14)                       # task 0309: a lead motion (its editor is a window of its own: Do it for me)
+_do_step(15)                       # task 0572d: the stop chip (the slider put on the stop)
 
 
 @step

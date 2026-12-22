@@ -15396,6 +15396,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_review": {
+   "files": [
+    "blender/ui_review.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_screens": {
    "files": [
     "blender/ui_screens.py"
@@ -16669,6 +16675,12 @@
    ],
    "kind": "derived",
    "why": "the id of the review folder beside the project (task 0776); without it the folder beside is still read, only a moved project's notes are not told apart"
+  },
+  "fr_review_says": {
+   "files": [
+    "blender/ui_review.py"
+   ],
+   "kind": "name"
   },
   "fr_ride": {
    "files": [

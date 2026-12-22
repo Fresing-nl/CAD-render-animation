@@ -995,6 +995,13 @@ fresing_render/            the Blender extension (Python package)
                            ``fr_m``; wheels' joints coupled one tooth per link; default speed = the nearest cable;
                            ``set_up_test_model`` (test_tracks.step from tools/make_test_tracks.py); ops_tracks.py
                            (Add track: wheels, Enter, a link, pads, Enter), ui_tracks.py (4 Motion > Tracks and belts)
+    review_marks.py ui_review.py ops_review.py  task 0779: **Review** (left panel) – the motions' list, the card over the
+                           3D view (core/review_bar.py = where its pieces lie, what a click hits, typed values; tested without
+                           Blender), test move (``Move``: puts the pose back, also before a save / undo / load), a try from the
+                           card (review_try), marks that fall with their reason (never while a try is open), Check all as a
+                           job. ``S`` = this session only; nothing is saved in the project, marks lie in the review folder. A
+                           card button that changes the project runs through ``ops_review.later`` (its own undo step); the
+                           Client view: list, card and test move only
     bodies.py ops_bodies.py  task 0760: Split into its bodies / One part again – the choice on the model root's import
                            settings (``split``, ``split_names``), applied by a model update on the same cache
                            (``reimport.update_model``: ``_split_pairs`` pairs the part with its new sub-assembly);
@@ -2517,6 +2524,11 @@ the release → Delete); the next run on `main` publishes it again.
   on the yardstick (`steady.scaled(clock, steady.yard())`); a ~1 ms effect inside a threaded update cannot be clocked
   steadily – count what makes it cheap instead (the sea view cut). A check that something is *never waited for* keeps
   the clock.
+- **A key over the main 3D view goes in the keymap "Frames"** (task 0779, measured in the real app): Blender looks there
+  before "3D View Generic" (where the app swallows T) and "3D View"; the arrows, Esc and T registered in "3D View" never
+  arrived, Enter did. ``part_show``'s Esc sits there too: whoever needs Esc first adds a function to
+  ``part_show.ESC_FIRST``. And a window-manager property with ``update=`` updates the whole scene at every set: a list
+  that is read again after an update then reads itself again for ever – use ``get=`` / ``set=``.
 - **A CLICK_DRAG event stands where the mouse is NOW, not where it was pressed** (task 0797): after a quick flick that is
   metres past a small thing. Pick with ``event.mouse_prev_press_x / _y``. And ``hover.pick`` / ``hover.cast`` answer for a
   machine's parts only: a prop reads as "nothing" – use ``hover.ray`` when anything may be under the mouse. A drawing
@@ -2526,6 +2538,10 @@ the release → Delete); the next run on `main` publishes it again.
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
   (`push`, `workflow_run`); a timer is only a last net.
+- **Never open a window in the same call that adds joints (or any list rows)** (task 0779): the side panel's buttons
+  still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
+  Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
+  (`first_interval=0.2`), as ``ops_copy._open_place`` and "Add model from project" do.
 - **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
   missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
   refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
