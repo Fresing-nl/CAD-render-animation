@@ -683,8 +683,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0734 | **3D page: fewer draw calls for big models** (0678 D, choice 3 ★: merge still parts, instance copies, a part id per vertex) (fix wave 14 Dec) | worker | Opus · High | done (16 Dec, 0.2.584) | tasks/0734-page-draw-calls.md |
 | 0735 | **3D page: lifting on the page** (0678 B1, choice 1 ★: gear, the reeved rope, box loads, mats; tell P0613 / 0613) (fix wave 14 Dec) | worker | Opus · High | done (22 Dec, merge train) | tasks/0735-lifting-on-the-page.md |
 | 0736 | **3D page: the workshop and its doors** (0678 B2, choice 2 ★) (fix wave 14 Dec) | worker | Opus · Medium | done (22 Dec, merge train) | tasks/0736-workshop-on-the-page.md |
-| 0737 | **3D page: each look at its own size** (0678 C) (fix wave 14 Dec) | worker | Opus · Medium | brief later (lead) – can start once 0736 is on `main` | – |
-| 0738 | **3D page: ground, halls, people and props as ticks that start off** (0678 B3, choice 4 ★) (fix wave 14 Dec) | worker | Sonnet · Medium | brief later (lead) – can start once 0736 is on `main` | – |
+| 0737 | **3D page: each look at its own size** (0678 C) (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 23 Dec) | tasks/0737-page-looks-own-size.md |
+| 0738 | **3D page: ground, halls, people and props as ticks that start off** (0678 B3, choice 4 ★) (fix wave 14 Dec) | worker | Sonnet · Medium | brief later (lead) – after 0407 (same files), together with 0852n | – |
 | 0739 | **The baseline day** (`tasks/0671/BASELINE-DAY.md` steps 1 – 11; 0671 choices 3, 4 ★: remake the two own projects right after, at most one format change a week) (fix wave 14 Dec) | worker | Opus · Medium | owner 14 Dec: later – ask him again; after 0350d, 0350e, 0671a | – |
 | 0741 | **Demo 3D page: the automated cell** (robot loads the mill, two blocks cut; from study 0594's prototype; owner 14 Dec 23:24) – never merged | worker | Opus · Medium | done – page on branch demo/0741-cell-3d-page (14 Dec) | tasks/0741-demo-cell-3d-page.md |
 | 0742 | **3D page: "Soft light baked, sun live" is the standard light** (owner 15 Dec 00:34; box: everywhere – window, queue, ToolBox jobs, scripts; big models stay Soft, orange estimate + one ask above ~2 min; CI / PC check keep `light="LIVE"` where not about light) | worker | Opus · Medium | done (15 Dec, 0.2.566) | tasks/0742-web3d-soft-light-default.md |
@@ -835,6 +835,21 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0851c | **From file to film: the ship floats** (0830c C6; **owner 22 Dec: the app suggests a water level**) – a third of the hull's height, said in words | worker | Opus · Medium | running (22 Dec) | tasks/0851-from-file-to-film-fixes.md |
 | 0851d | **From file to film: tracks say what was clicked** (0830c C7) | worker | Sonnet · Medium | open – can start | tasks/0851-from-file-to-film-fixes.md |
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | brief later (lead) – after 0845b | tasks/0851-from-file-to-film-fixes.md |
+| 0852a | **A film to send: the lift's check stays valid after reopening** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
+| 0852b | **A film to send: the film uses the camera you see** | worker | Opus · Medium | open – can start; beside 0851a | tasks/0852-a-film-to-send.md |
+| 0852c | **A film to send: Quick look with progress and Cancel** | worker | Opus · Medium | open – can start; beside 0851b | tasks/0852-a-film-to-send.md |
+| 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
+| 0852e | **A film to send: there and back; shots that say what they are for** | worker | Opus · Medium | open – can start | tasks/0852-a-film-to-send.md |
+| 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
+| 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | open – after the owner's answer 2, 0849, 0851b | tasks/0852-a-film-to-send.md |
+| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after the owner's answer 1, 0851b, 0852c | tasks/0852-a-film-to-send.md |
+| 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | open – after the owner's answer 3 | tasks/0852-a-film-to-send.md |
+| 0852j | **A film to send: Find joints says what it left out; the free way** | worker | Opus · High | brief later (lead) – after 0835i | tasks/0852-a-film-to-send.md |
+| 0852k | **A film to send: more words for looks** | worker | Sonnet · Medium | brief later (lead) – after 0835g | tasks/0852-a-film-to-send.md |
+| 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | brief later (lead) – after the owner's answer 4, 0852a | tasks/0852-a-film-to-send.md |
+| 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after the owner's answer 6, 0813, 0656a | tasks/0852-a-film-to-send.md |
+| 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | brief later (lead) – after the owner's answer 5, 0407; with 0738 | tasks/0852-a-film-to-send.md |
+| 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
 
 ## Done
 
