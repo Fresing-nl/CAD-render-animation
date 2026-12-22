@@ -11,14 +11,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 0770 · claude/ecstatic-turing-umwhx3 · 4082114a984142cfb48033cbd8cccf22dfb63d81 · run 51171354243 · no version · queued 22 Dec 22:58
 
-## On the train
-
-train 0.2.640 · train/0.2.640 · 4f371fc747bfdae3647d1cc1c4e5a8be23016d0c · tasks 0736 · started 22 Dec 22:46
-task 0736 · claude/bold-einstein-65hnmh · abb22d1401ef7f9a40bdcc4ae0ba50cfc5a5d5ca · run 51175057902 · queued 22 Dec 22:45
-
 ## Left the train
 
-- 22 Dec 08:29 task 0798 sent back: a conflict with main in tests/test_client_view_frozen.py, tests/test_guide_search.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
 - 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
 - 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
@@ -48,3 +42,4 @@ task 0736 · claude/bold-einstein-65hnmh · abb22d1401ef7f9a40bdcc4ae0ba50cfc5a5
 - 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
 - 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
 - 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
+- 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
