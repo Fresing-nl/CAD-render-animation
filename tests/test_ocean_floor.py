@@ -280,6 +280,23 @@ def test_the_stones_stay_when_everything_is_made_again(bed, scene):             
     assert not [o for o in bpy.data.objects if o.name.startswith("FR floor")]
 
 
+def test_a_saved_floor_changes_without_a_second_set_of_shapes(bed, scene, tmp_path):                 # noqa: F811
+    def shapes():
+        return sorted(o.name for o in bpy.data.objects if o.name.startswith("FR floor"))
+    n = len(shapes())
+    path = str(tmp_path / "floor.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = bpy.context.scene
+    assert len(shapes()) == n > 10
+    sc.fresing.sea_floor_kind = "SAND"
+    _apply(sc)
+    assert len(shapes()) == n and not [x for x in shapes() if x[-4] == "."]
+    sc.fresing.sea_floor = False
+    _apply(sc)
+    assert not shapes() and not [c for c in bpy.data.collections if c.name.startswith(ocean_floor.SHAPES)]
+
+
 def test_another_wave_height_leaves_the_floor_as_it_is(bed, scene):                 # noqa: F811
     s = scene.fresing
     s.sea.type = "NORTH_SEA"

@@ -69,6 +69,12 @@ def _nb(nt):
             self.put(n.inputs["Vector"], vec)
             return n.outputs[0]
 
+        def flat(self, *a, **k):
+            """A noise in x and y only: the ground is nearly flat, and this is much less work per ray."""
+            out = self.noise(*a, **k)
+            out.node.noise_dimensions = "2D"
+            return out
+
         def add(self, a, c):
             return self.math("ADD", a, c)
 
@@ -577,7 +583,7 @@ def _draw_ground(f: F.Floor):
         way = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="fr_way").outputs["Fac"]
         slow = b.sep(b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=LOOK).outputs["Vector"])
         coarse, cloud = slow["X"], slow["Y"]
-        grain = b.noise(co, 24.0, 2.0, 0.65)
+        grain = b.flat(xy, 24.0, 2.0, 0.65)
         col = _mix_color(t, b.ramp(cloud, 0.36, 0.66), f.dark, f.base)
         height = 0.0                         # (every node under the bump is worked out three times: only what shows)
         # ripples: crests across the current, bent and broken up; none on the coarse ground
@@ -592,9 +598,9 @@ def _draw_ground(f: F.Floor):
         # gravel and shell grit: two sizes of round stones, each its own colour
         if f.gravel > 0.0:
             for scale, tall, a in ((9.0, 0.035, 1.0), (27.0, 0.0, 0.9)):
-                v = b.new("ShaderNodeTexVoronoi", feature="F1", distance="EUCLIDEAN")
+                v = b.new("ShaderNodeTexVoronoi", feature="F1", distance="EUCLIDEAN", voronoi_dimensions="2D")
                 v.inputs["Scale"].default_value = scale
-                b.put(v.inputs["Vector"], co)
+                b.put(v.inputs["Vector"], xy)
                 rnd = b.sep(v.outputs["Color"])
                 wide = b.math("MULTIPLY_ADD", b.mul(rnd["Z"], rnd["Z"]), 0.36, 0.16)          # few big ones
                 dome = b.ramp(v.outputs["Distance"], 0.05, wide, 1.0, 0.0, True)
@@ -609,23 +615,23 @@ def _draw_ground(f: F.Floor):
             led = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="fr_ledge").outputs["Fac"]
             bare = b.mul(b.ramp(b.add(led, b.mul(b.math("SUBTRACT", cloud, 0.5), 0.5)), 0.30, 0.42),
                          b.math("SUBTRACT", 1.0, way))
-            n = b.noise(co, 1.7, 4.0, 0.66)
+            n = b.flat(xy, 1.7, 3.0, 0.68)
             # long joints in two directions, here and there (where a noise crosses its middle); dark steps at a ledge
             line = 0.0
             for sx, sy, here in ((0.10, 0.42, b.ramp(cloud, 0.46, 0.60)), (0.40, 0.09, b.ramp(cloud, 0.54, 0.40))):
-                mid = b.math("ABSOLUTE", b.math("SUBTRACT", b.noise(b.vec("MULTIPLY", xy, (sx, sy, 0.0)), 1.0, 2.0), 0.5))
+                mid = b.math("ABSOLUTE", b.math("SUBTRACT", b.flat(b.vec("MULTIPLY", xy, (sx, sy, 0.0)), 1.0, 1.0), 0.5))
                 line = b.math("MAXIMUM", line, b.mul(b.ramp(mid, 0.0, 0.009, 1.0, 0.0), here))
             r5 = b.math("FRACT", b.mul(led, 5.0))
             riser = b.mul(b.ramp(r5, 0.50, 0.66), b.ramp(r5, 0.92, 1.0, 1.0, 0.0))
             stone = _mix_color(t, b.ramp(n, 0.3, 0.7), (0.045, 0.047, 0.047), (0.150, 0.142, 0.122))
-            stone = _mix_color(t, b.ramp(b.noise(co, 0.8, 3.0, 0.7), 0.50, 0.66, 0.0, 0.75), stone, (0.080, 0.072, 0.030))
+            stone = _mix_color(t, b.ramp(b.add(b.mul(n, 0.5), b.mul(cloud, 0.5)), 0.50, 0.60, 0.0, 0.75), stone, (0.080, 0.072, 0.030))
             stone = _mix_color(t, b.mul(riser, 0.55), stone, (0.030, 0.031, 0.031))
             stone = _mix_color(t, b.mul(line, 0.85), stone, (0.016, 0.016, 0.015))
             high = b.mul(n, 0.38)
             col = _mix_color(t, bare, col, stone)
             height = b.add(b.mul(height, b.math("SUBTRACT", 1.0, bare)), b.mul(high, bare))
         if f.pits > 0.0:                     # burrows: a dark mouth in a low mound, about one in two square metres
-            v = b.new("ShaderNodeTexVoronoi", feature="F1")
+            v = b.new("ShaderNodeTexVoronoi", feature="F1", voronoi_dimensions="2D")
             v.inputs["Scale"].default_value = 1.15
             b.put(v.inputs["Vector"], xy)
             rnd = b.sep(v.outputs["Color"])
@@ -636,7 +642,7 @@ def _draw_ground(f: F.Floor):
             col = _mix_color(t, b.mul(mound, 0.45), col, tuple(c * 1.5 for c in f.base))
             col = _mix_color(t, hole, col, (0.008, 0.008, 0.007))
             height = b.add(height, b.math("SUBTRACT", b.mul(mound, 0.05), b.mul(hole, 0.10)))
-            height = b.add(height, b.mul(b.noise(xy, 3.0, 2.0, 0.6), 0.035))
+            height = b.add(height, b.mul(b.flat(xy, 3.0, 2.0, 0.6), 0.035))
         bump = b.new("ShaderNodeBump")
         bump.inputs["Distance"].default_value = 1.0
         bump.inputs["Strength"].default_value = 1.0
@@ -724,6 +730,7 @@ def _shapes(s, box, cut: bool) -> dict:
         drop_shapes()
         top = bpy.data.collections.new(SHAPES)
         top["fr_floor_v"] = VERSION
+        top.use_fake_user = True             # (in no scene: a save would drop it, and a second set was made after opening)
         sets = F.shapes()
         sets["view rock"] = [F.view_rock()] * F.VARIANTS["rock"]
         for group, bufs in sets.items():
@@ -749,15 +756,14 @@ def _shapes(s, box, cut: bool) -> dict:
 
 def drop_shapes() -> None:
     """The shapes' collections go (no detailed floor any more, or an older version's)."""
-    top = bpy.data.collections.get(SHAPES)
-    if top is None:
+    cols = [c for c in bpy.data.collections if c.library is None and c.name.startswith(SHAPES)]
+    if not cols:
         return
-    cols = list(top.children)
     objs = [ob for c in cols for ob in c.objects]
     meshes = {ob.data for ob in objs if ob.data is not None}
     bpy.data.batch_remove(objs)
     bpy.data.batch_remove([m for m in meshes if m.users == 0])
-    bpy.data.batch_remove([*cols, top])
+    bpy.data.batch_remove(cols)
 
 
 # ---- the clear ways -----------------------------------------------------------------------------------------------------
