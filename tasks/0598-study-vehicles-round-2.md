@@ -15,6 +15,16 @@ changes this study); the Fresing 400; real makes' vehicles or logos (invented te
 **0599** people round 2 · 0583d (CI files), 0585c / 0585d3 (operators, tour sets), 0525 (Settings) · studies 0594 /
 0595 / 0596.
 
+## For the lead who writes V0 – V10 (22 Dec 2026)
+
+**A source the owner found:** https://vehicle-fundamentals.prototypeeverything.com/ – how a game's car drives: springs and dampers, load per wheel, tyre grip, steering angles, gearbox, brakes, slow speed, and how the visible axle and spring parts follow the wheel.
+- **It has no 3D models of cars.** It is of use here (how they move), not for how they look (0826, 0836).
+- **Terms, read on its licence page 22 Dec:** formulas and code may be used in any tool, also a sold one; code is MIT-0, no credit needed. Its text, pictures and animations may not be copied.
+- **Useful for:** V2 / V5 (body roll, nose dive when braking, load per wheel), standing still on a slope without trembling, V9 (tyre squash from the load). Its visual suspension moves wheels straight up and down only: our `kin.py` with real linkages goes further.
+- **Not covered there:** trucks, trailers, tracks, many axles, as far as the lead's reading of four of its pages goes.
+- Our way stays: worked out at Build and keyed, no live physics while playing. The V briefs name the pages to read.
+- `core/drive_curve.py` (the settled curve) is made by 0839a; V0 uses it.
+
 ## Goal
 
 The owner wants a Vehicles workspace: suspension rigged in a few clicks, wheels on uneven ground, paths drawn or driven
