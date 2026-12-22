@@ -22,7 +22,7 @@ from . import build, drawn, flex, lay_window as W, paths, second_end, units_fiel
 from .ops_drawn import _Picker, _refuse
 
 NEW = "NEW"                             # the choice "New cable"
-WIDTH, HEIGHT = 620, 760
+WIDTH, HEIGHT = 620, 860
 
 
 def _redraw() -> None:
@@ -239,7 +239,7 @@ class FRESING_OT_lay_find(_ListButton, bpy.types.Operator):
 
     def invoke(self, context, event):
         p = W.plan(context.scene)
-        if len(p.rows) > 1 and not bpy.app.background:
+        if len(p.rows) > 1 and not bpy.app.background and not W.keeps_list(p, W.find(context.scene, p.diameter)):
             return context.window_manager.invoke_confirm(
                 self, event, title="Find the stations again?", confirm_text="Find stations", icon="QUESTION",
                 message=f"The {plural(len(p.rows), 'station')} in the list now give way to what the app finds.")

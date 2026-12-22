@@ -902,8 +902,8 @@ def _find(scene, diameter: float) -> L.Found:
         out.second = _find_second(scene, maybe, {row.part for row in out.rows}, r)
     if out.second is not None:
         said = [n for n in said if n != out.second.name]
-        out.note = (out.note + " " if out.note else "") + f"'{out.second.name}' is not on this line. Tick its row to " \
-            "let the cable's second end go down with it."
+        out.note = (out.note + " " if out.note else "") + \
+            f"'{out.second.name}' is not on this line: it can take the cable's second end."
     if said:
         extra = " and ".join(f"'{n}'" for n in dict.fromkeys(said))
         out.note = (out.note + " " if out.note else "") + f"Not added: {extra} – the line does not run over it."
@@ -1232,10 +1232,15 @@ def is_second(p: Plan, ob) -> bool:
         any(row.kind in (L.SHEAVE, L.ROLLER, L.CHUTE) for row in p.rows[1:])
 
 
+def keeps_list(p: Plan, found: L.Found) -> bool:
+    """Would what Find stations found leave the list as it is: nothing found, or the made cable's own line?"""
+    return not found.rows or bool(p.cable) and not p.route and L.same_line(p.rows, found.rows)
+
+
 def take_found(p: Plan, found: L.Found) -> None:
     """What Find stations found into the list. A cable that runs over just these stations already keeps its list: only
     the quadrant is new then, and Update has nothing to lay again."""
-    if found.rows and not (p.cable and not p.route and L.same_line(p.rows, found.rows)):
+    if not keeps_list(p, found):
         p.rows, p.picked = found.rows, -1
         touched(p)
     if found.second is not None and not (p.second is not None and p.second.on):

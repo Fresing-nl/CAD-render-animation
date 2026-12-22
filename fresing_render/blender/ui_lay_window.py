@@ -206,7 +206,9 @@ def _second_block(layout, context, form, s: dict) -> None:
 
     left, right = row(s["off"] is not None)
     left.label(text=UF.label("The end comes off after", "distance"))
-    right.prop(form, "end_off", text="")
+    field = right.row(align=True)
+    field.active = s["off"] is not None                 # (grey = nothing typed yet: all that is wound; it takes a number)
+    field.prop(form, "end_off", text="")
     x = right.row(align=True)
     x.enabled = s["off"] is not None
     x.operator("fresing.lay_end_off", text="", icon="X").never = True

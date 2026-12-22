@@ -153,6 +153,7 @@ def test_not_ticked_it_stays_a_proposal(blend):
     O.lay_find()
     p = W.plan(sc())
     assert p.second is not None and not p.edited and not O.lay_make.poll()   # the same stations: nothing to lay again
+    assert W.keeps_list(p, W.find(sc(), p.diameter)) and not W.keeps_list(p, L.Found(p.rows[:3]))  # (then it asks first)
     p.layback = 31.0
     W.touched(p)
     assert O.lay_make() == {"FINISHED"}
