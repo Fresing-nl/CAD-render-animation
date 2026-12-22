@@ -64,7 +64,7 @@ fn(id="lifting.wrap_spreader", order=1823, short="From a spreader", title="Sling
    tour=("lifting_wrap_spreader",), pccheck=("lifting.wrap_spreader",), since="0.2.590",
    workspaces=_LIFT)   # tasks 0655a–d
 
-fn(id="lifting.sling_table", order=1825, short="Sling colours", title="A company's own sling colours and sizes: a table "
+fn(id="lifting.sling_table", order=1826, short="Sling colours", title="A company's own sling colours and sizes: a table "
    "of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.sling_tables", guide="lifting-sling-table",
    tour=("lifting_sling_table",), pccheck=("lifting.sling_table",), since="next",
