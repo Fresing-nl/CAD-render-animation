@@ -2447,7 +2447,7 @@ def maker_plants_brush(ctx):
             f"bushes; Map dots {sum(dots.values())}")
 
 
-@line("scene.water", "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them", "next",
+@line("scene.water", "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them", "0.2.619",
       what="Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and "
            "a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge "
            "on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge "

@@ -391,6 +391,11 @@
    "changed": "0.2.196",
    "fp": "1fe36a55e43c985b"
   },
+  "water": {
+   "added": "0.2.619",
+   "changed": "",
+   "fp": "ed463190b5df5114"
+  },
   "waycover": {
    "added": "0.2.47",
    "changed": "0.2.215",

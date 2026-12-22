@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("water", "Water on the ground", "test_crane_a.step", added="next", order=497.5)
+@tour_set("water", "Water on the ground", "test_crane_a.step", added="0.2.619", order=497.5)
 def build_water(b: Build):
     """The 120 m test terrain round the test crane with a lake in a dug hollow, a pond and a river, seen from high on
     one side, then close to the pond's edge."""
@@ -43,7 +43,7 @@ stop("water_bodies", LOOK, "water", "A lake, a pond and a river",
      "water has small waves. Open Fresing > Surroundings maker…, Outdoor, step 7 Water: it lists lake 1, pond 1 and "
      "river 1; Pond, River and Lake draw new ones, a click on a name shows its level, depth and width, and Ctrl+Z "
      "takes a change back. The message row at the bottom of the step warns in red that river 1 climbs a hill: the "
-     "test river is drawn over one on purpose, so the warning can be seen.", where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="next",
+     "test river is drawn over one on purpose, so the warning can be seen.", where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="0.2.619",
      check=_check_water, order=296.85)
 
 stop("water_edge", LOOK, "water", "The water's edge",
@@ -51,4 +51,4 @@ stop("water_edge", LOOK, "water", "The water's edge",
      "banks, which were dug along the clicked outline, so the edge is straight from corner to corner and not stepped. "
      "Just above the water the ground is wet – a narrow, slightly darker and glossier strip. With a sea background "
      "that strip runs up the beach as far as the waves wash.",
-     where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="next", check=_check_water, order=296.9)
+     where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="0.2.619", check=_check_water, order=296.9)
