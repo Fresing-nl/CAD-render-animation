@@ -126,6 +126,13 @@ def shackle_size(g) -> tuple:
             g.bow if g is not None and g.bow > 0 else 0.85 * pin)
 
 
+def shackle_for(wll_t: float) -> tuple:
+    """The sizes of the app's bow shackle of a WLL (t)."""
+    from . import lifting_rig as RG
+    it = GR.shackle_for(1000.0 * wll_t) if wll_t > 0 else None
+    return shackle_size(RG.gear(it.path) if it is not None else None)
+
+
 def hole_axis(p) -> np.ndarray | None:
     """The axis (world, where the part stands) of the round hole a lift point lies in: the picked one's own, else the
     nearest hole's of its part whose axis runs through the point; None = no hole there."""
@@ -241,6 +248,11 @@ def SH_SLOT(s) -> int:
     return LH.SLOTS.index(s) if isinstance(s, str) else int(s)
 
 
+def leg_parts(material: str, a, b, size: dict) -> list:
+    """[(level, slot, Mesh)] of one leg between two bars, near and far."""
+    return [(lv, s, m) for lv in (LH.NEAR, LH.FAR) for s, m in LH.leg(material, a, b, size, lv)]
+
+
 def both(fn) -> list:
     """[(level, slot, Mesh)] of ``fn(level)`` for near and far."""
     return [(lv, "steel", fn(lv)) for lv in (LH.NEAR, LH.FAR)]
@@ -288,7 +300,7 @@ def draw_between(scene, load, a, b, sa, sb, ax_a, ax_b, size, material, colour, 
     F[:3, 3] = a
     a0, b0 = np.zeros(3), np.asarray(b, float) - np.asarray(a, float)
     A, B = LH.shackle_at(a0, b0, sa, ax_a), LH.shackle_at(b0, a0, sb, ax_b)
-    parts = [(lv, s, m) for lv in (LH.NEAR, LH.FAR) for s, m in LH.leg(material, A.crown(), B.crown(), size, lv)]
+    parts = leg_parts(material, A.crown(), B.crown(), size)
     sm = [RG._mat("shackle")] * 4
     return [piece(scene, leg_name, parts, leg_mats(material, colour), F, coll, hook_ob, load),
             piece(scene, name_a, both(A.mesh), sm, F, coll, hook_ob, load),

@@ -585,6 +585,8 @@ def remove_objects(scene, it, keep=()) -> None:
     """Remove the lift's own objects, but those in ``keep`` (the slider joint's empties: ``joints.remove`` takes them)."""
     cancel(it.uid)
     keep = {o.name for o in keep if o is not None}
+    from . import lifting_multi_gear
+    lifting_multi_gear.remove(it)
     for o in tagged(it):
         if o.name not in keep:
             bpy.data.objects.remove(o, do_unlink=True)

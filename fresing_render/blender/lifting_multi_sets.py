@@ -315,6 +315,8 @@ class Parts:
     order: list                    # spreader node ids in body order
     rest: list                     # their 4 x 4 at rest (world, m), in body order
     nodes: list                    # their node dicts (with the library item's numbers), in body order
+    hold_paths: list = field(default_factory=list)      # task 0813: per hold / link the set's node ids on its way
+    link_paths: list = field(default_factory=list)
 
 
 def _spreader_numbers(n: dict) -> dict:
@@ -463,25 +465,28 @@ def parts(scene, it, load) -> Parts:
     if left:
         raise MM.LiftError("The spreaders of the set hang from each other in a loop: gear hangs from the starts down.")
 
-    holds, links = [], []
+    holds, links, hold_paths, link_paths = [], [], [], []
     for e in edges:
         if e.src[0] == "start":
             c = crane[e.src[1]]
             for b, p, extra, name in targets(e):
                 holds.append(MM.Hold(c, tuple(float(x) for x in p), float(e.length + extra), name, body=b))
+                hold_paths.append(e.path)
         else:
             sp = e.src[1]
             bottom = (rest[sp] @ np.r_[nums[sp]["bottom"][e.src[2]], 1.0])[:3]
             for b, p, extra, name in targets(e):
                 links.append(MM.Link((body[sp], tuple(float(x) for x in bottom)), (b, tuple(float(x) for x in p)),
                                      float(e.length + extra), name))
+                link_paths.append(e.path)
     bodies = []
     for sp in order:
         n = g.node(sp)
         mass = float(LS.numbers(n).mass or nums[sp].get("mass") or 0.0)
         c = (rest[sp] @ np.r_[nums[sp]["cog"], 1.0])[:3]
         bodies.append(LH.Body(mass, tuple(float(x) for x in c), n.get("name") or g.title(sp)))
-    return Parts(holds, bodies, links, order, [rest[sp] for sp in order], [nums[sp] for sp in order])
+    return Parts(holds, bodies, links, order, [rest[sp] for sp in order], [nums[sp] for sp in order],
+                 hold_paths, link_paths)
 
 
 def core_parts(scene, it, load):
