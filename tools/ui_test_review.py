@@ -170,6 +170,21 @@ def wait_for(name, test, most=20.0):
     STEPS.append(fn)
 
 
+class Wait(Exception):
+    """A key's or click's result is not there yet: the step runs again a moment later."""
+
+
+def until(name, ok):
+    """Before anything else in a step: go on only when ``ok`` (15 s at most) – a busy machine handles a key late."""
+    if not ok and time.time() - SNAP.setdefault("u:" + name, time.time()) < 15.0:
+        raise Wait(name)
+
+
+def soon(name, ok, said=""):
+    until(name, ok)
+    check(name, ok, said)
+
+
 @step
 def s_start():
     key("ESC")                                          # closes the splash screen
@@ -222,7 +237,7 @@ def s_card():
 def s_card_seen():
     s = bpy.context.scene.fresing
     ur = mod("blender.ui_review")
-    check("a click on a motion opens its card", M().S["on"] and ur.DRAWN["n"] > 0 and not ur.DRAWN["error"],
+    soon("a click on a motion opens its card", M().S["on"] and ur.DRAWN["n"] > 0 and not ur.DRAWN["error"],
           f"drawn {ur.DRAWN['n']} {ur.DRAWN['error']}")
     check("the right-hand panel follows", s.joints[s.joints_index].name == "Boom"
           and mod("blender.panels").is_open("FRESING_PT_joints"))
@@ -267,7 +282,7 @@ def s_dragged():
 
 @step
 def s_let_go():
-    check("let go: back where it stood", M().S["move"] is None and value() == SNAP["v"], f"{value()}")
+    soon("let go: back where it stood", M().S["move"] is None and value() == SNAP["v"], f"{value()}")
     f = next(c["id"] for c in M().S["card"]["fields"] if c["field"] == "rot_max")
     click("field:" + f)
     return 0.8
@@ -275,21 +290,21 @@ def s_let_go():
 
 @step
 def s_typing():
-    check("a click on a value lets you type", M().S["typed"] == "", repr(M().S["typed"]))
+    soon("a click on a value lets you type", M().S["typed"] == "", repr(M().S["typed"]))
     typed("80")
     return 0.8
 
 
 @step
 def s_typed():
-    check("what is typed shows in the box", M().S["typed"] == "80", repr(M().S["typed"]))
+    soon("what is typed shows in the box", M().S["typed"] == "80", repr(M().S["typed"]))
     tap("RET")
     return 1.0
 
 
 @step
 def s_tried():
-    check("Enter tries it on the model", stamp() and top() == 80.0, f"{top()} {M().S['said']}")
+    soon("Enter tries it on the model", stamp() and top() == 80.0, f"{top()} {M().S['said']}")
     shot("2_try")
     tap("ESC")
     return 1.0
@@ -297,47 +312,49 @@ def s_tried():
 
 @step
 def s_reset():
-    check("Esc puts it back", not stamp() and top() == SNAP["top"], f"{top()} {M().S['said']}")
+    soon("Esc puts it back", not stamp() and top() == SNAP["top"], f"{top()} {M().S['said']}")
     tap("T", "t")
     return 0.6
 
 
 @step
 def s_type_again():
+    until("T opens the box", M().S["typed"] is not None)
     typed("70")
     return 0.6
 
 
 @step
 def s_type_enter():
+    until("70 is typed", M().S["typed"] == "70")
     tap("RET")
     return 1.0
 
 
 @step
 def s_apply():
-    check("T types too", stamp() and top() == 70.0, f"{top()}")
+    soon("T types too", stamp() and top() == 70.0, f"{top()}")
     tap("RET")
     return 1.0
 
 
 @step
 def s_applied():
-    check("Enter keeps the tried value", not stamp() and top() == 70.0, f"{top()} {M().S['said']}")
+    soon("Enter keeps the tried value", not stamp() and top() == 70.0, f"{top()} {M().S['said']}")
     key("Z", ctrl=True)
     return 1.2
 
 
 @step
 def s_undone():
-    check("Ctrl+Z after Apply: the try is open again", stamp() and top() == 70.0, f"{stamp()} {top()}")
+    soon("Ctrl+Z after Apply: the try is open again", stamp() and top() == 70.0, f"{stamp()} {top()}")
     key("Z", ctrl=True)
     return 1.2
 
 
 @step
 def s_undone_2():
-    check("Ctrl+Z once more: the value from before", not stamp() and top() == SNAP["top"], f"{stamp()} {top()}")
+    soon("Ctrl+Z once more: the value from before", not stamp() and top() == SNAP["top"], f"{stamp()} {top()}")
     check("the card is still open", M().S["on"] and M().current() is not None and M().current()["name"] == "Boom")
     return 1.0
 
@@ -350,7 +367,7 @@ def s_mark():
 
 @step
 def s_marked():
-    check("Enter marks the motion as checked and goes on", row()["mark"] == "stands"
+    soon("Enter marks the motion as checked and goes on", row()["mark"] == "stands"
           and M().current()["name"] != "Boom", f"{row()['mark']} {M().S['said']}")
     SNAP["at"] = M().current()["key"]
     tap("LEFT_ARROW")
@@ -359,14 +376,14 @@ def s_marked():
 
 @step
 def s_back():
-    check("the left arrow goes back", M().current()["key"] != SNAP["at"], M().current()["name"])
+    soon("the left arrow goes back", M().current()["key"] != SNAP["at"], M().current()["name"])
     tap("RIGHT_ARROW")
     return 1.0
 
 
 @step
 def s_next():
-    check("the right arrow goes on", M().current()["key"] == SNAP["at"], M().current()["name"])
+    soon("the right arrow goes on", M().current()["key"] == SNAP["at"], M().current()["name"])
     boom().rot_max = rad(40)                            # the boom's limit is changed somewhere else in the app
     return 0.2
 
@@ -468,14 +485,14 @@ def s_client_play():
 
 @step
 def s_client_stop():
-    check("Esc stops it, the model back", M().S["move"] is None and value() == SNAP["v"], f"{value()}")
+    soon("Esc stops it, the model back", M().S["move"] is None and value() == SNAP["v"], f"{value()}")
     click("close")
     return 1.0
 
 
 @step
 def s_closed():
-    check("× closes the card", not M().S["on"])
+    soon("× closes the card", not M().S["on"])
     check("nothing went wrong while drawing", not mod("blender.ui_review").DRAWN["error"],
           mod("blender.ui_review").DRAWN["error"])
     return 0.2
@@ -500,6 +517,8 @@ def driver():
     fn = STEPS[_n[0]]
     try:
         r = fn()
+    except Wait:
+        r = "wait"
     except Exception:
         log("ERROR in", fn.__name__, traceback.format_exc())
         check(fn.__name__, False, "exception")

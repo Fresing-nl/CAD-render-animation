@@ -481,7 +481,8 @@ CRANE = lesson(Lesson(
              "Press Test move: the boom goes through its whole motion and back.",
              more="The list goes from the base outwards. Checked – next marks a motion and opens the next one; the "
                   "mark falls off by itself when the motion changes, and says why. Marks need a saved project.",
-             parts=("BOOM.ASM",), do=_review, done=seen("crane.review", _reviewed), show=_show_review),
+             parts=("BOOM.ASM",), do=_review, done=seen("crane.review", _reviewed), show=_show_review,
+             point={"panel": "FRESING_PT_review", "button": "fresing.review_next_open"}),
         Step("scene.camera", "A camera view of your own",
              "The import made a first camera. Add one more: 3/4 hero, high.",
              more="Views: front, side, top, isometric and two 3/4 hero views; More has the rest. The camera frames "

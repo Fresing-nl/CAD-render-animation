@@ -2428,3 +2428,7 @@ the release → Delete); the next run on `main` publishes it again.
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
   (`push`, `workflow_run`); a timer is only a last net.
+- **Never open a window in the same call that adds joints (or any list rows)** (task 0779): the side panel's buttons
+  still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
+  Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
+  (`first_interval=0.2`), as ``ops_copy._open_place`` and "Add model from project" do.

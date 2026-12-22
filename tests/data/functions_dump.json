@@ -8512,7 +8512,7 @@
 "family": "motion",
 "panel": "FRESING_PT_review",
 "fold": "",
-"button": "fresing.review_next_open",
+"button": "fresing.review_go",
 "text": "",
 "prop": "",
 "guide": "review-motions",

@@ -1822,7 +1822,7 @@ def app_search(ctx):
 
 @line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first three steps", "0.2.189",
       what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
-           "on by itself once the project shows each done (13 steps: joints, camera, scene, animation, Build, exploded "
+           "on by itself once the project shows each done (14 steps: joints, the review, camera, scene, animation, Build, exploded "
            "view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint "
            "that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs "
            "after Stop", order=2210)
@@ -1834,7 +1834,7 @@ def app_lessons(ctx):
     from ...blender import highlight, lesson, ui_topbar
     _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
     les = lesson.LESSONS.get("crane")
-    _check(les is not None and len(les.steps) == 13, "the crane lesson is missing or not 13 steps")
+    _check(les is not None and len(les.steps) == 14, "the crane lesson is missing or not 14 steps")
     t0 = time.time()
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "BUILD")

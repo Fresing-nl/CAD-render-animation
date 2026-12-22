@@ -242,7 +242,7 @@ def _next_until(k):
     STEPS.append(clear)
 
 
-_next_until(9)                                       # step 10 (explode) pointed: the app's Build was just done
+_next_until(10)                                      # step 11 (explode) pointed: the app's Build was just done
 
 
 @step
@@ -278,13 +278,13 @@ def s_ctrl_z():
 def s_wait_ctrl_z():
     """Task 0745: wait for the undo itself (the lesson leaves step 10 or the Build is gone), not a fixed 1.5 s. On
     GitHub the simulated key was now and then lost (run 49513839693: no undo at all – the next ``ed.undo`` went from
-    step 10 to 9): timers run in the loop that handles the events, so after 3 s of ticks with nothing changed the key
+    step 11 to 10): timers run in the loop that handles the events, so after 3 s of ticks with nothing changed the key
     was handled and dropped – it is sent once more (logged); 20 s at most, then the check below says what it saw.
     Beside four busy processes on the web machine the first key was lost in every round, on an idle one never; the
-    second key always gave exactly one undo (the lesson at step 9, never 8)."""
+    second key always gave exactly one undo (the lesson at step 10, never 9)."""
     st = les().state()
     took = time.time() - S["t_ctrl_z"]
-    if st["step"] == 9 and bpy.context.scene.fresing.anim_baked and took < 20.0:
+    if st["step"] == 10 and bpy.context.scene.fresing.anim_baked and took < 20.0:
         if took > 3.0 and not S.get("ctrl_z_again"):
             S["ctrl_z_again"] = True
             log("Ctrl+Z: nothing happened in 3 s – the key is sent once more")
@@ -300,7 +300,7 @@ def s_after_ctrl_z():
     st = les().state()
     sc = bpy.context.scene
     check("Ctrl+Z after the app's Build: no crash, the lesson goes back to 'Build and play'",
-          st["step"] == 8 and not sc.fresing.anim_baked, f"{st}, baked {sc.fresing.anim_baked}")
+          st["step"] == 9 and not sc.fresing.anim_baked, f"{st}, baked {sc.fresing.anim_baked}")
     check("... and waits (held timing: it does not build again by itself yet)", st["phase"] == "point", st)
     with override():
         try:
@@ -313,7 +313,7 @@ def s_after_ctrl_z():
 @step
 def s_after_second_undo():
     st = les().state()
-    check("a second undo: the lesson at the joint step (step 8)", st["step"] == 7, st)
+    check("a second undo: the lesson at the joint step (step 9)", st["step"] == 8, st)
     for _ in range(2):
         with override():
             try:
@@ -327,7 +327,7 @@ def s_after_second_undo():
 def s_after_redo():
     st = les().state()
     sc = bpy.context.scene
-    check("redo twice: back at step 10, the Build there again", st["step"] == 9 and bool(sc.fresing.anim_baked),
+    check("redo twice: back at step 11, the Build there again", st["step"] == 10 and bool(sc.fresing.anim_baked),
           f"{st}, baked {sc.fresing.anim_baked}")
     with override():
         try:
@@ -340,7 +340,7 @@ def s_after_redo():
 @step
 def s_let_it_build_again():
     st = les().state()
-    check("undo once more: at Build and play", st["step"] == 8, st)
+    check("undo once more: at Build and play", st["step"] == 9, st)
     fast(True)
     return 0.2
 
@@ -358,7 +358,7 @@ def s_held_after_undo():
     return 0.3
 
 
-wait_until("Next: Show me builds again", lambda: les().state()["step"] >= 8
+wait_until("Next: Show me builds again", lambda: les().state()["step"] >= 9
            and bool(bpy.context.scene.fresing.anim_baked), 20)
 
 
@@ -380,7 +380,7 @@ def s_undo_after_rebuild():
 @step
 def s_after_undo_rebuild():
     st = les().state()
-    check("undo after the app built again: no crash, at Build and play", st["step"] == 8, st)
+    check("undo after the app built again: no crash, at Build and play", st["step"] == 9, st)
     return 0.3
 
 
@@ -443,7 +443,7 @@ def s_client_view_edits():
     sc = bpy.context.scene
     st = les().state()
     log("Client view: the lesson's state", st, "baked", sc.fresing.anim_baked)
-    check("... Show me does not change the locked project", not (st["phase"] == "done" and st["step"] == 8)
+    check("... Show me does not change the locked project", not (st["phase"] == "done" and st["step"] == 9)
           or not sc.fresing.anim_baked, f"{st}, baked {sc.fresing.anim_baked}")
     fast(False)
     with override():
