@@ -9,6 +9,12 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0629c · claude/nice-davinci-gf76z9 · 56216e28c814e85eaef35ee009ef00d0d40f4445 · run 51069797241 · queued 22 Dec 14:47
+task 0779 · claude/lucid-allen-fw2h70 · cbfa28810af9fab301d43ea524d7c365d9681002 · run 51067799793 · queued 22 Dec 14:46
+
+## On the train
+
+train 0.2.630 · train/0.2.630 · e79c9d49842e82137ffeb0fcf44063387ff42d9f · tasks 0816 · started 22 Dec 14:41
 task 0816 · claude/adoring-noether-1rn6zz · 393d3eddfbc06282837af88719cf9c7857a9e8e4 · run 51066738445 · queued 22 Dec 14:28
 
 ## Left the train
