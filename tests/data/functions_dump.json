@@ -5871,6 +5871,74 @@
 "short": "Workshop rooms"
 },
 {
+"id": "scene.maker_sawtooth",
+"title": "Workshop: a saw-tooth roof with glazed teeth",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "workshop-sawtooth",
+"tour": [
+"maker_sawtooth"
+],
+"pccheck": [
+"maker.roofs"
+],
+"lesson": "",
+"since": "0.2.633",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model a saw-tooth roof with its glazing and gables"
+],
+"headline": false,
+"short": "Saw-tooth roof"
+},
+{
+"id": "scene.maker_steel",
+"title": "Workshop: roof steel – rafters or trusses under the roof",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "workshop-steel",
+"tour": [
+"maker_steel"
+],
+"pccheck": [
+"maker.roofs"
+],
+"lesson": "",
+"since": "0.2.633",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model the rafters, trusses and purlins under a hall roof"
+],
+"headline": false,
+"short": "Roof steel"
+},
+{
 "id": "scene.maker_openings",
 "title": "Workshop: doors and windows, also from the plan's door layer",
 "family": "scene",
@@ -5897,6 +5965,74 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Workshop doors"
+},
+{
+"id": "scene.maker_mezzanine",
+"title": "Workshop: a mezzanine with a stair and guard rails",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_mezzanine",
+"text": "",
+"prop": "",
+"guide": "workshop-mezzanine",
+"tour": [
+"maker_mezzanine"
+],
+"pccheck": [
+"maker.mezzanine"
+],
+"lesson": "",
+"since": "0.2.633",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"model a mezzanine platform with its stair and rails to the standard"
+],
+"headline": false,
+"short": "Mezzanine"
+},
+{
+"id": "scene.maker_markings",
+"title": "Workshop: floor markings – lines, walkways, zones, hatched areas",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_marking",
+"text": "",
+"prop": "",
+"guide": "workshop-markings",
+"tour": [
+"maker_markings"
+],
+"pccheck": [
+"maker.mezzanine"
+],
+"lesson": "",
+"since": "0.2.633",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"paint walkways and zones on a hall floor"
+],
+"headline": false,
+"short": "Floor markings"
 },
 {
 "id": "scene.maker_machine",
