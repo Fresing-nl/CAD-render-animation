@@ -1,0 +1,25 @@
+Fresing engine test (study 0793) - what to do
+
+You need: Fresing Render (installed), about 80 GB free disk space for Unreal, and a free afternoon hour for the PC.
+Your own part: about 15 minutes of clicks. The rest is waiting.
+
+A. Once, before the test
+  1. Unreal: go to https://www.unrealengine.com/download - "Download Launcher", install it, sign in with an Epic account.
+     In the Epic Games Launcher: Unreal Engine (left) > Library (top) > the yellow + beside "ENGINE VERSIONS" >
+     choose 5.9 in the new tile > Install. (Big: let it run overnight if needed.)
+  2. Godot: go to https://godotengine.org/download/windows - "Godot Engine 4.8" (not the .NET one).
+     Right-click the zip in Downloads > Extract All... > Extract. Nothing else to install.
+
+B. The test
+  3. Right-click this kit's zip > Extract All... > Extract.
+  4. Close Fresing Render and other heavy programs.
+  5. Double-click "Start test.bat". If Windows shows a blue box: More info > Run anyway.
+     If Windows asks whether Unreal or Godot may use the network: Cancel is fine.
+  6. A black window says which step runs (1 of 9 ... 9 of 9). Windows with the models open and close by themselves.
+     Leave the PC alone meanwhile. Unreal's first start takes 5 to 15 minutes with little to see.
+  7. At the end it says "Ready" and a page with the table and pictures opens.
+  8. Send the file "SEND THIS.zip" (in the kit's folder) to the chat.
+
+If something stops: start "Start test.bat" again, it goes on where it was. Still stuck: send "SEND THIS.zip" anyway.
+Without Unreal: press Cancel when it asks where UnrealEditor.exe is; the other two are tested alone.
+Afterwards you can delete the kit's folder and Godot's folder; Unreal goes away in the Epic Games Launcher.

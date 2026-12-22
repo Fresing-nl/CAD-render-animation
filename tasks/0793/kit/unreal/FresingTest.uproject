@@ -1,0 +1,12 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.9",
+	"Category": "",
+	"Description": "Fresing study 0793: test models only",
+	"Plugins": [
+		{ "Name": "PythonScriptPlugin", "Enabled": true },
+		{ "Name": "EditorScriptingUtilities", "Enabled": true, "Optional": true },
+		{ "Name": "DatasmithCADImporter", "Enabled": true, "Optional": true },
+		{ "Name": "DatasmithImporter", "Enabled": true, "Optional": true }
+	]
+}
