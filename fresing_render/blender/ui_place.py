@@ -12,7 +12,7 @@ from mathutils import Matrix, Vector
 from . import units_fields as UF
 from ..core import place as core
 from . import build, panels, place
-from .ui import _Panel, gap, header_status, hint, missing, steps, wrap
+from .ui import _Panel, big, gap, header_status, hint, missing, steps, wrap
 
 PANEL = "FRESING_PT_place"
 
@@ -27,6 +27,30 @@ def _axis_row(col, st, prop: str, index: int, enabled: bool) -> None:
     op.index, op.sign = index, 1
 
 
+def draw_ground(layout, context, objs, offered: bool, window: bool = False) -> None:
+    """Task 0797: Drag over the ground – the button, upright or leaning, the height above it, and what it stands on (a
+    row that is always there: only its words change)."""
+    from ..core import ground_place as G
+    from . import ground_drag as D, ops_ground_drag
+    ob = objs[0]
+    d = D.stored(ob)
+    col = layout.column(align=True)
+    name = D.name_of(ob)
+    big(col, "fresing.ground_drag", f"Drag '{name}' over the ground" if offered else "Drag over the ground",
+        "VIEW_PAN")
+    row = col.row(align=True)
+    mode = d.get("mode") or D.MODE.get(ob.name, ("", ""))[0]      # (found in a quiet moment: ops_ground_drag.ask)
+    row.operator("fresing.ground_mode", text="Stay upright", depress=mode == G.UPRIGHT).mode = G.UPRIGHT
+    row.operator("fresing.ground_mode", text="Follow the ground", depress=mode == G.FOLLOW).mode = G.FOLLOW
+    UF.prop(col, context.scene.fresing.place, "ground_height", text="Height above it")
+    ops_ground_drag.ask(ob)
+    new = D.changed(context.scene, ob)
+    row = col.row(align=True)
+    row.operator("fresing.ground_stand", icon="ERROR" if new else "TRIA_DOWN_BAR",
+                 text="The ground under it changed: stand on it again" if new else
+                 "Stand on it again" if d.get("at") else "Stand on what is under it")
+
+
 def draw_place(layout, context, window: bool = False) -> None:
     from . import lock
     scene = context.scene
@@ -35,6 +59,12 @@ def draw_place(layout, context, window: bool = False) -> None:
         missing(layout, context, lock.MESSAGE, icon="LOCKED")
         return
     ob = place.target(context)
+    from . import ground_drag
+    things, offered, _why = ground_drag.what_moves(context)
+    if ob is None and things:                    # task 0797: a prop – its own row, then the ground
+        layout.row().label(text=ground_drag.name_of(things[0]), icon="MESH_CUBE")
+        draw_ground(layout, context, things, offered, window)
+        return
     if ob is None:
         missing(layout, context, "Select a model, subassembly or part: click it in the view or a row of "
                                  "2 Structure")
@@ -93,6 +123,9 @@ def draw_place(layout, context, window: bool = False) -> None:
     sub.operator("fresing.place_pick_edge", text=(f"Edge: {st.by_edge_part}" if st.by_edge_part else "Pick an edge"),
                  icon="EYEDROPPER")
     row.operator("fresing.place_move_by", text="Move by", icon="ARROW_LEFTRIGHT")
+    if things:                                   # task 0797
+        gap(layout)
+        draw_ground(layout, context, things, offered, window)
     gap(layout)
     col = layout.column(align=True)
     col.enabled = not is_locked

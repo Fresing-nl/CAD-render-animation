@@ -207,9 +207,18 @@ WORKSHOP_CRANE = {"girders": 1, "capacity_t": 2.0, "walkway": "NO"}
 PASTE_PART = "WHEEL"
 REMOVE_PART = "ISO 4762 M24 x 60 - 12.9"
 
+
+def _on_the_ground(sc) -> str:
+    """Task 0797: "Follow the ground" chosen for the crane (``fr_ground``, JSON)."""
+    from fresing_render.blender import build, ground_drag
+    root = build.model_roots(sc)[0]
+    ground_drag.set_mode(root, ground_drag.G.FOLLOW)
+    return f"Follow the ground on '{root.name}'"
+
+
 # set -> what is added to its project before it is kept (in this order)
 HAND_WORK = {
-    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld),
+    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld, _on_the_ground),
     "copies": (_hand_paint, _a_copy, _a_removal),
     "cylinder": (_pack_looks,),
     "maker": (_workshop_crane, _workshop_w4),
