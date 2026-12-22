@@ -13009,12 +13009,19 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRWeb3D.env_sea_detail": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWeb3D.env_sea_state": {
    "default": "CALM",
    "file": "blender/props.py",
    "items": {
     "CALM": 0,
-    "ROUGH": 1
+    "ROUGH": 1,
+    "TYPE": 2
    },
    "kind": "choice",
    "type": "ENUM"
@@ -17187,6 +17194,7 @@
    "files": [
     "blender/maker_doors.py",
     "blender/maker_looks_openings.py",
+    "blender/web3d_doors.py",
     "core/workshop_doors.py"
    ],
    "kind": "derived"

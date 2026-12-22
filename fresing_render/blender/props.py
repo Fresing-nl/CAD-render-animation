@@ -4784,7 +4784,12 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Sea state", default="CALM",
         description="How rough the sea on the page is. Starts as the project's",
         items=[("CALM", "Calm", "A gentle swell and small ripples"),
-               ("ROUGH", "Rough", "Higher waves, more ripples and white caps")])
+               ("ROUGH", "Rough", "Higher waves, more ripples and white caps"),
+               ("TYPE", "As in the project", "The project's own ocean type: its waves, colours and white caps")])
+    env_sea_detail: BoolProperty(
+        name="Fine waves", default=True,
+        description="Adds the short waves between the big ones to the page (about 1 MB), loaded after the page opens "
+                    "and only on bigger screens. Untick it for a smaller page; phones always show plain ripples")
     env_vessel: BoolProperty(
         name="Vessel motion", default=False,
         description="The model (and the vessel deck) heave, pitch and roll on the page with the app's numbers, in "

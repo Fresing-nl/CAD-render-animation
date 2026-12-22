@@ -2682,6 +2682,22 @@
    "code": "607428387a832a8c"
   },
   {
+   "id": "web3d.sea",
+   "title": "Web 3D model: the project's own ocean type on the page",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0407: the crane on the open sea of type Storm with vessel motion, saved as a web 3D page: the page holds the type's 64 waves with its colours and white caps, its water is as high as the app's own sea within 1 cm at 1,000 points over five moments, the ship's motion is the app's, the short waves' picture is there and under 2 MB; the page is opened in Edge or Chrome without a window and reports no error. A Custom sea (Calm) gives the page of before",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_sea_type",
+   "code": "4136942f76cac5cd"
+  },
+  {
    "id": "scene.vessel_on_type",
    "title": "Vessel motion: ocean types – roll / heave grow with the sea",
    "since": "0.2.479",
@@ -7081,6 +7097,7 @@
   "web3d_milling",
   "web3d_moving",
   "web3d_multi_lift",
+  "web3d_sea_type",
   "web3d_small",
   "web3d_surroundings",
   "web3d_under",
@@ -7259,6 +7276,7 @@
    "web3d.bake",
    "web3d.surroundings",
    "scene.vessel_motion",
+   "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
@@ -7772,6 +7790,7 @@
     "web3d.bake",
     "web3d.surroundings",
     "scene.vessel_motion",
+    "web3d.sea",
     "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.hall",
@@ -8193,6 +8212,7 @@
     "tour.jobcards",
     "tour.web3d",
     "tour.web3d_env",
+    "tour.web3d_sea",
     "tour.web3d_light",
     "tour.house",
     "tour.house_toolbox",
@@ -8401,6 +8421,7 @@
    "web3d.bake",
    "web3d.surroundings",
    "scene.vessel_motion",
+   "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",

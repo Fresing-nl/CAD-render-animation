@@ -79,6 +79,7 @@
  ["materail picker", ["material-picker"]],
  ["e-mail clip", ["email-clip"]],
  ["web page 3d model", ["web3d"]],
+ ["storm sea on the web page", ["web3d-sea", "web3d-surroundings"]],
  ["section view", ["slice"]],
  ["boat rolling", ["vessel-motion"]],
  ["cable leaning in the current", ["sea-current"]],
