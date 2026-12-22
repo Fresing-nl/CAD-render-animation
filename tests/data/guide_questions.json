@@ -228,5 +228,7 @@
  ["put the same joints on the other winches", ["use-setup-on"]],
  ["suggest a good camera angle", ["propose-shots"]],
  ["describe the looks", ["looks-words"]],
- ["type the colours", ["looks-words"]]
+ ["type the colours", ["looks-words"]],
+ ["put the machine on a slope", ["ground-drag"]],
+ ["drag a crane over the terrain", ["ground-drag"]]
 ]

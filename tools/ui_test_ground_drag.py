@@ -178,6 +178,7 @@ def path(a, b, n=8):
     return [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(1, n + 1)]
 
 
+GUIDE = bool(os.environ.get("GROUND_GUIDE"))      # =1: 1_crane_held.png is the guide's docs/img/view_ground_drag.png
 STEPS = []
 
 
@@ -251,6 +252,10 @@ def s_view():
     r3.view_location = (12.0, 4.0, 1.0)
     r3.view_rotation = Euler((math.radians(48), 0.0, math.radians(-20))).to_quaternion()
     r3.view_distance = 45.0
+    if GUIDE:                                                      # the guide's picture: the hillside, near by
+        r3.view_location = (-17.0, -20.0, 0.5)
+        r3.view_rotation = Euler((math.radians(72), 0.0, math.radians(-62))).to_quaternion()
+        r3.view_distance = 27.0
     select(*machine())
     with override():
         bpy.ops.ed.undo_push(message="Ready")
@@ -269,11 +274,18 @@ def s_mid():
     check("nothing in the project has changed yet, or it is only shown there",
           "fr_ground" not in root())
     S["steps"] = [1000 * t for t in o.drag.times]
+    if GUIDE and o.drag.mode != "FOLLOW":
+        key("L", "l")
+        return "again"
+    if GUIDE and S.setdefault("drawn", 0) < 8:                     # (the view draws once more)
+        S["drawn"] += 1
+        return "again"
     grab("1_crane_held.png")
     return 0.3
 
 
-drag_steps("crane", lambda: spot("BOOM"), lambda p: (p[0] + 260, p[1] + 60), s_mid)
+drag_steps("crane", lambda: spot("BOOM"),
+           lambda p: px((-25.5, -25.5, 1.5)) if GUIDE else (p[0] + 260, p[1] + 60), s_mid)
 
 
 @step

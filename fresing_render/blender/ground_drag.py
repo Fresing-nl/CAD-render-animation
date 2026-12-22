@@ -1140,3 +1140,71 @@ def tie_words(rows) -> str:
         return ""
     return rows[0] if len(rows) == 1 else f"{plural(len(rows), 'hose or cable', 'hoses and cables')} also hang on " \
                                           "something that stays: check them"
+
+
+def drag_to(scene, objs, x: float, y: float, mode: str = "", turn: float = 0.0) -> Drag:
+    """One drag without a mouse – taken hold of, put with its middle at (x, y), let go (tour, PC check, pictures)."""
+    dr = Drag(scene, list(objs))
+    if mode:
+        dr.mode = mode
+    dr.put(float(x), float(y), float(turn))
+    dr.release()
+    return dr
+
+
+def set_up_test(scene) -> dict:
+    """The tour's and the PC check's scene: the test crane dragged off its pad onto the hillside, where it leans with
+    the ground, and an IBC tank beside it that stays upright. -> {name: its Drag}."""
+    from . import build, maker_terrain, surroundings
+    maker_terrain.set_up_test(scene)
+    crane = build.model_roots(scene)[0]
+    tank = surroundings.add_prop(scene, "IBC")
+    bpy.context.view_layer.update()
+    return {"crane": drag_to(scene, [crane], -28.0, -28.0, G.FOLLOW), "tank": drag_to(scene, [tank], -28.0, -31.5,
+                                                                                     G.UPRIGHT)}
+
+
+def test_camera(scene, name: str):
+    """A camera low beside the hillside of ``set_up_test``, looking across the slope: the crane's lean and the gap under
+    the tank show."""
+    from . import cameras, maker_terrain
+    t = maker_terrain.current(scene)
+    x, y, e = np.array([-27.0, -29.0, -28.0, -28.0]), np.array([-28.0, -28.0, -27.0, -29.0]), -29.5
+    h = t.height(x, y)
+    up = Vector((h[0] - h[1], h[2] - h[3], 0.0)).normalized()     # uphill
+    look = Vector((-28.0, e, float(h.mean()) + 0.8))
+    side = Vector((-up.y, up.x, 0.0))
+    side = side if side.y < 0 else -side                           # from the tank's side
+    at = look + side * 13.0
+    at.z = float(t.height(np.array([at.x]), np.array([at.y]))[0]) + 3.0
+    cam = cameras.add_camera(scene, "FRONT", 35.0, name)
+    cam.matrix_world = Matrix.LocRotScale(at, (look - at).to_track_quat("-Z", "Y"), None)
+    return cam
+
+
+def stands(scene, ob) -> tuple:
+    """(deepest sink, smallest gap) in metres of ``ob`` where it stands now: the undersides of its shown parts, a point
+    at every corner and every 50 mm, against the ground straight above or below (the tour's and the PC check's own
+    look, not the drag's numbers)."""
+    names = members(scene, [ob])
+    P, T, n = [], [], 0
+    for o in names.values():
+        if o.type == "MESH" and len(o.data.vertices) and not o.hide_render:
+            m = np.array(o.matrix_world)
+            P.append(_points_of(o.data) @ m[:3, :3].T + m[:3, 3])
+            T.append(_tris_of(o.data) + n)
+            n += len(P[-1])
+    p, t = np.concatenate(P), np.concatenate(T)
+    low = p[:, 2].min()
+    q = p[t[p[t, 2].min(axis=1) < low + 0.6]]                    # (k, 3 corners, 3)
+    size = np.linalg.norm(q - np.roll(q, 1, axis=1), axis=2).max(axis=1)
+    pts = [q.reshape(-1, 3)]
+    for tri, big in zip(q[size > 0.05], size[size > 0.05], strict=True):
+        k = min(120, int(big / 0.05) + 1)
+        a, b = np.meshgrid(np.arange(k + 1) / k, np.arange(k + 1) / k)
+        a, b = a[a + b <= 1.0 + 1e-9], b[a + b <= 1.0 + 1e-9]
+        pts.append(tri[0] + a[:, None] * (tri[1] - tri[0]) + b[:, None] * (tri[2] - tri[0]))
+    p = np.concatenate(pts)
+    z, who = Ground(scene, names).under(p[:, :2], float(low) + 3.0)
+    d = (p[:, 2] - z)[who != -2]
+    return float(max(0.0, -d.min())), float(d.min())
