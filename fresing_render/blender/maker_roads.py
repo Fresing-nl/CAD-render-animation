@@ -174,10 +174,13 @@ def _asphalt(nt):
     has_edges = op("GREATER_THAN", style, 1.5)                                  # 2 and 3
     edges = op("MULTIPLY", op("MULTIPLY", edge_line, has_edges), op("GREATER_THAN", mark, 0.5))
     paint = op("MAXIMUM", centre, edges)
-    tex = N.new("ShaderNodeTexNoise")
+    place = N.new("ShaderNodeNewGeometry")               # task 0629d: patches and grain in the world's metres – a road
+    tex = N.new("ShaderNodeTexNoise")                    # and the crossing it meets have the same
     tex.inputs["Scale"].default_value = 0.35
     tex.inputs["Detail"].default_value = 6.0
+    L.new(place.outputs["Position"], tex.inputs["Vector"])
     grain = N.new("ShaderNodeTexNoise")
+    L.new(place.outputs["Position"], grain.inputs["Vector"])
     grain.inputs["Scale"].default_value = 60.0
     ramp = N.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].color = (0.028, 0.028, 0.03, 1)
@@ -269,7 +272,13 @@ def _fill(ob, m: dict, lift: float) -> None:
     uv.data.foreach_set("uv", m["uv"][loops].astype(np.float32).ravel())
     a = me.attributes.get(MARK) or me.attributes.new(MARK, "FLOAT", "POINT")
     a.data.foreach_set("value", m["mark"].astype(np.float32))
-    me.polygons.foreach_set("use_smooth", np.ones(len(starts), bool))
+    # task 0629d: a kerb's face is flat – smoothed into the road it drew a dark band beside every kerb, which stopped
+    # short at a crossing
+    a, b = V[F[:, 2]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 1]]
+    n = np.cross(a, b)
+    smooth = np.ones(len(starts), bool)
+    smooth[:len(F)] = np.abs(n[:, 2]) > 0.5 * np.sqrt((n * n).sum(axis=1))
+    me.polygons.foreach_set("use_smooth", smooth)
 
 
 def _key(t: T.Terrain, road) -> str:
@@ -716,6 +725,65 @@ def set_up_test(scene) -> list:
     join(scene, "Side street", -1, "Street")
     add(scene, "road", _rel(t, COUNTRY), rid="Country road")
     return roads(scene)
+
+
+# task 0629d: a street, a country road across it (a crossing), a second one over it (made a roundabout)
+J_STREET = ((-56.0, -32.0), (-32.0, -34.0), (32.0, -30.0), (56.0, -32.0))
+J_COUNTRY = ((-38.0, -62.0), (-32.0, -34.0), (-36.0, -4.0), (-40.0, 40.0))
+J_ROAD = ((30.0, -63.0), (32.0, -30.0), (39.0, 0.0), (37.0, 40.0))
+J_ROUND = (32.0, -30.0)
+
+
+def set_up_junctions(scene) -> list:
+    """The tour's / PC check's crossing and roundabout (task 0629d) on the test terrain, south of the crane: the page's
+    own functions – a country road drawn over a street (the crossing makes itself), a second road over it and that
+    crossing made a roundabout. Returns the two."""
+    from . import ops_maker_roads as OR
+    t = MT.current(scene) or MT.set_up_test(scene)
+    OR.draw(scene, "street", _rel(t, J_STREET))
+    OR.draw(scene, "road", _rel(t, J_COUNTRY))
+    OR.draw(scene, "road", _rel(t, J_ROAD))
+    OR.place_roundabout(scene, _rel(t, (J_ROUND,))[0])
+    return junctions(scene)
+
+
+def junction_view(scene) -> np.ndarray:
+    """The points a camera frames to show the two (tour, PC check)."""
+    t = MT.current(scene)
+    p = _rel(t, ((-46.0, -48.0), (46.0, -48.0), (-46.0, -16.0), (46.0, -16.0)))
+    z = float(np.mean(t.height_fine(np.array([q[0] for q in p]), np.array([q[1] for q in p]))))
+    return np.array([(x, y, z) for x, y in p] + [(p[0][0], p[0][1], z + 2.0)])
+
+
+def seam_step(scene) -> float:
+    """The largest step (mm) in the ground across any seam between a road and its crossing or roundabout."""
+    t = MT.current(scene)
+    worst = 0.0
+    for j in junctions(scene):
+        for a in j.geo().arms:
+            w = a.half + a.prof.outer + 1.0
+            o = np.linspace(-w, w, 401)
+            p, q = (a.place(np.full(o.shape, a.m + e), o) for e in (-1e-6, 1e-6))
+            worst = max(worst, float(np.abs(t.height_fine(p[:, 0], p[:, 1]) - t.height_fine(q[:, 0], q[:, 1])).max()))
+    return round(worst * 1000.0, 3)
+
+
+def check_junctions(scene) -> str:
+    """The tour stop's number: what stands there, in words; raises in words when something is wrong."""
+    from ..core.words import plural
+    js = junctions(scene)
+    kinds = sorted(j.kind for j in js)
+    if kinds != ["crossing", "roundabout"]:
+        raise RuntimeError(f"there are {plural(len(js), 'junction')} ({', '.join(kinds) or 'none'}) instead of a crossing "
+                           "and a roundabout")
+    have = _ribbon_map(collection(scene))
+    faces = []
+    for j in js:
+        ob = have.get(j.id)
+        if ob is None or _empty(ob):
+            raise RuntimeError(f"{j.id} is not drawn")
+        faces.append(f"{j.id}: {len(j.geo().arms)} arms, {len(ob.data.polygons):,} faces")
+    return "; ".join(faces) + f"; largest step at a seam {seam_step(scene):.2f} mm"
 
 
 def ground_through(scene, per_road: int = 4000, seed: int = 7) -> float:

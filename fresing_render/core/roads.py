@@ -1854,7 +1854,9 @@ def problems(t: T.Terrain, road: Road) -> list:
     gr = np.abs(np.diff(zs)) / np.maximum(np.diff(ln.s), 1e-9)
     if gr.size and float(gr.max()) > road.max_grade * 1.05:
         out.append(f"The road is steeper than {road.max_grade * 100:.0f} % in places ({gr.max() * 100:.1f} %): "
-                   "the heights you pinned need it")
+                   + ("the heights you pinned need it" if road.pins else
+                      "the crossings and roundabouts on it lie at different heights" if road.nodes else
+                      "its ends need it"))
     if road.reach >= REACH_MAX - 1e-6:
         out.append(f"A bank would reach further than {REACH_MAX:g} m: it ends in a steep step there")
     x0, y0, x1, y1 = t.rect

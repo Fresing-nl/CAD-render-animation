@@ -6346,6 +6346,63 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.junction_corner": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.junction_follow": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.junction_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.junction_kind": {
+   "default": "CROSSING",
+   "file": "blender/props.py",
+   "items": {
+    "CROSSING": 0,
+    "ROUNDABOUT": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.junction_ring": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.junction_size": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.junction_splitters": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.junction_stops": {
+   "default": "ALL",
+   "file": "blender/props.py",
+   "items": {
+    "ALL": 0,
+    "NONE": 2,
+    "SIDE": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.mark_kind": {
    "default": "LINE",
    "file": "blender/props.py",
@@ -18017,6 +18074,7 @@
   },
   "fr_wcrane": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_workshop.py",
     "blender/video.py",
     "blender/workshop_crane.py"
@@ -18420,6 +18478,7 @@
   },
   "fr_ws_doors": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_doors.py",
     "blender/maker_workshop.py",
     "blender/video.py"

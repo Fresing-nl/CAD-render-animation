@@ -5193,13 +5193,29 @@
     "full"
    ],
    "requires": [],
-   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), a road that would cross the street refused in words with nothing changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
+   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), an end just over the street refused in words with nothing changed (no room for a crossing), a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "roads_edit_line",
-   "code": "6b9e171bbd133d47"
+   "code": "c560b1d1d3b4dfdc"
+  },
+  {
+   "id": "scene.road_junctions",
+   "title": "Outdoor > Roads: two roads that cross, and a roundabout",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain: a country road drawn over a street makes a crossing (four arms, rounded kerbs, stop lines), a second one over it is made a roundabout (island, splitter islands, give-way blocks). No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey crossing on the left and the round green island on the right, light kerbs round every corner, no green showing through the road",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_junctions_line",
+   "code": "0ebda877fd58bb3b"
   },
   {
    "id": "app.switch",
@@ -6934,6 +6950,7 @@
   "render_pace",
   "render_stop",
   "review",
+  "road_junctions_line",
   "roads_edit_line",
   "roads_line",
   "rules_switch",
@@ -7352,7 +7369,8 @@
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
-   "lifting.hooks"
+   "lifting.hooks",
+   "scene.road_junctions"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7861,7 +7879,8 @@
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
-    "lifting.hooks"
+    "lifting.hooks",
+    "scene.road_junctions"
    ],
    "heavy": [
     "heavy.scene",
@@ -7942,6 +7961,7 @@
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.road_junctions",
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
@@ -8483,7 +8503,8 @@
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
-   "lifting.hooks"
+   "lifting.hooks",
+   "scene.road_junctions"
   ]
  }
 }

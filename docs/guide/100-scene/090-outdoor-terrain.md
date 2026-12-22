@@ -192,8 +192,7 @@ Under the list are the picked road's settings: its **Kind** (another kind brings
 ground, so they have no kerbs or lines. The line at the bottom says what is odd, for example a bend that is tighter than that
 kind of road should have.
 
-Roads cannot cross each other yet: a road that would cross another one is refused, and the line at the bottom says why. Let
-it end on the other road to join it.
+A road drawn over another one makes a **crossing** with it (below).
 
 <a id="roads-join"></a>
 #### Joining a side road
@@ -203,6 +202,40 @@ road's edge, takes its height, and the kerb opens for it. The list says "joins S
 
 - Drag the joined end **along** the road and it slides along it; pull it **away** and it lets go.
 - Move the main road and the side road comes along.
+
+<a id="roads-crossings"></a>
+#### Crossings
+
+Draw a road over another one, or drag a point of a road over it: a **crossing** makes itself. Both roads lie level there, the
+kerbs go round the corners and white stop lines lie before it. It stands in the list under the roads.
+
+<img src="img/maker_roads_crossing.png" alt="A country road drawn over a street in the Surroundings maker: the crossing with round kerbs and stop lines, and Crossing 1 in the list of step 6 Roads">
+
+- Click it in the view or in the list. **Drag its middle** and both roads come along. A **right click** on its middle pins its
+  height.
+- **Stop lines:** on every road, on the side roads only, or none. Under **More**: the **Corner radius** (0 = by the kinds of
+  road).
+- It goes when one of its roads goes.
+
+It is refused, and the line at the bottom says why, when a road ends too soon past it, two roads meet at a sharp angle (less
+than 30°) or two crossings lie too close together.
+
+<a id="roads-roundabouts"></a>
+#### Roundabouts
+
+1. Press **Roundabout** beside Add road.
+2. Click its middle in the view. On a crossing or where a side road joins, it takes that place; on open ground it stands
+   alone, and you end roads on it later.
+3. Move the mouse for its size and click. **Enter** instead takes a size that fits its roads.
+
+<img src="img/maker_roads_roundabout.png" alt="The same place as a roundabout: a green island, small splitter islands on each road, and its settings on the page: Crossing or Roundabout, Diameter, Splitter islands, Follow the ground and Height">
+
+Click it to change it: **drag its middle** to move it, **drag its edge** for its size, or type the **Diameter**.
+**Splitter islands** are the small islands between the traffic in and out. **Crossing** at the top of its settings makes it a
+crossing again; **Remove the roundabout** does the same, or takes it away when no two roads cross there.
+
+To connect a road, give it its last (or first) click on the roundabout. Five or more roads need a larger one: the line at the
+bottom says how large.
 
 <a id="roads-pin"></a>
 #### A road's heights and pins

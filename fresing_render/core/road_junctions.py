@@ -94,6 +94,12 @@ class Prof:
         return -R.SHOULDER_FALL * d
 
 
+def _under(p: Prof) -> float:
+    """How far the ground is painted beside a curved edge: a pavement's own ribbon lies over it, so its paint stops
+    under it (the 0.5 m ground would show teeth of it past the curve)."""
+    return max(p.walk - 0.6, 0.0) if p.kerb > 0 else p.shoulder
+
+
 def _prof(road: R.Road) -> Prof:
     k = road.kerb_h > 0
     return Prof(road.kerb_h, road.walk if k else 0.0, road.shoulder, road.walk_slot if k else road.shoulder_slot)
@@ -173,13 +179,13 @@ class Fillet:
         r2 = self.p2.walk if k2 else WALK_MIN
         return np.maximum((r1 + (r2 - r1) * self.share(x, y)) * self._open(x, y, 0.4, 1.0), WALK_END)
 
-    def outer(self, x, y, name: str = "outer"):
-        """How far the level part reaches (``"paint_to"``: its paint): the two roads' own, but the drawn pavement and a
-        verge behind it at least – no bank begins under it."""
-        own = self.mix(self.share(x, y), name)
+    def outer(self, x, y):
+        """How far the level part reaches: the two roads' own, but the drawn pavement and a verge behind it at least – no
+        bank begins under it."""
+        own = self.mix(self.share(x, y), "outer")
         if self.p1.kerb <= 0 and self.p2.kerb <= 0:
             return own
-        return np.maximum(own, self.ribbon(x, y) + (R.VERGE * self._open(x, y, 0.0, 0.6) if name == "outer" else 0.0))
+        return np.maximum(own, self.ribbon(x, y) + R.VERGE * self._open(x, y, 0.0, 0.6))
 
     def inside(self, x, y):
         px, py = x - self.c[0], y - self.c[1]
@@ -581,18 +587,19 @@ class Geo:
             p = _prof(r)
             side(el == k, p.paint_to, p.slot)
         if self.round:
-            side(el == n, self.prof.paint_to, self.prof.slot)
+            side(el == n, _under(self.prof), self.prof.slot)
         for i, f in enumerate(self.fillets):
             m = el == n + 1 + i
             if m.any():
                 w = f.share(x, y)
-                to = f.outer(x, y, "paint_to")
+                to = _under(f.p1) + (_under(f.p2) - _under(f.p1)) * w
                 side(m & (w < 0.5), to, f.p1.slot)
                 side(m & (w >= 0.5), to, f.p2.slot)
         grass = paved = None
         if self.round:
             q = np.sqrt((x - self.C[0]) ** 2 + (y - self.C[1]) ** 2)
-            grass = T.smoothstep(self.Ri - RIM + soft, self.Ri - RIM, q)
+            edge = self.Ri - RIM + 0.4                      # under the rim's own ribbon (as _under)
+            grass = T.smoothstep(edge + soft, edge, q)
             paved = T.smoothstep(self.Ri + soft, self.Ri, q) * (1.0 - grass)
             for a in self.arms:
                 m = self.on_split(a, x, y, loc)
