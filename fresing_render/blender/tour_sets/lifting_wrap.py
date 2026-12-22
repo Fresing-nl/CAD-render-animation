@@ -125,7 +125,7 @@ def summary(scene) -> dict:
 
 
 @tour_set("lifting_wrap", "Lifting plan, slings round a part", "test_wrap.step", added="0.2.500",
-          changed="0.2.604", order=605)
+          changed="0.2.627", order=605)
 def build_lifting_wrap(b: Build):
     """Task 0604f: the pipe on a quayside yard, two round slings choked round it 0.8 m each side of its middle,
     hung on the hook of the AT-40 behind it; the camera looks from the beam's side, close on the pipe and the hook."""
@@ -185,7 +185,7 @@ stop("lifting_wrap", MOTION, "lifting_wrap", "Lifting: slings round a part",
      "round it, the choke's eye pulled tight on top. Rigging lists a row per sling ('Sling B round PIPE – choke 121°, "
      "1.60 t': the 2 t sling rated × 0.8 in a choke; sling A's row says 2.56 t) and the C4 row 'Slings round a part', green; the pipe hangs "
      "level.",
-     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.500", changed="next", check=_check_lifting_wrap,
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.500", changed="0.2.627", check=_check_lifting_wrap,
      setup=None, models=ALL, order=812)
 
 
@@ -221,5 +221,5 @@ stop("lifting_sling_table", MOTION, "lifting_wrap", "Lifting: own sling colours"
      "sling there and its Size and Length rows list the sizes of the table in use, with 'From: <table> v1' under them. "
      "A company makes its own table in Fresing Settings > General > Sling colours and sizes > Edit…, saved in its "
      "Lifting equipment folder; a project keeps the colour and size it was given, also on a computer without that folder.",
-     where="Fresing Settings > General > Sling colours and sizes", since="next", check=_check_sling_table,
+     where="Fresing Settings > General > Sling colours and sizes", since="0.2.627", check=_check_sling_table,
      setup=None, models=ALL, order=812.5)

@@ -1057,7 +1057,7 @@ def lifting_own_gear_use(ctx):
 
 
 @line("lifting.sling_table", "A company's own sling colours: a table saved to a folder, a sling given its size, the "
-      "look kept without the folder", "next",
+      "look kept without the folder", "0.2.627",
       what="Task 0657d: the invented table 'Example Lifting Ltd slings' saved as the table window saves it into a "
            "temporary Lifting equipment folder; the pipe of test_wrap.step on two slings round it, sling A given the "
            "table's 3.2 t blue row, Put on the load – drawn blue and 62 mm wide, sling B the EN 1492 green 2 t; the "

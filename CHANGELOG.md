@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.627 – 22 Dec 2026 – A company's own sling colours and sizes (0657d) · Duplicate step no longer stops the app, and Ctrl+Z takes back only what you did (0809)
+
+### A company's own sling colours and sizes (task 0657d)
+
+- **8 Lifting plan**: make your own table of round and web sling colours and sizes (Fresing Settings > General > Sling colours and sizes), then pick a sling's Size and Length in the Lifting gear window. The Size list now opens the table too.
+- Test tour: a new stop shows a company's blue 3.2 t sling beside a green EN one.
+- The **Sling colours and sizes** window now opens at full size from the Lifting gear window and from Fresing Settings.
+
+### Duplicate step no longer stops the app, and Ctrl+Z takes back only what you did (task 0809)
+
+- Duplicate step could close the app without a word, above all in a project with many animation steps. It no longer does.
+- A copied step now also keeps how long it lasts ("To the end", "As above").
+- After leaving the Client view, Ctrl+Z no longer puts the project back in the Client view and locks it.
+- After opening a project that was saved with an exploded view shown, the first Ctrl+Z takes back only your change: the
+  exploded view stays.
+- The same kind of fault as in Duplicate step was repaired in a few other places.
+
 ## 0.2.626 – 22 Dec 2026 – Buildings on the ground: drag them where you want them (0630b) · Lifting gear with shackled drops: some sets now get a lower rating (0812)
 
 ### Buildings on the ground: drag them where you want them (task 0630b)

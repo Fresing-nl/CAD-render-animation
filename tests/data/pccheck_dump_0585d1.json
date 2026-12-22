@@ -5252,7 +5252,7 @@
   {
    "id": "lifting.sling_table",
    "title": "A company's own sling colours: a table saved to a folder, a sling given its size, the look kept without the folder",
-   "since": "next",
+   "since": "0.2.627",
    "modes": [
     "full"
    ],

@@ -7298,7 +7298,7 @@
 "lifting.sling_table"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.627",
 "changed": "",
 "workspaces": [
 "lifting"
