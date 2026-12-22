@@ -191,7 +191,7 @@ def region_at(lat, lon) -> Place:
         raise RegionError("A latitude lies between -90 (the south pole) and 90 (the north pole)")
     if abs(lon) > 1e6:
         raise RegionError("A longitude lies between -180 and 180")
-    lon = (lon + 180.0) % 360.0 - 180.0
+    lon = round((lon + 180.0) % 360.0 - 180.0, 9)
     d = _data()
     g, step = d["grid"], d["step"]
     row, col = min(int((lat + 90.0) / step), g.shape[0] - 1), min(int((lon + 180.0) / step), g.shape[1] - 1)
@@ -343,13 +343,13 @@ def _word(tags, *names) -> str:
 
 def _match(words: str):
     """(plant, "species" | "genus") of a Latin name; (None, "") when it is not known."""
-    parts = [p for p in words.split() if p != "x"]
+    parts = [p.strip(".,()'\"") for p in words.split() if p != "x"]
     if not parts or not parts[0].isalpha():
         return None, ""
     known = plant_sets.plants().values()
     two = " ".join(parts[:2])
     for p in known:
-        if len(parts) > 1 and two in p.species:
+        if len(parts) > 1 and two in (p.latin.lower(), *p.species):
             return p, "species"
     for p in known:
         if parts[0] in p.genera:

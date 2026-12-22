@@ -779,14 +779,15 @@ def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, 
     h = height * C.tall * np.where(stalk, 1.55, rng.uniform(0.45, 1.25, m))
     w = np.where(stalk, 0.0011, C.wide * rng.uniform(0.7, 1.3, m))
     u = rng.random(m)
-    u = np.where(rng.random(m) < C.dry, u * DRY_GRASS, DRY_GRASS * 0.6 + u * (1 - DRY_GRASS * 0.6))
-    u = np.where(stalk, u * DRY_GRASS, u)
+    parched = 0.2 if C.dry > 0.6 else 1.0                    # (a dry kind is dry everywhere, not only in dry patches)
+    u = np.where(rng.random(m) < C.dry, u * DRY_GRASS * parched, DRY_GRASS * 0.6 + u * (1 - DRY_GRASS * 0.6))
+    u = np.where(stalk, 0.0, u)                              # a stalk and its seeds are straw
     out = np.column_stack([np.cos(az), np.sin(az), np.zeros(m)])
     twist = rng.normal(0, 0.5, m)
     side = np.column_stack([-np.sin(az + twist), np.cos(az + twist), np.zeros(m)])
     c = np.column_stack([foot, np.zeros(m)])[:, None] + out[:, None] * (h * lean)[:, None, None] * (ts ** 2)[None, :, None] \
         + np.array((0, 0, 1.0)) * (h[:, None] * (ts - 0.42 * np.minimum(lean, 1.1)[:, None] * ts ** 2.2))[:, :, None]
-    ww = w[:, None] * np.array((0.85, 1.0, 0.68, 0.05))[None]
+    ww = w[:, None] * np.where(stalk[:, None], np.array((1.0, 0.9, 0.7, 0.5)), np.array((0.85, 1.0, 0.68, 0.05)))
     V = np.stack([c - side[:, None] * ww[:, :, None], c + side[:, None] * ww[:, :, None]], 2)
     F = np.array([(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(3)])
     F = (F[None] + (np.arange(m) * 8)[:, None, None]).reshape(-1, 4)
@@ -794,12 +795,12 @@ def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, 
     for j in np.flatnonzero(stalk):                         # the seed head: small grains up the stalk's end
         g = 11
         t = np.linspace(0.0, 1.0, g)
-        p = c[j, 2] + (c[j, 3] - c[j, 2]) * (0.35 + 0.65 * t[:, None] * 1.25)
+        p = c[j, 2] + (c[j, 3] - c[j, 2]) * (0.35 + 0.65 * t[:, None])
         a = np.arange(g) * 2.4
         o = np.column_stack([np.cos(a), np.sin(a), np.full(g, 1.1)]) * (0.013 * (1.15 - t))[:, None]
         s = np.column_stack([-np.sin(a), np.cos(a), np.zeros(g)]) * 0.0022
         V = np.stack([p, p + o * 0.5 + s, p + o, p + o * 0.5 - s], 1).reshape(-1, 3)
-        b.add(V, np.arange(g * 4).reshape(-1, 4), mat, np.full(g, 0.05))
+        b.add(V, np.arange(g * 4).reshape(-1, 4), mat, np.zeros(g))
     return b
 
 

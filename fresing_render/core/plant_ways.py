@@ -19,7 +19,7 @@ from . import plant_shapes as P
 from .plant_shapes import MeshBuf, _unit, tube
 
 MOST = {"DETAILED": 100_000, "LIGHT": 30_000, "FAR": P.FAR_MAX, "VIEW": P.VIEW_MAX}     # triangles of a shape at most
-AIM = {"DETAILED": 88_000, "LIGHT": 27_500, "FAR": 1_430}                               # what the leaves fill it up to
+AIM = {"DETAILED": 88_000, "LIGHT": 27_500, "FAR": 1_350}                               # what the leaves fill it up to
 LIGHT_SHARE = 0.40                # of the near version's leaves the light one keeps at most
 
 
@@ -67,6 +67,7 @@ class Crown:
     face: float = 0.85            # how much they turn to the light
     droop: float = 0.25
     stand: float = 0.8            # needles: how much they lie along the twig
+    far: float = 1.28             # the far version's few leaves are this much larger again (a test holds how full it looks)
     bark: str = "bark"
     bark_top: str = ""            # another bark above ``bark_from`` m
     bark_from: float = 4.0
@@ -170,19 +171,19 @@ WAYS = {
                       up=0.5, per=13, leaf=0.098, wide=0.46, outline="narrow", face=1.2, droop=0.1),
     "column": Crown(height=14.0, radius=1.25, base=0.30, form="column", widest=0.30, top=0.95, lumps=95, lump=0.42, flat=1.8,
                     points=1200, leader=0.96, near=0.9, trunk=0.15, wobble=0.04, twigs=6000, twig=(0.18, 0.36), up=1.7,
-                    leaves="needle", per=15, leaf=0.115, wide=0.19, stand=1.5),
+                    leaves="needle", per=15, leaf=0.115, wide=0.19, stand=1.5, far=1.20),
     "hanging": Crown(height=11.0, radius=3.9, base=3.2, widest=0.62, top=0.5, lumps=26, lump=1.35, points=620, leader=0.35,
                      trunk=0.34, twigs=900, twig=(0.3, 0.7), up=0.1, bend=0.5, hang=1500, hang_long=(3.5, 8.0), per=36,
-                     leaf=0.165, wide=0.20, outline="narrow", droop=1.1, face=0.4),
+                     leaf=0.165, wide=0.20, outline="narrow", droop=1.1, face=0.4, far=1.60),
     "tiers": Crown(height=15.0, radius=6.0, base=2.2, form="tiers", top=0.62, lumps=110, lump=1.5, flat=0.17, points=1700,
                    leader=0.97, near=0.16, trunk=0.42, wobble=0.10, limb=1.5, twigs=6500, twig=(0.16, 0.36), up=0.7,
-                   leaves="needle", per=17, leaf=0.125, wide=0.12, stand=0.45),
+                   leaves="needle", per=17, leaf=0.125, wide=0.12, stand=0.45, far=1.45),
     "thick": Crown(height=13.0, radius=6.6, base=6.8, widest=0.55, top=0.5, lumps=22, lump=1.15, points=420, leader=0.0,
                    near=0.55, trunk=1.55, flare=0.10, wobble=0.10, ribs=9, fold=0.09, fold_up=7.0, neck=0.42, limb=3.4,
                    tip=0.009, twigs=2300, twig=(0.18, 0.40), per=9, leaf=0.15, wide=0.62),
     "stems": Crown(height=6.5, radius=3.0, base=1.7, widest=0.45, top=0.5, lumps=26, lump=0.85, points=760, leader=0.10,
                    trunk=0.13, flare=1.1, wobble=0.24, stems=3, spread=1.5, twigs=3600, twig=(0.16, 0.36), up=0.5, per=13,
-                   leaf=0.075, wide=0.26, outline="narrow", face=0.6),
+                   leaf=0.075, wide=0.26, outline="narrow", face=0.6, far=1.52),
     "culms": Culms(),
     "stilts": Crown(height=8.0, radius=3.4, base=3.1, widest=0.5, top=0.5, lumps=28, lump=0.95, points=620, leader=0.5,
                     trunk=0.11, flare=0.0, wobble=0.18, roots=20, root_high=2.3, twigs=2900, twig=(0.16, 0.36), up=0.7, per=8,
@@ -208,7 +209,45 @@ def numbers(way: str, own: dict | None = None):
     bad = sorted(set(own or {}) - set(base.__dataclass_fields__))
     if bad:
         raise WayError(f"The way '{way}' has no number '{bad[0]}'")
+    for k, v in (own or {}).items():
+        wrong = _wrong(k, v, getattr(base, k))
+        if wrong:
+            raise WayError(f"The way '{way}': {k} {wrong}")
     return replace(base, **(own or {}))
+
+
+_WORDS = {"form": FORMS, "leaves": ("leaf", "needle", "none"), "outline": tuple(P.OUTLINES)}
+_ABOVE_0 = ("height", "trunk", "radius", "thick", "joint", "rings", "frond", "leaf", "wide", "lump", "flat", "tip", "twig",
+            "limb", "arm")
+_AT_LEAST = {"stems": 1, "points": 20, "lumps": 1, "ribs": 0, "fronds": 1, "leaflets": 2, "blades": 1}
+_FREE = ("lean", "low", "droop", "bend", "up", "sag", "curl", "wobble", "face", "stand", "hang")   # below 0 means something
+COUNT_MOST = 20_000               # of anything on one plant
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _wrong(k: str, v, like) -> str:
+    """What is wrong with a number of a way, in words ("" = nothing). ``like``: the way's own value."""
+    if isinstance(like, bool):
+        return "" if isinstance(v, bool) else "is yes or no"
+    if isinstance(like, str):
+        if k in _WORDS and isinstance(like, str) and v not in _WORDS[k]:
+            return f"is one of {', '.join(_WORDS[k])}, not {v!r}"
+        return "" if isinstance(v, str) else "is a word"
+    if isinstance(like, tuple):
+        ok = isinstance(v, (tuple, list)) and len(v) == 2 and all(map(_num, v)) and 0 < v[0] <= v[1] <= 100
+        return "" if ok else "is (least, most) in m"
+    if isinstance(like, int):
+        least = _AT_LEAST.get(k, 0)
+        ok = isinstance(v, int) and not isinstance(v, bool) and least <= v <= COUNT_MOST
+        return "" if ok else f"is a whole number from {least} to {COUNT_MOST:,}, not {v!r}"
+    if not _num(v) or abs(v) > 1000:
+        return f"is a number, not {v!r}"
+    if k in _ABOVE_0 and v <= 0:
+        return "is above 0"
+    return "is not below 0" if v < 0 and k not in _FREE else ""
 
 
 def grow(way: str, own: dict | None = None, seed: int = 1, lod: str = "DETAILED") -> MeshBuf:
@@ -424,7 +463,7 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
     bare = n.leaves == "none"
     kw = dict(mat_top=n.bark_top or None, top=n.bark_from, skip=skip)
     if lod == "FAR":
-        P._wood_far(b, Q, par, main, R, n.bark, 90 if bare else 26, **kw)
+        P._wood_far(b, Q, par, main, R * (1.75 if bare else 1.0), n.bark, 230 if bare else 26, **kw)
     else:
         fine = 0.0 if lod == "DETAILED" or bare else 0.0022 * n.height ** 0.7
         P._wood(b, Q, par, main, R, n.bark, lod == "DETAILED", fine, **kw)
@@ -452,7 +491,7 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
     twigs = [tw] if long_ is None else [tw, long_]
     per = [n.per] if long_ is None else [max(n.per // 4, 3), n.per]
     share = _shares(b, lod, sum(len(t[0]) * p for t, p in zip(twigs, per)), 2.0)
-    far = 0.0 if lod != "FAR" else 1.45 if n.leaves == "needle" else 1.25
+    far = n.far if lod == "FAR" else 0.0
     for t, p in zip(twigs, per):
         if n.leaves == "needle":
             P._needles(b, t, rng, p, n.leaf, n.wide, n.mat, n.stand, share, 0.15, far=far)
@@ -665,7 +704,7 @@ def culms(n: Culms, seed: int, lod: str) -> MeshBuf:
     if lod != "FAR":
         P._sticks(b, tw, 0.0035, n.bark, False, True)
     share = _shares(b, lod, m * n.per, 2.0)
-    P._leaves(b, tw, rng, n.per, n.leaf, n.wide, n.mat, "drop", 0.08, 0.5, 0.75, share, False, far=1.35 if lod == "FAR" else 0.0)
+    P._leaves(b, tw, rng, n.per, n.leaf, n.wide, n.mat, "drop", 0.08, 0.5, 0.75, share, False, far=1.60 if lod == "FAR" else 0.0)
     return b
 
 
@@ -727,7 +766,7 @@ def rosette(n: Rosette, seed: int, lod: str) -> MeshBuf:
     else:
         pick = np.arange(k)
     ts = {"DETAILED": np.array((0, 0.12, 0.3, 0.5, 0.7, 0.86, 0.95, 1.0)), "LIGHT": np.array((0, 0.3, 0.65, 1.0)),
-          "FAR": np.array((0, 0.4, 1.0)), "VIEW": np.array((0, 0.4, 1.0))}[lod]
+          "VIEW": np.array((0, 0.4, 1.0))}["LIGHT" if lod == "FAR" else lod]       # (the light one is light enough)
     wide = np.interp(ts, (0, 0.12, 0.4, 0.7, 0.9, 1.0), (0.72, 0.62, 1.0, 0.72, 0.30, 0.015))
     up = np.array((0.0, 0.0, 1.0))
     for i in pick:
@@ -738,7 +777,7 @@ def rosette(n: Rosette, seed: int, lod: str) -> MeshBuf:
         line = o * 0.05 * n.leaf * age[i] + d * (L[i] * ts)[:, None] - nrm * (curl[i] * L[i] * ts ** 2)[:, None] + up * 0.04 * n.leaf
         line[:, 2] = np.maximum(line[:, 2], 0.015)
         w = (n.wide * 0.5 * L[i] / n.leaf * wide * (1.0 if lod != "VIEW" else 1.35))[:, None]
-        if lod in ("FAR", "VIEW"):                           # one kite
+        if lod == "VIEW":                                    # one kite
             V = np.array([line[0], line[1] + s * w[1], line[2], line[1] - s * w[1]])
             b.add(V, [(0, 1, 2, 3)], n.mat, [u0[i]])
             continue

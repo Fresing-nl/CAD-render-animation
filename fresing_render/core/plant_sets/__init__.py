@@ -189,7 +189,10 @@ def problems() -> list:
         if not p.source:
             out.append(f"{p.id}: no source")
         try:
-            used = {m for lod in P.LODS for m in shape(p.id, 0, lod).m}
+            made = {lod: shape(p.id, 0, lod) for lod in P.LODS}
+            used = {m for b in made.values() for m in b.m}
+            out += [f"{p.id}: {b.tris:,} triangles in version {lod}, {W.MOST[lod]:,} at most" for lod, b in made.items()
+                    if b.tris > (W.MOST[lod] if p.way != "dutch" or lod in ("FAR", "VIEW") else 150_000)]
         except ValueError as e:
             out.append(f"{p.id}: {e}")
             continue

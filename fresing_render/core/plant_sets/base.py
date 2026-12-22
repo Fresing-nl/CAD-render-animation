@@ -41,7 +41,7 @@ PLANTS = (
     Plant("dead_tree", "Dead tree", "", "broadleaf", "dead", (5.0, 11.0), {}, leaf="leafless", cycle="",
           ground={"sand": 0.5, "gravel": 0.3}, source=("https://en.wikipedia.org/wiki/Snag_(ecology)",)),
     Plant("dry_grass", "Tall dry grass", "Hyparrhenia", "grass", "blades", (0.45, 1.1),
-          {"height": 0.75, "blades": 15, "tall": 1.0, "spread": 0.12, "lean": 0.30, "wide": 0.0055, "stalks": 3, "dry": 0.75},
+          {"height": 0.75, "blades": 26, "tall": 1.0, "spread": 0.12, "lean": 0.30, "wide": 0.0055, "stalks": 3, "dry": 0.75},
           shapes=6, reach=0.4, leaf="", ground={"sand": 0.4, "gravel": 0.2},
           source=("https://en.wikipedia.org/wiki/Hyparrhenia",)),
 )
