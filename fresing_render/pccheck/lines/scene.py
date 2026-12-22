@@ -393,6 +393,28 @@ def scene_ocean_types(ctx):
             f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
 
 
+@line("scene.under_water", "Sea: a camera under water sees the water from inside; one above does not", "next",
+      what="Task 0841: the test vessel on a Tropical sea; the camera under the hull (picture, processor, draft), then the "
+           "lens in the surface, then above the water, where the sea draws as always and nothing of the underwater look is "
+           "left on", order=1145)
+def scene_under_water(ctx):
+    from ...blender import underwater
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    cams = underwater.set_up_test(scene)
+    words = underwater.check_text(scene)
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "under_water", "Under the hull (processor, draft)", model_check=False)
+    scene.camera = cams["half"]
+    _update()
+    underwater.check_text(scene)
+    cams["half"].location.z += 15.0
+    _update()
+    sea = underwater.sea_object()
+    _check(not underwater.under(scene) and not sea.get(underwater.KEY), "a camera above the water still sees it from inside")
+    _check(all(o.hide_render for o in underwater.helpers()), "the underwater look's wall or specks are still rendered")
+    return f"{words}; rendered in {info['seconds']} s"
+
+
 @line("scene.sea_detail", "Sea: the fine sea (Medium) made for a shot – its time, size and picture", "0.2.397",
       what="Task 0404: the crane on a North Sea at Quality Medium; Make the fine sea as its button does (30 s of short "
            "waves at 24 fps, into the PC check's own folder), timed, its size on disk; the sea built again with it "

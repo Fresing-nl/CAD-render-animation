@@ -6707,6 +6707,35 @@
 "short": "Fine sea"
 },
 {
+"id": "scene.under_water",
+"title": "The camera under water: the water from inside, by itself",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_sea_more",
+"button": "",
+"text": "",
+"prop": "sea_dancing_light",
+"guide": "under-water",
+"tour": [
+"under_water",
+"half_in_water"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Under water"
+},
+{
 "id": "scene.sea_ground",
 "title": "Sea cut-away shows the ground",
 "family": "scene",

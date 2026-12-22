@@ -190,7 +190,7 @@ FOAM_VEIL = 0.55                               # how much a white cap hides from
 
 def _net(b, gin, lp):
     """The colour the daylight takes on at the surface: a net of bright lines that slides with the waves and changes with
-    the sea's clock; none just under the surface, full at 2 – 8 m, washed out by 25 m."""
+    the sea's clock; none just under the surface, full at 2 – 12 m, washed out by 40 m."""
     c = U.NET
     co = b.new("ShaderNodeTexCoord").outputs["Object"]
     pos = b.vec("ADD", co, b.vec("SCALE", gin["Drift"], scale=gin["Time"]))
@@ -209,7 +209,7 @@ def _net(b, gin, lp):
         line = b.ramp(v.outputs["Distance"], 0.0, c["line"] / cell, 1.0, 0.0)
         lines = line if lines is None else b.math("MAXIMUM", lines, b.math("MULTIPLY", line, 0.7))
     far = lp["Ray Length"]
-    amount = b.math("MULTIPLY", b.math("MULTIPLY", b.ramp(far, 0.3, 2.0), b.ramp(far, 8.0, 25.0, 1.0, 0.15)), gin["Dance"])
+    amount = b.math("MULTIPLY", b.math("MULTIPLY", b.ramp(far, 0.3, 2.0), b.ramp(far, 12.0, 40.0, 1.0, 0.1)), gin["Dance"])
     k = b.math("MULTIPLY_ADD", lines, c["gain"], c["base"] - 1.0)
     k = b.math("MULTIPLY_ADD", k, amount, 1.0)
     return b.comb(k, k, k)
@@ -436,12 +436,16 @@ def _ring(radius: float, bottom: float, top: float, n: int = 64):
 
 
 def _make_wall(col, level, x, y):
-    """Ends a level look in the water's colour, a ring that goes with the camera (``core.underwater.WALL``)."""
+    """Ends a level look in the water's colour, a ring with a flat rim that goes with the camera (``core.underwater.WALL``)."""
     mat, b, glow, light = _material("wall")
     b.put(glow.inputs["Strength"], b.math("MULTIPLY", light, U.LOOK[1]))
     out = b.new("ShaderNodeOutputMaterial")
     b.put(out.inputs["Surface"], glow.outputs[0])
-    ob = _new("wall", _mesh("wall", *_ring(U.WALL, -400.0, 0.0), mat), col, level, x, y)
+    pts, faces = _ring(U.WALL, -400.0, 0.0)
+    n = len(pts) // 2
+    pts += [(px * U.LID / U.WALL, py * U.LID / U.WALL, 0.0) for px, py, _z in pts[n:]]
+    faces += [(n + i, n + (i + 1) % n, 2 * n + (i + 1) % n, 2 * n + i) for i in range(n)]
+    ob = _new("wall", _mesh("wall", pts, faces, mat), col, level, x, y)
     ob.visible_glossy = ob.visible_transmission = True         # what the surface mirrors ends there too
 
     def build(b):
@@ -652,7 +656,8 @@ def _show(scene, on: bool) -> None:
     for o in (col.objects if col is not None else ()):
         role = o.get("fr_env")
         if role == "sea":
-            _set(o, "visible_shadow", on)                      # the daylight goes through the sheet, not past it
+            # Cycles: the daylight goes through the sheet, not past it. EEVEE drew 40 km of sheet into its shadows (minutes)
+            _set(o, "visible_shadow", on and not eevee)
         elif role == "sea_cut":
             _set(o, "hide_render", on)                         # the water is everywhere now
         elif role == "hull_foam":
@@ -721,6 +726,8 @@ def sync(scene, depsgraph=None, settings: bool = False) -> bool:
         return False
     on, mat = under(scene, depsgraph), ob.data.materials[0]
     was = bool(ob.get(KEY)) and mat.node_tree.nodes.get(NODE) is not None
+    fog = _helper("fog") if on else None                       # the other renderer was picked while under water
+    settings = settings or (fog is not None and fog.hide_render != (scene.render.engine == "CYCLES"))
     if on == was and not (on and settings):
         if not on and ob.get(KEY):
             _off(scene, ob, mat)
@@ -790,6 +797,58 @@ def settings_changed(scene) -> None:
 
 def _again(scene) -> None:
     _live(scene, None, True)
+
+
+def set_up_test(scene) -> dict:
+    """The test vessel's stern on a Tropical sea with two cameras: under the hull, and with the lens in the water's
+    surface (test tour, PC check, tests). Returns {"under", "half"}: the cameras."""
+    from mathutils import Vector
+
+    from . import cameras, sea_settings, world
+    s = scene.fresing
+    s.env_detail, s.background = "DETAILED", "SEA"
+    s.sea_moving = s.sea_foam = True
+    sea_settings.apply_type(scene, "TROPICAL")
+    s.water_level, s.sea_depth, s.sea_cutaway = 5.15, 12.0, False      # it floats at its draught
+    world.apply(scene, s)
+    bpy.context.view_layer.update()
+    ob = sea_object()
+    m, mat = ob.matrix_world.translation, ob.data.materials[0]
+    t = scene.frame_current_final * scene.render.fps_base / max(scene.render.fps, 1)
+    x, y = -3.0, -10.0
+    top = m.z + U.water_height(x - m.x, y - m.y, t, json.loads(mat["fr_waves"]), float(mat["fr_chop"]))
+    out = {}
+    for key, name, eye, at in (("under", "Under water", (-3.0, -7.5, m.z - 4.4), (4.5, -1.5, m.z - 1.4)),
+                               ("half", "Half in the water", (x, y, top - 0.02), (5.0, -1.0, top + 0.1))):
+        cam = cameras.add_camera(scene, "ISO", 15.0, name)
+        turn = (Vector(at) - Vector(eye)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        turn.translation = eye
+        cam.matrix_world = turn
+        cam.data.dof.use_dof = False
+        cam.data.clip_start = 0.05
+        out[key] = cam
+    scene.camera = out["under"]
+    bpy.context.view_layer.update()
+    return out
+
+
+def check_text(scene) -> str:
+    """The numbers of ``set_up_test``'s picture (test tour, PC check): raises when the water is not seen from inside."""
+    ob = sea_object()
+    if ob is None:
+        raise RuntimeError("there is no sea")
+    if not under(scene) or not ob.get(KEY):
+        raise RuntimeError(f"the camera '{scene.camera.name}' does not see the water from inside")
+    nt = ob.data.materials[0].node_tree
+    if nt.get_output_node("CYCLES").name != OUT or nt.get_output_node("EEVEE").name != OUT_E:
+        raise RuntimeError("the sea still draws its look from above")
+    have = {o[ROLE] for o in helpers()}
+    if not {"wall", "specks"} <= have:
+        raise RuntimeError("the water's far wall or its specks are missing")
+    if _helper("shafts") is not None and not scene.fresing.sea_light_shafts:
+        raise RuntimeError("the light shafts are drawn though their tick is off")
+    depth = ob.matrix_world.translation.z - scene.camera.matrix_world.translation.z
+    return f"the camera is {depth:.1f} m under the still water; a hull is seen to about {U.seen_to(scene.fresing.sea_clarity):.0f} m"
 
 
 def _handlers():

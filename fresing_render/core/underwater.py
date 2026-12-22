@@ -24,6 +24,7 @@ LOOK = (0.25, 0.8, 2.2)        # the water's brightness looking straight down / 
 SEEN = 0.15                    # share of a thing's own light left when it can just be made out as a shape
 WALL = 150.0                   # m round the camera: the water ends here in its own colour. Cycles (5.2.3) takes nothing off a look
                                # that ends far away or nowhere: the floor and the surface some 300 m off shone through at full light
+LID = 8000.0                   # m: a flat rim goes on outwards from the wall's top, just under the troughs: a level look ended nowhere
 NORTH_SEA_SCATTER = (0.016, 0.085, 0.075)
 
 # the net of dancing light: cells (m), line width (m), floor + gain, drift (m/s), change (1/s), warp (m)

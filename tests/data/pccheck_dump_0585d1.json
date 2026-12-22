@@ -2154,6 +2154,22 @@
    "code": "1e9b1249088992d6"
   },
   {
+   "id": "scene.under_water",
+   "title": "Sea: a camera under water sees the water from inside; one above does not",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0841: the test vessel on a Tropical sea; the camera under the hull (picture, processor, draft), then the lens in the surface, then above the water, where the sea draws as always and nothing of the underwater look is left on",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_under_water",
+   "code": "961ab3b157902560"
+  },
+  {
    "id": "scene.sea_detail",
    "title": "Sea: the fine sea (Medium) made for a shot – its time, size and picture",
    "since": "0.2.397",
@@ -7023,6 +7039,7 @@
   "scene_sea_spec",
   "scene_shots",
   "scene_turntable",
+  "scene_under_water",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -7226,6 +7243,7 @@
    "scene.sea",
    "scene.sea_spec",
    "scene.ocean_types",
+   "scene.under_water",
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
@@ -7739,6 +7757,7 @@
     "scene.sea",
     "scene.sea_spec",
     "scene.ocean_types",
+    "scene.under_water",
     "scene.sea_detail",
     "scene.sea_horizon",
     "scene.sea_ground",
@@ -8011,6 +8030,8 @@
     "tour.wx_hail",
     "tour.wx_heat",
     "tour.props",
+    "tour.under_water",
+    "tour.half_in_water",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -8368,6 +8389,7 @@
    "scene.sea",
    "scene.sea_spec",
    "scene.ocean_types",
+   "scene.under_water",
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",

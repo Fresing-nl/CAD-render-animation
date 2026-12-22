@@ -162,6 +162,33 @@ Switching the type builds only the sea again (the deck, the quay and the props s
 new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
 ([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
 
+<a id="under-water"></a>
+**A camera under water.** Put a camera under the surface – with the mouse, by typing its height, or along a path in a
+film – and it sees the sea from inside, by itself:
+
+![Under the hull: the surface overhead, the hull mirrored in it, dancing light](img/under_water.jpg)
+
+- the water has the ocean type's colour and hides what is far away; it gets darker the deeper you go, and at night it
+  is black except where your work lights shine;
+- the surface from below is bright straight above (the sky) and a mirror round that: you see the hull twice;
+- small bits float in the water, and the foam round the hull lets light through;
+- with the lens in the surface you see both: the sky and the ship above, the hull and the thrusters below.
+
+A camera above the water sees the sea as always, and its pictures take no longer. Under **More**:
+
+- **Dancing light** (on from the start): the net of bright lines the waves throw on the sea floor and the hull. It is
+  strongest in the first 10 m, faint on a floor at 30 m, and gone under an overcast sky;
+- **Light shafts (slow)** (off from the start): beams of sunlight in the water, best seen looking towards the sun. The
+  picture takes about twice as long. They are drawn, not worked out: they also shine through a hull.
+
+The grey line under **Water clarity** says how far you can still make out a hull, for example "A hull shows up to
+8 m away". Is your picture too murky? Raise the clarity, or go closer with a wide lens (15–20 mm).
+
+A picture under water takes up to twice as long as one of the same view above it. The fast renderer (EEVEE) draws the
+colour, the fading and the surface from below, but not the bend of the light, the mirrored hull, the dancing light or
+the shafts. The view from inside follows the **scene's camera**: turning the 3D view under the surface without a
+camera shows the sea's sheet from below as before. Inside the box of **Cut-away behind the stern** it stays dry.
+
 <a id="fine-sea"></a>
 **The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.
 **Medium** and **High** add the real short wind waves near the camera, and white water where the water is squeezed at a
