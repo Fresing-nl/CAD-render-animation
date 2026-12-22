@@ -106,7 +106,7 @@ _Done 21 Dec 2026, Opus · High. Everything below was measured on the web machin
 - No second person tried to break it here; the second AI's review after the merge is the check.
 - The plan stands at its ceiling of 152 jobs: the next new test file needs the times recorded again.
 
-**Runs:** two lane runs while building (green) and one `[full run]`, 50926948024: green at the third attempt. Only the real-app test `switch` was red ("the pill is drawn", 21/23), twice. It is not this task: plain `main` fails the same way on the web machine, 1 of 6 runs; `switch` ran first in its piece, so what shares the piece does not matter. For task 0791: the top bar is not redrawn within the 1 s the test waits after the setting goes on.
+**Runs:** two lane runs while building (green) and one `[full run]`, 50926948024: green at the third attempt. Only the real-app test `switch` was red ("the pill is drawn", 21/23), twice. It is not this task: plain `main` fails the same way on the web machine, 1 of 6 runs; `switch` ran first in its piece, so what shares the piece does not matter. For task 0791: the top bar is not redrawn within the 1 s the test waits after the setting goes on. A second `[full run]`, 50961840512, was needed while the task waited on the train: tasks 0754 and 0623d landed first and clashed with it in the tour list and the client-view list (merged by hand, lists written again); green at once.
 
 **For the merge:** the branch conflicts with `main` (after 0.2.615) in one file, the written list `tests/data/tour_dump_0585d3.json`. If the train sends it back: merge `main`, `python tests/test_tour_split.py --write` (also `test_functions_split.py`, `test_pccheck_split.py`), `[full run]`, queue again – or 0792 does it.
 
