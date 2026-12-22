@@ -200,10 +200,10 @@ class FRESING_OT_pattern(bpy.types.Operator):
 
 FRESING_OT_pattern.__annotations__.update(pattern_props(update=_typed))
 UF.twins(FRESING_OT_pattern, "distance", None, "dist", "dist2", "radius", "offset")
-for _k in ("dist", "dist2", "radius", "offset"):      # the window's values are a group of their own with the same fields
-    UF._NAMES[(GROUP, _k)] = UF._NAMES[("FRESING_OT_pattern", _k)]
-    for _t in ("_u", "_u_i"):
-        UF.TWINS[f"{GROUP}.{_k}{_t}"] = UF.TWINS[f"FRESING_OT_pattern.{_k}{_t}"]
+for _k in ("dist", "dist2", "radius", "offset"):      # the window's own group has these twins; FRPattern lists them
+    _t = UF._NAMES.pop(("FRESING_OT_pattern", _k))
+    del UF.TWINS[f"FRESING_OT_pattern.{_t}"], UF.TWINS[f"FRESING_OT_pattern.{_t}_i"]
+UF.FORM_OF[GROUP] = "FRPattern"
 
 
 def start(d, size) -> None:
