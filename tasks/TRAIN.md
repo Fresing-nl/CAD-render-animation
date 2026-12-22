@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0780 · claude/cad-render-animation-0780-dgisca · d18e63dc67f327a79cc1584eb040b804ecffe7cc · run 51098093033 · queued 22 Dec 16:53
 
 ## Left the train
 
@@ -39,3 +38,4 @@ task 0780 · claude/cad-render-animation-0780-dgisca · d18e63dc67f327a79cc1584e
 - 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
 - 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
 - 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
+- 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
