@@ -443,8 +443,6 @@ def wrap_refusals(graph, groups=None, lookup=None) -> list[str]:
     g = flatten(graph, groups)
     kinds = {n.get("kind") for n in g.nodes}
     out = []
-    if "lift_point" in kinds and ROUND_PART in kinds:
-        out.append(MIXED_ENDS)
     if ROUND_PART in kinds and "spreader" in kinds:
         from . import lifting_wrap as LW                # imports this module: here, not at the top
         try:

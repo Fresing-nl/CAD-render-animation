@@ -271,8 +271,6 @@ def wrap_refusal(load) -> str:
         return ""
     from ..core import lifting_set as LS
     flat = LS.flatten(g)
-    if any(n.get("kind") == "lift_point" for n in flat.nodes):
-        return WRAPS_AND_POINTS
     try:                                  # task 0655c: what W4 does not hang (two spreaders, ends half under one)
         CW.spreader_plan(g, lookup=lookup())
     except CW.WrapError as exc:
@@ -725,7 +723,10 @@ def _solve_wraps(scene, crane, load):
     plan = None
     try:
         es, _kg, cog, plan = LW._setup(scene, load, with_plan=True)
-        if plan is None:
+        pls = LW.point_legs(scene, load)
+        if pls:                                          # prep 0656: lift points in the same set
+            res = LW.solve_mixed(load, es, pls, mass, cog, np.asarray(hook, float), plan)
+        elif plan is None:
             res = LWC.solve(es, mass, cog, np.asarray(hook, float))
         else:                             # task 0655c: the spreader as the hang's second body (0655a)
             ports, kw = LW.spreader_args(es, plan)
@@ -917,6 +918,17 @@ def _wrap_results(scene, h, used, load) -> dict:
     checks = [{"check": "C4", "title": "Slings round a part", "status": worst, "use": use,
                "message": "; ".join(w["words"] for w in wraps) + ".", "words": core.STATUS_WORDS[worst],
                "parts": parts}] if parts else []
+    mx = getattr(res, "mixed", None)
+    if mx is not None:                            # prep 0656: a C4 row per lift point, the planned forces
+        st = {"ok": core.OK, "warn": core.AMBER, "bad": core.RED}
+        pp = [{"title": f"point {x['name']}", "status": st[x["status"]], "use": x.get("use"),
+               "message": "; ".join(w for w, _s in x["words"])} for x in mx.rows]
+        w_ = max((p["status"] for p in pp), key=lambda x: core._RANK.get(x, 1))
+        checks.append({"check": "C4", "title": "Lift points", "status": w_, "words": core.STATUS_WORDS[w_],
+                       "use": max((p["use"] for p in pp if p["use"] is not None), default=None),
+                       "message": f"{len(pp)} beside {len(wraps)} slings round a part", "parts": pp})
+        for lg in legs:
+            lg["planned"] = lg["force"] * mx.planned.get(lg["sling"], 1.0)
     if used.get("spreader") is not None:          # task 0655c: the spreader's C4 row and its top legs' row
         checks += [_row(r) for r in _wrap_spreader_checks(h, used, load)]
         own, _reds = own_rows(load, h, used, scene)    # 0607: an own item's position, WLL and top-sling angle
@@ -1448,7 +1460,7 @@ def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
     if used.get("wrap") is not None:            # task 0604e: each sling round its part, a child of the part
         from . import lifting_wrap as LW
         LW.draw(scene, load, used["wrap"])
-        if used.get("spreader") is not None:     # task 0655c: the spreader, its top legs and the link on the hook
+        if used.get("spreader") is not None or getattr(used["wrap"], "mixed", None) is not None:
             _draw_wrap_spreader(scene, crane, load, h, used, hook_ob)
         return
     coll = crane.root.users_collection[0] if crane.root.users_collection else scene.collection
@@ -1540,11 +1552,11 @@ def _draw_wrap_spreader(scene, crane, load, h, used, hook_ob) -> list:
     hook object (named as the lift points' rigging: ``FR spreader``, ``FR sling <load> top N``, ``FR master link``)."""
     from . import lifting_wrap as LW
     coll = crane.root.users_collection[0] if crane.root.users_collection else scene.collection
-    pieces = LW.spreader_pieces(scene, load, used["wrap"])
+    pieces = LW.spreader_pieces(scene, load, used["wrap"]) + LW.point_pieces(scene, load, used["wrap"])
     if not pieces:
         return []
     M = np.asarray(h.poses[0], float)                    # the load's rest frame → as hung
-    own = _draw_own_model(load, h, used, coll, hook_ob, scene)
+    own = _draw_own_model(load, h, used, coll, hook_ob, scene) if used.get("spreader") is not None else False
     out = []
     for name, m, mat in pieces:
         if name == "Spreader":

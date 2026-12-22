@@ -313,7 +313,12 @@ def solve(scene, ld, hook=None) -> LW.Result:
     None = straight over the CoG (``hook_over`` / ``hook_over_spreader``). Raises ValueError in words. The result's
     paths are in the load's rest frame."""
     es, kg, cog, plan = _setup(scene, ld, with_plan=True)
-    if plan is None:
+    pls = point_legs(scene, ld)
+    if pls:                                             # prep 0656: lift points in the same set
+        if hook is None:
+            hook = hook_over(es, cog) if plan is None else hook_over_spreader(es, cog, plan)
+        res = solve_mixed(ld, es, pls, kg, cog, hook, plan)
+    elif plan is None:
         hook = hook_over(es, cog) if hook is None else np.asarray(hook, float)
         res = LW.solve(es, kg, cog, hook)
     else:
@@ -328,6 +333,74 @@ def solve(scene, ld, hook=None) -> LW.Result:
         raise ValueError(res.problems[0])
     res.hook = hook
     return res
+
+
+def point_legs(scene, ld) -> list:
+    """Prep 0656: the ``core/lifting_mixed.PointLeg``s of the set's lift points, where the load stands at rest."""
+    from ..core import gear_points as GP
+    from ..core import lifting_mixed as MX
+    from . import gear_window as GW
+    from . import lifting_rig as RG
+    g = _graph(ld)
+    ids = GP.numbered(g)
+    if not ids:
+        return []
+    have = GW.taken(ld)
+    missing = [str(k) for k, nid in enumerate(ids, 1) if nid not in have]
+    if missing:
+        raise ValueError("Pick the hole of point " + ", ".join(missing)
+                         + " on the load first (click it in the view on the right).")
+    pts = {}
+    for k, nid in enumerate(ids, 1):
+        p = ld.points[have[nid]]
+        pt = GW.lift_point(p, str(k))                   # where it is now -> at rest
+        D = rest_world(ld, p.obj) @ np.linalg.inv(np.array(p.obj.matrix_world))
+        pt.centre, pt.axis = (D @ np.r_[pt.centre, 1.0])[:3], D[:3, :3] @ pt.axis
+        pts[nid] = pt
+    return MX.point_legs(g, pts, lookup=RG.lookup(scene))
+
+
+def solve_mixed(ld, es, pls, kg, cog, hook, plan) -> LW.Result:
+    """The wraps' ``Result`` with ``.mixed`` = the ``core/lifting_mixed.Mixed`` it belongs to. ValueError in words."""
+    from ..core import lifting_mixed as MX
+    from . import lifting_rig as RG
+    try:
+        mx = MX.solve(es, pls, kg, cog, hook, plan=plan, mode=RG.MODES[ld.leg_mode])
+    except LW.WrapError as exc:
+        raise ValueError(str(exc)) from exc
+    res = mx.wrap
+    res.mixed, res.plan = mx, plan
+    return res
+
+
+def point_pieces(scene, ld, res) -> list:
+    """[(name, mesh in the load's rest frame, material kind)]: a shackle and a sling per lift point, and the link on the
+    hook (with a spreader ``spreader_pieces`` has it)."""
+    mx = getattr(res, "mixed", None)
+    if mx is None or res.hang is None:
+        return []
+    from . import lifting_rig as RG
+    g, look, out = LS.flatten(_graph(ld)), RG.lookup(scene), []
+    R0 = np.linalg.inv(np.asarray(res.hang.poses[0], float))
+    d = 0.016
+    for p in mx.points:
+        if p.snap is not None:
+            out.append((f"Shackle {p.name}", SH.shackle_of(max(0.33, p.shackle.wll / 1000.0)).moved(p.snap.frame),
+                        "shackle"))
+        node = g.node(p.leg)
+        d = float(LS.numbers(node, look).diameter or 0.016)
+        a, k = np.asarray(p.crown, float), g.kind(p.leg)
+        b = (R0 @ np.r_[np.asarray(mx.leg(p.name).top, float), 1.0])[:3]
+        m = SH.chain_tube(float(np.linalg.norm(b - a)), d).moved(_z_frame(a, b)) if k == "chain" else \
+            SH.cyl(a, b, d / 2 if k == "wire" else 0.45 * d, n=12)
+        out.append((f"Leg {p.name}", m, "chain" if k == "chain" else "wire" if k == "wire" else "round"))
+    if getattr(res, "spreader", None) is None:
+        bar = max(0.012, 1.6 * d)
+        link = SH.master_link(bar, 8 * bar, 4.5 * bar)
+        T = np.eye(4)
+        T[:3, 3] = (R0 @ np.r_[np.asarray(res.hang.hook, float), 1.0])[:3] - np.asarray(link.points["bottom"], float)
+        out.append(("Link", link.moved(T), "chain"))
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -575,7 +648,7 @@ def draw_spreader(scene, ld, res, parent=None) -> list:
     first end's part (``parent``: another object) in its own coordinates, named ``FR gear <load> Spreader`` … and
     tagged ``SPREADER_KEY`` – ``take_off`` removes them with the wraps. [] without a spreader."""
     from . import lifting_rig as RG
-    got = spreader_pieces(scene, ld, res)
+    got = spreader_pieces(scene, ld, res) + point_pieces(scene, ld, res)
     if not got:
         return []
     part = parent
@@ -627,6 +700,8 @@ def words(res) -> list:
     for path in res.paths:
         for st, text in (path.rating.checks if path.rating else []):
             out.append((text, {LW.RED: "bad", LW.AMBER: "warn"}.get(st, "ok")))
+    if getattr(res, "mixed", None) is not None:
+        out += res.mixed.words
     out += [(n, "ok") for n in res.notes]
     return out
 
@@ -638,7 +713,8 @@ def put_on(scene, ld, hook=None) -> dict:
     t0 = time.perf_counter()
     res = solve(scene, ld, hook)
     take_off(ld)
-    blocked = res.blocked
+    mx = getattr(res, "mixed", None)
+    blocked = res.blocked if mx is None else mx.blocked
     obs = [] if blocked else draw(scene, ld, res)
     sp = [] if blocked else draw_spreader(scene, ld, res)
     return {"result": res, "objects": obs, "spreader": sp, "words": words(res), "blocked": blocked,

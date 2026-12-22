@@ -750,6 +750,10 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     if missing:
         raise ValueError("Pick the spot of sling " + ", ".join(missing)
                          + " on the load first (click the part it goes round, in the view on the right).")
+    free = [str(GP.number_of(g, nid)) for nid in GP.numbered(g) if nid not in taken(ld)]      # prep 0656
+    if free:
+        raise ValueError("Pick the hole of point " + ", ".join(free)
+                         + " on the load first (click it in the view on the right).")
     _drop_put(ld)
     LWB.take_off(ld)
     lifting._update()

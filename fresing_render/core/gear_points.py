@@ -112,8 +112,6 @@ def refusal(g) -> str:
         return ""
     flat = LS.flatten(g)
     kinds = {n.get("kind") for n in flat.nodes}
-    if "lift_point" in kinds:
-        return MIXED
     return ""
 
 

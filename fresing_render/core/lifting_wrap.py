@@ -1878,7 +1878,7 @@ def _rest_targets(ends, ports, ports2, sp_bottom) -> tuple:
 
 def spreader_hang(ends, ports, sp_mass: float, sp_cog, sp_top, sp_bottom, top_lengths, top_names=None,
                   gap: float | None = None, extras=None, between=None, ports2=None, extras2=None,
-                  between2=None) -> tuple:
+                  between2=None, more=()) -> tuple:
     """The spreader as body 1 of the wrap hang: put at rest (``spreader_rest`` – its bottom ``gap``, default half the
     shortest sling, over the highest point of the parts the slings go round), each end ``ends[i]`` given its padeye
     ``ports[i]`` as ``top_on`` (and ``extras[i]`` m between: a shackle's inside length; ``between[i]`` the kinds there
@@ -1899,6 +1899,8 @@ def spreader_hang(ends, ports, sp_mass: float, sp_cog, sp_top, sp_bottom, top_le
     extras2 = [float(x or 0.0) for x in (extras2 or [0.0] * len(ends))]
     between2 = [list(b or []) for b in (between2 or [[] for _ in ends])]
     spots, Bown = _rest_targets(ends, ports, ports2, sp_bottom)
+    for q, k in more:                                     # prep 0656: lift points hung from it too, (spot, padeye)
+        spots, Bown = list(spots) + [np.asarray(q, float)], list(Bown) + [np.asarray(sp_bottom[k], float)]
     if gap is None:
         gap = 0.5 * min(e.sling.length for e in ends)
     zb = max(float(np.max(e.V[:, 2])) for e in ends) + gap + max(extras + extras2)
@@ -1974,12 +1976,16 @@ def spreader_plan(graph, lookup=None, groups=None) -> dict | None:
     g = LS.flatten(graph, groups)
     ends = [n["id"] for n in g.nodes if n.get("kind") == LS.ROUND_PART]
     ups = {e: LS.path_up(g, e) for e in ends}
-    sps = {x for up in ups.values() for x in up if g.kind(x) == "spreader"}
+    sps = {x for up in [*ups.values(), *(LS.path_up(g, n["id"]) for n in g.nodes if n.get("kind") == "lift_point")]
+           for x in up if g.kind(x) == "spreader"} if ends else set()
     if not sps:
         return None
     if len(sps) > 1:
         raise WrapError("Slings round a part from two spreaders in one set are not worked out – use one spreader.")
     sid = next(iter(sps))
+    points = [n["id"] for n in g.nodes if n.get("kind") == "lift_point"]       # prep 0656
+    if any(sid not in LS.path_up(g, p) for p in points):
+        raise WrapError("Hang every sling of the set from the spreader, or none of them.")
     if any(sid not in up for up in ups.values()):
         raise WrapError("Hang every sling round a part from the spreader, or none of them.")
     sp = g.node(sid)
