@@ -44,3 +44,5 @@
   worked out again from the parts' places at the open. Seen, no fault for the user's work; the picture's floor edge can shift.
 - scope cut 06:35 UTC (pace ~60 checks an hour with a big day running): left are tools / buttons new or changed since 0.2.523 (112 "in the middle", 78 window, 205 undo cases)
   + 3 big days. Not run: 56 + 276 + 54 + 511 cases of operators whose own code is unchanged since the last hunt.
+- 09:00 UTC: a queue render started by ship day 2 (Start queue; turntable 250 frames) ran on in the background from 02:58 to 09:0x, as the app means it to – so everything
+  measured in that time (F6's "quiet machine" too) shared the 4 cores with it. Stopped; `~/crash/tidy.py` now ends such renders of finished rounds. F6's times are measured again at the end.
