@@ -8,6 +8,7 @@ Crane and Milling were followed but not timed: 15 is an estimate from their 13â€
 Task 0771 added the part "Cable lay" (``PARTS``): Winch, Drums, Tensioners, Lay vessel, Cable into the sea, The ship
 at sea - the new lessons' minutes measured the same way: a follower in the real app, Build it yourself (task
 0771's report: drums 10.6, tensioner 16.1, into_sea 10.7, ship_at_sea ~11).
+Task 0772 added second_end (9.5 min) and lay_film (14.5 min), measured the same way.
 ``LOOK`` = sample projects only to look at (View).
 
 What is kept: ``<config>/fresing_practice.json`` = {"done": {lesson id: {"mode": "BUILD" | "SHOW", "minutes": n,
@@ -35,6 +36,8 @@ PATH = (
     ("lay", "BUILD", 12, "a cable from a carousel into the sea"),
     ("into_sea", "BUILD", 11, "layback, MBR, the current, the touch-down in view"),
     ("ship_at_sea", "BUILD", 11, "ocean type, vessel motion, the wake, the sea changed after Build"),
+    ("second_end", "BUILD", 10, "keep tight, the moving hang-off, let go onto the seabed, a pulley reached later"),
+    ("lay_film", "BUILD", 14, "a lay as a client film: lead motion, cameras, captions, logo, the 3D page"),
 )
 
 #: the path's parts (task 0771): (title, the first lesson of the part) - the Learn window puts the title above it

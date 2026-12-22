@@ -1452,7 +1452,22 @@ def set_up_test(scene, folder: str) -> dict:
     x, y = room_middle(scene)
     place_machine(scene, x, y)
     bpy.context.view_layer.update()
+    _feet_on_floor(scene)
     return {"walls": t_walls, "doors": t_doors, "room": t_room, "said": f"{walls} {doors}"}
+
+
+def _feet_on_floor(scene) -> None:
+    """The test mill's origin lies 0.9 m above its feet: its roots go up until the lowest part stands on the hall's
+    floor (z = 0; task 0623d – before it the example's mill stood 0.9 m deep in the floor)."""
+    from . import maker_cranes
+    box = maker_cranes._machine_box(scene)
+    if box is None:
+        return
+    for r in machine_roots(scene):
+        m = r.matrix_world.copy()
+        m.translation.z -= float(box[0][2])
+        r.matrix_world = m
+    bpy.context.view_layer.update()
 
 
 def check_test(scene) -> str:

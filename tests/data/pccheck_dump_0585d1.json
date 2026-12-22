@@ -4172,6 +4172,38 @@
    "code": "4bdda6204bba6ba0"
   },
   {
+   "id": "app.lesson_second_end",
+   "title": "Lesson The second end over the quadrant in Build it yourself",
+   "since": "0.2.621",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0772 step by step with Do it for me: the cable end into the sea, the lift wire kept tight, the end let go and settling on the seabed, a pulley reached only when the frame has tilted, built; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_second_end",
+   "code": "a11418d501057324"
+  },
+  {
+   "id": "app.lesson_lay_film",
+   "title": "Lesson A lay as a client film in Build it yourself",
+   "since": "0.2.621",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0772 step by step with Do it for me: a lead motion for the lay, the cameras, the tensioner opening, captions, a label and the logo, built, queued as a Draft video, the 3D page with the Film; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_lay_film",
+   "code": "8390eae97246d7d3"
+  },
+  {
    "id": "assets.looks",
    "title": "Fresing assets pack: materials and finishes take the pack's look; kept at a reload; none without it",
    "since": "0.2.362",
@@ -4880,6 +4912,22 @@
    "limit": 0.0,
    "fn": "maker_kept",
    "code": "3b7363fe024c75db"
+  },
+  {
+   "id": "maker.crane",
+   "title": "Surroundings maker: an overhead crane that follows the workshop",
+   "since": "0.2.622",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – 10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to 16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay; Lift and move from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across the hall on its rails, the hook hanging over the mill, the lamps above the crane",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_crane",
+   "code": "9eb084e5f3b2be6c"
   },
   {
    "id": "lifting.own_gear_use",
@@ -5726,6 +5774,24 @@
    "code": "e7717a1f0159c339"
   },
   {
+   "id": "heavy.maker_crane",
+   "title": "Big machine: an overhead crane in the workshop round it follows the hall",
+   "since": "0.2.622",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "The made-up hall of the Surroundings maker built round the 3,000-part machine, a crane added by the hall's size, then the hall's eaves changed five times: each time the crane is made again in its place, its joints kept",
+   "expected": 40,
+   "shows": "How long Add crane takes in a big project (measured on the 4-core test machine with 25,000 other objects: 4–6 s) and how long a change of the hall takes with the crane in it (the crane's own part there 0.2–0.3 s)",
+   "not_shown": "A corner dragged with the mouse (the crane stands still meanwhile and follows at the release)",
+   "limit": 0.0,
+   "fn": "heavy_maker_crane",
+   "code": "b9fa862cd0b5cc64"
+  },
+  {
    "id": "heavy.crane_drag",
    "title": "Big machine: a crane dragged and standing still beside it, ground drawing on and off",
    "since": "0.2.508",
@@ -6411,6 +6477,8 @@
   "app_lesson_drums",
   "app_lesson_into_sea",
   "app_lesson_lay",
+  "app_lesson_lay_film",
+  "app_lesson_second_end",
   "app_lesson_ship_at_sea",
   "app_lesson_tensioner",
   "app_lesson_winch_film",
@@ -6534,6 +6602,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_crane",
   "maker_doors",
   "maker_kept",
   "maker_looks",
@@ -6970,6 +7039,8 @@
    "assets.small",
    "app.lesson_into_sea",
    "app.lesson_ship_at_sea",
+   "app.lesson_second_end",
+   "app.lesson_lay_film",
    "assets.looks",
    "assets.use_new",
    "panel.two",
@@ -7010,6 +7081,7 @@
    "maker.looks",
    "maker.doors",
    "maker.kept",
+   "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
    "maker.without_model",
@@ -7060,6 +7132,7 @@
    "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
+   "heavy.maker_crane",
    "heavy.crane_drag"
   ],
   "ci_layout.requires": {
@@ -7190,6 +7263,9 @@
     "own.import"
    ],
    "heavy.maker_workshop": [
+    "heavy.import"
+   ],
+   "heavy.maker_crane": [
     "heavy.import"
    ],
    "heavy.crane_drag": [
@@ -7456,6 +7532,8 @@
     "assets.small",
     "app.lesson_into_sea",
     "app.lesson_ship_at_sea",
+    "app.lesson_second_end",
+    "app.lesson_lay_film",
     "assets.looks",
     "assets.use_new",
     "panel.two",
@@ -7496,6 +7574,7 @@
     "maker.looks",
     "maker.doors",
     "maker.kept",
+    "maker.crane",
     "lifting.own_gear_use",
     "maker.terrain",
     "maker.without_model",
@@ -7546,6 +7625,7 @@
     "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
+    "heavy.maker_crane",
     "heavy.crane_drag"
    ],
    "tour": [
@@ -7652,6 +7732,8 @@
     "tour.into_sea",
     "tour.ship_at_sea",
     "tour.copies",
+    "tour.second_end",
+    "tour.lay_film",
     "tour.update",
     "tour.mesh_import",
     "tour.lifting_place",
@@ -7695,6 +7777,7 @@
     "tour.film",
     "tour.sits_on",
     "tour.overhead_crane",
+    "tour.maker_crane",
     "tour.maker_doors",
     "tour.operator",
     "tour.screen",
@@ -8045,6 +8128,8 @@
    "assets.small",
    "app.lesson_into_sea",
    "app.lesson_ship_at_sea",
+   "app.lesson_second_end",
+   "app.lesson_lay_film",
    "assets.looks",
    "assets.use_new",
    "panel.two",
@@ -8085,6 +8170,7 @@
    "maker.looks",
    "maker.doors",
    "maker.kept",
+   "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
    "maker.without_model",

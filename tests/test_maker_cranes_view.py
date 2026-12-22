@@ -307,6 +307,38 @@ def test_lift_and_move_from_the_door_to_over_the_machine(mill_hall):
     joints.get_value(WC.joint(sc, root, "bridge"))
 
 
+# --------------------------------------------------------------------- task 0623d: the example of the tour / PC check
+
+def test_the_example_stands_on_the_floor_and_its_check_finds_faults(mill_hall):
+    MW, MC, WC, _O, _DR = _mods()
+    sc = mill_hall
+    lo, _hi = MC._machine_box(sc)
+    assert abs(lo[2]) < 1e-4                                          # the mill's feet on the floor, not 0.9 m in it
+    for e in list(MW.get(sc).cranes):
+        MC.remove(sc, e["id"])
+    r = MC.set_up_test(sc, "")
+    assert "10 t crane with 2 girders" in MC.check_test(sc) and r["lead_motion"].position == 0.0
+    keep = sc.camera
+    cam = MC.test_camera(sc)
+    bpy.context.view_layer.update()
+    from bpy_extras.object_utils import world_to_camera_view
+    r["lead_motion"].position = 100.0
+    bpy.context.view_layer.update()
+    u = world_to_camera_view(sc, cam, WC.hook_point(sc, MC.roots(sc)[r["crane"]]))
+    assert 0.2 < u.x < 0.8 and 0.2 < u.y < 0.8 and u.z > 0.0          # the hook over the mill is in the picture
+    MC.show_test(sc, False)
+    assert all(c.hide_render for c in MC.roots(sc)[r["crane"]].users_collection)
+    MC.show_test(sc, True)
+    MC.set_crane(sc, r["crane"], 0, capacity_t=5.0)
+    with pytest.raises(RuntimeError, match="10 t"):
+        MC.check_test(sc)
+    MC.set_crane(sc, r["crane"], 0, capacity_t=10.0)
+    r["lead_motion"].rows[3].v1 = 1.0                                 # the hook comes down somewhere else
+    with pytest.raises(RuntimeError, match="ends"):
+        MC.check_test(sc)
+    sc.camera = keep
+
+
 def test_lift_and_move_words_when_nothing_fits():
     MW, MC, _WC, _O, _DR = _mods()
     sc = _hall(doors=False)

@@ -527,6 +527,8 @@ A project saved built after a Build at a late frame with 0.2.104 – 0.2.112 ope
 first frame (it was set in the pose of the frame shown then): Build it once more and the video is right. If such a
 project was saved with Clear keys, type its layback again once.
 
+**Learn it:** [The second end over the quadrant](#learn-second-end).
+
 <a id="swivel"></a>
 #### A sheave on a swivel
 

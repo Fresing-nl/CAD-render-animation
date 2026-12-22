@@ -9,3 +9,10 @@
 - open: day seed 5 save + reopen at step 139 moved FR Floor (681.6 -> 904.2) and `fr_weather_wrap` gone on two looks at reopen
 - not faults: water-level (Esc closes the Maker window, the harness pressed in it), cylinder stroke right after an undo (worked out live,
   right again after 1 s, 1 of 1 looked at), exit 137 = the test machine's memory (4 – 6 apps at once, 2 – 3 GB each)
+- **F3 app stands still** House bake: each light bake is one uninterrupted call, the window answers nothing (Esc too) meanwhile. 4 cores, no graphics
+  card, busy machine: > 170 s in one go (3 of 3 cases), timing run in out/house. `blender/house_bake.py` `_bake`. On a graphics card far shorter (not measured).
+- not a fault: multi-buttons (own count of undos)
+- F3 timing (one full-quality House bake, 4 cores, other apps running): longest standstills 254, 91, 75, 66, 52 s. Undo, save, New project during a
+  small bake (1 sample): no crash; a file saved mid-bake reopens without the temporary bake scene.
+- not a fault: ws_pick after a redo (a pick is a selection, no undo step)
+- order from 02:30: new-function cases (212) → ship days → big days + modal + window → buttons whose code changed since 0.2.523 (259) → the rest (511)

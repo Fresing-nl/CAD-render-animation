@@ -1200,7 +1200,9 @@
 "learn-film",
 "learn-into-sea",
 "learn-lay",
+"learn-lay-film",
 "learn-samples",
+"learn-second-end",
 "learn-ship-at-sea",
 "learn-tensioner",
 "learn-winch",
@@ -4384,12 +4386,14 @@
 "prop": "sea_settle",
 "guide": "settle",
 "tour": [
-"moving_cable"
+"moving_cable",
+"second_end"
 ],
 "pccheck": [
-"motion.moving_cable"
+"motion.moving_cable",
+"app.lesson_second_end"
 ],
-"lesson": "",
+"lesson": "second_end:6",
 "since": "0.2.103",
 "changed": "0.2.353",
 "workspaces": [],
@@ -5361,6 +5365,40 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Workshop weather"
+},
+{
+"id": "scene.maker_cranes",
+"title": "Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_add",
+"text": "",
+"prop": "",
+"guide": "maker-cranes",
+"tour": [
+"maker_crane"
+],
+"pccheck": [
+"maker.crane"
+],
+"lesson": "",
+"since": "0.2.622",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model an overhead crane with its runway to the hall's size and rig it to move"
+],
+"headline": false,
+"short": "Workshop cranes"
 },
 {
 "id": "scene.screens",
@@ -7825,12 +7863,14 @@
 "prop": "film_captions",
 "guide": "web3d-film",
 "tour": [
-"web3d"
+"web3d",
+"lay_film"
 ],
 "pccheck": [
-"web3d.film"
+"web3d.film",
+"app.lesson_lay_film"
 ],
-"lesson": "",
+"lesson": "lay_film:12",
 "since": "0.2.194",
 "changed": "",
 "workspaces": [],
@@ -8723,7 +8763,7 @@
 "finishing"
 ],
 "pccheck": [],
-"lesson": "",
+"lesson": "lay_film:7",
 "since": "0.2.23",
 "changed": "",
 "workspaces": [],
@@ -8841,7 +8881,7 @@
 "pccheck": [
 "video.finishing"
 ],
-"lesson": "",
+"lesson": "lay_film:9",
 "since": "0.2.23",
 "changed": "",
 "workspaces": [],

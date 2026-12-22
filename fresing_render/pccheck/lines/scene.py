@@ -1972,6 +1972,53 @@ def maker_looks(ctx):
             f"{looks_s:.1f} s with the looks, {plain_s:.1f} s plain ({ratio:.2f} x)")
 
 
+@line("maker.crane", "Surroundings maker: an overhead crane that follows the workshop", "0.2.622",
+      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – "
+           "10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to "
+           "16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay; Lift and move from "
+           "the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across "
+           "the hall on its rails, the hook hanging over the mill, the lamps above the crane", order=2579)
+def maker_crane(ctx):
+    import bpy
+
+    from ...blender import maker_cranes as MC, maker_workshop as M, render, workshop_crane as WC
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_crane_add"), "the Workshop tab's Add crane is missing")
+    M.set_up_test(scene, ctx.work)
+    r = MC.set_up_test(scene, ctx.work)
+    note = MC.check_test(scene)
+    cid = r["crane"]
+    root = MC.roots(scene)[cid]
+    joints_of = lambda: [WC.joint(scene, MC.roots(scene)[cid], k).name for k in ("bridge", "trolley", "hoist")]  # noqa: E731
+    names, rail = joints_of(), WC.crane_of(root).rail_z
+    for tons in (16.0, 10.0):
+        MC.set_crane(scene, cid, 0, capacity_t=tons)
+        _check(WC.crane_of(MC.roots(scene)[cid]).capacity_t == tons, f"the crane did not become a {tons:g} t crane")
+    rid = M.get(scene).rooms[0].id
+    t0 = time.perf_counter()
+    M.set_room(scene, rid, eaves=M.TEST_EAVES + 1.0)
+    bpy.context.view_layer.update()
+    followed = time.perf_counter() - t0
+    up = WC.crane_of(MC.roots(scene)[cid]).rail_z - rail
+    _check(abs(up - 1.0) < 0.01, f"the eaves went up 1 m, the crane's rail {up:.2f} m")
+    _check(MC.roots(scene)[cid] == root and joints_of() == names, "the crane lost its joints when the hall changed")
+    M.set_room(scene, rid, eaves=M.TEST_EAVES)
+    MC.check_test(scene)
+    ctx.metric("maker_crane.add", r["added"], "s")
+    ctx.metric("maker_crane.eaves", followed, "s")
+    _small_output(s)
+    s.use_gpu = False
+    r["lead_motion"].position = 100.0
+    scene.camera = MC.test_camera(scene)
+    _update()
+    path = os.path.join(ctx.work, "maker_crane.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_crane", "The workshop's overhead crane over the mill (processor, draft)", model_check=False)
+    return (f"{note}; added in {r['added']:.2f} s, the eaves + 1 m took it along in {followed:.2f} s; render "
+            f"{info['seconds']} s")
+
+
 def _plain_looks(scene) -> list:
     """Every look of the workshop that the camera-ray gate dresses (not glass, roof lights, the lamps' glow) swapped for
     a plain material of its own colour – the time rule's baseline. Returns (mesh, slot, material) to put back."""
