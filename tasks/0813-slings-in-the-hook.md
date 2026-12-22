@@ -1,6 +1,6 @@
 # 0813 – Slings and links that really hang in the hook
 
-**Who:** worker · **Model:** Opus · effort High (new shapes, and the lift's sums must stay right) · **Status:** running (22 Dec 2026) · **Branch:** `claude/exciting-pasteur-l57zkh`
+**Who:** worker · **Model:** Opus · effort High (new shapes, and the lift's sums must stay right) · **Status:** done (22 Dec 2026) · **Branch:** `claude/exciting-pasteur-l57zkh`
 **Started by:** lead, 22 Dec 2026 (owner, on 0807a's pictures: "The hooks looks good, but slings dont hook around it")
 **Area:** `blender/lifting_rig.py` (`_draw`, `_draw_wrap_spreader`), `core/lifting_shapes.py` (additive), their tests, tour, PC check, guide picture
 **Not:** the hooks themselves (`lifting_model/hooks.py`, 0807) · the gear window and its pictures · swinging (0803) · points and slings in one set (0656) · the rating of drops (0812)
@@ -27,18 +27,18 @@ In a close shot you see how the load hangs: a link or sling eye lies **in** the 
 
 ## Done when
 
-- [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
+- [x] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
 - [x] a test finds no sling, link, shackle or hook inside another (more than 1 mm) on the smallest and largest crane of each kind, with 1 – 4 legs
 - [x] forces and angles as before, or each difference explained in a table
 - [x] placing a load costs at most 0.1 s more
 - [x] a subagent that did not write it tried to break it (sizes, two cranes, undo, save and open)
-- [ ] `changes/0813.md`; ONE green `[full run]`; report below; queued for the merge train
+- [x] `changes/0813.md`; ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**State:** built, `main` merged in (with 0816 and 0817), `[full run]` green at 1d59caba3; waiting for the owner's OK to the pictures (`tasks/0813/`), then: report push (row to Done), queue.
+**State:** built, `main` merged in (with 0816 and 0817), `[full run]` green at 1d59caba3; the owner's OK to the pictures (`tasks/0813/`) 22 Dec: "Looks good"; queued for the merge train.
 
 ### Design (as built)
 
