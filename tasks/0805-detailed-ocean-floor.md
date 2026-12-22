@@ -118,7 +118,40 @@ GitHub: lane runs 50950417693 and 50957792608 green (round 1). The `[full run]` 
 
 Pictures: `tasks/0805/round2_*.jpg` (before beside after).
 
-**Owner's OK to the pictures:** round 1 not OK; round 2 waiting.
+**Round 3** (`tasks/0805/ROUND3.md`; the owner on round 2: "more varied")
+
+- **The ground changes over metres.** One node group ("FR floor place") says at every spot what it is: tongues of smooth sand,
+  ripples that fade out, gravel pans with dark heaps, shell banks, dark patches, clay. The ground's colour and ripples and every
+  kind of thing ask the same map, so what belongs together lies together. Each of the five floors has its own layout.
+- **Places:** stones in fields; broken pieces, shells and wrack behind a boulder; nearly bare sand flats; pebbles in drifts and ripple troughs.
+- **Pebbles:** 12 own shapes (flat, long, round, broken), 10 colours, one in four with bands; the grit is drawn in the look only.
+- **Small things:** 5 shells (scallop, mussel, razor, whelk, broken), wood, twigs, dead weed, worm casts, tracks. No animals (0806).
+- **What people left:** 12 kinds (new: fishing net, crate, cable end, oil drum, chain in a heap, steel plate), rust and growth
+  different each time, at least 3.5 m apart. Growth on the stones and the weed's colour change over the site; some stones sit half in the sand.
+- **Shuffle** (0–99): another layout of the same floor (`sea_floor_shuffle`).
+- **The shapes are no longer saved** (`save_pre` / `save_post` / `load_post`, as the plants of 0628b).
+
+| "Not alike" (20 x 20 m, usual amount, no lost things) | Sand, round 2 · 3 | Gravel, round 2 · 3 |
+| --- | --- | --- |
+| Things lying there | 807 · 1,020 | 3,589 · 2,896 |
+| Of the 4 nearest stones: same shape and size within 15 % | 0.5 · 0.5 % | 1.4 · 0.0 % |
+| Things per 5 x 5 m, fewest – most | 24–70 · 23–137 | 134–244 · 46–287 |
+| Their spread (standard deviation / mean) | 0.24 · 0.53 | 0.18 · 0.40 |
+| Spread of the ground's brightness between those squares (0–255) | 1.9 · 6.3 | 1.8 · 9.0 |
+
+| Check (4-core web machine, no graphics card) | Result |
+| --- | --- |
+| Render time, usual cut-away view, best of 3, alternating with plain sand | Gravel 1.19 x, Sand 1.19 x |
+| Render time, 8 m close-up on gravel | **1.36 x** (round 2: 1.20 x): over 1.3 – the ground's own look; the limit is set for the usual view |
+| Playing the lay film, real app, Material view 1916 x 1063 | 151 against 147–150 ms plain = 1.02 x (the 3D view's ground has a point every 1.6 m, was 1.2) |
+| The same in a small window (1276 x 693), before that last change | 1.2 x (92–99 against 78–83 ms); not measured again |
+| Saved project | + 0.50 MB (round 2 as it stood: + 1.34 MB) |
+| A real cable, 500 m laid, 8 moments, lost things on | the bed under it as before; nearest thing 1.2 m or more |
+| Tests of the floor / PC-check line | 30 (5 new) / OK |
+
+Pictures: `tasks/0805/round3_*.jpg` (round 2 left, round 3 right). The guide's picture is still round 2's: made again after the OK.
+
+**Owner's OK to the pictures:** round 1 not OK; round 2 not OK; round 3 waiting.
 
 **Open points / follow-up tasks**
 
