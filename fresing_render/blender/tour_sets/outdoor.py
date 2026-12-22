@@ -12,7 +12,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.592", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.631", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side. Task 0628b: the plants
@@ -105,12 +105,13 @@ def _check_plants(scene):
 
 
 stop("outdoor_plants", LOOK, "outdoor", "Trees, bushes, rocks and grass",
-     "From low beside the pad: broadleaf trees on the hill to the left, darker conifers to the right, a row of round "
-     "bushes along the front of the pad, grey boulders and stones on the gravel patch and grass round the crane, "
-     "thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees "
+     "From low beside the pad: broadleaf trees on the hill to the left (oak, birch, alder), darker conifers to the "
+     "right, a row of bushes along the front of the pad – real ones: branches from the ground, every leaf on a twig, "
+     "an uneven outline, no two alike –, grey boulders and stones on the gravel patch and grass of different heights "
+     "with dry blades round the crane, thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees "
      "grow into each other. The tour painted these six plant layers itself; the stop \"The Plants and rocks step\" "
      "shows them in the Outdoor tab.", where="Fresing > Surroundings maker… (Outdoor)",
-     since="0.2.569", changed="0.2.592", check=_check_plants, order=296.7)
+     since="0.2.569", changed="0.2.629", check=_check_plants, order=296.7)
 
 
 def _check_plants_tab(scene):
@@ -140,5 +141,6 @@ stop("roads", LOOK, "outdoor", "Roads on the ground",
      "dashed line down its middle. A side street joins it from the south at a slant – its kerbs and pavements turn "
      "onto the street's edge, the street's own carriageway runs on unbroken, its kerb and centre line open only "
      "where the side street comes in. No green ground shows through either road or between them. Further off a "
-     "country road with white edge lines crosses the raised mound.",
-     where="Fresing > Surroundings maker… (Outdoor)", since="0.2.570", check=_check_roads, order=296.8)
+     "country road with white edge lines crosses the raised mound. Open the Surroundings maker, 6 Roads: click a road "
+     "in the view, drag one of its blue points – its banks follow –, press on its line to add a point.",
+     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.570", changed="0.2.631", check=_check_roads, order=296.8)

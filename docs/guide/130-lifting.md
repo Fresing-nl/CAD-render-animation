@@ -205,7 +205,9 @@ Plain words when something is odd: a slack leg, a leg too short to reach its poi
 
 **Set down** lowers (or raises) the hook until the load stands **on the surface under it** – the ground, a deck, a
 truck bed – and takes it off the hook there; the message names the surface and how far the hook went. The slings and
-the spreader are taken off. **Remove** takes the rigging off: the parts stand where they stood before; the
+the spreader are taken off. On a ship at sea ([Vessel motion](#vessel-motion)) crane, load, gear and crane mats move with
+the deck; a load set down on the deck keeps riding with it, one set down on something that does not move with the ship (a
+part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging off: the parts stand where they stood before; the
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
 
@@ -234,7 +236,8 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
    *Equal share* or *Share x 1.25* the marking or the shared force, whichever is less. So the window, the plan's gear list
    and its C3 row give the same number – the window is never greener than the sheet. When equal legs set the rating the
    words say so ("limited by the 4 chain legs, two carry"), not one leg that may hang slack.
-   A shackle, hook or hoist on top of a leg changes nothing: it is still a leg of that hook. **3 or more slings under a
+   A shackle, hook or hoist on top of a leg changes nothing: it is still a leg of that hook, so **two legs** with
+   shackles on top lift 1.4 × one leg's WLL up to 45° and 1 × up to 60°, like two legs without them. **3 or more slings under a
    spreader** count the same way – two of them carry the load, whatever the rule says – and everything in one sling's
    way (shackle, sling, hook) counts what that sling carries; the plan's C4 rows say the same.
    **Alike legs are drawn once.** Three or more branches under one piece that are the same – four chain legs each with

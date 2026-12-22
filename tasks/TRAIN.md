@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0813 · claude/exciting-pasteur-l57zkh · 1d59caba34212d8560a02f50b218620b52e7ff27 · run 51103975982 · queued 22 Dec 21:36
 
 ## Left the train
 
@@ -28,3 +29,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
 - 22 Dec 11:55 train 0.2.627 landed on main: tasks 0657d, 0809 (6c904b6)
 - 22 Dec 12:14 train 0.2.628 landed on main: tasks 0811, 0810, 0807a (bdf22d9)
+- 22 Dec 14:11 train 0.2.629 landed on main: tasks 0797, 0814 (0794792)
+- 22 Dec 14:12 task 0791 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
+- 22 Dec 14:40 task 0624d sent back: train 0.2.630 red in run 51067886419 (its logs could not be read: gh api repos/Fresing-nl/CAD-render-animation/actions/jobs/157690606809/logs: the response contains terminal escape sequences; pass --allow-escape-sequences to o) – fix, push, wait for green, queue again
+- 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
+- 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
+- 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
+- 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
+- 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
+- 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
+- 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
+- 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
+- 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
+- 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)

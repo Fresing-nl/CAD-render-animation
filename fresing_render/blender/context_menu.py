@@ -29,6 +29,7 @@ import bpy
 from bpy.props import EnumProperty, FloatVectorProperty, StringProperty
 from mathutils import Vector
 
+from .areas import set_regions
 from . import build, logic
 
 MENU = "VIEW3D_MT_object_context_menu"
@@ -49,12 +50,13 @@ ON_PART = ("Find in", "Zoom to it",
            "Add joint here…", "Weld to another part…",           # task 0319
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
            "Move / turn…",                                        # task 0292
+           "Drag over the ground",                                # task 0797 ("Drag 'NAME' over the ground": its machine)
            "Copy", "Paste here",                                  # task 0293 (Paste here once something was copied)
            "Use this set-up on…",                                 # task 0769 (on a sub-assembly or part, not a model)
            "Remove…")                                             # task 0292
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
 CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
-                "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…")
+                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…")
 
 
 def _quiet() -> bool:
@@ -231,6 +233,7 @@ def _draw(self, context):
     layout.operator_context = "INVOKE_DEFAULT"     # task 0292: Place in a window of its own, Remove… (lists what goes)
     if _shows(sc, "structure.place"):
         layout.operator("fresing.place_window", text="Move / turn…", icon="OBJECT_ORIGIN")
+        layout.operator("fresing.ground_drag", text=drag_text(context), icon="VIEW_PAN")     # task 0797
     layout.operator_context = "EXEC_DEFAULT"     # task 0293: Copy, Paste here (where the right-click was)
     from . import ops_copy
     if _shows(sc, "structure.copy"):
@@ -253,6 +256,16 @@ def _draw(self, context):
         layout.separator()
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
     return None
+
+
+def drag_text(context) -> str:
+    """"Drag over the ground" – with the machine's name when the part right-clicked is locked and its whole machine goes."""
+    from . import ground_drag
+    objs, offered, _why = ground_drag.what_moves(context)
+    if not (offered and objs):
+        return "Drag over the ground"
+    name = ground_drag.name_of(objs[0])
+    return f"Drag '{name if len(name) <= 28 else name[:27] + '…'}' over the ground"
 
 
 TITLE = "Fresing"             # task 0388 (0380 row 30): the menu's title – Blender's own says "Object"
@@ -405,6 +418,9 @@ class FRESING_OT_view_menu(bpy.types.Operator):
         scene = context.scene
         if scene is None or getattr(scene, "fresing", None) is None:
             return False
+        from .maker_roads_view import point_under
+        if point_under(context):                # task 0629c: a right click on a road's point pins its height
+            return False
         try:                                    # a Blender user who chose right-click select keeps Blender's
             kc = context.window_manager.keyconfigs.active
             if kc.preferences is not None and getattr(kc.preferences, "select_mouse", "LEFT") == "RIGHT":
@@ -484,7 +500,7 @@ class FRESING_OT_ctx_tree(_OnPart, bpy.types.Operator):
         if area is not None:
             sp = area.spaces.active
             if not sp.show_region_ui:
-                sp.show_region_ui = True
+                set_regions(area, show_region_ui=True)
             for r in area.regions:
                 if r.type == "UI":
                     try:

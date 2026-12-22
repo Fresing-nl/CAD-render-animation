@@ -1527,17 +1527,25 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
 
         gap(layout)                         # task 0278: Live preview is on the left panel only (top left)
         primary(layout, "fresing.render", "Render image", "RENDER_STILL")
-        if context.scene.get("fr_render_note"):          # task 0334: the render's message beside its button
-            hint(layout, context, context.scene["fr_render_note"])
+        from . import last_picture
+        note = last_picture.note(context.scene)          # task 0334: the render's message beside its button
+        if note:
+            if note.startswith("Not saved"):             # task 0822: a problem, and what helps
+                wrap(layout, context, note, icon="ERROR", alert=True)
+            else:
+                hint(layout, context, note)
+        if last_picture.can_save(context.scene):
+            layout.operator("fresing.save_picture", text="Save picture…", icon="FILE_TICK")
         from . import render_pace                         # task 0567: waiting for the graphics card to cool
         if render_pace.waiting_for_cool():
             layout.operator("fresing.render_wait_cancel", icon="CANCEL")
-        if s.last_render and os.path.exists(s.last_render):
+        last = last_picture.path(context.scene)
+        if last:
             box = layout.box()
-            box.label(text=os.path.basename(s.last_render), icon="CHECKMARK")
+            box.label(text=os.path.basename(last), icon="CHECKMARK")
             row = box.row(align=True)
-            row.operator("fresing.open_file", text="Open", icon="IMAGE").path = s.last_render
-            row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = s.last_render
+            row.operator("fresing.open_file", text="Open", icon="IMAGE").path = last
+            row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = last
 
         gap(layout)
         body = fold(layout, "fr_output_more", "Files & graphics card")
@@ -1549,7 +1557,8 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
             col = split_props(body)
             col.prop(s, "out_folder", text="Own folder")
             col.prop(s, "use_gpu", text="Graphics card")
-            hint(body, context, "Save to: the export places of Fresing Settings > Exports. An own folder wins over it.")
+            hint(body, context, "Save to: the export places of Fresing Settings > Exports. An own folder wins over it. "
+                                + last_picture.folders_line(context.scene))
             body.operator("fresing.open_folder", text="Show in folder", icon="FILE_FOLDER")
 
 

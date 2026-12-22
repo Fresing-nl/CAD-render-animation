@@ -305,7 +305,7 @@ def test_the_page_draws_the_water_step(mode):
     text = " | ".join(_draw(sc))
     assert "7  Water" in text or "Water" in text
     assert "op:water_draw" in text and "Background & surroundings" in text and "No problems" in text
-    assert "Water – a later update" not in text and "Roads – a later update" in text
+    assert "Water – a later update" not in text and "Roads – a later update" not in text
     OW().draw_pond(sc, _pond_outline(cx, cy))
     OW().fill_lake(sc, cx + 32.0, cy - 30.0)
     out = _draw(sc)

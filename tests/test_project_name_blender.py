@@ -188,3 +188,22 @@ def test_a_model_inside_the_app_proposes_the_users_folder_and_a_plain_name(fresh
     folder, _where = project_name.folder()
     assert folder == str(docs / "Fresing Render")
     assert not project_name._inside_app(str(docs))
+
+
+def test_a_new_save_browser_at_a_closed_one_s_address_gets_the_name_too(fresh, monkeypatch):
+    """Task 0791 (the real-app test failed now and then): the app knew a browser by its memory address alone. A second
+    one opened after Esc often stands at the same address – it was taken for the first and kept "Untitled.blend"."""
+    from types import SimpleNamespace as NS
+    _root("Test crane v8", str(fresh / "crane.stp"), time.time())
+    monkeypatch.setitem(project_name._S, "done", set())
+
+    def browser(screen):
+        return NS(session_uid=screen), NS(as_pointer=lambda: 4242, params=NS(filename="Untitled.blend", directory="/tmp")), NS()
+
+    first, second = browser(7), browser(8)
+    monkeypatch.setattr(project_name, "_save_browsers", lambda: [first])
+    assert project_name.fill_browsers() == 1 and first[1].params.filename == "Test crane.blend"
+    first[1].params.filename = "Untitled.blend"
+    assert project_name.fill_browsers() == 0                  # once per browser: what the user types stays
+    monkeypatch.setattr(project_name, "_save_browsers", lambda: [second])
+    assert project_name.fill_browsers() == 1 and second[1].params.filename == "Test crane.blend"

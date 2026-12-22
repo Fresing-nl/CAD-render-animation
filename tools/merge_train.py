@@ -22,6 +22,7 @@ else the next train takes half. The train holds the version claim (tasks/MERGING
                                                           # (then end the turn: nothing pushed after it rides along)
     python3 tools/merge_train.py --queued                 # the train's waiting list, the train on its way, the log
     python3 tools/merge_train.py --step                   # one step of the train (the workflow runs it)
+    python3 tools/merge_train.py --red RUN_ID             # the failing tests of a red run, as the train reads them
     python3 tools/merge_train.py --step --dry [--branches a,b]   # build + push train/dry-<time>; never main, no claim
 """
 from __future__ import annotations
@@ -645,6 +646,8 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
 
 # ------------------------------------------------------------------------------------------- after a red train
 
+UNREAD = "(log not available"                     # what ci_status._log and failed_logs put where a log should be
+
 def failing_names(log: str) -> set[str]:
     """The test files and real-app tests a failed job's log names: pytest's FAILED / ERROR lines, the real-app summary
     ("== <title>: FAIL"), tracebacks into the app's files."""
@@ -661,8 +664,35 @@ def failing_names(log: str) -> set[str]:
 def unnamed(log: str) -> str:
     """Why ``failing_names`` found nothing: the logs name no test, or they could not be read (task 0792: on 22 Dec 2026
     two red trains said "no test named" although the log, read elsewhere, named it)."""
-    m = re.search(r"\((?:log not available: |log of .+? unreadable: )(.+)", log)
-    return f"its logs could not be read: {m.group(1).strip()[:160]}" if m else "no test named in the logs"
+    return "its logs could not be read" if UNREAD in log else "no test named in the logs"
+
+
+def shown(failing: set[str], log: str) -> str:
+    """The failing tests as "Left the train" names them: a test file with the tests in it that failed (task 0823)."""
+    out = []
+    for f in sorted(failing):
+        ids = sorted(set(re.findall(rf"(?:FAILED|ERROR) ({re.escape(f)}::[^\s\[]+)", log)))
+        out += ids or [f]
+    return ", ".join(out[:5]) or unnamed(log)
+
+
+def noted(job: str, notes: list) -> str:
+    """Task 0823: a failed job's annotations as the lines ``failing_names`` reads, for a log that cannot be read:
+    pytest's "Failing test <module>" (tools/ci_pytest_summary.py) and a real-app job's "<test's title>"
+    (tools/ci_real_app.py). '' = they name no test."""
+    out = []
+    for a in notes:
+        title, message = a.get("title") or "", a.get("message") or ""
+        if a.get("annotation_level") != "failure" or not title:
+            continue
+        if title.startswith("Failing test"):
+            m = re.search(r"tests(?:\.[a-z0-9_]+)+", f"{title} {message}")
+            if m:
+                test = re.match(r"(\w+)::", message)
+                out.append(f"FAILED {m.group(0).replace('.', '/')}.py" + (f"::{test.group(1)}" if test else ""))
+        elif job.startswith("Linux - real app"):
+            out.append(f"== {title}: FAIL")
+    return "\n".join(out)
 
 
 def _realapp_key(title: str) -> str:
@@ -823,10 +853,21 @@ class Env:
         for j in jobs:
             if j.get("conclusion") == "failure" and "verdict" not in j["name"]:
                 try:
-                    out.append(self.cs._log(j["id"]))
-                except Exception as exc:                   # a log that cannot be read names nothing
-                    out.append(f"(log of {j['name']} unreadable: {exc})")
+                    text = self.cs._log(j["id"])
+                except Exception as exc:
+                    text = f"{UNREAD}: {exc})"
+                if text.startswith(UNREAD):     # task 0823: the annotations name the test; gh's words stay in the step
+                    print(f"{j['name']}: {text}", file=sys.stderr)
+                    text = self.noted_of(j) or f"{UNREAD})"
+                out.append(text)
         return "\n".join(out)
+
+    def noted_of(self, job: dict) -> str:
+        try:
+            return noted(job["name"], self.cs.gh(f"repos/{self.cs.REPO}/check-runs/{job['id']}/annotations?per_page=100"))
+        except Exception as exc:
+            print(f"{job['name']}: annotations not available: {exc}", file=sys.stderr)
+            return ""
 
     def rerun_failed(self, run: dict) -> bool:
         r = subprocess.run(["gh", "api", "-X", "POST",
@@ -1059,7 +1100,7 @@ def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
             return 0
         text = env.failed_logs(run)
         failing = sorted(failing_names(text))
-        names = ", ".join(failing[:5]) or unnamed(text)
+        names = shown(set(failing), text)
         line = (f"{now} main red in run {run['id']} after a re-run ({names}): no new train until main is green – "
                 "the fix goes in by the claim path")
 
@@ -1333,7 +1374,7 @@ def _red(env, state, t, run, now, log) -> int:
         changed[x] = set(env.diff_files(env.merge_base(main_sha, e["sha"]), e["sha"])) if e else set()
         tests[x] = tests_of(changed[x]) if changed[x] else set()
     res = after_red(t["tasks"], failing, tests, changed)
-    names = ", ".join(sorted(failing)[:5]) or unnamed(text)
+    names = shown(failing, text)
     lines = [f"{now} task {x} sent back: train {t['version']} red in run {run['id']} ({names}) – fix, push, wait for "
              "green, queue again" for x in res["back"]]
     if res["hold"]:
@@ -1579,6 +1620,7 @@ def main(argv=None) -> int:
                     help="in a merge git stopped: settle the lists every task writes again (tools/shared_lists.py)")
     ap.add_argument("--queue", action="store_true", help="queue this branch for the merge train (after a green run)")
     ap.add_argument("--queued", action="store_true", help="show tasks/TRAIN.md on main")
+    ap.add_argument("--red", metavar="RUN_ID", help="what the train reads from a red run: its failing tests (read only)")
     ap.add_argument("--waits", action="store_true", help="exit 0 when a task waits for the train in this checkout's "
                     "tasks/TRAIN.md (the workflow: does this step build one?)")
     ap.add_argument("--step", action="store_true", help="one train step (the workflow runs it)")
@@ -1602,6 +1644,12 @@ def main(argv=None) -> int:
         p = os.path.join(ROOT, TRAIN)
         state = read_train(open(p, encoding="utf-8").read() if os.path.exists(p) else "")
         return 0 if state["waiting"] and not state["train"] else 1
+    if a.red:
+        env = Env()
+        text = env.failed_logs(env.cs.gh(f"repos/{env.cs.REPO}/actions/runs/{a.red}"))
+        failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
+        print(f"run {a.red}: {shown(failing, text)}")
+        return 0 if failing else 1
     if a.settle:
         return settle(os.getcwd() if os.path.exists(os.path.join(os.getcwd(), ".git")) else ROOT)
     if a.recount:

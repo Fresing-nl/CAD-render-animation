@@ -348,8 +348,8 @@ def _fit_yaw(B, T) -> float:
 
 def _rest_inv(load) -> np.ndarray:
     from . import lifting_multi as ML
-    emp = ML._hang_empty_of_load(load)
-    return np.array(emp.matrix_world.inverted()) if emp is not None else np.eye(4)
+    inv = ML._rest_inv(load)
+    return np.array(inv) if inv is not None else np.eye(4)
 
 
 def parts(scene, it, load) -> Parts:

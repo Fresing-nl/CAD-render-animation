@@ -200,6 +200,8 @@ def s_imported():
     with override():
         mod("blender.lesson").run(scene(), "crane")
         mod("blender.animation").clear_keys(scene())
+        # task 0779: the joints' list on screen while the paste adds joints (Move / turn opened at once: a crash)
+        mod("blender.panels").open_to("FRESING_PT_joints")
         bpy.ops.ed.undo_push(message="Crane set up")
         bpy.ops.view3d.view_all()
     return 1.0

@@ -216,6 +216,11 @@ def draw_view() -> None:
     sh.uniform_sampler("image", tex)
     batch.draw(sh)
     gpu.state.blend_set("NONE")
+    try:                                          # task 0629c: the roads, a colour per kind
+        from . import ops_maker_roads
+        ops_maker_roads.draw_map(scene)
+    except Exception:  # noqa: BLE001 - the map never breaks over its roads
+        pass
     try:                                          # task 0628c: the plants as dots in their layer's colour
         from . import ops_maker_scatter
         ops_maker_scatter.draw_dots(scene)

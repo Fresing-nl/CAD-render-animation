@@ -13,15 +13,24 @@ Fresing Render**, which closes this window and starts the app again with its lay
 plain Blender where someone installed the extension by hand shows nothing. ``quiet.template()`` asks ``wanted()`` too,
 so New project in such a start opens the Fresing start, not the cube.
 
+**After a crash the app presses the button itself** (task 0821, ``_look``): a start without the layout, Blender's crash
+file of the last ``RECENT_S`` seconds in its temp folder, nothing changed yet. Once per crash – the crash file's name and
+time are written down (``fresing_crash_start.json`` in the settings folder) *before* the app is started, and when they
+cannot be written it is not started – and not when the last time was less than ``AGAIN_S`` ago (a project that stops the
+app at every opening): then the button is there as before. The start question about a backup comes in the app that is
+opened: this start asks nothing and passes the crashed session on (``backups.pass_on_session``).
+
 Never in a background run. ``FRESING_APP_LAYOUT_DRY`` set: the button only works out its command (tests, the PC
 check) and keeps it in ``STATE`` – nothing is closed or started.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
+import time
 
 import bpy
 
@@ -30,7 +39,11 @@ LINE = "Started without the Fresing Render layout"
 TITLE = "App layout missing"           # the panel's title row (LINE is cut off there at the default width)
 BUTTON = "Open Fresing Render"
 DRY_ENV = "FRESING_APP_LAYOUT_DRY"
-STATE: dict = {"command": [], "starts": 0}
+RECENT_S = 600.0                    # a crash file this old at most: Restart was pressed after that crash
+AGAIN_S = 120.0                     # the app opened by itself less than this ago and stopped again: not a second time
+LOOKS = 20                          # looks, 0.25 s apart, for the window of this start
+KEPT = "fresing_crash_start.json"
+STATE: dict = {"command": [], "starts": 0, "auto": "", "looks": 0}   # auto: "" not looked yet, "no", "yes"
 _FOLDER: dict = {}                  # binary path -> the install folder ('' = not the app's own Blender), per session
 
 
@@ -204,6 +217,95 @@ class FRESING_OT_open_app_layout(bpy.types.Operator):
         if os.environ.get(DRY_ENV) or bpy.app.background:
             self.report({"INFO"}, "Would start: " + " ".join(STATE["command"]))
         return {"FINISHED"}
+
+
+# ---------------------------------------------------------------------------
+# after a crash: by itself (task 0821)
+# ---------------------------------------------------------------------------
+
+def _kept_path() -> str:
+    return os.path.join(bpy.utils.user_resource("CONFIG"), KEPT)
+
+
+def crash_to_use(tempdir: str, kept: dict, now: float) -> str:
+    """The key of the crash this start comes from, when the app may open by itself for it ('' = leave it to the button).
+    Plain: tested without a window."""
+    from ..core import backups as core
+    got = core.latest_crash(tempdir, now, RECENT_S)
+    if got is None or got[0] == kept.get("crash"):
+        return ""
+    at = kept.get("at")
+    if isinstance(at, (int, float)) and 0 <= now - at < AGAIN_S:
+        return ""
+    return got[0]
+
+
+def _read_kept() -> dict:
+    try:
+        with open(_kept_path(), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_kept(key: str, now: float) -> bool:
+    try:
+        path = _kept_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"crash": key, "at": now}, f)
+        os.replace(path + ".tmp", path)
+        return True
+    except OSError as exc:
+        print("Fresing Render: not opened again by itself:", exc)
+        return False
+
+
+def opening() -> bool:
+    """This start is still finding out whether it opens the app again by itself, or is doing so."""
+    return STATE["auto"] == "yes" or bpy.app.timers.is_registered(_look)
+
+
+def _look():
+    """Shortly after the start: does this start come from a crash? Then open the app with its layout."""
+    from . import backups, updates
+    try:
+        wm = bpy.context.window_manager
+        if wm is None or not wm.windows:
+            STATE["looks"] += 1
+            return 0.25 if STATE["looks"] < LOOKS else None
+        STATE["auto"] = "no"
+        if not started_without():
+            return None
+        now = time.time()
+        key = crash_to_use(backups.temp_base(), _read_kept(), now)
+        if not key or updates.project_dirty() or not _write_kept(key, now):
+            return None
+        STATE["auto"] = "yes"
+        print("Fresing Render: started by Blender's Restart after a crash – opening the app with its layout")
+        if not os.environ.get(DRY_ENV):
+            backups.pass_on_session()
+        err = _restart(bpy.context, "DONT_SAVE")
+        if err or os.environ.get(DRY_ENV):
+            STATE["auto"] = "no"
+            backups.keep_session()
+    except Exception as exc:  # noqa: BLE001 - the button is still there
+        STATE["auto"] = "no"
+        backups.keep_session()
+        print("Fresing Render: the app was not opened again by itself:", exc)
+    return None
+
+
+def register() -> None:
+    if bpy.app.background or STATE["auto"] or bpy.app.timers.is_registered(_look):
+        return                      # once per start
+    bpy.app.timers.register(_look, first_interval=0.5, persistent=True)      # (the project of the command line loads first)
+
+
+def unregister() -> None:
+    if bpy.app.timers.is_registered(_look):
+        bpy.app.timers.unregister(_look)
 
 
 CLASSES = (FRESING_OT_open_app_layout,)

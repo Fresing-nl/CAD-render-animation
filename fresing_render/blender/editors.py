@@ -25,6 +25,8 @@ import os
 
 import bpy
 
+from . import areas
+
 FILE_NAME = "fresing_layout.json"
 TYPES = ("OUTLINER", "PROPERTIES")      # the two editors of Blender's right-hand column
 WIDTH = 0.177                # the column's width as a share of the window (Blender 5.2.3's factory layout, measured at
@@ -148,7 +150,11 @@ def _rects(screen) -> list:
 
 
 def _swapped(screen) -> tuple:
+    """The areas that show Info but are the column's: an Outliner the Client view swapped, an editor blanked just before
+    another project opened (task 0821: ``areas.BLANK_MARK``)."""
     from . import lock
+    if areas.BLANK_MARK in screen:
+        return tuple(range(len(screen.areas)))
     return tuple(screen.get(lock.SCREEN_MARK, ()))
 
 
@@ -225,13 +231,19 @@ def settled() -> bool:
 def busy() -> bool:
     """The column is about to be closed or opened (a request waits) or was just changed (not drawn yet): a 3D view's
     size is about to change. The Set-up window waits before it splits the view."""
-    return _SETTLING[0] or bpy.app.timers.is_registered(_run_request)
+    return _SETTLING[0] or areas.busy() or bpy.app.timers.is_registered(_run_request)
 
 
 def hide(win) -> int:
-    """Close the column of this window. Returns how many areas were closed."""
+    """Close the column of this window. Returns how many areas were closed. A Properties editor drawn a moment ago is
+    only blanked: its panels may slide (task 0821, ``areas.py``) – ``apply`` closes it a moment later."""
     screen = win.screen
     n = 0
+    for i, area in reversed(list(enumerate(screen.areas))):
+        if areas.waits(area) and areas.close(win, area):
+            _forget_swapped(screen, i)
+            _SETTLING[0] = True
+            n += 1
     for _ in range(8):
         rects = _rects(screen)
         idx = column_indices(rects, main_index(rects), _swapped(screen))
@@ -239,9 +251,8 @@ def hide(win) -> int:
             break
         i = idx[-1]
         area = screen.areas[i]
-        with bpy.context.temp_override(window=win, screen=screen, area=area):
-            if "FINISHED" not in bpy.ops.screen.area_close():
-                break
+        if not areas.close(win, area):         # task 0821: its panels may still slide – ``apply`` comes back for it
+            break
         _forget_swapped(screen, i)
         _SETTLING[0] = True
         n += 1
@@ -260,17 +271,14 @@ def show(win) -> bool:
         return False
     view = screen.areas[m]
     n0 = len(screen.areas)
-    with bpy.context.temp_override(window=win, screen=screen, area=view):
-        if "FINISHED" not in bpy.ops.screen.area_split(direction="VERTICAL",
-                                                        factor=split_factor(win.width, view.width)):
-            return False
+    if areas.split(win, view, "VERTICAL", split_factor(win.width, view.width)) is None:
+        return False
     _SETTLING[0] = True
     if len(screen.areas) <= n0:
         return False
     right = screen.areas[n0]
     right.ui_type = "PROPERTIES"
-    with bpy.context.temp_override(window=win, screen=screen, area=right):
-        bpy.ops.screen.area_split(direction="HORIZONTAL", factor=1.0 - OUTLINER)
+    areas.split(win, right, "HORIZONTAL", 1.0 - OUTLINER)
     if len(screen.areas) > n0 + 1:
         screen.areas[n0 + 1].ui_type = "OUTLINER"
     return True
@@ -288,10 +296,12 @@ def apply(want: bool | None = None) -> bool:
     done = True
     for win in _windows():
         try:
-            if want:
+            waiting = any(areas.waits(a) for a in win.screen.areas)     # task 0821: blank, closed in a moment
+            if want and not waiting:
                 done = show(win) and done
             else:
                 hide(win)
+                done = not (waiting or any(areas.waits(a) for a in win.screen.areas)) and done
         except Exception as exc:  # noqa: BLE001 - never break loading or the lock over the layout
             print("Fresing Render: Blender's editors not", "shown:" if want else "hidden:", exc)
     for win in _windows():

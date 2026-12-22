@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.628"
+__version__ = "0.2.637"
 
 _modules = []
 
@@ -37,7 +37,8 @@ def _all_classes():
     tab = [c for c in classes if isinstance(c, type) and issubclass(c, bpy.types.Panel)
            and getattr(c, "bl_region_type", "") == "UI" and getattr(c, "bl_category", "") == "Fresing"]
     left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_lesson",
-                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_favourites", "FRESING_PT_next"]
+                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_review",
+                  "FRESING_PT_favourites", "FRESING_PT_next"]
     left = sorted((c for c in classes if panels.is_left(c)),
                   key=lambda c: left_order.index(c.__name__) if c.__name__ in left_order else len(left_order))
     rest = [c for c in classes if c not in tab and c not in left]
@@ -170,6 +171,8 @@ def register():
     search_window.register()                 # task 0537c: the search window's keys, the Learning hub's field
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
+    from .blender import ops_ground_drag
+    ops_ground_drag.register()               # task 0797: press on a selected machine or prop and drag it over the ground
     from .blender import xview_trails
     xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
@@ -177,6 +180,9 @@ def register():
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
+    from .blender import areas, page_fit
+    areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
+    page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
     from .blender import ops_lead_strip
     ops_lead_strip.register()                # task 0572c: the lead motions window's strip (draw handler, its keys)
     from .blender import first_setup
@@ -192,6 +198,8 @@ def register():
     project_lock.register()
     from .blender import ops_backups
     ops_backups.register()                   # task 0246: the backup timer, the start question
+    from .blender import app_layout
+    app_layout.register()                    # task 0821: started by Blender's Restart after a crash: the app opens again
     from .blender import project_name
     project_name.register()                  # task 0291: Ctrl+S / Ctrl+Shift+S, File > Save / Save As, the save browser
     machining.register()
@@ -270,6 +278,8 @@ def register():
     from .blender import maker_site, maker_site_view
     maker_site.register()                    # task 0630b: the buildings' ground (an AFTER hook)
     maker_site_view.register()               # task 0630b: a building taken hold of in the view (hover, drag, drawing)
+    from .blender import maker_roads_view
+    maker_roads_view.register()              # task 0629c: a road's points taken hold of in the view
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
@@ -282,6 +292,10 @@ def register():
     review_try.register_handlers()           # task 0777: a try never reaches a saved file; a file carrying one repaired
     from .blender import review_motions
     review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
+    from .blender import ops_review
+    ops_review.register()                    # task 0779: the review's list, card, keys and handlers
+    from .blender import review_proposals
+    review_proposals.register()              # task 0780: a helper's cards follow undo, saving and loading
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -418,6 +432,10 @@ def unregister():
     review_things.unregister()               # task 0776
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
+    from .blender import ops_review
+    from .blender import review_proposals
+    review_proposals.unregister()            # task 0780
+    ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
     from .blender import maker_roads
@@ -427,6 +445,8 @@ def unregister():
     maker_terrain.unregister()
     from .blender import maker_site, maker_site_view
     maker_site_view.unregister()
+    from .blender import maker_roads_view
+    maker_roads_view.unregister()
     maker_site.unregister()
     from .blender import maker_looks
     maker_looks.unregister()
@@ -472,7 +492,8 @@ def unregister():
     machining.unregister()
     from .blender import project_name
     project_name.unregister()
-    from .blender import ops_backups
+    from .blender import app_layout, ops_backups
+    app_layout.unregister()
     ops_backups.unregister()
     handlers.unregister()
     from .blender import ops_tour
@@ -496,6 +517,8 @@ def unregister():
     pick_header.unregister()
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
+    from .blender import ops_ground_drag
+    ops_ground_drag.unregister()             # task 0797
     from .blender import xviews
     xviews.unregister()                      # task 0480c
     from .blender import xview_trails
@@ -504,8 +527,10 @@ def unregister():
     xview_client.unregister()                # task 0480g
     from .blender import anim_bars, ops_anim_bars
     ops_anim_bars.unregister()               # task 0480d
-    from .blender import ops_lead_strip
+    from .blender import areas, ops_lead_strip, page_fit
     ops_lead_strip.unregister()              # task 0572c
+    page_fit.unregister()                    # task 0821
+    areas.unregister()
     anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
