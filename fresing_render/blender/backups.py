@@ -729,7 +729,20 @@ def note_session(project: str | None = None, ended: bool | None = None) -> dict:
 def _at_exit() -> None:
     """Python ends with the app (Quit, the window's X, an update's restart): a clean end. A killed app never gets
     here, so the next start knows to offer the project's backup."""
-    note_session(ended=True)
+    if not _S.get("passed_on"):
+        note_session(ended=True)
+
+
+def pass_on_session() -> None:
+    """Task 0821: this start only opens the app again after a crash (``app_layout``): the next one must see the session
+    that crashed, not this one – it asks the question about its backups."""
+    if not enabled_here() or _S["prev"] is None:
+        return
+    try:
+        core.put_session(state_path(), _S["prev"])
+        _S["passed_on"] = True
+    except OSError as exc:
+        print("Fresing Render (backups): could not pass the last session on:", exc)
 
 
 def _welcome_open() -> bool:
@@ -814,6 +827,9 @@ def _start_timer():
             return None
         wm = bpy.context.window_manager
         if wm is None or not wm.windows:
+            return 1.0
+        from . import app_layout
+        if app_layout.opening():           # task 0821: this start only opens the app again; that one asks
             return 1.0
         if _welcome_open():
             _S["start_wait"] += 1

@@ -198,6 +198,8 @@ def register():
     project_lock.register()
     from .blender import ops_backups
     ops_backups.register()                   # task 0246: the backup timer, the start question
+    from .blender import app_layout
+    app_layout.register()                    # task 0821: started by Blender's Restart after a crash: the app opens again
     from .blender import project_name
     project_name.register()                  # task 0291: Ctrl+S / Ctrl+Shift+S, File > Save / Save As, the save browser
     machining.register()
