@@ -6577,11 +6577,12 @@
 "lifting_place"
 ],
 "pccheck": [
-"lifting.place"
+"lifting.place",
+"lifting.hooks"
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.536",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],
@@ -8517,7 +8518,7 @@
 "video.multi_lift"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.616",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -10413,7 +10414,7 @@
 ],
 "lesson": "",
 "since": "0.2.465",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

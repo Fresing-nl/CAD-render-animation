@@ -37,6 +37,12 @@ before that. The app remembers it for you (a preference), so it asks once per us
    a deck or any surface: **turn the mouse wheel** to turn it (15° a step), **click** where its slew axis should stand.
    **Esc** or a right-click takes it out again.
 
+Each crane has the hook for its load: a **single hook** with a latch, a **double hook** (ramshorn) from 160 t, a **ball
+with a small hook** when it lifts on one fall of rope. The block has a sheave for every loop of rope, a pin with a keeper
+plate at each axle and a plate with the crane's own rated load – they hold up in a close shot. A crane you make from
+numbers (**Make a crane…**) gets the same, to its own size. A crane placed before stays as it was: **Remove** it and
+place it again for the new hook.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc

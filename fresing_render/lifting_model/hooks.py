@@ -135,8 +135,8 @@ def single_hook(a: float, top: float, light: bool = False):
     """The forged single hook (seat Ø ``a``, its bottom at the origin), its shank up to z = ``top``."""
     rows = _scaled(SINGLE, a)
     if light:
-        rows = [rows[i] for i in (0, 1, 3, 4, 6, 8, 10, 11)]
-    bowl = D.forge(rows, 8 if light else 10)
+        rows = [rows[i] for i in (0, 1, 3, 4, 5, 6, 7, 8, 10, 11)]
+    bowl = D.forge(rows, 8 if light else 10, light=light)
     shank = _shank(0.25 * a, 1.62 * a, top)
     return K.one(bowl, shank)
 
@@ -150,12 +150,12 @@ def double_hook(a: float, top: float, light: bool = False):
     """The forged double hook: two horns along y, a hole along x through its middle whose bottom is the origin."""
     rows = _scaled(DOUBLE, a)
     if light:
-        rows = [rows[i] for i in (0, 2, 3, 4, 6, 9)]
-    horn = D.forge(rows, 8 if light else 10, plane="yz")
+        rows = [rows[i] for i in (0, 2, 3, 4, 5, 6, 8, 9)]
+    horn = D.forge(rows, 8 if light else 10, plane="yz", light=light)
     other = g.xform(horn, g.Rot((0, 0, 1), 180.0))
     # the middle: a rounded body round the hole, running up into the shank
     c = 0.26 * a
-    body = D.forge(_scaled(MIDDLE, a), 8 if light else 10, plane="yz")
+    body = D.forge(_scaled(MIDDLE, a), 8 if light else 10, plane="yz", light=light)
     s = g.fuse(horn, other, body, _shank(0.29 * a, 1.25 * a, top))
     s = g.cut(s, g.cyl(c, 2 * a, (-a, 0, c), (1, 0, 0)))
     if g.solids(s) != 1:
@@ -382,11 +382,11 @@ def socket(d: float, pin, light: bool = False) -> list:
     rows = [(Part("ROPE WEDGE SOCKET", K.largest(body), K.STEEL), eye),
             (Part("ROPE SOCKET PIN", g.fuse(g.cyl(0.72 * d, 2 * half + 3.4 * d, (px, -half - 1.7 * d, pz), (0, 1, 0)),
                                             g.cyl(1.1 * d, 0.5 * d, (px, -half - 1.7 * d, pz), (0, 1, 0))), K.STEEL), eye)]
+    out = mouth + 3.2 * d
     if light:
-        return rows
+        return rows + [(Part("WIRE ROPE END", g.cyl(0.5 * d, out - mouth, (2 * xm, 0, mouth)), K.ROPE), eye)]
     wedge = D.across(D.hull((xm, zl), rl - 0.55 * d, (xm, mouth + 0.2 * d), 0.42 * d), -0.5 * d, 0.5 * d)
     rows.append((Part("ROPE SOCKET WEDGE", wedge, K.STEEL), eye))
-    out = mouth + 3.2 * d
     route = K._Route([K._Seg("line", (0, 0, 0.02 * d), (0, 0, zl)), K._Seg("arc", (0, 0, zl), (xm, 0, zl - rl), (xm, 0, zl)),
                       K._Seg("arc", (xm, 0, zl - rl), (2 * xm, 0, zl), (xm, 0, zl)),
                       K._Seg("line", (2 * xm, 0, zl), (2 * xm, 0, out))])

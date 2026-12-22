@@ -4,6 +4,8 @@ numbers of the report (triangles, file size, seconds to place and to draw).
     ~/venv/bin/python tools/crane_pictures.py <out folder> --crane AT-40 [--shots hook,whole,head,cab] [--tag before]
         [--px 1920] [--samples 64] [--data <folder with the classes>] [--load test_loads.step part] [--measure]
 
+    ~/venv/bin/python tools/crane_pictures.py <out folder> --kit          the detail kit's sheets for tasks/0807/KIT-API.md
+
 A crane stands on the quay (the app's own surroundings, Soft light), its rope reeved, a load on its hook; the cameras
 stand at eye height (1.7 m) or, for the hook and the boom head, beside them. Blender as a Python module, no graphics card.
 """
@@ -217,6 +219,74 @@ def measure(names, folder: str) -> dict:
     return out
 
 
+def kit_rows(light: bool) -> dict:
+    """The kit laid out for its sheets: sheet -> [(parts, place)]; small things are made large enough to see."""
+    from fresing_render.demo_model import geom as g
+    from fresing_render.lifting_model import classes as C, details as D, hooks as H
+    half = g.Rot((0, 0, 1), 180.0)
+    blocks, x = [], 0.0
+    for n in ("AT-100", "CC-300", "KB-200"):
+        s = H.spec_of(C.CLASSES[n])
+        k = 0.45 * s.height
+        x += k if x else 0.0
+        blocks += [([p], g.T(x, 0, 0.4 * s.height) @ g.Rot((0, 0, 1), -52.0) @ m) for p, m in H.block(s, light)]
+        x += k + 500.0
+    big = [(D.cab(1700, 1000, 1750, light=light), g.T(0, 0, 0) @ g.Rot((0, 0, 1), -25.0)),
+           (D.ladder(1900, light=light), g.T(2350, 0, 0) @ g.Rot((0, 0, 1), -60.0)),
+           (D.steps(3, 600, light=light), g.T(3500, 0, 0) @ g.Rot((0, 0, 1), -50.0)),
+           (D.handrail([(0, 0, 0), (1900, 0, 0), (1900, 900, 0)], light=light), g.T(-2300, 0, 0)),
+           (D.winch(250, 700, 20, layers=3, light=light), g.T(4800, 0, D.winch_foot(250, 20, 3)) @ g.Rot((0, 0, 1), 205.0)),
+           (D.tyre(675, 450, light=light), g.T(6200, 0, 675) @ g.Rot((0, 0, 1), 205.0)),
+           (D.wheel_rim(0.58 * 675, 450, light=light), g.T(6200, 0, 675) @ g.Rot((0, 0, 1), 205.0))]
+    k = [D.Part("ROD EYE", g.fuse(D.cylinder_eye(100, 120, 140, 260, light), g.cyl(70, 300, (250, 0, 0), (1, 0, 0))), D.K.STEEL),
+         D.Part("CYLINDER HEAD", g.fuse(g.cyl(105, 300, (0, 0, 0), (1, 0, 0)), g.xform(D.cylinder_gland(210, 140, light=light), g.T(300, 0, 0))),
+                D.K.BOOM_YELLOW)]
+    sign = lambda x: g.Frame((x, 0, 170), (1, 0, 0), (0, -1, 0.0))                                      # noqa: E731
+    small = [(D.work_lamp(260, light=light), g.Rot((0, 0, 1), -60.0)),
+             (D.beacon(230, light=light), g.T(420, 0, 0)),
+             (D.mirror(220, 400, 420, light=light), g.T(700, 200, 120) @ g.Rot((0, 0, 1), 60.0) @ g.T(0, -200, 0)),
+             (D.hydraulic_hose([(0, 0, 40), (200, 60, 260), (420, 0, 300), (620, 0, 40)], 42, light=light), g.T(1000, 0, 0)),
+             ([k[0]], g.T(1850, 0, 100) @ g.Rot((0, 0, 1), 20.0)), ([k[1]], g.T(2520, 60, 130) @ g.Rot((0, 0, 1), -30.0)),
+             (D.pin(110, 420, light=light), g.T(3150, 0, 56) @ g.Rot((0, 0, 1), 150.0)),
+             ([D.Part("STRIPE BACK", g.box(0, 0, -6, 620, 130, 6), D.YELLOW),
+               D.Part("WARNING LABEL", D.stripe_box(620, 130, 2), D.BLACK)], sign(3500) @ g.T(0, -60, 0)),
+             (D.load_plate("SWL 16 t", 520, 130, light=light), sign(4450)), (D.warning_sign(300), sign(4950))]
+    return {"hooks": blocks, "kit_large": big, "kit_small": small}
+
+
+def kit(out: str, px: int, samples: int) -> None:
+    """The sheets ``<sheet>_near.png`` / ``<sheet>_light.png`` and ``kit.json``: triangles as the app draws them and
+    the size of a STEP file with only that sheet."""
+    import bpy
+    from fresing_render.blender import build, logic
+    from fresing_render.demo_model import geom as g
+    from fresing_render.lifting_model import common as K
+    rows = {}
+    for light in (False, True):
+        for sheet, items in kit_rows(light).items():
+            root = g.Asm("SHEET")
+            for parts, m in items:
+                for p in parts:
+                    root.add(p, m)
+            sc = start()
+            step = os.path.join(tempfile.mkdtemp(), "sheet.step")
+            K.write_step(root, step)
+            bpy.ops.fresing.import_step(filepath=step, quality="normal")
+            obs = [o for o in logic.descendants(build.model_roots(sc)[0]) if o.type == "MESH"]
+            tag = "light" if light else "near"
+            rows[f"{sheet}_{tag}"] = {"triangles": sum(len(o.data.polygons) for o in obs), "step_kb": os.path.getsize(step) // 1024}
+            bpy.ops.fresing.light_look(look="PRODUCT")
+            sc.fresing.background, sc.fresing.background_color = "COLOR", (0.55, 0.60, 0.66)
+            lo, hi = _bounds(obs)
+            t = (lo + hi) / 2.0
+            w = max(float(hi[0] - lo[0]), 1.95 * float(hi[2] - lo[2]))
+            camera(sc, t + np.array([0.12, -1.0, 0.24]) * 1.6 * w, t, 50.0)
+            still(sc, os.path.join(out, f"{sheet}_{tag}.png"), px, samples)
+            print(sheet, tag, rows[f"{sheet}_{tag}"], flush=True)
+    with open(os.path.join(out, "kit.json"), "w", encoding="utf-8") as fh:
+        json.dump(rows, fh, indent=1)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("out")
@@ -229,8 +299,12 @@ def main(argv=None) -> int:
     ap.add_argument("--data", default=os.path.join(DATA, "lifting"))
     ap.add_argument("--background", default="QUAY")
     ap.add_argument("--measure", action="store_true")
+    ap.add_argument("--kit", action="store_true", help="the detail kit's sheets")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
+    if a.kit:
+        kit(a.out, a.px, a.samples)
+        return 0
     names = [n for n in a.crane.split(",") if n]
     if a.measure:
         rows = measure(names, a.data)
