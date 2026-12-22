@@ -113,10 +113,12 @@ def use_text(u) -> str:
     return "–" if u is None else f"{u * 100:.0f} %"
 
 
-def wrap_label(base: str, end: dict, factor) -> str:
+def wrap_label(base: str, end: dict, factor, across: bool = False) -> str:
     """Task 0604e: a sling round a part – 'Web sling – choke × 0.80' (the hitch, twice for a double wrap, and its factor
-    on the sling's straight WLL: the hang's own once it hangs, else the hitch's)."""
-    hitch = str(end.get("hitch", "choke")) + (" twice" if int(end.get("wraps", 1) or 1) >= 2 else "")
+    on the sling's straight WLL: the hang's own once it hangs, else the hitch's). ``across`` (task 0655e): its two ends
+    on two padeyes."""
+    hitch = (str(end.get("hitch", "choke")) + (" twice" if int(end.get("wraps", 1) or 1) >= 2 else "")
+             + (" across two padeyes" if across else ""))
     return f"{base} – {hitch} × {factor:.2f}" if factor is not None else f"{base} – {hitch}, not rated"
 
 
@@ -151,7 +153,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
         nm = LS.numbers(n, lookup)
         lab = label(k, n)
         if n["id"] in wrapped:
-            lab = wrap_label(lab, *wrapped[n["id"]])
+            lab = wrap_label(lab, *wrapped[n["id"]], across=LS.across(g, n["id"]))
         wll = nm.wll
         use = None
         row = r.row(n["id"]) if r is not None else None

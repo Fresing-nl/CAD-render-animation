@@ -193,6 +193,31 @@ def test_remove_one_building_keeps_the_others():
     assert len([s for s in t.stamps if s.KIND == "building"]) == 1
 
 
+def test_an_overhead_crane_goes_along_with_its_building_and_leaves_with_it():
+    """Task 0623d's crane is a model too: it is no machine (the floor is fitted), and it is moved once, not twice."""
+    MC, OC = mod("maker_cranes"), mod("ops_maker_cranes")
+    sc, t, _r = _site()
+    bid = MS.add(sc, "hall", 48.0, 30.0)
+    cid = OC.add_by_size(sc, MS.building(sc, bid).rooms[0])
+
+    def seen():
+        bpy.context.view_layer.update()
+        b = MS.building(sc, bid)
+        at = MC.roots(sc)[cid].matrix_world.translation
+        d = np.radians(MS.direction(b))
+        x, y = at.x - b.middle[0], at.y - b.middle[1]
+        return (x * np.cos(d) + y * np.sin(d), -x * np.sin(d) + y * np.cos(d), at.z - b.level), b
+    rel, b = seen()
+    assert not MS.machines_in(sc, b)
+    for step in ((-90.0, 6.0, 0.0), (4.0, 5.0, 90.0)):
+        MS.move(sc, bid, *step)
+        now, b = seen()
+        assert now == pytest.approx(rel, abs=0.01), step
+        assert abs(b.level) > 0.01                       # fitted to the ground, not kept at 0 as a machine's is
+    MS.remove(sc, bid)
+    assert not MC.roots(sc) and not MW.get(sc).cranes
+
+
 # --------------------------------------------------------------------------------------------------------------------
 # the machine's building
 

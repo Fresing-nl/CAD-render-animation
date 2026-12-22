@@ -452,3 +452,92 @@ def lift_and_move(scene, cid: str = ""):
     lm = WC.lift_and_move(scene, root, pick, place, clear=0.0)
     lm.position = 0.0
     return lm, words
+
+
+# ------------------------------------------------------------------- task 0623d: the example of the tour and PC check
+
+def set_up_test(scene, folder: str) -> dict:
+    """The tour stop's and the PC check's crane: in the made-up hall round the test mill
+    (``maker_workshop.set_up_test``, made when it is not there yet) *Add crane* by the hall's size and *Lift and
+    move* from the roller door to over the mill. Returns {"crane", "lead_motion", "added" (s)}."""
+    from . import ops_maker_cranes
+    ws = MW.get(scene)
+    if ws is None:
+        MW.set_up_test(scene, folder)
+        ws = MW.get(scene)
+    t0 = time.perf_counter()
+    cid = ops_maker_cranes.add_by_size(scene, ws.rooms[0].id)
+    bpy.context.view_layer.update()
+    added = time.perf_counter() - t0
+    lm, _words = lift_and_move(scene, cid)
+    return {"crane": cid, "lead_motion": lm, "added": added}
+
+
+def test_camera(scene, name: str = "Workshop crane"):
+    """A camera at eye height in the hall, a few metres off the machine: the bridge overhead, the hook over the mill."""
+    from mathutils import Vector
+    from . import cameras
+    lo, hi = _machine_box(scene)
+    mid = Vector(((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, 0.0))
+    eye = mid + Vector((-6.0, -5.4, 1.7))
+    aim = mid + Vector((0.3, 0.0, 2.75))
+    cam = cameras.add_camera(scene, "ISO", 19.0, name)
+    m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = eye
+    cam.matrix_world = m
+    return cam
+
+
+def show_test(scene, on: bool) -> None:
+    """The workshop's cranes shown or hidden (the tour's other stops of the same hall show it without them)."""
+    for r in roots(scene).values():
+        _show(r, on)
+
+
+def _need(ok: bool, why: str) -> None:
+    if not ok:
+        raise RuntimeError(why)
+
+
+def check_test(scene) -> str:
+    """What the tour stop and the PC check check of ``set_up_test``: one crane, by the hall's size, with the span and
+    rail the runway's rules give; three joints with limits; Lift and move's four rows; at its start the hook at the
+    roller door as low as it goes, at its end within 1 cm of PLACE_ABOVE over the machine's top. The slider is put
+    back to where it was."""
+    have = roots(scene)
+    _need(len(have) == 1, f"{len(have)} cranes in the workshop, not 1")
+    cid, root = next(iter(have.items()))
+    p = next((q for q in placed(scene) if q.id == cid), None)
+    _need(p is not None and p.made, "the crane does not stand in the hall")
+    _need(not p.problems, "the crane has a problem: " + (p.problems[0].sentence(MW._show) if p.problems else ""))
+    c = WC.crane_of(root)
+    _need(abs(c.span - p.crane.span) < 1e-3 and abs(c.rail_z - p.crane.rail_z) < 1e-3,
+          f"the crane's span {c.span:.2f} m and rail {c.rail_z:.2f} m are not the hall's {p.crane.span:.2f} m and "
+          f"{p.crane.rail_z:.2f} m")
+    _need(c.capacity_t == 10.0 and c.girders == 2,
+          f"a hall {c.span:.1f} m wide takes a 10 t crane with two girders, not {c.capacity_t:g} t with {c.girders}")
+    js = {k: WC.joint(scene, root, k) for k in ("bridge", "trolley", "hoist")}
+    _need(all(j is not None and j.use_limits for j in js.values()), "a joint of the crane is missing or has no limits")
+    names = {j.name for j in js.values()}
+    lm = next((m for m in scene.fresing.lead_motions if m.rows and all(r.joint in names for r in m.rows)), None)
+    _need(lm is not None and len(lm.rows) == 4, "there is no lead motion Lift and move with its four rows")
+    pick, place, _words = lift_points(scene, cid)
+    was = lm.position
+    try:
+        lm.position = 0.0
+        bpy.context.view_layer.update()
+        a = WC.hook_point(scene, root)
+        lm.position = 100.0
+        bpy.context.view_layer.update()
+        b = WC.hook_point(scene, root)
+    finally:
+        lm.position = was
+        bpy.context.view_layer.update()
+    lim = C.sizes(c).limits["trolley"]
+    reach = abs((root.matrix_world.inverted() @ pick).y)
+    _need(abs(a.x - pick.x) < 0.01 and (abs(a.y - pick.y) < 0.01 or reach > max(abs(lim[0]), abs(lim[1])) - 1e-3),
+          f"Lift and move starts at ({a.x:.2f}, {a.y:.2f}) m, not at the door ({pick.x:.2f}, {pick.y:.2f})")
+    _need((b - place).length < 0.01, f"Lift and move ends {(b - place).length * 1000:.0f} mm from its place over the "
+                                     "machine")
+    return (f"a {c.capacity_t:g} t crane with {c.girders} girders, span {c.span:.2f} m, rail {c.rail_z:.2f} m; Lift "
+            f"and move ends {(b.z - place.z + PLACE_ABOVE) * 100:.0f} cm over the machine")

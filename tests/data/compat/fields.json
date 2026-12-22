@@ -17291,7 +17291,8 @@
     "blender/maker_terrain.py"
    ],
    "json": true,
-   "kind": "choice"
+   "kind": "choice",
+   "why": "the terrain's store text; its water stamps (pond, lake, river, task 0631): every setting is a choice, id and into are names, meets is derived (the lake's level)"
   },
   "fr_terrain_tile": {
    "files": [
@@ -17527,6 +17528,26 @@
     "blender/tree.py"
    ],
    "kind": "derived"
+  },
+  "fr_try": {
+   "files": [
+    "core/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "an open try (task 0777): never meant to stay – taken out at every save, put right when a file still carries one"
+  },
+  "fr_try_gate": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_try_saving": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "the moment a save holds a try out of the project (task 0777); taken off at open"
   },
   "fr_tube": {
    "files": [
@@ -18074,6 +18095,12 @@
   "fr_window_key": {
    "files": [
     "blender/spool.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_with_try": {
+   "files": [
+    "blender/review_try.py"
    ],
    "kind": "derived"
   },

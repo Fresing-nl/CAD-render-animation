@@ -703,7 +703,8 @@ def snapshot(scene=None) -> str:
         _DIRTY.discard(ident)
         return ""
     from . import compat
-    if compat.blocked(scene) or busy_job(scene):
+    from . import review_try
+    if compat.blocked(scene) or busy_job(scene) or review_try.blocked(scene):   # 0777: no copy with a tried value
         return ""
     root = os.path.join(_out_dir(scene), "_queue", "copies")
     folder = new_queue_dir(root)
@@ -1343,6 +1344,8 @@ def start(context, only=None) -> str:
     from . import compat
     if compat.blocked(scene):                    # task 0352: its copy would be rendered by an older app
         raise RuntimeError(compat.blocked(scene))
+    from . import review_try
+    review_try.gate(scene, "The render queue")   # task 0777: its copy would hold the tried value
     if is_running(scene):
         raise RuntimeError("The queue is already running")
     busy = busy_job(scene)
@@ -1490,6 +1493,8 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
         from . import compat
         if compat.blocked(scene):                # task 0352: its copy would be rendered by an older app
             raise RuntimeError(compat.blocked(scene))
+        from . import review_try
+        review_try.gate(scene, "The render queue")   # task 0777: its copy would hold the tried value
         busy = busy_job(scene)
         if busy:                                 # its temporary state would be copied and rendered (0118 row 11)
             raise RuntimeError(busy_note(busy))

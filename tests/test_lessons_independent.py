@@ -51,8 +51,8 @@ def cameras(sc):
 def test_show_me_does_not_do_again_what_the_user_did_while_it_pointed(les):
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "SHOW", at=4)                     # step 5: "A camera view of your own"
-    assert lesson.state()["step"] == 4 and lesson.state()["phase"] == "point"
+    lesson.start(sc, "crane", "SHOW", at=5)                     # step 6: "A camera view of your own"
+    assert lesson.state()["step"] == 5 and lesson.state()["phase"] == "point"
     assert cameras(sc) == 1
     # the user does not wait the 1.6 s: they click the glowing camera button themselves
     assert bpy.ops.fresing.camera_add(view="HIGH") == {"FINISHED"}
@@ -65,7 +65,7 @@ def test_show_me_does_not_do_again_what_the_user_did_while_it_pointed(les):
 def test_next_in_show_me_after_the_user_did_the_step(les):
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "SHOW", at=4)
+    lesson.start(sc, "crane", "SHOW", at=5)
     assert bpy.ops.fresing.camera_add(view="FRONT") == {"FINISHED"}
     assert bpy.ops.fresing.lesson_next() == {"FINISHED"}
     assert cameras(sc) == 2, f"{cameras(sc)} cameras after Next"
@@ -201,8 +201,8 @@ def test_model_update_half_way_the_lesson_goes_on(les):
     (the boom's and the trolley's joints kept) and Do it for me finishes the lesson."""
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "BUILD", at=4)
-    assert lesson.state()["step"] == 4
+    lesson.start(sc, "crane", "BUILD", at=5)
+    assert lesson.state()["step"] == 5
     try:
         res = bpy.ops.fresing.import_step(filepath=CRANE_B, quality="draft", update_root=_root(sc).name)
     except RuntimeError as exc:
@@ -211,9 +211,9 @@ def test_model_update_half_way_the_lesson_goes_on(les):
     bpy.context.view_layer.update()
     sc = bpy.context.scene
     from fresing_render.blender import lesson as L
-    assert L.first_not_done(sc, L.LESSONS["crane"]) == 4, L.first_not_done(sc, L.LESSONS["crane"])
+    assert L.first_not_done(sc, L.LESSONS["crane"]) == 5, L.first_not_done(sc, L.LESSONS["crane"])
     lesson.tick(sc)
-    assert lesson.state()["step"] == 4 and lesson.state()["phase"] == "wait"
+    assert lesson.state()["step"] == 5 and lesson.state()["phase"] == "wait"
     guard = 0
     while lesson.step() is not None:
         guard += 1
@@ -229,10 +229,10 @@ def test_a_removed_part_shows_on_the_card_not_as_a_traceback(les):
     lesson = les
     from fresing_render.blender import tour
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "BUILD", at=2)
+    lesson.start(sc, "crane", "BUILD", at=3)
     tour._ob(sc, "BOOM.ASM")["fr_name"] = "GONE"
     lesson._after_undo()                                        # pointing again (as after an undo)
-    assert lesson.state()["step"] == 2
+    assert lesson.state()["step"] == 3
     lines = lesson.card_lines(lesson.step(), False, "wait", "BUILD", 3, 11)
     assert lines and lines[0][1] == "title"
     assert not lesson.do_step(sc)
@@ -354,7 +354,7 @@ def test_back_at_the_first_step_and_at_the_end_do_not_break(les):
 def test_switching_mode_in_the_middle(les):
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "BUILD", at=2)
+    lesson.start(sc, "crane", "BUILD", at=3)
     n = len(sc.fresing.joints)
     assert bpy.ops.fresing.lesson_mode(mode="SHOW") == {"FINISHED"}
     assert lesson.state()["phase"] == "point"
@@ -362,7 +362,7 @@ def test_switching_mode_in_the_middle(les):
     assert lesson.state()["phase"] == "done" and len(sc.fresing.joints) == n + 1
     assert bpy.ops.fresing.lesson_mode(mode="BUILD") == {"FINISHED"}
     lesson.tick(sc, now=time.time() + lesson.DONE_PAUSE + 0.1)
-    assert lesson.state()["step"] == 3 and lesson.state()["phase"] == "wait"
+    assert lesson.state()["step"] == 4 and lesson.state()["phase"] == "wait"
 
 
 # ---------------------------------------------------------------------------

@@ -70,8 +70,10 @@ import test_install_linux  # noqa: E402
 
 SCREEN = "-screen 0 1800x2600x24"
 SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),   # task 0532b: the report's pictures
+           "laywindow": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),  # task 0532e: the same
            "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),  # task 0481a: 2560, then 1920
            "maker": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),      # task 0619: fits 1080p
+           "maker_cranes": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),   # task 0623d: the guide's picture
            "maker_terrain": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"])}  # task 0627b
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in

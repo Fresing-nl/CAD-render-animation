@@ -311,6 +311,8 @@ class FRESING_PT_joints(_Panel, bpy.types.Panel):
         op.mode, op.kind = "NEW", "ROTATE"
         op = row.operator("fresing.joint_pick_axis", text="Add slide joint", icon="CON_LOCLIKE")
         op.mode, op.kind = "NEW", "SLIDE"
+        from . import ui_auto_joints
+        ui_auto_joints.button(layout)            # task 0754: the app looks for them
 
         if s.joints:
             _draw_joints(context, layout, s)

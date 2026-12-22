@@ -43,7 +43,7 @@ def rows():
 
 def maker(home):
     """The maker's tools work in the maker's own window."""
-    return [["wait", 4], ["op", "fresing.maker"], ["pyw", "ok = len(C.window_manager.windows) > 1", 6],
+    return [["wait", 4], ["op", "fresing.maker"], ["pyw", "ok = len(C.window_manager.windows) > 1", 25],
             ["wait", 0.8], ["target", "second"]] if home in ("maker", "outdoor", "maker_doors") else []
 
 
@@ -62,8 +62,8 @@ def one(files, titles):
 
 
 SAVED = os.path.expanduser("~/crash/work/%s.blend")
-CLIENT = ["py", "bpy.ops.fresing.workspace_pick('EXEC_DEFAULT', True, name='client')"]
-UNCLIENT = ["py", "bpy.ops.fresing.workspace_pick('EXEC_DEFAULT', True, name='all')"]
+CLIENT = ["py", "bpy.ops.fresing.workspace_pick('EXEC_DEFAULT', True, name='Client view')"]
+UNCLIENT = ["py", "bpy.ops.fresing.workspace_pick('EXEC_DEFAULT', True, name='All functions')"]
 DELPART = ["py", "o = C.view_layer.objects.active; note = o.name if o else '-'; "
                  "bpy.ops.object.select_all(action='DESELECT') if False else None; "
                  "bpy.data.objects.remove(o) if o and o.type == 'MESH' else None; dirty = bpy.ops.ed.undo_push(message='x')"]

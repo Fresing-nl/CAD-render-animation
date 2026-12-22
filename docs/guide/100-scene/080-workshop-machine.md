@@ -3,17 +3,6 @@
 
 <img src="img/maker_workshop_inside.jpg" alt="Inside the made-up hall: the test mill placed in the middle of the floor, high-bay lamps under the roof">
 
-**6 Cranes** – **Add crane** puts an overhead crane in the room chosen beside the button (the largest one at first): a
-runway along the room on its columns, or on brackets on its walls, as wide and as high as the room lets it be. Its
-size follows the room – 5 t with one girder up to 12 m span, else 10 t with two. Each crane has a row; pick one to
-change its **Name**, **Capacity**, **Girders**, how low the hook goes, its **Room**, the rail's height (**As high as
-fits**, or untick it and type one), what carries the runway, **Control** (a pendant, or radio with the remote standing
-in the scene), the **Walkway**, and the colour of the bridge, trolley, hook block and runway (the search button: type
-a few letters or the RAL number). **Add a second crane** puts another on the same runway (it waits at the far end);
-**Remove** takes the picked one out. The crane follows the room when you change it – a higher eaves raises the rail, a
-moved corner changes the span – and keeps what you typed. The line under the buttons always says whether it fits, or
-why it cannot stand. Every change is one Ctrl+Z.
-
 **7 Mezzanines** – the row of view tools (**Draw mezzanine**, **Add stair**, **Draw marking**) and **Add along a
 wall**: a mezzanine with one stair against the back or front wall of the room chosen beside it, 60 % of the room long,
 its deck as high as the roof leaves head room for. Pick one in its list to change its **Length**, **Depth**, **Deck
