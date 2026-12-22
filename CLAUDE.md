@@ -2321,7 +2321,7 @@ the release → Delete); the next run on `main` publishes it again.
   in Blender keeps only its eye; animation keys (`fr_anim_hide`) own `hide_viewport` while a Build stands.
 - **Hiding many parts: `logic.set_visible_flags_many` / `set_hidden_many` / `set_eyes`, never a loop** (task 0811). Every
   `hide_set`, `hide_render =` and `hide_viewport =` makes Blender 5.2.3 go over all objects of the scene (3 ms for the three
-  together at 25,000 objects without a window, ~11 ms in the app): 11,000 parts took 35–137 s, now ~2 s. `foreach_set` on
+  together at 25,000 objects without a window, ~11 ms in the app): 11,000 parts took 35–137 s, now ~3 s. `foreach_set` on
   `bpy.data.objects` tells Blender nothing: write one switch the normal way afterwards, and `o.pass_index = o.pass_index` per
   object, or drivers read the old value. The eyes go through Blender's own Hide / Show hidden, which want a 3D view of a
   window that shows THIS scene (with a window on another scene – a crane being put down – Blender crashed) and run the
