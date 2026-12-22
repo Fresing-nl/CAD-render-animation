@@ -49,6 +49,12 @@ def _rbox(x0, x1, y0, y1, z0, z1, r, light=False):
 # ---------------------------------------------------------------------------------------------------------------------
 # on the deck
 
+def _bar(r: float, R: float, n: int = 10) -> list:
+    """A round bar's section as ``n`` flats at distance ``R`` from the axis it is turned about: a true torus came out at 9,000
+    triangles a ring, six of them were a quarter of the smallest crane's."""
+    return [(R + r * math.cos(2 * math.pi * (k + 0.5) / n), r * math.sin(2 * math.pi * (k + 0.5) / n)) for k in range(n)]
+
+
 class Sling(NamedTuple):
     wll: float                    # t, straight
     width: float                  # mm, one strand
@@ -102,7 +108,8 @@ def shackle(d: float, light: bool = False):
     if light:
         return g.fuse(_box(-r, r, -ri - d, ri + d, zc + ri, zc + ri + d), _box(-r, r, -ri - d, -ri, zc - leg, zc + ri + 1),
                       _box(-r, r, ri, ri + d, zc - leg, zc + ri + 1), _box(-r, r, -ri - d, ri + d, zc - leg - d, zc - leg))
-    bow = g.torus_piece((0, 0, zc), (1, 0, 0), (0, ri + r, 0), 180.0, r)
+    ring = g.revolve(_bar(r, ri + r), (0, 0, zc), (1, 0, 0))
+    bow = g.cut(ring, _box(-2 * r, 2 * r, -ri - 3 * d, ri + 3 * d, zc - ri - 3 * d, zc))
     legs = [g.cyl(r, leg, (0, sy * (ri + r), zc - leg)) for sy in (-1, 1)]
     eyes = [g.cyl(1.05 * d, 1.1 * d, (0, sy * (ri + r) - 0.55 * d, zc - leg - 0.5 * d), (0, 1, 0)) for sy in (-1, 1)]
     pin = g.cyl(0.56 * d, 2 * (ri + d) + 1.5 * d, (0, -(ri + d) - 0.6 * d, zc - leg - 0.5 * d), (0, 1, 0))
@@ -142,7 +149,7 @@ def sling_frame(l: float, d: float, h: float, light: bool = False, gear: Gear | 
     pegs = [g.fuse(g.cyl(rp, 2 * (y - 70.0), (u, -(y - 70.0), zp), (0, 1, 0)), _box(u - 12, u + 12, -b / 2 + 1, b / 2 - 1, zp, h - b + 5)) for _k, u in at]
     rows = [(Part("STOWAGE FRAME", g.fuse(*solid, *pegs), FRAME), g.T())]
     room = y - 70.0 - b / 2
-    wire = g.revolve(D.circle(rw, (R, 0.0))) if not light else g.tube(R + rw, R - rw, 2 * rw, (0, 0, -rw))
+    wire = g.revolve(_bar(rw, R)) if not light else g.tube(R + rw, R - rw, 2 * rw, (0, 0, -rw))
     wire = Part("WIRE SLING", g.xform(wire, g.Rot((1, 0, 0), 90.0)), K.STEEL)
     pitch = 2 * rw + 1.5
     turns = max(1, min(3, int(room // pitch)))
@@ -441,6 +448,6 @@ def head_mast(h: float, light: bool = False) -> list:
         a = 2 * math.pi * k / 3 + 0.3
         u = (math.cos(a), math.sin(a), 0.0)
         e = (72 * u[0], y + 72 * u[1], h + 26)
-        cups += [g.rod((0, y, h + 26), e, 4.0), g.sphere(21.0, e) if not light else _box(e[0] - 18, e[0] + 18, e[1] - 18, e[1] + 18, h + 8, h + 44)]
+        cups += [g.rod((0, y, h + 26), e, 4.0), g.revolve([(0, -19), (12, -17), (20, -7), (20, 7), (12, 17), (0, 19)], e) if not light else _box(e[0] - 18, e[0] + 18, e[1] - 18, e[1] + 18, h + 8, h + 44)]
     rows.append((Part("WIND METER", g.fuse(*cups), D.BLACK), g.T()))
     return rows
