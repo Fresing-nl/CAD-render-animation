@@ -1,5 +1,5 @@
 """Task 0818a: every way a plant can grow – what each version costs, no leaf loose in the air, the far and the light
-version the same plant (outline, how much of the picture it fills), odd numbers refused in words. Pure Python (the loose
+version the same plant (outline), odd numbers refused in words. Pure Python (the loose
 leaves need Blender's kd-tree).
 
     ~/venv/bin/python -m pytest -q tests/test_plants_far_0818.py
@@ -20,24 +20,6 @@ FOLIAGE = ("leaf", "needles")
 WOOD = ("bark", "culm")
 
 
-def cover(b, high: float, px: int = 40) -> float:
-    """How many points of a picture ``px`` points high the shape fills, the mean of three sides."""
-    V, out = b.verts(), []
-    tris = np.concatenate([np.concatenate([f[:, [0, i, i + 1]] for i in range(1, f.shape[1] - 1)]) for f, _m, _u in b._f])
-    for a in np.linspace(0, np.pi, 3, endpoint=False):
-        q = np.stack([V[:, 0] * np.cos(a) + V[:, 1] * np.sin(a), V[:, 2]], 1) / high * px
-        A, B, C = (q[tris[:, i]] for i in range(3))
-        area = 0.5 * np.abs((B - A)[:, 0] * (C - A)[:, 1] - (B - A)[:, 1] * (C - A)[:, 0])
-        n = np.minimum(np.ceil(area * 24).astype(int) + 2, 8000)
-        k = np.repeat(np.arange(len(tris)), n)
-        u, v = np.random.default_rng(0).random((2, len(k)))
-        f = u + v > 1
-        u[f], v[f] = 1 - u[f], 1 - v[f]
-        p = A[k] + (B - A)[k] * u[:, None] + (C - A)[k] * v[:, None]
-        out.append(len(np.unique(np.floor(p * 4).astype(int), axis=0)) / 16)
-    return float(np.mean(out))
-
-
 @pytest.mark.parametrize("name", ALL)
 def test_what_a_shape_costs(name):
     p = PS.plants()[name]
@@ -50,20 +32,18 @@ def test_what_a_shape_costs(name):
 
 @pytest.mark.parametrize("name", ALL)
 def test_the_far_version_is_the_same_plant(name):
-    """The same height and width, and as full a picture at 40 points high – the size at which it takes over."""
+    """The same height and width (how full and how bright it looks: ``test_plants_regions_blender_0818.py``)."""
     p = PS.plants()[name]
     if p.kind == "grass":
         pytest.skip("grass has no far version: it ends 45 m from the camera")
     for v in range(0, p.shapes, 3):
-        near, light, far = (PS.shape(name, v, lod) for lod in ("DETAILED", "LIGHT", "FAR"))
+        near, far = (PS.shape(name, v, lod) for lod in ("DETAILED", "FAR"))
         A, B = near.verts(), far.verts()
         tall = np.ptp(A[:, 2])
         high = [np.percentile(V[:, 2], 98) for V in (A, B)]              # (one sprig may stand out of either)
         assert abs(high[0] - high[1]) < 0.09 * tall, high
         wide = [np.percentile(np.hypot(V[:, 0], V[:, 1]), 98) for V in (A, B)]
         assert 0.75 < wide[1] / wide[0] < 1.35, wide
-        ratio = cover(far, p.height) / cover(light, p.height)
-        assert 0.78 < ratio < 1.25, f"shape {v}: the far version fills {ratio:.2f} x the light one's picture"
 
 
 @pytest.mark.parametrize("lod", ["DETAILED", "LIGHT", "FAR"])

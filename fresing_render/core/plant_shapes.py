@@ -435,7 +435,7 @@ FAR_MAX = 1500                    # triangles of a "FAR" shape at most
 # the leaves it keeps, and how much longer than their area asks (big leaves lie over each other: measured against the light
 # version's outline at 40 points high, tests/test_plants_far_0818.py)
 FAR_LEAVES = {"broadleaf": 600, "spruce": 620, "pine": 590, "bush": 420}
-FAR_GROW = {"broadleaf": 1.30, "spruce": 1.66, "pine": 1.62, "bush": 1.16, "birch": 1.52}
+FAR_GROW = {"broadleaf": 1.12, "alder": 1.04, "birch": 1.18, "spruce": 1.10, "pine": 1.12, "bush": 1.09}
 
 
 def _share(what: str, lod: str, leaves: int) -> float:

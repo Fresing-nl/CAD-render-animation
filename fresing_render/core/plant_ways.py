@@ -67,7 +67,7 @@ class Crown:
     face: float = 0.85            # how much they turn to the light
     droop: float = 0.25
     stand: float = 0.8            # needles: how much they lie along the twig
-    far: float = 1.28             # the far version's few leaves are this much larger again (a test holds how full it looks)
+    far: float = 1.13             # the far version's few leaves are this much larger again (a test holds how full it looks)
     bark: str = "bark"
     bark_top: str = ""            # another bark above ``bark_from`` m
     bark_from: float = 4.0
@@ -171,19 +171,19 @@ WAYS = {
                       up=0.5, per=13, leaf=0.098, wide=0.46, outline="narrow", face=1.2, droop=0.1),
     "column": Crown(height=14.0, radius=1.25, base=0.30, form="column", widest=0.30, top=0.95, lumps=95, lump=0.42, flat=1.8,
                     points=1200, leader=0.96, near=0.9, trunk=0.15, wobble=0.04, twigs=6000, twig=(0.18, 0.36), up=1.7,
-                    leaves="needle", per=15, leaf=0.115, wide=0.19, stand=1.5, far=1.20),
+                    leaves="needle", per=15, leaf=0.115, wide=0.19, stand=1.5, far=0.97),
     "hanging": Crown(height=11.0, radius=3.9, base=3.2, widest=0.62, top=0.5, lumps=26, lump=1.35, points=620, leader=0.35,
                      trunk=0.34, twigs=900, twig=(0.3, 0.7), up=0.1, bend=0.5, hang=1500, hang_long=(3.5, 8.0), per=36,
-                     leaf=0.165, wide=0.20, outline="narrow", droop=1.1, face=0.4, far=1.60),
-    "tiers": Crown(height=15.0, radius=6.0, base=2.2, form="tiers", top=0.62, lumps=110, lump=1.5, flat=0.17, points=1700,
+                     leaf=0.20, wide=0.235, outline="narrow", droop=1.1, face=0.4, far=1.22),
+    "tiers": Crown(height=15.0, radius=6.0, base=2.2, form="tiers", top=0.62, lumps=110, lump=1.6, flat=0.23, points=1700,
                    leader=0.97, near=0.16, trunk=0.42, wobble=0.10, limb=1.5, twigs=6500, twig=(0.16, 0.36), up=0.7,
-                   leaves="needle", per=17, leaf=0.125, wide=0.12, stand=0.45, far=1.45),
+                   leaves="needle", per=17, leaf=0.145, wide=0.135, stand=0.45, far=1.14),
     "thick": Crown(height=13.0, radius=6.6, base=6.8, widest=0.55, top=0.5, lumps=22, lump=1.15, points=420, leader=0.0,
                    near=0.55, trunk=1.55, flare=0.10, wobble=0.10, ribs=9, fold=0.09, fold_up=7.0, neck=0.42, limb=3.4,
                    tip=0.009, twigs=2300, twig=(0.18, 0.40), per=9, leaf=0.15, wide=0.62),
     "stems": Crown(height=6.5, radius=3.0, base=1.7, widest=0.45, top=0.5, lumps=26, lump=0.85, points=760, leader=0.10,
                    trunk=0.13, flare=1.1, wobble=0.24, stems=3, spread=1.5, twigs=3600, twig=(0.16, 0.36), up=0.5, per=13,
-                   leaf=0.075, wide=0.26, outline="narrow", face=0.6, far=1.52),
+                   leaf=0.075, wide=0.26, outline="narrow", face=0.6, far=1.17),
     "culms": Culms(),
     "stilts": Crown(height=8.0, radius=3.4, base=3.1, widest=0.5, top=0.5, lumps=28, lump=0.95, points=620, leader=0.5,
                     trunk=0.11, flare=0.0, wobble=0.18, roots=20, root_high=2.3, twigs=2900, twig=(0.16, 0.36), up=0.7, per=8,
@@ -463,7 +463,7 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
     bare = n.leaves == "none"
     kw = dict(mat_top=n.bark_top or None, top=n.bark_from, skip=skip)
     if lod == "FAR":
-        P._wood_far(b, Q, par, main, R * (1.75 if bare else 1.0), n.bark, 230 if bare else 26, **kw)
+        P._wood_far(b, Q, par, main, R * (1.20 if bare else 1.0), n.bark, 230 if bare else 26, **kw)
     else:
         fine = 0.0 if lod == "DETAILED" or bare else 0.0022 * n.height ** 0.7
         P._wood(b, Q, par, main, R, n.bark, lod == "DETAILED", fine, **kw)
@@ -475,7 +475,7 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
         ends = np.flatnonzero((par >= nf) & (R < n.tip * 3.5) & (Q[:, 2] > n.base + 0.15 * (H - n.base)))
         k = rng.choice(ends, n.hang)
         out = _unit((Q[k] - np.array((top[0], top[1], 0.0))) * np.array((1.0, 1.0, 0.0)))
-        d = out * rng.uniform(0.12, 0.42, (n.hang, 1)) + rng.normal(0, 0.10, (n.hang, 3)) + np.array((0.0, 0.0, 0.30))
+        d = out * rng.uniform(0.06, 0.26, (n.hang, 1)) + rng.normal(0, 0.10, (n.hang, 3)) + np.array((0.0, 0.0, 0.30))
         L = np.maximum(Q[k][:, 2] - rng.uniform(0.45, 1.2, n.hang), 0.3) / 0.95 * rng.uniform(0.45, 1.0, n.hang) ** 0.6
         L = np.clip(L, 0.3, rng.uniform(*n.hang_long, n.hang))
         long_ = (Q[k], _unit(d), L, np.full(n.hang, 1.15))
@@ -603,7 +603,7 @@ def palm(n: Palm, seed: int, lod: str) -> MeshBuf:
             b.add(V, j + np.array([[0, 1, 3, 2]]), n.mat, np.full(cuts - 1, max(tint[i], 0.0)))
     each = {"DETAILED": 1.0, "LIGHT": 0.36, "FAR": 0.0}[lod] or max((AIM["FAR"] - b.tris) / (kk * 2 * 2 * n.leaflets), 0.05)
     q = max(int(round(n.leaflets * each)), 3)
-    grow_w = n.leaflets / q * (1.0 if lod != "FAR" else 0.62)
+    grow_w = n.leaflets / q * (1.0 if lod != "FAR" else 0.76)
     i = np.repeat(np.arange(kk), 2 * q)
     j = np.tile(np.repeat(np.arange(q), 2), kk)
     sgn = np.tile(np.array((1.0, -1.0)), kk * q)
@@ -704,7 +704,7 @@ def culms(n: Culms, seed: int, lod: str) -> MeshBuf:
     if lod != "FAR":
         P._sticks(b, tw, 0.0035, n.bark, False, True)
     share = _shares(b, lod, m * n.per, 2.0)
-    P._leaves(b, tw, rng, n.per, n.leaf, n.wide, n.mat, "drop", 0.08, 0.5, 0.75, share, False, far=1.60 if lod == "FAR" else 0.0)
+    P._leaves(b, tw, rng, n.per, n.leaf, n.wide, n.mat, "drop", 0.08, 0.5, 0.75, share, False, far=1.20 if lod == "FAR" else 0.0)
     return b
 
 
@@ -722,7 +722,7 @@ def cactus(n: Cactus, seed: int, lod: str) -> MeshBuf:
         s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
         if lod in ("VIEW", "FAR"):
             t = s[-1] * (np.linspace(0, 1, rings + 1) if lod == "FAR" else np.array((0.0, 0.45, 1.0)))
-            rad = np.full(len(t), r) * np.where(t < s[-1], 1.0, 0.55 if lod == "FAR" else 0.8)
+            rad = np.full(len(t), r * (1.14 if lod == "FAR" else 1.0)) * np.where(t < s[-1], 1.0, 0.75 if lod == "FAR" else 0.8)
         else:
             t = np.concatenate([np.linspace(0, s[-1] - cap, rings), s[-1] - cap + cap * np.sin(np.linspace(0, 1.5, 7))[1:]])
             rad = r * np.where(t <= s[-1] - cap, 1.0, np.sqrt(np.clip(1 - ((t - s[-1] + cap) / cap) ** 2, 0.004, 1)))

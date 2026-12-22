@@ -37,13 +37,13 @@ PLANTS = (
           genera=("carnegiea", "pachycereus", "cereus"), ground={"sand": 1.0, "gravel": 0.8, "rock": 0.4}, reach=1.4,
           source=("https://www.nps.gov/sagu/learn/nature/saguaros.htm",)),
     Plant("agave", "Century plant", "Agave americana", "bush", "rosette", (0.9, 1.8), {}, genera=("agave", "aloe", "yucca"),
-          ground={"sand": 1.0, "gravel": 0.8, "rock": 0.4}, source=("https://en.wikipedia.org/wiki/Agave_americana",)),
+          ground={"sand": 1.0, "gravel": 0.8, "rock": 0.4}, source=("https://www.arboretum.purdue.edu/explorer/?p=5091",)),
     Plant("dead_tree", "Dead tree", "", "broadleaf", "dead", (5.0, 11.0), {}, leaf="leafless", cycle="",
-          ground={"sand": 0.5, "gravel": 0.3}, source=("https://en.wikipedia.org/wiki/Snag_(ecology)",)),
+          ground={"sand": 0.5, "gravel": 0.3}, source=("https://www.fs.usda.gov/media/218293",)),
     Plant("dry_grass", "Tall dry grass", "Hyparrhenia", "grass", "blades", (0.45, 1.1),
           {"height": 0.75, "blades": 26, "tall": 1.0, "spread": 0.12, "lean": 0.30, "wide": 0.0055, "stalks": 3, "dry": 0.75},
           shapes=6, reach=0.4, leaf="", ground={"sand": 0.4, "gravel": 0.2},
-          source=("https://en.wikipedia.org/wiki/Hyparrhenia",)),
+          source=("https://pza.sanbi.org/node/10418",)),
 )
 
 # linear, as real leaves reflect: (what, dark, pale) – maker_scatter.MATS says what each word draws

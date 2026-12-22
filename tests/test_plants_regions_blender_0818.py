@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from fresing_render.core import plant_regions as R
+from fresing_render.core import plant_sets as PS
 from fresing_render.core import scatter as S
 
 
@@ -157,6 +158,52 @@ def test_the_version_goes_by_the_size_in_the_picture(site):
         assert lods(f * 0.6) == {"FAR"}
     finally:
         MS.HEIGHTS.clear()
+
+
+def test_the_switch_from_light_to_far_does_not_show(blender, tmp_path):
+    """Every plant light and far, rendered at the size at which the far version takes over: it fills as much of the
+    picture and is as bright."""
+    bpy = blender
+    from fresing_render.blender import maker_scatter as MS
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    plants = [p for p in PS.plants().values() if p.kind != "grass"]
+    cell, n = 64, len(plants)
+    sc.render.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", "CPU", 32, False
+    sc.render.film_transparent = True
+    sc.world = bpy.data.worlds.new("W")
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.68, 0.9, 1.0)
+    sun = bpy.data.objects.new("S", bpy.data.lights.new("S", "SUN"))
+    sun.data.energy, sun.rotation_euler = 4.0, (0.85, 0.15, 0.5)
+    sc.collection.objects.link(sun)
+    for row, lod in enumerate(("FAR", "LIGHT")):
+        for c, p in enumerate(plants):
+            k = S.KINDS[p.kind]
+            high = MS.PICTURE * 35 / 36 * k.height / k.far                # points high at the switch
+            ob = bpy.data.objects.new("P", MS.mesh_from("P", PS.shape(p.id, 0, lod)))
+            ob.scale, ob.location = (high / p.height / cell,) * 3, (c + 0.5, 0.0, row + 0.08)
+            sc.collection.objects.link(ob)
+    cam = bpy.data.objects.new("C", bpy.data.cameras.new("C"))
+    sc.collection.objects.link(cam)
+    sc.camera, cam.data.type, cam.data.ortho_scale = cam, "ORTHO", n
+    cam.location, cam.rotation_euler = (n / 2, -50.0, 1.0), (np.pi / 2, 0.0, 0.0)
+    r = sc.render
+    r.resolution_x, r.resolution_y, r.resolution_percentage = cell * n, cell * 2, 100
+    r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGBA"
+    r.filepath = str(tmp_path / "switch.png")
+    bpy.ops.render.render(write_still=True)
+    im = bpy.data.images.load(r.filepath)
+    px = np.zeros(len(im.pixels), np.float32)
+    im.pixels.foreach_get(px)
+    px = px.reshape(cell * 2, cell * n, 4)
+    wrong = []
+    for c, p in enumerate(plants):
+        far, light = (px[row * cell:(row + 1) * cell, c * cell:(c + 1) * cell] for row in (0, 1))
+        full = far[..., 3].sum() / light[..., 3].sum()
+        bright = [(q[..., :3] * q[..., 3:]).sum() / q[..., 3].sum() for q in (far, light)]
+        if not (0.80 < full < 1.25 and 0.82 < bright[0] / bright[1] < 1.22):
+            wrong.append(f"{p.id}: fills {full:.2f} x, {bright[0] / bright[1]:.2f} x as bright")
+    assert not wrong, wrong
 
 
 def test_a_mirrored_plant_keeps_its_height(site):
