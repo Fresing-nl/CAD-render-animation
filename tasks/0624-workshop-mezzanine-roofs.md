@@ -355,7 +355,9 @@ roof change at most 0.16 s; PC check lines 22 s and 9 s; a 1600 x 900 picture in
 **Runs:** full runs: the first cancelled for a merge with main (conflicts); the second red on a guide test (two
 sections in files of their own; fixed) and a Windows timing line (`scene.ocean_types`, passed next run); the third red
 only on the real-app lessons test `lessoni` ("side panel closed: Show me still does the step"), 40/40 on the web
-machine – green after re-running that job.
+machine – green after re-running that job. The owner approved the pictures (22 Dec); main was
+merged once more (conflicts in the compatibility test's size limits, the tour dump and TASKS.md) and the full run of that
+merge was green (51063504409).
 
 **Left open:** `lessoni`'s side-panel step looks like a race (Show me can do the step before the test closes the panel).
 After Surroundings maker stands the test mill on the floor, the background's own shadow floor stays at its old height
