@@ -24,6 +24,9 @@ fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick',
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
    prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
    changed="0.2.551")     # task 0702: swapped in place
+fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
+   short="Real outdoors", family="scene", panel="FRESING_PT_scene", prop="env_look", guide="outdoor-look",
+   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625")          # task 0638
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
@@ -140,13 +143,28 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
 fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-cranes",
-   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", short="Workshop cranes",
+   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.625", short="Workshop cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
+fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_preset_pick", guide="workshop-presets",
+   tour=("maker_hall",), pccheck=("maker.presets",), since="0.2.625", short="Ready-made halls",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "model a hall round the machine"))                                            # task 0625d
+fn(id="scene.maker_ws_save", order=1493.4, title="Workshop: Save as my workshop…, or as an environment in the library",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_preset_save", guide="workshop-presets",
+   tour=("maker_hall",), pccheck=("maker.presets",), since="0.2.625", short="Save workshop",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 900, "build the same hall again in the next project"))                             # task 0625d
 fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
    lesson="ship_at_sea:2", since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
+fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
+   tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.592", short="Plants and rocks",

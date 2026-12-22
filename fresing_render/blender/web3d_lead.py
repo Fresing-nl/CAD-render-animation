@@ -86,13 +86,18 @@ def followers_of(scene, names, obs=None) -> tuple[dict, dict]:
         if inside is None:
             return True
         if top.name not in moves:
-            mine = set(joints.moved_objects(scene, top))
+            mine = {*joints.moved_objects(scene, top), top.motion}
             hit = False
-            for ob in inside:
-                x = ob
-                while x is not None and not hit:
+            seen: set = set()
+            for ob in inside:                        # up its parents and what it hangs on (task 0735: a load hangs on
+                todo = [ob]                          # the hook by a constraint – its crane may be hidden)
+                while todo and not hit:
+                    x = todo.pop()
+                    if x is None or x in seen:
+                        continue
+                    seen.add(x)
                     hit = x in mine
-                    x = x.parent
+                    todo += [x.parent, *(c.target for c in x.constraints if c.type == "CHILD_OF" and not c.mute)]
                 if hit:
                     break
             moves[top.name] = hit

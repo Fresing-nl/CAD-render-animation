@@ -73,6 +73,7 @@ def _kind_of_field():
 def test_the_families_give_every_recipe_once():
     rec = _ML().recipes()
     wanted = {lk.recipe for lk in WL.LOOKS} | {lk.recipe for lk in WL.FIXED.values()} | set(WL.ROOF_RECIPES.values())
+    wanted |= {lk.recipe for lk in WL.YARD.values()}                             # task 0630b: yards and aprons
     assert wanted == set(rec), (wanted - set(rec), set(rec) - wanted)
 
 

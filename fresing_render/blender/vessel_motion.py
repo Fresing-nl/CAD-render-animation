@@ -153,10 +153,15 @@ def hull(scene) -> dict | None:
     water = float(at.z)
     if root["fr_kind"] == "DECK":
         size = tuple(max(float(v), 0.05) for v in (mx - mn))
-        lay = S.build("DECK", size, s.env_detail, s.water_level)
-        box = next(b for b in lay.parts.get("structure", []) if isinstance(b, S.Box) and b.mat == "hull")
-        middle = (root.location.x + box.x, root.location.y + box.y)
-        length, beam = box.sx, box.sy
+        lay = S.build("DECK", size, s.env_detail, s.water_level, look=s.env_look)
+        if lay.ship is not None:                        # task 0638: the real hull
+            mid = lay.ship.middle
+            middle = (root.location.x + mid[0], root.location.y + mid[1])
+            length, beam = lay.ship.water_length, lay.ship.beam
+        else:
+            box = next(b for b in lay.parts.get("structure", []) if isinstance(b, S.Box) and b.mat == "hull")
+            middle = (root.location.x + box.x, root.location.y + box.y)
+            length, beam = box.sx, box.sy
     else:
         middle = ((mn.x + mx.x) / 2, (mn.y + mx.y) / 2)
         length, beam = float(mx.x - mn.x), float(mx.y - mn.y)

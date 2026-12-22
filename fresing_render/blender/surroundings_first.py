@@ -205,6 +205,13 @@ def after_import(scene, first: bool) -> str:
     from . import maker_workshop as MW
     if MW.has_workshop(scene):
         room = _room_of(scene, machines(scene))
+        from . import maker_site                      # task 0630b: its building stands at level 0
+        try:
+            said = maker_site.machine_placed(scene)
+        except Exception:  # noqa: BLE001 – the import never stops for it
+            said = ""
+        if said:
+            words.append(said)
         if room:
             words.append(f"It stands inside {room}.")
         else:

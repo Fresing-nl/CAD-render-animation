@@ -1750,3 +1750,14 @@ def _load_post(_dummy=None):
 
 def _update():
     bpy.context.view_layer.update()
+
+
+MAT_TAG = "fr_crane_mat"                  # on a crane mat drawn under an outrigger pad (the test tour's)
+
+
+def web_objects(scene) -> list:
+    """Task 0735, for the web 3D page (``web3d.hooks``): the loads made as a box and the crane mats."""
+    return [ob for ob in scene.objects if ob.type == "MESH" and (ob.get("fr_load_box") or ob.get(MAT_TAG))]
+
+
+WEB_PARTS = web_objects

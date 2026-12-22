@@ -5,6 +5,7 @@ On a 1920 x 1080 screen: the test mill is imported, Fresing > Surroundings maker
 * **Simple**, Start from A preset: the assembly hall picked, its size follows the mill; a typed width stays; **Make the
   workshop** (the hall with its crane round the mill, the mill unmoved); one Ctrl+Z takes it away, redo brings it back;
 * **More**, 10 Building: **Save as my workshop…** opens its window, a name, Save – the file is in a Mine folder;
+* **Save as environment…** (task 0625d): its window, Save – the .blend with its picture in a Mine folder;
 * a **new project**: the list shows it with its badge and picture, **Use a saved workshop** brings it, **Add to it** puts
   a second one beside it; one Ctrl+Z takes only the second away.
 
@@ -18,11 +19,11 @@ The maker window's pictures go to $UITEST_OUT/img (UI scale 1 and 1.25).
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_presets",
-    "checks": 11,
+    "checks": 12,
     "run": "app",
     "about": ("Real app: ready-made halls and saved workshops (task 0625b) – Simple's A preset sized by the mill, Make, "
               "Ctrl+Z / redo in one step, Save as my workshop… in its window, a new project's list with the badge, Use, "
-              "Add to it beside, Ctrl+Z (ui_test_maker_presets.py)"),
+              "Add to it beside, Ctrl+Z, Save as environment… in its window (0625d) (ui_test_maker_presets.py)"),
 }
 
 import importlib
@@ -279,6 +280,9 @@ def s_start():
     S["mine"] = copy.deepcopy(loc.state()["mine"])
     loc.state()["mine"]["surroundings"] = [{"path": S["tmp"], "on": True, "ready": False}]
     loc.made(S["tmp"])
+    S["env"] = tempfile.mkdtemp(prefix="maker env é ")
+    loc.state()["mine"]["environments"] = [{"path": S["env"], "on": True, "ready": False}]
+    loc.made(S["env"])
     OMP().forget()
     mod("blender.ops_make")._kept()["sizes"].pop("maker", None)
     return 1.0
@@ -383,6 +387,34 @@ def s_save_ok():
 @step
 def s_more_shot():
     crop_window(shot("0625b_more"))
+    bpy.context.preferences.view.ui_scale = 1.25
+    MW().W["laid"] = False
+    return 1.5
+
+
+@step
+def s_env():
+    crop_window(shot("0625d_more_125"))
+    bpy.context.preferences.view.ui_scale = 1.0
+    with ov():
+        bpy.ops.fresing.ws_environment_save("INVOKE_DEFAULT")
+    return 1.0
+
+
+@step
+def s_env_ok():
+    fw = mod("blender.form_window")
+    d = fw.data("fresing.ws_environment_save")
+    if d is None or not fw.is_open("fresing.ws_environment_save"):
+        return "again"
+    shot("0625d_environment")
+    with ov():
+        r = fw.press_ok("fresing.ws_environment_save", bpy.context)
+    name = d.name if r != {"FINISHED"} else "Assembly hall"
+    path = os.path.join(S["env"], name, name + ".blend")
+    check("Save as environment…: the window, Save, the hall's .blend and picture in the Mine folder", r == {"FINISHED"}
+          and os.path.isfile(path) and os.path.isfile(os.path.join(S["env"], name, "preview.png")),
+          f"{r} {os.listdir(S['env'])}")
     MW().close()
     return 1.0
 
