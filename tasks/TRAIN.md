@@ -10,11 +10,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.637 · train/0.2.637 · a4e381e505628c1568c63fd1d19b60be213ddd6b · tasks 0821 · started 22 Dec 19:13 · re-runs 1
-task 0821 · claude/cad-render-animation-0821-wicv03 · c944bcb5d23d72b4b44bf8e7b78bca883398814b · run 51129277155 · queued 22 Dec 19:12
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -45,3 +40,4 @@ task 0821 · claude/cad-render-animation-0821-wicv03 · c944bcb5d23d72b4b44bf8e7
 - 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
 - 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
 - 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
+- 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
