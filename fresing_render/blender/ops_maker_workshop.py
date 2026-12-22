@@ -918,7 +918,8 @@ class FRESING_OT_ws_remove_item(bpy.types.Operator):
 class FRESING_OT_ws_crane_lead(bpy.types.Operator):
     """Makes the lead motion "Lift and move" for the picked crane: its hook goes up from just inside the room's
     largest door, travels across at its highest and comes down over the machine's middle, half a metre above its top.
-    Play it with the Lead motions slider in the top bar; Ctrl+Z takes it away again"""
+    Press it again and it is made again (a motion you changed is kept and a new one made). Play it with Play and
+    the slider under the button, or Lead motions in the top bar; Ctrl+Z takes it back"""
 
     bl_idname = "fresing.ws_crane_lead"
     bl_label = "Lift and move"
@@ -942,11 +943,38 @@ class FRESING_OT_ws_crane_lead(bpy.types.Operator):
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
         maker_window.redraw()
-        self.report({"INFO"}, f"Made the lead motion \"{lm.name}\": the hook {words}. Play it with Lead motions in "
-                              f"the top bar")
+        crash = maker_cranes.crash_line(context.scene, self.crane or maker_cranes.picked(context.scene)[0])
+        self.report({"WARNING" if crash else "INFO"},
+                    f"Made the lead motion \"{lm.name}\": the hook {words}. " + (crash or "Press Play below"))
+        return {"FINISHED"}
+
+
+class FRESING_OT_ws_lamps_set(bpy.types.Operator):
+    """Hangs this room's lamps high enough to clear its crane: writes the lamp drop the notice asks for into
+    the room's Lamp drop (3 Rooms). Ctrl+Z takes it back"""
+
+    bl_idname = "fresing.ws_lamps_set"
+    bl_label = "Set it"
+    bl_options = {"REGISTER", "UNDO"}
+
+    room: bpy.props.StringProperty(options={"SKIP_SAVE"}, description="The room's id in the workshop")
+
+    def execute(self, context):
+        drops = [p.values["drop"][0] for p in maker_workshop.checked(context.scene)
+                 if p.code == "crane_lamps" and p.where[1] == self.room]
+        if not drops:
+            self.report({"INFO"}, "The lamps of this room clear the crane already")
+            return {"CANCELLED"}
+        try:
+            maker_workshop.set_room(context.scene, self.room, lamp_drop=min(drops))
+        except (W.WorkshopError, ValueError) as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        maker_window.redraw()
         return {"FINISHED"}
 
 
 CLASSES = (FRESING_OT_ws_draw, FRESING_OT_ws_pick, FRESING_OT_ws_corner, FRESING_OT_ws_opening,
            FRESING_OT_ws_column, FRESING_OT_ws_from_layer, FRESING_OT_ws_doors_from_layer, FRESING_OT_ws_rebuild,
-           FRESING_OT_ws_remove, FRESING_OT_ws_remove_item, FRESING_OT_ws_crane_lead)
+           FRESING_OT_ws_remove, FRESING_OT_ws_remove_item, FRESING_OT_ws_crane_lead,
+           FRESING_OT_ws_lamps_set)
