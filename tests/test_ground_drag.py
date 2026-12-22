@@ -4,14 +4,13 @@ and the keys in a window: tools/ui_test_ground_drag.py; the sums themselves: tes
 import json
 import math
 import os
-import types
 
 import numpy as np
 import pytest
 
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 import fresing_render  # noqa: E402
 from fresing_render.blender import (build, ground_drag as D, lock, logic, maker_terrain, maker_workshop,  # noqa: E402

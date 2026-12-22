@@ -28,7 +28,7 @@ from mathutils import Vector
 
 from ..core import ground_place as G
 from ..core import place as core
-from ..core import site_move
+from ..core import ground_catch
 from ..core import units_text as ut
 from . import ground_drag as D
 from . import hover, place
@@ -145,7 +145,7 @@ class Hold:
     def _typed_place(self) -> tuple:
         dr = self.drag
         try:
-            kind, *v = site_move.typed(self.typing, (self.at[0] - dr.x0, self.at[1] - dr.y0))
+            kind, *v = ground_catch.typed(self.typing, (self.at[0] - dr.x0, self.at[1] - dr.y0))
         except Exception:  # noqa: BLE001 - "-" or "2," on its way to a number
             return dr.x, dr.y
         return (dr.x0 + v[0], dr.y0 + v[1]) if kind == "shift" else (dr.x, dr.y)
@@ -177,7 +177,7 @@ class Hold:
         if t in ("R", "H") and self.typing and self.typing[:1] not in ("r", "h"):
             self.fixed = self._typed_place()
         if t == "R":
-            step = -site_move.TURN_STEP if event is not None and event.shift else site_move.TURN_STEP
+            step = -ground_catch.TURN_STEP if event is not None and event.shift else ground_catch.TURN_STEP
             self.base = self.turned                                # digits after it: that many degrees from here
             self.turned += step
             self.typing = "r"
@@ -207,7 +207,7 @@ class Hold:
         t = self.typing
         if t[:1] == "r":
             if t == "r":
-                self.turned = self.base + site_move.TURN_STEP
+                self.turned = self.base + ground_catch.TURN_STEP
                 return True
             if t == "r-":
                 return True

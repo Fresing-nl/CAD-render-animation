@@ -49,12 +49,13 @@ ON_PART = ("Find in", "Zoom to it",
            "Add joint here…", "Weld to another part…",           # task 0319
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
            "Move / turn…",                                        # task 0292
+           "Drag over the ground",                                # task 0797 ("Drag 'NAME' over the ground": its machine)
            "Copy", "Paste here",                                  # task 0293 (Paste here once something was copied)
            "Use this set-up on…",                                 # task 0769 (on a sub-assembly or part, not a model)
            "Remove…")                                             # task 0292
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
 CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
-                "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…")
+                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…")
 
 
 def _quiet() -> bool:

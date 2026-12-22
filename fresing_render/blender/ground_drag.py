@@ -35,7 +35,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import ground_place as G
-from ..core import site_move, units_text as ut
+from ..core import ground_catch, units_text as ut
 from ..core.words import plural
 from . import build, hover, place
 
@@ -780,8 +780,8 @@ def edges_of(scene, skip, near, reach: float = 40.0) -> list:
         area = sum(p[i][0] * p[(i + 1) % 4][1] - p[(i + 1) % 4][0] * p[i][1] for i in range(4))
         if area < 0:
             p.reverse()
-        for a, b, n in site_move.rect_faces(p):
-            out.append(site_move.Edge(a, b, n, owner, "wall"))
+        for a, b, n in ground_catch.faces(p):
+            out.append(ground_catch.Edge(a, b, n, owner, "wall"))
     from . import props_place
     for ob in _props(scene)[:200]:
         if ob.name in skip or not ob.visible_get():
@@ -800,8 +800,8 @@ def edges_of(scene, skip, near, reach: float = 40.0) -> list:
         ws = maker_workshop.get(scene)
         for b in S.buildings(ws) if ws is not None else ():
             for poly in b.polys:
-                for a, bb, n in site_move._faces(poly, -b.wall_half):       # the walls' inner sides, looking inwards
-                    out.append(site_move.Edge(a, bb, (-n[0], -n[1]), f"the {b.name}'s wall", "wall"))
+                for a, bb, n in ground_catch.faces(poly, -b.wall_half):       # the walls' inner sides, looking inwards
+                    out.append(ground_catch.Edge(a, bb, (-n[0], -n[1]), f"the {b.name}'s wall", "wall"))
     except Exception as exc:  # noqa: BLE001 - no walls to catch on: the drag goes on
         STATS["walls"] = str(exc)
     return out
@@ -850,7 +850,7 @@ class Drag:
         self.level = z - self.thing.offset
         self.mode, self.offset = self.thing.mode, self.thing.offset
         self.edges = edges_of(scene, self.thing.names, (x, y))      # (now: the first mouse step is a step like the others)
-        self.placed = site_move.Placed(0.0, 0.0, 0.0)
+        self.placed = ground_catch.Placed(0.0, 0.0, 0.0)
         self.stand: G.Stand | None = None
         self.on = ""
         self.grab = None                                          # body coordinates of the point the mouse holds
@@ -933,7 +933,7 @@ class Drag:
         t0 = time.perf_counter()
         if turn is not None:
             self.turn = float(turn)
-        self.placed = site_move.Placed(x - self.x0, y - self.y0, self.turn)
+        self.placed = ground_catch.Placed(x - self.x0, y - self.y0, self.turn)
         if snap:
             self._catch(radius)
             x, y = self.x0 + self.placed.dx, self.y0 + self.placed.dy
@@ -1033,7 +1033,7 @@ class Drag:
                                                                   (a.max(), b.max()), (a.min(), b.max()))]
         F, S_ = T @ f, T @ s
         near = [e for e in self.edges if _near(e, at, 30.0)]
-        site_move.catch(self.placed, site_move.rect_faces(cor), near, ((F[0], F[1]), (S_[0], S_[1])), radius)
+        ground_catch.catch(self.placed, ground_catch.faces(cor), near, ((F[0], F[1]), (S_[0], S_[1])), radius)
 
     def again(self) -> G.Stand:
         """The same spot with another choice (upright / leaning, the height, the turn)."""

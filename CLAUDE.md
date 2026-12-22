@@ -631,8 +631,8 @@ fresing_render/            the Blender extension (Python package)
                            stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
                            ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
                            lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
-                           site_move.py + ground_place.py (task 0797: a thing dragged over the background – ``site_move`` = faces and
-                           edges that catch, 0756's rules, for any outline (0630b's buildings use it too); ``ground_place`` = put
+                           ground_catch.py + ground_place.py (task 0797: a thing dragged over the background – ``ground_catch`` = faces and
+                           edges that catch, typed distances, 0756's rules for any outline; ``ground_place`` = put
                            down on what is under it: ``Underside`` (feet + hull), ``settle`` upright or leaning on ≥ 3
                            contacts with the heading kept, largest gap, the words; metres, no Blender)
                            shot_rules.py (task 0784, study 0596: the rules of a good picture S1–S9 as numbers – ``propose`` = three
