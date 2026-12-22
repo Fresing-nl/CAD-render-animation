@@ -71,9 +71,27 @@ touch. No step for the vessel is needed. From the let go on it stays as it was a
 one more than the brief's four: `FRCableContact.holds_pull` (m, the catenary parameter at the hold – it cannot be worked out again
 from another pose).
 
-**Pieces:** A (session): all above. B: `ui_paths.py`, `ops_paths.py`, tooltips. C: `core/lay_list.py`, `lay_window.py`, `ops_lay_window.py`,
-`ui_lay_window.py`. D: `lay_stations.py`, `core/lay_line.py`, independent tests in `tests/test_second_end_checks.py`. The worker keeps
-`props.py`, `paths*.py`, `spool.py`, tour, PC check, functions, guide, lesson. One owner per file.
+**The calls, as built** (`fresing_render/blender/second_end.py`; metres, pose shown unless said; every refusal = `paths.PathError` whose
+sentence says what to do – show it, never reword it):
+
+| Call | Gives / does |
+| --- | --- |
+| `state(scene, item)` | "NONE" (no second end typed) · "SPOOL" (still on the drum or carousel) · "OFF" (runs along the line) · "HELD" |
+| `metres_wound(scene, item)` | m wound on its drum or carousel, 0 = it comes off none (then no row at all) |
+| `comes_off(scene, item, metres)` / `(…, None)` | the second end comes off after so many metres paid out / never again (= `forget`, also drops the hold) |
+| `add_later(scene, item, ob, hit)` | the quadrant joins the line as its LAST contact although the cable does not reach it now; gives its place in `item.contacts` |
+| `holder_index(item)` | place in `item.contacts` of the contact that holds the end, −1 none; its `holds_at` = the metres paid out from which on |
+| `hold(scene, item, index)` | "Hold the end here": the end is fastened where it is on that contact in the pose shown; gives the metres paid out |
+| `unhold(scene, item)` | nothing holds it any more |
+| `ahead(scene, item)` | m the vessel has gone on since the hold (0 when not held) |
+| `item.lower_ahead`, `set_lower_ahead(scene, item, on)` | the tick "Vessel goes on by itself" (the property has its own update) |
+| `loose_note(scene, item)` | "" or "nothing holds the end here (it has run past '…'):" for the pose shown – costs a solve, never call it in a draw: Build's and the live note is in `item.problem` already |
+| `paths.let_go(scene, item, "a" or str(index), frame=None)` / `paths.hold(…)` | let go / hold again; the held end and its contact always go together, one button is enough (`paths.let_go_frame(item, "a")`) |
+
+**Pieces:** A (session): `core/second_end.py`, `blender/second_end.py`, `props.py`, `spool.py`, `paths*.py`. B: `ui_paths.py`, `ops_paths.py`,
+`tests/test_second_end_panel.py`. C: `core/lay_list.py`, `blender/lay_window.py`, `ops_lay_window.py`, `ui_lay_window.py`,
+`tests/test_second_end_window.py`. D: `lay_stations.py`, `core/lay_line.py`, `tests/test_second_end_checks.py`. The session keeps tour, PC
+check, functions, guide, lesson, `fields.json`. One owner per file; nobody but the session pushes or touches `TASKS.md`.
 
 ---
 
