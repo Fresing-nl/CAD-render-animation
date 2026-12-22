@@ -1,0 +1,7 @@
+SB-10: own mass 350 kg; load 4900 kg on one 5 t leg above it: the app 98%, by hand 105% (the plan's row: 105% red); the app's rating 5000 kg, by hand 4650 kg
+SB-25: own mass 1100 kg; load 4900 kg on one 5 t leg above it: the app 98%, by hand 120% (the plan's row: 120% red); the app's rating 5000 kg, by hand 3900 kg
+SB-50: own mass 2600 kg; load 4900 kg on one 5 t leg above it: the app 98%, by hand 150% (the plan's row: 150% red); the app's rating 5000 kg, by hand 2400 kg
+LF-20: own mass 1400 kg; load 4900 kg on one 5 t leg above it: the app 98%, by hand 126% (the plan's row: 126% red); the app's rating 5000 kg, by hand 3600 kg
+SB-10 on two 5 t top slings at 40 deg, load 6300 kg: the app 90% (rating 7000 kg), by hand 87%, the plan's C2 row 87% ok
+SB-25 on two 5 t top slings at 40 deg, load 6300 kg: the app 90% (rating 7000 kg), by hand 97%, the plan's C2 row 97% amber
+LF-20 on two 5 t top slings at 40 deg, load 6300 kg: the app 90% (rating 7000 kg), by hand 101%, the plan's C2 row 101% red

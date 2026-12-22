@@ -319,10 +319,12 @@ def _fake_op(O):
         _ray = staticmethod(lambda ev: ev.ray)
         _finish = B._finish
         _end_stroke = B._end_stroke
+        _tick_timer = B._tick_timer
         modal = B.modal
 
     f = Fake()
     f._area, f._painter, f._end_asked = _Area(), None, False
+    f._writing = f._timer = None
     return f
 
 

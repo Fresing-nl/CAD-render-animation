@@ -1,0 +1,14 @@
+as is 0 deg: drawn 8.92 by hand 8.92 wrap 0.0 by hand 0
+as is 3 deg: drawn 8.92 by hand 8.92 wrap 0.0 by hand 0
+as is 5 deg: drawn 8.9209 by hand 8.9209 wrap 1.64 by hand 1.6
+as is 10 deg: drawn 8.9436 by hand 8.9434 wrap 8.39 by hand 8.35
+as is 14 deg: drawn 8.9829 by hand 8.9825 wrap 13.67 by hand 13.63
+as is 5 deg: drawn 8.9209 by hand 8.9209 wrap 1.64 by hand 1.6
+as is 0 deg: drawn 8.92 by hand 8.92 wrap 0.0 by hand 0
+turned 40 deg 0 deg: drawn 8.92 by hand 8.92 wrap 0.0 by hand 0
+turned 40 deg 3 deg: drawn 8.92 by hand 8.92 wrap 0.0 by hand 0
+turned 40 deg 5 deg: drawn 8.9209 by hand 8.9209 wrap 1.64 by hand 1.6
+turned 40 deg 10 deg: drawn 8.9436 by hand 8.9434 wrap 8.39 by hand 8.35
+turned 40 deg 14 deg: drawn 8.9829 by hand 8.9825 wrap 13.67 by hand 13.63
+turned 40 deg 5 deg: drawn 8.9209 by hand 8.9209 wrap 1.64 by hand 1.6
+turned 40 deg 0 deg: drawn 8.92 by hand 8.92 wrap 0.0 by hand 0

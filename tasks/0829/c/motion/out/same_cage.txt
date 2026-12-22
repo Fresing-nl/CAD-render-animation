@@ -1,0 +1,5 @@
+Fresing Render: reading cage.step (draft)
+["UNDER 1's set-up put on OVER, UNDER 2: 2 joints"]
+UNDER 1 cable runs +10 mm, the roller's touching point moves x 98.48 mm
+OVER cable runs +10 mm, the roller's touching point moves x -98.48 mm
+UNDER 2 cable runs +10 mm, the roller's touching point moves x 98.48 mm

@@ -5,6 +5,59 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.641 – 22 Dec 2026 – The ship and the quay, round 2 (task 0815)
+
+- **5 Scene & Render > Background & surroundings**, Look on **Real**: the ship now has her name and port, draught marks,
+  a load line, anchors in their pockets, welds and a slight waviness in her plates, and rust under the scuppers. Her
+  house has windows set back in their frames, doors, stairs, railings, a mast with radar and lifeboats.
+- **Quayside, Real**: slabs of different age, joints, a drain and tyre tracks. The concrete no longer stops at a straight
+  line: it breaks off into gravel and weeds, then come a fence with a gate, a ditch with trees and a road into the fields.
+- **More > Things around**: how many vehicles, pallets, light poles and fences stand on the quay (60 % is the standard,
+  0 % none). They keep clear of the machine and of the camera's side.
+- Look on **Plain** is exactly as before.
+
+## 0.2.640 – 22 Dec 2026 – The workshop and its doors on the 3D page (task 0736)
+
+- **5 Scene & Render > Web 3D model**: a machine in a workshop made with the Surroundings maker now stands in that hall on
+  the web page: walls, roof, roof steel, floor, markings, columns, windows, lamps, mezzanine and stairs with their looks.
+- The slider **Open the doors** opens them there as in the app: a roller curtain winds onto its roll, the panels of a
+  sectional door run up under the roof. The same in the animation and the Film.
+- The hoist rope of an overhead crane gets longer and shorter with its hook on the page.
+- A page with a workshop opens where your 3D view stands; walls and roof you hid stay hidden.
+- With **baked** light the hall's lamps light the page. With Live only they do not, and the line under Export… says so.
+
+## 0.2.639 – 22 Dec 2026 – Copies in a row, a grid, a circle or along a line (task 0798)
+
+- **Pattern…** (right-click a machine, 2 Structure > Place or > Patterns): copies in a **row**, a **grid**, a **circle** or **along a line** (drawn by clicks, a part's edge, a road or a curve). Outlines show where they come; type the number and distance or drag the arrows.
+- **Light copies** show the original – its looks, its pose, also in an animation – and are one object each: a hundred cost almost nothing. **Working copies** have their own joints and looks. **Make this one a working copy** turns one into the other.
+- It **stays a pattern**: 2 Structure > Patterns > **Change…** sets another number, distance or layout later. Copies you worked on are kept, and one with your work never goes unasked.
+- Leave single copies out by clicking their outline; take one out of the pattern to use it on its own.
+- Pasting many copies of a machine at once is one pass now, not one per copy.
+
+## 0.2.638 – 22 Dec 2026 – The terrain brush follows the mouse on a big model (0732) · Two slings in one line: some sets now get a lower rating (0824)
+
+### The terrain brush follows the mouse on a big model (task 0732)
+
+- **Surroundings maker > Outdoor, Shape and Paint:** on a big model a stroke follows the mouse at once. While you drag,
+  the change lies over the ground as a light see-through skin (paint: in the ground's own colour); the ground itself is
+  written when the mouse stands still for a moment and when you let go. A small model works as before. The finished
+  ground is the same.
+
+### Two slings in one line: some sets now get a lower rating (task 0824)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a leg made of **two slings in one line** (sling – shackle – sling) is now
+  rated by its weaker sling **at the leg's angle**. The app forgot the angle for the lower sling. Example, two legs of a
+  50 t sling with a 1 t sling below it: it read 2 t at any angle; it now reads 1.4 t up to 45° from the vertical and 1 t up
+  to 60°. With 3 or 4 legs it read 2 t too; it now reads 1.7 t at 30° and 1 t at 60°.
+- After **Put on the load** the upper sling gets the leg's real angle too; before, it counted as hanging straight down.
+- The shackles at the two ends of a sling in a basket on **two padeyes of a spreader** now count the sling's angle also when
+  the spreader itself hangs below another sling: 1 t shackles at 60° read 2 t, now 1 t.
+- Slings straight down from a **spreader** stay as they were.
+- The gear window names the slings that limit the set, for example "limited by the 2 lower round slings".
+- **Check your plans again** when a leg has two slings in line. The gear window and the sheet's gear list could be green
+  where they now turn amber or red. Press **Hang on the hook** again for such a load; most of them show the red line that
+  asks for it.
+
 ## 0.2.637 – 22 Dec 2026 – No more crash when windows and panels open or close (task 0821)
 
 - **Fixed:** the app could stop at the next mouse move after a window (Lead motions, Settings, Lifting gear …) was opened

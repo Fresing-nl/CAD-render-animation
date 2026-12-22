@@ -2554,6 +2554,22 @@
    "code": "2d8880f2ab456c4f"
   },
   {
+   "id": "web3d.workshop",
+   "title": "Web 3D model: the workshop on the page – its doors open with the slider",
+   "since": "0.2.640",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0736: the two-room example workshop round the test mill (the set-up of maker.doors) saved as a web 3D model: walls, roof, floor, columns and lamps are on the page, and at 0 / 25 / 50 / 100 % of the slider 'Open the doors' every door part – the roller curtains on their rolls and the sectional's panels too – is within 1 mm of the app; opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_workshop",
+   "code": "8bc3820f9f7182d9"
+  },
+  {
    "id": "web3d.explode",
    "title": "Web 3D model: exploded views as sliders",
    "since": "0.2.420",
@@ -2737,13 +2753,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); then Look: Plain gives the shapes of before",
+   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); Things around at 0 % takes the fence and the vehicles away (task 0815); then Look: Plain gives the shapes of before",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_outdoor_look",
-   "code": "fc2482de94be9c64"
+   "code": "4fdb0553f47b18eb"
   },
   {
    "id": "scene.props",
@@ -3818,6 +3834,22 @@
    "limit": 0.0,
    "fn": "place_use_setup_on",
    "code": "f44732d82f9b4168"
+  },
+  {
+   "id": "place.pattern",
+   "title": "Pattern…: copies in a row, a grid, a circle and along a line, light and working",
+   "since": "0.2.639",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane with its joint: each layout with light copies and with working copies stands where its numbers say; light copies are one object each and follow the original's boom; working copies have their own joints; the number changed later keeps the copies that stay; Remove pattern leaves nothing behind. Speed: 100 light copies and 10 working copies",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "place_pattern",
+   "code": "35720ce9c7798882"
   },
   {
    "id": "place.from_project",
@@ -5065,13 +5097,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke dragged as the brush tool does (each touch's time with its tiles), the Map view's picture, saved and opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green hills with the painted patches",
+   "what": "Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke dragged as the brush tool does (each mouse point's time with its tiles), the Map view's picture, saved and opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green hills with the painted patches",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_terrain",
-   "code": "3b208be9e5da842f"
+   "code": "5384920860806d2b"
   },
   {
    "id": "maker.presets",
@@ -5923,13 +5955,13 @@
     "heavy"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; scaled down 250 m) made round the test crane, a 20-touch raise stroke and a paint stroke dragged as the brush tool does, the project saved (how big) and opened again (how long until the ground is back)",
+   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; scaled down 250 m) made round the test crane, a raise stroke and a paint stroke of 20 mouse points as the brush tool makes them, the raise stroke also as on a big model (drawn over the view, written at the end), the project saved (how big) and opened again (how long until the ground is back)",
    "expected": 60,
-   "shows": "Whether shaping a large ground stays quick on this PC (ms per touch with its tiles), how much it adds to a project, how long it takes to come back when the project opens; memory",
+   "shows": "Whether shaping a large ground stays quick on this PC (ms per mouse point with its tiles), how much it adds to a project, how long it takes to come back when the project opens; memory",
    "not_shown": "The brush tool's drawing of its ring, a render of the ground",
    "limit": 0.0,
    "fn": "heavy_terrain",
-   "code": "25f6a0deb04dc04a"
+   "code": "672d708dd8afe1ec"
   },
   {
    "id": "heavy.roads",
@@ -6946,6 +6978,7 @@
   "place_ground_drag",
   "place_move",
   "place_paste_across",
+  "place_pattern",
   "place_remove",
   "place_use_setup_on",
   "project_in_use_save",
@@ -7053,6 +7086,7 @@
   "web3d_under",
   "web3d_units",
   "web3d_welds",
+  "web3d_workshop",
   "workspace_essentials",
   "workspace_round3"
  ],
@@ -7217,6 +7251,7 @@
    "web3d.lead_motions",
    "web3d.multi_lift",
    "web3d.lifting",
+   "web3d.workshop",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -7294,6 +7329,7 @@
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
+   "place.pattern",
    "place.from_project",
    "place.paste_across",
    "place.remove",
@@ -7728,6 +7764,7 @@
     "web3d.lead_motions",
     "web3d.multi_lift",
     "web3d.lifting",
+    "web3d.workshop",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -7805,6 +7842,7 @@
     "place.copy",
     "place.copy_cable",
     "place.use_setup_on",
+    "place.pattern",
     "place.from_project",
     "place.paste_across",
     "place.remove",
@@ -8093,6 +8131,7 @@
     "tour.ground_upright",
     "tour.remove",
     "tour.copy",
+    "tour.pattern",
     "tour.from_project",
     "tour.paste_across",
     "tour.basics_place",
@@ -8102,6 +8141,7 @@
     "tour.overhead_crane",
     "tour.maker_crane",
     "tour.maker_doors",
+    "tour.doors_page",
     "tour.find_joints",
     "tour.operator",
     "tour.screen",
@@ -8353,6 +8393,7 @@
    "web3d.lead_motions",
    "web3d.multi_lift",
    "web3d.lifting",
+   "web3d.workshop",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -8430,6 +8471,7 @@
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
+   "place.pattern",
    "place.from_project",
    "place.paste_across",
    "place.remove",

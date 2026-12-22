@@ -467,6 +467,9 @@ fresing_render/            the Blender extension (Python package)
                            vessel deck, the vessel at the quay, later the drydock),
                            open_ground.py (task 0638: the ground to the horizon – a mesh with a hole where the terrain lies,
                            its border's heights met, lower under a workshop, hills at the rim –, rows of trees),
+                           quay_place.py (task 0815: what stands on and behind the real quay – ``Place`` = where the road,
+                           ditch and drain run, read by the shapes AND the ground's look (``fr_quay`` on the floor object) –,
+                           the broken edge, fence, gate, vehicles, trees; ``things`` 0 … 1 = "Things around"),
                            studio.py (light looks, light in words, blur and turntable numbers),
                            sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
                            = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
@@ -773,6 +776,10 @@ fresing_render/            the Blender extension (Python package)
                            (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
                            `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
                            `set_up_test` = tour stop outdoor_plants, PC check scene.plants
+    maker_terrain_overlay.py  task 0732: when a terrain stroke is written – ``Writing``: at every mouse point, or (a write
+                           with its scene update takes 60 ms or more: ~11,000 parts and up) when the mouse rests 0.25 s and at
+                           the end, with ``Skin`` drawn over the maker's view until then (numbers only, nothing in bpy.data); an
+                           undo during a stroke puts the ground back first (``_undo_pre``)
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
                            door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;
@@ -1185,6 +1192,11 @@ fresing_render/            the Blender extension (Python package)
                            end card -> the page's `ST.films[0]`; core/web3d_film.py = pose in three's world, thinning
                            between cuts, delta-int JSON, `sample` = what fr_page.js plays; the Film button and the
                            overlays in fr_player.js; `set_up_test` (crane: ride, path, cut, aim) for tests + PC check
+                           web3d_doors.py (task 0736): the **workshop on the page** (its parts = `maker_workshop.WEB_PARTS`) – a roller
+                           curtain, a sectional's panels and an overhead crane's hoist rope are ONE mesh each that the page bends
+                           itself (`_FR_DOOR` per point; formula in core/web3d_doors.py, its twin web/fr_doors.js – change both);
+                           fr_page.js lines marked `// [hall]` / `// [bent]` go only into a page that needs them
+                           (`web3d_env.page_script`), so any other page stays byte for byte; `page` / `worst` = the check of tour + PC check
                            web3d_rope.py (task 0613c): the **hoist rope** – "FR rope <crane>"'s line split by its vertex groups
                            (drum / head / block), each point in the coordinates of a page node that rides on the same joint (`_best`;
                            none shown = left out, the result says so) -> `ST.ropes`; core/web3d_rope.py = the entry + `points`, the

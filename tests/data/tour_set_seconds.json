@@ -59,6 +59,7 @@
  "crane_setup": 5.3,
  "lifting_make": 9.1,
  "place": 2.0,
+ "pattern": 3.0,
  "copy": 2.0,
  "from_project": 3.7,
  "paste_across": 3.5,

@@ -415,9 +415,9 @@ def _ray(scene, depsgraph, o: Vector, d: Vector):
     """The first PART on the ray: (part, polygon, location, normal) or (None, -1, None, None). As ``hover.cast`` (a
     sticker counts as the part under it), but what is not a part – a weld, the floor, the surroundings, the measuring
     objects themselves – is looked through."""
-    from . import decals
+    from . import decals, pattern
     for _k in range(16):
-        hit, loc, normal, index, ob, _m = scene.ray_cast(depsgraph, o, d)
+        hit, loc, normal, index, ob, _m = pattern.cast(scene, depsgraph, o, d)       # (task 0798: a light copy: through)
         if not hit or ob is None:
             return None, -1, None, None
         ob = getattr(ob, "original", ob)
