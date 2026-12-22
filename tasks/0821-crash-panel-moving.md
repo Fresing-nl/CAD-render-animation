@@ -1,6 +1,6 @@
 # 0821 – Crash when the mouse moves after a window or panel was opened or closed ("handler_panel")
 
-**Who:** worker · **Model:** Opus · effort High (a crash inside Blender, hard to see afterwards) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (a crash inside Blender, hard to see afterwards) · **Status:** running (22 Dec) · **Branch:** `claude/cad-render-animation-0821-wicv03`
 **Started by:** lead, 22 Dec 2026 (the owner's crash log and screenshot, 22 Dec ~13:5x, on his PC while making an animation)
 **Area:** `blender/ops_setup.py` (how windows are opened), `blender/form_window.py`, `blender/lead_strip.py`, `blender/editors.py`, `blender/ui_left.py` (`fit_width`), `blender/app_layout.py` (step 6), a new real-app test
 **Not:** the lead motions' own list (0786 fixed that crash; this is another one) · Blender's code
