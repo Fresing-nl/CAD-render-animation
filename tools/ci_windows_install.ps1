@@ -29,8 +29,10 @@
 
   In-app update (task 0020), before step 2 when -OldReleaseZip is given:
   U1. Install.bat of an old build (the same code as version 0.0.1 with the app template of 0.2.10),
-      fresh, with -UpdateUrl pointing at -UpdateRepo (a local copy of the update listing, in a folder with
-      a space and an accent) - or, with -UpdateFrom github, at the real newest release on GitHub.
+      fresh, with -UpdateUrl pointing at -UpdateRepo (a local copy of the release files, in a folder with
+      a space and an accent; -UpdateShare: named as a network share, \\localhost\C$\...) - or, with -UpdateFrom github,
+      at the real newest release on GitHub. With -UpdateRepo the app has no network (task 0790): every web address
+      goes to a proxy nothing answers at.
   U2. The old app (in the background) runs tools/update_test_blender.py: it must find -Expect, press
       Update now and close; update_helper.py installs the update and starts the app again with "-- after",
       which checks the new version, the message and the app template.
@@ -61,6 +63,7 @@ param(
     [switch]$Uninstall,
     [string]$OldReleaseZip,          # in-app update test: install this first, then update it in the app
     [string]$UpdateRepo,             # ...from this local update listing (index.json + zip + changelog.json)
+    [switch]$UpdateShare,            # ...named as a network share (task 0790)
     [string]$UpdateFrom = "",        # ...or from this address ("github" = the newest release on GitHub)
     [string]$Expect = "",            # the version the update must bring (default: the one in -ReleaseZip)
     [switch]$OnlyUpdate,
@@ -461,6 +464,10 @@ if ($Uninstall) {
             if (Test-Path -LiteralPath $repoCopy) { Remove-Item -LiteralPath $repoCopy -Recurse -Force }
             Copy-Item -LiteralPath $UpdateRepo -Destination $repoCopy -Recurse
             $url = ([Uri](Join-Path $repoCopy "index.json")).AbsoluteUri
+            if ($UpdateShare) {
+                $url = "\\localhost\" + $repoCopy.Substring(0, 1) + "`$" + $repoCopy.Substring(2) + "\index.json"
+                if (-not (Test-Path -LiteralPath $url)) { throw "this machine does not open its own share $url" }
+            }
         } elseif ($UpdateFrom -and $UpdateFrom -ne "github") {
             $url = $UpdateFrom
         }
@@ -487,12 +494,15 @@ if ($Uninstall) {
             $env:FRESING_UPDATE_RESTART = ConvertTo-Json -Compress @($exe.FullName, "--background", "--python-exit-code", "1",
                                                                      "--python", $script, "--", "after", $after)
             Note "The old app looks for an update, presses Update now and closes"
+            $proxies = "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"
+            if ($UpdateRepo) { foreach ($v in $proxies) { Set-Item "Env:$v" "http://127.0.0.1:9" } }     # no network
             $t0 = Get-Date
             $log = Join-Path $OutDir "update_before_blender.log"
             $p = Start-Process -FilePath $exe.FullName -ArgumentList @("--background", "--python-exit-code", "1", "--python",
                     "`"$script`"", "--", "before", "`"$before`"") -NoNewWindow -PassThru `
                     -RedirectStandardOutput $log -RedirectStandardError (Join-Path $OutDir "update_before_blender.stderr.log")
             $null = $p.Handle
+            if ($UpdateRepo) { foreach ($v in $proxies) { Remove-Item "Env:$v" -ErrorAction SilentlyContinue } }
             if (-not $p.WaitForExit(10 * 60 * 1000)) {
                 & taskkill /T /F /PID $p.Id | Out-Null
                 Problem "the old app did not close within 10 minutes"

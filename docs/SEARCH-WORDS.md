@@ -17,6 +17,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | --- | --- |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
+| good camera, best camera, best angle, camera angle, suggest a camera, camera suggestion, composition, automatic camera | #propose-shots |
 | arrow, arrows, pointer, callout, callouts, leader line, annotation, text arrows, text arrows pointing at parts, pointing at parts, text on the parts | #labels |
 | label with a line, label with a line to a part, a line from a label to a part | #how-labels |
 | preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
@@ -30,9 +31,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
+| pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
+| shed, store, office, warehouse, buildings, yard, parking, apron, levelling, move a building, place a building | #outdoor-buildings |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
-| spin, spinning, rotate, 360, all round, turn around | #turntable |
+| spin, spinning, rotate, 360, all round, turn around, draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
 | explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |
 | unscrew, screw out, bolts turn, nuts turn, thread, turning bolts, screwing | #unscrew-fasteners |
@@ -49,7 +52,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | winch, reel, spool, hoist drum | #drums |
 | conveyor, crawler, caterpillar, sprocket | #tracks |
 | tensioner, tensioners, caterpillar, squeeze, pads, grip, grips | #grip |
-| mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station | #along |
+| mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
@@ -87,8 +90,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lift plan, rigging plan, lifting plan, kraan, hijsplan, kran, hebeplan | #lifting |
 | capacity, load chart, swl, wll | #lifting-hook |
 | sling, slings, shackle, shackles, spreader bar | #lifting-rigging |
-| make my own spreader, make my own spreader beam, my own spreader | #lifting-own-gear |
 | beam with slings round it, slings round a part from a spreader, sling round a beam hung from a spreader | #lifting-wrap-spreader |
+| basket across two padeyes, sling under a beam to two padeyes, one sling both ends on a spreader, cradle sling, sling with two ends up | #lifting-wrap-across |
 | new revision, new model version, changed model, reimport | #update-model |
 | undo, back to start | #back-to-cad |
 | centre of gravity, cog, center of gravity | #lifting-cog |
@@ -98,8 +101,10 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colours, colour code, colour numbers | #scheme-from-ral |
 | several weathers, all weathers, weather variants | #each-weather |
 | first job, beginner, quick job, newcomer | #job-cards |
-| spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, padeye, lifting tool | #lifting-own-gear |
+| spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, make my own spreader, make my own spreader beam, padeye, lifting tool | #lifting-own-gear |
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
+| add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall | #maker-cranes |
+| template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |
 | where used, used where, which lists, which joint moves it, part in lists, find part | #find-in |
 | step sheets, step by step, assembly manual, build instructions, fitting instructions, bill of materials per step, assembly drawing | #assembly-instructions |
 | level, assembly level, select parent, select the whole assembly, select sub-assembly, pick level, breadcrumb, page up, page down | #pick-row |
@@ -118,10 +123,10 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | company logo on the machine, sticker, our logo, logo on the machine, aufkleber | #how-customer-logo, #decals |
 | vessel at work step, vessel work step, the vessel step, step of the vessel at work | #vessel-work-step |
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
-| draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
 | password, passcode, pin code, code for the client view, lock the laptop, hand over the laptop, customer cannot leave, lock with a pin | #client-pin |
 | person for size, person next to the machine, show a person next to the machine for size, human for scale | #props |
 | select other, part behind, behind another part, hidden part, part behind another, alt click, select menu, select the part behind | #pick-from-list |
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
+| find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |

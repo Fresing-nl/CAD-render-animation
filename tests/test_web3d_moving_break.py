@@ -707,7 +707,8 @@ def _rigid_world(bpy, sc, doc, binary, job, ob, frames):
 
 
 def test_part_with_other_modifiers(blender, tmp_path):
-    """A Subdivision modifier on one CAD part (SHAPE: its evaluated mesh), a Geometry Nodes modifier that moves
+    """A Subdivision modifier on one CAD part (its evaluated mesh, riding like any part since task 0735 – before, a
+    SHAPE that stood still on a slider), a Geometry Nodes modifier that moves
     another part with the scene time (RIGID: node animation): no crash, the shapes and moves the app draws."""
     bpy = blender
     sc = fresh(bpy, "test_spool.step", spool_model, tmp_path)
@@ -719,8 +720,14 @@ def test_part_with_other_modifiers(blender, tmp_path):
     g.node_group = _gn_tree(bpy, "move", "move")
     sc.frame_set(1)
     job, out, doc, binary = export(sc, tmp_path, animation=True)
-    assert job._drawn.kind(sub) == "SHAPE" and job._drawn.kind(mov) == "RIGID", out["drawn"]
+    assert sub.name in job._drawn.levels and job._drawn.kind(mov) == "RIGID", out["drawn"]
     node = next(n for o, n in job._nodes if o == sub)
+    chans, fps = channels(doc, binary), sc.render.fps / sc.render.fps_base
+    for f in (1, 60, 133, 200):                                # its place on the page, frame by frame
+        sc.frame_set(f)
+        page = node_matrix(doc, chans, node, (f - sc.frame_start) / fps)
+        assert np.abs(page - np.array(sub.matrix_world)).max() < 1e-3, f
+    sc.frame_set(1)
     prim = prim_of(doc, node)
     tri = sum(len(p.vertices) - 2 for p in sub.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons)
     assert doc["accessors"][prim["indices"]]["count"] == 3 * tri

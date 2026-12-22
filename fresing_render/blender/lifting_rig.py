@@ -802,6 +802,9 @@ def _key(scene, load) -> list:
     if len(load.wraps):                # task 0604e: the spots of the slings round a part
         key.append([(w.node, w.obj.name if w.obj else "", [round(x, 5) for x in w.co], [round(x, 4) for x in w.axis])
                     for w in load.wraps])
+    if len(load.wraps) >= 3 or (len(load.points) >= 3 and (spreader_of(load) is not None if load.get(SET_KEY)
+                                                           else bool(load.spreader))):
+        key.append("two carry")        # task 0812: a hang from before it planned these drops too mildly – out of date
     stamp = project_stamp(scene)
     if stamp:                          # task 0607: a changed project copy (Use the new one) marks the hang out of date
         key.append([list(x) for x in stamp])
@@ -866,7 +869,8 @@ def wrap_words(w: dict) -> str:
     """'Sling A round PIPE – choke 120°, 1.60 t' – one sling round a part in Rigging's list (``w``: a row of the
     result's ``wraps``)."""
     what = f"Sling {w['name']}" + (f" round {w['part']}" if w.get("part") else "")
-    hitch = w["hitch"] + (" twice" if int(w.get("wraps", 1)) >= 2 else "")
+    hitch = w["hitch"] + (" twice" if int(w.get("wraps", 1)) >= 2 else "") + (" across two padeyes" if w.get("across")
+                                                                                else "")
     if w["hitch"] == "choke" and w.get("angle") is not None:
         hitch += f" {ut.deg(w['angle'], 0)}"
     return f"{what} – {hitch}, {ut.t(core.tonnes(w['wll']), 2)}" if w.get("wll") else f"{what} – {hitch}, not rated"
@@ -891,21 +895,28 @@ def _wrap_results(scene, h, used, load) -> dict:
                      "length": lg.length, "planned": lg.force, "sling": path.name if path is not None else lg.name,
                      "bottom_rest": [float(x) for x in (Pi @ np.r_[np.asarray(lg.bottom, float), 1.0])[:3]]})
     for path in res.paths:
-        carried = CW.carried_by(path.hitch, [lg for lg in h.legs if owner.get(lg.name) is path])   # task 0689
+        carried = CW.carried_by(path.hitch, [lg for lg in h.legs if owner.get(lg.name) is path],   # task 0689
+                                path.across)
         r = path.rating
         wll = float(r.wll) if r is not None else 0.0
-        use = carried / wll if wll > 0 else None
+        mine = [lg for lg in h.legs if owner.get(lg.name) is path]
+        plan = CW.planned_by(carried, path.hitch, mass, len(res.paths), max((lg.angle for lg in mine), default=0.0),
+                             used.get("spreader") is not None, MODES[load.leg_mode])   # task 0812: two carry
+        use = plan / wll if wll > 0 else None
         status = _wrap_status(path, use)
         row = {"end": path.end, "name": path.name, "part": used.get("parts", {}).get(path.end, ""),
                "kind": path.kind, "hitch": path.hitch, "wraps": int(path.wraps),
                "angle": (path.choke or {}).get("angle"), "wll": wll, "factor": float(r.factor) if r else 0.0,
                "straight": float(path.wll), "carried": carried, "use": use, "status": status,
                "rating": r.words if r else "", "checks": [list(c) for c in (r.checks if r else [])]}
+        if path.across:                                  # task 0655e: only then, so older results read the same
+            row["across"] = True
         row["words"] = wrap_words(row)
         wraps.append(row)
         bad = [c for c in (r.checks if r else []) if c[0] != "ok"]
         msg = bad[0][1] if bad else (r.words if r else "")
-        title = f"sling {path.name}" + (f" round {row['part']}" if row["part"] else "") + f" ({path.hitch})"
+        title = (f"sling {path.name}" + (f" round {row['part']}" if row["part"] else "")
+                 + f" ({path.hitch}{' across two padeyes' if path.across else ''})")
         parts.append({"title": title, "status": status, "use": use, "message": msg})
     worst = max((p["status"] for p in parts), key=lambda x: core._RANK.get(x, 1), default=core.NOT_CHECKED)
     use = max((p["use"] for p in parts if p["use"] is not None), default=None)
@@ -975,6 +986,8 @@ def wrap_rows(scene, load) -> list:
     ends = wrap_ends(load)
     if not ends:
         return []
+    from ..core import lifting_set as LS
+    flat = LS.flatten(set_of(load))
     r = result(load)
     if r is not None and r.get("wraps") and load.rig_state != "NONE" and not stale(scene, load):
         return [w["words"] for w in r["wraps"]]
@@ -986,7 +999,8 @@ def wrap_rows(scene, load) -> list:
             out.append(f"Sling {name} – pick the spot on the part in the Lifting gear window")
             continue
         part = str(p.obj.get(build.PROP_NAME) or p.obj.name)
-        hitch = n.get("hitch", "choke") + (" twice" if int(n.get("wraps", 1) or 1) >= 2 else "")
+        hitch = (n.get("hitch", "choke") + (" twice" if int(n.get("wraps", 1) or 1) >= 2 else "")
+                 + (" across two padeyes" if LS.across(flat, n["id"]) else ""))
         out.append(f"Sling {name} round {part} – {hitch}")
     return out
 
@@ -1824,3 +1838,12 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
     forces = ", ".join(f"{lg['name']} {core.tonnes(lg['force'] / core.G):.2f} t at {lg['angle']:.0f}°"
                        for lg in r["legs"])
     return f"{load.name} on {crane.name}: tilt {r['tilt']:.1f}°, legs {forces}"
+
+
+def web_objects(scene) -> list:
+    """Task 0735, for the web 3D page (``web3d.hooks``): every piece of rigging drawn on a hook – shackles, slings,
+    links, spreader, own gear, slings round a part. All of it is stiff: a piece rides on the hook, the hang or its part."""
+    return [ob for ob in scene.objects if ob.get(TAG) and ob.type == "MESH"]
+
+
+WEB_PARTS = web_objects

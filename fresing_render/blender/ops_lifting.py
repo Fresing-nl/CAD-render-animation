@@ -401,7 +401,8 @@ class FRESING_OT_lifting_move(_Placer, bpy.types.Operator):
         c = self._crane_item(context)
         if c is None:
             return False
-        return ((lifting.location_of(c) - self._was[0]).length > 1e-6
+        # 0.1 mm: the same spot under the mouse comes back a few micrometres off (float32; 2.4 um in task 0638)
+        return ((lifting.location_of(c) - self._was[0]).length > 1e-4
                 or abs(lifting.heading_of(c) - self._was[1]) > 1e-6)
 
     def modal(self, context, event):
@@ -1019,6 +1020,7 @@ class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
     project's outputs folder. For a load in a multi-crane lift: one sheet per crane and the combined sheet, with the
     drawings at each event"""
     bl_idname = "fresing.lifting_plan_sheet"
+    fr_try_gate = "writes the model out to a file"  # task 0777
     bl_label = "Plan sheet (PDF)…"
     bl_options = {"REGISTER"}
 

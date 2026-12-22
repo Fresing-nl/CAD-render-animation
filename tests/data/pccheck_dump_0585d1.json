@@ -455,6 +455,22 @@
    "code": "b0b87f5f2e8d5766"
   },
   {
+   "id": "lifting.wrap_across",
+   "title": "One sling across two padeyes: a basket under a box beam, one end up to each padeye of the SB-10",
+   "since": "0.2.620",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0655e: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without the window – the card 'Beam + 2 slings round a part', sling B taken off, sling A made 6 m long and set to Hitch > 2 padeyes, its spot clicked on the beam's middle, Put on the load – then hung on the AT-40's hook: the beam level (< 0.5°), the sling's two legs within 2 % of each other, no C4 row red; a small picture of it (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_wrap_across",
+   "code": "7d7c3668e24d38e9"
+  },
+  {
    "id": "lifting.gear_fold",
    "title": "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold",
    "since": "0.2.450",
@@ -954,6 +970,22 @@
    "code": "acfca369c1dfee2f"
   },
   {
+   "id": "joints.find",
+   "title": "Find joints: the app looks for what can move",
+   "since": "0.2.623",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, the trolley from its name (not ticked by itself); made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_find",
+   "code": "108c463b64b7b0f0"
+  },
+  {
    "id": "joints.stack",
    "title": "Joints: slide riding on a rotate (stack)",
    "since": "0.2.10",
@@ -1274,6 +1306,22 @@
    "code": "90b181ac7f00491d"
   },
   {
+   "id": "motion.lay_window",
+   "title": "Lay line window: the stations found, a forgotten tensioner marked, the cable made",
+   "since": "0.2.624",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model: Find stations lists carousel, guide sheave, both tensioners, two deck rollers and the chute, Into the sea adds the seabed. Without the tensioners the list marks the two rows the cable runs into the machine between and one button puts the tensioner back. Make the cable gives ONE cable of 119.5 m from the carousel to the seabed (task 0532e)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_lay_window",
+   "code": "184f98552486e8d8"
+  },
+  {
    "id": "cables.grip",
    "title": "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
    "since": "0.2.477",
@@ -1383,7 +1431,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_track_drive",
-   "code": "13902155b2d48e65"
+   "code": "674cb51bff91829e"
   },
   {
    "id": "motion.hose_clash",
@@ -2458,6 +2506,22 @@
    "code": "c9112e6b41bf16a7"
   },
   {
+   "id": "web3d.lifting",
+   "title": "Web 3D model: the lifting gear on the page – slings round a beam, the spreader, its legs, the link",
+   "since": "0.2.625",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0735: the box beam of test_wrap.step on two web slings under the built-in spreader beam SB-10, hung on an AT-40 (the set-up of lifting.wrap_spreader), saved as a web 3D model: all six pieces between hook and beam are on the page, at 0 / 25 / 50 / 75 / 100 % of the slider 'Swing the beam' within 1 mm of the app; opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_lifting",
+   "code": "2d8880f2ab456c4f"
+  },
+  {
    "id": "web3d.explode",
    "title": "Web 3D model: exploded views as sliders",
    "since": "0.2.420",
@@ -2634,6 +2698,22 @@
    "code": "310b07430a2dff3b"
   },
   {
+   "id": "scene.outdoor_look",
+   "title": "Outdoors: open ground, a real ship, a quay in use",
+   "since": "0.2.625",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); then Look: Plain gives the shapes of before",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_outdoor_look",
+   "code": "fc2482de94be9c64"
+  },
+  {
    "id": "scene.props",
    "title": "Props for scale and people in detail",
    "since": "0.2.124",
@@ -2762,6 +2842,22 @@
    "code": "6efdf2e8f316fc50"
   },
   {
+   "id": "scene.shots",
+   "title": "Propose three shots: rules kept over the whole motion",
+   "since": "0.2.615",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Propose three shots on the test crane with its boom going up in an animation: three cameras in the list, every rule of a good picture kept, the whole motion inside the first two pictures, no two alike; Three others changes them, a renamed one stays; the first one rendered with the boom up",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_shots",
+   "code": "a1dbd9aecd3b8610"
+  },
+  {
    "id": "scene.format_fit",
    "title": "A new picture shape keeps the model in the picture",
    "since": "0.2.330",
@@ -2839,7 +2935,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_curve",
-   "code": "9ca357cf4843d9df"
+   "code": "b3c141b53ce4869a"
   },
   {
    "id": "video.finishing",
@@ -3155,6 +3251,22 @@
    "limit": 0.0,
    "fn": "video_labels",
    "code": "550ba807ed994737"
+  },
+  {
+   "id": "video.multi_lift",
+   "title": "Each crane's share over a video of a multi-crane lift",
+   "since": "0.2.616",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two cranes lift a 12 t beam in a 10 s animation; two frames half way go through the background queue as an MP4: a panel at the bottom left says 6.0 t · 50 % for each crane",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "video_multi_lift",
+   "code": "59df9473b064db90"
   },
   {
    "id": "queue.frame_shown",
@@ -3981,19 +4093,19 @@
   },
   {
    "id": "app.lessons",
-   "title": "Lessons: the crane in Build it yourself to the end, Show me's first three steps",
+   "title": "Lessons: the crane in Build it yourself to the end, Show me's first four steps",
    "since": "0.2.189",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (13 steps: joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (14 steps: Find joints, joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "505eed6909fa2bc0"
+   "code": "6ac756d8f6479cef"
   },
   {
    "id": "app.lesson_lay",
@@ -4106,6 +4218,38 @@
    "limit": 0.0,
    "fn": "app_lesson_ship_at_sea",
    "code": "4bdda6204bba6ba0"
+  },
+  {
+   "id": "app.lesson_second_end",
+   "title": "Lesson The second end over the quadrant in Build it yourself",
+   "since": "0.2.621",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0772 step by step with Do it for me: the cable end into the sea, the lift wire kept tight, the end let go and settling on the seabed, a pulley reached only when the frame has tilted, built; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_second_end",
+   "code": "a11418d501057324"
+  },
+  {
+   "id": "app.lesson_lay_film",
+   "title": "Lesson A lay as a client film in Build it yourself",
+   "since": "0.2.621",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0772 step by step with Do it for me: a lead motion for the lay, the cameras, the tensioner opening, captions, a label and the logo, built, queued as a Draft video, the 3D page with the Film; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_lay_film",
+   "code": "8390eae97246d7d3"
   },
   {
    "id": "assets.looks",
@@ -4334,7 +4478,7 @@
   {
    "id": "panel.addon_guard",
    "title": "A program that lets others in: the app warns and the Client view stays off",
-   "since": "next",
+   "since": "0.2.613",
    "modes": [
     "full"
    ],
@@ -4818,6 +4962,22 @@
    "code": "3b7363fe024c75db"
   },
   {
+   "id": "maker.crane",
+   "title": "Surroundings maker: an overhead crane that follows the workshop",
+   "since": "0.2.622",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – 10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to 16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay; Lift and move from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across the hall on its rails, the hook hanging over the mill, the lamps above the crane",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_crane",
+   "code": "9eb084e5f3b2be6c"
+  },
+  {
    "id": "lifting.own_gear_use",
    "title": "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own model and checked with its own WLL",
    "since": "0.2.471",
@@ -4850,6 +5010,38 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.presets",
+   "title": "Surroundings maker: a ready-made hall, saved, used again and saved as an environment",
+   "since": "0.2.625",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, the project left as it was; the hall rendered small from inside (processor, draft): judge a large hall with columns along its walls, the mill in the middle under rows of lamps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_presets",
+   "code": "6ab9fd73f230d7e4"
+  },
+  {
+   "id": "maker.buildings",
+   "title": "Surroundings maker: buildings and a yard on the ground, one moved",
+   "since": "0.2.626",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only its light form is worked out), put down and moved back (walls, aprons and ground made once each); every building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge the buildings level on the hill, the grass up to their gravel strips, the dark yard with no grass in it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_buildings",
+   "code": "70f586a3a578b783"
+  },
+  {
    "id": "maker.without_model",
    "title": "Surroundings maker without a model: the place first, the machine later",
    "since": "0.2.577",
@@ -4863,7 +5055,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_without_model",
-   "code": "d30807427b2c1fca"
+   "code": "f7f22ccc7ca9e67b"
   },
   {
    "id": "maker.terrain_photo",
@@ -5026,6 +5218,22 @@
    "code": "96031c53221a2505"
   },
   {
+   "id": "scene.water",
+   "title": "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them",
+   "since": "0.2.619",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge water in dug banks and a river that follows the ground, nothing pink, black or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_water_line",
+   "code": "94c290b7d834c7c9"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -5042,9 +5250,25 @@
    "code": "29a72b95b72df896"
   },
   {
+   "id": "lifting.sling_table",
+   "title": "A company's own sling colours: a table saved to a folder, a sling given its size, the look kept without the folder",
+   "since": "0.2.627",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0657d: the invented table 'Example Lifting Ltd slings' saved as the table window saves it into a temporary Lifting equipment folder; the pipe of test_wrap.step on two slings round it, sling A given the table's 3.2 t blue row, Put on the load – drawn blue and 62 mm wide, sling B the EN 1492 green 2 t; the project saved, the folder gone, the project opened again: the same colours and drawn slings",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_sling_table",
+   "code": "5d01e96aff4e4b9f"
+  },
+  {
    "id": "looks.words",
    "title": "Looks from words: the parts get the looks typed",
-   "since": "next",
+   "since": "0.2.614",
    "modes": [
     "full"
    ],
@@ -5056,6 +5280,22 @@
    "limit": 0.0,
    "fn": "looks_words",
    "code": "df9e461f469ca4d4"
+  },
+  {
+   "id": "lifting.hooks",
+   "title": "Lifting plan: the cranes' hooks up close",
+   "since": "0.2.628",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807a: the AT-40 (single hook), the CC-300 (double hook) and the KB-50 (ball with a hook) placed from the library: each has the hook for its load, a latch per hook, a sheave per loop of rope, a plate with its own rated load, its seat on the hook point the plan counts with (within 3 mm) and steel all the way under it; the test load on the AT-40's hook, a picture of it from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_hooks",
+   "code": "7cf17a1bc92a1d30"
   },
   {
    "id": "heavy.scene",
@@ -5644,6 +5884,42 @@
    "limit": 0.0,
    "fn": "heavy_maker_workshop",
    "code": "e7717a1f0159c339"
+  },
+  {
+   "id": "heavy.move_building",
+   "title": "Big machine: a building on the ground dragged and put down",
+   "since": "0.2.626",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "A 160 m ground with hills and a hall, an office and a store on it made round the 3,000-part machine; the store dragged 60 steps (only its light form is worked out) and put down five times – its walls, door, apron and the ground under it made once each time",
+   "expected": 60,
+   "shows": "Whether moving a building stays quick with a big model in the project: a step of the drag (the aim: a few ms at most, whatever the model) and the release (about 0.2 s on the 4-core test machine)",
+   "not_shown": "The drag in the window itself (what the graphics card draws), your own workshops",
+   "limit": 0.0,
+   "fn": "heavy_move_building",
+   "code": "b6829c69c29a8784"
+  },
+  {
+   "id": "heavy.maker_crane",
+   "title": "Big machine: an overhead crane in the workshop round it follows the hall",
+   "since": "0.2.622",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "The made-up hall of the Surroundings maker built round the 3,000-part machine, a crane added by the hall's size, then the hall's eaves changed five times: each time the crane is made again in its place, its joints kept",
+   "expected": 40,
+   "shows": "How long Add crane takes in a big project (measured on the 4-core test machine with 25,000 other objects: 4–6 s) and how long a change of the hall takes with the crane in it (the crane's own part there 0.2–0.3 s)",
+   "not_shown": "A corner dragged with the mouse (the crane stands still meanwhile and follows at the release)",
+   "limit": 0.0,
+   "fn": "heavy_maker_crane",
+   "code": "b9fa862cd0b5cc64"
   },
   {
    "id": "heavy.crane_drag",
@@ -6285,6 +6561,7 @@
   "_lost_views",
   "_mean_light",
   "_mill_scene",
+  "_move_store",
   "_ob",
   "_ob_v",
   "_own_time_test",
@@ -6331,6 +6608,8 @@
   "app_lesson_drums",
   "app_lesson_into_sea",
   "app_lesson_lay",
+  "app_lesson_lay_film",
+  "app_lesson_second_end",
   "app_lesson_ship_at_sea",
   "app_lesson_tensioner",
   "app_lesson_winch_film",
@@ -6401,6 +6680,7 @@
   "import_up_axis",
   "joint_arrows",
   "joints_cylinder",
+  "joints_find",
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
@@ -6417,6 +6697,7 @@
   "lifting_ground",
   "lifting_hang",
   "lifting_hook",
+  "lifting_hooks",
   "lifting_make",
   "lifting_multi_sheet",
   "lifting_multi_slider",
@@ -6428,8 +6709,10 @@
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
+  "lifting_sling_table",
   "lifting_user_tests",
   "lifting_wrap",
+  "lifting_wrap_across",
   "lifting_wrap_spreader",
   "lifting_zones",
   "line",
@@ -6453,14 +6736,18 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_buildings",
+  "maker_crane",
   "maker_doors",
   "maker_kept",
   "maker_looks",
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
+  "maker_presets",
   "maker_terrain",
   "maker_terrain_photo",
+  "maker_water_line",
   "maker_without_model",
   "maker_workshop",
   "milling_air",
@@ -6489,6 +6776,7 @@
   "motion_gcode",
   "motion_hose_clash",
   "motion_hover",
+  "motion_lay_window",
   "motion_moving_cable",
   "motion_paths",
   "motion_realistic",
@@ -6551,6 +6839,7 @@
   "scene_hall_floor",
   "scene_looks",
   "scene_ocean_types",
+  "scene_outdoor_look",
   "scene_props",
   "scene_render_view",
   "scene_render_view_window",
@@ -6560,6 +6849,7 @@
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
+  "scene_shots",
   "scene_turntable",
   "scene_vessel_motion",
   "scene_vessel_on_type",
@@ -6594,6 +6884,7 @@
   "video_email_clip",
   "video_finishing",
   "video_labels",
+  "video_multi_lift",
   "video_quick_look",
   "view_measure",
   "view_size_export",
@@ -6614,6 +6905,7 @@
   "web3d_export",
   "web3d_film",
   "web3d_lead_motions",
+  "web3d_lifting",
   "web3d_milling",
   "web3d_moving",
   "web3d_multi_lift",
@@ -6655,6 +6947,7 @@
    "lifting.gear_window",
    "lifting.wrap",
    "lifting.wrap_spreader",
+   "lifting.wrap_across",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -6686,6 +6979,7 @@
    "workspace.essentials",
    "workspace.round3",
    "joints.rotate",
+   "joints.find",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -6706,6 +7000,7 @@
    "motion.sea_bends",
    "cables.lay_line",
    "cables.lay_route",
+   "motion.lay_window",
    "cables.grip",
    "cables.big_part",
    "cables.along",
@@ -6780,6 +7075,7 @@
    "outputs.customer",
    "web3d.lead_motions",
    "web3d.multi_lift",
+   "web3d.lifting",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -6791,6 +7087,7 @@
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
+   "scene.outdoor_look",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -6799,6 +7096,7 @@
    "scene.render_view_window",
    "scene.views",
    "scene.camera_names",
+   "scene.shots",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -6823,6 +7121,7 @@
    "render.eevee",
    "queue.video",
    "video.labels",
+   "video.multi_lift",
    "queue.frame_shown",
    "queue.schemes",
    "queue.eevee",
@@ -6881,6 +7180,8 @@
    "assets.small",
    "app.lesson_into_sea",
    "app.lesson_ship_at_sea",
+   "app.lesson_second_end",
+   "app.lesson_lay_film",
    "assets.looks",
    "assets.use_new",
    "panel.two",
@@ -6921,8 +7222,11 @@
    "maker.looks",
    "maker.doors",
    "maker.kept",
+   "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.presets",
+   "maker.buildings",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
@@ -6934,8 +7238,11 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
+   "scene.water",
    "app.client_pin",
-   "looks.words"
+   "lifting.sling_table",
+   "looks.words",
+   "lifting.hooks"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -6970,6 +7277,8 @@
    "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
+   "heavy.move_building",
+   "heavy.maker_crane",
    "heavy.crane_drag"
   ],
   "ci_layout.requires": {
@@ -7102,6 +7411,12 @@
    "heavy.maker_workshop": [
     "heavy.import"
    ],
+   "heavy.move_building": [
+    "heavy.import"
+   ],
+   "heavy.maker_crane": [
+    "heavy.import"
+   ],
    "heavy.crane_drag": [
     "heavy.import"
    ]
@@ -7136,6 +7451,7 @@
     "lifting.gear_window",
     "lifting.wrap",
     "lifting.wrap_spreader",
+    "lifting.wrap_across",
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
@@ -7167,6 +7483,7 @@
     "workspace.essentials",
     "workspace.round3",
     "joints.rotate",
+    "joints.find",
     "joints.stack",
     "joints.sits_on",
     "joints.show",
@@ -7187,6 +7504,7 @@
     "motion.sea_bends",
     "cables.lay_line",
     "cables.lay_route",
+    "motion.lay_window",
     "cables.grip",
     "cables.big_part",
     "cables.along",
@@ -7261,6 +7579,7 @@
     "outputs.customer",
     "web3d.lead_motions",
     "web3d.multi_lift",
+    "web3d.lifting",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -7272,6 +7591,7 @@
     "scene.vessel_work",
     "scene.hall",
     "scene.hall_floor",
+    "scene.outdoor_look",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -7280,6 +7600,7 @@
     "scene.render_view_window",
     "scene.views",
     "scene.camera_names",
+    "scene.shots",
     "scene.format_fit",
     "scene.blur",
     "scene.turntable",
@@ -7304,6 +7625,7 @@
     "render.eevee",
     "queue.video",
     "video.labels",
+    "video.multi_lift",
     "queue.frame_shown",
     "queue.schemes",
     "queue.eevee",
@@ -7362,6 +7684,8 @@
     "assets.small",
     "app.lesson_into_sea",
     "app.lesson_ship_at_sea",
+    "app.lesson_second_end",
+    "app.lesson_lay_film",
     "assets.looks",
     "assets.use_new",
     "panel.two",
@@ -7402,8 +7726,11 @@
     "maker.looks",
     "maker.doors",
     "maker.kept",
+    "maker.crane",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.presets",
+    "maker.buildings",
     "maker.without_model",
     "maker.terrain_photo",
     "scene.plants",
@@ -7415,8 +7742,11 @@
     "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready",
+    "scene.water",
     "app.client_pin",
-    "looks.words"
+    "lifting.sling_table",
+    "looks.words",
+    "lifting.hooks"
    ],
    "heavy": [
     "heavy.scene",
@@ -7451,6 +7781,8 @@
     "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
+    "heavy.move_building",
+    "heavy.maker_crane",
     "heavy.crane_drag"
    ],
    "tour": [
@@ -7477,6 +7809,7 @@
     "tour.vessel_type",
     "tour.fine_sea",
     "tour.weather",
+    "tour.outdoor_look",
     "tour.weather_step",
     "tour.start_scene",
     "tour.night",
@@ -7494,8 +7827,12 @@
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.water_bodies",
+    "tour.outdoor_buildings",
+    "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
+    "tour.maker_hall",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -7542,6 +7879,7 @@
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
+    "tour.lay_window",
     "tour.lay_touchdown",
     "tour.lay_whole",
     "tour.vessel_work",
@@ -7554,6 +7892,8 @@
     "tour.into_sea",
     "tour.ship_at_sea",
     "tour.copies",
+    "tour.second_end",
+    "tour.lay_film",
     "tour.update",
     "tour.mesh_import",
     "tour.lifting_place",
@@ -7563,8 +7903,12 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.lifting_sling_table",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
+    "tour.lifting_page",
+    "tour.multi_lift_film",
+    "tour.lifting_wrap_across",
     "tour.lifting_multi_window",
     "tour.lifting_own_gear",
     "tour.lifting_path",
@@ -7595,7 +7939,9 @@
     "tour.film",
     "tour.sits_on",
     "tour.overhead_crane",
+    "tour.maker_crane",
     "tour.maker_doors",
+    "tour.find_joints",
     "tour.operator",
     "tour.screen",
     "tour.screen_pause",
@@ -7629,6 +7975,7 @@
     "tour.setup",
     "tour.still",
     "tour.blur",
+    "tour.shots",
     "tour.turntable",
     "tour.finishing",
     "tour.labels",
@@ -7714,6 +8061,7 @@
    "lifting.gear_window",
    "lifting.wrap",
    "lifting.wrap_spreader",
+   "lifting.wrap_across",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -7745,6 +8093,7 @@
    "workspace.essentials",
    "workspace.round3",
    "joints.rotate",
+   "joints.find",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -7765,6 +8114,7 @@
    "motion.sea_bends",
    "cables.lay_line",
    "cables.lay_route",
+   "motion.lay_window",
    "cables.grip",
    "cables.big_part",
    "cables.along",
@@ -7839,6 +8189,7 @@
    "outputs.customer",
    "web3d.lead_motions",
    "web3d.multi_lift",
+   "web3d.lifting",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -7850,6 +8201,7 @@
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
+   "scene.outdoor_look",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -7858,6 +8210,7 @@
    "scene.render_view_window",
    "scene.views",
    "scene.camera_names",
+   "scene.shots",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -7882,6 +8235,7 @@
    "render.eevee",
    "queue.video",
    "video.labels",
+   "video.multi_lift",
    "queue.frame_shown",
    "queue.schemes",
    "queue.eevee",
@@ -7940,6 +8294,8 @@
    "assets.small",
    "app.lesson_into_sea",
    "app.lesson_ship_at_sea",
+   "app.lesson_second_end",
+   "app.lesson_lay_film",
    "assets.looks",
    "assets.use_new",
    "panel.two",
@@ -7980,8 +8336,11 @@
    "maker.looks",
    "maker.doors",
    "maker.kept",
+   "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.presets",
+   "maker.buildings",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
@@ -7993,8 +8352,11 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
+   "scene.water",
    "app.client_pin",
-   "looks.words"
+   "lifting.sling_table",
+   "looks.words",
+   "lifting.hooks"
   ]
  }
 }

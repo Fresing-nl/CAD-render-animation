@@ -286,3 +286,49 @@ def test_both_pages_draw_in_every_state_with_the_same_rows(scene):
     assert any(x[0] == "menu" for x in lay.seen)
     lay, _k = shape(lambda la: OMP._menu(la, "fresing.ws_preset_use"))
     assert sum(x[0] == "operator" for x in lay.seen) == 5
+
+
+def test_save_as_environment(scene, tmp_path):
+    """Task 0625d: the workshop as one collection in an Environments folder, the project left as it was; used in a new
+    project it stands round the machine's place."""
+    from fresing_render.blender import locations, ops_library_keep
+    OMP, _MS, MW, MP = _mods()
+    assert not bpy.ops.fresing.ws_environment_save.poll()             # no workshop yet
+    folder = tmp_path / "Environments"
+    folder.mkdir()
+    was = [dict(m) for m in locations.mine_list("environments")]
+    locations.state()["mine"]["environments"] = [{"path": str(folder), "on": True, "ready": False}]
+    locations.made(str(folder))
+    try:
+        assert bpy.ops.fresing.ws_preset_use(key="builtin:ASSEMBLY") == {"FINISHED"}
+        lamps = len(MW.lamp_positions(scene, MW.get(scene)))
+        coll = MW.collection(scene, make=False)
+        coll.hide_viewport = True                                     # a hidden workshop is saved whole all the same
+        count = lambda: (len(bpy.data.objects), len(bpy.data.meshes), len(bpy.data.collections),  # noqa: E731
+                         len(bpy.data.libraries))
+        before, text = count(), scene.fresing.maker.workshop
+        assert bpy.ops.fresing.ws_environment_save("EXEC_DEFAULT", name="Hall 9") == {"FINISHED"}
+        assert bpy.ops.fresing.ws_environment_save("EXEC_DEFAULT", name="Hall 9") == {"FINISHED"}
+        assert count() == before and scene.fresing.maker.workshop == text and coll.hide_viewport
+        path = folder / "Hall 9" / "Hall 9.blend"
+        assert path.is_file() and (folder / "Hall 9" / "preview.png").is_file()
+        assert (folder / "Hall 9 (2)" / "Hall 9.blend").is_file()      # nothing is overwritten
+        info = ops_library_keep.blend_contents(str(path))
+        assert info["kinds"] == ["environment", "prop"] and info["collections"] == 1
+        assert not info["missing"] and not info["outside"]
+        with bpy.data.libraries.load(str(path)) as (src, dst):
+            dst.collections = list(src.collections)
+        got = dst.collections[0]
+        meshes = [o for o in got.objects if o.type == "MESH"]
+        lights = [o for o in got.objects if o.type == "LIGHT"]
+        assert meshes and lamps and len(lights) == lamps and len({o.data for o in lights}) == 1
+        assert not any(o.animation_data or o.modifiers or o.constraints for o in got.objects)
+        for bad in ("", "a/b"):
+            with pytest.raises(P.PresetError):
+                if not bad:
+                    bpy.data.scenes.new("empty")
+                    MP.save_environment(bpy.data.scenes["empty"], "x")
+                else:
+                    MP.save_environment(scene, bad)
+    finally:
+        locations.state()["mine"]["environments"] = was

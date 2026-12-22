@@ -137,6 +137,7 @@ class FRESING_OT_crane_axis_use(bpy.types.Operator):
     """Uses this axis for the joint: a round face's axis (through its centre) or the direction named"""
 
     bl_idname = "fresing.crane_axis_use"
+    fr_try_gate = "sets a joint's axis"  # task 0777
     bl_label = "Use this axis"
     bl_options = {"INTERNAL"}
 

@@ -917,6 +917,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimation.fin_lift": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimation.fin_logo": {
    "default": "NONE",
    "file": "blender/props.py",
@@ -6740,6 +6746,47 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRMaker.site_level": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.site_pick": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.site_surface": {
+   "default": "CONCRETE",
+   "file": "blender/props.py",
+   "items": {
+    "ASPHALT": 1,
+    "CONCRETE": 0,
+    "GRAVEL": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.site_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.site_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.site_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.source": {
    "default": "",
    "file": "blender/props.py",
@@ -9116,6 +9163,16 @@
    "items": {
     "CLEAN": 1,
     "USED": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.env_look": {
+   "default": "PLAIN",
+   "file": "blender/props.py",
+   "items": {
+    "PLAIN": 0,
+    "REAL": 1
    },
    "kind": "choice",
    "type": "ENUM"
@@ -13458,6 +13515,7 @@
   },
   "fr_axes": {
    "files": [
+    "blender/auto_joints.py",
     "blender/build.py",
     "blender/cylinders.py",
     "blender/doublearm.py",
@@ -13496,6 +13554,7 @@
   },
   "fr_axis_faces": {
    "files": [
+    "blender/auto_joints.py",
     "blender/build.py",
     "blender/finishes.py",
     "blender/gear_window.py",
@@ -14114,6 +14173,12 @@
    ],
    "kind": "derived"
   },
+  "fr_crane_mat": {
+   "files": [
+    "blender/lifting.py"
+   ],
+   "kind": "derived"
+  },
   "fr_credit": {
    "files": [
     "blender/mesh_import.py"
@@ -14411,6 +14476,7 @@
   },
   "fr_face_starts": {
    "files": [
+    "blender/auto_joints.py",
     "blender/compat.py",
     "blender/faces.py",
     "blender/finishes.py",
@@ -14951,6 +15017,7 @@
     "blender/kinds.py",
     "blender/logic.py",
     "blender/merged.py",
+    "blender/ops_looks_words.py",
     "blender/ops_main.py",
     "blender/part_rows.py",
     "blender/paths.py",
@@ -15010,6 +15077,12 @@
   "fr_highlight_iface": {
    "files": [
     "blender/highlight.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hole": {
+   "files": [
+    "blender/outdoor_looks.py"
    ],
    "kind": "derived"
   },
@@ -15538,6 +15611,7 @@
   },
   "fr_lesson_placed": {
    "files": [
+    "blender/lessons/second_end.py",
     "blender/lessons/winch.py"
    ],
    "kind": "stamp"
@@ -15678,8 +15752,7 @@
    "files": [
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
-    "blender/vessel_motion.py",
-    "blender/web3d.py"
+    "blender/vessel_motion.py"
    ],
    "kind": "derived"
   },
@@ -16028,9 +16101,10 @@
     "blender/lessons/drums.py",
     "blender/lessons/film.py",
     "blender/lessons/lay.py",
+    "blender/lessons/lay_film.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
-    "blender/ops_spool.py",
+    "blender/review_motions.py",
     "blender/review_things.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",
@@ -16175,8 +16249,15 @@
    ],
    "kind": "stamp"
   },
+  "fr_pad": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_page": {
    "files": [
+    "blender/form_window.py",
     "blender/house_bake.py"
    ],
    "kind": "derived"
@@ -16419,8 +16500,7 @@
   "fr_reeved": {
    "files": [
     "blender/lifting_rope.py",
-    "blender/tour_sets/lifting.py",
-    "blender/web3d.py"
+    "blender/tour_sets/lifting.py"
    ],
    "kind": "derived"
   },
@@ -16562,12 +16642,14 @@
   },
   "fr_roller_still": {
    "files": [
+    "blender/paths.py",
     "blender/paths_rollers.py"
    ],
    "kind": "derived"
   },
   "fr_roller_was": {
    "files": [
+    "blender/paths.py",
     "blender/paths_rollers.py"
    ],
    "json": true,
@@ -17241,7 +17323,8 @@
     "blender/maker_terrain.py"
    ],
    "json": true,
-   "kind": "choice"
+   "kind": "choice",
+   "why": "the terrain's store text; its water stamps (pond, lake, river, task 0631): every setting is a choice, id and into are names, meets is derived (the lake's level)"
   },
   "fr_terrain_tile": {
    "files": [
@@ -17478,6 +17561,26 @@
    ],
    "kind": "derived"
   },
+  "fr_try": {
+   "files": [
+    "core/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "an open try (task 0777): never meant to stay – taken out at every save, put right when a file still carries one"
+  },
+  "fr_try_gate": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_try_saving": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "the moment a save holds a try out of the project (task 0777); taken off at open"
+  },
   "fr_tube": {
    "files": [
     "blender/web3d.py",
@@ -17533,6 +17636,7 @@
    "files": [
     "blender/build.py",
     "blender/models_listing.py",
+    "blender/review_motions.py",
     "blender/review_things.py",
     "blender/tour.py",
     "blender/tour_sets/crane.py",
@@ -17603,6 +17707,7 @@
   },
   "fr_v": {
    "files": [
+    "blender/outdoor_looks.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py"
    ],
@@ -18024,6 +18129,12 @@
   "fr_window_key": {
    "files": [
     "blender/spool.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_with_try": {
+   "files": [
+    "blender/review_try.py"
    ],
    "kind": "derived"
   },

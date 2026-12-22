@@ -46,6 +46,7 @@ class FRESING_OT_select_subassembly(bpy.types.Operator):
     """Select a subassembly with all its parts"""
 
     bl_idname = "fresing.select_subassembly"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select subassembly"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -103,6 +104,7 @@ class FRESING_OT_toggle_hide(bpy.types.Operator):
     """Show or hide a subassembly (also in renders). After Build it takes the built animation off: Build again"""
 
     bl_idname = "fresing.toggle_hide"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show / hide"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -124,6 +126,7 @@ class FRESING_OT_hide_selected(bpy.types.Operator):
     animation off: Build again"""
 
     bl_idname = "fresing.hide_selected"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Hide selected"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -131,9 +134,7 @@ class FRESING_OT_hide_selected(bpy.types.Operator):
         sel = list(context.selected_objects)
         _take_build_off(self, context)
         tree = logic.Tree(context.scene)
-        for ob in sel:
-            if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
-                logic.set_hidden(ob, True, tree)
+        logic.set_hidden_many([ob for ob in sel if ob.get(build.PROP_KIND) in build.MODEL_KINDS], True, tree)
         context.scene.fresing.bounds_valid = False
         return {"FINISHED"}
 
@@ -143,17 +144,15 @@ class FRESING_OT_show_all(bpy.types.Operator):
     animation off: Build again"""
 
     bl_idname = "fresing.show_all"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show all"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
         _take_build_off(self, context)
         from .tree import ISO_HIDDEN
-        for ob in context.scene.objects:      # every object once, no recursion
-            if ob.get(build.PROP_KIND) in build.MODEL_KINDS and not ob.get(build.PROP_EXCLUDED):
-                logic.set_visible_flags(ob, False)
-                if ob.get("fr_hidden"):
-                    ob["fr_hidden"] = False
+        logic.show_every(context.scene)
+        for ob in context.scene.objects:
             if ISO_HIDDEN in ob:
                 del ob[ISO_HIDDEN]
         context.scene.fresing.isolated = ""
@@ -194,6 +193,7 @@ class FRESING_OT_select_small(bpy.types.Operator):
     """Selects every part smaller than Max size, so you can check them. Then press Remove selected"""
 
     bl_idname = "fresing.select_small"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select small parts"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -321,6 +321,7 @@ class FRESING_OT_group_select(bpy.types.Operator):
     """Selects every part of this group in the view, so you see where they are"""
 
     bl_idname = "fresing.group_select"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select parts"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -569,7 +570,7 @@ def _template_from_scene(scene) -> Template:
         "background", "background_color", "lighting", "light_rotation", "light_strength", "sun_elevation",
         "exposure", "floor", "floor_use_own_color", "floor_color",
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
-        "sky_weather")}
+        "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())}
     t.output = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
                                           "out_use_bleed", "out_bleed_mm", "out_file_type", "quality")}
     from . import decals
@@ -620,8 +621,12 @@ def apply_template(scene, t: Template) -> None:
         for gname, look in sch.looks.items():
             lk = target.looks.add()
             lk.group, lk.material, lk.color = gname, look.material, look.color
+    from . import props, states
     live = s.live_update
     s.live_update = False
+    keep, props.KEEP_LOOK[0] = props.KEEP_LOOK[0], True
+    if t.background.get("background") in states.OUTDOOR and "env_look" not in t.background:
+        s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
     if t.background and "sky_weather" not in t.background:
         s.sky_weather = "SUN"                # a template made before the weather existed: a sunny sky
     for k, v in t.background.items():
@@ -635,6 +640,7 @@ def apply_template(scene, t: Template) -> None:
         except (AttributeError, TypeError, ValueError):
             pass
     s.live_update = live
+    props.KEEP_LOOK[0] = keep
     if not t.rule_set:
         rule_sets.adopt(scene, f"From template '{t.name}'")
     logic.apply_rules(scene)
@@ -664,6 +670,7 @@ class FRESING_OT_template_export(bpy.types.Operator, ExportHelper):
     stickers on parts, as a template (.json) for the next project"""
 
     bl_idname = "fresing.template_export"
+    fr_try_gate = "writes the model out to a file"  # task 0777
     bl_label = "Save template"
     filename_ext = ".json"
     filter_glob: StringProperty(default="*.json", options={"HIDDEN"})
@@ -1312,6 +1319,7 @@ class FRESING_OT_render(RenderStill, bpy.types.Operator):
     box that appears below"""
 
     bl_idname = "fresing.render"
+    fr_try_gate = "renders the model as it stands"  # task 0777
     fr_client_view = "renders a picture or a video – changes nothing in the model"
     bl_label = "Render image"
 

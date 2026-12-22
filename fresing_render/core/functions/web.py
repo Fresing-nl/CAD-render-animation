@@ -44,8 +44,8 @@ fn(id="web.phone", order=2090, task_ws=('sales', 'houses'), short="Web 3D, phone
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-phone", tour=("web3d",),
    pccheck=("web3d.export",), since="0.2.140", changed="0.2.253")
 fn(id="web.film", order=2100, task_ws=('sales', 'animator', 'video'), short="Web 3D Film", title="Web 3D page: Film – the motion seen through the video's camera, with captions, labels and cards",
-   family="web", panel="FRESING_PT_web3d", prop="film_captions", guide="web3d-film", tour=("web3d",),
-   pccheck=("web3d.film",), since="0.2.194")
+   family="web", panel="FRESING_PT_web3d", prop="film_captions", guide="web3d-film", tour=("web3d", "lay_film"),
+   pccheck=("web3d.film", "app.lesson_lay_film"), lesson="lay_film:12", since="0.2.194")
 fn(id="web.lead_motions", order=2110, short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
    pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
@@ -55,6 +55,9 @@ fn(id="web.multi_lift", order=2115, short="Web 3D lift", title="Web 3D page: a m
 fn(id="web.hoist_rope", order=2117, short="Page hoist rope", title="Web 3D page: a crane's hoist rope in its falls – it follows the sliders, the animation and the Film",
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-hoist-rope", tour=("multi_lift_page",),
    pccheck=("web3d.multi_lift",), since="0.2.611")      # task 0613c
+fn(id="web.lifting", order=2118, short="Page lift gear", title="Web 3D page: the lifting gear – slings, chains, shackles, spreaders and box loads go along and move with the crane",
+   family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-lifting", tour=("lifting_page",),
+   pccheck=("web3d.lifting",), since="0.2.625")      # task 0735
 fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)

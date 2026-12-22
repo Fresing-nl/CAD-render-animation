@@ -7,7 +7,7 @@ import bpy
 
 from ..core import brand
 from ..core.words import plural
-from . import animation, video
+from . import animation, video, video_lift
 from .ui import _has_model, _Panel, big_row, gap, header_status, hint, split_props, where, wrap
 
 
@@ -122,7 +122,8 @@ class FRESING_PT_finishing(_Panel, bpy.types.Panel):
         a = animation.active(context.scene)
         if a is None:
             return
-        n = sum((a.fin_logo != "NONE", a.fin_title_on, a.fin_end_on, a.fin_captions))
+        n = sum((a.fin_logo != "NONE", a.fin_title_on, a.fin_end_on, a.fin_captions,
+                 a.fin_lift and video_lift.has_lift(context.scene, a)))
         header_status(self.layout, f"{n} on" if n else "off")
 
     def draw(self, context):
@@ -165,6 +166,9 @@ class FRESING_PT_finishing(_Panel, bpy.types.Panel):
             n = len(video.steps_of(a))
             wrap(col, context, f"{plural(n, 'step')} with a label will get a caption. Type labels in 6 Animation "
                                "> the selected step.", icon="INFO", inset=12)
+        if video_lift.has_lift(scene, a):                                # task 0613d
+            layout.column(align=True).prop(a, "fin_lift", text="Each crane's share (multi-crane lift)", toggle=True,
+                                           icon="MOD_LENGTH")
         gap(layout)
         draw_in_view(layout, context)                                    # task 0514 (V4)
         gap(layout)

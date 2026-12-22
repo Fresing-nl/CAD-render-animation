@@ -215,12 +215,12 @@ def test_a_boom_joint_that_turns_it_down_is_refused_then_flipped(les):
     from fresing_render.blender.lessons import crane
     lesson = les
     sc = lesson.new_project("crane")
-    lesson.start(sc, "crane", "BUILD", at=2)
+    lesson.start(sc, "crane", "BUILD", at=3)
     pin = tour._ob(sc, "BOOM.PIN").matrix_world.translation.copy()
     joints.create(sc, "ROTATE", [tour._ob(sc, "BOOM.ASM")], pin, Vector((0, 1, 0)), name="Mine")
     lesson.tick(sc)
     lesson.tick(sc, now=time.time() + 5)
-    assert lesson.state()["step"] == 2 and lesson.state()["phase"] == "wait"
+    assert lesson.state()["step"] == 3 and lesson.state()["phase"] == "wait"
     assert "Flip" in lesson._S["why"] and "Mine" in lesson._S["why"]
     assert any("Not yet:" in t for t, _k in lesson.card_lines(lesson.step(), False, "wait", "BUILD", 3, 12,
                                                               why=lesson._S["why"]))

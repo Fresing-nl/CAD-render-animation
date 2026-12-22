@@ -157,7 +157,10 @@ def test_the_example_workshop_needs_few_materials():
         for k, m in zip(part.K, part.M):
             assert (name, k, m) in res
     # the two rooms' floors are their own choices; the hall's roof is sheet, the shop's flat roof bitumen
-    assert {r.look.id for r in res.values() if r.kind == "floor"} == {"concrete", "epoxy"}
+    # (task 0630b: the aprons outside are floors of their own, concrete slabs outdoors)
+    assert {r.look.id for (name, k, m), r in res.items() if k == "floor" and not name.startswith("apron")} == {
+        "concrete", "epoxy"}
+    assert {r.look.id for (name, k, m), r in res.items() if name.startswith("apron")} <= {"yard_concrete"}
     roofs = {name: r.look.id for (name, k, m), r in res.items() if k == "roof_out"}
     assert roofs == {"roof hall": "trapezoid", "roof shop": "bitumen"}
 

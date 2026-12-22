@@ -244,11 +244,7 @@ def save_visibility(scene, name: str):
 
 
 def show_all(scene) -> None:
-    for ob in scene.objects:
-        if ob.get(build.PROP_KIND) in build.MODEL_KINDS and not ob.get(build.PROP_EXCLUDED):
-            logic.set_visible_flags(ob, False)
-            if ob.get("fr_hidden"):
-                ob["fr_hidden"] = False
+    logic.show_every(scene)
     scene.fresing.bounds_valid = False
 
 
@@ -260,8 +256,7 @@ def hidden_objects(scene, vis) -> list:
 def apply_visibility_data(scene, vis) -> None:
     show_all(scene)
     tree = logic.Tree(scene)
-    for ob in hidden_objects(scene, vis):
-        logic.set_hidden(ob, True, tree)
+    logic.set_hidden_many(hidden_objects(scene, vis), True, tree)
     scene.fresing.bounds_valid = False
 
 
@@ -291,6 +286,7 @@ WORLD_KEYS = ("background", "background_color", "lighting", "hdri_path", "light_
               "vessel_work")
 OUTPUT_KEYS = ("out_format", "out_resolution", "out_orientation", "out_dpi", "out_use_bleed", "out_bleed_mm",
                "out_custom_w", "out_custom_h", "out_file_type", "quality")
+OUTDOOR = ("SKY", "HDRI", "DECK", "QUAY")    # task 0638: the backgrounds that have a Look (Real / Plain)
 CURRENT = "__current__"      # "use what the scene shows now" (stored inside the scene item)
 
 
@@ -500,6 +496,8 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
 
 
 def settings_json(s, keys) -> str:
+    if "background" in keys and s.is_property_set("env_look"):
+        keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
     return json.dumps({k: ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
                            else {w: _plain(getattr(s.vessel_work, w)) for w in VESSEL_WORK_KEYS}
                            if k == "vessel_work" else _plain(getattr(s, k))) for k in keys})
@@ -534,8 +532,12 @@ def apply_settings_json(scene, text: str) -> None:
         data["sky_weather"] = "SUN"          # saved before the weather existed (task 0017): a sunny sky
     if "background" in data and "weather" not in data:
         data["weather"] = {"enabled": False}  # saved before Weather & time (task 0109): no weather
+    if data.get("background") in OUTDOOR and "env_look" not in data:
+        data["env_look"] = "PLAIN"           # saved before the real grounds, ship and quay (task 0638)
     live = s.live_update
     s.live_update = False                    # one world rebuild, not one per setting
+    from . import props
+    keep, props.KEEP_LOOK[0] = props.KEEP_LOOK[0], True      # task 0638: a saved scene never changes Look by itself
     from . import cameras
     hold = cameras.hold_still()              # (the scene's own camera goes with its own size: no fitting, task 0452)
     hold.__enter__()
@@ -564,6 +566,7 @@ def apply_settings_json(scene, text: str) -> None:
                     pass
     finally:
         s.live_update = live
+        props.KEEP_LOOK[0] = keep
         hold.__exit__(None, None, None)
     render.apply_output(scene, s)
     if any(k in data for k in WORLD_KEYS):

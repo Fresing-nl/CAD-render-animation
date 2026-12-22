@@ -1242,6 +1242,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)
+        if bg in ("SKY", "HDRI", "DECK", "QUAY") and not (bg == "HDRI" and s.hdri_path):
+            row = col.row(align=True)                     # task 0638: a real place outdoors, or the plain shapes
+            row.prop(s, "env_look", text="Look", expand=True)
         if hall:                                          # task 0637: a floor that is worked on, or as new
             row = col.row(align=True)
             row.prop(s, "env_floor", text="Floor", expand=True)
@@ -1281,7 +1284,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
                                                      s.sun_elevation), icon="INFO")
 
         # -- floor (the surroundings and the photo's ground bring their own)
-        own_floor = bg in env.BUILT or (bg == "HDRI" and s.photo_ground)
+        from . import surroundings as _sur
+        ground = _sur.wanted(s) == "GROUND"                 # task 0638: the open ground is the floor
+        own_floor = bg in env.BUILT or (bg == "HDRI" and s.photo_ground) or ground
         gap(layout)
         if not own_floor:
             col = split_props(layout)
@@ -1297,10 +1302,10 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             if body:
                 col = split_props(body)
                 col.prop(s, "floor_offset", text="Floor lower by")
-                if bg in env.BUILT:
+                if bg in env.BUILT or ground:
                     col.prop(s, "env_show_in_view", text="Show in the view")
                 body.operator("fresing.env_place", icon="IMPORT")
-            if bg in env.BUILT and surroundings_misfit(context.scene):
+            if (bg in env.BUILT or ground) and surroundings_misfit(context.scene):
                 wrap(layout, context, "The model you added sticks out of the surroundings. "
                      "Fit them to everything with the button below.", icon="ERROR")
                 layout.operator("fresing.env_place", icon="IMPORT")
@@ -1375,6 +1380,8 @@ class FRESING_PT_camera(_Panel, bpy.types.Panel):
                                  rows=min(max(len(cams), 2), 8))
         else:
             hint(layout, context, "No camera yet: add one below")
+        from . import shot_proposals                 # task 0784: three cameras by the app's shot rules
+        shot_proposals.draw(layout, context)
 
         # -- a new camera: what it frames first, then the view buttons
         gap(layout)

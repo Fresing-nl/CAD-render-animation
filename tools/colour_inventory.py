@@ -105,6 +105,9 @@ PLACES = {
         "on the 3D view", "partly", FINE,
         "Since 0502 every line and shape has the dark EDGE and the label its LABEL_BOX: fine on any view (prep 0549a). Was: " "Yellow ARROW (1,0.78,0.1) and pale-green LIGHT riders (alpha 0.25) have low contrast on a light 3D background; "
         "the arrow has no dark under-outline (hover.py / measure.py do)."),
+    B + "auto_joints.py": row("Find joints… arrows + row numbers: ticked green, doubt amber, not ticked red (COLOURS); dark HALO under them",
+        "on the 3D view", "yes", FINE,
+        "Task 0754: every line has the dark under-line, so it reads on a light and on a dark view (looked at both in the real app)."),
     B + "hover.py": row("Picking highlight COLOUR magenta (l.52), NO red (l.54), DARK under-outline (0.05,.., 0.85) + dark label (l.56, 786-789)",
         "on the 3D view", "no", FINE,
         "Meaning colours plus a dark under-outline: 'read on any paint'. Label text colour = COLOUR/NO on DARK box: fine on light too."),
@@ -165,6 +168,8 @@ PLACES = {
         "Task 0553c: place_popups._box() = palette().box(...) once per draw; the hover bar is main_colours() (the app colour)."),
     B + "callouts.py": row("Label boxes for renders/videos: measures text with blf (l.263-270); colours come from the brand kit", "n/a", "no", OUT_,
         "Burned into renders and videos (brand look). The 3D-view preview of labels is not drawn with gpu here."),
+    B + "video_lift.py": row("Each crane's share over a video (task 0613d): measures text with blf; the panel's colours are core/lift_overlay.py's",
+        "draws its own dark box", "no", OUT_, "The video's look: burned into the MP4; the camera view shows the same."),
     B + "make_icons.py": row("Registers Make's large icons (bpy.app.icons.new_triangles) from core/make_icons.py; accent = app colour's `icon` shade",
         "icon/picture", "yes", ASKS,
         "Task 0549a P0: accent + ink from ui_colours.palette(). Was: " "See core/make_icons.py: the non-coloured parts are INK 225 grey."),
@@ -357,6 +362,13 @@ PLACES = {
     B + "ops_maker_water.py": row("Water tools' clicks on the 3D view: a black 0.6 line 5 px wide under the body's blue 2.5 px, "
         "white dots under blue ones (l.~378-396)", "on the 3D view", "no", FINE,
         "Carries its own dark under-line, as the terrain brush's ring: readable on a light 3D view too."),
+    # --- task 0630b, 21 Dec 2026 --------------------------------------------------------------------------------------
+    B + "maker_site_view.py": row("A building taken hold of in the 3D view: outline, light form, ring + arrows blue (red where it "
+        "cannot stand, orange catch line), each over a dark under-line; the distance beside the mouse white with a dark shadow",
+        "on the 3D view", "no", FINE, "Every line carries its own dark under-line: readable on a light 3D view too."),
+    B + "ops_maker_site.py": row("Tools' clicks on the 3D view (Draw yard's corners, the new building's form): drawn by "
+        "maker_site_view / ops_maker_water's own colours", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.
@@ -365,7 +377,8 @@ ALERT_ONLY = [B + n for n in (
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
     "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water "
-    "steps/cylinder steps/mechanism ops_screen_steps").split()]   # task 0585g: their step boxes moved out of ui_motion
+    "steps/cylinder steps/mechanism ops_screen_steps "
+    "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {
     "alert-only files (layout.alert / alert=True)": (ALERT_ONLY, row(
@@ -377,6 +390,7 @@ GROUPS = {
 # Content colours of models, materials, renders, videos, the web 3D page and documents: out of scope for the theme,
 # but check that nothing of the mode leaks in (a light theme must not change a render, a video, a web page or a picture).
 OUT_OF_SCOPE = [
+    ("fresing_render/core/shot_rules.py", "backgrounds of proposed pictures (hex)"),
     ("fresing_render/core/ral.py", "RAL table (216 hex): paint colours of renders"),
     ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
@@ -409,6 +423,8 @@ OUT_OF_SCOPE = [
 
 TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> what it does, what a light theme changes)
     "tests/test_gear_nodes.py": "Checks that _theme() does not change node_backdrop: theme neutral.",
+    "tools/ui_test_sling_table.py": "Counts clearly blue pixels of the gear canvas (a company sling's picture): the "
+                                    "sling colour itself, the same on a light theme.",
     "tests/test_side_look.py": "look(ground) on dark, light (#EBEBEB) and mid grounds: already light-aware.",
     "tools/colour_inventory.py": "This checklist (its own patterns name every kind it looks for).",
     "tests/test_ui_colours.py": "The palette on Dark / Light / mid / light-3D-view grounds; Dark = today's numbers.",
@@ -438,9 +454,12 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_paths.py": "REAL APP: theme wcol_list_item.inner_sel (l.140) vs the picked row's pixels.",
     "tools/ui_test_spool.py": "REAL APP: theme wcol_list_item.inner_sel (l.143) vs the picked row's pixels.",
     "tools/ui_test_lead_strip.py": "REAL APP: a picked bar is drawn in the app colour's base (the strip's probe, read from colours.shades): theme neutral.",
+    "tools/ui_test_lay_window.py": "REAL APP: finds a button of the Lay line window by drawing it red (ui_lay_window.MARK) and comparing the page with and without it (task 0532e): theme neutral.",
     "tools/ui_test_screens_window.py": "REAL APP: finds a button of the Screens window's When by drawing it red (ops_screen_steps.MARK) and comparing the page with and without it (task 0579d): theme neutral.",
     "tools/ui_test_lead_first.py": "REAL APP: finds each + button by greying it and comparing screenshots (task 0695): theme neutral.",
+    "tools/ui_test_find_joints.py": "REAL APP: counts green arrow pixels over the model (task 0754), with the dark and with the light theme.",
     "tools/ui_test_lead_plus.py": "REAL APP: finds the + button by greying it and comparing screenshots (task 0786): theme neutral.",
+    "tools/ui_test_maker_cranes.py": "REAL APP: finds the big Add crane button by the theme's own accent colour, read from the theme (task 0623d): theme neutral.",
     "tools/ui_test_lead_motions.py": "REAL APP: finds the top bar's Lead motions button by drawing the bar with and without it and comparing pixels (l.121-147): theme neutral.",
     "tools/ui_test_measure.py": "REAL APP: same trick for the Measure drop-down (l.133-146): theme neutral.",
     "tools/ui_test_lesson.py": "REAL APP: screenshot difference (convert -compose difference, l.197) to find the Learn window; theme neutral.",

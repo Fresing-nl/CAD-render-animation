@@ -64,7 +64,7 @@ chance or on the test before them.
 | `test_modes` (2) | A clock check on a busy machine | test | Processor time on the yardstick (`tests/steady.py`) |
 | `test_queue_pc_safety` (1) | The stopped renderer was not gone yet | test | Waits for it |
 | `test_round_axes_0761` (1, in this task's own run) | Twelve mouse moves were not enough on a slow machine | test | Moves until the frame is done, then every move must answer at once |
-| "Offer the release to the apps" (4) | GitHub's "latest" address lagged: 163 of 174 releases at once, 7 within 60 s, 4 later (seen right after 82 – 110 s) | CI | Looks for 3 minutes and prints how long it took |
+| "Offer the release to the apps" (4) | GitHub's "latest" address lagged: 163 of 174 releases at once, 7 within 60 s, 4 later (seen right after 82 – 110 s) | CI | The check no longer reads that address: since task 0790 it asks GitHub's API with the job's key (this task's 3-minute wait was dropped when `main` was merged) |
 | Drag plan (84 jobs), LEBUS drum (22), lifting drawing (20), Ctrl+Z lesson (13), lead motions (24), thinning (5) | Clock limits | test | Already fixed by 0745 / 0745b / 0657a / 0537b |
 
 **Tested and measured:**
@@ -96,3 +96,5 @@ chance or on the test before them.
   EEVEE by hand, then an import). Not seen, not changed.
 
 **Model and effort:** Opus · Medium: right. No subagents.
+
+**Sent back by the train, 22 Dec 2026:** a conflict with task 0790 in `.github/workflows/tests.yml` (the "Offer the release" check). Settled by keeping 0790's check. A second `[full run]` on the merged code follows.

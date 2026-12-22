@@ -162,7 +162,7 @@ def test_a_second_fit_gives_the_same_level():
     f2 = S.fit_level(t, office, own=office.stamp_id)
     assert f2.level == pytest.approx(f1.level, abs=1e-3)
     f3 = S.fit_level(t, office)                       # without leaving its own stamp out it reads its own ground
-    assert abs(f3.level - f1.level) > 0.005           # (R4)
+    assert f3.cut < 0.2 * f1.cut                       # (R4: it finds almost nothing left to dig)
 
 
 # ----------------------------------------------------------------------------------------------- R2: levels in the core

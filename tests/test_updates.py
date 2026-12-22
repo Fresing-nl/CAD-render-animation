@@ -476,11 +476,10 @@ def test_release_files_and_text(tmp_path):
     (repo / "index.json").write_text(json.dumps({"version": "v1", "data": [
         {"id": "fresing_render", "version": __version__, "archive_url": f"./fresing_render-{__version__}.zip"}]}))
     (repo / "changelog.json").write_text(json.dumps({"versions": []}))
-    files = release_tools.prepare(str(repo), str(tmp_path / "out"), f"v{__version__}-rehearsal.3", "o/r")
+    files = release_tools.prepare(str(repo), str(tmp_path / "out"), f"v{__version__}-rehearsal.3")
     assert files == [f"fresing_render-{__version__}.zip", "index.json", "changelog.json"]
     index = json.loads((tmp_path / "out" / "index.json").read_text())
-    assert index["data"][0]["archive_url"] == \
-        f"https://github.com/o/r/releases/download/v{__version__}-rehearsal.3/fresing_render-{__version__}.zip"
+    assert index["data"][0]["archive_url"] == f"./fresing_render-{__version__}.zip"      # beside it (task 0790)
     notes = (tmp_path / "out" / "notes.md").read_text(encoding="utf-8")
     assert "Update now" in notes and f"FresingRender-{__version__}-windows.zip" in notes
     entry = U.parse_changelog((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))[0]
@@ -840,3 +839,387 @@ def test_blender_folder_spellings_match_by_identity(tmp_path, monkeypatch):
     monkeypatch.setattr(update_helper, "pid_alive", lambda pid: True)
     assert update_helper.other_blenders(str(real)) == [4242]
     assert update_helper.other_blenders(str(other)) == []
+
+
+# ---- task 0790: updates from any address ---------------------------------------------------------------
+
+def _listing(folder: pathlib.Path, version: str, data: bytes = b"") -> bytes:
+    """``build_release.py``'s update-repo of ``version`` with a stand-in zip. Returns the zip's bytes."""
+    data = data or (f"extension {version} ".encode() * 5000)
+    folder.mkdir(parents=True, exist_ok=True)
+    name = f"fresing_render-{version}.zip"
+    (folder / name).write_bytes(data)
+    item = _item(version)
+    item.update(archive_url=f"./{name}", archive_size=len(data),
+                archive_hash="sha256:" + hashlib.sha256(data).hexdigest())
+    (folder / "index.json").write_text(json.dumps({"version": "v1", "blocklist": [], "data": [item]}), encoding="utf-8")
+    (folder / "changelog.json").write_text(json.dumps({"versions": [
+        {"version": version, "date": "22 Dec 2026", "title": "", "text": "- new"}]}), encoding="utf-8")
+    return data
+
+
+def _no_network(monkeypatch):
+    """Every web address and every connection fails, as on a PC without a network."""
+    import socket
+
+    def refuse(*a, **k):
+        raise OSError("no network in this test")
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(U.urllib.request, "urlopen", refuse)
+
+
+def test_real_release_files_in_a_folder_update_without_network(tmp_path, monkeypatch):
+    """Step 1 of the task: the files as the release job publishes them, put in a folder, Install.bat -UpdateUrl
+    pointed at it, no network. Failed before 0790: index.json named the zip on GitHub."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import release_tools
+    data = _listing(tmp_path / "update-repo", __version__)
+    folder = tmp_path / "approved version é"
+    release_tools.prepare(str(tmp_path / "update-repo"), str(folder), f"v{__version__}")
+    _no_network(monkeypatch)
+    for address in (str(folder / "index.json"), (folder / "index.json").as_uri()):
+        res = U.check(address, "0.2.16", (5, 2, 3), platform_name="windows-x64")
+        assert res["state"] == "available" and res["version"] == __version__, res
+        got = U.download(res["url"], str(tmp_path / "dl" / "x.zip"), size=res["size"], sha256=res["sha256"])
+        assert pathlib.Path(got).read_bytes() == data
+
+
+def test_where_the_zip_comes_from():
+    """The place the app was told to look in, whatever that place is – also with the list of an earlier release."""
+    z = "fresing_render-0.2.700.zip"
+    full = f"https://github.com/{U.REPO}/releases/download/v0.2.700/{z}"
+
+    def at(index, url=f"./{z}"):
+        return U.package_url(index, url, "0.2.700")
+    for url in (f"./{z}", full):
+        assert at("\\\\SERVER\\our share\\index.json", url) == f"\\\\SERVER\\our share\\{z}"
+        assert at("file://SERVER/share/index.json", url) == f"file://SERVER/share/{z}"
+        assert at("/srv/approved version/index.json", url) == f"/srv/approved version/{z}"
+        assert at("https://updates.example.com/fresing/index.json", url) == f"https://updates.example.com/fresing/{z}"
+        # GitHub's "latest": that version's own release, so a newer release changes nothing
+        assert at(U.DEFAULT_INDEX_URL, url) == full
+    old = U.DEFAULT_INDEX_URL.replace(U.REPO, "smholte/CAD-render-animation")
+    assert at(old) == full.replace(U.REPO, "smholte/CAD-render-animation")
+    assert at(full.rsplit("/", 1)[0] + "/index.json") == full                       # one release's own address
+    assert at("https://updates.example.com/index.json", f"https://cdn.example.com/{z}") == f"https://cdn.example.com/{z}"
+
+
+class _LikeGitHub:
+    """A small web server: releases by version, "latest" points at one of them (as GitHub redirects)."""
+
+    def __init__(self):
+        import http.server
+        import threading
+        self.files, self.latest = {}, ""
+        me = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                p = self.path.replace("/releases/latest/download/", f"/releases/download/v{me.latest}/")
+                data = me.files.get(p)
+                if p != self.path:
+                    self.send_response(302)
+                    self.send_header("Location", p)
+                    self.end_headers()
+                    return
+                self.send_response(200 if data is not None else 404)
+                self.send_header("Content-Length", str(len(data or b"")))
+                self.end_headers()
+                self.wfile.write(data or b"")
+
+            def log_message(self, *a):
+                pass
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.index = f"http://127.0.0.1:{self.srv.server_address[1]}/releases/latest/download/index.json"
+
+    def publish(self, folder, version):
+        for f in folder.iterdir():
+            self.files[f"/releases/download/v{version}/{f.name}"] = f.read_bytes()
+        self.latest = version
+
+
+@pytest.fixture
+def like_github(monkeypatch):
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    s = _LikeGitHub()
+    yield s
+    s.srv.shutdown()
+
+
+def _get(res, dest):
+    return pathlib.Path(U.download(res["url"], str(dest), size=res["size"], sha256=res["sha256"])).read_bytes()
+
+
+def test_latest_moves_between_the_list_and_the_zip(like_github, tmp_path):
+    """An app installed before 0790 asks "latest" for the zip too: refused in plain words, nothing kept, and a new look
+    works. (From 0790 on the app asks that version's own release: test_where_the_zip_comes_from.)"""
+    _listing(tmp_path / "a", "9.0.1")
+    new = _listing(tmp_path / "b", "9.0.2")
+    like_github.publish(tmp_path / "a", "9.0.1")
+    res = U.check(like_github.index, "0.2.16", (5, 2, 3), platform_name="windows-x64")
+    assert res["version"] == "9.0.1"
+    like_github.publish(tmp_path / "b", "9.0.2")
+    with pytest.raises(Exception) as e:
+        _get(res, tmp_path / "x.zip")
+    fresh = U.check(like_github.index, "0.2.16", (5, 2, 3), platform_name="windows-x64")
+    said = U.describe_download_error(e.value, res, fresh)
+    assert said == "version 9.0.2 has taken the place of 9.0.1. Try again downloads 9.0.2"
+    assert not (tmp_path / "x.zip").exists() and not (tmp_path / "x.zip.part").exists()
+    res = U.check(like_github.index, "0.2.16", (5, 2, 3), platform_name="windows-x64")
+    assert res["version"] == "9.0.2" and _get(res, tmp_path / "x.zip") == new
+
+
+def test_a_wrong_file_in_the_folder_is_refused_in_plain_words(tmp_path):
+    data = _listing(tmp_path / "f", "9.0.1")
+    index, z = str(tmp_path / "f" / "index.json"), tmp_path / "f" / "fresing_render-9.0.1.zip"
+    res = U.check(index, "0.2.16", (5, 2, 3), platform_name="windows-x64")
+    for bad, words in ((data[:len(data) // 2], "incomplete"), (data + b"x", "not the one the update list names"),
+                       (b"y" + data[1:], "checksum"), (None, "the file of version 9.0.1 is missing at the update address")):
+        z.write_bytes(bad) if bad is not None else z.unlink()
+        with pytest.raises(Exception) as e:
+            _get(res, tmp_path / "x.zip")
+        said = U.describe_download_error(e.value, res, U.check(index, "0.2.16", (5, 2, 3), platform_name="windows-x64"))
+        assert words in said and "tell whoever looks after the update address" in said
+        assert not (tmp_path / "x.zip").exists() and not (tmp_path / "x.zip.part").exists()
+    z.write_bytes(data)
+    assert _get(res, tmp_path / "x.zip") == data
+    (tmp_path / "f" / "index.json").write_bytes((tmp_path / "f" / "index.json").read_bytes()[:60])
+    assert "could not be read" in U.check(index, "0.2.16")["message"]
+    os.rename(tmp_path / "f", tmp_path / "away")                      # the whole folder: the drive, not a newer version
+    with pytest.raises(Exception) as e:
+        _get(res, tmp_path / "x.zip")
+    said = U.describe_download_error(e.value, res, U.check(index, "0.2.16"))
+    assert "could not reach" in said and "check the folder or network drive" in said
+
+
+# what the independent check of 0790 found
+def test_addresses_with_a_query_capitals_or_without_index_json(tmp_path, monkeypatch):
+    z = "fresing_render-9.0.1.zip"
+    assert U.package_url("https://srv.example.com/fr/index.json?key=1", f"./{z}", "9.0.1") == \
+        f"https://srv.example.com/fr/{z}?key=1"
+    assert U.sibling_url("\\\\SERVER\\share\\Index.json", z) == f"\\\\SERVER\\share\\{z}"
+    data = _listing(tmp_path / "what? 100%", "9.0.1")
+    for address in (tmp_path / "what? 100%", f"{tmp_path / 'what? 100%'}/", (tmp_path / "what? 100%").as_uri()):
+        res = U.check(str(address), "0.2.16", (5, 2, 3), platform_name="windows-x64")
+        assert res["state"] == "available" and _get(res, tmp_path / "x.zip") == data
+
+
+@pytest.mark.parametrize("raw", ["", "{", "null", "5", "[1]", '"x"', "{}", '{"data": 7}', '{"data": [null, 3, "x"]}'])
+def test_an_odd_list_is_an_error_in_words(tmp_path, raw):
+    (tmp_path / "index.json").write_text(raw)
+    res = U.check(str(tmp_path / "index.json"), "0.2.16", (5, 2, 3))
+    assert res["state"] == "error" and res["message"]
+
+
+@pytest.mark.parametrize("odd", [{"archive_size": "abc"}, {"archive_size": [1]}, {"platforms": 5},
+                                 {"archive_url": "http://[bad"}, {"archive_hash": None}, {"archive_hash": None, "archive_size": None}],
+                         ids=str)
+def test_an_odd_field_is_never_raised(tmp_path, odd):
+    _listing(tmp_path, "9.0.1")
+    index = json.loads((tmp_path / "index.json").read_text())
+    index["data"][0].update(odd)
+    (tmp_path / "index.json").write_text(json.dumps(index))
+    res = U.check(str(tmp_path / "index.json"), "0.2.16", (5, 2, 3), platform_name="windows-x64")
+    assert res["state"] == "error" and res["message"]
+
+
+# ---- task 0790: the release tools against a GitHub that answers 404 without a key ----------------------
+
+class _PrivateGitHub:
+    """GitHub's API for ``urllib``: 404 for everyone without the key, and for every address outside the API."""
+    KEY = "a-key"
+
+    def __init__(self):
+        self.releases, self.blobs, self.latest, self.asked = [], {}, "", []
+
+    def publish(self, tag, folder, draft=False):
+        assets = []
+        for f in sorted(folder.iterdir()):
+            url = f"https://api.github.com/repos/{U.REPO}/releases/assets/{len(self.blobs) + 1}"
+            self.blobs[url] = f.read_bytes()
+            assets.append({"name": f.name, "url": url, "size": f.stat().st_size,
+                           "digest": "sha256:" + hashlib.sha256(f.read_bytes()).hexdigest()})
+        self.releases.insert(0, {"tag_name": tag, "draft": draft, "assets": assets})
+        if not draft:
+            self.latest = tag
+
+    def urlopen(self, req, timeout=0):
+        import io
+        import urllib.error
+        url = req.full_url
+        self.asked.append(url)
+        base = f"https://api.github.com/repos/{U.REPO}/releases"
+        data = None
+        if req.unredirected_hdrs.get("Authorization") == f"Bearer {self.KEY}":
+            public = {r["tag_name"]: r for r in self.releases if not r["draft"]}
+            if url in self.blobs:
+                assert req.get_header("Accept") == "application/octet-stream"
+                data = self.blobs[url]
+            elif url.startswith(base + "?"):
+                data = json.dumps(self.releases).encode()
+            elif url == base + "/latest":
+                data = json.dumps(public[self.latest]).encode()
+            elif url.startswith(base + "/tags/") and url.rsplit("/", 1)[1] in public:
+                data = json.dumps(public[url.rsplit("/", 1)[1]]).encode()
+        if data is None:
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        return io.BytesIO(data)
+
+
+@pytest.fixture
+def private_github(monkeypatch):
+    sys.path.insert(0, str(ROOT / "tools"))
+    import release_folder
+    gh = _PrivateGitHub()
+    monkeypatch.setattr(release_folder.urllib.request, "urlopen", gh.urlopen)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    monkeypatch.setenv("GH_TOKEN", gh.KEY)
+    return gh
+
+
+def _files_of(folder):
+    return sorted(p.name for p in folder.iterdir())
+
+
+def test_release_folder_is_ready_for_update_url(private_github, tmp_path, monkeypatch):
+    """Also for a release published before 0790, whose index.json names the zip on GitHub."""
+    import release_folder
+    data = _listing(tmp_path / "rel", "9.0.1")
+    index = json.loads((tmp_path / "rel" / "index.json").read_text())
+    index["data"][0]["archive_url"] = f"https://github.com/{U.REPO}/releases/download/v9.0.1/fresing_render-9.0.1.zip"
+    (tmp_path / "rel" / "index.json").write_text(json.dumps(index))
+    private_github.publish("v9.0.1", tmp_path / "rel")
+    folder = tmp_path / "approved version é"
+    assert release_folder.main(["9.0.1", str(folder)]) == 0
+    assert _files_of(folder) == ["changelog.json", "fresing_render-9.0.1.zip", "index.json"]
+    item = json.loads((folder / "index.json").read_text())["data"][0]
+    assert item["archive_url"] == "./fresing_render-9.0.1.zip"          # what apps from 0.2.16 on understand
+    # the next approved version into the same folder; the first zip is not fetched twice
+    before = len(private_github.asked)
+    assert release_folder.main(["v9.0.1", str(folder)]) == 0
+    assert len(private_github.asked) - before == 3                      # the release, index.json, changelog.json
+    _listing(tmp_path / "rel2", "9.0.2")
+    private_github.publish("v9.0.2", tmp_path / "rel2")
+    assert release_folder.main(["9.0.2", str(folder)]) == 0
+    with monkeypatch.context() as m:
+        _no_network(m)
+        res = U.check(str(folder / "index.json"), "0.2.16", (5, 2, 3), platform_name="windows-x64")
+    assert res["version"] == "9.0.2" and (folder / "fresing_render-9.0.1.zip").read_bytes() == data
+    assert not any("//github.com" in a for a in private_github.asked)
+
+
+def test_release_folder_takes_the_pack_along(private_github, tmp_path):
+    import release_folder
+    from fresing_render.core import assets_install as ai
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    (pack / "FresingAssets-1.0.0.zip").write_bytes(b"the pack")
+    pin = ai.pin_for(str(pack / "FresingAssets-1.0.0.zip"), "1.0.0")
+    _listing(tmp_path / "rel", "9.0.1")
+    (tmp_path / "rel" / "assets.json").write_text(json.dumps(ai.listing_from_pin(pin)))
+    private_github.publish("assets-1.0.0", pack)
+    private_github.publish("v9.0.1", tmp_path / "rel")
+    release_folder.fill("9.0.1", str(tmp_path / "with"))
+    release_folder.fill("9.0.1", str(tmp_path / "without"), pack=False)
+    assert (tmp_path / "with" / "FresingAssets-1.0.0.zip").read_bytes() == b"the pack"
+    assert "assets.json" in _files_of(tmp_path / "with") and "assets.json" not in _files_of(tmp_path / "without")
+
+
+def test_release_folder_changes_nothing_when_a_download_is_wrong(private_github, tmp_path, capsys, monkeypatch):
+    import release_folder
+    _listing(tmp_path / "rel", "9.0.1")
+    private_github.publish("v9.0.1", tmp_path / "rel")
+    folder = tmp_path / "f"
+    release_folder.fill("9.0.1", str(folder))
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    _listing(tmp_path / "rel2", "9.0.2")
+    private_github.publish("v9.0.2", tmp_path / "rel2")
+    url = next(a["url"] for a in private_github.releases[0]["assets"] if a["name"].endswith(".zip"))
+    private_github.blobs[url] = private_github.blobs[url][:100]
+    assert release_folder.main(["9.0.2", str(folder)]) == 1 and "incomplete" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+    assert release_folder.main(["nonsense", str(folder)]) == 1
+    monkeypatch.delenv("GH_TOKEN")
+    assert release_folder.main(["9.0.1", str(folder)]) == 1 and "needs a key" in capsys.readouterr().err
+
+
+def test_offered_asks_with_the_key_only(private_github, tmp_path):
+    import release_tools
+    _listing(tmp_path / "a", "9.0.1")
+    _listing(tmp_path / "b", "9.0.2")
+    private_github.publish("v9.0.1", tmp_path / "a")
+    private_github.publish("v9.0.2-rehearsal.7", tmp_path / "b", draft=True)
+    ok = dict(tries=1, wait=0)
+    assert release_tools.offered("v9.0.1", **ok)[0]
+    assert release_tools.offered("v9.0.2-rehearsal.7", True, **ok)[0]                 # a draft
+    assert not release_tools.offered("v9.0.2-rehearsal.7", **ok)[0]
+    private_github.publish("v9.0.2", tmp_path / "b")
+    got, why = release_tools.offered("v9.0.1", **ok)
+    assert not got and "newest release is v9.0.2" in why
+    private_github.releases[0]["assets"][1]["digest"] = "sha256:" + "0" * 64          # the zip
+    assert "not the file" in release_tools.offered("v9.0.2", **ok)[1]
+    assert not any("//github.com" in a for a in private_github.asked)
+
+
+def test_the_release_jobs_use_no_public_address():
+    """Task 0790: the check and "latest" read through the job's key or a folder; github.com/…/releases/ is asked once,
+    by a rehearsal, which wants the answer 404."""
+    wf = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    jobs = wf[wf.index("\n  release-check:"):wf.index("\n  release-rehearsal-cleanup:")]
+    assert "https://github.com" not in jobs and "releases/latest/download" not in wf
+    assert "-UpdateRepo" in jobs and "release_tools.py offered" in jobs
+    assert wf.count("releases/download/$TAG/index.json") == 1 and 'test "$code" = 404' in wf
+    # nothing that can fail comes after the release is made in its own job: running it again finds the release there,
+    # publishes nothing, and nobody would be offered it
+    job = wf[wf.index("\n  release:\n"):wf.index("\n  release-files:\n")]
+    assert "\n      - " not in job[job.index("gh release create"):]
+    assert "needs: [release, release-files]" in jobs
+
+
+def test_release_folder_by_two_people_at_once(private_github, tmp_path, monkeypatch):
+    """A second run starts while the first one's zip waits for its final name: neither spoils the other's."""
+    import release_folder as rf
+    data = _listing(tmp_path / "rel", "9.0.1")
+    private_github.publish("v9.0.1", tmp_path / "rel")
+    put, inner = rf._put, []
+
+    def meanwhile(part, path):
+        if not inner:
+            inner.append(1)
+            rf.fill("9.0.1", str(tmp_path / "share"))
+        put(part, path)
+    monkeypatch.setattr(rf, "_put", meanwhile)
+    rf.fill("9.0.1", str(tmp_path / "share"))
+    assert sorted(p.name for p in (tmp_path / "share").iterdir()) == \
+        ["changelog.json", "fresing_render-9.0.1.zip", "index.json"]
+    assert (tmp_path / "share" / "fresing_render-9.0.1.zip").read_bytes() == data
+    assert rf._part("x") != rf._part("x")
+
+
+def test_release_folder_when_the_connection_breaks(private_github, tmp_path, monkeypatch, capsys):
+    import http.client
+    import release_folder as rf
+
+    def cut(rel, name):
+        raise http.client.IncompleteRead(b"{", 4999)
+    _listing(tmp_path / "rel", "9.0.1")
+    private_github.publish("v9.0.1", tmp_path / "rel")
+    monkeypatch.setattr(rf, "read_file", cut)
+    assert rf.main(["9.0.1", str(tmp_path / "share")]) == 1 and "FAILED" in capsys.readouterr().err
+
+
+def test_offered_without_a_digest_or_an_answer(private_github, tmp_path, monkeypatch):
+    import release_folder as rf
+    import release_tools
+    _listing(tmp_path / "rel", "9.0.1")
+    private_github.publish("v9.0.1", tmp_path / "rel")
+    for a in private_github.releases[0]["assets"]:
+        a["digest"] = None                                            # GitHub has not worked it out (yet)
+    assert release_tools.offered("v9.0.1", tries=1, wait=0)[0]
+    monkeypatch.setattr(rf, "ask", lambda path: (_ for _ in ()).throw(OSError("502")))
+    ok, why = release_tools.offered("v9.0.1-rehearsal.7", True, tries=2, wait=0)
+    assert not ok and "did not say which release is the newest" in why

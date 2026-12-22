@@ -278,8 +278,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   0386: 4 real-app jobs) – typically 8–18 jobs, ~20 min. Files every task
   appends to (the function list, the test tour, the PC check, the CI files) get their own checks; a **core** shared
   file from `main` (`props.py`, `ui.py`, `reimport.py`, `animation.py`, `handlers.py`, `build.py`, the package's
-  `__init__.py` beyond its version line, `importer/`, `installer/`, packaging), any other code change after the merge, a conflict outside documents that you settled by
-  hand, or `[full run]` in the message → full. **Wait until G's run is green before you push the merge**: a newer push
+  `__init__.py` beyond its version line, `importer/`, `installer/`, packaging), any other code change after the merge, a conflict outside documents and
+  the lists of `tools/shared_lists.py` that you settled by hand (a list that lost a row too), or `[full run]` in the message → full. **Wait until G's run is green before you push the merge**: a newer push
   cancels G's run, and a G without a finished green run gives no catch-up.
 - **One merge at a time – the merge train (task 0584e, 15 Dec 2026; 0584d built it).** **A brief that still says
   `--claim --when-free` / `stamps.py --land` means the merge train.** One merge at a time is still the version claim –
@@ -310,6 +310,24 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      branch"). **Before every new train it looks at `main`'s own run** (the newest commit of `main` that has one): red →
      its failed jobs are re-run once; still red → **no new train** (one line under "Left the train", `--queued` says "NO
      NEW TRAIN") until `main`'s run is green – the fix goes in by the claim path below.
+     **The lists every task writes again settle themselves (task 0792):** one list, `tools/shared_lists.py` `LISTS`, says
+     which and how – the dumps of the tour, the PC check and the function list are **written again** from the merged
+     code (their own `--write` commands, ~20 s side by side); guide questions, `docs/SEARCH-WORDS.md`, `fields.json`,
+     the recorded times (`ci_times.json`, `ci_layout_times.json`, `tests/data/tour_set_seconds.json`) are merged **row by
+     row**, both sides' rows kept. Before the push every stop, line, function, question and row either side brought must
+     be there: a lost one stops the train and names its task. `stamps.py --land` does the same. **What a worker still
+     settles by hand:** code, guide text, one question or one row that both sides changed differently, the name lists of
+     `tests/test_client_view_frozen.py`, and the step dump `tests/data/steps_0585g/dump.json.gz`
+     (`tools/steps_dump_0585g.py`). In a merge of your own that git stopped: settle those first, `git add` them, then
+     **`python3 tools/merge_train.py --settle`** does the lists; then commit. (No Blender module on the machine: the
+     tour's and PC check's dumps stay as git left them, and it says so.) `--settle`, `--land` and `--queue` also compare
+     every merge of `main` on the branch: a row of either side that is gone stops them; **taken out on purpose** (two
+     wordings of one question) → run the same command with `--as-merged` and say why in the report. A new list of this kind = a line in `LISTS`
+     (+ `.gitattributes` for a row-by-row one), never a hand edit at every merge.
+     **No limit to raise any more:** the number of jobs is judged by a rule (`ci_precheck.layout_too_big`: three full runs
+     beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned), guide questions by
+     a share of the guide's sections, a tour set's build by its own recorded seconds – a **new tour set adds its line to
+     `tests/data/tour_set_seconds.json`**.
   6. **Sent back** (a line under "Left the train"; `python3 tools/merge_train.py --queued` shows it): the owner or the
      lead starts the task's session again ("… and continue task NNNN from its branch"); it fixes, pushes `[full run]`
      once more, its report push, and queues again (at the back).
@@ -444,6 +462,11 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
 fresing_render/            the Blender extension (Python package)
   core/                    no Blender: fasteners (DIN/ISO names), rules, RAL table, materials, size presets, templates,
                            surroundings.py (layouts of the sea, deck, quay, halls; props for scale),
+                           ship_hull.py (task 0638: ONE invented work vessel – ``Hull(length, beam, depth, freeboard, stern_x,
+                           y, z, bow)``: skin, decks, house, foredeck gear, ``outline`` = the waterline, ``half_beam``; the
+                           vessel deck, the vessel at the quay, later the drydock),
+                           open_ground.py (task 0638: the ground to the horizon – a mesh with a hole where the terrain lies,
+                           its border's heights met, lower under a workshop, hills at the rim –, rows of trees),
                            studio.py (light looks, light in words, blur and turntable numbers),
                            sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
                            = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
@@ -461,6 +484,8 @@ fresing_render/            the Blender extension (Python package)
                            air.py (air blast, task 0039: the jet and the wall jet where it meets a surface; the chips
                            in chips.py feel it, lying chips are picked up again as copies),
                            cylinders.py (cylinder geometry: stroke <-> arm angle, travel read from the parts),
+                           lift_overlay.py (task 0613d: each crane's share over a video – a panel bottom left as
+                           ``finish_layout`` items; ``runs`` = frames where nothing shown changes, one strip each),
                            callouts.py (labels with lines: where boxes go, fades, the line; picture cards; music plan),
                            brand.py (brand kits, title/end cards, captions, time line of a finished video),
                            linkages.py (planar mechanisms: pins, tracks, sliders; exact steps + Newton, the
@@ -599,6 +624,9 @@ fresing_render/            the Blender extension (Python package)
                            settings_pages.py (task 0585f: the Fresing Settings window's ``Page`` (key, title, icon,
                            order, gap) and ``Section`` (page, key, order, draw(layout, context, prefs), gap), ``ordered``,
                            ``problems`` = two keys / one order twice / an unknown page / a bad gap in plain words)
+                           geo.py / sun.py (task 0801: a real place – ``read_place`` (a pasted link / typed coordinates → ok,
+                           "ask" or a refusal, never a guess), ``Local`` = lat / lon ↔ the scene's metres (+y true north);
+                           the sun for a date, clock time and place; tasks/0801/PLACE-API.md)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
@@ -629,6 +657,14 @@ fresing_render/            the Blender extension (Python package)
                            stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
                            ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
                            lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
+                           shot_rules.py (task 0784, study 0596: the rules of a good picture S1–S9 as numbers – ``propose`` = three
+                           ``Shot``s for a ``Model``, ``check`` / ``check_framing`` = the broken rules, ``differ`` = two views
+                           alike or not, ``Taste``, pacing; no AI)
+                           geotiff.py (task 0802: heights and land cover of a real place from big free files – ``Request`` says which
+                           bytes it needs (``needs`` / ``feed``, never the network itself), ``Heights`` / ``Cover`` = the pieces on an
+                           ``Area``'s points without seams, holes filled and counted, ``put_on`` a terrain; PNG height tiles; every
+                           other kind of file refused in words; hand-over note tasks/0802/HEIGHT-API.md; its test files are
+                           written by rasterio: tools/make_test_geotiff.py, by hand)
                            bodies.py (task 0760: a part of several bodies split into parts – which parts split
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
@@ -660,6 +696,10 @@ fresing_render/            the Blender extension (Python package)
                            `_common` and the standard library at its top (props.py imports the registry)
     reimport.py            model update to a new STEP revision, keeping all work
     render.py world.py cameras.py materials.py   (cameras.py: views, blur, sharp spot, turntable camera)
+    outdoor_looks.py       task 0638: the materials of the open ground, the ship and the quay in use (KEYS), the haze (a node
+                           group: Cycles sends the ray on with Ray Portal, EEVEE has a twin), POROUS for the wet look;
+                           ``surroundings.wanted`` = "GROUND" under Sky / a 360° photo not picked, ``env_look`` Real / Plain
+                           (unset = an older project = plain; ``props._background_changed`` sets Real with a click)
     surroundings.py        surroundings and props: meshes, procedural materials (hall cut-away), sea waves, photo ground
     turntable.py           one-click turntable: camera, saved scene and animation "Turntable"
     sea_settings.py ui_sea.py ops_sea.py  task 0402: ``scene.fresing.sea`` (``props.FRSea``: ocean type + controls;
@@ -690,6 +730,10 @@ fresing_render/            the Blender extension (Python package)
                            generation; `drop()` on house changes): `model_roots`, `part_count` (2 Structure header), the house
                            walk, `explodes_target` (the "Explodes:" line on `logic.cached_tree`); never a pass over the scene
                            per redraw (`tests/test_panel_cache.py`, Stress line `stress.panel`)
+    live_made.py           task 0810: what a live update (frame handler, timer) makes, kept safe from undo – ``with updating():``
+                           round the live update, ``made(kind, idb)`` round every ``.new()`` in it; just before an undo / redo
+                           loads those are taken out (``take_out``), right after it every ``draw_again_after_undo(fn)`` draws
+                           them anew; ``undoing()`` = write nothing now; used by machining, chips, coolant, liquid
     own_chain.py           task 0488a: `cad_pose(scene, objs)` = 0488's `joints.cad_pose(objs=)` for the callers outside joints.py
                            (cylinders, mechanisms, Place, copy, the crane set-up) – `objs` names every object read (parts, not
                            only the sub-assembly above them: `parts_below`); hidden parts on the chains are woken; `ensure_bases`
@@ -730,6 +774,17 @@ fresing_render/            the Blender extension (Python package)
                            values kept, limits follow), a new shape (kind, gate style, hand) makes it again; roller curtain
                            and sectional panels move by Geometry Nodes ("FR door roll" / "FR door panels") from ONE
                            simple-expression driver on the joint; `set_choices` = the page's hand / style / swing / hood
+    maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
+    ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
+    ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
+                           and takes the machine along; `set_up_test` = tour set outdoor_buildings, PC checks maker.buildings +
+                           heavy.move_building; the page = Outdoor's step 8 Buildings; aprons' and yards' looks in
+                           maker_looks_yards.py (`maker_workshop.PART_LOOKS`: a part's own look BEFORE its object stands – a
+                           slot added later costs a second whole update, ~1.6 s at 25k objects)
+    maker_site_view.py     task 0630b: a building moved by hand with no button first (tasks/0756/MOVE.md): hover outline
+                           (`frmaker.hover`, Window keymap), press-drag (`frmaker.grab`, 3D View) → `Hold` = the light form only
+                           (core/site_move.py: catching, typed numbers, red on overlap), R turns, the release = `maker_site.move`,
+                           one undo step; the Workshop tab's Pick holds a whole building through the same `Hold`
     registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
@@ -832,6 +887,9 @@ fresing_render/            the Blender extension (Python package)
                            trunnion test set-up (tour sets "liquid4", "liquid5", Heavy ``heavy.liquid4``).
                            liquid_lab.py + core/liquid_lab.py (task 0347): 0251's six stand-alone checks as rigs with their
                            own bakes and frame handler (tour set "liquid_lab"; ``tests/liquid_scenes.py`` uses them)
+    video_lift.py          task 0613d: each crane's share over the video of a multi-crane lift – the slider's % per frame from
+                           the keys Build wrote on its joint, the rows from the lift's table (made again in the queue's
+                           Blender); ``track`` (MP4), ``now`` (camera view), ``add_strips``; the tick ``FRAnimation.fin_lift``
     callouts.py            labels pointing at parts (task 0025): point on a part, projected per frame, boxes placed;
                            ops_callouts.py, ui_callouts.py (5 Scene & Render > Labels, 6 Animation > Pictures, Music);
                            the strips for labels, picture cards and music are made in video.py
@@ -857,6 +915,11 @@ fresing_render/            the Blender extension (Python package)
                            set-up (``set_up_test_model``, test_toolpath.step from tools/make_test_toolpath.py);
                            ops_toolpath.py (Make toolpath: progress + Cancel); panel 4 Motion > Milling > Make a toolpath
                            in ui_machining.py
+    auto_joints.py         task 0754: **Find joints…** – ``core/find_joints.py`` = rows, ticks, alternatives, what is there
+    ops_auto_joints.py     already, arrow lines (no Blender); ``blender/auto_joints.py`` = the model read for the finder
+    ui_auto_joints.py      (``core/auto_joints.find``, in a thread with Stop; a built animation is never taken off by looking),
+                           arrows (draw handlers), ``make`` = joints / cylinders / mechanisms through their own create
+                           functions in one undo step + a review run "app:find joints"; nothing is saved for the proposals
     hover.py               hover highlight while picking an axis (task 0088): ``look`` = the work of one mouse move
                            (``scene.ray_cast`` + ``decals.through`` = ``cast``, the CAD face from ``fr_face_starts``,
                            ``joints.axis_from_hit``), ``start``/``on_event``/``prompt``/``pick``/``end`` for a click
@@ -926,6 +989,10 @@ fresing_render/            the Blender extension (Python package)
                            ``carry_over`` moves painted faces, decals and labels to the body they sit on (or back),
                            ``losses`` = what cannot come along, named in the window before OK; test model
                            test_bodies_a/_b.step from tools/make_test_bodies.py
+    shot_proposals.py      task 0784: Propose three shots under the camera list – ``Reading`` (parts, paint, use, the whole
+                           motion: ``motion_points``), ``propose`` / ``replace``, Three others / More / Less, the light row;
+                           what is a proposal is session memory only (``MADE``), the taste is the user's
+                           (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
     same_setup.py          task 0769: Use this set-up on… – ``find`` = the sub-assemblies the same as one (shapes by mesh
                            points / faces / size to 0.1 mm, places by the CAD matrices; the odd one named), ``apply`` =
                            the source's joints, cylinders, mechanisms, way covers, hoses, cables + drums onto each, placed
@@ -1063,6 +1130,10 @@ fresing_render/            the Blender extension (Python package)
                            is a COPY of a Cycles scene (switching an engine froze the real app); ops_web3d.py (Export…,
                            progress, Cancel), ui_web3d.py (5 Scene & Render > Web 3D model); viewer: fresing_render/web/
                            (model-viewer 4.4.0, Apache-2.0); site: "Turn it yourself" -> model/index.html.
+                           **The app's own objects on the page (task 0735):** a module says ``WEB_PARTS = web_objects`` (``fn(scene)``
+                           -> its mesh objects; hidden ones are dropped by ``web3d.objects``) and, for what cannot go along,
+                           ``WEB_LEFT = web_left_out`` (-> texts for the line under Export…) – found by name, no list to edit;
+                           a mesh with two levels of detail (``fr_lod``) goes along as one level (``web3d_drawn.one_level``)
                            web3d_film.py (task 0252): the **Film** – the built Animation camera read in `Job._motion`'s
                            pass through the frames (place, turn, fov from `calc_matrix_camera`), the video's cuts, and
                            with the export's tick boxes its captions, labels (point in its part's glTF node) and title /
@@ -1092,7 +1163,9 @@ fresing_render/            the Blender extension (Python package)
   lifting_model/           the built-in cranes of the Lifting lane (task 0191), no Blender: classes.py (12 invented classes
                            AT-40…500 / CC-100…1600 / KB-20…200, their layout, joints and the hook's kinematics), charts.py
                            (SAMPLE charts), equipment.py (the equipment file), common.py + mobile.py, crawler.py, knuckle.py
-                           (OpenCascade: the STEP), make.py; the files in data/lifting/<class>/ (tools/make_lifting_cranes.py)
+                           (OpenCascade: the STEP), make.py; task 0807a: hooks.py (hooks, hook blocks, ball), details.py (the
+                           shared kit: cab, ladder, winch, tyre, hoses, plates; near + light; tasks/0807/KIT-API.md), cogs.py
+                           (the 12 classes' centres of gravity as fixed numbers); the files in data/lifting/<class>/ (tools/make_lifting_cranes.py)
   demo_model/              the model maker of the demo (tasks 0076, 0153, 0166; task 0247: the bare ship), no Blender:
                            params.py (``ShipParams``, ``ParkParams``), route.py (shared route geometry: lines, arcs, rope
                            routes), geom.py shapes + scene tree + STEP writer (the library of every test model and
@@ -1142,14 +1215,17 @@ installer/                 Install.bat / Install-FresingRender.ps1 (Windows, no 
                            installer, by core/installed_apps.py at the app's start and by update_helper.py after Update now)
 changes/                   task 0584c: the What's new text of tasks not yet landed, one `<task>.md` each (`# <title>`, then the
                            lines; README.md = the form); the merge train (`stamps.stamp`) turns it into the CHANGELOG section
-tools/                     merge_train.py (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
+tools/                     shared_lists.py (task 0792: the ONE list of the files every task writes again – ``LISTS``: written
+                           again by a command, or merged row by row – and "nothing lost": ``expected_records`` / ``compare``,
+                           ``Expected`` = one merge or a train's; used by merge_train.py, stamps.py --land, ci_precheck.py),
+                           merge_train.py (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
                            `--step` run by .github/workflows/merge-train.yml with the GitHub App "Fresing merge train",
                            waiting list tasks/TRAIN.md; the way every task merges since task 0584e: `--queue`
                            after the report push, `--queued` for the lead; it watches main's own run (M2)),
                            stamps.py (task 0584c: `stamp` = what the train writes; `--land` = the same after a claim
                            (the claim path, the fallback) – merge main, write every version number,
                            `"next"` stamps, tour sets' `changed=`, changes/ → CHANGELOG, one commit + push; `--check`,
-                           `--to-next`), build_release.py, release_tools.py (release job), test-model makers (task 0122: details from
+                           `--to-next`), build_release.py, release_tools.py (release job), release_folder.py (task 0790: one release's files into a folder for `-UpdateUrl`), test-model makers (task 0122: details from
                            model_details.py – chamfers, outlines, ISO bolts/screws/nuts – and machine_parts.py – rails,
                            guide blocks, servo motors, clamps; task 0249: rails/blocks in any direction, way-cover
                            sections, sliding doors, a BT40 holder – each part one solid; the test mill is a VMC since
@@ -1299,7 +1375,8 @@ first job, `precheck`, picks the **mode** of the run (`ci_status.py` prints it):
   never the green basis of a docs or reuse run. Try a mapping: `python3 tools/ci_groups.py --lane <file> …`.
 - **catchup** (task 0383) – a branch push (not `[full run]`) whose nearest branch commit G with a proven run (full,
   or a catch-up / docs run on one) is followed only by a merge of `main` + version lines / stamps / documents:
-  `git merge-tree G main` equals the pushed tree apart from those (conflicts only in documents allowed). Runs
+  `git merge-tree G main` equals the pushed tree apart from those (conflicts only in documents allowed – and,
+  task 0792, in the lists of `tools/shared_lists.py` when they hold what both sides have: their own tests then run too). Runs
   `ci_groups.catchup_plan`: the lane plan of what `main` brought since `merge-base(G, main)` (less its own version
   lines and stamps; `ci_groups.CATCHUP_REGISTRY`: the function list → `test_functions.py`, `tour.py` → the tour tests +
   the real-app tour, `pccheck/` → `test_pccheck.py` + the real-app PC check (heavy: pccheckheavy),
@@ -1353,12 +1430,13 @@ When the precheck fails, nothing else starts. On `main` with a new version, thre
 | Linux - real app r1 … rN (task 0583d: ~45 pieces; 0583a: ~20) | `tools/ci_real_app.py --only <tests> --pcc <pieces>`: whole real-app tests (`TESTS`, `MIN_CHECKS`, read from each script's `META`, task 0585a) packed by `tools/ci_layout.py` from `tools/ci_layout_times.json` `real_app`, and pieces of the PC check Full, the PC check Heavy (scaled down, task 0033) and the automatic test tour (mode Tour, task 0059): each piece runs its lines (`FRESING_PCCHECK_ONLY`, plus the lines they `requires=`), a tour piece builds only its stops' sets (`FRESING_TOUR_SETS`), judged by `tools/ci_check_pccheck.py`: every line id of the piece must be in the report (a whole run: every id the code declares, task 0585a) (`ci_layout_times.json` `pcc_linux` = each line's seconds). The precheck's cover check: every test, Full / Heavy line and tour stop in exactly one piece. Blender 5.2.3 under xvfb, each piece installs the extension itself; no pip cache (only `markdown` is installed) | ≤ ~5.3 planned (task 0583d: the queued videos of ui1, callouts, surroundings and video render in small frames – `tools/ui_queue_small.py`, the queue's `scale`; surroundings and start are two tests each; 0583a: ~11–13.7, ui1 alone the longest) |
 | Build the Windows installer zip | `tools/build_release.py`, as for a release, plus an "old" build (`--version-as 0.0.1 --template-from tests/data/old_app_template`); installer, old installer and the update listing go to the Windows job; mode docs: also `tooltip_report.py --strict`, `build_guide.py` and the documentation tests | 0.6 min |
 | Windows - install u / i / p1…pN / b1…bN (task 0583a; `-Part` of `tools/ci_windows_install.ps1`) | Each part starts with the precheck, prepares (checkout, Python, Blender's zip from the cache) while the build runs, then waits for the build (`tools/ci_wait_build.py`) and takes its artifacts: every part tests the one zip the build made. **u:** the old build installed with `Install.bat -UpdateUrl` (local listing in a folder with a space and an accent) updates itself in the app (`update_test_blender.py`: check, Update now, helper, restart). **i:** the current zip unzipped into a folder with a space and an accent, `LOCALAPPDATA` with a space and an accent, `Install.bat` unattended (install, then repair), files, shortcuts, icons, the toolbox, the self-test from its Start-menu shortcut, then `Uninstall.bat`. **p1…:** install once + the pack, then a piece of the Windows lines of the PC check Full from its shortcut (`-PcCheckOnly`). **b1…:** install once, a piece of the PC check Heavy (scaled down). Parts a / b / all of the script still work by hand.
-**Which PC-check lines run where (task 0063):** Linux runs all Full lines (in pieces); Windows runs all Full lines except `video.labels`, `queue.time_test`, `queue.video`, `scene.turntable`, `tour.make_1` … `tour.make_6` (task 0583d: the Learning hub's line in six), `looks.materials`, `milling.coolant`, `milling.toolpath`, `motion.fade` (task 0108) (long renders of the app's own code, `WINDOWS_SKIPS` in `tools/ci_pccheck_lines.py`) – the Windows-specific parts (install, start, import, CPU render, the queue's background Blender, update check, the launch from the shortcut, the report) stay | u ~2, i ~5, p / b ≤ ~5 planned each (task 0583a: ~7–12; before it A and B ~12 min each, after the build) |
+**Which PC-check lines run where (task 0063):** Linux runs all Full lines (in pieces); Windows runs all Full lines except `video.labels`, `video.multi_lift`, `queue.time_test`, `queue.video`, `scene.turntable`, `tour.make_1` … `tour.make_6` (task 0583d: the Learning hub's line in six), `looks.materials`, `milling.coolant`, `milling.toolpath`, `motion.fade` (task 0108) (long renders of the app's own code, `WINDOWS_SKIPS` in `tools/ci_pccheck_lines.py`) – the Windows-specific parts (install, start, import, CPU render, the queue's background Blender, update check, the launch from the shortcut, the report) stay | u ~2, i ~5, p / b ≤ ~5 planned each (task 0583a: ~7–12; before it A and B ~12 min each, after the build) |
 | Tests - verdict | sums up: full = every job above green, docs = build green, reuse = precheck green, lane / catchup = every planned job green (catchup: and the build); stale fails; the release jobs need it. Its summary lists every piece (task 0583a) | < 0.1 min |
-| Publish the release (only `main` with a new version, all tests green) | `tools/release_tools.py`: tag `v<version>`, installer, extension, `index.json` (full download addresses), `changelog.json`, CHANGELOG section as text; not "latest" yet | < 1 min |
-| Windows - an installed old version updates itself from the release | the old build, update address = the release's own `index.json`, must find and install it | 2-3 min |
-| Offer the release to the apps | only after that check: marks it "latest", the address every installed app asks | < 1 min |
-| Delete the rehearsal pre-release | only after a `[release rehearsal]` branch push (docs/UPDATES.md) | < 1 min |
+| Publish the release (only `main` with a new version, all tests green) | `tools/release_tools.py`: tag `v<version>`, installer, extension, `index.json` (names the zip beside it, task 0790), `changelog.json`, CHANGELOG section as text; not "latest" yet. The creation stays this job's LAST step: run again, it finds the release and publishes nothing | < 1 min |
+| Fetch the published files back into a folder (task 0790) | `tools/release_folder.py` with the job's key; a rehearsal also shows that the address answers 404 without one | < 1 min |
+| Windows - an installed old version updates itself from the release | the old build, update address = a folder with the release's own files (fetched back with the key), must find and install it | 2-3 min |
+| Offer the release to the apps | only after that check: marks it "latest", the address every installed app asks; `release_tools.py offered` checks it with the key | < 1 min |
+| Delete the rehearsal draft | only after a `[release rehearsal]` branch push (docs/UPDATES.md) | < 1 min |
 | Landing page (GitHub Pages) | after "Offer the release": `.github/workflows/pages.yml` builds `site/` with `tools/build_site.py` (newest release, its What's new, the guide) and publishes it; the same workflow runs on a push to `main` that changes `site/` or `tools/build_site.py`, and by hand (Actions → Landing page → Run workflow) | ~1 min |
 | Site kit (`.github/workflows/site-kit.yml`, task 0112) | on a push to `main` that changes `site/render_kit/`, `tools/site_projects/` or `tools/make_site_projects.py`, and by hand: clones Thor and the CEB press, writes their STEP files, checks the shipped joint sheets still match the sources, packs the render kit and puts it on the **draft** release `site-kit` (replacing only the kit zip; the owner's uploads stay). Drafts are invisible to the apps and the version checks | ~2 min |
 
@@ -1377,6 +1455,7 @@ python3 tools/ci_status.py --run <id> --log "Windows"   # whole log of the jobs 
 python3 tools/ci_status.py --run <id> --record   # a green run's times -> tools/ci_times.json (balances groups)
 python3 tools/ci_precheck.py                   # the precheck's checks, on a chat machine (before pushing)
 python3 tools/merge_train.py --queue --task NNNN   # after the green [full run] AND the report push: queue, end the turn
+python3 tools/merge_train.py --settle          # task 0792: in YOUR merge that git stopped – the lists every task writes again
 python3 tools/merge_train.py --queued          # the merge train (tasks/TRAIN.md): waiting, on the train, left, main red
 python3 tools/merge_train.py --step --dry --branches <a>,<b>   # build a train of these green branches, push train/dry-<time>
 python3 tools/stamps.py --check                 # "next" stamps and changes/ files in this tree
@@ -1689,8 +1768,8 @@ GitHub publishes the release itself (task 0020, `docs/UPDATES.md`): the merge tr
 nothing is kept.
 
 To try the release path before merging (only when the release machinery itself changed): push the
-branch with `[release rehearsal]` in the newest commit message; GitHub makes a pre-release, checks it
-and deletes it again. A release that went wrong: the owner can delete it on github.com (Releases →
+branch with `[release rehearsal]` in the newest commit message; GitHub makes a draft release (404 without a
+key, task 0790), checks it and deletes it again. A release that went wrong: the owner can delete it on github.com (Releases →
 the release → Delete); the next run on `main` publishes it again.
 
 ## 8. Things learned the hard way
@@ -1769,7 +1848,8 @@ the release → Delete); the next run on `main` publishes it again.
 - An extension that reaches the network declares `network` under `[permissions]` in its manifest and
   checks `bpy.app.online_access` first.
 - Blender resolves a relative `archive_url` in index.json against the address it asked (not the one
-  GitHub redirected to); the release job writes full addresses so the listing stays right.
+  GitHub redirected to): after "latest" moved on, that zip is gone (404). Since task 0790 the list is relative all the
+  same (it works from any folder or server) and the app asks for the version's own release (`updates.package_url`).
 - manifold3d only accepts writable NumPy arrays: arrays read back from a Manifold (`to_mesh()`) are
   read-only, so copy them (`np.array(x)`) before building a new `Mesh`.
 - Milling keeps everything it needs in the project, but writes the workpiece mesh on every frame
@@ -2256,6 +2336,14 @@ the release → Delete); the next run on `main` publishes it again.
   of the file per Hide (`logic._driven_children`), never `ob.children` (~2.5 ms a call on 11,000 objects: 20 s to hide
   4,876 bolts; task 0415 V2), and code that gives a child a driver calls `logic.drop_driven()`. A part hidden by hand
   in Blender keeps only its eye; animation keys (`fr_anim_hide`) own `hide_viewport` while a Build stands.
+- **Hiding many parts: `logic.set_visible_flags_many` / `set_hidden_many` / `set_eyes`, never a loop** (task 0811). Every
+  `hide_set`, `hide_render =` and `hide_viewport =` makes Blender 5.2.3 go over all objects of the scene (3 ms for the three
+  together at 25,000 objects without a window, ~11 ms in the app): 11,000 parts took 35–137 s, now ~3 s. `foreach_set` on
+  `bpy.data.objects` tells Blender nothing: write one switch the normal way afterwards, and `o.pass_index = o.pass_index` per
+  object, or drivers read the old value. The eyes go through Blender's own Hide / Show hidden, which want a 3D view of a
+  window that shows THIS scene (with a window on another scene – a crane being put down – Blender crashed) and run the
+  live handlers half-way (`handlers.pause_live`). `hide_view_clear` opens every eye of the scene, so the others are shut
+  again. One by one stays cheaper up to ~100 parts. `tests/test_hide_in_one_go.py` compares both ways part by part.
 - `ci_status.py --wait` judges a commit by its OWN change: for a commit that changes only `TASKS.md` / `tasks/` (a
   report, or a merge of the lead's task files) it prints "No test run for this commit" – even when GitHub DID start a
   run for the push because the push brought code (task 0289: the fast-forward of report + merge to `main` ran in docs
@@ -2371,6 +2459,13 @@ the release → Delete); the next run on `main` publishes it again.
   Rewrite a mesh the app owns in place (`flex.fit_points`: `clear_geometry` + `vertices.add` on the same mesh – undo
   keeps or reads a mesh whole, so its own numbers may change), write nothing between `undo_pre` and `undo_post`
   (`flex.undoing()`), and a datablock a live update must MAKE gets an undo step right after it (`flex._made_live`).
+- **Taking a datablock out in a live update and making it again is the same crash** (task 0810, crash hunt 0724 F7): the
+  milling's timer (0.3 s after a model update) removed the "FR chip" shapes and made them new; Ctrl+Z twice + a redo kept
+  their collection as it was in memory, pointing at the freed objects. Write into the ones that are there
+  (``chips._ensure_shapes``); what a live update has to make goes through ``live_made.made`` – taken out just before an
+  undo loads, drawn anew after it. An undo step of its own does not work there: after a Ctrl+Z the live update makes it
+  again and adds a step again, so the user never gets further back and loses redo. Such a case is found by checking,
+  after each undo, that every object pointer – also ``collection.objects`` – is one of ``bpy.data.objects``.
 - Two real-app tests that import the same model in one piece share the import cache: the second import comes from
   the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
   (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
@@ -2384,6 +2479,9 @@ the release → Delete); the next run on `main` publishes it again.
   (15 Dec 2026 evening: branch runs 75 – 110 min while `main`'s 145 jobs started within seconds). Judge GitHub's limit
   only by jobs nothing of ours holds back (`ci_precheck.never_held`, single jobs). Jobs waiting on `needs` are not
   listed at all until their needs are done.
+- `cameras.add_camera` fits a camera's far clip to the machine (at least 100 m): on the maker's terrain a small machine's
+  camera cut buildings off behind a slanting line (task 0630b; it looked like broken walls). `surroundings.fix_clip` now
+  counts the terrain; it runs when a camera is added and when a terrain is made or grown.
 - **A speed check is written steady (task 0745).** A test piece runs four pytest workers (and their helper programs) on
   four cores of a runner that may be a slower processor, so the clock time of the same work swung 2 x: `main` went red
   on the drum's wind speed (1.64 s against 1.5 s) while the code was as quick as on 4 Dec (0.84 s), and a plan's 0.46 ms
@@ -2419,3 +2517,10 @@ the release → Delete); the next run on `main` publishes it again.
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
   (`push`, `workflow_run`); a timer is only a last net.
+- **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
+  missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
+  refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
+  2026 merge train steps died so for hours, at the third or the sixth task. Fetching
+  the rest afterwards is no cure: `git fetch --refetch` takes only the branches that moved since the clone, when any did
+  (the second train died of that). The train's checkout has no filter (~15 s more), and a merge git gives up on sends
+  nobody back.
