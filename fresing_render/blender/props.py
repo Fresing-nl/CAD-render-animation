@@ -7856,6 +7856,14 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "
                     "40 m (100 to 130 ft) very clear water. Things further away behind the water fade into the water's colour")
+    sea_dancing_light: BoolProperty(
+        name="Dancing light", default=True, update=_world_changed,
+        description="Only for a camera under water: the waves throw a moving net of light on the seabed and the hull. "
+                    "Off: even light, a little faster to render")
+    sea_light_shafts: BoolProperty(
+        name="Light shafts (slow)", default=False, update=_world_changed,
+        description="Only for a camera under water: beams of sunlight in the water, best seen looking towards the sun. "
+                    "The picture takes about twice as long to render")
     sea_cutaway: BoolProperty(
         name="Cut-away behind the stern", default=False, update=_sea_cutaway_changed,
         description="Takes a box of water away behind the stern so you see the cable hang down to the seabed. "

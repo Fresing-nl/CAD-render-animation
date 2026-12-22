@@ -46,6 +46,9 @@ def draw(layout, col, context, s, bg: str) -> None:
         UF.prop(col, s, "sea_depth", text="Water depth")
         _cable_depths(col, context)
     UF.prop(col, s, "sea_clarity", text="Water clarity")
+    r = col.row()                                  # task 0841: always there
+    r.active = False
+    r.label(text=clarity_words(s))
     if bg == "SEA":
         col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
         from .ui import _shows
@@ -65,6 +68,12 @@ def draw(layout, col, context, s, bg: str) -> None:
         wrap(layout, context, lines[0], icon="ERROR")
     else:
         hint(layout, context, "Every number is one a real sea can have.")
+
+
+def clarity_words(s) -> str:
+    """Task 0841: how far one sees a hull through this water – the clarity is where a thing has faded away."""
+    from ..core import underwater
+    return f"A hull shows up to {U.show('depth', underwater.seen_to(s.sea_clarity))} away"
 
 
 def cable_depth_words(scene) -> str:
@@ -160,6 +169,9 @@ def _draw_more(layout, context, s) -> None:
     col.prop(sea, "foam_fade", text="Foam fade (s)")
     col.prop(sea, "height_scale", text="Height x")
     col.prop(sea, "quality", text="Quality")
+    r = col.row(heading="Camera under water")      # task 0841: the look itself comes by itself
+    r.prop(s, "sea_dancing_light", text="Dancing light")
+    col.prop(s, "sea_light_shafts", text="Light shafts (slow)")
     _draw_fine(body, context)
     pr = body.column(align=True)
     pr.menu("FRESING_MT_sea_presets", text="Use a sea preset", icon="PRESET")
