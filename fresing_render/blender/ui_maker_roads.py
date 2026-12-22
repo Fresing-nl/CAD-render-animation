@@ -40,6 +40,7 @@ def draw_settings(col, context, r, more: bool) -> None:
     row = c.row(align=True)
     row.label(text="Lines")
     row.prop(mk, "road_markings", text="")
+    c.prop(mk, "road_cycle")
     col.prop(mk, "road_follow")
     # one of its points: its height, the pin, Delete
     i = OR.point_of(context.scene, r)
@@ -65,9 +66,18 @@ def draw_junction(col, context, j, more: bool) -> None:
         UF.prop(c, mk, "junction_size")
         if more:
             UF.prop(c, mk, "junction_ring")
+            UF.prop(c, mk, "junction_apron")
     if more:
         UF.prop(c, mk, "junction_corner")
+    c = col.column(align=True)
+    c.active = bool(j.country)                       # (a plain one has none of these)
+    row = c.row(align=True)
+    row.active = OR.town(context.scene, j)
+    row.prop(mk, "junction_cycle")
+    c.prop(mk, "junction_zebra")
+    c.prop(mk, "junction_signs")
     if j.kind == "roundabout":
+        c.prop(mk, "junction_plants")
         col.prop(mk, "junction_splitters")
     else:
         row = col.row(align=True)
@@ -104,6 +114,9 @@ def draw(col, context, number, more: bool) -> None:
     row.scale_y = 1.3
     row.menu("FRESING_MT_road_add", text="Add road", icon="ADD")
     row.operator("fresing.roundabout_draw", icon="MESH_CIRCLE")
+    row = col.row(align=True)
+    row.label(text="Country")
+    row.prop(scene.fresing.maker, "road_country", text="")
     r, j = OR.picked(scene), OR.picked_junction(scene)
     if not rds and not js:
         _hint(col, context, "Pick a kind, then click along the road in the view. Enter ends it.")

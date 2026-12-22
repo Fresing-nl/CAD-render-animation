@@ -29,11 +29,13 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import road_look as L
 from . import roads as R
 from . import terrain as T
 
 KINDS = ("crossing", "roundabout")
 STOPS = ("all", "side", "none")
+PLANTING = ("none", "shrubs")
 CORNER = {"yard": 6.0, "lane": 5.0, "road": 10.0, "street": 6.0, "track": 5.0, "farm": 4.0}   # m: corner radius
 MIN_ANGLE, MAX_ANGLE = 30.0, 155.0      # degrees between neighbouring arms (of two roads)
 TILT = {"crossing": 0.04, "roundabout": 0.025}   # the plane's steepest slope
@@ -115,6 +117,8 @@ class Arm:
         self.half = road.half
         self.m = 0.0              # how far the junction reaches along it (from its middle, along the road)
         self.t = 0.0              # where its corners end
+        self.near = 0.0           # a crossing: where the other roads' kerb lines cross its own
+        self.strip = 0.0          # … and where a cycle path crosses it (its middle)
         self.split = None         # its splitter island: (e0, eT, e1, rho, half flare …)
         self.ang = 0.0
 
@@ -215,8 +219,11 @@ class Geo:
         self.j = j
         self.C = np.array(j.at, float)
         self.round = j.kind == "roundabout"
-        self.Ro, self.Ri = float(j.radius), float(j.radius) - float(j.ring)
         self.roads = [r for r, _i in members]
+        self.paths = L.with_paths(j, self.roads)         # cycle paths: the outline lies outside them, the carriageway
+        self.Rc, self.Ri = float(j.radius), float(j.radius) - float(j.ring)      # (``Rc``) inside it (``road_look``)
+        self.Ro = self.Rc + L.extra(j, self.roads)
+        self.Rin = self.Ri - (max(min(j.apron, self.Ri - ISLAND_MIN), 0.0) if j.country else 0.0)   # inside the apron
         self.sc = [R._pin_s(r, i) for r, i in members]
         for r in self.roads:
             if sum(q is r for q in self.roads) > 1:
@@ -241,6 +248,14 @@ class Geo:
         far += [float(np.hypot(*(f.c - self.C))) for f in self.fillets]
         self.core = max(far, default=1.0)    # everything it owns lies within this of its middle
         self.radius = self.core + j.reach + 1.0
+        self._look = None
+
+    @property
+    def look(self) -> "L.Look | None":
+        """What a country draws inside the outline (None without one); its raised islands are part of the ground."""
+        if self._look is None and self.j.country:
+            self._look = L.build(self)
+        return self._look
 
     # ---- corners ------------------------------------------------------------------------------------------------------
     def _rho(self, a: Arm, b: Arm | None, angle: float = 0.5 * math.pi) -> float:
@@ -300,6 +315,8 @@ class Geo:
                 raise T.TerrainError(f"'{a.road.id}' and '{b.road.id}' leave the crossing almost straight on "
                                      f"({_deg(ang)} apart): draw them as one road")
             rho = self._rho(a, b, ang)
+            if self.paths:
+                rho = max(rho, L.CYCLE_BEND * min(1.0, ang / (0.5 * math.pi)))
             got, corner = self._meet(a, b, rho), self._meet(a, b, 0.0)
             if got is None or corner is None:
                 raise T.TerrainError(f"'{a.road.id}' and '{b.road.id}' bend too much at the crossing for a corner "
@@ -313,6 +330,11 @@ class Geo:
                        a.place(corner[0], a.half)[0], got[0], got[1])
             self.fillets.append(f)
             self.runs.append((a, b, [f]))
+            v = 0.5 * (f.v1 + f.v2)
+            mid = f.c + v / max(float(np.hypot(*v)), 1e-9) * (rho + 0.5 * L.CYCLE_W) - self.C
+            for x, e in ((a, corner[0]), (b, corner[1])):
+                x.near = max(x.near, e)
+                x.strip = max(x.strip, float(mid @ x.u))
         for a in arms:                       # an ended road wider than the through road it ends on
             if a.k in self.through:
                 continue
@@ -352,6 +374,9 @@ class Geo:
             return 0.5 * (lo + hi)
 
         def words(a):
+            if self.paths:
+                return T.TerrainError(f"'{a.road.id}' does not fit on a roundabout of {2 * self.Rc:.0f} m with cycle paths "
+                                      f"round it ({2 * Ro:.0f} m in all): straighten the road there, or untick Cycle paths")
             return T.TerrainError(f"'{a.road.id}' does not fit on a roundabout of {2 * Ro:.0f} m: make the roundabout "
                                   "larger, or the road straighter there")
 
@@ -391,13 +416,15 @@ class Geo:
             if la > math.pi or rb > math.pi or room * Ro < 0.2:
                 need = Ro * (la + rb) / max(between, 1e-3)
                 raise T.TerrainError(f"'{a.road.id}' and '{b.road.id}' come too close together on the roundabout: turn "
-                                     f"one of them, or make the roundabout larger (about {2 * need + 2:.0f} m across)")
+                                     f"one of them, or make the roundabout larger (about "
+                                     f"{2 * (need - Ro + self.Rc) + 2:.0f} m across)"
+                                     + (", or untick Cycle paths" if self.paths else ""))
             self.runs.append((a, b, [a.fil[1], b.fil[-1]]))
         for a in self.arms:                  # splitter islands: between the ways in and out
             rho = a.fil[1].rho
             e0, eT = a.rim + SPLIT_FROM, a.t
             base = a.half - max(SPLIT_LANE, a.half - 0.35)
-            if self.j.splitters and a.road.lanes >= 2 and a.half - SPLIT_LANE >= 0.25 and eT - e0 > 1.0:
+            if self.j.splitters and not self.j.country and a.road.lanes >= 2 and a.half - SPLIT_LANE >= 0.25 and eT - e0 > 1.0:
                 while eT - e0 > 1.0:         # (a road that comes in at a slant: clear of the ring and its white blocks)
                     a.split = (e0, eT, eT + SPLIT_NOSE, rho, min(base, 0.35))
                     q = _split_loop(a.split)
@@ -417,6 +444,8 @@ class Geo:
         margin = max(SEAM, rise * flat + 0.1)
         for a in self.arms:
             e = max(a.t, a.split[2] if a.split else 0.0) + margin
+            if self.j.country:
+                e = max(e, L.reach(self, a))
             a.m = math.ceil(e / STEP_M - 1e-9) * STEP_M
 
     def zone(self, k: int) -> tuple:
@@ -547,13 +576,19 @@ class Geo:
                 m = self.on_split(a, x, y, loc)
                 if m is not None:
                     out = np.where(m, P + SPLIT_H, out)
-            out = np.where(q <= self.Ri, P + self.island_z(q), out)
+            if self.Rin < self.Ri:
+                k = (self.Ri - q) / (self.Ri - self.Rin)
+                out = np.where(q <= self.Ri, P + L.APRON_H[0] + (L.APRON_H[1] - L.APRON_H[0]) * k, out)
+            out = np.where(q <= self.Rin, P + self.island_z(q), out)
+        if self.look is not None:
+            for loop, h, _top in self.look.decks:
+                out = np.where(L.inside(loop, x, y), P + h, out)
         return out
 
     def island_z(self, q):
         """The island over the plane, ``q`` m from its middle: a kerb and a paved rim, then a grass mound that starts a
         ground cell further in (else the 0.5 m ground cuts through the rim's edge)."""
-        top = max(self.Ri - RIM - FLAT, 1e-6)
+        top = max(self.Rin - RIM - FLAT, 1e-6)
         k = np.maximum(1.0 - q / top, 0.0)
         return ISLAND_KERB + min(MOUND, 0.12 * top) * k * (2.0 - k)
 
@@ -580,7 +615,7 @@ class Geo:
         out = d <= w - margin
         if self.round:
             q = np.sqrt((x - self.C[0]) ** 2 + (y - self.C[1]) ** 2)
-            out &= q >= self.Ri - RIM + margin
+            out &= q >= self.Rin - RIM + margin
         return out
 
     def weights(self, x, y):
@@ -613,9 +648,9 @@ class Geo:
         grass = paved = None
         if self.round:
             q = np.sqrt((x - self.C[0]) ** 2 + (y - self.C[1]) ** 2)
-            edge = self.Ri - RIM + 0.4                      # under the rim's own ribbon (as _under)
+            edge = self.Rin - RIM + 0.4                      # under the rim's own ribbon (as _under)
             grass = T.smoothstep(edge + soft, edge, q)
-            paved = T.smoothstep(self.Ri + soft, self.Ri, q) * (1.0 - grass)
+            paved = T.smoothstep(self.Rin + soft, self.Rin, q) * (1.0 - grass)
             for a in self.arms:
                 m = self.on_split(a, x, y, loc)
                 if m is not None:
@@ -716,6 +751,12 @@ class Junction(T.Stamp):
     z: float = 0.0                   # its plane: the height at the middle and the slope
     gx: float = 0.0
     gy: float = 0.0
+    country: str = ""                # whose marks, signs and islands it has (``road_look.COUNTRIES``; "" = plain)
+    cycle: bool = False              # red cycle paths (when every road on it has kerbs)
+    zebra: bool = False              # zebras on the arms with pavements
+    apron: float = 0.0               # roundabout: the lorry strip round the island, m
+    signs: bool = False              # signs, bollards and lamps
+    planting: str = "none"           # roundabout: what grows on the island: none | shrubs
     follow: bool = True              # its height follows the ground (off: the user's height)
     reach: float = 5.0               # m its banks reach
     roads: tuple = ()                # the roads its plane was fitted for (``settle``)
@@ -748,6 +789,15 @@ class Junction(T.Stamp):
             raise T.TerrainError("A crossing's stop lines are on all roads, on the side roads or on none")
         if not isinstance(self.splitters, bool) or not isinstance(self.follow, bool):
             raise T.TerrainError("A junction's 'Splitter islands' and 'Follow the ground' are on or off")
+        if self.country and self.country not in L.COUNTRIES:
+            raise T.TerrainError(f"There is no look for the country '{self.country}' (one of {', '.join(L.COUNTRIES)})")
+        if not all(isinstance(v, bool) for v in (self.cycle, self.zebra, self.signs)):
+            raise T.TerrainError("A junction's 'Cycle paths', 'Zebras' and 'Signs' are on or off")
+        if self.planting not in PLANTING:
+            raise T.TerrainError("A roundabout's island has shrubs or none")
+        self.apron = R._num(self.apron, "A roundabout's lorry strip")
+        if not 0.0 <= self.apron <= 5.0:
+            raise T.TerrainError("A roundabout's lorry strip is 0 to 5 m wide")
         if self.corner < 0 or self.corner > 40:
             raise T.TerrainError("A corner's radius is 0 (by the roads) to 40 m")
         if not 0 <= self.reach <= R.REACH_MAX:
@@ -768,8 +818,9 @@ class Junction(T.Stamp):
     def key(self) -> tuple:
         ms = members(self._t, self) if self._t is not None else []
         return (self.at, self.kind, self.radius, self.ring, self.corner, self.splitters, self.reach,
+                self.country, self.cycle, self.zebra, self.apron, self.signs, self.planting, self.stops,
                 tuple((r.id, i, r.points, r.width, r.lanes, r.kerb_h, r.walk, r.shoulder, r.kind, r.fill, r.cut,
-                       r.walk_slot, r.shoulder_slot, r.camber) for r, i in ms))
+                       r.walk_slot, r.shoulder_slot, r.camber, r.cycle) for r, i in ms))
 
     def geo(self) -> Geo:
         """The shape (raises ``TerrainError`` when it cannot be made)."""
@@ -1350,6 +1401,9 @@ def move(t: T.Terrain, jid: str, **settings) -> Junction:
         if new_kind != j.kind and new_kind == "roundabout":
             for k, v in roundabout_size([r for r, _i in ms]).items():
                 settings.setdefault(k, v)
+        if new_kind != j.kind and j.country:         # (its country's look comes back when there is room for it: ``dress``)
+            for k, v in (("cycle", False), ("zebra", False), ("corner", 0.0)):
+                settings.setdefault(k, v)
         if new_kind != j.kind and new_kind == "crossing" and (
                 len(ms) < 2 or not any(0 < i < len(r.points) - 1 for r, i in ms)):
             raise T.TerrainError("A crossing needs a road that goes on through it and one more road – remove the "
@@ -1376,7 +1430,8 @@ def move(t: T.Terrain, jid: str, **settings) -> Junction:
             j._moved = True
             if re.fullmatch(r"(Crossing|Roundabout) \d+", j.id):
                 j.id = _name(t, new_kind)
-        if any(settings.get(k, getattr(j, k)) != getattr(j, k) for k in ("z", "radius", "ring", "corner")):
+        if any(settings.get(k, getattr(j, k)) != getattr(j, k) for k in ("z", "radius", "ring", "corner", "cycle",
+                                                                            "zebra", "country")):
             j._moved = True                           # its plane and how far its banks must reach
         _set(j, settings)
         T._checked(j)
@@ -1407,6 +1462,63 @@ def remove(t: T.Terrain, jid: str) -> None:
             R._settle_road(t, r, r.follow, nodes=False)
             R._follow(t, r.id)
         settle(t)
+
+
+def country_of(t: T.Terrain) -> str | None:
+    """The country the terrain's roads look like ("" = plain, as before there were countries; None = no roads yet)."""
+    sts = [st for st in t.stamps if isinstance(st, (R.Road, Junction))]
+    return next((st.country for st in sts if st.country), "") if sts else None
+
+
+LESS = ({}, {"corner": 0.0}, {"cycle": False}, {"cycle": False, "corner": 0.0})   # what a junction without room does without
+
+
+def redress(t: T.Terrain, rid: str) -> None:
+    """A road's kind or kerbs changed: its country's lines and cycle lanes, and – where there is room – the cycle paths of
+    the junctions it is on (a country with cycle paths)."""
+    with R._change(t):
+        road = R._road(t, rid)
+        if not road.country:
+            return
+        for k, v in L.road_settings(road.country, road).items():
+            setattr(road, k, v)
+        for jid in leave(t, road):
+            j = junction(t, jid)
+            if L.COUNTRIES.get(j.country) and L.COUNTRIES[j.country].cycle and not j.cycle:
+                keep = j.corner
+                try:
+                    move(t, jid, cycle=True)
+                except T.TerrainError:
+                    move(t, jid, cycle=False, corner=keep)
+
+
+def dress(t: T.Terrain, cid: str, ids=None) -> list:
+    """Give the roads and junctions ``ids`` (None: all) the look of a country (``road_look``). Where a junction has no room
+    for all of it – cycle paths, wide mouths – it gets what fits; returns the names of those."""
+    if cid and cid not in L.COUNTRIES:
+        raise T.TerrainError(f"There is no look for the country '{cid}' (one of {', '.join(L.COUNTRIES)})")
+    short = []
+    with R._change(t):
+        for r in R.roads(t):
+            if ids is None or r.id in ids:
+                for k, v in L.road_settings(cid, r).items():
+                    setattr(r, k, v)
+        for j in junctions(t):
+            if ids is not None and j.id not in ids:
+                continue
+            want = L.settings(cid, j.kind, [r for r, _i in members(t, j)])
+            why = None
+            for less in LESS:
+                try:
+                    move(t, j.id, **{**want, **{k: v for k, v in less.items() if k in want}})
+                    break
+                except T.TerrainError as e:
+                    why = why or e
+            else:
+                raise why
+            if why is not None:
+                short.append(j.id)
+    return short
 
 
 def fit_stale(t: T.Terrain) -> list:
@@ -1491,6 +1603,10 @@ def outline(j: Junction) -> np.ndarray | None:
     g = j._try()
     if g is None:
         return None
+    return outline_of(g)
+
+
+def outline_of(g: Geo) -> np.ndarray:
     parts = [x.at(0.0) for _a, _b, edges in _outline(g) for x in edges(0.0)]
     keep, P = _joined(parts)
     return P[keep]
@@ -1525,7 +1641,7 @@ def _whites(g: Geo, j: Junction) -> list:
     main = g.through[0] if g.through else -1
     lined = any(a.road.markings != "none" for a in g.arms)     # one road with lines here: every paved one gets its stop line
     for a in g.arms:
-        if not lined or a.road.surface != "ribbon":
+        if not lined or j.country or a.road.surface != "ribbon":
             continue
         inn = a.half - (EDGE_IN + EDGE_W / 2 + 0.08 if _edged(a) else 0.15)
         way = 1.0 if a.road.drive == "right" else -1.0         # traffic towards the middle drives on this side
@@ -1664,8 +1780,14 @@ def mesh(t: T.Terrain, j: Junction) -> dict | None:
         def ring(r):
             return g.C + u * r
 
-        strip([(ring(g.Ri), ring(g.Ri + 0.002)), (ring(g.Ri - 1e-4), ring(g.Ri - 0.002)),
-               (ring(g.Ri - R.KERB_W), None), (ring(g.Ri - RIM), ring(g.Ri - RIM + 0.001))],
+        Rin = g.Rin
+        if Rin < g.Ri:                               # the lorry strip: a low kerb, then its paving up to the island's
+            look = {"setts": L.MAT_SETTS, "red": L.MAT_BRICK, "plain": R.MAT_WALK}[L.COUNTRIES[j.country].apron_look]
+            strip([(ring(g.Ri), ring(g.Ri + 0.002)), (ring(g.Ri - 1e-4), ring(g.Ri - 0.002)),
+                   (ring(g.Ri - R.KERB_W), None), (ring(Rin), ring(Rin + 0.002))],
+                  (R.MAT_KERB, R.MAT_KERB, look), closed=True, inward=True)
+        strip([(ring(Rin), ring(Rin + 0.002)), (ring(Rin - 1e-4), ring(Rin - 0.002)),
+               (ring(Rin - R.KERB_W), None), (ring(Rin - RIM), ring(Rin - RIM + 0.001))],
               (R.MAT_KERB, R.MAT_KERB, R.MAT_WALK), closed=True, inward=True)
         holes.append(ring(g.Ri)[::-1])
         hread.append(ring(g.Ri + 0.002)[::-1])
@@ -1683,6 +1805,33 @@ def mesh(t: T.Terrain, j: Junction) -> dict | None:
                 tmat.append(R.MAT_WALK)
     whites = _whites(g, j)
     rough = _rough(t, j, g)
+    up, col = [], []                                 # (first vertex, how much higher), (first vertex, colours)
+
+    def lay(ps, mat, lift):
+        """Triangles over what lies there: paint, coloured asphalt, an island's top."""
+        for part in _parts(ps):
+            F1, P1 = _tri(part), np.vstack(part)
+            if rough:
+                P1, F1 = _refined(list(P1), F1, 1.2)
+            b0 = points(P1)
+            tris.extend(tuple(b0 + int(v) for v in q) for q in F1)
+            tmat.extend([mat] * len(F1))
+            up.append((b0, len(P1), lift))
+
+    if g.look is not None:
+        for P, _h, top in g.look.decks:
+            Po, Pi = L.nudge(P, 0.01), L.nudge(P, -0.01)
+            strip([(P, Po), (P, Pi)], (R.MAT_KERB,), closed=True, inward=True)
+            holes.append(P[::-1])
+            hread.append(Po[::-1])
+            inner = L.loops(L._grow(L._cs(P - g.C), -R.KERB_W))
+            rim = [P] + [q[::-1] + g.C for q in inner]
+            b0 = points(np.vstack(rim), np.vstack([Pi] + rim[1:]))
+            tris.extend(tuple(b0 + int(v) for v in q) for q in _tri(rim))
+            tmat.extend([R.MAT_KERB] * (len(tris) - len(tmat)))
+            lay([q + g.C for q in inner], top, 0.0)
+        for ps, mat, lift in g.look.flats:
+            lay(ps, mat, lift)
     for P in whites:
         holes.append(P[::-1])
         hread.append(P[::-1])
@@ -1701,9 +1850,33 @@ def mesh(t: T.Terrain, j: Junction) -> dict | None:
     tmat += [R.MAT_ASPHALT] * len(F)
     XY, RD = np.vstack(XY), np.vstack(RD)
     z = t.height_fine(RD[:, 0], RD[:, 1]) + R.LIFT
-    return {"co": np.column_stack([XY, z]), "faces": np.array(quads, np.int64).reshape(-1, 4),
+    for b0, n, lift in up:
+        z[b0:b0 + n] += lift
+    colour = np.zeros((len(XY), 3))
+    got = g.look.things.arrays() if g.look is not None else None
+    if got is not None:                              # signs, lamps, shrubs: straight up from the ground at their foot
+        TV, TF, TC, foot = got
+        z = np.concatenate([z, t.height_fine(foot[:, 0], foot[:, 1]) + TV[:, 2]])
+        tris += [tuple(q) for q in (TF + len(XY)).tolist()]
+        tmat += [L.MAT_PAINT] * len(TF)
+        XY = np.vstack([XY, TV[:, :2]])
+        colour = np.vstack([colour, TC])
+    return {"colour": colour, "co": np.column_stack([XY, z]), "faces": np.array(quads, np.int64).reshape(-1, 4),
             "mat": np.array(qmat, np.int64), "tris": np.array(tris, np.int64).reshape(-1, 3),
             "tri_mat": np.array(tmat, np.int64), "uv": XY - g.C, "mark": np.zeros(len(XY))}
+
+
+def _parts(ps: list) -> list:
+    """Loops sorted into pieces: each anticlockwise loop with the clockwise ones (its holes) inside it."""
+    outer = [[p] for p in ps if L._area(p) > 0]
+    for h in ps:
+        if L._area(h) > 0:
+            continue
+        for o in sorted(outer, key=lambda o: L._area(o[0])):
+            if L.inside(o[0], h[:1, 0], h[:1, 1])[0]:
+                o.append(h)
+                break
+    return outer
 
 
 def _rough(t: T.Terrain, j: Junction, g: Geo) -> bool:

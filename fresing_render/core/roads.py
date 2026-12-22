@@ -193,6 +193,8 @@ class Road(T.Stamp):
     walk_slot: int = 4               # concrete
     middle: float = 0.0              # m: a strip of ``middle_slot`` along the middle (a farm track's grass)
     middle_slot: int = 0
+    country: str = ""                # task 0629d: whose lines it has (``road_look.COUNTRIES``; "" = white)
+    cycle: bool = False              # a red cycle lane along both its edges
     id: str = "road 1"
 
     # ---- derived (not saved: leading underscore) -------------------------------------------------------------------
@@ -267,6 +269,8 @@ class Road(T.Stamp):
             raise T.TerrainError(f"A road's markings are one of {', '.join(MARKINGS)}")
         if self.drive not in DRIVES:
             raise T.TerrainError("A road is driven on the right or on the left")
+        if not isinstance(self.country, str) or not isinstance(self.cycle, bool):
+            raise T.TerrainError("A road's country is a name, its cycle lanes are on or off")
         if not isinstance(self.follow, bool):
             raise T.TerrainError("A road's 'Follow the ground' is on or off")
         lv = tuple(self.levels)

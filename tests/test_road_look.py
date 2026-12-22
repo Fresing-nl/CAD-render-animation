@@ -1,0 +1,177 @@
+"""How crossings and roundabouts look per country (task 0629d, ``core/road_look.py``). No Blender."""
+
+import numpy as np
+import pytest
+
+from fresing_render.core import road_junctions as J
+from fresing_render.core import road_look as L
+from fresing_render.core import roads as R
+from fresing_render.core import terrain as T
+
+IDS = tuple(L.COUNTRIES)
+
+
+def made(cid, kind="crossing", a="street", b="street"):
+    t = T.Terrain.new(192, 192)
+    R.add(t, R.new(a, ((-78, -3), (-25, 2), (0, 0), (30, -3), (78, 2)), id="a"), cross=True)
+    R.add(t, R.new(b, ((2, -78), (-1, -30), (0, 0), (4, 35), (-2, 78)), id="b"), cross=True)
+    if kind == "roundabout":
+        J.move(t, J.junctions(t)[0].id, kind="roundabout")
+    short = J.dress(t, cid)
+    return t, J.junctions(t)[0], short
+
+
+def step(t, j):
+    worst = 0.0
+    for a in j.geo().arms:
+        o = np.linspace(-a.half - 3.0, a.half + 3.0, 300)
+        z = [t.height_fine(*a.place(np.full(o.shape, a.m + e), o).T) for e in (-1e-6, 1e-6)]
+        worst = max(worst, float(np.abs(z[0] - z[1]).max()))
+    return worst
+
+
+def area(ps):
+    return sum(L._area(p) for p in ps)
+
+
+@pytest.mark.parametrize("kind", J.KINDS)
+@pytest.mark.parametrize("cid", IDS)
+def test_every_country_draws_both_without_a_step(cid, kind):
+    t, j, short = made(cid, kind)
+    assert short == [] and j.country == cid
+    assert step(t, j) < 1e-3
+    m = J.mesh(t, j)
+    n = len(m["co"])
+    assert np.isfinite(m["co"]).all() and len(m["colour"]) == len(m["uv"]) == len(m["mark"]) == n
+    assert m["faces"].max() < n and m["tris"].max() < n and len(m["tris"]) == len(m["tri_mat"])
+    assert (m["tri_mat"] == J.MAT_WHITE).any() and (m["tri_mat"] == L.MAT_PAINT).any()
+
+
+def test_the_dutch_one_has_red_paths_right_round_and_green_islands():
+    for kind in J.KINDS:
+        _t, j, _s = made("NL", kind)
+        g = j.geo()
+        assert g.paths
+        red = [ps for ps, mat, _l in g.look.flats if mat == L.MAT_CYCLE]
+        assert len(red) == 1 and area(red[0]) > 100.0
+        green = [d for d in g.look.decks if d[2] == L.MAT_GRASS]
+        assert len(green) >= 4
+        # every mark and every island inside the junction's kerbs, and no island on a cycle path or a zebra
+        for P, _h, _top in g.look.decks:
+            d, _e, _l = g.field(P[:, 0], P[:, 1])
+            assert (d < 0.0).all()
+            for ps, _mat, _lift in g.look.flats:
+                q = P.mean(axis=0)[None]
+                assert sum(int(L.inside(p, q[:, 0], q[:, 1])[0]) for p in ps) % 2 == 0
+        for ps, _mat, _lift in g.look.flats:
+            P = np.vstack(ps)
+            d, _e, _l = g.field(P[:, 0], P[:, 1])
+            assert (d <= 1e-6).all()
+
+
+def test_the_cycle_path_lies_a_car_away_from_the_ring():
+    _t, j, _s = made("NL", "roundabout")
+    g = j.geo()
+    assert (g.Rc, g.Ro) == (j.radius, j.radius + L.CYCLE_GAP + L.CYCLE_W)
+
+
+def test_cycle_paths_need_kerbs_on_every_road():
+    _t, j, _s = made("NL", "roundabout", b="road")
+    assert not j.cycle and not j.geo().paths
+    _t, j, _s = made("NL", b="road")
+    assert not j.geo().paths
+
+
+def test_the_side_driven_on():
+    """Give-way marks lie on the way in: left of the arm looking out where traffic keeps right, the other side in the UK."""
+    for cid, way in (("DE", 1.0), ("GB", -1.0)):
+        t, j, _s = made(cid, "roundabout")
+        g = j.geo()
+        assert all(r.drive == L.COUNTRIES[cid].drive for r in R.roads(t))
+        white = [p for ps, mat, _l in g.look.flats if mat == J.MAT_WHITE for p in ps]
+        near = [p.mean(axis=0) - g.C for p in white]
+        near = [q for q in near if np.hypot(*q) < g.Rc + 1.0]
+        assert len(near) >= 12
+        for q in near:
+            a = min(g.arms, key=lambda a: abs((np.arctan2(q[1], q[0]) - a.ang + np.pi) % (2 * np.pi) - np.pi))
+            off = (np.arctan2(q[1], q[0]) - a.ang + np.pi) % (2 * np.pi) - np.pi
+            assert off * way > 0
+
+
+def test_raised_islands_are_part_of_the_ground():
+    t, j, _s = made("NL", "roundabout")
+    g = j.geo()
+    P, h, _top = max(g.look.decks, key=lambda d: L._area(d[0]))
+    q = P.mean(axis=0)[None]
+    assert L.inside(P, q[:, 0], q[:, 1])[0]
+    assert t.height_fine(q[:, 0], q[:, 1])[0] == pytest.approx(float(g.plane(q[0, 0], q[0, 1])) + h, abs=1e-6)
+
+
+def test_plain_again_is_what_it_was():
+    for kind in J.KINDS:
+        t, j, _s = made("", kind)
+        was = (R.roads(t)[0].to_data(), j.to_data(), J.mesh(t, j)["co"])
+        for cid in ("NL", "GB", ""):
+            J.dress(t, cid)
+        j = J.junctions(t)[0]
+        assert (R.roads(t)[0].to_data(), j.to_data()) == was[:2]
+        assert np.array_equal(J.mesh(t, j)["co"], was[2])
+
+
+def test_no_room_for_cycle_paths_gives_what_fits():
+    t = T.Terrain.new(192, 192)
+    R.add(t, R.new("street", ((-78, 0), (0, 0), (24, 0)), id="a"), cross=True)
+    R.add(t, R.new("street", ((0, -78), (0, 0), (0, 78)), id="b"), cross=True)
+    j = J.junctions(t)[0]
+    J.move(t, j.id, kind="roundabout")
+    short = J.dress(t, "NL")
+    j = J.junctions(t)[0]
+    assert short == [j.id] and j.country == "NL" and not j.cycle
+    with pytest.raises(T.TerrainError):              # asked for by hand: refused in words, nothing changed
+        J.move(t, j.id, cycle=True)
+    assert not j.cycle and step(t, j) < 1e-3
+
+
+def test_a_yard_gets_no_signs_and_no_marks():
+    _t, j, _s = made("NL", a="yard", b="yard")
+    g = j.geo()
+    assert not j.signs and g.look.things.arrays() is None and not g.look.flats
+
+
+def test_a_roads_kerbs_taken_off_and_put_back():
+    t, j, _s = made("NL", "roundabout")
+    a = R.roads(t)[0]
+    assert a.cycle and a.markings == "none"
+    R.move(t, "a", kerb_h=0.0, walk=0.0)
+    J.redress(t, "a")
+    a = R.roads(t)[0]
+    assert not a.cycle and a.markings == "centre" and not J.junctions(t)[0].geo().paths
+    R.move(t, "a", kerb_h=0.12, walk=1.8)
+    J.redress(t, "a")
+    assert R.roads(t)[0].cycle and J.junctions(t)[0].geo().paths
+
+
+def test_nonsense_is_refused_in_words():
+    t, j, _s = made("NL")
+    for bad in ({"country": "XX"}, {"cycle": 1}, {"planting": "palms"}, {"apron": 9.0}, {"apron": float("nan")}):
+        with pytest.raises(T.TerrainError):
+            J.move(t, j.id, **bad)
+    with pytest.raises(T.TerrainError):
+        J.dress(t, "XX")
+    assert j.country == "NL"
+
+
+def test_signs_face_who_comes_in():
+    """Every sign's coloured face looks away from the junction's middle (its triangles' normals)."""
+    _t, j, _s = made("US")
+    V, F, C, _foot = j.geo().look.things.arrays()
+    red = (C[F[:, 0]] == np.asarray(L.RED)).all(axis=1)
+    assert red.any()
+    n = np.cross(V[F[red, 1]] - V[F[red, 0]], V[F[red, 2]] - V[F[red, 0]])
+    out = V[F[red, 0]][:, :2] - np.asarray(j.at)
+    assert ((n[:, :2] * out).sum(axis=1) > 0).all()
+
+
+def test_the_same_every_time():
+    a, b = (J.mesh(*made("NL", "roundabout")[:2])["co"] for _ in range(2))
+    assert np.array_equal(a, b)

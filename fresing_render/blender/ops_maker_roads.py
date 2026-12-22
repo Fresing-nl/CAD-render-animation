@@ -32,6 +32,7 @@ import numpy as np
 from bpy.props import EnumProperty, StringProperty
 
 from ..core import road_junctions as J
+from ..core import road_look as RL
 from ..core import roads as R
 from ..core import terrain as T
 from ..core.words import plural
@@ -195,7 +196,9 @@ def draw(scene, kind: str, points, start: str = "", end: str = "") -> str:
     """A road of ``kind`` through ``points``; ``start`` / ``end`` = the roads its ends join. Where it crosses another
     road a crossing is made. Picked; returns its id."""
     _need(scene)
-    r = MR.add(scene, kind, [_xy(p) for p in points], cross=True, joins=(start, end))
+    pts, cid = [_xy(p) for p in points], MR.country(scene)
+    look = RL.road_settings(cid, R.new(kind, pts)) if cid else {}
+    r = MR.add(scene, kind, pts, cross=True, joins=(start, end), **look)
     pick(scene, r.id, 0)
     return r.id
 
@@ -378,15 +381,34 @@ def toggle_pin(scene, rid: str, i: int) -> bool:
 
 def set_kind(scene, rid: str, kind: str) -> None:
     """Another kind: its width, lines, kerbs, surface and slopes; the points, heights and joins stay."""
-    MR.change(scene, rid, **R.kind_settings(kind))
+    MR.redress(scene, rid, **R.kind_settings(kind))
 
 
 def set_kerb(scene, rid: str, on: bool) -> None:
     r = road(scene, rid)
     if on:
-        MR.change(scene, rid, kerb_h=KERB_H, walk=WALK)
+        MR.redress(scene, rid, kerb_h=KERB_H, walk=WALK)
     else:
-        MR.change(scene, rid, kerb_h=0.0, walk=0.0, shoulder=max(r.shoulder, SHOULDER))
+        MR.redress(scene, rid, kerb_h=0.0, walk=0.0, shoulder=max(r.shoulder, SHOULDER))
+
+
+COUNTRY_ORDER = ("", *RL.COUNTRIES)      # the page's Country list (props.FRMaker.road_country)
+
+
+def set_country(scene, cid: str) -> str:
+    """Every road, crossing and roundabout looks like the country's; returns what to say about it."""
+    short = MR.set_country(scene, cid)
+    return f"{_names(short)}: no room for all of it (cycle paths or wide corners)" if short else ""
+
+
+def _names(ids) -> str:
+    return " and ".join(ids) if len(ids) < 3 else plural(len(ids), "junction")
+
+
+def town(scene, j) -> bool:
+    """Has every road on the junction kerbs (cycle paths need them)?"""
+    ms = J.members(terrain(scene), j)
+    return bool(ms) and all(r.kerb_h > 0 for r, _i in ms)
 
 
 def set_follow(scene, rid: str, on: bool) -> None:
@@ -403,6 +425,8 @@ def remove(scene, rid: str) -> None:
 # the page's fields (props.FRMaker road_*): read from and written to the terrain's store, nothing kept twice
 
 def field_get(scene, setting: str, default):
+    if setting == "country":
+        return COUNTRY_ORDER.index(MR.country(scene))
     r = picked(scene)
     if r is None:
         return default
@@ -420,15 +444,21 @@ def field_get(scene, setting: str, default):
 def field_set(scene, setting: str, value) -> None:
     """A field changed on the page: the change, or its refusal on the message row. Blender pushes the undo step."""
     r = picked(scene)
-    if r is None or field_get(scene, setting, value) == value:
+    if (r is None and setting != "country") or field_get(scene, setting, value) == value:
         return
     try:
+        if setting == "country":
+            say(set_country(scene, COUNTRY_ORDER[int(value)]))
+            maker_window.redraw()
+            return
         if setting == "kind":
             set_kind(scene, r.id, R.KIND_ORDER[int(value)])
         elif setting == "markings":
             MR.change(scene, r.id, markings=R.MARKINGS[int(value)])
         elif setting == "kerb":
             set_kerb(scene, r.id, bool(value))
+        elif setting == "cycle":
+            MR.change(scene, r.id, cycle=bool(value))
         elif setting == "follow":
             set_follow(scene, r.id, bool(value))
         elif setting == "height":
@@ -454,6 +484,8 @@ def junction_get(scene, setting: str, default):
         return 2.0 * j.radius
     if setting == "height":
         return float(j.z)
+    if setting == "plants":
+        return j.planting != "none"
     return type(default)(getattr(j, setting))
 
 
@@ -470,6 +502,8 @@ def junction_set(scene, setting: str, value) -> None:
             change_junction(scene, j.id, radius=round(float(value) / 2.0, 4))
         elif setting == "height":
             change_junction(scene, j.id, z=round(float(value), 3))
+        elif setting == "plants":
+            change_junction(scene, j.id, planting="shrubs" if value else "none")
         elif isinstance(value, bool):
             change_junction(scene, j.id, **{setting: value})
         else:

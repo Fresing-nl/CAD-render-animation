@@ -7431,6 +7431,19 @@ class FRMaker(bpy.types.PropertyGroup):
                ("street", "Street with kerbs and pavements", "6.5 m wide with kerbs and pavements", 3),
                ("track", "Gravel track", "5 m wide, painted into the ground", 4),
                ("farm", "Farm track", "Two gravel wheel tracks with grass between them", 5)])
+    road_country: EnumProperty(
+        name="Country", get=_rd_get("country", 1), set=_rd_set("country"),
+        description="Which country the roads look like: the side driven on, lines, zebras, cycle paths, islands and signs. "
+                    "It changes every road, crossing and roundabout here, and the ones you add",
+        items=[("PLAIN", "Plain", "White lines only: no signs, zebras or cycle paths", 0),
+               ("NL", "Netherlands", "Red cycle paths, green corner islands, shark teeth, zebras", 1),
+               ("DE", "Germany", "White blocks at a roundabout, zebras, a strip of setts round the island", 2),
+               ("GB", "United Kingdom", "Driving on the left, dashed give-way lines, arrow boards on the island", 3),
+               ("FR", "France", "White blocks, zebras, a red strip round the island", 4),
+               ("US", "United States", "Yellow centre lines, stop signs, wide crosswalks, a red strip round the island", 5)])
+    road_cycle: BoolProperty(
+        name="Cycle lanes", get=_rd_get("cycle", False), set=_rd_set("cycle"),
+        description="Ticked: a red cycle lane along both edges, with a dashed white line beside it")
     road_width: FloatProperty(
         name="Width", min=1.0, max=60.0, subtype="DISTANCE", unit="LENGTH", precision=2,
         get=_rd_get("width", 6.0), set=_rd_set("width"),
@@ -7470,8 +7483,8 @@ class FRMaker(bpy.types.PropertyGroup):
                ("ROUNDABOUT", "Roundabout", "A ring round an island; traffic coming in gives way", "MESH_CIRCLE", 1)])
     junction_size: FloatProperty(
         name="Diameter", min=16.0, max=120.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("size", 28.0),
-        description="How large the roundabout is across, from outer kerb to outer kerb (16–120 m). Dragging its edge "
-                    "in the view does the same")
+        description="How large the roundabout is across, from outer kerb to outer kerb (16–120 m; cycle paths lie "
+                    "outside it). Dragging its edge in the view does the same")
     junction_ring: FloatProperty(
         name="Ring width", min=4.0, max=30.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("ring", 6.5),
         description="How wide the road round the island is (4 m or more; the island needs 2 m of radius)")
@@ -7482,11 +7495,28 @@ class FRMaker(bpy.types.PropertyGroup):
         name="Splitter islands", **_jn("splitters", True),
         description="A small island on each road between the traffic coming in and going out, where the road has two "
                     "lanes and room for it")
+    junction_cycle: BoolProperty(
+        name="Cycle paths", **_jn("cycle", False),
+        description="Ticked: a red cycle path goes round it, apart from the cars, with green islands between. Every road "
+                    "on it needs kerbs, and it takes about 7 m more room on each side of a roundabout")
+    junction_zebra: BoolProperty(
+        name="Zebra crossings", **_jn("zebra", False),
+        description="Ticked: a zebra on every road here that has pavements")
+    junction_signs: BoolProperty(
+        name="Signs and lamps", **_jn("signs", False),
+        description="Ticked: the country's road signs, the bollards on the small islands and street lamps")
+    junction_plants: BoolProperty(
+        name="Shrubs on the island", **_jn("plants", False),
+        description="Ticked: low shrubs and flowers in the middle of the roundabout")
+    junction_apron: FloatProperty(
+        name="Lorry strip", min=0.0, max=5.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_jn("apron", 0.0),
+        description="The paved strip round the island that the back wheels of a long lorry may drive over. 0 = none")
     junction_stops: EnumProperty(
         name="Stop lines", **_jn("stops", 0),
-        description="Which roads have a white stop line before the crossing",
+        description="Which roads stop or give way before the crossing",
         items=[("ALL", "On every road", "A stop line on every road; none when no road here has lines", 0),
-               ("SIDE", "Side roads only", "None on the crossing's first road: it has the right of way", 1),
+               ("SIDE", "Side roads only", "The crossing's first road has the right of way; the others give way, with the "
+                "country's own marks", 1),
                ("NONE", "None", "No stop lines", 2)])
     junction_follow: BoolProperty(
         name="Follow the ground", **_jn("follow", True),

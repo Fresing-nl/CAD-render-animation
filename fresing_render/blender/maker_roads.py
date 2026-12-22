@@ -46,6 +46,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import road_junctions as J
+from ..core import road_look as RL
 from ..core import roads as R
 from ..core import terrain as T
 from . import maker_terrain as MT
@@ -57,6 +58,10 @@ STYLE = "fr_road_style"          # on a ribbon: the markings as a number (the as
 KEY = "fr_road_key"              # on a ribbon: what it was written from (``_key``) – task 0629c: on the ribbon itself, so
 #                                  an undo brings it back with the ribbon and nothing is written while a page draws
 HALF = "fr_road_half"            # on a ribbon: half the carriageway (m)
+CYCLE = "fr_road_cycle"          # on a ribbon: a cycle lane's width along both edges (m; 0 = none)
+CHOSEN = "fr_road_country"       # on the scene: the page's country before there is a road
+LINE = "fr_road_line"            # on a ribbon: 1 = a yellow centre line
+COLOUR = "fr_road_colour"        # point attribute: the colour of a junction's signs and shrubs
 MARK = "fr_road_mark"            # point attribute: 1 = an edge line may be drawn here, 0 = a mouth
 HIDE = "fr_hide"                 # FACE attribute on a tile: the faces under a ribbon
 HOLE_GROUP = "FR terrain hole"
@@ -173,7 +178,15 @@ def _asphalt(nt):
     edge_line = op("LESS_THAN", op("ABSOLUTE", op("SUBTRACT", au, edge_at)), EDGE_LINE_W / 2)
     has_edges = op("GREATER_THAN", style, 1.5)                                  # 2 and 3
     edges = op("MULTIPLY", op("MULTIPLY", edge_line, has_edges), op("GREATER_THAN", mark, 0.5))
-    paint = op("MAXIMUM", centre, edges)
+    # task 0629d: cycle lanes – red along both edges, a white dashed line on their inner side
+    lane = attr(CYCLE)
+    inner = op("SUBTRACT", half, lane)
+    has_lane = op("GREATER_THAN", lane, 0.1)
+    red = op("MULTIPLY", op("MULTIPLY", has_lane, op("GREATER_THAN", au, inner)), op("GREATER_THAN", mark, 0.5))
+    ldash = op("LESS_THAN", op("FRACT", op("DIVIDE", v, 2.0)), 0.5)
+    lane_line = op("LESS_THAN", op("ABSOLUTE", op("SUBTRACT", au, inner)), 0.06)
+    lanes = op("MULTIPLY", op("MULTIPLY", op("MULTIPLY", lane_line, ldash), has_lane), op("GREATER_THAN", mark, 0.5))
+    paint = op("MAXIMUM", op("MAXIMUM", centre, edges), lanes)
     place = N.new("ShaderNodeNewGeometry")               # task 0629d: patches and grain in the world's metres – a road
     tex = N.new("ShaderNodeTexNoise")                    # and the crossing it meets have the same
     tex.inputs["Scale"].default_value = 0.35
@@ -190,8 +203,22 @@ def _asphalt(nt):
     mix = N.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     L.new(paint, mix.inputs["Factor"])
-    L.new(ramp.outputs[0], mix.inputs[6])
-    mix.inputs[7].default_value = (0.72, 0.72, 0.70, 1)
+    rr = N.new("ShaderNodeValToRGB")
+    for el, c in zip(rr.color_ramp.elements, RED):
+        el.color = c + (1,)
+    L.new(ramp.inputs[0].links[0].from_socket, rr.inputs[0])
+    base = N.new("ShaderNodeMix")
+    base.data_type = "RGBA"
+    L.new(red, base.inputs["Factor"])
+    L.new(ramp.outputs[0], base.inputs[6])
+    L.new(rr.outputs[0], base.inputs[7])
+    L.new(base.outputs[2], mix.inputs[6])
+    yellow = N.new("ShaderNodeMix")                      # the centre line's colour (yellow in the United States)
+    yellow.data_type = "RGBA"
+    L.new(op("MULTIPLY", centre, attr(LINE)), yellow.inputs["Factor"])
+    yellow.inputs[6].default_value = WHITE + (1,)
+    yellow.inputs[7].default_value = RL.YELLOW + (1,)
+    L.new(yellow.outputs[2], mix.inputs[7])
     L.new(mix.outputs[2], bsdf.inputs["Base Color"])
     L.new(op("SUBTRACT", 0.88, op("MULTIPLY", paint, 0.25)), bsdf.inputs["Roughness"])
     bump = N.new("ShaderNodeBump")
@@ -214,6 +241,82 @@ def _plain(colour, rough):
     return build
 
 
+def _tiles(c1, c2, joint, wide, high, bump, rough=0.85, offset=0.5):
+    """Paving laid in rows, in the world's metres (seen from above)."""
+    def build(nt):
+        N, L = nt.nodes, nt.links
+        b = N["Principled BSDF"]
+        place = N.new("ShaderNodeNewGeometry")
+        t = N.new("ShaderNodeTexBrick")
+        t.offset = offset
+        t.inputs["Color1"].default_value = c1 + (1,)
+        t.inputs["Color2"].default_value = c2 + (1,)
+        t.inputs["Mortar"].default_value = joint + (1,)
+        t.inputs["Scale"].default_value = 1.0
+        t.inputs["Brick Width"].default_value = wide
+        t.inputs["Row Height"].default_value = high
+        t.inputs["Mortar Size"].default_value = 0.006 if high > 0.15 else 0.008
+        t.inputs["Mortar Smooth"].default_value = 0.2
+        L.new(place.outputs["Position"], t.inputs["Vector"])
+        n = N.new("ShaderNodeTexNoise")                  # weathering, a few metres wide
+        n.inputs["Scale"].default_value = 0.6
+        n.inputs["Detail"].default_value = 5.0
+        L.new(place.outputs["Position"], n.inputs["Vector"])
+        m = N.new("ShaderNodeMix")
+        m.data_type = "RGBA"
+        m.blend_type = "MULTIPLY"
+        m.inputs["Factor"].default_value = 0.45
+        L.new(t.outputs["Color"], m.inputs[6])
+        L.new(n.outputs["Fac"], m.inputs[7])
+        L.new(m.outputs[2], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = rough
+        bp = N.new("ShaderNodeBump")
+        bp.inputs["Strength"].default_value = bump
+        bp.inputs["Distance"].default_value = 0.004
+        bp.invert = True
+        L.new(t.outputs["Fac"], bp.inputs["Height"])
+        L.new(bp.outputs[0], b.inputs["Normal"])
+    return build
+
+
+def _speckled(lo, hi, scale, big, rough):
+    """Two colours mixed by fine and coarse noise in the world's metres: red asphalt, mown grass."""
+    def build(nt):
+        N, L = nt.nodes, nt.links
+        b = N["Principled BSDF"]
+        place = N.new("ShaderNodeNewGeometry")
+        mix = N.new("ShaderNodeMix")
+        mix.inputs["Factor"].default_value = 0.45
+        for k, sc in ((2, scale), (3, big)):
+            n = N.new("ShaderNodeTexNoise")
+            n.inputs["Scale"].default_value = sc
+            n.inputs["Detail"].default_value = 5.0
+            L.new(place.outputs["Position"], n.inputs["Vector"])
+            L.new(n.outputs["Fac"], mix.inputs[k])
+        r = N.new("ShaderNodeValToRGB")
+        for el, c, at in zip(r.color_ramp.elements, (lo, hi), (0.3, 0.7)):
+            el.color, el.position = c + (1,), at
+        L.new(mix.outputs[0], r.inputs[0])
+        L.new(r.outputs[0], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = rough
+        bp = N.new("ShaderNodeBump")
+        bp.inputs["Strength"].default_value = 0.2
+        bp.inputs["Distance"].default_value = 0.01
+        L.new(mix.outputs[0], bp.inputs["Height"])
+        L.new(bp.outputs[0], b.inputs["Normal"])
+    return build
+
+
+def _painted(nt):
+    """Signs, lamps, shrubs: the colour of each corner."""
+    a = nt.nodes.new("ShaderNodeAttribute")
+    a.attribute_name = COLOUR
+    b = nt.nodes["Principled BSDF"]
+    nt.links.new(a.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.5
+
+
+RED = ((0.13, 0.026, 0.018), (0.23, 0.05, 0.034))     # red asphalt, coloured through
 KERB = (0.55, 0.54, 0.52)
 WALK = (0.42, 0.40, 0.38)
 WHITE = (0.72, 0.72, 0.70)       # the markings (``_asphalt``'s own white)
@@ -222,7 +325,7 @@ WHITE = (0.72, 0.72, 0.70)       # the markings (``_asphalt``'s own white)
 def materials(new: bool = True) -> list:
     """The three road materials (slot 0 asphalt, 1 kerb, 2 pavement – ``core/roads.MAT_*``); made when missing."""
     out = [_mat(MAT_NAMES[0], _asphalt, new), _mat(MAT_NAMES[1], _plain(KERB, 0.8), new),
-           _mat(MAT_NAMES[2], _plain(WALK, 0.85), new)]
+           _mat(MAT_NAMES[2], _tiles((0.33, 0.32, 0.30), (0.40, 0.385, 0.36), (0.14, 0.135, 0.13), 0.3, 0.3, 0.35), new)]
     for m, c in zip(out[1:], (KERB, WALK)):
         if m is not None and tuple(m.diffuse_color)[:3] != c:
             m.diffuse_color = c + (1.0,)                 # the solid view's colour
@@ -237,6 +340,26 @@ def white_material(new: bool = True):
     if m is not None and tuple(m.diffuse_color)[:3] != WHITE:
         m.diffuse_color = WHITE + (1.0,)
     return m
+
+
+# what a country's junction adds (slots 4 … of ``core/road_look``): name, nodes, the solid view's colour
+LOOKS = (("FR road cycle path", _speckled(*RED, 60.0, 0.35, 0.88), RED[1]),
+         ("FR road setts", _tiles((0.20, 0.19, 0.18), (0.30, 0.29, 0.27), (0.07, 0.065, 0.06), 0.16, 0.11, 0.6),
+          (0.25, 0.24, 0.22)),
+         ("FR road brick", _tiles((0.26, 0.085, 0.055), (0.33, 0.12, 0.075), (0.11, 0.09, 0.08), 0.21, 0.105, 0.4),
+          (0.30, 0.10, 0.065)),
+         ("FR road verge", _speckled((0.075, 0.125, 0.032), (0.15, 0.215, 0.066), 14.0, 0.8, 0.95), (0.11, 0.17, 0.05)),
+         ("FR road signs", _painted, (0.5, 0.5, 0.5)))
+
+
+def look_materials(new: bool = True) -> list:
+    out = []
+    for name, build, colour in LOOKS:
+        m = _mat(name, build, new)
+        if m is not None and any(abs(a - b) > 1e-6 for a, b in zip(m.diffuse_color, colour)):
+            m.diffuse_color = colour + (1.0,)
+        out.append(m)
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------- ribbons
@@ -272,11 +395,16 @@ def _fill(ob, m: dict, lift: float) -> None:
     uv.data.foreach_set("uv", m["uv"][loops].astype(np.float32).ravel())
     a = me.attributes.get(MARK) or me.attributes.new(MARK, "FLOAT", "POINT")
     a.data.foreach_set("value", m["mark"].astype(np.float32))
+    if m.get("colour") is not None:                      # a country's signs and shrubs
+        c = me.attributes.get(COLOUR) or me.attributes.new(COLOUR, "FLOAT_COLOR", "POINT")
+        c.data.foreach_set("color", np.column_stack([m["colour"], np.ones(len(V))]).astype(np.float32).ravel())
     # task 0629d: a kerb's face is flat – smoothed into the road it drew a dark band beside every kerb, which stopped
     # short at a crossing
     a, b = V[F[:, 2]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 1]]
     n = np.cross(a, b)
     smooth = np.ones(len(starts), bool)
+    if tris is not None and len(tris):
+        smooth[len(F):] = m["tri_mat"] != RL.MAT_PAINT
     smooth[:len(F)] = np.abs(n[:, 2]) > 0.5 * np.sqrt((n * n).sum(axis=1))
     me.polygons.foreach_set("use_smooth", smooth)
 
@@ -307,6 +435,9 @@ def _write_one(ob, t, road, rds) -> bool:
         ob.location = loc
     ob[STYLE] = 0.0 if junction else float(STYLES.get(road.markings, 0))
     ob[HALF] = float(road.radius if junction else road.half)
+    c = RL.country(road.country)
+    ob[LINE] = 1.0 if not junction and c is not None and c.line == "yellow" else 0.0
+    ob[CYCLE] = float(RL.CYCLE_W if not junction and road.cycle else 0.0)
     _fill(ob, m, 0.0 if junction else TIER_LIFT * road.tier)
     return True
 
@@ -314,7 +445,7 @@ def _write_one(ob, t, road, rds) -> bool:
 def _new_ribbon(coll, road, mats):
     name = f"FR road {road.id}"
     me = bpy.data.meshes.new(name)
-    for mt in mats + ([white_material()] if isinstance(road, J.Junction) else []):
+    for mt in mats + ([white_material()] + look_materials() if isinstance(road, J.Junction) else []):
         me.materials.append(mt)
     ob = bpy.data.objects.new(name, me)
     ob[TAG] = road.id
@@ -517,7 +648,12 @@ def _change(scene, fn, ids=()):
     if t is None:
         raise T.TerrainError("There is no ground to put a road on: make the terrain first")
     t0 = time.perf_counter()
-    out = fn(t)
+    with R._change(t):
+        was = {id(j): j.kind for j in J.junctions(t)}
+        out = fn(t)
+        new = {j.id for j in J.junctions(t) if was.get(id(j)) != j.kind}
+        if new and J.country_of(t):                      # task 0629d: a new crossing looks like its country's
+            J.dress(t, J.country_of(t), new)
     MT._put_meta(MT.collection(scene), t)
     _PENDING.append(set(ids))
     try:
@@ -542,6 +678,28 @@ def new_id(scene, kind: str = "road") -> str:
     return f"{words} {k}"
 
 
+def country(scene) -> str:
+    """The country whose lines, signs and islands the roads have ("" = plain): the roads' own, before there are any the
+    page's choice."""
+    t = MT.current(scene)
+    got = J.country_of(t) if t is not None else None
+    return str(scene.get(CHOSEN, "NL")) if got is None else got
+
+
+def set_country(scene, cid: str) -> list:
+    """All roads, crossings and roundabouts look like the country ``cid``'s; returns the junctions that had no room for all
+    of it."""
+    if cid and cid not in RL.COUNTRIES:
+        raise T.TerrainError(f"There is no look for the country '{cid}'")
+    t = MT.current(scene)
+    short = []
+    if t is not None and R.roads(t) + J.junctions(t):
+        short = _change(scene, lambda t: J.dress(t, cid), {st.id for st in R.roads(t) + J.junctions(t)})
+    if scene.get(CHOSEN) != cid:
+        scene[CHOSEN] = cid
+    return short
+
+
 def add(scene, kind: str, points, rid: str | None = None, cross: bool = False, **settings):
     """A new road of ``kind`` through ``points`` ((x, y), …) on the scene's terrain; returns it. ``cross``: where it
     crosses another road a crossing is made (else that is refused)."""
@@ -552,6 +710,16 @@ def add(scene, kind: str, points, rid: str | None = None, cross: bool = False, *
 def change(scene, rid: str, refit=None, cross: bool = False, **settings) -> None:
     """Change a road's settings (``core/roads.move``)."""
     _change(scene, lambda t: R.move(t, rid, refit=refit, cross=cross, **settings), {rid})
+
+
+def redress(scene, rid: str, **settings) -> None:
+    """``change`` for what a road's look hangs on (its kind, its kerbs): its country's lines and cycle lanes come with it,
+    and the cycle paths of the junctions it is on."""
+    def fn(t):
+        R.move(t, rid, **settings)
+        if J.country_of(t):
+            J.redress(t, rid)
+    _change(scene, fn, {rid})
 
 
 def drag_point(scene, rid: str, i: int, xy, cross: bool = False) -> None:
@@ -728,10 +896,10 @@ def set_up_test(scene) -> list:
 
 
 # task 0629d: a street, a country road across it (a crossing), a second one over it (made a roundabout)
-J_STREET = ((-56.0, -32.0), (-32.0, -34.0), (32.0, -30.0), (56.0, -32.0))
-J_COUNTRY = ((-38.0, -62.0), (-32.0, -34.0), (-36.0, -4.0), (-40.0, 40.0))
-J_ROAD = ((30.0, -63.0), (32.0, -30.0), (39.0, 0.0), (37.0, 40.0))
-J_ROUND = (32.0, -30.0)
+J_STREET = ((-63.0, -31.0), (-33.0, -33.0), (28.0, -31.0), (63.0, -33.0))
+J_COUNTRY = ((-36.0, -63.0), (-33.0, -33.0), (-36.0, -4.0), (-40.0, 40.0))
+J_ROAD = ((27.0, -64.0), (28.0, -31.0), (34.0, 0.0), (37.0, 40.0))
+J_ROUND = (28.0, -31.0)
 
 
 def set_up_junctions(scene) -> list:
