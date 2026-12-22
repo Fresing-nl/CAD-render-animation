@@ -1,6 +1,7 @@
 """Study 0808: ball ends found from the round faces of the imported parts (what fr_axes stores for a sphere is only its
 axis line, not its centre – the centre comes from the face's own points)."""
 import numpy as np
+from mathutils import Vector
 
 DEBUG = False
 
@@ -51,9 +52,11 @@ def balls(ob):
 def ends(link, others, tol=2e-4):
     """The two ball ends of a link and the part each one sits in: [(centre, radius, partner object or None)]."""
     got = []
+    boxes = [(o, np.array([o.matrix_world @ Vector(v) for v in o.bound_box])) for o in others]
+    boxes = [(o, b.min(0), b.max(0)) for o, b in boxes]                 # first the boxes: a big model has 11,000 other parts
     for c, r in balls(link):
         best = None
-        for o in others:
+        for o in [o for o, lo, hi in boxes if np.all(c > lo - r) and np.all(c < hi + r)]:
             for d, q in balls(o):
                 if np.linalg.norm(c - d) < tol and abs(q - r) < 0.1 * r + 1e-3:
                     best = o

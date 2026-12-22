@@ -71,7 +71,7 @@ def ball_cylinder(sc, name, barrel, rod, a, on_a, b, on_b):
     fw = _frame(a, b)
     pw = fw.copy()
     pw.translation = b
-    with joints.cad_pose(sc):
+    with joints.cad_pose(sc, objs=[barrel, rod, on_a, on_b]):
         c = cylinders._build(sc, name, [barrel], [rod], [], fw, pw, on_a, on_b)
         _free_aim(c.barrel_empty, c.pin)
     update()
@@ -81,7 +81,7 @@ def ball_cylinder(sc, name, barrel, rod, a, on_a, b, on_b):
 def link(sc, name, part, a, on_a, b, on_b):
     """A rod of one part with a ball at both ends: sits on ball a, aims at ball b."""
     K = cylinders
-    with joints.cad_pose(sc):
+    with joints.cad_pose(sc, objs=[part, on_a, on_b]):
         coll, size = part.users_collection[0], 0.02
         fw = _frame(a, b)
         pw = fw.copy()

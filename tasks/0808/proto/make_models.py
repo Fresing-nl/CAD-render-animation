@@ -56,14 +56,14 @@ def swashplate():
     geo = {"centre": [0, 0, 400], "hub_z": 900}
     root = g.Asm("SWASHPLATE")
     base = g.Asm("HOUSING.ASM")
-    body = g.fuse(g.cyl(300, 40), g.cyl(150, 170), g.cyl(54, 500))
+    body = g.fuse(g.cyl(400, 40), g.cyl(150, 170), g.cyl(54, 500))
     act_a = [polar(250, 120 * k + 20, 75) for k in range(3)]
     act_b = [polar(232, 120 * k + 20, 400) for k in range(3)]
     for p in act_a:
         body = g.fuse(body, g.cyl(26, 45, (p[0], p[1], 38)))
-    body = g.fuse(body, g.box(-245, -14, 38, 60, 28, 480), g.box(-245, -14, 38, 160, 28, 60))
+    body = g.fuse(body, g.box(-380, -14, 38, 50, 28, 480), g.box(-380, -14, 38, 260, 28, 40))
     body = g.cut(body, g.cyl(42, 520, (0, 0, -5)), *[g.sphere(18, p) for p in act_a],
-                 g.box(-300, -8.02, 250, 200, 16.04, 262))          # the slot of the pin that stops the ring turning
+                 g.box(-385, -8.02, 250, 60, 16.04, 262))          # the slot of the pin that stops the ring turning
     base.add(g.Part("HOUSING", body, DARK))
     root.add(base)
     ball = g.Asm("SWASH.BALL.ASM")
@@ -74,7 +74,7 @@ def swashplate():
     ring = g.cyl(170, 50, (0, 0, 375))
     for p in act_b:
         ring = g.fuse(ring, g.beam((p[0] * .6, p[1] * .6, 385), (p[0], p[1], 385), 36, 20), g.cyl(24, 40, (p[0], p[1], 372)))
-    pin = np.array([-215.0, 0, 400])
+    pin = np.array([-352.0, 0, 400])
     ring = g.fuse(ring, g.rod((-150, 0, 400), pin, 7), g.sphere(8, pin))
     ring = g.cut(ring, g.sphere(92, (0, 0, 400)), *[g.sphere(16, p) for p in act_b])
     fixed.add(g.Part("SWASH.FIXED RING", ring, BLUE))
@@ -95,7 +95,8 @@ def swashplate():
     for p in link_a:
         tr = g.fuse(tr, g.beam((p[0] * .5, p[1] * .5, zr), (p[0], p[1], zr), 34, 22), g.cyl(24, 32, (p[0], p[1], zr - 18)))
     tr = g.fuse(tr, g.cyl(24, 32, (sc_ring[0], sc_ring[1], zr - 18)))
-    tr = g.cut(tr, g.cyl(130, 60, (0, 0, zr - 30)), *[g.sphere(14, p) for p in link_a], g.sphere(15, sc_ring))
+    tr = g.cut(tr, g.cyl(130, 60, (0, 0, zr - 30)), *[g.sphere(14, p) for p in link_a], g.sphere(15, sc_ring),
+               *[g.cyl(11.5, 40, p) for p in link_a], g.cyl(14, 40, sc_ring))        # room for the rod where it leaves its ball
     turn.add(g.Part("SWASH.TURNING RING", tr, ORANGE))
     root.add(turn)
     rotor = g.Asm("ROTOR.ASM")
@@ -110,11 +111,12 @@ def swashplate():
     for k, a in enumerate(az):
         M = g.Rot((0, 0, 1), a)
         grip = g.fuse(g.cyl(42, 190, (150, 0, 900), (1, 0, 0)), g.beam((lead, 30, 900), (lead, horn, 900), 26, 26),
-                      g.cyl(24, 26, (lead, horn, 887)),
+                      g.cyl(24, 26, (lead, horn, 893)),
                       g.loft([[(330, -45, 885), (330, 45, 890), (330, 45, 910), (330, -45, 905)],
                               [(480, -90, 888), (480, 110, 893), (480, 110, 901), (480, -90, 912)],
                               [(1500, -90, 888), (1500, 110, 893), (1500, 110, 901), (1500, -90, 912)]]))
-        grip = g.cut(grip, g.cyl(26.05, 182, (149, 0, 900), (1, 0, 0)), g.sphere(14, (lead, horn, 900)))
+        grip = g.cut(grip, g.cyl(26.05, 182, (149, 0, 900), (1, 0, 0)), g.sphere(14, (lead, horn, 900)),
+                     g.cyl(13, 40, (lead, horn, 860)), g.box(lead - 16, horn - 16, 870, 32, 32, 23))
         s = g.Asm(f"BLADE.{k + 1}.ASM")
         s.add(g.Part(f"BLADE.{k + 1}", g.xform(grip, M), GREEN if k == 0 else WHITE))
         root.add(s)

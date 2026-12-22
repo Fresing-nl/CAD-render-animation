@@ -55,7 +55,7 @@ info = animation.bake(sc, a)
 w.keys(f_end)
 for j in s.joints:                                               # no arrows in the pictures
     j.frame.hide_viewport = True
-light(sc, (1.75, -2.3, 1.75), (0, 0, 0.62), lens=46, floor=(0.0, 30))
+light(sc, (2.2, -2.9, 1.55), (0, 0, 0.56), lens=44)
 sc.frame_set(1)
 json.dump(dict(points=pts, frames=f_end, keys_ms_a_frame=ms, times=w.times), open(out / "swash_points.json", "w"))
 bpy.ops.wm.save_as_mainfile(filepath=str(out / "swash.blend"), compress=True)
