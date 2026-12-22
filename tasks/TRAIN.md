@@ -14,14 +14,6 @@ task 0812 · claude/intelligent-mayer-rw7cqw · f06cdc9d2e6999567b212bba60a83964
 task 0797 · claude/inspiring-fermat-2r88bf · 0e9f1990f913f767a862cba7c3f8bf385d0fe499 · run 51005709989 · queued 22 Dec 09:20
 task 0657d · claude/funny-fermat-mn0hgy · c942d88d413beed47eede4b1f93db66a3b7cf9bb · run 51008771012 · queued 22 Dec 09:33
 
-## On the train
-
-train 0.2.625 · train/0.2.625 · ad9c4f19ca63b04c220fb2a32386a55cf149e42d · tasks 0735, 0625d, 0748, 0638 · started 22 Dec 09:15 · re-runs 1
-task 0735 · claude/funny-goodall-jf3aua · 43b0b76296873dbd1af3c04938b9fd8332e943c2 · run 50960678332 · queued 22 Dec 03:27
-task 0625d · claude/vigilant-archimedes-c426nc · d3d77b87a8ed62087d2a76a339f3919c34ed80a1 · run 51002409891 · queued 22 Dec 09:00
-task 0748 · claude/sweet-mendel-yzywun · fd570b53a1a5759d374b489c07fed74d8930d6fb · run 51005046098 · queued 22 Dec 09:09
-task 0638 · claude/stoic-gauss-nhnfnx · 1f5dedf402f269b384cb68a902dde88784afa478 · run 51005015834 · queued 22 Dec 09:11
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -32,3 +24,4 @@ task 0638 · claude/stoic-gauss-nhnfnx · 1f5dedf402f269b384cb68a902dde88784afa4
 - 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
 - 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
 - 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
+- 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
