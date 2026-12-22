@@ -26,16 +26,16 @@ Pictures: `tasks/0638/before-after-quay.jpg`, `-deck.jpg`. What the lead sees in
 
 ## Done when
 
-- [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
-- [ ] Plain looks as before; a machine of 2 m and one of 80 m both get a quay that fits
-- [ ] at most 1.25 x 0638's render time; a saved project at most 0.5 MB bigger
-- [ ] `changes/0815.md`; ONE green `[full run]`; report below; queued for the merge train
+- [x] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
+- [x] Plain looks as before; a machine of 2 m and one of 80 m both get a quay that fits
+- [x] at most 1.25 x 0638's render time; a saved project at most 0.5 MB bigger
+- [x] `changes/0815.md`; ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**State 22 Dec: built, waiting for the owner's OK on the pictures (`tasks/0815/*.jpg`: before left, after right). Not queued.**
+**State 22 Dec: done, queued for the merge train. The owner said OK to the pictures (`tasks/0815/*.jpg`: before left, after right) on 22 Dec: "ok, will improve more later" – a third round is to be expected.**
 
 **What changed**
 - **Ship** (`core/ship_hull.py`, looks in `blender/outdoor_looks.py`): name VELDERIN and port HAVENMOND (invented), draught marks at bow and stern, load line, anchors in pockets, scuppers with rust under them, welds and wavy plates in the look, rub marks at fender height. House with windows set back, doors, stairs, railings, mast with radar and domes, lifeboats, funnels, vents; hatches and a mooring winch on the deck edge. No cable-lay equipment.
@@ -57,6 +57,14 @@ Pictures: `tasks/0638/before-after-quay.jpg`, `-deck.jpg`. What the lead sees in
 - The test crane scaled to about 2 m and to about 80 m: the quay fits (looked at both); checked by numbers for 2, 12 and 80 m machines. Snow looked at; rain not looked at.
 
 **Tests:** `tests/test_surroundings.py` 120 passed (new ones for this task included). First lane run 51067407321: red on the tour stop `outdoor_look`, whose check still asked for the old ground's material; fixed.
+
+Then `main` was merged once (one conflict, the size limits in `tests/test_compat_projects.py`: both sides kept).
+
+**GitHub runs:** 2 lane runs, 2 full runs.
+- First full run 51165168969 (`be9ade00`): red on two jobs, neither about this task's change. *Test suite 1* ran into its 15 minutes twice: `tests/test_review_motions.py` (0778) had no recorded time, so it was planned as 30 s and really takes 6-8 min. The same with and without this change (243 s / 238 s, two processes, web machine). Its time and that of its companion file are now in `tools/ci_times.json`, so the planner splits it. *Real app crashstart*: the fixed 9 s of task 0832; green on the re-run.
+- Second full run 51175860712 (`44f34eb2`): everything green but `crashstart`, red twice, green on the third try (only that job run again; also red without this change in train 0.2.638). Not touched here: 0832 has it.
+
+**Model and effort:** Opus · Medium; right for this. No subagents.
 
 **Open**
 - The trees by the road are simple shapes: right from the quay, not from close by.
