@@ -28,7 +28,10 @@ lane's (L8). Nothing is copied from a real make; the plate shows the entered ton
 stand a close-up; this stays far below one imported machine, so a hall can hold several. A crane on a runway another
 crane already drew passes ``runway=False``.
 
-Room is kept for the jib and gantry cranes of task 0626: ``Crane.kind`` (only ``"BRIDGE"`` is built today).
+**Jib and gantry cranes** (task 0626a, ``core/workshop_crane_kinds.py``): ``Crane.kind`` is "BRIDGE" for the overhead
+crane of this file, else "JIB_PILLAR", "JIB_WALL", "GANTRY" or "SEMI_GANTRY". The functions here – ``fitted``,
+``problems``, ``sizes``, ``envelope``, ``rig``, ``hook_point``, ``parts``, ``remote_place`` – answer for every kind; those
+kinds take their hoist, trolley, hook block, rope, carriages and girders from here.
 """
 
 from __future__ import annotations
@@ -42,7 +45,8 @@ import numpy as np
 # the choices
 # ----------------------------------------------------------------------------------------------------------------------
 
-KINDS = ("BRIDGE",)                     # 0626 adds "JIB_PILLAR", "JIB_WALL", "GANTRY", "SEMI_GANTRY"
+#: the overhead crane (this file) and the jib and gantry cranes (``core/workshop_crane_kinds.py``, task 0626a)
+KINDS = ("BRIDGE", "JIB_PILLAR", "JIB_WALL", "GANTRY", "SEMI_GANTRY")
 SPAN = (5.0, 35.0)                      # m, rail centre to rail centre
 CAPACITY = (1.0, 50.0)                  # t
 RAIL_Z = (2.5, 30.0)                    # m, top of the runway rail above the floor
@@ -82,11 +86,22 @@ class Crane:
     bracket_out: float = 0.0            # m from a rail's centre out to the face the bracket is fixed to
     bracket_on: str = "columns"         # "columns" / "walls": what the brackets are fixed to (only their look)
     keep_free: float = 0.0              # m at the runway's far end the bridge leaves free (another crane parks there)
+    # task 0626a: the jib and gantry cranes (core/workshop_crane_kinds.py; saved for those kinds only – ``to_data``)
+    height: float = 3.5                 # m, the underside of a jib's arm / of a gantry's girder above the floor
+    reach: float = 4.0                  # m, a jib's hook at its furthest from the axis its arm turns about
+    slew_from: float = -180.0           # degrees, how far a jib's arm turns either way from where it is parked
+    slew_to: float = 180.0              # (from ≤ 0 ≤ to; a wall jib at most -90 … 90)
+    cant_low: float = 0.0               # m, how far a gantry's hook goes past its −y / its +y legs (0 = it stays
+    cant_high: float = 0.0              # between them)
+    travel: str = "RAILS"               # a gantry on floor rails, or on rubber tyres ("TYRES")
 
     def to_data(self) -> dict:
         """The choices as plain data (JSON): what a project or a preset keeps."""
         d = asdict(self)
         d["brackets"] = list(d["brackets"])                      # (JSON has lists)
+        if self.kind == "BRIDGE":                                # an overhead crane's data stays as it always was
+            for k in KIND_FIELDS:
+                del d[k]
         d["version"] = DATA_VERSION
         return d
 
@@ -115,6 +130,16 @@ class Crane:
         return fitted(cls(**kw))
 
 
+#: the choices only a jib or a gantry crane has
+KIND_FIELDS = ("height", "reach", "slew_from", "slew_to", "cant_low", "cant_high", "travel")
+
+
+def _kinds():
+    """The module of the jib and gantry cranes (it imports this one: asked for when it is needed)."""
+    from . import workshop_crane_kinds
+    return workshop_crane_kinds
+
+
 def _num(v, default):
     """``v`` as a finite number, else ``default`` (NaN, infinity, a text, a list … from a file typed by hand)."""
     if isinstance(v, bool) or not isinstance(v, (int, float, str, np.integer, np.floating)):
@@ -132,9 +157,11 @@ def _clamp(v: float, lo: float, hi: float) -> float:
 
 def problems(c: Crane) -> list[str]:
     """Plain sentences for choices outside what the module makes; [] = fine. ``fitted`` brings them in range."""
+    if c.kind in KINDS[1:]:
+        return _kinds().problems(c)
     out = []
     if c.kind not in KINDS:
-        out.append(f"Only bridge cranes are made yet (not '{c.kind}').")
+        out.append(f"There is no crane of the kind '{c.kind}'.")
     if not SPAN[0] <= c.span <= SPAN[1]:
         out.append(f"The span is {SPAN[0]:g} to {SPAN[1]:g} m (not {c.span:g} m).")
     if not CAPACITY[0] <= c.capacity_t <= CAPACITY[1]:
@@ -164,6 +191,21 @@ def problems(c: Crane) -> list[str]:
 
 def fitted(c: Crane) -> Crane:
     """The same crane with every choice inside its range (a preset typed by hand, a slider dragged too far)."""
+    if c.kind in KINDS[1:]:
+        return _kinds().fitted(c)
+    out = _cleaned(c)
+    s = sizes(out)
+    short = s.hook_under + 0.3 - s.hook_high                     # a big crane on a low rail: the hook needs room
+    if short > 0.0:
+        out.rail_z = math.ceil((out.rail_z + short) * 100.0 - 1e-6) / 100.0
+        s = sizes(out)
+    out.length = _clamp(out.length, s.min_length, LENGTH)
+    out.hook_low = _clamp(out.hook_low, s.hook_under, s.hook_high - 0.3)
+    return out
+
+
+def _cleaned(c: Crane) -> Crane:
+    """Every choice as a value of its own kind inside its own range (what depends on the crane's sizes: ``fitted``)."""
     d = asdict(c)
     z = Crane()                                                  # (a value that is no finite number: its start value)
     d["kind"] = c.kind if c.kind in KINDS else "BRIDGE"
@@ -189,15 +231,9 @@ def fitted(c: Crane) -> Crane:
     d["keep_free"] = max(0.0, _num(c.keep_free, 0.0))
     d["length"] = _num(c.length, z.length)
     d["hook_low"] = _num(c.hook_low, z.hook_low)
-    out = Crane(**d)
-    s = sizes(out)
-    short = s.hook_under + 0.3 - s.hook_high                     # a big crane on a low rail: the hook needs room
-    if short > 0.0:
-        out.rail_z = math.ceil((out.rail_z + short) * 100.0 - 1e-6) / 100.0
-        s = sizes(out)
-    out.length = _clamp(out.length, s.min_length, LENGTH)
-    out.hook_low = _clamp(out.hook_low, s.hook_under, s.hook_high - 0.3)
-    return out
+    if d["kind"] == "BRIDGE":                                    # (the other kinds' choices: their own ``fitted``)
+        d.update({k: getattr(z, k) for k in KIND_FIELDS})
+    return Crane(**d)
 
 
 def from_runway(rails_y, x0: float, x1: float, rail_z: float, **kw) -> Crane:
@@ -253,6 +289,7 @@ class Sizes:
     drum_up: float = 0.0                # the drum's axis above the plane the falls hang from (8 falls: clears the
     eq_up: float = 0.0                  # upper sheaves), and the equaliser sheave's
     r_flange: float = 0.15              # the drum's flanges
+    wound: int = 20                     # sides of the rope wound on the drum
     gear_top: float = 0.3               # how far the hoist's gear reaches above the plane the falls hang from
     motor_r: float = 0.15               # the hoist motor
     motor_l: float = 0.5
@@ -318,6 +355,8 @@ class Sizes:
 
 def sizes(c: Crane) -> Sizes:
     """Every size of the crane ``c`` (see the module's text for the rules of thumb)."""
+    if c.kind in KINDS[1:]:
+        return _kinds().sizes(c)
     s = Sizes()
     q, span, single = float(c.capacity_t), float(c.span), c.girders == 1
     lg = math.log10(max(q, 1.0))
@@ -473,13 +512,20 @@ class Envelope:
 def envelope(c: Crane) -> Envelope:
     """``Envelope`` of ``c`` (fitted first) from its sizes; ``tests/test_workshop_runway.py`` holds it to the
     shapes of ``parts`` within 1 cm over a sweep of cranes. Keep it in step when a part of the bridge or the trolley
-    changes its size."""
+    changes its size. A jib or gantry crane: a ``workshop_crane_kinds.KindEnvelope``."""
+    if c.kind in KINDS[1:]:
+        return _kinds().envelope(c)
     c = fitted(c)
     s = sizes(c)
     w2 = s.ec_w / 2.0
     t_cov = max(0.014, 0.06 * s.wheel_d)                         # the travel wheels' bearing covers outside a carriage
     ends = max(w2 + 0.062, w2 + 1.6 * t_cov, w2 + 0.015)         # girder end plates, covers, the girders' seats
     above = max(ends, s.beam[1] / 2.0 + 0.09)                    # +y: the collector round the runway's line
+    return Envelope(ends, above, _top(c, s) - c.rail_z)
+
+
+def _top(c: Crane, s: Sizes) -> float:
+    """The highest point of the bridge and the trolley above the floor."""
     radio = 0.22 if c.control == "RADIO" else 0.11              # the beacon on the bridge's cabinet, the receiver
     if c.girders == 1:
         tops = [s.z_gt + 0.6 + radio, s.z_gt + 0.008]
@@ -505,7 +551,7 @@ def envelope(c: Crane) -> Envelope:
         if s.falls == 8:
             ru = s.up_d / 2.0
             tops.append(zr + ru + 2.0 * d + 0.084)               # the upper sheaves' beam on its pedestals
-    return Envelope(ends, above, max(tops) - c.rail_z)
+    return max(tops)
 
 
 def reeving(s: Sizes) -> list:
@@ -531,7 +577,10 @@ def rig(c: Crane) -> list[dict]:
     """The three joints in the crane's frame, in the order they are made: ``name`` (the crane's name + bridge /
     trolley / hoist), ``key``, ``kind`` "SLIDE", ``moves`` and ``on`` (moving groups of ``parts``), ``origin`` and
     ``direction`` of the axis at the rig's zero, ``limits`` (m) and ``start`` (0: the parked crane). The hoist's value
-    is the way the hook came down from its highest point."""
+    is the way the hook came down from its highest point. A jib's first joint turns its arm ("ROTATE", radians, the
+    joint "<name> slew"), a gantry's is its travel; their key is "bridge" all the same."""
+    if c.kind in KINDS[1:]:
+        return _kinds().rig(c)
     s = sizes(c)
     return [
         {"key": "bridge", "name": f"{c.name} bridge", "kind": "SLIDE", "moves": "bridge", "on": "runway",
@@ -546,9 +595,37 @@ def rig(c: Crane) -> list[dict]:
 
 
 def hook_point(c: Crane, bridge: float = 0.0, trolley: float = 0.0, hoist: float = 0.0) -> tuple:
-    """The hook's seat (where a sling lies) in the crane's frame at these joint values."""
+    """The hook's seat (where a sling lies) in the crane's frame at these joint values (a jib's ``bridge``: the turn of
+    its arm in radians)."""
+    if c.kind in KINDS[1:]:
+        return _kinds().hook_point(c, bridge, trolley, hoist)
     s = sizes(c)
     return (s.park + bridge, trolley, s.hook_high - hoist)
+
+
+def joint_values(c: Crane, point) -> tuple:
+    """The other way round: the values (bridge, trolley, hoist), inside their limits, that bring the hook's seat to
+    ``point`` (in the crane's frame) or as near as the crane gets."""
+    if c.kind in KINDS[1:]:
+        return _kinds().joint_values(c, point)
+    s = sizes(c)
+    x, y, z = (float(v) for v in point)
+    lim = s.limits
+    return (min(max(x - s.park, lim["bridge"][0]), lim["bridge"][1]),
+            min(max(y, lim["trolley"][0]), lim["trolley"][1]),
+            min(max(s.hook_high - z, lim["hoist"][0]), lim["hoist"][1]))
+
+
+def hook_clear(c: Crane) -> float:
+    """How high the hook's seat must be to go wherever the trolley takes it: 0 but for a gantry with a cantilever, whose
+    hook passes between the legs over the sill (``workshop_crane_kinds.hook_clear``)."""
+    return _kinds().hook_clear(c) if c.kind == "GANTRY" else 0.0
+
+
+def group_names(c: Crane) -> dict:
+    """The names of the crane's sub-assemblies: {"runway": …, "bridge": …, "trolley": …, "hook": …}."""
+    return {"runway": "Runway", "bridge": "Bridge", "trolley": "Trolley", "hook": "Hook block",
+            **(_kinds().GROUP_NAMES[c.kind] if c.kind in KINDS[1:] else {})}
 
 
 def rope_length(c: Crane, hoist: float = 0.0) -> float:
@@ -1190,20 +1267,43 @@ def _spaced(a: float, b: float, step: float) -> np.ndarray:
     return np.linspace(a, b, n + 1)
 
 
-def _runway(c: Crane, s: Sizes) -> list:
+def _rail_run(s: Sizes, y: float, z_rail: float, z_top: float, L: float, rails: Piece, stops: Piece) -> None:
+    """One crane rail of the length ``L`` on a face at ``z_top`` (its own top at ``z_rail``) with its clips, and the two
+    end stops the buffers meet."""
+    head, rh, foot = s.rail
+    yg = max(foot, head) / 2.0 + 0.022
+    z_buf = (s.z_cb + s.z_ct) / 2.0
+    rails.add(ext_x(_rail(head, rh, foot) + (y, z_top), 0.03, L - 0.03))
+    if foot > 0.0:                                               # clips hold a profile rail; a flat bar is welded
+        clip = join(box(-0.03, 0.03, 0.0, 0.055, 0.0, 0.018), ngon(0.015, 6, 0.018, 0.03).to(0.0, 0.032, 0.0))
+        mats = []
+        for x in _spaced(0.3, L - 0.3, 0.75):
+            mats.append(T(x, y + foot / 2.0 - 0.012, z_top))
+            mats.append(T(x, y - foot / 2.0 + 0.012, z_top) @ R("z", 180.0))
+        rails.add(copies(clip, mats), "steel")
+    for x, sx in ((s.stop_x, 1.0), (L - s.stop_x, -1.0)):        # end stops: a striking plate on two gussets
+        zt = z_buf + 0.75 * s.buffer_d
+        stops.add(box(x - sx * 0.02, x, y - yg - 0.012, y + yg + 0.012, z_rail + 0.012, zt), "red")
+        gus = np.array(((0.0, z_top), (0.0, zt - 0.01), (-sx * 0.05, zt - 0.01),
+                        (-sx * min(0.1 + 0.3 * (zt - z_top), s.stop_x - 0.04), z_top)))
+        if sx < 0:
+            gus = gus[::-1]
+        for sd in (-1.0, 1.0):
+            g = prism(gus, -0.006, 0.006).at(R("x", 90.0)).to(x - sx * 0.02, y + sd * yg, 0.0)
+            stops.add(g, "red")
+
+
+def _runway(c: Crane, s: Sizes, sides=(-1.0, 1.0)) -> list:
     """The runway: two beams with their rails, clips and end stops, the conductor line that feeds the bridge, and –
-    with supports "COLUMNS" – columns of its own."""
+    with supports "COLUMNS" – columns of its own. ``sides``: a semi-gantry has only the +y beam."""
     L, half = float(c.length), c.span / 2.0
     bh, bb, btw, btf = s.beam
-    head, rh, foot = s.rail
+    rh = s.rail[1]
     z_top = c.rail_z - rh                                        # top of the beams
     beams, rails = Piece("Runway beams", "structure"), Piece("Runway rails", "rail")
     out = [beams, rails]
     sec = i_outline(bh, bb, btw, btf)
-    yg = max(foot, head) / 2.0 + 0.022
-    z_buf = (s.z_cb + s.z_ct) / 2.0
-    clip = join(box(-0.03, 0.03, 0.0, 0.055, 0.0, 0.018), ngon(0.015, 6, 0.018, 0.03).to(0.0, 0.032, 0.0))
-    for sy in (-1.0, 1.0):
+    for sy in sides:
         y = sy * half
         beams.add(ext_x(sec + (y, z_top - bh), 0.0, L))
         for x in (0.0, L):                                       # end plates
@@ -1212,23 +1312,7 @@ def _runway(c: Crane, s: Sizes) -> list:
             for sd in ((-1.0,) if sy > 0 else (-1.0, 1.0)):      # (the conductor line's channel stays free)
                 beams.add(box(x - 0.006, x + 0.006, y + sd * btw / 2, y + sd * (bb / 2 - 0.01), z_top - bh + btf,
                               z_top - btf))
-        rails.add(ext_x(_rail(head, rh, foot) + (y, z_top), 0.03, L - 0.03))
-        if foot > 0.0:                                           # clips hold a profile rail; a flat bar is welded
-            mats = []
-            for x in _spaced(0.3, L - 0.3, 0.75):
-                mats.append(T(x, y + foot / 2.0 - 0.012, z_top))
-                mats.append(T(x, y - foot / 2.0 + 0.012, z_top) @ R("z", 180.0))
-            rails.add(copies(clip, mats), "steel")
-        for x, sx in ((s.stop_x, 1.0), (L - s.stop_x, -1.0)):    # end stops: a striking plate on two gussets
-            zt = z_buf + 0.75 * s.buffer_d
-            beams.add(box(x - sx * 0.02, x, y - yg - 0.012, y + yg + 0.012, c.rail_z + 0.012, zt), "red")
-            gus = np.array(((0.0, z_top), (0.0, zt - 0.01), (-sx * 0.05, zt - 0.01),
-                            (-sx * min(0.1 + 0.3 * (zt - z_top), s.stop_x - 0.04), z_top)))
-            if sx < 0:
-                gus = gus[::-1]
-            for sd in (-1.0, 1.0):
-                g = prism(gus, -0.006, 0.006).at(R("x", 90.0)).to(x - sx * 0.02, y + sd * yg, 0.0)
-                beams.add(g, "red")
+        _rail_run(s, y, c.rail_z, z_top, L, rails, beams)
     # the conductor line in the +y beam's outer web channel, on brackets
     yc = half + btw / 2.0 + (bb - btw) / 4.0 + 0.01
     zc = z_top - btf - 0.03
@@ -1239,13 +1323,13 @@ def _runway(c: Crane, s: Sizes) -> list:
         line.add(box(x - 0.025, x + 0.025, yc - 0.036, yc + 0.036, zc - 0.03, zc + 0.002), "steel")
     out.append(line)
     if c.supports == "BRACKETS" and c.brackets:                  # task 0623a: a welded console under each beam
-        out.append(_brackets(c, s, z_top - bh))
+        out.append(_brackets(c, s, z_top - bh, sides))
     if c.supports == "COLUMNS":
         cols = Piece("Runway columns", "structure")
         ch = _clamp(0.2 + 0.012 * c.rail_z + 0.004 * c.capacity_t, 0.24, 0.45)
         csec = i_outline(ch, ch, 0.012, 0.02) - (0.0, ch / 2.0)
         zb = z_top - bh
-        for sy in (-1.0, 1.0):
+        for sy in sides:
             y = sy * half
             for x in _spaced(0.35, L - 0.35, max(3.0, float(c.bay))):
                 cols.add(prism(csec, 0.03, zb - 0.02).to(x, y, 0.0))
@@ -1264,7 +1348,7 @@ def _ccw(pts) -> np.ndarray:
     return p if area > 0 else p[::-1]
 
 
-def _brackets(c: Crane, s: Sizes, zb: float) -> Piece:
+def _brackets(c: Crane, s: Sizes, zb: float, sides=(-1.0, 1.0)) -> Piece:
     """The runway's brackets (supports "BRACKETS", task 0623a): under each beam at every place of ``c.brackets``, a
     welded console from the column's or wall's face (``bracket_out`` past the rail's centre) to under the beam – an
     end plate bolted to the face, a tapered web with its bottom flange, a seat plate the beam is bolted down on, two
@@ -1276,7 +1360,7 @@ def _brackets(c: Crane, s: Sizes, zb: float) -> Piece:
     tip = max(0.12, 0.35 * d)                                    # … and at its inner end
     tp, tw, tf = 0.025, 0.012, 0.015                             # end plate, web, flanges
     head = ngon(0.024, 6, 0.0, 0.016)
-    for sy in (-1.0, 1.0):
+    for sy in sides:
         y = sy * half
         y_face = y + sy * max(float(c.bracket_out), bb / 2.0 + 0.05)
         y_pl = y_face - sy * tp                                  # the end plate's inner face
@@ -1332,47 +1416,69 @@ def _girder(s: Sizes, xg: float) -> Mesh:
 def _bridge(c: Crane, s: Sizes) -> list:
     """The bridge: end carriages with their wheels, drives and buffers, the girder(s), the crab's rails, the
     conductor line that feeds the trolley, the capacity plates, the cabinet, and a walkway on the bigger ones."""
-    X, half = s.park, c.span / 2.0
+    carr, drives = Piece("End carriages", "paint"), Piece("Travel drives", "drive")
+    for sy in (-1.0, 1.0):
+        _carriage(s, sy * c.span / 2.0, sy, c.rail_z, girder_lines(c, s), carr, drives)
+    girders, elec, *rest = _girder_set(c, s, c.span / 2.0 - s.ec_w / 2.0 - 0.14)
+    return [girders, carr, drives, elec, *rest]
+
+
+def girder_lines(c: Crane, s: Sizes) -> tuple:
+    """The x of each girder's middle at the rig's zero."""
+    return (s.park,) if c.girders == 1 else (s.park - s.gauge / 2.0, s.park + s.gauge / 2.0)
+
+
+def _carriage(s: Sizes, y: float, sy: float, z_rail: float, xs, carr: Piece, drives: Piece) -> None:
+    """One end carriage on the rail at ``y`` whose top is at ``z_rail``: the beam, wheels, buffers, rail sweeps and the
+    travel drive on the side towards the span (``sy``: which end of the bridge this is); ``xs``: the girders that sit
+    on it."""
+    X = s.park
     dw, head = s.wheel_d, s.rail[0]
-    girders, carr = Piece("Girders", "paint"), Piece("End carriages", "paint")
-    drives, elec = Piece("Travel drives", "drive"), Piece("Bridge electrics", "cabinet")
-    out = [girders, carr, drives, elec]
-    xs = (X,) if c.girders == 1 else (X - s.gauge / 2.0, X + s.gauge / 2.0)
     tread = head + 0.02
     foot, rub = _buffer(s.buffer_d)
     wheel = _wheel(dw, tread)
     cover = _cover(0.3 * dw, max(0.014, 0.06 * dw))
     z_buf = (s.z_cb + s.z_ct) / 2.0
-    for sy in (-1.0, 1.0):
-        y = sy * half
-        w2, l2 = s.ec_w / 2.0, s.ec_len / 2.0
-        carr.add(box(X - l2, X + l2, y - w2, y + w2, s.z_cb, s.z_ct, chamfer=0.014))
-        for sx in (-1.0, 1.0):
-            xe = X + sx * l2
-            carr.add(box(xe, xe + sx * 0.014, y - w2 - 0.012, y + w2 + 0.012, s.z_cb - 0.008, s.z_ct + 0.008))
-            m = T(xe + sx * 0.014, y, z_buf) @ (ALONG_X if sx > 0 else R("y", -90.0))
-            carr.add(foot.at(m), "steel")
-            carr.add(rub.at(m), "rubber")
-            carr.add(box(xe + sx * 0.014, xe + sx * 0.02, y - head / 2 - 0.012, y + head / 2 + 0.012,
-                         c.rail_z + 0.01, s.z_cb), "steel")      # rail sweep
-            xw = X + sx * s.wheelbase / 2.0
-            carr.add(wheel.at(T(xw, y, s.z_wheel + TOUCH) @ ALONG_Y), "steel")
-            carr.add(cover.at(T(xw, y + w2, s.z_wheel) @ ALONG_Y), "steel")
-            carr.add(cover.at(T(xw, y - w2, s.z_wheel) @ R("x", 90.0)), "steel")
-        for xg in xs:                                            # the girders' seats, bolted
-            sw = s.girder_bl / 2.0 + 0.07
-            carr.add(box(xg - sw, xg + sw, y - w2 - 0.015, y + w2 + 0.015, s.z_ct, s.z_ct + 0.02))
-            carr.add(copies(bolt(0.02, s.z_ct + 0.02), [T(xg + ax * (sw - 0.03), y + ay * (w2 - 0.025), 0.0)
-                                                        for ax in (-1, 1) for ay in (-1, 1)]), "steel")
-        # the travel drive: a gearbox on one wheel's shaft, its motor along the carriage
-        xw = X - s.wheelbase / 2.0
-        gx, gy, gz = 0.85 * dw, 0.36 * dw + 0.05, 0.85 * dw
-        yi = y - sy * w2
-        drives.add(box(xw - 0.35 * gx, xw + 0.65 * gx, yi, yi - sy * gy, s.z_wheel - gz / 2, s.z_wheel + gz / 2,
-                       chamfer=0.012))
-        rm = 0.045 + 0.1 * dw
-        drives.add(_motor(rm, 3.1 * rm, fins=14, n=16)
-                   .at(T(xw + 0.65 * gx, yi - sy * gy / 2.0, s.z_wheel) @ ALONG_X @ R("z", 90.0)))
+    w2, l2 = s.ec_w / 2.0, s.ec_len / 2.0
+    carr.add(box(X - l2, X + l2, y - w2, y + w2, s.z_cb, s.z_ct, chamfer=0.014))
+    for sx in (-1.0, 1.0):
+        xe = X + sx * l2
+        carr.add(box(xe, xe + sx * 0.014, y - w2 - 0.012, y + w2 + 0.012, s.z_cb - 0.008, s.z_ct + 0.008))
+        m = T(xe + sx * 0.014, y, z_buf) @ (ALONG_X if sx > 0 else R("y", -90.0))
+        carr.add(foot.at(m), "steel")
+        carr.add(rub.at(m), "rubber")
+        carr.add(box(xe + sx * 0.014, xe + sx * 0.02, y - head / 2 - 0.012, y + head / 2 + 0.012,
+                     z_rail + 0.01, s.z_cb), "steel")      # rail sweep
+        xw = X + sx * s.wheelbase / 2.0
+        carr.add(wheel.at(T(xw, y, s.z_wheel + TOUCH) @ ALONG_Y), "steel")
+        carr.add(cover.at(T(xw, y + w2, s.z_wheel) @ ALONG_Y), "steel")
+        carr.add(cover.at(T(xw, y - w2, s.z_wheel) @ R("x", 90.0)), "steel")
+    for xg in xs:                                            # the girders' seats, bolted
+        sw = s.girder_bl / 2.0 + 0.07
+        carr.add(box(xg - sw, xg + sw, y - w2 - 0.015, y + w2 + 0.015, s.z_ct, s.z_ct + 0.02))
+        carr.add(copies(bolt(0.02, s.z_ct + 0.02), [T(xg + ax * (sw - 0.03), y + ay * (w2 - 0.025), 0.0)
+                                                    for ax in (-1, 1) for ay in (-1, 1)]), "steel")
+    # the travel drive: a gearbox on one wheel's shaft, its motor along the carriage
+    xw = X - s.wheelbase / 2.0
+    gx, gy, gz = 0.85 * dw, 0.36 * dw + 0.05, 0.85 * dw
+    yi = y - sy * w2
+    drives.add(box(xw - 0.35 * gx, xw + 0.65 * gx, yi, yi - sy * gy, s.z_wheel - gz / 2, s.z_wheel + gz / 2,
+                   chamfer=0.012))
+    rm = 0.045 + 0.1 * dw
+    drives.add(_motor(rm, 3.1 * rm, fins=14, n=16)
+               .at(T(xw + 0.65 * gx, yi - sy * gy / 2.0, s.z_wheel) @ ALONG_X @ R("z", 90.0)))
+
+
+def _girder_set(c: Crane, s: Sizes, yr: float, collector: bool = True, cab_y: float | None = None,
+                open_end: float = 0.0) -> list:
+    """The girders and what is on them: [girders, electrics, the crab's rails (double), walkway, handrail (bigger
+    ones)]. ``yr``: half the length of the trolley's rails and conductor line; ``collector``: the bridge takes its
+    power from a runway's conductor line at +y; ``cab_y``: the cabinet's place along the girder (None: by itself);
+    ``open_end``: −1 / 1 = the handrail is open at that end (a gantry's ladder comes up there)."""
+    X, half = s.park, c.span / 2.0
+    girders, elec = Piece("Girders", "paint"), Piece("Bridge electrics", "cabinet")
+    out = [girders, elec]
+    xs = girder_lines(c, s)
     for xg in xs:
         girders.add(_girder(s, xg))
     # the capacity plates: on the outside of the webs, at mid span
@@ -1387,7 +1493,6 @@ def _bridge(c: Crane, s: Sizes) -> list:
                         zp + ph / 2 + 0.012), "cabinet")
         girders.add(plate_uv(-pw / 2, pw / 2, zp - ph / 2, zp + ph / 2, 0.0, 1.0)
                     .at(T(xf + sx * 0.0048, 0.0, 0.0) @ R("z", -90.0 * sx)), "plate")
-    yr = half - s.ec_w / 2.0 - 0.14
     if c.girders == 2:                                           # the crab's rails with their stops
         rails = Piece("Crab rails", "rail")
         k, hk = s.t_rail
@@ -1405,14 +1510,15 @@ def _bridge(c: Crane, s: Sizes) -> list:
         elec.add(box(xc - 0.034, xl + 0.02, y - 0.02, y + 0.02, s.z_gt, s.z_gt + 0.008), "steel")
         elec.add(box(xc - 0.034, xc + 0.034, y - 0.025, y + 0.025, s.z_gt - 0.1, s.z_gt + 0.0075), "steel")
     # the collector that takes the bridge's power from the runway's line
-    bh, bb, btw, btf = s.beam
-    yo = half + bb / 2.0 + 0.07
-    zl = c.rail_z - s.rail[1] - btf - 0.03 - 0.045
-    xk = X + 0.3 * s.ec_len
-    elec.add(box(xk - 0.02, xk + 0.02, half + s.ec_w / 2.0, yo + 0.02, s.z_cb + 0.03, s.z_cb + 0.07), "steel")
-    elec.add(box(xk - 0.02, xk + 0.02, yo - 0.02, yo + 0.02, zl - 0.03, s.z_cb + 0.07), "steel")
-    yline = half + btw / 2.0 + (bb - btw) / 4.0 + 0.01
-    elec.add(box(xk - 0.07, xk + 0.07, yline + 0.045, yo + 0.02, zl - 0.03, zl + 0.03, chamfer=0.006), "rubber")
+    if collector:
+        bh, bb, btw, btf = s.beam
+        yo = half + bb / 2.0 + 0.07
+        zl = c.rail_z - s.rail[1] - btf - 0.03 - 0.045
+        xk = X + 0.3 * s.ec_len
+        elec.add(box(xk - 0.02, xk + 0.02, half + s.ec_w / 2.0, yo + 0.02, s.z_cb + 0.03, s.z_cb + 0.07), "steel")
+        elec.add(box(xk - 0.02, xk + 0.02, yo - 0.02, yo + 0.02, zl - 0.03, s.z_cb + 0.07), "steel")
+        yline = half + btw / 2.0 + (bb - btw) / 4.0 + 0.01
+        elec.add(box(xk - 0.07, xk + 0.07, yline + 0.045, yo + 0.02, zl - 0.03, zl + 0.03, chamfer=0.006), "rubber")
     # walkway, handrail and toe board outside the +x girder
     xr = xs[-1] + s.girder_bf / 2.0
     if s.walkway:
@@ -1434,19 +1540,22 @@ def _bridge(c: Crane, s: Sizes) -> list:
             rail.add(tube(((x1 - 0.03, posts[0], z), (x1 - 0.03, posts[-1], z)), r, 8))
         xe = max(x0 + 0.05, X + s.crab_out + 0.04)               # the ends closed back, clear of where the crab passes
         for y in (posts[0], posts[-1]):
+            if y * open_end > 0.0:
+                continue
             rail.add(tube(((x1 - 0.03, y, zd + 1.1), (xe, y, zd + 1.1), (xe, y, zd)), r, 8))
         out += [walk, rail]                                      # the cabinet stands at the handrail: the crab's
-        cab = (x1 - 0.32, x1 - 0.06, -half / 2.0 - 0.4, -half / 2.0 + 0.4, zd, zd + 1.0)      # gearbox passes inside it
+        yb = -half / 2.0 if cab_y is None else cab_y             # gearbox passes inside it
+        cab = (x1 - 0.32, x1 - 0.06, yb - 0.4, yb + 0.4, zd, zd + 1.0)
     elif c.girders == 2:                                         # on the +x girder's web, on the side away from the
         chh = _clamp(0.85 * s.girder_h, 0.3, 0.8)                # pendant; its beacon stays under the crab's gearbox
         xw = xs[-1] + s.girder_b / 2.0
-        yb = (-1.0 if c.pendant_at >= 0.0 else 1.0) * half / 2.0
+        yb = (-1.0 if c.pendant_at >= 0.0 else 1.0) * half / 2.0 if cab_y is None else cab_y
         cab = (xw + 0.03, xw + 0.25, yb - 0.3, yb + 0.3, s.z_gt - 0.16 - chh, s.z_gt - 0.16)
         for y in (cab[2] + 0.1, cab[3] - 0.1):
             elec.add(box(xw, xw + 0.03, y - 0.02, y + 0.02, cab[4] + 0.05, cab[5] - 0.05), "steel")
     else:                                                        # a single girder carries its cabinet on top
         cw = min(0.25, s.girder_bf - 0.08)
-        ycab = -(yr - 0.6)
+        ycab = -(yr - 0.6) if cab_y is None else cab_y
         cab = (X - cw / 2, X + cw / 2, ycab - 0.25, ycab + 0.25, s.z_gt + 0.04, s.z_gt + 0.6)
         for y in (cab[2] + 0.05, cab[3] - 0.05):
             elec.add(box(X - cw / 2, X + cw / 2, y - 0.02, y + 0.02, s.z_gt, s.z_gt + 0.04), "steel")
@@ -1499,7 +1608,7 @@ def _hoist_gear(c: Crane, s: Sizes) -> dict:
         for i in range(n):
             prof += [(rd + 0.5 * d, u0 + i * pitch), (rd + 0.08 * d, u0 + (i + 0.5) * pitch)]
         prof += [(rb, u0 + (n - 0.5) * pitch + 0.001)]
-        m = lathe(prof, 20, smooth_deg=180.0).at(T(0.0, vd, zd) @ ALONG_X)
+        m = lathe(prof, s.wound, smooth_deg=180.0).at(T(0.0, vd, zd) @ ALONG_X)
         rope.append(m if sg > 0 else m.at(SC(-1.0, 1.0, 1.0)))
     tops = reeving(s)
     if s.drum_up > 0.0:                                          # from the raised drum down to the falls' plane
@@ -1865,7 +1974,10 @@ def _pendant(c: Crane, s: Sizes) -> list:
 
 def remote_place(c: Crane) -> tuple:
     """Where the radio remote's stand is, in the crane's frame: (x, y, the height of its shelf) – beside the start
-    of the runway, 0.6 m inside the −y rail: behind the bridge's parking place, where the hook never comes."""
+    of the runway, 0.6 m inside the −y rail: behind the bridge's parking place, where the hook never comes (a jib's:
+    on its pillar or on the wall under it)."""
+    if c.kind in KINDS[1:]:
+        return _kinds().remote_place(c)
     return 0.45, -(c.span / 2.0 - 0.6), 1.0
 
 
@@ -1883,8 +1995,13 @@ def _remote(c: Crane, s: Sizes) -> list:
         stand.add(box(x - 0.15, x + 0.15, y + sy * 0.1 - 0.004, y + sy * 0.1 + 0.004, zs, zs + 0.02))
     stand.add(box(x - 0.15, x - 0.142, y - 0.1, y + 0.1, zs, zs + 0.02))
     stand.add(box(x - 0.1, x - 0.02, y - 0.03, y + 0.03, zs - 0.07, zs - 0.012, chamfer=0.004), "rubber")   # charger
-    # the remote itself, in its own frame: the middle of its underside, the joysticks up, the aerial at +x
-    rem = Piece("Radio remote", "pendant", at=T(x + 0.01, y, zs + 0.0005), loose=True)
+    return [stand, _hand_remote(x + 0.01, y, zs)]
+
+
+def _hand_remote(x: float, y: float, zs: float) -> Piece:
+    """The hand-held remote on a shelf at (x, y, zs), in its own frame: the middle of its underside, the joysticks up,
+    the aerial at +x."""
+    rem = Piece("Radio remote", "pendant", at=T(x, y, zs + 0.0005), loose=True)
     rem.add(box(-0.1, 0.1, -0.065, 0.065, 0.0, 0.06, chamfer=0.008))
     rem.add(box(-0.092, 0.092, -0.057, 0.057, 0.06, 0.064, chamfer=0.002), "rubber")
     for sy in (-1.0, 1.0):                                       # two joysticks in their bellows
@@ -1901,7 +2018,7 @@ def _remote(c: Crane, s: Sizes) -> list:
     for sy in (-0.036, 0.036):                                   # two push buttons
         rem.add(cyl(0.007, 0.064, 0.07, 10).to(0.06, sy, 0.0), "rubber")
     rem.add(cyl(0.005, 0.0, 0.03, 8).at(T(0.1, -0.04, 0.04) @ ALONG_X), "rubber")        # the aerial's stub
-    return [stand, rem]
+    return rem
 
 
 GROUPS = ("runway", "bridge", "trolley", "hook", "rope", "pendant", "remote")
@@ -1916,6 +2033,8 @@ def parts(c: Crane) -> dict:
     "rope" (the falls; see ``_rope``), "pendant" (control "PENDANT") and "remote" (control "RADIO" with ``remote``:
     the hand-held remote on its stand; its piece has ``at`` – it is an object of its own that the user may move)."""
     c = fitted(c)
+    if c.kind in KINDS[1:]:
+        return _kinds().parts(c)
     s = sizes(c)
     out = {}
     if c.runway:

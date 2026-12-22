@@ -24,6 +24,11 @@ motions, the animation, the clash check, 3 Looks, hide / show:
 one girder ↔ two, pendant ↔ radio, a walkway, own columns), sets the limits and the rope's driver, and keeps the
 joints, their values (brought inside the new limits), lead motions and animation steps.
 
+**Jib and gantry cranes** (task 0626a, ``Crane.kind``) are made by the same functions: their "bridge" joint is a jib's
+slew (a Rotate joint, radians) or a gantry's travel, their sub-assemblies are called Pillar / Brackets / Track and Arm /
+Gantry – the keys and tags stay "runway" and "bridge". ``remake`` also changes the kind (or moves a wall jib's axis):
+the joints are then made again, under their names where they still mean the same.
+
 Nothing here walks the scene: a crane's objects are found through its own collection.
 """
 
@@ -79,8 +84,9 @@ def objects(root) -> dict:
 
 
 def joint(scene, root, key: str):
-    """The crane's joint "bridge" / "trolley" / "hoist" (found by what it moves: the user may rename it)."""
-    ob = objects(root).get({"bridge": "bridge", "trolley": "trolley", "hoist": "hook"}[key])
+    """The crane's joint "bridge" (a jib's "slew", a gantry's "travel") / "trolley" / "hoist" (found by what it moves:
+    the user may rename it)."""
+    ob = objects(root).get({"bridge": "bridge", "slew": "bridge", "travel": "bridge", "trolley": "trolley", "hoist": "hook"}[key])
     return joints.joint_of_object(scene, ob) if ob is not None else None
 
 
@@ -338,6 +344,7 @@ def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
     uid = root[build.PROP_UID]
     have = objects(root)
     parts = core.parts(c)
+    titles = core.group_names(c)
     keep = set()
     for group in core.GROUPS:                                    # the sub-assemblies, parents first – all four,
         if group not in ASSEMBLIES:                              # also "Runway" of a crane without its runway: the
@@ -346,16 +353,18 @@ def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
         owner = have.get(core.ON[group]) if core.ON[group] in ASSEMBLIES else root
         ob = have.get(group)
         if ob is None:
-            ob = bpy.data.objects.new(ASSEMBLIES[group], None)
+            ob = bpy.data.objects.new(titles[group], None)
             ob.empty_display_type = "PLAIN_AXES"
             ob.empty_display_size = 0.05
             col.objects.link(ob)
-            _mark(ob, "assembly", f"{uid}/{group}", ASSEMBLIES[group], group)
+            _mark(ob, "assembly", f"{uid}/{group}", titles[group], group)
             ob[build.PROP_LOCKED] = True
             have[group] = ob
             _under(ob, owner or root)
         elif joints.joint_of_object(scene, ob) is None and ob.parent is not (owner or root):
             _under(ob, owner or root)                            # (a joint's member hangs on the joint)
+        if was is not None and was.kind != c.kind and ob.get(build.PROP_NAME) == core.group_names(was)[group]:
+            ob.name = ob[build.PROP_NAME] = titles[group]        # another kind of crane (a name the user gave stays)
     for group, pieces in parts.items():
         owner = have.get(group if group in ASSEMBLIES else core.ON[group]) or root
         for piece in pieces:
@@ -413,11 +422,18 @@ def _limits(scene, root, c: core.Crane) -> None:
         if j is None:
             continue
         lo, hi = lim[key]
-        j.use_limits = True
-        j.slide_min, j.slide_max = lo, hi
+        _set_limits(j, lo, hi)
         v = joints.get_value(j)
         if not lo <= v <= hi:
             joints.set_value(scene_joint(scene, j), min(max(v, lo), hi))
+
+
+def _set_limits(j, lo: float, hi: float) -> None:
+    j.use_limits = True
+    if j.kind == "ROTATE":
+        j.rot_min, j.rot_max = lo, hi
+    else:
+        j.slide_min, j.slide_max = lo, hi
 
 
 def scene_joint(scene, j):
@@ -434,12 +450,10 @@ def _rig(scene, root, c: core.Crane, have: dict, names: dict | None = None) -> N
         ob = have.get(spec["moves"])
         if ob is None or joints.joint_of_object(scene, ob) is not None:
             continue
-        j = joints.create(scene, "SLIDE", [ob], world @ Vector(spec["origin"]), rot @ Vector(spec["direction"]),
+        j = joints.create(scene, spec["kind"], [ob], world @ Vector(spec["origin"]), rot @ Vector(spec["direction"]),
                           name=(names or {}).get(spec["key"]) or spec["name"])
         name = j.name
-        j = joints.find(scene, name)
-        j.use_limits = True
-        j.slide_min, j.slide_max = spec["limits"]
+        _set_limits(joints.find(scene, name), *spec["limits"])
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -469,12 +483,13 @@ def _place(at) -> Matrix:
 
 
 def make(scene, crane: core.Crane | None = None, at=None):
-    """A new overhead crane in ``scene`` from its choices; ``at``: where its origin goes (a point or a 4 x 4 matrix;
-    the origin is the floor under the start of the runway, halfway between the rails, x along the runway). Returns
-    the crane's root. The choices are brought inside what can be made (``core.fitted``). A scale in ``at`` is left
+    """A new crane in ``scene`` from its choices; ``at``: where its origin goes (a point or a 4 x 4 matrix; an overhead
+    or gantry crane's origin is the floor under the start of its track, halfway between the rails, x along the track; a
+    pillar jib's its pillar's middle, a wall jib's the floor at the wall's face, x out of the wall). Returns the crane's
+    root. The choices are brought inside what can be made (``core.fitted``). A scale in ``at`` is left
     out."""
     c = core.fitted(crane or core.Crane())
-    c.name = _free_name(scene, c.name or "Overhead crane")
+    c.name = _free_name(scene, c.name)
     col = bpy.data.collections.new(c.name)
     scene.collection.children.link(col)
     root = bpy.data.objects.new(c.name, None)
@@ -500,11 +515,19 @@ def make(scene, crane: core.Crane | None = None, at=None):
 
 def remake(scene, root, crane: core.Crane):
     """Change the crane under ``root`` to these choices, in place: the same objects with new meshes, the same joints
-    with new limits (their values brought inside them). The crane keeps its name. Returns the root."""
+    with new limits (their values brought inside them). The crane keeps its name. Another kind of crane, or a wall jib
+    whose axis moves, gets its joints made again: trolley and hoist keep names and values, the first joint too as long
+    as it still turns or still slides. Returns the root."""
     c = core.fitted(crane)
     c.name = root.get(build.PROP_NAME) or c.name
     was = crane_of(root)
-    kept = _unrig(scene, root) if any(g not in objects(root) for g in ASSEMBLIES) else None
+    first, old = core.rig(c)[0], core.rig(was)[0]
+    other = first["kind"] != old["kind"] or (first["kind"] == "ROTATE" and
+                                             abs(first["origin"][0] - old["origin"][0]) > 1e-9)
+    kept = _unrig(scene, root) if other or any(g not in objects(root) for g in ASSEMBLIES) else None
+    if kept is not None and first["kind"] != old["kind"]:        # a slew is no travel: a joint of its own, at 0
+        for k in kept:
+            k.pop("bridge", None)
     root[TAG] = json.dumps(c.to_data())
     have = _sync(scene, root, c, was)
     if kept is not None:
@@ -620,21 +643,20 @@ def lift_rows(scene, root, pick, place, clear: float = 0.5) -> list:
     """The rows of ``lift_and_move`` without making a lead motion (task 0748: to compare with one that stands)."""
     from ..core import lead_motions as lm_core
     c = crane_of(root)
-    s = core.sizes(c)
     if not (np.isfinite(np.asarray(pick, dtype=float)).all() and np.isfinite(np.asarray(place, dtype=float)).all()
             and np.isfinite(float(clear))):
         raise ValueError("Lift and move needs two points and a height that are numbers")
     inv = root.matrix_world.inverted()
     a, b = inv @ Vector(pick), inv @ Vector(place)
-
-    def values(p):
-        lim = s.limits
-        return (min(max(p.x - s.park, lim["bridge"][0]), lim["bridge"][1]),
-                min(max(p.y, lim["trolley"][0]), lim["trolley"][1]),
-                min(max(s.hook_high - p.z, lim["hoist"][0]), lim["hoist"][1]))
-
-    (b0, t0, h0), (b1, t1, h1) = values(a), values(b)
+    (b0, t0, h0), (b1, t1, h1) = core.joint_values(c, a), core.joint_values(c, b)
     up = min(clear, h0, h1)
+    s = core.sizes(c)
+    if core.rig(c)[0]["kind"] == "ROTATE":                       # the arm goes the short way round when it may
+        lo, hi = s.limits["bridge"]
+        turns = [v for v in (b1, b1 - 2.0 * np.pi, b1 + 2.0 * np.pi) if lo - 1e-9 <= v <= hi + 1e-9]
+        b1 = float(min(turns or [b1], key=lambda v: abs(v - b0)))
+    elif abs(t0) < c.span / 2.0 < abs(t1) or abs(t1) < c.span / 2.0 < abs(t0) or t0 * t1 < -(c.span / 2.0) ** 2:
+        up = max(0.0, min(up, s.hook_high - core.hook_clear(c)))  # between a gantry's legs: over the sill
     names = {k: joint(scene, root, k).name for k in ("bridge", "trolley", "hoist")}
     return [lm_core.Row(names["hoist"], h0, up, 0.0, 28.0, "SMOOTH", 1),
             lm_core.Row(names["bridge"], b0, b1, 24.0, 76.0, "SMOOTH", 2),
