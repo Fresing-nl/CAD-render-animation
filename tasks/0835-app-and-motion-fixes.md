@@ -96,7 +96,7 @@
    is hidden too.
 
 **Tested:** 16 new tests; the six on the look and painted faces fail on the old code. With the older tests of 0760 and
-the real app's `splitbodies` green on the web machine. One `[full run]` (commit 9d98d4e0): still running when this was written.
+the real app's `splitbodies` green on the web machine. One `[full run]`, green the first time (run 51194964814, 34 min).
 
 **Not covered / open**
 - The comparison after the click covers painted faces, logos and labels; the rest of the window's list is what it finds
