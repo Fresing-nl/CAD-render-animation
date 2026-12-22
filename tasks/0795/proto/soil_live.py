@@ -31,6 +31,7 @@ SLOTS = 128
 MARK = 5
 BUDGET = 0.03
 GRAINS = 6000
+GR_W = 100
 TAG = "fr_soil"
 LIVE: dict = {}                     # scene name -> Live
 LOG = {"ms": [], "sim": [], "draw": []}
@@ -40,6 +41,19 @@ def _faces(n):
     i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1))
     a = (j * n + i).reshape(-1)
     return np.stack([a, a + 1, a + n + 1, a + n], 1).astype(np.int32)
+
+
+def _skirt():
+    """The rim of a tile hangs down a little behind the ground beside it: no hairline of light between two sheets."""
+    a = np.arange(N)
+    rim = np.concatenate([a, a[1:] * N + N - 1, (N * N - 1) - a[1:], (N * N - N) - a[1:-1] * N])
+    k = len(rim)
+    b = N * N + np.arange(k)
+    n = np.roll(np.arange(k), -1)
+    return rim, np.stack([rim, b, b[n], rim[n]], 1).astype(np.int32)
+
+
+RIM, RIM_FACES = _skirt()
 
 
 def _mesh(name, co, faces):
@@ -66,6 +80,138 @@ def _set(me, name, kind, key, a):
     at.data.foreach_set(key, np.ascontiguousarray(a, np.float32).reshape(-1))
 
 
+def _int(me, name, a, domain="POINT"):
+    at = me.attributes.get(name) or me.attributes.new(name, "INT", domain)
+    at.data.foreach_set("value", np.ascontiguousarray(a, np.int32))
+
+
+def _picture(name, w, h):
+    im = bpy.data.images.new(name, w, h, alpha=True, float_buffer=True)
+    im.colorspace_settings.name = "Non-Color"
+    im.alpha_mode = "CHANNEL_PACKED"
+    im.pixels.foreach_set(np.full(w * h * 4, 0.0 if "dug" in name or "grains" in name else -9.0, np.float32))
+    return im
+
+
+def _paint(name, a):
+    im = bpy.data.images.get(name)
+    if im is not None and im.size[0] * im.size[1] * 4 == a.size:
+        im.pixels.foreach_set(np.ascontiguousarray(a, np.float32).reshape(-1))
+
+
+class _Tree:
+    """A node tree with the pixel of ``im`` that belongs to each point (attribute ``fr_px``) already read."""
+
+    def __init__(self, name, im):
+        g = self.g = bpy.data.node_groups.new(name, "GeometryNodeTree")
+        g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+        g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+        self.n, self.l = g.nodes, g.links
+        self.inp, self.out = self.n.new("NodeGroupInput").outputs[0], self.n.new("NodeGroupOutput").inputs[0]
+        w, h = im.size
+        px = self.attr("fr_px", "INT")
+        u = self.math("DIVIDE", self.math("ADD", self.math("MODULO", px, w), 0.5), w)
+        v = self.math("DIVIDE", self.math("ADD", self.math("FLOOR", self.math("DIVIDE", px, w)), 0.5), h)
+        t = self.n.new("GeometryNodeImageTexture")
+        t.interpolation = "Closest"
+        t.inputs["Image"].default_value = im
+        self.l.new(self.xyz(u, v), t.inputs["Vector"])
+        sep = self.n.new("FunctionNodeSeparateColor")
+        self.l.new(t.outputs["Color"], sep.inputs[0])
+        ck = self.n.new("GeometryNodeObjectInfo")
+        self.l.new(self.n.new("GeometryNodeSelfObject").outputs[0], ck.inputs[0])
+        z = self.n.new("ShaderNodeSeparateXYZ")
+        self.l.new(ck.outputs["Location"], z.inputs[0])
+        nothing = self.math("MULTIPLY", z.outputs[2], 0.0)
+        self.r, self.gg, self.b, self.a = (self.math("ADD", sep.outputs[0], nothing), sep.outputs[1], sep.outputs[2],
+                                           t.outputs["Alpha"])
+
+    def attr(self, name, kind="FLOAT"):
+        a = self.n.new("GeometryNodeInputNamedAttribute")
+        a.data_type = kind
+        a.inputs["Name"].default_value = name
+        return a.outputs["Attribute"]
+
+    def _put(self, v, sock):
+        if hasattr(v, "is_output"):
+            self.l.new(v, sock)
+        elif v is not None:
+            sock.default_value = v
+
+    def math(self, op, x, y=None):
+        m = self.n.new("ShaderNodeMath")
+        m.operation = op
+        self._put(x, m.inputs[0])
+        self._put(y, m.inputs[1])
+        return m.outputs[0]
+
+    def xyz(self, x=None, y=None, z=None):
+        c = self.n.new("ShaderNodeCombineXYZ")
+        for v, sock in zip((x, y, z), c.inputs):
+            self._put(v, sock)
+        return c.outputs[0]
+
+    def node(self, kind, geo, out=0, **inputs):
+        m = self.n.new(kind)
+        self.l.new(geo, next(s for s in m.inputs if s.type == "GEOMETRY"))
+        for k, v in inputs.items():
+            self._put(v, m.inputs[k.replace("_", " ")])
+        return m, m.outputs[out]
+
+
+def _tile_tree(im, material):
+    t = _Tree("FR soil tile", im)
+    m, geo = t.node("GeometryNodeDeleteGeometry", t.inp, Selection=t.math("LESS_THAN", t.r, -8.0))
+    _m, geo = t.node("GeometryNodeSetPosition", geo, Offset=t.xyz(None, None, t.r))
+    m, geo2 = t.node("GeometryNodeSetMeshNormal", geo)
+    m.mode = "FREE"
+    m.domain = "POINT"
+    t.l.new(t.xyz(t.gg, t.b, 1.0), m.inputs["Custom Normal"])
+    s = t.n.new("GeometryNodeStoreNamedAttribute")
+    s.data_type, s.domain = "FLOAT", "POINT"
+    s.inputs["Name"].default_value = "fr_loose"
+    t.l.new(geo2, s.inputs[0])
+    t.l.new(t.a, s.inputs["Value"])
+    t.l.new(s.outputs[0], t.out)
+    return t.g
+
+
+def _ground_tree(im):
+    t = _Tree("FR soil ground", im)
+    m, geo = t.node("GeometryNodeDeleteGeometry", t.inp, Selection=t.math("GREATER_THAN", t.r, 0.5))
+    m.domain = "FACE"
+    t.l.new(geo, t.out)
+    return t.g
+
+
+def _grain_tree(im, material):
+    t = _Tree("FR soil grains", im)
+    mp, geo = t.node("GeometryNodeMeshToPoints", t.inp, Selection=t.math("GREATER_THAN", t.a, 1e-5))
+    t.l.new(t.xyz(t.r, t.gg, t.b), mp.inputs["Position"])
+    s = t.n.new("GeometryNodeStoreNamedAttribute")
+    s.data_type, s.domain = "FLOAT", "POINT"
+    s.inputs["Name"].default_value = "fr_r"
+    t.l.new(geo, s.inputs[0])
+    t.l.new(t.a, s.inputs["Value"])
+    ball = t.n.new("GeometryNodeMeshIcoSphere")
+    ball.inputs["Radius"].default_value = 1.0
+    ball.inputs["Subdivisions"].default_value = 1
+    one = t.n.new("GeometryNodeStoreNamedAttribute")
+    one.data_type, one.domain = "FLOAT", "POINT"
+    one.inputs["Name"].default_value = "fr_loose"
+    one.inputs["Value"].default_value = 1.0
+    t.l.new(ball.outputs["Mesh"], one.inputs[0])
+    i = t.n.new("GeometryNodeInstanceOnPoints")
+    t.l.new(s.outputs[0], i.inputs["Points"])
+    t.l.new(one.outputs[0], i.inputs["Instance"])
+    t.l.new(t.attr("fr_r"), i.inputs["Scale"])
+    m = t.n.new("GeometryNodeSetMaterial")
+    m.inputs["Material"].default_value = material
+    t.l.new(i.outputs["Instances"], m.inputs["Geometry"])
+    t.l.new(m.outputs["Geometry"], t.out)
+    return t.g
+
+
 class Live:
     def __init__(self, scene, tools, kind="Dry sand", base=None, rect=(-4.0, -4.0, 12.0, 4.0), press=(), cell=soil.CELL,
                  material=None, tile_step=20):
@@ -82,7 +228,8 @@ class Live:
             me.vertices.foreach_get("co", v)
             t = np.empty(len(me.loop_triangles) * 3, np.int32)
             me.loop_triangles.foreach_get("vertices", t)
-            sc = np.array(ob.matrix_world.to_scale())
+            A = np.array(ob.matrix_world, dtype=np.float64)[:3, :3]
+            sc = np.sqrt((A ** 2).sum(0)) * (-1.0 if np.linalg.det(A) < 0 else 1.0, 1.0, 1.0)     # a mirrored part
             made.append(soil.Tool(v.reshape(-1, 3) * sc, t.reshape(-1, 3), press=ob.name in {p.name for p in press},
                                   cell=cell))
             ob.evaluated_get(dg).to_mesh_clear()
@@ -97,145 +244,52 @@ class Live:
         self.exact = True
         self.want = None                    # the frame asked for (still catching up)
         self.drag = None                    # last drag step's time, or None
-        self.history = []                   # [(tool places, state)] for Ctrl+Z
+        self.history = []                   # [(tool places, state)] for Ctrl+Z, in the order they were made
+        self.at = None                      # where in it an undo stands (None = at the end)
         self.shown: dict = {}               # tile -> slot
         self.drawn = [None] * SLOTS         # what each slot shows: the tile's arrays (identity)
         self.gr = np.zeros((GRAINS, 7), np.float32)     # x y z vx vy vz age(s); age < 0 = unused
         self.gr[:, 6] = -1
         self.gnext = 0
         self.holes = None
+        self.was_used = set()
         self._objects(scene, material)
         self.reset(scene)
 
     # ---- objects, made once ---------------------------------------------------------------------------------------------
+    # Any change of a mesh's own numbers makes Blender 5.2.3 go over every object of the scene again (+65 ms with
+    # 11,500 objects, however small the mesh). So no mesh is ever changed here: the numbers go into small pictures that
+    # a node tree reads, and the object is nudged, which tells Blender to work out that one tree (it reads its place).
     def _objects(self, scene, material):
         coll = bpy.data.collections.new("FR soil")
-        coll[TAG] = 1
-        f = _faces(N)
-        self.tiles = []
-        for k in range(SLOTS):
-            me = bpy.data.meshes.new(f"FR soil {k}")
-            if material:
-                me.materials.append(material)
-            ob = bpy.data.objects.new(f"FR soil {k}", me)
+        coll[TAG] = scene.name
+
+        def add(name, data, tree=None):
+            ob = bpy.data.objects.new(name, data)
             ob.hide_select = True
             coll.objects.link(ob)
-            self.tiles.append(ob.name)
-        self.faces = f
-        me = bpy.data.meshes.new("FR soil ground")
-        if material:
-            me.materials.append(material)
-        g = bpy.data.objects.new("FR soil ground", me)
-        g.hide_select = True
-        coll.objects.link(g)
-        self.ground = g.name
-        me = bpy.data.meshes.new("FR soil grains")
-        me.vertices.add(GRAINS)
-        ob = bpy.data.objects.new("FR soil grains", me)
-        ob.hide_select = True
-        coll.objects.link(ob)
-        self.grain_ob = ob.name
-        ng = bpy.data.node_groups.new("FR soil grains", "GeometryNodeTree")
-        ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
-        ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
-        n = ng.nodes
-        gi, go = n.new("NodeGroupInput"), n.new("NodeGroupOutput")
-        mp = n.new("GeometryNodeMeshToPoints")
-        ra = n.new("GeometryNodeInputNamedAttribute")
-        ra.data_type = "FLOAT"
-        ra.inputs["Name"].default_value = "fr_r"
-        inst = n.new("GeometryNodeInstanceOnPoints")
-        ico = n.new("GeometryNodeMeshIcoSphere")
-        ico.inputs["Radius"].default_value = 1.0
-        ico.inputs["Subdivisions"].default_value = 1
-        sm = n.new("GeometryNodeSetMaterial")
-        sm.inputs["Material"].default_value = material
-        cmp_ = n.new("FunctionNodeCompare")
-        cmp_.data_type = "FLOAT"
-        lk = ng.links
-        lk.new(gi.outputs[0], mp.inputs["Mesh"])
-        lk.new(ra.outputs["Attribute"], cmp_.inputs[0])
-        cmp_.inputs[1].default_value = 1e-5
-        lk.new(cmp_.outputs["Result"], mp.inputs["Selection"])
-        lk.new(mp.outputs["Points"], inst.inputs["Points"])
-        lk.new(ico.outputs["Mesh"], inst.inputs["Instance"])
-        lk.new(ra.outputs["Attribute"], inst.inputs["Scale"])
-        lk.new(inst.outputs["Instances"], sm.inputs["Geometry"])
-        lk.new(sm.outputs["Geometry"], go.inputs[0])
-        ob.modifiers.new("FR soil grains", "NODES").node_group = ng
-        scene.collection.children.link(coll)
-        self.coll = coll.name
+            if data is not None and material:
+                data.materials.append(material)
+            if tree:
+                ob.modifiers.new("FR soil", "NODES").node_group = tree
+            return ob.name
 
-    # ---- drawing ----------------------------------------------------------------------------------------------------------
-    def _tile_arrays(self, tx, ty):
+        self.ticks = 0
+        # one grid for every tile: N x N points and the rim that hangs down
         c = self.field.cell
-        S, L = self.field.read(tx * T - 1, ty * T - 1, (tx + 1) * T + 2, (ty + 1) * T + 2)
-        gx = (S[1:-1, :-2] - S[1:-1, 2:]) / (2 * c)
-        gy = (S[:-2, 1:-1] - S[2:, 1:-1]) / (2 * c)
-        nrm = np.stack([gx, gy, np.ones_like(gx)], -1)
-        nrm /= np.sqrt((nrm ** 2).sum(-1, keepdims=True))
         x, y = np.meshgrid(np.arange(N) * c, np.arange(N) * c)
-        return (np.stack([x, y, S[1:-1, 1:-1]], -1).reshape(-1, 3), nrm.reshape(-1, 3),
-                np.minimum(L[1:-1, 1:-1] / 0.03, 1.0).reshape(-1))
-
-    def draw(self, all_=False):
-        t0 = time.perf_counter()
-        f = self.field
-        # a tile's rim and normals use its neighbours' first cells: a changed tile redraws those beside it that show it
-        have = f.tiles
-        if all_:
-            self.drawn = [None] * SLOTS
-        lost = [k for k in self.shown if k not in have]
-        for k in lost:
-            slot = self.shown.pop(k)
-            ob = bpy.data.objects.get(self.tiles[slot])
-            if ob is not None and len(ob.data.vertices):
-                ob.data.clear_geometry()
-                ob.data.update()
-            self.drawn[slot] = None
-        used = set(self.shown.values())
-        free = [s for s in range(SLOTS) if s not in used]
-        wrote = 0
-        for key in sorted(have):
-            slot = self.shown.get(key)
-            if slot is None:
-                if not free:
-                    continue
-                slot = free.pop(0)
-                self.shown[key] = slot
-                self.drawn[slot] = None
-            near = tuple(id(have.get((key[0] + a, key[1] + b))) for a in (-1, 0, 1) for b in (-1, 0, 1))
-            if self.drawn[slot] is not None and self.drawn[slot][0] == near:
-                continue
-            ob = bpy.data.objects.get(self.tiles[slot])
-            if ob is None:
-                continue
-            co, nrm, loose = self._tile_arrays(*key)
-            me = ob.data
-            if len(me.vertices) != N * N:
-                _fill(me, co, self.faces)
-                c = f.cell
-                ob.location = ((key[0] * T + 0.5) * c, (key[1] * T + 0.5) * c, 0.0)
-            else:
-                me.attributes["position"].data.foreach_set("vector", co.astype(np.float32).reshape(-1))
-            _set(me, "custom_normal", "FLOAT_VECTOR", "vector", nrm)
-            _set(me, "fr_loose", "FLOAT", "value", loose)
-            me.update()
-            self.drawn[slot] = (near, tuple(have.get((key[0] + a, key[1] + b)) for a in (-1, 0, 1) for b in (-1, 0, 1)))
-            wrote += 1
-        holes = frozenset(self.shown)
-        if holes != self.holes or all_:
-            self._ground(holes)
-            self.holes = holes
-        LOG["draw"].append((time.perf_counter() - t0) * 1000)
-        return wrote
-
-    def _ground(self, holes):
-        """The undug ground: a sheet of 0.5 m squares (as the app's terrain) without the dug tiles."""
-        ob = bpy.data.objects.get(self.ground)
-        if ob is None:
-            return
-        c = self.field.cell
+        co = np.stack([x, y, 0 * x], -1).reshape(-1, 3)
+        co = np.concatenate([co, co[RIM] - (0, 0, 0.04)])
+        src = np.concatenate([np.arange(N * N), RIM])
+        self.tiles, self.pics = [], []
+        for k in range(SLOTS):
+            me = bpy.data.meshes.new(f"FR soil {k}")
+            _fill(me, co, np.concatenate([_faces(N), RIM_FACES]))
+            _int(me, "fr_px", src)
+            im = _picture(f"FR soil {k}", N, N)
+            self.pics.append(im.name)
+            self.tiles.append(add(f"FR soil {k}", me, _tile_tree(im, material)))
+        # the undug ground: one sheet; a small picture says which 2 m squares are dug (drawn by a tile instead)
         st = self.tile_step
         n = T // st
         x0, y0, x1, y1 = (math.floor(v / (T * c)) for v in self.rect)
@@ -244,11 +298,104 @@ class Live:
         X, Y = np.meshgrid((i * st + 0.5) * c, (j * st + 0.5) * c)
         co = np.stack([X, Y, np.asarray(self.field.base(X, Y))], -1).reshape(-1, 3)
         w = len(i)
-        ii, jj = np.meshgrid(np.arange(w - 1), np.arange(len(j) - 1))
-        keep = np.array([((a + x0 * n) // n, (b + y0 * n) // n) not in holes for a, b in zip(ii.ravel(), jj.ravel())])
-        a = (jj * w + ii).ravel()[keep]
-        _fill(ob.data, co, np.stack([a, a + 1, a + w + 1, a + w], 1))
-        ob.data.shade_smooth()
+        ii, jj = (a.ravel() for a in np.meshgrid(np.arange(w - 1), np.arange(len(j) - 1)))
+        a = jj * w + ii
+        me = bpy.data.meshes.new("FR soil ground")
+        _fill(me, co, np.stack([a, a + 1, a + w + 1, a + w], 1))
+        me.shade_smooth()
+        self.grid = (x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+        _int(me, "fr_px", (jj // n) * self.grid[2] + ii // n, "FACE")
+        im = _picture("FR soil dug", self.grid[2], self.grid[3])
+        self.dug_pic = im.name
+        self.ground = add("FR soil ground", me, _ground_tree(im))
+        me = bpy.data.meshes.new("FR soil grains")
+        me.vertices.add(GRAINS)
+        _int(me, "fr_px", np.arange(GRAINS))
+        im = _picture("FR soil grains", GR_W, GRAINS // GR_W)
+        self.grain_pic = im.name
+        self.grain_ob = add("FR soil grains", me, _grain_tree(im, material))
+        scene.collection.children.link(coll)
+        self.coll = coll.name
+
+    def _show(self, name):
+        """Its picture was written: a nudge of a thousandth of a mm makes Blender work out this one tree again."""
+        ob = bpy.data.objects.get(name)
+        if ob is not None:
+            self.ticks += 1
+            ob.location.z = 1e-6 * (1 + self.ticks % 2)
+
+    # ---- drawing ----------------------------------------------------------------------------------------------------------
+    def _tile_arrays(self, tx, ty):
+        c = self.field.cell
+        S, L = self.field.read(tx * T - 1, ty * T - 1, (tx + 1) * T + 2, (ty + 1) * T + 2)
+        gx = (S[1:-1, :-2] - S[1:-1, 2:]) / (2 * c)
+        gy = (S[:-2, 1:-1] - S[2:, 1:-1]) / (2 * c)
+        return np.stack([S[1:-1, 1:-1], gx, gy, np.minimum(L[1:-1, 1:-1] / 0.03, 1.0)], -1).reshape(-1, 4)
+
+    def draw(self, all_=False):
+        t0 = time.perf_counter()
+        f = self.field
+        # a tile's rim and normals use its neighbours' first cells: a changed tile redraws those beside it that show it
+        have = f.tiles
+        if all_:
+            self.drawn = [None] * SLOTS
+        wrote = 0
+        blank = np.full((N * N, 4), -9.0, np.float32)
+        for k in [k for k in self.shown if k not in have]:
+            slot = self.shown.pop(k)
+            _paint(self.pics[slot], blank)
+            self._show(self.tiles[slot])
+            self.drawn[slot] = None
+            wrote += 1
+        used = set(self.shown.values())
+        if all_:
+            for s_ in range(SLOTS):
+                if s_ not in used and s_ in self.was_used:
+                    _paint(self.pics[s_], blank)
+                    self._show(self.tiles[s_])
+        free = [s_ for s_ in range(SLOTS) if s_ not in used]
+        c = f.cell
+        for key in sorted(have):
+            slot = self.shown.get(key)
+            if slot is None:
+                if not free:
+                    continue
+                slot = free.pop(0)
+                self.shown[key] = slot
+                self.was_used.add(slot)
+                self.drawn[slot] = None
+            near = tuple(have.get((key[0] + a, key[1] + b)) for a in (-1, 0, 1) for b in (-1, 0, 1))
+            old = self.drawn[slot]
+            if old is not None and all(p is q for p, q in zip(old, near)):
+                continue
+            ob = bpy.data.objects.get(self.tiles[slot])
+            if ob is None:
+                continue
+            at = ((key[0] * T + 0.5) * c, (key[1] * T + 0.5) * c, 0.0)
+            if max(abs(p - q) for p, q in zip(ob.location, at)) > 1e-5:
+                ob.location = at
+            _paint(self.pics[slot], self._tile_arrays(*key))
+            self._show(self.tiles[slot])
+            self.drawn[slot] = near
+            wrote += 1
+        holes = frozenset(self.shown)
+        if holes != self.holes or all_:
+            x0, y0, w, h = self.grid
+            a = np.zeros((w * h, 4), np.float32)
+            for tx, ty in holes:
+                if 0 <= tx - x0 < w and 0 <= ty - y0 < h:
+                    a[(ty - y0) * w + tx - x0] = 1.0
+            _paint(self.dug_pic, a)
+            self._show(self.ground)
+            self.holes = holes
+            wrote += 1
+        if self.grains_new:
+            self.grains_new = False
+            self._show(self.grain_ob)
+        LOG["draw"].append((time.perf_counter() - t0) * 1000)
+        return wrote
+
+    grains_new = False
 
     # ---- loose grains (looks only) ---------------------------------------------------------------------------------------
     def _grains(self, dt):
@@ -288,16 +435,11 @@ class Live:
             q[:, 6] += dt
             q[q[:, 6] > 4.0, 6] = -1
             g[on] = q
-        ob = bpy.data.objects.get(self.grain_ob)
-        if ob is None or len(ob.data.vertices) != GRAINS:
-            return
         size = 0.004 + soilk.lumps * 0.12
         r = np.where(g[:, 6] >= 0, size * (0.5 + 1.2 * soil.noise(np.arange(GRAINS), 3) ** 2), 0).astype(np.float32)
         r *= np.clip((4.0 - g[:, 6]) / 0.8, 0, 1)
-        ob.data.attributes["position"].data.foreach_set("vector", g[:, :3].astype(np.float32).reshape(-1))
-        _set(ob.data, "fr_r", "FLOAT", "value", r)
-        _set(ob.data, "fr_loose", "FLOAT", "value", np.ones(GRAINS))
-        ob.data.update()
+        _paint(self.grain_pic, np.concatenate([g[:, :3], r[:, None]], 1))
+        self.grains_new = True
 
     # ---- the tools ---------------------------------------------------------------------------------------------------------
     def places(self):
@@ -309,7 +451,8 @@ class Live:
                 continue
             M = np.array(ob.matrix_world, dtype=np.float64)
             s = np.sqrt((M[:3, :3] ** 2).sum(0))
-            M[:3, :3] /= np.where(s > 1e-9, s, 1.0)
+            s = np.where(s > 1e-9, s, 1.0) * (-1.0 if np.linalg.det(M[:3, :3]) < 0 else 1.0, 1.0, 1.0)
+            M[:3, :3] /= s
             out.append(M)
         return out
 
@@ -336,7 +479,7 @@ class Live:
         self.rough = {}
         # everything before the first changed frame stays good
         first = scene.frame_start
-        if old:
+        if old and min(old) == min(path):
             for f in sorted(path):
                 if f not in old or not self.same(old[f], path[f], 1e-7):
                     break
@@ -357,6 +500,7 @@ class Live:
         self.exact = True
         self.drag = None
         self.history = []
+        self.at = None
         self.gr[:, 6] = -1
         self.last = self.places()
         self.sim.step(self.last, 0.0)
@@ -396,12 +540,41 @@ class Live:
                 return False
         return True
 
+    ahead = None                            # the frame ``before_frame`` already drew
+
+    def before_frame(self, scene, wait=False):
+        """With a read path the soil is known before Blender works the frame out: drawn in the same go, not in a second
+        one (a second update costs 25-50 ms in an 11,500-object project)."""
+        f = scene.frame_current
+        self.ahead = None
+        if self.busy or self.path is None or self.drag is not None or scene.frame_subframe or f not in self.path:
+            return
+        t0 = time.perf_counter()
+        old = self.frame
+        there = self._to(f, 0 if wait else BUDGET)
+        self.want = None if there else f
+        if not there:
+            _tick_on()
+        LOG["sim"].append((time.perf_counter() - t0) * 1000)
+        if old is not None and 0 < self.frame - old <= 3:
+            self._grains((self.frame - old) / self.fps)
+        self.draw()
+        self.ahead = f
+        LOG["ms"].append((time.perf_counter() - t0) * 1000)
+
     def on_frame(self, scene, wait=False):
         if self.busy:
             return
         t0 = time.perf_counter()
         f = scene.frame_current
+        if scene.frame_subframe:
+            return
         now = self.places()
+        if self.ahead == f and self.path is not None and f in self.path and self.same(self.path[f], now):
+            self.ahead = None
+            self.last = now
+            return
+        self.ahead = None
         if self.drag is not None:                               # what was tried by hand goes when the frame changes
             self.drag = None
             if self.base is not None:
@@ -411,6 +584,7 @@ class Live:
             self.old, self.path = self.path, None               # the motion was changed: read it again when it is quiet
             self.exact = False
             self.stale = time.perf_counter()
+            _tick_on()
         if self.path is not None and f in self.path:
             old = self.frame
             there = self._to(f, 0 if wait else BUDGET)
@@ -430,7 +604,7 @@ class Live:
                     self.sim.step(now, 0.0)
                     d = 0
             if d > 0:
-                self.sim.step(now, d / self.fps)
+                self.sim.step(now, min(d / self.fps, 0.4))     # a jump: not seconds of sliding in one go
                 self.exact = False
             if f % MARK == 0:
                 self.rough[f] = self.sim.keep()
@@ -444,6 +618,9 @@ class Live:
         LOG["ms"].append((time.perf_counter() - t0) * 1000)
 
     stale = None
+    undone = None
+    redo = False
+    put_back = None                         # what the last undo found (for the tests)
     base = None
     old = None                              # the path before the motion was changed
 
@@ -457,13 +634,12 @@ class Live:
         t0 = time.perf_counter()
         if self.drag is None:
             self.base = (self.frame, self.sim.keep())
-            self.history.append(([None if p is None else p.copy() for p in self.last], self.sim.keep()))
+            self._mark()
             dt = 1 / 25
         else:
             dt = min(max(t0 - self.drag, 0.0), 0.1)
-            if t0 - self.drag > 0.4:                            # a new drag: a place Ctrl+Z may come back to
-                self.history.append(([None if p is None else p.copy() for p in self.last], self.sim.keep()))
-        self.history = self.history[-60:]
+            if t0 - self.drag > 0.15:                           # a new drag: a place Ctrl+Z may come back to
+                self._mark()
         self.sim.step(now, dt)
         LOG["sim"].append((time.perf_counter() - t0) * 1000)
         self._grains(dt)
@@ -473,25 +649,44 @@ class Live:
         LOG["ms"].append((time.perf_counter() - t0) * 1000)
         _tick_on()
 
-    def on_undo(self, scene):
+    def _mark(self):
+        if self.at is not None:                                 # new work after an undo: what was undone is gone
+            self.history = self.history[:self.at]
+            self.at = None
+        self.history.append(([None if p is None else p.copy() for p in self.last], self.sim.keep()))
+        self.history = self.history[-60:]
+
+    def on_undo(self, scene, redo=False):
         now = self.places()
-        best = None
-        for k in range(len(self.history) - 1, -1, -1):
-            if self.same(self.history[k][0], now, 1e-4):
-                best = k
-                break
-        if best is not None:
-            if not (self.history and self.same(self.last, now)):
-                self.history.append(([None if p is None else p.copy() for p in self.last], self.sim.keep()))   # redo
-                self.sim.back(self.history[best][1])
+        self.put_back = None
+        if not self.same(self.last, now):
+            if self.at is None:                                 # the end, so a redo finds it
+                self.at = len(self.history)
+                self.history.append(([None if p is None else p.copy() for p in self.last], self.sim.keep()))
+            way = range(self.at + 1, len(self.history)) if redo else range(self.at - 1, -1, -1)
+            for k in way:
+                if self.same(self.history[k][0], now, 1e-4):
+                    self.at = k
+                    self.sim.back(self.history[k][1])
+                    self.put_back = ("found", self.history[k][1][0])
+                    break
+            else:
+                self.sim.step([None] * len(now), 0.0)           # an unknown place: put down there, nothing swept
+                self.sim.step(now, 0.0)
         self.last = now
         self.gr[:, 6] = -1
+        self.grains_new = True
         self.draw(all_=True)
 
     def tick(self, scene):
         """Between events: go on sliding after a drag, catch up with a jump, read a changed motion again."""
         if self.busy:
             return False
+        if self.undone is not None:         # an undo that moved nothing: no update came
+            if time.perf_counter() - self.undone < 0.1:
+                return True
+            self.undone = None
+            self.on_undo(scene, self.redo)
         if self.want is not None and self.path is not None:
             if scene.frame_current != self.want:
                 self.want = None
@@ -563,12 +758,28 @@ def on_frame(scene, _dg=None):
 
 
 @persistent
+def before_frame(scene, _dg=None):
+    lv = LIVE.get(scene.name)
+    if lv is None or _IN["n"]:
+        return
+    _IN["n"] += 1
+    try:
+        lv.before_frame(scene, wait=bpy.app.background)
+    finally:
+        _IN["n"] -= 1
+
+
+@persistent
 def on_deps(scene, _dg=None):
     lv = LIVE.get(scene.name)
     if lv is None or _IN["n"] or _playing():
         return
     _IN["n"] += 1
     try:
+        if lv.undone is not None:
+            lv.undone = None
+            lv.on_undo(scene, lv.redo)
+            return
         if scene.frame_current == lv.frame or lv.drag is not None or lv.want is not None:
             lv.on_move(scene)
     finally:
@@ -581,23 +792,26 @@ def undo_pre(*_a):
 
 
 @persistent
-def undo_post(scene, *_a):
+def redo_post(scene, *_a):
+    undo_post(scene, redo=True)
+
+
+@persistent
+def undo_post(scene, *_a, redo=False):
     _IN["n"] = 0
     lv = LIVE.get(scene.name)
     if lv is not None:
-        _IN["n"] += 1
-        try:
-            lv.on_undo(scene)
-        finally:
-            _IN["n"] = 0
+        lv.redo = redo
+        lv.undone = time.perf_counter()     # the parts' places are the old ones until Blender's next update: on_deps
+        _tick_on()
 
 
 def start(scene, tools, **kw):
     stop(scene)
     lv = LIVE[scene.name] = Live(scene, tools, **kw)
     h = bpy.app.handlers
-    for lst, fn in ((h.frame_change_post, on_frame), (h.depsgraph_update_post, on_deps), (h.undo_pre, undo_pre),
-                    (h.redo_pre, undo_pre), (h.undo_post, undo_post), (h.redo_post, undo_post)):
+    for lst, fn in ((h.frame_change_pre, before_frame), (h.frame_change_post, on_frame), (h.depsgraph_update_post, on_deps), (h.undo_pre, undo_pre),
+                    (h.redo_pre, undo_pre), (h.undo_post, undo_post), (h.redo_post, redo_post)):
         if fn not in lst:
             lst.append(fn)
     return lv
@@ -605,13 +819,22 @@ def start(scene, tools, **kw):
 
 def stop(scene):
     LIVE.pop(scene.name, None)
-    for c in [c for c in bpy.data.collections if c.get(TAG)]:
+    for c in [c for c in bpy.data.collections if c.get(TAG) == scene.name]:
         for ob in list(c.objects):
             me = ob.data
             bpy.data.objects.remove(ob)
             if me.users == 0:
                 bpy.data.meshes.remove(me)
         bpy.data.collections.remove(c)
+    for kind in (bpy.data.images, bpy.data.node_groups):
+        for x in [x for x in kind if x.name.startswith("FR soil") and x.users == 0]:
+            kind.remove(x)
+    if not LIVE:
+        h = bpy.app.handlers
+        for lst in (h.frame_change_pre, h.frame_change_post, h.depsgraph_update_post, h.undo_pre, h.redo_pre,
+                    h.undo_post, h.redo_post):
+            for fn in [fn for fn in lst if getattr(fn, "__module__", "") == __name__]:
+                lst.remove(fn)
 
 
 def sand_material(kind="Dry sand"):
