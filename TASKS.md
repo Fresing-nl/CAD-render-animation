@@ -778,7 +778,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0835g | **Looks from words: whole names, "not" words** (0829c C7) | worker | Opus · Medium | open – **can start** | tasks/0835-app-and-motion-fixes.md |
 | 0835h | **Review notes stay with their project** (0829c C8; **owner 22 Dec: Save As copies them along**) | worker | Opus · Medium | open – **can start**, before 0781 | tasks/0835-app-and-motion-fixes.md |
 | 0835i | **Find joints… the same wherever the model stands** (0829c C9) | worker | Opus · High | open – **can start** | tasks/0835-app-and-motion-fixes.md |
-| 0835j | **The merge train tries again by itself** (0829c C10) | worker | Opus · High | open – **can start** | tasks/0835-app-and-motion-fixes.md |
+| 0835j | **The merge train tries again by itself** (0829c C10) | worker | Opus · High | running (22 Dec, branch `claude/relaxed-ritchie-o2k7ge`) | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835c, d, f, i | tasks/0835-app-and-motion-fixes.md |
 | 0836a | **Lamps that work, for vehicles, ships and machines** (owner 22 Dec) – headlights to beacons, navigation lights, states, blinking, render cost; pictures for his OK | worker | Opus · High | running (22 Dec, branch `claude/gifted-thompson-9ph15u`) | tasks/0836-vehicles-build.md |
 | 0836b | **The vehicle kit: one vehicle from its choices** – set-ups that fit, paint schemes, random from a number | worker | Opus · High | open – after the owner's 0826 picks and 0836a | tasks/0836-vehicles-build.md |
