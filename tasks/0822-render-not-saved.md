@@ -23,7 +23,7 @@ A picture that took minutes is never lost without a word, and every "Show in fol
 
 ## Not known yet: why the picture was not saved
 
-Look at each, with a test that failed before: timers that do not run (a window that keeps the event loop busy, a modal, a stopped timer) · `render_complete` not seen, so that the step ends as "Stopped – nothing saved" after 20 looks · `_RENDER_STATE` or the handlers cleared during a long render (`estimate.measure`, a second render) · `save_render` refused (rights, a folder Windows guards) · Ctrl+Z after the render (`last_render` goes back, though the file is there) · Esc or ✕. The owner is asked what the line under Render image says; his answer goes here.
+Look at each, with a test that failed before: timers that do not run (a window that keeps the event loop busy, a modal, a stopped timer) · `render_complete` not seen, so that the step ends as "Stopped – nothing saved" after 20 looks · `_RENDER_STATE` or the handlers cleared during a long render (`estimate.measure`, a second render) · `save_render` refused (rights, a folder Windows guards) · Ctrl+Z after the render (`last_render` goes back, though the file is there) · Esc or ✕. **The owner (22 Dec): Shift+Alt+S over the picture saved it by hand** – so the picture was whole in memory and Blender could write a file; only the app's own save did not happen. What the line under Render image said is not known.
 
 ## Do
 

@@ -732,12 +732,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0820c | **Many buildings on one site** – measure 1, 20 and 200 and the inside of a hall, then make it quick | worker | Opus · High | open – after 0820a, 0820b | tasks/0820-more-kinds-of-buildings.md |
 | 0820d | **More kinds of halls in the app** – lists, sets with pictures, Shuffle, tour, guide | worker | Sonnet · Medium | open – after 0820c | tasks/0820-more-kinds-of-buildings.md |
 | 0821 | **Crash at a mouse move after a window or panel opened or closed** (owner's crash log 22 Dec, `handler_panel`) – probably a panel still sliding when its area is closed; repeat, repair for all the app's windows, and Fresing Render comes back by itself after a crash | worker | Opus · High | open – can start (brief 22 Dec) | tasks/0821-crash-panel-moving.md |
-<<<<<<< Updated upstream
 | 0822 | **A finished picture that was not saved, an output folder that is empty** (owner 22 Dec, 0.2.628) – find why, the picture's window says it and gets Save picture…, Show in folder opens the right folder, a Time test looks like one | worker | Opus · Medium | running (22 Dec, branch `claude/optimistic-edison-bdjcpn`) | tasks/0822-render-not-saved.md |
-=======
-| 0822 | **A finished picture that was not saved, an output folder that is empty** (owner 22 Dec, 0.2.628) – find why, the picture's window says it and gets Save picture…, Show in folder opens the right folder, a Time test looks like one | worker | Opus · Medium | open – can start (brief 22 Dec) | tasks/0822-render-not-saved.md |
 | 0823 | **The merge train can read a red run's log again** – GitHub's newer `gh` refuses logs with colour codes, so the train cannot name the failing test (22 Dec, 0624d) | worker | Sonnet · Medium | open – can start (brief 22 Dec) | tasks/0823-train-reads-logs.md |
->>>>>>> Stashed changes
 
 ## Done
 
