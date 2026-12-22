@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.634 · train/0.2.634 · 7f272c16c0c2b778211cefc1d18f2cbfb2e22d80 · tasks 0791 · started 22 Dec 15:53
 task 0791 · claude/eloquent-gates-210qid · 475a3cf640670f77e8e7d759e26315569dbb11ba · run 51082991969 · queued 22 Dec 15:49
 
 ## Left the train
