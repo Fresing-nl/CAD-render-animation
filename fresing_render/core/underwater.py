@@ -27,8 +27,8 @@ WALL = 150.0                   # m round the camera: the water ends here in its 
 LID = 8000.0                   # m: a flat rim goes on outwards from the wall's top, just under the troughs: a level look ended nowhere
 NORTH_SEA_SCATTER = (0.016, 0.085, 0.075)
 
-# the net of dancing light: cells (m), line width (m), floor + gain, drift (m/s), change (1/s), warp (m)
-NET = {"cell": 1.1, "cell2": 0.7, "line": 0.065, "base": 0.45, "gain": 6.0, "drift": 0.8, "evolve": 0.35, "warp": 1.2}
+# the net of dancing light: cells (m), line width (m) and how soft its edge is, floor + gain, drift (m/s), change (1/s), warp (m)
+NET = {"cell": 1.1, "cell2": 0.7, "line": 0.13, "soft": 1.7, "base": 0.5, "gain": 4.2, "drift": 0.8, "evolve": 0.35, "warp": 1.2}
 SHAFT_BOX = (60.0, 60.0, 16.0)         # m, round the camera, from just under the surface down
 SHAFT_CELL = 1.6
 SHAFTS = 2.0                           # glow x the absorption

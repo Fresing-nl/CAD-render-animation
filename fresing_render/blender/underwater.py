@@ -206,7 +206,7 @@ def _net(b, gin, lp):
         v.inputs["Scale"].default_value = 1.0 / cell
         b.put(v.inputs["Vector"], pos)
         b.put(v.inputs["W"], b.math("MULTIPLY_ADD", gin["Time"], c["evolve"], off))
-        line = b.ramp(v.outputs["Distance"], 0.0, c["line"] / cell, 1.0, 0.0)
+        line = b.math("POWER", b.ramp(v.outputs["Distance"], 0.0, c["line"] / cell, 1.0, 0.0), c["soft"])
         lines = line if lines is None else b.math("MAXIMUM", lines, b.math("MULTIPLY", line, 0.7))
     far = lp["Ray Length"]
     amount = b.math("MULTIPLY", b.math("MULTIPLY", b.ramp(far, 0.3, 2.0), b.ramp(far, 12.0, 40.0, 1.0, 0.1)), gin["Dance"])

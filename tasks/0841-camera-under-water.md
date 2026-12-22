@@ -31,3 +31,9 @@ Put a camera under the ship and it looks like the sea: the bright window overhea
 - [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
 - [ ] at most 1.9 x the same view today without the shafts, on the web machine
 - [ ] `changes/0841.md`; one green `[full run]`; report; queued
+
+---
+
+## Report
+
+(being filled in)
