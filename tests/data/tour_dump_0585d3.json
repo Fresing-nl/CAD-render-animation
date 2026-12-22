@@ -5484,7 +5484,7 @@
    "id": "web3d_sea",
    "group": "Output",
    "set": "vessel",
-   "title": "Web 3D model: your own sea on the page",
+   "title": "Your own sea on the 3D page",
    "see": "The sea is the Storm type now. Go saves the crane on the deck as a web 3D model again (about 20 s). Press Open page in 5 Scene & Render > Web 3D model: the page's sea is the storm of your project – high waves with sharp crests, its dark water and white caps on the steep ones, and the deck rolls and heaves as in the app. Seen close by, short waves run over the big ones (they appear about a second after the page); it still rains, now with spray at the bow. In Surroundings on the page the sea says Project's; Fine waves is the tick for the short ones.",
    "where": "5 Scene & Render > Web 3D model > Surroundings on the page",
    "since": "next",
@@ -8016,7 +8016,7 @@
    }
   },
   "vessel": {
-   "fp": "caf726fdb4623009",
+   "fp": "b8b034fc63e9174f",
    "added": "0.2.65",
    "changed": "0.2.566",
    "models": [
@@ -8047,7 +8047,7 @@
      "changed": "0.2.370"
     },
     "web3d_sea": {
-     "fp": "70a456893cd63791",
+     "fp": "4b3fbbf31339c565",
      "since": "next",
      "changed": ""
     }

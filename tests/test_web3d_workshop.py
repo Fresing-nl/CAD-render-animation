@@ -311,7 +311,8 @@ def test_a_page_without_a_workshop_is_what_it_was(tmp_path):
     assert "window.FRDoors = DOORS" in with_hall and "ST.hall.start" in with_hall
     with open(os.path.join(core.WEB_DIR, env.PAGE_FILE), encoding="utf-8") as fh:
         raw = fh.read()
-    kept = [ln for ln in raw.splitlines(keepends=True) if env.HALL_LINE not in ln and env.BENT_LINE not in ln]
+    kept = [ln for ln in raw.splitlines(keepends=True)
+            if not any(mark in ln for mark in (env.HALL_LINE, env.BENT_LINE, env.SEA_LINE))]     # (task 0407: the sea)
     assert "".join(kept) == script
     sc = T._new(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "test_crane_a.step"))
     m = export(sc, tmp_path)

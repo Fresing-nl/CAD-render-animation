@@ -179,7 +179,7 @@ def _storm_page(scene):
     scene.fresing.web3d.env_sea_detail = True
 
 
-stop("web3d_sea", OUT, "vessel", "Web 3D model: your own sea on the page",
+stop("web3d_sea", OUT, "vessel", "Your own sea on the 3D page",
      "The sea is the Storm type now. Go saves the crane on the deck as a web 3D model again (about 20 s). Press Open "
      "page in 5 Scene & Render > Web 3D model: the page's sea is the storm of your project – high waves with sharp "
      "crests, its dark water and white caps on the steep ones, and the deck rolls and heaves as in the app. Seen "
