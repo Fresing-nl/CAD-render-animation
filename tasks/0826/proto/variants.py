@@ -53,7 +53,7 @@ def cell(name):
     looks.OPT["dirt"], looks.BODY["dirt"] = True, .25
     sc = scene.reset(); scene.studio(sc)
     looks.PLAIN.update(carton=((.42, .27, .14), .85, 0, 0), tape=((.50, .36, .20), .3, 0, .2))
-    eye, to, l = (5.6, 4.6, 1.7), (-1.95, 0, 1.15), 30
+    eye, to, l = (6.6, 5.4, 1.8), (-1.95, 0, 1.12), 52
     if name == "clean": looks.BODY["dirt"] = 0.0; r = P.vehicle("van", paint="blue")
     if name == "dirty": looks.BODY["dirt"] = 1.9; r = P.vehicle("van", paint="blue")
     if name == "colour": r = P.vehicle("van", paint="yellow")
@@ -61,12 +61,12 @@ def cell(name):
         r = P.vehicle("van", paint="white")
         lettering(r, 1, "Port & Quay", .34, -3.2, 1.46, 1.04, "logo"); lettering(r, 1, "example.com", .15, -3.2, 1.22, 1.04, "logo2")
     if name == "doors":
-        r = P.vehicle("van", paint="white", opened=1.0, extra=load); eye, to, l = (-10.2, -5.0, 1.9), (-3.0, -.25, 1.15), 34
+        r = P.vehicle("van", paint="white", opened=1.0, extra=load); eye, to, l = (-10.2, -5.0, 1.9), (-2.9, -.25, 1.2), 48
     if name == "beacon":
         scene.studio(sc)
         for n in sc.world.node_tree.nodes:
             if n.bl_idname == "ShaderNodeTexSky": n.sun_elevation, n.sun_disc = math.radians(-1.5), False
-            if n.bl_idname == "ShaderNodeBackground": n.inputs["Strength"].default_value = .5
+            if n.bl_idname == "ShaderNodeBackground": n.inputs["Strength"].default_value = .8
         sc.view_settings.exposure = .6
         r = P.lit("van", "WORKING", "orange", light_bar_on=True)
     if name == "day_tractor": r = P.vehicle("truck", paint="white", cab="day"); eye, to, l = (7.6, 6.4, 1.9), (-1.75, 0, 1.75), 30
@@ -76,7 +76,7 @@ def cell(name):
         lettering(r, 1, "Port & Quay Services", .52, -4.2, 2.3, 1.40, "logo") if False else None
     scene.put(r, 0, 0, 0, 0)
     scene.camera(sc, eye, to, l)
-    print("CELL", name, round(scene.render(sc, os.path.join(out, name + ".png"), 720, 450, 24), 1), flush=True)
+    print("CELL", name, round(scene.render(sc, os.path.join(out, name + ".png"), 1080, 675, 32), 1), flush=True)
 
 
 for c in cells: cell(c)

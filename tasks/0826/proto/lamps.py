@@ -14,7 +14,7 @@ FACES = {("HEAD LAMP LENS", "lens_glass"): ("dipped", "lit_dipped"), ("HEAD LAMP
          ("SIDE MARKER", "reflex_amber"): ("side_marker", "lit_marker"), ("END MARKER", "lens_red"): ("outline_rear", "lit_red"), ("END MARKER", "lens_white"): ("outline_front", "lit_position"),
          ("LIGHT BAR", "lens_amber"): ("beacon", "lit_stop_amber"), ("WORK LAMP", "white_lamp"): ("work", "lit_work")}
 GLOW = {"lit_dipped": ((1, .93, .82), 60), "lit_bowl": ((1, .93, .82), 5), "lit_day": ((.93, .97, 1), 9), "lit_red": ((1, .015, .008), 2.6), "lit_stop": ((1, .015, .008), 14),
-        "lit_amber": ((1, .30, .01), 8), "lit_stop_amber": ((1, .30, .01), 25), "lit_position": ((1, .95, .88), 4), "lit_marker": ((1, .30, .01), 2.2), "lit_work": ((.95, .98, 1), 40)}
+        "lit_amber": ((1, .30, .01), 8), "lit_stop_amber": ((1, .30, .01), 5), "lit_position": ((1, .95, .88), 4), "lit_marker": ((1, .30, .01), 2.2), "lit_work": ((.95, .98, 1), 40)}
 
 
 def glow(key):
