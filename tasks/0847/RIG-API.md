@@ -1,0 +1,105 @@
+# The vehicle rig – what other tasks write and read (0847a)
+
+For **0836b** (a library vehicle that is ready to drive), **0846c** (driving along a path) and **0847b / c** (coupling,
+uneven ground). Files: `core/vehicle_rig.py` (no Blender: the text, the plan, the driving sums) and
+`blender/vehicle_rig.py` (the joints in the scene).
+
+A vehicle on its wheels = **ordinary joints** of the app + **one text** ("the spec", JSON) in
+`scene.fresing.vehicle_rigs`. Nothing runs while playing: followers follow by the app's own tables.
+
+## 1. The text (0836b writes it, `format` 1)
+
+Metres. Vehicle frame: **x forward, y left, z up**; z = 0 the ground, x = 0 the front axle, y = 0 the middle.
+Parts are named by their part ID (`build.PROP_UID`). `python3` check of the form: `core.vehicle_rig.problems(spec)` →
+`[]`; of the sense: `core.vehicle_rig.check(spec)` → notes (`bad` = cannot be made).
+
+```json
+{"format": 1, "name": "Crew van",
+ "frame": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],
+ "max_steer": 0.61,
+ "axles": [
+  {"name": "Front", "steered": true, "suspension": "STRUT", "travel": [-0.08, 0.08],
+   "sides": {
+    "L": {"wheel": {"parts": ["…"], "at": [0, 0.78, 0.33], "r": 0.33, "w": 0.22, "axis": [0,1,0], "twin": false},
+          "knuckle": ["…"], "lower_arm": ["…"], "damper_high": ["…"], "spring": ["…"], "tie_rod": ["…"],
+          "points": {"lca_in_f": [0.1,0.35,0.2], "lca_in_r": [-0.1,0.35,0.2], "lca_out": [0,0.7,0.2],
+                     "strut_top": [-0.03,0.6,0.85], "tie_in": [-0.1,0.35,0.25], "tie_out": [-0.13,0.7,0.25]}},
+    "R": {}}},
+  {"name": "Rear", "steered": false, "suspension": "RIGID", "beam": {"parts": ["…"]}, "sides": {"L": {}, "R": {}}}],
+ "steering_wheel": {"parts": ["…"], "at": [-0.8,0.37,1.0], "axis": [-0.8,0,0.6], "ratio": 15},
+ "rack": {"parts": ["…"]}}
+```
+
+| Field | What |
+| --- | --- |
+| `frame` | 4 × 4, row by row: vehicle frame → the **top object's own coordinates** (its CAD place). Left out = the same |
+| `max_steer` | rad, the largest angle of the innermost steered wheel; left out = 35° |
+| `sides` | `L`, `R`, or `M` alone for one wheel in the middle |
+| `wheel` | everything that rolls; `at` the centre, `r` the tyre's radius; `axis` with camber / toe, y positive |
+| `suspension` | `NONE`, `SIMPLE` (straight up and down), `DOUBLE_WISHBONE`, `STRUT`, `TRAILING_ARM`, `RIGID` |
+| `travel` | [down, up] in metres; left out = a quarter of the tyre's radius each way |
+| `knuckle` | what steers and goes up and down but does not roll (upright, brake caliper) |
+| roles | `lower_arm`, `upper_arm`, `arm`, `damper_low`, `damper_high`, `spring`, `tie_rod`; axle: `beam.parts`, `beam.track_rod` |
+| `points` | needed: wishbone `lca_in_f/_in_r/_out`, `uca_in_f/_in_r/_out` · strut `lca_…` + `strut_top` · trailing `arm_pivot` (+ `arm_axis`). Extra: `kingpin` + `kingpin_top` (a point and one above it), `spring_low/_top` (damper's two ends), `tie_in`, `tie_out` |
+
+A plain vehicle needs only `wheel` (and `steered`): without a knuckle the wheel steers about its own middle.
+
+**Ready with no set-up:** after the vehicle's parts are in the scene
+
+```python
+from fresing_render.blender import vehicle_rig
+rig = vehicle_rig.set_up(scene, top, spec, name="Crew van")      # top = the object that carries the whole vehicle
+```
+
+One joint batch, no undo step of its own (the caller's). `RuntimeError` with the reason in words. Only `top`'s own
+parts are read and written.
+
+## 2. The joints
+
+Found by key, never by name (the user may rename them): `vehicle_rig.joint(scene, rig, key)`; all of them:
+`vehicle_rig.joints_of(scene, rig)` → `{key: joint}`. Every joint carries `motion["fr_rig"] = "<rig uid>:<key>"`.
+
+**Leaders** – the only ones that take a value:
+
+| Key | Value |
+| --- | --- |
+| `steer` | rad, + = left: the angle of a bicycle's front wheel with the same wheelbase. Each steered wheel gets its own angle from it. Missing when nothing steers |
+| `<n><side>.roll` (`1L.roll`) | rad, + = forward. No limits |
+| `<n><side>.travel` | m the wheel stands higher against the body than in the CAD, within the joint's limits. Missing at `NONE` |
+
+`<n>` = the axle's number from the front, from 1. Everything else (arms, upright, damper, tie rod, rack, track rod, steering
+wheel) **follows**: never write it. A wheel already turned by a joint of the user's own keeps that joint; its direction
+may be the other way: write rolls with `vehicle_rig.set_roll(scene, rig, key, rad)`, or multiply by
+`vehicle_rig.roll_sign(joint)`.
+
+## 3. Driving (0846c)
+
+```python
+spec = vehicle_rig.spec(rig)
+V.steer_of(spec, curve)            # the Steer joint's value for a way's 1 / R (+ = left), at the turning line
+V.turn_line(spec)                  # x of the point that follows the way: the middle of the axles that do not steer
+V.largest_steer(spec)              # the Steer joint's limit
+M, rolls = V.roll_step(spec, steer, ds)   # drive ds metres: the vehicle's 4 x 4 move in its own frame, {roll key: rad}
+F = vehicle_rig.frame(rig)         # 4 x 4: vehicle frame -> top's own coordinates
+```
+
+A path's drive keys three things: the **top object** (new basis = `basis @ F @ M @ F.inverted()`), `steer`, and every roll.
+Rolls of a curve are exact per piece of constant curvature; add up pieces. Backwards = a negative `ds`.
+"Try it" does the same by hand; `vehicle_rig.back_to_start(scene, rig)` puts it back – call it before you key a path.
+
+## 4. The ground (0847c)
+
+`<n><side>.travel` sets a wheel's height against the body; its limits are the reach that was worked out (it can be shorter
+than asked). `V.centre(side)`, `V.radius(side)` = wheel centre and tyre radius in the vehicle frame; the tyre touches at
+`centre - (0, 0, r)`. Pitch, roll and height of the body = the top object, as in 3.
+
+## 5. Coupling (0847b)
+
+`"coupling": {"kind": "FIFTH_WHEEL" | "TOW_BALL" | "EYE", "at": [x,y,z], "part": "…"}` on the vehicle that pulls,
+`"hitch": {"at": […], "part": "…"}` on the one behind: kept as they are by 0847a, read by 0847b. Crab and all-wheel
+steering modes need a second steering leader: `steer` here turns all steered axles about one line.
+
+## 6. What keeps it
+
+A model update finds the parts again by ID, works the points out again when they moved, and names a wheel that is gone.
+Copy and paste brings the whole rig when all its parts are in the copy. Remove takes it along.
