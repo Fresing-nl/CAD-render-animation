@@ -280,6 +280,7 @@
 "learn.question",
 "learn.show_me",
 "learn.window",
+"looks.condition",
 "looks.decals",
 "looks.light_look",
 "looks.materials",
@@ -395,6 +396,7 @@
 "learn.question",
 "learn.show_me",
 "learn.window",
+"looks.condition",
 "looks.find",
 "looks.light_look",
 "looks.materials",
@@ -2877,6 +2879,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "looks.condition",
+"title": "New, Slightly worn, Worn out: a whole machine with faded paint, dust and rust where it starts",
+"family": "looks",
+"panel": "FRESING_PT_looks",
+"fold": "",
+"button": "fresing.condition",
+"text": "",
+"prop": "",
+"guide": "condition",
+"tour": [
+"condition"
+],
+"pccheck": [
+"looks.condition"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Condition"
 },
 {
 "id": "looks.picker",

@@ -49,6 +49,14 @@ head with a sheave for every loop of rope. The size classes differ as real ones 
 engine; up to 350 t a folding jib along the boom; above that a cab with two rows of seats, the counterweight in stacks of
 plates and two guy masts on the boom. **Make a crane…** picks these by the rated load you type.
 
+They carry what a real crane has with it: racks with slings and shackles, timber and outrigger mats, storage chests, cones,
+jerrycans, wheel chocks, air tanks and batteries, a fire extinguisher, a cable reel, and a wind meter with a red light on the
+boom head. The gear is as heavy as the crane: light yellow, grey and red slings and small shackles on 40 t, thick orange slings, 85 t shackles
+and thick mats on 500 t. A small crane carries less. This gear is only for the picture: the sample masses and the load chart leave it out.
+
+**Condition** under the crane makes it **New**, **Slightly worn** or **Worn out** – see
+[New, Slightly worn, Worn out](#condition).
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc

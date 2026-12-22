@@ -16,6 +16,7 @@ from ..demo_model.geom import Asm, Part
 from . import common as K
 from . import details as D
 from . import hooks as H
+from . import stowed as S
 from .mobile_carrier import Look, _louvred, both_sides, outside, rbox, soft_box
 
 LUG_T = 60.0
@@ -168,8 +169,14 @@ def houses(sup: Asm, c, L, f: dict, lk: Look, light: bool) -> None:
             pipe = g.fuse(g.cyl(70.0, 260.0, (xe, ye, ez + 0.5)), g.cyl(38.0, 380.0, (xe, ye, ez + 0.5)),
                           g.sphere(40.0, (xe, ye, ez + 380.5)), g.cyl(38.0, 110.0, (xe, ye, ez + 380.5), (-1, 0, 0)))
             K.put(sup, Part("EXHAUST PIPE", pipe, K.STEEL))
+        if not light and x_b - ex1 > 300.0:                         # a fire extinguisher on the engine house's front
+            for q, m in S.extinguisher():
+                K.put(sup, Part(q.name, g.xform(q.shape, g.Rot((0, 0, 1), -90.0) @ m), q.color), g.T(ex1 + 0.4, ey0 + 0.35 * (ey1 - ey0), z + 90.0))
     if light:
         return
+    # aerials at the cab's rear corner, on the side away from the boom
+    for k, h in enumerate((640.0, 420.0)):
+        S.put(sup, S.aerial(h), cx0 + 130.0 + 90.0 * k, cy1 - cw + 100.0, z + 8.0 + ch + 0.3)
     # a rail at the platform's front, where the driver steps up
     if lk.size > 0:
         for q in D.handrail([(ex1 + 90.0, ey1 - 10.0, z), (x_b - 40.0, ey1 - 10.0, z)], height=950.0) if x_b - ex1 > 420.0 else []:
@@ -456,6 +463,13 @@ def _on_base(a: Asm, c, L, B: Boom, lk: Look, e: dict, rpin, light: bool) -> Non
         q = Part(q.name, g.xform(q.shape, outside(0.0, 0.0, 0.0, 1.0)), q.color)
         for sy in ((-1,) if lk.jib else (-1, 1)):
             both_sides(a, q, xp + at, sy, w / 2, zs)
+    if not light:                                                  # the reel of the head's cable: past the cab's front when the boom luffs
+        r = min(0.24 * h, 230.0)
+        cab = math.hypot(330.0 + (1750.0, 1800.0, 1850.0, 1900.0)[lk.size] + 130.0, max(0.0, L.pts["turn_top"] + 75.0 + 1850.0 + 160.0 - zp))
+        x = _between(max(cab + r + 80.0, 0.27 * c.L0), r + 5.0, _rings(c, B, e))
+        if x + r < B.secs[0]["a1"] - 200.0:
+            for q, m in S.cable_reel(r):
+                both_sides(a, q, xp + x, -1.0, w / 2 + 0.3, zp + 0.05 * h)
     if lk.jib:
         _jib(a, c, B, [] if light else _rings(c, B, e), light)
     if lk.guy:
@@ -598,6 +612,9 @@ def head(a: Asm, c, L, B: Boom, light: bool) -> None:
     bars = [g.cyl(rt, 2 * half - 4.0, (tie[0], -half + 2.0, tie[1]), (0, 1, 0))]
     solid = g.cut(K.one(back, *cheeks, *bars), g.cyl(pin_r + 0.5, 2 * half + 100.0, (xs, -half - 50.0, zs), (0, 1, 0)))
     K.put(a, Part("BOOM HEAD", solid, K.BOOM_YELLOW))
+    zm = min(0.20 * hb, 0.42 * hb - 62.0)                          # the wind meter and the red lamp, beside the head
+    for q, m in S.head_mast(max(0.44 * hb + 330.0, 0.5 * c.boom_h + 130.0) - zm, light):
+        both_sides(a, q, max(xe + 55.0, xs - 2.0 * pin_r - 75.0), -1.0, half + 0.3, zs + zm)
     e = half + (14.0 if not light else 0.0) + 16.0
     K.put(a, Part("HEAD SHEAVE PIN", _pin((xs, 0, zs), pin_r, e, light), K.STEEL))
     one = Part("HEAD SHEAVE", H.sheave_shape(s.head_r, d, 0.82 * s.head_pitch, pin_r + 0.5, 6, light, tip=s.head_r + 0.84 * d), K.STEEL)

@@ -193,7 +193,11 @@ def reeve(scene, crane) -> dict:
     coll.objects.link(rope)
     mat = _material("rope")
     if mat is not None:
-        rope.data.materials.append(mat)
+        # on the object: the tube its nodes make brings an empty slot of its own that hides the mesh's (task 0807b: the
+        # rope was plain white)
+        rope.data.materials.append(None)
+        rope.material_slots[0].link = "OBJECT"
+        rope.material_slots[0].material = mat
     for key in ("drum", "head", "block"):
         vg = rope.vertex_groups.new(name=key)
         vg.add([i for i, (f, _p) in enumerate(pts) if f == key], 1.0, "REPLACE")
@@ -232,6 +236,8 @@ def reeve(scene, crane) -> dict:
     _hide_cad_rope(scene, crane, data)
     crane.reeved = True
     crane.falls = falls
+    from . import condition                            # task 0807b: a worn crane's rope is greasy and a little rusty
+    condition.follow(scene, crane.root)
     lifting._update()
     return {"falls": falls, "head": rv.head, "block": rv.block, "dead_end": rv.dead_end, "points": len(pts),
             "guessed": bool(sp.get("guessed"))}

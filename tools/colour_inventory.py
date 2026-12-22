@@ -211,6 +211,7 @@ PLACES = {
         "Theme-driven text and alert. Mentions 'theme' only as a Blender choice it writes (blender_choices)."),
     B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
                               "n/a", "no", OUT_, "Render content: data read by a material, never shown."),
+    B + "condition.py": row("The wear and rust colours of a worn machine (task 0807b)", "n/a", "no", OUT_, "Render content."),
     B + "surroundings.py": row("Surroundings meshes and procedural materials (3 hex strings)", "n/a", "no", OUT_, "Render content."),
     B + "flex.py": row("Hose/cable looks (one hex string)", "n/a", "no", OUT_, "Render content (model colour)."),
     B + "demo.py": row("Demo project maker (a hex string / colour constant)", "n/a", "no", OUT_, "Model/render content."),

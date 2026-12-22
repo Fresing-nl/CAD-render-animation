@@ -291,3 +291,30 @@ def test_compact_keeps_names_and_leaves_a_strange_file_alone(tmp_path):
     odd.write_text("DATA;\nnot an entity;\nENDSEC;\n", encoding="latin-1")
     SC.compact_file(str(odd))
     assert odd.read_text(encoding="latin-1") == "DATA;\nnot an entity;\nENDSEC;\n"
+
+
+def test_the_gear_is_as_heavy_as_the_crane():
+    """The owner, 22 Dec 2026: lifting equipment for a large crane is typically not light duty."""
+    from fresing_render.lifting_model import stowed as S
+    small, big = S.duty(40.0), S.duty(500.0)
+    assert not small.heavy and big.heavy
+    assert [q.wll for q in small.slings] == [3.0, 4.0, 5.0] and min(q.wll for q in big.slings) >= 30.0
+    assert all(q.colour == S.STRAP for q in big.slings), "10 t and above is orange (EN 1492)"
+    last = S.duty(5.0)
+    for t in (10.0, 40.0, 100.0, 250.0, 500.0, 1200.0):
+        q = S.duty(t)
+        assert q.wire >= last.wire and q.shackles[0] >= last.shackles[0] and q.slings[2].t >= last.slings[2].t
+        last = q
+
+
+@pytest.mark.parametrize("name, heavy", (("AT-40", False), ("AT-500", True)))
+def test_a_crane_carries_gear_of_its_size(name, heavy):
+    root, _L = mobile.build(C.CLASSES[name])
+    size = {}
+    for p, *_ in g.walk(root):
+        if isinstance(p, g.Part) and p.name in ("BOW SHACKLE", "WIRE SLING", "WEBBING LOOP", "WOODEN MAT", "STORAGE CHEST", "OUTRIGGER MAT"):
+            size.setdefault(p.name, []).append(MO._box(p.shape))
+    need = {"BOW SHACKLE", "WIRE SLING", "WEBBING LOOP", "WOODEN MAT", "OUTRIGGER MAT"} | ({"STORAGE CHEST"} if heavy else set())
+    assert need <= set(size)                                       # (a small crane has no room for the chest on its deck)
+    high = max(b[1][2] - b[0][2] for b in size["BOW SHACKLE"])
+    assert (high > 250.0) if heavy else (60.0 < high < 150.0), high

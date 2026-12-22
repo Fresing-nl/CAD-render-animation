@@ -17,6 +17,7 @@ from ..demo_model.geom import Asm, Part
 from . import classes as C
 from . import common as K
 from . import details as D
+from . import stowed as S
 
 PLATE = 60.0                                   # the deck's plates
 LAMP_RED = (0.65, 0.03, 0.03)
@@ -331,7 +332,7 @@ def _free(c, p) -> list:
 
 
 def side_boxes(car: Asm, c, p, light: bool) -> None:
-    """Steps, tool boxes and the fuel tank along both sides, under the deck."""
+    """Steps, tool boxes, the fuel tank, air tanks, batteries and wheel chocks along both sides, under the deck."""
     W, r, deck = c.width, c.wheel_r, p["deck"]
     z1 = deck - PLATE - 4.0
     z0 = max(0.62 * r, z1 - 760.0)
@@ -353,6 +354,11 @@ def side_boxes(car: Asm, c, p, light: bool) -> None:
                 w = min(1500.0, 0.55 * n)
                 jobs.append(("tank", w))
                 n -= w + 60.0
+            if (a, b) == big:                                      # what a carrier needs, as long as a box still fits
+                for kind, w in ((("additive", 420.0), ("chocks", 420.0)) if sy > 0 else (("air", 800.0), ("batteries", 560.0), ("chocks", 420.0))):
+                    if n - w - 60.0 > 560.0:
+                        jobs.append((kind, w))
+                        n -= w + 60.0
             m = max(1, int(round(n / 1050.0)))
             if n > 260.0:                                          # widths in steps of 50 mm: equal boxes share a shape
                 jobs += [("box", 50.0 * int((n / m - 60.0) / 50.0))] * m
@@ -368,10 +374,16 @@ def side_boxes(car: Asm, c, p, light: bool) -> None:
                 x += w + 60.0
 
 
+STOWED = {"air": S.air_tanks, "batteries": S.batteries, "additive": S.additive_tank, "chocks": lambda _l, *a: S.chocks(*a)}
+
+
 def _side_item(kind, x0, x1, ya, yb, z0, z1, light) -> list:
     """One thing under the deck on the left side, round x = 0: rows (Part, offset along x)."""
     if kind == "steps":
         return [(Part("LADDER STEPS", steps_in(x0, x1, yb, 1.0, max(420.0, z0 - 60.0), z1), K.STEEL), 0.0)]
+    if kind in STOWED:
+        return [(Part(q.name, g.xform(q.shape, m), q.color), 0.0) if not np.allclose(m[:3, :3], np.eye(3)) or abs(m[1, 3]) + abs(m[2, 3]) > 1e-9
+                else (q, float(m[0, 3])) for q, m in STOWED[kind](x1 - x0, ya, yb, z0, z1, light)]
     if kind == "tank":
         wd = yb - ya
         q = 0.5 * min(wd, z1 - z0 - 40.0) - 2.0
@@ -660,8 +672,75 @@ def boom_rest(car: Asm, c, p, light: bool) -> None:
     s = K.one(g.box(x - 60, -hw, zb - 150.0, 120, 2 * hw, 110.0), *legs, *[g.box(x - 85, sy * foot - 85, deck, 170, 170, 20.0) for sy in (-1, 1)],
               g.box(x - 30, -0.8 * foot, deck + 0.40 * (zb - deck), 60, 1.6 * foot, 70.0))
     s = g.cut(s, g.box(x - 500, -2000, deck - 500.0, 1000, 4000, 500.0))
+    p["rest_x"] = x
     K.put(car, Part("BOOM REST", s, K.CARRIER_GREY))
     K.put(car, Part("BOOM REST PAD", g.box(x - 55, -hw + 10, zb - 40.0, 110, 2 * hw - 20, 40.0), D.BLACK))
+
+
+def deck_gear(car: Asm, c, p, lk: Look, light: bool) -> None:
+    """What the crane carries along on its deck, between the upper works' swing and the boom's rest (task 0807b): in blocks
+    along both sides, as many as fit, a way to walk between them; all of it lower than the boom."""
+    a = p["swing"] + 40.0
+    b = min(p.get("rest_x", p["hood"][0]) - 130.0, p["cab_x0"] - 60.0)
+    if "rest_x" not in p:
+        b = min(b, p["hood"][0] - 60.0)
+    deck, gap = p["deck"] + 0.5, 90.0
+    high = min(920.0, p["zp"] - c.boom_h / 2 - deck - 300.0)
+    y0, y1 = 170.0, c.width / 2 - 45.0
+    deep = y1 - y0
+    if high < 420.0 or deep < 620.0:
+        return
+    gear = S.duty(c.rated)                                          # bigger crane: thicker slings, shackles and mats, fewer of them
+    f = min(1.0, max(0.0, math.log(max(c.rated, 1.0) / 40.0) / math.log(500.0 / 40.0)))      # 0 at 40 t … 1 at 500 t
+    size = min(520.0 + 340.0 * f, high - 60.0)                      # an outrigger mat
+    mt, plank = 50.0 + 50.0 * f, 80.0 + 80.0 * f
+    rack = max(440.0, 2 * (25.0 + 70.0 + max(q.width for q in gear.slings) + 10.0))       # the sling frame's depth
+    chest_d, tall = 480.0 + 160.0 * f, min(460.0 + 260.0 * f, high)
+
+    def beside(x, d, side):
+        """Outrigger mats behind a rack of this depth, as many as fit."""
+        n = min(4, int((deep - d - 60.0 - 38.0) // (mt + 14.0)))
+        if n >= 1:
+            S.put(car, S.outrigger_mats(size, n, light, mt), x, y1 - d - 60.0 - (n * (mt + 14.0) + 38.0) / 2, deck, side)
+
+    def slings(x, l, side):
+        S.put(car, S.sling_frame(l, rack, high, light, gear), x, y1 - rack / 2, deck, side)
+        beside(x, rack, side)
+
+    def shackles(x, l, side):
+        d = max(400.0, 2 * (2.95 * gear.shackles[0] + 20.0))
+        S.put(car, S.shackle_rack(l, d, high, light, gear), x, y1 - d / 2, deck, side)
+        beside(x, d, side)
+
+    def wood(x, l, side):
+        d = min(deep, 1000.0 + 200.0 * f)
+        S.put(car, S.wooden_mats(l, d, max(1, min(4, int((high - 60.0) // (plank + 45.0)))), light, plank), x, y1 - d / 2, deck, side)
+
+    def box(x, l, side):
+        S.put(car, S.chest(l - 30.0, chest_d, tall, light), x, y1 - chest_d / 2 - 2.0, deck, side)
+        if deep - chest_d - 20.0 > 400.0:                          # behind it: cones and jerrycans
+            S.put(car, S.cones(4, min(520.0, high - 130.0), light), x - l / 2 + 210.0, y1 - chest_d - 220.0, deck, side)
+            if l > 850.0:
+                S.put(car, S.jerrycans(2, light), x + l / 2 - 225.0, y1 - chest_d - 220.0, deck, side)
+
+    second = shackles if gear.heavy else slings
+    for side, plan in ((-1.0, ((slings, 1180.0), (second, 1180.0), (box, 950.0))), (1.0, ((wood, 1000.0), (box, 950.0), (wood, 1000.0)))):
+        x, free = b, b - a
+        for make, l in plan:                                       # from the rest back towards the upper works
+            l = min(l, free)
+            if l < 0.72 * (1180.0 if make in (slings, shackles) else 950.0):
+                break
+            make(x - l / 2, l, side)
+            x -= l + gap
+            free -= l + gap
+
+
+def cab_gear(car: Asm, c, p, lk: Look, light: bool) -> None:
+    """Two air horns on the driver's cab, low enough for the boom to pass."""
+    q = cab_place(c, p, lk)
+    if light:
+        return
+    S.put(car, S.horns(), q["x0"] + 0.42 * (q["x1"] - q["x0"]), 0.5 * (q["y0"] + q["y1"]) + 0.32 * (q["y1"] - q["y0"]), q["roof"] + 0.3)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -756,5 +835,7 @@ def build(root: Asm, c, p, lk: Look, light: bool = False) -> Asm:
     bonnet(car, c, p, lk, light)
     bumper(car, c, p, lk, light)
     boom_rest(car, c, p, light)
+    deck_gear(car, c, p, lk, light)
+    cab_gear(car, c, p, lk, light)
     outriggers(root, c, p, light)
     return car

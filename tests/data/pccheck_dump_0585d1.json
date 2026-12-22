@@ -5426,6 +5426,22 @@
    "code": "73cc209af19324d1"
   },
   {
+   "id": "looks.condition",
+   "title": "New, Slightly worn, Worn out: a whole machine",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, a chrome rod not at all; a small picture is rendered; New gives back every look exactly",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_condition",
+   "code": "05afe85da735e115"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -6867,6 +6883,7 @@
   "line",
   "look_modes",
   "looks_adjust",
+  "looks_condition",
   "looks_cutaway",
   "looks_finishes",
   "looks_marine",
@@ -7406,7 +7423,8 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.mobile_look"
+   "lifting.mobile_look",
+   "looks.condition"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7918,7 +7936,8 @@
     "lifting.sling_table",
     "looks.words",
     "lifting.hooks",
-    "lifting.mobile_look"
+    "lifting.mobile_look",
+    "looks.condition"
    ],
    "heavy": [
     "heavy.scene",
@@ -8094,6 +8113,7 @@
     "tour.lifting_plan",
     "tour.crane_setup",
     "tour.lifting_make",
+    "tour.condition",
     "tour.clash",
     "tour.sequence",
     "tour.exploded_stack",
@@ -8544,7 +8564,8 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.mobile_look"
+   "lifting.mobile_look",
+   "looks.condition"
   ]
  }
 }
