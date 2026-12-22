@@ -199,7 +199,7 @@ app); 24 drawn mouse moves in ~1.9 s, 20 ms pauses included (drawn by the proces
 owner's to see); let go → walls + ground 0.14 s, 0.25 s in the real app, 0.18 s beside the scaled-down Heavy machine
 (466 objects). Not measured: the release beside a real 25,000-part model (Heavy on the owner's PC says it).
 
-**Tested.** `tests/test_maker_site.py` (32), `tests/test_site_move.py`; real app `tools/ui_test_maker_site.py` (17 checks: hover, click,
+**Tested.** `tests/test_maker_site.py` (33), `tests/test_site_move.py`; real app `tools/ui_test_maker_site.py` (17 checks: hover, click,
 drag, R, release, Ctrl+Z / Ctrl+Shift+Z of walls and ground together, Esc, add, Fit, yard, Workshop tab); 52 test files that
 touch the maker, green locally. GitHub: 3 `[full run]`s – 50933803374 red (a check of 0701's
 that expected the ground at 0 inside a hall, the second-fit test, the guide file's heading: all this task's), 50936386831
@@ -207,7 +207,12 @@ stopped by me for the apron's edge, 50936742969 green (11.8 min).
 
 **Why three runs:** the pictures were looked at after the first push; next time pictures before the first `[full run]`.
 
+**After the owner's OK of the pictures (22 Dec):** `main` merged twice (0.2.624, then tasks 0731, 0801, 0802). Conflicts:
+the shared lists (0792's `--settle`), three limits (`main`'s rules taken, my raised numbers dropped), `pccheck/heavy.py`
+(both new lines kept). New with 0623d's overhead cranes: a crane goes along with its building, once, and leaves with it
+(a test; no code change needed). GitHub: a fourth `[full run]`, 51005509980 (still running at this push).
+
 **Subagents:** none. **Model / effort:** Opus · Medium – right.
 
-**Open.** The job plan is 153 pieces (`test_ci_tools.py`'s limit raised from 152; 0792 makes it a rule). Beyond the terrain's
+**Open.** Beyond the terrain's
 edge the sky's grey ground shows from high cameras (as before; 0799 / 0800). Moving in the Map view, copies: not in this task.
