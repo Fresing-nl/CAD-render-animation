@@ -239,15 +239,18 @@ def water_tree():
     gate = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": falling, "False": 0.75, "True": gate})
     # threads drawn out along the way down
     thread = n.noise(n.vec(n.m("MULTIPLY", c1, 3.4), n.m("MULTIPLY", along, 0.9), n.m("MULTIPLY", t, 0.25)), 1.0, 3.0, 0.6, dist=0.25)
+    strand = n.noise(n.vec(n.m("MULTIPLY", c1, 13.0), n.m("MULTIPLY", along, 1.7), n.m("MULTIPLY", t, 0.4)), 1.0, 3.0, 0.65)
     # the boil: lumps that come up, spread and go, carried along slowly
     place = n.vec(n.m("MULTIPLY", c1, 1.9), n.m("MULTIPLY", along, 0.33), 0.0)
     lump = n.noise(place, 1.0, 2.0, 0.5, w=n.m("MULTIPLY", t, 0.95))
     small = n.noise(place, 4.2, 3.0, 0.6, w=n.m("MULTIPLY", t, 1.7))
     up = n.m("ADD", n.m("MULTIPLY", n.m("SUBTRACT", lump, 0.42), 1.9), n.m("MULTIPLY", n.m("SUBTRACT", small, 0.5), 0.75))
     off = n.vec(0.0, 0.0, n.m("MULTIPLY", up, heave))
-    puff = n.m("MULTIPLY", rope, n.m("ADD", n.m("SUBTRACT", n.m("MULTIPLY", thread, 1.6), 0.8), n.m("MULTIPLY", n.m("SUBTRACT", gate, 0.5), 0.5)))
+    puff = n.m("MULTIPLY", rope, n.m("ADD", n.m("SUBTRACT", n.m("MULTIPLY", thread, 1.3), 0.65), n.m("MULTIPLY", n.m("SUBTRACT", gate, 0.5), 0.4)))
+    puff = n.m("ADD", puff, n.m("MULTIPLY", rope, n.m("MULTIPLY", n.m("SUBTRACT", strand, 0.5), 0.75)))
     off = n.v("ADD", off, n.scale(n("GeometryNodeInputNormal"), puff))
     whole = n.m("ADD", n.m("ADD", n.m("MULTIPLY", q, 0.50), n.m("MULTIPLY", gate, 0.55)), n.m("MULTIPLY", n.m("SUBTRACT", thread, 0.5), 1.7))
+    whole = n.m("ADD", whole, n.m("MULTIPLY", n.m("SUBTRACT", strand, 0.5), 1.3))
     whole = n.m("SUBTRACT", whole, n.m("MULTIPLY", tear, 1.05))
     whole = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": n.less(0.004, tear), "False": 1.0, "True": whole})
     foam = n.m("ADD", white, n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", lump, 0.5), 0.9), n.m("MINIMUM", white, 0.6)))
@@ -366,7 +369,7 @@ def mist():
     uv, rnd = n.attr("fr_card", vector=True), n.attr("fr_rnd")
     tex = n.noise(n.v("ADD", uv, n.vec(n.m("MULTIPLY", rnd, 91.0), n.m("MULTIPLY", rnd, 37.0), n.m("MULTIPLY", n.attr("fr_fade"), 0.6))), 1.3, 3, 0.6)
     a = n.m("MULTIPLY", n.ramp(n.v("LENGTH", uv), 1.0, 0.05), n.ramp(tex, 0.34, 0.74))
-    a = n.m("MULTIPLY", n.m("MULTIPLY", a, n.attr("fr_fade")), 0.26)
+    a = n.m("MULTIPLY", n.m("MULTIPLY", a, n.attr("fr_fade")), 0.34)
     c = (0.95, 0.96, 0.97, 1)
     s = n("ShaderNodeMixShader", 0.5, n("ShaderNodeBsdfDiffuse", c), n("ShaderNodeBsdfTranslucent", c))
     n.put(out.inputs[0], n("ShaderNodeMixShader", a, n("ShaderNodeBsdfTransparent"), s))
@@ -395,6 +398,7 @@ def water(river_mat, key: str, name: str):
         x, y, w = n.xyz(p)
         # fine grain: threads on the way down, bubbles and torn rafts on the pool
         run = n.noise(n.vec(n.m("MULTIPLY", x, 15.0), n.m("MULTIPLY", y, 1.6), w), 1.0, 3.0, 0.65)
+        hair = n.noise(n.vec(n.m("MULTIPLY", x, 60.0), n.m("MULTIPLY", y, 5.0), w), 1.0, 2.0, 0.6)
         flat = n.vec(n.m("MULTIPLY", x, 1.0), n.m("MULTIPLY", y, 0.17), n.m("MULTIPLY", w, 0.35))
         clot = n.noise(flat, 2.6, 6.0, 0.68, dist=0.5)
         fine = n.noise(flat, 34.0, 3.0, 0.7)
@@ -406,16 +410,19 @@ def water(river_mat, key: str, name: str):
         cover = n.m("ADD", cover, n.m("MULTIPLY", n.m("SUBTRACT", fine, 0.5), 0.55))
         cover = _mixf(n, rope, cover, n.m("ADD", foam, n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.5)))
         fac = n.m("MULTIPLY", n.ramp(cover, 0.30, 0.88), n.ramp(foam, 0.0, 0.08))
-        h = n.m("ADD", _mixf(n, rope, n.m("MULTIPLY", n.noise(flat, 7.0, 4.0, 0.6), 0.05), n.m("MULTIPLY", run, 0.05)), n.m("MULTIPLY", fine, 0.012))
-        bump = n("ShaderNodeBump", ins={"Height": h, "Distance": 1.0, "Strength": 0.8})
-        c = n.mix(n.ramp(clot, 0.40, 0.62), (0.60, 0.65, 0.65, 1), (0.86, 0.875, 0.88, 1))
+        h = n.m("ADD", _mixf(n, rope, n.m("MULTIPLY", n.noise(flat, 7.0, 4.0, 0.6), 0.05), n.m("ADD", n.m("MULTIPLY", run, 0.07), n.m("MULTIPLY", hair, 0.02))), n.m("MULTIPLY", fine, 0.022))
+        bump = n("ShaderNodeBump", ins={"Height": h, "Distance": 1.0, "Strength": 0.9})
+        tone = _mixf(n, rope, n.ramp(n.m("ADD", n.m("MULTIPLY", clot, 0.6), n.m("MULTIPLY", fine, 0.4)), 0.38, 0.60),
+                     n.ramp(n.m("ADD", n.m("MULTIPLY", run, 0.55), n.m("MULTIPLY", hair, 0.45)), 0.36, 0.60))
+        c = n.mix(tone, (0.42, 0.49, 0.49, 1), (0.87, 0.885, 0.89, 1))
         wh = n("ShaderNodeMixShader", n.mad(rope, 0.30, 0.12), n("ShaderNodeBsdfDiffuse", c, ins={"Normal": bump}),
                n("ShaderNodeBsdfTranslucent", c, ins={"Normal": bump}))
         # air under the surface round the foam: milky green
         milk = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.15, 0.225, 0.195, 1), "Roughness": 0.08, "Normal": bump})
         s = n("ShaderNodeMixShader", n.m("MULTIPLY", n.ramp(cover, -0.10, 0.55), n.ramp(foam, 0.02, 0.30, 0.0, 0.85)), own, milk)
         s = n("ShaderNodeMixShader", fac, s, wh)
-        al = n.ramp(n.m("ADD", whole, n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 0.9)), 0.05, 0.28)
+        torn = n.m("ADD", n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.2), n.m("MULTIPLY", n.m("SUBTRACT", hair, 0.5), 1.1))
+        al = n.ramp(n.m("ADD", whole, n.m("MULTIPLY", torn, rope)), 0.08, 0.34)
         n.put(out.inputs["Surface"], n("ShaderNodeMixShader", al, n("ShaderNodeBsdfTransparent"), s))
     return m
 

@@ -3,7 +3,8 @@
 Views: ``fall`` ``foot`` ``weir`` (the study's own site, light and cameras: ``tasks/0631e/round2``), ``high`` (a fall of
 6 m, 8 m wide), ``rapid`` (0.5 m), ``gate`` (a wide weir with a gate). Keys: ``detail=full|simple``, ``without=1`` (the
 rocks stay, the falling water is left out: what the times are compared with), ``engine=CYCLES|BLENDER_EEVEE``,
-``frame=40``, ``frames=1-100`` (a clip, PNGs in the folder <out>), ``grass=0``. Prints one RESULT line."""
+``frame=40``, ``frames=1-100`` (a clip, PNGs in the folder <out>), ``grass=0``,
+``part=x0,y0,x1,y1`` (a piece of it at full size). Prints one RESULT line."""
 import json
 import os
 import sys
@@ -101,6 +102,10 @@ if opt.get("without") == "1":
     for (_c, part), ob in MF.objects(sc).items():
         if part not in MF.SOLID:
             ob.hide_render = ob.hide_viewport = True
+if "part" in opt:                                                      # a piece of the picture at full size (x0,y0,x1,y1)
+    b = [float(v) for v in opt["part"].split(",")]
+    sc.render.use_border = sc.render.use_crop_to_border = True
+    sc.render.border_min_x, sc.render.border_min_y, sc.render.border_max_x, sc.render.border_max_y = b
 sc.render.use_persistent_data = "frames" in opt
 sc.render.image_settings.file_format = "PNG" if "frames" in opt or out.endswith("png") else "JPEG"
 sc.render.image_settings.quality = 90

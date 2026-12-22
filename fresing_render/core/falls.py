@@ -664,10 +664,13 @@ def _fall_drops(st: Site, lip: Lip, top: Top, rng, n: int):
     th = lip.thick * (0.35 + 0.75 * np.clip(lip.share(a), 0, 1.3))
     p = np.stack([lip.x0 + lip.x(a) + 0.08, a + rng.normal(0, 0.008, k), lip.z(a) + rng.uniform(0.02, 1, k) * th], 1)
     p[:, 2] = np.minimum(p[:, 2], st.height - 0.10 * lip.thick)
-    r = np.clip(rng.lognormal(math.log(0.0046), 0.52, k), 0.002, 0.022) * st.big ** 0.8 * (1.45 if st.simple else 1.0)
+    r = np.clip(rng.lognormal(math.log(0.0038), 0.45, k), 0.0016, 0.011) * st.big ** 0.8 * (1.45 if st.simple else 1.0)
     r = np.where(loose, r * 0.8, r)
     tmax = st.fall_time * 1.25 + 0.25
     life, e, rock, hit = _throw(top, p, v, 0.0, tmax, 36, skip=0.05)
+    ok = life > 0.09                                         # caught on the lip at once: no drop
+    a, p, v, r, life, e, rock, hit = (q[ok] for q in (a, p, v, r, life, e, rock, hit))
+    k = len(a)
     pts = _points(p, v, rng.uniform(0, 50, k), life, r, a, 0.0, rng.uniform(0, 1, k), rng)
     return pts, dict(a=a, e=e, rock=rock, hit=hit, life=life, v=v, t0=pts["fr_k"][:, 0])
 
@@ -694,7 +697,7 @@ def _splash(st: Site, top: Top, land: dict, rng, n: int):
     v = out * (sp * np.clip(f, 0.03, 0.8))[:, None]
     v[:, 2] = np.where(rock, v[:, 2], np.abs(v[:, 2]))
     p = e + nn * 0.02
-    r = np.clip(rng.lognormal(math.log(0.0038), 0.55, n), 0.0016, 0.020) * st.big ** 0.7 * (1.45 if st.simple else 1.0)
+    r = np.clip(rng.lognormal(math.log(0.0033), 0.48, n), 0.0014, 0.010) * st.big ** 0.7 * (1.45 if st.simple else 1.0)
     life, _e, _r, _h = _throw(top, p, v, -0.01, 0.55 + 0.35 * st.fall_time, 24, skip=0.04)
     t0 = land["t0"][i] + land["life"][i]
     return _points(p, v, t0, life, r, land["a"][i], land["life"][i], rng.uniform(0, 1, n), rng)
@@ -717,6 +720,21 @@ def _stone_spray(st: Site, stones, boil, rng, n: int):
     life = np.clip(2 * up / G + 0.02, 0.05, 0.9)
     r = np.clip(rng.lognormal(math.log(0.0050), 0.5, n), 0.002, 0.02) * (1.45 if st.simple else 1.0)
     return _points(p, v, rng.uniform(0, 50, n), life, r, S[:, 1], 0.4, rng.uniform(0, 1, n), rng)
+
+
+def _fizz(st: Site, x0, x1, half, boil, rng, n: int):
+    """Small drops that hop out of the boiling water."""
+    if n <= 0:
+        return None
+    px, py = rng.uniform(x0, x1, n), rng.uniform(-half, half, n)
+    ok = rng.uniform(size=n) * 1.1 < boil(px, py) ** 2
+    px, py = px[ok], py[ok]
+    c = len(px)
+    up = np.abs(rng.normal(0, 1, c)) * 0.62 * min(st.big, 1.5) + 0.2
+    v = np.stack([rng.normal(0.35, 0.3, c), rng.normal(0, 0.3, c), up], 1)
+    r = np.clip(rng.lognormal(math.log(0.0030), 0.42, c), 0.0013, 0.008) * (1.45 if st.simple else 1.0)
+    p = np.stack([px, py, 0.06 * np.clip(boil(px, py), 0, 1)], 1)
+    return _points(p, v, rng.uniform(0, 50, c), np.clip(2 * up / G + 0.03, 0.05, 0.6), r, py, 0.4, rng.uniform(0, 1, c), rng)
 
 
 def _mist(st: Site, x, y, rng, n: int, size: float, lift: float):
@@ -858,7 +876,7 @@ def _waterfall(st: Site, rng, out: Made):
     up = min(1.6, max(0.35 * st.up, 0.3))
     # how many drops: about the same over each square metre of falling water, larger ones on a large fall
     area = st.width * st.height ** 0.75
-    n = int(np.clip(30000 * area / 8.4 / st.big ** 1.7, 9000, 330000) * 4.6 * (0.30 if st.simple else 1.0) * min(st.flow, 1.3) ** 0.5)
+    n = int(np.clip(30000 * area / 8.4 / st.big ** 1.7, 9000, 330000) * 6.5 * (0.30 if st.simple else 1.0) * min(st.flow, 1.3) ** 0.5)
     drops, land = _fall_drops(st, lip, top, rng, n)
     spl = _splash(st, top, land, rng, int(n * 0.60))
     ok = land["hit"]
@@ -880,9 +898,9 @@ def _waterfall(st: Site, rng, out: Made):
         out.water["veil"] = _sheet(st, lip, 1, up)
     spray = _stone_spray(st, stones, boil, rng, int(n * 0.12))
     out.points["drops"] = drops
-    out.points["splash"] = _join(spl, spray)
+    out.points["splash"] = _join(spl, spray, _fizz(st, x0, x0 + land_x * 2 + 1.5, st.hw + 0.4, boil, rng, int(n * 0.45)))
     out.points["mist"] = _mist(st, ex, ey, rng, _puffs(st, 34), min(st.big, 2.0) * (1.25 if st.simple else 1.0),
-                               0.7 + 0.35 * st.height ** 0.5)
+                               0.8 + 0.55 * st.height ** 0.5)
     out.cut = (-up, pool_end, lw)
     out.numbers.update(lip=x0, lands=land_x, pool=pool_end, on_rock=float(land["rock"].mean()), stones=len(stones))
 
@@ -942,11 +960,11 @@ def _slide(st: Site, rng, out: Made, prof, x_top: float, x_toe: float, share, st
     q = np.clip(share(y), 0, 1.6)[None, :]
     s = np.clip((x - x_top) / max(run, 0.1), 0, 1)[:, None]
     wob = 0.30 * perlin(Y * 1.3, X * 0.5, st.seed * 1.7, 71) + 0.24 * perlin(Y * 5.0, X * 0.8, st.seed, 72)
-    on = sstep(0.05, 0.75, s * (0.8 + 0.4 * q) + wob * (s > 0))                 # whiter on the way down, never on a line
+    on = sstep(0.05, 0.75, s * (0.8 + 0.4 * q) + wob * sstep(0.0, 0.3, s))                 # whiter on the way down, never on a line
     past = np.maximum(X - x_toe, 0.0)
     keep = np.exp(-np.maximum(past * (1 + 0.9 * wob) - 0.35 * jump, 0) / (0.42 * jump + 0.3))
     roll = np.exp(-((X - x_toe - 0.30 * jump) / (0.42 * jump)) ** 2)            # the roller stands up a little
-    b = np.where(X < x_toe, on * (0.78 + 0.22 * s + 0.5 * wob), np.maximum(on, 0.4) * keep) + 0.35 * roll
+    b = np.where(X < x_toe, on, np.maximum(on, 0.4) * keep) * (1 + sstep(0.8, 0.0, past) * (0.5 * wob - 0.22 * (1 - s))) + 0.35 * roll
     b = b * np.clip(0.45 + 0.65 * q, 0, 1.15) * min(1.0, 0.55 + 0.45 * st.flow)
     if st.kind == "rapid":                                                      # slower water: green tongues between the white
         b = b * np.clip(0.62 + 0.22 * min(st.height, 1.5) + 1.1 * wob + 0.5 * perlin(X * 1.1, Y * 2.4, st.seed * 0.7, 73), 0.12, 1.1)

@@ -1,0 +1,266 @@
+"""Task 0850a: falling water without Blender (core/falls.py) – the choices and how they find their place again, the
+shapes' numbers (drops leave the lip and land where a thrown body does, rocks from their number), the limits 0.3-10 m x
+1-30 m, the hole cut in the river's mesh.
+
+    ~/venv/bin/python -m pytest -q tests/test_falls.py
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+
+import numpy as np
+import pytest
+
+from fresing_render.core import falls as F
+from fresing_render.core import terrain as T
+from fresing_render.core import water as W
+
+
+def ground(height, width, depth=0.8):
+    def at(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        bed = np.where(x < 0, height, np.where(x < 0.5, height * (1 - x / 0.5), 0.0))
+        a = np.abs(y)
+        return bed - depth * np.clip(1 - (a / (width / 2)) ** 2, 0, 1) + 0.7 * np.clip((a - width / 2) / 1.2, 0, 1)
+    return at
+
+
+def site(kind="waterfall", height=2.0, width=5.0, depth=0.8, **kw):
+    return F.Site(kind, height, width, depth, ground(height, width, depth), **kw)
+
+
+def valley(drops=((-6.0, 2.0), (14.0, 1.0)), points=None, width=5.0):
+    """A straight river down a valley with these drops (x, m)."""
+    t = T.Terrain.new(80.0, 56.0, 0.5)
+    X, _Y = t.grid(t._all())
+    z = np.full(X.shape, 4.0)
+    for x, h in drops:
+        z = z - h * (X > x)
+    t.base += z.astype(np.float32)
+    t._changed(t._all())
+    pts, lv, now = [(-38.0, 0.0)], [3.2], 3.1
+    for x, h in drops:
+        pts += [(x, 0.0), (x, 0.0)]
+        lv += [now, now - h]
+        now -= h + 0.02
+    r = W.River(id="river 1", points=tuple(points or (*pts, (38.0, 0.0))), levels=(*lv, now), width=width, depth=0.8)
+    W.add_body(t, r)
+    return t, W.sync(t), r
+
+
+# ------------------------------------------------------------------------------------------------ the choices
+
+def test_choices_there_and_back():
+    a = F.Choice("river 1", "weir", gate=0.5, seed=7, x=1.5, y=-2.0, k=1, of=2, id="fall 3").check()
+    b = F.Choice("river 2", id="fall 4").check()
+    assert F.from_text(F.to_text([a, b])) == [a, b]
+
+
+@pytest.mark.parametrize("text", [None, "", "{", "[1, 2]", '{"a": 1}', '[{"kind": "weir"}]', '[{"river": "r", "kind": "geyser"}]',
+                                  '[{"river": "r", "water": "much"}]', '[{"river": "r", "x": NaN}]'])
+def test_damaged_choices_are_left_out(text):
+    assert F.from_text(text) == []
+
+
+def test_two_choices_never_share_an_id():
+    one = F.to_text([F.Choice("r", id="fall 1"), F.Choice("r", id="fall 1")])
+    assert len({c.id for c in F.from_text(one)}) == 2
+
+
+@pytest.mark.parametrize("bad", [dict(kind="fountain"), dict(detail="ultra"), dict(water=5), dict(stones=-1), dict(mist=9), dict(gate=2),
+                                 dict(water=float("nan"))])
+def test_a_wrong_setting_is_refused_in_words(bad):
+    with pytest.raises(F.FallError):
+        dataclasses.replace(F.Choice("r"), **bad).check()
+
+
+def test_the_rivers_drops_are_found_and_kept_by_order():
+    t, w, _r = valley()
+    assert [round(f.height, 1) for f in w.falls] == [2.0, 1.0]
+    cs = [F.place(F.Choice("river 1", id=f"fall {i}"), w.falls, f) for i, f in enumerate(w.falls)]
+    assert [F.match(cs, w.falls)[i] for i in (0, 1)] == w.falls
+    moved = [dataclasses.replace(f, x=f.x + 40) for f in w.falls]            # dragged far, still two: the same ones
+    assert F.match(cs, moved) == {0: moved[0], 1: moved[1]}
+
+
+def test_a_drop_that_is_gone_waits_and_comes_back():
+    _t, w, _r = valley()
+    cs = [F.place(F.Choice("river 1", id=f"fall {i}"), w.falls, f) for i, f in enumerate(w.falls)]
+    one = [w.falls[1]]
+    assert F.match(cs, one) == {1: one[0]}
+    assert F.match(cs, []) == {}
+    assert F.match(cs, w.falls) == {0: w.falls[0], 1: w.falls[1]}
+
+
+def test_a_new_drop_far_away_takes_no_choice():
+    _t, w, _r = valley()
+    c = F.place(F.Choice("river 1"), w.falls, w.falls[0])
+    far = [dataclasses.replace(w.falls[0], x=w.falls[0].x + 25), dataclasses.replace(w.falls[0], x=w.falls[0].x + 90, s=99),
+           dataclasses.replace(w.falls[0], x=w.falls[0].x + 60, s=77)]
+    assert F.match([c], far) == {}
+
+
+def test_a_low_drop_is_a_rapid_and_says_so():
+    low = W.Fall("r", 1, 0, 0, 0.5, 0, 0.5, 4, 0.5, 0)
+    assert F.propose(low) == "rapid" and F.kind_drawn(F.Choice("r"), 0.5) == "rapid"
+    assert "rapid" in F.words(F.Choice("r"), low)[0]
+    assert F.kind_drawn(F.Choice("r", "weir"), 0.5) == "weir"
+    big = dataclasses.replace(low, height=14.0, width=40.0)
+    assert len(F.words(F.Choice("r"), big)) == 2
+    assert F.words(F.Choice("r"), dataclasses.replace(low, height=3.0)) == []
+
+
+# ------------------------------------------------------------------------------------------------ the shapes
+
+SIZES = [(k, h, w, d) for k, h in (("rapid", 0.3), ("rapid", 0.7), ("waterfall", 0.8), ("waterfall", 10.0), ("weir", 0.3), ("weir", 3.0), ("weir", 10.0))
+         for w in (1.0, 30.0) for d in ("simple", "full")]
+
+
+@pytest.mark.parametrize("kind,height,width,detail", SIZES)
+def test_every_size_is_made_whole_and_small_enough(kind, height, width, detail):
+    m = F.build(site(kind, height, width, min(0.8, width * 0.3), detail=detail))
+    for group in (m.solids, m.water, m.points):
+        for part in group.values():
+            for a in part.values():
+                assert np.isfinite(a).all()
+            if "F" in part:
+                assert part["F"].min() >= 0 and part["F"].max() < len(part["V"])
+    assert sum(len(p["V"]) for g in (m.solids, m.water) for p in g.values()) < 700_000
+    assert sum(len(p["V"]) for p in m.points.values()) < 1_200_000
+    assert m.cut[0] < 0 < m.cut[1] and m.cut[2] >= width / 2
+
+
+def test_simple_is_much_lighter():
+    n = [sum(len(p["V"]) for p in F.build(site(detail=d)).points.values()) for d in ("simple", "full")]
+    assert n[0] < 0.4 * n[1]
+
+
+def test_a_drop_is_a_thrown_body():
+    """It leaves the lip, and lands on rock or at the lower water – not under it, not before it falls."""
+    s = site()
+    d = F.build(s).points["drops"]
+    t0, life, per = d["fr_k"].T
+    p, v = d["V"], d["fr_v"]
+    end = p[:, 2] + v[:, 2] * life - 0.5 * F.G * life ** 2
+    assert (p[:, 2] > 1.0).all() and (p[:, 2] <= s.height + 0.01).all()
+    assert np.quantile(end, 0.99) < 1.6 and end.min() > -0.45
+    in_pool = np.abs(end) < 0.12
+    assert 0.3 < in_pool.mean() < 1.0
+    free = math.sqrt(2 * s.height / F.G)
+    assert abs(np.median(life[in_pool]) - free) < 0.12
+    assert (per > life).all() and len(np.unique(per.round(4))) > 1000                 # no common period: no loop to see
+    a = np.abs(p[:, 1])
+    assert a.max() <= s.width / 2 + 0.05
+
+
+def test_splashes_start_where_a_drop_lands():
+    m = F.build(site())
+    s, n = m.points["splash"], len(m.points["drops"]["V"])
+    assert 0.3 * n < len(s["V"]) < 1.2 * n
+    assert np.quantile(s["V"][:, 2], 0.02) > -0.2 and s["V"][:, 2].max() < 2.2
+    assert (s["fr_g"][:, 1] > 0).all()                                              # they know when their drop left
+
+
+def test_the_same_number_the_same_rocks():
+    a, b, c = (F.build(site(seed=k)) for k in (4, 4, 5))
+    assert np.array_equal(a.solids["rock"]["V"], b.solids["rock"]["V"]) and np.array_equal(a.points["drops"]["V"], b.points["drops"]["V"])
+    assert not np.array_equal(a.solids["rock"]["V"], c.solids["rock"]["V"])
+
+
+def test_no_gap_at_the_banks():
+    """At the lip the rock stands over the water at both edges, and past them it reaches into the ground."""
+    s = site()
+    V = F.build(s).solids["rock"]["V"]
+    for side in (-1, 1):
+        y = V[:, 1] * side
+        at = (y > s.hw + 0.15) & (y < s.hw + 0.8) & (np.abs(V[:, 0] - 0.4) < 0.5)
+        assert V[at, 2].max() > s.height + 0.1
+        far = y > s.hw + F._bank_run(s) - 0.02
+        far &= y < s.hw + F._bank_run(s) + 0.02
+        if far.any():
+            assert (V[far, 2] < s.ground(V[far, 0], V[far, 1]) + 0.05).mean() > 0.9
+
+
+def test_a_weir_holds_the_level_and_its_gate_shuts():
+    s = site("weir", 1.0)
+    m = F.build(s)
+    assert 0 < m.numbers["head"] < 0.6 and abs(m.numbers["crest"] + m.numbers["head"] - 1.0) < 1e-6
+    W_ = m.water["slope"]["V"]
+    assert abs(W_[W_[:, 0] < -1.5, 2] - 1.0).max() < 0.03                          # the level above it stays
+    shut = F.build(site("weir", 1.0, gate=0.0))
+    assert not shut.points and "steel" in shut.solids
+    assert "steel" not in m.solids and "steel" in F.build(site("weir", 1.0, gate=0.6)).solids
+    assert F.build(site("weir", 1.0, 20.0, gate=0.6)).numbers["piers"] == 3
+
+
+def test_the_weirs_water_is_one_surface():
+    """No edge between slope and foam: one mesh, and the white changes a little at a time along it."""
+    m = F.build(site("weir", 1.0)).water
+    assert list(m) == ["slope"]
+    V, w = m["slope"]["V"], m["slope"]["fr_w"][:, 0]
+    n = len(np.unique(V[:, 1]))
+    w = w.reshape(-1, n)
+    assert np.abs(np.diff(w, axis=0)).max() < 0.35
+    assert w[0].max() < 0.02 and w[-1].max() < 0.02                                # none where it joins the river
+
+
+def test_the_river_joins_without_a_step():
+    for kind in ("waterfall", "weir", "rapid"):
+        m = F.build(site(kind))
+        for name, p in m.water.items():
+            if name in ("pool", "slope"):
+                e = p["V"][:, 0] > m.cut[1] - 0.02
+                assert e.any() and np.abs(p["V"][e, 2]).max() < 0.03 and p["fr_h"][e, 1].max() < 1e-3
+
+
+# ------------------------------------------------------------------------------------------------ into the river
+
+def _area(V, Fa):
+    a, b, c = (V[Fa[:, k], :2] for k in range(3))
+    return 0.5 * np.abs((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])).sum()
+
+
+@pytest.mark.parametrize("toward", [0.0, 33.0, -120.0])
+def test_the_hole_in_the_river_is_exact(toward):
+    n = 41
+    g = np.linspace(-10, 10, n)
+    X, Y = np.meshgrid(g, g, indexing="ij")
+    V = np.stack([X.ravel(), Y.ravel(), 0.1 * X.ravel()], 1).astype(np.float32)
+    q = F._grid_faces(n, n)
+    Fa = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+    fall = W.Fall("r", 0, 0.7, -0.4, 0, 0, 1, 4, 0.5, toward)
+    box = (-1.3, 4.2, 2.35)
+    V2, F2, A = F.cut_mesh(V, Fa, {"d": V[:, 0].copy(), "f": V[:, :2].copy()}, fall, box)
+    assert abs(_area(V2, F2) - (400 - 5.5 * 4.7)) < 1e-2
+    c, s = math.cos(math.radians(toward)), math.sin(math.radians(toward))
+    m = V2[F2].mean(1)[:, :2] - (0.7, -0.4)
+    x, y = m[:, 0] * c + m[:, 1] * s, -m[:, 0] * s + m[:, 1] * c
+    assert not ((x > box[0] + 1e-4) & (x < box[1] - 1e-4) & (np.abs(y) < box[2] - 1e-4)).any()
+    assert np.allclose(A["d"], V2[:, 0], atol=1e-5) and np.allclose(A["f"], V2[:, :2], atol=1e-5)
+    assert np.allclose(V2[:, 2], 0.1 * V2[:, 0], atol=1e-5)
+
+
+def test_nothing_to_cut_changes_nothing():
+    V, Fa = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], np.float32), np.array([[0, 1, 2]])
+    fall = W.Fall("r", 0, 50, 50, 0, 0, 1, 4, 0.5, 0)
+    V2, F2, _A = F.cut_mesh(V, Fa, {}, fall, (-1, 1, 1))
+    assert len(F2) == 1 and np.array_equal(V2, V)
+
+
+def test_in_the_world_the_fall_stands_in_its_river():
+    t, w, r = valley()
+    f = w.falls[0]
+    c = F.place(F.Choice("river 1"), w.falls, f)
+    s = F.site_of(c, f, r, t, [w.falls[1]])
+    assert abs(s.height - 2.0) < 0.1 and s.down < 21 and s.up == 8.0
+    solids, water, points = F.to_world(F.build(s), f, r, t)
+    assert abs(np.median(solids["rock"]["V"][:, 0]) - f.x) < 4
+    V = water["V"]
+    d, _s, _n, z = r._sn(V[:, 0].astype(float), V[:, 1].astype(float))
+    pool = water["fr_h"][:, 2] > 8.5
+    edge = pool & (V[:, 0] > V[pool, 0].max() - 0.05)
+    assert np.abs(V[edge, 2] - z[edge]).max() < 0.03                               # it ends on the river's own surface
+    assert points["drops"]["V"][:, 2].max() <= f.top + 0.02
+    assert np.isfinite(water["fr_c"]).all() and set(water) >= {"fr_depth", "fr_flow"}
