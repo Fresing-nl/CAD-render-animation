@@ -92,6 +92,9 @@ def test_a_piece_starts_like_a_fresh_runner(tmp_path, monkeypatch):
     assert env["TMPDIR"] == str(tmp_path / "p" / "tmp") and os.path.isdir(env["TMPDIR"])
     assert env["FRESING_SELFTEST_NO_GPU"] == "1" and "DISPLAY" not in env and "SOME_SECRET_OF_MINE" not in env
     assert env["PATH"].startswith(os.path.join(LR.VENV, "bin"))
+    monkeypatch.delenv("SSL_CERT_FILE", raising=False)
+    monkeypatch.setattr(LR, "CERTIFICATES", __file__)     # Blender's own Python finds no certificates by itself
+    assert LR.piece_env(str(tmp_path / "c"), off)["SSL_CERT_FILE"] == __file__
     assert env["CUDA_VISIBLE_DEVICES"] == "-1"            # a card in the PC is hidden, as on GitHub
     on = LR.piece_env(str(tmp_path / "q"), type("O", (), {"gpu": True})())
     assert "FRESING_SELFTEST_NO_GPU" not in on and "CUDA_VISIBLE_DEVICES" not in on

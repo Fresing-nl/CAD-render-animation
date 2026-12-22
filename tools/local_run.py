@@ -84,6 +84,7 @@ KEEP_ENV = ("PATH", "LANG", "LC_ALL", "TERM", "USER", "LOGNAME", "SHELL", "TZ", 
 # Without --gpu a card in the PC is hidden: FRESING_SELFTEST_NO_GPU alone only changes what the app says when Cycles finds
 # no card – the owner's first run "without the card" (21 Dec 2026) rendered on his RTX 3090 all the same.
 HIDE_CARD = {"CUDA_VISIBLE_DEVICES": "-1", "HIP_VISIBLE_DEVICES": "-1"}
+CERTIFICATES = "/etc/ssl/certs/ca-certificates.crt"              # Ubuntu's own
 CARD_USED = re.compile(r"GPU \((CUDA|OPTIX|HIP|ONEAPI)\)")      # render.setup_gpu()'s text in a piece's log
 
 # What a test text says when a graphics card would let it check more (--gpu-list, and the skips of a run)
@@ -431,6 +432,8 @@ def piece_env(piece_dir: str, opts) -> dict:
     env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
     env.update(HOME=home, TMPDIR=tmp, PYTHONUNBUFFERED="1", PYTHONUTF8="1", FRESING_PCCHECK_NO_OPEN="1",
                CI_LOCAL_RUN="1", PATH=os.path.join(VENV, "bin") + os.pathsep + env.get("PATH", "/usr/bin:/bin"))
+    if "SSL_CERT_FILE" not in env and os.path.isfile(CERTIFICATES):
+        env["SSL_CERT_FILE"] = CERTIFICATES             # a venv made from Blender's own Python does not find them itself
     if not opts.gpu:
         env.update(HIDE_CARD, FRESING_SELFTEST_NO_GPU="1")
     if os.path.isdir("/usr/lib/wsl/lib"):                    # WSL2: the card's libraries (CUDA, nvidia-smi)
