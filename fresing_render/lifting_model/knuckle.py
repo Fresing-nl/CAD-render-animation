@@ -29,6 +29,7 @@ from . import common as K
 from . import details as D
 from . import hooks as H
 from . import truck as TR
+from . import truck_gear as GEAR
 
 Y = np.array([0.0, 1.0, 0.0])
 HOSE_BLACK = D.HOSE
@@ -223,6 +224,10 @@ def _stabilisers(root: Asm, c, p, light: bool) -> None:
             s2 = g.cut(K.one(*pieces), g.cyl(0.82 * jr, top - 20.0 - bottom + 10.0, (x, yj, bottom - 10.0)))
             K.put(a2, Part(f"STABILISER BEAM {fr}{side} STAGE 2", s2, K.BOOM_YELLOW))
             if not light:
+                if GEAR.level(c.moment):       # a flashing lamp on the cap (0807d)
+                    q = 0.20 * jr
+                    lamp = g.revolve([(0, 0), (q, 0), (q, 0.9 * q), ("arc", (0.7 * q, 1.6 * q), (0, 1.9 * q))])
+                    K.put(a2, Part("FLASH LAMP", lamp, D.AMBER), g.T(x, yj - sy * 0.68 * jr, top + 0.5))
                 K.put(a2, stripes[sy], g.T(x + sy * sw / 2, yj + sy * (jr + 5.2), 0.5 * (top + bottom) - sh / 2))
             a3 = Asm(f"STABILISER LEG {fr}{side}.ASM")
             K.put(a2, a3)
@@ -741,7 +746,7 @@ def build(c: C.Knuckle, light: bool = False):
     t = TR.T(front=p["front"], cab_len=min(p["cab_len"], -base_r - 20.0 - p["front"]), deck=p["deck"], rear=p["rear"], width=W,
              wheel_r=c.wheel_r, axles=list(p["axles"]), steered=2 if c.axles == 4 else 1, boxes=(p["out_x"], bw, 1.3 * bw, p["beam_z"]),
              base_half=0.275 * W, bed_x0=max(p["out_x"][0] + 600.0, base_r + 60.0), pad_top=p["pad_z0"] + 0.12 * pad_r, pad_r=pad_r,
-             light=light)
+             light=light, moment=c.moment)
     TR.truck(tr, t)
     _base(tr, c, p, cr, light)
     _stabilisers(root, c, p, light)

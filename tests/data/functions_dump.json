@@ -6940,6 +6940,32 @@
 "short": "Place a crane"
 },
 {
+"id": "lifting.condition",
+"title": "Condition of a crane: New, Slightly worn, Worn out",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "condition",
+"guide": "lifting-condition",
+"tour": [
+"lifting_condition"
+],
+"pccheck": [
+"lifting.condition"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Worn crane"
+},
+{
 "id": "lifting.setup",
 "title": "Crane pose and chart set-up (counterweight, outrigger spread)",
 "family": "lifting",

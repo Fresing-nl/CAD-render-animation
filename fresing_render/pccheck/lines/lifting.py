@@ -1105,6 +1105,44 @@ def lifting_truck_cranes(ctx):
     return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
 
 
+@line("lifting.condition", "Lifting plan: a crane new, slightly worn and worn out", "next",
+      what="Task 0807d: three KB-20 with their rope reeved: the first new, the second slightly worn, the third worn out – every part of the "
+           "worn ones and their hoist rope shows its look, back to New takes the worn materials out, a picture of the worn-out one",
+      order=2635)
+def lifting_condition(ctx):
+    import bpy
+
+    from ...blender import cameras, crane_wear, lifting, render
+    from ...blender.tour_sets import lifting_worn as T
+    import numpy as np
+    from mathutils import Vector
+    scene = ctx.fresh(LOADS)
+    names = T.set_up_example(scene)
+    T._check_lifting_condition(scene)
+    mats = len(bpy.data.materials)
+    c = lifting.plan(scene).cranes[names[2]]
+    c.condition = "NEW"
+    _check(T.summary(scene)[names[2]]["worn"] == 0, "back to New: parts still show a worn look")
+    _check(len(bpy.data.materials) < mats, "back to New: the worn materials stayed in the project")
+    c.condition = "WORN"
+    bpy.context.view_layer.update()
+    pts = np.array([o.matrix_world @ Vector(q) for o in crane_wear.parts_of(c) for q in o.bound_box])
+    lo, hi = pts.min(0), pts.max(0)
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 40.0, "PC check worn crane")
+    target = Vector((lo + hi) / 2.0)
+    pos = target + Vector((-0.85, -1.25, 0.12)) * float(np.linalg.norm(hi - lo))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_condition.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_condition", "A worn-out KB-20: rust on the frame and the bed's sides, dirt low down, faded paint, "
+                "slide marks along the boom, a dark dirty rope")
+
+
 @line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "
       "model and checked with its own WLL", "0.2.471",
       what="Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept "

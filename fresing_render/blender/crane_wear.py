@@ -164,7 +164,8 @@ def _build(ng) -> None:
     b.put(stretch.inputs["W"], i["Along the rope"])
     b.put(stretch.inputs["Scale"], 0.55)
     rope_on = soft(i["Along the rope"], 0.0, 0.001, -1100, 1300)
-    rope = times(soft(stretch.outputs["Fac"], 0.44, 0.62, -900, 1500), b.map(fine, 0.35, 0.6, 0.35, 1.0, x=-900, y=1350),
+    end = b.map(i["Along the rope"], 0.3, 1.8, 0.85, 0.0, x=-1100, y=1650)        # and by its end fitting
+    rope = times(b.math("MAXIMUM", soft(stretch.outputs["Fac"], 0.44, 0.62, -900, 1500), end, x=-800, y=1600), b.map(fine, 0.35, 0.6, 0.35, 1.0, x=-900, y=1350),
                  amt["patch"], rope_on, x=-700, y=1450)
     rust = b.math("MAXIMUM", b.math("MULTIPLY", rust, b.math("SUBTRACT", 1.0, rope_on, x=-500, y=100), x=-350, y=200),
                   rope, x=-200, y=250, clamp=True)

@@ -144,8 +144,12 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         d = np.array([math.cos(a), math.sin(a), 0.0])
         if shot == "foot":
             return camera(sc, t + d * 3.6 + [0.0, 0.0, 1.2], t + [0.0, 0.0, 0.35], 40.0)
-        if shot == "bed":
-            return camera(sc, t + d * 0.95 * size + [0.0, 0.0, 2.4], t, 35.0)
+        if shot == "bed":                                  # the front end of the bed from above its rear side
+            q = named("STORAGE CHEST")
+            f = _bounds(q[:1])[0] if q else hi
+            s = 1.0 if f[0] > t[0] else -1.0
+            x0 = float(hi[0] if s > 0 else lo[0])
+            return camera(sc, [x0 - s * 3.3, t[1] - 1.6, t[2] + 2.0], [x0 - s * 0.45, t[1], t[2] - 0.05], 32.0)
         pos = t + d * 0.62 * size
         return camera(sc, [pos[0], pos[1], 1.5], [t[0], t[1], 1.1], 28.0)
     lo, hi = _bounds(parts)

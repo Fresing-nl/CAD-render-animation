@@ -103,6 +103,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | first job, beginner, quick job, newcomer | #job-cards |
 | spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, make my own spreader, make my own spreader beam, padeye, lifting tool | #lifting-own-gear |
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
+| old crane, rusty crane, used crane, dirty crane, rust on the crane, dirty rope, weathered crane, crane condition | #lifting-condition |
 | add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall | #maker-cranes |
 | template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |
 | where used, used where, which lists, which joint moves it, part in lists, find part | #find-in |

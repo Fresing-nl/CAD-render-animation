@@ -8,10 +8,12 @@ nothing, from its look. A role says where wear comes from:
 * FRAME   chassis, axles, hubs, outrigger boxes, tanks' brackets, track frames: road dirt from below and the most rust
 * FOOT    outrigger pads, jacks, track shoes: scraped bare, muddy, rusty
 * BED     the load bed and its boards, decks, steps: scraped by loads and boots, rust in the corners
+* WOOD    planks and timber: grey, trodden dirty, oil stains; no rust
+* ALU     aluminium tanks, toolboxes, steps, ladders: scratched and dull; no rust
 * BODY    cab, bonnets, mudguards, tanks: dirt from below, chipped edges, rust low down only when worn out
 * STEEL   the rest of the painted crane: chipped edges, rust with streaks
 * BARE    pins, hooks, sheaves, clamps: unpainted steel; rusts in patches, stays bright where things run
-* ROPE    wire rope: grease and dust; light rust in stretches
+* ROPE    wire rope: grease and dust; light rust in stretches and at the end fitting, where the grease goes first
 * ROD     chrome rods: dull and oily – never rusty (a rusty rod leaks: such a crane does not lift)
 * RUBBER  tyres, hoses, seals: grey with dust, mud on the tyres
 * CLEAR   glass and lamps: a film of dust
@@ -43,6 +45,8 @@ _T = {
     "FRAME": ((0.35, 0.25, 0.10, 0.60, 0.25, 0.22, 0.00, 0.10, 0.15), (0.80, 0.80, 0.35, 1.00, 0.50, 0.75, 0.00, 0.30, 0.35)),
     "FOOT":  ((0.50, 0.30, 0.15, 0.55, 0.30, 0.25, 0.00, 0.55, 0.00), (0.95, 0.85, 0.40, 0.90, 0.55, 0.70, 0.00, 1.00, 0.00)),
     "BED":   ((0.40, 0.20, 0.15, 0.25, 0.35, 0.12, 0.00, 0.45, 0.00), (0.85, 0.75, 0.45, 0.45, 0.60, 0.50, 0.00, 0.95, 0.05)),
+    "WOOD":  ((0.00, 0.00, 0.20, 0.10, 0.25, 0.00, 0.00, 0.00, 0.12), (0.00, 0.00, 0.45, 0.20, 0.38, 0.00, 0.00, 0.00, 0.62)),
+    "ALU":   ((0.20, 0.00, 0.10, 0.50, 0.25, 0.00, 0.00, 0.25, 0.05), (0.50, 0.00, 0.35, 0.95, 0.50, 0.00, 0.00, 0.70, 0.15)),
     "BODY":  ((0.20, 0.10, 0.15, 0.50, 0.20, 0.03, 0.00, 0.06, 0.00), (0.75, 0.80, 0.55, 0.95, 0.50, 0.52, 0.00, 0.35, 0.05)),
     "STEEL": ((0.30, 0.18, 0.12, 0.25, 0.20, 0.06, 0.00, 0.10, 0.12), (0.80, 0.80, 0.50, 0.55, 0.45, 0.48, 0.00, 0.40, 0.30)),
     "BARE":  ((0.25, 0.15, 0.00, 0.10, 0.10, 0.10, 0.00, 0.15, 0.35), (0.60, 0.50, 0.00, 0.25, 0.25, 0.35, 0.00, 0.35, 0.55)),
@@ -57,16 +61,18 @@ ROLES = tuple(_T)
 #: the first row that fits a part's name decides
 _NAMES = tuple((r, re.compile(p)) for r, p in (
     ("CLEAR", r"WINDOW|\bLAMP$|^HEADLAMP|WORK LIGHT$|^BEACON$|MIRROR FACE"),
-    ("SIGN", r"NAMEPLATE|LABEL|NUMBER PLATE|HAZARD|SIGN\b"),
+    ("WOOD", r"TIMBER|BED FLOOR"),
+    ("ALU", r"^TOOLBOX|^FUEL TANK|^SIDE GUARD|TREAD PLATFORM|LADDER"),
+    ("SIGN", r"NAMEPLATE|LABEL|TAPE|NUMBER PLATE|HAZARD|SIGN\b"),
     ("ROPE", r"HOIST ROPE|WIRE ROPE END|WIRE ROPE SLING|PENDANT BAR"),
     ("ROD", r"\bROD( [LR])?$(?<!PENDANT ROD)(?<!PENDANT ROD [LR])"),
-    ("RUBBER", r"TYRE|HOSE$|RUBBER|WIPER|AIR SPRING|CHOCK|STEERING WHEEL|DOOR HANDLE|SEAT|DASHBOARD"),
-    ("FOOT", r"\bPAD\b|\bPADS\b|JACK|STABILISER LEG|TRACK SHOE|TRACK LINK|SUPPORT PLATE|SPREADER PLATE"),
-    ("BED", r"LOAD BED|BED SIDE|TREAD|DECK|PLATFORM|STEP|LADDER|HEADBOARD|CHAIN LOCKER|TIMBER"),
+    ("RUBBER", r"TYRE|HOSE$|RUBBER|WIPER|AIR SPRING|CHOCK$|WEBBING LOOP|STRAP|CONE$|SPREADER PLATE|CONTROL BOX|FLAP$|STEERING WHEEL|DOOR HANDLE|SEAT|DASHBOARD"),
+    ("FOOT", r"\bPAD\b|\bPADS\b|JACK|STABILISER LEG|TRACK SHOE|TRACK LINK"),
+    ("BED", r"LOAD BED|BED SIDE|TREAD|DECK|PLATFORM|STEP|LADDER|STORAGE CHEST|MAT RACK"),
     ("SLIDE", r"^EXTENSION \d|^BOOM SECTION|BEAM .*STAGE|STABILISER BEAM|OUTRIGGER BEAM"),
     ("FRAME", r"CHASSIS|AXLE|HUB|BUMPER|BRACKET|ENGINE$|DRIVE SHAFT|AIR TANK|CRANE BASE|CARBODY|TRACK FRAME|SPROCKET|IDLER"),
-    ("BODY", r"CAB\b|BONNET|MUDGUARD|FUEL TANK|TRUCK FRONT|GRILLE|SIDE GUARD|HOUSE|BATTERY|SUN SHADE|MIRROR|RIM|TOOL ?BOX|"
-             r"CABINET|WATER TANK"),
+    ("BODY", r"CAB\b|BONNET|MUDGUARD|FUEL TANK|TRUCK FRONT|GRILLE|SIDE GUARD|HOUSE|BATTERY|SUN SHADE|MIRROR|RIM|COOLER|EXTINGUISHER|HOLDER|"
+             r"HANGING PLATE"),
     ("BARE", r"\bPIN\b|HOOK|SHEAVE|CLAMP|SWIVEL|SOCKET|CHAIN|SHACKLE|LATCH|CLIP|BOLT|NUT\b|PIPE|SLEWING RING|LASHING RING"),
 ))
 

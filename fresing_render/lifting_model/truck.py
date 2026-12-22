@@ -16,6 +16,7 @@ from ..demo_model import geom as g
 from ..demo_model.geom import Asm, Part
 from . import common as K
 from . import details as D
+from . import truck_gear as GEAR
 
 DARK = (0.09, 0.095, 0.10)
 FRAME = (0.16, 0.17, 0.18)
@@ -42,6 +43,7 @@ class T:
     pad_top: float                 # the top of a stabiliser pad while driving
     pad_r: float
     light: bool = False
+    moment: float = 50.0           # t·m: how much the truck carries (``truck_gear``)
     x0: float = 0.0                # the frame's front end
     half: float = 0.0              # the frame's half width (outside of its rails)
     dual: bool = True
@@ -318,7 +320,7 @@ def hung_on(tr: Asm, t: T) -> None:
                          g.box(left + 160.0, y1 - 8.0, z1 - 130.0, 80.0, 8.0 + 6.0, 25.0), *_to_frame(t, left, left + 400.0, 1, z1 - 200.0))
         K.put(tr, Part("BATTERY BOX", box, DARK))
         left += 440.0
-    oil = min(760.0, 0.40 * room)
+    oil = min((420.0, 600.0, 820.0, 1100.0)[GEAR.level(t.moment)], 0.40 * room)       # a larger crane needs more oil
     s = _tank(x0, x0 + oil, -y1, -y0, z0, z1, 2, t.light)
     if not t.light:
         s = g.fuse(s, *_to_frame(t, x0, x0 + oil, -1, z1 - 200.0), g.cyl(38.0, 45.0, (x0 + 0.3 * oil, -y1 + 100.0, z1 - 15.0)),
@@ -339,6 +341,8 @@ def hung_on(tr: Asm, t: T) -> None:
             for x in (right + 0.25 * al, right + 0.75 * al):
                 K.put(tr, Part("TANK BRACKET", g.box(x - 20.0, yb0, z1 - 2 * ra - 9.0, 40.0, t.half * -1 - yb0 - 1.0, 8.0), DARK))
         right += al + 40.0
+    if not t.light:
+        left, right = GEAR.under_bed(tr, t, (left, x1 - 20.0, y0, y1, z0, z1), (right, x1 - 20.0, y0, y1, z0, z1))
     for side, x in ((1, left), (-1, right)):
         side_guard(tr, t, side, x, x1 - 20.0)
 
@@ -667,6 +671,9 @@ def bed(tr: Asm, t: T) -> None:
             K.put(tr, p, g.T(x, s * (W / 2 - 23.0), zf + 37.0))
     gate = Part("BED SIDE", g.xform(panel(W - 82.0, top - zf - 42.0), g.Rot((0, 0, 1), 90.0)), ALU)
     K.put(tr, gate, g.T(x1 - 15.0, -W / 2 + 41.0, zf + 37.0))
+    GEAR.on_bed(tr, t, zf + 34.0, top)
+    GEAR.lamps(tr, t, top)
+    GEAR.outside(tr, t, zf, top, xs)
 
 
 def truck(tr: Asm, t: T) -> None:

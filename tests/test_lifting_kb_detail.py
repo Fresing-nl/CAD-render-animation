@@ -24,12 +24,17 @@ from fresing_render.lifting_model import knuckle as KN  # noqa: E402
 from fresing_render.lifting_model import knuckle_mass as KM  # noqa: E402
 from fresing_render.lifting_model import make as M  # noqa: E402
 from fresing_render.lifting_model import params as P  # noqa: E402
+from fresing_render.lifting_model import truck_gear as TG  # noqa: E402
 
 NAMES = ["KB-20", "KB-50", "KB-100", "KB-200"]
 # what the owner asked to see (tasks/0807), by the word in the part's name
 WANTED = ("TRUCK CAB", "TRUCK CAB WINDOW", "TRUCK CHASSIS", "FUEL TANK", "CRANE OIL TANK", "MUDGUARD", "LOAD BED", "BED SIDE",
           "TYRE", "WHEEL RIM", "MIRROR", "CRANE COLUMN", "MAIN BOOM", "OUTER BOOM", "HYDRAULIC HOSE",
-          "EXTENSION 1", "EXTENSION ROD", "TIP SHEAVE", "CONTROL STAND", "CONTROL LEVER")
+          "EXTENSION 1", "EXTENSION ROD", "TIP SHEAVE", "CONTROL STAND", "CONTROL LEVER",
+          "TOOLBOX", "TOOLBOX DOOR", "MAT RACK", "SPREADER PLATE", "FIRE EXTINGUISHER", "WHEEL CHOCK", "STORAGE CHEST", "LIFTING CHAIN",
+          "WEBBING LOOP 1 T", "TIMBER", "TRAFFIC CONE", "RADIO CONTROL BOX", "LASHING WINCH", "LASHING RING", "REFLECTIVE TAPE", "FOLDING STEP", "REVERSING LAMP", "MUD FLAP")
+# what a truck carries from a size on (truck_gear.level)
+LARGER = (("OIL COOLER", 1), ("COOLER FAN", 1), ("WORK LAMP", 1), ("LADDER", 1), ("FLASH LAMP", 1), ("LIFTING BEAM", 2))
 
 # made cranes near the ends of what the form allows (the build was tried on ~230 of them in task 0807d)
 MADE = {
@@ -70,6 +75,8 @@ def test_a_class_has_its_parts_and_none_in_another(name):
     names = {p.name for p in parts(root)}
     missing = [w for w in WANTED if not any(w in n for n in names)]
     assert not missing, (missing, sorted(names))
+    n = TG.level(C.CLASSES[name].moment)
+    assert n == NAMES.index(name) and {w for w, k in LARGER if w in names} == {w for w, k in LARGER if n >= k}
     one_solid_each(root)
     assert MO.overlaps(root, skip_pair=MO.moving_pair) == []
 

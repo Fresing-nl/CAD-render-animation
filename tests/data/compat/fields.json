@@ -5522,6 +5522,17 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLiftCrane.condition": {
+   "default": "NEW",
+   "file": "blender/props.py",
+   "items": {
+    "NEW": 0,
+    "USED": 1,
+    "WORN": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRLiftCrane.counterweight": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -13265,6 +13276,7 @@
   },
   "fr_adjust": {
    "files": [
+    "blender/crane_wear.py",
     "blender/look_adjust.py",
     "blender/materials.py"
    ],
@@ -14094,6 +14106,7 @@
   "fr_color": {
    "files": [
     "blender/build.py",
+    "blender/crane_wear.py",
     "blender/machining.py",
     "blender/materials.py",
     "blender/weld_looks.py"
@@ -14179,6 +14192,31 @@
    ],
    "kind": "derived"
   },
+  "fr_crane_wear": {
+   "files": [
+    "blender/crane_wear.py",
+    "blender/materials.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_wear_of": {
+   "files": [
+    "blender/crane_wear.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_wear_stamp": {
+   "files": [
+    "blender/crane_wear.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_crane_wear_version": {
+   "files": [
+    "blender/crane_wear.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_credit": {
    "files": [
     "blender/mesh_import.py"
@@ -14260,10 +14298,40 @@
    ],
    "kind": "derived"
   },
+  "fr_cw_along": {
+   "files": [
+    "blender/crane_wear.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cw_b": {
    "files": [
     "blender/finishes.py",
     "pccheck/lines/looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cw_low": {
+   "files": [
+    "blender/crane_wear.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cw_on": {
+   "files": [
+    "blender/crane_wear.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cw_up": {
+   "files": [
+    "blender/crane_wear.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cw_z": {
+   "files": [
+    "blender/crane_wear.py"
    ],
    "kind": "derived"
   },
@@ -14401,6 +14469,7 @@
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
+    "blender/lay_window.py",
     "blender/lifting_zones.py",
     "blender/maker_water.py",
     "blender/paths_sea.py",
@@ -14502,6 +14571,7 @@
   },
   "fr_fade_wrap": {
    "files": [
+    "blender/crane_wear.py",
     "blender/fade.py",
     "blender/materials.py",
     "blender/weld_looks.py"
@@ -14558,6 +14628,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/crane_wear.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -15055,8 +15126,6 @@
     "blender/context_menu.py",
     "blender/lessons/basics.py",
     "blender/logic.py",
-    "blender/ops_main.py",
-    "blender/states.py",
     "blender/tree.py",
     "blender/ui.py"
    ],
@@ -15790,6 +15859,7 @@
   },
   "fr_look_src": {
    "files": [
+    "blender/crane_wear.py",
     "blender/materials.py",
     "core/assets_keep.py",
     "pccheck/lines/app.py"
@@ -15798,6 +15868,7 @@
   },
   "fr_look_version": {
    "files": [
+    "blender/crane_wear.py",
     "blender/materials.py",
     "blender/weld_looks.py"
    ],
@@ -15841,6 +15912,7 @@
   "fr_material": {
    "files": [
     "blender/copy.py",
+    "blender/crane_wear.py",
     "blender/fade.py",
     "blender/finishes.py",
     "blender/look_adjust.py",
@@ -16229,6 +16301,7 @@
   },
   "fr_own_key": {
    "files": [
+    "blender/crane_wear.py",
     "blender/material_picker.py",
     "blender/materials.py"
    ],
@@ -16668,6 +16741,12 @@
    ],
    "kind": "derived"
   },
+  "fr_rope_s": {
+   "files": [
+    "blender/lifting_rope.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rot": {
    "files": [
     "blender/chips.py"
@@ -16708,6 +16787,7 @@
   },
   "fr_rust": {
    "files": [
+    "blender/crane_wear.py",
     "blender/materials.py",
     "blender/rust.py",
     "blender/welds.py"
@@ -16968,6 +17048,7 @@
   },
   "fr_section_wrap": {
    "files": [
+    "blender/crane_wear.py",
     "blender/materials.py",
     "blender/section.py",
     "blender/weld_looks.py"
@@ -17531,6 +17612,7 @@
   },
   "fr_track_role": {
    "files": [
+    "blender/lay_window.py",
     "blender/tracks.py"
    ],
    "kind": "derived"
@@ -17900,6 +17982,7 @@
   },
   "fr_wear": {
    "files": [
+    "blender/crane_wear.py",
     "blender/materials.py",
     "blender/weld_looks.py",
     "blender/welds.py"
@@ -18013,6 +18096,7 @@
   },
   "fr_weather_wrap": {
    "files": [
+    "blender/crane_wear.py",
     "blender/materials.py",
     "blender/weather_look.py",
     "blender/weld_looks.py"

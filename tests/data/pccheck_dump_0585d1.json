@@ -5314,6 +5314,22 @@
    "code": "64723ed13d0a3054"
   },
   {
+   "id": "lifting.condition",
+   "title": "Lifting plan: a crane new, slightly worn and worn out",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807d: three KB-20 with their rope reeved: the first new, the second slightly worn, the third worn out – every part of the worn ones and their hoist rope shows its look, back to New takes the worn materials out, a picture of the worn-out one",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_condition",
+   "code": "edf751eb5b0ba301"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -6708,6 +6724,7 @@
   "libraries_keep",
   "libraries_start",
   "libraries_travel_check",
+  "lifting_condition",
   "lifting_gear_fold",
   "lifting_gear_window",
   "lifting_ground",
@@ -7260,7 +7277,8 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "lifting.condition"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7765,7 +7783,8 @@
     "lifting.sling_table",
     "looks.words",
     "lifting.hooks",
-    "lifting.truck_cranes"
+    "lifting.truck_cranes",
+    "lifting.condition"
    ],
    "heavy": [
     "heavy.scene",
@@ -7935,6 +7954,7 @@
     "tour.lifting_plan",
     "tour.crane_setup",
     "tour.lifting_make",
+    "tour.lifting_condition",
     "tour.clash",
     "tour.sequence",
     "tour.exploded_stack",
@@ -8376,7 +8396,8 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "lifting.condition"
   ]
  }
 }

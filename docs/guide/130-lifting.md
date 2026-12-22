@@ -48,6 +48,12 @@ and drive shaft, fuel and oil tanks, mudguards, a bed with drop sides, stabilise
 folded-plate booms, cylinders with eyes and pins, hoses at every hinge, a cylinder on each extension and control levers on both
 sides. **Make a crane…** gives the same truck, to your own width, wheel size and number of axles.
 
+The truck carries what such trucks carry, and more of it on a bigger crane: a toolbox and a rack with plates for under the
+stabilisers below the bed, a fire extinguisher and wheel chocks, a storage chest, lifting chains and slings on the headboard,
+timber, a traffic cone, the radio control, lashing winches and rings, folding steps, reflective tape and mud flaps. From
+35 t·m also an oil cooler with its fan, work lamps, flashing lamps on the stabilisers and a ladder; the oil tank grows with the crane; from 80 t·m a lifting beam. A truck with room gets a
+second toolbox. It is drawn only: the masses and charts do not count it.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc
@@ -62,6 +68,24 @@ puts it back), **Remove** takes it out of the project with its joints, cylinders
   'AT-40 · Luff' is gone or was renamed"): give it its name back, or Remove and place the crane again.
 - **Build animation** keeps the pose the plan gave the crane (Hook to here, a Pose button, Above the load), also when
   the animation was built before.
+
+<a id="lifting-condition"></a>
+### New, slightly worn or worn out
+
+Every crane of the library can look used. Pick the crane in the list of **8 Lifting plan > Equipment**; under its poses stands
+**Condition**:
+
+- **New** – as it left the works.
+- **Slightly worn** – a few years of work: chipped edges, a greasy grey rope, road dirt low down, slide marks on the boom sections, a
+  first touch of rust on the frame and the feet.
+- **Worn out** – faded paint, bare steel where parts run and scrape, a dirty rope with rust in stretches and near its end, oil on
+  the load bed. The rust is heaviest where it starts on real cranes: the frame, the stabiliser legs and pads, round pins and brackets, the
+  corners and lower edges of the bed and the cab.
+
+Chrome cylinder rods get dull and oily but never rust, and aluminium, glass, rubber and wood wear in their own way. Only the
+looks change: chart, masses, joints and poses stay. Each crane has its own condition, also two of one class, and keeps it when you
+sort the parts again or change a group's colour. A worn crane takes longer to render: in a close shot about one and a half to two times
+as long (measured on the test machine).
 
 <a id="lifting-setup"></a>
 **Pose and set-up.** The **Pose** buttons are the poses of the crane's file (Travel, Set up, Working, Long reach …):
