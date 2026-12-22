@@ -3407,10 +3407,10 @@
    "group": "Motion",
    "set": "multi_lift",
    "title": "Multi-crane lift on the 3D page",
-   "see": "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); the beam, the head and block sheaves, the drums and both hoist ropes in their falls are on the page – the falls get shorter as the hooks go up; under it each crane's share of the load (a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
+   "see": "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); the beam, the head and block sheaves, the drums and both hoist ropes in their falls are on the page – the falls get shorter as the hooks go up –, and a line for each sling to the beam; under it each crane's share of the load (a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
    "where": "5 Scene & Render > Web 3D model",
    "since": "0.2.575",
-   "changed": "0.2.611",
+   "changed": "next",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -8435,7 +8435,7 @@
    }
   },
   "multi_lift": {
-   "fp": "d7553df8c9294ff9",
+   "fp": "5a5ab31c36ba5382",
    "added": "0.2.575",
    "changed": "0.2.616",
    "models": [],
@@ -8449,9 +8449,9 @@
    ],
    "stops": {
     "multi_lift_page": {
-     "fp": "94141e5fad2219be",
+     "fp": "8fc1ff53ef3f9662",
      "since": "0.2.575",
-     "changed": "0.2.611"
+     "changed": "next"
     },
     "multi_lift_film": {
      "fp": "2e00e2a3c9cd27f9",

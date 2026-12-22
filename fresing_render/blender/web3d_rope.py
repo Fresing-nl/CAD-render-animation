@@ -156,6 +156,7 @@ def read(job) -> list:
         color, metal, rough = _look(ob)
         out.append(core.entry(world, group, [pairs[a][1] for a in at],
                               [np.array(obs[a].matrix_world, np.float64) for a in at], r, sides, color, metal, rough))
+    job.result["ropes"] = len(out)          # the hoist ropes first, a multi-crane lift's slings after them
     for lg in legs:
         at = [_best(obs, riders.get(e, ()), lg.points[lg.group == k], job) for k, e in enumerate(lg.on)]
         if any(a is None for a in at):
@@ -164,7 +165,7 @@ def read(job) -> list:
         color, metal, rough = _look(lg.ob)
         out.append(core.entry(lg.points, lg.group, [pairs[a][1] for a in at],
                               [np.array(obs[a].matrix_world, np.float64) for a in at], lg.r, 8, color, metal, rough))
-    job.result["ropes"] = len(out)
+    job.result["slings"] = len(out) - job.result["ropes"]
     if left:
         job.result["ropes_left"] = left
     return out

@@ -2503,7 +2503,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_multi_lift",
-   "code": "c9112e6b41bf16a7"
+   "code": "a67fb9039aa5bf52"
   },
   {
    "id": "web3d.lifting",
@@ -2519,7 +2519,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_lifting",
-   "code": "2d8880f2ab456c4f"
+   "code": "01d1bf0e2a04ed26"
   },
   {
    "id": "web3d.explode",

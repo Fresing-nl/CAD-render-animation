@@ -569,7 +569,7 @@ def draw(scene, ld, res, parent=None, seats=None) -> list:
         at = (seats or {}).get(path.name)                # task 0813: its tops lie in the hook
         if at is not None:
             for t, q in zip(d["tops"], at["tops"]):
-                t["point_rest"] = np.asarray(q, float).tolist()
+                t["point_rest"] = [float(x) for x in q]
         me = mesh_of(f"{WRAP}{ld.name} {path.name}", pieces(d, outline_of(ld, path), at and at["seats"]), Mi)
         for mat in _materials(d):
             me.materials.append(mat)
