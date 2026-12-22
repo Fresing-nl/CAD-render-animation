@@ -380,7 +380,7 @@ class BuildingStamp(T.Stamp):
         slab = np.zeros(np.shape(w))
         for a in self.aprons:
             _z, _w, dd = _under_apron(a, X, Y)
-            slab = np.maximum(slab, T.smoothstep(0.7, 0.4, dd))
+            slab = np.maximum(slab, T.smoothstep(0.45, 0.1, dd))   # (wider: a jagged rim shows)
         # the ground under an apron's slab is concrete too (task 0630b): grass and gravel let blades grow through it
         return T._give(T._give(W_, self.slot, w), SURFACES["concrete"], slab)
 

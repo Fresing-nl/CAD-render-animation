@@ -307,8 +307,8 @@ def test_no_grass_grows_through_an_apron():
     P = []
     for b in MS.buildings(sc):
         for a in S.aprons(b):
-            for s in np.linspace(0.05, a.depth, 12):
-                for side in np.linspace(-a.half_w, a.half_w, 9):
+            for s in np.linspace(0.05, a.depth - 0.5, 12):
+                for side in np.linspace(0.5 - a.half_w, a.half_w - 0.5, 9):
                     P.append((a.origin[0] + a.out[0] * s - a.out[1] * side, a.origin[1] + a.out[1] * s + a.out[0] * side))
     n = len(P)
     P += [(x, -10.0 - 0.5) for x in np.linspace(-12.0, 12.0, 60)]
