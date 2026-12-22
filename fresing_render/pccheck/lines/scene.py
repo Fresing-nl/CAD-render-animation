@@ -604,6 +604,7 @@ def scene_ocean_floor(ctx):
     from ..runner import read_pixels
     scene = ctx.fresh(SEA_CABLE)
     s = scene.fresing
+    s.out_format, s.out_custom_w, s.out_custom_h = "custom", 960, 540          # (a draft of it: half of this)
     s.background, s.env_detail, s.sea_state = "SEA", "SIMPLE", "CALM"
     s.water_level, s.sea_depth, s.sea_clarity = 2.0, 15.0, 15.0
     made = paths_sea.set_up_test_model(scene)

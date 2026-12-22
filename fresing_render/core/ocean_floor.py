@@ -352,8 +352,8 @@ def rope(seed: int = 5) -> MeshBuf:
     """A lost end of mooring rope, 7 m in loops."""
     b = MeshBuf()
     p = _curl(np.random.default_rng(seed), 7.0, 70, 0.10)
-    z = 0.035 + 0.02 * np.sin(np.arange(70) * 0.7)
-    tube(b, np.column_stack([p, z]), [0.035] * 70, "rope", 7)
+    z = 0.075 + 0.025 * np.sin(np.arange(70) * 0.45)          # (on the ripples' crests, here and there under the sand)
+    tube(b, np.column_stack([p, z]), [0.045] * 70, "rope", 8)
     return b
 
 
