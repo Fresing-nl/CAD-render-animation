@@ -54,9 +54,23 @@
     "py",
     "import time\nR=lambda: int([l for l in open('/proc/self/status') if 'VmRSS' in l][0].split()[1])//1024\nwith override():\n    bpy.ops.object.select_all(action='DESELECT'); r=scene.objects['ACCOMMODATION BLOCK']; r.hide_set(False); r.select_set(True); C.view_layer.objects.active=r\nnote=(len(r.children_recursive), 'MB', R())"
    ],
+   "push",
    [
     "py",
-    "import time\nR=lambda: int([l for l in open('/proc/self/status') if 'VmRSS' in l][0].split()[1])//1024\na=time.time()\nwith override(): x=bpy.ops.fresing.show_all('EXEC_DEFAULT',True)\nb=time.time(); C.view_layer.update(); note=('show_all',str(x),round(b-a,1),round(time.time()-a,1),'MB',R(), s.last_message[:60])"
+    "import time\nR=lambda: int([l for l in open('/proc/self/status') if 'VmRSS' in l][0].split()[1])//1024\na=time.time()\nwith override(): x=bpy.ops.fresing.remove('EXEC_DEFAULT',True)\nb=time.time(); C.view_layer.update(); note=('remove',str(x),round(b-a,1),round(time.time()-a,1),'MB',R(), s.last_message[:60])"
+   ],
+   [
+    "wait",
+    3
+   ],
+   "undo",
+   [
+    "wait",
+    3
+   ],
+   [
+    "py",
+    "import time\nr=next(o for o in scene.objects if o.get('fr_cache') and not o.parent); t=time.time(); mod('blender.reimport').update_model(C,r,str(r['fr_cache'])); note=('update',round(time.time()-t,1))"
    ],
    "diag"
   ]
