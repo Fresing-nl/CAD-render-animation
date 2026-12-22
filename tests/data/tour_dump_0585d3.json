@@ -2683,7 +2683,7 @@
    "group": "Motion",
    "set": "sea_cable",
    "title": "A detailed ocean floor",
-   "see": "The seabed in the cut-away is a real one: stones and boulders half sunk in the sand, each in its small hollow, gravel and shells between them, some seaweed, here and there an old rope or a tyre. The strip under the cable is clear and flat. In Background & surroundings, under Water depth, switch Detailed ocean floor off for the plain sand, or pick Sand, Gravel and stones, Mud or Rock. (Rendered view, or Render image: the 3D view draws the boulders only.)",
+   "see": "The seabed in the cut-away is a real one: stones and boulders half sunk in the sand, each in its small hollow, gravel and shells between them, kelp and other weed on them, here and there an old anchor or a tyre. The strip under the cable is clear and flat. In Background & surroundings, under Water depth, switch Detailed ocean floor off for the plain sand, or pick Sand, Gravel and stones, Mud or Rock. (Rendered view, or Render image: the 3D view draws the boulders only.)",
    "where": "5 Scene & Render > Background & surroundings",
    "since": "next",
    "changed": "",
@@ -6673,7 +6673,7 @@
    }
   },
   "sea_cable": {
-   "fp": "51adf56e2b3dfffd",
+   "fp": "15b8fec863e62160",
    "added": "0.2.91",
    "changed": "0.2.588",
    "models": [
@@ -6699,7 +6699,7 @@
      "changed": ""
     },
     "sea_floor": {
-     "fp": "ba69e3a50a754a7d",
+     "fp": "b93bbbb70bc230be",
      "since": "next",
      "changed": ""
     }

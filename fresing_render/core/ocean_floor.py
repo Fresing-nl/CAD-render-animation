@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .plant_shapes import MeshBuf, icosphere, rock, tube
+from .plant_shapes import MeshBuf, fbm, icosphere, tube
 
 
 # ---- the light on the bed --------------------------------------------------------------------------------------
@@ -85,13 +85,18 @@ FLOORS = {f.key: f for f in (
 DEFAULT_FLOOR = "SAND"
 
 # the things: metres between the cells of each kind, one per cell at most
-CELLS = {"pebbles": 0.35, "shells": 0.55, "stones": 1.15, "boulders": 4.5, "left": 8.0}
+CELLS = {"pebbles": 0.35, "shells": 0.55, "stones": 0.90, "boulders": 4.5, "left": 8.0}
 SIZES = {"pebbles": (0.03, 0.10), "shells": (0.035, 0.09), "stones": (0.12, 0.50)}
 SEEDS = {"pebbles": 11, "shells": 23, "stones": 37, "boulders": 53, "left": 71}
 LEFT_SHARE = 0.9                           # of the cells of the things people left behind
 NEAR = (16.0, 26.0)                        # m from the camera: pebbles and shells whole … gone (smaller than a pixel)
 SUNK = {"pebbles": 0.35, "shells": 0.25, "stones": 0.30, "boulders": 0.28}        # share of the size in the ground
-WEED_DEPTH = (12.0, 35.0)                  # m: seaweed grows on the stones down to about here (it needs light)
+# m: (whole down to, none from) – how deep each plant grows; they need light. MarLIN: kelp forest gives way to dense red weed
+# from about 15 m (habitat 171), bushy brown sea oak 0 – 20 m (258), green threads 0 – 10 m (157); the 30 m of the red weed
+# and where each starts to thin are assumptions.
+PLANT_DEPTH = {"kelp": (8.0, 18.0), "bush": (10.0, 20.0), "red": (18.0, 30.0), "turf": (6.0, 10.0)}
+PLANT_ON = {"kelp": 0.38, "bush": 0.24, "red": 0.24, "turf": 0.18}      # m: the smallest stone it holds on to
+PLANT_SIZE = {"kelp": (0.7, 1.7), "bush": (0.25, 0.75), "red": (0.10, 0.30), "turf": (0.04, 0.09)}        # m high
 
 
 def share(kind: str, floor: Floor, much: float) -> float:
@@ -99,9 +104,10 @@ def share(kind: str, floor: Floor, much: float) -> float:
     return min(getattr(floor, kind) * 2.0 * min(max(float(much), 0.0), 1.0), 0.95)
 
 
-def weed_share(depth: float, much: float = 0.5) -> float:
-    a, b = WEED_DEPTH
-    return 0.6 * min(max((b - float(depth)) / (b - a), 0.0), 1.0) * min(1.0, 0.4 + 1.2 * float(much)) * (much > 0)
+def plant_share(kind: str, depth: float, much: float = 0.5) -> float:
+    """0 … 1: how much of this plant grows at ``depth`` m (``much`` 0.5 = usual)."""
+    a, b = PLANT_DEPTH[kind]
+    return min(max((b - float(depth)) / (b - a), 0.0), 1.0) * min(1.0, 0.4 + 1.2 * float(much)) * (much > 0)
 
 
 # ---- where the detail is made ----------------------------------------------------------------------------------
@@ -226,17 +232,114 @@ def inside(points, outline) -> bool:
 
 # ---- the shapes -------------------------------------------------------------------------------------------------
 # All made here, about 1 m across at scale 1 (the things people left behind: their real size). ``MeshBuf.m`` = the
-# material of each face: rock, shell, weed, iron, rope, rubber, wood, net.
-VARIANTS = {"rock": 5, "shell": 2, "weed": 3}
+# material of each face (``blender/ocean_floor.LOOKS``). z = 0 is the ground a stone lies in.
+ROCKS = ("round", "sharp", "slab", "broken", "round", "sharp", "round", "slab", "sharp", "broken", "round", "slab",
+         "round", "sharp")                 # in this order: neighbouring cells take shapes 3, 5, 2 or 8 further on
+FEET = 8                                   # places on each stone a plant can stand
+PLANTS = ("kelp", "bush", "red", "turf")
+VARIANTS = {"rock": len(ROCKS), "shell": 2, **{p: 3 for p in PLANTS}}
 
 
-def stone(seed: int, lod: str = "DETAILED") -> MeshBuf:
-    """A worn stone 1 m long whose middle lies at its centre (:data:`SUNK` puts it in the ground)."""
-    src = rock(seed, 1.0, lod)
-    b = MeshBuf()
-    v = src.verts()
-    b.add(v / max(float(np.ptp(v[:, :2], axis=0).max()), 1e-6), src.f, "rock")
+def _cut(v, n, d: float):
+    """Points past the plane n · x = d go onto it."""
+    n = np.asarray(n, float) / np.linalg.norm(n)
+    return v - np.maximum(v @ n - d, 0.0)[:, None] * n
+
+
+def _facets(v, rng, count: int, lo: float, hi: float, flat: float = 1.0):
+    for _ in range(count):
+        n = rng.normal(size=3) * (1.0, 1.0, flat)
+        v = _cut(v, n, rng.uniform(lo, hi))
+    return v
+
+
+def _wobble(v, amount: float, seed: int, scale: float = 1.0):
+    p = v * 2.0 * scale
+    n = (fbm(p[:, 0], p[:, 1], 1.0, 4, seed) + fbm(p[:, 1], p[:, 2], 1.0, 4, seed + 7)
+         + fbm(p[:, 2], p[:, 0], 1.0, 4, seed + 13)) / 3
+    return v * (1.0 + amount * n)[:, None]
+
+
+def _lopsided(v, rng):
+    """A ball pushed out here and in there: smooth, and no two alike."""
+    r = 1.0
+    for k, amp in ((1.6, 0.20), (2.6, 0.11), (3.6, 0.06)):
+        d = rng.normal(size=3)
+        r = r + amp * np.sin(k * (v @ d) / np.linalg.norm(d) + rng.uniform(0, 2 * math.pi))
+    return v * np.asarray(r)[:, None]
+
+
+def stone(variant: int, lod: str = "DETAILED") -> MeshBuf:
+    """A stone 1 m long lying in the ground (z = 0): worn round, sharp-edged, a layered slab, or broken with the piece
+    that came off beside it. ``lod`` VIEW: the same shape in few triangles, for the 3D view."""
+    kind, seed = ROCKS[variant % len(ROCKS)], 100 + 17 * variant
+    rng = np.random.default_rng(seed)
+    v, f = icosphere({"DETAILED": 3, "VIEW": 1}.get(lod, 2))
+    b, extra = MeshBuf(), None
+    if kind == "round":
+        v = _wobble(_lopsided(v, rng), 0.22, seed)
+        a, few = rng.uniform(-0.45, 0.45), rng.integers(0, 3)
+        v = _facets(v, rng, int(few), 0.62, 0.8) * (1.0, rng.uniform(0.48, 0.95), rng.uniform(0.5, 0.85))
+        v = np.column_stack([v[:, 0] * math.cos(a) - v[:, 2] * math.sin(a), v[:, 1],
+                             v[:, 0] * math.sin(a) + v[:, 2] * math.cos(a)])        # one end higher
+        top, deep = rng.uniform(0.20, 0.40), 0.22
+    elif kind == "sharp":
+        v = _facets(_wobble(v, 0.12, seed) * 1.35, rng, 13, 0.60, 0.92)
+        v = _cut(v, (rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35), 1.0), 0.50)              # a top, no point
+        v = _wobble(v, 0.10, seed + 3, 2.6) * (1.0, rng.uniform(0.6, 0.9), rng.uniform(0.7, 1.05))
+        top, deep = rng.uniform(0.32, 0.46), 0.22
+    elif kind == "slab":
+        v = _facets(v * 1.5, rng, 9, 0.75, 1.05, 0.05)
+        v = _cut(_cut(v, (rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), 1), 0.24), (0, 0, -1), 0.24)
+        layer = np.floor((v[:, 2] + 0.24) / 0.12)
+        shift = rng.uniform(-0.07, 0.07, (6, 2))[np.clip(layer, 0, 5).astype(int)]
+        v = _wobble(np.column_stack([v[:, :2] * (1.0 - 0.05 * layer)[:, None] + shift, v[:, 2]]), 0.07, seed, 1.5)
+        top, deep = rng.uniform(0.13, 0.21), 0.12
+    else:
+        whole = _wobble(_lopsided(v, rng), 0.25, seed) * (1.0, rng.uniform(0.7, 0.95), rng.uniform(0.65, 0.85))
+        a = rng.uniform(-0.6, 0.6)
+        n = np.array((math.cos(a), math.sin(a), rng.uniform(0.1, 0.5)))
+        v = _cut(_cut(whole, n, 0.28), (-n[1], n[0], 0.7), 0.55)
+        face = np.abs(v @ (n / np.linalg.norm(n)) - 0.28) < 1e-6
+        v = v + (0.05 * rng.normal(size=len(v)) * face)[:, None] * n
+        extra = _facets(whole * 0.45, rng, 6, 0.2, 0.34) + n * (0.88, 0.88, 0.0) + (0.0, 0.0, 0.03)
+        top, deep = rng.uniform(0.26, 0.36), 0.25
+    long = max(float(np.ptp((v if extra is None else np.concatenate([v, extra]))[:, :2], axis=0).max()), 1e-6)
+    v = v / long
+    tall = float(np.ptp(v[:, 2]))
+    v[:, 2] = (v[:, 2] - v[:, 2].max()) * max(1.0, (top + deep) / tall) + top           # (its foot is always in the ground)
+    low = np.clip((0.4 * top - v[:, 2]) / (0.4 * top + deep), 0.0, 1.0)
+    v[:, :2] *= (1.0 + (0.16 if kind != "slab" else 0.08) * low)[:, None]          # wider in the ground: nothing hangs over it
+    v[:, 2] = np.maximum(v[:, 2], -deep)              # flat underneath: nobody sees it
+    b.add(v, f, "rock")
+    if extra is not None:
+        e = extra / long
+        e[:, 2] += rng.uniform(0.08, 0.13) - e[:, 2].max()
+        b.add(np.column_stack([e[:, :2], np.maximum(e[:, 2], -0.1)]), f, "rock")
+    wide = float(np.ptp(b.verts()[:, :2], axis=0).max())
+    b.shift = 0.5 * (b.verts()[:, :2].max(0) + b.verts()[:, :2].min(0))
+    b.v = [(x - (*b.shift, 0.0)) * (1.0 / wide, 1.0 / wide, 1.0) for x in b.v]
     return b
+
+
+def feet(variant: int) -> np.ndarray:
+    """:data:`FEET` places (x, y, z) on top of a stone, the middle ones first: where plants hold on."""
+    b = stone(variant)
+    v = b.v[0]
+    f = np.array(b.f[: 2 * (len(v) - 2)])
+    n = np.zeros_like(v)
+    c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    for k in range(3):
+        np.add.at(n, f[:, k], c)
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    good = v[(n[:, 2] > 0.45) & (v[:, 2] > 0.45 * v[:, 2].max())]
+    mid = good.mean(0)
+    out = [good[np.argmin(np.hypot(*(good - mid)[:, :2].T))]]
+    while len(out) < FEET:                             # each next one as far as it can be from the ones before
+        d = np.min([np.hypot(*(good - p)[:, :2].T) for p in out], axis=0)
+        out.append(good[np.argmax(d * (1.0 - 0.5 * (len(out) < 3)))])
+    order = np.argsort([np.hypot(*(p - mid)[:2]) for p in out], kind="stable")
+    return np.array(out)[order] - (0.0, 0.0, 0.012)
 
 
 def shell(variant: int = 0) -> MeshBuf:
@@ -260,26 +363,141 @@ def shell(variant: int = 0) -> MeshBuf:
     return b
 
 
-def weed(seed: int) -> MeshBuf:
-    """A tuft of seaweed 1 m high: ribbon leaves from one foot, bent over by the current (+x)."""
-    rng = np.random.default_rng(seed)
+# ---- the plants (1 m high, their foot at 0, all bent over by the current towards +x)
+
+
+def _ribbon(b: MeshBuf, path, wide, side, mat: str, ruffle: float = 0.0, phase: float = 0.0):
+    """A flat leaf along ``path`` (n x 3), ``wide`` = half its width at each point, with a middle line; ``ruffle`` = how
+    far its edges wave up and down (m)."""
+    p, w, s = np.asarray(path, float), np.asarray(wide, float), np.asarray(side, float)
+    n = len(p)
+    up = np.cross(np.gradient(p, axis=0), s)
+    up /= np.maximum(np.linalg.norm(up, axis=1), 1e-9)[:, None]
+    wave = ruffle * np.sin(np.arange(n) * 0.62 + phase)
+    v = np.stack([p - s * w[:, None] + up * wave[:, None], p, p + s * w[:, None] + up * (ruffle * np.sin(np.arange(n) * 0.81 + phase + 2.0))[:, None]], 1)
+    b.add(v.reshape(-1, 3), [q for i in range(n - 1) for q in ((3 * i, 3 * i + 1, 3 * i + 4, 3 * i + 3),
+                                                              (3 * i + 1, 3 * i + 2, 3 * i + 5, 3 * i + 4))], mat)
+
+
+def _bent(root, length: float, up: float, turn: float, n: int, rng, wander: float = 0.06):
+    """A line from ``root`` that starts at the angle ``up`` (rad above the ground, turned by ``turn``) and is bent over to
+    +x by the current the further it goes."""
+    d = np.array((math.cos(up) * math.cos(turn), math.cos(up) * math.sin(turn), math.sin(up)))
+    out = [np.asarray(root, float)]
+    for i in range(n - 1):
+        t = i / (n - 1)
+        now = d * (1.0 - t) ** 1.2 + np.array((1.0, 0.0, 0.10)) * (0.25 + t) + rng.normal(0, wander, 3)
+        out.append(out[-1] + now / np.linalg.norm(now) * length / (n - 1))
+    p = np.array(out)
+    p[1:, 2] = np.maximum(p[1:, 2], 0.03)
+    return p
+
+
+def kelp(variant: int) -> MeshBuf:
+    """Kelp: 0 = oarweed, a stalk with a broad blade split into straps; 1 = sugar kelp, long crinkled single blades;
+    2 = a group of young ones."""
+    rng = np.random.default_rng(300 + variant)
     b = MeshBuf()
-    for _ in range(13):
-        a, h = rng.uniform(0, 2 * math.pi), rng.uniform(0.45, 1.0)
-        lean, wide = rng.uniform(0.35, 0.8), rng.uniform(0.035, 0.07)
-        root = 0.10 * rng.uniform(-1, 1, 2)
-        side = np.array((-math.sin(a), math.cos(a), 0.0))
-        n = 7
-        v, ph = [], rng.uniform(0, 6)
-        for i in range(n):
-            t = i / (n - 1)
-            c = np.array((root[0] + 0.18 * math.cos(a) * t + lean * h * t * t, root[1] + 0.22 * math.sin(a) * t,
-                          h * (t - 0.32 * lean * t * t)))
-            c = c + side * 0.05 * math.sin(5 * t + ph)
-            w = wide * (0.4 + 1.6 * t * (1.25 - t)) if i < n - 1 else 0.004
-            v += [c - side * w, c + side * w]
-        b.add(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)], "weed")
+    stalks = ((3, 0.62), (4, 0.16), (5, 0.30))[variant]
+    for k in range(stalks[0]):
+        size = 1.0 if k == 0 else rng.uniform(0.5, 0.9)
+        a = rng.uniform(0, 2 * math.pi)
+        root = (0.08 * math.cos(a), 0.08 * math.sin(a), -0.02)
+        h = stalks[1] * size
+        stem = _bent(root, h, rng.uniform(1.25, 1.5), a, 7, rng, 0.03)
+        tube(b, stem, np.linspace(0.016, 0.009, 7) * (0.7 + 0.5 * size), "kelp", 6)
+        for r in np.linspace(0, 2 * math.pi, 6, endpoint=False):              # the holdfast's fingers
+            tube(b, [stem[0] + (0, 0, 0.05), np.add(root, (0.05 * math.cos(r), 0.05 * math.sin(r), 0.0))],
+                 [0.007, 0.004], "kelp", 4)
+        side = np.array((-math.sin(0.5 * rng.normal()), 1.0, 0.0))
+        side /= np.linalg.norm(side)
+        if variant == 1:
+            p = _bent(stem[-1], 0.95 * size, rng.uniform(0.9, 1.3), rng.uniform(-0.4, 0.4), 40, rng, 0.03)
+            t = np.linspace(0, 1, 40)
+            _ribbon(b, p, 0.075 * size * np.minimum(1, 5 * t + 0.1) * (1 - t ** 5) + 0.002, side, "kelp", 0.017, k)
+            continue
+        straps = 7 if variant == 0 else 4
+        for i in range(straps):
+            fan = (i / (straps - 1) - 0.5) * 1.5
+            p = _bent(stem[-1], rng.uniform(0.5, 0.72) * size, rng.uniform(0.6, 1.15), fan, 11, rng, 0.05)
+            t = np.linspace(0, 1, 11)
+            s = np.array((-math.sin(fan * 0.6), math.cos(fan * 0.6), 0.0))
+            _ribbon(b, p, 0.036 * size * np.minimum(1, 4 * t + 0.35) * (1 - t ** 4) + 0.001, s, "kelp", 0.006, i)
     return b
+
+
+def bush(variant: int) -> MeshBuf:
+    """Bushy brown weed: thin branching stems full of small leaves and gas bladders; 0 upright, 1 wide, 2 long."""
+    rng = np.random.default_rng(330 + variant)
+    b = MeshBuf()
+    count, long, up = ((9, 0.85, (1.0, 1.5)), (13, 0.62, (0.5, 1.4)), (7, 1.15, (0.9, 1.4)))[variant]
+    v0, f0 = icosphere(0)
+    for _ in range(count):
+        a = rng.uniform(0, 2 * math.pi)
+        stem = _bent((0.03 * math.cos(a), 0.03 * math.sin(a), -0.02), long * rng.uniform(0.6, 1.0), rng.uniform(*up), a, 9,
+                     rng, 0.10)
+        tube(b, stem, np.linspace(0.008, 0.003, 9), "bush", 4)
+        for j in range(1, 9):
+            for sgn in (-1, 1):
+                turn = a + sgn * rng.uniform(0.6, 1.3)
+                p = _bent(stem[j], 0.17 * long * (1.25 - 0.09 * j) * rng.uniform(0.7, 1.2), rng.uniform(0.2, 1.0), turn, 5,
+                          rng, 0.12)
+                q = np.array((-math.sin(turn), math.cos(turn), rng.uniform(-0.5, 0.5)))
+                _ribbon(b, p, np.array((0.004, 0.013, 0.015, 0.011, 0.001)), q / np.linalg.norm(q), "bush")
+                if rng.random() < 0.35:
+                    b.add(v0 * 0.012 + p[2], f0, "bush")
+    return b
+
+
+def red(variant: int) -> MeshBuf:
+    """Fine red weed: flat feathers (0), forked fans (1), a cushion of threads (2)."""
+    rng = np.random.default_rng(360 + variant)
+    b = MeshBuf()
+    if variant == 2:
+        for _ in range(90):
+            a = rng.uniform(0, 2 * math.pi)
+            p = _bent((0.10 * math.cos(a) * rng.random(), 0.10 * math.sin(a) * rng.random(), -0.02),
+                      rng.uniform(0.45, 1.0), rng.uniform(0.5, 1.5), a, 6, rng, 0.16)
+            _ribbon(b, p, np.linspace(0.014, 0.003, 6), (-math.sin(a), math.cos(a), 0.0), "red")
+        return b
+    for _ in range((11, 9)[variant]):
+        a = rng.uniform(0, 2 * math.pi)
+        s = np.array((-math.sin(a * 0.5), math.cos(a * 0.5), 0.0))
+        p = _bent((0.05 * math.cos(a), 0.05 * math.sin(a), -0.02), rng.uniform(0.6, 1.0), rng.uniform(0.8, 1.5), a, 10,
+                  rng, 0.07)
+        if variant == 0:
+            _ribbon(b, p, np.linspace(0.010, 0.003, 10), s, "red")
+            for j in range(2, 9):
+                for sgn in (-1, 1):
+                    along = p[min(j + 1, 9)] - p[j]
+                    tip = p[j] + (sgn * s * 1.0 + along / np.linalg.norm(along) * 0.7) * 0.20 * math.sin(0.35 * j + 0.4)
+                    mid = 0.5 * (p[j] + tip) + (0, 0, 0.012)
+                    w = np.cross(tip - p[j], np.cross(along, s))
+                    _ribbon(b, [p[j], mid, tip], [0.006, 0.020, 0.002], w / max(np.linalg.norm(w), 1e-9), "red")
+        else:
+            _ribbon(b, p[:5], np.linspace(0.012, 0.03, 5), s, "red")
+            for g in (-0.8, -0.3, 0.25, 0.75):
+                q = _bent(p[4], rng.uniform(0.3, 0.5), rng.uniform(0.6, 1.2), g, 7, rng, 0.08)
+                _ribbon(b, q, 0.030 * np.array((0.5, 0.8, 1.0, 1.0, 1.1, 0.9, 0.2)), (-math.sin(g), math.cos(g), 0.0),
+                        "red", 0.008, g)
+    return b
+
+
+def turf(variant: int) -> MeshBuf:
+    """Short green turf: a mat 1.6 m across at height 1 (some centimetres in the picture), blades or little sheets."""
+    rng = np.random.default_rng(390 + variant)
+    b = MeshBuf()
+    for _ in range((150, 110, 70)[variant]):
+        r, a = 0.8 * math.sqrt(rng.random()), rng.uniform(0, 2 * math.pi)
+        h = rng.uniform(0.5, 1.0) * (1.1 - 0.7 * r)
+        p = _bent((r * math.cos(a), r * math.sin(a), -0.25 * r), h, rng.uniform(0.7, 1.5), a, 4, rng, 0.12)
+        w = (0.030, 0.045, 0.11)[variant]
+        t = rng.uniform(0, math.pi)
+        _ribbon(b, p, w * np.array((0.6, 1.0, 0.9, 0.12)), (-math.sin(t), math.cos(t), 0.0), "turf", 0.05 * (variant == 2), a)
+    return b
+
+
+PLANT = {"kelp": kelp, "bush": bush, "red": red, "turf": turf}
 
 
 def _box(b: MeshBuf, c, half, mat: str, turn: float = 0.0):
@@ -306,20 +524,134 @@ def _ring(b: MeshBuf, c, r: float, thick: float, mat: str, u=(1.0, 0, 0), v=(0, 
     b.add(pts, f, mat)
 
 
+def _loft(b: MeshBuf, rings, mat: str):
+    """A closed body through rings of equally many points (n x k x 3), its ends shut."""
+    r = np.asarray(rings, float)
+    n, k = r.shape[:2]
+    b.add(r.reshape(-1, 3), [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j)
+                             for i in range(n - 1) for j in range(k)]
+          + [tuple(range(k - 1, -1, -1)), tuple(range((n - 1) * k, n * k))], mat)
+
+
+def _bars(c, u, v, half_u: float, half_v: float, corner: float = 0.3) -> list:
+    """The eight corners of a bar's section round ``c`` with its corners cut off."""
+    c, u, v = (np.asarray(x, float) for x in (c, u, v))
+    k = 1.0 - corner
+    return [c + u * half_u * x + v * half_v * y for x, y in ((1, -k), (1, k), (k, 1), (-k, 1), (-1, k), (-1, -k), (-k, -1),
+                                                             (k, -1))]
+
+
+def _links(b: MeshBuf, path, long: float, thick: float):
+    """Chain links along a line, each a quarter turn from the last."""
+    p = np.asarray(path, float)
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    for i, at in enumerate(np.arange(0.5 * long, s[-1], long)):
+        c, e = (np.array([np.interp(x, s, p[:, k]) for k in range(3)]) for x in (at, min(at + 0.02, s[-1])))
+        d = (e - c) / max(np.linalg.norm(e - c), 1e-9)
+        side = np.cross((0, 0, 1.0), d)
+        side /= np.linalg.norm(side)
+        _ring(b, c, 0.72 * long, thick, "iron", d, side if i % 2 else np.cross(d, side), 14, 6, 0.62)
+
+
+def _shackle(b: MeshBuf, at, d, r: float, thick: float):
+    """A bow shackle: its pin at ``at``, its bow towards ``d``."""
+    at, d = np.asarray(at, float), np.asarray(d, float) / np.linalg.norm(d)
+    s = np.cross((0, 0, 1.0), d)
+    s /= np.linalg.norm(s)
+    a = np.linspace(-0.25, math.pi + 0.25, 13)
+    tube(b, [at + s * r * math.cos(t) + d * (r * 0.9 + r * 1.05 * math.sin(t)) for t in a], [thick] * 13, "iron", 8)
+    for sgn in (-1, 1):
+        tube(b, [at + s * sgn * r * 0.97 + d * r * 0.7, at + s * sgn * r - d * r * 0.25], [thick, thick * 1.5], "iron", 8)
+    tube(b, [at - s * r * 1.5, at + s * r * 1.5], [thick * 0.9] * 2, "iron", 8)
+
+
 def anchor() -> MeshBuf:
-    """An old stocked anchor on its side, 1.8 m, one arm in the ground, a ring at its end."""
+    """An old stocked anchor (Admiralty pattern) 2 m long as it comes to rest: the stock flat on the ground, one arm dug
+    in, the other standing up; a ring with a shackle and the last chain links running into the sand."""
     b = MeshBuf()
-    tube(b, [(-0.9, 0, 0.10), (0.75, 0, 0.16)], [0.055, 0.075], "iron", 10)
-    arc = [(0.75 - 0.62 * (1 - math.cos(t)) * 0.9, 0.62 * math.sin(t), 0.16 + 0.10 * math.sin(t))
-           for t in np.linspace(-1.25, 1.25, 13)]
-    tube(b, arc, [0.045 + 0.035 * math.cos(1.2 * t) for t in np.linspace(-1.25, 1.25, 13)], "iron", 8)
-    for sgn in (-1, 1):                                   # the flukes
-        p = np.array(arc[-1 if sgn > 0 else 0])
-        b.add([p + d for d in ((-0.22, sgn * 0.02, 0.0), (0.02, sgn * 0.02, 0.17), (0.12, sgn * -0.10, 0.0),
-                               (0.02, sgn * 0.02, -0.17), (-0.03, sgn * 0.07, 0.0))],
-              [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 3, 2)], "iron")
-    tube(b, [(-0.72, -0.02, -0.45), (-0.72, 0.02, 0.62)], [0.04, 0.04], "iron", 8)       # the stock, upright
-    _ring(b, (-1.0, 0, 0.11), 0.13, 0.022, "iron")
+    crown, eye = np.array((0.95, 0.0, 0.22)), np.array((-0.95, 0.0, 0.13))
+    d = (crown - eye) / np.linalg.norm(crown - eye)
+    y = np.array((0.0, 1.0, 0.0))
+    up = np.cross(d, y)
+    up *= np.sign(up[2])
+    half = ((0.0, 0.052), (0.07, 0.060), (0.13, 0.046), (0.6, 0.056), (0.93, 0.074), (1.0, 0.085))        # the shank tapers
+    _loft(b, [_bars(eye + (crown - eye) * t, y, up, h, h * 1.12) for t, h in half], "iron")
+    # the arms: an arc through the crown, thin at the bills; the palms lie on their inner side
+    R, end = 0.86, 0.92
+    mid = crown - d * (R - 0.03)
+    at = np.linspace(-end, end, 25)
+    arms = [mid + R * (math.cos(t) * d + math.sin(t) * up) for t in at]
+    _loft(b, [_bars(p, y, math.cos(t) * d + math.sin(t) * up, 0.084 * (1 - 0.72 * (abs(t) / end) ** 1.4),
+                    0.092 * (1 - 0.70 * (abs(t) / end) ** 1.4)) for p, t in zip(arms, at)], "iron")
+    for sgn in (-1, 1):
+        def on(t, across, inward):
+            r = math.cos(t) * d + sgn * math.sin(t) * up
+            return mid + (R - inward) * r + y * across
+        out = [(0.50, 0.03), (0.53, 0.13), (0.60, 0.185), (0.70, 0.17), (0.80, 0.11), (0.88, 0.045), (0.95, 0.0)]
+        rim = [(t, w) for t, w in out] + [(t, -w) for t, w in out[-2::-1]]
+        rings = [[on(t, w, i) for t, w in rim] for i in (0.040, 0.066)]
+        _loft(b, rings if sgn > 0 else rings[::-1], "iron")
+    tube(b, [crown - d * 0.02, crown + d * 0.10], [0.10, 0.055], "iron", 10)                # the crown's point
+    # the stock: an iron rod through the shank, a ball at each end, one end bent
+    s0 = eye + d * 0.14
+    rod = [s0 + y * t for t in np.linspace(-0.92, 0.70, 9)] + [s0 + y * 0.80 + d * 0.05, s0 + y * 0.84 + d * 0.15,
+                                                             s0 + y * 0.84 + d * 0.28]
+    tube(b, rod, [0.032 + 0.012 * math.exp(-(k - 5) ** 2 / 2) for k in range(12)], "iron", 10)
+    ball, faces = icosphere(2)
+    for p in (rod[0], rod[-1]):
+        b.add(ball * 0.062 + p, faces, "iron")
+    _ring(b, s0, 0.062, 0.018, "iron", d, up, 14, 6)                                       # the collar
+    # ring, shackle, chain
+    ring = eye + (-0.10, 0.0, 0.0)
+    _ring(b, ring, 0.125, 0.021, "iron", (1.0, 0, 0.1), (0, 0.9, 0.45), 26, 8)
+    _shackle(b, ring + (-0.12, 0.01, -0.02), (-1.0, 0.12, -0.02), 0.052, 0.015)
+    t = np.linspace(0, 1, 24)
+    _links(b, np.column_stack([-1.29 - 1.0 * t, 0.02 + 0.55 * t ** 2, 0.085 - 0.05 * t - 0.13 * t ** 3]), 0.115, 0.016)
+    b.feet = [eye + (crown - eye) * 0.45 + up * 0.055, eye + (crown - eye) * 0.72 + up * 0.065,
+               arms[-9] + (0, 0.05, 0.03), arms[-3] + (0.02, 0, 0.02), s0 + y * -0.5 + (0, 0, 0.03), arms[13] + d * 0.05]
+    return b
+
+
+def stockless() -> MeshBuf:
+    """A stockless ship's anchor 2.2 m long: a heavy hinged head half in the ground, its two flukes turned up, the shank
+    lying back from it to the shackle and the chain."""
+    b = MeshBuf()
+    y = np.array((0.0, 1.0, 0.0))
+    pin, eye = np.array((0.62, 0.0, 0.13)), np.array((-1.05, 0.0, 0.10))
+    d = (pin - eye) / np.linalg.norm(pin - eye)
+    up = np.array((-d[2], 0.0, d[0]))
+    _loft(b, [_bars(eye + (pin - eye) * t, y, up, w, h) for t, w, h in ((-0.03, 0.035, 0.05), (0.0, 0.055, 0.085),
+              (0.07, 0.058, 0.090), (0.13, 0.050, 0.070), (0.6, 0.066, 0.085), (0.93, 0.090, 0.105), (1.0, 0.095, 0.11))], "iron")
+    # the head: a thick body across the shank, higher in the middle, with the tripping edges behind
+    tilt = math.radians(33)
+    f = np.array((-math.cos(tilt), 0.0, math.sin(tilt)))               # the way the flukes point: back and up
+    g = np.array((math.sin(tilt), 0.0, math.cos(tilt)))
+    head = []
+    for yy, a, h in ((-0.66, 0.10, 0.075), (-0.63, 0.15, 0.11), (-0.45, 0.19, 0.145), (-0.17, 0.215, 0.175),
+                     (-0.115, 0.215, 0.185), (0.115, 0.215, 0.185), (0.17, 0.215, 0.175), (0.45, 0.19, 0.145),
+                     (0.63, 0.15, 0.11), (0.66, 0.10, 0.075)):
+        c = np.linspace(0, 2 * math.pi, 20, endpoint=False)              # (a box with round corners)
+        head.append([pin + (0.10, 0.0, -0.02) + y * yy + f * a * np.sign(math.cos(q)) * abs(math.cos(q)) ** 0.6
+                     + g * h * np.sign(math.sin(q)) * abs(math.sin(q)) ** 0.6 for q in c])
+    _loft(b, head[::-1], "iron")
+    for sgn in (-1, 1):
+        base = pin + (0.10, 0.0, -0.02) + y * sgn * 0.34
+        rings = []                                                     # a fluke: thick with a ridge, to a blunt point
+        for t, w, h, inn in ((0.05, 0.255, 0.120, 0.0), (0.20, 0.250, 0.095, 0.0), (0.42, 0.225, 0.068, 0.01),
+                             (0.62, 0.175, 0.050, 0.03), (0.80, 0.100, 0.036, 0.055), (0.90, 0.030, 0.020, 0.075)):
+            c = base + f * t - y * sgn * inn + g * 0.05 * math.sin(2.2 * t)
+            rings.append([c + y * w * p + g * h * q for p, q in ((1, -0.25), (1, 0.12), (0.45, 0.45), (0.0, 1.0),
+                                                                 (-0.45, 0.45), (-1, 0.12), (-1, -0.25), (0, -0.6))])
+        _loft(b, rings[::-1], "iron")
+        heel = [_bars(pin + (0.20, 0.0, 0.02) + y * sgn * 0.36 - f * t + g * h, y, g, w, 0.045, 0.4)      # the tripping palm
+                for t, w, h in ((0.0, 0.26, 0.0), (0.12, 0.24, 0.05), (0.21, 0.19, 0.13))]
+        _loft(b, heel, "iron")
+    tube(b, [pin - y * 0.24 + (0.02, 0, 0.03), pin + y * 0.24 + (0.02, 0, 0.03)], [0.05, 0.05], "iron", 10)
+    _shackle(b, eye + (-0.02, 0.0, 0.0), (-1.0, -0.10, -0.03), 0.080, 0.024)
+    t = np.linspace(0, 1, 24)
+    _links(b, np.column_stack([-1.20 - 1.0 * t, -0.02 - 0.45 * t ** 2, 0.09 - 0.05 * t - 0.15 * t ** 3]), 0.155, 0.023)
+    b.feet = [pin + (0.10, 0.10, 0.16), pin + (0.08, -0.48, 0.12), eye + d * 0.8 + up * 0.08,
+               pin + y * 0.32 + f * 0.55 + g * 0.07, pin - y * 0.30 + f * 0.70 + g * 0.05, pin + (0.2, 0.42, 0.10)]
     return b
 
 
@@ -335,77 +667,114 @@ def _curl(rng, length: float, n: int, bend: float) -> np.ndarray:
 
 
 def chain(seed: int = 3) -> MeshBuf:
-    """A piece of anchor chain, 34 links."""
+    """A piece of anchor chain, 4.5 m, both ends under the sand."""
     b = MeshBuf()
-    path = _curl(np.random.default_rng(seed), 34 * 0.13, 35, 0.10)
-    for i in range(34):
-        d = path[i + 1] - path[i]
-        d3 = np.array((d[0], d[1], 0.0)) / max(float(np.hypot(*d)), 1e-9)
-        side = np.array((-d3[1], d3[0], 0.0))
-        flat = i % 2 == 0
-        v = side if flat else np.array((0, 0, 1.0))
-        _ring(b, (*(path[i] + path[i + 1]) / 2, 0.035), 0.095, 0.017, "iron", d3, v, 10, 5, 0.6)
+    p = _curl(np.random.default_rng(seed), 4.5, 60, 0.07)
+    t = np.linspace(-1, 1, 60)
+    _links(b, np.column_stack([p, 0.055 - 0.13 * t ** 6]), 0.13, 0.019)
     return b
 
 
 def rope(seed: int = 5) -> MeshBuf:
-    """A lost end of mooring rope, 7 m in loops."""
+    """A lost end of mooring rope, 7 m in loops: three strands laid round each other, one end frayed."""
+    rng = np.random.default_rng(seed)
     b = MeshBuf()
-    p = _curl(np.random.default_rng(seed), 7.0, 70, 0.10)
-    z = 0.075 + 0.025 * np.sin(np.arange(70) * 0.45)          # (on the ripples' crests, here and there under the sand)
-    tube(b, np.column_stack([p, z]), [0.045] * 70, "rope", 8)
+    n = 190
+    p = _curl(rng, 7.0, 70, 0.10)
+    s = np.linspace(0, 69, n)
+    p = np.column_stack([np.interp(s, np.arange(70), p[:, 0]), np.interp(s, np.arange(70), p[:, 1]),
+                         0.075 + 0.025 * np.sin(s * 0.45)])             # (on the ripples' crests, here and there under)
+    along = np.gradient(p, axis=0)
+    along /= np.linalg.norm(along, axis=1)[:, None]
+    side = np.cross((0, 0, 1.0), along)
+    side /= np.linalg.norm(side, axis=1)[:, None]
+    up = np.cross(along, side)
+    for k in range(3):
+        a = np.arange(n) * 0.62 + k * 2 * math.pi / 3
+        tube(b, p + 0.026 * (np.cos(a)[:, None] * side + np.sin(a)[:, None] * up), [0.027] * n, "rope", 6)
+    for _ in range(26):                                                 # the frayed end
+        q = p[-1] + rng.normal(0, 0.016, 3)
+        e = along[-1] * rng.uniform(0.12, 0.30) + rng.normal(0, 0.06, 3)
+        tube(b, [q, q + 0.5 * e + (0, 0, 0.012), q + e - (0, 0, 0.03)], [0.005, 0.004, 0.003], "rope", 3)
     return b
 
 
 def tyre() -> MeshBuf:
-    """A car tyre lying askew, half filled with sand."""
+    """A lorry-worn car tyre lying askew: blocks of tread, ribs on its side, sand in it, a little growth."""
     b = MeshBuf()
-    prof = [(0.20, -0.09), (0.27, -0.105), (0.32, -0.085), (0.335, 0.0), (0.32, 0.085), (0.27, 0.105), (0.20, 0.09),
-            (0.225, 0.0)]
-    n, k = 28, len(prof)
+    prof = [(0.205, -0.085), (0.225, -0.100), (0.275, -0.108), (0.312, -0.098), (0.330, -0.080), (0.338, -0.030),
+            (0.338, 0.030), (0.330, 0.080), (0.312, 0.098), (0.275, 0.108), (0.225, 0.100), (0.205, 0.085),
+            (0.218, 0.065), (0.300, 0.060), (0.300, -0.060), (0.218, -0.065)]
+    n, k = 120, len(prof)
     pts = []
     for i in range(n):
         a = 2 * math.pi * i / n
         for j, (r, z) in enumerate(prof):
-            rr = r + (0.008 if j in (2, 3, 4) and i % 2 else 0.0)
-            x, y = rr * math.cos(a), rr * math.sin(a)
-            pts.append((x, y, z + 0.05 + 0.22 * x))
-    f = [(i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + (j + 1) % k, i * k + (j + 1) % k)
-         for i in range(n) for j in range(k)]
-    b.add(pts, f, "rubber")
+            if j in (4, 5, 6, 7):                                      # the grooves run slanting over the tread
+                r -= 0.012 * (((i + (1 if j in (5, 6) else 0)) % 4) == 0)
+            pts.append((r * math.cos(a), r * math.sin(a), z))
+    lean = 0.24
+    p = np.array(pts)
+
+    def lay(q):
+        return np.column_stack([q[:, 0] * math.cos(lean) - q[:, 2] * math.sin(lean), q[:, 1],
+                                q[:, 0] * math.sin(lean) + q[:, 2] * math.cos(lean) + 0.055])
+    b.add(lay(p), [(i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + (j + 1) % k, i * k + (j + 1) % k)
+                   for i in range(n) for j in range(k)], "rubber")
+    a = np.linspace(0, 2 * math.pi, 24, endpoint=False)                 # the sand that filled it, level, not the tyre's
+    r = np.array((0.0, 0.12, 0.24))
+    sand = np.concatenate([np.column_stack([q * np.cos(a), q * np.sin(a), np.full(24, 0.052 - 0.10 * q * q)]) for q in r])
+    b.add(sand, [(i * 24 + j, i * 24 + (j + 1) % 24, (i + 1) * 24 + (j + 1) % 24, (i + 1) * 24 + j) for i in (0, 1)
+                 for j in range(24)], "sand")
+    b.feet = lay(np.array([(0.26, 0.10, 0.108), (0.15, 0.24, 0.10), (0.30, -0.14, 0.09)]))
     return b
 
 
 def lobster_pot() -> MeshBuf:
-    """A half-round lobster pot: wooden base, hoops, net bars, 0.9 m."""
+    """A half-round lobster pot 0.9 m long: slats, hoops, knotted net of slanting twine, the funnel, its rope, growth."""
     b = MeshBuf()
-    for y in (-0.24, -0.08, 0.08, 0.24):
-        _box(b, (0, y, 0.02), (0.45, 0.035, 0.018), "wood")
-    for x in (-0.43, 0.0, 0.43):
-        a = np.linspace(0, math.pi, 13)
-        tube(b, np.column_stack([np.full(13, x), 0.27 * np.cos(a), 0.03 + 0.36 * np.sin(a)]), [0.016] * 13, "wood", 6)
-    for a in np.linspace(0.25, math.pi - 0.25, 10):
-        y, z = 0.265 * math.cos(a), 0.03 + 0.355 * math.sin(a)
-        tube(b, [(-0.43, y, z), (0.43, y, z)], [0.006, 0.006], "net", 4)
-    for x in np.linspace(-0.36, 0.36, 9):
-        a = np.linspace(0, math.pi, 11)
-        tube(b, np.column_stack([np.full(11, x), 0.262 * np.cos(a), 0.03 + 0.35 * np.sin(a)]), [0.005] * 11, "net", 4)
+    for y in (-0.25, -0.125, 0.0, 0.125, 0.25):
+        _box(b, (0, y, 0.02), (0.46, 0.035, 0.014), "wood")
+    for x in (-0.40, 0.0, 0.40):
+        _box(b, (x, 0, 0.045), (0.03, 0.28, 0.014), "wood")
+    hoop = np.linspace(0, math.pi, 17)
+    for x in (-0.44, 0.0, 0.44):
+        tube(b, np.column_stack([np.full(17, x), 0.27 * np.cos(hoop), 0.05 + 0.33 * np.sin(hoop)]), [0.015] * 17, "wood", 7)
+    tube(b, [(-0.46, 0, 0.385), (0.46, 0, 0.385)], [0.014, 0.014], "wood", 6)
+
+    def skin(x, a, r=1.0):
+        sag = 1.0 - 0.07 * math.sin(math.pi * abs(x) / 0.44)            # the net hangs in between the hoops
+        return (x, r * 0.265 * sag * math.cos(a), 0.05 + r * 0.325 * sag * math.sin(a))
+    for turn in (-1, 1):                                               # twine both ways: a net of diamonds
+        for k in range(-11, 20):
+            line = [(-0.44 + 0.88 * t, math.pi * (k / 9 + turn * 0.62 * t + (0.62 if turn < 0 else 0)) - 0.9)
+                    for t in np.linspace(0, 1, 17)]
+            line = [q for q in line if 0.0 <= q[1] <= math.pi]
+            if len(line) > 1:
+                tube(b, [skin(*q) for q in line], [0.0042] * len(line), "net", 3)
+    for x in (-0.44, 0.44):                                            # the ends, one with the way in
+        for k in range(1, 8):
+            a = math.pi * k / 8
+            tube(b, [skin(x, a), (x * (0.62 if x > 0 else 1.0), 0.07 * math.cos(a), 0.17 + 0.07 * math.sin(a))],
+                 [0.004, 0.004], "net", 3)
+    _ring(b, (0.27, 0, 0.18), 0.075, 0.008, "wood", (0, 1, 0), (0, 0, 1), 16, 5)
+    t = np.linspace(0, 1, 26)                                          # the rope it was lifted by
+    tube(b, np.column_stack([-0.45 - 0.75 * t, 0.16 * np.sin(5 * t), 0.24 * (1 - t) ** 3 + 0.05 - 0.10 * t ** 5]),
+         [0.013] * 26, "rope", 6)
+    b.feet = [(-0.2, 0.0, 0.385), (0.12, 0.14, 0.33), (0.44, -0.10, 0.35), (0.3, 0.0, 0.385), (-0.44, 0.2, 0.25)]
     return b
 
 
-LEFT = {"anchor": anchor, "chain": chain, "rope": rope, "tyre": tyre, "pot": lobster_pot}
-LEFT_REACH = 2.6                           # m: the farthest any of them reaches from its middle (kept off the ways)
+LEFT = {"chain": chain, "stockless": stockless, "anchor": anchor, "rope": rope, "tyre": tyre, "pot": lobster_pot}
+LEFT_REACH = 2.9                           # m: the farthest any of them reaches from its middle (kept off the ways)
 
 
 def shapes(lod: str = "DETAILED") -> dict:
-    """Every shape by its group: {"rock": [...], "shell": [...], "weed": [...], "left": [...]}."""
-    return {"rock": [stone(s + 1, lod) for s in range(VARIANTS["rock"])], "shell": [shell(0), shell(1)],
-            "weed": [weed(s + 1) for s in range(VARIANTS["weed"])], "left": [f() for f in LEFT.values()]}
+    """Every shape by its group: {"rock": [...], "shell": [...], "kelp": [...] …, "left": [...]}."""
+    return {"rock": [stone(i, lod) for i in range(VARIANTS["rock"])], "shell": [shell(0), shell(1)],
+            **{p: [PLANT[p](i) for i in range(VARIANTS[p])] for p in PLANTS}, "left": [f() for f in LEFT.values()]}
 
 
-def view_rock() -> MeshBuf:
-    """The 3D view's stone (20 triangles)."""
-    b = MeshBuf()
-    v, f = icosphere(0)
-    b.add(v * (0.5, 0.38, 0.28), f, "rock")
-    return b
+def left_feet(bufs) -> list:
+    """Where small weed grows on the things left behind (``shapes()["left"]``)."""
+    return [np.array(getattr(b, "feet", np.zeros((0, 3))), float).reshape(-1, 3) for b in bufs]

@@ -7614,7 +7614,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                     "bare ground")
     sea_floor_left: BoolProperty(
         name="Things people left behind", default=False, update=_world_changed,
-        description="Puts an old anchor, a piece of rope or chain, a tyre and a lobster pot here and there on the "
+        description="Puts old anchors, a piece of rope or chain, a tyre and a lobster pot here and there on the "
                     "ocean floor")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,

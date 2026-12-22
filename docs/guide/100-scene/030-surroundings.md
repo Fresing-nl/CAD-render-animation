@@ -142,14 +142,18 @@ seaweed: what you see in the cut-away looks like a real one. New projects have i
   boulders** (half sunk in, each in its small hollow), **Mud** (smooth and dark, with burrows) or **Rock** (ledges and
   cracks, sand in the low places);
 - **How much lies on it**: more or fewer stones, shells and plants. Halfway is usual for that floor, 0 is bare ground;
-- **Things people left behind** (off): an old anchor, a piece of rope or chain, a tyre, a lobster pot here and there.
+- **Things people left behind** (off): an old anchor with its stock, a ship's anchor, a piece of rope or chain, a tyre, a
+  lobster pot here and there.
 
 <img src="img/view_ocean_floor.jpg" alt="Stones and boulders on the seabed under a cable" width="700">
 
 You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, and so does
 the ground round every part that stands on the seabed. A pile gets the hollow the current digs round it. While a ship
 lays cable, new ground keeps coming in ahead; it never repeats, and the same film looks the same every time you render it.
-Seaweed grows on the stones down to about 35 m (115 ft): it needs light.
+
+Stones come rounded, sharp-edged, as flat slabs and broken, in grey, brown, reddish and light. Weed grows on them in
+patches, all bent by the current, each kind as deep as the light allows: short green turf to about 10 m (33 ft), kelp to
+18 m (59 ft), bushy brown weed to 20 m (66 ft), fine red weed to 30 m (98 ft). Deeper there is none.
 
 The deeper the water, the dimmer and bluer the seabed – also with the switch off, where the sand used to glow. The 3D
 view shows the ground and the boulders; the small things come in the Rendered view and in renders. The web 3D model keeps

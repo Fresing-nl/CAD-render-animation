@@ -55,7 +55,7 @@ The ocean floor looks like a real one wherever it shows: in the cut-away, and la
 | Scour at a pile | 1.3 x the pile's width is the design guidance, measured ~1.05 and up to 0.44 x ([WES 2025](https://wes.copernicus.org/articles/10/2189/2025/wes-10-2189-2025.pdf), [Garcia 2025](https://tethys.pnnl.gov/sites/default/files/publications/Garcia_et_al_2025.pdf)) | 0.22 x, at most 1 m: shallower on purpose, a deep hole hides the pile's foot |
 
 At 3 m a viewer must see ripples, shells and pebbles; at 20 m stones, their hollows, patches of coarser ground; at 100 m the
-patches, the long waves and the boulders. No source found for how deep seaweed grows (12–35 m here: an assumption).
+patches, the long waves and the boulders. How deep the plants grow: round 2.
 
 **What changed**
 
@@ -87,9 +87,38 @@ Faults found on the way and fixed, each with a test: stones gone when the whole 
 stone shapes after a save, open and change.
 
 Pictures: `tasks/0805/` – `floor_*.jpg`, `monopile.jpg`, `close.jpg` (before beside after), `left_behind.jpg`, `lay_4s.mp4`.
-GitHub: lane run 50950417693 green (before the last speed and shapes fixes). The `[full run]` waits for the owner's OK.
+GitHub: lane runs 50950417693 and 50957792608 green (round 1). The `[full run]` waits for the owner's OK. 0638 is merged (0.2.625): merge `main` first.
 
-**Owner's OK to the pictures:** waiting.
+**Round 2** (`tasks/0805/ROUND2.md`; the owner on the first pictures: better anchor, more variety in plants and rocks)
+
+- **Anchors, two kinds:** an old one with its stock (tapered shank, bent stock with balls, curved arms with palms, one arm dug in, ring,
+  shackle) and a stockless ship's anchor (heavy head, two flukes). Rust in layers, crusts, weed, chain links running into the sand.
+  The rope is laid in three strands with a frayed end, the tyre has tread and sand in it, the lobster pot slats and a net.
+- **Plants, four kinds of three shapes each,** on the stones, in patches, bent over to the same side by the current:
+
+| Plant | Whole down to · none from | Source |
+| --- | --- | --- |
+| Short green turf | 6 · 10 m | green threads 0–10 m ([MarLIN 157](https://www.marlin.ac.uk/habitats/detail/157)) |
+| Kelp | 8 · 18 m | kelp forest gives way to dense red weed from about 15 m ([MarLIN 171](https://www.marlin.ac.uk/habitats/detail/171)); 18 m is an assumption |
+| Bushy brown weed | 10 · 20 m | sea oak 0–20 m ([MarLIN 258](https://www.marlin.ac.uk/habitats/detail/258)) |
+| Fine red weed | 18 · 30 m | an assumption (deeper than kelp, as MarLIN 171 says) |
+
+  Where each starts to thin out is an assumption too. Below 30 m the stones carry only pale crusts.
+- **Stones:** 14 shapes (worn round, sharp-edged, slabs in layers, broken with the piece beside it) in 8 colours, bare or
+  overgrown, sand on the lee side; many small, few large, in heaps. Neighbouring places never take the same shape.
+- The cable's clear way counts how far a plant can bend over.
+
+| Check (4-core web machine, no graphics card) | Result |
+| --- | --- |
+| Render time, close-up of the ground (plain 15.2 s) | Rock 18.5, Mud 18.0 s = 1.2 x; at 360 x 200: Boulders 8.9, Sand 8.6 s against 8.0 s = 1.1 x |
+| Render time, worst case: one big boulder fills the picture at 3 m | 15.8 / 18.0 s against 13.3 / 12.5 s = 1.3 x (single runs 1.2–1.45); a plain grey boulder without plants costs the same |
+| Playing the lay film, real app, Material view, per frame | 197–199 ms against 184–204 ms plain (median 187) = 1.05 x |
+| A real cable, 500 m laid, most stones, 3D-view set of things | the bed under it flat; nearest thing 1.2 m or more |
+| Tests of the floor / PC-check line | 25 passed / OK |
+
+Pictures: `tasks/0805/round2_*.jpg` (before beside after).
+
+**Owner's OK to the pictures:** round 1 not OK; round 2 waiting.
 
 **Open points / follow-up tasks**
 

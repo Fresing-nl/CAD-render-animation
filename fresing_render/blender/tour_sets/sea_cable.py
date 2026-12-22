@@ -196,7 +196,7 @@ def _check_sea_floor(scene):
 
 stop("sea_floor", MOTION, "sea_cable", "A detailed ocean floor",
      "The seabed in the cut-away is a real one: stones and boulders half sunk in the sand, each in its small hollow, "
-     "gravel and shells between them, some seaweed, here and there an old rope or a tyre. The strip under the cable is "
+     "gravel and shells between them, kelp and other weed on them, here and there an old anchor or a tyre. The strip under the cable is "
      "clear and flat. In Background & surroundings, under Water depth, switch Detailed ocean floor off for the plain "
      "sand, or pick Sand, Gravel and stones, Mud or Rock. (Rendered view, or Render image: the 3D view draws the "
      "boulders only.)",

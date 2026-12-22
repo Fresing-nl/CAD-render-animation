@@ -26,7 +26,7 @@ import numpy as np
 from ..core import ocean_floor as F
 from . import build
 
-VERSION = 1                                 # of the node groups and materials: raise it when one changes
+VERSION = 2                                 # of the node groups and materials: raise it when one changes
 SHAPES = "FR floor shapes"
 WAYS = "FR Sea: floor ways"
 MOD = "FR ocean floor"
@@ -34,6 +34,7 @@ RIM = "FR floor rim"                        # on the soil section and the water 
 LIGHT = "fr_bed_light"                      # object property (RGB): core.ocean_floor.bed_light
 BOX = "fr_bed_box_"                         # + o, u, s: object properties, the cut-away's walls (``set_light``)
 BEHIND = (0.10, 0.70, 0.90)                 # the share of the bed's light behind them
+GROW = "fr_bed_grow"                        # object property: 0 … 1, how much green and olive growth the light allows
 LOOK = "fr_look"                            # point attribute of the ground: (coarse patches, clouds, the ripples' bend)
 PLAIN = "fr_floor_ring"                     # point attribute of the plain square: (x ±1, y ±1, 1 = inner corner)
 SINK = 0.08                                 # m: the window's edge ends this far under the plain square
@@ -162,7 +163,7 @@ def _points_group():
     ``size`` (m), ``r1`` / ``r2`` (0 … 1)."""
     ng, b, G, out = _tree("FR floor points", (
         ("geo", "Ways"), ("v", "Centre"), ("f", "Size X"), ("f", "Size Y"), ("f", "Cell"), ("i", "Seed"), ("f", "Share"),
-        ("f", "Gravel"), ("f", "Size Min"), ("f", "Size Max"), ("f", "Reach"), ("b", "On")), (("geo", "Points"),))
+        ("f", "Gravel"), ("f", "Size Min"), ("f", "Size Max"), ("f", "Reach"), ("b", "On"), ("f", "Group")), (("geo", "Points"),))
     if b is None:
         return ng
     cell = G["Cell"]
@@ -202,12 +203,15 @@ def _points_group():
     geo = pts.outputs[0]
     # (the numbers are kept before any point goes: they come from the cell, by the point's index)
     ratio = b.math("DIVIDE", G["Size Max"], G["Size Min"])
-    geo = b.store(geo, "size", b.mul(G["Size Min"], b.math("POWER", ratio, b.math("POWER", rand(3), 1.4))))
+    geo = b.store(geo, "size", b.mul(G["Size Min"], b.math("POWER", ratio, b.math("POWER", rand(3), 2.0))))
     geo = b.store(geo, "r1", rand(4))
     geo = b.store(geo, "r2", rand(5))
+    geo = b.store(geo, "cell", b.add(b.mul(i, 3.0), b.mul(j, 5.0)))      # (picks a shape no neighbouring cell has)
     pos = b.new("GeometryNodeInputPosition").outputs[0]
     p = b.sep(pos)
     odds = b.mul(G["Share"], b.math("MULTIPLY_ADD", _coarse(b, pos, G["Gravel"]), 0.9, 0.55))
+    heaps = b.ramp(b.noise(b.vec("ADD", pos, (31.0, 7.0, 0.0)), 0.30, 1.0), 0.40, 0.60, 0.25, 1.75, True)
+    odds = b.mul(odds, b.add(b.mul(G["Group"], b.math("SUBTRACT", heaps, 1.0)), 1.0))
     near = b.new("GeometryNodeProximity", target_element="FACES")
     b.put(near.inputs[0], G["Ways"])
     clear = b.math("GREATER_THAN", near.outputs["Distance"], b.mul(b.attr("size"), G["Reach"]))
@@ -244,7 +248,7 @@ def _set_group():
     b.put(move.inputs["Translation"], centre)
     pts = b.call(_points_group(), Ways=move.outputs[0], Centre=centre, Size_X=G["Size X"], Size_Y=G["Size Y"],
                  Cell=F.CELLS["boulders"], Seed=F.SEEDS["boulders"], Share=G["Boulders"], Gravel=G["Gravel"],
-                 Size_Min=G["Boulder Min"], Size_Max=G["Boulder Max"], Reach=0.75, On=True)[0]
+                 Size_Min=G["Boulder Min"], Size_Max=G["Boulder Max"], Reach=0.75, On=True, Group=0.6)[0]
     b.put(out.inputs[0], move.outputs[0])
     b.put(out.inputs[1], centre)
     b.put(out.inputs[2], pts)
@@ -392,9 +396,9 @@ def _ground_group():
 def _things_group():
     """The stones object's modifier: everything that lies on the ground, as instances of the shapes."""
     ng, b, G, out = _tree("FR floor things", (
-        ("geo", "Geometry"), *_FLOOR_INS, ("f", "Pebbles"), ("f", "Shells"), ("f", "Stones"), ("f", "Weed"),
-        ("b", "Left"), ("col", "Rocks"), ("col", "View rocks"), ("col", "Shell shapes"), ("col", "Weed shapes"),
-        ("col", "Left shapes")), (("geo", "Geometry"),))
+        ("geo", "Geometry"), *_FLOOR_INS, ("f", "Pebbles"), ("f", "Shells"), ("f", "Stones"), *(("f", p) for p in F.PLANTS),
+        ("b", "Left"), ("col", "Rocks"), ("col", "View rocks"), ("col", "Shell shapes"),
+        ("col", "Left shapes"), ("col", "Feet"), ("col", "Left feet"), *(("col", p + " shapes") for p in F.PLANTS)), (("geo", "Geometry"),))
     if b is None:
         return ng
     bed = _own_place(b)
@@ -436,7 +440,8 @@ def _things_group():
         b.put(n.inputs["Instance"], what)
         n.inputs["Pick Instance"].default_value = True
         idx = b.new("FunctionNodeFloatToInt", rounding_mode="FLOOR")
-        b.put(idx.inputs[0], b.mul(b.math("FRACT", b.mul(b.attr(pick), 91.7)), count - 0.001))
+        b.put(idx.inputs[0], b.add(b.math("FLOORED_MODULO", b.attr("cell"), float(count)), 0.25) if pick == "cell" else
+              b.mul(b.math("FRACT", b.mul(b.attr(pick) if isinstance(pick, str) else pick, 91.7)), count - 0.001))
         b.put(n.inputs["Instance Index"], idx.outputs[0])
         b.put(n.inputs["Rotation"], turn)
         b.put(n.inputs["Scale"], scale)
@@ -452,36 +457,72 @@ def _things_group():
     gone = b.ramp(b.vec("DISTANCE", pos, eye), F.NEAR[0], F.NEAR[1], 1.0, 0.0, True)
     rocks = b.switch(view, shapes(G["Rocks"]), shapes(G["View rocks"]))
 
-    def cells(kind, share, lo_hi, reach, on=True, near=False):
+    def cells(kind, share, lo_hi, reach, on=True, near=False, group=1.0):
         half = F.NEAR[1]
         return b.call(_points_group(), Ways=ways, Centre=b.comb(es["X"], es["Y"], 0.0) if near else centre,
                       Size_X=2 * half if near else G["Size X"], Size_Y=2 * half if near else G["Size Y"],
                       Cell=F.CELLS[kind], Seed=F.SEEDS[kind], Share=share, Gravel=G["Gravel"], Size_Min=lo_hi[0],
-                      Size_Max=lo_hi[1], Reach=reach, On=on)[0]
+                      Size_Max=lo_hi[1], Reach=reach, On=on, Group=group)[0]
     made = []
     bp, bt = placed(boulders, F.SUNK["boulders"], 0.25)
-    made.append(put(bp, bt, rocks, F.VARIANTS["rock"], full))
+    made.append(put(bp, bt, rocks, F.VARIANTS["rock"], full, "cell"))
     full_picture = b.new("FunctionNodeBooleanMath", operation="NOT")         # (the 3D view plays: boulders only)
     b.put(full_picture.inputs[0], view)
     sp, st = placed(cells("stones", G["Stones"], F.SIZES["stones"], 0.75, full_picture.outputs[0]), F.SUNK["stones"], 0.35)
-    made.append(put(sp, st, rocks, F.VARIANTS["rock"], full))
-    # seaweed on the boulders and the bigger stones: all of it bent the same way by the current
-    for pts, least, tall, part in ((bp, 0.0, 0.42, 1.0), (sp, 0.26, 0.75, 0.4)):
-        up = b.new("GeometryNodeSetPosition")
-        b.put(up.inputs["Geometry"], pts)
-        b.put(up.inputs["Offset"], b.comb(0.0, 0.0, b.mul(size, 0.12)))
-        grows = b.mul(b.math("LESS_THAN", b.math("FRACT", b.mul(b.attr("r2"), 37.7)), b.mul(G["Weed"], part)),
-                      b.math("GREATER_THAN", size, least))
-        lean = b.comb(0.0, 0.0, b.mul(b.math("SUBTRACT", b.attr("r1"), 0.5), 1.1))
-        tallness = b.mul(b.math("MULTIPLY_ADD", full, tall, 0.12), b.ramp(edge, 1.0, 6.0))
-        made.append(put(up.outputs[0], lean, shapes(G["Weed shapes"]), F.VARIANTS["weed"], tallness, "r2", grows))
+    made.append(put(sp, st, rocks, F.VARIANTS["rock"], full, "cell"))
     inside = b.math("GREATER_THAN", edge, 0.0)
     for kind, share, what, n, flat in (("pebbles", G["Pebbles"], rocks, F.VARIANTS["rock"], 0.5),
                                        ("shells", G["Shells"], shapes(G["Shell shapes"]), F.VARIANTS["shell"], 0.4)):
         p, t = placed(cells(kind, share, F.SIZES[kind], 1.0, close.outputs[0], True), F.SUNK[kind], flat)
         made.append(put(p, t, what, n, b.mul(size, gone), "r2", inside))
-    lp, lt = placed(cells("left", F.LEFT_SHARE, (1.0, 1.0001), F.LEFT_REACH, G["Left"]), 0.30, 0.0)
-    made.append(put(lp, lt, shapes(G["Left shapes"]), len(F.LEFT), full, "r2"))
+    lp, lt = placed(cells("left", F.LEFT_SHARE, (1.0, 1.0001), F.LEFT_REACH, G["Left"], group=0.0), 0.30, 0.0)
+    made.append(put(lp, lt, shapes(G["Left shapes"]), len(F.LEFT), full, "cell"))
+
+    # the plants: each stone's feet (its own shape's) as points; which plant stands there comes from the place on the bed
+    # (every kind in patches of its own), the stone's size and the foot's own number – never from a count of points
+    def feet(points, turn, what, count):
+        real = b.new("GeometryNodeRealizeInstances")
+        b.put(real.inputs[0], put(points, turn, what, count, full, "cell"))
+        return real.outputs[0]
+    on_rock = b.join(feet(bp, bt, shapes(G["Feet"]), F.VARIANTS["rock"]), feet(sp, st, shapes(G["Feet"]), F.VARIANTS["rock"]))
+    on_left = feet(lp, lt, shapes(G["Left feet"]), len(F.LEFT))
+    near = b.new("GeometryNodeProximity", target_element="FACES")
+    b.put(near.inputs[0], ways)
+    xy = b.sep(pos)
+    b.put(near.inputs["Sample Position"], b.comb(xy["X"], xy["Y"], 0.0))
+    own = b.add(b.add(b.mul(b.attr("r1"), 61.3), b.mul(b.attr("r2"), 23.9)), b.mul(b.attr("foot"), 0.618))
+    small = []
+    for k, plant in enumerate(F.PLANTS):
+        lo, hi = F.PLANT_SIZE[plant]
+
+        def rand(n):
+            return b.math("FRACT", b.mul(b.math("SINE", b.add(own, 7.7 * k + 2.3 * n)), 917.3))
+        fine = plant in ("red", "turf")
+        tall = b.math("MULTIPLY_ADD", rand(1), hi - lo, lo)
+        if plant != "turf":                 # (a small stone does not hold a big plant)
+            tall = b.mul(tall, b.ramp(size, F.PLANT_ON[plant], 1.3, 0.55, 1.0))
+        patch = b.ramp(b.noise(b.vec("ADD", pos, (13.0 * k, 29.0 * k + 5.0, 0.0)), 0.24, 1.0), 0.42, 0.56, 0.06, 1.0, True)
+        room = b.math("LESS_THAN", b.attr("foot"), {"kelp": 2.5, "bush": 3.5}.get(plant, 99.0))
+        clear = b.math("GREATER_THAN", near.outputs["Distance"], b.mul(tall, 1.25))    # (never over a cable)
+        grows = b.mul(b.mul(room, clear), b.mul(b.math("GREATER_THAN", size, F.PLANT_ON[plant]), inside))
+        grows = b.mul(grows, b.math("LESS_THAN", rand(2), b.mul(b.mul(G[plant], patch), {"red": 0.42, "turf": 0.8}.get(plant, 0.75))))
+        lean = b.comb(0.0, 0.0, b.mul(b.math("SUBTRACT", rand(3), 0.5), 0.9))
+        scale = b.mul(tall, b.ramp(edge, 1.0, 6.0))
+        if fine:
+            scale = b.mul(scale, gone)
+        if plant == "turf":                 # a mat, as wide as the stone gives room
+            wide = b.mul(b.math("MINIMUM", b.mul(size, 0.17), 0.16), gone)
+            scale = b.comb(wide, wide, scale)
+        what, n = shapes(G[plant + " shapes"]), F.VARIANTS[plant]
+        if fine:                            # (not in the 3D view, which plays: a switch leaves them unworked there)
+            small.append(put(on_left, lean, what, n, scale, rand(4), grows))
+            small.append(put(on_rock, lean, what, n, scale, rand(4), grows))
+        else:
+            made.append(put(on_rock, lean, what, n, scale, rand(4), grows))
+    only = b.new("GeometryNodeSwitch", input_type="GEOMETRY")
+    b.put(only.inputs["Switch"], view)
+    b.put(only.inputs["False"], b.join(*small))
+    made.append(only.outputs[0])
     b.put(out.inputs[0], b.join(*made))
     return ng
 
@@ -557,6 +598,7 @@ def lit(b, colour):
 def set_light(ob, s, box) -> None:
     """The object's light (and where the cut-away's walls are) for :func:`lit`."""
     ob[LIGHT] = light_of(s)
+    ob[GROW] = F.plant_share("red", float(s.sea_depth), 1.0)
     ob[BOX + "o"] = (*box["origin"][:2], 0.0) if box else (0.0, 0.0, 0.0)
     ob[BOX + "u"] = (*box["dir"][:2], 0.0) if box else (1.0, 0.0, 0.0)
     ob[BOX + "s"] = (float(box["length"]), float(box["width"]) / 2, 1.0) if box else (0.0, 0.0, 0.0)
@@ -653,39 +695,95 @@ def _draw_ground(f: F.Floor):
     return draw
 
 
+STONE = ((0.105, 0.108, 0.110), (0.30, 0.285, 0.255), (0.165, 0.100, 0.052), (0.27, 0.105, 0.060), (0.185, 0.170, 0.135),
+         (0.055, 0.058, 0.062), (0.38, 0.34, 0.27), (0.155, 0.135, 0.110))      # grey, light, brown, reddish … per stone
+LOOKS = {   # two colours, grain per metre, bump m, roughness
+    "rock": (STONE[0], STONE[4], 5.0, 0.10, 0.9),
+    "shell": ((0.16, 0.15, 0.14), (0.62, 0.55, 0.45), 9.0, 0.01, 0.55),
+    "kelp": ((0.075, 0.040, 0.008), (0.30, 0.19, 0.035), 7.0, 0.0, 0.8),
+    "bush": ((0.050, 0.040, 0.010), (0.19, 0.125, 0.028), 9.0, 0.0, 0.85),
+    "red": ((0.13, 0.010, 0.018), (0.42, 0.060, 0.070), 7.0, 0.0, 0.85),
+    "turf": ((0.030, 0.085, 0.012), (0.13, 0.27, 0.045), 9.0, 0.0, 0.85),
+    "iron": ((0.040, 0.020, 0.013), (0.24, 0.085, 0.026), 9.0, 0.020, 0.95),
+    "rope": ((0.10, 0.092, 0.060), (0.27, 0.25, 0.18), 30.0, 0.006, 0.95),
+    "rubber": ((0.012, 0.012, 0.012), (0.050, 0.048, 0.042), 12.0, 0.004, 0.8),
+    "sand": (F.SAND[0], F.SAND[1], 14.0, 0.006, 0.95),
+    "wood": ((0.045, 0.034, 0.022), (0.15, 0.115, 0.070), 14.0, 0.006, 0.9),
+    "net": ((0.020, 0.075, 0.065), (0.055, 0.15, 0.12), 20.0, 0.0, 0.9)}
+
+
 def _draw_thing(kind: str):
-    looks = {   # two colours, grain per metre, bump m, roughness
-        "rock": ((0.040, 0.040, 0.038), (0.22, 0.185, 0.135), 5.0, 0.05, 0.85),
-        "shell": ((0.16, 0.15, 0.14), (0.62, 0.55, 0.45), 9.0, 0.01, 0.55),
-        "weed": ((0.085, 0.070, 0.016), (0.24, 0.17, 0.040), 5.0, 0.0, 0.55),
-        "iron": ((0.055, 0.026, 0.014), (0.19, 0.080, 0.032), 22.0, 0.012, 0.95),
-        "rope": ((0.09, 0.085, 0.065), (0.20, 0.19, 0.15), 40.0, 0.012, 0.95),
-        "rubber": ((0.014, 0.014, 0.014), (0.055, 0.053, 0.045), 12.0, 0.004, 0.85),
-        "wood": ((0.050, 0.038, 0.025), (0.13, 0.10, 0.065), 14.0, 0.006, 0.9),
-        "net": ((0.020, 0.060, 0.055), (0.045, 0.12, 0.10), 20.0, 0.0, 0.9)}
-    dark, pale, grain, tall, rough = looks[kind]
+    dark, pale, grain, tall, rough = LOOKS[kind]
 
     def draw(t, b):
         from .surroundings import _mix_color, _principled
-        co = b.new("ShaderNodeTexCoord").outputs["Object"]
+        at = b.new("ShaderNodeTexCoord").outputs["Object"]
         own = b.new("ShaderNodeObjectInfo").outputs["Random"]
-        co = b.vec("ADD", co, b.comb(b.mul(own, 37.0), b.mul(own, 11.0), 0.0))
-        n = b.noise(co, grain, 5.0, 0.62)
-        fac = b.clamp(b.add(b.mul(b.ramp(n, 0.3, 0.7), 0.55), b.mul(own, 0.45)))
-        col = _mix_color(t, fac, dark, pale)
-        if kind == "rock":                   # silt on what faces up, growth in patches
-            up = b.sep(b.new("ShaderNodeNewGeometry").outputs["Normal"])["Z"]
-            col = _mix_color(t, b.mul(b.ramp(up, 0.55, 0.95), b.ramp(n, 0.4, 0.6, 0.15, 0.6)), col, F.SAND[1])
-            grown = b.ramp(b.noise(co, 2.2, 3.0, 0.6), 0.52, 0.62, 0.0, 0.6)
-            col = _mix_color(t, grown, col, (0.055, 0.060, 0.026))
+        co = b.vec("ADD", at, b.comb(b.mul(own, 37.0), b.mul(own, 11.0), 0.0))
+        n = b.noise(co, grain, {"rock": 3.0, "iron": 4.0}.get(kind, 2.0), 0.62)      # (under the bump: worked out 3 times)
+        high = n
         normal = None
+        if kind in ("rock", "iron"):
+            face = b.sep(b.new("ShaderNodeNewGeometry").outputs["Normal"])
+            big = b.noise(co, 2.2, 2.0, 0.6)
+            grow = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=GROW).outputs["Fac"]
+
+        def lot(k):                          # another random number of this one's own
+            return b.math("FRACT", b.mul(own, k))
+        if kind == "rock":
+            stops = b.new("ShaderNodeValToRGB")
+            r = stops.color_ramp
+            r.interpolation = "CONSTANT"
+            for i, c in enumerate(STONE):
+                e = r.elements[i] if i < 2 else r.elements.new(i / len(STONE))
+                e.position, e.color = i / len(STONE), (*c, 1.0)
+            b.put(stops.inputs[0], lot(53.0))
+            col = b.vec("SCALE", stops.outputs[0], scale=b.mul(b.ramp(n, 0.28, 0.72, 0.45, 1.5), b.math(
+                "MULTIPLY_ADD", lot(19.0), 0.5, 0.75)))
+            # growth on what faces up, on two stones of three: olive, green or pink crusts
+            crust = _mix_color(t, b.math("GREATER_THAN", lot(31.0), 0.62), (0.060, 0.066, 0.020), (0.045, 0.085, 0.022))
+            crust = _mix_color(t, b.math("GREATER_THAN", lot(31.0), 0.84), crust, (0.22, 0.095, 0.095))
+            crust = _mix_color(t, grow, (0.20, 0.165, 0.115), crust)         # (too deep for weed: pale small animals)
+            much = b.ramp(lot(7.0), 0.30, 0.75, 0.0, 0.85)
+            where = b.ramp(b.add(big, b.mul(face["Z"], 0.16)), 0.56, 0.66)
+            col = _mix_color(t, b.mul(much, where), col, crust)
+            # sand: a dusting on flat tops, and drifted up against the lee side (the current runs to +x)
+            lee = b.mul(b.ramp(face["X"], 0.05, 0.55), b.ramp(b.sep(at)["Z"], 0.03, 0.17, 1.0, 0.0))
+            top = b.mul(b.ramp(face["Z"], 0.80, 0.97), b.ramp(n, 0.42, 0.62, 0.0, 0.55))
+            col = _mix_color(t, b.math("MAXIMUM", top, b.mul(lee, b.ramp(n, 0.30, 0.52, 0.5, 1.0))), col, F.SAND[1])
+            # its relief grows with its size (a boulder with a pebble's bumps looks like plastic), finer grain on top
+            m = b.new("ShaderNodeAttribute", attribute_type="INSTANCER", attribute_name="size").outputs["Fac"]
+            fine = b.noise(b.vec("SCALE", co, scale=m), 13.0, 2.0, 0.65)
+            high = b.add(b.mul(n, m), b.mul(fine, 0.22))
+            col = b.vec("SCALE", col, scale=b.ramp(fine, 0.3, 0.7, 0.72, 1.22))
+        elif kind == "iron":                 # rust in layers: dark scale, orange where it flaked off, pale crusts, growth
+            flake = b.ramp(big, 0.46, 0.50)
+            col = _mix_color(t, b.ramp(n, 0.32, 0.68), dark, (0.115, 0.042, 0.018))
+            col = _mix_color(t, flake, col, _mix_color(t, b.ramp(n, 0.35, 0.65), (0.16, 0.050, 0.016), pale))
+            spots = b.noise(co, 26.0, 0.0, 0.5, "ShaderNodeTexNoise")
+            col = _mix_color(t, b.mul(b.ramp(spots, 0.68, 0.71), b.ramp(big, 0.50, 0.60)), col, (0.42, 0.38, 0.30))
+            col = _mix_color(t, b.mul(b.ramp(b.add(big, b.mul(face["Z"], 0.12)), 0.60, 0.68), 0.8), col,
+                             _mix_color(t, grow, (0.20, 0.165, 0.115), (0.050, 0.060, 0.022)))
+            low = b.mul(b.ramp(face["Z"], 0.6, 0.95), b.ramp(n, 0.45, 0.6, 0.0, 0.6))
+            col = _mix_color(t, low, col, F.SAND[1])
+            high = b.add(b.mul(n, 0.7), b.mul(flake, 0.30))
+        else:
+            fac = b.clamp(b.add(b.mul(b.ramp(n, 0.3, 0.7), 0.5), b.mul(own, 0.5)))
+            col = _mix_color(t, fac, dark, pale)
         if tall:
             bump = b.new("ShaderNodeBump")
             bump.inputs["Distance"].default_value = tall
-            b.put(bump.inputs["Height"], n)
+            b.put(bump.inputs["Height"], high)
             normal = bump.outputs["Normal"]
-        shader = _principled(t, lit(b, col), rough, normal=normal)
-        if kind == "weed":                   # thin leaves: the light comes through
+        if kind == "rock" or kind in F.PLANTS:         # no shine under water, and less work per ray
+            matt = b.new("ShaderNodeBsdfDiffuse")
+            b.put(matt.inputs["Color"], lit(b, col))
+            if normal is not None:
+                b.put(matt.inputs["Normal"], normal)
+            shader = matt.outputs[0]
+        else:
+            shader = _principled(t, lit(b, col), rough, normal=normal)
+        if kind in F.PLANTS:                 # thin leaves: the light comes through
             thin = b.new("ShaderNodeBsdfTranslucent")
             b.put(thin.inputs["Color"], lit(b, col))
             mix = b.new("ShaderNodeMixShader")
@@ -716,8 +814,19 @@ def _mesh(name: str, buf, cut: bool):
         me.materials.append(thing_material(k, cut))
     me.polygons.foreach_set("material_index", np.array([kinds.index(m) for m in buf.m], np.int32))
     me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+    if not set(kinds) & set(F.PLANTS):
+        me.set_sharp_from_angle(angle=math.radians(38))
     me["fr_floor_kinds"] = ",".join(kinds)
     me.update()
+    return me
+
+
+def _feet_mesh(name: str, points):
+    """Points only: where plants stand on one shape, each with its number (``foot``)."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(np.asarray(points, float).tolist(), [], [])
+    me.attributes.new("foot", "FLOAT", "POINT").data.foreach_set("value", np.arange(len(points), dtype=np.float32))
+    me["fr_floor_kinds"] = ""
     return me
 
 
@@ -732,13 +841,15 @@ def _shapes(s, box, cut: bool) -> dict:
         top["fr_floor_v"] = VERSION
         top.use_fake_user = True             # (in no scene: a save would drop it, and a second set was made after opening)
         sets = F.shapes()
-        sets["view rock"] = [F.view_rock()] * F.VARIANTS["rock"]
+        sets["view rock"] = [F.stone(i, "VIEW") for i in range(F.VARIANTS["rock"])]
+        sets["feet"] = [F.feet(i) for i in range(F.VARIANTS["rock"])]
+        sets["left feet"] = F.left_feet(sets["left"])
         for group, bufs in sets.items():
             col = bpy.data.collections.new(f"{SHAPES} {group}")
             top.children.link(col)
             for i, buf in enumerate(bufs):
                 name = f"FR floor {group} {i:02d}"
-                ob = bpy.data.objects.new(name, _mesh(name, buf, cut))
+                ob = bpy.data.objects.new(name, _feet_mesh(name, buf) if group.endswith("feet") else _mesh(name, buf, cut))
                 ob[sur.TAG] = "floor_shape"
                 col.objects.link(ob)
     out = {}
@@ -747,7 +858,7 @@ def _shapes(s, box, cut: bool) -> dict:
         for ob in col.objects:
             set_light(ob, s, box)
             sur._set_cut_attrs(ob, box if cut else None)
-            for i, k in enumerate(ob.data["fr_floor_kinds"].split(",")):
+            for i, k in enumerate(filter(None, ob.data["fr_floor_kinds"].split(","))):
                 mat = thing_material(k, cut)
                 if ob.data.materials[i] != mat:
                     ob.data.materials[i] = mat
@@ -966,9 +1077,10 @@ def make(s, col, root, level: float, box, ground: bool) -> dict:
     sh = _shapes(s, box, ground)
     _modifier(things, MOD, _things_group(), {
         **values, "Pebbles": F.share("pebbles", f, much), "Shells": F.share("shells", f, much),
-        "Stones": F.share("stones", f, much), "Weed": F.weed_share(float(s.sea_depth), much), "Left": bool(s.sea_floor_left),
-        "Rocks": sh["rock"], "View rocks": sh["view rock"], "Shell shapes": sh["shell"], "Weed shapes": sh["weed"],
-        "Left shapes": sh["left"]})
+        "Stones": F.share("stones", f, much), "Left": bool(s.sea_floor_left),
+        "Rocks": sh["rock"], "View rocks": sh["view rock"], "Shell shapes": sh["shell"], "Left shapes": sh["left"],
+        "Feet": sh["feet"], "Left feet": sh["left feet"], **{p + " shapes": sh[p] for p in F.PLANTS},
+        **{p: F.plant_share(p, float(s.sea_depth), much) for p in F.PLANTS}})
     return {"bed": bed, "stones": things, "values": values}
 
 

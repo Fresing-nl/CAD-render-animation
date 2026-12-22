@@ -13575,6 +13575,12 @@
    ],
    "kind": "derived"
   },
+  "fr_bed_grow": {
+   "files": [
+    "blender/ocean_floor.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bed_keyed_at": {
    "files": [
     "blender/paths_sea.py"

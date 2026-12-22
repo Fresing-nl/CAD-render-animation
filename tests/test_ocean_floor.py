@@ -28,7 +28,12 @@ def test_how_much_goes_from_nothing_to_more_than_the_floors_own():
             assert F.share(kind, f, 0) == 0
             assert F.share(kind, f, 0.5) == pytest.approx(min(getattr(f, kind), 0.95))
             assert F.share(kind, f, 0.5) <= F.share(kind, f, 1) <= 0.95
-    assert F.weed_share(10) > 0 and F.weed_share(60) == 0 and F.weed_share(10, 0) == 0
+
+
+def test_each_plant_has_its_own_depth():
+    grows = {d: [p for p in F.PLANTS if F.plant_share(p, d) > 0] for d in (6, 15, 25, 60)}
+    assert grows == {6: list(F.PLANTS), 15: ["kelp", "bush", "red"], 25: ["red"], 60: []}
+    assert F.plant_share("kelp", 5, 0) == 0
 
 
 def test_window_holds_the_box_with_a_margin():
@@ -78,6 +83,29 @@ def test_shapes_are_whole_and_the_same_every_time():
             assert max(max(f) for f in m.f) < len(v)
             if group == "left":
                 assert np.hypot(v[:, 0], v[:, 1]).max() <= F.LEFT_REACH
+
+
+def test_stones_differ_and_none_like_its_neighbour():
+    n = F.VARIANTS["rock"]
+    assert all((3 * i + 5 * j) % n for i in (-1, 0, 1) for j in (-1, 0, 1) if (i, j) != (0, 0))
+    assert all((3 * i + 5 * j) % len(F.LEFT) for i in (-1, 0, 1) for j in (-1, 0, 1) if (i, j) != (0, 0))
+    assert set(F.ROCKS) == {"round", "sharp", "slab", "broken"}
+    tops = []
+    for i in range(n):
+        v = F.stone(i).verts()
+        assert np.ptp(v[:, :2], axis=0).max() == pytest.approx(1.0) and np.hypot(v[:, 0], v[:, 1]).max() < 0.7
+        assert v[:, 2].min() <= -0.119                                 # its foot is in the ground
+        tops.append(v[:, 2].max())
+        feet = F.feet(i)
+        assert len(feet) == F.FEET and all(np.linalg.norm(v - p, axis=1).min() < 0.02 for p in feet)
+    assert max(tops) > 2.5 * min(tops)
+
+
+def test_plants_lean_with_the_current():
+    for p in ("kelp", "bush", "red"):
+        for b in F.shapes()[p]:
+            v = b.verts()
+            assert v[:, 0].max() > 2 * -v[:, 0].min() and v[:, 0].max() < 1.25 and v[:, 2].min() > -0.05
 
 
 # ---- in Blender ------------------------------------------------------------------------------------------------------
@@ -167,7 +195,8 @@ def test_ground_and_things_slide_through_without_a_jump(bed):
     old = old[_inside(old[:, :3], box)]
     assert len(old) > 10
     for row in old:
-        assert np.abs(tb["rock"] - row).max(axis=1).min() < 0.003
+        off = np.abs(tb["rock"] - row)                                  # (its size within 2 %: at the box's end it still grows)
+        assert np.maximum(off[:, :3].max(axis=1), 0.15 * off[:, 3] / row[3]).min() < 0.003
 
 
 def test_500_m_of_lay_never_repeats_and_is_the_same_twice(bed):
@@ -199,8 +228,23 @@ def test_nothing_on_the_cables_way(bed):
         on = np.abs(p[:, 1] - 1.0) < 0.84
         assert on.sum() > 50 and np.abs(p[on, 2] - z0).max() < 1e-4      # flat where the cable lies
         for kind, t in _things().items():
-            half = 0.5 * t[:, 3] if kind not in ("left", "weed") else 0.0
+            half = 0.5 * t[:, 3] if kind not in ("left", *F.PLANTS) else 0.0
+            if kind in ("kelp", "bush", "red"):                          # as far as it can bend over
+                half = 1.2 * t[:, 3]
             assert (np.abs(t[:, 1] - 1.0) - half > 0.84 - 0.01).all(), kind
+
+
+def test_plants_stand_on_stones_in_their_depth(bed, scene):                          # noqa: F811
+    s = scene.fresing
+    for depth, kinds in ((6.0, set(F.PLANTS)), (45.0, set())):
+        s.sea_depth = depth
+        _apply(scene)
+        t = _things()
+        assert set(t) & set(F.PLANTS) == kinds
+        for k in kinds:
+            assert len({n for n in np.round(t[k][:, 3], 3)}) > 2         # not one size
+            d = [(np.hypot(*(t["rock"][:, :2] - p[:2]).T) - 0.62 * t["rock"][:, 3]).min() for p in t[k]]
+            assert max(d) < 0.02, k
 
 
 def test_a_pile_stands_in_its_hollow_and_nothing_stands_in_it(bed, scene):          # noqa: F811
