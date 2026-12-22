@@ -16,7 +16,7 @@ When a crane starts, stops or slews, its load follows a little late, swings and 
 
 # 0803a – The swing itself, worked out at Build (no button)
 
-**Who:** worker · **Model:** Opus · effort Medium (the prep solved the hard part) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (the prep solved the hard part) · **Status:** running (22 Dec) · **Branch:** the session's
 **Area:** new `core/swing.py`, new `blender/swing.py`; `blender/animation.py` (one call in `_bake`, one in `clear_keys`), `blender/joints.py`, `blender/props.py` (two fields at the end of `FRJoint`), `fields.json`, tests
 **Not:** `core/workshop_crane.py`, `blender/workshop_crane.py` (0626a runs there; c) · every panel, default and plan sheet (b, c) · cables and paths (0532g runs there)
 
