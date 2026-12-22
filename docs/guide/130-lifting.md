@@ -165,8 +165,8 @@ reach rings, the exclusion zone, the ground footprint and a plan sheet to print:
 2. **Gear.** **Sling**: chain (grade 8), wire rope or round slings (colour by WLL), 1, 2 or 4 legs, with their WLL
    per leg. **Shackles**: a bow shackle at each lift point (2–150 t). **Spreader**: none, a spreader beam (SB-10,
    SB-25, SB-50) or the lifting frame LF-20 for a 20 ft container – then two **Top legs** run from the hook to it and a
-   leg from each of its bottom padeyes down to a lift point. **Leg length**: hook (or the spreader's padeye) to the
-   shackle's pin; longer legs stand steeper and carry less each. With 3 or 4 legs, **3 / 4 legs** says how they are
+   leg from each of its bottom padeyes down to a lift point. **Leg length**: from where the legs come together – the
+   hook, the link that hangs in it, or the spreader's padeye – to the shackle's pin; longer legs stand steeper and carry less each. With 3 or 4 legs, **3 / 4 legs** says how they are
    planned to share the load (C3): *Two legs carry* (a rigid load, the usual rule), *Equal share* (only with
    equalisers) or *Share x 1.25* (offshore, DNV). Gear not picked when you hang: the smallest built-in chain sling and
    shackle that carry the legs' forces are picked and shown. The built-in gear is invented SAMPLE gear in usual size
@@ -190,6 +190,20 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
 - **C3** three or four legs: the largest leg force by the rule you picked, and the sling set's rating (2.1 x the leg
   WLL for legs up to 45° from vertical, 1.5 x up to 60°, not rated above 60°).
 - **C4** each shackle (and with a spreader its WLL and each bottom leg).
+
+**What hangs in the hook.** The slings are drawn as they really hang, and the box says it in one line ("In the hook: a
+link, 0.28 m below it"):
+
+- **One leg, or two soft slings**: their own eyes lie in the hook, side by side, pressed flat where they bear.
+- **Chain, or three and four legs**: a master link hangs in the hook and the legs in the link (four legs: two on each
+  of two links in it). The legs' length starts under the link, so the load hangs lower by the length of the link. The
+  angles and forces are those of the legs alone.
+- **A double hook**: the legs are shared over both horns, and the hook stays the way it stands. One leg hangs from a
+  shackle through the hole in its middle.
+- **At the load**: every leg ends round the bow of its shackle; the shackle's pin goes through the lift point.
+
+A link or an eye too small for the hook's steel is drawn in the next size that fits, and the box says that this hook needs
+a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
 
 **The ground.** Before it hangs a load, the app looks straight down under it (the ground, a deck, a truck bed – the
 crane, the load and its rigging are looked through): a load that would hang **into the ground** is refused, with how

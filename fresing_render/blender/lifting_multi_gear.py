@@ -21,6 +21,7 @@ counts it as ``MM.Crane.drop`` â€“ how far under the hook point the legs start â
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import bpy
 import numpy as np
@@ -32,6 +33,7 @@ from . import lifting
 from . import lifting_inhook as HK
 
 KEY = "fr_multi_gear"               # on every drawn piece: "link" | "leg" | "shackle" | "pin" (the empty a leg turns to)
+WIDE = "fr_multi_wide"              # on a leg: how thick it looks from afar (m), for the page
 NAME = "FR multi gear "
 
 
@@ -182,11 +184,12 @@ def _turned(parts, M) -> list:
     return [(lv, s, m.moved(M)) for lv, s, m in parts]
 
 
-def _leg(scene, it, name, parts, mats, parent, top, pin, F, target):
+def _leg(scene, it, name, parts, mats, parent, top, pin, F, target, size):
     """A leg from ``top`` to ``pin`` (both in the frame its ``parts`` are in, which lies at ``F`` against ``parent``)."""
     A = _along_y(np.asarray(pin, float) - top)
     A[:3, 3] = top
     ob = _object(scene, it, name, "leg", _turned(parts, np.linalg.inv(A)), mats, parent, F @ A)
+    ob[WIDE] = float(1.8 * size["d"] if "kind" not in size else size["d"])
     c = ob.constraints.new("STRETCH_TO")
     c.target = target
     c.rest_length = float(np.linalg.norm(np.asarray(pin, float) - top))
@@ -253,7 +256,7 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
             word = f"{name}{c.key} {hold.name or k + 1}"
             pin = _object(scene, it, word + " pin", "pin", None, None, body, _at(hold.point))
             leg = _leg(scene, it, word, parts, HK.leg_mats(mat, colour), q["motion"], np.asarray(bars[k].top, float),
-                       pins[k], q["F"], pin)
+                       pins[k], q["F"], pin, size)
             sh.pin_at, sh.axis, sh.up = np.asarray(hold.point, float), R @ sh.axis, R @ sh.up
             _shackle(scene, it, word + " shackle", sh, sm, body, leg)
     for i, ln in enumerate(lift.links):                 # from a spreader's bottom padeye down
@@ -265,7 +268,36 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
         ea, eb = T.hang_empty(scene, it, ba), T.hang_empty(scene, it, bb)
         word = f"{name}{ln.name or i + 1}"
         pin = _object(scene, it, word + " pin", "pin", None, None, eb, _at(pb))
-        leg = _leg(scene, it, word, parts, HK.leg_mats(mat, colour), ea, np.asarray(pa, float), pb, np.eye(4), pin)
+        leg = _leg(scene, it, word, parts, HK.leg_mats(mat, colour), ea, np.asarray(pa, float), pb, np.eye(4), pin, size)
         _shackle(scene, it, word + " shackle", B, sm, eb, leg)
         _shackle(scene, it, word + " upper shackle", A, sm, ea, pin)
     return objects(it)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the web 3D page: a leg is a line between two parts that move against each other (``web3d_rope``)
+
+@dataclass
+class WebLeg:
+    ob: object                      # the drawn leg
+    points: np.ndarray              # (4, 3) world, now: near its top twice, near its pin twice
+    group: np.ndarray               # which of ``on`` holds each point
+    on: tuple                       # (the empty its top hangs on, the hang empty of the body its pin is on)
+    r: float                        # m
+
+
+def web_legs(scene) -> list:
+    """The legs of the multi-crane lifts the view shows."""
+    from . import web3d
+    out = []
+    for ob in scene.objects:
+        if ob.get(KEY) != "leg" or not web3d._visible(ob) or not ob.constraints:
+            continue
+        c = ob.constraints[0]
+        if c.target is None or c.target.parent is None or ob.parent is None:
+            continue
+        a, b = np.array(ob.matrix_world.translation), np.array(c.target.matrix_world.translation)
+        u = (b - a) * 0.02
+        out.append(WebLeg(ob, np.array([a, a + u, b - u, b]), np.array([0, 0, 1, 1]), (ob.parent, c.target.parent),
+                          0.5 * float(ob.get(WIDE, 0.02))))
+    return out

@@ -5294,8 +5294,8 @@ class FRLiftPoint(bpy.types.PropertyGroup):
     co: FloatVectorProperty(size=3, description="The lift point in the part's own coordinates (m)")
     length: FloatProperty(
         name="Leg", default=0.0, min=0.0, soft_max=30.0, unit="LENGTH", update=_lift_rig_changed,
-        description="This leg's length, m (hook to the shackle's pin). 0 = the sling set's leg length. Hang on the "
-                    "hook again after a change")
+        description="This leg's length, m (from what it hangs in on the hook to the shackle's pin). 0 = the sling set's "
+                    "leg length. Hang on the hook again after a change")
     named: BoolProperty(default=False, description="Found by its part's name (a padeye, a corner casting)")
     # task 0546: a point picked in the Lifting gear window – the hole it was picked in and the set's node it belongs to
     node: StringProperty(default="", description="The lift point of the Lifting gear set this point belongs to (its "
@@ -5376,8 +5376,8 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                              description="A spreader beam or lifting frame between the hook and the load ('' = none)")
     leg_length: FloatProperty(
         name="Leg length", default=3.0, min=0.1, soft_max=30.0, unit="LENGTH", update=_lift_rig_changed,
-        description="The sling legs' length, m (hook – or the spreader's bottom padeye – to the shackle's pin). "
-                    "Longer legs stand steeper and carry less each")
+        description="The sling legs' length, m (from the hook, the link in it or the spreader's bottom padeye to the "
+                    "shackle's pin). Longer legs stand steeper and carry less each")
     top_length: FloatProperty(
         name="Top legs", default=3.0, min=0.1, soft_max=30.0, unit="LENGTH", update=_lift_rig_changed,
         description="With a spreader: the legs from the hook to its top padeyes, m")

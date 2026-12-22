@@ -575,14 +575,17 @@ def draw_spreaders(scene, it) -> list:
 # the web 3D page (task 0735, ``web3d.hooks``)
 
 def web_objects(scene) -> list:
-    """The spreaders drawn for the multi-crane lifts (each rides on the hang empty of its body)."""
-    return [ob for ob in scene.objects if ob.get(BODY) and ob.type == "MESH"]
+    """The spreaders drawn for the multi-crane lifts (each rides on the hang empty of its body), and what hangs in the
+    hooks (task 0813; the legs go along as lines, ``web3d_rope``)."""
+    from . import lifting_multi_gear as MG
+    return [ob for ob in scene.objects if ob.type == "MESH" and (ob.get(BODY) or ob.get(MG.KEY) == "link")]
 
 
 def web_left_out(scene) -> list:
-    """The app draws no slings and shackles for a lift with more than one crane: said by the lift's name while its load
-    is shown."""
+    """The shackles of a lift with more than one crane turn between hook and load: not on the page. A lift proposed
+    before task 0813 has no slings drawn at all. Said by the lift's name while its load is shown."""
     from . import lifting, web3d
+    from . import lifting_multi_gear as MG
     out = []
     L = lifting.plan(scene)
     for it in L.multi_lifts:
@@ -591,7 +594,8 @@ def web_left_out(scene) -> list:
         load = L.loads.get(it.load)              # (a load renamed after the lift was made: its own spreaders tell)
         if any(web3d._visible(ob) for ob in (lifting.load_parts(load) if load is not None else
                                              [ob for ob in web_objects(scene) if ob.get(_tag()) == it.uid])):
-            out.append(f"the slings and shackles of {it.name} (the app does not draw them for more than one crane)")
+            out.append(f"the shackles of {it.name} (its slings go along as plain lines)" if MG.objects(it) else
+                       f"the slings and shackles of {it.name} (Propose the lift again: they are drawn then)")
     return out
 
 

@@ -611,6 +611,9 @@ def _draw_hang(layout, context, scene, ld):
     row.alert = gnd is not None
     row.label(text=("On the hook" if ld.rig_state == "HUNG" else "Set down") + f" · tilt {ut.deg(r['tilt'], 1)}"
               + (f" · {gnd.value}" if gnd is not None else ""), icon="ERROR" if gnd is not None else "NONE")
+    words = RG.hook_words(r)                       # task 0813: what the legs hang in on the hook
+    if words:
+        col.label(text=words)
     for lg in r["legs"]:
         row = col.row(align=True)
         word = f"{lg['name']}: {_t(lg['force'] / core.G)} at {ut.deg(lg['angle'], 0)}" if lg["taut"] else \

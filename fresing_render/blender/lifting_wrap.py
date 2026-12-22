@@ -444,10 +444,20 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     return me
 
 
+def _leaves(res) -> list:
+    """[(path, which top, where that leg leaves the part (rest frame))]."""
+    rows = []
+    for path in res.paths:
+        P, on = np.asarray(path.points, float), np.flatnonzero(np.asarray(path.on_part, bool))
+        for i in range(len(path.tops)):
+            rows.append((path, i, P[on[0] if len(path.tops) > 1 and i == 0 else on[-1]]))
+    return rows
+
+
 def in_hook(scene, ld, res, held, coll=None, hook_ob=None) -> dict:
     """Task 0813: the slings' tops IN the crane's hook – per path name {"tops": the bearing points (rest frame),
     "seats": what they lie on}, and the link(s) between them and the hook drawn. ``held``: ``lifting_inhook.Held``
-    ({} without one, or when no sling's top is the crane hook: under a spreader)."""
+    ({} without one, or when no sling's top is the crane hook: under a spreader, ``in_shackles``)."""
     from ..core import lifting_hook as LH
     from . import lifting_inhook as HK
     from . import lifting_rig as RG
@@ -455,43 +465,89 @@ def in_hook(scene, ld, res, held, coll=None, hook_ob=None) -> dict:
         return {}
     M = np.asarray(res.hang.poses[0], float)
     to_hook = np.linalg.inv(held.F) @ M                  # the load's rest frame → the hook's
-    to_rest = np.linalg.inv(to_hook)
-    rows = []                                            # (path, which top, where that leg leaves the part)
-    for path in res.paths:
-        P, on = np.asarray(path.points, float), np.flatnonzero(np.asarray(path.on_part, bool))
-        for i in range(len(path.tops)):
-            rows.append((path, i, P[on[0] if len(path.tops) > 1 and i == 0 else on[-1]]))
+    rows = _leaves(res)
     ends = [to_hook[:3, :3] @ p + to_hook[:3, 3] for _path, _i, p in rows]
     if len(ends) != held.plan.n:
         return {}
     links, bars = LH.upper(held.hook, held.plan, ends)
-    out: dict = {}
     links = list(links)
+    out: dict = {}
+    links += _lie(rows, ends, bars, [held.plan] * len(rows), np.linalg.inv(to_hook), out)
+    if links and hook_ob is not None:
+        mat = [RG._mat("shackle" if held.plan.how == "hole" else "chain")] * 4
+        HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.F, coll, hook_ob, ld)
+    return out
+
+
+def in_shackles(scene, ld, res, sp, S, lugs, coll, hook_ob) -> dict:
+    """Task 0813: slings round a part under a spreader: a shackle in each bottom padeye they hang from (``lugs``: its
+    sizes per padeye; ``S``: the spreader's frame as hung, world), the slings' tops in its bow. As ``in_hook``."""
+    from ..core import lifting_hook as LH
+    from . import lifting_inhook as HK
+    from . import lifting_rig as RG
+    M = np.asarray(res.hang.poses[0], float)
+    rows = _leaves(res)
+    ends = [M[:3, :3] @ p + M[:3, 3] for _path, _i, p in rows]
+    eyes = [(S @ np.r_[np.asarray(b, float), 1.0])[:3] for b in sp.bottom]
+    at: dict = {}
+    for k, (path, i, _p) in enumerate(rows):
+        top = M[:3, :3] @ np.asarray(path.data()["tops"][i]["point_rest"], float) + M[:3, 3]
+        at.setdefault(min(range(len(eyes)), key=lambda e: float(np.linalg.norm(eyes[e] - top))), []).append(k)
+    out: dict = {}
+    mat = [RG._mat("shackle")] * 4
+    for e, ks in at.items():
+        mine = [ends[k] for k in ks]
+        path = rows[ks[0]][0]
+        d = path.data()
+        kind = "round" if path.kind == "round_sling" else "chain" if path.kind == "chain" else "web"
+        strand, thick = float(d.get("strand_width") or 0.05), float(d["thickness"])
+        plan = LH.Plan("hole", len(ks), kind, _chain_dia(d) if kind == "chain" else strand, strand, thick)
+        pull = sum(LH._unit(p - eyes[e]) for p in mine)
+        sh = LH.shackle_at(eyes[e], eyes[e] + pull, lugs[e], S[:3, 1])
+        parts = HK.both(sh.mesh) + _lie([rows[k] for k in ks], mine, LH.in_shackle(plan, sh, mine), [plan] * len(ks),
+                                        np.linalg.inv(M), out)
+        HK.piece(scene, f"{RG.LUG_SHACKLE}{ld.name} bottom {e + 1}", [(lv, s, m.moved(_shift(-eyes[e]))) for lv, s, m in parts],
+                 mat, _shift(eyes[e]), coll, hook_ob, ld)
+    return out
+
+
+def _shift(v) -> np.ndarray:
+    T = np.eye(4)
+    T[:3, 3] = v
+    return T
+
+
+def _chain_dia(d) -> float:
+    dia = float(d.get("diameter") or 0.0)
+    return dia if dia > 1e-6 else float(d["thickness"]) / 3.35
+
+
+def _lie(rows, ends, bars, plans, to_rest, out: dict) -> list:
+    """The tops of ``rows`` (``_leaves``) on their ``bars`` into ``out`` (``in_hook``'s answer; ``to_rest``: the bars'
+    frame → the load's rest frame); returns what is drawn between: a chain sling's connecting links."""
+    from ..core import lifting_hook as LH
+    links = []
     turn = lambda v: to_rest[:3, :3] @ np.asarray(v, float)                           # noqa: E731
-    for (path, i, _p), end, bar in zip(rows, ends, bars):
+    for (path, i, _p), end, bar, plan in zip(rows, ends, bars, plans):
         d = path.data()
         pull = LH._unit(bar.top - end)
         got = out.setdefault(path.name, {"tops": [None] * len(path.tops), "seats": [None] * len(path.tops)})
         if path.kind == "chain":
-            dia = float(d.get("diameter") or 0.0)
-            dia = dia if dia > 1e-6 else float(d["thickness"]) / 3.35
+            dia = _chain_dia(d)
             ring = LH._ring_on(bar, -pull, LH.connector(bar, dia))
             links += LH._both(lambda lv, ring=ring: [("steel", ring.mesh(lv))])
             got["tops"][i] = to_rest[:3, :3] @ (ring.bottom + pull * 0.5 * dia) + to_rest[:3, 3]
             continue
         sw, th = float(d["strand_width"]), float(d["thickness"])
         size = LH.lie(sw, th, bar.R, bar.n) if path.kind == "round_sling" else (
-            LH.loop_width(held.plan, bar.R, bar.n), 2.0 * th)
+            LH.loop_width(plan, bar.R, bar.n), 2.0 * th)
         c, up, ax, rad = bar.bar(pull, *size)
         top = c + up * float(rad)
         if isinstance(rad, SH.SectionBar):
             rad = SH.SectionBar(rad.section, turn(rad.across), turn(rad.out))
         got["tops"][i] = to_rest[:3, :3] @ top + to_rest[:3, 3]
         got["seats"][i] = {"radius": rad, "axis": turn(ax), "up": turn(up), "shift": 0.0}
-    if links and hook_ob is not None:
-        mat = [RG._mat("shackle" if held.plan.how == "hole" else "chain")] * 4
-        HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.F, coll, hook_ob, ld)
-    return out
+    return links
 
 
 def draw(scene, ld, res, parent=None, seats=None) -> list:

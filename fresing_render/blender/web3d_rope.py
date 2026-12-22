@@ -7,6 +7,9 @@ exactly those empties, the drum's point rides on any part of the superstructure 
 part's coordinates (``core/web3d_rope.entry``). So the rope follows on the page whatever moves the crane there: lead
 motions, a multi-crane lift, the animation, the Film. A rope one of whose hooks has no part on the page (its
 superstructure hidden) is left out and counted.
+
+Task 0813: a leg of a multi-crane lift (``lifting_multi_gear``) turns between a hook and the load, which move against
+each other: it goes on the page the same way, a line from what hangs in the hook to the lift point.
 """
 
 from __future__ import annotations
@@ -63,6 +66,10 @@ def _riders(obs: list, targets: set) -> dict:
                 found = carrier[x]
                 break
             chain.append(x)
+            hung = [c.target for c in x.constraints if not c.mute]
+            if len(hung) == 1 and hung[0] in targets and x.constraints[0].type == "CHILD_OF":
+                found = hung[0]                 # (a multi-crane lift's load on its hang empty)
+                break
             if _by_itself(x) or _joint_empty(x):
                 break
             x = x.parent
@@ -128,14 +135,17 @@ def _look(ob) -> tuple:
 
 def read(job) -> list:
     """``ST.ropes`` for the page of ``job`` (a ``web3d.Job`` whose parts are placed, at the pose the file holds)."""
+    from . import lifting_multi_gear
     found = ropes(job.scene, film=job.animation)
-    if not found:
+    legs = lifting_multi_gear.web_legs(job.scene)
+    if not found and not legs:
         return []
     bpy.context.view_layer.update()
     pairs = [(ob, node) for ob, node in job._nodes if not job._drawn.kind(ob)]
     obs = [ob for ob, _n in pairs]
     lines = [(ob, *line(ob)) for ob in found]
-    riders = _riders(obs, {m.object for _ob, _w, _g, hooks in lines for m in hooks})
+    riders = _riders(obs, {m.object for _ob, _w, _g, hooks in lines for m in hooks}
+                     | {e for lg in legs for e in lg.on})
     out, left = [], []
     for ob, world, group, hooks in lines:
         at = [_best(obs, riders.get(m.object, ()), world[group == k], job) for k, m in enumerate(hooks)]
@@ -146,6 +156,14 @@ def read(job) -> list:
         color, metal, rough = _look(ob)
         out.append(core.entry(world, group, [pairs[a][1] for a in at],
                               [np.array(obs[a].matrix_world, np.float64) for a in at], r, sides, color, metal, rough))
+    for lg in legs:
+        at = [_best(obs, riders.get(e, ()), lg.points[lg.group == k], job) for k, e in enumerate(lg.on)]
+        if any(a is None for a in at):
+            left.append(lg.ob.name)
+            continue
+        color, metal, rough = _look(lg.ob)
+        out.append(core.entry(lg.points, lg.group, [pairs[a][1] for a in at],
+                              [np.array(obs[a].matrix_world, np.float64) for a in at], lg.r, 8, color, metal, rough))
     job.result["ropes"] = len(out)
     if left:
         job.result["ropes_left"] = left

@@ -1063,6 +1063,30 @@ def _both(fn) -> list:
     return [(lv, s, m) for lv in (NEAR, FAR) for s, m in fn(lv)]
 
 
+def _beside(plan: Plan, ends, idx, at, R: float, ax, origin, room=(-1.5, 1.5)) -> dict:
+    """The legs ``idx`` side by side on a bow: {leg: its ``Bar``}; ``at(angle)`` -> Bar."""
+    idx = list(idx)
+    m = len(idx)
+    want = [_want(float(_unit(ends[i] - origin) @ ax)) for i in idx]
+    slots = _slots(want, [slot_width(plan, R, m)] * m, R,
+                   lambda k, t: _probe(plan, replace(at(t), n=m), ends[idx[k]]), room)
+    return {i: replace(at(th), n=m) for i, th in zip(idx, slots)}
+
+
+def in_shackle(plan: Plan, sh: Shackle, ends) -> list:
+    """The bar of each of the loops that lie beside each other in one shackle's bow."""
+    c, u = sh.crown(), sh.up
+    R = c.R
+    o = c.top - u * R
+
+    def at(th):
+        dn = sh.axis * math.sin(th) + u * math.cos(th)
+        return Bar(o + dn * R, -dn, sh.axis * math.cos(th) - u * math.sin(th), r=sh.size[3] / 2, R=R)
+    ends = [np.asarray(e, float) for e in ends]
+    got = _beside(plan, ends, range(len(ends)), at, R, sh.axis, c.top)
+    return [got[i] for i in range(len(ends))]
+
+
 def upper(hook: Hook, plan: Plan, ends, sides=None, tops=None, feet=None) -> tuple:
     """What hangs in the hook: (the drawn links / shackle [(level, slot, Mesh)], the bar each leg hangs on). ``ends``:
     where each leg goes to (the hook's frame, m) – its shackle's pin. ``sides``, ``tops``, ``feet``: a double hook's
@@ -1074,13 +1098,8 @@ def upper(hook: Hook, plan: Plan, ends, sides=None, tops=None, feet=None) -> tup
     seat = hook.seat
 
     def beside(idx, at, R, ax, origin, room=(-1.5, 1.5)):
-        """The legs ``idx`` side by side on a bow: ``at(angle)`` -> Bar."""
-        idx = list(idx)
-        m = len(idx)
-        want = [_want(float(_unit(ends[i] - origin) @ ax)) for i in idx]
-        for i, th in zip(idx, _slots(want, [slot_width(plan, R, m)] * m, R,
-                                     lambda k, t: _probe(plan, replace(at(t), n=m), ends[idx[k]]), room)):
-            bars[i] = replace(at(th), n=m)
+        for i, b in _beside(plan, ends, idx, at, R, ax, origin, room).items():
+            bars[i] = b
 
     if plan.how == "eye":
         beside(range(n), lambda th: seat_bar(seat, th), seat.R, seat.ax, seat.on(0.0), seat.room)
@@ -1108,15 +1127,7 @@ def upper(hook: Hook, plan: Plan, ends, sides=None, tops=None, feet=None) -> tup
         pin, jaw, inside, bar = plan.bow
         sh = Shackle(seat.on(0.0) + seat.up * pin / 2, _unit(np.cross(seat.ax, seat.up)), -seat.up, plan.bow)
         out += _both(lambda lv: [("steel", sh.mesh(lv))])
-        c = sh.crown()
-        R = c.R
-        o = c.top + seat.up * R
-
-        def at(th):
-            dn = sh.axis * math.sin(th) - seat.up * math.cos(th)
-            return Bar(o + dn * R, -dn, sh.axis * math.cos(th) + seat.up * math.sin(th), r=bar / 2, R=R)
-        beside(range(n), at, R, sh.axis, c.top)
-        return out, bars
+        return out, in_shackle(plan, sh, ends)
     g = lift_of(seat.section, plan.link[2] / 2) or 0.0
     master = _ring_on(seat_bar(seat, 0.0), -seat.up, plan.link, g)
     out += _both(lambda lv: [("steel", master.mesh(lv))])
