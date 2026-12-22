@@ -1,0 +1,53 @@
+<a id="review-motions"></a>
+### Review: check every motion one by one
+
+<img class="panel" src="img/panel_review.png" alt="Review in the left panel: the list of motions, the filter and the buttons">
+
+Before a film or a render you want to know that every joint turns the right way, stops where it should and hits nothing.
+**Review** in the left panel lists every motion of the project in one place – joints, cylinders, mechanisms, way covers,
+cables, lead motions and the steps of your animations – from the base outwards, so a wrong first axis shows before what
+rides on it.
+
+1. Save the project once: the marks lie beside it, in its review folder.
+2. Open **Review** in the left panel and click the first motion. Its parts light up, its row in 4 Motion is picked, and
+   its **card** opens over the 3D view – at the top or the bottom, where fewer moving parts are.
+3. Read the card: the name, what it does ("Joint · turns about Y · moves 6 parts") and what the checks found, in words.
+   Green is fine, orange is worth a look, red is a problem ("Limit too small: …").
+4. Press **Test move**. The model goes through the motion and back in a few seconds and then stands exactly as it stood.
+   Or drag the slider and hold it where you want to look; let go and the model goes back.
+5. Right? Press **Checked – next** (or Enter). The motion gets its mark and the next one opens. **‹** and **›** (or the
+   arrow keys) go back and next without a mark.
+
+<img src="img/review_card.png" alt="The Boom's card over the 3D view: the slider, the values, the checks and Checked – next">
+
+- **Unchecked · Remarks · All** above the list: only what still has to be looked at, only where a check says something, or
+  everything. **Go to the next unchecked** opens the next one from where you are.
+- **A mark falls off by itself** when the motion changes – its axis, its limits, its parts, its times, or the joint it sits
+  on – and says why: "Its limits changed since it was checked on 12 Dec". Put it back exactly as it was and the mark
+  is there again. Moving the joint to another pose is no change.
+- **The first look** reads the settings only. **Check this motion** also moves it and looks for clashes at a few moments;
+  **Check all … motions** does that for the whole list, with progress. **Stop** works after the motion being checked: up to
+  7 seconds on a big model. What was checked is kept until the motion changes.
+- It looks at a few moments of each motion only. To be sure, run **Check for clashes** in 6 Animation: that looks
+  at the whole film.
+- **A built film holds the model.** The card says so; press **Stop** at the top left and the motions can be moved again.
+- **−** on the card makes it one line, **×** closes it. The keys work while the mouse is over the 3D view.
+- **In the Client view** a visitor sees the list and the card and can run a test move. There is nothing to try, apply or mark.
+
+<a id="review-try"></a>
+#### Try another value on the card
+
+Something not right? Try it on the card, without changing the project yet.
+
+1. Click the value on the card, for example **highest angle 38°**. The box under it opens (or press **T** with the mouse
+   over the view).
+2. Type another one – `45`, `120 mm`, `2.5 s` – and press **Enter** or **Try**. The model has it now, and the card says
+   **TRY – not counted yet**. A button without a value, such as **Try the other way round**, tries it at once.
+3. Press **Test move** to look at it.
+4. **Apply** (or Enter) keeps it. **Reset** (or Esc) puts everything back as it was.
+
+- Going to another motion or closing the card with a try open puts it back too, and says so.
+- While a try is open, the app's Save, Build & play and most other buttons wait and name the open try.
+- **Ctrl+Z** after Apply opens the try again; once more puts the old value back.
+- One try at a time, on the motion whose card is open.
+

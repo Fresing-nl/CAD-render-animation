@@ -155,6 +155,9 @@ panel opens in a window of its own from the right-click menu: **Move / turn…**
    floor, else height 0). **Back to the CAD place** puts a subassembly or part back where the CAD file has it;
    for a whole model the button is **Back to where it was imported**.
 
+To put something down **on the ground, a floor, a quay or a deck**, drag it there: [Drag over the
+ground](#ground-drag).
+
 What a Place move does:
 
 - **It stays.** Build & play, poses, Reset pose, saved scenes and a model update keep the new place (a move with **G**
@@ -164,6 +167,65 @@ What a Place move does:
 - **A subassembly with a joint** (the boom on its pin): when you move everything the joint moves, the joint's axis
   goes with it. When the joint also moves other parts, only what you chose moves and the axis stays.
 - **A built animation** is taken off first – Build again afterwards.
+- In the **Client view** nothing can be moved.
+
+<a id="ground-drag"></a>
+### Drag anything over the ground
+
+<img src="img/view_ground_drag.png" alt="The test crane dragged over a hillside: dots where it touches the ground, a box by the mouse">
+
+Take hold of a machine, a subassembly or a prop, drag it over the background and let go: it stands on what is under it –
+the terrain, a workshop floor, the quay, a ship's deck, a road, another machine's platform. Nothing sinks into the ground
+and nothing floats above it.
+
+1. **Select it** – a whole model (click a part, then **Top** in the view's header, or its row in 2 Structure) or a
+   prop.
+2. **Press on it and drag.** While you drag, dots show where it touches the ground, and the box by the mouse says how
+   far it went, what it stands on, how much it leans and the largest gap under it.
+3. **Let go**: it stays there. **Ctrl+Z** takes the whole drag back; **Esc** or the right button while you drag puts
+   it back too.
+
+Pressing on anything else – the ground, a part that is not selected – selects as always, and the middle button and the
+wheel turn and zoom the view, also while you hold something.
+
+**The button.** **Drag over the ground** in 2 Structure > Place and in the right-click menu does the same without holding
+the mouse button: the thing comes to the mouse, a click puts it down. A part that is **Locked in place** is not dragged
+on its own: the button then offers its whole machine (*"Drag 'CRANE' over the ground"*).
+
+**Upright or leaning** – the two buttons under it in Place, kept for each thing:
+
+- **Stay upright** – a crane, a cabinet, a container. It stands level on the highest ground under it; the largest gap
+  under it is said, so you see what needs packing.
+- **Follow the ground** – vehicles, tracks, a trolley. It leans until it rests on at least three points and keeps
+  pointing where it pointed. Above 15° the box says so.
+
+The app starts with Follow the ground for what has wheels or tracks, else Stay upright. One click changes it, also after
+the drag; **L** changes it while you drag.
+
+While you drag:
+
+| Key | What it does |
+| --- | --- |
+| **R** / **Shift+R** | turn 15° / back; **R 9 0** = 90° |
+| **Ctrl** (hold) | no catching on the edges and corners of what stands around |
+| a number, e.g. **6** or **6; 2** | exactly 6 m the way you drag (6 m and 2 m to the side); then **Enter** |
+| arrow keys | one step (Place's **Step**) |
+| **H 0 . 2** | 0.2 m above the ground (minus = below: feet sunk in the ground) |
+| **L** | upright / leaning |
+| **Page Up** / **Page Down** | the next level: a platform, a roof, the floor under it |
+
+- **Under a roof it stays under the roof**: in a workshop the machine runs on the floor. Point at a deck or a platform and
+  it goes up on it.
+- **Height above it** in Place keeps it a little above the ground (feet that are not in the model) or below it (a
+  foundation).
+- **The ground under it changed** (you raised the terrain, moved the floor): nothing moves by itself. The button under
+  the two choices then says *"The ground under it changed: stand on it again"* – click it. **Stand on it again** is also
+  the way to put something down where it is, without dragging.
+- Everything on it comes along – joints, cylinders, cables, hoses, labels, cameras that ride on it. A cable to something
+  that stays behind is drawn anew between the two, and the message says so.
+- A big model (or one with hoses, cables or a built animation) shows its outline while you drag and moves when you let
+  go; a built animation is taken off – **Build & play** again.
+- On a ship with [vessel motion](#vessel-motion) on, it is put down with the ship at rest and moves with the deck after.
 - In the **Client view** nothing can be moved.
 
 <a id="remove-model"></a>

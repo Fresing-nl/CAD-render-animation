@@ -5,6 +5,99 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.634 – 22 Dec 2026 – Two rare faults found by the tests (task 0791)
+
+- **Import**: bringing in a second model could freeze the app for good while Blender was still drawing the small
+  material pictures. It no longer does.
+- **File > Save** on a new project: when you closed the save window and opened it again, it could show Blender's own
+  "Untitled" instead of the first model's name. Now every save window gets the name.
+
+## 0.2.633 – 22 Dec 2026 – Workshop: saw-tooth roof, roof steel, mezzanine and floor markings in the tour and the guide (task 0624d)
+
+- The Learning hub has four new stops in your workshop: a saw-tooth roof, steel under the roof, a mezzanine with a
+  stair, and floor markings.
+- The user guide has a section for each, with pictures.
+- The PC check draws the four kinds of roof outside and inside, and a mezzanine with floor markings.
+- Fixed: the workshop floor could show black in a picture when the machine's lowest point sat exactly on the floor.
+
+## 0.2.632 – 22 Dec 2026 – Lifting on a ship at sea (task 0817)
+
+- **8 Lifting plan with Vessel motion**: crane, hook, slings, load, spreader, lifting gear of your own and crane mats now move together with the deck. Before, a load on one crane swung through the ship's motion twice, and the beam of a two-crane lift and the crane mats stood still (up to about 0.6 m off).
+- A load **set down on the deck** rides with the ship; set down on something that does not move with it (a part kept Still, a quay, the seabed) it stays there from then on.
+- The 3D page and its Film show the same places.
+- After a **model update** there is one spreader with its top legs and link, no longer two, and slings that still fit stay exactly as they hang.
+- **A film of a lift at sea made before may look different when you render it again**: the load is now in the right place. If a load was hung on the hook while the ship was moving, press **Hang on the hook** once more.
+
+## 0.2.631 – 22 Dec 2026 – Draw roads on the outdoor ground (0629c) · Review the motions of your machine (0779)
+
+### Draw roads on the outdoor ground (task 0629c)
+
+- **Surroundings maker > Outdoor > 6 Roads**: **Add road** – pick a kind (yard road, lane, country road, street with
+  kerbs, gravel track, farm track), then click along it in the view; **Enter** ends it. The road stands on the ground
+  from the second click on, its banks cut and filled at every click.
+- **No button first**: click a road in the view and its points show. Drag a point, press on the line to add one, **X**
+  deletes one. Banks, kerbs and side roads follow the mouse; **Esc** puts it back, **Ctrl+Z** takes one change back.
+- **Join**: start or end a road on another one, or drop its end there. The kerb opens for it; pull the end away and it
+  lets go.
+- **Pin the height** of a point with a right click, or type it on the page. With **Follow the ground** on, the road
+  fits itself to the ground again after a brush stroke beside it.
+- The **Map** shows the roads, a colour per kind.
+- Fixed: a road kept its shape but forgot its kind (street, lane …) when the project was opened again.
+
+### Review the motions of your machine (task 0779)
+
+- **Review** in the left panel: every motion of the project in one list, from the base outwards – joints, cylinders,
+  mechanisms, lead motions and the steps of your animations. **Unchecked**, **Remarks** or **All**.
+- **Click a motion:** its parts light up, its row in 4 Motion is picked and its **card** opens over the 3D view, on the
+  side with the fewest moving parts. The card says what the checks found, in words.
+- **Test move** runs the model through that motion once and puts it back exactly as it stood; or drag the slider.
+- **Try a value on the card:** click one (a limit, the travel, the seconds), type another and press Enter. Nothing
+  counts until **Apply**; **Reset**, Esc or going to another motion puts it back.
+- **Checked – next** (Enter) marks the motion and opens the next one. Change something about it later and the mark falls
+  off by itself and says why: "Its limits changed since it was checked on 12 Dec".
+- **Check all motions** moves each one through and looks for clashes on the way, with progress and Stop.
+- In the **Client view** a visitor can look through the motions and run a test move; nothing can be tried, applied or marked.
+- The crane lesson has a new step: Check the motions.
+- Fixed: Ctrl+V of a model with joints stopped the app when 4 Motion > Joints was open.
+
+## 0.2.630 – 22 Dec 2026 – Two slings on shackles: some sets now get a lower rating (task 0816)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: **two slings from one hook or ring** that hang through a shackle (or a
+  hook, a swivel, a link, a hoist) now get the **same rating as without the shackles**. The app forgot the slings'
+  angle there and always counted two full slings. Example with 1 t slings: it read 2 t at any angle; it now reads 1.4 t up
+  to 45° from the vertical and 1 t up to 60°. That was 43 % too high up to 45° and double at 60°.
+- The shackles and other pieces on top of the two slings count the same pull as the sling under them.
+- With **a shackle on one of the two slings only**, the rating was too low (1 t); it now reads the same 1.4 t / 1 t.
+- Two slings straight down from a **spreader** stay as they were: each carries half.
+- Shackles on top of slings that themselves hang **below another sling or a frame** now count the slings' angle too:
+  before, such a shackle could carry double its share unseen.
+- A sling in a basket **straight on two padeyes** of a spreader now counts as one drop, not half a drop, in the rating
+  of the set.
+- **Check your plans again** when they use such a set. The plan's C2 row was right all along, but the gear window and the
+  sheet's gear list could be green where they now turn amber or red. A load already on the hook with such a set shows the
+  red line "… Hang on the hook again": press it once to get the new numbers.
+
+## 0.2.629 – 22 Dec 2026 – Drag anything over the ground (0797) · Plants that look real (0814)
+
+### Drag anything over the ground (task 0797)
+
+- **Take hold of a machine, a subassembly or a prop and drag it over the background; let go and it stands on what is under it** – the terrain, a workshop floor, the quay, a ship's deck, a road, another machine's platform. Nothing sinks into the ground, nothing floats above it. Select it first, then press on it and drag; **Ctrl+Z** takes the whole drag back.
+- **Stay upright or Follow the ground**, one click per machine (2 Structure > Place, or **L** while you drag): a crane stays level and the app says the largest gap under it; what has wheels or tracks leans with the slope.
+- The button **Drag over the ground** in Place and in the right-click menu does the same without holding the mouse button. A part that is locked in place offers its whole machine.
+- While you drag: **R** turns 15° (R 9 0 = 90°), a number is the distance in metres, the arrow keys step, **H** sets a height above the ground, **Page Up / Down** goes to the next level, **Ctrl** switches the catching on edges off, **Esc** puts it back.
+- Joints, cylinders, cables, hoses, labels and cameras come along; the workshop's own doors stay in their wall. When the ground is changed later nothing moves by itself: Place then says **The ground under it changed: stand on it again**.
+
+### Plants that look real (task 0814)
+
+- **Surroundings maker › Outdoor › 5 Plants and rocks**: bushes, trees and grass look like real ones. Every leaf sits on
+  a twig, bushes branch from the ground and are dense outside and dark inside, and crowns have gaps.
+- **More kinds**: oak, birch and alder; spruce and Scots pine; hawthorn, dogwood and grey willow – each in several shapes,
+  so a hedge is no row of copies.
+- **Leaves** let the light through, are paler underneath and differ in shade from plant to plant, with a few dry ones;
+  grass stands at different heights with dry blades between.
+- **Far plants** keep their shape: fewer, larger leaves instead of a ball or a cone.
+- A project you already made keeps every plant in its place and gets the new shapes when you open it.
+
 ## 0.2.628 – 22 Dec 2026 – Real hooks on the cranes (0807a) · Milling: undo after a model update no longer stops the app (0810) · Hiding a big part of a model takes seconds, not minutes (0811)
 
 ### Real hooks on the cranes (task 0807a)

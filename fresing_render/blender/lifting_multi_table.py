@@ -565,6 +565,8 @@ def attach(scene, it) -> None:
             c.target = emp
             c.set_inverse_pending = False
             c.inverse_matrix = Matrix.Identity(4)
+    from . import vessel_motion
+    vessel_motion.lift_changed(scene)                    # task 0817: the empties ride on the ship, the parts on them
 
 
 def detach_objects(objs) -> None:
@@ -579,6 +581,8 @@ def detach(scene, it) -> None:
     from . import lifting_multi as ML
     for objs in ML.body_objects(scene, it):
         detach_objects(objs)
+    from . import vessel_motion
+    vessel_motion.lift_changed(scene)
 
 
 def remove_objects(scene, it, keep=()) -> None:

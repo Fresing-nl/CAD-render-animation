@@ -950,11 +950,62 @@ def tries_note(got: dict) -> str:
     return "; the page needed a second, longer opening" if got.get("tries", 1) > 1 else ""
 
 
+START_SECONDS = 120.0       # s: the browser's own first start on this PC (``wake``)
+_AWAKE: dict = {}           # browser -> s its first start took (this run of the app)
+_WAKE_PAGE = "data:text/html,<canvas id=c></canvas><script>c.getContext('webgl2')</script>"
+
+
+def wake(browser: str) -> float:
+    """Start the browser once, on an empty page, before the first real one: the seconds that took (0 = done before).
+    Task 0791: a PC that has not used the browser since it started reads it from the disk first – 2 to 42 s for the first
+    start on 54 fresh GitHub machines, at most 6 s for each page after it, and 4 times in 10 days more than the 45 s the
+    page had. So the start has a limit of its own, and a page's ``seconds`` are the page's."""
+    if browser in _AWAKE:
+        return 0.0
+    t0 = time.perf_counter()
+    try:
+        _run_browser(browser, _WAKE_PAGE, START_SECONDS, 1000)
+    except TimeoutError as exc:
+        raise RuntimeError(f"the browser itself did not start in {START_SECONDS:.0f} s{exc}") from exc
+    _AWAKE[browser] = time.perf_counter() - t0
+    return _AWAKE[browser]
+
+
 def _read_page_once(page_path: str, browser: str, query: str, seconds: float, budget: int) -> dict:
     browser = browser or find_browser()
     if not browser:
         raise RuntimeError("no Edge, Chrome or Chromium found")
+    wake(browser)
     url = pathlib.Path(os.path.abspath(page_path)).as_uri() + ("?" + query if query else "")
+    try:
+        dom, said, code = _run_browser(browser, url, seconds, budget)
+    except TimeoutError as exc:
+        raise RuntimeError(f"the browser did not finish in {seconds:.0f} s{exc}") from exc
+    m = re.search(r'data-fr-state="([^"]*)"', dom)
+    if m is None and "<html" not in dom:
+        raise RuntimeError(f"the browser showed nothing (exit code {code}){said}")
+    out = {"state": html.unescape(m.group(1)) if m else "loading", "light": None, "probe": None, "player": None,
+           "selftest": None, "tubes": None, "tools": None, "places": None}
+    for key, attr in (("light", "data-fr-light"), ("probe", "data-fr-probe"), ("player", "data-fr-player"),
+                      ("selftest", "data-fr-selftest"), ("tubes", "data-fr-tubes"), ("tools", "data-fr-tools"),
+                      ("places", "data-fr-places")):
+        m = re.search(attr + r'="([^"]*)"', dom)
+        if m:
+            try:
+                out[key] = json.loads(html.unescape(m.group(1)))
+            except ValueError:
+                pass
+    return out
+
+
+def _last_word(stderr: bytes | None) -> str:
+    """': <the browser's own last line>' or '' (task 0430)."""
+    said = [ln.strip() for ln in (stderr or b"").decode("utf-8", "replace").splitlines() if ln.strip()]
+    return f": {said[-1][:200]}" if said else ""
+
+
+def _run_browser(browser: str, url: str, seconds: float, budget: int) -> tuple[str, str, int]:
+    """(the page as written out, the browser's last word, exit code). TimeoutError when it does not end in time."""
     profile = tempfile.mkdtemp(prefix="fr_page_check_")        # its own profile: never the user's open browser
     head = [] if "headless-shell" in os.path.basename(browser) else ["--headless=new"]
     args = [browser, *head, f"--user-data-dir={profile}", "--use-angle=swiftshader",
@@ -979,29 +1030,12 @@ def _read_page_once(page_path: str, browser: str, query: str, seconds: float, bu
         if sys.platform == "win32":                             # the browser's helper processes too
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=flags)
         proc.kill()
-        proc.communicate()
-        raise RuntimeError(f"the browser did not finish in {seconds:.0f} s") from exc
+        _out, err = proc.communicate()
+        raise TimeoutError(_last_word(err)) from exc
     finally:
         for _ in range(5):                                      # helpers may hold the profile for a moment
             shutil.rmtree(profile, ignore_errors=True)
             if not os.path.exists(profile):
                 break
             time.sleep(0.5)
-    dom = stdout.decode("utf-8", "replace")
-    m = re.search(r'data-fr-state="([^"]*)"', dom)
-    if m is None and "<html" not in dom:
-        said = [ln.strip() for ln in (stderr or b"").decode("utf-8", "replace").splitlines() if ln.strip()]
-        why = f": {said[-1][:200]}" if said else ""          # task 0430: the browser's own last word
-        raise RuntimeError(f"the browser showed nothing (exit code {proc.returncode}){why}")
-    out = {"state": html.unescape(m.group(1)) if m else "loading", "light": None, "probe": None, "player": None,
-           "selftest": None, "tubes": None, "tools": None, "places": None}
-    for key, attr in (("light", "data-fr-light"), ("probe", "data-fr-probe"), ("player", "data-fr-player"),
-                      ("selftest", "data-fr-selftest"), ("tubes", "data-fr-tubes"), ("tools", "data-fr-tools"),
-                      ("places", "data-fr-places")):
-        m = re.search(attr + r'="([^"]*)"', dom)
-        if m:
-            try:
-                out[key] = json.loads(html.unescape(m.group(1)))
-            except ValueError:
-                pass
-    return out
+    return stdout.decode("utf-8", "replace"), _last_word(stderr), proc.returncode

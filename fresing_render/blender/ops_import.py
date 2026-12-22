@@ -72,7 +72,9 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     from . import units_choice
     units_choice.apply_scene(scene)                 # task 0536b: Blender's fields show the user's unit of sizes
     render.apply_output(scene, s)
-    scene.render.engine = "CYCLES"
+    # only when it changes: setting it waits for a running material preview, and a Cycles preview waits for this
+    # script – a second model's import froze the app (task 0791)
+    render._set(scene.render, "engine", "CYCLES")
     context.view_layer.update()
     if not cameras.fr_cameras(scene):
         cameras.add_camera(scene, "ISO")

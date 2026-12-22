@@ -16,6 +16,7 @@ def addon(tmp_path_factory):
     fresing_render.register()
     yield
     fresing_render.unregister()
+    os.environ.pop("FRESING_WORKSPACES_DIR", None)
 
 
 def test_came_from_survives_the_first_save_and_a_save_as(tmp_path):

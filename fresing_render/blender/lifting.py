@@ -703,7 +703,8 @@ def remove(scene, crane) -> dict:
         animation.clear_keys(scene)
     gone["animations"] = _remove_lift_paths(scene, crane)        # 0380 row 25: the proposed lift goes with its crane
     from . import lifting_rig, lifting_rope           # task 0232: a load on its hook is set down, its rope goes
-    lifting_rig.on_crane_removed(scene, crane)
+    with on_still_sea(scene):                         # (task 0817: set down where the ship rests)
+        lifting_rig.on_crane_removed(scene, crane)
     from . import lifting_multi                       # task 0610: a lift on it stays, says so and plays nothing
     lifting_multi.crane_removed(scene, crane)
     # task 0687: the rope's objects go in the one removal below (unreeve took them out one by one: each a look through
@@ -1455,6 +1456,71 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
     _update()
     _READ.clear()
     return notes
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# lifting on a moving ship (task 0817)
+
+@contextlib.contextmanager
+def on_still_sea(scene):
+    """Inside: ship, crane and load stand as on a still sea, so a hang is worked out plumb and a place measured there is
+    right at every moment; afterwards what is in a lift moves with the ship again. Nothing without vessel motion."""
+    from . import vessel_motion
+    if not vessel_motion.effective(scene) or vessel_motion.rig("pivot") is None:
+        yield
+        return
+    try:
+        with vessel_motion.at_rest(scene):
+            yield
+    finally:
+        vessel_motion.sync(scene)
+
+
+def hang(scene, crane, load):
+    """``lifting_rig.hang`` with the ship held still: the button Hang on the hook."""
+    from . import lifting_rig, vessel_motion
+    with on_still_sea(scene):
+        h = lifting_rig.hang(scene, crane, load)
+        if load.hang is not None and vessel_motion.ASHORE in load.hang:
+            del load.hang[vessel_motion.ASHORE]
+    return h
+
+
+def set_down(scene, load, crane=None) -> str:
+    """``lifting_rig.set_down`` with the ship held still: the button Set down. On the deck (or bare ground, the level the
+    crane stands on) the load rides with the ship from then on; on something that does not ride along – a quay marked
+    Still, the seabed – it stays there."""
+    from . import lifting_rig, vessel_motion
+    with on_still_sea(scene):
+        words = lifting_rig.set_down(scene, load, crane)
+        mode = vessel_motion.surface_mode(scene, _stands_on(scene, load))
+        if mode:
+            load.hang[vessel_motion.ASHORE] = mode
+    return words
+
+
+def _stands_on(scene, load):
+    """The object under the load's lowest point (None: nothing drawn there)."""
+    from . import lifting_rig as RG
+    P = RG._lowest(RG.load_points(load))
+    ign = RG.ignored(scene, load)
+    dg = bpy.context.evaluated_depsgraph_get()
+    best = (-1e9, None)
+    for p in P[:RG.MOST]:
+        o, d = Vector((float(p[0]), float(p[1]), float(p[2]) + 0.05)), Vector((0.0, 0.0, -1.0))
+        for _ in range(64):
+            hit, loc, _n, _i, ob, _m = scene.ray_cast(dg, o, d)
+            if not hit:
+                break
+            ob = getattr(ob, "original", ob)
+            if ob.name in ign:
+                o = loc + d * 1e-4
+                continue
+            gap = float(loc.z) - float(p[2])
+            if gap > best[0] + 1e-4:
+                best = (gap, ob)
+            break
+    return best[1]
 
 
 def above_load(scene, load, rigging: bool = False, crane=None) -> np.ndarray | None:
