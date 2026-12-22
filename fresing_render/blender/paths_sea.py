@@ -404,7 +404,9 @@ class _Arrive:
         self.bed = rel[:, roles["sea_bed"]]
         self.inv = np.linalg.inv(self.bed)
         self.pay = _pay_of(scene, item, rel, roles)
-        wheels = paths._wheels(item)
+        if "sub" in paths._STATE:               # (prep 0532g: held by the quadrant – its length stays what it is)
+            self.pay = np.full(F, float(item.a_off_at))
+        wheels = paths._wheels(item)[paths._STATE.get("sub", 0):]
         c_last = wheels[last]                   # (the hang-off: the last wheel, or one before it, task 0082)
         self.wmax = _wrap_max(item, c_last)
         n = axes[:, -1]
@@ -424,7 +426,7 @@ class _Arrive:
             widest[-1] = max(float(widest[-1]), self.wmax)
             # every wheel may come to hang the cable (task 0082): points enough for the wrap it may have then, so a
             # pose shown live is drawn as finely as along a built animation
-            ws = paths._wheels(item)[:W]
+            ws = paths._wheels(item)[paths._STATE.get("sub", 0):][:W]
             widest[:len(ws)] = np.maximum(widest[:len(ws)], [_wrap_max(item, c) for c in ws])
             counts = paths._counts(np.asarray(radii) * scale, widest)
         res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, counts=counts, held=True,
@@ -494,7 +496,7 @@ def _landing(scene, item, h: int, idx, first):
     """(len(idx),) bool: the moments whose free bend may come onto the seabed in a bend (task 0408) – not once wheel h
     was let go (from its let-go frame on it settles onto the seabed and the cable lies down from it, task 0248)."""
     paths = _paths()
-    wi = paths._wheel_indices(item)
+    wi = paths._wheel_indices(item)[paths._STATE.get("sub", 0):]
     out = np.ones(len(idx), dtype=bool)
     if not 0 <= int(h) < len(wi):
         return out
@@ -512,7 +514,7 @@ def _settled_bend(scene, item, h: int, idx, first) -> np.ndarray:
     cm (the catenary's own a) and, once the sheave lay on the seabed, folded into a hook."""
     paths = _paths()
     out = np.zeros(len(idx))
-    wi = paths._wheel_indices(item)
+    wi = paths._wheel_indices(item)[paths._STATE.get("sub", 0):]
     if not 0 <= int(h) < len(wi):
         return out
     f0 = int(item.contacts[wi[int(h)]].let_go_frame)
@@ -738,7 +740,7 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
         return res
     parts = (starts, centres, axes, radii, sides, on0, wraps0, scale)
     ar = _Arrive(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale)
-    prev = _STATE["sea"].get(_paths()._k(scene, item))
+    prev = None if "sub" in _paths()._STATE else _STATE["sea"].get(_paths()._k(scene, item))
     hang, groups = _hang_offs(scene, item, rel, slots, parts, ar, prev, first)
     counts = np.asarray(ar.counts, dtype=np.int64)
     hung = {hh: g[2] for hh, g in groups.items()}

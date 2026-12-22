@@ -381,6 +381,12 @@ def payout(scene, sp) -> float:
 # the cable's start (blender/paths.py asks)
 # ---------------------------------------------------------------------------
 
+def _off(item, p):
+    """Metres off the spool when ``p`` are paid out: no more once the cable's second end came off (prep 0532g)."""
+    from . import second_end
+    return second_end.spool_pay(item, p)
+
+
 def slot_objects(scene, item) -> list:
     """[(object, role)]: what the cable's start reads – the spool's motion empty (its turn), the cable joint's arrow
     and motion empty (the payout is the motion's place along its arrow)."""
@@ -433,7 +439,7 @@ def starts(scene, item, rel: np.ndarray, slots, scale: float) -> np.ndarray:
     else:
         x = np.zeros(F)
     _top, k, c, sign = _pay_map(scene, sp)
-    p = sign * (k * x + c)
+    p = _off(item, sign * (k * x + c))
     path = path_of(scene, sp)
     L = np.clip(float(sp.wound) - p, 0.0, float(path.total))
     pt = rope_point(scene, sp, L)                                          # (F, 3) metres, spool frame
@@ -458,6 +464,7 @@ def wound_at(scene, item, res: dict) -> np.ndarray:
         p = sign * (k * local[:, 2, 3] + c)
     else:
         p = np.full(F, payout(scene, sp))
+    p = _off(item, p)
     return np.clip(float(sp.wound) - p, 0.0, float(path.total))
 
 
@@ -494,7 +501,7 @@ def start_ease(scene, item, rel: np.ndarray, slots, scale: float) -> tuple:
     else:
         x = np.zeros(F)
     _top, k, c, sign = _pay_map(scene, sp)
-    p = sign * (k * x + c)
+    p = _off(item, sign * (k * x + c))
     path = path_of(scene, sp)
     L = np.clip(float(sp.wound) - p, 0.0, float(path.total))
     t = np.asarray(S.tangent(path, L), dtype=float).reshape(F, 3) @ (_flip(sp) @ _rz(float(sp.phase)))[:3, :3].T
@@ -968,6 +975,12 @@ def _write_tables(scene, sp, tab=None) -> list[str]:
         j = joints.find(scene, name)
         if j is None:
             continue
+        from . import second_end                        # (prep 0532g: it stands still once the end came off)
+        off = second_end.off_at(it)
+        if off < float(np.max(p)):
+            y = np.append(np.asarray(y, dtype=float)[p < off], np.interp(off, p, y))
+            y = np.append(y, y[-1])
+            p = np.concatenate([p[p < off], [off, off + 1e4]])
         x = sign * p                                    # the cable joint's own value at each key
         order = np.argsort(x)
         x, y = x[order], np.asarray(y, dtype=float)[order]
@@ -1282,7 +1295,7 @@ def _steps(scene, sp, path, W0: float, value) -> tuple:
     xb = np.sort((sign * pb - c) / k)
     edges = np.concatenate([[xb[0] - 1e6], xb, [xb[-1] + 1e6]])
     mids = 0.5 * (edges[:-1] + edges[1:])
-    pm = sign * (k * mids + c)
+    pm = _off(_cable(scene, sp), sign * (k * mids + c))
     L_low, solid = S.stack(path, W0, pm, DRAWN[sp.kind])
     vals = np.asarray(value(np.asarray(L_low, dtype=float), np.asarray(solid, dtype=float)), dtype=float)
     keys = edges[:-1].copy()
@@ -1296,7 +1309,7 @@ def _owner_matrix(scene, sp, memo: dict) -> np.ndarray:
     return np.linalg.inv(_np_cad(sp.part, memo)) @ frame_cad(scene, sp, memo) @ _rz(float(sp.phase))
 
 
-def _layer_driver(ob, path: str, part, source, A: float, B: float, T: float) -> None:
+def _layer_driver(ob, path: str, part, source, A: float, B: float, T: float, W_left: float = -1e9) -> None:
     """``ob``'s ``path`` (hide_viewport / hide_render) = max(the part hidden in renders, the spool off,
     W0 - p <= T): a simple expression of the cable joint's value (``a``), W0 - p = A a + B."""
     try:
@@ -1316,7 +1329,10 @@ def _layer_driver(ob, path: str, part, source, A: float, B: float, T: float) -> 
         var.targets[0].id_type = "OBJECT"
         var.targets[0].id = target
         var.targets[0].data_path = data_path
-    drv.expression = f"max(h, o, {joints.expression(A, B)} <= {float(T)!r})"
+    e = joints.expression(A, B)
+    if W_left > T:
+        e = f"{float(T) + 1.0!r}"               # (prep 0532g: this layer never empties)
+    drv.expression = f"max(h, o, {e} <= {float(T)!r})"
 
 
 def _hide_static(ob, part) -> None:
@@ -1383,7 +1399,8 @@ def _write_layers(scene, sp, path, M, scale: float, top, k: float, c: float, sig
         ob[OFF] = 0 if sp.enabled else 1
         if top is not None and top.motion is not None:
             for prop in ("hide_viewport", "hide_render"):
-                _layer_driver(ob, prop, sp.part, top.motion, -sign * k, W0 - sign * c, float(shows[kk]))
+                _layer_driver(ob, prop, sp.part, top.motion, -sign * k, W0 - sign * c, float(shows[kk]),
+                              W0 - float(_off(_cable(scene, sp), 1e9)))
         else:
             _hide_static(ob, sp.part)
         _materials(scene, sp, ob)
@@ -1637,8 +1654,11 @@ def _draw(scene, sp) -> None:
     base = f'modifiers["{MOD}"].properties.inputs.'
     if top is not None and top.motion is not None:
         # End = W0 - p = W0 - sign (k x + c);  Start = the first layer still drawn as rope (steps)
+        from . import second_end
+        off = second_end.off_at(it)
+        expr = joints.expression(-sign * k, W0 - sign * c)
         _driver(rope, base + ins["End"] + ".value", top.motion,
-                joints.expression(-sign * k, W0 - sign * c))          # (metres: the points' own fr_L)
+                expr if math.isinf(off) else f"max({expr}, {W0 - off!r})")          # (metres: the points' own fr_L)
         xs, ys = _steps(scene, sp, path, W0, lambda lo, _s: lo)
         _step_driver(rope, base + ins["Start"] + ".value", top.motion, xs, ys)
     rope[OFF] = 0 if sp.enabled else 1

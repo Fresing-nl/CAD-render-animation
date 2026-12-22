@@ -3584,6 +3584,9 @@ class FRCableContact(bpy.types.PropertyGroup):
     ratio: FloatProperty(default=0.0)                      # degrees per mm of cable, with its sign
     user: BoolProperty(default=False)                      # added or changed by the user: a new reading keeps it
     note: StringProperty(default="")                       # '' or what the user should know (its own joint, a gap)
+    holds_at: FloatProperty(default=-1.0)                  # prep 0532g: it holds the cable's second end once this
+    #                                                        many metres are paid out (-1: it does not) …
+    holds_point: FloatVectorProperty(size=3)               # … at this place (carrier coordinates)
     let_go_frame: IntProperty(default=-1)                  # task 0082: from this frame on it stays where it was then
     #                                                        (in the seabed's coordinates for a cable into the sea),
     #                                                        whatever its carrier does; -1 = it stays with its carrier
@@ -3842,6 +3845,8 @@ class FRCable(bpy.types.PropertyGroup):
                     "there (seconds). 0 = it stays where it was let go, also when that is above or in the seabed")
     a_let_go_frame: IntProperty(default=-1)                # task 0082: the start stays where it was from this frame on
     b_let_go_frame: IntProperty(default=-1)                # … the end (-1 = it stays with its part)
+    a_off_at: FloatProperty(default=-1.0)                  # prep 0532g: metres paid out when its second end comes off
+    #                                                        the drum or carousel (-1: never)
     # ---- state (written by blender/paths.py) ----
     problem: StringProperty(default="")                    # '' or the warning shown in the panel
     problem_frame: IntProperty(default=0)                  # the first frame it happens at (0 = in the pose shown)
