@@ -28,8 +28,8 @@ FLAT = [False]                                           # the "without body cur
 def half(x, z, zt):
     if FLAT[0]:
         return 1.0
-    plan = lerp(x, [-4.88, -4.81, -4.45, -3, -0.7, -0.05, 0.3, 0.6, 0.72], [.95, .985, 1.005, 1.018, 1.018, 1.01, .985, .945, .915])
-    s = np.interp(z, [.26, .32, .55, .80, 1.05, 1.30, 1.7, 2.05, 2.34, 2.5], [.955, .985, 1.0, 1.0, .995, .985, .95, .905, .865, .82])
+    plan = lerp(x, [-4.88, -4.81, -4.45, -3, -0.7, -0.05, 0.3, 0.6, 0.72], [.905, .945, .995, 1.018, 1.018, 1.01, .985, .945, .915])
+    s = np.interp(z, [.26, .32, .55, .80, 1.05, 1.30, 1.7, 2.05, 2.34, 2.5], [.955, .985, 1.0, 1.0, .993, .966, .914, .873, .828, .78])
     if x > -0.70:                                        # the pillar leans in with the screen
         k = (zt - z) / max(zt - 1.02, 1e-3)
         s -= 0.04 * lerp(x, [-0.70, -0.4, 0.1], [0, .5, 1]) * float(np.clip(1 - k, 0, 1)) * (z > 1.02)
@@ -76,7 +76,7 @@ def height(P):
     for x0, z0, x1, z1 in PRESS:
         d = rect_sd(P[:, 0], P[:, 2], x0, z0, x1, z1, .09)
         h -= np.where(side, .009 * smoothstep(-d / .032), 0)
-    h += np.where(side & (P[:, 0] < .5), .007 * smoothstep((SWAGE - P[:, 2]) / .045) * smoothstep((P[:, 2] - .70) / .3), 0)      # the waist line
+    h += np.where(side, .007 * smoothstep((SWAGE - P[:, 2]) / .045) * smoothstep((P[:, 2] - .70) / .3) * smoothstep((.42 - P[:, 0]) / .6), 0)      # the waist line
     roof = (P[:, 2] > 2.36) & (P[:, 0] < -1.3)
     for y in RIBS:
         d = rect_sd(P[:, 0], P[:, 1], -4.62, y - .045, -1.50, y + .045, .044)
@@ -114,7 +114,7 @@ def build(near=True, **kw):
 
 def make(near=True, doors_open=False, plate="FR-826-V", light_bar_on=False):
     V, F, idx, n = cage()
-    S = Skin(V, F, solid=3 if near else 2, master=4, tol=.003 if near else .012, height=height if near else None, scores=scores() if near else (), ratio=.34 if near else .25, lips=near)
+    S = Skin(V, F, solid=3 if near else 2, master=4, tol=.003 if near else .012, height=height if near else None, scores=scores() if near else (), ratio=.60 if near else .25, lips=near)
     out = S.parts
     r = .0025
     S.doors, S.door = doors_open, None
@@ -235,7 +235,7 @@ def inside(S, out):
 
 
 def inside_shared(out):
-    P = [rbox("FLOOR", "interior", (2.1, 1.8, .03), (-.60, 0, .60), .005, 1), rbox("BULKHEAD", "headliner", (.03, 1.74, 1.68), (-1.56, 0, 1.45), .005, 1)]
+    P = [rbox("FLOOR", "interior", (2.1, 1.8, .03), (-.60, 0, .60), .005, 1), rbox("BULKHEAD", "headliner", (.03, 1.74, 1.24), (-1.56, 0, 1.23), .005, 1), rbox("BULKHEAD", "headliner", (.03, 1.56, .46), (-1.56, 0, 2.07), .005, 1)]
 
     def bend(V):
         V = V.copy()
@@ -306,15 +306,15 @@ def fit(S, out, near, hl, gr, lo, fg, plate_text):
     H.append(dress(S, "DOOR HANDLE", "black", P[0] + N[0] * .012, N[0], (.05, .22, .03), .012))
     for s in (1, -1):
         for z in (.78, 1.62, 2.03):
-            P, N = back_line(S, [(s * (.842 - .02 * (z > 2)), z)])
+            P, N = back_line(S, [(s * (.812 - .03 * (z > 1.4) - .025 * (z > 2)), z)])
             H.append(rbox("HINGE", "body", (.05, .06, .075), P[0] + [-.006, 0, 0], .012, 1))
     out += H
     for s in (1, -1):
-        m = [p.moved(np.diag([1, 1, 1]), (-.33, .985, 1.42)) for p in mirror(.36, .235, .15, "black", near)]
-        m.append(bar("MIRROR ARM", "black", [(-.36, .90, 1.28), (-.35, .97, 1.285), (-.33, 1.06, 1.30)], rounded([(-.045, -.022), (.045, -.022), (.045, .022), (-.045, .022)], .018, 3), [0, 0, 1.0]))
+        m = [p.moved(np.diag([1, 1, 1]), (-.40, .975, 1.42)) for p in mirror(.36, .235, .15, "black", near)]
+        m.append(bar("MIRROR ARM", "black", [(-.40, .88, 1.28), (-.41, .97, 1.285), (-.40, 1.05, 1.30)], rounded([(-.045, -.022), (.045, -.022), (.045, .022), (-.045, .022)], .018, 3), [0, 0, 1.0]))
         P, N = side_line(S, [(.10, 1.45)])
         a = (P[0] if len(P) else np.array([.1, 1.12, 1.45]))
-        m.append(rbox("MIRROR INDICATOR", "reflex_amber", (.006, .12, .018), (-.232, 1.105, 1.47), .003, 1))
+        m.append(rbox("MIRROR INDICATOR", "reflex_amber", (.006, .12, .018), (-.302, 1.095, 1.47), .003, 1))
         out += m if s > 0 else [p.mirrored() for p in m]
     # ---- wipers, washers, aerial, roof lamps, mud flaps
     if near:

@@ -12,9 +12,9 @@ RX = -WB
 ARCH = .61
 BACK = -.86
 
-TOPX = [-.88, -.80, -.30, .25, .55, .80, .94, 1.08, 1.16]
-TOPZ = [3.48, 3.54, 3.55, 3.54, 3.51, 3.44, 3.36, 3.21, 3.10]
-XS = [-.86, -.80, -.45, .0, .40, .72, .94, 1.08, 1.16]
+TOPX = [-.88, -.80, -.30, .25, .50, .70, .84, .98, 1.22]
+TOPZ = [3.48, 3.54, 3.55, 3.54, 3.52, 3.47, 3.42, 3.34, 3.20]
+XS = [-.86, -.80, -.45, .0, .40, .68, .84, .98, 1.22]
 YF = [0.0, .42, .76, .94, 1.0]
 ROW = [.30, .36, .62, .95, 1.45, 2.03]
 UP = [.14, .50, .84, .965, 1.0]
@@ -26,7 +26,7 @@ FLAT = [False]                                           # the "without body cur
 def half(x, z, zt):
     if FLAT[0]:
         return 1.24
-    plan = float(np.interp(x, [-.86, -.80, -.4, .5, .9, 1.08, 1.16], [1.215, 1.24, 1.25, 1.247, 1.225, 1.165, 1.10]))
+    plan = float(np.interp(x, [-.86, -.80, -.4, .5, .84, .98, 1.22], [1.215, 1.24, 1.25, 1.25, 1.245, 1.235, 1.165]))
     s = float(np.interp(z, [.30, .36, .62, 2.03, 2.8, 3.1, 3.4, 3.6], [.975, .99, 1.0, 1.0, .975, .96, .925, .875]))
     return plan * s
 
@@ -47,17 +47,17 @@ def cage():
         z = ROW[k] if k < len(ROW) else ROW[-1] + (zt - ROW[-1]) * UP[k - len(ROW)]
         y = f * half(x, z, zt)
         if i == ni - 1:
-            x = 1.16 + .18 * (1 - a ** 2.6) + front_x(z)
+            x = 1.22 + .12 * (1 - a ** 2.6) + front_x(z)
         elif i >= ni - 4 and k < nk - 1:
             x = x + front_x(z) * (i - (ni - 4)) / 3
         elif i == 0:
             x = BACK - .02 * (1 - a ** 4)
         if k == nk - 1:
-            z += float(np.interp(XS[i], [-.86, .3, .8, 1.16], [.07, .09, .09, .04])) * (1 - a ** 2.4)
+            z += float(np.interp(XS[i], [-.86, .3, .8, 1.22], [.07, .09, .09, .04])) * (1 - a ** 2.4)
             if i == ni - 1:
-                x = 1.16 + .18 * (1 - a ** 2.6) + front_x(z) - .03
+                x = 1.22 + .12 * (1 - a ** 2.6) + front_x(z) - .03
             elif i > 0:
-                x += float(np.interp(XS[i], [-.4, .3, .9, 1.1], [0, .08, .14, .10])) * (1 - a ** 2.2)
+                x += float(np.interp(XS[i], [-.4, .3, .84, .98], [0, .07, .11, .11])) * (1 - a ** 2.2)
         return x, y, z
     V, F, idx = box_cage(ni, nj, nk, pos)
     return V, F, idx, (ni, nj, nk)
@@ -73,7 +73,7 @@ def height(P):
         d = rect_sd(P[:, 0], P[:, 2], x0, z0, x1, z1, .08)
         h -= np.where(side, .008 * smoothstep(-d / .035), 0)
     # the line along door and sleeper, and one over the front panel
-    h += np.where(side & (P[:, 0] < 1.0), .008 * smoothstep((1.94 - P[:, 2]) / .04) * smoothstep((P[:, 2] - 1.25) / .35), 0)
+    h += np.where(side, .008 * smoothstep((1.94 - P[:, 2]) / .04) * smoothstep((P[:, 2] - 1.25) / .35) * smoothstep((.98 - P[:, 0]) / .5), 0)
     return h
 
 
@@ -126,7 +126,7 @@ def make(near=True, plate="FR-826-T", light_bar_on=False, doors_open=False, cab=
     RX = -(wheelbase or (WB if body is None else 5.10))
     AXLES[2:] = [(RX, .92, RT), (RX, -.92, RT)]
     V, F, idx, n = cage()
-    S = Skin(V, F, solid=3 if near else 2, master=4, tol=.003 if near else .012, height=height if near else None, scores=scores() if near else (), ratio=.34 if near else .25, lips=near)
+    S = Skin(V, F, solid=3 if near else 2, master=4, tol=.003 if near else .012, height=height if near else None, scores=scores() if near else (), ratio=.75 if near else .25, lips=near)
     out, r = S.parts, .0025
     S.doors, S.door = doors_open, None
     ZB = 1.10                                                         # the cab's floor line behind the wheel

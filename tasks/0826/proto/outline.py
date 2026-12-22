@@ -12,6 +12,7 @@ kw = {"cab": sys.argv[8]} if len(sys.argv) > 8 else {}
 P, S = importlib.import_module(name).build(near=False, **kw)
 D = Image.open(draw).convert("L"); W, H = D.size
 def uv(V):                                                  # the drawings look at the vehicle's left side with the nose to the left
+    if view == "top": return np.stack([x0 - V[:, 0] * 1000 / mm, y0 - V[:, 1] * 1000 / mm], 1)      # y0 = the middle line
     a = -V[:, 0] if view == "side" else V[:, 1]
     return np.stack([x0 + a * 1000 / mm, y0 - V[:, 2] * 1000 / mm], 1)
 SKIP = ("MIRROR", "AERIAL", "LIGHT BAR", "SUN VISOR", "VISOR", "GRAB")
