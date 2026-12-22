@@ -47,6 +47,7 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 
+from ..core import falls
 from ..core import sea as S
 from ..core import terrain as T
 from ..core import water as W
@@ -71,12 +72,16 @@ TIMES: dict = {}                 # the last operations' times (s) – tests and 
 STATS = {"bodies": 0, "tiles": 0, "materials": 0}     # what the last ``refresh`` wrote (tests)
 
 _SYNC: dict = {}                 # terrain collection pointer -> ``water.sync``'s cache
-_DRAWN: dict = {}                # terrain collection pointer -> {body id: the ``Body`` object last written}
+_DRAWN: dict = {}                # terrain collection pointer -> {body id: (the ``Body`` last written, its cuts)}
 _WETS: dict = {}                 # terrain collection pointer -> {tile id: the wetness last written (float32, flat)}
 _SHORE: dict = {}                # terrain collection pointer -> (key, Shore | None)
 _PENDING: set = set()            # terrain collection pointers: a stroke's dab met water – drawn at the stroke's end
 _EMPTIED: list = []              # scene names whose water save_pre emptied
 _WAITING: set = set()            # scene names whose water could not be written (a read while the page draws)
+CUTS: list = []                  # fn(scene, terrain, water, new) -> {body id: ((fall, box) …)}: pieces of a body's mesh that
+#                                  something else draws (task 0850a: a waterfall, ``core/falls.cut_mesh``)
+CLEARED: list = []               # fn(): a terrain was taken away (its children's orphans go too)
+AFTER_REFRESH: list = []         # fn(scene, terrain, water, new): draws it, once the bodies are written
 
 
 # ---------------------------------------------------------------------------------------------------- finding things
@@ -401,10 +406,14 @@ def refresh(scene, new: bool = True) -> int:
     _PENDING.discard(key)
     w = W.sync(t, _SYNC.setdefault(key, {}))
     drawn = _DRAWN.setdefault(key, {})
-    coll = collection(scene, make=new and bool(w.bodies))
-    obs = objects(scene)
     n = 0
     try:
+        cuts = {}
+        for fn in CUTS:
+            for bid, boxes in fn(scene, t, w, new).items():
+                cuts[bid] = cuts.get(bid, ()) + tuple(boxes)
+        coll = collection(scene, make=new and bool(w.bodies))
+        obs = objects(scene)
         if coll is not None:
             for b in w.bodies:
                 ob = obs.pop(b.id, None)
@@ -413,22 +422,28 @@ def refresh(scene, new: bool = True) -> int:
                         continue
                     ob = _new_object(coll, b.id)
                     drawn.pop(b.id, None)
-                if drawn.get(b.id) is b and len(ob.data.vertices):
+                cut = cuts.get(b.id, ())
+                last = drawn.get(b.id)
+                if last is not None and last[0] is b and last[1] == cut and len(ob.data.vertices):
                     continue
                 st = t.stamp(b.id)
                 V, F, A = W.surface_mesh(t, b)
+                for fall, box in cut:
+                    V, F, A = falls.cut_mesh(V, F, A, fall, box)
                 _write_mesh(ob.data, V, F, A)
                 mat = ob.data.materials[0] if len(ob.data.materials) else None
                 if new and st is not None:
                     spec, rows, bft, toward = _rows(b, st, scene, t.step)
                     if mat is None or mat.get(MAT_KEY) != _mat_key(rows, bft, toward):
                         _give_material(ob, _material(scene, b, spec, rows, bft, toward))
-                drawn[b.id] = b
+                drawn[b.id] = (b, cut)
                 n += 1
             if new and obs:                                  # bodies gone: their objects, meshes and materials too
                 _remove(list(obs.values()))
                 for bid in list(obs):
                     drawn.pop(bid, None)
+        for fn in AFTER_REFRESH:
+            fn(scene, t, w, new)
         wet = wetness(t, w, shore(scene, t))
         STATS["tiles"] = _write_wet(scene, t, wet)
         if new and bool(wet.any()):                  # cheap: the band is put in once per group
@@ -471,6 +486,8 @@ def clear(scene=None) -> int:
         if obs:
             _remove(obs)
         bpy.data.collections.remove(c)
+    for fn in CLEARED:
+        fn()
     return n
 
 

@@ -1,0 +1,123 @@
+"""Task 0850a's pictures: ``pictures.py <view> <WxH> <samples> <out> [key=value …]`` with ~/venv/bin/python.
+
+Views: ``fall`` ``foot`` ``weir`` (the study's own site, light and cameras: ``tasks/0631e/round2``), ``high`` (a fall of
+6 m, 8 m wide), ``rapid`` (0.5 m), ``gate`` (a wide weir with a gate). Keys: ``detail=full|simple``, ``without=1`` (the
+rocks stay, the falling water is left out: what the times are compared with), ``engine=CYCLES|BLENDER_EEVEE``,
+``frame=40``, ``frames=1-100`` (a clip, PNGs in the folder <out>), ``grass=0``. Prints one RESULT line."""
+import json
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, "..", "..", "tasks", "0631e", "round2")]
+import lib2 as L                                    # noqa: E402
+import bpy                                          # noqa: E402
+import numpy as np                                  # noqa: E402
+
+P1 = L.P1
+from fresing_render.blender import maker_falls as MF        # noqa: E402
+from fresing_render.blender import maker_terrain as MT      # noqa: E402
+from fresing_render.blender import maker_water as MW        # noqa: E402
+from fresing_render.core import water as W                  # noqa: E402
+
+view, size, spp, out = sys.argv[1:5]
+opt = dict(a.split("=", 1) for a in sys.argv[5:])
+size = tuple(int(v) for v in size.split("x"))
+SITES = {"high": dict(drop=6.0, width=8.0, depth=0.9), "rapid": dict(drop=0.5, width=5.0, depth=0.6),
+         "gate": dict(drop=1.8, width=14.0, depth=1.2)}
+
+
+def own_site(drop, width, depth):
+    """The study's valley with one drop of another height at the same place."""
+    from fresing_render.blender import workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    workspaces.use_all(sc)
+    MT.forget()
+    MW.forget()
+    t = MT.make(sc, 80.0, 56.0, 0.5, centre=(0.0, 0.0))
+    X, Y = t.grid(t._all())
+    at, foot, bank = P1.FALL_AT, 0.0, 0.9
+    z = np.where(X < at, foot + drop + bank - 0.01 * (X - at), foot + bank - 0.01 * (X - at))
+    z = z + 0.10 * np.maximum(np.abs(Y) - width / 2, 0) + 0.004 * np.maximum(np.abs(Y) - width / 2, 0) ** 2
+    t.base += (z + 0.08 * np.random.default_rng(3).standard_normal(z.shape)).astype(np.float32)
+    t._changed(t._all())
+    for k in range(9):
+        t.paint_dab(5, at + 0.6, -(4 + width) + (1 + width / 4) * k, 3.0, amount=1.0)
+    MT.update(sc)
+    MW.add(sc, W.River(id="river 1", points=((-38.0, 0.0), (at, 0.0), (at, 0.0), (38.0, 0.0)),
+                       levels=(foot + drop + 0.35, foot + drop, foot, foot - 0.4), width=width, depth=depth))
+    L.X0, L.TOP, L.FOOT, L.WX, P1.WEIR_DOWN = at + 0.75, foot + drop, foot, 999.0, -99.0
+    return sc, t
+
+
+a = time.time()
+own = view in SITES
+if own:
+    sc, t = own_site(**SITES[view])
+else:
+    sc, t, _w = P1.site()
+for fn, li in ((MF.cuts, MW.CUTS), (MF.draw, MW.AFTER_REFRESH)):
+    if fn not in li:
+        li.append(fn)
+t1 = time.time()
+falls = MW.water(sc).falls
+kinds = {"high": ("waterfall",), "rapid": ("rapid",), "gate": ("weir",)}.get(view, ("waterfall", "weir"))
+for f, kind in zip(falls, kinds):
+    set_up = dict(detail=opt.get("detail", "full"))
+    if view == "gate":
+        set_up["gate"] = float(opt.get("gate", 0.7))
+    MF.add(sc, f, kind, **set_up)
+t2 = time.time()
+rocks = [ob for (_c, p), ob in MF.objects(sc).items() if p in MF.SOLID]
+for m in {s.material for o in sc.objects if o.name.startswith("FR terrain") for s in o.material_slots if s.material}:
+    if m.get(MW.MAT_TAG) is None and m.get(MF.look.RIVER_KEY) is None:
+        L.earth(m)
+if opt.get("grass", "1") == "1":
+    VV, FF, off = [], [], 0
+    for ob in rocks:
+        me = ob.data
+        co = np.zeros(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", co)
+        me.calc_loop_triangles()
+        f = np.zeros(len(me.loop_triangles) * 3, np.int32)
+        me.loop_triangles.foreach_get("vertices", f)
+        VV.append(co.reshape(-1, 3))
+        FF.append(f.reshape(-1, 3) + off)
+        off += len(VV[-1])
+    L.grass(t, (np.concatenate(VV), np.concatenate(FF)))
+engine = opt.get("engine", "CYCLES")
+L.light2(sc, engine, size, int(spp))
+if own:
+    w, d = SITES[view]["width"], SITES[view]["drop"]
+    eye = {"high": ((L.X0 + 15.5, -5.2, 3.2), (L.X0 + 0.8, 0.1, 2.9), 30.0), "rapid": ((L.X0 + 6.2, -2.7, 1.55), (L.X0 + 0.6, 0.0, 0.1), 32.0),
+           "gate": ((L.X0 + 13.5, -6.0, 3.6), (L.X0 + 0.5, -0.2, 0.6), 30.0)}[view]
+    P1.camera(sc, *eye)
+    sc.camera.data.clip_start = 0.05
+else:
+    L.look_at(sc, view)
+if opt.get("without") == "1":
+    for (_c, part), ob in MF.objects(sc).items():
+        if part not in MF.SOLID:
+            ob.hide_render = ob.hide_viewport = True
+sc.render.use_persistent_data = "frames" in opt
+sc.render.image_settings.file_format = "PNG" if "frames" in opt or out.endswith("png") else "JPEG"
+sc.render.image_settings.quality = 90
+info = dict(view=view, size=size, spp=int(spp), engine=engine, **{k: v for k, v in opt.items() if k in ("detail", "without")},
+            falls=[(round(f.height, 2), f.width) for f in falls], add_s=round(t2 - t1, 2), build_s=round(MF.TIMES.get("build", 0), 2))
+if "frames" in opt:
+    lo, hi = (int(v) for v in opt["frames"].split("-"))
+    t3 = time.time()
+    for f in range(lo, hi + 1):
+        sc.render.filepath = os.path.join(out, f"{f:03d}.png")
+        if not os.path.exists(sc.render.filepath):
+            sc.frame_set(f)
+            bpy.ops.render.render(write_still=True)
+else:
+    sc.frame_set(int(opt.get("frame", 40)))
+    dg = bpy.context.evaluated_depsgraph_get()
+    sc.render.filepath = out
+    t3 = time.time()
+    bpy.ops.render.render(write_still=True)
+print("RESULT", json.dumps(dict(**info, render_s=round(time.time() - t3, 1))))
