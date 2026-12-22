@@ -764,7 +764,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834d | **Saved workshops keep their yards and doors** (0829b F2) | worker | Opus · Medium | running (22 Dec, `claude/sleepy-dijkstra-89lhyp`) | tasks/0834-places-keep-together.md |
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | open – after 0820a | tasks/0834-places-keep-together.md |
 | 0834f | **An older project keeps its background** (0829b F5) | worker | Sonnet · Medium | open – after 0805 and 0815 | tasks/0834-places-keep-together.md |
-| 0834g | **Map links and height files** (0829b F6) | worker | Sonnet · Medium | open – **can start** | tasks/0834-places-keep-together.md |
+| 0834g | **Map links and height files** (0829b F6) | worker | Sonnet · Medium | running (22 Dec, `claude/gallant-allen-ys9pj6`) | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
 | 0835a | **Paste with a paint scheme; a broken file never stops the lifting library** (0829c C1 + 0829a row H) | worker | Sonnet · Medium | running (22 Dec) | tasks/0835-app-and-motion-fixes.md |
