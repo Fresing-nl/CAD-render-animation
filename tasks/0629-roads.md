@@ -261,7 +261,7 @@ The catch-up went **full** (a conflict settled by hand in code): green at the fi
 
 # 0629c – The Roads step on the Outdoor tab
 
-**Who:** worker · **Status:** running (22 Dec) · **Branch:** `claude/nice-davinci-gf76z9` (the session's branch) · **Model:** Opus · effort Medium (Sonnet for
+**Who:** worker · **Status:** done (22 Dec) · **Branch:** `claude/nice-davinci-gf76z9` (the session's branch) · **Model:** Opus · effort Medium (Sonnet for
 the guide text)
 **Area:** `blender/ops_maker_roads.py` (new); shared: `blender/ui_maker_outdoor.py` (the new step, after 0628c),
 `blender/maker_map.py` (roads on the Map view), `blender/ops_maker_terrain.py` (the `STROKE_END` hook, one line),
@@ -281,30 +281,70 @@ banks and the road change as he goes; the Map view shows the roads.
 
 ## Done when
 
-- [ ] Step 5 "Roads" instead of the `LATER` line: the list, Add road (kind first), the picked road's settings under it
+- [x] Step 6 "Roads" instead of the `LATER` line: the list, Add road (kind first), the picked road's settings under it
       (kind, width, kerb, markings, Follow the ground, the problems in words on a row that is always there).
-- [ ] Draw: click on the ground → points (the road shows as you go), Enter ends, Esc cancels; drag a point, click the
+- [x] Draw: click on the ground → points (the road shows as you go), Enter ends, Esc cancels; drag a point, click the
       line to add one, X deletes; an end dropped on another road joins it; right-click a point → Pin the height. One
       undo step per edit; Ctrl+Z while drawing is right (a test counts steps, CLAUDE.md §8).
-- [ ] A brush stroke beside a road with Follow the ground refits it inside the stroke's undo step (`STROKE_END` hook).
-- [ ] The Map view draws the roads (their outline, a colour per kind).
-- [ ] Function entries (`core/functions/scene.py`: roads, join, pin), `core/places.py`, guide section with
+- [x] A brush stroke beside a road with Follow the ground refits it inside the stroke's undo step (`STROKE_END` hook).
+- [x] The Map view draws the roads (their outline, a colour per kind).
+- [x] Function entries (`core/functions/scene.py`: roads, join, pin), `core/places.py`, guide section with
       `<a id="outdoor-roads">` and pictures (`tools/guide_screens.py`), tooltips (`tools/tooltip_report.py`), a line in
       `docs/SEARCH-WORDS.md` ("street", "kerb", "path"), a question in `tests/data/guide_questions.json`.
-- [ ] A real-app test: draw a road with simulated clicks, join a side road, drag a point, undo twice.
-- [ ] Report filled in; merges after 0629b.
+- [x] A real-app test: draw a road with simulated clicks, join a side road, drag a point, undo twice.
+- [x] Report filled in; merges after 0629b.
 
 ## Not in this task
 
 The core (0629a), the ribbons and holes (0629b), crossings and roundabouts, "Drive along this road" (0598's build adds
 it on its side with `lane_line`).
 
+## Report (22 Dec 2026)
+
+**What changed**
+- **6 Roads** on the Outdoor tab (`ui_maker_roads.py`): Add road ▾ with the six kinds, the list (length, "joins Street 1"),
+  the picked road's kind, width, kerbs and pavements, lines, Follow the ground, its points with height and pin, Remove, and
+  two message rows that are always there (problems in words).
+- **Drawing** (`ops_maker_roads.py`): the road stands on the ground from the second click; Enter ends, Backspace takes a point
+  back, Esc drops it; a click on another road joins it there.
+- **No button first** (`maker_roads_view.py`): click a road and its points show; drag a point, press on the line for a new
+  one, X deletes, a right click pins the height. The real road and its banks follow the mouse while a step takes ≤ 0.12 s, on
+  a slower one when the mouse rests 0.2 s; two blue lines always follow. A drag is worked out from where the road was, so
+  only its end counts; a drag that is refused (a crossing) changes nothing and says why. One undo step per edit.
+- **Brush strokes** (and Hills…) beside a road with Follow the ground fit it again inside their own undo step.
+- The **Map** shows the roads, a colour per kind. Functions, guide (3 anchors, 2 pictures), search words, 3 questions, tour
+  stop "roads" (text), PC-check line `scene.roads_edit`.
+
+**Two faults of 0629a / 0629b found and fixed**
+- A road **forgot its kind** when a project was opened again or after Ctrl+Z: every road came back as a "yard"
+  (`Stamp.to_data` wrote the stamp's kind over the road's). It kept its shape. Now stored as `own_kind`; a road saved before
+  this version still comes back as a yard road (pick its kind again).
+- After Ctrl+Z the ribbons were written while the page was drawing, which Blender refuses (an error line in the console). What
+  a ribbon was written from is now kept on the ribbon (`fr_road_key`), so undo brings it back with it.
+
+**Tests:** `tests/test_maker_roads_step.py` 20, `tests/test_roads.py` + 1 (the kinds), real app `ui_test_maker_roads.py`
+19 checks (draw a street, join a lane, drag, pull the end off, Ctrl+Z twice + redo, add / pin / delete a point, a brush
+stroke, the Map). No subagent; no independent tester (the brief asks for none).
+
+**Measured** (web machine, 4 cores, 0.5 m ground, one drag step with banks and ribbons): 256 m wide: side road 0.08 s, main
+road with a side road joined 0.12 – 0.15 s; 512 m wide: 0.09 s and 0.20 – 0.29 s (there the road follows when the mouse rests).
+
+**Runs:** no lane run (built and tested on the web machine); 2 `[full run]`s – the 1st red in 3 of 168 jobs: a rounding
+error in a new test, the guide text in a file of its own (a file must be a `###` section), and once the PC check's
+`heavy.web3d_turn` ("the browser opened no debugging connection", not this change); the 2nd green.
+
+**Model · effort:** Opus · Medium – right.
+
+**Open points**
+- A road through a **pond or river** gives no warning yet.
+- The guide's contents list with 5 Scene & Render open is one row short of its limit on a 1080 screen, and "draw" is close to
+  the guide search's "too common" limit: 0629d adds a `####` section, not a `###`.
 
 ---
 
 # 0629d – Roads O3 P3: crossings and roundabouts (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** open – waits: 0629c merged · **Branch:** `task/0629d-crossings-roundabouts`
+**Who:** worker · **Status:** open – can start · **Branch:** `task/0629d-crossings-roundabouts`
 **Model:** Opus · effort High · **Area:** `core/roads.py` (the junction kinds 0629a left room for), `blender/maker_roads.py`,
 `blender/ops_maker_roads.py`, the Roads step's rows, tests; the visible bits (tour stop, PC-check line, function entry,
 guide section) in this task.
