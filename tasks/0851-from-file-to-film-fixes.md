@@ -67,3 +67,22 @@ Today a boat put on the open sea stands ON the water, and no word about it. **Ow
 2. While picking, the hover text says beforehand what a click would take: "Link: 22 like it", or "Not a link".
 3. **A missed pad** (row 14): the track is not made silently with 0 pads. Before Enter: "No pad yet: click one, or Enter for a track without pads."
 4. **A track beside a cable that takes a speed of its own** says why ("Grips no cable: nearest one 85 mm away") and offers *Follow this cable*.
+
+---
+
+## Report – 0851d (tracks say what was clicked)
+
+**23 Dec 2026 · Sonnet · Medium (right) · branch claude/dazzling-edison-03211j · web machine, no graphics card.**
+
+**Changed**
+- A click that is no link names the part and why ("'BASE FRAME' is no link: only one part like it. Click one link of the chain."), stays on that step, wheels stay picked. Also for too few copies that hinge together and an open chain. A call from a script gets the same sentence.
+- While picking a link the text says "Link: 22 like it · NAME" or "Not a link – …". A click on a chain link in the pad step is refused (it used to be dropped without a word: one way to end with 0 pads).
+- Until a pad is clicked: "No pad yet: click one, or press Enter for a track without pads."; the result says "(no pads)".
+- A track with a speed of its own and a cable within 2 m: the panel says "Grips no cable: nearest N mm away" and shows **Follow this cable** (sets Follows); the result says the same.
+
+**Tested:** three new tests in `tests/test_tracks.py`, red on the old code; the track and grip tests 106 pass; the real app with simulated clicks on the test tensioner (wrong part, good link, Enter without pads) and the panel with the new button. One full run, green (16 min).
+
+**Row 13:** the testers' own click was not repeated; a click on a one-off part with two holes gave their sentence on the old code. **Row 14:** not repeated with a mouse as they did it; covered as above.
+
+**Open:** no PC-check or tour line added (words and one button on an existing function). The distance is from the pads' faces to the cable's surface at the pose shown.
+
