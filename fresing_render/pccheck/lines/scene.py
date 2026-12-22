@@ -3328,7 +3328,7 @@ def place_use_setup_on(ctx):
 
 
 
-@line("place.pattern", "Pattern…: copies in a row, a grid, a circle and along a line, light and working", "next",
+@line("place.pattern", "Pattern…: copies in a row, a grid, a circle and along a line, light and working", "0.2.639",
       what="The test crane with its joint: each layout with light copies and with working copies stands where its numbers "
            "say; light copies are one object each and follow the original's boom; working copies have their own joints; "
            "the number changed later keeps the copies that stay; Remove pattern leaves nothing behind. Speed: 100 light "

@@ -105,7 +105,7 @@ fn(id="structure.pattern", order=483, task_ws=('builder',), short="Pattern", tit
    "sub-assembly or part in a row, a grid, a circle or along a line (right-click > Pattern…, 2 Structure > Patterns): "
    "light copies that follow the original or working copies with their own joints", family="import",
    panel="FRESING_PT_patterns", button="fresing.pattern", guide="pattern", tour=("pattern",),
-   pccheck=("place.pattern",), since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   pccheck=("place.pattern",), since="0.2.639", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.split_bodies", order=485, task_ws=('builder',), short="Split bodies", title="Split a part of several "
    "bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); "
    "One part again puts it back", family="import",

@@ -838,7 +838,7 @@
     "test_crane_a.step"
    ],
    "build": "build_pattern",
-   "added": "next",
+   "added": "0.2.639",
    "changed": ""
   },
   {
@@ -4175,7 +4175,7 @@
    "title": "Pattern: a row of cranes",
    "see": "Four cranes in a row. The first is the original, its boom up 10°. The next two are light copies: they show the original, so their booms are up 10° too – move the original's boom (4 Motion > Joints) and they follow. The last is a working copy with its own joint 'Boom (2)', up 25°. 2 Structure > Patterns has the row's line: Change… opens it with its number and distance.",
    "where": "2 Structure > Patterns",
-   "since": "next",
+   "since": "0.2.639",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -8818,7 +8818,7 @@
   },
   "pattern": {
    "fp": "89a220fb7ad570a1",
-   "added": "next",
+   "added": "0.2.639",
    "changed": "",
    "models": [
     "test_crane_a.step"
@@ -8830,7 +8830,7 @@
    "stops": {
     "pattern": {
      "fp": "67c053b2d7909d4c",
-     "since": "next",
+     "since": "0.2.639",
      "changed": ""
     }
    }

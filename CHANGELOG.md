@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.639 – 22 Dec 2026 – Copies in a row, a grid, a circle or along a line (task 0798)
+
+- **Pattern…** (right-click a machine, 2 Structure > Place or > Patterns): copies in a **row**, a **grid**, a **circle** or **along a line** (drawn by clicks, a part's edge, a road or a curve). Outlines show where they come; type the number and distance or drag the arrows.
+- **Light copies** show the original – its looks, its pose, also in an animation – and are one object each: a hundred cost almost nothing. **Working copies** have their own joints and looks. **Make this one a working copy** turns one into the other.
+- It **stays a pattern**: 2 Structure > Patterns > **Change…** sets another number, distance or layout later. Copies you worked on are kept, and one with your work never goes unasked.
+- Leave single copies out by clicking their outline; take one out of the pattern to use it on its own.
+- Pasting many copies of a machine at once is one pass now, not one per copy.
+
 ## 0.2.638 – 22 Dec 2026 – The terrain brush follows the mouse on a big model (0732) · Two slings in one line: some sets now get a lower rating (0824)
 
 ### The terrain brush follows the mouse on a big model (task 0732)

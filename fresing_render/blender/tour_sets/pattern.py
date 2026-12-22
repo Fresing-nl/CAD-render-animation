@@ -10,7 +10,7 @@ from ..tour import ALL, Build, MOTION, _camera, _check, _ob, _shot, _studio, _up
 DIST = 12.0                         # metres between the cranes' middles
 
 
-@tour_set("pattern", "Copies in a pattern", "test_crane_a.step", added="next", order=625)
+@tour_set("pattern", "Copies in a pattern", "test_crane_a.step", added="0.2.639", order=625)
 def build_pattern(b: Build):
     """The crane with the crane lesson's joints: a row of four – three light copies, the last made a working copy with
     its boom up 25° –, and the original's boom up 10°, which the light copies show too."""
@@ -58,5 +58,5 @@ stop("pattern", MOTION, "pattern", "Pattern: a row of cranes",
      "original, so their booms are up 10° too – move the original's boom (4 Motion > Joints) and they follow. The last "
      "is a working copy with its own joint 'Boom (2)', up 25°. 2 Structure > Patterns has the row's line: Change… opens "
      "it with its number and distance.",
-     where=places.where("FRESING_PT_patterns"), since="next", select=("TEST.CRANE",),
+     where=places.where("FRESING_PT_patterns"), since="0.2.639", select=("TEST.CRANE",),
      check=_check_pattern, setup=_pattern_setup, models=ALL, order=1005)

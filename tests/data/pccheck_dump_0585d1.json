@@ -3822,7 +3822,7 @@
   {
    "id": "place.pattern",
    "title": "Pattern…: copies in a row, a grid, a circle and along a line, light and working",
-   "since": "next",
+   "since": "0.2.639",
    "modes": [
     "full"
    ],
