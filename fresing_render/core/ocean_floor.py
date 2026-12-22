@@ -25,7 +25,7 @@ from .plant_shapes import MeshBuf, icosphere, rock, tube
 # ---- the light on the bed --------------------------------------------------------------------------------------
 # The cut-away takes the water away, and with it what the water does to the daylight on its way down: the sand stood in
 # full sun and glowed through the box's walls (study 0676). The bed's own colours are multiplied by this instead.
-LIGHT_FLOOR = (0.21, 0.36, 0.33)       # what is left deep down (a drawing: a real bed at 60 m would be black)
+LIGHT_FLOOR = (0.28, 0.35, 0.34)       # what is left deep down (a drawing: a real bed at 60 m would be black)
 LIGHT_K = (0.30, 0.13, 0.12)           # per metre at 10 m clarity: red goes first
 
 

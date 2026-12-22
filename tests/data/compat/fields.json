@@ -15598,6 +15598,12 @@
    ],
    "kind": "name"
   },
+  "fr_ledge": {
+   "files": [
+    "blender/ocean_floor.py"
+   ],
+   "kind": "derived"
+  },
   "fr_len": {
    "files": [
     "blender/paths_riders.py"
@@ -15806,6 +15812,12 @@
     "blender/assets_scene.py",
     "blender/props_scale.py",
     "pccheck/assets_test_pack.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_look": {
+   "files": [
+    "blender/ocean_floor.py"
    ],
    "kind": "derived"
   },
