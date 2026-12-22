@@ -102,6 +102,7 @@ MATS = {"bark": ("bark", (0.085, 0.066, 0.048), (0.19, 0.165, 0.13)),
         "rock": ("rock", (0.35, 0.33, 0.30), (0.35, 0.33, 0.30)),
         "grass_blade": ("grass", (0.076, 0.177, 0.022), (0.155, 0.270, 0.041))}
 DRY_LEAF = (0.21, 0.115, 0.040)
+DEAD_LEAF = (0.150, 0.112, 0.074)      # a whole dead frond or leaf (its number is below 0): grey-brown
 DRY_BLADE = (0.36, 0.28, 0.125)
 MAT_VERSION = 3                    # raise when the plants' nodes change: a file's older ones are made again
 
@@ -286,6 +287,7 @@ def _leaf_nodes(T, bsdf, out, what: str, dark, pale) -> None:
         col = _mix_colour(T, dry, col, DRY_BLADE)
     elif what in ("leaf", "silver"):
         col = _mix_colour(T, T.math("LESS_THAN", u, P.DRY), col, DRY_LEAF)
+        col = _mix_colour(T, T.math("LESS_THAN", u, 0.0), col, DEAD_LEAF)
     back = T.n("ShaderNodeNewGeometry").outputs["Backfacing"]
     if what in ("leaf", "silver"):                          # (an olive's underside is nearly white)
         sat, val = (0.80, 1.30) if what == "leaf" else (0.40, 2.30)
@@ -786,8 +788,12 @@ def node_group():
         iop = T.n("GeometryNodeInstanceOnPoints", {"Points": pts, "Selection": sel, "Instance": ci.outputs[0],
                                                    "Pick Instance": sep, "Instance Index": var, "Rotation": rot,
                                                    "Scale": size})
-        T.L.new(iop.outputs[0], join.inputs[0])
-    T.L.new(join.outputs[0], out.inputs[0])
+        if whole is True:
+            shown = T.n("GeometryNodeSwitch", {"Switch": simple, "True": iop.outputs[0]}, input_type="GEOMETRY")
+        else:
+            T.L.new(iop.outputs[0], join.inputs[0])
+    T.L.new(join.outputs[0], shown.inputs["False"])          # only the side that is shown is worked out
+    T.L.new(shown.outputs[0], out.inputs[0])
     return ng
 
 

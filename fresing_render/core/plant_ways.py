@@ -58,6 +58,7 @@ class Crown:
     up: float = 0.25              # how much they turn up
     bend: float = 0.12            # how much they hang
     hang: int = 0                 # long hanging twigs …
+    curtain: int = 6              # … about this many from one branch end
     hang_long: tuple = (2.0, 4.0)
     leaves: str = "leaf"          # leaf | needle | none
     per: int = 10                 # on a twig
@@ -94,7 +95,7 @@ class Palm:
     sweep: float = 0.75           # how far the leaflets point along the frond
     hang: float = 0.55            # how much they hang
     fan: bool = False             # a fan palm: the leaflets all from the stalk's end
-    dead: int = 2                 # dry fronds hanging against the stem
+    dead: int = 2                 # dry fronds hanging against the stem, at most
     fruit: int = 6                # nuts or bunches under the crown
     fruit_size: float = 0.13
     bark: str = "bark_palm"
@@ -173,8 +174,8 @@ WAYS = {
                     points=1200, leader=0.96, near=0.9, trunk=0.15, wobble=0.04, twigs=6000, twig=(0.18, 0.36), up=1.7,
                     leaves="needle", per=15, leaf=0.115, wide=0.19, stand=1.5, far=0.97),
     "hanging": Crown(height=11.0, radius=3.9, base=3.2, widest=0.62, top=0.5, lumps=26, lump=1.35, points=620, leader=0.35,
-                     trunk=0.34, twigs=900, twig=(0.3, 0.7), up=0.1, bend=0.5, hang=1500, hang_long=(3.5, 8.0), per=36,
-                     leaf=0.20, wide=0.235, outline="narrow", droop=1.1, face=0.4, far=1.22),
+                     trunk=0.34, twigs=500, twig=(0.3, 0.7), up=0.1, bend=0.5, hang=620, curtain=6, hang_long=(4.0, 8.5), per=44,
+                     leaf=0.23, wide=0.20, outline="narrow", droop=2.4, face=0.4, far=1.10),
     "tiers": Crown(height=15.0, radius=6.0, base=2.2, form="tiers", top=0.62, lumps=110, lump=1.6, flat=0.23, points=1700,
                    leader=0.97, near=0.16, trunk=0.42, wobble=0.10, limb=1.5, twigs=6500, twig=(0.16, 0.36), up=0.7,
                    leaves="needle", per=17, leaf=0.145, wide=0.135, stand=0.45, far=1.14),
@@ -495,12 +496,14 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
     if n.hang:
         ends = np.flatnonzero((par >= nf) & (R < n.tip * 3.5) & (Q[:, 2] > n.base + 0.15 * (H - n.base)))
         ends = ends if len(ends) else np.arange(max(len(Q) - 40, 0), len(Q))
-        k = rng.choice(ends, n.hang)
+        out = np.hypot(Q[ends][:, 0] - top[0], Q[ends][:, 1] - top[1])
+        ends = rng.choice(ends, max(n.hang // n.curtain, 1), p=(out + 0.1) / (out + 0.1).sum())   # more at its outside
+        k = rng.choice(ends, n.hang)                          # several from one branch end: they hang as curtains
         out = _unit((Q[k] - np.array((top[0], top[1], 0.0))) * np.array((1.0, 1.0, 0.0)))
-        d = out * rng.uniform(0.06, 0.26, (n.hang, 1)) + rng.normal(0, 0.10, (n.hang, 3)) + np.array((0.0, 0.0, 0.30))
+        d = out * rng.uniform(0.06, 0.24, (n.hang, 1)) + rng.normal(0, 0.05, (n.hang, 3)) + np.array((0.0, 0.0, 0.12))
         L = np.maximum(Q[k][:, 2] - rng.uniform(0.45, 1.2, n.hang), 0.3) / 0.95 * rng.uniform(0.45, 1.0, n.hang) ** 0.6
         L = np.clip(L, 0.3, rng.uniform(*n.hang_long, n.hang))
-        long_ = (Q[k], _unit(d), L, np.full(n.hang, 1.15))
+        long_ = (Q[k], d, L, np.full(n.hang, 1.05))          # over the edge, then straight down
     twig = 0.0030 * (n.height / 12.0) ** 0.5
     if lod != "FAR":
         near = lod == "DETAILED"
@@ -584,7 +587,7 @@ def palm(n: Palm, seed: int, lod: str) -> MeshBuf:
     tube(b, stem(z), r, n.bark, {"DETAILED": 12, "LIGHT": 6}.get(lod, 3), lod != "VIEW")
     heart = stem(np.array([H - 0.05]))[0]
     k = n.fronds if lod != "VIEW" else 8
-    dry = n.dead if lod != "VIEW" else 0
+    dry = int(rng.integers(0, n.dead + 1)) if n.dead and lod != "VIEW" else 0      # not every one has them
     age = (np.arange(k) + 0.5) / k                          # 0 = the youngest, upright
     turn = rng.uniform(0, 6.28) + np.arange(k) * 2.39996 + rng.normal(0, 0.14, k)
     el = np.radians(n.lift + (n.low - n.lift) * age ** 0.85 + rng.normal(0, 5.0, k))

@@ -772,7 +772,12 @@ fresing_render/            the Blender extension (Python package)
                            prop as a layer's source; task 0814: the shapes are grown by core/plant_shapes.py
                            (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
                            `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
-                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants
+                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants; task 0818a: a **region** of the
+                           world (`set_region`) gives every plant layer its plants (core/plant_regions.py: `region_at(lat,
+                           lon)` from data/plant_regions.npz, no network; `mix`, `pick` = what a map says), grown by
+                           core/plant_ways.py (13 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
+                           core/plant_sets/<set>.py (found by name); versions switch by size in the picture; how to add a
+                           kind: tasks/0818/PLANT-API.md; look: tools/plant_sheet.py; the grid: tools/make_plant_regions.py
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
                            door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;

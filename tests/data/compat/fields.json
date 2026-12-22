@@ -13294,6 +13294,12 @@
    ],
    "kind": "stamp"
   },
+  "fr_age": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_air": {
    "files": [
     "blender/air.py"
@@ -15079,8 +15085,6 @@
     "blender/context_menu.py",
     "blender/lessons/basics.py",
     "blender/logic.py",
-    "blender/ops_main.py",
-    "blender/states.py",
     "blender/tree.py",
     "blender/ui.py"
    ],
@@ -16806,6 +16810,12 @@
    ],
    "kind": "name"
   },
+  "fr_scatter_mix": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_scatter_shape": {
    "files": [
     "blender/maker_scatter.py"
@@ -17294,6 +17304,12 @@
   "fr_table": {
    "files": [
     "blender/joints.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tall": {
+   "files": [
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
@@ -17921,6 +17937,7 @@
   },
   "fr_wcrane": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_workshop.py",
     "blender/video.py",
     "blender/workshop_crane.py"
@@ -18157,6 +18174,12 @@
    ],
    "kind": "derived"
   },
+  "fr_wide": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_window": {
    "files": [
     "blender/spool.py"
@@ -18324,6 +18347,7 @@
   },
   "fr_ws_doors": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_doors.py",
     "blender/maker_workshop.py",
     "blender/video.py"
