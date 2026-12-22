@@ -1,0 +1,352 @@
+"""Task 0840a: things that float (core/floaters.py) – no Blender. The numbers behind each check: tasks/0840/FLOAT-API.md."""
+import math
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+import steady
+from fresing_render.core import floaters as F
+from fresing_render.core import sea as S
+from fresing_render.core import sea_types as T
+
+BOX = (6.06, 2.44, 2.59)
+LOADED = dict(name="Container", size=BOX, mass=12300.0, cg=(0.0, 0.0, -0.645))       # 10 t in a 20 ft container
+EMPTY = dict(name="Empty container", size=BOX, mass=2300.0)
+PALLET = dict(name="Pallet", size=(1.2, 0.8, 0.144), mass=25.0)
+BUOY = dict(name="Buoy", size=(1.6, 1.6, 2.2), mass=900.0, cg=(0.0, 0.0, -0.7), cd=0.8)
+BLOCK = dict(name="Block", size=(1.0, 1.0, 1.0), mass=1500.0)
+SPAR = dict(name="Spar", size=(1.0, 1.0, 8.0), mass=5000.0, cg=(0.0, 0.0, -2.5))
+MIX = [LOADED, EMPTY, PALLET, BUOY, BLOCK, SPAR]
+
+
+def wave(period, amp, lam=0.0, current=(0.0, 0.0)):
+    om = 2.0 * math.pi / period
+    return S.as_drawn([(amp, 1.0, 0.0, om * om / F.G, 0.3, om)], lam=lam, current=current)
+
+
+def north_sea(**kw):
+    return S.drawn(replace(T.type_spec("NORTH_SEA"), **kw))
+
+
+def line(n, gap=60.0):
+    return np.arange(n)[:, None] * [gap, 0.0]
+
+
+def sim_of(specs, sea):
+    return F.Sim(F.Bodies(specs), sea)
+
+
+# ---- the cut ---------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("q, d", [((0.3, 0.5, 1.0), 0.2), ((0.0, 0.0, 1.0), -0.4), ((0.02, 0.4, -0.9), 0.7),
+                                  ((-0.8, 0.02, 0.5), -0.9), ((0.7, 0.7, 0.0), 0.3), ((0.2, 0.3, 0.4), 2.0)])
+def test_a_box_cut_by_the_water_is_exact(q, d):
+    n = 200
+    g = (np.arange(n) + 0.5) / n * 2.0 - 1.0
+    u = np.stack(np.meshgrid(g, g, g, indexing="ij"), -1).reshape(-1, 3)
+    wet = u @ np.array(q) < d
+    share, mom = F.cut(np.array([q]), np.array([d]))
+    assert share[0] == pytest.approx(wet.mean(), abs=4e-3)
+    assert mom[0] == pytest.approx((u * wet[:, None]).mean(0), abs=4e-3)
+
+
+def test_a_tilted_box_in_still_water_gets_no_sideways_push():
+    """The study's 54 rectangles gave one (its false drift). Here it is zero however it lies."""
+    sim = sim_of([LOADED] * 40, F.Sea())
+    r = np.random.default_rng(4)
+    s = sim.start(line(40), R=F.rotation(*r.uniform(-3, 3, (3, 40))), z=r.uniform(-1.0, 1.0, 40))
+    after = sim.step(s, 0.0, 1e-3)
+    # what body + the water that moves along got (that water is heavier across the box: a tilted one does slide off)
+    got = sim.b.mass[:, None] * after.vel + F._times(after.water[0], after.vel)
+    assert np.abs(got[:, :2]).max() < 1e-3 * np.abs(got[:, 2]).max()
+
+
+# ---- lying in still water ----------------------------------------------------------------------------------------
+
+def test_how_things_lie():
+    b = F.Bodies([LOADED, PALLET, BLOCK, dict(size=(6.0, 1.0, 1.0), mass=3000.0), dict(BUOY, volume=1.6 * 1.6 * 2.2 * 0.785)])
+    lie = F.lying(b)
+    assert lie.draught[0] == pytest.approx(12300 / (F.RHO * BOX[0] * BOX[1]), rel=1e-3)
+    assert lie.freeboard[0] == pytest.approx(BOX[2] - lie.draught[0], rel=1e-3)
+    assert lie.draught[1] == pytest.approx(25 / (F.RHO * 0.96), rel=1e-2)
+    assert list(lie.sinks) == [False, False, True, False, False]
+    assert (lie.tilt[[0, 1, 2, 4]] == 0.0).all()
+    # a square log half under water floats edge up
+    roll = math.degrees(math.atan2(lie.R[3, 2, 1], lie.R[3, 2, 2]))
+    assert abs(abs(roll) - 45.0) < 0.5
+    # a cylinder in its box lies deeper than the box would
+    assert lie.draught[4] == pytest.approx(900 / (F.RHO * 2.56 * 0.785), rel=1e-2)
+
+
+def test_a_top_heavy_container_turns_over():
+    lie = F.lying(F.Bodies([dict(LOADED, cg=(0.0, 0.0, 1.0))]))
+    assert lie.tilt[0] > math.radians(60.0)
+
+
+def test_a_still_sea_leaves_them_still():
+    sim = sim_of([LOADED, EMPTY, PALLET, BUOY, SPAR], F.Sea())
+    s = sim.start(line(5), yaw=0.4)
+    P, R, _ = sim.run(s, 30 * 30, 30)
+    assert np.abs(P - s.pos).max() < 1e-6 and np.abs(R - s.R).max() < 1e-6
+
+
+def test_a_still_sea_ends_still():
+    """No energy from nothing: thrown in from 3 m any way up and spinning, it only gets calmer."""
+    sim = sim_of([LOADED, EMPTY, PALLET, BUOY, BLOCK], F.Sea(floor=-8.0))
+    r = np.random.default_rng(2)
+    s = sim.start(line(5), R=F.rotation(*r.uniform(-3, 3, (3, 5))), z=np.full(5, 3.0))
+    s.turn[:] = r.uniform(-1, 1, (5, 3))
+    b = sim.b
+    top = 0.0
+    for k, s in enumerate(sim.frames(s, 90 * 30, 30)):
+        move = 0.5 * b.mass * (s.vel ** 2).sum(-1) + 0.5 * (b.inertia * s.turn ** 2).sum(-1)
+        if k == 0:
+            start = move + b.mass * F.G * 6.0
+        top = np.maximum(top, move / start)
+    assert (top < 1.0).all()
+    assert np.abs(s.vel).max() < 0.05 and np.abs(s.turn).max() < 0.02 and sim.clamped == 0
+
+
+# ---- the water --------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", ["NORTH_SEA", "SHALLOW", "SEVERE_STORM"])
+def test_the_water_is_read_as_it_is_drawn(name):
+    drawn = S.drawn(T.type_spec(name))
+    r = np.random.default_rng(1)
+    x, y, t = r.uniform(-500, 500, 50), r.uniform(-500, 500, 50), 33.0
+    sea = F.Sea(drawn)
+    h, hx, hy, kept = sea.surface(x, y, t)
+    assert np.abs(h - drawn.height(x, y, t)).max() < 1e-9
+    assert np.abs(np.array([hx, hy]) - drawn.slope(x, y, t)).max() < 1e-9
+    for deep in (0.0, 1.5):
+        v, _ = sea.below(np.full(50, deep), kept)
+        assert np.abs(v.T - drawn.velocity(x, y, t, -deep)).max() < 1e-9
+
+
+@pytest.mark.parametrize("name", ["NORTH_SEA", "SHALLOW"])
+def test_how_a_drop_of_water_speeds_up(name):
+    """The acceleration + what is carried along = the change of speed on the drop's own way, by differences."""
+    sea = F.Sea(S.drawn(T.type_spec(name)))
+    x, y, t, e = np.array([3.0, 40.0, -90.0]), np.array([1.0, 2.0, 60.0]), 7.0, 1e-3
+    z = sea.surface(x, y, t)[0] - 0.4
+
+    def speed(x, y, z, t):
+        h, _, _, kept = sea.surface(x, y, t)
+        return sea.below(h - z, kept)
+    v, a = speed(x, y, z, t)
+    carried, grad, _, _ = sea.along(x, y, np.full(3, 0.4), t, np.ones((3, len(sea.amp))), (x, y))
+    d = v * e
+    change = (speed(*(np.array([x, y, z]) + d.T), t + e)[0] - speed(*(np.array([x, y, z]) - d.T), t - e)[0]) / (2 * e)
+    assert np.abs(change - a - carried).max() < 1e-3
+    for i in range(3):
+        d = np.zeros((3, 1))
+        d[i] = e
+        g = (speed(*(np.array([x, y, z]) + d), t)[0] - speed(*(np.array([x, y, z]) - d), t)[0]) / (2 * e)
+        assert np.abs(g - grad[:, :, i]).max() < 1e-4
+
+
+# ---- drift: what the study had wrong ------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("lam", [0.0, 0.9])
+def test_a_small_thing_drifts_as_the_water_does(lam):
+    """Stokes: a^2 w k at the surface. The study's pallet made half of it."""
+    period, amp = 6.0, 0.5
+    om = 2.0 * math.pi / period
+    stokes = amp * amp * om ** 3 / F.G
+    sim = sim_of([PALLET, LOADED], F.Sea(wave(period, amp, lam)))
+    s = sim.start(line(2), yaw=[0.0, math.pi / 2])
+    P, _, _ = sim.run(s, 90 * 30, 30)
+    drift = (P[-1] - P[30 * 30])[:, 0] / 60.0
+    assert 0.8 * stokes < drift[0] < 1.25 * stokes
+    assert 0.45 * stokes < drift[1] < 1.3 * stokes       # 0.8 m deep: 0.9 of it at most, and it takes its time
+
+
+def test_the_push_of_a_wave_is_the_power_it_loses():
+    """Head-on at the container's own pitch period, held by a soft spring: the mean push = the power it takes out of the
+    wave / the wave's speed (Stokes' small drag left aside), and less than a wall gets that sends the whole wave back."""
+    period, amp = 2.55, 0.1
+    c = F.G * period / (2.0 * math.pi)
+    sim = sim_of([LOADED], F.Sea(wave(period, amp)))
+    s = sim.start([[0.0, 0.0]])
+    k = 1.5 * 12300.0 * (2.0 * math.pi / 40.0) ** 2
+    out, power = [], []
+    for i in range(110 * 60):
+        got = {}
+        s = sim.step(s, i / 60.0, watch=got)
+        s.vel[:, :2] -= k * s.pos[:, :2] / (1.5 * 12300.0) / 60.0
+        if i >= 50 * 60:
+            out.append(s.pos[0, 0])
+            power.append(got["power"][0])
+    push, lost = k * np.mean(out), np.mean(power) / c
+    assert push == pytest.approx(lost, rel=0.2)
+    assert push < 0.5 * F.RHO * F.G * amp * amp * 6.06
+
+
+@pytest.mark.parametrize("seed", [107, 7])
+def test_the_container_at_beaufort_4(seed):
+    """The owner's pick: within +-11 degrees 95 % of the time (+-1). And without wind or current it drifts under
+    0.15 m/s (the study: 0.28). 24 containers of 10 t cargo spread over the sea, beam on at the start."""
+    sea = F.Sea(S.drawn(replace(S.from_wind(4.0, chop=0.5), seed=seed)))
+    sim = sim_of([LOADED] * 24, sea)
+    s = sim.start(np.random.default_rng(3).uniform(-4000, 4000, (24, 2)), yaw=math.pi / 2)
+    P, R, _ = sim.run(s, 100 * 30, 30)
+    roll = np.degrees(np.abs(F.euler(R[900:])[0]))
+    assert 10.0 < np.percentile(roll, 95) < 12.0
+    drift = np.hypot(*((P[-1] - P[900]) / 70.0)[:, :2].T)
+    assert 0.03 < drift.mean() < 0.15
+    assert sim.clamped == 0
+
+
+def test_the_container_on_the_north_sea_type():
+    sim = sim_of([LOADED] * 12, F.Sea(north_sea(current=(0.0, 0.0))))
+    s = sim.start(np.random.default_rng(5).uniform(-3000, 3000, (12, 2)))
+    P, _, _ = sim.run(s, 80 * 30, 30)
+    assert np.hypot(*((P[-1] - P[600]) / 60.0)[:, :2].T).mean() < 0.15
+
+
+# ---- current, wind, shallow water, ground, line -----------------------------------------------------------------------
+
+def test_a_current_takes_them_along():
+    sim = sim_of([PALLET, BUOY, LOADED], F.Sea(S.as_drawn((), current=(0.5, -0.2))))
+    s = sim.start(line(3))
+    assert np.abs(s.vel[:, :2] - [0.5, -0.2]).max() < 1e-12
+    s.vel[:] = 0.0
+    for s in sim.frames(s, 60 * 30, 30):
+        pass
+    assert np.abs(s.vel[:, :2] - [0.5, -0.2]).max() < 0.07
+
+
+def test_the_wind_blows_a_light_one_faster():
+    sim = sim_of([LOADED, EMPTY], F.Sea(wind=(10.0, 0.0)))
+    for s in sim.frames(sim.start(line(2), yaw=math.pi / 2), 90 * 30, 30):
+        pass
+    assert 0.1 < s.vel[0, 0] < s.vel[1, 0] < 1.5
+
+
+def test_too_heavy_sinks_and_lies_there():
+    sea = F.Sea(S.drawn(T.type_spec("SHALLOW")))
+    assert sea.depth == 8.0
+    sim = sim_of([BLOCK], sea)
+    s = sim.start([[0.0, 0.0]])
+    P, R, s = sim.run(s, 60 * 30, 30)
+    bottom = P[:, 0, 2] - 0.5
+    assert bottom[-900:].max() < -7.9 and bottom.min() > -8.3
+    assert np.abs(P[-1] - P[-900]).max() < 0.02
+    assert np.abs(P[1:, 0, 2] - P[:-1, 0, 2]).max() * 30 < 6.0           # it falls, it does not shoot down
+
+
+def test_the_ground_may_slope():
+    sim = sim_of([BLOCK], F.Sea(floor=lambda x, y: -3.0 - 0.2 * x))
+    P, _, s = sim.run(sim.start([[5.0, 0.0]]), 30 * 30, 30)
+    assert P[-1, 0, 2] - 0.5 == pytest.approx(-4.0, abs=0.25)
+    assert np.abs(P[-1] - P[-300]).max() < 0.03
+
+
+def test_aground_in_water_shallower_than_the_draught():
+    sim = sim_of([LOADED, SPAR], F.Sea(S.drawn(replace(T.type_spec("SHALLOW"), depth=1.2, hs=0.5)), wind=(8.0, 0.0)))
+    P, R, _ = sim.run(sim.start(line(2)), 60 * 30, 30)
+    assert np.isfinite(P).all() and np.abs(P[..., 2]).max() < 6.0
+
+
+def test_a_tied_one_stays_near_its_point():
+    tie = lambda i, k: dict(k, tie=dict(point=(60.0 * i, 0.0, -35.0), length=40.0, at=(k["size"][0] / 2, 0.0, 0.0)))
+    sim = sim_of([tie(i, k) for i, k in enumerate([LOADED, PALLET, BUOY])], F.Sea(north_sea(), wind=(12.0, 0.0)))
+    s = sim.start(line(3))
+    P, R, s = sim.run(s, 90 * 30, 30)
+    at = P + np.einsum("fnij,nj->fni", R, sim.b.tie_at)
+    far = np.sqrt(((at - sim.b.tie_point) ** 2).sum(-1))
+    assert far.max() < 42.0 and far[-1].min() > 35.0
+
+
+# ---- let go, hit, wrong, same ----------------------------------------------------------------------------------------
+
+def test_hanging_then_let_go():
+    sim = sim_of([LOADED, BUOY], F.Sea(north_sea()))
+    s = sim.start(line(2))
+    hang = lambda t: ([0], [[0.0, 0.0, 4.0 - t]], [np.eye(3)], [[0.0, 0.0, -1.0]], [[0.0, 0.0, 0.0]]) if t < 3.0 else None
+    P, _, _ = sim.run(s, 40 * 30, 30, held=hang)
+    assert P[60, 0, 2] == pytest.approx(2.0, abs=1e-9) and P[0, 0, 2] == 4.0
+    assert abs(P[-300:, 0, 2].mean() - F.lying(sim.b).z[0]) < 0.5
+
+
+def test_a_hit_keeps_the_momentum():
+    sim = sim_of([LOADED, PALLET], F.Sea(north_sea()))
+    s = sim.step(sim.start(line(2)), 0.0)
+    before = s.copy()
+    hit = np.array([4000.0, -900.0, 100.0])
+    sim.push(s, 0, hit, s.pos[0] + [0.0, 1.0, 0.0])
+    sim.push(s, 1, -hit * 1e-3, s.pos[1])
+    A = s.water[0]
+    got = sim.b.mass[:, None] * (s.vel - before.vel) + F._times(A, s.vel - before.vel)
+    assert np.abs(got[0] - hit).max() < 1e-8 and np.abs(got[1] + hit * 1e-3).max() < 1e-9
+    assert (s.turn[0] != before.turn[0]).any() and np.abs(s.turn[1] - before.turn[1]).max() < 1e-9
+
+
+def test_one_without_a_number_stops_with_its_name():
+    sim = sim_of([PALLET, dict(BUOY, name="Buoy 7")], F.Sea(north_sea()))
+    s = sim.start(line(2))
+    s.vel[1, 0] = math.nan
+    with pytest.raises(FloatingPointError, match="Buoy 7") as e:
+        sim.run(s, 30, 30)
+    assert "Pallet" not in str(e.value)
+
+
+@pytest.mark.parametrize("spec, words", [
+    (dict(size=BOX), "weight must be a number"), (dict(size=BOX, mass=0.0), "more than 0"),
+    (dict(size=(1.0, 1.0), mass=1.0), "size must be 3 numbers"), (dict(size=(1.0, 1.0, math.nan), mass=1.0), "size"),
+    (dict(size=(1.0, 1.0, 1e-4), mass=1.0), "between"), (dict(size=(1, 1, 1), mass=5, volume=2.0), "volume"),
+    (dict(size=(1, 1, 1), mass=5, cg=(0, 0, 2)), "centre of gravity"), (dict(size=(1, 1, 1), mass="x"), "weight"),
+    (dict(size=(1, 1, 1), mass=5, tie=dict(point=(0, 0, 0))), "line's length")])
+def test_a_wrong_one_is_refused_in_words(spec, words):
+    with pytest.raises(ValueError, match=words) as e:
+        F.Bodies([PALLET, dict(spec, name="Crate 3")])
+    assert str(e.value).startswith("Crate 3: ")
+
+
+def test_the_same_film_twice_alone_and_among_others():
+    sea = F.Sea(north_sea(), wind=(9.0, 0.0))
+    specs = MIX + MIX
+    xy, yaw = line(12, 25.0), np.linspace(0.0, 3.0, 12)
+
+    def film(pick):
+        sim = sim_of([specs[i] for i in pick], sea)
+        P, R, _ = sim.run(sim.start(xy[pick], yaw=yaw[pick]), 90, 30, t=12.0)
+        return P, R
+    every = np.arange(12)
+    P, R = film(every)
+    P2, R2 = film(every)
+    assert np.array_equal(P, P2) and np.array_equal(R, R2)
+    for pick in (np.array([5]), np.array([7, 2, 0]), every[::-1]):
+        Pp, Rp = film(pick)
+        assert np.array_equal(P[:, pick], Pp) and np.array_equal(R[:, pick], Rp)
+
+
+def test_no_blow_up_in_the_severe_storm():
+    spec = T.type_spec("SEVERE_STORM")
+    sim = sim_of(MIX, F.Sea(S.drawn(spec), wind=(S.bft_to_ms(spec.wind_bft), 0.0)))
+    fastest = 0.0
+    for s in sim.frames(sim.start(line(6)), 60 * 30, 30):
+        fastest = max(fastest, float(np.abs(s.vel).max()))
+    assert fastest < 14.0 and sim.clamped == 0
+    assert np.abs(np.einsum("nij,nkj->nik", s.R, s.R) - np.eye(3)).max() < 1e-9
+
+
+def test_frame_rates_and_nobody():
+    sim = sim_of([], F.Sea(north_sea()))
+    P, R, _ = sim.run(sim.start(np.zeros((0, 2))), 3, 25)
+    assert P.shape == (4, 0, 3) and R.shape == (4, 0, 3, 3)
+    ends = []
+    for fps in (24, 60):
+        sim = sim_of([LOADED], F.Sea(wave(6.0, 0.5)))
+        ends.append(sim.run(sim.start([[0.0, 0.0]]), 20 * fps, fps)[0][-1, 0])
+    assert np.abs(ends[0] - ends[1]).max() < 0.02
+
+
+def test_it_costs_no_more_than_the_study():
+    """0.6 ms a body a frame for 100 bodies on 64 waves (measured 0.3 – 0.4 on the web machine)."""
+    kinds = [EMPTY, LOADED, PALLET, dict(size=(1.75, 0.45, 0.25), mass=85.0), BUOY]
+    sim = sim_of([kinds[i % 5] for i in range(100)], F.Sea(north_sea(), wind=(9.0, 0.0)))
+    s = sim.start(line(100, 12.0))
+    took, yard = steady.best(lambda: sim.run(s, 8, 30), 5)
+    assert steady.scaled(took, yard) / 8 / 100 < 0.6e-3
