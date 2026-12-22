@@ -15,7 +15,6 @@ import pytest
 
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
-from mathutils import Matrix  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lifting_page_scenes as L  # noqa: E402
@@ -273,10 +272,9 @@ def test_a_crane_that_goes_and_rigging_taken_off_leave_the_load_on_deck(step):
 
 def test_the_workshop_crane_on_a_deck(tmp_path):
     """The workshop's bridge crane, its hall round it: its Lift and move at sea is the still one, moved."""
-    from fresing_render.blender import build, lead_motions, maker_cranes as MC
+    from fresing_render.blender import lead_motions, maker_cranes as MC
     sc = T._new(step=None)
-    data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fresing_render", "data")
-    out = MC.set_up_test(sc, data)
+    out = MC.set_up_test(sc, str(tmp_path))
     name = getattr(out["lead_motion"], "name", out["lead_motion"])
     root = MC.roots(sc)[out["crane"]]
     obs = [o for o in root.children_recursive if o.type == "MESH" and len(o.data.polygons)]
