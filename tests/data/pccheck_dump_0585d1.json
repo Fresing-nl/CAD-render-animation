@@ -1786,6 +1786,22 @@
    "code": "98f31e64687bc95b"
   },
   {
+   "id": "motion.proposals",
+   "title": "Review: proposed changes accepted and skipped",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A helper's three proposed changes on the crane: each waits on its card with the value that stands now, one is accepted (read back from the project, its record in the change list), one skipped, and a joint on a part that a cylinder moves already is refused in words",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "proposals",
+   "code": "fb00bef1cabdbc46"
+  },
+  {
    "id": "animation.user_keys",
    "title": "Build keeps your own keys and steps",
    "since": "0.2.247",
@@ -6936,6 +6952,7 @@
   "project_newer",
   "project_read_only",
   "project_reopen",
+  "proposals",
   "queue_eevee",
   "queue_frame_shown",
   "queue_one_queue",
@@ -7152,6 +7169,7 @@
    "motion.lead_motion",
    "motion.lead_bars",
    "motion.review",
+   "motion.proposals",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7662,6 +7680,7 @@
     "motion.lead_motion",
     "motion.lead_bars",
     "motion.review",
+    "motion.proposals",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -7993,6 +8012,7 @@
     "tour.camera_curve",
     "tour.lead_motions",
     "tour.review",
+    "tour.proposals",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -8285,6 +8305,7 @@
    "motion.lead_motion",
    "motion.lead_bars",
    "motion.review",
+   "motion.proposals",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",

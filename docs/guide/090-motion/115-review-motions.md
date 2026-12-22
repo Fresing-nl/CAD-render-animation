@@ -51,3 +51,26 @@ Something not right? Try it on the card, without changing the project yet.
 - **Ctrl+Z** after Apply opens the try again; once more puts the old value back.
 - One try at a time, on the motion whose card is open.
 
+<a id="review-proposed"></a>
+#### Proposed changes: accept or skip them
+
+A helper – an AI app you let work with the project, once that link is there – never changes anything by itself. What it
+wants to change waits for you under **Proposed**, below the list in **Review**, grouped by what was asked ("by Claude
+Desktop: …"). The test tour's stop *Proposed changes on cards* shows it with an example.
+
+<img src="img/review_proposed.png" alt="A proposed change on its card over the 3D view, with Accept, Skip and Accept all">
+
+1. Click a proposed change. Its parts light up and its **card** opens over the model.
+2. Read it: what would change, what stands **now**, and what the checks say. A new joint already says which parts it would
+   leave behind.
+3. Press **Accept** (or Enter). The app writes the value, reads it back and checks the motion. Or press **Skip**: the
+   project stays as it is.
+4. You saw the whole plan and it is right? **Accept all** takes the waiting cards of that request in their order. It stops
+   at a problem and opens that card.
+
+- **Ctrl+Z** takes one accepted card back, and the card waits again. A joint with its limits is one card and one step.
+- **Did you change the value yourself meanwhile?** The card says so and writes nothing. Press Accept again if you still
+  want its value.
+- While you try a value on a motion's card, Accept waits: Apply or Reset first.
+- What was accepted and skipped is kept beside the project, in its review folder. Save a new project once for that.
+- In the Client view nothing is proposed and nothing can be accepted.

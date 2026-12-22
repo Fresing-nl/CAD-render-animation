@@ -260,5 +260,6 @@
  ["why did the mark fall off", ["review-motions"]],
  ["try another limit", ["review-try"]],
  ["my picture was not saved", ["save-picture"]],
- ["the output folder is empty", ["save-picture", "renders-folder"]]
+ ["the output folder is empty", ["save-picture", "renders-folder"]],
+ ["accept what the ai proposes", ["review-proposed"]]
 ]

@@ -12,6 +12,7 @@ from ..core import review_checks as C
 from ..core import ui_colours as U
 from ..core.words import plural
 from . import review_marks as M
+from . import review_proposals as P
 from . import ui
 from .ui_left import LeftPanel
 
@@ -56,7 +57,8 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
     @classmethod
     def poll(cls, context):
         s = getattr(context.scene, "fresing", None)
-        return s is not None and bool(len(s.joints) or len(s.lead_motions) or len(s.cylinders) or len(s.mechanisms))
+        return s is not None and bool(len(s.joints) or len(s.lead_motions) or len(s.cylinders) or len(s.mechanisms)
+                                      or P.S["cards"])
 
     def draw_header(self, context):
         self.layout.label(icon="CHECKMARK")
@@ -65,7 +67,8 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
         if M.locked(context.scene) or M.S["rows"] is None or M.S["scene"] != context.scene.name:
             return
         done, n = M.tally()
-        ui.header_status(self.layout, f"{done} of {n} ✓")
+        wait = len(P.waiting())
+        ui.header_status(self.layout, f"{wait} proposed" if wait else f"{done} of {n} ✓")
 
     def draw(self, context):
         layout, scene, wm = self.layout, context.scene, context.window_manager
@@ -97,6 +100,7 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
                     inset=16)
         if lock:
             return
+        draw_proposed(layout, context)          # under everything the user is working with: nothing above moves
         if r is not None and len(r["checks"]) > 0:
             body = ui.fold(layout, "fr_review_says", "What the checks say", closed=True,
                            state=plural(sum(1 for c in r["checks"] if c["level"] != C.FINE), "remark"))
@@ -123,6 +127,47 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
         layout.operator("fresing.review_next_open", text="Go to the next unchecked", icon="FORWARD")
         ui.hint(layout, context, S["no_store"] if S.get("no_store") else
                 "Checked marks lie beside the project, in its review folder")
+
+
+MOST_ROWS = 12                    # cards of one request shown in the list; the card bar walks through the rest
+
+
+def draw_proposed(layout, context) -> None:
+    """What a helper proposed, a request at a time (task 0780): its cards with Accept and Skip, and Accept all."""
+    if not P.S["cards"]:
+        return
+    wait = len(P.waiting())
+    body = ui.fold(layout, "fr_review_proposed", "Proposed", closed=False,
+                   state=f"{wait} waiting" if wait else "none waiting")
+    if body is None:
+        return
+    for run in reversed(list(P.S["runs"].values())):
+        cards = [P.S["cards"][c] for c in P.S["order"] if P.S["cards"][c]["run"] == run["id"]]
+        mine = [c for c in cards if c["state"] == P.WAITING]
+        box = body.box()
+        ui.wrap(box, context, f"by {P.by(run['helper'])}: “{run['ask']}”", inset=16)
+        col = box.column(align=True)
+        shown = cards if len(cards) <= MOST_ROWS else (mine or cards)[:MOST_ROWS]
+        for c in shown:
+            row = col.split(factor=0.74, align=True)       # the two buttons keep their place beside a long title
+            go = row.row(align=True)
+            go.alignment = "LEFT"
+            level = C.worst(c["checks"])
+            icon = {P.WAITING: ICONS[level] if level != C.FINE else "RADIOBUT_OFF", P.DONE: "CHECKMARK"}.get(c["state"], "X")
+            go.operator("fresing.proposal_open", text=P.plain_axis(c["title"]), icon=icon, emboss=False,
+                        depress=P.S["open"] == c["id"]).card = c["id"]
+            side = row.row(align=True)
+            side.enabled = c["state"] == P.WAITING
+            side.operator("fresing.proposal_accept", text="", icon="CHECKMARK").card = c["id"]
+            side.operator("fresing.proposal_skip", text="", icon="X").card = c["id"]
+        if len(shown) < len(cards):
+            ui.hint(box, context, f"{len(cards) - len(shown)} more: open a card and go on with ›")
+        row = box.row()
+        row.enabled = len(mine) > 1
+        row.operator("fresing.proposal_accept_all", text=f"Accept all {len(mine)}" if len(mine) > 1 else "Accept all",
+                     icon="CHECKMARK").run = run["id"]
+    ui.wrap(body, context, P.S["said"] or P.S["folder"] or "Click a card: its parts light up and it opens over the model",
+            inset=16)
 
 
 HOW = ["Click the first motion. The list goes from the base outwards: a wrong first axis shows before what rides on it.",
@@ -202,13 +247,16 @@ def _picture(region, rv3d):
 
 def placed(area, region, rv3d, scene) -> tuple:
     """(the card's layout, x, y) in this view, or (None, 0, 0)."""
-    card = M.model(scene)
+    mine = P.model() if not M.S["on"] and not M.locked(scene) else None
+    if mine is not None:
+        mine["hint"] = B.hint_of(M.S["hover"])
+    card = mine or M.model(scene)
     if card is None:
         return None, 0.0, 0.0
     s = _scale()
     left, right, top = free(area, region)
     w = min(B.width_of(right - left, s), max(120.0, right - left - 4))
-    lay = B.layout(card, w, s, text_w)
+    lay = B.layout(card, w, s, text_w) if mine is None else B.proposal_layout(card, w, s, text_w)
     x = left + (right - left - w) / 2
     low, high = B.MARGIN * s, top - lay["h"] - B.MARGIN * s
     if high <= low:
@@ -220,6 +268,11 @@ def placed(area, region, rv3d, scene) -> tuple:
     return lay, x, (low if side == "low" else high)
 
 
+def shows() -> bool:
+    """A card is over the view: a motion's, or a helper's proposal."""
+    return M.S["on"] or bool(P.S["open"])
+
+
 def view_of(context=None) -> tuple:
     """(window, area, region) of the view the card is in: the main 3D view."""
     from . import ops_setup
@@ -228,7 +281,7 @@ def view_of(context=None) -> tuple:
 
 def at(context, area, region, x: float, y: float) -> tuple:
     """(the piece of the card under region pixels x, y or None, x on the card) – None in any other view."""
-    if not M.S["on"] or area is None or region is None or region.type != "WINDOW" or area.type != "VIEW_3D":
+    if not shows() or area is None or region is None or region.type != "WINDOW" or area.type != "VIEW_3D":
         return None, 0.0
     _win, main, _reg = view_of(context)
     if main is None or main != area:
@@ -269,7 +322,7 @@ def _draw() -> None:
         context = bpy.context
         area, region = context.area, context.region
         _win, main, _reg = view_of(context)
-        if not M.S["on"] or area is None or main != area:
+        if not shows() or area is None or main != area:
             return
         lay, x, y = placed(area, region, context.region_data, context.scene)
         if lay is None:

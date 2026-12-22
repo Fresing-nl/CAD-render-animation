@@ -210,6 +210,118 @@ def layout(card: dict, width: float, s: float, text_w) -> dict:
     return {"w": width, "h": h, "items": items}
 
 
+PROPOSAL_LINES = 4              # lines kept for what a card proposes: the bar keeps its height from card to card
+PROPOSAL_HINTS = {
+    "p_back": "The card before this one (←)",
+    "p_next": "The next card (→)",
+    "p_close": "Closes the card. It stays in the list and keeps waiting",
+    "p_accept": "Writes these values into the project (Enter). Ctrl+Z takes them back",
+    "p_skip": "Leaves the project as it is; the card goes out of the way",
+    "p_all": "Accepts every waiting card of this request in its order, one undo step each. It stops at a problem",
+}
+PROPOSAL_KEYS = "← →  back / next     Enter  accept     Ctrl+Z  takes an accepted card back"
+
+
+def proposal_layout(card: dict, width: float, s: float, text_w) -> dict:
+    """The card of a helper's proposal (task 0780), as ``layout`` gives a motion's: the same items, drawn and pressed
+    the same way. ``card`` = ``blender/review_proposals.model``: {"i", "n", "by", "ask", "why", "state", "waits",
+    "lines": [{"text", "was"}], "checks", "said", "all": how many cards of the request wait (0 = this one only),
+    "hint"}."""
+    items: list = []
+    pad, gap = PAD * s, GAP * s
+    right = width - pad
+
+    def bw(text):
+        return text_w(text, SIZE * s) + 16 * s
+
+    def add(id, kind, x, top, w, h, text="", size=SIZE, tone="text", **more):
+        items.append({"id": id, "kind": kind, "x": x, "top": top, "w": w, "h": h, "text": text, "size": size * s,
+                      "tone": tone, "main": False, "on": False, "off": False, **more})
+        return x + w
+
+    def words(x, top, text, w, size=SIZE, tone="text", h=LINE):
+        t = cut(text, w, size * s, text_w) if w > 0 else ""
+        if t:
+            add("", "text", x, top, text_w(t, size * s), h * s, t, size, tone)
+            return x + text_w(t, size * s)
+        return x
+
+    # line 1: back, where in the request, next, who proposes, its state, close
+    top = pad
+    x = add("p_back", "button", pad, top, BTN * s, BTN * s, "‹", BIG, off=card["i"] <= 1)
+    x = words(x + gap, top, f"{card['i']} of {card['n']}", 90 * s, tone="grey", h=BTN)
+    x = add("p_next", "button", x + gap, top, BTN * s, BTN * s, "›", BIG, off=card["i"] >= card["n"])
+    r = right - BTN * s
+    add("p_close", "button", r, top, BTN * s, BTN * s, "×", BIG)
+    t = cut(card["state"], (r - x) * 0.4, SIZE * s, text_w)
+    r -= text_w(t, SIZE * s) + 10 * s
+    add("state", "text", r, top, text_w(t, SIZE * s), BTN * s, t, SIZE, "look" if card["waits"] else "grey")
+    x = words(x + 10 * s, top, "Proposed", r - x - 20 * s, BIG, h=BTN)
+    x = words(x + 10 * s, top, card["by"], r - x - 20 * s, SIZE, "grey", h=BTN)
+    if card["ask"]:
+        words(x + 10 * s, top, f"“{card['ask']}”", r - x - 20 * s, SIZE, "grey", h=BTN)
+    top += BTN * s + gap
+
+    # what it would change: each value, with what stands now
+    room = width - 2 * pad
+    left = PROPOSAL_LINES
+    for i, ln in enumerate(card["lines"]):
+        more = len(card["lines"]) - i - 1
+        if left == 1 and more:
+            words(pad, top + (PROPOSAL_LINES - left) * LINE * s, f"… and {more + 1} more values, in the list", room,
+                  tone="grey")
+            left = 0
+            break
+        if left <= 0:
+            break
+        y = top + (PROPOSAL_LINES - left) * LINE * s
+        was_w = text_w(ln["was"], SIZE * s) + 14 * s if ln["was"] else 0.0
+        end = words(pad, y, ln["text"], max(room - was_w, room * 0.5))
+        if ln["was"]:
+            words(end + 12 * s, y, ln["was"], right - end - 12 * s, tone="grey")
+        left -= 1
+    top += PROPOSAL_LINES * LINE * s + gap
+
+    # what the checks say
+    left = CHECK_LINES
+    room -= 18 * s
+    checks = card["checks"]
+    for i, c in enumerate(checks):
+        if left <= 0:
+            break
+        ls = wrapped(c["says"], room, SIZE * s, text_w)
+        more = len(checks) - i - 1
+        if len(ls) > left:
+            ls = ls[:left]
+            ls[-1] = cut(ls[-1] + " …more in the list", room, SIZE * s, text_w)
+        elif len(ls) == left and more:
+            ls[-1] = cut(ls[-1], room - 80 * s, SIZE * s, text_w) + f"  (+{more} more)"
+        y = top + (CHECK_LINES - left) * LINE * s
+        add("", "dot", pad, y, 12 * s, LINE * s, tone=c["level"])
+        for k, line in enumerate(ls):
+            add("", "text", pad + 18 * s, y + k * LINE * s, text_w(line, SIZE * s), LINE * s, line, SIZE)
+        left -= len(ls)
+    if not checks:
+        words(pad, top, "No check says anything about this", room, tone="grey")
+    top += CHECK_LINES * LINE * s + gap
+
+    x = add("p_accept", "button", pad, top, bw("Accept"), BTN * s, "Accept", main=card["waits"],
+            off=not card["waits"]) + gap
+    x = add("p_skip", "button", x, top, bw("Skip"), BTN * s, "Skip", off=not card["waits"]) + gap
+    t = f"Accept all {card['all']}" if card["all"] else "Accept all"
+    add("p_all", "button", max(x, right - bw(t)), top, bw(t), BTN * s, t, off=not card["all"])
+    top += BTN * s + gap
+
+    words(pad, top, card["said"] or card["why"], width - 2 * pad)
+    top += LINE * s
+    words(pad, top, card.get("hint") or PROPOSAL_KEYS, width - 2 * pad, SMALL, "grey")
+    top += LINE * s
+    h = top + pad * 0.6
+    for it in items:
+        it["y"] = h - it.pop("top") - it["h"]
+    return {"w": width, "h": h, "items": items}
+
+
 def hit(lay: dict, x: float, y: float) -> dict | None:
     """The button, box or slider under a point of the card; {"id": "card"} on the card itself; None beside it. A
     greyed piece counts as the card (a press on it never reaches the model behind)."""
@@ -225,7 +337,7 @@ def hit(lay: dict, x: float, y: float) -> dict | None:
 def hint_of(id: str, switch: bool = False) -> str:
     if id.startswith("field:"):
         return SWITCH_HINT if switch else FIELD_HINT
-    return HINTS.get(id, "")
+    return HINTS.get(id, "") or PROPOSAL_HINTS.get(id, "")
 
 
 def slider_at(it: dict, x: float) -> float:

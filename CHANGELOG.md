@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.636 – 22 Dec 2026 – Proposed changes on cards (task 0780)
+
+- **Review** (left panel) has a new part **Proposed**: what a helper wants to change waits there, grouped by what was
+  asked. Click one: its parts light up and its card over the model says what would change, what stands now and what the
+  checks say.
+- **Accept** writes it, reads it back and checks it – one Ctrl+Z takes the whole card back and it waits again. **Skip**
+  leaves the project as it is. **Accept all** takes the rest of a request one by one and stops at a problem.
+- Groundwork for the link to an AI app: its tools now work on the open project, and never change anything without a card.
+  There is no link yet; the test tour (Proposed changes on cards) shows the cards with an example.
+
 ## 0.2.635 – 22 Dec 2026 – A finished picture always says where it went (task 0822)
 
 - **The picture's window** says what is true: **Saving the picture…**, **Saved: …**, **Not saved: why**, or
