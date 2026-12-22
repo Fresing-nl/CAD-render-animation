@@ -299,6 +299,25 @@ def test_a_camera_sees_across_the_whole_ground():
     assert before.data.clip_end > was
 
 
+def test_no_grass_grows_through_an_apron():
+    """The grass follows the ground kinds: under an apron, along the wall and in the yard there is none of it."""
+    from fresing_render.core import scatter
+    sc, t, _r = _site()
+    _yard(sc)
+    P = []
+    for b in MS.buildings(sc):
+        for a in S.aprons(b):
+            for s in np.linspace(0.05, a.depth, 12):
+                for side in np.linspace(-a.half_w, a.half_w, 9):
+                    P.append((a.origin[0] + a.out[0] * s - a.out[1] * side, a.origin[1] + a.out[1] * s + a.out[0] * side))
+    n = len(P)
+    P += [(x, -10.0 - 0.5) for x in np.linspace(-12.0, 12.0, 60)]
+    P = np.array(P)
+    got = scatter.grows_on(t, scatter.KINDS["grass"], P[:, 0], P[:, 1])
+    assert float(got[:n].max()) <= 0.01 and float(got[n:].max()) <= 0.06          # (the gravel strip grows 0.05)
+    assert float(scatter.grows_on(t, scatter.KINDS["grass"], np.array([40.0]), np.array([-30.0]))[0]) > 0.9
+
+
 def test_a_yard_needs_a_terrain():
     sc = _scene()
     with pytest.raises(MS.ERRORS, match="Make the terrain first"):

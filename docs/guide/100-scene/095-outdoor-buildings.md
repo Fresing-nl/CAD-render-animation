@@ -1,5 +1,5 @@
 <a id="outdoor-buildings"></a>
-#### Buildings on the ground
+### Surroundings maker, Outdoor: buildings on the ground
 
 Step **8 Buildings** of the **Outdoor** tab puts sheds, stores, halls and offices on the ground round the machine.
 Each stands on its own flat piece of ground with a strip of gravel along its walls, and has a sloped concrete **apron**

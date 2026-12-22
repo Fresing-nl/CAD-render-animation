@@ -377,10 +377,12 @@ class BuildingStamp(T.Stamp):
             return None
         d = poly_dist(X, Y, self.polys)
         w = T.smoothstep(self.strip + 0.4, self.strip, d)
+        slab = np.zeros(np.shape(w))
         for a in self.aprons:
             _z, _w, dd = _under_apron(a, X, Y)
-            w = w * T.smoothstep(0.0, 0.4, dd)        # the apron's slab covers its own ground
-        return T._give(W_, self.slot, w)
+            slab = np.maximum(slab, T.smoothstep(0.7, 0.4, dd))
+        # the ground under an apron's slab is concrete too (task 0630b): grass and gravel let blades grow through it
+        return T._give(T._give(W_, self.slot, w), SURFACES["concrete"], slab)
 
     def keep(self, X, Y, reach: float = 0.0):
         d = poly_dist(X, Y, self.polys)

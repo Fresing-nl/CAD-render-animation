@@ -2265,6 +2265,7 @@ def maker_without_model(ctx):
 
     from ...blender import build, cameras, maker_simple as MS, maker_terrain as M, maker_workshop as MW, \
         surroundings_first as SF, workspaces
+    from ...core import workshop_site
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     workspaces.use_all(scene)
@@ -2299,7 +2300,9 @@ def maker_without_model(ctx):
     x0, y0, x1, y1 = pad["rect"]
     _check(x0 <= mn[0] and mx[0] <= x1 and y0 <= mn[1] and mx[1] <= y1, "the pad does not lie under the crane")
     xs, ys = np.meshgrid(np.linspace(mn[0], mx[0], 5), np.linspace(mn[1], mx[1], 5))
-    _check(float(np.abs(M.current(scene).height(xs, ys)).max()) < 1e-6, "the crane does not stand level on its pad")
+    # task 0630b: it stands on the hall's floor (0); the ground under a building lies level just below its floor
+    under = M.current(scene).height(xs, ys) + workshop_site.STEP_DOWN
+    _check(float(np.abs(under).max()) < 1e-6, "the ground under the crane is not level below the hall's floor")
     _check(-15.0 < mn[0] and mx[0] < 15.0 and -10.0 < mn[1] and mx[1] < 10.0,
            "the crane imported later does not stand inside the workshop")
     return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"
