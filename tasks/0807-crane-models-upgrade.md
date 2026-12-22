@@ -176,7 +176,9 @@ All 12 crane folders: 24.7 → 36.3 MB. The eight AT and CC files get about 6 MB
   In nine of the 60 the numbers themselves fold the boom into the truck or itself in the CAD pose; the old maker's cranes did too.
 - New `tests/test_lifting_kb_detail.py`: 17 tests.
 - No separate tester (subagent) this time: the many random cranes and the clash checks did that job; the second AI's review follows.
-- GitHub: FULLRUN
+- GitHub: three runs. A lane run, red (a word in my guide text led the guide's search astray). First `[full run]` 51073573520, red: only
+  the tour's recorded list, which follows the KB-20 file; it also showed the slow clash checks. Second `[full run]` 51085730558 (commit
+  432103b5): green, 15.7 min (one job of 13.1 min, 778 tests of other areas on a slow runner).
 
 **Open points:**
 - **The clash check of a KB crane takes longer** (web machine, all own poses: KB-20 24 → 62 s; a made crane with 7 extensions 175 s, was
