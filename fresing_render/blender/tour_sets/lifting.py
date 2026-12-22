@@ -248,9 +248,10 @@ def _own_gear(scene) -> None:
     """Task 0606: Make lifting gear – the invented H-frame read from its STEP file (door 1), its WLL typed, Use once."""
     from .. import own_gear
     _lift_rest(scene)
-    for g in list(scene.fresing.lifting.own_gear):
-        if g.name == OWN_GEAR:
-            scene.fresing.lifting.own_gear.remove(scene.fresing.lifting.own_gear.find(g.name))
+    own = scene.fresing.lifting.own_gear
+    for i in reversed(range(len(own))):
+        if own[i].name == OWN_GEAR:
+            own.remove(i)
     try:
         own_gear.set_up_example(scene, DATA)
     except ValueError as exc:
