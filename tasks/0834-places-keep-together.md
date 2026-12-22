@@ -70,6 +70,36 @@
 2. A shared wall keeps each opening at its own side, also hinge side and swing; the four ready-made halls against all four walls, turned and mirrored.
 3. A damaged `.frsurr`: one plain sentence, nothing half added (1,500 copies with one bit changed: no Python error).
 
+### Report 0834d
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · effort low instead of the Medium in the brief (that is what
+the session stood at); it was enough. No subagents. Branch `claude/sleepy-dijkstra-89lhyp`.
+
+**What changed** (`core/workshop_presets.py`; one full stop in a tooltip in `blender/ops_maker_presets.py`):
+1. **Yards (B4):** `placed` moves and turns a yard's corners and its sloping plane, so every corner keeps its height;
+   `merge` brings the yards in with ids of their own. Aprons and other buildings follow by themselves (tested).
+   `beside` (Add to it) now also looks at yards: a hall never lands on the other's yard – it then goes 2 m right of it –,
+   and two halls whose floors are not level share no wall.
+2. **Doors in a shared wall (B5):** an opening keeps its place in the hall when the wall there runs the other way, and
+   its leaf's side (`Opening.flip`; hinge side and swing are seen from that side). This holds for the doors of the hall
+   that was there too: a higher hall added behind the wall used to turn them.
+3. **Damaged `.frsurr` (B15):** whatever the zip reader raises becomes one plain sentence; a file whose floor plan is
+   gone is refused as damaged; a damaged picture or snapping lines never raise.
+
+**Tested and measured** (4-core web machine, Blender 5.2.3 as a module):
+- `tests/test_workshop_presets_0834d.py`, 15 tests, ~6 s: all 15 fail on `main` as it was, pass now. Four ready-made
+  halls x 4 sides x 4 turns x mirrored or not x leaf on either side x 3 pairs of eaves (768 merges): every opening at its
+  place and side. 1,500 copies with one bit changed: no Python error; each read whole or refused.
+- The review's own scripts (`repeat_workshop.py`, `s1`, `s5`, `s7`, `s16`) repeated: yards 2 of 2, doors at −2 / −7 m,
+  0 tracebacks of 1,500 (138 before).
+- Not tried by hand in the app's window. Guide and What's new updated. One `[full run]`, green at the first try (14.7 min).
+
+**Open points:**
+- For 0834c (`maker_presets.py`): `use` stores where the workshop came from before it builds it; a build that stopped
+  half-way would leave that note. A saved hall's floor level and its yards' heights come in as saved, on any ground.
+- A curved and a straight wall between the same two corners still count as one wall when workshops are added.
+- `top_picture` (the picture in the list) shows no yards.
+
 # 0834e – Roof steel, decks and loose walls
 
 **Who:** worker · **Model:** Opus · effort High (geometry) · **Branch:** the session's · **Findings:** B7, B8, B9, B14, B21 · **Waits:** 0820a merged (same files)
