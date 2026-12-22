@@ -127,7 +127,7 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         r = max(3.0, 7.0 * float(hi[2] - lo[2]))
         return camera(sc, t + np.array([math.cos(a), math.sin(a), -0.25]) * r, t, 50.0)
     if shot == "cab":
-        obs = named("CAB")
+        obs = [o for o in parts if o.get(build.PROP_NAME) == "TRUCK CAB"] or named("CAB")      # (a truck's cab, not its windows)
         lo, hi = _bounds(obs[-1:])
         t = (lo + hi) / 2.0
         a = math.radians(-40.0 + turn)

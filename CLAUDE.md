@@ -1165,7 +1165,8 @@ fresing_render/            the Blender extension (Python package)
                            (SAMPLE charts), equipment.py (the equipment file), common.py + mobile.py, crawler.py, knuckle.py
                            (OpenCascade: the STEP), make.py; task 0807a: hooks.py (hooks, hook blocks, ball), details.py (the
                            shared kit: cab, ladder, winch, tyre, hoses, plates; near + light; tasks/0807/KIT-API.md), cogs.py
-                           (the 12 classes' centres of gravity as fixed numbers); the files in data/lifting/<class>/ (tools/make_lifting_cranes.py)
+                           (the 12 classes' centres of gravity as fixed numbers), task 0807d: truck.py (the truck under the KB cranes, all from one
+                           ``T``), knuckle_mass.py (the old plain solids, only to weigh a made KB crane: its charts stay); the files in data/lifting/<class>/ (tools/make_lifting_cranes.py)
   demo_model/              the model maker of the demo (tasks 0076, 0153, 0166; task 0247: the bare ship), no Blender:
                            params.py (``ShipParams``, ``ParkParams``), route.py (shared route geometry: lines, arcs, rope
                            routes), geom.py shapes + scene tree + STEP writer (the library of every test model and
