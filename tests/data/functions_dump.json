@@ -323,6 +323,7 @@
 "scene.screens_shape",
 "scene.screens_window",
 "scene.shapes",
+"scene.shots",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -420,6 +421,7 @@
 "scene.camera",
 "scene.light",
 "scene.shapes",
+"scene.shots",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -456,6 +458,7 @@
 "animation.joint_step",
 "animation.labels",
 "animation.lead_motion_step",
+"animation.lift_shares",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -555,6 +558,7 @@
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
+"scene.shots",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -905,6 +909,7 @@
 "animation.joint_step",
 "animation.labels",
 "animation.lead_motion_step",
+"animation.lift_shares",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -989,6 +994,7 @@
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
+"scene.shots",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -1116,6 +1122,7 @@
 "help.start_here",
 "help.windows",
 "make.parts_list",
+"scene.shots",
 "panel.client_pin"
 ],
 "always": [
@@ -6382,6 +6389,34 @@
 "short": ""
 },
 {
+"id": "scene.shots",
+"title": "Propose three shots by the rules of a good picture",
+"family": "scene",
+"panel": "FRESING_PT_camera",
+"fold": "",
+"button": "fresing.propose_shots",
+"text": "",
+"prop": "",
+"guide": "propose-shots",
+"tour": [
+"shots"
+],
+"pccheck": [
+"scene.shots"
+],
+"lesson": "",
+"since": "0.2.615",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+600,
+"three cameras placed, aimed and fitted to the whole motion by hand"
+],
+"headline": false,
+"short": "Three shots"
+},
+{
 "id": "scene.blur",
 "title": "Background blur and sharp spot",
 "family": "scene",
@@ -8498,6 +8533,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "animation.lift_shares",
+"title": "Each crane's share over a video",
+"family": "video",
+"panel": "FRESING_PT_finishing",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "fin_lift",
+"guide": "lift-shares",
+"tour": [
+"multi_lift_film"
+],
+"pccheck": [
+"video.multi_lift"
+],
+"lesson": "",
+"since": "0.2.616",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane shares"
 },
 {
 "id": "animation.cards",

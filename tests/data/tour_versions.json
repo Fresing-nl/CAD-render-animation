@@ -253,8 +253,8 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "0.2.611",
-   "fp": "d88fa440581d74a0"
+   "changed": "0.2.616",
+   "fp": "d7553df8c9294ff9"
   },
   "multi_window": {
    "added": "0.2.591",
@@ -335,6 +335,11 @@
    "added": "0.2.603",
    "changed": "",
    "fp": "b226bc18cfafb615"
+  },
+  "shots": {
+   "added": "0.2.615",
+   "changed": "",
+   "fp": "1a7fa97e0e6858e7"
   },
   "sits_on": {
    "added": "0.2.543",

@@ -35,7 +35,7 @@ REMOVED = os.path.join(ROOT, "tools", "pccheck_removed.txt")
 # Not run on Windows (they run on Linux): long renders of the app's own code. The Windows-specific parts stay: install,
 # start, import, a CPU render, the queue's background Blender (queue.frame_shown), the update check, the launch from the
 # Tools-folder shortcut and the report.
-WINDOWS_SKIPS = ("video.labels", "queue.time_test", "queue.video", "scene.turntable", "tour.make_1",
+WINDOWS_SKIPS = ("video.labels", "video.multi_lift", "queue.time_test", "queue.video", "scene.turntable", "tour.make_1",
                  "tour.make_2", "tour.make_3", "tour.make_4", "tour.make_5", "tour.make_6", "looks.materials",
                  "milling.coolant", "milling.toolpath", "motion.fade")     # task 0108: 51 + 33 s of pure app code on the Windows runner
 

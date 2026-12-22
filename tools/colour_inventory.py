@@ -165,6 +165,8 @@ PLACES = {
         "Task 0553c: place_popups._box() = palette().box(...) once per draw; the hover bar is main_colours() (the app colour)."),
     B + "callouts.py": row("Label boxes for renders/videos: measures text with blf (l.263-270); colours come from the brand kit", "n/a", "no", OUT_,
         "Burned into renders and videos (brand look). The 3D-view preview of labels is not drawn with gpu here."),
+    B + "video_lift.py": row("Each crane's share over a video (task 0613d): measures text with blf; the panel's colours are core/lift_overlay.py's",
+        "draws its own dark box", "no", OUT_, "The video's look: burned into the MP4; the camera view shows the same."),
     B + "make_icons.py": row("Registers Make's large icons (bpy.app.icons.new_triangles) from core/make_icons.py; accent = app colour's `icon` shade",
         "icon/picture", "yes", ASKS,
         "Task 0549a P0: accent + ink from ui_colours.palette(). Was: " "See core/make_icons.py: the non-coloured parts are INK 225 grey."),
@@ -384,6 +386,7 @@ GROUPS = {
 # Content colours of models, materials, renders, videos, the web 3D page and documents: out of scope for the theme,
 # but check that nothing of the mode leaks in (a light theme must not change a render, a video, a web page or a picture).
 OUT_OF_SCOPE = [
+    ("fresing_render/core/shot_rules.py", "backgrounds of proposed pictures (hex)"),
     ("fresing_render/core/ral.py", "RAL table (216 hex): paint colours of renders"),
     ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
