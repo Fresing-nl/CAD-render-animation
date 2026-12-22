@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0732 · claude/zen-bohr-z02w4e · ea3a98f20c5f46935eea23ad9bff84ce7de3571f · run 51163363636 · queued 22 Dec 21:48
 
 ## On the train
 
