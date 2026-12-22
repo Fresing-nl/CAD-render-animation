@@ -5282,6 +5282,22 @@
    "code": "df9e461f469ca4d4"
   },
   {
+   "id": "lifting.hooks",
+   "title": "Lifting plan: the cranes' hooks up close",
+   "since": "0.2.628",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807a: the AT-40 (single hook), the CC-300 (double hook) and the KB-50 (ball with a hook) placed from the library: each has the hook for its load, a latch per hook, a sheave per loop of rope, a plate with its own rated load, its seat on the hook point the plan counts with (within 3 mm) and steel all the way under it; the test load on the AT-40's hook, a picture of it from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_hooks",
+   "code": "7cf17a1bc92a1d30"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -6681,6 +6697,7 @@
   "lifting_ground",
   "lifting_hang",
   "lifting_hook",
+  "lifting_hooks",
   "lifting_make",
   "lifting_multi_sheet",
   "lifting_multi_slider",
@@ -7224,7 +7241,8 @@
    "scene.water",
    "app.client_pin",
    "lifting.sling_table",
-   "looks.words"
+   "looks.words",
+   "lifting.hooks"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7727,7 +7745,8 @@
     "scene.water",
     "app.client_pin",
     "lifting.sling_table",
-    "looks.words"
+    "looks.words",
+    "lifting.hooks"
    ],
    "heavy": [
     "heavy.scene",
@@ -8336,7 +8355,8 @@
    "scene.water",
    "app.client_pin",
    "lifting.sling_table",
-   "looks.words"
+   "looks.words",
+   "lifting.hooks"
   ]
  }
 }

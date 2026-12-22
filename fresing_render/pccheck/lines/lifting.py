@@ -990,7 +990,7 @@ def lifting_make(ctx):
 
 
 
-@line("lifting.hooks", "Lifting plan: the cranes' hooks up close", "next",
+@line("lifting.hooks", "Lifting plan: the cranes' hooks up close", "0.2.628",
       what="Task 0807a: the AT-40 (single hook), the CC-300 (double hook) and the KB-50 (ball with a hook) placed from the "
            "library: each has the hook for its load, a latch per hook, a sheave per loop of rope, a plate with its own "
            "rated load, its seat on the hook point the plan counts with (within 3 mm) and steel all the way under it; the "

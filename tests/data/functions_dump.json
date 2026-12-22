@@ -6930,7 +6930,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "next",
+"changed": "0.2.628",
 "workspaces": [
 "lifting"
 ],
@@ -10840,7 +10840,7 @@
 ],
 "lesson": "",
 "since": "0.2.465",
-"changed": "next",
+"changed": "0.2.628",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

@@ -741,7 +741,7 @@
    ],
    "build": "build_crane_setup",
    "added": "0.2.161",
-   "changed": "0.2.370"
+   "changed": "0.2.628"
   },
   {
    "id": "lifting_make",
@@ -751,7 +751,7 @@
    ],
    "build": "build_lifting_make",
    "added": "0.2.159",
-   "changed": "0.2.604"
+   "changed": "0.2.628"
   },
   {
    "id": "lifting_wrap",
@@ -8347,7 +8347,7 @@
   "crane_setup": {
    "fp": "9ae72783f1620e05",
    "added": "0.2.161",
-   "changed": "0.2.370",
+   "changed": "0.2.628",
    "models": [
     "lifting/KB-20/KB-20.step"
    ],
@@ -8366,7 +8366,7 @@
   "lifting_make": {
    "fp": "0031cf14a872d431",
    "added": "0.2.159",
-   "changed": "0.2.604",
+   "changed": "0.2.628",
    "models": [
     "test_loads.step"
    ],
