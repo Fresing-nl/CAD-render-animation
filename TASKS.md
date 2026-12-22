@@ -771,7 +771,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0835b | **A picture is only "saved" when it can be opened; no silent overwrite** (0829c C2) | worker | Opus · Medium | running (22 Dec, branch `claude/vigilant-ride-6zbivu`) | tasks/0835-app-and-motion-fixes.md |
 | 0835c | **Use this set-up on…: right direction, real likeness** (0829c C3) | worker | Opus · High | running (22 Dec, branch `claude/relaxed-mayer-ixdc8n`) | tasks/0835-app-and-motion-fixes.md |
 | 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | open – after 0532g | tasks/0835-app-and-motion-fixes.md |
-| 0835e | **One part again keeps or names everything** (0829c C5) | worker | Opus · Medium | open – **can start** | tasks/0835-app-and-motion-fixes.md |
+| 0835e | **One part again keeps or names everything** (0829c C5) | worker | Opus · Medium | running (22 Dec, branch `claude/amazing-volta-9kwmdj`) | tasks/0835-app-and-motion-fixes.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – after 0848 | tasks/0835-app-and-motion-fixes.md |
 | 0835g | **Looks from words: whole names, "not" words** (0829c C7) | worker | Opus · Medium | open – **can start** | tasks/0835-app-and-motion-fixes.md |
 | 0835h | **Review notes stay with their project** (0829c C8; **owner 22 Dec: Save As copies them along**) | worker | Opus · Medium | running (22 Dec, branch `claude/friendly-bardeen-gz2606`) | tasks/0835-app-and-motion-fixes.md |
