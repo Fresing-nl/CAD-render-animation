@@ -1,0 +1,44 @@
+DO hall Assembly hall: 1 room · 30.00 m × 20.00 m · eaves 9.00 m · 2 doors parts 22 doors 12 cranes [] joints 2
+DO crane With a 10 t double-girder crane, span 18.44 m. parts 22 doors 12 cranes ['k1'] joints 5
+DO mezz m1 parts 23 doors 12 cranes ['k1'] joints 5
+DO mark mk1 parts 24 doors 12 cranes ['k1'] joints 5
+DO save /tmp/tmps7cj__ae/Mine.frsurr parts 24 doors 12 cranes ['k1'] joints 5
+DO saw  parts 26 doors 12 cranes ['k1'] joints 5
+DO env copied and removed parts 26 doors 12 cranes ['k1'] joints 5
+DO add saved Assembly hall: 2 rooms · 60.00 m × 20.00 m · eaves 9.00 m · 4 doors parts 46 doors 23 cranes ['k1', 'k2'] joints 10
+DO replace CNC machining hall: 1 room · 24.00 m × 16.00 m · eaves 7.00 m · 2 doors parts 20 doors 12 cranes [] joints 2
+UNDO -> add saved same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> env same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> saw same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> save same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> mark same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> mezz same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> crane same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> hall same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> crane same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> mezz same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> mark same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> save same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> saw same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> env same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> add saved same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> replace same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> add saved same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> env same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> saw same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> save same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> mark same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> mezz same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> crane same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+UNDO -> hall same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> crane same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> mezz same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> mark same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> save same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> saw same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> env same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> add saved same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+REDO -> replace same: {'parts': True, 'doors': True, 'cranes': True, 'text': True, 'joints': True} pointers ok True
+DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+Blender quit

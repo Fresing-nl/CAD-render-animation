@@ -1,0 +1,29 @@
+points at sea, frame 37 gear 9 not on the page: []
+   sliders on the page: ['Lift'] | result line: 1.7 MB · 71,128 triangles · 11 textures · 4.2 s · page 2.1 MB · 1 lead motion as sliders
+       0 %: worst gear point 0.00 mm (FR master link Pump skid)
+      20 %: worst gear point 0.07 mm (FR shackle Pump skid B)
+      60 %: worst gear point 0.07 mm (FR master link Pump skid)
+     100 %: worst gear point 0.00 mm (FR shackle Pump skid C)
+   names hidden for the client; still in the file: [] | cards of the gear: ['Part 108', 'Part 109', 'Part 110', 'Part 111', 'Part 112', 'Part 113', 'Part 114', 'Part 115']
+Fresing Render: reading test_wrap.step (draft)
+wraps at sea, frame 37 gear 2 not on the page: []
+   sliders on the page: ['Lift'] | result line: 1.6 MB · 77,446 triangles · 11 textures · 3.9 s · page 2.2 MB · 1 lead motion as sliders
+       0 %: worst gear point 0.15 mm (FR wrap Pipe A)
+      20 %: worst gear point 0.11 mm (FR wrap Pipe B)
+      60 %: worst gear point 0.17 mm (FR wrap Pipe B)
+     100 %: worst gear point 0.13 mm (FR wrap Pipe B)
+   names hidden for the client; still in the file: ['Pipe'] | cards of the gear: ['Part 85', 'Part 86']
+two_cranes still gear 2 not on the page: []
+   sliders on the page: ['West · Lift', 'West · Travel', 'West · Set down', 'East · Lift', 'East · Travel', 'East · Set down', 'Beam on its set'] | result line: 1.6 MB · 169,656 triangles · 10 textures · 7.2 s · page 2.3 MB · 7 lead motions as sliders · not on the page: the slings and shackles of Beam on its set (the app does not draw them for more than one crane)
+       0 %: worst gear point 0.00 mm (FR multi spreader Beam on its set)
+      20 %: worst gear point 0.00 mm (FR multi spreader Beam on its set)
+      60 %: worst gear point 0.00 mm (FR multi spreader Beam on its set)
+     100 %: worst gear point 0.00 mm (FR multi spreader Beam on its set)
+   names hidden for the client; still in the file: ['Beam', 'East', 'West'] | cards of the gear: ['Part 187', 'Part 188']
+page bars: [{"m": 6, "cranes": ["West", "East"], "x": [0.0, 0.12, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.12, 2.25, 53.0, 54.0, 100.0], "t": [[0.4, 0.42, 0.73, 1.13, 1.7, 2.43, 3.31, 4.36, 6.2, 6.4, 6.4, 6.4, 6.4], [0.4, 0.42, 0.73, 1.13, 1.7, 2.43, 3.31, 4.36, 6.2, 6.4, 6.4, 6.4, 6.4]], "use": [[75, 118, 138, 164, 200, 246, 303, 369, 487, 500, 500, 544, 544], [75, 118, 138, 164, 200, 246, 303, 369, 487, 500, 500, 544, 544]], "deg": [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1, 0.0]], "st": ["1111111111111", "1111111111111"]}]
+     0 %: page t [0.4, 0.4] sum 0.80 | app [('West', np.float64(400.0000038217877), np.float64(0.07467278303045004), np.float64(8.481470315704382e-15), 'amber'), ('East', np.float64(400.0000038217877), np.float64(0.07467278303045004), np.float64(8.481470315704382e-15), 'amber')]
+    20 %: page t [6.4, 6.4] sum 12.80 | app [('West', np.float64(6399.999999919541), np.float64(0.49960765549725944), np.float64(0.0052472184569672805), 'amber'), ('East', np.float64(6399.999999919541), np.float64(0.49960765549725944), np.float64(0.0052472184569672805), 'amber')]
+    40 %: page t [6.4, 6.4] sum 12.80 | app [('West', np.float64(6399.999997076699), np.float64(0.4996076553158979), np.float64(0.08639887053356494), 'amber'), ('East', np.float64(6399.999997076699), np.float64(0.4996076553158979), np.float64(0.08639887053356494), 'amber')]
+    60 %: page t [6.4, 6.4] sum 12.80 | app [('West', np.float64(6399.999997030842), np.float64(0.5438437497938085), np.float64(0.08698905136027733), 'amber'), ('East', np.float64(6399.999997030842), np.float64(0.5438437497938085), np.float64(0.08698905136027733), 'amber')]
+    80 %: page t [6.4, 6.4] sum 12.80 | app [('West', np.float64(6399.999999881522), np.float64(0.5438437499917724), np.float64(0.005328105170890424), 'amber'), ('East', np.float64(6399.999999881522), np.float64(0.5438437499917724), np.float64(0.005328105170890424), 'amber')]
+   100 %: page t [6.4, 6.4] sum 12.80 | app [('West', np.float64(6399.999999928241), np.float64(0.5438437499950167), np.float64(3.392535005090208e-14), 'amber'), ('East', np.float64(6399.999999928241), np.float64(0.5438437499950167), np.float64(3.392535005090208e-14), 'amber')]

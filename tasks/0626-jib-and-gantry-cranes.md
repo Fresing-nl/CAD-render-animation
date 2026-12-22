@@ -22,7 +22,7 @@ Beside the overhead crane a workshop or yard can have a pillar jib, a wall jib, 
 
 # 0626a – Shapes and joints (no button)
 
-**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High (new shapes and mechanisms) · **Status:** running (22 Dec, `claude/confident-rubin-r5mrty`)
 **Area:** new `core/workshop_crane_kinds.py`, additive in `core/workshop_crane.py` and `blender/workshop_crane.py`, tests
 **Not:** the Workshop tab (0626b) · the hall's shapes (0820a) · the crane models of the Lifting library (0807)
 
@@ -37,7 +37,7 @@ Beside the overhead crane a workshop or yard can have a pillar jib, a wall jib, 
 
 # 0626b – In the Workshop tab
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0626a merged
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0626a, 0834a and 0834b merged
 **Area:** `core/workshop_runway.py`, `blender/maker_cranes.py`, `ops_maker_cranes.py`, step 6's rows, tour, PC check, guide
 
 1. **Add crane** gets the kinds in the list that exists. A pillar jib is put down by a click on the floor, a wall jib on a wall or column, a gantry by its two rail lines in the room or the yard.

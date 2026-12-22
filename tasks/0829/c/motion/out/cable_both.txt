@@ -1,0 +1,7 @@
+pay None at 2 s (carriage at 3.0 m): [3.0, 3.0] at the end [3.0, 3.0]
+pay 0.001 at 2 s (carriage at 3.0 m): [0.0, 0.0] at the end [0.001, 0.001]
+pay 1.0 at 2 s (carriage at 3.0 m): [0.0, 0.0] at the end [1.0, 1.0]
+before the move in the model's own coordinates x 1.50..7.96 y -0.04..0.04
+note: ''
+after the model moved 5 m in y in the model's own coordinates x 1.48..7.98 y -5.03..0.03
+status {}
