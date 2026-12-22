@@ -803,7 +803,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0840a | **Things that float, core** (0597 D; a container rolls ±11° at Beaufort 4) – mends the study's drift | worker | Opus · High | running (22 Dec, branch `claude/clever-turing-yxjhh0`) | tasks/0840-things-that-float.md |
 | 0840b | **Let it float: in the app** – pictures and a clip for his OK | worker | Opus · Medium | open – after 0840a | tasks/0840-things-that-float.md |
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – after 0840b (sailing ships: 0839b) | tasks/0840-things-that-float.md |
-| 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | open – **can start**, its hook in `surroundings.py` last, after 0805 and 0815 | tasks/0841-camera-under-water.md |
+| 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | running (22 Dec, branch `claude/fervent-tesla-1gfute`), its hook in `surroundings.py` last, after 0805 and 0815 | tasks/0841-camera-under-water.md |
 | 0842a | **Waves on a shore, core** (0597 E; on the user's own terrain) | worker | Opus · High | running (22 Dec, `claude/tender-mayer-go85w7`) | tasks/0842-waves-on-a-shore.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0842a, 0838b, 0805 and the owner's 0646 picks | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
