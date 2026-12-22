@@ -315,8 +315,9 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      **A piece GitHub stopped at its 15 minutes** is named (with the test it was in) and run once more; stopped again, the
      tasks wait again in front, not halved (their next train stopped so too: then it halves). **The same test failed on
      trains with no task in common** → the log says **"looks like main or the test, not the tasks"** and the tasks wait
-     again in front; failed with them again: a train landed meanwhile = they are judged as always, none landed =
-     **"NO NEW TRAIN"** until `main` has new code (the fix by the claim path) or a step by hand (below).
+     again in front; failed with them again: trains with no task in common failed on it since the last landing =
+     **"NO NEW TRAIN"** until `main` has new code (the fix by the claim path) or a step by hand (below); else they are
+     judged as always. GitHub refused a train's branch three times in a row → the next try is an hour later, or by hand.
      **The lists every task writes again settle themselves (task 0792):** one list, `tools/shared_lists.py` `LISTS`, says
      which and how – the dumps of the tour, the PC check and the function list are **written again** from the merged
      code (their own `--write` commands, ~20 s side by side); guide questions, `docs/SEARCH-WORDS.md`, `fields.json`,

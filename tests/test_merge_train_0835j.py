@@ -484,4 +484,56 @@ def test_the_log_lines_are_read_back_as_written():
     for tail in (" – fix, push", ", no single task named: x", f": {mt.LOOKS} (a) – tasks 1", ""):
         reds, _ = mt.red_history([H + mt.red_words(t, 12, names) + tail])
         assert reds == [{"run": "12", "tasks": {"0585d3", "0601"}, "tests": {"realapp:switch", "tests/test_a.py::t"},
-                         "stops": True, "looks": mt.LOOKS in tail, "at": 0}], tail
+                         "more": False, "stuck": {"tests/test_c.py"}, "looks": mt.LOOKS in tail, "at": 0}], tail
+
+
+# ------------------------------------------------------------- what the independent tester's faults led to
+
+def test_a_task_whose_run_is_gone_goes_back_and_does_not_hold_the_line(repo):
+    env = ready(repo, "0601", "0602")
+    del env.runs[train(env)["waiting"][0]["sha"]]
+    out = []
+    assert mt.step(env, log=out.append) == 0, out
+    st = train(env)
+    assert st["train"]["tasks"] == ["0602"] and "task 0601 sent back: its run" in "".join(st["log"])
+
+
+def test_a_first_task_github_was_not_asked_about_wakes_the_next_step(repo, monkeypatch):
+    env = ready(repo, "0601")
+    env.again_n = 0
+
+    def down(run_id):
+        raise mt.Later("HTTP 502")
+    monkeypatch.setattr(env, "run", down)
+    assert mt.step(env, log=silent) == 0 and env.started == [1] and train(env)["waiting"]
+
+
+def test_a_refused_train_branch_is_tried_again_after_an_hour_or_by_hand(repo, monkeypatch):
+    env = ready(repo, "0601")
+    real = env.push_branch
+    monkeypatch.setattr(env, "push_branch", lambda sha, b: (False, "refused"))
+    for _ in range(7):
+        mt.step(env, log=silent)
+    out = []
+    assert mt.step(env, log=out.append) == 0 and "refused the train's branch 3 times in a row" in out[-1]
+    monkeypatch.setattr(env, "push_branch", real)
+    assert mt.step(env, log=silent) == 0 and train(env)["train"] is None              # not yet
+    env.clock = "15 Dec 02:01"
+    assert mt.step(env, log=silent) == 0 and train(env)["train"]["tasks"] == ["0601"]
+
+
+def test_a_log_line_names_tests_before_the_files_a_traceback_runs_through():
+    log = "FAILED tests/test_z.py::t - x\n" + "".join(f'  File "/w/fresing_render/core/m{i}.py", line 1, in f\n' for i in range(9))
+    names = mt.shown(mt.failing_names(log), log)
+    assert names.startswith("tests/test_z.py::t, fresing_render/core/m0.py") and names.count(", ") == mt.SHOWN - 1
+
+
+def test_a_shortened_line_counts_only_when_most_of_its_tests_failed_now_too():
+    five = [f"tests/test_a.py::t{i}" for i in range(5)]
+    hist = [told("0001", ", ".join(five) + ", 3 " + mt.MORE_TESTS)]
+
+    def ask(names):
+        log = "".join(f"FAILED {x} - y\n" for x in names)
+        return mt.judge(["0002"], mt.failing_names(log), log, {"0002": {"q"}}, {"0002": set()}, hist, run_id=9)["looks"]
+    assert ask(five + ["tests/test_b.py::u"]) == five + ["tests/test_b.py::u"]
+    assert ask(five[:2] + ["tests/test_b.py::u"]) == five[:2]
