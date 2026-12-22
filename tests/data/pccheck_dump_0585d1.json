@@ -3215,6 +3215,22 @@
    "code": "4b999e2bf41c3650"
   },
   {
+   "id": "render.saved",
+   "title": "A finished picture is saved, or says why not",
+   "since": "0.2.635",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A folder that takes no files: the picture goes to the Fresing Render folder and the line says so. Both refused: 'Not saved: …' in the picture's window, and Save picture… writes the same picture. Show in folder finds it and makes no empty folder",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "render_saved",
+   "code": "09a1c3f358278204"
+  },
+  {
    "id": "render.eevee",
    "title": "EEVEE: time per frame at HD",
    "since": "0.2.4",
@@ -6932,6 +6948,7 @@
   "render_eevee",
   "render_gpu",
   "render_pace",
+  "render_saved",
   "render_stop",
   "review",
   "roads_edit_line",
@@ -7224,6 +7241,7 @@
    "render.gpu",
    "render.cpu",
    "render.stop",
+   "render.saved",
    "render.eevee",
    "queue.video",
    "video.labels",
@@ -7733,6 +7751,7 @@
     "render.gpu",
     "render.cpu",
     "render.stop",
+    "render.saved",
     "render.eevee",
     "queue.video",
     "video.labels",
@@ -8355,6 +8374,7 @@
    "render.gpu",
    "render.cpu",
    "render.stop",
+   "render.saved",
    "render.eevee",
    "queue.video",
    "video.labels",

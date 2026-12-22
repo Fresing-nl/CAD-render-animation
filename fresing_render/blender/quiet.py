@@ -500,14 +500,8 @@ def file_menu(self, context) -> bool:
 
 def render_words(scene) -> tuple:
     """What the header of the finished picture says (task 0332): (text, icon, the saved file or '')."""
-    import os
-    if bpy.app.is_job_running("RENDER"):
-        return "Rendering – the picture is saved when it is done", "RENDER_STILL", ""
-    s = getattr(scene, "fresing", None) if scene is not None else None
-    path = getattr(s, "last_render", "") if s is not None else ""
-    if path and os.path.exists(path):
-        return "Saved: " + os.path.basename(path), "CHECKMARK", path
-    return "The rendered picture", "IMAGE", ""
+    from . import last_picture                       # task 0822: always what is true – saved, not saved and why, stopped
+    return last_picture.words(scene)
 
 
 def render_areas():
@@ -563,15 +557,22 @@ def _image_header(self, context):
             and not bpy.app.is_job_running("RENDER") and not bpy.app.timers.is_registered(_render_info_tick)):
         bpy.app.timers.register(_render_info_tick, first_interval=0.0)    # nothing is set while drawing
     layout = self.layout
-    layout.menu("IMAGE_MT_view", text="View")
-    layout.operator("image.view_all", text="Fit", icon="FULLSCREEN_EXIT").fit_view = True
-    layout.separator_spacer()
+    from . import last_picture, ops_main
+    ops_main.tend()
     text, icon, path = render_words(context.scene)
+    save = last_picture.can_save(context.scene)
     region = getattr(context, "region", None)
-    compact = region is not None and region.width < header_width(text, bool(path))     # 0380 row 30: the F12 window
+    compact = region is not None and region.width < header_width(text, bool(path), save)   # 0380 row 30: the F12 window
+    layout.menu("IMAGE_MT_view", text="View")
+    if not (compact and save):                       # task 0822: Save picture… and Close stay whole (Fit is in View too)
+        layout.operator("image.view_all", text="Fit", icon="FULLSCREEN_EXIT").fit_view = True
+    layout.separator_spacer()
     if compact:                                      # (511 px under xvfb) cut Show in folder and Close: icons only
         DRAWN["image_compact"] += 1
-    layout.label(text="" if compact else text, icon=icon)
+    short = "" if not compact else (text.split(":")[0].split(" – ")[0] if save else "")    # never only an icon then
+    layout.label(text=short if compact else text, icon=icon)
+    if save:
+        layout.operator("fresing.save_picture", text="Save picture…", icon="FILE_TICK")
     if path:
         row = layout.row(align=True)
         row.operator("fresing.open_file", text="" if compact else "Open", icon="IMAGE").path = path
@@ -581,7 +582,7 @@ def _image_header(self, context):
     layout.operator("render.view_cancel", text="" if compact else "Close", icon="X")
 
 
-def header_width(text: str, saved: bool) -> int:
+def header_width(text: str, saved: bool, save: bool = False) -> int:
     """About how many pixels the render header needs with words (task 0388): View, Fit, the text, Open, Show in folder,
     Close – at the UI scale. Narrower: icons only, so every button stays whole."""
     try:
@@ -589,7 +590,8 @@ def header_width(text: str, saved: bool) -> int:
     except AttributeError:
         scale = 1.0
     scale = scale if scale and scale > 0 else 1.0        # 0 in a background Blender
-    chars = len(text) + len("View Fit Close") + (len("Open Show in folder") if saved else 0)
+    chars = len(text) + len("View Fit Close") + (len("Open Show in folder") if saved else 0) \
+        + (len("Save picture…") if save else 0)
     return int((7 * chars + 22 * (6 if saved else 4) + 40) * scale)
 
 

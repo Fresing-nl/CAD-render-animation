@@ -1,6 +1,6 @@
 # 0780 – The helper's tools in Blender, and their cards in the review (0593 A2)
 
-**Who:** worker · **Status:** open – waits for 0774 and 0779 · **Branch:** `task/0780-helper-tools-in-blender`
+**Who:** worker · **Status:** running (22 Dec) · **Branch:** `claude/cad-render-animation-0780-dgisca`
 **Started by:** lead, 21 Dec 2026 (0593's A2, changed by 0749 §9; owner's picks 7, 8)
 · **Model:** Opus · effort Medium (calls the app's own functions; the hard parts – ids, try, checks – exist by then)
 **Area:** new `blender/helper.py`, `blender/review_proposals.py`, `tests/test_helper_bpy.py`; additive: a "Proposed"

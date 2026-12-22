@@ -259,6 +259,9 @@ and **Settings… > Assets** say "Online access is off" with a button:
   get the customer folder). A **Folder** set for the project (Image size & render > Files & graphics card) or another
   export place ([Exports](#export-places)) wins: everything goes there, as before.
 - Videos: an MP4 file (finished: in the customer folder) and a folder with the single frames (in Renders).
+- A picture was rendered but you cannot find it: the picture's window says where it went, or why it was not saved
+  ([Save picture…](#save-picture)). The app also writes a line per picture into `fresing_pictures.log` in its settings
+  folder; send that file along when you ask for help.
 - Quickest: **Show in folder** under Render image, on a finished job in the queue, or in the Web 3D panel.
 
 <a id="whole-model"></a>

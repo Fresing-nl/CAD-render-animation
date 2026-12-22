@@ -10,6 +10,7 @@ import os
 
 import numpy as np
 import pytest
+import queue_wait
 
 bpy = pytest.importorskip("bpy")
 mf = pytest.importorskip("manifold3d")
@@ -356,8 +357,6 @@ def test_milling_tooltips_are_written():
 
 def test_queue_render_shows_the_cut(scene, tmp_path):
     """The real render queue (a background Blender): the last frame shows the slot, the first does not."""
-    import time
-
     from PIL import Image
 
     from fresing_render.blender import queue
@@ -384,10 +383,8 @@ def test_queue_render_shows_the_cut(scene, tmp_path):
     queue.add_job(scene, "ANIMATION", animation="Mill")
     s.queue[0].quality = "draft"
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "mill.blend"))
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(scene) and time.time() - t0 < 600:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, scene)
     queue.sync(scene)
     job = s.queue[0]
     assert job.status == "DONE", (job.message, queue.log_tail(qdir, 40))
@@ -637,8 +634,6 @@ def test_one_frame_walks_the_objects_at_most_once(scene, monkeypatch):
 def test_queued_still_shows_the_cut_look(scene, tmp_path):
     """Task 0051: the render queue (a background Blender) shows the cut faces' look as the view does. The cut faces
     get a glowing material here, so they are the only white in the picture of a dark mill-scale block."""
-    import time
-
     from PIL import Image
 
     from fresing_render.blender import queue
@@ -666,10 +661,8 @@ def test_queued_still_shows_the_cut_look(scene, tmp_path):
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 320, 240, 100
     queue.add_job(scene, "STILL", quality="draft")
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "mill.blend"))
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(scene) and time.time() - t0 < 600:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, scene)
     queue.sync(scene)
     job = s.queue[0]
     assert job.status == "DONE", (job.message, queue.log_tail(qdir, 40))

@@ -164,6 +164,8 @@ def measure(scene, quality: str, width: int, height: int, video: bool = False) -
         while stats in bpy.app.handlers.render_stats:
             bpy.app.handlers.render_stats.remove(stats)
         _put_back(kept)
+        from . import last_picture
+        last_picture.tested(scene)                   # task 0822: Blender now holds the small test picture
     if sp is not None:
         _CACHE[key] = (time.time(), sp)
     return sp

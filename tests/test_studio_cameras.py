@@ -13,6 +13,7 @@ import time
 
 import numpy as np
 import pytest
+import queue_wait
 
 from fresing_render.core import studio
 
@@ -537,10 +538,8 @@ def test_turntable_video_in_the_queue(crane, tmp_path):
     s.queue.remove(0)
     time.sleep(1.1)        # a queue started in the same second reuses the folder of the one just stopped
     queue.add_job(crane, "TEST", animation="Turntable")
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(crane) and time.time() - t0 < 900:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, crane)
     queue.sync(crane)
     job = s.queue[0]
     assert job.status == "DONE", (job.message, queue.log_tail(qdir, 40))
