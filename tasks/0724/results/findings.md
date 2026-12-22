@@ -63,3 +63,5 @@
   the file saved 20 steps before is whole (Blender writes a new file beside it first). One such app holds 4.7 – 5.2 GB after 80 – 200 steps.
 - F6's first times were taken with Python's profiler on AND a queue render running along: too high. New round: `repro/quiet_times.json`.
 - cnc_rotary_check slowly: the same both ways
+- big day 1 (seed 1): 200 steps, 0 stops. Its / day 5's flags right after a redo (moonlight; "pose reset": two joints' motion) = driven values read too early; pose reset repeated slowly on the ship
+  project and the hub: the joint's value goes back and forth right each time.
