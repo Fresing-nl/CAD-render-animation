@@ -28,6 +28,20 @@ A quay, yard, road or building site gets vehicles that hold up in a picture from
 6. Wheels, axles and hinges as separate parts at the right places, so 0598 can drive them later without a new model.
 7. **Pick page** in the owner's form: the three ways beside each other, full size; the 12 vehicles; where they show in the app (Add prop, Things around, roads, the Assets window); each choice with a ★.
 
+## Added by the owner, 22 Dec 2026, evening (read this also when you have already started)
+
+His words, shortened: use the internet and real trucks as reference to draw from: pictures, 2D drawings, specifications. The usual European cabs with their wide range of set-ups (cranes, box bodies and so on), a range of trailers for trucks and for cars, vans, SUVs. Headlights and the other lights work, worklights too. Colours, paint schemes and configurations. Placed at random, chosen when placing, or changed afterwards. Ships and boats the same (0837).
+
+He made a whole ship this way in another chat today and calls it a great success. So:
+
+1. **Reference first, then the shape.** Per vehicle: at least three real ones of that class, side, front, rear and top drawing or a square-on photo, the maker's body-builder sheet for the sizes. Write `tasks/0826/REFERENCES.md`: links, date read, a table of measured sizes (length, width, height, wheelbase, overhangs, screen angle, sill and lamp heights, wheel Ø, gaps) and what makes the class recognisable, in words. Lay your outline over the drawing on your own machine and give the largest difference. The aim: within 2 % on the main sizes, 30 mm on the outline.
+2. **What comes from a real one, and what does not.** Sizes, proportions, layout, where lamps, steps, tanks and seams sit: yes. A maker's badge, name, grille pattern, lamp signature or model name: no. Each of our vehicles is a mix of its class, and a stranger must not be able to name the maker. No reference picture or drawing goes into a repository.
+3. **Can this session see pictures?** Try in the first ten minutes: one photo, one PDF drawing. Write in the report what worked, because it decides where the build tasks run. If you can only read text: go on with the tables, and put the line "WAITING FOR YOU: this session cannot look at pictures" at the end of your next message; the lead then has the reference sheets made in a project chat.
+4. **The van and the tractor you already have:** hold them against the references and correct them before the final pictures.
+5. **Prove set-ups on the tractor's cab:** one cab, three widths or heights (day, sleeper, high roof), as a tractor and as a rigid truck with a box body. That shows whether one cab family carries the range.
+6. **Lamps:** show the van at dusk with its lamps on. The lamp kit itself is 0836a, which runs beside you: use its note `tasks/0836/LAMPS-API.md` if it is there, and name your lamps as it does.
+7. **The pick page also asks:** which set-ups first (list of 0836), which paint schemes, and how placing works (choose · random · change later).
+
 ## Done when
 
 - [ ] the two vehicles in the best way, 2560 px, from 5 m on the quay and on a road, beside a photo-like reference described in words
