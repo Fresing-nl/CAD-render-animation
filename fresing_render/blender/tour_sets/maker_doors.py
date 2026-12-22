@@ -1,4 +1,4 @@
-"""Test tour set "maker_doors": Doors that open in the workshop – its build and its stop.
+"""Test tour set "maker_doors": Doors that open in the workshop – its build and its stops.
 
 Task 0622d (one file per set, task 0585d3): study 0571's two-room example workshop round the test mill, its seven
 doors that open (two roller doors, a sectional, a double door, three personnel doors) and the lead motion "Open the
@@ -12,7 +12,7 @@ from ..tour import ALL, Build, MOTION, _animation, _check, _shot, _update, stop,
 DOORS_ANIM = "Open the doors"            # the animation that plays the lead motion of the same name
 
 
-@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499", changed="0.2.604",
+@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499", changed="0.2.640",
           order=496)
 def build_maker_doors(b: Build):
     """Task 0622d: the example workshop round the test mill (``maker_doors.set_up_test``, shared with the PC check's
@@ -21,6 +21,7 @@ def build_maker_doors(b: Build):
     r = maker_doors.set_up_test(b.scene)
     b.scene.camera = maker_doors.test_camera(b.scene, "Tour doors")
     shot = _shot(b, "@maker_doors")
+    _shot(b, "@doors_page")
     a = _animation(b, DOORS_ANIM, shot.name)
     lm = r["lead_motion"]
     lead_motions.add_step(b.scene, a, lm, 0.0, 100.0, start=0.0, seconds=lm.seconds, label=DOORS_ANIM)
@@ -56,3 +57,24 @@ stop("maker_doors", MOTION, "maker_doors", "Doors that open",
      "lead motion (top bar, Lead motions).",
      where="Fresing > Surroundings maker… (Workshop, More, 4 Doors and windows)", since="0.2.499",
      animation=DOORS_ANIM, at=0.5, play=True, check=_check_maker_doors, auto="clip", models=ALL, order=1046)
+
+
+def _check_doors_page(scene):
+    import tempfile
+    from .. import web3d_doors
+    try:
+        got = web3d_doors.page(scene, tempfile.mkdtemp(prefix="Fresing tour workshop page "))
+    except ValueError as exc:
+        _check(False, str(exc))
+    _check(got["bent"] == 3, f"{got['bent']} curtains and panels move on the page, the example has 3")
+    return (f"{got['parts']} parts of the workshop on the page; its doors at most {got['worst'] * 1000:.2f} mm off the "
+            f"app at {len(web3d_doors.PAGE_PCT)} places of the slider")
+
+
+stop("doors_page", MOTION, "maker_doors", "Workshop on the 3D page",
+     "The two-room workshop stands round the test mill. Make > Web 3D model… saves the page: the machine stands in its "
+     "hall there – walls, roof, floor, columns, windows and lamps with their looks – and the page opens where this view "
+     "stands. In the page's Motions the slider 'Open the doors' opens every door as in the app: the roller curtains wind "
+     "onto their rolls, the sectional door's panels run up under the roof (top bar > Lead motions > Open the doors).",
+     where="5 Scene & Render > Web 3D model", since="0.2.640", check=_check_doors_page, setup=None, models=ALL,
+     order=1046.5)

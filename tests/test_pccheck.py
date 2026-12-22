@@ -339,7 +339,10 @@ def test_runner_reports_failures_skips_and_pictures(blender, tmp_path):
     assert by["t.broken"].status == FAILED and by["t.broken"].reason == "it broke" and "ValueError" in by["t.broken"].trace
     assert by["t.needs"].status == SKIPPED and "needs Broken" in by["t.needs"].reason
     assert by["t.black"].status == FAILED and "black" in by["t.black"].reason
-    assert by["t.gpu"].status == SKIPPED and by["t.gpu"].reason == "no graphics card"
+    if run.pc["gpu"].startswith("GPU"):                # a PC with a card (task 0770): the line runs
+        assert by["t.gpu"].status == OK
+    else:
+        assert by["t.gpu"].status == SKIPPED and by["t.gpu"].reason == "no graphics card"
     assert seen == ["good"]
     page = (desk / runner.REPORT_NAME).read_text(encoding="utf-8")
     assert "2 of 5 functions FAILED" in page and "data:image/png;base64," in page

@@ -1,0 +1,12 @@
+Fresing Render: reading plain.step (draft)
+before the split: {'FR Unsorted': 1.0}
+assign one body SUPPLIER UNIT body 3 {'FINISHED'}
+window: Nothing hangs on one body alone: nothing is lost
+one part again: {'FR My red': 1.0} by hand: My red
+--- painted on one copy only
+sets [('hand:1', 'hand', '=part')] per copy {'hand:1': 'Painted by hand'}
+before: copy 1 ['Colour #BE2828', 'Colour #DD7100', 'Colour #2E5B8A', 'Colour #282828', 'Colour #787C80', 'Colour #E6BE28'] copy 2 ['Colour #BE2828', 'Colour #DD7100', 'Colour #2E5B8A', 'Colour #282828', 'Colour #787C80', 'Colour #E6BE28']
+split: columns [['Welded frames & structures #DD7100'], ['Painted by hand']]
+window: Nothing hangs on one body alone: nothing is lost
+sets [('hand:1~0', 'hand', '=part')] per copy {}
+one part: copy 1 ['Colour #BE2828', 'Colour #DD7100', 'Colour #2E5B8A', 'Colour #282828', 'Colour #787C80', 'Colour #E6BE28', 'Colour #969896'] copy 2 ['Colour #BE2828', 'Colour #DD7100', 'Colour #2E5B8A', 'Colour #282828', 'Colour #787C80', 'Colour #E6BE28', 'Colour #969896']

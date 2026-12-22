@@ -1,0 +1,11 @@
+still, nothing near: ('3.55 m', 'amber', 'Clearance 3.55 m: the load (SKID FRAME) to CONTAINER SHELL (structure) – amber: 3.05 m needed from a structure, amber below 4.07 m. (A large part: measured to about 6 cm.)')
+at sea (calm), nothing added: ('3.55 m', 'amber', 'Clearance 3.55 m: the load (SKID FRAME) to CONTAINER SHELL (structure) – amber: 3.05 m needed from a structure, amber below 4.07 m. (A large part: measured to about 6 cm.)')
+frame: (the app's row, my own gap m): {1: (('3.17 m', 'amber'), np.float32(1.6)), 37: (('2.96 m', 'red'), np.float32(1.54)), 90: (('3.24 m', 'amber'), np.float32(1.64)), 151: (('3.29 m', 'amber'), np.float32(1.62))}
+own smallest gap over 12 s: 1.54 m at frame 39
+at sea: Check along the path (66 moments, frames [1.0, 326.0]): clearance 3.17 m amber at frame 1
+   the app's own row for the pose shown, over the same frames: worst (2.96, 'red') at frame 37
+   results 'no longer fit' (stale) at frame: {1: False, 2: True, 37: True}
+sheet: 'Checked' line: the pose shown ; words about the ship's motion / dynamic load: []
+vessel motion off: Check along the path (66 moments, frames [1.0, 326.0]): clearance 3.22 m amber at frame 1
+   the app's own row for the pose shown, over the same frames: worst (3.22, 'amber') at frame 1
+   results 'no longer fit' (stale) at frame: {1: False, 2: False, 37: False}

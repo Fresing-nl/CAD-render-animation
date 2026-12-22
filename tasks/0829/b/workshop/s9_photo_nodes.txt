@@ -1,0 +1,6 @@
+/home/user/CAD-render-animation/tasks/0829/b/workshop/s9_photo_nodes.py:5: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new("FRM hand made"); m.use_nodes=True; nt=m.node_tree; N=nt.nodes; L=nt.links
+Value node (roughness): material 0.9 ground 0.0
+Colour node (tint): material [1.0, 0.1, 0.1, 1.0] ground [0.5, 0.5, 0.5, 1.0]
+RGB curve's end point: material [1.0, 0.4] ground [1.0, 1.0]
+a muted node stays muted: False
