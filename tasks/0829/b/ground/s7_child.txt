@@ -1,0 +1,43 @@
+== undo
+   SKY | bg SKY REAL kind GROUND objects ['FR Open ground: floor', 'FR Open ground: contents'] empty meshes []
+   QUAY | bg QUAY REAL kind QUAY objects ['FR Quayside: floor', 'FR Quayside: structure', 'FR Quayside: contents', 'FR Quayside: lights', 'FR Sea'] empty meshes []
+   DECK | bg DECK REAL kind DECK objects ['FR Vessel deck: floor', 'FR Vessel deck: structure', 'FR Vessel deck: contents', 'FR Sea', 'FR Sea: hull foam'] empty meshes []
+   SKY | bg SKY REAL kind GROUND objects ['FR Open ground: floor', 'FR Open ground: contents'] empty meshes []
+   COLOR | bg COLOR REAL kind None objects [] empty meshes []
+   undo | bg SKY REAL kind GROUND objects ['FR Open ground: floor', 'FR Open ground: contents'] empty meshes []
+   undo | bg DECK REAL kind DECK objects ['FR Vessel deck: floor', 'FR Vessel deck: structure', 'FR Vessel deck: contents', 'FR Sea', 'FR Sea: hull foam'] empty meshes []
+   undo | bg QUAY REAL kind QUAY objects ['FR Quayside: floor', 'FR Quayside: structure', 'FR Quayside: contents', 'FR Quayside: lights', 'FR Sea'] empty meshes []
+   undo | bg SKY REAL kind GROUND objects ['FR Open ground: floor', 'FR Open ground: contents'] empty meshes []
+   undo | bg COLOR PLAIN kind None objects [] empty meshes []
+   redo | bg SKY REAL kind GROUND objects ['FR Open ground: floor', 'FR Open ground: contents'] empty meshes []
+   redo | bg QUAY REAL kind QUAY objects ['FR Quayside: floor', 'FR Quayside: structure', 'FR Quayside: contents', 'FR Quayside: lights', 'FR Sea'] empty meshes []
+   redo | bg DECK REAL kind DECK objects ['FR Vessel deck: floor', 'FR Vessel deck: structure', 'FR Vessel deck: contents', 'FR Sea', 'FR Sea: hull foam'] empty meshes []
+   redo | bg SKY REAL kind GROUND objects ['FR Open ground: floor', 'FR Open ground: contents'] empty meshes []
+   redo | bg COLOR REAL kind None objects [] empty meshes []
+== parts / clash / web
+  model roots ['TEST.MACHINE'] web objects 2 bounds [[0.0, 0.0, 0.0], [1.0, 0.6, 0.18]]
+== machine lifted / lowered after the background
+   REAL machine's bottom 1.0 floor [('FR Floor', 0.0), ('FR Open ground: floor', 0.0)] misfit said False
+   REAL machine's bottom -1.0 floor [('FR Floor', 0.0), ('FR Open ground: floor', 0.0)] misfit said False
+   PLAIN machine's bottom 1.0 floor [('FR Floor', 0.0)] misfit said False
+   PLAIN machine's bottom -1.0 floor [('FR Floor', 0.0)] misfit said False
+== terrain + quay / deck / sea
+   QUAY | bg QUAY REAL kind QUAY objects ['FR Quayside: floor', 'FR Quayside: structure', 'FR Quayside: contents', 'FR Quayside: lights', 'FR Sea'] empty meshes []
+   DECK | bg DECK REAL kind DECK objects ['FR Vessel deck: floor', 'FR Vessel deck: structure', 'FR Vessel deck: contents', 'FR Sea', 'FR Sea: hull foam'] empty meshes []
+   SEA | bg SEA PLAIN kind SEA objects ['FR Sea', 'FR Sea: hull foam', 'FR Sea: seabed'] empty meshes []
+   FACTORY | bg FACTORY PLAIN kind FACTORY objects ['FR Clean factory hall: floor', 'FR Clean factory hall: shell', 'FR Clean factory hall: structure', 'FR Clean factory hall: high', 'FR Clean factory hall: lights', 'FR Clean factory hall: contents'] empty meshes []
+== trees by a building on the terrain
+   broadleaf 12 plants, nearest trunk to a wall 12.06 m, inside 0
+   conifer 13 plants, nearest trunk to a wall 9.68 m, inside 0
+   bush 155 plants, nearest trunk to a wall 3.26 m, inside 0
+== 25,000 objects
+   SKY 3.64 s; then Exposure 1.52 s
+   QUAY 4.19 s; then Exposure 1.45 s
+   DECK 3.79 s; then Exposure 1.86 s
+   SEA 5.18 s; then Exposure 1.93 s
+   COLOR 1.97 s; then Exposure 1.48 s
+   SKY 3.44 s; then Exposure 1.77 s
+DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+
+Blender quit

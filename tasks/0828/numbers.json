@@ -1,0 +1,9 @@
+{"short": "the Gulf with its seagrass takes about 1.24 times as long as 0805's sand. The other three take about the same (0.9 to 1.1 times).",
+ "rows": [["Plain sand (0805's switch off), 10 m", "12.6 s", "1.00", "not measured"],
+          ["0805 Sand (round 3), 10 m", "15.9 s", "1.26", "200 s"],
+          ["0805 Stones and boulders (round 3), 10 m", "16.7 s", "1.33", "not measured"],
+          ["0805 Mud (round 3), 40 m", "15.2 s", "1.21", "not measured"],
+          ["Gulf, 10 m", "19.6 s", "1.56", "248 s"],
+          ["Gulf, 40 m", "17.0 s", "1.35", "211 s"],
+          ["Baltic, 10 m", "15.1 s", "1.20", "199 s"],
+          ["Baltic, 40 m", "14.0 s", "1.11", "190 s"]]}

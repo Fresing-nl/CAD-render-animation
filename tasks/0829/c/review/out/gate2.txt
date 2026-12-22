@@ -1,0 +1,15 @@
+
+== G1 Ctrl+C the model, then try a value, then open another project and Paste
+Fresing Render: reading test_crane_a.step (draft)
+  copy: {'FINISHED'}
+  Boom highest 37.6
+  try open: A try is open: Boom highest angle 80° – Apply or Reset
+  Copy now: {'CANCELLED'}
+  paste into a new project: {'FINISHED'}
+  pasted Boom highest 80.0 | a try open here: ''
+  pasted Trolley highest 90.0 | a try open here: ''
+
+== G2 a try on an axis; a second scene (Linked Copy) shows the same objects
+  frame shared: True
+  try in A: A try is open: Trolley the other way round – Apply or Reset
+  blocked(B): '' | the shared frame turned round in B: True

@@ -704,6 +704,9 @@ def update_bounds(scene, roots=None):
         mn, mx = np.zeros(3), np.ones(3)
     else:
         mn, mx = got
+        from . import pattern                 # task 0798: a pattern's light copies are part of what is shown
+        for lo, hi in pattern.light_boxes(scene) if pattern.has_light(scene) else ():
+            mn, mx = np.minimum(mn, lo), np.maximum(mx, hi)
     s.bounds_min, s.bounds_max = mn.tolist(), mx.tolist()
     s.bounds_valid = got is not None
     _BOXES[scene.name] = {"roots": entries, "loose": loose, "rest": rest, "rest_roots": rest_roots,

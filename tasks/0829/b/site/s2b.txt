@@ -1,0 +1,15 @@
+A machine alone, animation built, then one tool:
+  Add building: hall     built before True -> after False | returned 'r1' | problems []
+  Add building: store    built before True -> after False | returned 'r1' | problems []
+  make the terrain       built before True -> after True | returned Terrain(step=0.5, tiles=(-3, -3, 3, 3), slots=[Slot(kind='gr | problems []
+  draw a yard            built before True -> after True | returned (Terrain(step=0.5, tiles=(-3, -3, 3, 3), slots=[Slot(kind='g | problems []
+B hall made first, animation built, hall moved 5 m, 3 m, 30 degrees with the machine:
+  before: built True ends off, mm (frames 1 9 26) [0.0, 0.0, 0.0]
+  after:  built True ends off, mm [6246.73, 6242.04, 6210.86] | said: '' []
+C hall and store made first, animation built, then a change of the store only:
+  store moved: built before True -> after True | returned ''
+  store floor level: built before True -> after True | returned None
+  store removed: built before True -> after False | returned 'Store'
+D as B, then Build animation pressed again:
+  moved: [6246.73, 6242.04, 6210.86]
+  built again: [0.0, 0.0, 0.0]

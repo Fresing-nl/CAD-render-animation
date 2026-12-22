@@ -42,6 +42,7 @@ PLAYER_FILE = "fr_player.js"         # task 0134: the player's controls (menu, p
 UNITS_FILE = "fr_units.js"           # task 0536i: numbers in the project's "Units for outputs" (twin of units.show)
 MEASURE_FILE = "fr_measure.js"       # task 0135: the measuring maths of the part tools
 TOOLS_FILE = "fr_tools.js"           # task 0135: the part tools (part info, measure, slice – 0218, fade the rest)
+DOORS_FILE = "fr_doors.js"           # task 0736: a workshop's doors (only in a page of a machine in its hall)
 MERGE_FILE = "fr_merge.js"           # task 0734: big models' still parts drawn together (few draw calls)
 SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, UNITS_FILE, MEASURE_FILE, MERGE_FILE, PAGE_FILE, PLAYER_FILE,
            TOOLS_FILE)   # in the page's order
@@ -712,9 +713,15 @@ def sky_luminance(pixels: np.ndarray) -> float:
 # the page
 # ---------------------------------------------------------------------------
 
-def _read(name: str) -> str:
+def _read(name: str, marked: tuple = ()) -> str:
+    """A script of the page. ``fr_page.js`` comes without its lines for a workshop or for parts the page bends (task
+    0736) – every page that needs neither is what it was before –, but for the marks named in ``marked``."""
     with open(os.path.join(web3d.WEB_DIR, name), encoding="utf-8") as fh:
-        return fh.read()
+        text = fh.read()
+    if name != PAGE_FILE:
+        return text
+    out = [m for m in (HALL_LINE, BENT_LINE) if m not in marked]
+    return "".join(line for line in text.splitlines(keepends=True) if not any(m in line for m in out))
 
 
 def _inline(text: str) -> str:
@@ -838,6 +845,18 @@ def units_block(choice) -> dict:
     return choice.as_units()
 
 
+HALL_LINE = "// [hall]"              # task 0736: a line of fr_page.js only a page with a workshop needs
+BENT_LINE = "// [bent]"              # ... only one with parts the page bends (core/web3d_doors.py) needs
+
+
+def page_script(st: dict) -> str:
+    """``fr_page.js`` for a page with these settings: the lines marked ``HALL_LINE`` stay only with a workshop
+    (``st["hall"]``), those marked ``BENT_LINE`` and fr_doors.js only with parts the page bends (``st["bent"]``) – any
+    other page is what it was before task 0736."""
+    text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ()))
+    return _read(DOORS_FILE) + "\n" + text if st.get("bent") else text
+
+
 def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, note: str = "",
               animated: bool = False) -> str:
     """The one-file page with surroundings: three.js, our code, the settings, the model and the pictures inline.
@@ -858,7 +877,7 @@ def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, no
     text = json.dumps(st, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     return _PAGE.format(hold=_HOLD, title=title_h, note=note, settings=text, data="\n".join(data),
                         three=_inline(_read(THREE_FILE)), math=_inline(_read(MATH_FILE)),
-                        tubes=_inline(_read(TUBES_FILE)), stock=_inline(_read(STOCK_FILE)), page=_inline(_read(PAGE_FILE)),
+                        tubes=_inline(_read(TUBES_FILE)), stock=_inline(_read(STOCK_FILE)), page=_inline(page_script(st)),
                         player=_inline(_read(PLAYER_FILE)), units=_inline(_read(UNITS_FILE)),
                         measure=_inline(_read(MEASURE_FILE)), merge=_inline(_read(MERGE_FILE)),
                         tools=_inline(_read(TOOLS_FILE)))
