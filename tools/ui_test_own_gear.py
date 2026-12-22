@@ -514,12 +514,17 @@ def s_save():
     prefs.own_gear_keep = "SAVE"
     OG().S["open"] = ""
     redraw()
+    folder = mod("blender.locations").save_folder("lifting", make=False)
+
+    def items():                       # other real-app tests of the same job may have left items of their own here
+        return {os.path.join(root, x) for root, _d, files in os.walk(folder or _TMP) for x in files
+                if x.endswith(".json")}
+
+    before = items()
     r = op("own_gear_keep", how="SAVE")
     check("Save to my library writes the item", r == {"FINISHED"}, (r, OG().S["msg"]))
     folder = mod("blender.locations").save_folder("lifting", make=False)
-    found = []
-    for root, _d, files in os.walk(folder or _TMP):
-        found += [os.path.join(root, x) for x in files if x.endswith(".json")]
+    found = sorted(items() - before) or sorted(items(), key=os.path.getmtime, reverse=True)
     check("its file is in the Lifting equipment folder (Mine)", bool(found), (folder, found))
     if found:
         LL = mod("core.lifting_library")

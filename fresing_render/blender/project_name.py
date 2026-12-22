@@ -247,6 +247,7 @@ class FRESING_OT_save(bpy.types.Operator):
     not while someone else has it open ("In use by …"): then use Save As… to keep your changes"""
 
     bl_idname = "fresing.save"
+    fr_try_gate = "writes the project to a file"  # task 0777
     fr_client_view = "saves the project (task 0291) – it opens in the Client view again"
     bl_label = "Save"
     bl_options = {"INTERNAL"}
@@ -301,6 +302,7 @@ class FRESING_OT_save_as(bpy.types.Operator):
     folder – selected, so you can type another name before saving. A project never saved: as Save"""
 
     bl_idname = "fresing.save_as"
+    fr_try_gate = "writes the project to a file"  # task 0777
     fr_form = "popup"                 # one name, selected to type over, then Save (task 0291)
     bl_label = "Save As…"
     bl_options = {"INTERNAL"}
@@ -434,6 +436,7 @@ class FRESING_OT_save_as_browse(bpy.types.Operator):
     typed in the box"""
 
     bl_idname = "fresing.save_as_browse"
+    fr_try_gate = "writes the project to a file"  # task 0777
     bl_label = "Other folder…"
     bl_options = {"INTERNAL"}
 

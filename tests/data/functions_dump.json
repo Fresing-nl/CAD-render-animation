@@ -286,6 +286,7 @@
 "looks.picker",
 "looks.scheme_from_ral",
 "looks.schemes",
+"looks.words",
 "make.instructions",
 "make.parts_list",
 "motion.lead_motions",
@@ -322,6 +323,7 @@
 "scene.screens_shape",
 "scene.screens_window",
 "scene.shapes",
+"scene.shots",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -397,6 +399,7 @@
 "looks.light_look",
 "looks.materials",
 "looks.picker",
+"looks.words",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -418,6 +421,7 @@
 "scene.camera",
 "scene.light",
 "scene.shapes",
+"scene.shots",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -454,6 +458,7 @@
 "animation.joint_step",
 "animation.labels",
 "animation.lead_motion_step",
+"animation.lift_shares",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -553,6 +558,7 @@
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
+"scene.shots",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -718,6 +724,7 @@
 "looks.weld_list",
 "looks.weld_symbols",
 "looks.welds",
+"looks.words",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -902,6 +909,7 @@
 "animation.joint_step",
 "animation.labels",
 "animation.lead_motion_step",
+"animation.lift_shares",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -986,6 +994,7 @@
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
+"scene.shots",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -1113,6 +1122,7 @@
 "help.start_here",
 "help.windows",
 "make.parts_list",
+"scene.shots",
 "panel.client_pin"
 ],
 "always": [
@@ -1376,6 +1386,28 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Client PIN"
+},
+{
+"id": "panel.addon_guard",
+"title": "A code add-on on: a warning at start, and the Client view stays off",
+"family": "panel",
+"panel": "FRESING_PT_workspace",
+"fold": "",
+"button": "fresing.workspace_pick",
+"text": "",
+"prop": "",
+"guide": "client-addons",
+"tour": [],
+"pccheck": [
+"panel.addon_guard"
+],
+"lesson": "",
+"since": "0.2.613",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Add-on warning"
 },
 {
 "id": "panel.essentials",
@@ -2526,7 +2558,7 @@
 ],
 "lesson": "",
 "since": "0.2.601",
-"changed": "",
+"changed": "0.2.608",
 "workspaces": [
 "cnc",
 "offshore",
@@ -2893,6 +2925,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "looks.words",
+"title": "Describe the looks: type which part gets which colour or material, in English, Dutch or German",
+"family": "looks",
+"panel": "FRESING_PT_looks",
+"fold": "",
+"button": "fresing.looks_words_apply",
+"text": "",
+"prop": "",
+"guide": "looks-words",
+"tour": [
+"look_words"
+],
+"pccheck": [
+"looks.words"
+],
+"lesson": "",
+"since": "0.2.614",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Looks from words"
 },
 {
 "id": "looks.faces",
@@ -5926,6 +5982,136 @@
 "short": "Plants brush"
 },
 {
+"id": "scene.water_pond",
+"title": "Water: draw a pond on the ground, its banks dug in",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-pond",
+"tour": [
+"water_bodies"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1200,
+"model a pond's banks into the ground and add a water surface by hand"
+],
+"headline": false,
+"short": "Draw a pond"
+},
+{
+"id": "scene.water_river",
+"title": "Water: draw a river along its way, never running uphill",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-river",
+"tour": [
+"water_bodies"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"cut a river channel into the ground and model its sloping water"
+],
+"headline": false,
+"short": "Draw a river"
+},
+{
+"id": "scene.water_lake",
+"title": "Water: fill a hollow with a lake and drag its level",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-lake",
+"tour": [
+"water_bodies"
+],
+"pccheck": [],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+600,
+"fit a water surface into a hollow and trim its shore"
+],
+"headline": false,
+"short": "Fill a lake"
+},
+{
+"id": "scene.water_shore",
+"title": "Water: a wet edge on the ground round it, up the beach with a sea",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "water_level",
+"guide": "water-shore",
+"tour": [
+"water_edge"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Wet shore"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",
@@ -6297,6 +6483,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.shots",
+"title": "Propose three shots by the rules of a good picture",
+"family": "scene",
+"panel": "FRESING_PT_camera",
+"fold": "",
+"button": "fresing.propose_shots",
+"text": "",
+"prop": "",
+"guide": "propose-shots",
+"tour": [
+"shots"
+],
+"pccheck": [
+"scene.shots"
+],
+"lesson": "",
+"since": "0.2.615",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+600,
+"three cameras placed, aimed and fitted to the whole motion by hand"
+],
+"headline": false,
+"short": "Three shots"
 },
 {
 "id": "scene.blur",
@@ -7660,11 +7874,35 @@
 ],
 "lesson": "",
 "since": "0.2.575",
-"changed": "",
+"changed": "0.2.610",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Web 3D lift"
+},
+{
+"id": "web.hoist_rope",
+"title": "Web 3D page: a crane's hoist rope in its falls – it follows the sliders, the animation and the Film",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-hoist-rope",
+"tour": [
+"multi_lift_page"
+],
+"pccheck": [
+"web3d.multi_lift"
+],
+"lesson": "",
+"since": "0.2.611",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page hoist rope"
 },
 {
 "id": "web.exploded_views",
@@ -8417,6 +8655,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "animation.lift_shares",
+"title": "Each crane's share over a video",
+"family": "video",
+"panel": "FRESING_PT_finishing",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "fin_lift",
+"guide": "lift-shares",
+"tour": [
+"multi_lift_film"
+],
+"pccheck": [
+"video.multi_lift"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane shares"
 },
 {
 "id": "animation.cards",

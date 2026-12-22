@@ -247,6 +247,7 @@ class FRESING_OT_xv_whole(bpy.types.Operator):
 class FRESING_OT_xv_level(bpy.types.Operator):
     """Moves this level: the clicked part itself or one of the sub-assemblies it sits in"""
     bl_idname = "fresing.xv_level"
+    fr_try_gate = "shows an exploded view: its places would go into a tried axis"  # task 0777
     bl_label = "Level"
     bl_options = {"INTERNAL"}
     uid: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
@@ -384,6 +385,7 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
     X, Y, Z switch to its sub-assembly's axis; type a distance in mm. Click, release or Return keeps it, Esc or
     right-click puts it back; a press anywhere else keeps it and does its own thing"""
     bl_idname = "fresing.xv_drag"
+    fr_try_gate = "shows an exploded view: its places would go into a tried axis"  # task 0777
     bl_label = "Drag in the view"
     # task 0600: no BLOCKING / GRAB_CURSOR – Blender held the mouse with them (in the function window the button was
     # pressed in, and in the main 3D view); the drag pushes its own undo step when it keeps (``finish``)

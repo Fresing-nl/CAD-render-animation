@@ -511,6 +511,7 @@ class FRESING_OT_ctx_hide(_OnPart, bpy.types.Operator):
     animation off: Build again. In the Client view it only hides it in the view"""
 
     bl_idname = "fresing.ctx_hide"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Hide"
     bl_options = {"REGISTER", "UNDO"}
@@ -537,6 +538,7 @@ class FRESING_OT_ctx_only(_OnPart, bpy.types.Operator):
     it takes the built animation off: Build again. In the Client view it only hides the rest in the view"""
 
     bl_idname = "fresing.ctx_only"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Show only this"
     bl_options = {"REGISTER", "UNDO"}
@@ -569,6 +571,7 @@ class FRESING_OT_ctx_show_all(bpy.types.Operator):
     the built animation off: Build again. In the Client view it shows what this menu hid"""
 
     bl_idname = "fresing.ctx_show_all"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Show all"
     bl_options = {"REGISTER", "UNDO"}

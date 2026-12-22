@@ -76,6 +76,13 @@ def pick(op, context, name: str, leave: bool = False) -> set:
     scene = context.scene
     if not leave and leaves_lock(scene, name):
         return refuse_leaving(op)
+    wanted = W.find(name, workspaces.library())
+    if wanted is not None and wanted.lock and not workspaces.locked(scene):     # task 0783: a code add-on is on
+        from . import addon_guard
+        why = addon_guard.refusal()
+        if why:
+            op.report({"WARNING"}, why)
+            return {"CANCELLED"}
     before = workspaces.current(scene)
     left = _left_note(scene, before.name)           # task 0429: what Back to the Fresing window returns to
     try:

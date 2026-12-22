@@ -1,0 +1,26 @@
+{
+ "model": "names_en",
+ "step": "names_en.step",
+ "made_by": "tests/names_models.py (written at test time)",
+ "held_out": true,
+ "links": {
+  "LEAF": "/LEAF\\.ASM#1/",
+  "TOP": "/TOP\\.ASM#1/",
+  "CARRIAGE": "/CARRIAGE\\.ASM#1/",
+  "ARM": "/ARM\\.ASM#1/",
+  "PLATE": "/PLATE\\.ASM#1/",
+  "ROTOR": "/ROTOR\\.ASM#1/"
+ },
+ "either": "^(DOOR HINGE|SLEWING RING|ROTARY ACTUATOR|PNEUMATIC CYLINDER D32x100|BEARING 6204)$",
+ "joints": [
+  {"a": "base", "b": "LEAF", "kind": "turn", "point_mm": [5.0, -872.0, 300.0], "direction": [0.0, 0.0, 1.0], "needs_name": true, "note": "the door leaf turns about the two DOOR HINGEs' knuckle axis (x 5 = the middle of the 10 mm gap, y = front face 120 + knuckle r 8, station (0, -1000)); one joint for both hinges. The frame stands on the floor and is the bigger neighbour (79 vs 41 dm³): the hinges stay with the frame, the leaf moves"},
+  {"a": "base", "b": "TOP", "kind": "turn", "point_mm": [2500.0, -800.0, 540.0], "direction": [0.0, 0.0, 1.0], "needs_name": true, "note": "the TURNTABLE (with its 6 bolts + nuts) turns on the SLEWING RING about the ring's axis; the ring's inner ring is bolted from below to the pedestal's flange (the fixed side, the bigger neighbour), its outer ring from above to the turntable"},
+  {"a": "base", "b": "CARRIAGE", "kind": "slide", "point_mm": [3795.0, -800.0, 18.0], "direction": [1.0, 0.0, 0.0], "needs_name": true, "note": "the HGH20CA BLOCK (and the SLIDE PLATE riding on it) slides along the HGR20 RAIL's length (x); box on box, no play: the shapes alone call it resting"},
+  {"a": "base", "b": "ARM", "kind": "turn", "point_mm": [0.0, 800.0, 200.0], "direction": [0.0, 1.0, 0.0], "needs_name": true, "note": "the ARM turns about the ROTARY ACTUATOR's own axis (its Ø80 body along y, 200 over the floor); the actuator's back face sits on the MOUNTING BRACKET (fixed, the bigger neighbour), the arm on its front face"},
+  {"a": "base", "b": "PLATE", "kind": "slide", "point_mm": [1500.0, 800.0, 300.0], "direction": [1.0, 0.0, 0.0], "needs_name": false, "note": "the GUIDED PLATE (one solid with its two guide rods Ø20 in the bracket's bores Ø20.2) slides along the PNEUMATIC CYLINDER's axis (x); the cylinder's barrel sits on the CYLINDER BRACKET (fixed), its rod end pushes the plate. The rods in their bores may already tell the shapes; a name proposal that agrees must not come as a second joint"},
+  {"a": "base", "b": "ROTOR", "kind": "turn", "point_mm": [3000.0, 800.0, 150.0], "direction": [1.0, 0.0, 0.0], "needs_name": false, "note": "the SHAFT turns in the two BEARING 6204 rings (pressed into the BEARING HOUSING and onto the shaft, no play either side: the rings may go with either)"}
+ ],
+ "cylinders": 0,
+ "mechanisms": 0,
+ "source": "tests/names_models.py model_en (task 0753's breaker, written before the names step was tuned). Six stations on one floor plate; every part one solid. cylinders 0: the one-solid pneumatic cylinder has no pins, so it is a slide of the plate, not a cylinder proposal."
+}

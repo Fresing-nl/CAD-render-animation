@@ -92,7 +92,8 @@ def test_a_shaft_in_its_bush_turns():
     assert {f.parts[i].key for i in p.against} == {"plate", "bush"}        # the bush rests on the plate
     assert on_line(p, (0, 0, 0), (0, 0, 1))
     assert np.allclose(p.direction, [0, 0, 1])                             # one sense for every model: largest +
-    assert p.id == "J1" and p.rides_on == "" and p.source == "shape" and p.why
+    # its parts are named "shaft" and "bush": the names agree with the shapes and say so (task 0753)
+    assert p.id == "J1" and p.rides_on == "" and p.source == "name" and "the shapes say so too" in p.why
 
 
 def test_a_carriage_between_rails_slides():
@@ -363,7 +364,8 @@ def test_stress_model_steady(tmp_path):
     and 300 MB more on the web machine (processor time, best of 2 – each on freshly read parts –, scaled by
     ``tests/steady.py``; task 0745; the memory is the peak over what the loaded parts held)."""
     pytest.importorskip("OCP")
-    from test_auto_joints_score import STRESS_MAKER, score, stress_truth, table
+    from test_auto_joints_score import (STRESS_EXPLAINED, STRESS_MAKER, score, stress_missed_explained,
+                                        stress_truth, table)
     from fresing_render.importer import step_reader
     step = str(tmp_path / "stress.step")
     r = subprocess.run([sys.executable, STRESS_MAKER, step], capture_output=True, text=True, timeout=1200)
@@ -376,6 +378,9 @@ def test_stress_model_steady(tmp_path):
     finding = AJ.find(parts)
     s = score(parts, finding, stress_truth(os.path.splitext(step)[0] + ".joints.json"))
     assert s["wrong"] == 0, table([s])
+    # task 0753: the 4 doors (one-solid hinges) and the slew (a one-solid slewing bearing) by their names; the rest
+    # are drawing gaps (``STRESS_EXPLAINED``)
+    assert s["found"] == s["truth"] - len(STRESS_EXPLAINED) == 5 and not stress_missed_explained(s), table([s])
     r = subprocess.run([sys.executable, "-c", _MEASURE, folder, HERE, ROOT], capture_output=True, text=True,
                        timeout=900)
     assert r.returncode == 0, r.stderr[-2000:]

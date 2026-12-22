@@ -94,10 +94,10 @@ face, a bar lying on a plate) are dropped.
 | `rides_on` | id of the joint below it, "" when it stands on the base |
 | `why` | plain words: what was seen ("a shaft Ø40.0 in a bore Ø40.1, 60 mm long") |
 | `doubts` | plain words: what speaks against it, "" when nothing ("only 0.4 mm of clearance seen") – no percentage |
-| `source` | "shape" (0751); 0753 adds "name" proposals |
+| `source` | "shape", or "name" (0753): a name said it – alone, or deciding what the shapes left open (its `why` then ends "; the shapes say so too (…)") |
 | `part_of` | the id of the cylinder / mechanism that makes this joint itself; "" = made as a joint |
 | `members` | a cylinder's / mechanism's joint ids |
-| `alternatives` | ids of other proposals for the same place (two candidates shown side by side, 0749); 0751 makes none, 0753 may |
+| `alternatives` | ids of other proposals for the same place (two candidates shown side by side, 0749): a name proposal and the shape proposal it disagrees with name each other (0753); show both, untick the name one by default only if you want the shapes first – both have `doubts` saying so |
 | `bodies` | (moving body, other body) indices into `bodies` |
 | `cylinder` | a `Cylinder` for kind cylinder (below), else None |
 | `mechanism` | a `Mechanism` for kind mechanism (below), else None |
@@ -142,23 +142,42 @@ linkages.create(scene, m.kind, links=[[objects of link] for link in m.links], ba
 
 `m.kind` is one of `blender/linkages.KINDS`' keys (SCISSOR, FOURBAR, SLIDER, OTHER).
 
-## For 0753 (names and bought parts)
+## Names and bought parts (task 0753, `core/auto_names.py`)
 
-- `find` takes the parts as they are; 0753 adds a step that reads names (`core/part_types`, `core/fasteners`) and
-  either changes bodies before the walk or adds proposals with `source="name"` (a hinge or slewing bearing drawn as one
-  solid: a turn on its own round faces' axis). Two candidates for one place: give both and name each other in
-  `alternatives`.
-- The rules that already read a name in 0751: **fasteners** (`fasteners.parse(name)` – bolts, nuts, washers, studs
-  glue what they touch; a bolt with its nut and washer is one thing). Everything else is shapes.
+Step 2c of `find`. Nothing new to call: the same `Finding`, some proposals with `source="name"`.
+
+- **What a name says** – `auto_names.role(name)`: one of `shaft`, `slew` (slewing bearing), `rotary` (rotary actuator),
+  `swivel`, `hinge`, `barrel`, `rod`, `cylinder` (a cylinder drawn as one solid), `carriage`, `rail`, `bearing`,
+  `tool`, or None. English, Dutch and German words and compounds (`WORDS`, `*`-words are word endings: ANTRIEBSWELLE),
+  supplier codes (`CODES`: HGR20 rail, HGH20CA carriage …), then `core/part_types`' own types (`TYPE_ROLE`); words that
+  keep a part out (`NOT_ROLE`: a cylinder's PIN, a CONNECTING ROD, a SWIVEL CASTER …). Fasteners, "Part12", drawing
+  numbers: None – they add nothing.
+- **Pairs** – `pair_rule`: carriage + rail slide, rod + barrel / cylinder slide, shaft + bearing turn. Such a pair is
+  never glued for fitting with no play (step 1) nor taken as a pin (step 2); a carriage gets ONE link, to a named rail
+  first, else to the longest partner (doubt: "… is not named a rail"); its direction is square to the rail's narrowest
+  width. A bearing a named shaft turns in is held in its housing (whichever ring turns).
+- **Bought parts drawn as one solid** (`BOUGHT`: slew, rotary, swivel, hinge, cylinder): the axis of its own largest
+  round faces (or, with none – a B-spline ring –, of its shape's spread, with a doubt); the parts within 3 mm split into
+  two sides – a hinge round its axis, the others along it – per body (its fasteners glue only their side: step 1 leaves
+  a bought part out); the side with the bigger body stays with it (doubt when the two are about as big), the other
+  turns (slides, for a cylinder). Three hinges on one door give one joint.
+- **Tools** (`tool`: END MILL, BOOR, FRAESER …) in a zero-play bore the shapes would turn are clamped where they sit,
+  with a note.
+- A name never overrules a shape reading unsaid: the same joint → the shape proposal gets `source="name"` and says so;
+  a different kind on the same two bodies → both, naming each other in `alternatives`, the name one's doubts "the
+  shapes say otherwise: J4".
+- **Not seen** (the stress model, `tests/test_auto_joints_score.STRESS_EXPLAINED`): a pin hidden wholly inside a solid
+  housing, a hook block hanging with no rope drawn, a post standing clear of its base – they touch nothing a name could
+  read.
 
 ## Limits (0751)
 
 - Travel limits (a rail's length) are not worked out.
 - A part drawn overlapping another by more than `TOUCH` (a pressed bearing drawn bigger than its bore) is read as
   touching up to `TOUCH`; deeper overlaps give no contact.
-- Bought parts drawn as one solid (a hinge, a slewing bearing) are not seen: 0753.
-- A block between two others with no play (a carriage drawn touching both its rails) is fixed by shape: 0753's names
-  (or the user) must say it slides. A part that touches nothing (drawn floating a few mm above its support) is put
+- Bought parts drawn as one solid (a hinge, a slewing bearing): seen by their names only (0753).
+- A block between two others with no play (a carriage drawn touching both its rails) is fixed by shape unless its names
+  say it slides (0753) – or the user. A part that touches nothing (drawn floating a few mm above its support) is put
   with the nearest body, with a note.
 - A fit with zero play (a hub on a shaft, a bearing ring in its housing) may turn: the shape cannot tell a press fit
   from a running one.

@@ -61,6 +61,8 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, root, picks)
     import_settings.after_import(scene, root)       # task 0323: weld beads become welds (task 0340: or left out)
+    from . import ops_looks_words
+    ops_looks_words.after_import(scene, root, (picks or {}).get("words", ""))     # task 0785: looks from words
     import_settings.report_left_out(scene, cache_dir, f"Imported {root.get(build.PROP_NAME, root.name)}",
                                     import_settings.LAST.get("welds_left", 0))   # task 0342: what was left out
     logic.rebuild_tree(scene)
@@ -457,6 +459,11 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if notice:
             s.last_message += f". {notice}"
             self.report({"WARNING"}, notice)
+        from . import ops_looks_words
+        said = ops_looks_words.take_notice()       # task 0785: what the words did and what they did not say
+        if said:
+            s.last_message += f". {said}"
+            self.report({"INFO"}, said)
         from . import weld_cad
         found = weld_cad.take_notice()             # task 0323: "6 welds from the CAD file …"
         if found:
@@ -1011,6 +1018,7 @@ class FRESING_OT_report_select_changed(bpy.types.Operator):
     looks. Their work was kept"""
 
     bl_idname = "fresing.report_select_changed"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select changed parts"
     bl_options = {"REGISTER", "UNDO"}
 

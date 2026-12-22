@@ -21,6 +21,7 @@ words a list shows)."""
 
 from __future__ import annotations
 
+import copy
 import io
 import json
 import math
@@ -82,16 +83,30 @@ BY_ID = {b.id: b for b in BUILTIN}
 MODEL_DEFAULT = (4.0, 3.0, 3.0)         # a machine's size (m) when the project has none yet
 
 
-def builtin(bid: str, model=None, roof: str = "flat") -> W.Workshop:
+SMALLEST = (8.0, 8.0, 4.0)              # a ready-made hall's width, depth and eaves (m) at least (task 0625b: typed)
+LARGEST = (500.0, 500.0, 40.0)
+
+
+def builtin_size(bid: str, model=None) -> tuple:
+    """(width, depth, eaves) in metres of a ready-made hall round ``model`` (the one-click hall's ``hall_size``)."""
+    if bid not in BY_ID:
+        raise PresetError(f"There is no ready-made workshop called '{bid}'.")
+    hx, hy, hh = S.hall_size(bid, *(model or MODEL_DEFAULT))
+    return (2 * hx, 2 * hy, hh)
+
+
+def builtin(bid: str, model=None, roof: str = "flat", size=None) -> W.Workshop:
     """One of today's four halls as a maker workshop, sized round ``model`` = (width, depth, height) in metres of the
-    machine (the one-click hall's ``hall_size``), its middle at the origin. Everything after is an ordinary workshop:
-    the user changes it in the Workshop tab."""
+    machine (the one-click hall's ``hall_size``) – or ``size`` = (width, depth, eaves) the user typed (task 0625b) –,
+    its middle at the origin. Everything after is an ordinary workshop: the user changes it in the Workshop tab."""
     b = BY_ID.get(bid)
     if b is None:
         raise PresetError(f"There is no ready-made workshop called '{bid}'.")
-    w, d, h = model or MODEL_DEFAULT
-    hx, hy, hh = S.hall_size(bid, w, d, h)
-    width, depth = 2 * hx, 2 * hy
+    if size is None:
+        width, depth, hh = builtin_size(bid, model)
+    else:
+        width, depth, hh = (min(max(float(v), lo), hi) for v, lo, hi in zip(size, SMALLEST, LARGEST))
+    hx, hy = width / 2, depth / 2
     ws = W.rectangle(width, depth, eaves=hh, roof=roof, pitch=5.0 if roof == "pitched" else 2.0,
                      name=b.words, doors=False)
     room = ws.room("r1")
@@ -105,8 +120,10 @@ def builtin(bid: str, model=None, roof: str = "flat") -> W.Workshop:
     # the roller door in the far end wall (-x), as today's hall: 6 m wide at most, 2 m off the middle
     door_w = min(6.0, hy) + (1.0 if bid == "WAREHOUSE" else 0.0)
     door_h = min(5.5, hh - 1.5)
-    ws.add_opening("wDA", depth / 2 + 2.0, "roller", width=door_w, height=door_h)
-    ws.add_opening("wDA", depth / 2 + 2.0 + door_w / 2 + 2.0, "door")
+    door_w = min(door_w, depth - 3.5)
+    door_at = min(depth / 2 + 2.0, depth - door_w / 2 - 3.0)    # (a small typed hall: both doors still fit the wall)
+    ws.add_opening("wDA", door_at, "roller", width=door_w, height=door_h)
+    ws.add_opening("wDA", door_at + door_w / 2 + 2.0, "door")
     if b.windows:                                   # windows high in the long walls, one per bay, as today's strip
         for wall in ("wAB", "wCD"):
             n = int((width - 6.0) // b.bay)
@@ -127,6 +144,11 @@ def builtin(bid: str, model=None, roof: str = "flat") -> W.Workshop:
 # ----------------------------------------------------------------------------------------------------------------------
 # moving, adding, describing
 # ----------------------------------------------------------------------------------------------------------------------
+
+def _copy(ws: W.Workshop) -> W.Workshop:
+    """A copy that shares nothing with ``ws`` (``to_data`` hands on the mezzanines', cranes' and markings' own dicts)."""
+    return W.from_data(copy.deepcopy(W.to_data(ws)))
+
 
 def bounds(ws: W.Workshop) -> tuple:
     """(x0, y0, x1, y1) of the corners (walls' centre lines); (0, 0, 0, 0) for an empty workshop."""
@@ -151,14 +173,29 @@ def main_room_middle(ws: W.Workshop) -> tuple:
 
 
 # Lists of later tasks whose items hold a place on the floor (0623 cranes, 0624 mezzanines / markings) say here how
-# to move them: {list name: fn(item dict, move(x, y) -> (x, y), turn_deg) -> None}. Openings ride on their walls.
-PLACE_HOOKS: dict = {}
+# to move them: {list name: fn(item dict, move(x, y) -> (x, y), turn_deg) -> None}. Openings ride on their walls, a
+# crane's runway in its room (0623: worked out from the room, no place of its own).
+def _place_mezzanine(d, move, turn) -> None:
+    if isinstance(d, dict) and W._is_num(d.get("x", 0.0)) and W._is_num(d.get("y", 0.0)):
+        d["x"], d["y"] = move(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
+        if W._is_num(d.get("turn")):                 # None = along the room's long side: it turns with the room
+            d["turn"] = (float(d["turn"]) + turn) % 360.0
+
+
+def _place_marking(d, move, turn) -> None:
+    pts = d.get("points") if isinstance(d, dict) else None
+    if isinstance(pts, list):                        # (a point that cannot be read stays: ``check`` names it)
+        d["points"] = [list(move(float(p[0]), float(p[1]))) if isinstance(p, (list, tuple)) and len(p) == 2
+                       and W._is_num(p[0]) and W._is_num(p[1]) else p for p in pts]
+
+
+PLACE_HOOKS: dict = {"mezzanines": _place_mezzanine, "markings": _place_marking}      # task 0625b (0624's lists)
 
 
 def placed(ws: W.Workshop, to=(0.0, 0.0), turn: float = 0.0, about=None) -> W.Workshop:
     """A copy turned by ``turn`` degrees about ``about`` (default: the biggest room's middle) and moved so that point
     lands on ``to``. The original is not changed."""
-    out = W.from_data(W.to_data(ws))
+    out = _copy(ws)
     cx, cy = about if about is not None else main_room_middle(out)
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
 
@@ -186,8 +223,8 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
     them (``crossing`` …) so the user sees where the two meet. A corner within ``reach`` of a corner that is there
     becomes that corner, and a wall between two such corners that is there already is not added twice (its openings go
     onto the wall that is there; ``check`` names an overlap). Neither input is changed."""
-    out = W.from_data(W.to_data(into))
-    add = W.from_data(W.to_data(ws))
+    out = _copy(into)
+    add = _copy(ws)
     taken = set(out.nodes) | {w.id for w in out.walls} | {r.id for r in out.rooms} | \
         {o.id for o in out.openings} | {c.id for c in out.columns}
     ren: dict = {}
@@ -211,7 +248,7 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
         nodes[k] = hit if hit is not None else new(k, "N")
         if hit is None:
             out.nodes[nodes[k]] = (x, y)
-    walls, shared = {}, {}
+    walls, shared, rooms = {}, {}, {}
     for w in add.walls:
         have = out.wall_between(nodes[w.a], nodes[w.b])
         if have is not None:                      # the same wall twice: one wall (the one there keeps its settings)
@@ -221,7 +258,7 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
         w.id, w.a, w.b = walls[w.id], nodes[w.a], nodes[w.b]
         out.walls.append(w)
     for r in add.rooms:
-        r.id = new(r.id, "r")
+        rooms[r.id] = r.id = new(r.id, "r")
         r.nodes = tuple(nodes[n] for n in r.nodes)
         out.rooms.append(r)
     for o in add.openings:
@@ -231,10 +268,39 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
     for c in add.columns:
         c.id = new(c.id, "c")
         out.columns.append(c)
-    for name in ("mezzanines", "cranes", "markings"):
-        getattr(out, name).extend(getattr(add, name) or [])
+    for name, prefix in (("mezzanines", "m"), ("cranes", "k"), ("markings", "mk")):     # task 0625b: ids of their own
+        have = getattr(out, name)
+        used = {d.get("id") for d in have if isinstance(d, dict) and isinstance(d.get("id"), str)}
+        for d in getattr(add, name) or []:
+            if isinstance(d, dict) and isinstance(d.get("id"), str):
+                if d["id"] in used:
+                    i = 1
+                    while f"{prefix}{i}" in used:
+                        i += 1
+                    d["id"] = f"{prefix}{i}"
+                used.add(d["id"])
+            if name == "cranes" and isinstance(d, dict) and isinstance(d.get("room"), str):
+                d["room"] = rooms.get(d["room"], d["room"])         # its runway stays in its own room
+            have.append(d)
     out.sync_rooms()
     return out, ren
+
+
+GAP = 2.0                               # m between two workshops that cannot share a wall
+
+
+def beside(into: W.Workshop, ws: W.Workshop) -> tuple:
+    """Task 0625b: how far (dx, dy) ``ws`` moves to stand to the right of ``into``, their fronts in line: against it
+    when the two can share that wall, else ``GAP`` between them (a wall half on another one is drawn twice)."""
+    ax0, ay0, ax1, _ay1 = bounds(into)
+    bx0, by0, _bx1, _by1 = bounds(ws)
+    dy = ay0 - by0
+    was = sum(1 for p in W.check(into) if p.stops) + sum(1 for p in W.check(ws) if p.stops)
+    for dx in (ax1 - bx0, ax1 - bx0 + GAP):
+        both, _ren = merge(into, placed(ws, to=(dx, dy), about=(0.0, 0.0)), tag="b")
+        if sum(1 for p in W.check(both) if p.stops) <= was:
+            break
+    return (dx, dy)
 
 
 def summary(ws: W.Workshop) -> dict:
