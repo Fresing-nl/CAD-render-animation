@@ -170,7 +170,7 @@ def path_points(xy, d0=None, d1=None, tol=0.05, r_min=0.0, gap=1.0, course=None)
     def along(cv, step):
         per = np.maximum(2, np.ceil(h / step)).astype(int)
         td = np.concatenate([[0.0]] + [tau[i] + h[i] * np.arange(1, m + 1) / m for i, m in enumerate(per)])
-        return np.maximum.accumulate(np.interp(w, td, cv.ss))
+        return np.maximum.accumulate(np.interp(w, td, cv.grid))
     return K, along
 
 
@@ -456,12 +456,15 @@ def _ground(a):
 
 def fit(samples, model, tol: float | None = None) -> tuple:
     """A recording (n x 12 or 18) -> (``Drive``, report). The report: per piece what was made of it, in numbers."""
-    a = np.asarray(samples, float)
+    try:
+        a = np.asarray(samples, float)
+    except (TypeError, ValueError):
+        a = np.zeros(0)
     if a.ndim != 2 or (len(a) and a.shape[1] < len(D.COLUMNS)):
         raise ValueError("A recording has 12 columns or more.")
     if not np.isfinite(a).all():
         raise ValueError("The recording holds something that is not a number.")
-    tol = float(tol or D.tolerance(model))
+    tol = D.number(tol, "The tolerance is a number of metres above 0.", 1e-4) if tol else D.tolerance(model)
     drive = Drive(model.kind, model.name, [], made="driven")
     if len(a) < 2:
         return drive, []
@@ -708,14 +711,19 @@ def _track_state(trk, k):
     return s, Controls(at("go"), at("steer"), at("side"), at("spin"))
 
 
+def _on_path(drive: Drive, i: int, at) -> Piece:
+    p = D.piece_of(drive, i)
+    if p.kind != "drive":
+        raise ValueError("Pick a place on a path: this piece stands or turns on the spot.")
+    if not 0.0 <= D.number(at, "That place is not on the path.") <= p.last:
+        raise ValueError("That place is not on the path.")
+    return p
+
+
 def state_at(drive: Drive, model, i: int, at: float, track=None) -> tuple:
     """How it is when it passes ``at`` of piece ``i``: (``State``, ``Controls``) – place, heading (crab angle included), speeds
     and the model's own state. ``track`` = a plan of this drive, when there is one already (a ship's takes a while)."""
-    p = drive.pieces[i]
-    if p.kind != "drive":
-        raise ValueError("Pick a place on a path: this piece stands or turns on the spot.")
-    if not (math.isfinite(at) and 0.0 <= at <= p.last):
-        raise ValueError("That place is not on the path.")
+    p = _on_path(drive, i, at)
     old = _Old(p, model)
     s = float(old.cv.at_to_s(at))
     if p.samples is not None:
@@ -756,9 +764,7 @@ def redrive(drive: Drive, model, i: int, at: float, samples, tol: float | None =
     "first", "last": the new pieces' numbers, "dropped": pieces that went}).
 
     What is kept, is kept: the old stretches keep their recordings, or their line within 5 mm."""
-    p = drive.pieces[i]
-    if p.kind != "drive":
-        raise ValueError("Pick a place on a path: this piece stands or turns on the spot.")
+    p = _on_path(drive, i, at)
     take, _rep = fit(samples, model, tol)
     new = list(take.pieces)
     if not any(q.kind != "wait" for q in new):
@@ -782,7 +788,7 @@ def redrive(drive: Drive, model, i: int, at: float, samples, tol: float | None =
         if len(np.asarray(samples)) and take.pieces[-1].kind == "wait":
             out.append(tail)
         info["dropped"] = len(drive.pieces) - 1 - i
-        info["why"] = "The take ended away from the old path: it ends there now."
+        info["why"] = "The take did not end on the old path in time to go on along it: the drive ends there now."
     else:
         out += [q for q in join[:2] if q is not None]
         out += drive.pieces[i + 1:]
@@ -811,6 +817,7 @@ def _join(old: _Old, c0: int, last: Piece, a, model, tol):
     s_e, theta = float(old.s[k]), float(D.wrap(way - old.dir[k]))
     n = np.array([-math.sin(old.dir[k]), math.cos(old.dir[k])])
     e = float((E - old.xy[k]) @ n)
+    past = float((E - old.xy[k]) @ np.array([n[1], -n[0]]))       # ahead of that row
     left = float(old.s[-1] - s_e)
     g = _ground(a[-1:])[0]
     v = float(math.hypot(g[0], g[1]))
@@ -822,12 +829,36 @@ def _join(old: _Old, c0: int, last: Piece, a, model, tol):
     L = max(0.5 * (4.0 * t / k_ok + math.sqrt((4.0 * t / k_ok) ** 2 + 24.0 * abs(e) / k_ok)), 0.5 * D._of(model, "length"), 1.0)
     if abs(e) < 0.02 and abs(theta) < math.radians(0.5):
         L = min(L, 2.0)
-    if left < L:
+    slower = max(v * v - float(old.v[-1]) ** 2, 0.0) / (2.0 * max(lim.dec, 1e-6))      # m of way to brake down to the old end
+    if left < max(L, slower):
         if left < 0.05:                                        # it ended where the old path ends
-            return None if abs(e) > D.tolerance(model) else (None, None, s_e)
+            same = math.hypot(e, past) <= D.tolerance(model) and abs(v - float(old.v[-1])) <= max(0.03 * lim.u_max, 0.05)
+            return (None, None, s_e) if same else None
+        if left < 0.7 * slower:                                # too fast to stop where the old path stops
+            return None
         if left < 0.4 * L:
             return None
         L = left
+    best = None
+    for _try in range(6):                                      # longer until it can be steered and the speed can be reached
+        got = _join_over(old, k, L, e, theta, E, way, end, v, last, model, tol)
+        if got is not None:
+            best = got
+            if got[3] == "":
+                break
+        if L >= left - 1e-6:
+            break
+        L = min(1.6 * L, left)
+    if best is None or best[3] == "tight":
+        return None
+    if best[3] == "speed" and best[1] is not None:             # still too slow for the recording there: it speeds up on the way
+        best[1].samples = None
+    return best[:3]
+
+
+def _join_over(old: _Old, k: int, L: float, e, theta, E, way, end, v, last: Piece, model, tol):
+    """The join over ``L`` metres from the old row ``k``: (the join, the rest, where, what is wrong with it: "", "tight", "speed")."""
+    lim, s_e = model.limits(0.0), float(old.s[k])
     i1 = old.row(s_e + L)
     if old.s[-1] - old.s[i1] < 0.05 * L:
         i1 = len(old.s) - 1
@@ -863,8 +894,15 @@ def _join(old: _Old, c0: int, last: Piece, a, model, tol):
     if D._can_slide(model) and "side" in model.axes and max(abs(ho0), abs(old.ho[i1])) > HEADING_TOL and \
             (model.follows != "piloted" or old.p.heading_keys is not None or last.heading_keys is not None):
         q.heading_keys = np.array([(0.0, ho0), (float(q.last), float(old.ho[i1]))])
-    rest = _stretch(old, i1, len(old.s) - 1, model)
-    return q, rest, s1
+    cv, bad = D.curve_of(q, model), ""
+    if lim.r_min > 0:
+        there = (old.cv.ss >= s_e) & (old.cv.ss <= s1)
+        own = np.abs(PL.turn_of(old.p, old.cv, model)[there]).max() if there.any() else 0.0
+        if np.abs(PL.turn_of(q, cv, model)).max() > max(D.TIGHT / lim.r_min, 1.05 * own):
+            bad = "tight"
+    if not bad and v1 > v and v1 * v1 - v * v > 2.2 * lim.acc * L:
+        bad = "speed"
+    return q, _stretch(old, i1, len(old.s) - 1, model), s1, bad
 
 
 # =====================================================================================================================
@@ -874,8 +912,8 @@ def _join(old: _Old, c0: int, last: Piece, a, model, tol):
 def from_track(track, model, side: float = 0.0, delay: float = 0.0, tol: float | None = None) -> Drive:
     """A drive of ``model`` that goes where another one went (18.10): ``side`` metres to its left, ``delay`` seconds later – two
     in formation. It is worked out from the other's track once and can be edited like any other."""
-    if not (math.isfinite(side) and math.isfinite(delay) and delay >= 0.0):
-        raise ValueError("The distance beside it and the delay are numbers, the delay 0 or more.")
+    words = "The distance beside it and the delay are numbers, the delay 0 or more."
+    side, delay = D.number(side, words), D.number(delay, words, 0.0)
     if len(track) < 2:
         raise ValueError("There is nothing to go beside: the other one does not move.")
     a = np.zeros((len(track), len(D.COLUMNS) + len(D.EXTRA)))

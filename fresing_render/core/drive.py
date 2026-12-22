@@ -36,6 +36,7 @@ HITCH = 0.5                       # s: a timer tick longer than this is not caug
 SAME_POINT = 1e-3                 # m: two path points closer than this are one
 SAME_PLACE, SAME_TURN = 1e-3, math.radians(0.1)     # a piece starts where the last one ended, within this
 TIGHT = 1.03                      # the path may bend this much tighter than full lock before the thing runs wide
+DRIVEN_TIGHT = 1.12               # a piece that was driven: its few points draw a full-lock bend a little tighter here and there
 REVERSE, HOLD, FINE, CANNOT_HOLD = 1, 2, 4, 8       # flags
 COLUMNS = ("t", "x", "y", "heading", "u", "v", "r", "go", "steer", "side", "spin", "flags")
 EXTRA = ("ap_go", "ap_steer", "ap_side", "ap_spin", "flow_x", "flow_y")     # after them, for a kind that needs them
@@ -244,7 +245,7 @@ class Recorder:
         self.model, self.surface = model, surface
         self.state = start or model.start(0.0, 0.0, 0.0)
         self.wide = model.follows == "piloted" or surface is not None
-        self.dt_rec = 1.0 / hz
+        self.dt_rec = 1.0 / number(hz, "The rows a second are a number above 0.", 1.0)
         self._t0 = self.state.t
         self._k = 0                                     # rows written: row k is at t0 + k / hz
         self._rows, self._states = [], []
@@ -262,7 +263,10 @@ class Recorder:
         self._k += 1
 
     def tick(self, c: Controls, dt: float) -> State:
-        dt = min(max(dt, 0.0), HITCH) if math.isfinite(dt) else 0.0
+        dt = min(max(dt, 0.0), HITCH) if dt is not None and math.isfinite(dt) else 0.0
+        if not math.isfinite(c.go + c.steer + c.side + c.spin + (c.wheel or 0.0)):      # a broken device: as if let go
+            c = replace(c, wheel=None, **{n: v if math.isfinite(v) else 0.0
+                                          for n, v in zip(("go", "steer", "side", "spin"), (c.go, c.steer, c.side, c.spin))})
         if dt <= 0.0:
             return self.state
         n = max(1, int(math.ceil(dt / SUB - 1e-9)))
@@ -356,7 +360,7 @@ def clean_points(points, closed: bool = False, with_map: bool = False):
     try:
         P = np.asarray(points, float)
         P = P.reshape(len(P), -1)[:, :2] if len(P) else np.zeros((0, 2))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError("A path needs a list of points (x, y).") from None
     if len(P) and P.shape[1] != 2:
         raise ValueError("A path needs a list of points (x, y).")
@@ -433,11 +437,11 @@ def drawn(kind: str, points, preset: str = "", **piece) -> Drive:
 
 def _keys(keys, last: float, what: str, lo=None) -> np.ndarray | None:
     """Sorted, checked keys; two at one place: the later one counts."""
-    if keys is None or len(keys) == 0:
+    if keys is None or (hasattr(keys, "__len__") and len(keys) == 0):
         return None
     try:
         k = np.asarray(keys, float).reshape(-1, 2)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError(f"A {what} needs a place and a value.") from None
     if not np.isfinite(k).all():
         raise ValueError(f"A {what} is not a number – type it again or delete it.")
@@ -450,6 +454,38 @@ def _keys(keys, last: float, what: str, lo=None) -> np.ndarray | None:
     return k[np.r_[np.diff(k[:, 0]) > 1e-9, True]]
 
 
+def number(v, words: str, lo: float | None = None) -> float:
+    """``v`` as a number, or a ValueError that says ``words``."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(words) from None
+    if not math.isfinite(f) or (lo is not None and f < lo):
+        raise ValueError(words)
+    return f
+
+
+def _place(xy) -> np.ndarray:
+    try:
+        q = np.asarray(xy, float)
+    except (TypeError, ValueError, OverflowError):
+        q = np.zeros(0)
+    if q.shape != (2,) and q.shape != (3,) or not np.isfinite(q).all():
+        raise ValueError("That place is not a point (x, y).")
+    return q[:2]
+
+
+def piece_of(drive: Drive, i: int) -> Piece:
+    if isinstance(i, bool) or not isinstance(i, (int, np.integer)) or not 0 <= i < len(drive.pieces):
+        raise ValueError("The drive has no such piece.")
+    return drive.pieces[i]
+
+
+def _point_of(p: Piece, j: int) -> None:
+    if isinstance(j, bool) or not isinstance(j, (int, np.integer)) or not 0 <= j < len(p.points):
+        raise ValueError("The path has no such point.")
+
+
 def check(drive: Drive, model=None) -> None:
     """Refuses (ValueError, in words) what cannot be driven; tidies the keys in place."""
     for i, p in enumerate(drive.pieces):
@@ -460,16 +496,37 @@ def check(drive: Drive, model=None) -> None:
 
 
 def _check_piece(p: Piece, model=None) -> None:
-    for v in (p.wait, p.seconds):
-        if not (math.isfinite(v) and v >= 0.0):
-            raise ValueError("A waiting time is a number of seconds, 0 or more.")
+    if not isinstance(p.kind, str):
+        raise ValueError("A piece without a kind cannot be driven.")
+    p.wait, p.seconds = (number(v, "A waiting time is a number of seconds, 0 or more.", 0.0) for v in (p.wait, p.seconds))
+    p.reverse, p.closed, p.hold = bool(p.reverse), bool(p.closed), bool(p.hold)
+    p.extra = p.extra if isinstance(p.extra, dict) else {}
+    if p.pull is not None:
+        p.pull = tuple(number(v, "How hard this piece was driven is not known.", 0.0) for v in np.ravel(p.pull))
+    if p.kind != "drive" or not isinstance(p.points, np.ndarray):
+        try:
+            p.points = np.asarray(p.points if p.points is not None else np.zeros((0, 2)), float).reshape(-1, 2)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("A path needs a list of points (x, y).") from None
+        if not np.isfinite(p.points).all() and p.kind != "drive":
+            raise ValueError("The place it stands is not a point (x, y).")
     if p.kind == "drive":
         pts = clean_points(p.points, p.closed)
         for d in (p.start_dir, p.end_dir):
-            if d is not None and not (np.isfinite(d).all() and math.hypot(d[0], d[1]) > 1e-9):
-                raise ValueError("The direction at an end of the path is not a direction.")
+            if d is None:
+                continue
+            words = "The direction at an end of the path is not a direction."
+            q = [number(v, words) for v in (d if isinstance(d, (tuple, list, np.ndarray)) else ())]
+            if len(q) != 2 or math.hypot(*q) < 1e-9:
+                raise ValueError(words)
         if len(pts) < 2:
             raise ValueError("A path needs at least two different points.")
+        w = np.diff(np.vstack([pts, pts[:2]]) if p.closed else pts, axis=0)
+        w /= np.hypot(w[:, 0], w[:, 1])[:, None]
+        back = (w[1:] * w[:-1]).sum(1) < -math.cos(math.radians(1.0))
+        if back.any():
+            raise ValueError(f"The path turns straight back at point {(int(np.argmax(back)) + 1) % len(pts) + 1}: end it there and draw "
+                             "the way back as the next piece.")
         p.speed_keys = _keys(p.speed_keys, p.last, "speed", 0.0)
         if p.speed_keys is not None:
             k = p.speed_keys
@@ -511,16 +568,28 @@ class Curve:
         ln = path_c2.Line(P, max(step, rough / 100000.0), start_dir, end_dir, closed)
         self.closed, self.length = closed, ln.length
         self.xy, self.ss, self.kappa = ln.xy, ln.s, ln.k
+        self.grid = ln.s                                          # as it was laid out, before anything was added
         self.dir = np.unwrap(np.arctan2(ln.t[:, 1], ln.t[:, 0]))
         knots = np.r_[ln.knot_s, ln.length] if closed and len(ln.knot_s) == len(P) else ln.knot_s
         self.knot_s = knots[where]
         if closed:
             self.knot_s = np.r_[self.knot_s, ln.length]
         self._at = np.arange(len(self.knot_s), dtype=float)
+        turn, ds = np.diff(self.dir), np.maximum(np.diff(self.ss), 1e-9)
+        sharp = np.nonzero(np.abs(turn) > 0.15)[0]
+        if len(sharp):                                            # a bend smaller than the step: turned bit by bit all the same
+            f = np.arange(1, 32) / 32.0
+            self.insert((self.ss[sharp, None] + ds[sharp, None] * f).ravel(), (turn[sharp, None] / ds[sharp, None] * np.ones(31)).ravel())
 
-    def insert(self, s) -> None:
+    def insert(self, s, bend=None) -> None:
         """Dense points added at these metres (speed keys: the speed between two of them runs exactly)."""
         s = np.asarray(s, float)
+        if bend is not None:
+            i = np.searchsorted(self.ss, s)
+            xy, d = self.point(s), self.heading(s)
+            self.xy, self.dir = np.insert(self.xy, i, xy, axis=0), np.insert(self.dir, i, d)
+            self.kappa, self.ss = np.insert(self.kappa, i, bend), np.insert(self.ss, i, s)
+            return
         k = np.minimum(np.searchsorted(self.ss, s), len(self.ss) - 1)
         near = np.minimum(np.abs(self.ss[k] - s), np.abs(self.ss[np.maximum(k - 1, 0)] - s))
         s = np.unique(s[(s > 0.0) & (s < self.ss[-1]) & (near > 1e-6)])
@@ -596,9 +665,13 @@ def curve_of(piece: Piece, model=None) -> Curve:
 def edit(drive: Drive, i: int, **changes) -> Drive:
     """Piece ``i`` with other values (points, speed_keys, heading_keys, wait …). It follows the smoothed path from now on;
     the other pieces keep their recordings. Another waiting time alone leaves the way it was driven as it is."""
-    pieces = list(drive.pieces)
-    p, a = pieces[i], pieces[i].samples
-    if a is not None and set(changes) == {"wait"} and math.isfinite(changes["wait"]) and changes["wait"] >= 0.0:
+    p = piece_of(drive, i)
+    pieces, a = list(drive.pieces), p.samples
+    unknown = [k for k in changes if k not in Piece.__dataclass_fields__]
+    if unknown:
+        raise ValueError(f"A piece of a drive has no {unknown[0]!r}.")
+    if a is not None and set(changes) == {"wait"}:
+        changes["wait"] = number(changes["wait"], "A waiting time is a number of seconds, 0 or more.", 0.0)
         go = a[a[:, 0] > p.wait + 1e-6].copy()
         at = np.array([np.interp(p.wait, a[:, 0], a[:, c]) for c in range(a.shape[1])])
         go[:, 0] += changes["wait"] - p.wait
@@ -641,9 +714,8 @@ def _joined(drive: Drive, i: int, j: int) -> list:
 
 def move_point(drive: Drive, i: int, j: int, xy) -> Drive:
     """Point ``j`` of piece ``i`` dragged to ``xy``; the end two pieces share moves for both. Keys keep their points."""
-    to = np.asarray(xy, float)[:2]
-    if not np.isfinite(to).all():
-        raise ValueError("That place is not a number.")
+    _point_of(piece_of(drive, i), j)
+    to = _place(xy)
     pieces = list(drive.pieces)
     for a, b in _joined(drive, i, j):
         pts = np.array(pieces[a].points, float)
@@ -664,7 +736,10 @@ def _renumber(keys, f):
 
 def add_point(drive: Drive, i: int, at: float, xy=None) -> Drive:
     """A new point on the line at ``at`` (or at ``xy``). The keys stay where they are on the ground."""
-    p = drive.pieces[i]
+    p = piece_of(drive, i)
+    at = number(at, "That place is not on the path.")
+    if p.kind != "drive" or not 0.0 <= at <= p.last:
+        raise ValueError("That place is not on the path.")
     j = min(int(math.floor(at)), p.last - 1)
     f = at - j
     if j < 0 or not 1e-6 < f < 1.0 - 1e-6:
@@ -672,7 +747,10 @@ def add_point(drive: Drive, i: int, at: float, xy=None) -> Drive:
     if xy is None:
         cv = curve_of(p)
         xy = cv.point(float(cv.at_to_s(at)))
-    pts = np.insert(np.asarray(p.points, float), j + 1, np.asarray(xy, float)[:2], axis=0)
+    xy = _place(xy)
+    pts = np.insert(np.asarray(p.points, float), j + 1, xy, axis=0)
+    if min(math.hypot(*(pts[j] - xy)), math.hypot(*(pts[(j + 2) % len(pts)] - xy))) <= SAME_POINT:
+        raise ValueError("There is a point here already.")
 
     def new(a):
         if a <= j:
@@ -686,7 +764,8 @@ def add_point(drive: Drive, i: int, at: float, xy=None) -> Drive:
 def delete_point(drive: Drive, i: int, j: int) -> Drive:
     """Point ``j`` of piece ``i`` taken out. The keys beside it stay where they were as well as the new line allows; keys
     beyond a deleted end go with it."""
-    p = drive.pieces[i]
+    p = piece_of(drive, i)
+    _point_of(p, j)
     n = len(p.points)
     if n <= (3 if p.closed else 2):
         raise ValueError("A path needs at least two points – delete the whole piece instead." if not p.closed
@@ -763,8 +842,12 @@ def to_data(drive: Drive) -> dict:
 
 
 def from_data(data: dict) -> Drive:
-    """What ``to_data`` wrote. A recording that cannot be read is left out: the piece then follows its smoothed path."""
-    if not isinstance(data, dict) or int(data.get("format", 0)) > FORMAT:
+    """What ``to_data`` wrote. A recording that cannot be read is left out: the piece then follows its smoothed path. Anything
+    else that is damaged is refused in words."""
+    damaged = "This drive cannot be read: its data is damaged."
+    if not isinstance(data, dict):
+        raise ValueError(damaged)
+    if number(data.get("format"), damaged, 1.0) > FORMAT:
         raise ValueError("This drive was made with a newer version of the app.")
 
     def rec(q):
@@ -772,19 +855,24 @@ def from_data(data: dict) -> Drive:
             a = np.frombuffer(zlib.decompress(base64.b64decode(q["z"])), "<f4").reshape(-1, int(q["columns"])).astype(float)
             if a.shape[1] < len(COLUMNS) or len(a) < 2 or not np.isfinite(a).all():
                 return None
-        except (KeyError, TypeError, ValueError, zlib.error):
+            base = np.zeros(a.shape[1])
+            base[1:3] = q["origin"]
+            return a + base if np.isfinite(base).all() else None
+        except (KeyError, TypeError, ValueError, IndexError, OverflowError, zlib.error):
             return None
-        base = np.zeros(a.shape[1])
-        base[1:3] = q["origin"]
-        return a + base
-    pieces = []
-    for q in data.get("pieces", []):
-        kw = {n: tuple(q[n]) for n in ("start_dir", "end_dir", "pull") if q.get(n) is not None}
+
+    def piece(q):
+        kw = {n: tuple(float(v) for v in q[n]) for n in ("start_dir", "end_dir", "pull") if q.get(n) is not None}
         kw.update({n: np.array(q[n], float).reshape(-1, 2) for n in ("speed_keys", "heading_keys") if q.get(n)})
         kw.update({n: q[n] for n in ("reverse", "closed", "wait", "seconds", "hold", "extra") if n in q})
-        pieces.append(Piece(points=np.array(q.get("points") or np.zeros((0, 2)), float).reshape(-1, 2),
-                            kind=q.get("kind", "drive"), samples=rec(q["samples"]) if q.get("samples") else None, **kw))
-    d = Drive(data.get("kind", ""), data.get("preset", ""), pieces, data.get("made", "drawn"), data.get("heading"),
-              data.get("extra") or {})
+        return Piece(points=np.array(q.get("points") or np.zeros((0, 2)), float).reshape(-1, 2), kind=q.get("kind", "drive"),
+                     samples=rec(q["samples"]) if q.get("samples") else None, **kw)
+    try:
+        pieces = [piece(q) for q in (data.get("pieces") or [])]
+        texts = [str(data.get(k) or std) for k, std in (("kind", ""), ("preset", ""), ("made", "drawn"))]
+    except (AttributeError, KeyError, TypeError, ValueError, IndexError, OverflowError):
+        raise ValueError(damaged) from None
+    h, extra = data.get("heading"), data.get("extra")
+    d = Drive(texts[0], texts[1], pieces, texts[2], None if h is None else number(h, damaged), extra if isinstance(extra, dict) else {})
     check(d)
     return d

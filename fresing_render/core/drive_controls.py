@@ -118,6 +118,13 @@ class Channel:
         return math.copysign(m ** max(0.2, self.curve), x)
 
 
+def _kept(name: str, v):
+    """A stored value of a ``Channel``, None when it is not what belongs there."""
+    if name in ("name", "both"):
+        return v if isinstance(v, str if name == "name" else bool) else None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
+
 @dataclass
 class Binding:
     """What each raw number of a device does. ``axes``: axis -> the channels that push it to + and to - (both may be
@@ -143,13 +150,14 @@ class Binding:
         if not isinstance(data, dict):
             return out
         known = Channel.__dataclass_fields__
-        for a, pair in (data.get("axes") or {}).items():
+        axes = data.get("axes")
+        for a, pair in (axes.items() if isinstance(axes, dict) else ()):
             if a not in AXES or not isinstance(pair, (list, tuple)) or len(pair) != 2:
                 continue
             made = []
             for c in pair:
-                made.append(Channel(**{k: v for k, v in c.items() if k in known})
-                            if isinstance(c, dict) and isinstance(c.get("name"), str) else None)
+                ok = isinstance(c, dict) and isinstance(c.get("name"), str)
+                made.append(Channel(**{k: _kept(k, v) for k, v in c.items() if k in known and _kept(k, v) is not None}) if ok else None)
             out.axes[a] = tuple(made)
         out.stop, out.fine = str(data.get("stop") or ""), str(data.get("fine") or "")
         out.turn = max(0.0, _num(data.get("turn")))
@@ -210,7 +218,9 @@ class ControlsMap:
             return None
         try:
             raw = device.read()
-        except OSError:
+        except Exception:                                         # pulled out, or its driver gave up: the keys go on
+            raw = None
+        if not isinstance(raw, dict):
             raw = None
         self.lost = raw is None
         return raw

@@ -31,6 +31,7 @@ ROW = ("t", "x", "y", "heading", "u", "v", "r", "go", "steer", "side", "spin", "
 R = {c: i for i, c in enumerate(ROW)}
 GRAVITY = 9.81
 PILOT_DT = 1.0 / 60.0             # s: how often a pilot looks
+MOST_FRAMES = 2_000_000             # a day at 24 pictures a second: more is a mistake, and would fill the memory
 
 
 @dataclass
@@ -113,6 +114,8 @@ class Ctx:
     index: int = 0
     first_heading: float | None = None
     more: bool = False            # another piece follows without a stop
+    v_out: float = 0.0            # how fast it is at the end of this piece
+    moving: bool = False          # it was given how it starts (``start``)
     share: float = 0.0            # of this piece, for the progress
     max_seconds: float | None = None
 
@@ -131,8 +134,11 @@ class Planner:
         D.check(drive, model)
         if model.follows == "towed":
             raise ValueError(f"The {model.name} is towed: it follows what pulls it.")
-        if not (math.isfinite(fps) and fps > 0):
+        fps = D.number(fps, "The frame rate is a number above 0.")
+        if fps <= 0:
             raise ValueError("The frame rate is a number above 0.")
+        if cruise:
+            cruise = D.number(cruise, "The speed is a number above 0.", 1e-3)
         self.share, self.track = 0.0, None
         self._gen = _plan(self, drive, model, float(fps), surface, cruise, start, max_seconds)
 
@@ -168,13 +174,13 @@ def _run(gen_or_rows):
 
 def _plan(job, drive, model, fps, surface, cruise, start, max_seconds):
     lim = model.limits(0.0)
-    ctx = Ctx(model, surface, cruise if cruise else 0.6 * lim.u_max, [], start, first_heading=drive.heading,
-              max_seconds=max_seconds)
+    ctx = Ctx(model, surface, cruise if cruise else 0.6 * lim.u_max, [], start, first_heading=_first_heading(drive, model),
+              max_seconds=max_seconds, moving=start is not None)
     done, which = [], []
     n = len(drive.pieces)
     for i, p in enumerate(drive.pieces):
         ctx.index, ctx.share = i, 0.0
-        ctx.more = i + 1 < n and _runs_on(p, drive.pieces[i + 1])
+        ctx.more, ctx.v_out = _onward(drive, i, model)
         ctx.tagged = n > 1
         gen = _piece(p, ctx)
         while True:
@@ -193,11 +199,36 @@ def _plan(job, drive, model, fps, surface, cruise, start, max_seconds):
     return _frames(done, which, ctx.notes, fps, n)
 
 
-def _runs_on(p: Piece, q: Piece) -> bool:
-    """Does piece ``p`` run into ``q`` without a stop? Only when its last speed key says it is still moving there."""
+def _first_heading(drive: Drive, model) -> float:
+    if drive.heading is not None:
+        return float(drive.heading)
+    for p in drive.pieces:                                        # it looks the way it will leave
+        if p.kind == "drive":
+            cv = D.curve_of(p, model)
+            return float(cv.dir[0]) + float(_heading_off(p, cv, 0.0)) + (math.pi if p.reverse else 0.0)
+        if p.kind == "spin":
+            break
+    return 0.0
+
+
+def _onward(drive: Drive, i: int, model) -> tuple:
+    """(does piece ``i`` run into the next one without a stop, how fast it is at its end). It runs on when both say they are
+    moving where they meet, and the next one really starts there, the same way."""
+    p = drive.pieces[i]
+    if i + 1 >= len(drive.pieces):
+        return False, _end_speed(p, 1)
+    q = drive.pieces[i + 1]
     if p.kind != "drive" or q.kind != "drive" or q.wait > 0.0 or p.reverse != q.reverse:
-        return False
-    return _end_speed(p, 1) > 0.0 and _end_speed(q, 0) > 0.0
+        return False, 0.0
+    v = min(_end_speed(p, 1), _end_speed(q, 0))
+    if v <= 0.0:
+        return False, 0.0
+    a, b = D.curve_of(p, model), D.curve_of(q, model)
+    gap = max(2.0 * D.tolerance(model), 0.1 if q.samples is None else 1.0)      # a take starts where the thing really was
+    if math.hypot(*(a.xy[-1] - b.xy[0])) > gap or \
+            abs(D.wrap(float(a.dir[-1] - b.dir[0]))) > math.radians(20.0):
+        return False, 0.0
+    return True, v
 
 
 def _end_speed(p: Piece, which: int) -> float:
@@ -213,7 +244,9 @@ def _frames(done, which, notes, fps, n) -> Track:
         z = np.zeros(0)
         return Track(*[z] * len(ROW), piece=np.zeros(0, int), notes=["Nothing to drive: it never moved."], fps=fps)
     t0 = np.r_[0.0, np.cumsum([r.seconds for r in done])]
-    count = int(math.ceil(t0[-1] * fps - 1e-6)) + 1               # the last frame has reached the end
+    count = int(math.ceil(t0[-1] * fps - 1e-3)) + 1               # the last frame has reached the end
+    if count > MOST_FRAMES:
+        raise ValueError(f"This drive takes {t0[-1] / 3600.0:.0f} hours: raise its speed or its speed keys.")
     tf = np.arange(count) / fps
     k = np.minimum(np.searchsorted(t0, tf + 1e-9, side="right") - 1, len(done) - 1)
     out = np.empty((count, len(ROW)))
@@ -239,7 +272,7 @@ def _piece(p: Piece, ctx: Ctx):
         rows = _recorded(p, ctx)
         if rows is not None:
             return [rows]
-        ctx.notes.append(ctx.tag + "it no longer starts where it was driven, so it follows the smoothed path now.")
+        ctx.notes.append(ctx.tag + "it no longer starts as it was driven, so it follows the smoothed path now.")
     parts = []
     if p.kind == "drive":
         _start(p, ctx)
@@ -266,7 +299,7 @@ def _place(p: Piece, ctx: Ctx) -> None:
     """The first piece has no path: the drive says where it stands and looks."""
     if ctx.state is None:
         x, y = p.points[0] if len(p.points) else (0.0, 0.0)
-        ctx.state = ctx.model.start(float(x), float(y), float(ctx.first_heading or 0.0))
+        ctx.state = ctx.model.start(float(x), float(y), float(ctx.first_heading))
 
 
 def _start(p: Piece, ctx: Ctx) -> None:
@@ -305,6 +338,8 @@ def _recorded(p: Piece, ctx: Ctx) -> Rows | None:
         gap = math.hypot(dx, dy)
         if gap > 2.0 * D.tolerance(ctx.model) or abs(dh) > math.radians(3.0):
             return None
+        if ctx.index and abs(math.hypot(s.u, s.v) - math.hypot(a[0, R["u"]], a[0, R["v"]])) > max(0.08 * ctx.model.limits(0.0).u_max, 0.15):
+            return None                                           # it comes in at another speed now: no jump
         if gap > D.SAME_PLACE or abs(dh) > D.SAME_TURN:           # the last bit of an edited piece's end, faded out
             over = max(30.0 * gap, 20.0 * abs(dh), 0.5)           # m of way
             f = np.minimum(a[:, R["s"]] / over, 1.0)
@@ -340,7 +375,7 @@ def _turns(p: Piece, ctx: Ctx) -> tuple:
     need = np.diff(ks)
     least = np.abs(np.diff(kh)) / top if math.isfinite(top) and top > 0 else np.zeros(len(need))
     if (least > need * 1.05 + 1e-9).any():
-        ctx.notes.append(ctx.tag + f"it cannot turn that fast: {np.maximum(need, least).sum():.0f} s instead of {need.sum():.0f} s.")
+        ctx.notes.append(ctx.tag + f"it cannot turn that fast: {np.maximum(need, least).sum():.1f} s instead of {need.sum():.1f} s.")
         ks = np.r_[ks[0], ks[0] + np.cumsum(np.maximum(need, least))]
     return ks, kh
 
@@ -384,7 +419,7 @@ def keys_speed(ks, kv, s):
 
 
 def _wanted(p: Piece, cv: Curve, cruise: float) -> np.ndarray:
-    if p.speed_keys is None or len(p.speed_keys) == 0:
+    if p.speed_keys is None or len(p.speed_keys) == 0 or p.speed_keys[:, 1].max() <= 0.0:      # nothing said, or only where it stands
         return np.full(len(cv.ss), float(cruise))
     return keys_speed(cv.at_to_s(p.speed_keys[:, 0]), p.speed_keys[:, 1], cv.ss)
 
@@ -400,13 +435,22 @@ def _over(model) -> float:
     return min(1.0, max(0.2, 0.25 * D._of(model, "length")))
 
 
-def turn_of(p: Piece, cv: Curve) -> np.ndarray:
+def turn_of(p: Piece, cv: Curve, model) -> np.ndarray:
     """The heading's turn per metre along the path: what the steering has to do. Crabbing, the path may bend tighter than the
-    thing turns."""
-    k = cv.kappa
-    if p.heading_keys is not None and len(p.heading_keys):
-        k = k + _change_signed(_heading_off(p, cv, cv.ss), cv.ss)
-    return k
+    thing turns. The heading keys are only near the driven headings (``drive_fit.HEADING_TOL``), so there the turn is read
+    over a longer stretch: else the small misfit between path and keys looks like hard steering."""
+    k = p.heading_keys
+    if k is None or len(k) < 2 or np.ptp(k[:, 1]) < 1e-9:
+        return cv.kappa
+    h, ss, w = cv.dir + _heading_off(p, cv, cv.ss), cv.ss, 0.5 * _long(model)
+    k = _change_signed(h, ss, 2.0 * w)
+    a, b = np.interp(np.maximum(ss - w, 0.0), ss, h), np.interp(np.minimum(ss + w, ss[-1]), ss, h)
+    swings = np.abs(h - 0.5 * (a + b)) > math.radians(12.0)       # more than a misfit: it really turns to and fro there
+    return np.where(swings, _change_signed(h, ss), k) if swings.any() else k
+
+
+def _long(model) -> float:
+    return max(0.6 * model.limits(0.0).r_min, 0.5 * D._of(model, "length"), 0.5)
 
 
 def _change_signed(h: np.ndarray, ss: np.ndarray, over: float = 0.2) -> np.ndarray:
@@ -415,12 +459,12 @@ def _change_signed(h: np.ndarray, ss: np.ndarray, over: float = 0.2) -> np.ndarr
 
 
 def hardness(p: Piece, cv: Curve, model, speed: np.ndarray) -> tuple:
-    """How hard a piece is driven at these speeds: (sideways, speeding up, braking, steering rate). A piece that was driven
+    """How hard a piece is driven at these speeds: (sideways, speeding up, braking, steering rate, turning). A piece that was driven
     keeps it, so after an edit it is still driven the way the person drove, not slower."""
-    kap = np.abs(turn_of(p, cv))
+    kap = np.abs(turn_of(p, cv, model))
     a = np.diff(speed ** 2) / (2.0 * np.maximum(np.diff(cv.ss), 1e-9)) if len(cv.ss) > 1 else np.zeros(1)
     return (float((speed * speed * kap).max()), float(max(a.max(), 0.0)), float(max(-a.min(), 0.0)),
-            float((speed * _change(turn_of(p, cv), cv.ss, _over(model))).max()))
+            float((speed * _change(turn_of(p, cv, model), cv.ss, _over(model))).max()), float((speed * kap).max()))
 
 
 def _limits_table(model, reverse: bool):
@@ -431,34 +475,51 @@ def _limits_table(model, reverse: bool):
     return lim, top, us, ls
 
 
+def _pull(p: Piece) -> tuple:
+    q = tuple(p.pull) if p.pull is not None else ()
+    return q + (0.0,) * (5 - len(q))
+
+
+def _allowed(p: Piece) -> float:
+    return D.TIGHT if p.pull is None else D.DRIVEN_TIGHT
+
+
+def _yaw_top(lim: Limits) -> float:
+    """How fast it can turn whatever its speed: a kind that turns on the spot. The others turn with their circle."""
+    return lim.yaw_max if lim.can_spin and math.isfinite(lim.yaw_max) and lim.yaw_max > 0 else math.inf
+
+
 def speeds(p: Piece, cv: Curve, model, want: np.ndarray, v0: float, v1: float, grip=None, slope=None) -> tuple:
     """(the speed at every point of the curve, the same without speeding up and braking): what is asked, lowered for bends,
     for steering that takes time, for the turning circle at speed, then no faster than it can speed up and brake. ``v0``,
     ``v1`` = at the ends."""
     lim, top, us, ls = _limits_table(model, p.reverse)
-    pull = tuple(1.05 * q + 1e-6 for q in p.pull) if p.pull is not None else (0.0, 0.0, 0.0, 0.0)
-    kap = np.abs(turn_of(p, cv))
+    pull = tuple(1.05 * q + 1e-6 for q in _pull(p))
+    kap = np.abs(turn_of(p, cv, model))
     floor = min(0.3, 0.1 * top)
     cap = np.full(len(kap), top)
     side = max(lim.a_lat, pull[0])
     if math.isfinite(side):
         cap = np.minimum(cap, np.sqrt(side * (1.0 if grip is None else np.maximum(grip, 0.05)) / np.maximum(kap, 1e-9)))
     if lim.steer_rate > 0:
-        cap = np.minimum(cap, max(lim.steer_rate, pull[3]) / np.maximum(_change(turn_of(p, cv), cv.ss, _over(model)), 1e-9))
+        cap = np.minimum(cap, max(lim.steer_rate, pull[3]) / np.maximum(_change(turn_of(p, cv, model), cv.ss, _over(model)), 1e-9))
     rm = np.array([q.r_min for q in ls])
     if (np.abs(rm - rm[0]) > 1e-9).any():                       # turns wider at speed: the fastest that still makes the bend
         rad = 1.0 / np.maximum(kap, 1e-9)
-        ok = rm[None, :] <= rad[:, None] * D.TIGHT
+        ok = rm[None, :] <= rad[:, None] * _allowed(p)
         first_bad = np.where(ok.all(1), len(us) - 1, np.argmin(ok, 1) - 1)
         cap = np.minimum(cap, us[np.maximum(first_bad, 0)])
     flat = np.minimum(np.minimum(want, top), np.maximum(cap, floor))
+    yaw = max(_yaw_top(lim), pull[4])
+    if math.isfinite(yaw) and model.follows != "piloted":
+        flat = np.minimum(flat, yaw / np.maximum(kap, 1e-9))
     return _eased(flat, np.diff(cv.ss), model, p, v0, v1, slope), flat
 
 
 def _eased(v, ds, model, p: Piece, v0, v1, slope=None) -> np.ndarray:
     """The speeds lowered so that it speeds up and brakes no harder than it can (or than the person drove it)."""
     _lim, top, us, ls = _limits_table(model, p.reverse)
-    pull = p.pull if p.pull is not None else (0.0, 0.0, 0.0, 0.0)
+    pull = _pull(p)
     share = D._of(model, "brake_share")
     share = share if share is not None else (0.5 if model.follows == "piloted" else 1.0)
     acc = [max(q.acc, 1.05 * pull[1]) for q in ls]
@@ -481,6 +542,14 @@ def _eased(v, ds, model, p: Piece, v0, v1, slope=None) -> np.ndarray:
         lim_v = math.sqrt(q * q + 2.0 * a * ds[i])
         if lim_v < w[i]:
             w[i] = lim_v
+    if w[0] < v0 < math.inf:                                      # it comes in faster than that: it brakes, it does not jump
+        w[0] = v0
+        for i in range(1, len(w)):
+            q = w[i - 1]
+            lim_v = math.sqrt(max(q * q - 2.0 * max(dec[min(int(q * k), 40)] + g[i - 1], least_d) * ds[i - 1], 0.0))
+            if lim_v <= w[i]:
+                break
+            w[i] = lim_v
     return np.array(w)
 
 
@@ -491,6 +560,8 @@ def _exact(p: Piece, ctx: Ctx):
     parts = []
     if p.speed_keys is not None:
         cv.insert(cv.at_to_s(p.speed_keys[:, 0]))
+    if len(cv.ss) < 9:                                            # a few centimetres: it still speeds up and brakes
+        cv.insert(np.linspace(0.0, cv.length, 9))
     back = math.pi if p.reverse else 0.0
     want = _wanted(p, cv, ctx.cruise)
     grip = slope = None
@@ -498,6 +569,8 @@ def _exact(p: Piece, ctx: Ctx):
         ctx.surface.prepare(cv.xy, D._of(model, "length"))
         slope = np.gradient(np.asarray(ctx.surface.height(cv.xy[:, 0], cv.xy[:, 1]), float), cv.ss)
         grip = np.asarray(ctx.surface.grip(cv.xy[:, 0], cv.xy[:, 1]), float)
+        if not (np.isfinite(slope).all() and np.isfinite(grip).all()):
+            raise ValueError(ctx.tag + "there is no ground under a part of this path.")
     yield
     ho = _heading_off(p, cv, cv.ss)
     # from where it really stands: turned the wrong way and able to turn on the spot -> it does that first
@@ -509,39 +582,74 @@ def _exact(p: Piece, ctx: Ctx):
                                             seconds=abs(turn) / top), ctx)))
         s = ctx.state = parts[-1].state
         turn = 0.0
-    v0 = _end_speed(p, 0) if p.speed_keys is not None else 0.0
-    v, flat = speeds(p, cv, model, want, v0, _end_speed(p, 1), grip, slope)
+    # as fast as it really comes in, when it comes in that way
+    v0, v1 = math.hypot(s.u, s.v), ctx.v_out
+    if ctx.index == 0 and not ctx.moving:
+        v0 = min(v0, float(want[0]), lim.u_reverse if p.reverse else lim.u_max)
+        v0 = min(v0, float(speeds(p, cv, model, want, v0, v1, grip, slope)[1][0]))      # no faster than its first bend allows
+    if v0 > 0.0 and math.cos(s.heading + math.atan2(s.v, s.u) - float(cv.dir[0])) < 0.5:
+        v0 = 0.0
+    v, flat = speeds(p, cv, model, want, v0, v1, grip, slope)
     ask = np.minimum(want, lim.u_reverse if p.reverse else lim.u_max)
     slow = flat < ask - 0.02 * lim.u_max
     if slow.mean() > 0.02:
         i = int(np.argmin(np.where(slow, flat, np.inf)))
         ctx.notes.append(ctx.tag + f"bends slow it down on {100 * slow.mean():.0f} % of the way, to "
                          f"{D.speed_text(flat[i], model.speed_unit)} at {D.length_text(cv.ss[i])}.")
-    path = np.column_stack([cv.xy, cv.dir, turn_of(p, cv), cv.ss, np.zeros(len(cv.ss)), v, ho])
+    path = np.column_stack([cv.xy, cv.dir, turn_of(p, cv, model), cv.ss, np.zeros(len(cv.ss)), v, ho])
     gap = math.hypot(s.x - cv.xy[0, 0], s.y - cv.xy[0, 1])
-    tight = _tight_on(p, cv, lim)
-    if tight or gap > D.SAME_PLACE or abs(turn) > D.SAME_TURN:
+    tight = _tight_on(p, cv, lim, model)
+    beside = gap > D.SAME_PLACE or abs(turn) > D.SAME_TURN
+    if beside and gap <= D.tolerance(model) and abs(turn) <= math.radians(2.0):
+        _faded_in(path, cv, s, turn, lim)                         # hardly beside it: no steering, it is on it a little later
+        beside = False
+    if tight or beside:
         path[:, 6] = flat
-        path = _real_line(path, cv, p, model, lim, s, turn, tight, flat)
-        ds = np.hypot(np.diff(path[:, 0]), np.diff(path[:, 1]))
-        path[:, 6] = _eased(path[:, 6], ds, model, p, v0, _end_speed(p, 1),
-                            None if slope is None else np.interp(path[:, 4], cv.ss, slope))
+        path = _real_line(path, cv, p, model, lim, s, turn, tight, flat, beside)
+        path[:, 2] = np.unwrap(path[:, 2])                        # its own course: a whole turn against the path's is none
         far = np.abs(path[:, 5]).max()
         if tight:
             worst = min(tight, key=lambda q: q[2])
             ctx.notes.append(ctx.tag + f"the path bends tighter (radius {D.length_text(worst[2])}) than the {model.name} can turn "
                              f"({D.length_text(lim.r_min)}) at {D.length_text(worst[0])}: it runs up to {D.length_text(far)} wide there.")
         elif far > D.tolerance(model):
-            ctx.notes.append(ctx.tag + f"it starts {D.length_text(gap)} beside its path and steers onto it.")
+            ctx.notes.append(ctx.tag + f"it starts {D.length_text(gap)} beside its path and steers onto it." if gap > D.tolerance(model)
+                             else ctx.tag + f"it starts {abs(math.degrees(turn)):.0f}° off its path and steers onto it.")
+        end = math.hypot(*(path[-1, :2] - cv.xy[-1]))
+        if end > max(2.0 * D.tolerance(model), 0.2):
+            ctx.notes.append(ctx.tag + f"it ends {D.length_text(end)} beside the last point.")
+        yaw = max(_yaw_top(lim), 1.05 * _pull(p)[4])
+        if math.isfinite(yaw):
+            path[:, 6] = np.minimum(path[:, 6], yaw / np.maximum(np.abs(path[:, 3]), 1e-9))
+        ds = np.hypot(np.diff(path[:, 0]), np.diff(path[:, 1]))
+        path[:, 6] = _eased(path[:, 6], ds, model, p, v0, v1, None if slope is None else np.interp(path[:, 4], cv.ss, slope))
     yield
     parts.append(_exact_rows(path, back, lim, model, slope, cv, p))
     return parts
 
 
-def _tight_on(p: Piece, cv: Curve, lim: Limits) -> list:
+def _faded_in(path, cv: Curve, s0: State, turn: float, lim: Limits) -> None:
+    """A start a few centimetres or a degree beside the path, faded out over so much way that it is hardly any steering."""
+    dx, dy = s0.x - cv.xy[0, 0], s0.y - cv.xy[0, 1]
+    e, slant = math.hypot(dx, dy), math.tan(-turn)
+    r = max(lim.r_min, 0.5)
+    L = max(1.0, 0.5 * r, math.sqrt(60.0 * e * r), 40.0 * abs(slant) * r)
+    f = np.minimum(path[:, 4] / L, 1.0)
+    on = f < 1.0
+    h0, h1 = (1.0 + 2.0 * f) * (1.0 - f) ** 2, f * (1.0 - f) ** 2 * L
+    nx, ny = -np.sin(path[:, 2]), np.cos(path[:, 2])
+    lat = dx * nx[0] + dy * ny[0]                                 # beside it, to the left
+    path[:, 0] += dx * h0 + nx * slant * h1
+    path[:, 1] += dy * h0 + ny * slant * h1
+    path[:, 5] = lat * h0 + slant * h1
+    path[:, 2] += np.where(on, np.arctan(lat * (6.0 * f * f - 6.0 * f) / L + slant * (3.0 * f * f - 4.0 * f + 1.0)), 0.0)
+    path[:, 3] += np.where(on, lat * (12.0 * f - 6.0) / (L * L) + slant * (6.0 * f - 4.0) / L, 0.0)
+
+
+def _tight_on(p: Piece, cv: Curve, lim: Limits, model) -> list:
     if lim.r_min <= 0.0:
         return []
-    return [q for q in D._tight(cv.ss, turn_of(p, cv), lim.r_min / D.TIGHT) if q[1] - q[0] > 0.02 or q[2] < 0.8 * lim.r_min]
+    return [q for q in D._tight(cv.ss, turn_of(p, cv, model), lim.r_min / _allowed(p)) if q[1] - q[0] > 0.02 or q[2] < 0.8 * lim.r_min]
 
 
 def _exact_rows(path, back, lim, model, slope, cv, p) -> Rows:
@@ -576,15 +684,15 @@ def _exact_rows(path, back, lim, model, slope, cv, p) -> Rows:
     return Rows(a, state, ramps=True)
 
 
-def _real_line(path, cv, p, model, lim, s0, turn, tight, v):
+def _real_line(path, cv, p, model, lim, s0, turn, tight, v, beside):
     """The path with the stretches replaced where the thing cannot follow: it steers as hard as it can, runs wide and comes
     back onto the path; everywhere else it is on it."""
     out, i = [], 0
     ss = cv.ss
     before = 0.3 * lim.r_min
-    if math.hypot(s0.x - cv.xy[0, 0], s0.y - cv.xy[0, 1]) > D.SAME_PLACE or abs(turn) > D.SAME_TURN:
+    if beside:
         start = (s0.x, s0.y, float(cv.dir[0]) - turn, 0.0)
-        rows, i = _run_wide(cv, p, lim, v, 0, start, tight)
+        rows, i = _run_wide(cv, p, lim, model, v, 0, start, tight)
         out.append(rows)
     while i < len(ss):
         nxt = next((q for q in tight if q[1] >= ss[i]), None)
@@ -593,21 +701,21 @@ def _real_line(path, cv, p, model, lim, s0, turn, tight, v):
             out.append(path[i:j + 1] if j < len(ss) else path[i:])
         if j >= len(ss):
             break
-        rows, i = _run_wide(cv, p, lim, v, j, (path[j, 0], path[j, 1], path[j, 2], path[j, 3]), tight)
+        rows, i = _run_wide(cv, p, lim, model, v, j, (path[j, 0], path[j, 1], path[j, 2], path[j, 3]), tight)
         out.append(rows)
     return np.vstack(out)
 
 
-def _run_wide(cv: Curve, p: Piece, lim: Limits, v, i0: int, start, tight):
+def _run_wide(cv: Curve, p: Piece, lim: Limits, model, v, i0: int, start, tight):
     """Steers along the path from the dense point ``i0`` with the turning circle and steering rate the thing has, worked out
     per 2 cm of way (not of time). Back on the path: the rest is faded out. Returns (rows, the dense point it is on the path
     again)."""
     ss, dirs, kaps = cv.ss.tolist(), cv.dir.tolist(), cv.kappa.tolist()
     xs, ys, vs = cv.xy[:, 0].tolist(), cv.xy[:, 1].tolist(), v.tolist()
     ho = _heading_off(p, cv, cv.ss)
-    dho = _change_signed(ho, cv.ss).tolist() if p.heading_keys is not None else [0.0] * len(ss)
+    dho = _change_signed(ho, cv.ss, _long(model)).tolist() if p.heading_keys is not None else [0.0] * len(ss)
     ho = ho.tolist()
-    kmax = 1.0 / lim.r_min if lim.r_min > 0 else math.inf
+    kmax = 1.0 / max(lim.r_min, 0.3)
     ell = max(0.4 * lim.r_min, 0.6)                              # how hard it steers back
     # off the path it goes slowly enough to turn the wheels over in a third of its turning circle
     slow = 0.33 * lim.r_min * lim.r_min * lim.steer_rate if lim.steer_rate > 0 and lim.r_min > 0 else math.inf
@@ -618,20 +726,37 @@ def _run_wide(cv: Curve, p: Piece, lim: Limits, v, i0: int, start, tight):
     ds = 0.02
     n = len(ss)
     x, y, c, k = start
+    k = max(-kmax - dho[i0], min(kmax - dho[i0], k))
     i, rows = i0, []
-    since, moved = 0.0, 0.0
-    longest = 3.0 * cv.length + 60.0 * max(lim.r_min, 1.0)
+    since, moved, hand = 0.0, 0.0, 0.0
+    longest = 3.0 * cv.length + 25.0 * max(lim.r_min, 1.0)        # a tangle it cannot get through: it gives up
     while True:
-        while i + 1 < n:                                          # the next dense point whose tangent line it has passed
-            q = i + 1
-            if (x - xs[q]) * math.cos(dirs[q]) + (y - ys[q]) * math.sin(dirs[q]) < 0.0:
+        most = ss[i] + 10.0 * ds                                  # a fold in the path is not jumped over
+        while i + 1 < n and ss[i + 1] <= most:                    # the next dense point whose tangent line it has passed
+            q = i + 1                                             # (or it is well past this one and the path turns away there)
+            past = (x - xs[i]) * math.cos(dirs[i]) + (y - ys[i]) * math.sin(dirs[i])
+            if past < ss[q] - ss[i] + ell and (x - xs[q]) * math.cos(dirs[q]) + (y - ys[q]) * math.sin(dirs[q]) < 0.0:
                 break
             i = q
         cd, sd = math.cos(dirs[i]), math.sin(dirs[i])
         e = -sd * (x - xs[i]) + cd * (y - ys[i])
         he = D.wrap(c - dirs[i])
-        speed = min(vs[i], slow) if abs(e) > 0.02 or abs(he) > 0.02 else vs[i]
-        rows.append((x, y, dirs[i] + he, k + dho[i], ss[i], e, speed, ho[i]))
+        f, at, vi, hoi = 0.0, ss[i], vs[i], ho[i]
+        if i + 1 < n:                                             # between two dense points
+            gapi = ss[i + 1] - ss[i]
+            f = min(max((cd * (x - xs[i]) + sd * (y - ys[i])) / max(gapi, 1e-9), 0.0), 1.0)
+            at += f * gapi
+            vi = math.sqrt(vs[i] ** 2 + f * (vs[i + 1] ** 2 - vs[i] ** 2))
+            hoi += f * (ho[i + 1] - ho[i])
+        speed = vi
+        if abs(e) > 0.02 or abs(he) > 0.05:
+            if abs(e) > 0.3 or abs(he) > 0.3:                     # still on its way to the path: not at the crawl it starts with there
+                q = i
+                while q + 1 < n and ss[q] < at + 1.0:
+                    q += 1
+                speed = max(vi, vs[q], 0.3)
+            speed = min(speed, slow)
+        rows.append((x, y, c, k + dho[i], at, e, speed, hoi))
         if i >= n - 1 or moved > longest:
             return np.array(rows), n
         clear = not any(q[0] - 0.3 * lim.r_min <= ss[i] <= q[1] for q in tight)
@@ -642,7 +767,11 @@ def _run_wide(cv: Curve, p: Piece, lim: Limits, v, i0: int, start, tight):
         while j + 1 < n and ss[j] < ss[i] + look:
             j += 1
         aim = -math.atan(e / (1.6 * ell))
-        want = max(-kmax, min(kmax, kaps[j] if abs(kaps[j]) > abs(kaps[i]) else kaps[i])) + 2.0 * D.wrap(aim - he) / ell
+        to = D.wrap(aim - he)
+        if abs(to) > 2.4 and hand * to < 0.0:                     # nearly round: it goes on turning the way it turns
+            to += math.copysign(2.0 * math.pi, hand)
+        hand = to
+        want = max(-kmax, min(kmax, kaps[j] if abs(kaps[j]) > abs(kaps[i]) else kaps[i])) + 2.0 * to / ell
         want = max(-kmax - dho[i], min(kmax - dho[i], want))
         if lim.steer_rate > 0:
             most = lim.steer_rate / max(speed, 0.3) * ds
@@ -753,6 +882,8 @@ def _across(cv: Curve, ctx: Ctx, top: float) -> None:
     worst = 0.0
     for i in range(0, len(cv.ss), max(1, len(cv.ss) // 200)):
         fx, fy = sf.flow(float(cv.xy[i, 0]), float(cv.xy[i, 1]), 0.0)
+        if not math.isfinite(fx + fy):
+            raise ValueError(ctx.tag + "the current is not known on a part of this path.")
         worst = max(worst, abs(-fx * math.sin(cv.dir[i]) + fy * math.cos(cv.dir[i])))
     unit = ctx.model.speed_unit
     if worst >= 0.95 * top:
@@ -789,6 +920,7 @@ def _piloted(p: Piece, ctx: Ctx):
     limit = s.t + (ctx.max_seconds or 5.0 * expect + 600.0)
     log = _Log(ctx, s)
     along, slowed, i, best, best_t = 0.0, False, 0, 0.0, s.t
+    went, tries, gave_up = -math.inf, 0, False
     ho = _heading_off(p, cv, cv.ss) if p.heading_keys is not None else None
     ss = cv.ss
     while True:
@@ -813,16 +945,23 @@ def _piloted(p: Piece, ctx: Ctx):
         if along > best + 0.01 * length:
             best, best_t = along, s.t
         if slowed and (s.own.get("hold") or (math.hypot(s.u, s.v) <= still and abs(s.r) < math.radians(0.2))):
-            break
+            # she lies still; a current can have taken her way off early: she goes on from there, as long as that brings her nearer
+            if cv.length - along <= max(0.05 * length, near_end) or tries >= 8 or along < went + 0.01 * length:
+                break
+            went, tries, slowed = along, tries + 1, False
+            s = D.resume(model, s)
         if s.t >= limit or s.t - best_t > max(300.0, 0.5 * expect):
             ctx.notes.append(ctx.tag + f"it does not get to the end: it stops {D.length_text(cv.length - along)} before it. "
                              "Move the points apart or ask for less speed.")
+            gave_up = True
             break
         s = D._step(model, s, c, PILOT_DT, ctx.surface)
         i += 1
         if i % 64 == 0:
             ctx.share = along / max(cv.length, 1e-9)
             yield
+    if not gave_up and cv.length - along > max(0.25 * length, 2.0 * D.tolerance(model)) and not ctx.more:
+        ctx.notes.append(ctx.tag + f"it stops {D.length_text(cv.length - along)} before the end.")
     rows = log.done(s, Controls(), along, off)
     far = np.abs(rows.a[:, R["off"]])
     ctx.notes.append(ctx.tag + f"it keeps within {D.length_text(far.max())} of the path (on average {D.length_text(far.mean())}).")
@@ -839,8 +978,14 @@ def towed(leader: Track, hitch=(0.0, 0.0), length: float = 5.0, heading: float |
     hitched, ahead and left of the leader's reference point (a truck: behind it, so negative); ``length`` = from there to the
     trailer's axle (the barge's pivot), which only ever moves along its own heading. The track is that point's. ``heading`` =
     how it stands at first (None: in line). Reversing pushes it: it folds unless it is steered against."""
-    if not (math.isfinite(length) and length > 0):
+    if D.number(length, "The length from the hitch to the axle is a number above 0.") <= 0:
         raise ValueError("The length from the hitch to the axle is a number above 0.")
+    words = "Where it is hitched is two numbers: ahead and to the left."
+    if not isinstance(hitch, (tuple, list, np.ndarray)) or len(hitch) != 2:
+        raise ValueError(words)
+    hitch = [D.number(v, words) for v in hitch]
+    if heading is not None:
+        heading = D.number(heading, "The way it stands at first is an angle.")
     n = len(leader)
     if n == 0:
         return replace(leader)
