@@ -348,10 +348,10 @@ def _pre_checks(scene, recs: list) -> list:
         try:
             for f, x in lims.items():                      # one value after the other: a try holds one
                 RT.open_try(scene, "joint", j, f, x, show=False)
-                try:                                       # each comes merged already: only what is new is added
-                    said = {(c["id"], c["says"].split(" (at ")[0]) for c in out}      # the same at another place: once
+                try:                      # each comes merged already: one line of a kind, but both limits' own remarks
+                    said = {(c["id"], c["level"], c["says"] if c["id"] == "limits" else "") for c in out}
                     out += [c for c in RM.checks(scene, RM.find_step(scene, "joint", j.name))
-                            if (c["id"], c["says"].split(" (at ")[0]) not in said]
+                            if (c["id"], c["level"], c["says"] if c["id"] == "limits" else "") not in said]
                 finally:
                     RT.reset_try(scene)
         except RT.TryRefused as exc:
