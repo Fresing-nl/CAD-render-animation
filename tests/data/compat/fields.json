@@ -6209,6 +6209,16 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.crane_along": {
+   "default": "ALONG",
+   "file": "blender/props.py",
+   "items": {
+    "ACROSS": 1,
+    "ALONG": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.crane_bay": {
    "default": 0,
    "file": "blender/props.py",
@@ -17187,6 +17197,7 @@
    "files": [
     "blender/maker_doors.py",
     "blender/maker_looks_openings.py",
+    "blender/web3d_doors.py",
     "core/workshop_doors.py"
    ],
    "kind": "derived"

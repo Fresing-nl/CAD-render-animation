@@ -6380,6 +6380,17 @@ def _kc_bay_put(self, value):
     _kc().set_runway(self.id_data, bay=int(value))
 
 
+def _kc_along_get(self):                 # task 0834a: the runway along the room, or across it
+    try:
+        return 1 if _kc().runway_value(self.id_data, "along", "") == "cross" else 0
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _kc_along_put(self, value):
+    _kc().set_along(self.id_data, "cross" if value else "")
+
+
 def _kc_rail_auto_get(self):
     try:
         return _kc().runway_value(self.id_data, "rail_z", None) is None
@@ -7328,6 +7339,12 @@ class FRMaker(bpy.types.PropertyGroup):
         items=[("AUTO", "Auto", "The room's columns when it has them, else brackets on its walls", 0),
                ("COLUMNS", "Columns", "The runway lies on the room's columns", 1),
                ("WALLS", "Walls", "Brackets on the room's walls carry the runway", 2)])
+    crane_along: EnumProperty(
+        name="Runs", get=_kc_along_get, set=_kc_along_put,
+        description="Which way the runway runs. Across the hall its beams hang on the other two walls: use it when "
+                    "they would cross a big door",
+        items=[("ALONG", "Along the hall", "The beams run along the hall's long side (its ridge)", 0),
+               ("ACROSS", "Across", "The beams run across the hall, on the walls at its two ends", 1)])
     crane_bay: IntProperty(
         name="Bay", min=0, max=50, get=_kc_bay_get, set=_kc_bay_put,
         description="Which bay of the room's column grid the runway runs in, counted from the first row "
