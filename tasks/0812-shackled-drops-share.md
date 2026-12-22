@@ -1,6 +1,6 @@
 # 0812 – Three or more shackled drops: count two that carry, as the words say
 
-**Who:** worker · **Model:** Opus · effort Medium (small, but a wrong rating is serious) · **Status:** open · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (small, but a wrong rating is serious) · **Status:** running · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (an open point of 0655e's report)
 **Area:** `core/lifting_set.py` (the rating of a gear set), its tests; `core/lifting.py` only if the same rule is there
 **Not:** the gear window, pictures and company tables (0657d / 0657e)

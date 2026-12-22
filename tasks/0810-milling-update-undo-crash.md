@@ -1,6 +1,6 @@
 # 0810 – Milling, Update model, Ctrl+Z twice, redo: the app stops
 
-**Who:** worker · **Model:** Opus · effort High (undo and live meshes; a wrong fix is hard to see) · **Status:** open · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (undo and live meshes; a wrong fix is hard to see) · **Status:** running · **Branch:** claude/magical-maxwell-gj44kd
 **Started by:** lead, 22 Dec 2026 (finding F7 of 0724)
 **Area:** `blender/machining.py` (`refresh`, `_ensure_own_mesh`), its frame / depsgraph handler; if the cause is there, the milling part of `blender/reimport.py`; their tests
 **Not:** the cutting itself (`core/machining.py`, `core/heightmap.py`) · `ops_motion.py` (0809) · `logic.py` (0811)
