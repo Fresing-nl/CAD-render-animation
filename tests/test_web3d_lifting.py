@@ -3,7 +3,7 @@
 What hangs between hook and load – shackles, slings and chains, a sling round a part, spreaders, own gear, the box loads
 and crane mats – goes on the page and moves with it. Five lifts (``lifting_page_scenes``) are compared with Blender at
 five places of their slider: every page point of every piece within 1 mm, in the Python twin of the page and in a real
-browser; the looks, what is hidden, an exploded view, a built animation with its Film, a model update, two lifts in one
+browser; the looks, what is hidden, an exploded view, a built animation with its Film, two lifts in one
 project, the level of detail of a sling and the travel check."""
 
 from __future__ import annotations
