@@ -278,8 +278,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   0386: 4 real-app jobs) – typically 8–18 jobs, ~20 min. Files every task
   appends to (the function list, the test tour, the PC check, the CI files) get their own checks; a **core** shared
   file from `main` (`props.py`, `ui.py`, `reimport.py`, `animation.py`, `handlers.py`, `build.py`, the package's
-  `__init__.py` beyond its version line, `importer/`, `installer/`, packaging), any other code change after the merge, a conflict outside documents that you settled by
-  hand, or `[full run]` in the message → full. **Wait until G's run is green before you push the merge**: a newer push
+  `__init__.py` beyond its version line, `importer/`, `installer/`, packaging), any other code change after the merge, a conflict outside documents and
+  the lists of `tools/shared_lists.py` that you settled by hand (a list that lost a row too), or `[full run]` in the message → full. **Wait until G's run is green before you push the merge**: a newer push
   cancels G's run, and a G without a finished green run gives no catch-up.
 - **One merge at a time – the merge train (task 0584e, 15 Dec 2026; 0584d built it).** **A brief that still says
   `--claim --when-free` / `stamps.py --land` means the merge train.** One merge at a time is still the version claim –
@@ -310,6 +310,24 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      branch"). **Before every new train it looks at `main`'s own run** (the newest commit of `main` that has one): red →
      its failed jobs are re-run once; still red → **no new train** (one line under "Left the train", `--queued` says "NO
      NEW TRAIN") until `main`'s run is green – the fix goes in by the claim path below.
+     **The lists every task writes again settle themselves (task 0792):** one list, `tools/shared_lists.py` `LISTS`, says
+     which and how – the dumps of the tour, the PC check and the function list are **written again** from the merged
+     code (their own `--write` commands, ~20 s side by side); guide questions, `docs/SEARCH-WORDS.md`, `fields.json`,
+     the recorded times (`ci_times.json`, `ci_layout_times.json`, `tests/data/tour_set_seconds.json`) are merged **row by
+     row**, both sides' rows kept. Before the push every stop, line, function, question and row either side brought must
+     be there: a lost one stops the train and names its task. `stamps.py --land` does the same. **What a worker still
+     settles by hand:** code, guide text, one question or one row that both sides changed differently, the name lists of
+     `tests/test_client_view_frozen.py`, and the step dump `tests/data/steps_0585g/dump.json.gz`
+     (`tools/steps_dump_0585g.py`). In a merge of your own that git stopped: settle those first, `git add` them, then
+     **`python3 tools/merge_train.py --settle`** does the lists; then commit. (No Blender module on the machine: the
+     tour's and PC check's dumps stay as git left them, and it says so.) `--settle`, `--land` and `--queue` also compare
+     every merge of `main` on the branch: a row of either side that is gone stops them; **taken out on purpose** (two
+     wordings of one question) → run the same command with `--as-merged` and say why in the report. A new list of this kind = a line in `LISTS`
+     (+ `.gitattributes` for a row-by-row one), never a hand edit at every merge.
+     **No limit to raise any more:** the number of jobs is judged by a rule (`ci_precheck.layout_too_big`: three full runs
+     beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned), guide questions by
+     a share of the guide's sections, a tour set's build by its own recorded seconds – a **new tour set adds its line to
+     `tests/data/tour_set_seconds.json`**.
   6. **Sent back** (a line under "Left the train"; `python3 tools/merge_train.py --queued` shows it): the owner or the
      lead starts the task's session again ("… and continue task NNNN from its branch"); it fixes, pushes `[full run]`
      once more, its report push, and queues again (at the back).
@@ -1159,7 +1177,10 @@ installer/                 Install.bat / Install-FresingRender.ps1 (Windows, no 
                            installer, by core/installed_apps.py at the app's start and by update_helper.py after Update now)
 changes/                   task 0584c: the What's new text of tasks not yet landed, one `<task>.md` each (`# <title>`, then the
                            lines; README.md = the form); the merge train (`stamps.stamp`) turns it into the CHANGELOG section
-tools/                     merge_train.py (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
+tools/                     shared_lists.py (task 0792: the ONE list of the files every task writes again – ``LISTS``: written
+                           again by a command, or merged row by row – and "nothing lost": ``expected_records`` / ``compare``,
+                           ``Expected`` = one merge or a train's; used by merge_train.py, stamps.py --land, ci_precheck.py),
+                           merge_train.py (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
                            `--step` run by .github/workflows/merge-train.yml with the GitHub App "Fresing merge train",
                            waiting list tasks/TRAIN.md; the way every task merges since task 0584e: `--queue`
                            after the report push, `--queued` for the lead; it watches main's own run (M2)),
@@ -1316,7 +1337,8 @@ first job, `precheck`, picks the **mode** of the run (`ci_status.py` prints it):
   never the green basis of a docs or reuse run. Try a mapping: `python3 tools/ci_groups.py --lane <file> …`.
 - **catchup** (task 0383) – a branch push (not `[full run]`) whose nearest branch commit G with a proven run (full,
   or a catch-up / docs run on one) is followed only by a merge of `main` + version lines / stamps / documents:
-  `git merge-tree G main` equals the pushed tree apart from those (conflicts only in documents allowed). Runs
+  `git merge-tree G main` equals the pushed tree apart from those (conflicts only in documents allowed – and,
+  task 0792, in the lists of `tools/shared_lists.py` when they hold what both sides have: their own tests then run too). Runs
   `ci_groups.catchup_plan`: the lane plan of what `main` brought since `merge-base(G, main)` (less its own version
   lines and stamps; `ci_groups.CATCHUP_REGISTRY`: the function list → `test_functions.py`, `tour.py` → the tour tests +
   the real-app tour, `pccheck/` → `test_pccheck.py` + the real-app PC check (heavy: pccheckheavy),
@@ -1395,6 +1417,7 @@ python3 tools/ci_status.py --run <id> --log "Windows"   # whole log of the jobs 
 python3 tools/ci_status.py --run <id> --record   # a green run's times -> tools/ci_times.json (balances groups)
 python3 tools/ci_precheck.py                   # the precheck's checks, on a chat machine (before pushing)
 python3 tools/merge_train.py --queue --task NNNN   # after the green [full run] AND the report push: queue, end the turn
+python3 tools/merge_train.py --settle          # task 0792: in YOUR merge that git stopped – the lists every task writes again
 python3 tools/merge_train.py --queued          # the merge train (tasks/TRAIN.md): waiting, on the train, left, main red
 python3 tools/merge_train.py --step --dry --branches <a>,<b>   # build a train of these green branches, push train/dry-<time>
 python3 tools/stamps.py --check                 # "next" stamps and changes/ files in this tree
@@ -2423,3 +2446,8 @@ the release → Delete); the next run on `main` publishes it again.
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
   (`push`, `workflow_run`); a timer is only a last net.
+- **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
+  missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
+  refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
+  2026 merge train steps died so for hours, at the third or the sixth task. `merge_train.make_whole` fetches the rest before a train is built
+  (~30 s), and a merge git gives up on sends nobody back.
