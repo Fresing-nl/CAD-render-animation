@@ -1,0 +1,12 @@
+
+== no paint scheme
+Fresing Render: reading test_crane_a.step (draft)
+  Paste in another project: {'FINISHED'} 24 objects
+  Add model from project: ok
+
+== with a paint scheme saved
+  3 Looks > save scheme: {'FINISHED'} ['Standard']
+Error: Paste: bringing the model failed (bpy_struct: item.attr = val: FRSchemeLook.color expected a string type, not tuple); nothing was added
+  Paste in another project FAILED: Error: Paste: bringing the model failed (bpy_struct: item.attr = val: FRSchemeLook.color expected a string type, not tuple); nothing was added
+
+  Add model from project FAILED: RuntimeError bringing the model failed (bpy_struct: item.attr = val: FRSchemeLook.color expected a string type, not tuple); nothing was added

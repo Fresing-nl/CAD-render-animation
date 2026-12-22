@@ -1,0 +1,13 @@
+Fresing Render: reading chuck.step (draft)
+same: ['JAW 2', 'JAW 3', 'JAW 4']
+["JAW 1's set-up put on JAW 2, JAW 3, JAW 4: 3 joints"] [] []
+Scroll ratio 1.0 axis (0.0, 0.0, 1.0)
+Jaw ratio 10.0 axis (-1.0, -0.0, 0.0)
+Jaw (JAW 2) ratio 10.0 axis (0.0, -1.0, 0.0)
+Jaw (JAW 3) ratio -10.0 axis (1.0, 0.0, 0.0)
+Jaw (JAW 4) ratio 10.0 axis (-0.0, 1.0, 0.0)
+jaw moves (mm), scroll +90 deg: {1: (-2.5001, -0.0001, 0.0001), 2: (0.0, -2.5001, 0.0), 3: (-2.5, -0.0, 0.0), 4: (0.0, 2.5, 0.0)}
+JAW 1: towards the middle 2.50 mm
+JAW 2: towards the middle 2.50 mm
+JAW 3: towards the middle -2.50 mm
+JAW 4: towards the middle 2.50 mm

@@ -229,3 +229,109 @@ D, F, G and H can run side by side now; so can A and C once 0824 and 0813 are me
 - The view tools with a real mouse; the Outdoor pages' texts and tooltips one by one.
 - A real imported 25,000-part machine (ours were 25,000 small boxes); real map files (all invented).
 - Mezzanines in the "same as built fresh" rows; poses kept after "Add to it"; "Add model from project" from start to end.
+
+---
+
+## Report – 0829c (App and motion)
+
+**Model:** Opus · effort Medium, right for this. **Two helpers:** one on review, helper, looks and shots (0776 – 0780, 0783 – 0785), one on import, joints and cables (0751, 0753, 0754, 0759 – 0762, 0768, 0769, 0787, 0532e); I took the app and the merge train (0752, 0767, 0786, 0790 – 0792, 0809 – 0811, 0821 – 0823). All on the web machine, Linux, no graphics card, `main` 0.2.637.
+
+### In short
+
+1. 39 findings, **no crash found**. Undo and the crash fixes of this week held in what I tried; Windows itself was not tried.
+2. **A project with a saved paint scheme cannot be pasted into another project**, and "Add model from project" fails on it too. Nothing is damaged. A one-line fix (older than this week: 14 Dec).
+3. **A picture saved on a full disk is called "saved" but cannot be opened.** And Save picture… with a name typed without ".png" writes over the picture of that name without asking.
+4. **Use this set-up on…** can make a copy move the wrong way (one jaw of a chuck goes outwards) and takes a mirrored door for the same door.
+5. **Rollers under a dragged cable stand still** as soon as any step in the film pays out cable, even 1 mm.
+6. **The motion check calls a right step wrong** ("goes down, but goes up") after a pose, and says "fine" where two steps pull at the same joint.
+7. **Looks from words paints too much:** "wheel nuts black" also paints the wheel; "don't paint the covers red" paints them red.
+8. **One part again** can lose painted faces and looks while the window says "nothing is lost".
+9. The merge train lost 3 starts on 22 Dec because another chat pushed in that minute; once it stood still for 10 minutes.
+10. Eleven fix tasks below. C1 – C3 first; all can be done side by side unless the table says otherwise.
+
+### Findings, worst first
+
+Details, line numbers and fix ideas: `c/app/FINDINGS.md` (A), `c/review/FINDINGS.md` (B1 and the task's number), `c/motion/FINDINGS.md` (M). Class: 1 wrong result or lost work · 2 crash · 3 slow · 4 words and small things. "Me" = found or run again by me, output read; "helper" = I ran the script again, the helper judged the output.
+
+| # | Class | What the user gets | Where | Proof | By |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | **Paste into another project and Add model from project fail** when the project has a saved paint scheme ("bringing the model failed … nothing was added"). Without a scheme: 24 objects come in. Task 0551c, not one of this part's merges | `blender/copy.py:1562` | `c/review/bycatch.py` | me |
+| 2 | 1 | **Full disk: "saved", but the PNG is cut off** (409,600 bytes of about 2 MB) and cannot be opened; not put in Pictures either. An earlier file of that name would be written over too (from the code) | `blender/render.py` `write_picture` | `c/app/save_and_train.txt` | me |
+| 3 | 1 | **Save picture… as "Front"** while Front.png is there: written over, no question (31 → 2,078,953 bytes). Tried as the button's own call, not by clicks in the file window | `blender/last_picture.py` | `c/app/save_and_train.txt` | me |
+| 4 | 1 | **Use this set-up on…: wrong direction, no word.** Chuck: jaws 1, 2, 4 go 2.50 mm in, jaw 3 2.50 mm out. A guide roller upside down over the cable turns backwards | `blender/same_setup.py` ~643 | `same_chuck`, `same_cage` | me |
+| 5 | 1 | **A mirrored door counts as the same**, ticked; its hinge comes 0.8 m off | `same_setup.py` `_mesh_key` | `same_doors` | me |
+| 6 | 1 | **Rollers stand still under a dragged cable** when any step pays out: 3.0 m of rim becomes 0.0 | `blender/paths_rollers.py` ~527 | `cable_both` | me |
+| 7 | 1 | **One part again loses looks:** the whole part takes one body's look; faces painted on one copy are gone. The window says "nothing is lost". The workpiece, a screen and a body moved by hand go unsaid too | `blender/bodies.py` | `bodies_back`, `bodies_workpiece` | me; the last three: helper |
+| 8 | 1 | **Red "The wrong way round" on a right step**, when the boom was raised by a pose, a lead motion or already stood high. Doing what it says would spoil the project | `blender/review_motions.py` `_promises` | `motions` M1 – M1c | me |
+| 9 | 1 | **"Fine" when it is not:** a pose step and a joint step on the same boom at the same time; a pose past the limit, which Build itself warns about | `review_motions.py` | `motions` M2, M3 | me |
+| 10 | 1 | **Looks from words: two-word names** paint too much, mostly unsaid ("boom cover red" → the boom and every cover) | `core/look_words.py` `plan` | `words` | me |
+| 11 | 1 | **"don't", "never", "excluding", "bis auf", "uitgezonderd"** paint the opposite. In the import window there is no preview | `core/look_words.py` `NEGATION` | `words` | me ("don't"); the others: helper |
+| 12 | 1 | **A tried value gets out through Copy:** Ctrl+C, try 80°, open another project, paste: 80° instead of 37.6° | `blender/clip_file.py` `flush` | `gate2` G1 | me |
+| 13 | 1 | **Marks and Apply write into another project's review notes** after Save As over its place, although the list says whose they are | `blender/review_things.py` `store` | `folder` F2 | me |
+| 14 | 1 | **Save As under a new name: all marks gone**, and the line that says so goes away at the next mark (partly by design: choice 1) | `review_marks.py`, `project_name.py` | `folder` F1 | me |
+| 15 | 1 | **Find joints…: model moved while the window is open:** the arrows follow, the joints are made at the old place (2 m off) | `blender/auto_joints.py` `make` | `find_moved_between` | me |
+| 16 | 1 | **A free cable end over plain rollers stays behind** when the model is moved 5 m | `blender/paths.py` `_ends` | `cable_both` | me |
+| 17 | 1 | **A refused card takes the built film off**, no word, no undo step. Today only with the example cards | `blender/review_proposals.py` ~775 | `cards` C1 | me |
+| 18 | 1 | **An old helper conversation makes its card in the next project** (as 17: before 0781) | `blender/helper.py` | `cards` C4 | me |
+| 19 | 1 | **Use this set-up on… twice = two hoses on one part** | `same_setup.py` `_moved` | `same_hose_twice` | me |
+| 20 | 1 | A try shows and renders in a second scene that shares the parts (rare) | `blender/review_try.py` `blocked` | `gate2` G2 | me |
+| 21 | 1 | A new project saved under a deleted one's name takes over its review folder and number | `review_things.py` | `folder` F3b | me |
+| 22 | 1 | One damaged, very deep line hides every mark | `core/review_store.py` | `folder` F4 | me |
+| 23 | 1 | The order of the words decides who paints MOTOR GUARD; "tables" paints ADJUSTABLE FOOT | `look_words.py` | `words` | helper |
+| 24 | 1 | Find joints… finds other things 5 – 10 m from the origin or turned 10° (fixed way covers join the slide, ticked). Cause not traced | `auto_joints.py` or the finder | `find_off` | helper |
+| 25 | 1 | Find joints… makes a second joint beside the user's own one on the biggest part | `core/find_joints.py` `already` | `find_partial2` | helper |
+| 26 | 3 | **A train that loses the race for `main` ends red and nothing starts the next step:** 3 times on 22 Dec; 12:46 → 12:56 nothing, once started by hand | `tools/merge_train.py` ~1214 | `c/app/train_race.txt` | me |
+| 27 | 3 | **A test piece stopped at its 15 minutes** is not read by the train: "no test named", the train is halved (made-up job list, no real run) | `merge_train.py` `failed_logs` | `c/app/save_and_train.txt` | me |
+| 28 | 4 | Lay line window: the length jumps from 25.777 to 24.972 m at Make the cable. Cause not traced | `blender/lay_window.py` | `lay_remove_roller` | helper |
+| 29 | 4 | The rest: "Hold down lever" read as a promise; "all parts blue" not understood; parts of 30 mm framed too small; a part hidden by a card shows again after Stop; Split takes a built film off unsaid; a removed roller comes back unsaid; the reason "expected sequence size 4, got 0" on a full disk; the list rule of 0809 looks one call deep (5 of 32 places; Switch side reads an emptied row, six presses came out right) | see the three files | same | mixed |
+
+(Rows 7, 23 and 29 hold several findings each: 39 in all.)
+
+### Suspected, not proven
+
+- 0767: with a second Blender scene the camera list may offer a camera of the other scene.
+- 0769: a follower's limits are not swapped when its direction flips; a ticked target that got its own joints meanwhile is left out unsaid.
+- 0754: a model update between the look and Make (as row 15). 0760: different parts with one name are split together; two bodies with different groups for one colour.
+- 0783: an add-on switched on later than about 20 s after the start gives no line until a project is opened.
+
+### Choices for the owner
+
+1. **Save As under a new name: what happens to the review marks?** ★ a) they come along as a copy · b) Save As asks · c) as now, but the line stays until the notes are put back.
+2. **A name like "Hold down lever"** in the motion check: ★ a) a joint's name gives only a yellow "look", a step's name a red "wrong" · b) as now.
+
+### Fix tasks (numbers: the lead's)
+
+| | Title | Findings | Files | Waits for | Model · effort |
+| --- | --- | --- | --- | --- | --- |
+| C1 | **Paste and Add model with a paint scheme** | 1 | `blender/copy.py` + a test with a scheme | nothing (0798 also changes `copy.py`: the one line first, or into 0798) | Sonnet · Medium |
+| C2 | **A picture is only "saved" when it can be opened; no silent overwrite** – write beside it, read it back, then put it in place; words for a full disk | 2, 3 | `blender/render.py`, `last_picture.py` | 0800 (`render.py`) | Opus · Medium |
+| C3 | **Use this set-up on…: right direction, real likeness, hoses count** | 4, 5, 19 + suspected limits | `blender/same_setup.py` | nothing | Opus · High (geometry) |
+| C4 | **Cables: rollers under drag and payout, free end on rollers, Lay line length and words** | 6, 16, 28 | `blender/paths_rollers.py`, `paths.py`, `lay_window.py` | 0532g (same files) | Opus · High |
+| C5 | **One part again keeps or names everything** | 7, 29 (Split and the film) | `blender/bodies.py`, `ops_bodies.py` | nothing | Opus · Medium |
+| C6 | **Motion check walks the film as Build does** (poses, lead motions, where it stands) | 8, 9, choice 2 | `blender/review_motions.py`, `core/review_checks.py` | 0807b (`review_motions.py`) | Opus · Medium |
+| C7 | **Looks from words: names of two words, "not" words, order** | 10, 11, 23 | `core/look_words.py` | nothing | Opus · Medium |
+| C8 | **Review notes stay with their project; a try never gets out; cards leave the film alone** | 12, 13, 14, 17, 18, 20, 21, 22, choice 1 | `blender/review_things.py`, `review_marks.py`, `review_try.py`, `review_proposals.py`, `helper.py`, `clip_file.py`, `project_name.py`, `core/review_store.py` | nothing; **before 0781** | Opus · Medium |
+| C9 | **Find joints…: the same wherever the model stands** | 15, 24, 25 | `blender/auto_joints.py`, `core/auto_joints.py`, `core/find_joints.py` | nothing | Opus · High |
+| C10 | **Merge train: try again at once when `main` moved; read stopped pieces** | 26, 27 | `tools/merge_train.py`, its test | no train tool task running | Opus · High (merge tooling) |
+| C11 | **Small: list rule through every call level, framing of small parts** | 29 | `tests/test_list_items_rule.py`, the places it names, `blender/cameras.py` | C3, C4, C6, C9 (same files); 0798 (`cameras.py`) | Sonnet · Medium |
+
+"Waits for" comes from the files changed on the running tasks' branches on 22 Dec; branches not pushed yet are not in it.
+
+### Reviewed and held
+
+- **Real app** (0786): 120 x Add step and 120 x Save pose while the film plays and the mouse goes over the panel: no stop.
+- **Merges since 0.2.592:** 206 merges, no app or test line lost that was not settled on purpose (`.json` places counted, not read one by one).
+- **Client view:** Mark, Try, Accept, Skip, Accept all refused; the test move leaves pose and file as they were.
+- **Import:** nested colours right; joints found on turned models 30 m off (but row 24); held-still parts with joint words never ticked.
+- **Cables:** a pulley reached later within 0.5 mm and 0.04° of plain geometry; drag only and payout only right.
+- **Speed:** 11,003 objects: Use this set-up on… looks in 0.27 s, 499 copies take 26 s without progress shown.
+- **Shots:** 80 mm to 800 m, long and thin, 5 km off the origin: every rule kept.
+- Read, no fault found: 0751, 0753, 0761, 0783, 0790, 0810, 0811, 0821. No later merge had repaired a finding (0.2.637). About 40 open points in the helpers' tasks' own reports were counted (mine read, not counted) and are not repeated.
+
+### Not reviewed
+
+- **Windows itself**, the graphics card, rendered pictures.
+- **Ctrl+Z after** Split, One part again, Use this set-up on… and Find joints' Make: by reading each is one step, not pressed.
+- Clicks in a real window for everything but the 0786 test; Client view for the import and joint buttons.
+- 0752 and 0791: only their reports. 0761: no hard shape of our own. 0811 with a second window; 0821's windows under load.
+- Missing guide, tour or PC-check entries and `fields.json`: left to the checks GitHub runs.
