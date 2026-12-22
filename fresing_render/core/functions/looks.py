@@ -51,7 +51,7 @@ fn(id="looks.rule_sets", order=610, task_ws=('welding', 'builder'), title="Rule 
 fn(id="looks.words", order=615, task_ws=('sales', 'quick', 'welding'), short="Looks from words",
    title="Describe the looks: type which part gets which colour or material, in English, Dutch or German",
    family="looks", panel="FRESING_PT_looks", button="fresing.looks_words_apply", guide="looks-words",
-   tour=("look_words",), pccheck=("looks.words",), since="0.2.614")
+   tour=("look_words",), pccheck=("looks.words",), since="0.2.614", changed="next")
 fn(id="looks.faces", order=620, task_ws=('welding',), title="Paint faces", family="looks", panel="FRESING_PT_faces", button="fresing.paint_faces",
    guide="faces", tour=("faces",), pccheck=("faces.painted", "faces.undo"), since="0.2.9")
 fn(id="looks.decals", order=630, task_ws=('sales',), title="Logos & stickers", family="looks", panel="FRESING_PT_decals",
