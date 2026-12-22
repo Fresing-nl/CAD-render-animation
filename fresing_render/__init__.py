@@ -426,8 +426,9 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
-    from .blender import maker_falls, maker_water
+    from .blender import maker_falls
     maker_falls.unregister()
+    from .blender import maker_water
     maker_water.unregister()
     from .blender import surroundings
     surroundings.unregister()
