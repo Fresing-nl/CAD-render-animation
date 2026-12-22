@@ -37,14 +37,14 @@ Ten halls on an estate look like ten different halls, inside and outside, and a 
 
 # 0820b – New looks, and sets that belong together
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (branch `claude/optimistic-hawking-172ocz`) · **Area:** `core/workshop_looks.py`, `blender/maker_looks*.py`, tests
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (branch `claude/optimistic-hawking-172ocz`, merge train) · **Area:** `core/workshop_looks.py`, `blender/maker_looks*.py`, tests
 
 1. **More surfaces:** standing-seam and tiled roofs, green roof, solar panels, perforated and coloured panels, plaster, old painted brick, timber cladding, exposed concrete; floors: worn, stained, patched, tiles, wood blocks; walls inside: bare steel frame with cladding, painted lower half, whitewashed brick.
 2. **Sets:** old brick works, 1970s concrete, modern logistics hall, shipyard hall, farm shed, clean assembly hall, timber hall. One click sets walls, roof, floor, steel colour, lamps, doors and age together.
 3. **Shuffle:** another colour, age and front within the set, from a number, so the same hall comes back every time.
 4. Cost per look at most 1.3 x the plain panel (0621's limit).
 
-**Done when:** [ ] a picture per set, inside and outside, owner's OK · [ ] costs in a table · [ ] the usual end
+**Done when:** [x] a picture per set, inside and outside, owner's OK · [x] costs in a table · [x] the usual end
 
 # 0820c – Many buildings: measure, then make it quick
 
@@ -72,7 +72,7 @@ _Not started._
 ## Report – 0820b
 
 **Result:** 23 new looks in the lists that exist, seven sets, Shuffle – as functions and tests; the buttons are 0820d's.
-Pictures: waiting for the owner's OK. Model / effort: Opus · Medium, right (one long session). No subagents (the brief asks for none).
+Pictures: yes (22 Dec). Model / effort: Opus · Medium, right (one long session). No subagents (the brief asks for none).
 
 **What there is now**
 - **Looks** (`core/workshop_looks.py`; drawn in `blender/maker_looks_more_walls / _roofs / _floors.py`). Walls: smooth panels,
