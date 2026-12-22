@@ -10,13 +10,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.628 · train/0.2.628 · fa655e4e6271c9ceb73b0f474ca14d301116cf9e · tasks 0811, 0810, 0807a · started 22 Dec 11:56
-task 0811 · claude/gifted-franklin-x544s4 · c738387b118b568e7a3e4c73c13fb7c0cbade4b8 · run 51016049218 · queued 22 Dec 10:04
-task 0810 · claude/magical-maxwell-gj44kd · e921fa27d72cc3d864a89864434c0eb041a462e8 · run 51015354347 · queued 22 Dec 10:08
-task 0807a · claude/festive-clarke-c9tpg6 · 802deacc986b070701a77963b63621e5a3401241 · run 51014305978 · queued 22 Dec 10:11
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -34,3 +27,4 @@ task 0807a · claude/festive-clarke-c9tpg6 · 802deacc986b070701a77963b63621e5a3
 - 22 Dec 10:47 train 0.2.626 landed on main: tasks 0630b, 0812 (22d514a)
 - 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
 - 22 Dec 11:55 train 0.2.627 landed on main: tasks 0657d, 0809 (6c904b6)
+- 22 Dec 12:14 train 0.2.628 landed on main: tasks 0811, 0810, 0807a (bdf22d9)
