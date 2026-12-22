@@ -384,7 +384,36 @@ before the claim; report.
 
 ## Report (0629d, 22 Dec 2026)
 
-Pictures: `tasks/img/0629d_crossing.jpg`, `tasks/img/0629d_roundabout.jpg` (the tour's test ground, Cycles).
+**Round 2 – after the owner saw the first pictures** ("Can be much better. look at examples from different contries from
+the internet. for example the netherlands and other contires").
+
+Pictures for his OK: `tasks/img/0629d_crossing.jpg`, `0629d_roundabout.jpg` (Netherlands), `0629d_countries.jpg` (the same
+roundabout: Netherlands, Germany, United Kingdom, United States). Cycles, the tour's test ground.
+
+- **Country** (a list under Add road; new projects start with Netherlands): Netherlands, Germany, United Kingdom, France, United States or Plain. It sets every road
+  and junction: driving side, lines, give-way marks, zebras, cycle paths, corner islands, the lorry strip, signs, lamps, flowers.
+  Each junction has its own ticks for these too. All shapes and signs are drawn by the app; no foreign picture is in the repository.
+- **Sizes from** (read 22 Dec): SWOV on single-lane roundabouts (NL), UK Traffic Signs Manual chapter 5 and LTN 1/20, the US MUTCD
+  part 3 and NACTO "Don't Give Up at the Intersection"; Germany and France from search summaries of their guides only. They are
+  made to look right, they are no road design (the guide says so).
+- **Room:** where a road is short the corners get tighter by themselves; two junctions close together each get what fits, instead of
+  a refusal. Roads crossing at less than 55° get no cycle paths round them.
+- New `core/road_look.py`; API in `tasks/0629/ROADS-API.md` section 9; function `scene.road_country`, guide section "Roads as in your
+  country"; tour stop and PC-check line `scene.road_junctions` now show the Dutch pair, the line also tries every country.
+- Also: pavements show their paving, their outer edge has no teeth any more.
+- **Independent tester, round 2** (a subagent that did not write the code; `tests/test_road_look_tester.py`, 51 tests): 21 failed = 6 faults,
+  all fixed: an island past the junction's end (US, wide streets); the Netherlands refused where a smaller version fits; white
+  blocks square beside a slanted cycle path; a 16 cm step at a slanted T on a wide road (from round 1); signs on a very large
+  ring; old marks after a road's surface changed. Its 45° case now expects no cycle paths (a decision, see Room).
+- 129 random sequences of 20 edits with country changes: one more fault (a 3 m road with a 3.8 m pavement at a small roundabout),
+  fixed; the 66 after it clean.
+- **Measured** (web machine, 4 cores, other work running): moving the roundabout 1.6 s a step in the PC check, 0.9 s on the
+  real-app test's layout (round 1: 0.6 – 1.0 s), another country for two junctions and three streets 1.6 s.
+- **The owner's wish for later** ("later there should be different roads and signs genereated on bases of the location when
+  generating a map from satelite data and 3d height maps"): not built here. The hook is there (`J.dress(t, "DE")`, a new country = one
+  row); noted for the lead in TASKS.md at 0636.
+
+**Round 1** (its pictures were replaced):
 
 **What changed**
 - **A road drawn (or a point dragged) over another road makes a crossing by itself:** both roads level there, kerbs round
@@ -397,7 +426,6 @@ Pictures: `tasks/img/0629d_crossing.jpg`, `tasks/img/0629d_roundabout.jpg` (the 
   Remove. One undo step each.
 - **Refused in words, nothing changed:** an arm too short, roads under 30° apart, two that touch, a side road joined inside
   one, a road over a roundabout it does not end on, a road that comes to one twice.
-- Drive on the right is the road's own value; the markings already change sides with it (tested with "left"), no button yet.
 - The dark band beside every kerb is gone, and the asphalt runs on over a seam without a change of tone (all roads).
 - New: `core/road_junctions.py`; API in `tasks/0629/ROADS-API.md` section 9; tour stop "road_junctions", PC-check line
   `scene.road_junctions`, functions `scene.road_crossings` + `scene.roundabout`, guide sections with 2 pictures.
@@ -419,15 +447,15 @@ Pictures: `tasks/img/0629d_crossing.jpg`, `tasks/img/0629d_roundabout.jpg` (the 
 **Measured** (web machine, 4 cores): moving a junction with two roads 0.6 – 1.0 s a step on 256 m ground, so its light outline
 follows the mouse and the ground follows when the mouse rests. Set-up of the test place 2.0 s.
 
-**Runs:** 2 lane runs (the 2nd red: the PC-check line had an order number its readers cannot read, fixed) and one `[full run]` (51107792364), green at the first attempt: 13 min, 170 jobs.
+**Runs:** 2 lane runs (the 2nd red: the PC-check line had an order number its readers cannot read, fixed) and one `[full run]` (51107792364), green at the first attempt: 13 min, 170 jobs. Round 2: a second `[full run]`, because the look changed after the owner's answer (RUN2).
 
 **Model · effort:** Opus · High – right (new geometry; the tester's faults were in the rare cases).
 
 **Open points**
-- Gravel verges have small teeth from the 0.5 m paint grid, as on every road since 0629b.
+- Gravel verges (roads without a pavement) have small teeth from the 0.5 m paint grid, as on every road since 0629b.
 - A road that kinks a few metres from a crossing folds over (the page says so); the asphalt then stands off the ground there.
 - Making a roundabout larger over a side road's T is refused; putting a new roundabout there takes the T in.
-- The drive path through a junction and a button for left-hand traffic: later tasks.
+- The drive path through a junction: a later task.
 
 ---
 

@@ -221,7 +221,7 @@ and the ones you add later.
 <img src="img/maker_roads_countries.jpg" alt="The same roundabout as in the Netherlands with a red cycle path round it, in Germany, the United Kingdom and the United States">
 
 - Cycle paths need **kerbs** on every road of the junction, and room: about 7 m more on each side of a roundabout. Where that is
-  not there, the junction is made without them and the line at the bottom says so.
+  not there, or the roads cross at a sharp angle, the junction is made without them.
 - Click a crossing or roundabout for its own ticks: **Cycle paths**, **Zebra crossings**, **Signs and lamps** and, on a
   roundabout, **Shrubs on the island**. Under **More**: the **Lorry strip** round the island.
 - Yards, lanes and tracks get no signs.

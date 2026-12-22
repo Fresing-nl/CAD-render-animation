@@ -1994,9 +1994,8 @@ def problems(t: T.Terrain, j: Junction) -> list:
         px0, py0, px1, py1 = pd.rect
         m = pd.margin + pd.slope + g.core
         if px0 - m < g.C[0] < px1 + m and py0 - m < g.C[1] < py1 + m:
-            P = _rim(g)
-            m = pd.margin + pd.slope
-            if ((P[:, 0] > px0 - m) & (P[:, 0] < px1 + m) & (P[:, 1] > py0 - m) & (P[:, 1] < py1 + m)).any():
+            x, y = _rim(g).T                         # how much of the ground there is the pad's: a little does not show
+            if (pd.shape(x, y, np.ones(len(x))) - pd.shape(x, y, np.zeros(len(x)))).min() < 0.85:
                 out.append("It lies on the machine's pad: the pad stays flat, so its kerbs disappear there – move it away "
                            "from the machine")
                 break
