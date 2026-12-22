@@ -354,8 +354,8 @@ class Reading(NamedTuple):
 
 @dataclass
 class PassageMap:
-    """The pictures. Point (i, j) of row j, column i has its middle at ``x0 + (i + ½) texel``, ``y0 + (j + ½) texel`` in the
-    water's frame TURNED by ``angle`` (rad): (x cos + y sin, −x sin + y cos) – so a long straight way lies along the
+    """The pictures. Point (i, j) of row j, column i has its middle at ``x0 + (i + ½) texel``, ``y0 + (j + ½) texel`` in
+    the water's frame TURNED by ``angle`` (rad): (x cos + y sin, −x sin + y cos) – so a long straight way lies along the
     picture whatever her heading."""
     x0: float
     y0: float
@@ -464,8 +464,8 @@ class Passages:
         return np.interp(t, self._t, self._U) / KNOT
 
     def shift_at(self, t):
-        """(x, y) m: a place in the scene + this = the place in the water's frame at time ``t``. (0, 0) without a current for a
-        vessel that sails; the way she sailed for one that stands ("Ahead"). Outside the film it goes on evenly."""
+        """(x, y) m: a place in the scene + this = the place in the water's frame at time ``t``. (0, 0) without a current for
+        a vessel that sails; the way she sailed for one that stands ("Ahead"). Outside the film it goes on evenly."""
         t = np.asarray(t, float)
         over = np.where(t < self._t[0], t - self._t[0], np.where(t > self._t[-1], t - self._t[-1], 0.0))
         if self.kind == MAP:                     # (a map ends with the film)
@@ -651,8 +651,8 @@ def _along(u, v, L, ta, tb):
 
 
 def _scan(order, grid, px, py, tas, tbs, x0, y0, h, reach_c, lock: bool):
-    """One pass over the pieces in ``order``: per point the piece (−1: none), where along it, and the signed distance – of
-    the FIRST passage met in that order (``lock``) or of the nearest of all."""
+    """One pass over the pieces in ``order``: per point the piece (−1: none), where along it, and the signed distance –
+    of the FIRST passage met in that order (``lock``) or of the nearest of all."""
     H, W = grid
     best = np.full((H, W), np.inf, np.float32)
     piece = np.full((H, W), -1, np.int32)
@@ -802,8 +802,8 @@ def _make_map(w: _Way, seg, way, hull: Hull, reach, before, course, texel) -> Pa
 
 
 def exact(m: PassageMap, x, y):
-    """Brute force for the tests: at places (x, y) of the water's frame every piece of the way is looked at – a passage is a
-    local minimum of the distance, a new one begins when it has risen by the hysteresis. Returns (first, last): arrays
+    """Brute force for the tests: at places (x, y) of the water's frame every piece of the way is looked at – a passage is
+    a local minimum of the distance, a new one begins when it has risen by the hysteresis. Returns (first, last): arrays
     (N, 6) d, T, s, U, beam, lead; NaN where she never comes within reach."""
     s, q, out = m.line["s"], m.line["q"], m.line["out"]
     px, py = q[:, X], q[:, Y]
@@ -916,7 +916,7 @@ def read_map(folder: str, key: str) -> PassageMap | None:
 
 
 def tidy(folder: str, keep: int = 20) -> int:
-    """Takes the oldest maps out of the cache folder, all but ``keep`` (they are made again when needed). Returns how many."""
+    """Takes the oldest maps out of the cache folder, all but ``keep`` (made again when needed). Returns how many."""
     try:
         old = [n[:-5] for n in os.listdir(folder) if n.startswith("wake_") and n.endswith(".json")]
         old.sort(key=lambda n: os.path.getmtime(os.path.join(folder, n + ".json")), reverse=True)
@@ -1036,8 +1036,8 @@ def _beam(hull: Hull, beam):
 
 
 def half_width(age, U, hull: Hull, beam=None):
-    """Half width (m) of the turbulent wake ``age`` s after she passed at ``U`` m/s; ``beam`` = half of it at the start (None:
-    the hull's half beam)."""
+    """Half width (m) of the turbulent wake ``age`` s after she passed at ``U`` m/s; ``beam`` = half of it at the start
+    (None: the hull's half beam)."""
     b = _beam(hull, beam)
     xe = np.maximum(np.asarray(U, float) * np.maximum(age, 0.0), 1e-3)
     return b * np.maximum(1.0, WIDTH_C * (xe / b) ** WIDTH_P)
