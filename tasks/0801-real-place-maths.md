@@ -1,6 +1,6 @@
 # 0801 – Real place, part 1: where on earth, and where the sun stands
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0801-real-place-maths`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/fervent-gates-jvkz34`
 **Started by:** lead, 22 Dec 2026 (study 0636, build task R1; the owner asked for the state of the world generation)
 **Area:** new `core/geo.py`, new `core/sun.py`, their tests, `tasks/0801/PLACE-API.md`. No Blender, no network, nothing visible.
 **Not:** height files (0802) · reading map data (R2) · any download (R4) · a button or panel (R5, R7).

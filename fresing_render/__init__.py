@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.616"
+__version__ = "0.2.617"
 
 _modules = []
 
@@ -269,6 +269,8 @@ def register():
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
+    from .blender import review_motions
+    review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -399,6 +401,8 @@ def unregister():
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import review_things
     review_things.unregister()               # task 0776
+    from .blender import review_motions
+    review_motions.unregister()              # task 0778
     from .blender import maker_roads
     maker_roads.unregister()
     maker_scatter.unregister()

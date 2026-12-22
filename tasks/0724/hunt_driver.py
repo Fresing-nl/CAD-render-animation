@@ -58,6 +58,8 @@ IGNORE = ("fresing.place.", "setup_kind", "setup_step", "fr_setup_of", "fr_joint
 
 def summary():
     s = mod("blender.compat").summary()
+    used = {m.name for m in bpy.data.materials if m.users}     # a look nothing wears goes at a save, as it should
+    s["materials"] = {k: v for k, v in s.get("materials", {}).items() if k in used}
     s["counts"] = {"parts": sum(1 for o in bpy.context.scene.objects if o.get("fr_name")),
                    "joints": len(bpy.context.scene.fresing.joints)}
     return s
@@ -143,6 +145,10 @@ def op_kw(idname, how, kw):
 
 def _reset(*_a):
     TARGET["second"] = False
+    try:                                         # two apps of this hunt on one project: no "In use by someone else" box
+        mod("blender.project_lock").other_user = lambda _path: None
+    except Exception:  # noqa: BLE001 - the first load, before the app is on
+        pass
 
 
 bpy.app.handlers.load_pre.append(bpy.app.handlers.persistent(_reset))

@@ -159,7 +159,7 @@ def day(G, ci, seed, n, every, path):
         (2, "weather", lambda: op("weather_preset")), (2, "prop", lambda: op("prop_add", kind="PERSON")),
         (2, "cut", with_part(lambda: op("cut_add"))), (1, "cut remove", lambda: op("cut_remove")),
         (3, "lead new", lambda: op("lead_new")), (4, "lead row", lambda: op("lead_row_add")),
-        (3, "lead child", lambda: op("lead_add_child")), (2, "lead rename", rename("lead_motions", "lead_motions_index")),
+        (3, "lead child", lambda: op("lead_add_child")), (2, "lead rename", rename("lead_motions", "lead_index")),
         (2, "lead remove", lambda: op("lead_remove")), (2, "exploded view", lambda: op("xv_new")),
         (2, "exploded remove", lambda: op("xv_remove")), (2, "update model", update),
         (2, "client view", lambda: op("workspace_pick", name="client") + op("workspace_pick", name="all")),
