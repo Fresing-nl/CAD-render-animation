@@ -16,7 +16,7 @@ task 0803a · claude/fervent-ramanujan-7cj1qv · f7955b8d60c15a4899fef977deafb30
 
 ## On the train
 
-train 0.2.641 · train/0.2.641 · e35f8840398b39d7d6305233d1dd718054c76b5a · tasks 0815 · started 22 Dec 23:34
+train 0.2.641 · train/0.2.641 · e35f8840398b39d7d6305233d1dd718054c76b5a · tasks 0815 · started 22 Dec 23:34 · re-runs 1
 task 0815 · claude/sleepy-lovelace-grotoy · 44f34eb20a1d1d7e08a9b08f10cfd41031c971f1 · run 51175860712 · queued 22 Dec 23:08
 
 ## Left the train
