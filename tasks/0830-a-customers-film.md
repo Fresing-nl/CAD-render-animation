@@ -63,6 +63,7 @@ two helpers Sonnet · Medium who saw only the screen and the guide. No app code 
    ★ because both testers got a boat standing on the water, and a proposed value is one drag to correct.
    **Owner, 22 Dec: "Suggest a water level"** – the app proposes it; C6 can get its brief.
 3. **"Where I look now":** ★ keeps exactly your view / or stays framing the whole model while *Whole model* is on. ★ because of its name.
+   **Owner, 22 Dec: "Keep exactly my view"** – it always keeps the view, also with *Whole model* on.
 
 ### Did they finish, how long, what came out
 
