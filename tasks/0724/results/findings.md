@@ -39,3 +39,8 @@
   mesh outside an undo step after an undo (`blender/machining.py` `refresh` / `_ensure_own_mesh`; same rule as 0682: a live update never gives an object
   a new datablock). Not settled: which line drops the milled mesh between the update and the undo. `repro/mill_update_undo_redo.json`, `repro/update_undo_redo_who.json`
 - exploded view after a reopen: ship day 5 first 100 steps again: 0 differences – not reproduced (seen in 6 saves of 4 long days); saved files are fine.
+- F7 tracing arm: no crash (so 4 of 5 through the button; print wrappers round the milling functions change the moment) – a race with the live update.
+- small: the studio floor ("FR Floor") has another size and place after save + reopen while a lead motion is moved / played (32.0 → 28.1 m; ship day 681 → 904 m):
+  worked out again from the parts' places at the open. Seen, no fault for the user's work; the picture's floor edge can shift.
+- scope cut 06:35 UTC (pace ~60 checks an hour with a big day running): left are tools / buttons new or changed since 0.2.523 (112 "in the middle", 78 window, 205 undo cases)
+  + 3 big days. Not run: 56 + 276 + 54 + 511 cases of operators whose own code is unchanged since the last hunt.
