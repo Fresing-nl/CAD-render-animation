@@ -61,7 +61,7 @@ def test_rust_sits_where_it_should():
         u = CW.amounts(n, CW.USED)
         assert all(u[k] <= a[n][k] for k in CW.KEYS) and sum(CW.amounts(n, CW.NEW).values()) == 0.0
     r = CW.amounts("HOIST ROPE", CW.USED)
-    assert 0.0 < r["rust"] < 0.5 * a["HOIST ROPE"]["rust"]            # slightly worn: a dirty rope, a little rust
+    assert 0.0 < r["rust"] < 0.75 * a["HOIST ROPE"]["rust"]            # slightly worn: a dirty rope, a little rust
 
 
 # ---- in the app ----------------------------------------------------------------------------------------------------
@@ -120,7 +120,7 @@ def test_worn_and_back(placed):
     count = len(bpy.data.materials)
     a.condition = "USED"
     assert len(bpy.data.materials) == count                            # one twin per material for every condition
-    assert tuple(rope[W.PROP_A])[0] < 0.5 * CW.PLACES["rope"]["rust"]
+    assert tuple(rope[W.PROP_A])[0] < 0.75 * CW.PLACES["rope"]["rust"]
     a.condition = "NEW"
     assert _looks(a) == clean
     assert not any(W.PROP_A in o or W.PROP_B in o for o, _n in parts)

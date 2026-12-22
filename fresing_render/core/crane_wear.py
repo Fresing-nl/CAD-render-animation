@@ -32,7 +32,7 @@ CONDITIONS = (
 KEYS = ("rust", "mud", "grease", "chips", "polish", "fade")
 
 #: how much of a place's worn-out amount a slightly worn crane has: bright treads and dust come first, rust last
-SHARE = {USED: dict(rust=0.38, mud=0.5, grease=0.55, chips=0.45, polish=0.8, fade=0.35),
+SHARE = {USED: dict(rust=0.62, mud=0.72, grease=0.75, chips=0.70, polish=0.85, fade=0.45),
          WORN: dict.fromkeys(KEYS, 1.0)}
 
 
