@@ -5,7 +5,9 @@ import sys
 
 import bpy
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+_H = os.path.dirname(os.path.abspath(__file__))
+ROOT = next((r for r in (os.path.join(_H, ".."), os.path.join(_H, "..", "..", "..")) if os.path.isdir(os.path.join(r, "fresing_render"))), _H)
+ROOT = os.path.abspath(ROOT)
 
 
 def _name():

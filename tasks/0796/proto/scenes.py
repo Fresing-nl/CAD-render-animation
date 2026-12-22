@@ -175,7 +175,10 @@ def light(sc, size=(960, 540), samples=16):
     sc.cycles.device = "CPU"
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
-    sc.cycles.transparent_max_bounces = 16
+    c = sc.cycles
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.volume_bounces = 5, 1, 2, 4, 0
+    c.transparent_max_bounces = 8
+    sc.render.use_persistent_data = True
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = size[0], size[1], 100
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Medium High Contrast"
@@ -285,3 +288,62 @@ def wheels(dx=0.05, speed=3.0, live=True, depth=0.45, **kw):
         import live as LV
         W = LV.add(sc, "river 1", [(o, R) for o, _a, _b in obs], (X - 5.5, 16.0, X + 7.0, 28.5), dx, **kw)
     return sc, W, dict(level=float(r.surface(np.array([[X]]), np.array([[22.2]]))[0, 0]), at=(X, 22.2))
+
+
+def _lathe(sc, name, prof, m, n=64):
+    V = [(q * math.cos(2 * math.pi * k / n), q * math.sin(2 * math.pi * k / n), z) for k in range(n) for z, q in prof]
+    w = len(prof)
+    T = []
+    for k in range(n):
+        for i in range(w - 1):
+            a, b = k * w + i, ((k + 1) % n) * w + i
+            T += [(a, b, b + 1), (a, b + 1, a + 1)]
+    return obj(sc, name, V, T, m)
+
+
+def pile(dx=0.05, live=True, **kw):
+    """A round concrete post, 0.8 m, standing in the river."""
+    sc, t, r = site()
+    x, y = -1.0, 22.05
+    lv = float(r.surface(np.array([[x]]), np.array([[y]]))[0, 0])
+    m = mat("Concrete", (0.33, 0.32, 0.30), 0.8)
+    ob = _lathe(sc, "Pile", [(-3.0, 0.0), (-3.0, 0.4), (1.5, 0.4), (1.52, 0.38), (1.52, 0.0)], m)
+    ob.location = (x, y, lv)
+    bpy.context.view_layer.update()
+    W = None
+    if live:
+        import live as LV
+        W = LV.add(sc, "river 1", [(ob, 0)], (x - 3.5, y - 5.0, x + 9.0, y + 5.5), dx, **kw)
+    return sc, W, dict(level=lv, at=(x, y))
+
+
+def hull(dx=0.05, live=True, **kw):
+    """A small invented work barge (4.6 x 1.8 m, 0.35 m deep in the water) moored in the river."""
+    sc, t, r = site(1.2, 8.0)
+    x, y = 0.5, 22.2
+    lv = float(r.surface(np.array([[x]]), np.array([[y]]))[0, 0])
+    L, B, D, H = 4.6, 1.8, 0.35, 0.45
+    paint = mat("Hull", (0.30, 0.035, 0.03), 0.4)
+    st = []
+    for u in np.linspace(0, 1, 25):                      # stations: a raked bow (against the stream) and a transom
+        e = min(1.0, u / 0.16)
+        zb = -D + (D + 0.12) * (1 - e) ** 1.6
+        b = B / 2 * (0.86 + 0.14 * min(1.0, u / 0.25))
+        st.append([(-L / 2 + L * u, -b, H), (-L / 2 + L * u, -b * 0.94, zb), (-L / 2 + L * u, b * 0.94, zb), (-L / 2 + L * u, b, H)])
+    V = [p for s in st for p in s]
+    T = []
+    for k in range(len(st) - 1):
+        for i in range(4):
+            a, b_ = 4 * k + i, 4 * k + (i + 1) % 4
+            T += [(a, a + 4, b_ + 4), (a, b_ + 4, b_)]
+    n = 4 * (len(st) - 1)
+    T += [(0, 1, 2), (0, 2, 3), (n, n + 2, n + 1), (n, n + 3, n + 2)]
+    ob = obj(sc, "Barge", V, T, paint, smooth=False)
+    ob.location = (x, y, lv)
+    ob.rotation_euler[2] = 0.05
+    bpy.context.view_layer.update()
+    W = None
+    if live:
+        import live as LV
+        W = LV.add(sc, "river 1", [(ob, 0)], (x - 5.0, y - 6.0, x + 9.5, y + 6.0), dx, **kw)
+    return sc, W, dict(level=lv, at=(x, y))

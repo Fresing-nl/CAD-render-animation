@@ -1,0 +1,17 @@
+Fresing water test (study 0796)
+===============================
+Shows how fast the Live water runs in Blender's 3D view on this PC, and films it. About 10 to 15 minutes.
+
+1. Close Fresing Render.
+2. Right-click the zip > Extract All... > Extract.
+3. Open the new folder and double-click "Run water test.bat".
+   If Windows shows "Windows protected your PC": More info > Run anyway.
+4. A Blender window opens and works by itself: a rock in a river, then a small carrier driving through it.
+   Leave the mouse and the keyboard alone until it closes (about 5 minutes).
+5. The black window goes on with real 3D water (about 5 minutes; it downloads about 190 MB once,
+   not again if you ran the sand test).
+6. When it worked: a folder "results" opens with two short films, two pictures and two text files.
+7. Send "Water results.zip" from that folder to the chat.
+
+Your own settings and projects are not touched. To remove the test: delete this folder, and
+%LOCALAPPDATA%\FresingSandTest (Windows+R, paste that, Enter) if you do not need the sand test any more.

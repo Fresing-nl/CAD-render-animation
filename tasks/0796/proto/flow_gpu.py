@@ -136,6 +136,8 @@ void main(){
   float up=-(gx*w.x+gy*w.y), T=texelFetch(tw,p,0).r;
   float j=clamp(max(-div,0.0)*length(w)*JA-JB,0.0,1.0)+clamp(-up*JC-JD,0.0,1.0);
   if(c.r<=0.01||T>0.02) j=0.0;
+  vec2 b0=texelFetch(bs,p,0).gb, b1=vec2(texelFetch(bs,p+ivec2(1,0),0).g,texelFetch(bs,p+ivec2(0,1),0).b);
+  j*=clamp(length(w-0.5*(b0+b1))*2.0-0.4,0.0,1.0);
   float f0=rd(fc,f).r*fade; float fo=clamp(f0+j*(1.0-f0)*dt*JE,0.0,1.0)*(1.0-texelFetch(st,p,0).b);
   imageStore(o,p,vec4(fo,0,0,0));
   vec4 k=rd(cc,f); if(new_.x>0) k.xy=vec2(0); if(new_.y>0) k.zw=vec2(0);
@@ -265,7 +267,7 @@ class GpuPatch(FP.Patch):
         fc = tex(self._pad(self.foam))
         cc = tex(self._pad(*[c4[..., i] for i in range(4)]))
         self._go(shaders()["surf"], dt, 1.0, g["f2"], g["c2"], ints=(("new_", tuple(new)),),
-                 floats=(("fade", FP.FADE ** dt),), s0=self._cur, tw=tex(self._pad(self.Tw)), st=g["st"], tt=self._tt, fc=fc, cc=cc)
+                 floats=(("fade", FP.FADE ** dt),), s0=self._cur, tw=tex(self._pad(self.Tw)), st=g["st"], bs=g["bs"], tt=self._tt, fc=fc, cc=cc)
         self.foam = read(g["f2"], h, w)[:-1, :-1, 0].copy()
         C = read(g["c2"], h, w)[:-1, :-1]
         self.c = [C[..., :2].copy(), C[..., 2:].copy()]

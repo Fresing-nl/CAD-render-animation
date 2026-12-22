@@ -447,7 +447,11 @@ class Patch:
         up = -(gx * uc + gy * vc)                                   # > 0: the water runs up a step (a jump)
         jump = np.clip(np.clip(-div, 0, None) * sp * F(JA) - F(JB), 0, 1) + np.clip(-up * F(JC) - F(JD), 0, 1)
         near = self.Tw > 0.02
-        jump = np.where(wet & ~near, jump, 0)
+        # only where the thing changed the water: the app's river by itself makes no foam
+        du = uc - F(0.5) * (self.u0[:, 1:] + self.u0[:, :-1])
+        dv = vc - F(0.5) * (self.v0[1:] + self.v0[:-1])
+        stir = np.clip(np.sqrt(du * du + dv * dv) * F(2) - F(0.4), 0, 1)
+        jump = np.where(wet & ~near, jump * stir, 0)
         f = self._read(self.foam, bk) * F(FADE ** dt)
         self.foam = np.clip(f + jump * (1 - f) * F(dt * JE), 0, 1) * (1 - self.ring)
         # the pattern's drift: two phases of 1.4 s, half a turn apart, each starts again when it shows nothing
