@@ -42,6 +42,8 @@ He made a whole ship this way in another chat today and calls it a great success
 6. **Lamps:** show the van at dusk with its lamps on. The lamp kit itself is 0836a, which runs beside you: use its note `tasks/0836/LAMPS-API.md` if it is there, and name your lamps as it does.
 7. **The pick page also asks:** which set-ups first (list of 0836), which paint schemes, and how placing works (choose · random · change later).
 
+8. **Read `tasks/0826/FROM-PICTURES.md`** (22 Dec, late): how the owner's ship was made from public drawings and pictures, how exact it was and what went wrong. Scale from the wheelbase, check on the length; fit a camera to each photo.
+
 ## Done when
 
 - [ ] the two vehicles in the best way, 2560 px, from 5 m on the quay and on a road, beside a photo-like reference described in words

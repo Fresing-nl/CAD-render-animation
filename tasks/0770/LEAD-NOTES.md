@@ -34,3 +34,12 @@ Files: `results/main-pc.json` (21 Dec 22:31, no card) and `results/main-pc-gpu.j
 1. Repair `local_run.py` (screen, Node.js, `xdotool`, display numbers) with small tests.
 2. `local_sizing.py` on the first file says 74 min at 24 threads, 114 at 16, 152 at 12 and no gain from more than 32 GB with 6 – 8 pieces at once. Check it against 77 measured, then write sections 2 and 3 of `SIZING.md` with study 0788's result (only tests that can have changed: about half the processor-hours) and 0789's price lists.
 3. The owner runs `--gpu` again only if the page needs it. Then give him one command.
+
+## Corrections from the logs (worker, 22 Dec 2026)
+
+- **Both runs rendered on the RTX 3090.** `FRESING_SELFTEST_NO_GPU` changes only what the app says when Cycles finds *no* card. "The card saves no time"
+  compared the card with itself. It is also why piece 47 got "OK" instead of "skipped".
+- **r42 was not short of display numbers.** In WSL2 `/tmp/.X11-unix` is read-only, so an Xvfb has no socket file; the tool waited 5 s for it at every number
+  (133 s in all) and gave up. Made again on the web machine with a read-only folder.
+- The tests "no longer skipped with the card" were those that need Node.js, which was there in the second run. Piece 4 failed again there for
+  another reason: a download was refused ("certificate verify failed") – the Python taken from Blender does not find Ubuntu's certificates.
