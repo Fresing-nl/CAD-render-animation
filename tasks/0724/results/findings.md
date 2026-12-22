@@ -52,3 +52,6 @@
 - "something else in the middle" 155 + 112-case part ok (only F7), windows 78 of 78 ok
 - quick undo pass flags: focus_pick fine when slow; crane_check = Ctrl+Z ignored while the Check runs (0683, by design), end state being checked; Quick look "hang" = pictures drawn
   without a graphics card (~10 s each) in one go
+- crane set-up Check on "Set up a crane from a STEP": still running after 10 min here (job with progress, not hung: 17 % after 0.5 min, 46 % ~3 min, 49 % ~4.5 min; 3 other apps running).
+  0670 measured 67 – 71 s in one go. To time quietly at the end: scripted form against the button's job.
+- big day 2 (seed 2): 200 steps, 0 stops, 6 differences (all exploded-view timing or its marker)
