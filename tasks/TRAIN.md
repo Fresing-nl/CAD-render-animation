@@ -16,7 +16,7 @@ task 0792 · claude/relaxed-davinci-3asqzo · 8177c383664c9bf5264a972fb50da33d2f
 
 ## On the train
 
-train no version · train/no-version-22-Dec-0829 · 834169560d8f7d94be5e0b6d33aef26d3baeb5e3 · tasks 0802, 0801, 0731 · started 22 Dec 08:29
+train no version · train/no-version-22-Dec-0829 · 834169560d8f7d94be5e0b6d33aef26d3baeb5e3 · tasks 0802, 0801, 0731 · started 22 Dec 08:29 · re-runs 1
 task 0802 · claude/sleepy-keller-o6lrr9 · 49efeac779353a066a80e11ba6c94766abc24839 · run 50936596240 · no version · queued 22 Dec 01:50
 task 0801 · claude/fervent-gates-jvkz34 · 1f977bd25bf371785f78db6e100278efbf0fddd5 · run 50937795421 · no version · queued 22 Dec 02:02
 task 0731 · claude/trusting-wright-2o7xz2 · 675f1ec1cab12bcd1420e6b83d5751f241253f80 · run 50940757435 · no version · queued 22 Dec 02:30
