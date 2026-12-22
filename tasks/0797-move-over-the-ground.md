@@ -124,7 +124,7 @@ its uphill end · ground raised more than 0.5 m was not noticed. It did not try:
 subassemblies, catching, stairs and pits. Making the pictures showed two more, mended too: the words named the quay while the crane stood on
 the mill; the workshop's doors could be dragged away.
 
-**GitHub runs:** 2 full runs. The first was red on 2 of 793 tests in one piece (the kept test project had to hold the new choice, the right-click list the new entry) and was replaced anyway: 0630b's branch had its own `core/site_move.py`, so the catching rules moved to a file of their own. The second (commit 2a85482e): green, 15.1 min, 162 jobs.
+**GitHub runs:** 2 full runs. The first was red on 2 of 793 tests in one piece (the kept test project had to hold the new choice, the right-click list the new entry) and was replaced anyway: 0630b's branch had its own `core/site_move.py`, so the catching rules moved to a file of their own. The second (commit 2a85482e): green, 15.1 min, 162 jobs. **Sent back by the train on 22 Dec 08:29** (a conflict with `main` in `tests/test_guide_search.py`): `main` merged in, its new rule for the search-word list (0792) kept instead of the number this task had raised, the tour, PC-check and function lists written again with `merge_train.py --settle`; no app code changed by hand. Third full run (commit 0e9f1990): green, 19.5 min, 165 jobs.
 
 **Open points**
 - `core/site_move.py` (0630b) and `core/ground_catch.py` hold the same catching rules (~80 lines): put them together once both are merged.
