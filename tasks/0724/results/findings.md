@@ -26,3 +26,10 @@
   `pccheck/lines/scene.py:1306` (`fly` after `a.blocks.add()`). `repro/list_item_after_add.json`
 - F5 runs: tool copy and e-mail clip 3 of 3 without a crash each. Big day 1: 24,908 -> 13,853 objects = its own "remove part" step 63 (ACCOMMODATION
   BLOCK, 10,499 parts + its sub-assemblies), not lost. Ship days 2 + 4 (corrected day): steps 160 / 180 without a stop.
+- **F6 app stands still** Hide / Show all / Exclude / Bring back on a big model: ship test model of 24,934 objects, one block of 11,058, 4-core web machine,
+  nothing else of mine running: 123 / 106 / 137 / 131 s; Remove 43 s; model update 64 s. ~97 % in `blender/logic.py` `set_visible_flags`, one object at a time:
+  every `hide_set` costs ~7–9 ms at 25k objects (2,000 parts: eye 18.4 s, `hide_render` 5.0 s, `hide_viewport` 3.9 s) – the time grows with parts hidden x
+  objects in the scene. In one go: `object.hide_view_set` on the selection 0.58 s, `foreach_set("hide_viewport")` 0.07 s. The order (eyes first, then switches)
+  does not help. `repro/hide_two_ways.json`, `repro/hide_in_one_go.json`
+- ship days 2 + 4 (corrected): 200 steps, no stop. Big days 1 + 2 cut off by the harness limit (170 s) at Update model / Remove – big jobs get 900 s now.
+- open: exploded view after save + reopen stayed assembled in five day saves; the saved file opened alone shows it. Test xv-reopen-with-<window> running.
