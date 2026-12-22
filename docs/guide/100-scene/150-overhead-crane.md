@@ -6,9 +6,9 @@ stops, end carriages with wheels, one or two girders, a trolley with its rope dr
 a hook block, a pendant or radio box, and a plate with the capacity you entered. It is made from a few numbers – span,
 runway length, rail height, capacity (1–50 t), single or double girder – at real sizes, in the app's own materials.
 
-The window in which you draw the runway and pick these numbers comes with the workshop maker. Until then you can see
-the crane in the [Learning hub](#tour): Fresing menu > **Open the Learning hub**, stop **Overhead crane** – a 10 t
-crane over the test mill.
+**In your own hall:** Fresing > Surroundings maker…, Workshop, step 6 Cranes – see [An overhead crane that follows the
+hall](#maker-cranes). An example that stands on its own columns, a 10 t crane over the test mill, is in the [Learning
+hub](#tour): Fresing menu > **Open the Learning hub**, stop **Overhead crane**.
 
 What you can do with it today:
 

@@ -461,6 +461,8 @@ fresing_render/            the Blender extension (Python package)
                            air.py (air blast, task 0039: the jet and the wall jet where it meets a surface; the chips
                            in chips.py feel it, lying chips are picked up again as copies),
                            cylinders.py (cylinder geometry: stroke <-> arm angle, travel read from the parts),
+                           lift_overlay.py (task 0613d: each crane's share over a video – a panel bottom left as
+                           ``finish_layout`` items; ``runs`` = frames where nothing shown changes, one strip each),
                            callouts.py (labels with lines: where boxes go, fades, the line; picture cards; music plan),
                            brand.py (brand kits, title/end cards, captions, time line of a finished video),
                            linkages.py (planar mechanisms: pins, tracks, sliders; exact steps + Newton, the
@@ -629,6 +631,9 @@ fresing_render/            the Blender extension (Python package)
                            stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
                            ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
                            lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
+                           shot_rules.py (task 0784, study 0596: the rules of a good picture S1–S9 as numbers – ``propose`` = three
+                           ``Shot``s for a ``Model``, ``check`` / ``check_framing`` = the broken rules, ``differ`` = two views
+                           alike or not, ``Taste``, pacing; no AI)
                            bodies.py (task 0760: a part of several bodies split into parts – which parts split
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
@@ -832,6 +837,9 @@ fresing_render/            the Blender extension (Python package)
                            trunnion test set-up (tour sets "liquid4", "liquid5", Heavy ``heavy.liquid4``).
                            liquid_lab.py + core/liquid_lab.py (task 0347): 0251's six stand-alone checks as rigs with their
                            own bakes and frame handler (tour set "liquid_lab"; ``tests/liquid_scenes.py`` uses them)
+    video_lift.py          task 0613d: each crane's share over the video of a multi-crane lift – the slider's % per frame from
+                           the keys Build wrote on its joint, the rows from the lift's table (made again in the queue's
+                           Blender); ``track`` (MP4), ``now`` (camera view), ``add_strips``; the tick ``FRAnimation.fin_lift``
     callouts.py            labels pointing at parts (task 0025): point on a part, projected per frame, boxes placed;
                            ops_callouts.py, ui_callouts.py (5 Scene & Render > Labels, 6 Animation > Pictures, Music);
                            the strips for labels, picture cards and music are made in video.py
@@ -931,6 +939,10 @@ fresing_render/            the Blender extension (Python package)
                            ``carry_over`` moves painted faces, decals and labels to the body they sit on (or back),
                            ``losses`` = what cannot come along, named in the window before OK; test model
                            test_bodies_a/_b.step from tools/make_test_bodies.py
+    shot_proposals.py      task 0784: Propose three shots under the camera list – ``Reading`` (parts, paint, use, the whole
+                           motion: ``motion_points``), ``propose`` / ``replace``, Three others / More / Less, the light row;
+                           what is a proposal is session memory only (``MADE``), the taste is the user's
+                           (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
     same_setup.py          task 0769: Use this set-up on… – ``find`` = the sub-assemblies the same as one (shapes by mesh
                            points / faces / size to 0.1 mm, places by the CAD matrices; the odd one named), ``apply`` =
                            the source's joints, cylinders, mechanisms, way covers, hoses, cables + drums onto each, placed
@@ -1358,7 +1370,7 @@ When the precheck fails, nothing else starts. On `main` with a new version, thre
 | Linux - real app r1 … rN (task 0583d: ~45 pieces; 0583a: ~20) | `tools/ci_real_app.py --only <tests> --pcc <pieces>`: whole real-app tests (`TESTS`, `MIN_CHECKS`, read from each script's `META`, task 0585a) packed by `tools/ci_layout.py` from `tools/ci_layout_times.json` `real_app`, and pieces of the PC check Full, the PC check Heavy (scaled down, task 0033) and the automatic test tour (mode Tour, task 0059): each piece runs its lines (`FRESING_PCCHECK_ONLY`, plus the lines they `requires=`), a tour piece builds only its stops' sets (`FRESING_TOUR_SETS`), judged by `tools/ci_check_pccheck.py`: every line id of the piece must be in the report (a whole run: every id the code declares, task 0585a) (`ci_layout_times.json` `pcc_linux` = each line's seconds). The precheck's cover check: every test, Full / Heavy line and tour stop in exactly one piece. Blender 5.2.3 under xvfb, each piece installs the extension itself; no pip cache (only `markdown` is installed) | ≤ ~5.3 planned (task 0583d: the queued videos of ui1, callouts, surroundings and video render in small frames – `tools/ui_queue_small.py`, the queue's `scale`; surroundings and start are two tests each; 0583a: ~11–13.7, ui1 alone the longest) |
 | Build the Windows installer zip | `tools/build_release.py`, as for a release, plus an "old" build (`--version-as 0.0.1 --template-from tests/data/old_app_template`); installer, old installer and the update listing go to the Windows job; mode docs: also `tooltip_report.py --strict`, `build_guide.py` and the documentation tests | 0.6 min |
 | Windows - install u / i / p1…pN / b1…bN (task 0583a; `-Part` of `tools/ci_windows_install.ps1`) | Each part starts with the precheck, prepares (checkout, Python, Blender's zip from the cache) while the build runs, then waits for the build (`tools/ci_wait_build.py`) and takes its artifacts: every part tests the one zip the build made. **u:** the old build installed with `Install.bat -UpdateUrl` (local listing in a folder with a space and an accent) updates itself in the app (`update_test_blender.py`: check, Update now, helper, restart). **i:** the current zip unzipped into a folder with a space and an accent, `LOCALAPPDATA` with a space and an accent, `Install.bat` unattended (install, then repair), files, shortcuts, icons, the toolbox, the self-test from its Start-menu shortcut, then `Uninstall.bat`. **p1…:** install once + the pack, then a piece of the Windows lines of the PC check Full from its shortcut (`-PcCheckOnly`). **b1…:** install once, a piece of the PC check Heavy (scaled down). Parts a / b / all of the script still work by hand.
-**Which PC-check lines run where (task 0063):** Linux runs all Full lines (in pieces); Windows runs all Full lines except `video.labels`, `queue.time_test`, `queue.video`, `scene.turntable`, `tour.make_1` … `tour.make_6` (task 0583d: the Learning hub's line in six), `looks.materials`, `milling.coolant`, `milling.toolpath`, `motion.fade` (task 0108) (long renders of the app's own code, `WINDOWS_SKIPS` in `tools/ci_pccheck_lines.py`) – the Windows-specific parts (install, start, import, CPU render, the queue's background Blender, update check, the launch from the shortcut, the report) stay | u ~2, i ~5, p / b ≤ ~5 planned each (task 0583a: ~7–12; before it A and B ~12 min each, after the build) |
+**Which PC-check lines run where (task 0063):** Linux runs all Full lines (in pieces); Windows runs all Full lines except `video.labels`, `video.multi_lift`, `queue.time_test`, `queue.video`, `scene.turntable`, `tour.make_1` … `tour.make_6` (task 0583d: the Learning hub's line in six), `looks.materials`, `milling.coolant`, `milling.toolpath`, `motion.fade` (task 0108) (long renders of the app's own code, `WINDOWS_SKIPS` in `tools/ci_pccheck_lines.py`) – the Windows-specific parts (install, start, import, CPU render, the queue's background Blender, update check, the launch from the shortcut, the report) stay | u ~2, i ~5, p / b ≤ ~5 planned each (task 0583a: ~7–12; before it A and B ~12 min each, after the build) |
 | Tests - verdict | sums up: full = every job above green, docs = build green, reuse = precheck green, lane / catchup = every planned job green (catchup: and the build); stale fails; the release jobs need it. Its summary lists every piece (task 0583a) | < 0.1 min |
 | Publish the release (only `main` with a new version, all tests green) | `tools/release_tools.py`: tag `v<version>`, installer, extension, `index.json` (full download addresses), `changelog.json`, CHANGELOG section as text; not "latest" yet | < 1 min |
 | Windows - an installed old version updates itself from the release | the old build, update address = the release's own `index.json`, must find and install it | 2-3 min |

@@ -806,6 +806,7 @@ class FRESING_OT_key_render(bpy.types.Operator):
     Blender's own render is under Render > Blender there"""
 
     bl_idname = "fresing.key_render"
+    fr_try_gate = "renders the model as it stands"  # task 0777
     fr_client_view = "F12 / Ctrl+F12 = the app's render (task 0253)"
     bl_label = "Render (F12)"
     bl_options = {"INTERNAL"}
@@ -845,6 +846,7 @@ class FRESING_OT_show_all_key(bpy.types.Operator):
     hidden with Hide comes back, as the right-click menu's Show all. In Full access it is Blender's Alt+H"""
 
     bl_idname = "fresing.show_all_key"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show all"
     bl_options = {"REGISTER", "UNDO"}
 

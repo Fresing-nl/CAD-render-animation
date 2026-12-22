@@ -168,6 +168,8 @@ PLACES = {
         "Task 0553c: place_popups._box() = palette().box(...) once per draw; the hover bar is main_colours() (the app colour)."),
     B + "callouts.py": row("Label boxes for renders/videos: measures text with blf (l.263-270); colours come from the brand kit", "n/a", "no", OUT_,
         "Burned into renders and videos (brand look). The 3D-view preview of labels is not drawn with gpu here."),
+    B + "video_lift.py": row("Each crane's share over a video (task 0613d): measures text with blf; the panel's colours are core/lift_overlay.py's",
+        "draws its own dark box", "no", OUT_, "The video's look: burned into the MP4; the camera view shows the same."),
     B + "make_icons.py": row("Registers Make's large icons (bpy.app.icons.new_triangles) from core/make_icons.py; accent = app colour's `icon` shade",
         "icon/picture", "yes", ASKS,
         "Task 0549a P0: accent + ink from ui_colours.palette(). Was: " "See core/make_icons.py: the non-coloured parts are INK 225 grey."),
@@ -380,6 +382,7 @@ GROUPS = {
 # Content colours of models, materials, renders, videos, the web 3D page and documents: out of scope for the theme,
 # but check that nothing of the mode leaks in (a light theme must not change a render, a video, a web page or a picture).
 OUT_OF_SCOPE = [
+    ("fresing_render/core/shot_rules.py", "backgrounds of proposed pictures (hex)"),
     ("fresing_render/core/ral.py", "RAL table (216 hex): paint colours of renders"),
     ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
@@ -445,6 +448,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_lead_first.py": "REAL APP: finds each + button by greying it and comparing screenshots (task 0695): theme neutral.",
     "tools/ui_test_find_joints.py": "REAL APP: counts green arrow pixels over the model (task 0754), with the dark and with the light theme.",
     "tools/ui_test_lead_plus.py": "REAL APP: finds the + button by greying it and comparing screenshots (task 0786): theme neutral.",
+    "tools/ui_test_maker_cranes.py": "REAL APP: finds the big Add crane button by the theme's own accent colour, read from the theme (task 0623d): theme neutral.",
     "tools/ui_test_lead_motions.py": "REAL APP: finds the top bar's Lead motions button by drawing the bar with and without it and comparing pixels (l.121-147): theme neutral.",
     "tools/ui_test_measure.py": "REAL APP: same trick for the Measure drop-down (l.133-146): theme neutral.",
     "tools/ui_test_lesson.py": "REAL APP: screenshot difference (convert -compose difference, l.197) to find the Learn window; theme neutral.",

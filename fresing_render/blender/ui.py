@@ -1375,6 +1375,8 @@ class FRESING_PT_camera(_Panel, bpy.types.Panel):
                                  rows=min(max(len(cams), 2), 8))
         else:
             hint(layout, context, "No camera yet: add one below")
+        from . import shot_proposals                 # task 0784: three cameras by the app's shot rules
+        shot_proposals.draw(layout, context)
 
         # -- a new camera: what it frames first, then the view buttons
         gap(layout)

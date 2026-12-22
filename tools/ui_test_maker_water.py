@@ -447,6 +447,20 @@ def s_level():
 
 
 @step
+def s_page():
+    """The page scrolled down to 7 Water, for the guide's picture (no check)."""
+    with ov("TOOLS"):
+        bpy.ops.view2d.pan(deltay=-900)
+    return 0.8
+
+
+@step
+def s_page_shot():
+    crop_window(shot("page"), "maker_water_page")
+    return 0.3
+
+
+@step
 def s_finish():
     if mwin() is not None:
         MW().close()

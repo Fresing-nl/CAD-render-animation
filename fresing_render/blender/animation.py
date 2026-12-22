@@ -2121,6 +2121,8 @@ def _weather_note(shot: str, before: str, after: str) -> str:
 
 def bake(scene, anim) -> dict:
     """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings'}."""
+    from . import review_try
+    review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
     _NOTED.append({"obs": set(), "cams": set()})
     from . import clamps
