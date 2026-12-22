@@ -44,7 +44,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0838a – The wake's core
 
-**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** running (22 Dec) · **Branch:** `claude/sleepy-planck-4x2zkw`
 **Area:** new `fresing_render/core/wake.py`, new `tests/test_wake.py`, `tasks/0838/WAKE-API.md`. No Blender file, no version (`--no-version`)
 **Not:** `core/vessel_work.py`, `core/sea.py`, `surroundings.py` · the vessel's line itself (0839a owns `core/vessel_track.py`)
 
