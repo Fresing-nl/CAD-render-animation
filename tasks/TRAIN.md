@@ -12,6 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 task 0835c · claude/relaxed-mayer-ixdc8n · 595d1da2bd0681f2886e740d952b918132e81fac · run 51184066823 · queued 22 Dec 23:42
 task 0835b · claude/vigilant-ride-6zbivu · 688a521f7596864392b08c5e382068353242acd4 · run 51181297922 · queued 22 Dec 23:47
 task 0835a · claude/determined-cray-u4rr74 · 1abee784b1b0e9612750ce7c528b65f1912d4a9b · run 51187436689 · queued 22 Dec 23:48
+task 0803a · claude/fervent-ramanujan-7cj1qv · f7955b8d60c15a4899fef977deafb30488e6812f · run 51181488206 · no version · queued 22 Dec 23:49
 
 ## On the train
 
