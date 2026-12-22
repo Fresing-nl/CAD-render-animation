@@ -239,5 +239,7 @@
  ["show each crane's load in the video", ["lift-shares"]],
  ["suggest a good camera angle", ["propose-shots"]],
  ["describe the looks", ["looks-words"]],
- ["type the colours", ["looks-words"]]
+ ["type the colours", ["looks-words"]],
+ ["use a ready-made hall", ["workshop-presets"]],
+ ["save my workshop for another project", ["workshop-presets"]]
 ]

@@ -123,6 +123,16 @@ fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that 
    tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", short="Workshop cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
+fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_preset_pick", guide="workshop-presets",
+   tour=("maker_hall",), pccheck=("maker.presets",), since="next", short="Ready-made halls",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "model a hall round the machine"))                                            # task 0625d
+fn(id="scene.maker_ws_save", order=1493.4, title="Workshop: Save as my workshop…, or as an environment in the library",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_preset_save", guide="workshop-presets",
+   tour=("maker_hall",), pccheck=("maker.presets",), since="next", short="Save workshop",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 900, "build the same hall again in the next project"))                             # task 0625d
 fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),

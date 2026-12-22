@@ -171,7 +171,7 @@ def built(tmp_path_factory):
 
 # Seconds per set of one whole build (web machine, 4 cores, 10 Dec 2026): each piece's time box is its share of the
 # whole build's 360 s. A set not listed counts as the mean of the listed ones.
-SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine": 4.2, "finishes": 7.6,
+SET_SECONDS = {"looks": 3.0, "maker_presets": 4.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine": 4.2, "finishes": 7.6,
                "cutaway": 1.7, "measure": 2.3, "mill": 5.5, "cylinder": 3.5, "linkage": 4.1, "waycover": 4.0,
                "waycover2": 4.1, "hoses": 3.4, "flex_avoid": 2.7, "chains": 3.1, "cables": 4.3, "flex_drawn": 5.6,
                "spool": 6.9, "served": 4.5, "sea_cable": 5.4, "vessel_work": 8.7, "moving_cable": 10.3,
