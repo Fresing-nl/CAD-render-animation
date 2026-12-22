@@ -20,8 +20,12 @@ def test_a_pin_is_exactly_four_digits():
 
 
 def test_the_stored_value_is_a_salted_hash_never_the_digits():
+    import hashlib
     salt, digest = C.make("4821")
-    assert "4821" not in salt and "4821" not in digest and len(digest) == 64
+    # task 0791: "4821" is hex text too – 1 salt or hash in ~750 holds it by chance, so ask what it IS, not what it holds
+    assert digest == hashlib.pbkdf2_hmac("sha256", b"4821", bytes.fromhex(salt), C.ROUNDS).hex() and len(salt) == 32
+    fixed = C.make("4821", salt=bytes(16))
+    assert "4821" not in fixed[0] and "4821" not in fixed[1]
     assert C.check("4821", salt, digest) and not C.check("4822", salt, digest) and not C.check("", salt, digest)
     assert C.make("4821")[0] != salt                       # a new salt each time
     assert C.make("4821")[1] != digest

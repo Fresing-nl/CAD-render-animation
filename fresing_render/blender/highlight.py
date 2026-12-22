@@ -45,6 +45,7 @@ import types
 import bpy
 from bpy.app.handlers import persistent
 
+from .areas import set_regions
 from ..core import functions
 
 GREEN = (0.278, 0.608, 0.161)               # Fresing Green #479B29 (site/style.css)
@@ -318,7 +319,7 @@ def _show_tab() -> None:
             if area.type != "VIEW_3D":
                 continue
             try:
-                area.spaces.active.show_region_ui = True
+                set_regions(area, show_region_ui=True)
                 for r in area.regions:
                     if r.type == "UI":
                         r.active_panel_category = "Fresing"

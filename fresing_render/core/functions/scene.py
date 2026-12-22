@@ -90,13 +90,33 @@ fn(id="scene.maker_openings", order=1503, title="Workshop: doors and windows, al
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-doors",
    tour=("maker_workshop",), since="0.2.486", changed="0.2.568", short="Workshop doors",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
+fn(id="scene.maker_sawtooth", order=1502.2, title="Workshop: a saw-tooth roof with glazed teeth",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.maker", guide="workshop-sawtooth",
+   tour=("maker_sawtooth",), pccheck=("maker.roofs",), since="0.2.633", short="Saw-tooth roof",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "model a saw-tooth roof with its glazing and gables"))                                  # task 0624d
+fn(id="scene.maker_steel", order=1502.4, title="Workshop: roof steel – rafters or trusses under the roof",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.maker", guide="workshop-steel",
+   tour=("maker_steel",), pccheck=("maker.roofs",), since="0.2.633", short="Roof steel",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "model the rafters, trusses and purlins under a hall roof"))                                  # task 0624d
+fn(id="scene.maker_mezzanine", order=1503.2, title="Workshop: a mezzanine with a stair and guard rails",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_mezzanine", guide="workshop-mezzanine",
+   tour=("maker_mezzanine",), pccheck=("maker.mezzanine",), since="0.2.633", short="Mezzanine",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "model a mezzanine platform with its stair and rails to the standard"))                                  # task 0624d
+fn(id="scene.maker_markings", order=1503.4, title="Workshop: floor markings – lines, walkways, zones, hatched areas",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_marking", guide="workshop-markings",
+   tour=("maker_markings",), pccheck=("maker.mezzanine",), since="0.2.633", short="Floor markings",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 900, "paint walkways and zones on a hall floor"))                                  # task 0624d
 fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in the hall",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-machine",
    tour=("maker_workshop",), since="0.2.486", changed="0.2.580", short="Place machine",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
-   tour=("outdoor_terrain", "roads"), pccheck=("maker.terrain", "scene.roads"), since="0.2.474", changed="0.2.577",
+   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.474", changed="0.2.577",
    short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
@@ -140,6 +160,19 @@ fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
    lesson="ship_at_sea:2", since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
+fn(id="scene.roads", order=1516.2, title="Roads: draw a road with a few clicks and drag its points; its banks follow",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.road_draw", guide="outdoor-roads",
+   tour=("roads",), pccheck=("scene.roads", "scene.roads_edit"), since="0.2.631", short="Draw a road",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 2400, "model a road with its kerbs and lines and shape the banks into the ground"))
+fn(id="scene.roads_join", order=1516.4, title="Roads: join a side road to another one, its kerb opens", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.road_pick", guide="roads-join", tour=("roads",),
+   pccheck=("scene.roads_edit",), since="0.2.631", short="Join roads",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.roads_pin", order=1516.6, title="Roads: pin the road's height at a point, or let it follow the ground",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.road_pin", guide="roads-pin", tour=("roads",),
+   pccheck=("scene.roads_edit",), since="0.2.631", short="Pin a height",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0629c
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
@@ -147,7 +180,7 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
-   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.592", short="Plants and rocks",
+   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.629", short="Plants and rocks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
 fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers, the Plants brush, density, size, shuffle, dots on the map",
@@ -214,7 +247,7 @@ fn(id="scene.night", order=1640, task_ws=('animator', 'video', 'houses'), short=
    button="fresing.work_light_add", guide="weather", tour=("night",), since="0.2.88",
    workspaces=("offshore", "education"))
 fn(id="scene.camera", order=1650, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Camera views", family="scene", panel="FRESING_PT_camera", button="fresing.camera_add",
-   text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views", "scene.camera_names"), lesson="crane:6", since="0.2.12", changed="0.2.597")
+   text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views", "scene.camera_names"), lesson="crane:7", since="0.2.12", changed="0.2.597")
 fn(id="scene.shots", order=1655, task_ws=('sales', 'quick', 'animator', 'video'), short="Three shots", title="Propose three shots by the rules of a good picture", family="scene", panel="FRESING_PT_camera",
    button="fresing.propose_shots", guide="propose-shots", tour=("shots",), pccheck=("scene.shots",), since="0.2.615",
    manual_estimate=("use", 600, "three cameras placed, aimed and fitted to the whole motion by hand"))
@@ -228,12 +261,15 @@ fn(id="scene.turntable", order=1670, task_ws=('essentials', 'sales', 'quick', 'a
 fn(id="scene.still", order=1680, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'video', 'houses'), title="Render a picture", family="scene", panel="FRESING_PT_output", button="fresing.render",
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
                                                   "render.stop"),
-   lesson="basics_render:3", since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
+   lesson="basics_render:3", since="0.1.0", changed="0.2.635")                   # task 0822: the window says where it went
+fn(id="scene.save_picture", order=1685, short="Save picture", title="Save picture…: a rendered picture that is in no file yet (the folder refused "
+   "it, the render was stopped, or Blender's own render), with its logo, labels and background", family="scene",
+   panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635")
 fn(id="scene.shapes", order=1700, task_ws=('sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", order=1710, task_ws=('essentials', 'sales', 'animator', 'reviewer', 'welding', 'video', 'houses'), title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
-   guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses",), lesson="crane:7", since="0.2.12",
+   guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses",), lesson="crane:8", since="0.2.12",
    changed="0.2.443")                                  # task 0517 (V7): the box lists everything Use sets
 # task 0322: measuring in the 3D view – on the top bar in every workspace and in the Client view, keys M / Alt+M
 fn(id="view.measure", order=2330, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Measure", title="Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",

@@ -26,11 +26,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | texture, pattern | #finishes |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
-| hall, shed, building, factory hall, walls, wall, draw walls | #workshop |
+| hall, shed, building, factory hall, walls, wall, draw walls, draw the walls of my hall | #workshop |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
+| road, street, kerb, pavement, sidewalk, path, lane, track, driveway, junction, crossroads | #outdoor-roads, #roads-join, #roads-pin |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
 | shed, store, office, warehouse, buildings, yard, parking, apron, levelling, move a building, place a building | #outdoor-buildings |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
@@ -63,7 +64,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | transparent, see-through, see through, ghost, inside | #xray, #fade |
 | find a function, where is the button, look up, lookup, find a button | #app-search |
 | cut, section view, cross section, cutaway | #slice |
-| ruler, distance, dimension, dimensions | #measure |
+| ruler, distance, measure distance, distance between two parts, dimension, dimensions | #measure |
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
 | gpu, nvidia, cuda, optix, rtx, video card | #graphics-card |
 | slow, speed, quick, quicker, render time | #faster-renders |
@@ -130,4 +131,13 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | select other, part behind, behind another part, hidden part, part behind another, alt click, select menu, select the part behind | #pick-from-list |
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
+| on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
+| review, check my joints, does every joint move right, go through all joints, checked mark, tick off motions, test move, mark fell off, what did I check already, motions checklist | #review-motions |
+| try a limit, try another value, what if, test a limit without changing, put the old value back, apply or reset | #review-try |
+| accept a change, proposed by claude, what does the ai want to change, skip a proposal, accept all, ai changes my project | #review-proposed |
+| saw-tooth, sawtooth, north light roof, shed roof with glass, roof teeth, glazed roof, daylight through the roof | #workshop-sawtooth |
+| trusses, truss, rafters, purlins, roof steel, portal frame, lattice girder, steel under the roof | #workshop-steel |
+| mezzanine, platform, entresol, stair, stairs, steel floor, work platform, guard rail, chequer plate | #workshop-mezzanine |
+| walkway, floor marking, yellow lines, zone on the floor, hatched area, keep clear, painted lines, road markings in the hall | #workshop-markings |
+| picture not saved, did not save, render not saved, it didn't save, lost my render, output folder is empty, empty folder | #save-picture, #renders-folder |

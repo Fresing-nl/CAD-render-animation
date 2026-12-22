@@ -657,6 +657,10 @@ fresing_render/            the Blender extension (Python package)
                            stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
                            ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
                            lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
+                           ground_catch.py + ground_place.py (task 0797: a thing dragged over the background – ``ground_catch`` = faces and
+                           edges that catch, typed distances, 0756's rules for any outline; ``ground_place`` = put
+                           down on what is under it: ``Underside`` (feet + hull), ``settle`` upright or leaning on ≥ 3
+                           contacts with the heading kept, largest gap, the words; metres, no Blender)
                            shot_rules.py (task 0784, study 0596: the rules of a good picture S1–S9 as numbers – ``propose`` = three
                            ``Shot``s for a ``Model``, ``check`` / ``check_framing`` = the broken rules, ``differ`` = two views
                            alike or not, ``Taste``, pacing; no AI)
@@ -765,7 +769,9 @@ fresing_render/            the Blender extension (Python package)
                            scatter" Geometry Nodes (camera culling + reach, a ring for shadows, Far, LOD, view shapes,
                            Cull in view / Full in view) and "FR grass" (per tile near the camera, 15–45 m thinning, a
                            hash of the place: no shimmer); point meshes emptied in `save_pre`, refilled after; a picker
-                           prop as a layer's source; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
+                           prop as a layer's source; task 0814: the shapes are grown by core/plant_shapes.py
+                           (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
+                           `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
                            `set_up_test` = tour stop outdoor_plants, PC check scene.plants
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
@@ -774,6 +780,12 @@ fresing_render/            the Blender extension (Python package)
                            values kept, limits follow), a new shape (kind, gate style, hand) makes it again; roller curtain
                            and sectional panels move by Geometry Nodes ("FR door roll" / "FR door panels") from ONE
                            simple-expression driver on the joint; `set_choices` = the page's hand / style / swing / hood
+    ops_maker_roads.py     task 0629c: the Outdoor tab's step 6 Roads (core/roads.py + maker_roads.py's ribbons) – the plain
+    ui_maker_roads.py      functions the page, tour, PC check and tests share (`draw`, `extend`, `shift` = one drag worked out
+    maker_roads_view.py    from a `snapshot`, so only its end counts; `toggle_pin`, `delete_point` …), Add road's modal, the Map's
+                           shapes; `maker_roads_view` = editing with no button first (hover, drag, X, right click: `point_under` is
+                           asked by the app's own X and right-click menu too); a ribbon keeps what it was written from on itself
+                           (`fr_road_key`), so undo brings it back and nothing is written while a page draws
     maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
     ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
     ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
@@ -983,6 +995,22 @@ fresing_render/            the Blender extension (Python package)
                            ``fr_m``; wheels' joints coupled one tooth per link; default speed = the nearest cable;
                            ``set_up_test_model`` (test_tracks.step from tools/make_test_tracks.py); ops_tracks.py
                            (Add track: wheels, Enter, a link, pads, Enter), ui_tracks.py (4 Motion > Tracks and belts)
+    review_marks.py ui_review.py ops_review.py  task 0779: **Review** (left panel) – the motions' list, the card over the
+                           3D view (core/review_bar.py = where its pieces lie, what a click hits, typed values; tested without
+                           Blender), test move (``Move``: puts the pose back, also before a save / undo / load), a try from the
+                           card (review_try), marks that fall with their reason (never while a try is open), Check all as a
+                           job. ``S`` = this session only; nothing is saved in the project, marks lie in the review folder. A
+                           card button that changes the project runs through ``ops_review.later`` (its own undo step); the
+                           Client view: list, card and test move only
+    helper.py review_proposals.py  task 0780: the helper's tools (core/helper_tools.py, 0774) on the open project –
+                           ``helper.session(scene, run)`` + ``helper.call(ses, tool, args)`` is the ONE door (0781's link uses it;
+                           lock and AI level read at every call, faults said in words). A changing tool writes nothing: ``Sink.propose``
+                           makes ONE card per call (its records in 0776's store with ``before`` / ``parts`` / checks), a refusal of
+                           the app (``_not_movable``) comes before the card. ``accept`` = the card whole or not at all, one undo
+                           step, values read back; the scene stamp ``fr_rv_accepted`` lets undo / redo move the card along; a value
+                           changed meanwhile is said, not written; ``example`` = three cards for the tour, PC check and pictures.
+                           The list "Proposed" is in ui_review.py, the card's layout ``core/review_bar.proposal_layout``. A new
+                           field a tool may change = ``target`` / ``read`` / ``words`` / ``_set`` there
     bodies.py ops_bodies.py  task 0760: Split into its bodies / One part again – the choice on the model root's import
                            settings (``split``, ``split_names``), applied by a model update on the same cache
                            (``reimport.update_model``: ``_split_pairs`` pairs the part with its new sub-assembly);
@@ -993,6 +1021,13 @@ fresing_render/            the Blender extension (Python package)
                            motion: ``motion_points``), ``propose`` / ``replace``, Three others / More / Less, the light row;
                            what is a proposal is session memory only (``MADE``), the taste is the user's
                            (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
+    ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
+                           part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
+                           per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before
+                           ``release``, which goes through ``place.move``), the choice + what it stands on per thing in ONE
+                           property ``fr_ground`` (JSON), ``changed`` / ``stand_again``; ops: the press-and-drag (CLICK_DRAG
+                           in the select tools' keymaps; passes on what is not its own), ``Hold`` = the plain Python state the
+                           drawing reads (Blender frees an operator by itself), ``set_up_test`` = tour + PC check
     same_setup.py          task 0769: Use this set-up on… – ``find`` = the sub-assemblies the same as one (shapes by mesh
                            points / faces / size to 0.1 mm, places by the CAD matrices; the odd one named), ``apply`` =
                            the source's joints, cylinders, mechanisms, way covers, hoses, cables + drums onto each, placed
@@ -1056,6 +1091,10 @@ fresing_render/            the Blender extension (Python package)
                            prefs.py (the Add-ons page only has Open Fresing Settings). ``FRESING_OT_presence`` in the
                            add-on keymap "Window" (mouse move / click / wheel, PASS_THROUGH) is the usage tracker's only
                            sign of the user besides clicks and panel openings (``usage.presence``)
+    last_picture.py        task 0822: what became of the last picture, per scene, in memory (Ctrl+Z does not take it back):
+                           saved / not saved and why / stopped – the picture window's header, the line under Render image,
+                           Save picture… (`fresing.save_picture`) and Show in folder read it; `<config>/fresing_pictures.log`;
+                           the save itself: `ops_main._poll`, started again by `tend` (a draw) or `look_after` (mouse, keys)
     ops_render_view.py     task 0308: **Render this view** (`fresing.render_view`, under Make and in the header's Make
                            list): a temporary camera at the main 3D view's eye, as wide as the view (core/view_camera.py:
                            the angle read from `RegionView3D.window_matrix`, the Picture's shape fitted round the view),
@@ -1088,6 +1127,12 @@ fresing_render/            the Blender extension (Python package)
                            (``prefs.window_places``, ``ops_make.remember`` / ``kept_size``); Esc / Return over it;
                            another project closes them. ``WINDOWS`` / ``POPUPS`` = the inventory, built at register from
                            each operator's ``fr_form`` (task 0585c; ``tests/test_form_window.py``)
+    areas.py page_fit.py   task 0821: ``areas`` = the ONE place that splits and closes areas (never while a panel in them may
+                           slide: Blender stops; ``set_regions`` = the ONE way to switch a side region or header; ``split_off`` a piece for a window, ``close`` / ``close_all`` rest first);
+                           ``page_fit`` = every app window's page (and the lead motions' strip) follows a resize; checked with
+                           ``tools/panel_slides.py`` (reads Blender 5.2.3's memory: slides that point at a panel that is gone)
+    app_layout.py          task 0563: the app's own Blender started without its layout (Blender's Restart): Open Fresing Render;
+                           task 0821: right after a crash it does so by itself, once per crash (``<config>/fresing_crash_start.json``)
     editors.py             task 0221: Blender's right-hand column (Outliner + Properties next to the main 3D view) closed on
                            every load the app tidies, Fresing > Show / Hide Blender's editors, the choice in
                            `<config>/fresing_layout.json` (default hidden; always hidden in the Client view: `lock.apply`
@@ -1458,6 +1503,7 @@ python3 tools/ci_precheck.py                   # the precheck's checks, on a cha
 python3 tools/merge_train.py --queue --task NNNN   # after the green [full run] AND the report push: queue, end the turn
 python3 tools/merge_train.py --settle          # task 0792: in YOUR merge that git stopped – the lists every task writes again
 python3 tools/merge_train.py --queued          # the merge train (tasks/TRAIN.md): waiting, on the train, left, main red
+python3 tools/merge_train.py --red <run id>    # a red run's failing tests, as the train reads them (task 0823)
 python3 tools/merge_train.py --step --dry --branches <a>,<b>   # build a train of these green branches, push train/dry-<time>
 python3 tools/stamps.py --check                 # "next" stamps and changes/ files in this tree
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383) – the train's too
@@ -2124,6 +2170,21 @@ the release → Delete); the next run on `main` publishes it again.
   shows that copy for a follower (Motion lane open point).
 - A test that is near its time box on a 4-core machine times out on a busy GitHub runner: give each piece its own box
   (`tests/test_tour_clash.py`: one test per tour set, each builds only its own project, task 0127).
+- **Why tests failed at random (task 0791, 914 runs of 11–21 Dec 2026).** (1) A real-app test's step timer counts from
+  the step's START: a slow screenshot ate the whole wait and the check ran before the window was drawn. Wait for the
+  thing itself: the step returns "again" while `ui_wait.more("what", ready)` (`tools/ui_wait.py`; a wait
+  that runs out fails the test by itself – a slide that never came to rest passed every check). (2) A new project opened inside a save handler (`save_post`) stopped Blender (exit 139, 10 of 20 runners): the
+  scene being saved was freed under it. What must follow a save runs from a timer, or after the save call in a
+  background run (`project_name.go_on_pending`). (3) A test that sets an environment variable takes it away again: the
+  next file in the same worker fails. (4) Made-up data with a fixed date grows old (the inbox drops jobs after 30 days).
+  (5) Random salt in a check "holds no digits" fails by chance: fix the salt. (6) A test waits for a queued render with
+  `tests/queue_wait.py`: its limit fits the 15-minute job and the renderer's log says where it stood; every pytest
+  piece prints where its threads are 90 s before the job's limit (`tools/ci_shard.py`). (7) The first start of a browser
+  on a fresh machine takes 2–42 s, every later page at most 6 s (`web3d_env.wake`). (8) A window or editor known by its
+  memory address (`as_pointer()`) is taken for the closed one that stood there: add its screen's `session_uid`
+  (`project_name._key`; a user's second Save window kept "Untitled").
+  (9) `scene.render.engine = "CYCLES"` on a scene that has it already still waits for a running material preview, and a
+  Cycles preview waits for the Python lock: a second import froze the app. Always `render._set` (`tests/test_ci_waits.py`).
 - Never key a cache that outlives a project on a datablock's memory address (`as_pointer()`): after a project is opened,
   a new mesh of the same size often gets the old one's address. `gcode._rest_tip` did, and the PC check's 4-axis tool
   got the 5-axis tool's tip (same name, mesh name and point count, 40 mm apart): the bar was left uncut on 3 GitHub runs
@@ -2499,10 +2560,24 @@ the release → Delete); the next run on `main` publishes it again.
   on the yardstick (`steady.scaled(clock, steady.yard())`); a ~1 ms effect inside a threaded update cannot be clocked
   steadily – count what makes it cheap instead (the sea view cut). A check that something is *never waited for* keeps
   the clock.
+- **A key over the main 3D view goes in the keymap "Frames"** (task 0779, measured in the real app): Blender looks there
+  before "3D View Generic" (where the app swallows T) and "3D View"; the arrows, Esc and T registered in "3D View" never
+  arrived, Enter did. ``part_show``'s Esc sits there too: whoever needs Esc first adds a function to
+  ``part_show.ESC_FIRST``. And a window-manager property with ``update=`` updates the whole scene at every set: a list
+  that is read again after an update then reads itself again for ever – use ``get=`` / ``set=``.
+- **A CLICK_DRAG event stands where the mouse is NOW, not where it was pressed** (task 0797): after a quick flick that is
+  metres past a small thing. Pick with ``event.mouse_prev_press_x / _y``. And ``hover.pick`` / ``hover.cast`` answer for a
+  machine's parts only: a prop reads as "nothing" – use ``hover.ray`` when anything may be under the mouse. A drawing
+  handler never reads a modal operator's ``self`` (Blender frees it on an error, an undo, another project – "StructRNA …
+  has been removed" at every redraw): keep the state in a plain Python object. ``self.name`` of an operator is read-only.
 - **GitHub's `schedule` is no clock** (task 0584e): the merge train's `cron: "4,19,34,49 * * * *"` (every 15 min) ran 26
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
   (`push`, `workflow_run`); a timer is only a last net.
+- **Never open a window in the same call that adds joints (or any list rows)** (task 0779): the side panel's buttons
+  still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
+  Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
+  (`first_interval=0.2`), as ``ops_copy._open_place`` and "Add model from project" do.
 - **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
   missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
   refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
@@ -2510,3 +2585,26 @@ the release → Delete); the next run on `main` publishes it again.
   the rest afterwards is no cure: `git fetch --refetch` takes only the branches that moved since the clone, when any did
   (the second train died of that). The train's checkout has no filter (~15 s more), and a merge git gives up on sends
   nobody back.
+- **Never close an area whose panels may slide** (task 0821, the owner's crash of 22 Dec: `ui::handler_panel`, an access
+  violation at the next mouse move). When a function opens, closes or changes height, the panels under it slide for 0.3 s;
+  the slide hangs on the *window*, and Blender 5.2.3 stops only the slides of an area's top panels when it closes – a
+  sliding **sub-panel** is freed with the area. The app closed such an area at every window it opened (a piece bigger than
+  half of the view is the user's own view: Blender makes the smaller half new). **`blender/areas.py` is the only file that
+  may split or close an area** (`split`, `split_off`, `close`, `close_all`; `tests/test_areas.py` refuses the operators
+  elsewhere). Reduce Motion is no cure: with it on a slide still lives until the next timer tick. `tools/panel_slides.py`
+  sees a slide left behind without needing the crash. In the same way a tooltip's timer (0.5 s) points at the region the
+  mouse rested in: a piece has its gizmos off and rests 0.6 s when it was the user's view.
+- **Never set `show_region_*` directly** (task 0821, found by its independent tester): a timer sometimes runs while
+  `bpy.context.window` is None, and switching a side panel, toolbar or header then stops Blender 5.2.3 (5 of 5 runs with a
+  1000 x 700 main window). `areas.set_regions(area, show_region_ui=True)` names the area's own window; `tests/test_areas.py`
+  refuses the direct way. Give `temp_override` the window and area, never `screen=` (refused while an area is full screen).
+- **A load does not always bring new windows** (task 0821): with Blender's *Load UI* off the windows, screens and areas stay
+  at their addresses (only the screens' `session_uid` changes), and every timer that is not `persistent` is gone – what was
+  half done stayed so. Keep an `areas.Place`, make the timer persistent, and clear what is known of areas in `load_post`,
+  not `load_pre` (a file that cannot be opened runs `load_pre` too).
+- **A page as wide as its area is drawn empty** (task 0821): Blender squeezes a toolbar region that no longer fits to the
+  area's edge (556 px in an area of 556) and shows nothing; the page wants 4 px less. `blender/page_fit.py` fits every app
+  window's page again after a resize – a new window with a page adds its mark to `page_fit.wanted`.
+- **The status bar is no area of the screen either** (task 0822): words appended to it stayed after the render ended;
+  `screen.show_statusbar = …` does not draw it again. Keep `context.area` from its own draw and tag that
+  (`ops_main._BARS`), only while its window is open. And `render_complete` handlers run on the render's own thread.

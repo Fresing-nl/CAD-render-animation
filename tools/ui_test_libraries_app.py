@@ -101,7 +101,8 @@ def s_add():
 def s_wait_listing():
     libs, _, _ = mods()
     lst = libs.listing_of(libs.state()["libraries"][0])
-    if lst is None and time.time() - FACTS["t_add"] < 40:
+    # the index comes before its pages: a listing without assets is one Blender is still fetching (task 0791)
+    if (lst is None or not lst.assets) and time.time() - FACTS["t_add"] < 40:
         return False
     check("Blender fetched the listing; the app's own reader lists 4 assets", lst is not None and len(lst.assets) == 4,
           lst and len(lst.assets))

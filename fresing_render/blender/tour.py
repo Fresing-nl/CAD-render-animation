@@ -1579,7 +1579,8 @@ def show_in_ui(context, st: Stop) -> None:
                     mine = False
             GO_LIVE["on"] = mine
         if not space.show_region_ui:
-            space.show_region_ui = True
+            from .areas import set_regions
+            set_regions(area, show_region_ui=True)
         r3d = space.region_3d
         if r3d is not None and context.scene.camera is not None:
             r3d.view_perspective = "CAMERA"
