@@ -1105,6 +1105,9 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
         kind = steps.get(nb.kind)
         if kind is not None and kind.duplicate is not None:     # task 0585g: what the copy must not share
             kind.duplicate(context, a, a.blocks[src], nb)
+        # task 0851a: last – another setting's update may work the length out again (an Assembly sequence's part
+        # time gave every kind of step 0 s)
+        nb.duration = a.blocks[src].duration
         a.blocks_index = len(a.blocks) - 1
         animation.resolve_times(a)
         return {"FINISHED"}
