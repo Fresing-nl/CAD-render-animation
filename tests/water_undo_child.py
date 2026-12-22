@@ -96,7 +96,8 @@ def main():
     bpy.ops.ed.undo()
     check("undo_lake", shapes() == s0, {k: shapes().get(k) == v for k, v in s0.items()})
     check("undo_band", wets() == w0)
-    check("undo_core", MW.water(sc()) is not None and MW.refresh(sc(), new=False) == 3 and shapes() == s0)
+    check("undo_core", MW.water(sc()) is not None and [len(v) for v in MW._DRAWN.values()] == [3]
+          and MW.refresh(sc(), new=False) == 0 and shapes() == s0)      # (reading the ground back draws the water: 0628b)
     bpy.ops.ed.redo()
     check("redo_lake", shapes() == s1)
     check("redo_band", wets() == w1)

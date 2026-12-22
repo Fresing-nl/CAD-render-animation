@@ -13626,6 +13626,12 @@
    ],
    "kind": "derived"
   },
+  "fr_a": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_adjust": {
    "files": [
     "blender/look_adjust.py",
@@ -14044,6 +14050,13 @@
    "kind": "derived",
    "why": "marks the camera a brochure preset made, so the next preset replaces it (task 0517)"
   },
+  "fr_c": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
   "fr_c0": {
    "files": [
     "blender/tracks.py"
@@ -14272,6 +14285,7 @@
   },
   "fr_card": {
    "files": [
+    "blender/maker_falls_look.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -14733,6 +14747,7 @@
   "fr_depth": {
    "files": [
     "blender/maker_water.py",
+    "core/falls.py",
     "core/water.py"
    ],
    "kind": "derived"
@@ -14885,6 +14900,7 @@
   "fr_fade": {
    "files": [
     "blender/fade.py",
+    "blender/maker_falls_look.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -14896,6 +14912,42 @@
     "blender/weld_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_fall": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fall_choices": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_fall_key": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls": {
+   "files": [
+    "blender/maker_falls.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls_river": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_falls_ver": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "stamp"
   },
   "fr_far": {
    "files": [
@@ -15109,6 +15161,7 @@
   },
   "fr_flow": {
    "files": [
+    "core/falls.py",
     "core/water.py"
    ],
    "kind": "derived"
@@ -15241,7 +15294,9 @@
   },
   "fr_g": {
    "files": [
-    "blender/coolant.py"
+    "blender/coolant.py",
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -15431,6 +15486,13 @@
     "pccheck/lines/looks.py"
    ],
    "kind": "choice"
+  },
+  "fr_h": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
   },
   "fr_has_texture": {
    "files": [
@@ -15893,6 +15955,13 @@
   "fr_jumps": {
    "files": [
     "blender/animation.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_k": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -16670,6 +16739,12 @@
    ],
    "kind": "derived"
   },
+  "fr_p": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_pack_src": {
    "files": [
     "blender/assets_scene.py",
@@ -16923,7 +16998,9 @@
   },
   "fr_r": {
    "files": [
-    "blender/weather_fx.py"
+    "blender/maker_falls_look.py",
+    "blender/weather_fx.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -17070,6 +17147,12 @@
    ],
    "kind": "derived"
   },
+  "fr_rnd": {
+   "files": [
+    "blender/maker_falls_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_road": {
    "files": [
     "blender/ground_drag.py",
@@ -17205,6 +17288,7 @@
    "files": [
     "blender/maker_doors.py",
     "blender/maker_looks_openings.py",
+    "blender/web3d_doors.py",
     "core/workshop_doors.py"
    ],
    "kind": "derived"
@@ -17527,6 +17611,7 @@
    "files": [
     "blender/asset_use.py",
     "blender/coolant.py",
+    "blender/maker_falls_look.py",
     "blender/maker_scatter.py"
    ],
    "kind": "derived"
@@ -18190,9 +18275,11 @@
   },
   "fr_v": {
    "files": [
+    "blender/maker_falls_look.py",
     "blender/outdoor_looks.py",
     "blender/weather_fx.py",
-    "blender/weather_sky.py"
+    "blender/weather_sky.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -18319,6 +18406,13 @@
   "fr_vw_step": {
    "files": [
     "blender/vessel_work.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_w": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -18600,7 +18694,9 @@
     "blender/chips.py",
     "blender/coolant.py",
     "blender/ground_looks.py",
-    "blender/maker_water.py"
+    "blender/maker_falls_look.py",
+    "blender/maker_water.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
