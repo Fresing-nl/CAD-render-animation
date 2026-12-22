@@ -2810,6 +2810,8 @@ def _scene_settings(s):
             yield key, states._plain(getattr(s, key))
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
+        if s.background == "QUAY":               # task 0815
+            yield "env_things", s.env_things
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 

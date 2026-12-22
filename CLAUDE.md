@@ -467,6 +467,9 @@ fresing_render/            the Blender extension (Python package)
                            vessel deck, the vessel at the quay, later the drydock),
                            open_ground.py (task 0638: the ground to the horizon – a mesh with a hole where the terrain lies,
                            its border's heights met, lower under a workshop, hills at the rim –, rows of trees),
+                           quay_place.py (task 0815: what stands on and behind the real quay – ``Place`` = where the road,
+                           ditch and drain run, read by the shapes AND the ground's look (``fr_quay`` on the floor object) –,
+                           the broken edge, fence, gate, vehicles, trees; ``things`` 0 … 1 = "Things around"),
                            studio.py (light looks, light in words, blur and turntable numbers),
                            sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
                            = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,

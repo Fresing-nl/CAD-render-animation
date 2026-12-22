@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.641 – 22 Dec 2026 – The ship and the quay, round 2 (task 0815)
+
+- **5 Scene & Render > Background & surroundings**, Look on **Real**: the ship now has her name and port, draught marks,
+  a load line, anchors in their pockets, welds and a slight waviness in her plates, and rust under the scuppers. Her
+  house has windows set back in their frames, doors, stairs, railings, a mast with radar and lifeboats.
+- **Quayside, Real**: slabs of different age, joints, a drain and tyre tracks. The concrete no longer stops at a straight
+  line: it breaks off into gravel and weeds, then come a fence with a gate, a ditch with trees and a road into the fields.
+- **More > Things around**: how many vehicles, pallets, light poles and fences stand on the quay (60 % is the standard,
+  0 % none). They keep clear of the machine and of the camera's side.
+- Look on **Plain** is exactly as before.
+
 ## 0.2.640 – 22 Dec 2026 – The workshop and its doors on the 3D page (task 0736)
 
 - **5 Scene & Render > Web 3D model**: a machine in a workshop made with the Surroundings maker now stands in that hall on
