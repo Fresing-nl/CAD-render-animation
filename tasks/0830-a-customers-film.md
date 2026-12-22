@@ -191,6 +191,146 @@ Not used: the looks in the import settings window, *Three others*, way covers, *
 
 ---
 
+## Report – 0830b (a lift on a quay)
+
+**22 Dec 2026 · app 0.2.637 · 4-core Linux web machine without a graphics card, the real app under a virtual screen.** Worker Opus · Medium,
+two helpers Sonnet · Medium who saw only the screen and the guide. No app code changed. The module is our own invented pump skid
+(4 × 2 m, four padeyes, "6.0 t" in the e-mail); customer and mail are invented (`tasks/0830/b/brief_cad.md`, `brief_les.md`).
+
+### In short (for the owner)
+
+- **The set-up is quick: about 15 minutes (14 and 16) from the STEP to a lift that is worked out and checked**, with quay, ship, crane, slings and set-down
+  point. **Neither tester got a film they would send.** One still picture was good enough.
+- **Four things to know in January, because the app does not stop you:**
+  1. **The clearance check does not look at the built-in quay, the ship or the containers on her deck.** In one test the module passes **1.52 m** from a
+     container; the sheet says *"Nothing comes within 4.47 m … (3.05 m needed) – green"*. **Look at the ship yourself and do not rely on that line there.**
+  2. **The film starts with the module already hanging in the air** (0.5 and 1.6 m), so the pick-up is missing. The recipe below gets round it (tried by the worker).
+  3. **The 3D page shows the crane standing on open sea**: the quay and the ship do not go along. Use *Surroundings: None*, or do not send it.
+  4. **A camera you add while the animation is built is not the one the film uses.** Press *Stop animation* first.
+- **The red line "Changed since the check: check again" comes back every time you open the project**, and after adding or moving a camera, also when nothing of
+  the lift changed. The numbers are still right; pressing *Check along the path* clears it.
+- **All cranes in the app are samples.** Every page says "not for real lifts" until the chart of the rented crane is entered.
+- **What went well:** one click for quay, ship and deck; the four padeyes found at once; one click for the whole lift path; the red 113 % that made one
+  tester choose a nearer spot; a sheet whose sums are right (checked by hand, below).
+
+### Choices for the owner
+
+1. **The ship and her deck cargo in the clearance check?** On 30 Nov you chose that the whole Quayside counts as ground; the ship with containers came later (0638). ★ Containers, rails, house and hull count,
+   the quay floor, kerb and fenders do not / or all stay out, and the sheet says "quay and ship not checked". ★ because the sheet now says "nothing near" beside a container.
+2. **The quay and the ship on the 3D page?** ★ Yes, in a light form, as the Vessel deck already goes along / or only a clear question before Export. ★ because the customer asked
+   for exactly this place. Until then no sea under a quay project.
+3. **Length of a lift film:** ★ one field "Film length" that shortens all steps together and says "faster than the crane really moves" / or leave it. ★ because both looked for it and
+   gave up: 28 and 37 s, asked was 10 – 15.
+
+### Did they finish, how long, what came out
+
+| | Daan – CAD engineer, new to the app | Femke – three lessons first |
+|---|---|---|
+| Total | 145 min, about three quarters of it waiting (renders, Quick look, light bake, 39 min for the other tester's render) | 127 min, of which 8 set-up + lessons; more than half of it waiting (renders, Quick look, the other tester's render) |
+| STEP in, quay, crane, gear, path, checked | 16 min | 14 min (after the lessons) |
+| Film | whole lift as grey Quick look, 36.5 s; real look 3.3 s (the lowering), 480 × 270 Draft | whole lift as grey Quick look, 28.3 s; real look 2.0 s (the lowering), 480 × 270 Draft |
+| Time test of the film, Full HD Final | 451 s a frame, **about 114.5 h here** (913 frames) | 662 s a frame, **about 130 h here** (708 frames) |
+| Plan sheet | yes, 8 pages, no picture | yes, 8 pages, with picture |
+| 3D page | made, turns and plays; on open sea | the same; second one on a white ground |
+| "Would you send it?" | film no, sheet as a sample, 3D page no | film no, sheet not as final, 3D page no, **the still yes** |
+
+The two film times were measured on a shared machine; on your RTX 3090 it should be far shorter, which is an expectation, not measured.
+
+**With a customer's eye** (`img/06-full-quality-frame.jpg`, `img/04-quick-look-film.jpg`): quay, ship, sea and light look real, and the module does end on the deck.
+Not sendable because the pick-up is missing, the module hangs and lands visibly crooked (5° and 8°), the boom hides it in the middle of the slew, one far camera shows
+it all, and the crane is a block model beside a detailed ship (new cranes: 0807, 0848).
+
+**The gear window was not used:** both hung the module with the three menus in 8 Lifting plan > Rigging and never needed *Lifting gear…*. So this test says nothing about that window.
+
+**Lessons first or not:** no real difference in time. There is no lesson for a lifting plan, only samples to look at; Femke looked for one first.
+
+### The sheet's numbers, by hand
+
+| What | Printed (Daan / Femke) | By hand | |
+|---|---|---|---|
+| Sum of the legs' vertical parts | load 6.00 t / 6.00 × 1.1 = 6.60 t | 5.99 / 6.60 t | ✓ |
+| Planned for, worst leg (two legs carry) | 4.66 / 4.04 t | 6.0 ÷ (2 cos 50.0°) = 4.67 / 6.6 ÷ (2 cos 35.2°) = 4.04 | ✓ |
+| Sling use | 88 / 57 % | 4.66 ÷ 5.3 = 88 / 4.04 ÷ 7.1 = 57 | ✓ |
+| Crane use | 49 / 60 % | 7.06 ÷ 14.40 = 49 / 7.66 ÷ 12.70 = 60 | ✓ |
+| Worst outrigger | 906 / 141 kPa | 326 kN ÷ 0.36 m² = 906 / 32.3 t on 2.25 m² = 141 | ✓ |
+| **Clearance** | **more than 4.47 m, green** | **Daan 1.52 m to the container** (measured on the saved project) | **✗** |
+
+### The ten places that cost the most time
+
+| # | Minutes (D = Daan, F = Femke) | Where | What would have saved it |
+|---|---|---|---|
+| 1 | D 24, F 7 | 3D page: a 22 min light bake announced as "about 2", then no quay on it; F made it twice | Say before Export what is missing; an honest time (rows 3, 10) |
+| 2 | D 10, F 8 – 11 | *Quick look*: the app stood still, no progress, no Cancel | Progress and Cancel (0830a's A6) |
+| 3 | D 7, F 4 | The camera, made twice, and in the end not the one in the film | The film takes the camera you look through, or says which one it uses (row 4) |
+| 4 | D 5.6 (40 clicks), F 1 | Trying to hang the module level by typing leg lengths | The lengths that level it, as you decided for 0656 (row 6) |
+| 5 | D 3, F 2 | Looking for a film length | One field (row 5) |
+| 6 | F 5 | Scrolling the long side panel; buttons moved under the mouse, wrong one hit twice | Known (0665 row 13) |
+| 7 | F 3.5 | Set-down point too far (113 %), chosen again and checked again | The reach shown on the deck while you pick (row 9) |
+| 8 | D 2, F 2 | Crane or slings too small at first (94 % / red legs), then moved or changed | Radius and use beside the mouse while placing; slings proposed that fit (row 9) |
+| 9 | F 2, D 0.5 | Finding the place: 3D page missing in *Lifting plans*, Lifting missing in *Essentials* | The 3D page in that workspace (row 11) |
+| 10 | F 2, D 1.4 | Import: "Pick a file first" after a click on the file; F: *Place a crane…* seems to do nothing | Say it where one looks (row 12) |
+
+### Rows, worst first
+
+"Confirmed" = done again by the worker on the saved projects or in the app, or read in the code where it says so. Pictures: `tasks/0830/b/img/`. Hurts: 3 = the customer or the site sees it, 2 = slows a lot, 1 = small.
+
+| # | What happens → what should | How often | Proof | Hurts |
+|---|---|---|---|---|
+| 1 | **The clearance check says "nothing within 4.47 m" with a container 1.52 m away** → count the ship's cargo, rails and hull, or say they are not checked. The plan and side views draw no quay edge, ship or deck either; the module seems to be set down in the air | 2 of 2 sheets | Confirmed: distance measured along Daan's saved lift, frame 708. `lifting_zones._quay` leaves out every object of the Quayside, by the choice of 30 Nov (0424; the guide says so); since 0638 that is also the ship with her containers. Still so in 0.2.641 (code read). `05-module-beside-container.jpg`, `02-plan-without-ship.png` | 3 |
+| 2 | **The lift starts with the module in the air** (0.49 / 1.62 m) → begin on the ground, slings go tight, then hoist; at the end stand level, slings slack | 2 of 2 | Confirmed in both projects. *Above the load* adds a clearance of 2 m, and the path starts where the load hangs. With clearance 0.02 m and levelled legs it starts 2 cm above the quay and all checks stay the same colour (worker) | 3 |
+| 3 | **3D page: crane and module on open sea** → quay and ship along, or a question before Export. The only word is the last grey line of the settings | 2 of 2 | Screens. Code read: `web3d_env.deck_objects` takes only the Vessel deck along, but the sea comes with the Quayside too. `03-3d-page-on-open-sea.jpg` | 3 |
+| 4 | **The film uses the camera from before the Build**, although the list says "Active: Camera 2" and the view looks through it → use it, or say so. *Fit camera to the whole motion* also fits the old one | 2 of 2 (F's still too) | Confirmed: with a new camera active, Build puts the old one back (`anim_restore_camera`); after *Stop animation* first, the new one stays | 3 |
+| 5 | **No way to set a film's length**: 22 steps with fixed times; the slew alone is 15 of 28 s | 2 of 2 | Code read: crane speeds are fixed in `core/lifting_path.SPEEDS` | 3 |
+| 6 | **The module hangs 5.2° / 8.2° off level and lands like that; the sheet does not say it** → the lengths that level it | 2 of 2 | Confirmed; the app is right that equal legs hang it crooked. The worker's worked-out lengths (3.68 / 3.78 / 3.46 / 3.57 m) hang it at 0.1°. **Already decided and planned: 0656a, b** – counted here; new is only the landing | 3 |
+| 7 | **"Changed since the check: check again" after every reopening**, all checks still green below it → only when the lift changed | every time tried (5 of 5) | Confirmed in the app: `01-changed-since-the-check.png`. Cause: `lifting_zones._walk` uses Python's `hash()` of names, which differs at each start, and the result is saved in the project. With the same start value the line stays away | 3 |
+| 8 | **The same line after adding or moving a camera** | 1 of 2 testers | Confirmed: add → changed, remove → fine; move → changed, back → fine. The same `_walk` counts every object without a parent, cameras too | 2 |
+| 9 | **Placing by eye:** no radius or crane use beside the mouse while placing the crane, no reach and no module shown while picking the set-down point. D: 94 % at first, F: 113 % | 2 of 2 | Screens | 2 |
+| 10 | **Export says the light takes "about 2 min"; it took 22** (shared machine, no graphics card) | 1 of 1 | Screen; the app's own line says 1,321 s | 2 |
+| 11 | ***Lifting plans* has no 3D page** in Make or in 5 → add it | 1 of 1 | Confirmed from the function list: family "web" is not in "lifting" | 2 |
+| 12 | **Blue *Place a crane…* with no crane picked seems to do nothing** → "pick a crane" beside the button | 1 of 2, 3 times | Code read: the message goes only to the status bar at the bottom | 2 |
+| 13 | **"worst: grey" is the headline while everything rated is green** → "not entered: ground pressure" | 2 of 2 | Screens | 1 |
+| 14 | The search window half covers the question "Switch to the workspace …?" | 1 of 1 | D `s18` (tester only) | 2 |
+| 15 | At 480 × 270 no slings to be seen between hook and module | 1 of 2 | D's film; in F's 960 × 540 still they show. Only small pictures | 1 |
+| 16 | ✕ beside a leg's length looks like "clear", but removes the lift point; sign-off labels cut ("Prepare…"); lesson text "Not yet: Not yet:"; lesson arrow covers the + it asks for | 1 each | Screens; the ✕ also in the code | 1 |
+
+**Known, only counted:** Quick look without progress 2 (0830a row 5) · Fast preview no quicker than Draft without a graphics card 1 (0830a row 15) · a lesson's job in the new project's queue 1 (0830a row 17) · buttons move under
+the click 2 (0665 row 13) · first click only gives focus ~4 · Save As opens in an unexpected folder 1 (0664 row 18) · Lifting hidden in *Essentials* 1 (0664 row 17).
+
+**Looked at and dropped:** "load mass 7.6 t is wrong" – it is the app's estimate from solid volumes, meant to be typed over; "clash check: no clashes" – by its own text it does not look at the surroundings (it belongs to row 1: use neither as proof beside the ship).
+
+### Recipe: from STEP to film, a lift from the quay onto a deck
+
+On a page of its own: **`tasks/0830/b/RECIPE.md`**.
+
+### Fix rows, grouped by file set
+
+| Group | Rows | Files | Model · effort |
+|---|---|---|---|
+| **B1 The check is honest** – first | 1 (after choice 1), 7, 8, 13 | `blender/lifting_zones.py`, `core/lifting_zones.py`, `blender/lifting_plan.py`, `lifting_path.py` (the key), `ui_lifting.py`, guide 130. Watch: 0833a runs on the sheet | Opus · Medium |
+| **B2 The lift starts on the ground and ends level** | 2, 5 (after choice 3), landing of 6 | `core/lifting_path.py`, `blender/lifting_path.py`, `lifting_rig.py`, `ops_lifting.py`. After 0813 and 0656a (levelling); before 0803 | Opus · High |
+| **B3 The quay and the ship on the 3D page** | 3 (after choice 2), 10, 11 | `blender/web3d_env.py`, `web3d.py`, `ui_web3d.py`, the web entries in `core/functions/`. 0407 runs on the 3D page's sea: after it | Opus · Medium |
+| **B4 The film uses the camera you see** | 4 | `blender/animation.py`, `ops_motion.py` (Fit camera), the Video lines. Beside 0851a, which has the camera list: one after the other | Opus · Medium |
+| **B5 Placing with numbers** | 9, 12, ✕ of 16 | `ops_lifting.py`, `ui_lifting.py`. After B1 | Sonnet · Medium |
+| **B6 Small** | 14, rest of 16 | the search window, `ui_lifting.py`, `lesson.py` | Sonnet · Medium |
+
+B1 could be split: rows 7 and 8 need no choice and can start at once (Sonnet · Medium, `blender/lifting_zones.py` alone).
+
+### Coverage
+
+Used by both: import, Quay, a library crane (AT-100, sample), load, lift points, slings and shackles, lift path, checks, sheet with sign-off, camera, time test, Quick look, *Only a piece*, 3D page. Clash check: both.
+Not used: the **Lifting gear window**, *Propose three shots*, several cameras, labels, title and end card, an own chart for the rented crane, the night queue.
+
+### Method notes
+
+- Both shared four cores and rendered in turns; their times are higher than alone. Daan went 15 min over the time given, mostly waiting.
+- No whole film was rendered in its real look; the films were judged from the Quick looks, short pieces and single full-quality frames.
+- The worker's repeats used copies of the testers' saved projects; the recipe's steps for level legs and the pick-up were worked through with the app's own functions, not clicked, and no film was rendered from them.
+- The faults of rows 1, 7 and 8 were found in 0.2.637; the lines of code are the same in 0.2.641. The rest was not looked at again there.
+
+**Runs:** none (findings only). **Subagents:** two testers, Sonnet · Medium (268,000 and 331,000 tokens, 371 and 404 tool calls). **Model:** Opus · Medium was right.
+
+---
+
 ## Report – 0830c (cables and winches on a ship)
 
 **22 Dec 2026 · app 0.2.637 · 4-core Linux web machine without a graphics card, real app under a virtual screen.** Worker Opus · Medium,
