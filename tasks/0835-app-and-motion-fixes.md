@@ -120,6 +120,36 @@
 2. Moved, turned or updated while the window is open: joints are made where the arrows show, or it asks to look again.
 3. A joint the user made on part of a movement is named ("'Mine' already moves part of it"), its row not ticked.
 
+**Report (0835i, 23 Dec 2026)** – findings 15, 24 and 25 fixed.
+
+- **The cause of 24, three things.** (1) The gap between two flat faces was measured at the world's origin: faces a hair
+  out of parallel gave a wrong gap, growing with the model's distance (the mill's nested way covers read 1.89 mm instead
+  of 2 at 5 m and joined the Y slide). (2) Sizes drawn exactly at a limit (a 2.0 mm gap, a point on an edge, two copies of
+  one size) were decided by the rounding of Blender's 32-bit places. (3) A part that touches nothing goes to the nearest
+  part by upright boxes, which depends on how the model is turned.
+- **Now.** The search reads the model in its own coordinates, from the file's places in 64 bits; the gap is measured at
+  the faces; the limits have a named slack of 0.005 mm. A gap of exactly 2.0 mm holds nothing alone, but beside a shaft
+  in its bore it holds it along its axis.
+- **15.** Model moved or turned while the window is open: joints, cylinder pins and mechanisms are made where the arrows
+  show. A part drawn elsewhere, a changed shape, other parts (a model update): nothing is made, "press Look again". One part dragged by
+  hand keeps its hand move; its joint stands at its arrow (both read the CAD places, as before).
+- **25.** The row says "'Mine' already moves part of it (1 of 5 parts)", is not ticked, and **All** leaves it out; a click
+  on it still ticks it. A joint made after the look that moves (part of) a row: that row is not made and says why.
+- **Tests, web machine.** 12 of the 15 new cases in `test_find_joints.py`, 3 in `test_auto_contacts.py` and all 4 in
+  `test_auto_joints.py` fail on the old code; all are green now. Mill at 0 – 5,000 m and leaned over 33°, slider-crank
+  0 – 90°, gantry turned: the same rows, parts and axes. The finder alone on 79 test models x 20 places as Blender rounds
+  them: answers that differ from the upright one 233 → 83 of 1,580, all 83 at turned models; the app no longer hands it
+  turned places, so these do not reach the user. Standing upright all 79 models get the same movements as before; a few
+  doubts read differently (gone on test_atc and test_tracks, one more on linkage_a and _b). Real app: findjoints 13/13.
+- **Speed, web machine, the 11,228-part stress model.** The search itself about 5 % slower (8.0 – 8.5 s → 8.4 – 9.1 s,
+  best of 4, noisy machine), a whole look as before (11 – 13 s); Make reads the model once more: ~0.7 s there.
+- **Runs:** one `[full run]`, green the first time (run 51197486934, 172 jobs, 31 min).
+- **Model · effort:** Opus · High – right: the cause was not known, and the first two rules for the limit were wrong. No
+  subagent (not asked for; the sweep over all models did the breaking). No new tour stop or PC-check line: a fix of a
+  function that has both.
+- **For other parts:** nothing needed. **Open:** not tried on Windows by hand; `auto_joints.find` called with world places
+  of a turned model can still put a part that touches nothing with another neighbour (nothing in the app does that).
+
 # 0835j – The merge train tries again by itself
 
 **Who:** worker · **Model:** Opus · effort High (merge tooling) · **Branch:** the session's · **Findings:** 26, 27
