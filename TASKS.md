@@ -736,6 +736,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0820b | **More kinds of halls: looks and sets** – surfaces, seven sets that belong together, Shuffle | worker | Opus · Medium | open – after 0624d is merged; beside 0820a | tasks/0820-more-kinds-of-buildings.md |
 | 0820c | **Many buildings on one site** – measure 1, 20 and 200 and the inside of a hall, then make it quick | worker | Opus · High | open – after 0820a, 0820b | tasks/0820-more-kinds-of-buildings.md |
 | 0820d | **More kinds of halls in the app** – lists, sets with pictures, Shuffle, tour, guide | worker | Sonnet · Medium | open – after 0820c | tasks/0820-more-kinds-of-buildings.md |
+| 0821 | **Crash at a mouse move after a window or panel opened or closed** (owner's crash log 22 Dec, `handler_panel`) – probably a panel still sliding when its area is closed; repeat, repair for all the app's windows, and Fresing Render comes back by itself after a crash | worker | Opus · High | open – can start (brief 22 Dec) | tasks/0821-crash-panel-moving.md |
 
 ## Done
 
