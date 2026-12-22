@@ -851,11 +851,18 @@ def _mezz_ok(d: dict) -> None:
                 raise WorkshopError(f"A stair has no setting \"{k}\".")
         if st.get("run", "out") not in MZ.RUNS:
             raise WorkshopError(f"A stair runs {', '.join(MZ.RUNS)}, not \"{st.get('run')}\".")
+        for k, choices in (("kind", MZ.STAIR_KINDS), ("side", MZ.SIDES)):                     # task 0820a
+            if st.get(k, choices[0]) not in choices:
+                raise WorkshopError(f"A stair's {k} is {', '.join(choices)}, not \"{st.get(k)}\".")
         for k in ("at", "width"):
             if k in st and not W._is_num(st[k]):
                 raise WorkshopError(f"A stair's {k} is a number in metres.")
     if d.get("rails", "free") not in MZ.RAILS:
         raise WorkshopError(f"A mezzanine's rails are {', '.join(MZ.RAILS)}, not \"{d.get('rails')}\".")
+    for k, choices, what in (("deck_kind", MZ.DECK_KINDS, "deck"), ("rail_kind", MZ.RAIL_KINDS, "railing"),
+                             ("support", MZ.SUPPORTS, "support")):                            # task 0820a
+        if d.get(k, choices[0]) not in choices:
+            raise WorkshopError(f"A mezzanine's {what} is {', '.join(choices)}, not \"{d.get(k)}\".")
 
 
 def add_mezzanine(scene, rid: str | None = None, side: str = "back", **settings) -> str:

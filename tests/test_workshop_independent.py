@@ -579,7 +579,8 @@ def test_part_names_are_the_parts_and_simple_is_the_shell(detail):
             assert part.kinds() <= set(W.KIND_IDS)
             assert part.tris() == sum(n - 2 for n in part.N)
             if detail == "simple":
-                assert part.kinds() <= shell, (name, pname, part.kinds() - shell)
+                glazed = {"glass"} if any(r.roof == "monitor" for r in ws.rooms) else set()      # task 0820a
+                assert part.kinds() <= shell | glazed, (name, pname, part.kinds() - shell)
                 assert pname.split(" ")[0] in ("wall", "node", "floor", "roof", "apron"), (name, pname)   # 0630a
         for r in ws.rooms:
             assert (f"roof {r.id}" in parts) == (r.roof != "open"), (name, r.id)
