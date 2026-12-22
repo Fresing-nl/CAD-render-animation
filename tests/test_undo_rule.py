@@ -65,6 +65,11 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "presence":
+        "Task 0822: saves a finished picture whose timer did not come; the scene that puts the logo on it is made and "
+        "removed before it ends, nothing of the model changes",
+    "save_picture":
+        "It writes a rendered picture to a file; the scene that puts the logo on it is removed before it ends",
     "ws_environment_save":
         "It writes a file into the asset library; the copies it makes in the project are removed before it ends",
     "blender_all":
