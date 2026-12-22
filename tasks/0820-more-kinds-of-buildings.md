@@ -37,7 +37,7 @@ Ten halls on an estate look like ten different halls, inside and outside, and a 
 
 # 0820b – New looks, and sets that belong together
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0624d merged; beside 0820a · **Area:** `core/workshop_looks.py`, `blender/maker_looks*.py`, tests
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (branch `claude/optimistic-hawking-172ocz`) · **Area:** `core/workshop_looks.py`, `blender/maker_looks*.py`, tests
 
 1. **More surfaces:** standing-seam and tiled roofs, green roof, solar panels, perforated and coloured panels, plaster, old painted brick, timber cladding, exposed concrete; floors: worn, stained, patched, tiles, wood blocks; walls inside: bare steel frame with cladding, painted lower half, whitewashed brick.
 2. **Sets:** old brick works, 1970s concrete, modern logistics hall, shipyard hall, farm shed, clean assembly hall, timber hall. One click sets walls, roof, floor, steel colour, lamps, doors and age together.

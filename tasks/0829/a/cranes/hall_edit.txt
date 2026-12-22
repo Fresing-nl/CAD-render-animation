@@ -1,0 +1,12 @@
+the x = 0 wall 6 m further out
+  before: hook ends at x 15.00 y 9.00 z 3.00; machine x 13.5..16.5, y 8..10, top 2.50; line 'Fits.', crash '', motions 1
+  after : hook ends at x 9.00 y 9.00 z 3.00; machine x 13.5..16.5, y 8..10, top 2.50; line 'Fits.', crash '', motions 1
+  page: []
+eaves 8 -> 11 m
+  before: hook ends at x 15.00 y 9.00 z 3.00; machine x 13.5..16.5, y 8..10, top 2.50; line 'Fits.', crash '', motions 1
+  after : hook ends at x 14.95 y 9.00 z 6.01; machine x 13.5..16.5, y 8..10, top 2.50; line 'Fits – see the lamps below.', crash '', motions 1
+  page: []
+eaves 8 -> 6 m
+  before: hook ends at x 15.00 y 9.00 z 3.00; machine x 13.5..16.5, y 8..10, top 2.50; line 'Fits.', crash '', motions 1
+  after : hook ends at x 15.00 y 9.00 z 1.00; machine x 13.5..16.5, y 8..10, top 2.50; line 'Fits.', crash '', motions 1
+  page: []

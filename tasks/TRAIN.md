@@ -9,17 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0732 · claude/zen-bohr-z02w4e · ea3a98f20c5f46935eea23ad9bff84ce7de3571f · run 51163363636 · queued 22 Dec 21:48
-task 0824 · claude/dazzling-faraday-ooe3y2 · 8302ed6f553d467810b51f1cd1e19896bfa84ecb · run 51161503834 · queued 22 Dec 21:50
-
-## On the train
-
-train 0.2.638 · train/0.2.638 · 24fdc8864f86ff507c380c22391fc16d32f40bd3 · tasks 0813 · started 22 Dec 21:39
-task 0813 · claude/exciting-pasteur-l57zkh · 1d59caba34212d8560a02f50b218620b52e7ff27 · run 51103975982 · queued 22 Dec 21:36
+task 0798 · claude/optimistic-cerf-ptulso · d04503b536317e37d27126d7b7460de73683eaa7 · run 51168625429 · queued 22 Dec 22:18
 
 ## Left the train
 
-- 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
 - 22 Dec 08:29 task 0657d sent back: a conflict with main in docs/guide/130-lifting.md – merge main into your branch, push, queue again
 - 22 Dec 08:29 task 0798 sent back: a conflict with main in tests/test_client_view_frozen.py, tests/test_guide_search.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
@@ -48,3 +41,5 @@ task 0813 · claude/exciting-pasteur-l57zkh · 1d59caba34212d8560a02f50b218620b5
 - 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
 - 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
 - 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
+- 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
+- 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)

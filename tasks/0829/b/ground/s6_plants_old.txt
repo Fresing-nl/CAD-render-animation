@@ -1,0 +1,26 @@
+mat FR plant bark
+mat FR plant grass_blade
+mat FR plant leaf
+mat FR plant leaf_bush
+mat FR plant leaf_crown
+mat FR plant needles
+mat FR plant rock
+l1 broadleaf 11
+l2 conifer 9
+l3 bush 102
+l4 grass 0
+l5 boulder 47
+STATE opened | bg SKY look PLAIN False env objects 0 | same places False {'broadleaf': 11, 'conifer': 9, 'bush': 102, 'grass': 0, 'boulder': 47} | shapes empty 0 of 78 | instances {'FR bush view': 102, 'FR view My prop': 47, 'FR broadleaf view': 11, 'FR conifer view': 9}
+STATE edit | bg SKY look PLAIN False env objects 0 | same places False {'broadleaf': 11, 'conifer': 9, 'bush': 102, 'grass': 0, 'boulder': 47} | shapes empty 0 of 78 | instances {'FR bush view': 102, 'FR view My prop': 47, 'FR broadleaf view': 11, 'FR conifer view': 9}
+STATE undo | bg SKY look PLAIN False env objects 0 | same places False {'broadleaf': 11, 'conifer': 9, 'bush': 102, 'grass': 0, 'boulder': 47} | shapes empty 0 of 78 | instances {'FR bush view': 102, 'FR view My prop': 47, 'FR broadleaf view': 11, 'FR conifer view': 9}
+STATE redo | bg SKY look PLAIN False env objects 0 | same places False {'broadleaf': 11, 'conifer': 9, 'bush': 102, 'grass': 0, 'boulder': 47} | shapes empty 0 of 78 | instances {'FR bush view': 102, 'FR view My prop': 47, 'FR broadleaf view': 11, 'FR conifer view': 9}
+STATE painted (places differ) | bg SKY look PLAIN False env objects 0 | same places False {'broadleaf': 11, 'conifer': 9, 'bush': 102, 'grass': 0, 'boulder': 47} | shapes empty 0 of 78 | instances {'FR bush view': 102, 'FR view My prop': 47, 'FR broadleaf view': 11, 'FR conifer view': 9}
+STATE undo paint | bg SKY look PLAIN False env objects 0 | same places False {'broadleaf': 11, 'conifer': 9, 'bush': 102, 'grass': 0, 'boulder': 47} | shapes empty 0 of 78 | instances {'FR bush view': 102, 'FR view My prop': 47, 'FR broadleaf view': 11, 'FR conifer view': 9}
+STATE saved | bg SKY look PLAIN False env objects 0 | same places False {'broadleaf': 11, 'conifer': 9, 'bush': 102, 'grass': 0, 'boulder': 47} | shapes empty 0 of 78 | instances {'FR bush view': 102, 'FR view My prop': 47, 'FR broadleaf view': 11, 'FR conifer view': 9}
+SIZE old 233 kB new 285 kB
+STATE reopened | bg SKY look PLAIN False env objects 0 | same places False {'broadleaf': 11, 'conifer': 9, 'bush': 102, 'grass': 0, 'boulder': 47} | shapes empty 0 of 78 | instances {'FR bush view': 102, 'FR view My prop': 47, 'FR broadleaf view': 11, 'FR conifer view': 9}
+own material kept True leftovers [] DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+
+Blender quit
+exit 0

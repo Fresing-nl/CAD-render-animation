@@ -773,6 +773,10 @@ fresing_render/            the Blender extension (Python package)
                            (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
                            `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
                            `set_up_test` = tour stop outdoor_plants, PC check scene.plants
+    maker_terrain_overlay.py  task 0732: when a terrain stroke is written – ``Writing``: at every mouse point, or (a write
+                           with its scene update takes 60 ms or more: ~11,000 parts and up) when the mouse rests 0.25 s and at
+                           the end, with ``Skin`` drawn over the maker's view until then (numbers only, nothing in bpy.data); an
+                           undo during a stroke puts the ground back first (``_undo_pre``)
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
                            door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;

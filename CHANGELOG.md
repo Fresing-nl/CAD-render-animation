@@ -5,6 +5,30 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.638 – 22 Dec 2026 – The terrain brush follows the mouse on a big model (0732) · Two slings in one line: some sets now get a lower rating (0824)
+
+### The terrain brush follows the mouse on a big model (task 0732)
+
+- **Surroundings maker > Outdoor, Shape and Paint:** on a big model a stroke follows the mouse at once. While you drag,
+  the change lies over the ground as a light see-through skin (paint: in the ground's own colour); the ground itself is
+  written when the mouse stands still for a moment and when you let go. A small model works as before. The finished
+  ground is the same.
+
+### Two slings in one line: some sets now get a lower rating (task 0824)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a leg made of **two slings in one line** (sling – shackle – sling) is now
+  rated by its weaker sling **at the leg's angle**. The app forgot the angle for the lower sling. Example, two legs of a
+  50 t sling with a 1 t sling below it: it read 2 t at any angle; it now reads 1.4 t up to 45° from the vertical and 1 t up
+  to 60°. With 3 or 4 legs it read 2 t too; it now reads 1.7 t at 30° and 1 t at 60°.
+- After **Put on the load** the upper sling gets the leg's real angle too; before, it counted as hanging straight down.
+- The shackles at the two ends of a sling in a basket on **two padeyes of a spreader** now count the sling's angle also when
+  the spreader itself hangs below another sling: 1 t shackles at 60° read 2 t, now 1 t.
+- Slings straight down from a **spreader** stay as they were.
+- The gear window names the slings that limit the set, for example "limited by the 2 lower round slings".
+- **Check your plans again** when a leg has two slings in line. The gear window and the sheet's gear list could be green
+  where they now turn amber or red. Press **Hang on the hook** again for such a load; most of them show the red line that
+  asks for it.
+
 ## 0.2.637 – 22 Dec 2026 – No more crash when windows and panels open or close (task 0821)
 
 - **Fixed:** the app could stop at the next mouse move after a window (Lead motions, Settings, Lifting gear …) was opened

@@ -57,6 +57,10 @@ Pick a brush in **2 Shape** and drag over the ground in the window's view; each 
 - **Hills…** covers the whole ground with soft hills: their height, how far apart they are, a seed for another
   pattern, and how much room is kept flat round the machine.
 
+On a big model the ground itself is written only when the mouse stands still for a moment and when you let go. Until
+then your change lies over it as a light see-through skin in the brush's colour (paint: in the ground's own colour), so
+the brush keeps up with the mouse. On a small model the ground changes at once.
+
 The same drag always gives the same ground – on any PC.
 
 <a id="terrain-paint"></a>

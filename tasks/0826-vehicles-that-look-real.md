@@ -1,6 +1,6 @@
 # 0826 – Vehicles that look real, of every kind (0826 study and proof, then 0826a – …)
 
-**Who:** worker · **Model:** Opus · effort High (new shapes; the way chosen here decides the look of all that follow) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new shapes; the way chosen here decides the look of all that follow) · **Status:** running (22 Dec) · **Branch:** `claude/jolly-rubin-2yy3wf`
 **Started by:** owner, 22 Dec 2026: "vehicle models for backgrounds should be modeled to be realistic. and all kinds of vehicles."
 **Area:** `tasks/0826/`, `tasks/0826_page/`; a prototype on the session's branch, never merged
 **Not:** driving, steering, paths (study 0598, waits for the owner's picks) · the cranes (0807) · parts to resize (0827)

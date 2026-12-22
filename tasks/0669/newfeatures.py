@@ -507,10 +507,10 @@ def a_terrain():
         runs = []
         for rep in range(REPS):
             t0 = time.perf_counter()
-            dabs, per, worst = O.timed_stroke(sc, [(x, y - 3.0 * rep) for x, y in path], brush=brush, radius=5.0,
-                                              strength=0.6)
+            r = O.timed_stroke(sc, [(x, y - 3.0 * rep) for x, y in path], brush=brush, radius=5.0, strength=0.6,
+                               live=True)                                   # (task 0732: as 0669 measured it)
             runs.append({"s": round((time.perf_counter() - t0) / len(path), 4),
-                         "extra": {"dabs": dabs, "ms a dab": per, "worst ms": worst}})
+                         "extra": {"dabs": r.dabs, "ms a point": r.point, "worst ms": r.worst}})
         record(f"terrain: {brush.lower()} stroke, one mouse point", runs, "30 points per stroke; s = a point", limit=0.1)
     if R["actions"]["terrain: paint stroke, one mouse point"]["median s"] > 0.1:
         ev.profile("terrain: paint stroke", lambda: O.timed_stroke(sc, path, brush="PAINT", radius=5.0, strength=0.6))
