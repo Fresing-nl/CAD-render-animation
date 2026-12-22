@@ -274,3 +274,27 @@ def test_a_minute_of_film_is_quick(rows, trip):
     resp = vm.response(L, B)
     took, y = yard.best(lambda: vm.ride_trip(rows, trip, t, resp), 3)
     assert yard.scaled(took, y) < 2.5
+
+
+# ---- what the independent tester found (22 Dec 2026) --------------------------------------------------------------------
+
+def test_pictures_far_apart_are_those_of_the_film(rows, trip):
+    t = np.arange(100.0, 400.0, 0.04)
+    resp = vm.response(L, B)
+    film = vm.ride_trip(rows, trip, t, resp)[1]
+    for step in (25, 250, 1500):
+        tr, r = vm.ride_trip(rows, trip, t[::step], resp)
+        assert len(tr) == len(r.roll) == len(t[::step])
+        assert np.degrees(np.abs(r.roll - film.roll[::step]).max()) < 0.01
+    eye = np.column_stack([np.linspace(0, 300, 7), np.zeros(7)])
+    assert len(vm.ride_trip(rows, trip, np.linspace(100, 160, 7), resp, eye, 200.0)[1].roll) == 7
+
+
+def test_far_too_long_or_not_a_number_is_refused(rows, trip):
+    with pytest.raises(ValueError, match="6 hours"):
+        vm.ride_trip(rows, trip, [0.0, 1e9], vm.response(L, B))
+    for kw in (dict(roll_period=0.0), dict(roll_period=1000.0), dict(strength=math.nan), dict(lam=math.inf)):
+        with pytest.raises(ValueError):
+            vm.response(L, B, **kw)
+    with pytest.raises(ValueError):
+        vm.response(math.nan, B)

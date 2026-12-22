@@ -1,6 +1,6 @@
 # TRACK-API – a vessel that sails: her line, her track, her motion
 
-Task 0839a, 22 Dec 2026. For **0839b** (Blender: Build, the line drawn, things on board), **0839c** (kinds, panel),
+Task 0839a, 22 Dec 2026 (version 2: after the independent test). For **0839b** (Blender: Build, the line drawn, things on board), **0839c** (kinds, panel),
 **0838a** (the wake) and **0843** (recording, driving). Pure Python + NumPy, no Blender, nothing stored.
 
 | File | What |
@@ -65,13 +65,16 @@ any order, also before and after the line, `.before(first, seconds)`.
 
 - Her **pivot** (3/8 of the length from the bow, ahead and astern) runs on the line and does not slip; her middle and
   stern swing out. So a line drawn by the user is the pivot's line; at a point she passes, `px, py` is on it.
-- Too tight a corner: seven ways of rounding it are sailed, the closest that comes back on the line is taken. She may be
-  far beside a hairpin she cannot make (up to about two turning radii): `notes` and `tight` say so.
+- Too tight a corner: up to seven ways of rounding it are sailed, the closest that comes back on the line is taken. She
+  may be far beside a hairpin she cannot make (up to about two turning radii; more when the next corner comes before she
+  is back): `notes` and `tight` say so. When there is too little room after the last corner she ends **beside the last
+  point** (a note "She ends 145 m beside point 3"), and an astern piece starts from where she really is.
 - A current: she steers into it, the speed over the ground stays as asked (within `top_speed` through the water). The
   angle belongs to the speed she sails at there and stays while she slows down, waits or starts: **the turn limit holds
   while she sails; at less than that her thrusters help**. Where she changes speed in a turn in a current the turn can be
-  a few percent over the limit; a current near her own speed gives more, and a note. A current stronger than she sails is
-  refused.
+  up to about 15 % over the limit for a moment. A current that carries her along at more than half her speed over the
+  ground: thrusters again (more over the limit, and a note). A current stronger than she sails is refused.
+- `ends="sailing"` in the middle of a turn: she straightens out over one turning radius, then goes straight on.
 - The curve: a 2 km straight beside a 22 m span still bows about 2 m (three helper points, as DRIVE-API settled).
 
 ## Motion
@@ -89,6 +92,10 @@ any order, also before and after the line, `.before(first, seconds)`.
   `surroundings._camera_centre`: the camera's place, held within near / 2), `near` = the reach the sea was made with
   (`max(40, 5 × machine size)`). She then rides only the waves drawn at her place. Leave both out for the vessel the
   camera is with.
+- Lying still all along leaves out the waves too small to see, as today; a trip that sails at any time keeps them: the
+  same minute at a quay differs by up to 2 % of the motion between the two.
+- `ride` wants its times in order, at most a few tenths of a second apart; `ride_trip` takes any step (it works out the
+  way between them) and one time alone. More than 6 hours is refused.
 - `vm.planing(speed, length)`: a fast boat over Froude number 0.6 – the motion is then a guess; the panel may say so.
 - `steady(rows, resp, x, y, psi, vel, t)` = the sum of sines on a straight line (for a rig with sine modifiers).
 - Keys: one per frame for x, y, psi, heave, roll, pitch is enough (linear between them: under 0.001° at 25 fps for an 85 m ship).

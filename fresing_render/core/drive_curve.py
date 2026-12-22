@@ -39,6 +39,8 @@ FINE = 0.25                  # m: … and at least this fine near …
 FINE_MAX = 2000              # … but never more pieces per span than this
 STILL = 1e-9                 # the cubic's speed (m per m of chord) below which it has no direction (a turn back)
 KAPPA_MAX = 1e6              # 1/m: what a turn back on the spot counts as
+BACK = 2.0                   # rad between two table rows: a turn back that lies between them
+FAR = 1e7                    # m: farther out is a slip of the hand, not a path
 
 _GX, _GW = np.polynomial.legendre.leggauss(6)
 _GX, _GW = 0.5 * (_GX + 1.0), 0.5 * _GW
@@ -60,13 +62,19 @@ class Tight:
 def clean(points, closed: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """(points without doubles n x 2, for each given point the row it became). Refuses what is no path."""
     rows = []
+    try:
+        points = list(points)
+    except TypeError:
+        raise PathError("A path needs at least two different points.") from None
     for i, p in enumerate(points):
         try:
             x, y = float(p[0]), float(p[1])
-        except (TypeError, ValueError, IndexError):
+        except (TypeError, ValueError, IndexError, KeyError, OverflowError):
             x = y = math.nan
         if not (math.isfinite(x) and math.isfinite(y)):
             raise PathError(f"Path point {i + 1} is not a number – move or delete it.")
+        if max(abs(x), abs(y)) > FAR:
+            raise PathError(f"Path point {i + 1} lies too far away – move or delete it.")
         rows.append((x, y))
     keep, index = [], []
     for x, y in rows:
@@ -87,7 +95,10 @@ def clean(points, closed: bool = False) -> tuple[np.ndarray, np.ndarray]:
 def _direction(d, which: str):
     if d is None:
         return None
-    x, y = float(d[0]), float(d[1])
+    try:
+        x, y = float(d[0]), float(d[1])
+    except (TypeError, ValueError, IndexError, KeyError, OverflowError):
+        x = y = math.nan
     n = math.hypot(x, y)
     if not math.isfinite(n) or n <= 0.0:
         raise PathError(f"The path's {which} direction is not a direction.")
@@ -119,6 +130,22 @@ def _with_helpers(P: np.ndarray, closed: bool) -> tuple[np.ndarray, np.ndarray]:
     return np.array(out), np.array(own, int)
 
 
+def _banded(A, rhs):
+    """``np.linalg.solve`` for a matrix with only the diagonal and its two neighbours, in one pass down and up."""
+    low, mid, up = np.diag(A, -1).tolist(), np.diag(A).tolist(), np.diag(A, 1).tolist()
+    x, y = rhs[:, 0].tolist(), rhs[:, 1].tolist()
+    for i in range(1, len(mid)):
+        f = low[i - 1] / mid[i - 1]
+        mid[i] -= f * up[i - 1]
+        x[i] -= f * x[i - 1]
+        y[i] -= f * y[i - 1]
+    x[-1], y[-1] = x[-1] / mid[-1], y[-1] / mid[-1]
+    for i in range(len(mid) - 2, -1, -1):
+        x[i] = (x[i] - up[i] * x[i + 1]) / mid[i]
+        y[i] = (y[i] - up[i] * y[i + 1]) / mid[i]
+    return np.column_stack([x, y])
+
+
 def _tangents(P: np.ndarray, start, end, closed: bool) -> tuple[np.ndarray, np.ndarray]:
     """(derivative per metre of chord at every point, chord lengths): the C2 system."""
     n = len(P)
@@ -141,7 +168,7 @@ def _tangents(P: np.ndarray, start, end, closed: bool) -> tuple[np.ndarray, np.n
             A[-1, -1], rhs[-1] = 1.0, end
         else:
             A[-1, -2], A[-1, -1], rhs[-1] = 1.0, 2.0, 3 * d[-1] / h[-1]
-    return np.linalg.solve(A, rhs), h
+    return (np.linalg.solve(A, rhs) if closed else _banded(A, rhs)), h
 
 
 class Curve:
@@ -188,6 +215,12 @@ class Curve:
         sp, w = np.append(self._span, last[0].astype(int)), np.append(self._w, last[1])
         self._tab_h = np.unwrap(self._raw_heading(sp, w))
         self._tab_k = self._kappa(sp, w)
+        # a turn so sharp that it lies between two rows (a line back over itself: no bend on either side of it)
+        turn = np.diff(self._tab_h)
+        k = np.where(np.abs(turn) > BACK, np.copysign(KAPPA_MAX, turn), turn / np.maximum(np.diff(self._s), 1e-12))
+        hidden = np.abs(k) > np.maximum(2.0 * np.maximum(np.abs(self._tab_k[:-1]), np.abs(self._tab_k[1:])), 1e-4)
+        for q in (slice(None, -1), slice(1, None)):
+            self._tab_k[q] = np.where(hidden, k, self._tab_k[q])
 
     # ---- the cubic ------------------------------------------------------------------------------------------------
     def _d0(self, i, w):
@@ -273,7 +306,10 @@ class Curve:
 
     def locate(self, xy, near=None, window: float = 8.0) -> tuple[float, float]:
         """(s of the nearest place on the curve, metres from it); ``near``: look only within ``window`` m of that s."""
-        p = np.array((float(xy[0]), float(xy[1])))
+        try:
+            p = np.array((float(xy[0]), float(xy[1])))
+        except (TypeError, ValueError, IndexError, KeyError, OverflowError):
+            p = np.array((math.nan, math.nan))
         if not np.isfinite(p).all():
             raise PathError("That place is not a number.")
         lo, hi = 0.0, self.length

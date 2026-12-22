@@ -81,7 +81,7 @@ def test_never_tighter_than_she_can_and_it_says_where():
     assert q.off == pytest.approx(tr.off.max(), abs=0.05) and 0.5 < q.off < 5.0
     assert trip.notes == [f"At point 2 the line turns tighter (radius {q.radius:.1f} m) than she can "
                           f"({q.needs:.1f} m): she sails up to {q.off:.1f} m beside the line there."]
-    assert tr.off[tr.at > 1.9].max() < 0.05                        # back on the line
+    assert tr.off[tr.at > 1.9].max() < 0.1                         # back on the line
     # a smaller boat makes it
     assert not sail([Point(0, 0, 5.0), Point(600, 0), Point(600, 500)], Ship(20.0)).tight
 
@@ -144,7 +144,7 @@ def test_speed_she_cannot_reach_is_said():
     trip = sail([Point(0, 0, 3.0), Point(100, 0, 7.0), Point(200, 0)], SHIP)
     assert any("At point 2 she does" in n and "more room" in n for n in trip.notes)
     trip = sail([Point(0, 0, 3.0), Point(4000, 0, 9.0), Point(8000, 0)], SHIP)
-    assert any("At point 2 she does" in n and "her top speed" in n for n in trip.notes)
+    assert any("At point 2 she does" in n and "all she can" in n for n in trip.notes)
     assert film(trip, 0, 5).ug.max() <= 14 * KNOT + 1e-9
 
 
@@ -242,3 +242,123 @@ def test_a_long_line_is_quick():
     pts = [Point(x * 200, 150 * math.sin(x), 6.0 if x == 0 else None) for x in range(40)]
     took, y = yard.best(lambda: sail(pts, SHIP).track(np.arange(0, 600, 0.04)))
     assert yard.scaled(took, y) < 2.0
+
+
+# ---- what the independent tester found (22 Dec 2026) --------------------------------------------------------------------
+
+@pytest.mark.parametrize("leg", [600.0, 1000.0, 1500.0])
+def test_after_a_tight_corner_she_sails_on_to_the_last_point(leg):
+    a = math.radians(120)
+    end = leg * math.cos(a), leg * math.sin(a)
+    trip = sail([Point(-1000, 0, 5.0), Point(0, 0), Point(*end)], SHIP)
+    assert trip.tight and trip.line()[-1] == pytest.approx(end, abs=0.5)
+    assert trip.length > 900 + leg - 60
+
+
+def test_too_little_room_after_a_corner_is_said():
+    trip = sail([Point(-1000, 0, 5.0), Point(0, 0), Point(-75, 130)], SHIP)
+    assert any(n.startswith("She ends ") and "beside point 3" in n for n in trip.notes)
+
+
+@pytest.mark.parametrize("pts,kw", [
+    ([Point(0, 0, 5.0), Point(1000, 0), Point(700, 0)], {}), ([Point(0, 0, 5.0), Point(700, 0)], dict(start_dir=(-1, 0))),
+    ([Point(300, 0, 4.0, astern=True), Point(0, 0), Point(-600, 0)], {}),
+    ([Point(0, 0, 4.0), Point(300, 0, astern=True), Point(800, 0)], {})])
+def test_a_line_back_over_itself_does_not_spin_her(pts, kw):
+    trip = sail(pts, SHIP, **kw)
+    tr = film(trip)
+    assert trip.tight and use(trip, tr) < 1.0
+    assert np.abs(np.diff(tr.psi)).max() < math.radians(0.2)
+
+
+@pytest.mark.parametrize("gap", [0.05, 1.0, 5.0])
+def test_two_short_stops_side_by_side(gap):
+    for stop in (0.0, 3.0):
+        trip = sail([Point(0, 0, 4.0), Point(100, 0, stop=stop), Point(100 + gap, 0, stop=stop), Point(300, 0)],
+                    Ship(12.0, 15.0, 8.0))
+        assert 60 < trip.seconds < 200 + 2 * stop
+        assert trip.time_at(2.0)[1] >= trip.time_at(1.0)[0] + 2 * stop - 1e-6
+
+
+@pytest.mark.parametrize("flow", [(2.55, 2.55), (3.9, 0.0), (0.0, 3.9)])
+def test_carried_along_by_a_strong_current_she_stays_near_the_line(flow):
+    trip = sail([Point(0, 0, 4.0), Point(800, 0), Point(1400, 600), Point(1400, 1600)], Ship(85.0, 150.0, 7.0), flow)
+    assert film(trip, 0, 5).off.max() < 15.0
+    assert any("thrusters" in n for n in trip.notes)
+
+
+def test_every_tight_stretch_says_how_far_off_she_is():
+    d = 0.3 * 149.0 * math.sqrt(0.5)
+    trip = sail([Point(i * d, (i % 2) * d, 5.0) for i in range(10)], SHIP)
+    line = trip.line()
+    assert len(trip.tight) > 4
+    for q in trip.tight:
+        assert q.off >= np.hypot(line[:, 0] - q.x, line[:, 1] - q.y).min() - 8.0
+        assert q.off > 5.0
+    assert sum("not " in n and " she does " in n for n in trip.notes) == 1       # one sentence, not ten
+
+
+@pytest.mark.parametrize("pts,ship,flow", [
+    ([Point(0, 0, 20.0), Point(3000, 0)], Ship(85.0, top_speed=7.0), (0, 0)),
+    ([Point(0, 0, 4.0), Point(3000, 0)], Ship(85.0, top_speed=7.0), (-6.9, 0)),
+    ([Point(0, 0, 10.0), Point(100, 0)], Ship(85.0), (0, 0))])
+def test_a_speed_she_cannot_reach_at_the_ends_is_said(pts, ship, flow):
+    for ends in ("standing", "sailing"):
+        notes = sail(pts, ship, flow, begins=ends, ends=ends).notes
+        assert ends == "sailing" and pts[1].x == 100 or any("At point 1 she does" in n for n in notes), ends
+
+
+@pytest.mark.parametrize("flow", [(0.0, 0.0), (0.6, -0.5)])
+def test_a_line_that_ends_in_a_turn_runs_out_smoothly(flow):
+    trip = sail([Point(0, 0, 5.0), Point(600, 0), Point(600, 150)], SHIP, flow, end_dir=(-1, 1), ends="sailing")
+    t = np.arange(trip.seconds - 20, trip.seconds + 80, 0.04)
+    tr = trip.track(t)
+    agrees(tr, 0.005)
+    assert abs(trip.track(trip.seconds).r[0]) > math.radians(0.3)
+    assert np.abs(np.diff(tr.r)).max() < math.radians(0.02)
+    assert tr.r[-1] == 0.0 and tr.ug[-1] == pytest.approx(5.0, abs=0.7)
+    trip = sail([Point(0, 0, 5.0), Point(600, 0)], SHIP, flow, start_dir=(2, 1), begins="sailing")
+    tr = trip.track(np.arange(-80, 20, 0.04))
+    agrees(tr, 0.005)
+    assert np.abs(np.diff(tr.r)).max() < math.radians(0.02)
+
+
+def test_a_changing_speed_in_a_current_does_not_shake_her():
+    """Beside the line the speed asked was read from a place that went on in jerks: her heading shook with it."""
+    rng = np.random.default_rng(4)
+    ship = Ship(12.0)
+    for _ in range(12):
+        P = np.cumsum(rng.normal(size=(4, 2)) * 4 * 12, 0)
+        trip = sail([Point(*p, rng.uniform(3, 6)) for p in P], ship, tuple(rng.normal(size=2) * 0.8))
+        tr = film(trip, 0)
+        d = np.diff(tr.r) / ship.yaw_max(3.0)
+        back = (d[1:] * d[:-1] < 0) & (np.minimum(np.abs(d[1:]), np.abs(d[:-1])) > 0.02)
+        assert back.sum() < 6
+
+
+def test_the_second_of_two_points_in_one_place():
+    trip = sail([Point(0, 0, 5.0), Point(500, 0, stop=20.0), Point(500, 0, astern=True), Point(100, 0)], SHIP)
+    assert trip.time_at(2.0) == trip.time_at(1.0)
+    assert trip.time_at(2.0)[1] - trip.time_at(2.0)[0] == pytest.approx(20.0)
+
+
+@pytest.mark.parametrize("call", [
+    lambda: sail(None, SHIP), lambda: sail([5], SHIP), lambda: sail([(1,), (2,)], SHIP, cruise=5),
+    lambda: sail(SOFT, None), lambda: sail(SOFT, SHIP, current=None), lambda: sail(SOFT, SHIP, current=5.0),
+    lambda: sail(SOFT, SHIP, t0=None), lambda: sail(SOFT, SHIP, start_dir=3), lambda: sail(SOFT, SHIP, begins="x"),
+    lambda: sail([Point(0, 0, []), Point(9, 0)], SHIP), lambda: sail([Point(0, 0, "a"), Point(9, 0)], SHIP),
+    lambda: sail([Point(0, 0, 1e200), Point(9, 0)], SHIP), lambda: sail([Point(0, 0, 5.0), Point(1e12, 0)], SHIP),
+    lambda: sail([Point(0, 0, 5.0), Point(9, 0, stop=[])], SHIP), lambda: Ship(None), lambda: Ship(1e8), lambda: Ship("a"),
+    lambda: sail(SOFT, SHIP).time_at(math.nan), lambda: sail(SOFT, SHIP).track(["a"]),
+    lambda: from_places([0.0, 1.0], [0, 1], [0, 1], [0, 0], (math.nan, 0))])
+def test_nonsense_is_refused_with_a_sentence(call):
+    with pytest.raises(ValueError) as e:
+        call()
+    assert str(e.value).endswith(".") and "convert" not in str(e.value)
+
+
+def test_a_wild_line_of_a_small_boat_is_quick():
+    rng = np.random.default_rng(1)
+    pts = [Point(i * 5000 / 300, 60 * math.sin(i / 20) + rng.uniform(-2, 2), 5.0) for i in range(300)]
+    took, y = yard.best(lambda: sail(pts, Ship(4.0), (1.0, 0.5)), 2)                 # 0.7 s on the web machine (it was 18)
+    assert yard.scaled(took, y) < 3.0

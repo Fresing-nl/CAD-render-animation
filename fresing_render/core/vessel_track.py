@@ -31,7 +31,7 @@ thrusters do the rest), so she never swings round at a stop. ``u``, ``v`` are th
 over the ground (the waves she meets).
 
 **Before and after the line:** ``begins`` / ``ends`` "standing" (she lies there) or "sailing" (she comes from, goes on,
-straight ahead at that speed). A trip answers for any time, so a film may start in the middle of a turn.
+straight ahead at that speed; a bend the line ends with is taken off over one turning radius). A trip answers for any time, so a film may start in the middle of a turn.
 """
 from __future__ import annotations
 
@@ -50,10 +50,30 @@ STOP_LENGTHS = 4.0               # stopping way from 10 kn in ship lengths when 
 MIN_SPEED = 0.05                 # m/s: slower than this is not sailing (DRIVE-API)
 SWING = math.radians(1.0)        # rad/s: turning on the spot where nothing else is known
 STEP = 1.0 / 80.0                # of the turning radius: how finely her line is worked out
-MAX_ROWS = 400_000
+MAX_ROWS = 150_000
+LONGEST, FASTEST = 1000.0, 100.0   # m, m/s: more is a slip of the hand
 SLOW = 0.25                      # below twice this share of her speed over the ground the water's part along her way
 #                                  no longer turns her further into the current (she would swing round)
 TIGHT_MARGIN = 0.995             # she sails at most this share of the tightest turn
+
+
+def _num(v, what: str) -> float:
+    """``v`` as a number, or a sentence: "``what`` is not a number."."""
+    try:
+        out = float(v)
+    except (TypeError, ValueError, OverflowError):
+        out = math.nan
+    if not math.isfinite(out):
+        raise PathError(f"{what} is not a number.")
+    return out
+
+
+def _pair(v, what: str) -> tuple[float, float]:
+    try:
+        x, y = v
+    except (TypeError, ValueError):
+        raise PathError(f"{what} is not a number.") from None
+    return _num(x, what), _num(y, what)
 
 
 @dataclass(frozen=True)
@@ -81,12 +101,14 @@ class Ship:
     def __post_init__(self):
         put = object.__setattr__
         for k in ("length", "turn_radius", "top_speed", "spin", "accel", "decel", "pivot"):
-            v = float(getattr(self, k))
-            if not math.isfinite(v) or v < 0.0:
-                raise PathError(f"The ship's {k.replace('_', ' ')} is not a usable number.")
+            v = _num(getattr(self, k), f"The ship's {k.replace('_', ' ')}")
+            if v < 0.0:
+                raise PathError(f"The ship's {k.replace('_', ' ')} is below zero.")
             put(self, k, v)
         if self.length <= 0.0:
             raise PathError("The ship has no length.")
+        if self.length > LONGEST:
+            raise PathError(f"The ship is longer than {ut.m(LONGEST)}.")
         usual = (10.0 * KNOT) ** 2 / (2.0 * STOP_LENGTHS * self.length)
         put(self, "turn_radius", self.turn_radius or TURN_LENGTHS * self.length)
         put(self, "decel", self.decel or usual)
@@ -155,7 +177,11 @@ class Tight:
 def from_places(t, x, y, psi, current=(0.0, 0.0)) -> Track:
     """A track from places and headings alone (a recorded drive): the speeds are worked out from them. Doubled times
     are not allowed; one row stands still."""
-    t, x, y, psi = (np.atleast_1d(np.asarray(a, float)).copy() for a in (t, x, y, psi))
+    current = _pair(current, "The current")
+    try:
+        t, x, y, psi = (np.atleast_1d(np.asarray(a, float)).copy() for a in (t, x, y, psi))
+    except (TypeError, ValueError):
+        raise PathError("The track has a place that is not a number.") from None
     if not (len(t) == len(x) == len(y) == len(psi)) or not len(t):
         raise PathError("The track's times, places and headings do not belong together.")
     if not all(np.isfinite(a).all() for a in (t, x, y, psi)):
@@ -225,11 +251,37 @@ class _Leg:
         d = 1e-4
         crab, w = _into_current(course, g, self.cur)
         turn = 1.0 + (_into_current(course + d, g, self.cur)[0] - _into_current(course - d, g, self.cur)[0]) / (2 * d)
-        yaw = self.ship.yaw_max(w) / g
+        yaw = self.ship.yaw_max(np.maximum(w, 2 * SLOW * g)) / g     # (carried along: her thrusters hold her, ``_slips``)
         if self.changes:                     # a change of speed turns her in a current as well: keep room for it
             left = np.abs(self.cur[1] * np.cos(course) - self.cur[0] * np.sin(course))
             yaw = np.maximum(yaw - left * self.changes / (np.maximum(w, MIN_SPEED) ** 2 * g), 0.3 * yaw)
         return TIGHT_MARGIN * yaw / np.maximum(np.abs(turn), 1e-3)
+
+
+    def bend_at(self, asked: float, course: float) -> float:
+        """``bend_max`` for one place (``asked``: the speed asked there), in plain numbers: ten times as quick."""
+        ship, (cx, cy) = self.ship, self.cur
+        c, s = math.cos(course), math.sin(course)
+        along, left = cx * c + cy * s, cy * c - cx * s
+        g = asked
+        if ship.top_speed:
+            top = ship.top_speed
+            g = min(g, along + math.sqrt(max(top * top - left * left, 0.0)) if abs(left) <= top else 0.0)
+        g = max(g, MIN_SPEED)
+        a, f = g - along, SLOW * g
+        if a >= 2 * f:
+            held, slope = a, left
+        else:                                                # (d along / d course = left, d left / d course = -along)
+            held, slope = f + max(a, 0.0) ** 2 / (4 * f), left * max(a, 0.0) / (2 * f)
+        # crab = atan2(-left, held); held falls by ``slope`` per radian of course
+        turn = 1.0 + (held * along - left * slope) / (held * held + left * left)
+        w = math.hypot(a, left)
+        helm = max(w, 2 * SLOW * g)
+        cruise = 0.75 * ship.top_speed if ship.top_speed else 10.0 * KNOT
+        yaw = (helm / ship.turn_radius + ship.spin * max(0.25, 1.0 - helm / cruise)) / g
+        if self.changes:
+            yaw = max(yaw - abs(left) * self.changes / (max(w, MIN_SPEED) ** 2 * g), 0.3 * yaw)
+        return TIGHT_MARGIN * yaw / max(abs(turn), 1e-3)
 
 
 # ---- the line she really sails ---------------------------------------------------------------------------------------
@@ -269,15 +321,16 @@ def _target(leg: _Leg, z0: float, z1: float, bad0: float, bad1: float, w: float,
 
 def _follow(leg: _Leg, tgt, start, bad1: float, R: float, ds: float, to_end: bool):
     """Sail after a target line from ``start`` (x, y, course, curvature), never turning tighter than she can: line of
-    sight on a point ahead, plus the target's own bend; her helm goes over in a quarter of the turning radius. The place
+    sight on a point ahead, plus the target's own bend; her helm goes over in a quarter of the turning radius ``R``. The place
     on the target she steers for always moves on (at least a quarter of her own way), so a loop too small for her is left
-    behind. Rows (s asked, x, y, course, curvature) and whether she came back on it."""
+    behind. Rows (s asked, x, y, course, curvature), whether she came back on it, and whether the target ended first."""
     s, q, th, ka = tgt
     ahead = 1.2 * R
     gain = 4.0 / ahead
     x, y, a, k = start
     i, last, pull, step = 0, len(s) - 1, 0.0, s[1] - s[0]
-    fixed = None if leg.flows else {}
+    fixed = None if leg.flows else leg.bend_max(s, th).tolist()
+    asked = leg.asked(s).tolist()
     rows = []
     most = int(3 * (s[-1] - s[0]) / ds + 40 * R / ds)
     qx, qy = q[:, 0], q[:, 1]
@@ -297,22 +350,17 @@ def _follow(leg: _Leg, tgt, start, bad1: float, R: float, ds: float, to_end: boo
         bend = float(ka[i])
         turn = max(-1.0 / R, min(1.0 / R, bend)) if abs(bend) * R > 3.0 else bend
         want = turn * math.cos(turned) / max(1.0 - turn * off, 0.2) - gain * _wrap(turned + math.atan(off / ahead))
-        if fixed is None:
-            lim = float(leg.bend_max(s[i], a))
-        else:
-            lim = fixed.get(i)
-            if lim is None:
-                lim = fixed[i] = float(leg.bend_max(s[i], a))
+        lim = leg.bend_at(asked[i], a) if fixed is None else fixed[i]
         helm = 4.0 * lim * ds / R
         rows.append((float(s[i]) + along * (abs(along) < ds), x, y, a, k))
         goes = max(-lim, min(lim, max(k - helm, min(k + helm, want))))
         if i < last and s[i] > bad1 and abs(off) < 3e-4 * R and abs(turned) < 3e-4 and abs(k - bend) < 0.02 / R:
-            return rows, True
+            return rows, True, False
         d = ds
         if i >= last - 1:
             left = (qx[last] - x) * math.cos(th[last]) + (qy[last] - y) * math.sin(th[last])
             if left <= 1e-6:
-                return rows, to_end
+                return rows, to_end, True
             d = min(ds, max(left / max(math.cos(a - th[last]), 0.2), 1e-6))
         goes = k + (goes - k) * d / ds
         k1, k2 = 0.75 * k + 0.25 * goes, 0.25 * k + 0.75 * goes          # the bend grows evenly over the step
@@ -322,7 +370,7 @@ def _follow(leg: _Leg, tgt, start, bad1: float, R: float, ds: float, to_end: boo
             y += chord * math.sin(a + kk * d / 4)
             a += kk * d / 2
         k = goes
-    return rows, False
+    return rows, False, True
 
 
 def _beside(curve: Curve, s, x, y, R: float):
@@ -341,8 +389,10 @@ def _beside(curve: Curve, s, x, y, R: float):
 
 
 def _marks(curve: Curve, more=()):
-    """The places (s) of the curve's own points, and ``more``: rows of a table, so that a point is met exactly."""
-    return np.union1d(curve.at_to_s(np.arange(float(len(curve.points)))), more)
+    """The places (s) of the curve's own points, and ``more``: rows of a table, so that a point is met exactly; and the
+    middles between them, so that she can sail from one stop to the next."""
+    s = np.union1d(curve.at_to_s(np.arange(float(len(curve.points)))), more)
+    return np.union1d(s, (s[1:] + s[:-1]) / 2)
 
 
 def _sailed(leg: _Leg, R: float):
@@ -362,7 +412,8 @@ def _sailed(leg: _Leg, R: float):
     if not over.any():
         return np.column_stack([s, way, p, a, k, np.zeros(len(s))]), []
     e = np.flatnonzero(np.diff(np.concatenate([[0], over.astype(int), [0]])))
-    bad = [(float(tab[i]), float(tab[j - 1]), i, j) for i, j in zip(e[::2], e[1::2])]
+    most = leg.bend_max(tab, ta)
+    bad = [(float(tab[i]), float(tab[j - 1]), i, j, float(1.0 / most[i:j].min())) for i, j in zip(e[::2], e[1::2])]
     parts, tight = [], []
     done = 0.0                                                   # asked metres worked out so far
     lean = np.zeros(3)                                           # what is left of (x, y, course) where she came back
@@ -381,37 +432,46 @@ def _sailed(leg: _Leg, R: float):
         z0 = max(bad[b][0] - 3.5 * R, done)
         reach = 12.0
         while True:
-            z1 = min(bad[b][1] + reach * R, c.length)
+            # the circle she can sail round there: in a current far wider than her own
+            wide = min(max(q[4] for q in bad[first:b + 1]), 20 * R)
+            z1 = min(bad[b][1] + reach * wide, c.length)
             while b + 1 < len(bad) and bad[b + 1][0] - 3.5 * R < z1 + 4 * R:
                 b += 1
-                z1 = min(bad[b][1] + reach * R, c.length)
+                wide = min(max(wide, bad[b][4]), 20 * R)
+                z1 = min(bad[b][1] + reach * wide, c.length)
+            z0 = max(min(z0, bad[first][0] - 3.5 * wide), done)
             to_end = z1 >= c.length
             start = plain(z0, z0)[0]
             most = float(leg.bend_max(z0, start[3]))             # (a leg may begin with a bend she cannot sail)
             start[4] = max(-most, min(most, start[4]))
             best = None
-            for w in (0.0, 0.25, 0.5, 0.75, 1.0, 1.4, 2.0):
-                tgt = _target(leg, z0, z1, bad[first][0], bad[b][1], w * R, ds, R)
-                rows, back = _follow(leg, tgt, tuple(start[1:5]), bad[b][1] + (w + 1.5) * R, R, ds, to_end)
-                rows = np.array(rows)
-                off = _beside(c, rows[:, 0], rows[:, 1], rows[:, 2], R)
-                miss = off[-1] if to_end else 0.0
-                score = (not back, float(off.max()) + miss)
-                if best is None or score < best[0]:
-                    best = (score, rows, off)
+            for own in ((R,) if wide < 1.2 * R else (R, wide)):
+                far = (z1 - z0) / own                            # a long wild line is sailed in bigger steps
+                fine = max(ds, own * STEP * min(3.0, max(1.0, far / 120.0)))
+                for w in ((0.0, 0.25, 0.5, 0.75, 1.0, 1.4, 2.0) if far < 200.0 else (0.0, 0.5, 1.4)):
+                    tgt = _target(leg, z0, z1, bad[first][0], bad[b][1], w * own, fine, own)
+                    rows, back, ended = _follow(leg, tgt, tuple(start[1:5]), bad[b][1] + (w + 1.5) * own, own, fine,
+                                                to_end)
+                    rows = np.array(rows)
+                    off = _beside(c, rows[:, 0], rows[:, 1], rows[:, 2], own)
+                    score = (not back, float(off.max()) + (off[-1] if ended else 0.0))
+                    if best is None or score < best[0]:
+                        best = (score, rows, off, ended)
             if not best[0][0] or to_end:
                 break
             reach *= 1.6
+        to_end = best[3] and to_end                              # (back on her line before its end: it goes on)
         rows, off = best[1], best[2]
         some = bad[first:b + 1]                              # each stretch owns the rows nearest to it
         mids = np.array([(p_[1] + q_[0]) / 2 for p_, q_ in zip(some[:-1], some[1:])])
         owner = np.searchsorted(mids, rows[:, 0])
-        for own, (lo, hi, i, j) in enumerate(some):
+        for own, (lo, hi, i, j, _need) in enumerate(some):
             mine = off[owner == own]
             m = i + int(np.argmax(tk[i:j]))
             q = c.point(tab[m])
+            past = float(np.hypot(rows[:, 1] - q[0], rows[:, 2] - q[1]).min()) - fine        # she passes it this far off
             tight.append((lo, hi, float(1.0 / tk[m]), float(1.0 / leg.bend_max(tab[m], ta[m])),
-                          float(mine.max()) if len(mine) else 0.0,
+                          max(float(mine.max()) if len(mine) else 0.0, past),
                           float(q[0]), float(q[1])))
         if z0 > done:
             r = plain(done, z0)
@@ -470,12 +530,17 @@ class Trip:
 
     def time_at(self, at: float) -> tuple[float, float]:
         """(when she comes to, when she leaves) the place ``at`` of the line (0 = the first point)."""
-        a = self._n["at"]
+        at, a = _num(at, "The place on the line"), self._n["at"]
+        first, last = self._n["places"]                               # a doubled point is where the first of them is
+        for lo, hi in zip(first, last):
+            if lo < at <= hi:
+                at = lo
         i = int(np.clip(np.searchsorted(a, float(at) - 1e-9), 0, len(a) - 1))
         j = int(np.clip(np.searchsorted(a, float(at) + 1e-9, side="right") - 1, 0, len(a) - 1))
         if j >= i:
             return float(self._n["arr"][i]), float(self._n["dep"][j])
-        f = (float(at) - a[j]) / (a[i] - a[j])
+        from_ = float(last[np.flatnonzero(first == a[j])[0]]) if a[j] in first else a[j]
+        f = min(max((at - from_) / (a[i] - from_), 0.0), 1.0)
         t = float(self._n["dep"][j] + f * (self._n["arr"][i] - self._n["dep"][j]))
         return t, t
 
@@ -489,7 +554,10 @@ class Trip:
 
     def track(self, times) -> Track:
         """Where she is at every one of ``times`` (s; any times, one or many, also before and after the line)."""
-        t = np.atleast_1d(np.asarray(times, float)).ravel()
+        try:
+            t = np.atleast_1d(np.asarray(times, float)).ravel()
+        except (TypeError, ValueError):
+            t = np.array([math.nan])
         if not np.isfinite(t).all():
             raise PathError("A time of the film is not a number.")
         n, m = self._n, len(self._n["q"])
@@ -529,14 +597,13 @@ class Trip:
             psi = psi + d * g * g * (3 - 2 * g)
             r = r + d * 6 * g * (1 - g) / T
         s, at, off = (np.where(moving, n[k][a] + f * (n[k][b] - n[k][a]), n[k][a]) for k in ("q", "at", "off"))
-        # before and after the line: straight on, when she was sailing
-        for out, row, edge in ((i < 0, 0, float(dep[0])), (t >= dep[-1], m - 1, float(dep[-1]))):
+        # before and after the line: on at that speed, the bend it ends with taken off over one turning radius
+        for out, row, edge, sails in ((i < 0, 0, float(dep[0]), n["comes"]), (t >= dep[-1], m - 1, float(dep[-1]), n["goes"])):
             if out.any():
-                v = float(n["v"][row]) if (self._n["comes"] if row == 0 else self._n["goes"]) else 0.0
-                c = float(n["course"][row])
+                v = float(n["v"][row]) if sails else 0.0
                 gone = (t[out] - edge) * v
-                x[out], y[out] = n["x"][row] + gone * math.cos(c), n["y"][row] + gone * math.sin(c)
-                course[out], psi[out], r[out], speed[out] = c, n["psi"][row], 0.0, v
+                x[out], y[out], course[out], psi[out], turns = self._beyond(row, gone, v)
+                r[out], speed[out] = turns * v, v
                 s[out], at[out], off[out] = n["q"][row] + gone, n["at"][row], n["off"][row]
         vx, vy = speed * np.cos(course), speed * np.sin(course)
         c, sn = np.cos(psi), np.sin(psi)
@@ -546,9 +613,42 @@ class Trip:
         return Track(t, x - ahead * c, y - ahead * sn, psi, ug - (fx * c + fy * sn), vg - (fy * c - fx * sn), r, ug, vg,
                      x, y, s, at, off)
 
+    def _beyond(self, row: int, gone, v: float):
+        """(x, y, course, heading, heading per metre) ``gone`` metres past an end of the line (negative: before it)."""
+        n = self._n
+        c0, k0, R = float(n["course"][row]), float(n["bend"][row]), self.ship.turn_radius
+        sign = -1.0 if row == 0 else 1.0
+        q = np.linspace(0.0, R, 129) if k0 and v else np.zeros(1)     # metres from the end
+        f = q / R
+        c = c0 + sign * k0 * R * (f - f * f + f ** 3 / 3)
+        k = k0 * (1.0 - f) ** 2
+        mid = c0 + sign * k0 * R * ((f[1:] + f[:-1]) / 2 - ((f[1:] + f[:-1]) / 2) ** 2 + ((f[1:] + f[:-1]) / 2) ** 3 / 3)
+        px, py = (np.concatenate([[0.0], np.cumsum(np.diff(q) / 6 * (h(c[:-1]) + 4 * h(mid) + h(c[1:])))])
+                  for h in (np.cos, np.sin))                          # (Simpson: exact to a hair over 129 rows)
+        d = np.abs(gone)
+        inside = np.minimum(d, q[-1])
+        i = np.clip(np.searchsorted(q, inside, side="right") - 1, 0, max(len(q) - 2, 0))
+        e = min(1, len(q) - 1)
+        h = q[i + e] - q[i]
+        w = np.where(h > 0, (inside - q[i]) / np.where(h > 0, h, 1.0), 0.0)
+
+        def along(y, dy):                                     # a cubic from row to row, straight on past the last
+            m0, m1, rise = dy[i] * h, dy[i + e] * h, y[i + e] - y[i]
+            return y[i] + w * (m0 + w * (3 * rise - 2 * m0 - m1 + w * (m0 + m1 - 2 * rise))) + (d - inside) * dy[-1]
+        course = np.interp(inside, q, c)
+        X = n["x"][row] + sign * along(px, np.cos(c))
+        Y = n["y"][row] + sign * along(py, np.sin(c))
+        psi0, turn = float(n["psi"][row]), k
+        psi = c - c0 + psi0
+        if any(self.current) and len(q) > 1:
+            crab = _into_current(c, v, self.current)[0]
+            psi = psi + crab - crab[0]
+            turn = k + sign * np.gradient(crab, q, edge_order=2)
+        return X, Y, course, np.interp(inside, q, psi), np.where(d < q[-1], np.interp(inside, q, turn), 0.0)
+
     def before(self, first: float, seconds: float, step: float = 0.2) -> Track | None:
         """Her way in the ``seconds`` before a film's first frame (for ``vessel_motion.ride``)."""
-        k = int(math.ceil(max(seconds, 0.0) / step))
+        k = int(math.ceil(max(min(_num(seconds, "The time before the film"), 86400.0), 0.0) / step))
         return self.track(float(first) - step * np.arange(k, 0, -1)) if k else None
 
 
@@ -570,14 +670,29 @@ def _no_faster(v2, up, down):
     return -down + np.minimum.accumulate((v2 + down)[::-1])[::-1]
 
 
+def _evened(q, y, h: float):
+    """``y`` over the way ``q`` averaged over ``h`` metres each way, twice (less near the ends; a straight line stays
+    as it is). Beside the line the nearest place on it goes on in small jerks; her heading in a current must not."""
+    for _ in range(2):
+        area = np.concatenate([[0.0], np.cumsum(np.diff(q) * (y[1:] + y[:-1]) / 2)])
+        w = np.minimum(h, np.minimum(q, q[-1] - q))
+
+        def upto(x):                                      # the area up to x: exact for straight pieces
+            i = np.clip(np.searchsorted(q, x, side="right") - 1, 0, len(q) - 2)
+            f = x - q[i]
+            return area[i] + f * (y[i] + f * (y[i + 1] - y[i]) / (2 * (q[i + 1] - q[i])))
+        y = np.where(w > 1e-9, (upto(q + w) - upto(q - w)) / np.maximum(2 * w, 1e-9), y)
+    return y
+
+
 def _speeds(points, cruise):
-    given = [(i, p.speed) for i, p in enumerate(points) if p.speed is not None]
+    given = [(i, _num(p.speed, f"The speed at point {i + 1}")) for i, p in enumerate(points) if p.speed is not None]
     for i, v in given:
-        if not math.isfinite(float(v)) or float(v) < MIN_SPEED:
+        if not MIN_SPEED <= v <= FASTEST:
             raise PathError(f"The speed at point {i + 1} is not a sailing speed – type a speed, or a stop for standing "
                             f"still.")
     if not given:
-        if cruise is None or not math.isfinite(float(cruise)) or float(cruise) < MIN_SPEED:
+        if cruise is None or not MIN_SPEED <= _num(cruise, "Her speed") <= FASTEST:
             raise PathError("The line has no speed: type how fast she sails at one of its points.")
         given = [(0, cruise)]
     return [i for i, _v in given], [float(v) for _i, v in given]
@@ -588,16 +703,19 @@ def sail(points, ship: Ship, current=(0.0, 0.0), begins: str = "standing", ends:
     """The trip along ``points`` (``Point``s, or (x, y) pairs with ``cruise`` as the speed). A stop at the first / last
     point makes that end "standing". ``current``: (x, y) m/s, the way it flows (``core.sea.current_vector``). Refuses
     in words (``PathError``) what cannot be sailed; what she does differently is in ``Trip.notes``."""
-    pts = [p if isinstance(p, Point) else Point(*tuple(p)[:2]) for p in points]
+    if not isinstance(ship, Ship):
+        raise PathError("There is no ship to sail.")
+    try:
+        pts = [p if isinstance(p, Point) else Point(*tuple(p)[:2]) for p in points]
+    except TypeError:
+        raise PathError("The line has a point that is not a place.") from None
     P, index = clean([(p.x, p.y) for p in pts])
-    cur = (float(current[0]), float(current[1]))
-    if not (math.isfinite(cur[0]) and math.isfinite(cur[1]) and math.isfinite(float(t0))):
-        raise PathError("The current or the start time is not a number.")
+    cur, t0 = _pair(current, "The current"), _num(t0, "The start time")
     for k in (begins, ends):
         if k not in ("standing", "sailing"):
-            raise ValueError(k)
+            raise ValueError(f"A trip begins and ends standing or sailing, not {k!r}.")
     for i, p in enumerate(pts):
-        if p.stop is not None and not (math.isfinite(float(p.stop)) and float(p.stop) >= 0.0):
+        if p.stop is not None and _num(p.stop, f"The stop at point {i + 1}") < 0.0:
             raise PathError(f"The stop at point {i + 1} is not a number of seconds.")
     key_i, key_v = _speeds(pts, cruise)
     # a point given twice counts once: the first row of each place, its stop and direction from any of its doubles
@@ -612,6 +730,8 @@ def sail(points, ship: Ship, current=(0.0, 0.0), begins: str = "standing", ends:
     R = ship.turn_radius
     cuts = [0] + [j for j in range(1, len(P) - 1) if back[j] != back[j - 1]] + [len(P) - 1]
     # speeds: v² straight over the way between the points that have one, on the asked line as a whole
+    missed = []
+    slow = {}                                                     # point -> (the speed she gets to there, why no more)
     rows, legs = [], []
     place, heading = None, None
     n_at = np.array([float(k[0]) for k in of])
@@ -652,7 +772,8 @@ def sail(points, ship: Ship, current=(0.0, 0.0), begins: str = "standing", ends:
         body, tight = _sailed(leg, R)
         s, way, x, y, course, bend, off = body.T
         up, down = 2 * ship.accel * way, 2 * ship.decel * way
-        g = np.sqrt(np.maximum(_no_faster(leg.speed(s, course) ** 2, up, down), MIN_SPEED ** 2))
+        even = _evened(way, s, R / 3) if leg.flows and tight else s
+        g = np.sqrt(np.maximum(_no_faster(leg.speed(even, course) ** 2, up, down), MIN_SPEED ** 2))
         crab, _w = _into_current(course, g, cur) if leg.flows else (np.zeros(len(s)), g)
         psi = course + crab + (math.pi if sense < 0 else 0.0)
         dpsi = bend + (np.gradient(crab, way, edge_order=1) if leg.flows else 0.0)
@@ -670,7 +791,7 @@ def sail(points, ship: Ship, current=(0.0, 0.0), begins: str = "standing", ends:
             v2[end] = 0.0
         for j, i in sorted(ks.items()):
             if stop[j] is not None and j not in (a, b):
-                near = [q for q in (0, end, *np.flatnonzero(halt)) if v2[q] == 0.0 and abs(q - i) < 2]
+                near = [q for q in np.flatnonzero(v2 == 0.0) if abs(q - i) < 2]
                 i = near[0] if near else i                            # two standstills in one place are one
                 v2[i], halt[i] = 0.0, halt[i] + stop[j]
         asked2 = v2.copy()
@@ -682,22 +803,35 @@ def sail(points, ship: Ship, current=(0.0, 0.0), begins: str = "standing", ends:
         frac = np.clip(at_leg + a - base, 0.0, 1.0)
         nxt = np.minimum(base + 1, len(P) - 1)
         at = np.where(frac <= 1e-9, n_at[base], n_leave[base] + frac * (n_at[nxt] - n_leave[base]))
+        near = sorted(ks[j] for j in inner if has[j] or j in (a, b))
         for j, i in ks.items():
-            if j in (a, b) or not has[j] or stop[j] is not None:
+            if not has[j]:
                 continue
-            asked = math.sqrt(v2_at[j])
-            got = math.sqrt(v2[i])
-            if got < 0.95 * asked:
-                why = "her top speed" if got > 0.95 * math.sqrt(asked2[i]) else "she needs more room to speed up and slow down"
-                trip.notes.append(f"At point {int(n_at[j]) + 1} she does {_kn(got)}, not {_kn(asked)}: {why}.")
+            w = i
+            if v2[i] == 0.0:                                          # she stands there: how fast she gets beside it
+                m = near.index(i)
+                lo_, hi_ = near[max(m - 1, 0)], near[min(m + 1, len(near) - 1)]
+                w = lo_ + int(np.argmax(v2[lo_:hi_ + 1]))
+            got, limit = math.sqrt(v2[w]), g[w]
+            why = "that is all she can" if got > 0.95 * limit else "she needs more room to speed up and slow down"
+            if got > slow.get(j, (-1.0, ""))[0]:
+                slow[j] = got, why
         for lo_s, hi_s, rad, needs, far, tx, ty in tight:
             a0, a1 = (float(np.interp(curve.s_to_at(q) + a, np.arange(len(P)), n_at)) for q in (lo_s, hi_s))
             trip.tight.append(Tight(a0, a1, rad, needs, far, tx, ty))
         trip.curves.append(curve)
+        if off[-1] > 0.5:
+            missed.append(f"She ends {ut.m(off[-1])} beside point {int(n_at[b]) + 1}: too little room after the turn before "
+                          f"it.")
         rows.append(dict(s=s, q=way, x=x, y=y, course=course, bend=bend, psi=psi, dpsi=dpsi, off=off, v=np.sqrt(v2), sail=g,
                          halt=halt, at=at, leg=np.full(len(s), k)))
         place, heading = np.array((x[-1], y[-1])), float(psi[-1])
         legs.append(leg)
+    slow = [(got / math.sqrt(v2_at[j]), j, got, why) for j, (got, why) in sorted(slow.items())]
+    slow = [q for q in slow if q[0] < 0.95]
+    for _share, j, got, why in slow if len(slow) <= 3 else [min(slow)]:
+        more = f" (and slower than asked at {len(slow) - 1} other points)" if len(slow) > 3 else ""
+        trip.notes.append(f"At point {int(n_at[j]) + 1} she does {_kn(got)}, not {_kn(math.sqrt(v2_at[j]))}{more}: {why}.")
     # one table: the way and the time go on from leg to leg
     q0, t = 0.0, float(t0)
     for k, d in enumerate(rows):
@@ -720,6 +854,7 @@ def sail(points, ship: Ship, current=(0.0, 0.0), begins: str = "standing", ends:
         d["dep"] = t + spent + held
         t = float(d["dep"][-1])
     table = {key: np.concatenate([d[key] for d in rows]) for key in rows[0] if key not in ("s", "halt")}
+    table["places"] = n_at, n_leave
     table["comes"], table["goes"] = begins == "sailing", ends == "sailing"
     trip._n = table
     merged = []
@@ -732,8 +867,10 @@ def sail(points, ship: Ship, current=(0.0, 0.0), begins: str = "standing", ends:
     trip.tight = merged
     for q in merged:
         beside = f"she sails up to {ut.m(q.off)} beside the line there" if q.off >= 0.05 else "she just makes it"
-        trip.notes.append(f"{_between(q.at0, q.at1)} the line turns tighter (radius {ut.m(q.radius)}) than she can "
-                          f"({ut.m(q.needs)}): {beside}.")
+        how = f"tighter (radius {ut.m(q.radius)}) than she can ({ut.m(q.needs)})" if q.radius >= 0.05 else \
+            f"back on the spot, she needs a radius of {ut.m(q.needs)}"
+        trip.notes.append(f"{_between(q.at0, q.at1)} the line turns {how}: {beside}.")
+    trip.notes += missed
     if math.hypot(*cur) > 0.0:
         slip = [leg for leg in legs if _slips(leg)]
         if slip:

@@ -113,3 +113,21 @@ def test_two_hundred_points_are_quick():
     P = np.cumsum(np.random.default_rng(1).normal(size=(200, 2)) * 20 + 5, axis=0)
     took, y = yard.best(lambda: Curve(P).point(np.linspace(0, 500, 5000)))
     assert yard.scaled(took, y) < 0.25                                             # 0.03 s on the web machine
+
+
+# ---- what the independent tester found (22 Dec 2026) --------------------------------------------------------------------
+
+@pytest.mark.parametrize("points", [[(0, 0), (1000, 0), (700, 0)], [(0, 0), (30, 40), (3, 4)],
+                                    [(0, 0), (50000, 0.001), (0, 0)]])
+def test_a_line_back_over_itself_is_tight(points):
+    """The turn back lies between two rows of the table, without a bend on either side of it."""
+    tight = Curve(points).too_tight(8.0)
+    assert len(tight) == 1 and tight[0].radius < 1e-3
+
+
+@pytest.mark.parametrize("bad", [None, 5, [5, 6], [(0, 0), (1,)], [(0, 0), (1e9, 0)], [(0, 0), (1e300, 0)]])
+def test_nonsense_is_refused_in_words(bad):
+    with pytest.raises(PathError):
+        Curve(bad)
+    with pytest.raises(PathError):
+        Curve(PTS, start_dir=(1, None))

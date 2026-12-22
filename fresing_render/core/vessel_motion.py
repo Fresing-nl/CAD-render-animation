@@ -463,6 +463,7 @@ def heading_of_deg(deg: float, tol: float = 0.5) -> str | None:
 
 ROLL_MEMORY = 4.0                # roll periods
 LEAD = 40.0                      # roll periods worked out before a film's first frame (e^-7.5 of the start is left)
+LONGEST = 6 * 3600.0             # s: a film and the way before it; more would take minutes to work out
 PLANING = 0.6                    # Froude number: above it a boat planes and this motion (a hull in the water) is a guess
 _GRID = (0.04, 0.02, 0.01, 0.005)   # s: steps of the roll and pitch sums
 
@@ -492,6 +493,10 @@ class Response:
 def response(length: float, beam: float, roll_period: float = 11.0, strength: float = 1.0, gains: dict | None = None,
              lam: float = 0.0) -> Response:
     """A hull on an ocean type's sea: the numbers of ``spec_motion``. Rows: the sea's own (``core.sea.sines``)."""
+    if not all(math.isfinite(float(v)) for v in (length, beam, roll_period, strength, lam)):
+        raise ValueError("The vessel's length, beam, roll period or strength is not a number.")
+    if not 0.5 <= float(roll_period) <= 60.0:
+        raise ValueError("The vessel's roll period lies between 0.5 and 60 seconds.")
     length, beam = max(float(length), SPEC_MIN[0]), max(float(beam), SPEC_MIN[1])
     t_roll, t_pitch = natural_periods(length, beam, roll_period)
     return Response(length, beam, t_roll, t_pitch, dict(SPEC_GAINS if gains is None else gains),
@@ -527,7 +532,7 @@ def _columns(rows) -> tuple:
                  float).reshape(-1, 6)
     if not np.isfinite(a).all():
         raise ValueError("A wave of the sea is not a number.")
-    a = a[(a[:, 0] != 0.0) & (a[:, 5] > 1e-9)]                 # (as ``raw_rows``)
+    a = a[(a[:, 0] != 0.0) & (a[:, 3] > 0.0) & (a[:, 5] > 1e-9)]   # (as ``raw_rows``)
     return tuple(a.T)
 
 
@@ -703,6 +708,8 @@ def ride(rows, track, resp: Response, before=None, eye=None, near: float | None 
             px, py = _hermite(T, F["t"], F["x"], vx), _hermite(T, F["t"], F["y"], vy)
             return drawn_share(rows, np.hypot(px - np.interp(T, t, e[:, 0]), py - np.interp(T, t, e[:, 1])), near)
 
+    if F["t"][-1] - F["t"][0] > LONGEST:
+        raise ValueError("The film and the way before it last more than 6 hours: too long for the vessel's motion.")
     # the moments of the roll and pitch sums: multiples of one step, so they are the same whatever the film's frames are
     amp, dx, dy, k, _ph, om = cols
     fast = float(np.hypot(vx, vy).max())
@@ -754,5 +761,14 @@ def ride_trip(rows, trip, times, resp: Response, eye=None, near: float | None = 
     """(track, ride) of a ``core.vessel_track.Trip`` at a film's ``times`` (s, in order), the way before them worked out
     as well. The trip's times are the sea's seconds."""
     tr = trip.track(times)
-    early = trip.before(float(tr.t[0]), LEAD * resp.roll_period) if len(tr) else None
-    return tr, ride(rows, tr, resp, early, eye, near)
+    if len(tr) < 2 or not (np.diff(tr.t) > 0).all() or np.diff(tr.t).max() <= 0.25 or tr.t[-1] - tr.t[0] > LONGEST:
+        early = trip.before(float(tr.t[0]), LEAD * resp.roll_period) if len(tr) else None
+        return tr, ride(rows, tr, resp, early, eye, near)
+    # pictures far apart: her way between them counts as well
+    t = np.union1d(tr.t, np.arange(tr.t[0], tr.t[-1], 0.2))
+    if eye is not None and np.ndim(eye) == 2:
+        e = np.asarray(eye, float)
+        eye = np.column_stack([np.interp(t, tr.t, e[:, 0]), np.interp(t, tr.t, e[:, 1])])
+    got = ride(rows, trip.track(t), resp, trip.before(float(t[0]), LEAD * resp.roll_period), eye, near)
+    at = np.searchsorted(t, tr.t)
+    return tr, Ride(got.heave[at], got.roll[at], got.pitch[at], got.zeta[at])
