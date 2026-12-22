@@ -6955,6 +6955,18 @@ def _rd_set(setting):
     return put
 
 
+def _jn(setting, default):
+    """Task 0629d: a field of the picked crossing or roundabout (Outdoor > Roads)."""
+    def get(self):
+        from . import ops_maker_roads as OR
+        return OR.junction_get(self.id_data, setting, default)
+
+    def put(self, value):
+        from . import ops_maker_roads as OR
+        OR.junction_set(self.id_data, setting, value)
+    return {"get": get, "set": put}
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -7450,6 +7462,39 @@ class FRMaker(bpy.types.PropertyGroup):
         get=_rd_get("height", 0.0), set=_rd_set("height"),
         description="The road's height at this point. Typing one pins it there. The end of a side road has the height "
                     "of the road it joins")
+    # ---- task 0629d: the picked crossing or roundabout (the same list: road_pick holds its name)
+    junction_kind: EnumProperty(
+        name="Kind", **_jn("kind", 0),
+        description="A crossing, or a roundabout in its place. The roads stay as they are",
+        items=[("CROSSING", "Crossing", "The roads cross, with rounded kerbs and stop lines", "ADD", 0),
+               ("ROUNDABOUT", "Roundabout", "A ring round an island; traffic coming in gives way", "MESH_CIRCLE", 1)])
+    junction_size: FloatProperty(
+        name="Diameter", min=16.0, max=120.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("size", 28.0),
+        description="How large the roundabout is across, from outer kerb to outer kerb (16–120 m). Dragging its edge "
+                    "in the view does the same")
+    junction_ring: FloatProperty(
+        name="Ring width", min=4.0, max=30.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("ring", 6.5),
+        description="How wide the road round the island is (4 m or more; the island needs 2 m of radius)")
+    junction_corner: FloatProperty(
+        name="Corner radius", min=0.0, max=40.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("corner", 0.0),
+        description="How round the kerbs are between one road and the next. 0 = by the kinds of road (4–10 m)")
+    junction_splitters: BoolProperty(
+        name="Splitter islands", **_jn("splitters", True),
+        description="A small island on each road between the traffic coming in and going out, where the road has two "
+                    "lanes and room for it")
+    junction_stops: EnumProperty(
+        name="Stop lines", **_jn("stops", 0),
+        description="Which roads have a white stop line before the crossing",
+        items=[("ALL", "On every road", "A stop line on every road; none when no road here has lines", 0),
+               ("SIDE", "Side roads only", "None on the crossing's first road: it has the right of way", 1),
+               ("NONE", "None", "No stop lines", 2)])
+    junction_follow: BoolProperty(
+        name="Follow the ground", **_jn("follow", True),
+        description="Ticked: its height is fitted to the ground again when you change the ground there. It goes off "
+                    "when you type a height")
+    junction_height: FloatProperty(
+        name="Height", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_jn("height", 0.0),
+        description="The height of its middle. Typing one pins it there and the roads on it come along")
     # ---- task 0630b: the Outdoor tab's Buildings step (ops_maker_site.py): the picked building or yard, its settings
     site_pick: StringProperty(
         name="Picked building", default="",
@@ -8242,6 +8287,7 @@ _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b
 _uf.twins(FRMaker, "distance", None, "road_width", "road_kerb_h", "road_walk", "road_height")   # task 0629c
+_uf.twins(FRMaker, "distance", None, "junction_size", "junction_ring", "junction_corner", "junction_height")   # 0629d
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
 _uf.twin(FRPlaceSettings, "ground_height", "distance")
 _uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")

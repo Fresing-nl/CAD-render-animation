@@ -46,6 +46,8 @@ ISLAND_MIN = 2.0          # m: the island's radius at least
 ISLAND_KERB = 0.15        # m high
 RIM = 0.85                # m: the island's kerb and paving (> one 0.5 m ground cell's diagonal)
 MOUND = 0.6               # m: the island's grass rises this much
+FLAT = 0.8                # m: a ground cell's diagonal: nothing rises this near a ribbon's edge
+WALK_END = 0.06           # m: … and where it has run out
 WALK_MIN = 0.75           # m: a pavement that ends in a corner is drawn at least this wide (> a cell's diagonal)
 SPLIT_H = 0.12            # m: a splitter island's height
 SPLIT_FROM = 1.0          # m outside the ring a splitter island starts
@@ -129,27 +131,55 @@ class Fillet:
         self.v1, self.v2 = T1 - c, T2 - c
         self.sg = 1.0 if _cross(self.v1, self.v2) >= 0 else -1.0
         self.reach = float(np.hypot(*(corner - c))) + 0.01      # to where the two edges would meet
+        k1, k2 = p1.kerb > 0, p2.kerb > 0
+        # (1.8: beside where the arc touches the edge the nearest edge is the road's, whose ribbon ends there)
+        run = min(1.8 * FLAT / max(float(np.hypot(*(T2 - T1))), 1e-9), 0.3)
+        self.u0 = run if k2 and not k1 else 0.0                 # a kerb is gone this share before a road without one
+        self.u1 = 1.0 - (run if k1 and not k2 else 0.0)
 
-    def share(self, x, y):
-        """0 at ``T1`` … 1 at ``T2`` for the arc's point in the direction of (x, y) (along the chord, rounded)."""
+    def _along(self, x, y):
+        """0 at ``T1`` … 1 at ``T2`` along the chord for the arc's point in the direction of (x, y)."""
         px, py = x - self.c[0], y - self.c[1]
         n = np.maximum(np.sqrt(px * px + py * py), 1e-9)
         qx, qy = px / n * self.rho - self.v1[0], py / n * self.rho - self.v1[1]
         wx, wy = self.v2[0] - self.v1[0], self.v2[1] - self.v1[1]
-        return T.smoothstep(0.0, 1.0, (qx * wx + qy * wy) / max(wx * wx + wy * wy, 1e-12))
+        return (qx * wx + qy * wy) / max(wx * wx + wy * wy, 1e-12)
+
+    def share(self, x, y):
+        """How much of ``b``'s side there is there: 0 at ``T1`` … 1 at ``T2``, rounded; a road without a kerb has all of it
+        a cell before its end."""
+        return T.smoothstep(self.u0, self.u1, self._along(x, y))
 
     def mix(self, w, name):
         v1, v2 = getattr(self.p1, name), getattr(self.p2, name)
         return v1 + (v2 - v1) * w
 
-    def ribbon(self, w):
-        """The drawn pavement's width along the corner (0 when neither side has a kerb)."""
+    def _open(self, x, y, a: float, b: float):
+        """1 along the corner, 0 where it ends at a road without a kerb (only when the other one has a kerb); rising from
+        ``a`` to ``b`` of the stretch before that end where the kerb is gone."""
+        if self.u0 > 0.0:
+            return T.smoothstep(a * self.u0, b * self.u0, self._along(x, y))
+        if self.u1 < 1.0:
+            return T.smoothstep(a * (1.0 - self.u1), b * (1.0 - self.u1), 1.0 - self._along(x, y))
+        return np.ones(np.shape(x))
+
+    def ribbon(self, x, y):
+        """The drawn pavement's width along the corner (0 when neither side has a kerb): at least ``WALK_MIN`` while there
+        is a kerb, then it runs out."""
         k1, k2 = self.p1.kerb > 0, self.p2.kerb > 0
         if not (k1 or k2):
-            return np.zeros(np.shape(w))
+            return np.zeros(np.shape(x))
         r1 = self.p1.walk if k1 else WALK_MIN
         r2 = self.p2.walk if k2 else WALK_MIN
-        return r1 + (r2 - r1) * np.asarray(w, float)
+        return np.maximum((r1 + (r2 - r1) * self.share(x, y)) * self._open(x, y, 0.4, 1.0), WALK_END)
+
+    def outer(self, x, y, name: str = "outer"):
+        """How far the level part reaches (``"paint_to"``: its paint): the two roads' own, but the drawn pavement and a
+        verge behind it at least – no bank begins under it."""
+        own = self.mix(self.share(x, y), name)
+        if self.p1.kerb <= 0 and self.p2.kerb <= 0:
+            return own
+        return np.maximum(own, self.ribbon(x, y) + (R.VERGE * self._open(x, y, 0.0, 0.6) if name == "outer" else 0.0))
 
     def inside(self, x, y):
         px, py = x - self.c[0], y - self.c[1]
@@ -482,7 +512,7 @@ class Geo:
             if not m.any():
                 continue
             w = f.share(x, y)
-            ow = f.mix(w, "outer")
+            ow = f.outer(x, y)
             out = np.where(m & (d <= ow), np.where(d > 0, P + self._edge_z(f, w, d), P), out)
             far = m & (d > ow) & ~other
             if far.any():
@@ -500,8 +530,9 @@ class Geo:
         return out
 
     def island_z(self, q):
-        """The island over the plane, ``q`` m from its middle: a kerb and a paved rim, then a grass mound."""
-        top = max(self.Ri - RIM, 1e-6)
+        """The island over the plane, ``q`` m from its middle: a kerb and a paved rim, then a grass mound that starts a
+        ground cell further in (else the 0.5 m ground cuts through the rim's edge)."""
+        top = max(self.Ri - RIM - FLAT, 1e-6)
         k = np.maximum(1.0 - q / top, 0.0)
         return ISLAND_KERB + min(MOUND, 0.12 * top) * k * (2.0 - k)
 
@@ -524,7 +555,7 @@ class Geo:
         for i, f in enumerate(self.fillets):
             m = el == n + 1 + i
             if m.any():
-                w = np.where(m, f.ribbon(f.share(x, y)), w)
+                w = np.where(m, f.ribbon(x, y), w)
         out = d <= w - margin
         if self.round:
             q = np.sqrt((x - self.C[0]) ** 2 + (y - self.C[1]) ** 2)
@@ -555,7 +586,7 @@ class Geo:
             m = el == n + 1 + i
             if m.any():
                 w = f.share(x, y)
-                to = f.mix(w, "paint_to")
+                to = f.outer(x, y, "paint_to")
                 side(m & (w < 0.5), to, f.p1.slot)
                 side(m & (w >= 0.5), to, f.p2.slot)
         grass = paved = None
@@ -805,7 +836,7 @@ class Junction(T.Stamp):
         for i, f in enumerate(g.fillets):
             mi = el == n + 1 + i
             if mi.any():
-                ow = np.where(mi, f.mix(f.share(x, y), "outer"), ow)
+                ow = np.where(mi, f.outer(x, y), ow)
         k = T.smoothstep(0.5 + reach, 1.5 + reach, np.where(np.isfinite(d), d, 1e9) - ow)
         if g.round:
             q = np.sqrt((x - g.C[0]) ** 2 + (y - g.C[1]) ** 2)
@@ -1169,7 +1200,7 @@ def _cross_at(t: T.Terrain, road: R.Road, other: R.Road, xy) -> str:
 def add(t: T.Terrain, kind: str, at, id: str | None = None, **settings) -> Junction:
     """Put a junction down with its middle ``at`` (x, y). A **roundabout** may stand alone (roads end on its middle
     later) and takes a crossing's place when it is put on one, or a road's when it is put on one's line; a **crossing**
-    needs two roads that meet there."""
+    needs two roads that meet there. Side roads joined to its road under the ring end on its middle instead."""
     at = R._xy(at)
     if kind not in KINDS:
         raise T.TerrainError("A junction is a crossing or a roundabout")
@@ -1194,6 +1225,8 @@ def add(t: T.Terrain, kind: str, at, id: str | None = None, **settings) -> Junct
                 setattr(j, k, v)
         _set(j, settings)
         T._checked(j)
+        if kind == "roundabout":
+            _take_joined(t, j)
         if kind == "crossing":
             ms = members(t, j)
             if len(ms) < 2 or not any(0 < i < len(r.points) - 1 for r, i in ms):
@@ -1202,6 +1235,23 @@ def add(t: T.Terrain, kind: str, at, id: str | None = None, **settings) -> Junct
         settle(t)
         _still_apart(t, [r for r, _i in members(t, j)])
     return j
+
+
+def _take_joined(t: T.Terrain, j: Junction) -> None:
+    """The T-junctions under a new roundabout: side roads joined to a road on it, their mouths under the ring, end on its
+    middle."""
+    on = {r.id for r, _i in members(t, j)}
+    for sd in R.roads(t):
+        for k, name in enumerate(sd.joins):
+            i = 0 if k == 0 else len(sd.points) - 1
+            p = sd.points[i]
+            if name not in on or sd.id in on or math.hypot(p[0] - j.at[0], p[1] - j.at[1]) > j.radius + sd.outer:
+                continue
+            pts, joins, ends = list(sd.points), list(sd.joins), list(sd.ends)
+            pts[i], joins[k], ends[k] = tuple(j.at), "", ()
+            sd.points, sd.joins, sd.ends = tuple(pts), tuple(joins), tuple(ends)
+            sd.pins = tuple((q, z) for q, z in sd.pins if q != i)
+            on.add(sd.id)
 
 
 def _set(j: Junction, settings: dict) -> None:
@@ -1237,6 +1287,8 @@ def move(t: T.Terrain, jid: str, **settings) -> Junction:
             settings.setdefault("follow", False)
         if settings.get("follow") and not j.follow:
             j._moved = True
+        if "at" in settings and R._xy(settings["at"]) == tuple(j.at):
+            settings.pop("at")
         if "at" in settings:
             at = settings["at"] = R._xy(settings["at"])
             if any(at in r.points and tuple(j.at) != at for r in R.roads(t)):
@@ -1331,7 +1383,7 @@ def _arc(c, r0: float, sign: float, a0: float, a1: float, kerb: bool, walk) -> _
 def _corner_edge(f: Fillet) -> _Edge:
     a0, a1 = math.atan2(f.v1[1], f.v1[0]), math.atan2(f.v2[1], f.v2[0])
     a1 = a0 + (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
-    return _arc(f.c, f.rho, -1.0, a0, a1, f.p1.kerb > 0 or f.p2.kerb > 0, lambda x, y: f.ribbon(f.share(x, y)))
+    return _arc(f.c, f.rho, -1.0, a0, a1, f.p1.kerb > 0 or f.p2.kerb > 0, f.ribbon)
 
 
 def _outline(g: Geo) -> list:
@@ -1358,6 +1410,16 @@ def _outline(g: Geo) -> list:
     for a, b, fs in g.runs:
         out.append((a, b, run(a, b, fs)))
     return out
+
+
+def outline(j: Junction) -> np.ndarray | None:
+    """The carriageway's outline of a junction, anticlockwise (N x 2) – what the Map draws; None when it has none."""
+    g = j._try()
+    if g is None:
+        return None
+    parts = [x.at(0.0) for _a, _b, edges in _outline(g) for x in edges(0.0)]
+    keep, P = _joined(parts)
+    return P[keep]
 
 
 def _joined(parts: list) -> np.ndarray:
@@ -1387,8 +1449,9 @@ def _whites(g: Geo, j: Junction) -> list:
     corners. One that would leave the carriageway is left out."""
     out = []
     main = g.through[0] if g.through else -1
+    lined = any(a.road.markings != "none" for a in g.arms)     # one road with lines here: every paved one gets its stop line
     for a in g.arms:
-        if a.road.markings == "none":
+        if not lined or a.road.surface != "ribbon":
             continue
         inn = a.half - (EDGE_IN + EDGE_W / 2 + 0.08 if _edged(a) else 0.15)
         way = 1.0 if a.road.drive == "right" else -1.0         # traffic towards the middle drives on this side

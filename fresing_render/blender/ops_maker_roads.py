@@ -8,6 +8,12 @@ the road really stands on the ground, its banks cut and filled at every click. A
 it there (a last one ends the road). Enter ends the road and the tool stays for the next one; Backspace takes the last
 point back; Esc drops the road, a second Esc stops. Picking another kind while drawing changes the road being drawn.
 
+**Crossings and roundabouts** (task 0629d, ``core/road_junctions.py``): a road drawn or dragged over another one makes the
+crossing by itself; a click on a crossing or roundabout ends the road on its middle. ``fresing.roundabout_draw`` puts a
+roundabout down: a click for its middle (on a crossing, a T-junction or a road it snaps to them), a second one for its size.
+They stand in the roads' list and are picked by the same setting (``road_pick``; names are the terrain's own, no two the
+same).
+
 **Undo** (CLAUDE.md 8, task 0565): the tool changes the project on its own clicks and lets Ctrl+Z through, so a finished
 road pushes ONE step and the tool has no ``UNDO`` flag; while a road is half drawn Ctrl+Z is swallowed (Backspace takes a
 point back). A dropped road pushes a step too: its objects came and went after the last one.
@@ -25,8 +31,10 @@ import bpy
 import numpy as np
 from bpy.props import EnumProperty, StringProperty
 
+from ..core import road_junctions as J
 from ..core import roads as R
 from ..core import terrain as T
+from ..core.words import plural
 from . import maker_roads as MR
 from . import maker_window
 from . import ops_maker_water as OW
@@ -52,7 +60,8 @@ ICONS = {"yard": "MESH_PLANE", "lane": "IPO_LINEAR", "road": "IPO_EASE_IN_OUT", 
 KIND_ITEMS = [(k, R.KINDS[k].words, TIPS[k], ICONS[k], n) for n, k in enumerate(R.KIND_ORDER)]
 
 SAID = {"text": "", "bad": False, "t": 0}        # the page's message row, and the terrain it was said about
-LIGHT = {"road": None, "dots": [], "bad": False}  # the light form drawn by maker_roads_view (a Road not on the terrain)
+# the light form drawn by maker_roads_view: a Road not on the terrain, and circles ((x, y, radius), …)
+LIGHT = {"road": None, "dots": [], "bad": False, "rings": []}
 _PROBLEMS: dict = {}
 
 terrain = OW.terrain
@@ -86,8 +95,19 @@ def picked(scene):
     return road(scene, scene.fresing.maker.road_pick)
 
 
+def junction(scene, jid: str):
+    t = terrain(scene)
+    j = t.stamp(jid) if t is not None and jid else None
+    return j if isinstance(j, J.Junction) else None
+
+
+def picked_junction(scene):
+    """The picked crossing or roundabout, or None."""
+    return junction(scene, scene.fresing.maker.road_pick)
+
+
 def pick(scene, rid: str, point: int | None = None) -> None:
-    """Pick a road, and its point (0 = the first; None: keep it on the same road, else the first)."""
+    """Pick a road (or a crossing, a roundabout), and its point (0 = the first; None: keep it on the same road, else the first)."""
     mk = scene.fresing.maker
     if mk.road_pick != rid:
         mk.road_pick = rid
@@ -112,20 +132,36 @@ def height_at(r, i: int) -> float:
 
 
 def label(r) -> str:
-    """One row of the list: "Lane 1 · 64 m", and what its ends are joined to."""
+    """One row of the list: "Lane 1 · 64 m" and what its ends are joined to; "Crossing 1 · Street 1, Lane 1";
+    "Roundabout 1 · 28 m · 4 arms"."""
+    if isinstance(r, J.Junction):
+        ms = J.members(r._t, r) if r._t is not None else []
+        if r.kind == "roundabout":
+            n = sum(2 if 0 < i < len(rd.points) - 1 else 1 for rd, i in ms)
+            return f"{r.id} · {_show(2 * r.radius)} · {plural(n, 'arm')}"
+        return f"{r.id} · {', '.join(rd.id for rd, _i in ms)}"
     joined = [j for j in r.joins if j]
     return f"{r.id} · {_show(r.line().length)}" + (f" · joins {' and '.join(joined)}" if joined else "")
 
 
+def pinned(scene, r, i: int) -> bool:
+    """Has the road's point ``i`` a height of its own (on a crossing or roundabout: that one's)?"""
+    j = J.at_point(terrain(scene), r.points[i])
+    if j is not None:
+        return not j.follow
+    k = end_of(r, i)
+    return i in dict(r.pins) and not (k is not None and r.joins[k])
+
+
 def problems(scene, r) -> list:
-    """The road's warnings in plain words (``core/roads.problems``), worked out once per change of the ground."""
+    """The road's (or junction's) warnings in plain words (``core/roads.problems``), worked out once per change of the ground."""
     t = terrain(scene)
     if t is None or r is None:
         return []
     key = (id(t), t.version, r.id)
     if _PROBLEMS.get("key") != key:
         _PROBLEMS.clear()
-        _PROBLEMS.update(key=key, words=R.problems(t, r))
+        _PROBLEMS.update(key=key, words=J.problems(t, r) if isinstance(r, J.Junction) else R.problems(t, r))
     return _PROBLEMS["words"]
 
 
@@ -156,9 +192,10 @@ def _xy(p) -> tuple:
 
 
 def draw(scene, kind: str, points, start: str = "", end: str = "") -> str:
-    """A road of ``kind`` through ``points``; ``start`` / ``end`` = the roads its ends join. Picked; returns its id."""
+    """A road of ``kind`` through ``points``; ``start`` / ``end`` = the roads its ends join. Where it crosses another
+    road a crossing is made. Picked; returns its id."""
     _need(scene)
-    r = MR.add(scene, kind, [_xy(p) for p in points], joins=(start, end))
+    r = MR.add(scene, kind, [_xy(p) for p in points], cross=True, joins=(start, end))
     pick(scene, r.id, 0)
     return r.id
 
@@ -166,31 +203,45 @@ def draw(scene, kind: str, points, start: str = "", end: str = "") -> str:
 def extend(scene, rid: str, xy, main: str = "") -> None:
     """One more point after a road's last; on the road ``main`` it joins that road there."""
     r = road(scene, rid)
-    MR._change(scene, lambda t: R.move(t, rid, refit=True, points=(*r.points, _xy(xy)), joins=(r.joins[0], main)),
-               {rid} | ({main} if main else set()))
+    MR._change(scene, lambda t: R.move(t, rid, refit=True, cross=True, points=(*r.points, _xy(xy)),
+                                       joins=(r.joins[0], main)), {rid} | ({main} if main else set()))
 
 
 def snapshot(scene) -> dict:
-    """Every road's settings: what ``shift`` starts from and ``put_back`` brings back."""
-    return {r.id: R._settings(r) for r in MR.roads(scene)}
-
-
-def _restore(t, snap: dict) -> None:
-    for r in reversed(R.roads(t)):
-        back = {k: v for k, v in snap.get(r.id, {}).items() if k != "id" and getattr(r, k) != v}
-        if back:
-            t.move_stamp(r.id, **back)
+    """Every road's, crossing's and roundabout's settings: what ``shift`` starts from and ``put_back`` brings back."""
+    t = terrain(scene)
+    return R.state(t) if t is not None else {}
 
 
 def put_back(scene, snap: dict) -> None:
-    """Every road as it was in ``snap`` (a drag given up)."""
-    MR._change(scene, lambda t: _restore(t, snap), set(snap))
+    """Every road and junction as in ``snap`` (a drag given up, a click taken back)."""
+    MR._change(scene, lambda t: R.restore(t, snap), set(snap))
+
+
+def _from(scene, snap: dict, fn, ids) -> object:
+    """``fn(t)`` worked out from ``snap``, so a drag's way does not matter, only where it ends; the ground is worked out
+    once. Refused: all is as in ``snap`` and the reason is raised. Returns ``fn``'s answer."""
+    out = []
+
+    def run(t):
+        try:
+            with R._change(t):
+                R.restore(t, snap)
+                return fn(t)
+        except T.TerrainError as exc:
+            R.restore(t, snap)
+            out.append(exc)
+    got = MR._change(scene, run, set(ids))
+    if out:
+        raise out[0]
+    return got
 
 
 def moved(t, was: dict, i: int, xy, new: bool = False) -> dict:
     """The settings of a road (``was``: its settings) with point ``i`` at ``xy`` – ``new``: a point put in before
     ``i``. An end dropped on another road joins it; a joined end slides along its road, and lets go of it when it is
-    pulled more than ``LET_GO`` off it."""
+    pulled more than ``LET_GO`` off it. An end dropped on a crossing or roundabout ends on its middle, and leaves it
+    when it is pulled off."""
     xy = _xy(xy)
     pts, pins = list(was["points"]), dict(was["pins"])
     joins, ends = list(was["joins"]), list(was["ends"])
@@ -200,7 +251,11 @@ def moved(t, was: dict, i: int, xy, new: bool = False) -> dict:
     else:
         pts[i] = xy
         k = 0 if i == 0 else (1 if i == len(pts) - 1 else None)
-        if k is not None:
+        on = J.over(t, *xy) if k is not None else None
+        if on is not None:                               # task 0629d
+            pts[i], joins[k], ends[k] = tuple(on.at), "", ()
+            pins.pop(i, None)
+        elif k is not None:
             main = road_at(t, *xy, skip={was["id"]})
             old = t.stamp(joins[k]) if joins[k] else None
             if main is None and isinstance(old, R.Road):
@@ -218,31 +273,93 @@ def moved(t, was: dict, i: int, xy, new: bool = False) -> dict:
 
 
 def shift(scene, rid: str, i: int, xy, new: bool = False, snap: dict | None = None) -> None:
-    """Point ``i`` of a road to ``xy`` (``new``: a point put in there) – ``moved``'s rules. ``snap``: the roads at a
-    drag's start; the change is worked out from them, so a drag's way does not matter, only where it ends. Refused:
-    every road is as in ``snap`` and the reason is raised."""
+    """Point ``i`` of a road to ``xy`` (``new``: a point put in there) – ``moved``'s rules; over another road it makes a
+    crossing, and a crossing's own point takes the crossing along. ``snap``: the roads at a drag's start. Refused: every
+    road is as in ``snap`` and the reason is raised."""
     _need(scene)
     snap = snap if snap is not None else snapshot(scene)
     was = snap[rid]
-    out = []
 
     def fn(t):
-        for sid, old in snap.items():               # the side roads as they were (they follow anew)
-            r = t.stamp(sid)
-            if sid != rid and r is not None:
-                back = {k: v for k, v in old.items() if k != "id" and getattr(r, k) != v}
-                if back:
-                    t.move_stamp(sid, **back)
+        j = None if new else J.at_point(t, was["points"][i])
+        if j is not None and 0 < i < len(was["points"]) - 1:
+            J.move(t, j.id, at=_xy(xy))
+            return
         s = moved(t, was, i, xy, new)
         s.pop("id")
-        try:
-            R.move(t, rid, refit=True if s["joins"] != was["joins"] else None, **s)
-        except T.TerrainError as exc:
-            _restore(t, snap)
-            out.append(exc)
-    MR._change(scene, fn, {rid} | set(was["joins"]) - {""} | {k for k, v in snap.items() if rid in v["joins"]})
-    if out:
-        raise out[0]
+        R.move(t, rid, refit=True if s["joins"] != was["joins"] else None, cross=True, **s)
+    _from(scene, snap, fn, {rid} | set(was["joins"]) - {""} | {k for k, v in snap.items() if rid in v.get("joins", ())})
+
+
+# ---- crossings and roundabouts (task 0629d)
+
+def snap_at(scene, xy) -> tuple:
+    """Where a roundabout put down at ``xy`` goes: ((x, y), the roads that meet there, words). A crossing's middle, a
+    T-junction's, a point on a road's middle line – else the place itself."""
+    t = terrain(scene)
+    p = _xy(xy)
+    j = J.over(t, *p)
+    if j is not None:
+        return tuple(j.at), [r for r, _i in J.members(t, j)], j.id
+    near = []
+    for r in R.roads(t):
+        for name, q in zip(r.joins, (r.points[0], r.points[-1])):
+            main = road(scene, name)
+            if main is not None and math.dist(q, p) < max(main.outer, r.outer) + 3.0:
+                near.append((math.dist(q, p), main, r, q))
+    main, side, q = min(near, key=lambda n: n[0])[1:] if near else (road_at(t, *p), None, p)
+    if main is None:
+        return p, [], ""
+    s, _o, _a, _n = main.locate(np.array([q[0]]), np.array([q[1]]), far=1e9)
+    at = tuple(float(v) for v in main.line().at(s)[0][0])
+    knot = min(main.points[1:-1], key=lambda k: math.dist(k, at), default=None)
+    if knot is not None and math.dist(knot, at) < J.NEAR_POINT:
+        at = tuple(knot)
+    return at, [main] + ([side] if side is not None else []), f"{main.id} and {side.id}" if side is not None else main.id
+
+
+def size_for(rds, radius: float | None = None) -> dict:
+    """A roundabout's radius and ring for the roads on it; ``radius``: the user's (kept inside what can be)."""
+    out = J.roundabout_size(rds)
+    if radius is not None:
+        out["radius"] = float(min(max(radius, J.RADIUS_MIN), J.RADIUS_MAX))
+        out["ring"] = float(max(min(out["ring"], out["radius"] - J.ISLAND_MIN), J.RING_MIN))
+    return out
+
+
+def place_roundabout(scene, xy, radius: float | None = None) -> str:
+    """A roundabout with its middle at (or snapped near) ``xy``: a crossing or a T-junction there becomes one, a road
+    there goes round it. ``radius`` None = a size for its roads. Picked; returns its id."""
+    t = _need(scene)
+    at, rds, _w = snap_at(scene, xy)
+    old = J.at_point(t, at)
+    if old is not None and old.kind == "roundabout":
+        raise T.TerrainError(f"'{old.id}' is a roundabout already: pick it and change its size")
+    j = MR.add_junction(scene, "roundabout", at, **size_for(rds, radius))
+    pick(scene, j.id)
+    return j.id
+
+
+def change_junction(scene, jid: str, snap: dict | None = None, **settings) -> str:
+    """A crossing's or roundabout's settings (``core/road_junctions.move``); ``snap`` as in ``shift``. Its name now –
+    "Crossing 1" made a roundabout is "Roundabout 1"."""
+    if snap is None:
+        j = MR.change_junction(scene, jid, **settings)
+    else:
+        j = _from(scene, snap, lambda t: J.move(t, jid, **settings), {jid})
+    if scene.fresing.maker.road_pick == jid != j.id:
+        scene.fresing.maker.road_pick = j.id
+    return j.id
+
+
+def remove_junction(scene, jid: str) -> str:
+    """A roundabout away; returns what is there now, in words."""
+    at = tuple(junction(scene, jid).at)
+    MR.remove_junction(scene, jid)
+    now = J.at_point(terrain(scene), at)
+    if scene.fresing.maker.road_pick == jid:
+        scene.fresing.maker.road_pick = now.id if now is not None else ""
+    return f"{jid} was removed" + (f": the roads cross there ({now.id})" if now is not None else "")
 
 
 def delete_point(scene, rid: str, i: int) -> None:
@@ -252,7 +369,7 @@ def delete_point(scene, rid: str, i: int) -> None:
 def toggle_pin(scene, rid: str, i: int) -> bool:
     """Pin the road's height at point ``i`` where it is now, or let it go again; returns whether it is pinned now."""
     r = road(scene, rid)
-    if i in dict(r.pins) and not (end_of(r, i) is not None and r.joins[end_of(r, i)]):
+    if pinned(scene, r, i):
         MR.unpin(scene, rid, i)
         return False
     MR.pin(scene, rid, i, round(height_at(r, i), 3))
@@ -324,6 +441,45 @@ def field_set(scene, setting: str, value) -> None:
     maker_window.redraw()
 
 
+def junction_get(scene, setting: str, default):
+    """The same for the picked crossing or roundabout (props.FRMaker junction_*)."""
+    j = picked_junction(scene)
+    if j is None:
+        return default
+    if setting == "kind":
+        return J.KINDS.index(j.kind)
+    if setting == "stops":
+        return J.STOPS.index(j.stops)
+    if setting == "size":
+        return 2.0 * j.radius
+    if setting == "height":
+        return float(j.z)
+    return type(default)(getattr(j, setting))
+
+
+def junction_set(scene, setting: str, value) -> None:
+    j = picked_junction(scene)
+    if j is None or junction_get(scene, setting, value) == value:
+        return
+    try:
+        if setting == "kind":
+            change_junction(scene, j.id, kind=J.KINDS[int(value)])
+        elif setting == "stops":
+            change_junction(scene, j.id, stops=J.STOPS[int(value)])
+        elif setting == "size":
+            change_junction(scene, j.id, radius=round(float(value) / 2.0, 4))
+        elif setting == "height":
+            change_junction(scene, j.id, z=round(float(value), 3))
+        elif isinstance(value, bool):
+            change_junction(scene, j.id, **{setting: value})
+        else:
+            change_junction(scene, j.id, **{setting: round(float(value), 4)})
+        say("")
+    except T.TerrainError as exc:
+        say(str(exc), bad=True)
+    maker_window.redraw()
+
+
 # --------------------------------------------------------------------------------------------------------------------
 # the page's buttons
 
@@ -352,8 +508,8 @@ class _OnPicked:
 
 
 class FRESING_OT_road_pick(bpy.types.Operator):
-    """Picks this road: its settings show under the list and its points show in the view. A click on the road in the
-    view does the same"""
+    """Picks this road, crossing or roundabout: its settings show under the list and its points show in the view. A click
+    on it in the view does the same"""
 
     bl_idname = "fresing.road_pick"
     bl_label = "Pick a road"
@@ -379,6 +535,22 @@ class FRESING_OT_road_remove(_OnPicked, bpy.types.Operator):
         rid = r.id
         remove(scene, rid)
         return f"{rid} was removed"
+
+
+class FRESING_OT_roundabout_remove(_OnPicked, bpy.types.Operator):
+    """Takes the picked roundabout away. Its roads cross there again; roads that only ended on it end just before one
+    another. Ctrl+Z brings it back"""
+
+    bl_idname = "fresing.roundabout_remove"
+    bl_label = "Remove the roundabout"
+
+    @classmethod
+    def poll(cls, context):
+        j = picked_junction(context.scene) if context.scene is not None else None
+        return j is not None and j.kind == "roundabout"
+
+    def work(self, scene, _r) -> str:
+        return remove_junction(scene, picked_junction(scene).id)
 
 
 class FRESING_OT_road_pin(_OnPicked, bpy.types.Operator):
@@ -410,7 +582,7 @@ def pin_words(scene, rid: str, i: int) -> str:
     had = road(scene, rid).follow
     if toggle_pin(scene, rid, i):
         return (f"Point {i + 1} is pinned at {_show(height_at(road(scene, rid), i))}"
-                + (" – Follow the ground is off" if had else ""))
+                + (" – Follow the ground is off" if had and not road(scene, rid).follow else ""))
     return f"Point {i + 1} is free again"
 
 
@@ -448,7 +620,7 @@ def light(kind: str, points, bad: bool = False, base: dict | None = None) -> Non
 
 
 def no_light() -> None:
-    LIGHT.update(road=None, dots=[], bad=False)
+    LIGHT.update(road=None, dots=[], bad=False, rings=[])
 
 
 class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
@@ -473,6 +645,7 @@ class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
             on.other_kind(context.scene, self.kind)
             return {"CANCELLED"}
         self._kind, self._pts, self._from, self._rid, self._made = self.kind, [], "", "", 0
+        self._snaps = []                                 # the roads before each click that changed them
         OW._TOOL["kind"] = "ROAD"
         say("")
         no_light()
@@ -499,7 +672,7 @@ class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
 
     def _here(self, scene) -> bool:
         if self._rid and road(scene, self._rid) is None:
-            self._rid, self._pts = "", []
+            self._rid, self._pts, self._snaps = "", [], []
         return bool(self._rid)
 
     def click(self, scene, p) -> None:
@@ -507,12 +680,19 @@ class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
         t = terrain(scene)
         if self._pts and math.dist(self._pts[-1], p) < NEAR:
             return
-        main = road_at(t, *p, skip={self._rid})
+        on = J.over(t, *p)                               # task 0629d: on a crossing or roundabout = on its middle
+        main = road_at(t, *p, skip={self._rid}) if on is None else None
         main = main.id if main is not None else ""
+        if on is not None:
+            p = tuple(on.at)
+            if self._pts and math.dist(self._pts[-1], p) < NEAR:
+                return
         if not self._pts:
             self._pts, self._from = [p], main
-            maker_window.say((f"Starts on {main} · " if main else "") + WORDS)
+            at = on.id if on is not None else main
+            maker_window.say((f"Starts on {at} · " if at else "") + WORDS)
             return
+        snap = snapshot(scene)
         try:
             if self._rid:
                 extend(scene, self._rid, p, main)
@@ -521,16 +701,17 @@ class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
         except T.TerrainError as exc:
             self._bad(exc)
             return
+        self._snaps.append(snap)
         self._pts.append(p)
         say("")
-        if main:
+        if main or on is not None:
             self.done(scene)                             # it ends where it joins
             return
         maker_window.say(f"{len(self._pts)} points, {_show(road(scene, self._rid).line().length)} · {WORDS}")
 
     def done(self, scene) -> None:
         """The road is finished: picked, one undo step, the tool ready for the next one."""
-        rid, self._rid, self._pts, self._from = self._rid, "", [], ""
+        rid, self._rid, self._pts, self._from, self._snaps = self._rid, "", [], "", []
         no_light()
         if road(scene, rid) is None:
             return
@@ -544,12 +725,13 @@ class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
 
     def back(self, scene) -> None:
         """Backspace: the last point goes; with two left the road goes and its first point stays."""
-        if self._rid:
-            if len(self._pts) > 2:
-                delete_point(scene, self._rid, len(road(scene, self._rid).points) - 1)
-            else:
-                remove(scene, self._rid)
+        if self._rid and self._snaps:                    # (as it was before the click: a crossing it made goes too)
+            put_back(scene, self._snaps.pop())
+            r = road(scene, self._rid)
+            if r is None:
                 self._rid = ""
+            elif r.kind != self._kind:
+                set_kind(scene, self._rid, self._kind)
         if self._pts:
             self._pts.pop()
         maker_window.say(WORDS)
@@ -557,9 +739,9 @@ class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
     def drop(self, scene) -> None:
         """Esc: the road being drawn goes. Its objects came and went after the last undo step: one step (task 0565)."""
         if self._rid:
-            remove(scene, self._rid)
+            put_back(scene, self._snaps[0])              # (crossings it made, and the points they put in, go too)
             OW._push("Road dropped")
-        self._rid, self._pts, self._from = "", [], ""
+        self._rid, self._pts, self._from, self._snaps = "", [], "", []
         maker_window.say("The road was dropped · " + WORDS)
 
     def _show_light(self, scene, mouse=None) -> None:
@@ -623,6 +805,109 @@ class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
 
+class FRESING_OT_roundabout_draw(OW._WaterTool, bpy.types.Operator):
+    """Puts a roundabout down: click its middle in the window's view, move for its size, click again (Enter: a size that
+    fits its roads). On a crossing, a side road's end or a road it snaps to it; on open ground, end roads on it later"""
+
+    bl_idname = "fresing.roundabout_draw"
+    bl_label = "Roundabout"
+    bl_options = set()                   # no UNDO: the second click pushes its own step (task 0565)
+
+    WORDS = "Click the roundabout's middle – on a crossing or a road it takes its place · Esc stops"
+    SIZE = "Move for its size and click · Enter: a size that fits · Esc: another place"
+
+    def invoke(self, context, event):
+        self._at, self._made = None, 0
+        OW._TOOL["kind"] = "ROUNDABOUT"
+        say("")
+        no_light()
+        return self.begin(context, self.WORDS)
+
+    def radius(self, p) -> float | None:
+        """The size the mouse asks for; None close to the middle: one that fits."""
+        d = math.dist(self._at, p)
+        return None if d < 3.0 else round(2.0 * min(max(d, J.RADIUS_MIN), J.RADIUS_MAX)) / 2.0
+
+    def _show_light(self, scene, p) -> None:
+        LIGHT.update(road=None, dots=[], bad=False, rings=[])
+        t = terrain(scene)
+        if p is not None and t is not None:
+            at, rds, name = snap_at(scene, p if self._at is None else self._at)
+            size = size_for(rds, None if self._at is None else self.radius(p))
+            LIGHT["rings"] = [(*at, size["radius"]), (*at, size["radius"] - size["ring"])]
+            LIGHT["dots"] = OW._lifted(t, [at])
+            if self._at is None:
+                maker_window.say((f"On {name} · " if name else "") + self.WORDS)
+            else:
+                maker_window.say(f"{_show(2 * size['radius'])} across · {self.SIZE}")
+        maker_window.redraw()
+
+    def put(self, scene, radius) -> bool:
+        """The roundabout, one undo step; False: refused in words, the middle is asked for again."""
+        try:
+            jid = place_roundabout(scene, self._at, radius)
+        except T.TerrainError as exc:
+            say(str(exc), bad=True)
+            maker_window.say(" ".join(str(exc).split()) + " · click another middle or size · Esc stops", bad=True)
+            maker_window.redraw()
+            return False
+        finally:
+            self._at = None
+            no_light()
+        self._made += 1
+        OW._push("Place a roundabout")
+        words = problems(scene, junction(scene, jid))
+        say(f"Made: {label(junction(scene, jid))}" + (f" – {words[0]}" if words else ""), bad=bool(words))
+        maker_window.say(f"{jid} was made · {self.WORDS}")
+        maker_window.redraw()
+        return True
+
+    def finish(self, how: str = "CANCELLED") -> set:
+        no_light()
+        return super().finish(how)
+
+    def modal(self, context, event):
+        scene = context.scene
+        done = "FINISHED" if self._made else "CANCELLED"
+        if self.gone() or self._end_asked or terrain(scene) is None:
+            return self.finish(done)
+        if event.type in OW.NAVIGATE or event.type.startswith("NDOF"):
+            return {"PASS_THROUGH"}
+        if OW._undo_key(event):
+            if self._at is None:
+                say("")
+                return {"PASS_THROUGH"}
+            return {"RUNNING_MODAL"}
+        press = event.value == "PRESS"
+        if event.type in {"ESC", "RIGHTMOUSE"} and press:
+            if self._at is None:
+                return self.finish(done)
+            self._at = None
+            no_light()
+            maker_window.say(self.WORDS)
+            maker_window.redraw()
+            return {"RUNNING_MODAL"}
+        if event.type in {"RET", "NUMPAD_ENTER"} and press:
+            if self._at is not None:
+                self.put(scene, None)
+            return {"RUNNING_MODAL"}
+        if event.type not in OW.MOVES and event.type != "LEFTMOUSE":
+            return {"RUNNING_MODAL"}
+        g = self.ground(event)
+        if g is None:                                    # the page, another area: the user's own clicks
+            return {"PASS_THROUGH"} if event.type == "LEFTMOUSE" else {"RUNNING_MODAL"}
+        p = (g[0], g[1])
+        if event.type == "LEFTMOUSE":
+            if not press:
+                return {"RUNNING_MODAL"}
+            if self._at is not None:
+                self.put(scene, self.radius(p))
+                return {"RUNNING_MODAL"}
+            self._at = snap_at(scene, p)[0]
+        self._show_light(scene, p)
+        return {"RUNNING_MODAL"}
+
+
 # --------------------------------------------------------------------------------------------------------------------
 # the Map view
 
@@ -638,15 +923,40 @@ def edge_lines(r, step: float = 1.0) -> tuple:
     return r.place(s, np.full(s.shape, r.edge)), r.place(s, np.full(s.shape, -r.edge))
 
 
+ISLAND = (0.42, 0.58, 0.34)              # a roundabout's island on the Map
+
+
+def junction_shapes(t) -> list:
+    """The crossings and roundabouts over the roads, in the same form (two lines with the fill between them): the
+    carriageway round its middle in its first road's colour, a roundabout's island green."""
+    out = []
+    for j in J.junctions(t):
+        P = J.outline(j)
+        if P is None:
+            continue
+        ms = J.members(t, j)
+        P = np.vstack([P, P[:1]])
+        col = MAP_COLOURS[ms[0][0].kind] if ms else MAP_COLOURS["road"]
+        out.append((col, P, np.repeat([list(j.at)], len(P), axis=0)))
+        if j.kind == "roundabout":
+            k = np.linspace(0.0, 2.0 * math.pi, 49)
+            r = j.radius - j.ring
+            C = np.column_stack([j.at[0] + r * np.cos(k), j.at[1] + r * np.sin(k)])
+            out.append((ISLAND, C, np.repeat([list(j.at)], len(C), axis=0)))
+    return out
+
+
 def map_shapes(scene) -> list:
-    """[(kind's colour, left edge, right edge)] of every road, worked out once per change of the ground."""
+    """[(kind's colour, left edge, right edge)] of every road, then the crossings and roundabouts; worked out once per
+    change of the ground."""
     t = terrain(scene)
     if t is None:
         return []
     key = (id(t), t.version)
     if _MAP.get("key") != key:
         _MAP.clear()
-        _MAP.update(key=key, shapes=[(MAP_COLOURS[r.kind], *edge_lines(r)) for r in R.roads(t)])
+        _MAP.update(key=key, shapes=[(MAP_COLOURS[r.kind], *edge_lines(r)) for r in R.roads(t)]
+                    + junction_shapes(t))
     return _MAP["shapes"]
 
 
@@ -676,4 +986,4 @@ def draw_map(scene) -> None:
 
 
 CLASSES = (FRESING_OT_road_pick, FRESING_OT_road_remove, FRESING_OT_road_pin, FRESING_OT_road_point_remove,
-           FRESING_OT_road_draw, FRESING_MT_road_add)
+           FRESING_OT_road_draw, FRESING_MT_road_add, FRESING_OT_roundabout_draw, FRESING_OT_roundabout_remove)

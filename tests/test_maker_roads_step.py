@@ -142,8 +142,8 @@ def test_a_refused_drag_says_why_and_changes_nothing(ground):
     main = _street(sc, rel)
     side = OR().draw(sc, "lane", rel((-30, -54), (-20, -50), (5, -42)))
     was = _state(sc)
-    with pytest.raises(T.TerrainError, match="crosses"):
-        OR().shift(sc, side, 1, rel((-20, 5))[0])
+    with pytest.raises(T.TerrainError, match="too short for the crossing"):
+        OR().shift(sc, side, 2, rel((5, -16))[0])                       # just over the street: no room for a crossing's arm
     assert _same(_state(sc), was)
     assert OR().road(sc, main) is not None
 
@@ -275,6 +275,7 @@ def _tool(kind, at):
     for name in ("modal", "other_kind", "_bad", "_here", "click", "done", "back", "drop", "_show_light", "_stop"):
         setattr(op, name, getattr(cls, name).__get__(op))
     op._kind, op._pts, op._from, op._rid, op._made, op._end_asked = kind, [], "", "", 0, False
+    op._snaps = []
     op.gone = lambda: False
     op.ground = lambda ev: at[0]
     op.finish = lambda how="CANCELLED": {how}
@@ -317,19 +318,25 @@ def test_the_draw_tool_makes_the_road_as_you_click_with_one_step(ground, pushes)
     assert op.modal(ctx, _Ev("ESC")) == {"FINISHED"}
 
 
-def test_the_draw_tool_refuses_a_crossing_and_drops_with_esc(ground, pushes):
+def test_the_draw_tool_makes_a_crossing_and_drops_with_esc(ground, pushes):
     sc, t, rel = ground
     _street(sc, rel)
     was = _state(sc)
     at, ctx = [None], SimpleNamespace(scene=sc)
     op = _tool("lane", at)
-    p = rel((10, -54), (10, -45), (10, -5))
+    p = rel((10, -54), (10, -45), (10, -17), (10, -4))
     _click(op, ctx, at, p[0])
     op.modal(ctx, _Ev("RET"))                                             # one point: not yet
     assert len(op._pts) == 1
     _click(op, ctx, at, p[1])
-    _click(op, ctx, at, p[2])
-    assert len(op._pts) == 2 and "crosses" in OR().said(sc)[0] and OR().said(sc)[1]
+    before = _state(sc)
+    _click(op, ctx, at, p[2])                                             # too little road past the street
+    assert len(op._pts) == 2 and "too short" in OR().said(sc)[0] and OR().said(sc)[1] and _same(_state(sc), before)
+    _click(op, ctx, at, p[3])                                             # enough: the crossing is there
+    assert [j.id for j in MR().junctions(sc)] == ["Crossing 1"] and len(MR().ribbons(sc)) == 3
+    op.modal(ctx, _Ev("BACK_SPACE"))                                      # taken back: the crossing too
+    assert _same(_state(sc), before) and len(op._pts) == 2 and len(MR().ribbons(sc)) == 2
+    _click(op, ctx, at, p[3])
     assert op.modal(ctx, _Ev("ESC")) == {"RUNNING_MODAL"}
     assert _same(_state(sc), was) and len(MR().ribbons(sc)) == 1 and pushes == ["Road dropped"]
     assert op.modal(ctx, _Ev("ESC")) == {"CANCELLED"}
@@ -390,10 +397,10 @@ def test_a_refused_release_puts_the_road_back_in_words(ground, pushes):
     _street(sc, rel)
     side = OR().draw(sc, "lane", rel((-30, -54), (-20, -50), (5, -42)))
     was = _state(sc)
-    h = RV().Hold(sc, side, 1, OR().road(sc, side).points[1], OR().road(sc, side).points[1])
-    h.to(rel((-20, 5))[0])
+    h = RV().Hold(sc, side, 2, OR().road(sc, side).points[2], OR().road(sc, side).points[2])
+    h.to(rel((5, -16))[0])                                                # over the street, with no room for its arm
     assert not h.drop() and _same(_state(sc), was)
-    assert OR().said(sc)[1] and "crosses" in OR().said(sc)[0] and OR().LIGHT["bad"]
+    assert OR().said(sc)[1] and "too short" in OR().said(sc)[0] and OR().LIGHT["bad"]
     OR().no_light()
 
 
@@ -408,6 +415,205 @@ def test_x_and_right_click_only_on_a_point(ground, pushes):
     assert RV().on_point(sc, "DELETE") and len(OR().road(sc, rid).points) == 2
     assert pushes == ["Pin a road's height", "Delete a road point"]
     RV().STATE["hover"] = None
+
+
+# ------------------------------------------------------------------------------ crossings and roundabouts (task 0629d)
+
+def _crossing(sc, rel):
+    main = _street(sc, rel)
+    side = OR().draw(sc, "road", rel((8, -54), (4, -26), (10, 4)))
+    j, = MR().junctions(sc)
+    return main, side, j
+
+
+def test_a_crossing_is_listed_picked_and_becomes_a_roundabout(ground):
+    sc, t, rel = ground
+    mk = sc.fresing.maker
+    main, side, j = _crossing(sc, rel)
+    assert OR().label(j) == f"Crossing 1 · {main}, {side}" and OR().picked(sc).id == side
+    assert len(MR().ribbons(sc)) == 3 and MR().ground_missing(sc) == 0 and MR().ground_through(sc) < 0
+    assert bpy.ops.fresing.road_pick(rid="Crossing 1") == {"FINISHED"}
+    assert OR().picked(sc) is None and OR().picked_junction(sc).id == "Crossing 1"
+    assert not bpy.ops.fresing.roundabout_remove.poll() and not bpy.ops.fresing.road_remove.poll()
+    for mode in ("SIMPLE", "MORE"):
+        mk.mode = mode
+        out = _draw(sc)
+        assert any(o.startswith("prop:junction_kind") for o in out) and any(o.startswith("prop:junction_stops") for o in out)
+        assert any(o.startswith("prop:junction_corner") for o in out) == (mode == "MORE")
+        assert not any(o.startswith("prop:road_kind") for o in out)
+    mk.junction_stops = "SIDE"
+    assert MR().junctions(sc)[0].stops == "side"
+    mk.junction_kind = "ROUNDABOUT"
+    j, = MR().junctions(sc)
+    assert j.id == "Roundabout 1" == mk.road_pick and OR().label(j).endswith("4 arms") and mk.junction_kind == "ROUNDABOUT"
+    assert MR().ground_missing(sc) == 0 and MR().ground_through(sc) < 0
+    assert mk.junction_size == pytest.approx(2 * j.radius)
+    mk.junction_size = 32.0
+    mk.junction_splitters = False
+    mk.junction_height = z = mk.junction_height + 0.5
+    j, = MR().junctions(sc)
+    assert j.radius == 16.0 and not j.splitters and j.z == pytest.approx(z, abs=2e-3) and not mk.junction_follow
+    was = _state(sc)
+    mk.junction_ring = 15.0                                               # no room for the island
+    assert OR().said(sc)[1] and "island" in OR().said(sc)[0] and _same(_state(sc), was)
+    assert any(o.startswith("prop:junction_splitters") for o in _draw(sc))
+    assert bpy.ops.fresing.roundabout_remove() == {"FINISHED"}
+    assert MR().junctions(sc)[0].kind == "crossing" and mk.road_pick == "Crossing 1"
+    OR().remove(sc, side)
+    assert not MR().junctions(sc) and len(MR().ribbons(sc)) == 1
+
+
+@pytest.mark.parametrize("kinds", (("street", "lane"), ("street", "street"), ("road", "yard"), ("lane", "track")))
+def test_the_ground_never_shows_through_whatever_kinds_meet(ground, kinds):
+    """A kerb that runs out in a corner, a bank behind a narrow shoulder, the island's mound: the 0.5 m ground stays under
+    the ribbon, and there is no hole."""
+    sc, t, rel = ground
+    main, side, j = _crossing(sc, rel)
+    OR().set_kind(sc, main, kinds[0])
+    OR().set_kind(sc, side, kinds[1])
+    for kind in ("crossing", "roundabout"):
+        if kind == "roundabout":
+            OR().change_junction(sc, MR().junctions(sc)[0].id, kind=kind)
+        assert MR().ground_missing(sc) == 0 and MR().ground_through(sc, per_road=3000) < 0, kind
+
+
+def test_the_crossings_own_point_moves_it_and_pins_it(ground):
+    sc, t, rel = ground
+    main, side, j = _crossing(sc, rel)
+    r = OR().road(sc, side)
+    i = r.points.index(tuple(j.at))
+    assert not OR().pinned(sc, r, i)
+    snap, was = OR().snapshot(sc), _state(sc)
+    OR().shift(sc, side, i, rel((9, -29))[0], snap=snap)
+    assert tuple(MR().junctions(sc)[0].at) == pytest.approx(rel((9, -29))[0]) and OR().road(sc, main).points[1] == \
+        MR().junctions(sc)[0].at
+    OR().shift(sc, side, i, snap[side]["points"][i], snap=snap)
+    assert _same(_state(sc), was)
+    assert OR().toggle_pin(sc, side, i) and not MR().junctions(sc)[0].follow and OR().road(sc, side).follow
+    assert OR().toggle_pin(sc, side, i) is False and MR().junctions(sc)[0].follow
+
+
+def test_a_drawn_road_ends_on_a_roundabout(ground, pushes):
+    sc, t, rel = ground
+    jid = OR().place_roundabout(sc, rel((0, -34))[0], 12.0)
+    at, ctx = [None], SimpleNamespace(scene=sc)
+    op = _tool("road", at)
+    for p in rel((50, -36), (5, -31)):                                    # the second click on the ring: its middle
+        _click(op, ctx, at, p)
+    r, = MR().roads(sc)
+    assert r.points[-1] == tuple(OR().junction(sc, jid).at) and pushes == ["Draw a road"] and not op._pts
+    _click(op, ctx, at, rel((-3, -38))[0])                                # … and one that starts on it
+    _click(op, ctx, at, rel((-50, -30))[0])
+    op.modal(ctx, _Ev("RET"))
+    assert MR().roads(sc)[1].points[0] == tuple(OR().junction(sc, jid).at)
+    assert OR().label(OR().junction(sc, jid)).endswith("24.00 m · 2 arms")
+    # its end pulled off the roundabout leaves it, dropped back on it is on it again
+    OR().shift(sc, r.id, 1, rel((30, -36))[0])
+    assert len(OR().J.members(MT().current(sc), OR().junction(sc, jid))) == 1
+    OR().shift(sc, r.id, 1, rel((4, -36))[0])
+    assert len(OR().J.members(MT().current(sc), OR().junction(sc, jid))) == 2
+
+
+def _round_tool(at):
+    op = SimpleNamespace()
+    cls = OR().FRESING_OT_roundabout_draw
+    for name in ("modal", "radius", "_show_light", "put"):
+        setattr(op, name, getattr(cls, name).__get__(op))
+    op.WORDS, op.SIZE, op._at, op._made, op._end_asked = cls.WORDS, cls.SIZE, None, 0, False
+    op.gone, op.ground, op.finish = (lambda: False), (lambda ev: at[0]), (lambda how="CANCELLED": {how})
+    return op
+
+
+def test_the_roundabout_tool(ground, pushes):
+    sc, t, rel = ground
+    main = _street(sc, rel)
+    side = OR().draw(sc, "lane", rel((10, -54), (8, -40), (5, -26)), end=main)
+    at, ctx = [None], SimpleNamespace(scene=sc)
+    op = _round_tool(at)
+    was = _state(sc)
+    at[0] = (*rel((7, -28))[0], 0.0)                                      # beside the T-junction: it takes it
+    op.modal(ctx, _Ev("MOUSEMOVE"))
+    assert len(OR().LIGHT["rings"]) == 2 and _same(_state(sc), was)
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    assert op._at is not None and not MR().junctions(sc)
+    assert op.modal(ctx, _Ev("Z", ctrl=True)) == {"RUNNING_MODAL"}
+    op.modal(ctx, _Ev("ESC"))
+    assert op._at is None and _same(_state(sc), was)
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    x, y = op._at
+    at[0] = (x + 13.1, y, 0.0)
+    op.modal(ctx, _Ev("MOUSEMOVE"))
+    assert OR().LIGHT["rings"][0][2] == 13.0
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    j, = MR().junctions(sc)
+    assert (j.kind, j.radius) == ("roundabout", 13.0) and pushes == ["Place a roundabout"]
+    assert OR().label(j).endswith("3 arms") and OR().road(sc, side).joins == ("", "")
+    assert OR().picked_junction(sc) is j and not OR().LIGHT["rings"]
+    # on it again: refused in words, nothing changed, no step
+    was = _state(sc)
+    at[0] = (x + 1, y, 0.0)
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    op.modal(ctx, _Ev("RET"))
+    assert OR().said(sc)[1] and "already" in OR().said(sc)[0] and _same(_state(sc), was) and len(pushes) == 1
+    assert op.modal(ctx, _Ev("ESC")) == {"FINISHED"}
+
+
+def test_its_middle_and_edge_held_in_the_view(ground, pushes):
+    sc, t, rel = ground
+    main, side, j = _crossing(sc, rel)
+    OR().pick(sc, j.id)
+    was = _state(sc)
+    x, y = j.at
+    h = RV().JunctionHold(sc, j.id, "middle", (x + 0.2, y, 0.0))
+    h.to((x + 4.2, y + 1.0, 0.0))
+    assert OR().LIGHT["rings"][0][:2] == pytest.approx((x + 4.0, y + 1.0)) and _same(_state(sc), was)
+    h.follow()
+    assert tuple(MR().junctions(sc)[0].at) == pytest.approx((x + 4.0, y + 1.0))
+    h.back()
+    assert _same(_state(sc), was) and pushes == ["Road put back"]
+    jid = OR().change_junction(sc, j.id, kind="roundabout")
+    j = OR().junction(sc, jid)
+    h = RV().JunctionHold(sc, jid, "ring", (x + j.radius, y, 0.0))
+    h.to((x + j.radius + 1.6, y, 0.0))
+    was_r = h.size
+    assert h.drop() and pushes[-1] == "Resize a roundabout"
+    size = OR().junction(sc, jid).radius
+    assert size == was_r + 1.5
+    h = RV().JunctionHold(sc, jid, "ring", (x + size, y, 0.0))
+    h.to((x + 58.0, y, 0.0))                                              # far too large for its roads
+    before = _state(sc)
+    assert not h.drop() and _same(_state(sc), before) and OR().said(sc)[1]
+    RV().STATE["hover"] = ("middle", jid)
+    OR().say("")
+    assert RV().on_point(sc, "PIN") and not OR().junction(sc, jid).follow and "pinned" in OR().said(sc)[0]
+    RV().STATE["hover"] = ("middle", jid)
+    assert RV().on_point(sc, "DELETE") and MR().junctions(sc)[0].kind == "crossing"
+    assert pushes[-2:] == ["Pin a junction's height", "Remove the roundabout"]
+    RV().STATE["hover"] = None
+    OR().no_light()
+
+
+def test_the_map_shows_them_over_the_roads(ground):
+    sc, t, rel = ground
+    main, side, j = _crossing(sc, rel)
+    assert len(OR().map_shapes(sc)) == 3
+    OR().change_junction(sc, j.id, kind="roundabout")
+    shapes = OR().map_shapes(sc)
+    assert len(shapes) == 4 and shapes[-1][0] == OR().ISLAND
+
+
+def test_saved_and_opened_again_with_a_roundabout(ground, tmp_path):
+    sc, t, rel = ground
+    main, side, j = _crossing(sc, rel)
+    OR().change_junction(sc, j.id, kind="roundabout", radius=15.0)
+    want = {ob.name: len(ob.data.polygons) for ob in MR().ribbons(sc)}
+    snap = OR().snapshot(sc)
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "r.blend"))
+    assert {ob.name: len(ob.data.polygons) for ob in MR().ribbons(sc)} == want
+    bpy.ops.wm.open_mainfile(filepath=str(tmp_path / "r.blend"))
+    sc = bpy.context.scene
+    assert OR().snapshot(sc) == snap and {ob.name: len(ob.data.polygons) for ob in MR().ribbons(sc)} == want
+    assert MR().ground_missing(sc) == 0
 
 
 # ------------------------------------------------------------------------------------------- the ground, the Map, undo
