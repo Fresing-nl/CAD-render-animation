@@ -17,7 +17,7 @@ only these.
 
 META = {
     "key": "windowareas",
-    "checks": 19,
+    "checks": 21,
     "run": "app",
     "about": "Real app: every app window opened and closed while panels slide, and resized (ui_test_window_areas.py)",
 }
@@ -44,6 +44,7 @@ import bpy  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import panel_slides  # noqa: E402
+import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_window_areas"))
 MODEL = os.path.join(HERE, "..", "tests", "data", "test_crane_a.step")
@@ -341,6 +342,8 @@ def s_big_there():
 
 @step
 def s_big_checked():
+    if ui_wait.more("the large window's page", lambda: full(windows()[1]) and not mod("blender.areas").busy()):
+        return ("more", ui_wait.AGAIN)
     S["folding"] = False
     w, main = windows()[1], windows()[0]
     keep = mod("blender.ops_setup").KEEP
@@ -384,6 +387,10 @@ def meanwhile(what, act, back=None):
     def look():
         for w in windows()[1:]:
             close_window(w)
+        if ui_wait.more(f"{what}: the main window whole again", lambda: not mod("blender.areas").busy()
+                        and len(windows()[0].screen.areas) == S["areas"]
+                        and region(main_area(), "UI").width == S["panels"][0]):
+            return ("more", ui_wait.AGAIN)
         main, S["view"] = windows()[0], main_area()
         got = (len(main.screen.areas), region(S["view"], "UI").width, region(S["view"], "TOOLS").width)
         check(f"{what} while the window opens: the main window is whole again, its panels as before", S["caught"]
@@ -417,8 +424,44 @@ def broken_file():
         log("as expected:", str(exc).strip()[:80])
 
 
+def same_windows():
+    path = os.path.join(OUT, "same.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
+
+
 meanwhile("the view shown full screen", full_screen, full_screen_back)
 meanwhile("a project that cannot be opened", broken_file)
+
+
+@step
+def s_modeling():
+    """Blender's Modeling workspace: its view has an asset shelf that cannot be switched – no window opened there."""
+    main = windows()[0]
+    S["ws"] = main.workspace
+    main.workspace = bpy.data.workspaces["Modeling"]
+    return 1.0
+
+
+@step
+def s_modeling_open():
+    S["n1"] = len(windows()[0].screen.areas)
+    with override():
+        bpy.ops.fresing.settings("INVOKE_DEFAULT")
+    return 0.5
+
+
+@step
+def s_modeling_there():
+    if ui_wait.more("Settings opens in the Modeling workspace", lambda: len(windows()) > 1
+                    and not mod("blender.areas").busy() and len(windows()[0].screen.areas) == S["n1"]):
+        return ("more", ui_wait.AGAIN)
+    check("a window opens in Blender's Modeling workspace, the main view in one piece", len(windows()) > 1
+          and len(windows()[0].screen.areas) == S["n1"], f"{len(windows()[0].screen.areas)} of {S['n1']} areas")
+    for w in windows()[1:]:
+        close_window(w)
+    windows()[0].workspace = S["ws"]
+    return 1.0
 
 
 # resized right after opening, and later
@@ -438,6 +481,8 @@ def resize_steps(kind, first, later, seen):
 
     def look():
         w = windows()[1]
+        if ui_wait.more(f"{kind}: its page as wide as the window ({first[0]} px)", lambda: w.width == first[0] and seen(w)):
+            return ("more", ui_wait.AGAIN)
         check(f"{kind}: resized right after opening, its page follows", S["resized"] and w.width == first[0]
               and seen(w), f"{w.width} x {w.height}: {pages()}")
         shot(f"{kind}_1_right_after_opening.png")
@@ -446,6 +491,8 @@ def resize_steps(kind, first, later, seen):
 
     def look_later():
         w = windows()[1]
+        if ui_wait.more(f"{kind}: its page as wide as the window ({later[0]} px)", lambda: w.width == later[0] and seen(w)):
+            return ("more", ui_wait.AGAIN)
         check(f"{kind}: resized later, its page follows", S["resized"] and w.width == later[0] and seen(w),
               f"{w.width} x {w.height}: {pages()}")
         shot(f"{kind}_2_later.png")
@@ -526,10 +573,17 @@ def s_editors_hide():
 
 @step
 def s_editors_hidden():
+    if ui_wait.more("Blender's editors closed", lambda: len(windows()[0].screen.areas) == S["n0"]):
+        return ("more", ui_wait.AGAIN)
     check("a Properties editor drawn a moment ago is closed only once its panels rest", S["at_once"] is False)
     check("… and then it is gone, the main window as it was", len(windows()[0].screen.areas) == S["n0"]
           and S["gone"] == 0, f"{len(windows()[0].screen.areas)} areas")
     return 0.3
+
+
+# last: a project opened without its window layout (Preferences > Load UI off) while a window opens
+
+meanwhile("a project opened without its layout", same_windows)
 
 
 # the check itself: Blender's own way (split, a sub-panel slides, close) is seen by it
@@ -542,6 +596,11 @@ def s_control():
     st = S.setdefault("control", {"tries": 0})
     st["tries"] += 1
     main = windows()[0]
+    if st["tries"] == 1:                              # (the project opened above starts with its sections folded)
+        for name in ("FRESING_PT_motion", "FRESING_PT_scene"):
+            mod("blender.panels").open_to(name)
+        S["view"] = main_area()
+        return ("more", 0.5)
     if "piece" not in st:
         with override():
             bpy.ops.screen.area_split(direction="VERTICAL", factor=0.45)

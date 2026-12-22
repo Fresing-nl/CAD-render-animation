@@ -8,7 +8,7 @@ view is the piece); with this size a region switched from a timer without a wind
 
 META = {
     "key": "windowareas_small",
-    "checks": 28,
+    "checks": 30,
     "run": "app",
     "about": "Real app: the app windows in a small main window, resized and interrupted (ui_test_window_areas_small.py)",
 }

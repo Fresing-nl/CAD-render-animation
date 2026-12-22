@@ -54,6 +54,10 @@ def test_side_regions_and_headers_are_switched_in_one_place():
 class Space:
     def __init__(self):
         self.show_region_ui = self.show_region_toolbar = self.show_gizmo = True
+        self.read_only = ()
+
+    def is_property_readonly(self, name):
+        return name in self.read_only
 
 
 class Area:
@@ -77,6 +81,8 @@ class Win:
                                            "__hash__": object.__hash__})()
         # (a Blender ID keeps custom properties like a dict)
         self.screen.areas = list(found)
+        Area.n += 1
+        self.screen.session_uid = Area.n
 
 
 class Bpy:
@@ -124,7 +130,7 @@ class Bpy:
         self.ops = type("Ops", (), {"screen": type("S", (), {"area_split": staticmethod(area_split),
                                                              "area_close": staticmethod(area_close)})()})()
         self.app = type("App", (), {"timers": type("T", (), {
-            "register": staticmethod(lambda f, first_interval=0: me.timers.append(f))})()})()
+            "register": staticmethod(lambda f, first_interval=0, persistent=False: me.timers.append(f))})()})()
 
 
 @pytest.fixture
@@ -259,6 +265,7 @@ def test_the_screen_of_the_pieces_is_gone(monkeypatch, clock):
     areas.close_all(win, [view])
     win.screen = Win(Area("other")).screen
     fake.data.screens = [win.screen]
+    areas.forget()
     assert fake.timers[0]() is None and not fake.closed
 
 
@@ -270,6 +277,43 @@ def test_a_region_is_switched_with_its_own_window_named(monkeypatch, clock):
     assert fake._at == (b.screen, two) and not two.spaces.active.show_region_ui
     areas.set_regions(Area("on another workspace"), show_region_ui=False)
     assert fake._at == (a.screen, None), "some window, never none"
+
+
+def test_a_project_opened_without_its_layout_meanwhile(monkeypatch, clock):
+    """The windows stay, and the piece in them: it is closed all the same."""
+    view = Area("view")
+    win = Win(view)
+    fake = _use(monkeypatch, win)
+    areas.split_off(win, view, "VERTICAL", 800)
+    areas.close_all(win, [view])
+    win.screen.session_uid += 1000                                  # Blender gives the same screen a new one
+    areas.forget()
+    assert areas.busy()
+    clock.now += 60
+    assert fake.timers[0]() == 0.05 and fake.timers[0]() is None and fake.closed == ["view"]
+
+
+def test_a_second_window_waits_as_soon_as_the_view_is_back(monkeypatch, clock):
+    view = Area("view")
+    win = Win(view)
+    fake = _use(monkeypatch, win)
+    areas.split_off(win, view, "VERTICAL", 800)
+    areas.close_all(win, [view])
+    own, win.screen = win.screen, Win(Area("full")).screen
+    fake.timers[0]()
+    assert not areas.busy()
+    win.screen = own
+    assert areas.busy(), "at once, not at the timer's next look"
+
+
+def test_a_region_that_cannot_be_switched_is_left_alone(monkeypatch, clock):
+    view = Area("view")
+    view.spaces.active.show_region_asset_shelf = True
+    view.spaces.active.read_only = ("show_region_asset_shelf",)
+    win = Win(view)
+    _use(monkeypatch, win)
+    piece, _rest = areas.split_off(win, view, "VERTICAL", 800)
+    assert not piece.spaces.active.show_region_ui and piece.spaces.active.show_region_asset_shelf
 
 
 def test_a_new_area_at_an_old_address_starts_clean(monkeypatch, clock):

@@ -346,7 +346,7 @@ def _settle_tick(win, job):
     return None
 
 
-FILL_SLACK = 6                 # px the settings may be off the room the strip leaves before they are fitted again
+FILL_SLACK = 4                 # px the settings may be off the room the strip leaves before they are fitted again
 FILL_GAP = ops_setup.STRIP_GAP # … and leave this many px: a side panel that only just fits is drawn empty (measured)
 _FILL = {"pending": set()}
 

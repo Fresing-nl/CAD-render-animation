@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import contextlib
 import time
+import weakref
 
 import bpy
 
@@ -43,14 +44,39 @@ SIDES = ("show_region_ui", "show_region_toolbar", "show_region_hud", "show_regio
 OFF = SIDES + ("show_gizmo",)    # what a piece is without
 NEVER = float("-inf")
 _PIECES: dict = {}               # a piece (as_pointer) -> {"since": when something in it could last start to slide,
-#                                  "was": what was switched off}
+#                                  "was": what was switched off, "place": its ``Place``}
 _DREW: dict = {}                 # area pointer -> when its panels were last drawn (editors that say so: ``_WATCHED``)
 _RESTS: dict = {}                # area pointer -> [since when, looks after the rest, how long it rests]
-_LATER: dict = {}                # one entry per ``close_all`` that goes on from a timer -> [its screen is not shown now]
-AWAY_S = 0.5                     # s between two looks while it is not
+_LATER: dict = {}                # work that goes on from a timer (``close_all``, a view's panels put back) -> its ``Place``
+_PLACES = weakref.WeakSet()      # every ``Place`` in use
+AWAY_S = 0.5                     # s between two looks while that screen is not shown
 _WATCHED = ("PROPERTIES",)       # editors whose last draw is known; an Outliner has no panels
 _NO_PANELS = ("OUTLINER",)
 _DRAW: list = []
+
+
+class Place:
+    """A window and the screen it shows now: where areas are to be closed later. Another project brings new windows and
+    screens, and a later one may have them at the old addresses (so the screen's ``session_uid`` counts too) – unless
+    Blender opens it without its window layout: then all of them stay, and the work must go on."""
+
+    def __init__(self, win):
+        self.win, self.screen, self.uid = win, win.screen, win.screen.session_uid
+        _PLACES.add(self)
+
+    def follow(self) -> None:
+        """Right after a load: the same screen has a new ``session_uid`` when the window layout was not loaded. (Blender
+        reads the new windows and screens while the old ones are there: none of them has an old one's address yet.)"""
+        same = next((s for s in bpy.data.screens if s == self.screen), None)
+        self.uid = same.session_uid if same is not None else None
+
+    def there(self) -> bool:
+        return (any(w == self.win for w in bpy.context.window_manager.windows)
+                and any(s == self.screen and s.session_uid == self.uid for s in bpy.data.screens))
+
+    def shown(self) -> bool:
+        """The window shows this screen (not another Blender workspace, nor an area full screen)."""
+        return self.there() and self.win.screen == self.screen
 
 
 def _override(win, area):
@@ -86,7 +112,8 @@ def set_regions(area, **values) -> None:
         ctx = contextlib.nullcontext()
     with ctx:
         for name, value in values.items():
-            setattr(space, name, value)
+            if not space.is_property_readonly(name):       # (the asset shelf outside the modes that have one)
+                setattr(space, name, value)
 
 
 def split(win, area, direction: str, factor: float):
@@ -128,7 +155,8 @@ def _piece(area, since: float) -> None:
     was = {name: True for name in OFF if getattr(space, name, False)}
     if was:
         set_regions(area, **{name: False for name in was})
-    _PIECES[area.as_pointer()] = {"since": since, "was": was}
+    win = window_of(area)
+    _PIECES[area.as_pointer()] = {"since": since, "was": was, "place": Place(win) if win is not None else None}
 
 
 def give_back(win) -> None:
@@ -187,26 +215,20 @@ def close(win, area) -> bool:
     return gone
 
 
-def _there(screen) -> bool:
-    return any(s == screen for s in bpy.data.screens)
-
-
-def close_all(win, pieces, done=None, screen=None) -> bool:
+def close_all(win, pieces, done=None, place=None) -> bool:
     """Close these areas one after the other (those still there, never the window's last one): at once when none of them
     can slide – the usual case –, else from a timer until all are gone. ``done`` is called when they are. True = all
-    gone now. ``screen`` (the window's screen now): where they are. While the window shows another one – a view shown
+    gone now. ``place`` (the window's screen now): where they are. While the window shows another one – a view shown
     full screen, another Blender workspace – they wait for it to come back: nothing can be closed on a screen that is not
     shown, and forgetting them left the main window split."""
     todo = list(pieces)
-    screen = win.screen if screen is None else screen
-    away = [False]
+    place = place or Place(win)
 
     def step():
-        if not any(w == win for w in bpy.context.window_manager.windows):
+        if not place.there():
             return True
-        away[0] = win.screen != screen
-        if away[0]:
-            return not _there(screen)
+        if not place.shown():
+            return False
         while todo:
             area = todo[0]
             if any(a == area for a in win.screen.areas) and len(win.screen.areas) > 1:
@@ -221,13 +243,14 @@ def close_all(win, pieces, done=None, screen=None) -> bool:
         return True
     tries = [0]
     job = object()
-    _LATER[job] = away
+    _LATER[job] = place
 
     def later():
-        tries[0] += not away[0]
         try:
+            shown = place.shown()
+            tries[0] += shown
             if not step() and tries[0] < 60:
-                return AWAY_S if away[0] else 0.05
+                return 0.05 if shown else AWAY_S
         except Exception as exc:  # noqa: BLE001 - a timer never fails loudly
             print("Fresing Render: the main window was not put back in one piece:", exc)
         _LATER.pop(job, None)
@@ -235,22 +258,36 @@ def close_all(win, pieces, done=None, screen=None) -> bool:
             done()
         return None
 
-    bpy.app.timers.register(later, first_interval=0.05)
+    bpy.app.timers.register(later, first_interval=0.05, persistent=True)
     return False
 
 
+def hold(job, place) -> None:
+    """``busy`` until ``release(job)``: a view is being put back in order, nothing else may split it."""
+    _LATER[id(job)] = place
+
+
+def release(job) -> None:
+    _LATER.pop(id(job), None)
+
+
 def busy() -> bool:
-    """An area is about to be closed (it rests until nothing in it slides)."""
-    return any(not away[0] for away in _LATER.values())
+    """An area is about to be closed (it rests until nothing in it slides), or a view gets its panels back."""
+    return any(place.shown() for place in _LATER.values())
 
 
 def forget(_dummy=None) -> None:
-    """Another project is open: its areas are new ones, at addresses that may have been used before. (After the load, not
-    before it: a file that cannot be opened leaves everything as it is.)"""
-    _PIECES.clear()
-    _DREW.clear()
-    _RESTS.clear()
-    _LATER.clear()
+    """Another project is open: its areas are new ones, at addresses that may have been used before – what is known of the
+    old ones goes. (After the load, not before it: a file that cannot be opened leaves everything as it is.) Opened
+    without its window layout, the windows and the pieces in them are still there, and so is what is known of them."""
+    for place in list(_PLACES):
+        place.follow()
+    for job in [j for j, place in _LATER.items() if not place.there()]:
+        del _LATER[job]
+    kept = {key for key, piece in _PIECES.items() if piece["place"] is not None and piece["place"].there()}
+    for known in (_PIECES, _DREW, _RESTS):
+        for key in [k for k in known if k not in kept]:
+            del known[key]
 
 
 forget = bpy.app.handlers.persistent(forget)

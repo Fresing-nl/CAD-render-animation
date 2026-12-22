@@ -467,6 +467,11 @@ def test_in_the_client_view_the_set_up_says_why_its_buttons_are_grey(tmp_path, m
     assert ui_setup.LOCKED_TEXT.endswith(seen["labels"][-1]), "at the bottom: the rows above stay where they are"
 
 
+def areas_place(win):
+    from fresing_render.blender import areas
+    return areas.Place(win)
+
+
 def _made_up(monkeypatch, wins, pieces=()):
     """``ops_setup`` and ``areas`` on made-up windows (test_areas.py's); ``pieces`` as the job split them off."""
     from fresing_render.blender import areas
@@ -490,7 +495,7 @@ def test_a_dropped_window_job_closes_the_pieces_it_left(left, want, monkeypatch)
     win = Win(*[areas[n] for n in left])
     fake = _made_up(monkeypatch, [win], (areas["n1"], areas["n2"]))
     job = {"gen": ops_setup._STATE["gen"], "win": win, "pieces": [areas["n1"], areas["n2"]], "areas": 1,
-           "screen": win.screen}
+           "place": areas_place(win)}
     ops_setup._tidy(job)
     assert fake.closed == want and [a.name for a in win.screen.areas] == ["main"]
 
@@ -501,11 +506,38 @@ def test_a_job_of_another_project_or_a_closed_window_is_left_alone(monkeypatch):
     win = Win(*a)
     fake = _made_up(monkeypatch, [], a[1:])                       # the window is gone
     ops_setup._tidy({"gen": ops_setup._STATE["gen"], "win": win, "pieces": [a[1]], "areas": 1,
-                     "screen": win.screen})
+                     "place": areas_place(win)})
+    fake = _made_up(monkeypatch, [win], a[1:])
+    job = {"gen": ops_setup._STATE["gen"] - 1, "win": win, "pieces": [a[1]], "areas": 1, "place": areas_place(win)}
+    win.screen.session_uid += 1000                                # another project's screen at the old address
+    ops_setup._tidy(job)
+    assert fake.closed == [] and len(win.screen.areas) == 2
+
+
+def test_a_project_opened_without_its_layout_leaves_no_split_window(monkeypatch):
+    """Preferences > Load UI off: the project is another one, the windows and the pieces in them are the same."""
+    from test_areas import Area, Win
+    a = [Area("main"), Area("n1")]
+    win = Win(*a)
     fake = _made_up(monkeypatch, [win], a[1:])
     ops_setup._tidy({"gen": ops_setup._STATE["gen"] - 1, "win": win, "pieces": [a[1]], "areas": 1,
-                     "screen": win.screen})
-    assert fake.closed == [] and len(win.screen.areas) == 2
+                     "place": areas_place(win)})
+    assert fake.closed == ["n1"]
+
+
+def test_a_split_that_fails_half_way_is_undone(monkeypatch):
+    """In Blender's Modeling workspace the asset shelf could not be switched off: every press split the view again."""
+    from test_areas import Area, Win
+    view = Area("main", width=1600, height=1000)
+    win = Win(view)
+    fake = _made_up(monkeypatch, [win])
+    fake.context.preferences = type("P", (), {"system": type("Y", (), {"ui_scale": 1.0})()})()
+    monkeypatch.setattr(ops_setup, "_watch_loads", lambda: None)
+    monkeypatch.setitem(ops_setup._STATE, "busy", False)
+    monkeypatch.setattr(ops_setup, "_narrow", lambda *a: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        ops_setup._open_window(win, view)
+    assert [a.name for a in win.screen.areas] == ["main"] and not ops_setup._STATE["busy"]
 
 
 def test_a_second_window_waits_while_one_is_being_made(monkeypatch):

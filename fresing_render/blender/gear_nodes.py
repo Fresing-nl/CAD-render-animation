@@ -43,7 +43,7 @@ import time
 
 import bpy
 
-from .areas import set_regions
+from .areas import set_regions, window_of
 from ..core import gear_layout as GL
 from ..core import lifting_set as LS
 from ..core import units_text as UT
@@ -2046,6 +2046,8 @@ def _settle(area, tries):
     """After the area became the canvas: the strip shown at its width, then our Home (each once Blender drew it)."""
     tries[0] += 1
     try:
+        if window_of(area) is None:                      # (the window was closed meanwhile)
+            return None
         space = area.spaces.active
         if space.type != "NODE_EDITOR":
             return None
