@@ -7,12 +7,59 @@ Piece ``i`` of ``k`` of a file: its slow tests named in ``alone`` get pieces 1, 
 other tests go round the remaining pieces in the order pytest collects them (all pieces when every piece holds a slow
 test). Files not named in FR_SHARDS run whole. A module-scoped fixture runs again in every piece that uses it – the
 price of the cut (tools/ci_layout.py counts it).
+
+Task 0791 – **a piece that stops** (21 Dec 2026: 13.7 minutes without a line, then GitHub ended the job and nobody could
+see where it stood): ``DUMP_BEFORE_S`` before the job's own time limit (JOB_T0 + FR_JOB_MIN) every test process – the
+pytest-xdist workers too – prints where each of its threads is. Nothing is stopped or tried again: a slow piece goes on.
 """
 
 from __future__ import annotations
 
+import faulthandler
 import json
 import os
+import sys
+import time
+
+DUMP_BEFORE_S = 90
+_DUMP: dict = {"to": None, "at": 0.0}
+
+
+def dump_at(env) -> float:
+    """The time (time.time()) at which the threads' places are printed; 0.0 = not in a job that says its limit."""
+    try:
+        return float(env["JOB_T0"]) + float(env["FR_JOB_MIN"]) * 60 - DUMP_BEFORE_S
+    except (KeyError, ValueError):
+        return 0.0
+
+
+def _open_dump() -> None:
+    """The job's real error output, before pytest takes it over: a worker opens the one of the main process."""
+    _DUMP["at"] = dump_at(os.environ)
+    if not _DUMP["at"] or not hasattr(faulthandler, "dump_traceback_later"):
+        return
+    path = os.environ.get("FR_DUMP_TO", "")
+    try:
+        _DUMP["to"] = open(path, "w") if path else os.fdopen(os.dup(2), "w")
+    except OSError as exc:
+        print(f"ci_shard: no place to print a stopped piece's threads ({exc})", file=sys.stderr)
+        return
+    if not path:
+        os.environ["FR_DUMP_TO"] = f"/proc/{os.getpid()}/fd/{_DUMP['to'].fileno()}"
+
+
+def _arm() -> None:
+    left = _DUMP["at"] - time.time()
+    if _DUMP["to"] is not None and left > 0:
+        faulthandler.dump_traceback_later(left, file=_DUMP["to"])
+
+
+_open_dump()
+_arm()
+
+
+def pytest_runtest_logstart(nodeid, location):
+    _arm()                 # again for every test: pytest takes the timer off after a failed one
 
 
 def piece_of(nodeids: list[str], k: int, alone: list[str]) -> dict[str, int]:

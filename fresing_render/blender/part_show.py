@@ -922,6 +922,10 @@ def show_group(scene, group: str, look: str = "") -> dict:
 # Esc over the 3D view, register
 # ---------------------------------------------------------------------------
 
+# task 0779: functions that say "Esc is for something else now" (a tried value on the review's card goes back first)
+ESC_FIRST: list = []
+
+
 class FRESING_OT_part_show_clear(bpy.types.Operator):
     """Stop showing the clicked row's parts in the view"""
 
@@ -933,7 +937,7 @@ class FRESING_OT_part_show_clear(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         area = getattr(context, "area", None)
-        return bool(_S["kind"]) and area is not None and area.type == "VIEW_3D"
+        return bool(_S["kind"]) and area is not None and area.type == "VIEW_3D" and not any(f() for f in ESC_FIRST)
 
     def execute(self, context):
         clear()

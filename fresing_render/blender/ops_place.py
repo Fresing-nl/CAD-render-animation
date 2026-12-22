@@ -554,7 +554,7 @@ class FRESING_OT_place_window(bpy.types.Operator):
     def invoke(self, context, event):
         if place.popup(context, "WINDOW"):           # task 0338: locked in place – the Unlock popup first
             return {"CANCELLED"}
-        return form_window.open(self, context, width=360, height=670, title="Move / turn", confirm=None)
+        return form_window.open(self, context, width=360, height=800, title="Move / turn", confirm=None)
 
     def execute(self, context):
         return {"FINISHED"}
@@ -640,7 +640,8 @@ class FRESING_OT_remove_key(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         from . import lock
-        return (lock.keys_quiet() and context.mode == "OBJECT"
+        from .maker_roads_view import point_under
+        return (lock.keys_quiet() and context.mode == "OBJECT" and not point_under(context)   # task 0629c
                 and getattr(context.scene, "fresing", None) is not None)
 
     def invoke(self, context, event):

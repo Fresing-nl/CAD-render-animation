@@ -165,6 +165,7 @@ jobs:
           FR_SHARDS: ${{ matrix.group.shards }}
           XDIST: ${{ matrix.group.xdist }}
           PYTHONPATH: tools              # tools/ci_shard.py (-p ci_shard)
+          FR_JOB_MIN: ${{ matrix.group.timeout }}      # task 0791: a piece that stops says where, 90 s before the limit
         run: |
           N=""; if [ "$XDIST" = true ]; then N="-n 4 --dist loadfile --no-loadscope-reorder"; fi   # files longest first (ci_layout)
           python -m pytest $FILES $N -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings \
