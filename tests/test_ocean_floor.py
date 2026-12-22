@@ -1,0 +1,295 @@
+"""The detailed ocean floor (task 0805): its rules without Blender, and the made floor – the clear ways, 500 m of lay
+without a jump, the same every time, off = as before."""
+
+import json
+import math
+
+import numpy as np
+import pytest
+
+from fresing_render.core import ocean_floor as F
+
+
+# ---- without Blender ------------------------------------------------------------------------------------------------
+
+
+def test_the_light_goes_down_with_the_depth_red_first():
+    assert F.bed_light(0.0) == pytest.approx((1, 1, 1))
+    rows = [F.bed_light(d) for d in (2, 5, 15, 30, 100)]
+    for a, b in zip(rows, rows[1:]):
+        assert all(x >= y for x, y in zip(a, b))
+    assert all(r[0] < min(r[1:]) for r in rows)
+    assert F.bed_light(15, 5)[1] < F.bed_light(15, 30)[1]                # murky water: darker
+
+
+def test_how_much_goes_from_nothing_to_more_than_the_floors_own():
+    for f in F.FLOORS.values():
+        for kind in ("pebbles", "shells", "stones", "boulders"):
+            assert F.share(kind, f, 0) == 0
+            assert F.share(kind, f, 0.5) == pytest.approx(min(getattr(f, kind), 0.95))
+            assert F.share(kind, f, 0.5) <= F.share(kind, f, 1) <= 0.95
+    assert F.weed_share(10) > 0 and F.weed_share(60) == 0 and F.weed_share(10, 0) == 0
+
+
+def test_window_holds_the_box_with_a_margin():
+    box = {"origin": (3.0, -2.0), "dir": (-0.6, 0.8), "length": 40.0, "width": 20.0}
+    x, y, sx, sy = F.window(box, 15.0)
+    u, v = np.array((-0.6, 0.8)), np.array((-0.8, -0.6))
+    for a in (0, 40):
+        for b in (-10, 10):
+            p = np.array((3.0, -2.0)) + a * u + b * v
+            assert abs(p[0] - x) <= sx / 2 - F.margin(15) + 1e-6 and abs(p[1] - y) <= sy / 2 - F.margin(15) + 1e-6
+    for view in (False, True):
+        st = F.step(900.0, 400.0, view)
+        assert 900 * 400 / st ** 2 <= F.MAX_POINTS[view] * 1.001
+
+
+def test_ways():
+    w = F.cable_way((1, 2, -15), (-2, 0, 0), 0.12, 50, 0.3)
+    p = np.array(w.points)
+    assert np.ptp(p[:, 0]) == pytest.approx(100) and np.ptp(p[:, 1]) == pytest.approx(2 * (0.84 + 0.3))
+    assert F.inside([(1, 2), (40, 2.5)], w.points) and not F.inside([(1, 3.5)], w.points)
+    a = np.linspace(0, 2 * math.pi, 40, endpoint=False)
+    ring = np.column_stack([np.cos(a), np.sin(a)]) * 3
+    pile = F.part_way(ring, below=10)
+    assert F.inside(ring, pile.points) and 0.5 < pile.scour <= 1.0 and pile.reach > 5
+    assert F.part_way(ring, below=0.0).scour == 0                        # it only stands on the bed
+    moving = F.part_way(ring, 10, (1, 0, 0), 60)
+    assert moving.scour == 0 and np.ptp(np.array(moving.points)[:, 0]) > 120
+    bolt = F.part_way([(0.1, 0.1), (0.2, 0.1), (0.2, 0.2)], 0.0)
+    assert F.merged([bolt, pile]) == [pile]
+    assert len(F.merged([F.part_way(ring + (10 * i, 0), 0) for i in range(300)])) == 200
+
+
+@pytest.mark.parametrize("pts", ([(1, 1)], [(1, 1), (2, 1)], [(0, 0), (1, 0), (2, 0), (3, 0)]))
+def test_a_way_of_a_point_or_a_line_is_a_real_outline(pts):
+    h = F.hull(pts)
+    x, y = h[:, 0], h[:, 1]
+    assert len(h) >= 3 and 0.5 * np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y) > 1e-5
+
+
+def test_shapes_are_whole_and_the_same_every_time():
+    a, b = F.shapes(), F.shapes()
+    for group, bufs in a.items():
+        assert len(bufs) == F.VARIANTS.get(group, len(F.LEFT))
+        for m, n in zip(bufs, b[group]):
+            v = m.verts()
+            assert np.array_equal(v, n.verts()) and np.isfinite(v).all() and len(m.f) == len(m.m) > 5
+            assert max(max(f) for f in m.f) < len(v)
+            if group == "left":
+                assert np.hypot(v[:, 0], v[:, 1]).max() <= F.LEFT_REACH
+
+
+# ---- in Blender ------------------------------------------------------------------------------------------------------
+
+bpy = pytest.importorskip("bpy")
+
+from test_sea_cutaway import _apply, _env, addon, scene  # noqa: E402,F401
+from test_sea_view_cut import _inside, _world  # noqa: E402
+from fresing_render.blender import ocean_floor, paths_sea, surroundings  # noqa: E402
+
+BOX = {"along": 40.0, "wide": 20.0}
+
+
+def _pile(sc, x, y, r=1.5, top=8.0, bottom=-30.0):
+    """A round part from above the water into the bed."""
+    a = np.linspace(0, 2 * math.pi, 24, endpoint=False)
+    v = [(x + r * math.cos(k), y + r * math.sin(k), z) for z in (bottom, top) for k in a]
+    f = [(i, (i + 1) % 24, 24 + (i + 1) % 24, 24 + i) for i in range(24)]
+    me = bpy.data.meshes.new("Pile")
+    me.from_pydata(v, [], f)
+    ob = bpy.data.objects.new("Pile", me)
+    sc.collection.objects.link(ob)
+    ob.parent = bpy.data.objects["Invented vessel"]
+    ob["fr_kind"], ob["fr_uid"] = "part", "pile"
+    bpy.context.view_layer.update()
+    return ob
+
+
+@pytest.fixture()
+def bed(scene, monkeypatch):                                          # noqa: F811
+    """The invented vessel over a detailed floor, with the empty the ground slides with."""
+    ob = bpy.data.objects.new(paths_sea.BED, None)
+    scene.collection.objects.link(ob)
+    monkeypatch.setattr(paths_sea, "bed", lambda *_a, **_k: ob)
+    monkeypatch.setattr(paths_sea, "sea_cables", lambda *_a: [])
+    monkeypatch.setattr(ocean_floor, "_cable_ways", lambda sc, length, z: [F.cable_way((-20, 1), (-1, 0), 0.12, length)])
+    s = scene.fresing
+    s.sea_depth, s.sea_clarity = 12.0, 10.0
+    s.sea_cut_length, s.sea_cut_width = BOX["along"], BOX["wide"]
+    s.sea_cutaway = True
+    s.sea_floor, s.sea_floor_kind, s.sea_floor_much = True, "BOULDERS", 0.8
+    _apply(scene)
+    for n in [n for g in bpy.data.node_groups for n in g.nodes if n.bl_idname == "GeometryNodeIsViewport"]:
+        ng = n.id_data                                                 # the tests look at what a render draws
+        flag = ng.nodes.new("FunctionNodeInputBool")
+        flag.boolean = False
+        for to in [k.to_socket for k in n.outputs[0].links]:
+            ng.links.new(flag.outputs[0], to)
+    return ob
+
+
+def _things():
+    """{shape's kind: (n x 3 places in the world, n scales)} of all that lies on the bed."""
+    bpy.context.view_layer.update()
+    out = {}
+    for i in bpy.context.evaluated_depsgraph_get().object_instances:
+        if i.is_instance and i.object.name.startswith("FR floor"):
+            m = np.array(i.matrix_world)
+            out.setdefault(i.object.name.split()[2], []).append((*m[:3, 3], np.linalg.norm(m[:3, 0])))
+    return {k: np.array(v) for k, v in out.items()}
+
+
+def _ground():
+    """{(x, y) rounded, in the seabed's coordinates: height} of the ground's points in the box, and their places."""
+    ob = _env("seabed")[0]
+    bpy.context.view_layer.update()
+    p, _f = _world(ob)
+    at = np.array(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.translation)
+    box = json.loads(surroundings.root_object()["fr_seacut_box"])
+    p = p[_inside(p, box, 0.5)]
+    return {(round(x, 2), round(y, 2)): z for x, y, z in (p - at).tolist()}, p
+
+
+def test_ground_and_things_slide_through_without_a_jump(bed):
+    a, _p = _ground()
+    ta = _things()
+    bed.location.x = -7.37
+    b, _p = _ground()
+    tb = _things()
+    both = set(a) & set(b)
+    assert len(both) > 0.5 * len(a) > 500                               # the same points of the ground, further aft
+    assert max(abs(a[k] - b[k]) for k in both) < 0.002
+    assert np.std(list(a.values())) > 0.02                              # ... which is no flat plate
+    # every big stone inside the box is still there, 7.37 m further aft, as big
+    box = json.loads(surroundings.root_object()["fr_seacut_box"])
+    old = ta["rock"][ta["rock"][:, 3] > 0.3] - (7.37, 0, 0, 0)
+    old = old[_inside(old[:, :3], box)]
+    assert len(old) > 10
+    for row in old:
+        assert np.abs(tb["rock"] - row).max(axis=1).min() < 0.003
+
+
+def test_500_m_of_lay_never_repeats_and_is_the_same_twice(bed):
+    seen, first = [], None
+    for k in range(6):
+        bed.location.x = -100.0 * k
+        h, p = _ground()
+        t = _things()["rock"]
+        assert len(h) > 1500 and np.isfinite(p).all()                   # no hole: the ground is there all the way
+        assert abs(p[:, 2] - bed.matrix_world.translation.z).max() < 60
+        big = t[t[:, 3] > 0.7]
+        seen.append(big[np.lexsort(big[:, :2].T)])
+        first = first if first is not None else (h, t)
+    for i in range(6):
+        for j in range(i):                                             # another picture every 100 m
+            n = min(len(seen[i]), len(seen[j]))
+            near = sum(np.abs(seen[j][:, :2] - r[:2]).max(axis=1).min() < 0.05 for r in seen[i])
+            assert n > 5 and near <= 1
+    bed.location.x = 0.0
+    h, _p = _ground()
+    assert h == first[0] and np.array_equal(_things()["rock"], first[1])
+
+
+def test_nothing_on_the_cables_way(bed):
+    for x in (0.0, -55.5, -499.9):
+        bed.location.x = x
+        h, p = _ground()
+        z0 = _env("seabed")[0].evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.translation.z
+        on = np.abs(p[:, 1] - 1.0) < 0.84
+        assert on.sum() > 50 and np.abs(p[on, 2] - z0).max() < 1e-4      # flat where the cable lies
+        for kind, t in _things().items():
+            half = 0.5 * t[:, 3] if kind not in ("left", "weed") else 0.0
+            assert (np.abs(t[:, 1] - 1.0) - half > 0.84 - 0.01).all(), kind
+
+
+def test_a_pile_stands_in_its_hollow_and_nothing_stands_in_it(bed, scene):          # noqa: F811
+    _pile(scene, -15.0, -6.0)
+    paths = paths_sea.bed()
+    assert paths.animation_data is None                                # the ground stands still
+    scene.fresing.sea_floor_much = 1.0
+    _apply(scene)
+    ways = json.loads(_env("floor_ways")[0]["fr_floor_sig"])
+    assert max(w[1] for w in ways) > 0.5                               # a scour hollow
+    t = _things()["rock"]
+    d = np.hypot(t[:, 0] + 15, t[:, 1] + 6)
+    assert (d - 0.5 * t[:, 3] > 1.5).all()
+
+
+def test_the_five_floors_differ_and_nothing_much_is_bare(bed, scene):               # noqa: F811
+    stones = {}
+    for kind in F.FLOORS:
+        scene.fresing.sea_floor_kind = kind
+        _apply(scene)
+        t = _things().get("rock", np.zeros((0, 4)))
+        stones[kind] = int((t[:, 3] > 0.12).sum())
+        assert _env("seabed")[0].data.materials[0] == ocean_floor.ground_material(kind)
+    assert stones["MUD"] < stones["SAND"] < stones["ROCK"] < stones["GRAVEL"]
+    scene.fresing.sea_floor_much = 0.0
+    _apply(scene)
+    assert not {k for k, v in _things().items() if (v[:, 3] > 0.01).any()}
+    scene.fresing.sea_floor_left = True
+    _apply(scene)
+    assert len(_things()["left"]) > 3
+
+
+def test_off_is_the_plain_sand_and_leaves_nothing_behind(bed, scene):               # noqa: F811
+    s = scene.fresing
+    s.sea_floor = False
+    s.env_detail = "DETAILED"
+    _apply(scene)
+    assert not _env("floor_ways") and bpy.data.collections.get(ocean_floor.SHAPES) is None
+    assert not [o for o in bpy.data.objects if o.name.startswith("FR floor")]
+    ob = _env("seabed")[0]
+    assert not any(m.name == ocean_floor.MOD for m in ob.modifiers) and ob.data.attributes.get("fr_plain")
+    assert "bed" not in json.loads(surroundings.root_object()["fr_key"])
+    assert tuple(ob[ocean_floor.LIGHT]) == pytest.approx(F.bed_light(12, 10))      # but it no longer glows
+
+
+@pytest.mark.parametrize("detail", ("SIMPLE", "DETAILED"))
+def test_the_ground_cut_meets_the_floor(bed, scene, detail):                        # noqa: F811
+    s = scene.fresing
+    s.sea_state = "ROUGH"                                              # (the water's lower edge stays in waves)
+    s.env_detail, s.sea_cut_ground, s.sea_floor_kind = detail, True, "ROCK"
+    _apply(scene)
+    box = json.loads(surroundings.root_object()["fr_seacut_box"])
+    deps = bpy.context.evaluated_depsgraph_get()
+    z0 = float(_env("seabed")[0].evaluated_get(deps).matrix_world.translation.z)
+    from mathutils.bvhtree import BVHTree
+    from fresing_render.blender import sea_view_cut
+    _env("seabed")[0].modifiers[sea_view_cut.MOD].show_viewport = False              # (the 3D view's hole)
+    bpy.context.view_layer.update()
+    p, f = _world(_env("seabed")[0])
+    ground = BVHTree.FromPolygons(p.tolist(), [x.tolist() for x in f])
+    for role in ("soil", "sea_cut"):
+        q, _f = _world(_env(role)[0])
+        edge = q[(np.abs(q[:, 2] - z0) < 1.6) & ~_inside(q, box, 0.05) & _inside(q, box, -0.05)]
+        assert len(edge) > 100, role
+        gap = np.array([z - ground.ray_cast((x, y, z0 + 5.0), (0, 0, -1))[0].z for x, y, z in edge])
+        assert np.abs(gap).max() < 0.12, role
+        assert np.ptp(edge[:, 2]) > 0.2                                              # it follows, it is no straight line
+
+
+def test_a_new_cable_clears_its_way_without_a_new_sea(bed, scene, monkeypatch):      # noqa: F811
+    ob = _env("seabed")[0]
+    monkeypatch.setattr(ocean_floor, "_cable_ways", lambda sc, length, z: [F.cable_way((-20, -5), (-1, 0), 0.3, length)])
+    assert ocean_floor.refresh_ways(scene) and not ocean_floor.refresh_ways(scene)
+    assert _env("seabed")[0] == ob
+    t = _things()["rock"]
+    assert (np.abs(t[:, 1] + 5.0) - 0.5 * t[:, 3] > 1.05 - 0.01).all()
+
+
+def test_a_new_project_has_it_and_an_opened_one_keeps_its_plain_sand(tmp_path):
+    from fresing_render.blender import sea_settings
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene.fresing
+    assert not s.sea_floor                                             # what an older project's file reads as
+    old = sea_settings._in_background
+    try:
+        sea_settings._in_background = lambda: False
+        assert sea_settings.new_project() == 1 and s.sea_floor
+        s.sea_floor = False
+        bpy.context.scene["fr_format"] = 1
+        assert sea_settings.new_project() == 0 and not s.sea_floor
+    finally:
+        sea_settings._in_background = old

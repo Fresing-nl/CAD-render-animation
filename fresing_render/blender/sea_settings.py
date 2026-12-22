@@ -81,6 +81,7 @@ def new_project(_filepath=None, *_args) -> int:
             continue
         with quiet():
             s.sea.type = NEW_TYPE
+            s.sea_floor = True                   # task 0805: a new project has the detailed ocean floor
         set_values(sc, T.type_values(NEW_TYPE))
         n += 1
     return n
