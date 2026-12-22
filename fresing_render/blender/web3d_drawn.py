@@ -15,6 +15,10 @@ the frame shown and, for an animation, at every frame, and sorts each part by wh
 ``SHAPE``   anything else a modifier changes: its evaluated mesh at the frame shown.
 ``HIDDEN``  nothing is drawn (the CAD coil a spool hides): left out.
 
+Task 0735: a mesh that holds two levels of detail (a sling round a part: the props-for-scale modifier shows one by the
+distance to the camera) is no drawn part: it is stiff. The file gets a copy with one level's faces (``levels``), and
+the sliders, exploded views and animation move it like any part.
+
 Nothing here changes the project: the cable, flex, spool and track code is only read. The evaluated meshes kept for
 the file are copies (``bpy.data.meshes.new_from_object``), removed by ``Drawn.close``.
 """
@@ -30,6 +34,8 @@ from . import build, cable_looks
 
 RIGID, TUBE, SPOOL, SHAPE, HIDDEN = "RIGID", "TUBE", "SPOOL", "SHAPE", "HIDDEN"
 COPY = "FR web shape"                       # name of the evaluated copies (removed at the end)
+NEAR_MOST = 60_000                          # task 0735: triangles the near level may take on a page, all slings together
+                                            # (a choked round sling: ~6,000 near, ~1,450 far); more: every one light
 
 
 def _spool_mod():
@@ -58,6 +64,52 @@ def spool_objects(scene) -> list:
         if ob.get("fr_spool_role") == "solid" and (ob.data is None or not len(ob.data.polygons)):
             continue
         out.append(ob)
+    return out
+
+
+def has_levels(ob) -> bool:
+    """Task 0735: ``ob``'s own mesh holds both levels of detail and its one modifier only picks one of them."""
+    from . import props_scale as PS
+    on = [m for m in ob.modifiers if m.show_render]
+    if len(on) != 1 or on[0].name != PS.MODIFIER or ob.data is None:
+        return False
+    lod = ob.data.attributes.get(PS.LOD_ATTR)
+    return lod is not None and lod.domain == "FACE"
+
+
+def _lods(me) -> np.ndarray:
+    from . import props_scale as PS
+    v = np.empty(len(me.polygons), np.int32)
+    me.attributes[PS.LOD_ATTR].data.foreach_get("value", v)
+    return v
+
+
+def level_for(scene, meshes: list) -> int:
+    """The level the page takes, one for all: 1 near, 2 far – the scene's own choice (Detail of the props), else near
+    while the near faces of ``meshes`` stay under ``NEAR_MOST``."""
+    mode = getattr(scene.fresing, "props_detail", "AUTO")
+    if mode in ("DETAILED", "LIGHT"):
+        return 1 if mode == "DETAILED" else 2
+    return 1 if sum(int((_lods(me) == 1).sum()) for me in meshes) <= NEAR_MOST else 2
+
+
+def one_level(me, level: int):
+    """A copy of ``me`` with only the faces of ``level`` (its looks' attributes and normals kept)."""
+    import bmesh
+    keep = _lods(me) == level
+    out = me.copy()
+    out.name = COPY
+    if not keep.any() or keep.all():           # one level only: all of it
+        return out
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(out)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.faces[int(i)] for i in np.where(~keep)[0]], context="FACES")
+        bm.to_mesh(out)
+    finally:
+        bm.free()
+    out.update()
     return out
 
 
@@ -170,12 +222,20 @@ class Drawn:
         self.scene = scene
         self.items: dict = {}
         self.copies: list = []
+        self.levels: dict = {}              # task 0735: name -> the copy with one level of detail
         self.notes: list = []
         self.fixes: dict = {}               # task 0189: name -> fn(ob, local points (m, 3), dg) -> points (TUBE)
         dg = bpy.context.evaluated_depsgraph_get()
         later = []
+        two = [ob for ob in obs if has_levels(ob)]
+        if two:
+            own = {ob.data.name_full: ob.data for ob in two}
+            self.level = level_for(scene, list(own.values()))
+            made = {name: one_level(me, self.level) for name, me in own.items()}
+            self.copies += made.values()
+            self.levels = {ob.name: made[ob.data.name_full] for ob in two}
         for ob in obs:
-            if not is_drawn(ob):
+            if ob.name in self.levels or not is_drawn(ob):
                 continue
             try:
                 shown = bool(ob.visible_get())
@@ -426,8 +486,11 @@ def _kind(self, ob) -> str:
 
 
 def _mesh(self, ob):
-    """The mesh the file shows for ``ob``: the evaluated copy of a tube, spool rope or shape, else its own."""
+    """The mesh the file shows for ``ob``: the evaluated copy of a tube, spool rope or shape, one level of detail of a
+    sling round a part, else its own."""
     it = self.items.get(ob.name)
+    if it is None and ob.name in self.levels:
+        return self.levels[ob.name]
     return it.mesh if it is not None and it.mesh is not None else ob.data
 
 

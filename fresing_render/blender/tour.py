@@ -1117,6 +1117,7 @@ def _crane_mats(b: Build, crane) -> int:
             ob = bpy.data.objects.new(f"Tour crane mat {n}", me)
             ob.location = (float(c[0]), float(c[1]), MAT_H)
             ob.rotation_euler = (0.0, 0.0, lifting.heading_of(crane))
+            ob[lifting.MAT_TAG] = 1                       # task 0735: on the web 3D page too
             b.scene.collection.objects.link(ob)
     return n
 
