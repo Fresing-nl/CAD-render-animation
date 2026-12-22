@@ -94,10 +94,10 @@ fn(id="view.part_show", order=2940, short="Row's parts", title="A clicked list r
 fn(id="motion.review", order=2325, task_ws=('animator', 'reviewer', 'builder'), short="Review motions", headline=True,
    title="Review: every motion of the machine checked one by one, with a test move and a mark", family="motion",
    panel="FRESING_PT_review", button="fresing.review_go", guide="review-motions", tour=("review",),
-   pccheck=("motion.review",), lesson="crane:6", since="next", workspaces=_WORK + ("client", "lifting"),
+   pccheck=("motion.review",), lesson="crane:6", since="0.2.631", workspaces=_WORK + ("client", "lifting"),
    manual_estimate=("use", 180, "find each joint in the list, move it to both ends and write down which ones you had"))
 fn(id="motion.review_try", order=2326, task_ws=('animator', 'reviewer', 'builder'), short="Try a value",
    title="Try a value on a motion's card: Apply keeps it, Reset puts everything back", family="motion",
    panel="FRESING_PT_review", button="fresing.review_next_open", guide="review-try", tour=("review",),
-   pccheck=("motion.review",), since="next", workspaces=_WORK + ("lifting",),
+   pccheck=("motion.review",), since="0.2.631", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 40, "note the old value, type the new one, look, type the old one back"))

@@ -2803,7 +2803,7 @@ def roads_line(ctx):
     return f"{note}; a drag {drag:.2f} s; render {info['seconds']} s"
 
 
-@line("scene.roads_edit", "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke", "next",
+@line("scene.roads_edit", "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke", "0.2.631",
       what="The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test "
            "crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets "
            "go) and dropped back on (joined again), a road that would cross the street refused in words with nothing "

@@ -12,7 +12,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.629", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.631", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side. Task 0628b: the plants
@@ -143,4 +143,4 @@ stop("roads", LOOK, "outdoor", "Roads on the ground",
      "where the side street comes in. No green ground shows through either road or between them. Further off a "
      "country road with white edge lines crosses the raised mound. Open the Surroundings maker, 6 Roads: click a road "
      "in the view, drag one of its blue points – its banks follow –, press on its line to add a point.",
-     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.570", changed="next", check=_check_roads, order=296.8)
+     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.570", changed="0.2.631", check=_check_roads, order=296.8)

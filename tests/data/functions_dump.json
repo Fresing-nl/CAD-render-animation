@@ -6219,7 +6219,7 @@
 "scene.roads_edit"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.631",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -6253,7 +6253,7 @@
 "scene.roads_edit"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.631",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -6283,7 +6283,7 @@
 "scene.roads_edit"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.631",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8919,7 +8919,7 @@
 "motion.review"
 ],
 "lesson": "crane:6",
-"since": "next",
+"since": "0.2.631",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8954,7 +8954,7 @@
 "motion.review"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.631",
 "changed": "",
 "workspaces": [
 "cnc",

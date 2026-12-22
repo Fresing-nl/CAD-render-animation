@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.581", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.631", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1223,7 +1223,7 @@ stop("review", MOTION, HUB_SET, "Review the motions",
      "whole motion and back. Click 'highest angle', type 20 and press Enter: the value is tried, Reset puts it back. "
      "Checked – next marks the boom and opens the next motion; change the boom's limit in 4 Motion > Joints and the "
      "mark falls off and says why.",
-     where="Left panel > Review; the card over the 3D view", since="next", shot="Tour view", check=_check_review,
+     where="Left panel > Review; the card over the 3D view", since="0.2.631", shot="Tour view", check=_check_review,
      order=462)
 
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",

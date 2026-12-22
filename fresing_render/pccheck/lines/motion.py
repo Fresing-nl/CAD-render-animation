@@ -2286,7 +2286,7 @@ def lead_bars(ctx):
     return f"bars 0–60 / 60–100 %; a drag step {max(times):.2f} ms; the way back starts where it ends"
 
 
-@line("motion.review", "Review: the motions checked one by one", "next",
+@line("motion.review", "Review: the motions checked one by one", "0.2.631",
       what="The crane's motions in the review's order; the Boom's card opened, its test move run (the model exactly back), "
            "another highest angle tried and put back, every motion checked, the Boom marked – and the mark falls off "
            "with its reason when a limit changes", order=925)
