@@ -71,10 +71,7 @@ def cranes(tmp_path_factory):
     pytest.importorskip("OCP")
     import fresing_render
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    try:
-        fresing_render.register()
-    except ValueError:
-        pass
+    fresing_render.register()
     from fresing_render.blender import lifting, lifting_rope, workspaces
     sc = bpy.context.scene
     workspaces.use_all(sc)
@@ -83,7 +80,8 @@ def cranes(tmp_path_factory):
     b = lifting.place(bpy.context, path, (0.0, 12.0, 0.0), 0.0).name
     lifting_rope.reeve(sc, lifting.plan(sc).cranes[a])
     lifting.plan(sc).cranes[a].condition = "WORN"
-    return bpy, sc, a, b
+    yield bpy, sc, a, b
+    fresing_render.unregister()                              # the next file in this process registers it again
 
 
 def looks(sc, name):
