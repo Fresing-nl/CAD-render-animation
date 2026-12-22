@@ -272,7 +272,7 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     p = L.plan()
     assert L.cover_problems(p) == []
     s = L.summary(p)
-    assert s["wall"] <= 10 and 80 <= s["jobs"] <= 160                                   # task 0583d: ~8 min, ~100-125 jobs
+    assert s["wall"] <= 10 and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}

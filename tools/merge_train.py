@@ -658,6 +658,13 @@ def failing_names(log: str) -> set[str]:
     return out
 
 
+def unnamed(log: str) -> str:
+    """Why ``failing_names`` found nothing: the logs name no test, or they could not be read (task 0792: on 22 Dec 2026
+    two red trains said "no test named" although the log, read elsewhere, named it)."""
+    m = re.search(r"\((?:log not available: |log of .+? unreadable: )(.+)", log)
+    return f"its logs could not be read: {m.group(1).strip()[:160]}" if m else "no test named in the logs"
+
+
 def _realapp_key(title: str) -> str:
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     try:
@@ -1050,8 +1057,9 @@ def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
         if mark and mark["run"] == str(run["id"]):
             log(f"No new train: main's run {run['id']} is red (since {mark['when']}).")
             return 0
-        failing = sorted(failing_names(env.failed_logs(run)))
-        names = ", ".join(failing[:5]) or "no test named in the logs"
+        text = env.failed_logs(run)
+        failing = sorted(failing_names(text))
+        names = ", ".join(failing[:5]) or unnamed(text)
         line = (f"{now} main red in run {run['id']} after a re-run ({names}): no new train until main is green – "
                 "the fix goes in by the claim path")
 
@@ -1311,7 +1319,7 @@ def _red(env, state, t, run, now, log) -> int:
                     return st, []
                 return dict(st, train=dict(st["train"], reruns=st["train"].get("reruns", 0) + 1)), []
             _write_state(env, change, f"Merge train {t['version']}: failed jobs re-run")
-            log(f"Train {t['version']}: run {run['id']} red ({', '.join(sorted(failing)[:4]) or 'no test named'}) – "
+            log(f"Train {t['version']}: run {run['id']} red ({', '.join(sorted(failing)[:4]) or unnamed(text)}) – "
                 "failed jobs re-run.")
             return 0
     # who: each task's own changes since it left main
@@ -1325,7 +1333,7 @@ def _red(env, state, t, run, now, log) -> int:
         changed[x] = set(env.diff_files(env.merge_base(main_sha, e["sha"]), e["sha"])) if e else set()
         tests[x] = tests_of(changed[x]) if changed[x] else set()
     res = after_red(t["tasks"], failing, tests, changed)
-    names = ", ".join(sorted(failing)[:5]) or "no test named in the logs"
+    names = ", ".join(sorted(failing)[:5]) or unnamed(text)
     lines = [f"{now} task {x} sent back: train {t['version']} red in run {run['id']} ({names}) – fix, push, wait for "
              "green, queue again" for x in res["back"]]
     if res["hold"]:
