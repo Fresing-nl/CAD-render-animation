@@ -210,7 +210,11 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
 - **No step at a seam:** the junction is ONE plane (`z`, `gx`, `gy` – `fit_plane`, from the ground along its arms, never
   steeper than its roads may be). `settle(t)` hands it to the roads as `Road.nodes` (derived, not saved): inside the
   junction a road's surface IS that plane, over the next metres it turns into its own cross-section, and its height
-  profile is pinned there. Each arm's seam lies at `Arm.m` from the middle.
+  profile is pinned there. Each arm's seam lies at `Arm.m` from the middle. A road with Follow the ground **off** keeps its
+  own line in `Road.own` (saved; `z_own`) while junctions hold its `levels`; it comes back when they go.
+- **Its banks make way** for the roads and junctions beside it (`Junction._guard`, back over `GUARD` = 3 m). A road that is
+  not on it may not run over its kerbs (refused in words); a height pinned inside it is refused, one too close to it to be
+  kept is said by `R.problems`.
 - **The outline** is exact: straight edges, the ring, and arcs of one radius per corner (`Fillet`; by the kinds, or
   `corner`). `Geo.field(x, y)` = the signed distance to the carriageway + the nearest edge; the ground's shape, its paint
   and the ribbon all read it, so they cannot part.
@@ -263,4 +267,4 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
     ribbon over it. **The golden file moved** (`tests/data/roads_golden.json`, rewritten): the landing, the pavement on
     the plane and the main band change the heights near joined ends.
 - **Task 0629d – crossings and roundabouts** (section 9). `R.add` / `R.move` take `cross=`; `Road.nodes`; `R.state` / `R.restore`;
-  `R.pin` / `unpin` on a point that is a junction's middle pin the junction. The golden heights of 0629a / b did not move.
+  `Road.own`; `R.pin` / `unpin` on a point that is a junction's middle pin the junction. The golden heights of 0629a / b did not move.

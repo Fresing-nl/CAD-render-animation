@@ -185,6 +185,8 @@ class Road(T.Stamp):
     nodes: tuple = ()                # task 0629d: per junction on it (``road_junctions.nodes_of``): the point's index,
                                      # the plane there (z, gx, gy), how far it reaches back / ahead along the road and
                                      # over how many metres the road turns into its own cross-section on each side
+    own: tuple = ()                  # task 0629d: the user's own ``levels`` (Follow off) while junctions hold the road at
+                                     # theirs – back when the junction goes; () = the levels are its own
     tier: int = 0                    # 1 + the tier of a road it joins: applied after it
     slot: int = 3                    # carriageway paint (asphalt)
     shoulder_slot: int = 1           # gravel
@@ -271,6 +273,9 @@ class Road(T.Stamp):
         if not 1 <= len(lv) <= MAX_LEVELS:
             raise T.TerrainError("A road needs its levels")
         self.levels = tuple(_num(v, "A road's levels") for v in lv)
+        if len(tuple(self.own)) > MAX_LEVELS:
+            raise T.TerrainError("A road's own levels are too many")
+        self.own = tuple(_num(v, "A road's own levels") for v in self.own)
         pins = []
         for p in tuple(self.pins):
             if len(tuple(p)) != 2:
@@ -394,6 +399,13 @@ class Road(T.Stamp):
         lv = np.asarray(self.levels, float)
         u = np.asarray(s, float) / (L if L > 0 else 1.0) * (len(lv) - 1)
         return _cr(lv, u)
+
+    def z_own(self, s):
+        """``z_centre`` as the user made it: without what the junctions on it do."""
+        if not self.own:
+            return self.z_centre(s)
+        L = self.line().length
+        return _cr(np.asarray(self.own, float), np.asarray(s, float) / (L if L > 0 else 1.0) * (len(self.own) - 1))
 
     def section(self, s, o):
         """The road's own surface at station s, offset o (m): crown, kerb + pavement or shoulder; outside the
@@ -728,10 +740,18 @@ def _join_points(road: Road, other: Road) -> list:
     return pts
 
 
-def _hits(t: T.Terrain, road: Road) -> list:
+def _hits(t: T.Terrain, road: Road, touch: bool = False) -> list:
     """[(the other road, (x, y))]: where ``road`` crosses another road away from a join or a junction they share
-    (task 0629d), along ``road``."""
-    A = _thin(road)
+    (task 0629d), along ``road``. ``touch``: an end exactly on the other's line counts too, whichever way it is drawn."""
+    def ends(r):                                     # (a micrometre longer)
+        P = _thin(r)
+        if not touch:
+            return P
+        P = P[:-1] if len(P) > 2 and (P[-1] == P[-2]).all() else P
+        a, b = P[0] - P[1], P[-1] - P[-2]
+        return np.vstack([P[0] + a * (1e-6 / np.hypot(*a)), P[1:-1], P[-1] + b * (1e-6 / np.hypot(*b))])
+
+    A = ends(road)
     out = []
     js = J.junctions(t)
     for o in roads(t):
@@ -741,7 +761,7 @@ def _hits(t: T.Terrain, road: Road) -> list:
         b = o.bounds()
         if b[2] < x0 or b[0] > x1 or b[3] < y0 or b[1] > y1:
             continue
-        hits = _segments_cross(A, _thin(o))
+        hits = _segments_cross(A, ends(o))
         if not len(hits):
             continue
         for jp in _join_points(road, o):
@@ -1207,7 +1227,12 @@ def _settle_road(t: T.Terrain, road: Road, refit: bool, nodes: bool = True, pins
         road.nodes = J.nodes_of(t, road)
     elif road.nodes:
         road.nodes = ()
-    if refit:
+    if road.own and (road.follow or not road.nodes):
+        road.levels, road.own = road.own, ()
+    if road.nodes and not road.follow:               # the junctions' heights go over the user's, never into them
+        road.own = road.own or tuple(road.levels)
+        road.levels = _pinned(road, np.asarray(road.own, float))
+    elif refit:
         _set(road, fit(t, road))
     elif pins and (road.pins or road.nodes):
         road.levels = _pinned(road, np.asarray(road.levels, float))
@@ -1218,6 +1243,8 @@ def _commit(t: T.Terrain, rid: str | None, s: dict, refit: bool, strict: bool = 
     """The one path every change takes: the settings checked, joined ends on their main roads, the levels fitted
     (``refit``; else only the pins made exact again), crossings made (``cross``) or refused, then the side roads joined
     to it follow, the junctions and the other roads on them – all or nothing, the ground worked out once."""
+    held = bool(s.get("nodes"))                      # (its junctions are looked up again: ``settle``)
+    s = {**s, "nodes": ()}
     first = Road(**s)
     T._checked(first)                                # wrong kinds and impossible values first, in words
     s = _settings(first)
@@ -1243,7 +1270,7 @@ def _commit(t: T.Terrain, rid: str | None, s: dict, refit: bool, strict: bool = 
                 again = road.points != trial.points or road.pins != trial.pins
                 _set(road, s)
             made = J.make_crossings(t, road) if cross else []
-            _settle_road(t, road, refit, nodes=False, pins=again or bool(road.nodes))
+            _settle_road(t, road, refit, nodes=False, pins=again or held)
             why = crossing(t, road)
             if why:
                 raise T.TerrainError(why)
@@ -1290,7 +1317,7 @@ def _follow(t: T.Terrain, rid: str) -> None:
         if r.follow:
             s = {**s, **fit(t, trial)}
         elif trial.pins:
-            s = {**s, "levels": _pinned(trial, np.asarray(trial.levels, float))}
+            s = {**s, "levels": _pinned(trial, np.asarray((trial.own if trial.nodes else ()) or trial.levels, float))}
         _set(r, s)
         why = crossing(t, r)
         if why:
@@ -1319,6 +1346,8 @@ def move(t: T.Terrain, rid: str, refit: bool | None = None, cross: bool = False,
             raise T.TerrainError(f"A road has no setting '{k}'" + (" (a road's name stays)" if k == "id" else ""))
     if refit is None:
         refit = road.follow
+    if "levels" in settings:                         # (new heights of its own: not the ones kept beside a junction's)
+        settings.setdefault("own", ())
     _commit(t, rid, {**_settings(road), **settings}, refit, cross=cross)
 
 
@@ -1394,6 +1423,13 @@ def pin(t: T.Terrain, rid: str, i: int, z: float) -> None:
     if j is not None:                                       # task 0629d: the junction's height, for every road on it
         J.move(t, j.id, z=T._number(z, "A pinned height"))
         return
+    sp = _pin_s(road, i)
+    for nd in road.nodes:
+        sc = _pin_s(road, int(nd[0]))
+        if sc - nd[4] - 1.0 <= sp <= sc + nd[5] + 1.0:
+            j = J.at_point(t, road.points[int(nd[0])])
+            raise T.TerrainError(f"This point lies on {J._article(j)}: pin the height of its middle instead, or move the "
+                                 "point further away")
     pins = dict(road.pins)
     pins[i] = T._number(z, "A pinned height")
     move(t, rid, refit=True, pins=tuple(sorted(pins.items())), follow=False)
@@ -1402,6 +1438,8 @@ def pin(t: T.Terrain, rid: str, i: int, z: float) -> None:
 def unpin(t: T.Terrain, rid: str, i: int) -> None:
     """Take a pinned height off (a joined end's stays); the levels are fitted again."""
     road = _road(t, rid)
+    if isinstance(i, bool) or not isinstance(i, int):
+        raise T.TerrainError("Let go of the height of one of the road's points")
     j = J.at_point(t, road.points[i]) if 0 <= i < len(road.points) else None
     if j is not None:
         J.move(t, j.id, follow=True)
@@ -1503,6 +1541,8 @@ def restore(t: T.Terrain, was: dict) -> None:
                 t.stamps.append(st)
             else:
                 _set(st, d)
+        back = iter([t.stamp(sid) for sid in was])          # in their order: where two roads' banks meet it counts
+        t.stamps[:] = [next(back) if isinstance(st, (Road, J.Junction)) else st for st in t.stamps]
 
 
 def fit_stale(t: T.Terrain) -> list:
@@ -1857,6 +1897,11 @@ def problems(t: T.Terrain, road: Road) -> list:
                    + ("the heights you pinned need it" if road.pins else
                       "the crossings and roundabouts on it lie at different heights" if road.nodes else
                       "its ends need it"))
+    for i, v in road.pins if road.nodes else ():
+        z = float(road.section(np.array([_pin_s(road, i)]), np.zeros(1))[0])
+        if abs(z - v) > 0.02:
+            out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, not {v:.2f} m): it lies too close to a "
+                       "crossing or roundabout – move the point further away")
     if road.reach >= REACH_MAX - 1e-6:
         out.append(f"A bank would reach further than {REACH_MAX:g} m: it ends in a steep step there")
     x0, y0, x1, y1 = t.rect

@@ -583,7 +583,7 @@ def test_unpin_with_no_point_is_a_sentence_or_nothing():
 
 @pytest.mark.parametrize("to", [(28.0, 0.0), (28.0, 1.0)], ids=["on the line", "a metre beside it"])
 def test_a_roundabout_can_be_moved_along_its_road_past_the_next_point(to):
-    """The road's point 30 m further on stays before it: "A road cannot turn straight back on itself", or a hairpin."""
+    """The road's point 30 m further on stays before it: "A road cannot turn straight back on itself"."""
     t = ground(0)
     R.add(t, R.new("street", [(-80, 0), (0, 0), (80, 0)], id="A"))
     j = J.add(t, "roundabout", (-30, 0))

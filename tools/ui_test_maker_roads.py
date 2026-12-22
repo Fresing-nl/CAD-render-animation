@@ -382,6 +382,8 @@ def s_drag():
 @step
 def s_drag2():
     live = roads()[S["side"]].points[1]
+    if math.dist(live, at(19, -40)) >= 1.0 and S.setdefault("late", time.time()) + 15 > time.time():
+        return "again"                                  # (a busy machine: the drag's last step is still to come)
     S["live"] = live
     shot("dragging")
     ev("LEFTMOUSE", "RELEASE", *S["to"])

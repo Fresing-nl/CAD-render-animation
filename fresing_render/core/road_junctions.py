@@ -44,6 +44,7 @@ RADIUS_MIN, RADIUS_MAX = 8.0, 60.0
 RING_MIN = 4.0
 ISLAND_MIN = 2.0          # m: the island's radius at least
 ISLAND_KERB = 0.15        # m high
+GUARD = 3.0               # m beside another road's corridor over which a junction's bank comes back
 RIM = 0.85                # m: the island's kerb and paving (> one 0.5 m ground cell's diagonal)
 MOUND = 0.6               # m: the island's grass rises this much
 FLAT = 0.8                # m: a ground cell's diagonal: nothing rises this near a ribbon's edge
@@ -217,6 +218,9 @@ class Geo:
         self.Ro, self.Ri = float(j.radius), float(j.radius) - float(j.ring)
         self.roads = [r for r, _i in members]
         self.sc = [R._pin_s(r, i) for r, i in members]
+        for r in self.roads:
+            if sum(q is r for q in self.roads) > 1:
+                raise T.TerrainError(f"'{r.id}' comes to {_article(j)} twice: draw it as two roads")
         self.arms: list[Arm] = []
         self.runs: list = []                 # (arm a, arm b, fillets between them, anticlockwise)
         self.fillets: list[Fillet] = []
@@ -394,7 +398,14 @@ class Geo:
             e0, eT = a.rim + SPLIT_FROM, a.t
             base = a.half - max(SPLIT_LANE, a.half - 0.35)
             if self.j.splitters and a.road.lanes >= 2 and a.half - SPLIT_LANE >= 0.25 and eT - e0 > 1.0:
-                a.split = (e0, eT, eT + SPLIT_NOSE, rho, min(base, 0.35))
+                while eT - e0 > 1.0:         # (a road that comes in at a slant: clear of the ring and its white blocks)
+                    a.split = (e0, eT, eT + SPLIT_NOSE, rho, min(base, 0.35))
+                    q = _split_loop(a.split)
+                    P = a.place(q[:, 0], q[:, 1]) - C
+                    if np.hypot(P[:, 0], P[:, 1]).min() > Ro + 0.2 + GIVE_W + 0.1:
+                        break
+                    a.split = None
+                    e0 += 0.25
 
     def _reach(self):
         """How far the junction reaches along each arm: past its corners (and splitter island), and past what the other
@@ -442,7 +453,7 @@ class Geo:
         d = np.full(x.shape, np.inf)
         el = np.full(x.shape, -1, np.int64)
         loc = []
-        rho = max([f.rho for f in self.fillets], default=0.0)
+        rho = max([f.reach for f in self.fillets], default=0.0)   # (a sharp corner's far end: further than its radius)
         for k, r in enumerate(self.roads):
             s, o, a, near = r.locate(x, y, far=max(r.half + rho, r.outer + max(self.j.reach, far)) + 1.0)
             back, ahead = self.zone(k)
@@ -479,8 +490,9 @@ class Geo:
         z1, z2 = f.p1.z(d), f.p2.z(d)
         return z1 + (z2 - z1) * w
 
-    def shape(self, x, y, H):
-        """The heights at points x, y (flat) given the heights so far."""
+    def shape(self, x, y, H, guard=None):
+        """The heights at points x, y (flat) given the heights so far. ``guard(x, y)``: how much of its banks may lie
+        there (0 on another road)."""
         n = len(self.roads)
         d, el, loc = self.field(x, y)
         P = self.plane(x, y)
@@ -496,6 +508,9 @@ class Geo:
             """The ground outside the corridor, clamped between a fill and a cut slope."""
             b = np.minimum(np.maximum(out, ze - D / fill), ze + D / cut)
             k = T._fall(j.reach, max(j.reach - 2.0, 0.0), D)
+            if guard is not None:
+                k = np.array(k)
+                k[m] *= guard(x[m], y[m])
             return np.where(m, out + (b - out) * k, out)
 
         for k, r in enumerate(self.roads):
@@ -635,7 +650,7 @@ def fit_plane(t: T.Terrain, j: "Junction", geo: Geo) -> dict:
         if a.road.follow or len(a.road.levels) < 2:
             take(P, ground(P), 1.0)
         else:
-            take(P, a.road.z_centre(a.sc + a.side * e), 25.0)
+            take(P, a.road.z_own(a.sc + a.side * e), 25.0)
     if geo.round:
         k = np.arange(24) * (2 * math.pi / 24)
         for r in (0.35 * geo.Ro, geo.Ro):
@@ -796,8 +811,34 @@ class Junction(T.Stamp):
         H = np.array(H, float)
         X, Y = np.broadcast_to(X, H.shape), np.broadcast_to(Y, H.shape)
         m = np.broadcast_to(m, H.shape)
-        H[m] = g.shape(X[m], Y[m], H[m])
+        H[m] = g.shape(X[m], Y[m], H[m], self._guard(g))
         return H
+
+    def _guard(self, g: Geo):
+        """Its banks make way for what is not on it: the roads beside it (their corridors, coming back over
+        ``GUARD`` m) and the other junctions. None = nothing near."""
+        a, on = self.bounds(), {r.id for r in g.roads}
+        near = []
+        for st in self._t.stamps if self._t is not None else ():
+            if st is self or not isinstance(st, (R.Road, Junction)) or st.id in on:
+                continue
+            b = st.bounds()
+            if b[0] <= a[2] and b[2] >= a[0] and b[1] <= a[3] and b[3] >= a[1]:
+                near.append(st)
+        if not near:
+            return None
+
+        def guard(x, y):
+            w = np.ones(x.shape)
+            for st in near:
+                if isinstance(st, Junction):
+                    w = np.minimum(w, st.keep(x, y))
+                    continue
+                _s, o, over, hit = st.locate(x, y, far=st.outer + GUARD)
+                q = np.maximum(np.abs(o) - st.outer, 0.0)
+                w = np.where(hit, np.minimum(w, T.smoothstep(0.0, GUARD, np.sqrt(q * q + over * over))), w)
+            return w
+        return guard
 
     def paint(self, X, Y, W):
         g = self._try()
@@ -995,7 +1036,7 @@ def check(t: T.Terrain) -> None:
         on = {r.id: k for k, r in enumerate(g.roads)}
         for r in R.roads(t):
             xy, ss = r.line().xy, r.line().s
-            m = (xy[:, 0] - j.at[0]) ** 2 + (xy[:, 1] - j.at[1]) ** 2 <= g.core ** 2
+            m = (xy[:, 0] - j.at[0]) ** 2 + (xy[:, 1] - j.at[1]) ** 2 <= (g.core + r.half + 0.5) ** 2
             if r.id in on:
                 back, ahead = g.zone(on[r.id])
                 sc = g.sc[on[r.id]]
@@ -1003,7 +1044,7 @@ def check(t: T.Terrain) -> None:
             if not m.any():
                 continue
             d, _el, _l = g.field(xy[m, 0], xy[m, 1])
-            if (d < 0.5 * r.half).any():
+            if (d < (0.5 * r.half if r.id in on else r.half + 0.3)).any():
                 if r.id in on:
                     raise T.TerrainError(f"'{r.id}' comes back over {_article(j)}: make its bend wider")
                 raise T.TerrainError(f"'{r.id}' runs over {_article(j)}: end it on the {_word(j)}'s middle to put it "
@@ -1058,6 +1099,13 @@ def tidy(t: T.Terrain) -> None:
     """A crossing that lost its roads goes: with fewer than two on it, or none that goes on through it. Roads that
     ended on it end just before one another's ends."""
     for j in junctions(t):
+        at = tuple(j.at)
+        for r in {id(r): r for r, _i in members(t, j)}.values():     # a point clicked twice on one spot is one point
+            left = [k for k, p in enumerate(r.points) if not (k and tuple(p) == at and tuple(r.points[k - 1]) == at)]
+            if len(left) < len(r.points):
+                pins = dict(r.pins)
+                r.pins = tuple((n, pins[k]) for n, k in enumerate(left) if k in pins)
+                r.points = tuple(r.points[k] for k in left)
         if j.kind != "crossing":
             continue
         ms = members(t, j)
@@ -1126,7 +1174,7 @@ def make_crossings(t: T.Terrain, road: R.Road) -> list:
     both lines there. Returns the new crossings' names. Inside ``roads._change``."""
     out = []
     for _ in range(40):
-        hit = next(iter(R._hits(t, road)), None)
+        hit = next(iter(R._hits(t, road, touch=True)), None)
         if hit is None:
             break
         other, xy = hit
@@ -1185,6 +1233,22 @@ def _make_way(t: T.Terrain, r: R.Road, at: tuple, near: float) -> None:
     left = [i for i in range(len(r.points)) if i not in drop]
     r.pins = tuple((left.index(i), z) for i, z in r.pins)
     r.points = tuple(r.points[i] for i in left)
+
+
+def _pass_points(t: T.Terrain, r: R.Road, i: int, at: tuple) -> int:
+    """Point ``i`` is about to move along the road to ``at``: the road's own unpinned points it passes make way (else the
+    line would turn back on itself). Returns the point's new number."""
+    ks = r.line().knot_s
+    s, o, _a, _n = r.locate(np.array([at[0]]), np.array([at[1]]), far=1e9)
+    if abs(float(o[0])) > MOVE_DROP:                 # (moved off the road, not along it)
+        return i
+    lo, hi = sorted((float(ks[i]), float(s[0])))
+    pinned = {k for k, _z in r.pins}
+    left = [k for k in range(len(r.points)) if k in (0, i, len(r.points) - 1) or k in pinned or not lo < ks[k] < hi
+            or at_point(t, r.points[k]) is not None]
+    r.pins = tuple((left.index(k), z) for k, z in r.pins)
+    r.points = tuple(r.points[k] for k in left)
+    return left.index(i)
 
 
 def _cross_at(t: T.Terrain, road: R.Road, other: R.Road, xy) -> str:
@@ -1301,6 +1365,7 @@ def move(t: T.Terrain, jid: str, **settings) -> Junction:
             if any(at in r.points and tuple(j.at) != at for r in R.roads(t)):
                 raise T.TerrainError("There is already a road's point here")
             for r, i in ms:                          # (points of their own under its new place make way)
+                i = _pass_points(t, r, i, at)
                 pts = list(r.points)
                 pts[i] = at
                 r.points = tuple(pts)
@@ -1311,6 +1376,8 @@ def move(t: T.Terrain, jid: str, **settings) -> Junction:
             j._moved = True
             if re.fullmatch(r"(Crossing|Roundabout) \d+", j.id):
                 j.id = _name(t, new_kind)
+        if any(settings.get(k, getattr(j, k)) != getattr(j, k) for k in ("z", "radius", "ring", "corner")):
+            j._moved = True                           # its plane and how far its banks must reach
         _set(j, settings)
         T._checked(j)
         for r, _i in ms:                              # the roads whose lines moved: heights, then their side roads
@@ -1605,7 +1672,7 @@ def mesh(t: T.Terrain, j: Junction) -> dict | None:
         for a in g.arms:
             if a.split is None:
                 continue
-            Q, Qo, Qi = (_split_loop(a.split, d) for d in (0.0, 0.003, -0.003))
+            Q, Qo, Qi = (_split_loop(a.split, d) for d in (0.0, 0.02, -0.02))   # (clear of the line's chords)
             P, Po, Pi = (a.place(q[:, 0], q[:, 1]) for q in (Q, Qo, Qi))
             strip([(P, Po), (P, Pi)], (R.MAT_KERB,), closed=True, inward=True)
             holes.append(P[::-1])

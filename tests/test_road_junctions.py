@@ -424,3 +424,34 @@ if __name__ == "__main__":
     if "--write" in sys.argv:
         GOLDEN.write_text(json.dumps(golden()) + "\n")
         print("wrote", GOLDEN)
+
+
+def test_a_road_that_comes_to_one_roundabout_twice_is_refused_in_words():
+    t = T.Terrain.new(192, 192)
+    J.add(t, "roundabout", (0, 0))
+    with pytest.raises(T.TerrainError, match="twice: draw it as two roads"):
+        R.add(t, R.new("street", [(0, 0), (60, 0), (60, 60), (0, 60), (0, 0)], id="Loop"))
+    assert not R.roads(t)
+
+
+def test_a_road_keeps_its_own_heights_under_a_crossing_when_saved():
+    """Follow the ground off: the crossing holds the road at its height, the road's own line is kept beside it – also
+    through a save – and comes back when the crossing goes."""
+    t = T.Terrain.new(192, 192)
+    R.add(t, R.new("street", [(-80, 0), (80, 0)], id="A"))
+    R.move(t, "A", follow=False, levels=tuple(1.0 + 0.02 * k for k in range(33)))
+    was = t.stamp("A").levels
+    R.add(t, R.new("road", [(0, -80), (0, 80)], id="B"), cross=True)
+    j = J.junctions(t)[0]
+    J.move(t, j.id, z=0.2)
+    assert t.stamp("A").own == was and t.stamp("A").levels != was
+    meta, arrays = t.to_data()
+    back = T.Terrain.from_data(json.loads(json.dumps(meta)), arrays)
+    assert back.stamp("A").own == was
+    R.remove(t, "B")
+    assert t.stamp("A").levels == was and t.stamp("A").own == ()
+    R.add(t, R.new("road", [(0, -80), (0, 80)], id="B"), cross=True)
+    new = tuple(z + 0.1 for z in was)                # new heights of its own while it carries a crossing
+    R.move(t, "A", levels=new)
+    R.remove(t, "B")
+    assert t.stamp("A").levels == pytest.approx(new)

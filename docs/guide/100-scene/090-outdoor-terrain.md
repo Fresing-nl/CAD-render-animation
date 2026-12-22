@@ -215,7 +215,8 @@ kerbs go round the corners and white stop lines lie before it. It stands in the 
   height.
 - **Stop lines:** on every road, on the side roads only, or none. Under **More**: the **Corner radius** (0 = by the kinds of
   road).
-- It goes when one of its roads goes.
+- It goes when one of its roads goes. A road with **Follow the ground** off then has its own heights back.
+- A point of a road that lies on the crossing cannot be pinned: pin the crossing's middle.
 
 It is refused, and the line at the bottom says why, when a road ends too soon past it, two roads meet at a sharp angle (less
 than 30°) or two crossings lie too close together.
