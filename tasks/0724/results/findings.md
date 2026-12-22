@@ -58,3 +58,4 @@
 - undo suspects done slowly: lifting_hook_here, lifting_move, lifting_set_down_point: back and forth the same; xv_slide = by design (shows only, no undo step, its button again puts it back)
 - crane Check: Esc after ~9 min takes the check animation away, 0 dangling
 - a second window's workspace: Ctrl+Z inside the Client view on big ship undoes the switch (F4 again)
+- undo suspects done slowly: cnc_air_click, cnc_coolant_click, lead_test, ws_machine: the same both ways; ws_marking / ws_mezzanine: redo brings the thing back, only not picked (page shows defaults)
