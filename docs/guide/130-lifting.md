@@ -205,7 +205,9 @@ Plain words when something is odd: a slack leg, a leg too short to reach its poi
 
 **Set down** lowers (or raises) the hook until the load stands **on the surface under it** – the ground, a deck, a
 truck bed – and takes it off the hook there; the message names the surface and how far the hook went. The slings and
-the spreader are taken off. **Remove** takes the rigging off: the parts stand where they stood before; the
+the spreader are taken off. On a ship at sea ([Vessel motion](#vessel-motion)) crane, load, gear and crane mats move with
+the deck; a load set down on the deck keeps riding with it, one set down on something that does not move with the ship (a
+part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging off: the parts stand where they stood before; the
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
 

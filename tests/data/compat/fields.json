@@ -13434,6 +13434,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ashore": {
+   "files": [
+    "blender/vessel_motion.py"
+   ],
+   "kind": "choice"
+  },
   "fr_asset": {
    "files": [
     "blender/compat.py",

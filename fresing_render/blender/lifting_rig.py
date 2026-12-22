@@ -582,15 +582,20 @@ def _detach(load) -> None:
         c = ob.constraints.get(CON)
         if c is not None:
             ob.constraints.remove(c)
+    from . import vessel_motion
+    vessel_motion.lift_changed()                     # task 0817: off the hook it moves with the ship by itself again
 
 
 def _attach(load) -> None:
+    """Task 0817: on a moving ship the hang brings the ship's motion, so ``vessel_motion`` takes the parts' own out."""
     for ob in top_objects(load):
         c = ob.constraints.get(CON) or ob.constraints.new("CHILD_OF")
         c.name = CON
         c.target = load.hang
         c.set_inverse_pending = False
         c.inverse_matrix = Matrix.Identity(4)
+    from . import vessel_motion
+    vessel_motion.lift_changed()
 
 
 def _delete_drawn(load) -> None:
