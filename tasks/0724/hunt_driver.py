@@ -229,9 +229,9 @@ def extra(name, args, case, ci):
         return f"{len(bpy.context.window_manager.windows)} windows"
     if name == "closewins":
         n = 0
-        main = main_view()[0]
+        main = bpy.context.window_manager.windows[0]          # never the app's own window: that one quits the app
         for w in list(bpy.context.window_manager.windows):
-            if w != main:
+            if w != main and w in list(bpy.context.window_manager.windows):
                 with bpy.context.temp_override(window=w):
                     bpy.ops.wm.window_close()
                 n += 1
