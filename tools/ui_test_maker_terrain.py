@@ -6,6 +6,9 @@ On a 1920 x 1080 screen: the test crane is imported; Fresing > Surroundings make
 * a **Raise** stroke lifts the ground where it was dragged (and nowhere far from it), Esc ends the brush;
 * **Ctrl+Z** takes the stroke back (the heights as before, bit for bit) – Blender's own undo of the tiles;
 * a **Paint** stroke with Gravel paints it;
+* task 0732, a stroke **as on a big model** (the overlay): the tiles stay as they are while the mouse moves, are written
+  when it rests and at the release, one Ctrl+Z takes it all back; an undo in the middle of a stroke and the window
+  closed in the middle of one leave no half-written ground;
 * **View: Map** looks straight down with the map over the ground; **3D** puts the view back;
 * the project is saved (small: the tiles are emptied for the save) and opened again: the same heights and paint;
 * Remove.
@@ -20,11 +23,12 @@ Pictures for the guide (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_terrain",
-    "checks": 16,
+    "checks": 24,
     "run": "app",
     "about": ("Real app: the Surroundings maker's Outdoor tab (task 0627b) on a 1920 x 1080 screen – Make terrain round "
               "the test crane, a Raise stroke and a Paint stroke dragged with the mouse in the window's view, Esc, "
-              "Ctrl+Z takes the stroke back bit for bit, View: Map and back, save (small) and reopen: the same ground; "
+              "Ctrl+Z takes the stroke back bit for bit, a stroke with the overlay of a big model (pause, release, undo, the "
+              "window closed; task 0732), View: Map and back, save (small) and reopen: the same ground; "
               "Remove (ui_test_maker_terrain.py)"),
 }
 
@@ -345,6 +349,228 @@ def s_paint2():
     cx, cy = S["c"]
     esc(view_xy((cx, cy)))
     return 0.5
+
+
+# ---- task 0732: a stroke as on a big model – drawn over the view, written when the mouse stops
+
+def VO():
+    return mod("blender.maker_terrain_overlay")
+
+
+def heights():
+    """The heights the tiles' meshes hold (not the terrain's numbers)."""
+    import numpy as np
+    out = []
+    for ob in sorted(MT().tiles(bpy.context.scene), key=lambda o: o.name):
+        a = np.empty(len(ob.data.vertices) * 3, np.float32)
+        ob.data.vertices.foreach_get("co", a)
+        out.append(a[2::3])
+    return np.concatenate(out)
+
+
+def big(brush, y):
+    """The brush started on a scene known to be slow, the mouse over the stroke's first point."""
+    sc = bpy.context.scene
+    VO()._COST[sc.session_uid] = 900.0
+    with ov("WINDOW"):
+        bpy.ops.fresing.terrain_brush("INVOKE_DEFAULT", brush=brush)
+    cx, cy = S["c"]
+    S["path"] = [(cx - 16.0 + 2.0 * i, cy + y) for i in range(16)]
+    move(*view_xy(S["path"][0]))
+
+
+def part_drag(a, b, press=False):
+    for i, p in enumerate(S["path"][a:b]):
+        q = view_xy(p, 0.0)
+        move(*q)
+        if press and i == 0:
+            ev("LEFTMOUSE", "PRESS", *q)
+    S["last"] = view_xy(S["path"][b - 1], 0.0)
+
+
+def release():
+    ev("LEFTMOUSE", "RELEASE", *S["last"])
+
+
+def same(a, b):
+    import numpy as np
+    return a.shape == b.shape and np.array_equal(a, b)
+
+
+@step
+def s_over():
+    from mathutils import Euler, Vector
+    rv = MW().area_of(mwin()).spaces.active.region_3d
+    S["view"] = (rv.view_rotation.copy(), rv.view_location.copy(), rv.view_distance)
+    rv.view_rotation = Euler((math.radians(55), 0.0, 0.0)).to_quaternion()
+    rv.view_location = Vector((S["c"][0], S["c"][1] - 24.0, 0.0))
+    rv.view_distance = 45.0
+    o = bpy.context.scene.fresing.maker.outdoor
+    o.radius, o.strength = 4.0, 1.0
+    S["flat"] = heights()
+    VO().REST_S = 1e9                             # (the pause comes when the test says so: a runner may be slow)
+    return 0.6
+
+
+@step
+def s_over1():
+    big("RAISE", -26.0)
+    return 0.5
+
+
+@step
+def s_over2():
+    part_drag(0, 9, press=True)
+    return 0.6
+
+
+@step
+def s_over3():
+    w = VO()._S["writing"]
+    check("a stroke on a big model: drawn over the view, the tiles not touched while the mouse moves",
+          w is not None and w.pending and any(w.skin.parts.values()) and same(heights(), S["flat"]),
+          f"{len(w.tiles) if w else 0} tiles touched")
+    shot("overlay_raise")
+    check("the overlay was drawn (batches made, no fault)", w is not None and w.skin.batches and not VO()._S.get("said"))
+    VO().REST_S = 0.25                            # now the mouse stands still
+    return 0.8
+
+
+@step
+def s_over4():
+    w = VO()._S["writing"]
+    if w is not None and w.pending and S.setdefault("rest", 0) < 40:
+        S["rest"] += 1
+        return "again"
+    VO().REST_S = 1e9
+    S["mid"] = heights()
+    check("the mouse stands still: the ground is written, the stroke goes on", w is not None and not w.pending
+          and not same(S["mid"], S["flat"]))
+    part_drag(9, 16)
+    return 0.6
+
+
+@step
+def s_over5():
+    w = VO()._S["writing"]
+    on = w is not None and w.pending and same(heights(), S["mid"])
+    release()
+    S["on"] = on
+    return 0.8
+
+
+@step
+def s_over6():
+    if VO()._S["writing"] is not None:
+        return "again"
+    import numpy as np
+    t = MT().current(bpy.context.scene)
+    h = heights()
+    check("the release writes the rest; nothing of the overlay is left", S["on"] and not same(h, S["mid"])
+          and not t.dirty and VO()._S["handle"] is None, f"up to {float(np.abs(h - S['flat']).max()):.2f} m")
+    esc(view_xy(S["c"]))
+    return 0.5
+
+
+@step
+def s_over7():
+    main_undo()
+    return 1.0
+
+
+@step
+def s_over8():
+    check("one Ctrl+Z takes the whole stroke back, the part written on the pause too", same(heights(), S["flat"]))
+    o = bpy.context.scene.fresing.maker.outdoor
+    o.slot = 2
+    big("PAINT", -26.0)
+    return 0.5
+
+
+@step
+def s_over9():
+    part_drag(0, 12, press=True)
+    return 0.6
+
+
+@step
+def s_over10():
+    shot("overlay_paint")
+    VO()._S["writing"].write()                    # half of it written, then an undo from outside
+    part_drag(12, 14)
+    return 0.6
+
+
+@step
+def s_over11():
+    S["paint_mid"] = float(MT().current(bpy.context.scene).paint[2].sum())
+    main_undo()
+    return 1.0
+
+
+@step
+def s_over12():
+    import numpy as np
+    w = VO()._S["writing"]
+    t = MT().current(bpy.context.scene)
+    got = float(t.paint[2].sum())
+    check("an undo in the middle of a stroke leaves no half-written ground", got == 0.0 and S["paint_mid"] > 50.0
+          and (w is None or (w.dead and w.skin is None)) and np.isfinite(t.h).all(),
+          f"{S['paint_mid']:.0f} painted points -> {got:.0f}")
+    release()
+    esc(view_xy(S["c"]))
+    return 0.6
+
+
+@step
+def s_over13():
+    check("... and ends it", VO()._S["writing"] is None and not mod("blender.ops_maker_terrain").running())
+    S["flat"] = heights()
+    big("RAISE", -26.0)
+    return 0.5
+
+
+@step
+def s_over14():
+    part_drag(0, 9, press=True)
+    return 0.6
+
+
+@step
+def s_over15():
+    S["was_on"] = VO()._S["writing"] is not None and VO()._S["writing"].pending
+    MW().close()
+    return 1.5
+
+
+@step
+def s_over16():
+    if mwin() is not None or VO()._S["writing"] is not None:
+        return "again"
+    up = heights()
+    main_undo()
+    S["up"] = up
+    return 1.0
+
+
+@step
+def s_over17():
+    check("the window closed in the middle of a stroke: what was done is written, as one step for Ctrl+Z",
+          S["was_on"] and not same(S["up"], S["flat"]) and same(heights(), S["flat"]))
+    VO()._COST.clear()
+    VO().REST_S = 0.25
+    with ov():
+        bpy.ops.fresing.maker("EXEC_DEFAULT", True, tab="OUTDOOR")
+    return 0.5
+
+
+@step
+def s_over18():
+    if mwin() is None or not MW().W.get("laid"):
+        return "again"
+    rv = MW().area_of(mwin()).spaces.active.region_3d
+    rv.view_rotation, rv.view_location, rv.view_distance = S["view"]
+    return 0.8
 
 
 @step

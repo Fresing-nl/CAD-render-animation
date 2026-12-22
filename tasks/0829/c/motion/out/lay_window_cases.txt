@@ -1,0 +1,15 @@
+as is | rows 7 | length 25.777 | reel 227.7 | fault None
+moved 40 m | rows 7 | length 25.777 | reel 227.7 | fault None
+turned 37 | rows 7 | length 25.777 | reel 227.7 | fault None
+turned 180 | rows 7 | length 25.777 | reel 227.7 | fault None
+Fresing Render: Cable 'Lay cable': 2 sheaves, 5 rollers, 2 chutes; Ø 120 mm, 25.78 m; the path is at most 1.7 mm off the route as drawn
+Fresing Render: Cable 'Lay cable': 7 new joints so that what it touches turns with it
+Fresing Render: Joint 'Carousel turn' made: the carousel turns as a whole
+Fresing Render: Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)
+Fresing Render: Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)
+make {'FINISHED'} [('Lay cable', 8)]
+after make | rows 7 | length 24.972 | reel 227.8 | fault None
+hang the free end / cable's own length: 
+chute excluded | rows 7 | length 24.972 | reel 227.8 | fault None
+chute deleted | rows 7 | length 24.972 | reel 227.8 | fault The cable: what 'STERN CHUTE' sat on is gone: use 'From CAD cable' again
+make with it gone: Operator bpy.ops.fresing.lay_make.poll() The cable is as the list says: change a station or a number first

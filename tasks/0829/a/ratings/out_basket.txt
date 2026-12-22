@@ -1,0 +1,12 @@
+  put on : [['Not put on: a red check below – change the set or the spot and press again', 'bad'], ['A single basket round a round part can roll or slip out: wrap it twice (double wrap), or use two slings choked.', 'warn'], ['Sling A carries 1.15 t: more than its rating in this hitch (1.05 t).', 'bad']] rating 1050.0
+== pipe 1.15 t in one basket, web sling 0.75 t x 2.5 m
+  window : Rating 1.50 t · load 1.15 t · limited by web sling A | state ok | ['web_sling 77% ok']
+  list   : Rating 1.05 t · load 1.15 t · limited by web sling A | [['Web sling – basket × 1.40 (weakest)', '0.75 t', '110 %']]
+  plan   : C4 Slings round a part red 110% [('sling A round PIPE (basket)', 'red', '110%')]
+  sling  : Sling A round PIPE – basket, 1.05 t factor 1.4, carries 1150 kg, use 110%, legs ['26 deg 641 kg', '26 deg 641 kg']
+  put on : [['Not put on: a red check below – change the set or the spot and press again', 'bad'], ['A single basket round a round part can roll or slip out: wrap it twice (double wrap), or use two slings choked.', 'warn'], ['Sling A carries 1.15 t: more than its rating in this hitch (1.05 t).', 'bad']] rating 1050.0
+== pipe 1.15 t in one basket, web sling 0.75 t x 3.6 m
+  window : Rating 1.50 t · load 1.15 t · limited by web sling A | state ok | ['web_sling 77% ok']
+  list   : Rating 1.05 t · load 1.15 t · limited by web sling A | [['Web sling – basket × 1.40 (weakest)', '0.75 t', '110 %']]
+  plan   : C4 Slings round a part red 110% [('sling A round PIPE (basket)', 'red', '110%')]
+  sling  : Sling A round PIPE – basket, 1.05 t factor 1.4, carries 1150 kg, use 110%, legs ['14 deg 592 kg', '14 deg 592 kg']

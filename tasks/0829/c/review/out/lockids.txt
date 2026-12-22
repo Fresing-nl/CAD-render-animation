@@ -1,0 +1,37 @@
+
+== L1 review buttons in the Client view
+Fresing Render: reading test_crane_a.step (draft)
+  waiting cards 3
+  locked True
+  marks/remarks shown: [('', 0), ('', 0), ('', 0)]
+   fresing.review_go | client view: the list and the test move of the review: the model is moved and put b | poll ok: always
+   fresing.review_next_open | client view: - | poll ok: False
+   fresing.review_close | client view: the list and the test move of the review: the model is moved and put b | poll ok: always
+   fresing.review_move | client view: the list and the test move of the review: the model is moved and put b | poll ok: always
+   fresing.review_card_try | client view: - | poll ok: False
+   fresing.review_card_end | client view: - | poll ok: False
+   fresing.review_mark | client view: - | poll ok: False
+   fresing.review_check | client view: - | poll ok: False
+   fresing.review_check_stop | client view: - | poll ok: False
+   fresing.review_type | client view: - | poll ok: False
+   fresing.review_press | client view: the list and the test move of the review: the model is moved and put b | poll ok: False
+   fresing.review_hover | client view: the list and the test move of the review: the model is moved and put b | poll ok: True
+   fresing.review_key | client view: the list and the test move of the review: the model is moved and put b | poll ok: False
+   fresing.proposal_open | client view: - | poll ok: False
+   fresing.proposal_accept | client view: - | poll ok: False
+   fresing.proposal_skip | client view: - | poll ok: False
+   fresing.proposal_accept_all | client view: - | poll ok: False
+   mark -> refused: No In the Client view the motions can only be looked at
+   try -> refused: No In the Client view the motions can only be looked at
+   accept -> refused: No In the Client view nothing is changed: Unlock… first
+   skip -> refused: No In the Client view nothing is changed: Unlock… first
+  card model keys/words: {'i': 1, 'n': 27, 'title': 'Boom', 'sub': 'Joint · turns about Y · moves 6 parts', 'locked': True}
+  start move 
+  boom 0.0
+  after save boom 0.0 rot_max same True
+
+== I1 ids after Paste of the model beside itself
+  joints before [('Boom', '9d7e49359dd8'), ('Trolley', '5a1e2beb3297')]
+  after [('Boom', '9d7e49359dd8'), ('Trolley', '5a1e2beb3297'), ('Boom (2)', 'a41bf49fb490'), ('Trolley (2)', 'ec9521df8f39')] all different: True
+  part ids twice: {}
+  marks [('Boom', 'stands', '')]

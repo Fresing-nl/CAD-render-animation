@@ -1,0 +1,15 @@
+   steps [('Travel', 0.0, 2.0, 3.0)] end: carriage 3.0 paid 0.0 roller joints [3.0, 3.0] axis [(-0.0, 1.0, 0.0), (-0.0, 1.0, 0.0)] keyed [True, True]
+   a FIXED b FIXED reverse False
+drag 3 m -> rim travel m: [3.0, 3.0] [] | by hand 3
+   steps [('Travel', 0.0, 2.0, 0.0), ('Cable Carried', 0.0, 2.0, 1.0)] end: carriage 0.0 paid 1.0 roller joints [1.0, 1.0] axis [(-0.0, 1.0, 0.0), (-0.0, 1.0, 0.0)] keyed [False, False]
+   a FIXED b FIXED reverse False
+pay 1 m -> rim travel m: [1.0, 1.0] [] | by hand -1
+   steps [('Travel', 0.0, 2.0, 3.0), ('Cable Carried', 0.0, 2.0, 1.0)] end: carriage 3.0 paid 1.0 roller joints [1.0, 1.0] axis [(-0.0, 1.0, 0.0), (-0.0, 1.0, 0.0)] keyed [False, False]
+   a FIXED b FIXED reverse False
+both -> rim travel m: [1.0, 1.0] [] | by hand 2
+   steps [('Travel', 0.0, 2.0, 3.0), ('Cable Carried', 0.0, 2.0, 1.0)] end: carriage 3.0 paid 1.0 roller joints [0.0, 0.996] axis [(-0.4698, 0.8138, 0.342), (-0.4698, 0.8138, 0.342)] keyed [True, True]
+   a FIXED b FIXED reverse False
+both, model turned + tilted -> rim travel m: [0.996, -0.0] [] | by hand 2
+   steps [('Travel', 0.0, 2.0, 0.0), ('Cable Carried', 0.0, 2.0, -1.0)] end: carriage 0.0 paid -1.0 roller joints [-1.0, -1.0] axis [(-0.0, 1.0, 0.0), (-0.0, 1.0, 0.0)] keyed [False, False]
+   a FIXED b FIXED reverse False
+pay -1 m -> rim travel m: [-1.0, -1.0] [] | by hand 1

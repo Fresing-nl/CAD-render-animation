@@ -35,6 +35,7 @@ from . import build, logic
 MENU = "VIEW3D_MT_object_context_menu"
 HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False,
        "face": -1,            # task 0658: the polygon under the click (a merged object's member for Find in)
+       "copy": "",            # task 0798: a light copy of a pattern under the click
        "ray": None}           # task 0553c: (area pointer, mouse in the region, ray origin, direction) of the right-click
 DRAWN = [0]                  # the Fresing menu drawn (tests, the PC check)
 REFS: list = [None, None]    # the part and target of the last right-click (task 0658; read through ``ref``)
@@ -53,10 +54,11 @@ ON_PART = ("Find in", "Zoom to it",
            "Drag over the ground",                                # task 0797 ("Drag 'NAME' over the ground": its machine)
            "Copy", "Paste here",                                  # task 0293 (Paste here once something was copied)
            "Use this set-up on…",                                 # task 0769 (on a sub-assembly or part, not a model)
+           "Pattern…",                                            # task 0798
            "Remove…")                                             # task 0292
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
 CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
-                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…")
+                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…", "Pattern…")
 
 
 def _quiet() -> bool:
@@ -136,8 +138,12 @@ def pick(context, hit) -> None:
     scene = context.scene
     ob = _model(hit[0]) if hit else None
     is_client = client(scene)
-    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None)
+    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None, copy="")
     REFS[:] = [None, None]
+    if hit and not is_client and hit[0].get("fr_pattern"):       # task 0798: a pattern's light copy
+        from . import ops_pattern
+        HIT["copy"] = hit[0].name
+        ops_pattern._select_only(context, hit[0])
     if ob is not None:
         target = target_of(scene, ob)
         REFS[:] = [ob, target]           # task 0658: Find in takes them as they are (a name lookup costs ~8 ms at 100k)
@@ -177,6 +183,21 @@ def _shows(scene, fid: str) -> bool:
     return workspaces.shows(scene, fid)
 
 
+def _draw_copy(layout, context, name: str) -> bool:
+    """Task 0798: the entries on a pattern's light copy (it has no parts: no part entries)."""
+    from . import pattern, ui_pattern
+    p, c = pattern.of_copy(context.scene, bpy.data.objects.get(name))
+    if c is None:
+        return False
+    layout.label(text=f"Light copy of {pattern.name_of(p.source)}", icon="OUTLINER_OB_EMPTY")
+    layout.separator()
+    ui_pattern.draw_copy(layout, context, p, c)
+    layout.separator()
+    layout.operator_context = "INVOKE_DEFAULT"
+    layout.operator("fresing.pattern", text="Change the pattern…", icon="MOD_ARRAY").key = p.key
+    return True
+
+
 def _draw(self, context):
     """The Fresing menu in place of Blender's own object menu (outside Full access, Object Mode)."""
     if context.mode != "OBJECT" or not _quiet():
@@ -189,6 +210,8 @@ def _draw(self, context):
     layout = self.layout
     layout.operator_context = "EXEC_DEFAULT"
     ob = ref(1, HIT["target"]) if HIT["target"] else None       # (task 0658: no name lookup per draw)
+    if HIT.get("copy") and _draw_copy(layout, context, HIT["copy"]):
+        return None
     if ob is None:
         layout.operator("fresing.ctx_zoom", text="Zoom to all", icon="VIEWZOOM").part = ""
         layout.operator("fresing.ctx_show_all", text="Show all", icon="HIDE_OFF")
@@ -244,6 +267,12 @@ def _draw(self, context):
     layout.operator_context = "INVOKE_DEFAULT"
     if _shows(sc, "structure.use_setup_on") and build.logical_parent(ob) is not None:     # task 0769
         layout.operator("fresing.use_setup_on", text="Use this set-up on…", icon="LINKED").source = ob.name
+    if _shows(sc, "structure.pattern"):          # task 0798: copies in a row, grid, circle or line; one of them
+        layout.operator("fresing.pattern", text="Pattern…", icon="MOD_ARRAY").source = ob.name
+        from . import pattern, ui_pattern
+        p, c = pattern.of_copy(sc, ob)
+        if c is not None:
+            ui_pattern.draw_copy(layout, context, p, c)
     if _shows(sc, "structure.split_bodies"):     # task 0760: a part of several bodies, and the way back
         from . import bodies
         part = ref(1, HIT["part"]) if HIT["part"] else ob
@@ -432,7 +461,7 @@ class FRESING_OT_view_menu(bpy.types.Operator):
     def invoke(self, context, event):
         from .ops_motion import _raycast, over_panel
         OPENED[0] += 1
-        hit = None if over_panel(context, event) else _raycast(context, event)
+        hit = None if over_panel(context, event) else _raycast(context, event, copies=True)
         pick(context, hit)
         remember_ray(context, event if hit is not None else None)
         open_menu(context)

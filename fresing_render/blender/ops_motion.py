@@ -216,8 +216,9 @@ def over_panel(context, event) -> bool:
                and r.width > 1 and r.height > 1 and _inside(r, event) for r in area.regions)
 
 
-def _raycast(context, event):
-    """Ray-cast from the mouse into the scene. Returns (object, polygon, location, normal) or None."""
+def _raycast(context, event, copies: bool = False):
+    """Ray-cast from the mouse into the scene. Returns (object, polygon, location, normal) or None. ``copies`` (task
+    0798): a pattern's light copy is answered as its empty – else as nothing (it has no parts to work on)."""
     from bpy_extras import view3d_utils
     area = context.area
     if area is None or area.type != "VIEW_3D":
@@ -230,8 +231,9 @@ def _raycast(context, event):
     origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, coord)
     direction = view3d_utils.region_2d_to_vector_3d(region, rv3d, coord)
     depsgraph = context.evaluated_depsgraph_get()
-    hit, loc, normal, index, ob, _matrix = context.scene.ray_cast(depsgraph, origin, direction)
-    if not hit or ob is None:
+    from . import pattern
+    hit, loc, normal, index, ob, _matrix = pattern.cast(context.scene, depsgraph, origin, direction)
+    if not hit or ob is None or (ob.get(pattern.TAG) and not copies):
         return None
     ob = getattr(ob, "original", ob)
     return ob, index, loc, normal

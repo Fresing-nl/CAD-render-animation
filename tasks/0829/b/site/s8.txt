@@ -1,0 +1,21 @@
+--- half onto the hall
+  before [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (30.0, 0.0), 2, 1)]
+  moved: [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (16.0, 0.0), 2, 1)] | said:  ['The Store stands on the Hall.']
+  rooms [('r1', 'Hall', 'pitched', 8.0, 1.0), ('r2', 'Store', 'pitched', 4.5, 0.71)]
+  moved back: [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (30.0, 0.0), 2, 1)] SAME
+  rooms same
+--- wholly inside the hall
+  before [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (30.0, 0.0), 2, 1)]
+  refused: SiteRefused That building is no longer there. | unchanged: True
+--- wall against wall (shared)
+  before [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (30.0, 0.0), 2, 1)]
+  moved: [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (21.0, 0.0), 2, 1)] | said:  ['The Store stands on the Hall.']
+  rooms [('r1', 'Hall', 'pitched', 8.0, 1.0), ('r2', 'Store', 'pitched', 4.5, 0.46)]
+  moved back: [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (30.0, 0.0), 2, 1)] SAME
+  rooms same
+--- its corner just touching the hall's wall
+  before [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (30.0, 0.0), 2, 1)]
+  moved: [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (21.0, 10.0), 2, 1)] | said:  ['The Store stands on the Hall.']
+  rooms [('r1', 'Hall', 'pitched', 8.0, 1.0), ('r2', 'Store', 'pitched', 4.5, 0.45)]
+  moved back: [('r1', 'Hall', 600.0, (0.0, 0.0), 2, 1), ('r2', 'Store', 96.0, (30.0, 0.0), 2, 1)] SAME
+  rooms same
