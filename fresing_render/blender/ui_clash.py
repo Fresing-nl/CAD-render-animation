@@ -126,6 +126,11 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
         big(layout, "fresing.clash_check", "Check as built before your change" if animation.is_stale(scene)
             else "Check for clashes", "VIEWZOOM", BIG)
 
+        from . import pattern                      # task 0798: light copies have no parts of their own to check
+        note = pattern.left_out_line(scene, "the check") if pattern.has_light(scene) else ""
+        if note:
+            hint(layout, context, note)
+
         # -- the result
         if st["stale"]:
             wrap(layout, context, "Not checked since the last Build: check again", icon="INFO")

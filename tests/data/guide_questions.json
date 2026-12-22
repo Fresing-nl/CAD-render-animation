@@ -226,6 +226,8 @@
  ["others can reach your project", ["client-addons"]],
  ["split a multibody part into parts", ["split-bodies"]],
  ["put the same joints on the other winches", ["use-setup-on"]],
+ ["copies in a row", ["pattern"]],
+ ["grid of pallets", ["pattern"]],
  ["suggest a good camera angle", ["propose-shots"]],
  ["describe the looks", ["looks-words"]],
  ["type the colours", ["looks-words"]]

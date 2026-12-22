@@ -134,12 +134,15 @@ class _Index:
         self.size = np.linalg.norm(whi - wlo, axis=1) if len(wlo) else np.zeros(0)
         self.objs = objs
         llo, lhi = [], []
+        self._copies(scene, wlo, whi)
         yield n
         for inst in depsgraph.object_instances:
             if not inst.is_instance:
                 continue
             par = inst.parent
             try:
+                if self.copies and par is not None and par.original in self.copy_obs:
+                    continue                                    # a pattern's light copy: met below (task 0798)
                 if par is not None and not par.original.visible_get():
                     continue
                 c = np.array([tuple(v) for v in inst.object.bound_box], dtype=np.float64)
@@ -156,9 +159,67 @@ class _Index:
             self.loose = boxes.Boxes(np.zeros((0, 3)), np.zeros((0, 3)))
         self.seconds = time.perf_counter() - t0      # (made in pieces: the time from the first piece to the last)
 
+    def _copies(self, scene, wlo, whi) -> None:
+        """Task 0798: a pattern's light copies – per copy its box and how it stands to the original; a ray that enters one
+        is turned into the original's place and meets the original's own parts."""
+        from ..core import boxes
+        self.copies, self.copy_obs, self.copy_boxes = [], set(), None
+        from . import pattern
+        if not pattern.has_light(scene):
+            return
+        at = {o.name: i for i, o in enumerate(self.objs)}
+        lo, hi = [], []
+        for p in pattern.patterns(scene):
+            if p.coll is None:
+                continue
+            rows = [at[n] for n in p.coll.objects.keys() if n in at]
+            if not rows:
+                continue
+            a, b = wlo[rows].min(axis=0), whi[rows].max(axis=0)
+            pts = np.array([(x, y, z, 1.0) for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])])
+            inside = frozenset(rows)
+            for c in p.copies:
+                if c.kind != "LIGHT" or c.ob is None or not c.ob.visible_get():
+                    continue
+                D = pattern.shift(c.ob)
+                w = pts @ np.array(D, dtype=float).T
+                lo.append(w[:, :3].min(axis=0))
+                hi.append(w[:, :3].max(axis=0))
+                self.copies.append((c.ob, D, D.inverted(), inside))
+                self.copy_obs.add(c.ob)
+        if self.copies:
+            pad = boxes.PAD_ABS + boxes.PAD_REL * np.abs(np.array(lo + hi)).max()
+            self.copy_boxes = boxes.Boxes(np.array(lo) - pad, np.array(hi) + pad)
+
     def ray(self, depsgraph, origin, direction):
+        """``own_ray``; a light copy of a pattern in front of it is met as its empty (task 0798: no part – what looks for
+        a part finds none, Blender's own click selects the copy)."""
+        res = self.own_ray(depsgraph, origin, direction)
+        if res is None or not self.copies:
+            return res
+        o, d = Vector(origin), Vector(direction).normalized()
+        best_t = (res[1] - o).dot(d) if res[0] else float("inf")
+        idx, entry = self.copy_boxes.crossing(o, d)
+        for i, t_in in zip(idx.tolist(), entry.tolist()):
+            if t_in >= best_t:
+                break
+            ob, D, back, inside = self.copies[i]
+            try:
+                got = self.own_ray(depsgraph, back @ o, back.to_3x3() @ d, inside)
+                if got is None or not got[0]:
+                    continue
+                p = D @ got[1]
+                t = (p - o).dot(d)
+                if t < best_t:
+                    best_t = t
+                    res = (True, p, (D.to_3x3() @ got[2]).normalized(), -1, ob, ob.matrix_world.copy())
+            except ReferenceError:
+                return None
+        return res
+
+    def own_ray(self, depsgraph, origin, direction, only=None):
         """As ``scene.ray_cast``: (hit, location, normal, polygon, object, matrix) in world coordinates, the object the
-        ORIGINAL one; or None when this ray must go to ``scene.ray_cast`` (it nears an instance, an object was
+        ORIGINAL one (``only``: among these rows of ``objs``); or None when this ray must go to ``scene.ray_cast`` (it nears an instance, an object was
         removed)."""
         o = Vector(origin)
         d = Vector(direction)
@@ -171,6 +232,8 @@ class _Index:
         for i, t_in in zip(idx.tolist(), entry.tolist()):
             if t_in > best_t + TIE:
                 break                                          # every box further on starts behind the best hit
+            if only is not None and i not in only:
+                continue
             ob = self.objs[i]
             try:
                 mw = ob.matrix_world.copy()
@@ -198,7 +261,7 @@ class _Index:
         elif hits:                                             # a tie: the smallest part, then the first name
             best = min((h for h in hits if h[0] <= best_t + TIE),
                        key=lambda h: (float(self.size[h[1]]), h[2][4].name))[2]
-        if len(self.loose):
+        if len(self.loose) and only is None:
             t_loose = self.loose.first_entry(o, d)
             if math.isfinite(t_loose) and t_loose <= best_t:
                 return None
@@ -262,6 +325,10 @@ def ray(scene, depsgraph, origin, direction):
     hit, loc, normal, i, ob, m = scene.ray_cast(depsgraph, origin, direction)
     if hit and ob is not None:
         ob = getattr(ob, "original", ob)
+        from . import pattern
+        light = pattern.copy_hit(scene, ob, m)
+        if light is not None:                                # task 0798: a light copy, never the original's part
+            return hit, loc, normal, -1, light, light.matrix_world.copy()
         return _tie_after(scene, depsgraph, origin, direction, (hit, loc, normal, i, ob, m))
     return hit, loc, normal, i, ob, m
 

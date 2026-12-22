@@ -108,6 +108,8 @@ PLACES = {
     B + "hover.py": row("Picking highlight COLOUR magenta (l.52), NO red (l.54), DARK under-outline (0.05,.., 0.85) + dark label (l.56, 786-789)",
         "on the 3D view", "no", FINE,
         "Meaning colours plus a dark under-outline: 'read on any paint'. Label text colour = COLOUR/NO on DARK box: fine on light too."),
+    B + "ui_pattern.py": row("Pattern… (task 0798): the copies' outlines and arrows in the app's line colour, a left-out copy OUT_DARK / "
+        "OUT_LIGHT red", "on the 3D view", "no", ASKS, "palette().app.line and pick(ground, dark, light), asked once per draw."),
     B + "measure.py": row("Measure lines LINE blue, PENDING magenta, DARK, AXES (l.43-46); labels `_box` dark bg (0.05) with white/red text (l.825)",
         "on the 3D view", "partly", FINE,
         "Lines have a DARK under-line; the label boxes carry their own dark ground (_box bg/fg, l.743-759), so they read on a light view. "

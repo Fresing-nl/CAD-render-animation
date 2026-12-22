@@ -2861,3 +2861,66 @@ def place_use_setup_on(ctx):
     return (f"3 winches and 5 rollers set up from one each ({f['seconds'] * 1000:.0f} ms to find them); 5 support "
             f"rollers named by place, ratios {', '.join(str(x) for x in ratios)}")
 
+
+
+@line("place.pattern", "Pattern…: copies in a row, a grid, a circle and along a line, light and working", "next",
+      what="The test crane with its joint: each layout with light copies and with working copies stands where its numbers "
+           "say; light copies are one object each and follow the original's boom; working copies have their own joints; "
+           "the number changed later keeps the copies that stay; Remove pattern leaves nothing behind. Speed: 100 light "
+           "copies and 10 working copies", order=2007)
+def place_pattern(ctx):
+    import bpy
+    from mathutils import Matrix
+
+    from ...blender import build, joints, pattern
+    scene = ctx.fresh(CRANE_A)
+    boom = _boom_joint(scene)
+    boom = getattr(boom, "name", boom)
+    src = build.model_roots(scene)[0]
+    n0, nj = len(scene.objects), len(scene.fresing.joints)
+    layouts = ({"layout": "ROW", "count": 4, "dist": 12.0},
+               {"layout": "GRID", "count": 2, "count2": 2, "dist": 12.0, "dist2": 12.0},
+               {"layout": "CIRCLE", "count": 4, "radius": 20.0},
+               {"layout": "LINE", "count": 3, "measure": "TOTAL", "line": ((0, 20, 0), (30, 20, 0), (30, 50, 0))})
+    foot, size = pattern.box(scene, src)
+
+    def off(a, b, cols=4):
+        return max(abs(a[i][j] - b[i][j]) for i in range(3) for j in range(cols))
+    for s in layouts:
+        slots = pattern.places_of(scene, pattern.settings_of(s), foot, size, False)
+        want = [Matrix(pattern.core.matrix(k, foot)) for k in slots]
+        for kind in ("LIGHT", "WORKING"):
+            p = pattern.make(scene, src, s, kind)
+            _update()
+            got = [pattern.shift(c.ob) if kind == "LIGHT" else c.ob.matrix_world @ src.matrix_world.inverted()
+                   for c in p.copies]
+            _check(len(got) == 3 and all(off(g, w) < 1e-3 for g, w in zip(got, want)),
+                   f"{s['layout']} {kind}: a copy stands wrong")
+            if kind == "WORKING":
+                _check(len(scene.fresing.joints) == 4 * nj, f"{len(scene.fresing.joints)} joints, not {4 * nj}")
+            pattern.remove_pattern(scene, p)
+            _check(len(scene.objects) == n0 and not len(scene.fresing.patterns), "Remove pattern left something behind")
+    p = pattern.make(scene, src, layouts[0], "LIGHT")
+    joints.set_value(joints.find(scene, boom), 0.3)
+    _update()
+    part = _ob(scene, "BOOM")
+    dg = bpy.context.evaluated_depsgraph_get()
+    drawn = [i.matrix_world.copy() for i in dg.object_instances if i.is_instance and i.object.original == part]
+    _check(len(drawn) == 3 and all(off(m, part.matrix_world, 3) < 1e-3 for m in drawn),
+           "the light copies do not show the original's boom up")
+    keep = [c.ob.name for c in p.copies]
+    p = pattern.change(scene, p, {**pattern.settings_of(p), "count": 6})
+    _check([c.ob.name for c in p.copies][:3] == keep and len(p.copies) == 5, "Change… did not keep the copies")
+    pattern.remove_pattern(scene, p)
+    t0 = time.perf_counter()
+    p = pattern.make(scene, src, {"layout": "GRID", "count": 10, "count2": 10, "dist": 12.0, "dist2": 12.0}, "LIGHT")
+    light = time.perf_counter() - t0
+    ctx.metric("100 cranes, light copies", light, "s")
+    _check(len(scene.objects) - n0 == 99, f"99 light copies added {len(scene.objects) - n0} objects")
+    pattern.remove_pattern(scene, p)
+    t0 = time.perf_counter()
+    pattern.make(scene, src, {"layout": "ROW", "count": 10, "dist": 12.0}, "WORKING")
+    work = time.perf_counter() - t0
+    ctx.metric("10 cranes, working copies", work, "s")
+    return (f"4 layouts with both kinds; 100 cranes as light copies in {light:.2f} s (99 objects), 10 as working copies in "
+            f"{work:.1f} s ({len(scene.objects) - n0} objects)")

@@ -422,8 +422,9 @@ def face_under_mouse(context, region, rv3d, x: int, y: int):
     origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, (x, y))
     direction = view3d_utils.region_2d_to_vector_3d(region, rv3d, (x, y))
     depsgraph = context.evaluated_depsgraph_get()
-    hit, loc, nrm, index, ob, _m = context.scene.ray_cast(depsgraph, origin, direction)
-    if not hit or ob is None:
+    from . import pattern
+    hit, loc, nrm, index, ob, _m = pattern.cast(context.scene, depsgraph, origin, direction)
+    if not hit or ob is None or ob.get(pattern.TAG):           # (task 0798: a light copy has no faces of its own)
         return None, -1
     ob = getattr(ob, "original", ob)
     from . import decals

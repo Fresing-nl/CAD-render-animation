@@ -880,6 +880,7 @@
 "structure.copy",
 "structure.move",
 "structure.paste_across",
+"structure.pattern",
 "structure.place",
 "structure.remove",
 "structure.split_bodies",
@@ -2567,6 +2568,36 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Same set-up"
+},
+{
+"id": "structure.pattern",
+"title": "Pattern… – copies of a machine, sub-assembly or part in a row, a grid, a circle or along a line (right-click > Pattern…, 2 Structure > Patterns): light copies that follow the original or working copies with their own joints",
+"family": "import",
+"panel": "FRESING_PT_patterns",
+"fold": "",
+"button": "fresing.pattern",
+"text": "",
+"prop": "",
+"guide": "pattern",
+"tour": [
+"pattern"
+],
+"pccheck": [
+"place.pattern"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pattern"
 },
 {
 "id": "structure.split_bodies",
@@ -6369,7 +6400,7 @@
 "scene.shots"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.615",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [

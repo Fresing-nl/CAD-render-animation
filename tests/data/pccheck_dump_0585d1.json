@@ -2764,7 +2764,7 @@
   {
    "id": "scene.shots",
    "title": "Propose three shots: rules kept over the whole motion",
-   "since": "next",
+   "since": "0.2.615",
    "modes": [
     "full"
    ],
@@ -3658,6 +3658,22 @@
    "limit": 0.0,
    "fn": "place_use_setup_on",
    "code": "f44732d82f9b4168"
+  },
+  {
+   "id": "place.pattern",
+   "title": "Pattern…: copies in a row, a grid, a circle and along a line, light and working",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane with its joint: each layout with light copies and with working copies stands where its numbers say; light copies are one object each and follow the original's boom; working copies have their own joints; the number changed later keeps the copies that stay; Remove pattern leaves nothing behind. Speed: 100 light copies and 10 working copies",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "place_pattern",
+   "code": "35720ce9c7798882"
   },
   {
    "id": "place.from_project",
@@ -6539,6 +6555,7 @@
   "place_from_project",
   "place_move",
   "place_paste_across",
+  "place_pattern",
   "place_remove",
   "place_use_setup_on",
   "project_in_use_save",
@@ -6870,6 +6887,7 @@
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
+   "place.pattern",
    "place.from_project",
    "place.paste_across",
    "place.remove",
@@ -7352,6 +7370,7 @@
     "place.copy",
     "place.copy_cable",
     "place.use_setup_on",
+    "place.pattern",
     "place.from_project",
     "place.paste_across",
     "place.remove",
@@ -7607,6 +7626,7 @@
     "tour.place",
     "tour.remove",
     "tour.copy",
+    "tour.pattern",
     "tour.from_project",
     "tour.paste_across",
     "tour.basics_place",
@@ -7932,6 +7952,7 @@
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
+   "place.pattern",
    "place.from_project",
    "place.paste_across",
    "place.remove",

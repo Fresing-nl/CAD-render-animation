@@ -1192,6 +1192,8 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
     if out.get("root") is not None:
         out["root"]["fr_update_stats"] = json.dumps(out["stages"])
         project_name.after_update(own_name, out["root"])   # task 0522: "· updated 4 Dec" on its line in 1 Import
+    from . import pattern                        # task 0798: the light copies show the new revision
+    pattern.after_update(scene)
     title = scene.fresing.report_title
     for name in followers:                       # task 0293: the copies of a whole model follow it
         other = bpy.data.objects.get(name)
@@ -1719,6 +1721,11 @@ def _carry_over(context, st) -> dict:
     lap("joints and set-up")
     st.pairs = pairs_ob
     _repoint(scene, {o.name: n for o, n in pairs_ob}, notes)
+    from . import pattern                        # task 0798: a sub-assembly or part is the original of a pattern
+    if len(pattern.patterns(scene)):
+        for o, n in pairs_ob:
+            if o is not n:
+                pattern.repoint(o, n)
     states.remap_uids(scene, mapping)
     lap("repoint")
 

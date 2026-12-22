@@ -108,6 +108,9 @@ def draw_place(layout, context, window: bool = False) -> None:
     row = layout.row()                           # task 0769: the set-up onto the same sub-assemblies (not a model)
     row.enabled = not place.is_root(ob)
     row.operator("fresing.use_setup_on", text="Use this set-up on…", icon="LINKED").source = ob.name
+    row = layout.row()                           # task 0798: copies in a row, grid, circle or along a line
+    row.operator_context = "INVOKE_DEFAULT"
+    row.operator("fresing.pattern", text="Pattern…", icon="MOD_ARRAY").source = ob.name
     if not window:
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
     note = copy_note(ob, short=window)

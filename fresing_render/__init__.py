@@ -219,6 +219,9 @@ def register():
     part_show.register()                     # task 0476a: Esc, a render or another project ends a row's picture
     from .blender import copy as copy_paste
     copy_paste.register()                    # task 0293: a new or opened project forgets what was copied
+    from .blender import pattern, ui_pattern
+    pattern.register()                       # task 0798: light copies follow their original when it is moved
+    ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
     from .blender import flex
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
@@ -435,6 +438,9 @@ def unregister():
     web3d.unregister()
     from .blender import copy as copy_paste
     copy_paste.unregister()
+    from .blender import pattern, ui_pattern
+    ui_pattern.unregister()
+    pattern.unregister()
     linkages.unregister()
     from .blender import sea_detail
     sea_detail.unregister()

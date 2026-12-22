@@ -94,6 +94,12 @@ EXCEPTIONS: dict[str, str] = {
         "Opens a new project (read_homefile, from a timer): Blender starts a new undo history for it",
     "lesson_restart":
         "Opens the lesson's project anew (read_homefile): Blender starts a new undo history for it",
+    "pattern_leave_out":
+        "A click picker of the Pattern window (task 0798): only the window's own values change, nothing of the project",
+    "pattern_line":
+        "A click picker of the Pattern window (task 0798): only the window's own values change, nothing of the project",
+    "pattern_line_from":
+        "Only the Pattern window's own values change (task 0798); reading the roads may refresh the derived terrain tiles",
     "library_add_own":
         "Reads the picked file's kinds: its link is made for a moment and removed again in the same call: the project is left as its last undo step says",
     "library_add_own_kind":
