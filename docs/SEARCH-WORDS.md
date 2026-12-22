@@ -26,7 +26,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | texture, pattern | #finishes |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
-| hall, shed, building, factory hall, walls, wall, draw walls | #workshop |
+| hall, shed, building, factory hall, walls, wall, draw walls, draw the walls of my hall | #workshop |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
@@ -134,3 +134,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | review, check my joints, does every joint move right, go through all joints, checked mark, tick off motions, test move, mark fell off, what did I check already, motions checklist | #review-motions |
 | try a limit, try another value, what if, test a limit without changing, put the old value back, apply or reset | #review-try |
+| saw-tooth, sawtooth, north light roof, shed roof with glass, roof teeth, glazed roof, daylight through the roof | #workshop-sawtooth |
+| trusses, truss, rafters, purlins, roof steel, portal frame, lattice girder, steel under the roof | #workshop-steel |
+| mezzanine, platform, entresol, stair, stairs, steel floor, work platform, guard rail, chequer plate | #workshop-mezzanine |
+| walkway, floor marking, yellow lines, zone on the floor, hatched area, keep clear, painted lines, road markings in the hall | #workshop-markings |
