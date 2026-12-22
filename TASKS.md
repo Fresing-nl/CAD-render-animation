@@ -762,7 +762,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834a | **The overhead crane against doors, and a second crane in one room** (0829a row F) – before 0626b, 0639a | worker | Opus · Medium | running (22 Dec, `claude/busy-knuth-p2ejw5`) | tasks/0834-places-keep-together.md |
 | 0834b | **Lift and move follows the hall** (0829a row G) – before 0831a, 0803c | worker | Opus · Medium | open – after 0626a | tasks/0834-places-keep-together.md |
 | 0834c | **Machine, building and ground keep one height; a move takes the hoses along** (0829b F1) | worker | Opus · High | open – after 0800 | tasks/0834-places-keep-together.md |
-| 0834d | **Saved workshops keep their yards and doors** (0829b F2) | worker | Opus · Medium | open – **can start** | tasks/0834-places-keep-together.md |
+| 0834d | **Saved workshops keep their yards and doors** (0829b F2) | worker | Opus · Medium | running (22 Dec, `claude/sleepy-dijkstra-89lhyp`) | tasks/0834-places-keep-together.md |
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | open – after 0820a | tasks/0834-places-keep-together.md |
 | 0834f | **An older project keeps its background** (0829b F5) | worker | Sonnet · Medium | open – after 0805 and 0815 | tasks/0834-places-keep-together.md |
 | 0834g | **Map links and height files** (0829b F6) | worker | Sonnet · Medium | open – **can start** | tasks/0834-places-keep-together.md |
