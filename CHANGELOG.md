@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.623 – 22 Dec 2026 – Find joints: the app looks for what can move (task 0754)
+
+- **4 Motion > Joints > Find joints…**: the app reads the shapes of the parts and their names – pins in holes, slides, cylinders, scissor
+  lifts and linkages – and shows what can move as arrows on the model and in a list. Tick what is right and press **Make
+  the ticked**: all joints, cylinders and mechanisms are made in one go, and one Ctrl+Z takes them away again.
+- Green arrow = ticked, yellow = ticked but with a doubt (the list says which), red = not ticked. A joint that
+  only a name speaks for (a trolley, a hinge drawn as one piece) waits for your tick. A click on a row shows
+  its parts. With something selected it looks only there and at what touches it.
+- Joints you already have are not proposed again. Limits are not found yet: type each joint's Min and Max yourself.
+
 ## 0.2.622 – 22 Dec 2026 – An overhead crane in your workshop (task 0623d)
 
 - **Fresing > Surroundings maker…, Workshop**: step **6 Cranes** puts an overhead crane in your hall – as wide and as

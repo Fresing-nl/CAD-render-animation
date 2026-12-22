@@ -11,7 +11,7 @@ from ...core import places
 from ..tour import Build, MOTION, _check, _ob, _shot, _update, stop, tour_set
 
 
-@tour_set("findjoints", "Find joints", "test_crane_a.step", added="next", order=657)
+@tour_set("findjoints", "Find joints", "test_crane_a.step", added="0.2.623", order=657)
 def build_find_joints(b: Build):
     """The crane as it is imported: nothing moves yet."""
     _shot(b, "@find_joints")
@@ -74,4 +74,4 @@ stop("find_joints", MOTION, "findjoints", "Find joints: what can move",
      "trolley that slides on the boom and the luffing cylinder. On the model a yellow ring round the boom's pin (it has a "
      "doubt), green arrows on the cylinder and a red arrow on the trolley: only its name says it, so it is not ticked – "
      "tick it. Make the ticked makes all; one Ctrl+Z takes them away again.",
-     where=places.where("FRESING_PT_joints"), since="next", setup=_setup_find, check=check_crane, order=1047)
+     where=places.where("FRESING_PT_joints"), since="0.2.623", setup=_setup_find, check=check_crane, order=1047)

@@ -68,7 +68,7 @@ def joints_stack(ctx):
     return "boom 30° + trolley 1000 mm"
 
 
-@line("joints.find", "Find joints: the app looks for what can move", "next",
+@line("joints.find", "Find joints: the app looks for what can move", "0.2.623",
       what="The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, the "
            "trolley from its name (not ticked by itself); made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice", order=525)
 def joints_find(ctx):
