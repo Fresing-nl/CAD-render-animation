@@ -1772,7 +1772,7 @@ def test_ten_tasks_building_each_get_a_full_runs_jobs():
     n = len(_layout().plan()["jobs"])
     for claim in (None, {"task": "0001"}):
         got = P.share(False, claim, 2 * n, n)
-        assert got == 0 or (claim and n - got <= got), (claim, got)   # task 0792: at most one more round
+        assert got == 0 or n - got <= got, (claim, got)      # task 0792: at most one more round, claim or not
 
 
 def test_split_width_shares_a_run_over_its_matrices():
