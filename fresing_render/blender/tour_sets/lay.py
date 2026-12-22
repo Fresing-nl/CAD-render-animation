@@ -15,7 +15,7 @@ TOUCHDOWN_SHOT = "Lay vessel: touch-down"
 WHOLE_SHOT = "Lay vessel: whole lay"     # task 0716: the lesson's second camera "Whole lay"
 
 
-@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.588", order=225)
+@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.624", order=225)
 def build_lay(b: Build):
     """The lay lesson's 9 steps (import, the arm's joint, the cable drawn from the carousel, into the sea, the four
     tensioner tracks, the Run motor step, the touch-down camera – task 0716: before Build, so Build keeps it –, Build,
@@ -198,7 +198,7 @@ stop("lay_window", MOTION, "lay", "Lay line window",
      "and the route's length beside the length on the reel. Pick a tensioner's row and press Remove, then Remove the "
      "other one: when the cable would run into the machine, two rows turn red and a button adds what is missing. The "
      "cable itself only changes with Update the cable.",
-     where="4 Motion > Cables and paths > Lay line…", shot=WHOLE_SHOT, since="next", check=_check_window, order=683)
+     where="4 Motion > Cables and paths > Lay line…", shot=WHOLE_SHOT, since="0.2.624", check=_check_window, order=683)
 stop("lay_touchdown", MOTION, "lay", "Lay vessel: touch-down camera",
      "Seen from inside the cut-away behind the stern, under the water: the stern with its chute at the top, the "
      "cable hanging down from the chute in a curve to the sandy seabed, the touch-down below the middle and the "

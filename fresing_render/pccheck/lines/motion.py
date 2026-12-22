@@ -907,7 +907,7 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
-@line("motion.lay_window", "Lay line window: the stations found, a forgotten tensioner marked, the cable made", "next",
+@line("motion.lay_window", "Lay line window: the stations found, a forgotten tensioner marked, the cable made", "0.2.624",
       what="The lay-line test model: Find stations lists carousel, guide sheave, both tensioners, two deck rollers and the "
            "chute, Into the sea adds the seabed. Without the tensioners the list marks the two rows the cable runs into "
            "the machine between and one button puts the tensioner back. Make the cable gives ONE cable of 119.5 m from "
