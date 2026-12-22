@@ -13508,6 +13508,12 @@
    "kind": "stamp",
    "why": "the app version that saved the project (task 0416a; was fr_saved_by)"
   },
+  "fr_area_blank": {
+   "files": [
+    "blender/areas.py"
+   ],
+   "kind": "derived"
+  },
   "fr_arm_side": {
    "files": [
     "blender/doublearm.py"
@@ -14875,6 +14881,7 @@
    "files": [
     "blender/form_window.py",
     "blender/ops_setup.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -14995,6 +15002,7 @@
     "blender/gear_window.py",
     "blender/ops_make.py",
     "blender/ops_setup.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -15947,6 +15955,7 @@
     "blender/maker_window.py",
     "blender/ops_make.py",
     "blender/ops_setup.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -16176,6 +16185,7 @@
     "blender/multi_window.py",
     "blender/ops_make.py",
     "blender/ops_setup.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -16343,6 +16353,7 @@
     "blender/ops_make.py",
     "blender/ops_setup.py",
     "blender/own_gear_view.py",
+    "blender/page_fit.py",
     "blender/panels.py"
    ],
    "kind": "derived"
@@ -16637,8 +16648,8 @@
   },
   "fr_render_note": {
    "files": [
+    "blender/last_picture.py",
     "blender/ops_main.py",
-    "blender/ui.py",
     "pccheck/lines/animation.py"
    ],
    "kind": "derived"

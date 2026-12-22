@@ -1097,7 +1097,7 @@ def _watch_close():
         W["side"] = []
         W["watching"] = False
         return None
-    W["side_tries"] += 1
+    W["side_tries"] = W.get("side_tries", 0) + 1        # (closed before this timer's first look: task 0821)
     from . import ui_left
     views = _main_views(bpy.context.window_manager.windows[0])
     for a, kept in zip(views, side):

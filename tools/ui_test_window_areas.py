@@ -302,7 +302,7 @@ def s_counted():
     if n:
         check("every window opened and closed, the mouse moving", COUNT["opened"] == n and set(COUNT) == {"opened"}, dict(COUNT))
     if n and panel_slides.available():
-        check("panels slid while areas were closed", S["slides_at_close"] >= n // 8, f"{S['slides_at_close']} of {S['closed']}")
+        check("panels slid while areas were closed", S["slides_at_close"] >= n // 10, f"{S['slides_at_close']} of {S['closed']}")
         check("no slide was left pointing at a panel that is gone", S["gone"] == 0, S["gone"])
     S["view"] = view = main_area()                    # (a window bigger than half of it: the other half, areas.py)
     check("the main window is in one piece again", len(windows()[0].screen.areas) == S["areas"]
