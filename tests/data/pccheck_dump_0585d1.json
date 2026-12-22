@@ -2554,6 +2554,22 @@
    "code": "2d8880f2ab456c4f"
   },
   {
+   "id": "web3d.workshop",
+   "title": "Web 3D model: the workshop on the page – its doors open with the slider",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0736: the two-room example workshop round the test mill (the set-up of maker.doors) saved as a web 3D model: walls, roof, floor, columns and lamps are on the page, and at 0 / 25 / 50 / 100 % of the slider 'Open the doors' every door part – the roller curtains on their rolls and the sectional's panels too – is within 1 mm of the app; opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_workshop",
+   "code": "8bc3820f9f7182d9"
+  },
+  {
    "id": "web3d.explode",
    "title": "Web 3D model: exploded views as sliders",
    "since": "0.2.420",
@@ -7053,6 +7069,7 @@
   "web3d_under",
   "web3d_units",
   "web3d_welds",
+  "web3d_workshop",
   "workspace_essentials",
   "workspace_round3"
  ],
@@ -7217,6 +7234,7 @@
    "web3d.lead_motions",
    "web3d.multi_lift",
    "web3d.lifting",
+   "web3d.workshop",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -7728,6 +7746,7 @@
     "web3d.lead_motions",
     "web3d.multi_lift",
     "web3d.lifting",
+    "web3d.workshop",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -8102,6 +8121,7 @@
     "tour.overhead_crane",
     "tour.maker_crane",
     "tour.maker_doors",
+    "tour.doors_page",
     "tour.find_joints",
     "tour.operator",
     "tour.screen",
@@ -8353,6 +8373,7 @@
    "web3d.lead_motions",
    "web3d.multi_lift",
    "web3d.lifting",
+   "web3d.workshop",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
