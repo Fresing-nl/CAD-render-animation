@@ -43,6 +43,12 @@ plate at each axle and a plate with the crane's own rated load – they hold up 
 numbers (**Make a crane…**) gets the same, to its own size. A crane placed before stays as it was: **Remove** it and
 place it again for the new hook.
 
+The **mobile cranes** hold up in a close shot too: driver's cab and crane cab with seats behind the glass, wheels with tread,
+steps, boxes and a tank along the side, striped outrigger legs, a boom with a rounded lower side and slide blocks, and a boom
+head with a sheave for every loop of rope. The size classes differ as real ones do: up to 70 t a narrow cab beside the
+engine; up to 350 t a folding jib along the boom; above that a cab with two rows of seats, the counterweight in stacks of
+plates and two guy masts on the boom. **Make a crane…** picks these by the rated load you type.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc

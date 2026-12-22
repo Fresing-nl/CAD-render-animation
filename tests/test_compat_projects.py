@@ -108,7 +108,8 @@ def test_the_project_made_now_opens_the_same(made, tmp_path):
         # task 0671a: the maker holds the workshop and an overhead crane (README)
         # task 0638: a real quay / the open ground (~20,000 points, their looks) is 0.6 MB in a project
         # task 0807a: real hook blocks on the lifting set's cranes and the overhead crane; with 0638's quay lifting.blend is 2.4 MB
-        limit = {"house.blend": 4e6, "maker.blend": 1.7e6, "lifting.blend": 2.6e6, "outdoor.blend": 1.5e6}.get(os.path.basename(path), 1.2e6)
+        # task 0807b: the mobile cranes drawn again for close shots: 3.8 MB
+        limit = {"house.blend": 4e6, "maker.blend": 1.7e6, "lifting.blend": 4.2e6, "outdoor.blend": 1.5e6}.get(os.path.basename(path), 1.2e6)
         assert size < limit, f"{os.path.basename(path)} is {size // 1024} KB: keep a test project small"
         assert os.path.isfile(path[:-len(".blend")] + ".png")
     with open(os.path.join(folder, "summary.json"), encoding="utf-8") as fh:
