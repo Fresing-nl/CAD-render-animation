@@ -6917,6 +6917,21 @@ def _st_set(setting):
     return put
 
 
+def _rd_get(setting, default):
+    """Task 0629c: a field of the picked road (Outdoor > Roads)."""
+    def get(self):
+        from . import ops_maker_roads as OR
+        return OR.field_get(self.id_data, setting, default)
+    return get
+
+
+def _rd_set(setting):
+    def put(self, value):
+        from . import ops_maker_roads as OR
+        OR.field_set(self.id_data, setting, value)
+    return put
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -7362,6 +7377,56 @@ class FRMaker(bpy.types.PropertyGroup):
         name="Dig the ground", get=_wt_get("dig", True), set=_wt_set("dig"),
         description="Ticked: the pond's bed and banks are dug into the ground. Unticked (leave the ground as it is): "
                     "only the ground's own hollows inside the outline fill with water")
+    # ---- task 0629c: the Outdoor tab's Roads step (ops_maker_roads.py): the picked road, its settings, one of its points
+    road_pick: StringProperty(
+        name="Picked road", default="",
+        description="The road picked on the Roads step (its name): its settings show under the list, its points in the "
+                    "view")
+    road_point: IntProperty(
+        name="Point", default=1, min=1, soft_max=20,
+        description="Which of the road's points the height and the pin below are for, counted from its start. A click "
+                    "on a point in the view picks it")
+    road_kind: EnumProperty(
+        name="Kind", get=_rd_get("kind", 0), set=_rd_set("kind"),
+        description="The kind of road. Another kind brings its own width, lines, kerbs, surface and slopes; the "
+                    "points, pinned heights and joins stay",
+        items=[("yard", "Yard / site road", "6 m wide, no lines and no kerb", 0),
+               ("lane", "Lane", "3.5 m wide, one lane for both ways", 1),
+               ("road", "Country road", "7 m wide with lines and gravel shoulders", 2),
+               ("street", "Street with kerbs and pavements", "6.5 m wide with kerbs and pavements", 3),
+               ("track", "Gravel track", "5 m wide, painted into the ground", 4),
+               ("farm", "Farm track", "Two gravel wheel tracks with grass between them", 5)])
+    road_width: FloatProperty(
+        name="Width", min=1.0, max=60.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_rd_get("width", 6.0), set=_rd_set("width"),
+        description="How wide the road is between its edges or kerbs, without the pavements")
+    road_kerb: BoolProperty(
+        name="Kerbs and pavements", get=_rd_get("kerb", False), set=_rd_set("kerb"),
+        description="Ticked: a kerb and a pavement along both sides. They open where a side road joins")
+    road_kerb_h: FloatProperty(
+        name="Kerb height", min=0.0, max=1.0, subtype="DISTANCE", unit="LENGTH", precision=3,
+        get=_rd_get("kerb_h", 0.12), set=_rd_set("kerb_h"),
+        description="How high the kerb stands over the road's edge. 0 takes the kerbs and pavements away")
+    road_walk: FloatProperty(
+        name="Pavement width", min=0.0, max=20.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_rd_get("walk", 1.8), set=_rd_set("walk"),
+        description="How wide the pavement behind each kerb is")
+    road_markings: EnumProperty(
+        name="Lines", get=_rd_get("markings", 0), set=_rd_set("markings"),
+        description="The white lines painted on the road",
+        items=[("none", "None", "No lines on the road", 0),
+               ("centre", "Centre line", "A dashed white line along the middle", 1),
+               ("edges", "Edge lines", "A white line along both edges", 2),
+               ("edges_centre", "Edges and centre", "Edge lines and a dashed centre line", 3)])
+    road_follow: BoolProperty(
+        name="Follow the ground", get=_rd_get("follow", True), set=_rd_set("follow"),
+        description="Ticked: when you change the ground beside the road, the road's heights are fitted to it again. It "
+                    "goes off when you pin a height")
+    road_height: FloatProperty(
+        name="Height", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_rd_get("height", 0.0), set=_rd_set("height"),
+        description="The road's height at this point. Typing one pins it there. The end of a side road has the height "
+                    "of the road it joins")
     # ---- task 0630b: the Outdoor tab's Buildings step (ops_maker_site.py): the picked building or yard, its settings
     site_pick: StringProperty(
         name="Picked building", default="",
@@ -8153,6 +8218,7 @@ _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b
+_uf.twins(FRMaker, "distance", None, "road_width", "road_kerb_h", "road_walk", "road_height")   # task 0629c
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
 _uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
 _uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial

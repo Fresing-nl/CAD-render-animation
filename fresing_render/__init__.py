@@ -270,6 +270,8 @@ def register():
     from .blender import maker_site, maker_site_view
     maker_site.register()                    # task 0630b: the buildings' ground (an AFTER hook)
     maker_site_view.register()               # task 0630b: a building taken hold of in the view (hover, drag, drawing)
+    from .blender import maker_roads_view
+    maker_roads_view.register()              # task 0629c: a road's points taken hold of in the view
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
@@ -427,6 +429,8 @@ def unregister():
     maker_terrain.unregister()
     from .blender import maker_site, maker_site_view
     maker_site_view.unregister()
+    from .blender import maker_roads_view
+    maker_roads_view.unregister()
     maker_site.unregister()
     from .blender import maker_looks
     maker_looks.unregister()

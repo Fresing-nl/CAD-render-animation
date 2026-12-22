@@ -2748,6 +2748,61 @@ def roads_line(ctx):
     return f"{note}; a drag {drag:.2f} s; render {info['seconds']} s"
 
 
+@line("scene.roads_edit", "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke", "next",
+      what="The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test "
+           "crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets "
+           "go) and dropped back on (joined again), a road that would cross the street refused in words with nothing "
+           "changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow "
+           "at the stroke's end), the kinds kept after saving and opening; the time of a drag", order=2589)
+def roads_edit_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_roads as MR, maker_terrain as M, ops_maker_roads as OR
+    from ...core.terrain import TerrainError
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+
+    def at(*p):
+        return MR._rel(t, (p,))[0]
+    main = OR.draw(scene, "street", (at(-54, -22), at(0, -25), at(54, -22)))
+    side = OR.draw(scene, "lane", (at(10, -54), at(8, -40), at(5, -26)), end=main)
+    _check(OR.road(scene, side).joins == ("", main), "the lane did not join the street")
+    OR.shift(scene, side, 2, at(5, -37))
+    _check(OR.road(scene, side).joins == ("", ""), "the lane's end pulled off the street is still joined")
+    t0 = _time.perf_counter()
+    OR.shift(scene, side, 2, at(5, -25))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.step_drag", drag, "s")
+    _check(OR.road(scene, side).joins == ("", main), "the lane's end dropped on the street did not join it")
+    was = OR.snapshot(scene)
+    try:
+        OR.shift(scene, side, 0, at(-45, 10))
+    except TerrainError as exc:
+        words = str(exc)
+    else:
+        raise RuntimeError("a lane across the street was not refused")
+    _check(OR.snapshot(scene) == was, f"a refused drag changed a road ({words})")
+    OR.toggle_pin(scene, side, 0)
+    _check(not OR.road(scene, side).follow and len(OR.road(scene, side).pins) == 2, "the lane's start is not pinned")
+    before = sum(OR.road(scene, main).levels)
+    x, y = at(-35, -24)
+    for _ in range(4):
+        t.dab("raise", x, y, 12.0, 0.8)
+    M.update(scene)
+    MR.stroke_end(scene)
+    _check(sum(OR.road(scene, main).levels) > before + 0.5, "the street did not follow the raised ground")
+    miss = MR.ground_missing(scene)
+    _check(miss == 0, f"{miss} places under the roads have neither ground nor road (a hole)")
+    blend = os.path.join(ctx.work, "scene_roads_edit.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    kinds = [r.kind for r in MR.roads(bpy.context.scene)]
+    _check(kinds == ["street", "lane"], f"after opening the project the roads are {kinds}, not a street and a lane")
+    return f"joined, let go and joined again; a crossing refused: \"{words}\"; a drag {drag:.2f} s"
+
+
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
       what="Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm "
            "face) playing the shipped test video, a made-up machine display with its frame number as 12 black and "

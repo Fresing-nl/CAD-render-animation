@@ -140,5 +140,6 @@ stop("roads", LOOK, "outdoor", "Roads on the ground",
      "dashed line down its middle. A side street joins it from the south at a slant – its kerbs and pavements turn "
      "onto the street's edge, the street's own carriageway runs on unbroken, its kerb and centre line open only "
      "where the side street comes in. No green ground shows through either road or between them. Further off a "
-     "country road with white edge lines crosses the raised mound.",
-     where="Fresing > Surroundings maker… (Outdoor)", since="0.2.570", check=_check_roads, order=296.8)
+     "country road with white edge lines crosses the raised mound. Open the Surroundings maker, 6 Roads: click a road "
+     "in the view, drag one of its blue points – its banks follow –, press on its line to add a point.",
+     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.570", changed="next", check=_check_roads, order=296.8)

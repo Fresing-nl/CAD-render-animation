@@ -5122,6 +5122,22 @@
    "code": "37a54118a31d8032"
   },
   {
+   "id": "scene.roads_edit",
+   "title": "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), a road that would cross the street refused in words with nothing changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "roads_edit_line",
+   "code": "6b9e171bbd133d47"
+  },
+  {
    "id": "app.switch",
    "title": "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth",
    "since": "0.2.472",
@@ -6830,6 +6846,7 @@
   "render_gpu",
   "render_pace",
   "render_stop",
+  "roads_edit_line",
   "roads_line",
   "rules_switch",
   "scene_blur",
@@ -7232,6 +7249,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.roads_edit",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -7736,6 +7754,7 @@
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
+    "scene.roads_edit",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -8346,6 +8365,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.roads_edit",
    "app.switch",
    "scene.screens",
    "scene.screen_step",

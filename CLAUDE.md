@@ -774,6 +774,12 @@ fresing_render/            the Blender extension (Python package)
                            values kept, limits follow), a new shape (kind, gate style, hand) makes it again; roller curtain
                            and sectional panels move by Geometry Nodes ("FR door roll" / "FR door panels") from ONE
                            simple-expression driver on the joint; `set_choices` = the page's hand / style / swing / hood
+    ops_maker_roads.py     task 0629c: the Outdoor tab's step 6 Roads (core/roads.py + maker_roads.py's ribbons) – the plain
+    ui_maker_roads.py      functions the page, tour, PC check and tests share (`draw`, `extend`, `shift` = one drag worked out
+    maker_roads_view.py    from a `snapshot`, so only its end counts; `toggle_pin`, `delete_point` …), Add road's modal, the Map's
+                           shapes; `maker_roads_view` = editing with no button first (hover, drag, X, right click: `point_under` is
+                           asked by the app's own X and right-click menu too); a ribbon keeps what it was written from on itself
+                           (`fr_road_key`), so undo brings it back and nothing is written while a page draws
     maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
     ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
     ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
