@@ -13464,6 +13464,7 @@
   },
   "fr_axes": {
    "files": [
+    "blender/auto_joints.py",
     "blender/build.py",
     "blender/cylinders.py",
     "blender/doublearm.py",
@@ -13502,6 +13503,7 @@
   },
   "fr_axis_faces": {
    "files": [
+    "blender/auto_joints.py",
     "blender/build.py",
     "blender/finishes.py",
     "blender/gear_window.py",
@@ -14423,6 +14425,7 @@
   },
   "fr_face_starts": {
    "files": [
+    "blender/auto_joints.py",
     "blender/compat.py",
     "blender/faces.py",
     "blender/finishes.py",
@@ -15551,6 +15554,7 @@
   },
   "fr_lesson_placed": {
    "files": [
+    "blender/lessons/second_end.py",
     "blender/lessons/winch.py"
    ],
    "kind": "stamp"
@@ -16040,6 +16044,7 @@
     "blender/lessons/drums.py",
     "blender/lessons/film.py",
     "blender/lessons/lay.py",
+    "blender/lessons/lay_film.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
     "blender/review_motions.py",

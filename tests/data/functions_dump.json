@@ -506,6 +506,7 @@
 "import.settings",
 "import.step",
 "joints.couplings",
+"joints.find",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -820,6 +821,7 @@
 "import.update",
 "joints.cad_position",
 "joints.couplings",
+"joints.find",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -1194,7 +1196,9 @@
 "learn-film",
 "learn-into-sea",
 "learn-lay",
+"learn-lay-film",
 "learn-samples",
+"learn-second-end",
 "learn-ship-at-sea",
 "learn-tensioner",
 "learn-winch",
@@ -3233,6 +3237,30 @@
 "short": "Paint schemes"
 },
 {
+"id": "joints.find",
+"title": "Find joints: the app looks for what can move",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.find_joints",
+"text": "Find joints…",
+"prop": "",
+"guide": "find-joints",
+"tour": [
+"find_joints"
+],
+"pccheck": [
+"joints.find"
+],
+"lesson": "crane:3",
+"since": "0.2.623",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Find joints"
+},
+{
 "id": "joints.rotate",
 "title": "Rotate joint",
 "family": "motion",
@@ -3248,7 +3276,7 @@
 "pccheck": [
 "joints.rotate"
 ],
-"lesson": "crane:3",
+"lesson": "crane:4",
 "since": "0.2.0",
 "changed": "0.2.543",
 "workspaces": [],
@@ -3293,7 +3321,7 @@
 "joints.stack",
 "joints.show"
 ],
-"lesson": "crane:4",
+"lesson": "crane:5",
 "since": "0.2.10",
 "changed": "0.2.224",
 "workspaces": [],
@@ -3535,7 +3563,7 @@
 "pccheck": [
 "motion.exploded_views"
 ],
-"lesson": "crane:10",
+"lesson": "crane:11",
 "since": "0.2.380",
 "changed": "0.2.540",
 "workspaces": [
@@ -4378,12 +4406,14 @@
 "prop": "sea_settle",
 "guide": "settle",
 "tour": [
-"moving_cable"
+"moving_cable",
+"second_end"
 ],
 "pccheck": [
-"motion.moving_cable"
+"motion.moving_cable",
+"app.lesson_second_end"
 ],
-"lesson": "",
+"lesson": "second_end:6",
 "since": "0.2.103",
 "changed": "0.2.353",
 "workspaces": [],
@@ -5355,6 +5385,40 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Workshop weather"
+},
+{
+"id": "scene.maker_cranes",
+"title": "Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_add",
+"text": "",
+"prop": "",
+"guide": "maker-cranes",
+"tour": [
+"maker_crane"
+],
+"pccheck": [
+"maker.crane"
+],
+"lesson": "",
+"since": "0.2.622",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model an overhead crane with its runway to the hall's size and rig it to move"
+],
+"headline": false,
+"short": "Workshop cranes"
 },
 {
 "id": "scene.screens",
@@ -6476,7 +6540,7 @@
 "scene.views",
 "scene.camera_names"
 ],
-"lesson": "crane:5",
+"lesson": "crane:6",
 "since": "0.2.12",
 "changed": "0.2.597",
 "workspaces": [],
@@ -6663,7 +6727,7 @@
 "pccheck": [
 "states.poses"
 ],
-"lesson": "crane:6",
+"lesson": "crane:7",
 "since": "0.2.12",
 "changed": "0.2.443",
 "workspaces": [],
@@ -7819,12 +7883,14 @@
 "prop": "film_captions",
 "guide": "web3d-film",
 "tour": [
-"web3d"
+"web3d",
+"lay_film"
 ],
 "pccheck": [
-"web3d.film"
+"web3d.film",
+"app.lesson_lay_film"
 ],
-"lesson": "",
+"lesson": "lay_film:12",
 "since": "0.2.194",
 "changed": "",
 "workspaces": [],
@@ -7989,7 +8055,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:7",
+"lesson": "crane:8",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -8011,7 +8077,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:8",
+"lesson": "crane:9",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -8035,7 +8101,7 @@
 "pccheck": [
 "animation.user_keys"
 ],
-"lesson": "crane:9",
+"lesson": "crane:10",
 "since": "0.2.10",
 "changed": "0.2.315",
 "workspaces": [],
@@ -8445,7 +8511,7 @@
 "motion.lead_motion",
 "lifting.multi_slider"
 ],
-"lesson": "crane:12",
+"lesson": "crane:13",
 "since": "0.2.236",
 "changed": "0.2.544",
 "workspaces": [
@@ -8672,7 +8738,7 @@
 "finishing"
 ],
 "pccheck": [],
-"lesson": "",
+"lesson": "lay_film:7",
 "since": "0.2.23",
 "changed": "",
 "workspaces": [],
@@ -8790,7 +8856,7 @@
 "pccheck": [
 "video.finishing"
 ],
-"lesson": "",
+"lesson": "lay_film:9",
 "since": "0.2.23",
 "changed": "",
 "workspaces": [],
@@ -8964,7 +9030,7 @@
 "pccheck": [
 "queue.frame_shown"
 ],
-"lesson": "crane:11",
+"lesson": "crane:12",
 "since": "0.2.12",
 "changed": "0.2.322",
 "workspaces": [],

@@ -48,7 +48,7 @@ OPS = ("set", "make", "remove")
 SORTS = ("setting", "pose", "bookkeeping", "derived")
 STATES = ("proposed", "applied", "changed", "taken_back", "skipped", "choose", "stands")
 UNITS = ("deg", "mm", "m", "s", "%", "")
-HELPERS = ("rules", "lesson", "model:", "mcp:", "note:")
+HELPERS = ("rules", "lesson", "model:", "mcp:", "note:", "app:")      # "app:" = a function of the app (0754)
 LEVELS = ("stop_at_doubt", "each_step")
 MAX_UIDS = 5
 
