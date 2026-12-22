@@ -633,6 +633,19 @@ def _head_gap(spec, pitch: float, d: float) -> float:
     return (spec.heads + 1) / 2 * pitch + 3.6 * d if spec.heads else 0.0
 
 
+def weight(name: str) -> float:
+    """How much of a part's volume counts when a made crane's centres of gravity are worked out (``common.group_cogs``):
+    the machinery house is mostly air, a boom's head is a welded box, a sheave has a thin web – all drawn solid. With
+    these shares the four classes come within 0.2 m (upper works) and 2 % of the boom's length of their fixed numbers."""
+    if "HOUSE" in name.split():
+        return K.HOLLOW_SHARE
+    if name in ("BOOM HEAD", "JIB HEAD"):
+        return 0.3
+    if name in ("HEAD SHEAVE", "JIB HEAD SHEAVE"):
+        return 0.5
+    return K._weight(name)
+
+
 def build(c: C.Crawler, light: bool = False):
     from . import equipment as E
     L = C.layout(c)

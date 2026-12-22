@@ -147,6 +147,21 @@ def test_the_light_crane_is_the_same_size(cranes):
         assert len(_parts(cranes(name, True))) < len(_parts(cranes(name)))
 
 
+@pytest.mark.parametrize("name", ["CC-100", "CC-750"])
+def test_a_made_cranes_weight_sits_where_the_classes_do(cranes, name):
+    """A crane one number away from a class is weighed from its shapes: its charts must not jump."""
+    from dataclasses import replace
+
+    from fresing_render.lifting_model import cogs
+    from fresing_render.lifting_model import make as M
+    c = C.CLASSES[name]
+    got = M.cogs_of(replace(c, rated=c.rated + 1.0), cranes(name))
+    long = (c.boom_cad + c.jib_cad) / 1000.0
+    for k, want in cogs.of(name).items():
+        off = np.abs(np.array(got[k]) - want)
+        assert off[1] < 0.1 and off[0] < (0.025 * long if k in ("boom", "jib") else 0.3), (name, k, got[k], want)
+
+
 def test_the_smallest_crane():
     import model_overlaps
     v = small_values()

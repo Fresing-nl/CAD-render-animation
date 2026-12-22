@@ -53,6 +53,9 @@ def cogs_of(c, root) -> dict:
     for k, own in C.CLASSES.items():
         if type(own) is type(c) and replace(c, name=own.name) == own:
             return cogs.of(k)
+    if c.kind == "CC":                                 # its house, heads and sheaves are drawn solid (task 0807c)
+        from . import crawler
+        return common.group_cogs(root, E.groups(c), crawler.weight)
     return common.group_cogs(root, E.groups(c))
 
 

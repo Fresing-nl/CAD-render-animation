@@ -129,7 +129,7 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         lo, hi = _bounds(obs[:1])
         t = (lo + hi) / 2.0
         a = math.radians(-50.0 + turn)
-        r = max(3.0, 7.0 * float(hi[2] - lo[2])) * (1.8 if c_layout(c).kind == "CC" else 1.0)
+        r = max(3.0, 7.0 * float(hi[2] - lo[2])) * (3.4 if c_layout(c).kind == "CC" else 1.0)
         return camera(sc, t + np.array([math.cos(a), math.sin(a), -0.25]) * r, t, 50.0)
     if shot == "cab":
         obs = named("CAB")
@@ -151,7 +151,7 @@ def frame(sc, c, shot: str, turn: float = 0.0):
     t = (lo + hi) / 2.0
     size = float(np.linalg.norm(hi - lo))
     a = math.radians(-60.0 + turn)
-    pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * (1.6 if c_layout(c).kind == "CC" else 1.35) * size
+    pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * (0.85 if c_layout(c).kind == "CC" else 1.35) * size
     return camera(sc, [pos[0], pos[1], 1.7], [t[0], t[1], 0.46 * float(hi[2])], 32.0)
 
 
@@ -163,14 +163,15 @@ def c_layout(c):
     return C.CLASSES[os.path.basename(BL.path_of(c))]
 
 
-def still(sc, path: str, px: int, samples: int) -> float:
+def still(sc, path: str, px: int, samples: int, tall: bool = False) -> float:
     import bpy
     from fresing_render.blender import render
     s = sc.fresing
-    sc.render.resolution_x, sc.render.resolution_y = px, round(px * 9 / 16)
+    size = (round(px * 9 / 16), px) if tall else (px, round(px * 9 / 16))
+    sc.render.resolution_x, sc.render.resolution_y = size
     render.prepare_still(sc, s, "final")
     sc.cycles.samples = samples
-    sc.render.resolution_x, sc.render.resolution_y = px, round(px * 9 / 16)
+    sc.render.resolution_x, sc.render.resolution_y = size
     sc.render.resolution_percentage = 100
     target = path + ".tmp.png" if render.needs_composite(s) else path
     sc.render.filepath = target
@@ -333,7 +334,7 @@ def main(argv=None) -> int:
         for shot in a.shots.split(","):
             frame(sc, c, shot, a.turn)
             path = os.path.join(a.out, f"{name}_{shot}_{a.tag}.png")
-            print(path, round(still(sc, path, a.px, a.samples), 1), "s", flush=True)
+            print(path, round(still(sc, path, a.px, a.samples, tall=shot == "whole" and c_layout(c).kind == "CC"), 1), "s", flush=True)
     return 0
 
 

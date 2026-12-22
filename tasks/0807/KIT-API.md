@@ -103,3 +103,12 @@ The winch is the heaviest (every turn of rope is drawn, three layers): use the l
 The 12 cranes with the new hooks are 25 MB together: about 15 MB is left for 0807b – d (the owner's pick: about 40).
 
 Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`. Tests: `tests/test_lifting_hooks.py`.
+
+## Added by 0807c
+
+- **`lattice.py`**: a lattice boom's pieces, x along the boom: `section(L, e0, e1, rc, rl)` (one welded solid between its pins; `e0` / `e1` =
+  half across, up, down), `coupling(rc)` (the pin joint between two chords), `split(length, W)` (base, inserts, head), `slim(shape)`
+  (simpler curves where round tubes meet: a quarter of the file size, within 0.3 mm) and `sound(shape)` (repairs a faulty edge).
+- **`step_small.py`**: `write_step` keeps every point, direction and curve once: the same model, a third smaller.
+- **The rope's fixed end** hangs on a link on the side away from the sheaves (`hooks.fixed_point`): between a head's cheek
+  plates it needs `(heads + 1) / 2 x pitch + 3.6 x rope` from the middle.

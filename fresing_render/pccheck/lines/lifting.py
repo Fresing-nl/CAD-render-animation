@@ -1205,10 +1205,26 @@ def lifting_crawlers(ctx):
         for what in ("BOOM", "JIB"):
             _check(gap(what) > 0.0, f"boom at {luff:g} from its CAD angle: the {what.lower()} pendant's bars left their ropes")
     lifting.apply_pose(scene, c, "Working")
-    lifting.set_values(scene, c, {"Travel": 1000.0})
-    bpy.context.view_layer.update()
-    low = min(float((o.matrix_world @ Vector(q)).z) for o in by["TRACK SHOE L"] for q in o.bound_box)
-    _check(abs(low) < 0.03, f"driving, the lowest shoe stands {low * 1000:.0f} mm from the ground")
+    shoes = {}
+    for travel in (900.0, 1000.0):
+        lifting.set_values(scene, c, {"Travel": travel})
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        rows = []
+        for o in by["TRACK SHOE L"]:                     # (the app's track moves each shoe's own geometry)
+            e = o.evaluated_get(dg)
+            co = np.empty(len(e.data.vertices) * 3, np.float32)
+            e.data.vertices.foreach_get("co", co)
+            W = np.array(e.matrix_world)
+            co = co.reshape(-1, 3) @ W[:3, :3].T + W[:3, 3]
+            rows.append([*co.mean(0), co[:, 2].min()])
+        shoes[travel] = np.array(rows)
+    a, b = shoes[900.0], shoes[1000.0]
+    _check(abs(float(b[:, 3].min())) < 0.03, f"driving, the lowest shoe stands {b[:, 3].min() * 1000:.0f} mm from the ground")
+    down = (np.abs(a[:, 3]) < 0.005) & (np.abs(b[:, 3]) < 0.005)
+    _check(int(down.sum()) >= 8, f"only {int(down.sum())} shoes stand on the ground")
+    slip = float(np.linalg.norm(a[down, :2] - b[down, :2], axis=1).max())
+    _check(slip < 0.005, f"a shoe on the ground slides {slip * 1000:.0f} mm while the crane drives 100 mm")
     P = np.array([o.matrix_world @ Vector(q) for n in ("CRANE CAB", "MACHINERY HOUSE", "TRACK FRAME") for o in by[n] for q in o.bound_box])
     mid = (P.min(0) + P.max(0)) / 2.0
     cabs = np.array(ends("CRANE CAB")).mean(0) - mid
