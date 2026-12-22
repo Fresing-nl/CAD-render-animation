@@ -606,6 +606,15 @@ def lift_and_move(scene, root, pick, place, clear: float = 0.5, name: str = LIFT
     should be): the hook goes up from ``pick`` to its travel height, the bridge and the trolley take it across, it comes
     down to ``place``. ``clear``: how far below its highest point the hook travels. Returns the lead motion."""
     from . import lead_motions
+    rows = lift_rows(scene, root, pick, place, clear)
+    return lead_motions.add(scene, name, rows, seconds=seconds, description=LIFT_WORDS)
+
+
+LIFT_WORDS = "The crane lifts its hook, takes it across the hall and lowers it."
+
+
+def lift_rows(scene, root, pick, place, clear: float = 0.5) -> list:
+    """The rows of ``lift_and_move`` without making a lead motion (task 0748: to compare with one that stands)."""
     from ..core import lead_motions as lm_core
     c = crane_of(root)
     s = core.sizes(c)
@@ -624,12 +633,10 @@ def lift_and_move(scene, root, pick, place, clear: float = 0.5, name: str = LIFT
     (b0, t0, h0), (b1, t1, h1) = values(a), values(b)
     up = min(clear, h0, h1)
     names = {k: joint(scene, root, k).name for k in ("bridge", "trolley", "hoist")}
-    rows = [lm_core.Row(names["hoist"], h0, up, 0.0, 28.0, "SMOOTH", 1),
+    return [lm_core.Row(names["hoist"], h0, up, 0.0, 28.0, "SMOOTH", 1),
             lm_core.Row(names["bridge"], b0, b1, 24.0, 76.0, "SMOOTH", 2),
             lm_core.Row(names["trolley"], t0, t1, 30.0, 76.0, "SMOOTH", 2),
             lm_core.Row(names["hoist"], up, h1, 72.0, 100.0, "SMOOTH", 3)]
-    return lead_motions.add(scene, name, rows, seconds=seconds,
-                            description="The crane lifts its hook, takes it across the hall and lowers it.")
 
 
 # ----------------------------------------------------------------------------------------------------------------------
