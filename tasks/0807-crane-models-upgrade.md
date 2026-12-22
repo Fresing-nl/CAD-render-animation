@@ -186,3 +186,44 @@ All 12 crane folders: 24.7 → 36.3 MB. The eight AT and CC files get about 6 MB
   barrel is one part with the boom section it is bolted to, and nested sections have sharp corners inside and one flat per corner outside.
 - For 0807b, c: triangles come from small round things (knobs, bellows, tyre shoulders); flat facets there saved a third.
 - The wedge socket on a very thick rope with a very low ball (0807a's note) is not changed.
+
+### Round 2 (owner, 22 Dec: worn machines, storage and accessories, rust in the right places, a dirty rope)
+
+- **Condition: New · Slightly worn · Worn out** (8 Lifting plan > Equipment, per crane, all 12 classes and made cranes). Rules by part name
+  in `core/crane_wear.py` (14 kinds of part), one node group in `blender/crane_wear.py` on top of the group's look: chipped edges, faded
+  paint, road dirt low down, bare steel where sections slide, oil on the bed, rust on frame, legs and pads, round pins and brackets, along
+  lower edges; the rope greasy, then dirty with rust in stretches and near its end. Chrome rods get dull, never rusty. The looks only;
+  kept through sorting, colours, save, copies, and gone without a trace on New.
+- **Storage and accessories, more with the size** (`lifting_model/truck_gear.py`): every truck a toolbox, plate rack, extinguisher, chocks,
+  chains and slings on the headboard, chest, timber, cone, radio control, winches, lashing rings, folding steps, reflective tape, reversing lamps,
+  flaps; from 35 t·m oil cooler, work lamps, flashing lamps on the stabilisers, ladder; from 80 t·m a lifting beam and more chains; from
+  150 t·m longer cabinets; the oil tank grows from about 200 to 500 l. Drawn only: masses, centres of gravity, charts as they were.
+- **Looked up** (makers' and hirers' public pages and brochures, 22 Dec): larger cranes get a larger oil tank and cooler, more plates, trays for
+  heavy chains, flashing lamps, a front stabiliser and a fly jib. Kinds and sizes only, nothing copied.
+- **Two faults found on the way and fixed:** the hoist rope was drawn white in renders (its look sat on the mesh, not the object); the web 3D
+  export read a shared node group again for every output of every look (`web3d.signature_tree`): a worn KB-20 over 2 min, now 47 s (new: 6 s).
+- PC-check line `lifting.condition`, tour stop `lifting_condition` (set `lifting_worn`), function entry, guide section, two guide questions,
+  `tests/test_crane_wear.py` (10 tests), more in `test_lifting_kb_detail.py`.
+
+| Measured (4-core web machine) | |
+| --- | --- |
+| KB STEP files | 4,320 / 4,730 / 4,991 / 5,115 KB; parts 233 / 277 / 300 / 311 |
+| All 12 crane folders | 39.6 MB (test limit 40; 0807b and c still come: their files should get smaller by the leaner writer) |
+| Setting Worn out on a KB-50 | about 2 s; back to New 0.02 s |
+| Close shot, new → worn | hook 2.5 → 5.2 s, cab 1.9 → 2.9 s |
+
+**Tested:** no part inside another (4 classes); the clash check through the poses; 174 made cranes with one number at its end and 60 with many far out,
+with the overlap check: only cranes whose own numbers fold the boom into the bed, the truck or itself have overlaps (as with the old maker).
+No separate tester: the random cranes and the second AI's review.
+
+**Pictures** (`tasks/0807/d/`): `worn_three_KB-20` (worn out in front, new at the back), `worn_whole_`, `worn_hook_`, `worn_rope_`, `worn_foot_KB-50` (new · slightly
+worn · worn out), `worn_other_cranes` (AT-40, CC-100), `gear_bed_` and `gear_side_KB-20_KB-200` (a small beside a large crane).
+
+**GitHub, round 2:** first `[full run]` 51175002468: all but two jobs green; red were the new test file (it left the app switched on for the next file: fixed) and
+`realapp:crashstart` (a start after a crash, not touched here; it also sent train 0.2.638 / task 0813 back that evening).
+Second `[full run]` 51178036327 (commit 143d826b): every job green but `test suite 63`, stopped at its 15-minute limit on a slow runner (11.6 min in the
+run before); only that job run again: **the run is green**. **For the lead:** `tests/test_review_motions.py` (from `main`) goes through all tour sets in one file, ~10 min, and has no
+time in `tools/ci_times.json`, so the planner puts it with 40 others: record a green run (`ci_status.py --run <id> --record`), else it stops others too.
+
+**Open:** a fly jib and a front stabiliser (they change the rig and the charts: a task of their own if the owner wants them); a worn crane on a web page
+shows an even faded look, without rust in its exact places.
