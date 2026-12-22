@@ -907,6 +907,51 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
+@line("motion.lay_window", "Lay line window: the stations found, a forgotten tensioner marked, the cable made", "0.2.624",
+      what="The lay-line test model: Find stations lists carousel, guide sheave, both tensioners, two deck rollers and the "
+           "chute, Into the sea adds the seabed. Without the tensioners the list marks the two rows the cable runs into "
+           "the machine between and one button puts the tensioner back. Make the cable gives ONE cable of 119.5 m from "
+           "the carousel to the seabed (task 0532e)", order=684)
+def motion_lay_window(ctx):
+    import bpy
+
+    from ...blender import lay_window as W
+    from ...blender import paths, ui_lay_window
+    scene = ctx.fresh(LAY_LINE)
+    ops = bpy.ops.fresing
+    t0 = time.time()
+    ops.lay_find("EXEC_DEFAULT")
+    ctx.metric("Find stations", time.time() - t0, "s")
+    ops.lay_sea("EXEC_DEFAULT")
+    p = W.plan(scene)
+    names = [r.name for r in p.rows]
+    _check(names == ["CABLE COIL", "GUIDE SHEAVE", "TENSIONER", "TENSIONER", "DECK ROLLER", "DECK ROLLER", "STERN CHUTE",
+                     "Into the sea"], f"the list reads {names}")
+    v = ui_lay_window.view(scene)
+    _check(v["state"] == "tight", f"the line fits but bends tighter than allowed; the window says: {v['sentence']}")
+    for _ in range(2):
+        p.picked = 2
+        ops.lay_remove("EXEC_DEFAULT")
+    t0 = time.time()
+    v = ui_lay_window.view(scene)
+    ctx.metric("the check after a change", time.time() - t0, "s")
+    marked = [r[0] for r in v["rows"] if r[6]]
+    _check(v["state"] == "wrong" and marked == [2, 3] and "'TENSIONER'" in v["sentence"],
+           f"without the tensioners rows {marked} are marked: {v['sentence']}")
+    ops.lay_fix("EXEC_DEFAULT")
+    _check([r.name for r in p.rows].count("TENSIONER") == 1, "the button did not put the tensioner back")
+    ops.lay_find("EXEC_DEFAULT")
+    ops.lay_sea("EXEC_DEFAULT")
+    t0 = time.time()
+    ops.lay_make("EXEC_DEFAULT")
+    ctx.metric("Make the cable", time.time() - t0, "s")
+    item = paths.find(scene, "Lay cable")
+    _check(item is not None and item.a_kind == "SPOOL" and item.b_kind == "SEA" and len(scene.fresing.cables) == 1,
+           "Make the cable did not give one cable from the carousel into the sea")
+    _check(abs(float(item.length) - 119.50) < 0.02, f"the cable is {float(item.length):.2f} m (119.50 m expected)")
+    return f"{len(names)} stations, {float(item.length):.2f} m; " + ui_lay_window.view(scene)["lengths"]
+
+
 @line("cables.big_part", "Draw cable route on one very big part: the mouse never waits", "0.2.595",
       what="An invented frame plate with ~1,150 bored holes and rounded edges – ONE part of ~200,000 triangles with 400 "
            "round face axes – and two sheaves over it are made and imported. Draw cable route: a click on the frame, "
@@ -1261,6 +1306,7 @@ def motion_track_drive(ctx):
     a.name, a.tail, a.fps = tour.TRACK_DRIVE_ANIM, 0.0, "25"
     s.animations_index = len(s.animations) - 1
     _a, b = ops_tracks.add_motor_step(scene, it)
+    a = s.animations[s.animations_index]                # (again: the call may add to the list, task 0809)
     _check(b.joint == tracks.TEST_MOTOR, f"the Run motor step is on '{b.joint}', not on the motor")
     t0 = time.time()
     info = animation.bake(scene, a)

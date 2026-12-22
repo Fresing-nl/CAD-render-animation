@@ -20,6 +20,7 @@ from ..demo_model import geom as g
 from ..demo_model.geom import Asm, Part
 from . import classes as C
 from . import common as K
+from . import hooks as H
 
 
 def build(c: C.Mobile):
@@ -168,7 +169,7 @@ def build(c: C.Mobile):
         parent = a
     # ---- hook ---------------------------------------------------------------------------------------------------
     rope_r = max(7.0, 0.035 * rs)
-    K.hook_tree(tip_asm, p["sheave"], rs, p["d0"], c.block_h, p["block_w"], rope_r, swings=1)
+    K.hook_tree(tip_asm, p["sheave"], rs, p["d0"], c.block_h, rope_r, H.spec_of(c), swings=1)
     # ---- luff cylinder (top level) --------------------------------------------------------------------------------
     barrel, rod = K.cylinder_parts("LUFF CYLINDER BARREL", "LUFF CYLINDER ROD", cyl["barrel_pin"]["point"],
                                    cyl["rod_pin"]["point"], cyl["fit"], eye_w=ew)

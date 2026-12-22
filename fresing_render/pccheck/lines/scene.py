@@ -900,6 +900,37 @@ def scene_hall_floor(ctx):
     return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
 
 
+@line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "0.2.625",
+      what="The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches "
+           "the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered "
+           "small (processor, draft); then Look: Plain gives the shapes of before", order=1457)
+def scene_outdoor_look(ctx):
+    from ...blender import surroundings
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _small_output(s)
+    said = []
+    for bg, kind, title in (("SKY", "GROUND", "Sky"), ("DECK", "DECK", "Vessel deck"), ("QUAY", "QUAY", "Quayside")):
+        t0 = time.time()
+        s.background = bg
+        ctx.metric(f"build {title} (Real)", time.time() - t0, "s")
+        _check(s.env_look == "REAL", f"a new project's Look is not on Real under {title}")
+        root = surroundings.root_object()
+        _check(root is not None and root["fr_kind"] == kind, f"{title}: nothing was built")
+        names = {m.name[len(surroundings.MAT_PREFIX):] for ob in surroundings._objects(scene)
+                 for m in ob.data.materials if m is not None}
+        want = {"SKY": "open_ground", "DECK": "hull_sea", "QUAY": "quay_used"}[bg]
+        _check(want in names, f"{title}: '{want}' is not there: {sorted(names)}")
+        info = _cpu_still(ctx, scene, f"outdoor_{bg.lower()}", f"{title}, Look: Real (processor, draft)", model_check=False)
+        said.append(f"{title} {info['seconds']} s")
+    s.env_look = "PLAIN"
+    names = {m.name for ob in surroundings._objects(scene) for m in ob.data.materials if m is not None}
+    _check(surroundings.MAT_PREFIX + "quay_used" not in names, "Look: Plain still shows the used quay")
+    s.background = "SKY"
+    _check(not list(surroundings._objects(scene)), "Look: Plain still has a ground under the sky")
+    return "renders: " + ", ".join(said)
+
+
 @line("scene.props", "Props for scale and people in detail", "0.2.124",
       what="Every prop beside the crane and three people in other poses and clothes (task 0155): all on the floor, "
            "detailed near the camera and light far away, rendered small (processor, draft)", order=1460)
@@ -1306,7 +1337,7 @@ def camera_curve(ctx):
     orbit = a.blocks.add()
     orbit.kind, orbit.camera_mode, orbit.start, orbit.duration = "CAMERA", "ORBIT", tour.PATH_END, 2.0
     orbit.orbit_angle = math.radians(360)          # task 0551d: a whole turn makes a closed loop, with no gap
-    fly.enabled = False
+    next(b for b in a.blocks if b.kind == "CAMERA" and b.camera_mode == "PATH").enabled = False   # (``fly`` again)
     a.blocks_index = len(a.blocks) - 1
     info = animation.bake(scene, a)
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
@@ -2019,6 +2050,61 @@ def maker_crane(ctx):
             f"{info['seconds']} s")
 
 
+@line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "0.2.625",
+      what="Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from "
+           "A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the "
+           "same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, "
+           "the project left as it was; the hall rendered small from inside (processor, draft): judge a large hall with "
+           "columns along its walls, the mill in the middle under rows of lamps", order=2581)
+def maker_presets(ctx):
+    import bpy
+
+    from ...blender import locations, maker_presets as MP, maker_workshop as M, render
+    from ...core import workshop_presets as P
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_environment_save"), "the Workshop tab's Save as environment is missing")
+    entry = next(e for e in MP.presets() if e.key == "builtin:ASSEMBLY")
+    t0 = time.perf_counter()
+    MP.use(scene, MP.load(entry, scene), how="replace", where="model")
+    made = time.perf_counter() - t0
+    first = P.summary(M.get(scene))
+    _check(len(M.get(scene).rooms) == 1, "the assembly hall is not one room")
+    t0 = time.perf_counter()
+    path = MP.save(scene, "PC check hall", ctx.work)
+    saved_s = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    MP.use(scene, P.read(path), how="replace", where="model")
+    used = time.perf_counter() - t0
+    back = P.summary(M.get(scene))
+    _check(dict(back, name="") == dict(first, name=""), f"the saved hall did not come back the same: {first} / {back}")
+    folder = os.path.join(ctx.work, "Environments")
+    os.makedirs(folder, exist_ok=True)
+    was = [dict(m) for m in locations.mine_list("environments")]
+    locations.state()["mine"]["environments"] = [{"path": folder, "on": True, "ready": False}]
+    locations.made(folder)
+    try:
+        count = (len(bpy.data.objects), len(bpy.data.collections))
+        env, _note = MP.save_environment(scene, "PC check hall")
+        _check(os.path.isfile(env), "the environment's file was not written")
+        _check((len(bpy.data.objects), len(bpy.data.collections)) == count, "Save as environment left things behind")
+    finally:
+        locations.state()["mine"]["environments"] = was
+    env_s = MP.LAST["environment"]
+    for key, v in (("make", made), ("save", saved_s), ("use", used), ("environment", env_s)):
+        ctx.metric(f"maker_presets.{key}", v, "s")
+    _outside, inside = M.test_cameras(scene)
+    _small_output(s)
+    s.use_gpu = False
+    scene.camera = inside
+    path = os.path.join(ctx.work, "maker_presets.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_presets", "The ready-made assembly hall round the test mill (processor, draft)",
+                model_check=False)
+    return (f"{P.line(first, M._show)}; made in {made:.2f} s, saved in {saved_s:.2f} s, used in {used:.2f} s, as an "
+            f"environment in {env_s:.2f} s; render {info['seconds']} s")
+
+
 def _plain_looks(scene) -> list:
     """Every look of the workshop that the camera-ray gate dresses (not glass, roof lights, the lamps' glow) swapped for
     a plain material of its own colour – the time rule's baseline. Returns (mesh, slot, material) to put back."""
@@ -2242,6 +2328,65 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("maker.buildings", "Surroundings maker: buildings and a yard on the ground, one moved", "0.2.626",
+      what="Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an "
+           "office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only "
+           "its light form is worked out), put down and moved back (walls, aprons and ground made once each); every "
+           "building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge "
+           "the buildings level on the hill, the grass up to their gravel strips, the dark yard with no grass in it",
+      order=2581)
+def maker_buildings(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_site as M, maker_site_view as V
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "site_add"), "the Outdoor tab's Add building button is missing")
+    t0 = _time.perf_counter()
+    ids = M.set_up_test(scene)
+    ctx.metric("buildings.site", _time.perf_counter() - t0, "s")
+    note = M.check_test(scene)
+    step, down = _move_store(scene, M, V, ids["Store"])
+    ctx.metric("buildings.drag_step", step * 1000.0, "ms")
+    ctx.metric("buildings.put_down", down, "s")
+    M.check_test(scene)
+    try:
+        M.set_level(scene, ids["Hall"], 1.0)
+    except M.ERRORS:
+        pass
+    else:
+        raise RuntimeError("the hall the crane stands in was lifted – its floor must stay at 0")
+    scene.camera = M.test_camera(scene, "PC check buildings")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_buildings", "Buildings and a yard on hilly ground (processor, draft)",
+                      model_check=False)
+    return (f"{note}; a step of the drag {step * 1000:.2f} ms, put down in {down:.2f} s (walls and ground); "
+            f"render {info['seconds']} s")
+
+
+def _move_store(scene, M, V, bid):
+    """The store taken hold of, dragged 24 steps and put down, then moved back: (s per step, s the slower release)."""
+    import time as _time
+    b = M.building(scene, bid)
+    was = b.middle
+    h = V.Hold(scene, b, M.form(scene, b), was, b.level)
+    t0 = _time.perf_counter()
+    for k in range(1, 25):
+        h.follow((was[0] - 1.2 * k, was[1] - 0.2 * k), 0.4, True)
+    step = (_time.perf_counter() - t0) / 24
+    p = h.placed
+    t0 = _time.perf_counter()
+    M.move(scene, bid, p.dx, p.dy, p.turn)
+    down = _time.perf_counter() - t0
+    now = M.building(scene, bid).middle
+    _check(abs(now[0] - was[0] - p.dx) < 0.01 and abs(now[1] - was[1] - p.dy) < 0.01,
+           "the store does not stand where its light form was put down")
+    t0 = _time.perf_counter()
+    M.place(scene, bid, *was)
+    return step, max(down, _time.perf_counter() - t0)
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "
@@ -2253,6 +2398,7 @@ def maker_without_model(ctx):
 
     from ...blender import build, cameras, maker_simple as MS, maker_terrain as M, maker_workshop as MW, \
         surroundings_first as SF, workspaces
+    from ...core import workshop_site
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     workspaces.use_all(scene)
@@ -2287,7 +2433,9 @@ def maker_without_model(ctx):
     x0, y0, x1, y1 = pad["rect"]
     _check(x0 <= mn[0] and mx[0] <= x1 and y0 <= mn[1] and mx[1] <= y1, "the pad does not lie under the crane")
     xs, ys = np.meshgrid(np.linspace(mn[0], mx[0], 5), np.linspace(mn[1], mx[1], 5))
-    _check(float(np.abs(M.current(scene).height(xs, ys)).max()) < 1e-6, "the crane does not stand level on its pad")
+    # task 0630b: it stands on the hall's floor (0); the ground under a building lies level just below its floor
+    under = M.current(scene).height(xs, ys) + workshop_site.STEP_DOWN
+    _check(float(np.abs(under).max()) < 1e-6, "the ground under the crane is not level below the hall's floor")
     _check(-15.0 < mn[0] and mx[0] < 15.0 and -10.0 < mn[1] and mx[1] < 10.0,
            "the crane imported later does not stand inside the workshop")
     return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"

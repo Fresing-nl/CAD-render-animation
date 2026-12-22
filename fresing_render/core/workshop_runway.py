@@ -490,7 +490,8 @@ def _plan_runway(ws, frames, e, seen: set) -> list:
             if far:
                 ox, oy = rf.xy(u1, vm)
                 ux, uy, vx, vy = -ux, -uy, -vx, -vy
-            m = [[ux, vx, 0.0, ox], [uy, vy, 0.0, oy], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+            m = [[ux, vx, 0.0, ox], [uy, vy, 0.0, oy], [0.0, 0.0, 1.0, rf.level],     # task 0630b
+                 [0.0, 0.0, 0.0, 1.0]]
         placed.append(Placed(crane_id(rid, i), rid, i, c, m, list(probs), rf.id, rails, area, lamp_drop, carried,
                              rz_fit))
     return placed

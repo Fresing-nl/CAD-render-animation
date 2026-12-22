@@ -65,6 +65,8 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "ws_environment_save":
+        "It writes a file into the asset library; the copies it makes in the project are removed before it ends",
     "blender_all":
         "A view switch: the Client view's world look is put back, no project work; task 0647 chose no undo step here",
     "blender_switch":
@@ -91,6 +93,9 @@ EXCEPTIONS: dict[str, str] = {
         "Opens a new project (read_homefile, from a timer): Blender starts a new undo history for it",
     "key_render":
         "Open – task 0733 owns lock.py: F12 in the Client view queues a render, whose view camera is made nested",
+    "lay_fix":
+        "Changes only the Lay line window's own list (never saved, not in undo); the check it asks only reads a cable's "
+        "shapes (paths._shapes without create) (task 0532e)",
     "learn_lesson":
         "Opens a new project (read_homefile, from a timer): Blender starts a new undo history for it",
     "learn_start":

@@ -1,6 +1,6 @@
 # 0806 – Study: birds, fish and other animals that bring a scene to life
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `task/0806-study-animals` (prototype only)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done – findings · **Branch:** `task/0806-study-animals` (prototype only)
 **Started by:** lead, 22 Dec 2026 (owner: "Research into animals, birds and fishes to add more feeling to the renders/animation.")
 **Area:** findings only: `tasks/0806-*.md`, `tasks/0806/`, `tasks/0806_page/`; prototype on its own branch only. No app code on `main`.
 **Beside it:** 0805 (the ocean floor) does everything that lies still. This study does what lives and moves.
@@ -40,11 +40,11 @@ In `tasks/0806_page/index.html`, one file with its clips beside it. The owner's 
 
 ## Done when
 
-- [ ] the four clips, looked at frame by frame for sliding feet, wings through bodies and animals in the machine
-- [ ] licence table with links and how each was read
-- [ ] cost measured, machine named
-- [ ] report: In short · build tasks in order (files, model, effort) · what waits for 0597 F
-- [ ] pick page checked at 1280 and 390 pixels wide; this row "done – findings (pick page …)", pushed to `main` `[skip ci]`
+- [x] the four clips, looked at frame by frame for sliding feet, wings through bodies and animals in the machine
+- [x] licence table with links and how each was read
+- [x] cost measured, machine named
+- [x] report: In short · build tasks in order (files, model, effort) · what waits for 0597 F
+- [x] pick page checked at 1280 and 390 pixels wide; this row "done – findings (pick page …)", pushed to `main` `[skip ci]`
 
 ---
 
@@ -57,8 +57,10 @@ In `tasks/0806_page/index.html`, one file with its clips beside it. The owner's 
 
 - **Birds and fish made by our own code look real at the distance his films need**; gulls round a ship and gulls that fly up on a
   quay add the most. **Our cow holds only from about 25 m**: closer, the head is too pointed and the front legs bend like rubber.
-- **They cost little:** @COST@
-- **No free or bought model beats this for the app.** The CC0 animals I could open are toy-like; the shops' licences do not fit a
+- **They cost little:** 1 – 4 % more render time in the four clips, no clear difference in playing beside a moving
+  machine of 11,000 parts, 1 – 22 MB more in the project for a one-minute film.
+- **No free or bought model beats this for the app.** The CC0 land animals and birds I found are toy-like or statues (good CC0
+  scans exist only of still sea animals: herring, crab, starfish); the shops' licences do not fit a
   public repository, nor an app that saves projects anyone can open in Blender.
 - **My advice:** birds first (in the air, and standing birds that react), then a far-off farm, fish when 0597 F is there; own
   models; two levels (far, passing by); off by default; one button, one slider, one list.
@@ -115,7 +117,9 @@ Not legal advice.
 | Quaternius, [animated animals](https://quaternius.com/packs/ultimateanimatedanimals.html), [farm](https://quaternius.com/packs/farmanimal.html), [fish](https://quaternius.com/packs/animatedfish.html) | CC0 on each pack's page | at the source; low-poly, toy style | yes | yes | yes |
 | Quaternius, packs marked [QAL](https://quaternius.com/license.html) | no resale or passing on of the models themselves | at the source | yes | only as part of a finished product | no |
 | OpenGameArt: [raven](https://opengameart.org/content/raven-0), [goat](https://opengameart.org/content/goat), [pony](https://opengameart.org/content/pony), [farm pack](https://opengameart.org/content/lowpoly-animated-farm-animal-pack), [bestiary](https://opengameart.org/content/animal-bestiary) | CC0 on each page | at the source; models not downloaded, judged from the pages' text | yes | yes | yes |
-| @SKETCHFAB@
+| Sketchfab, scans of real specimens: [Pacific herring](https://sketchfab.com/3d-models/none-e36819a39e5841f5971a01e1af6bf399), [round herring](https://sketchfab.com/3d-models/none-3020f73fd53c41eb9237a40dbf0941b0), [paddle crab](https://sketchfab.com/3d-models/none-4915ee5a2d9f46af9a24d3b8da505d00), [sand sea star](https://sketchfab.com/3d-models/none-0a9e1faf6a024323991cdcd3f04ed1c6) | CC0 on each model | at the source (Sketchfab's own data service); **pictures not seen, not downloaded**; no movement, 255,000 – 568,000 faces: must be made lighter. For 0805, perhaps L4 | yes | yes | yes |
+| Sketchfab, moving models: [gull](https://sketchfab.com/3d-models/none-dc42ffc81c86480e9e7f7752fa134174) (4,352 faces, made "for medium to distant shots"), [cow](https://sketchfab.com/3d-models/none-0e780cb5ab6d457198ded7d4e191a03e) (9,546), [crow](https://sketchfab.com/3d-models/none-d5a9b0df4da3493688b63ce42c8a83e2) (2,208) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the maker must be named | the same; pictures not seen | yes, with the name in every film | yes, with the name | yes, with the name |
+| Sketchfab, CC0 land animals and birds (15 words searched, the 24 most liked each) | – | the same: gull, cow, sheep, horse, deer, crow, goose gave statues, skulls and other things; porpoise nothing | – | – | – |
 | [Fab Standard](https://www.fab.com/eula) | not passed on "on a standalone basis" | search result only | yes | doubtful: the project holds the model | no |
 | [CGTrader](https://www.cgtrader.com/pages/terms-and-conditions) Royalty Free | only where others cannot take the model out | search result only | yes | no | no |
 | TurboSquid | in software only when users cannot open or export it | search result only | yes | no | no |
@@ -140,7 +144,20 @@ scales were not tried.
 
 ### 5. The four clips, checked
 
-@CHECK@
+All 960 pictures were rendered (4 clips x 120, with and without). I looked at every 5th picture of all four, at **every** picture of
+the flying up on the quay (28 – 63, enlarged) and at every 3rd picture of the walking cows; the numbers below cover every picture unless said.
+
+| Fault | Ship | Quay | Monopile | Field |
+| --- | --- | --- | --- | --- |
+| Animals through each other (`touch.py`: the drawn faces against each other, 120 pictures) | none | none (nearest 0.94 m) | 2 of 590 fish brush in 6 pictures; not visible | none |
+| Animal in the machine, a part or a person | none: 7.3 m from the nearest part | none: 4.9 m from the walking person | none: 1.3 m from the steel | none: 6.2 m from the crane (every 6th picture) |
+| Nearest to the camera | 23 m | – | 3.2 m | – |
+| Sliding feet (`check.py`) | – | stand still until they fly | – | 0.0 mm; a standing hoof is up to 5.8 mm above the ground, hidden by the grass |
+| Wings through the own body (`check.py`, every wing pose) | none | none | – | – |
+
+What I still see: for a second one gull seems to sit behind the walker's helmet (it is metres behind). Two walking cows pass in front of
+others, never through them. The nearest cow looks more like a horse than a cow: slim body, long pointed head.
+The first version had hooves that slid 82 mm and gulls that nearly touched; both were fixed before these clips.
 
 ### 6. One button
 
@@ -152,7 +169,46 @@ Stored: kinds, amount, a start number, what is left out. The table is worked out
 
 ### 7. Cost
 
-@COSTTABLE@
+Measured on the web test machine: Intel Xeon 2.30 GHz, 4 cores, **no graphics card**, nothing else running. The owner's PC was not measured.
+
+**Render time**, 640 x 360, Cycles on the processor, 4 threads, 6 pictures, mean of two runs:
+
+| Clip (samples) | Without | With | Ratio | Set-up more |
+| --- | --- | --- | --- | --- |
+| Ship, 18 gulls (10) | 3.84 s | 3.88 s | 1.01 | 4 – 5 s |
+| Quay, 17 gulls (12) | 1.37 s | 1.38 s | 1.01 | 1 s |
+| Field, 10 cows (10) | 1.70 s | 1.76 s | 1.03 | 5 – 6 s |
+| Monopile, 590 fish (7) | 7.20 s | 7.46 s | 1.04 | 6 s |
+
+Two runs of the same picture differ by up to 6 %, so only "a few per cent at most" is certain.
+
+**Playing**, ms per frame change beside the PC check's Stress model (11,228 parts), best of 5 passes, two runs (`cost.py play`); drawing is
+not in it:
+
+| Case | 11,228 parts | Empty project |
+| --- | --- | --- |
+| nothing moves, no animals | 0.01 | 0.01 |
+| **one thing moves, no animals** | **12.1 / 17.9** | 0.01 |
+| + 20 near gulls | 15.6 / 15.1 | 0.3 |
+| + 300 far gulls | 14.9 / 12.9 | 0.2 |
+| + 3,000 far gulls | 23.5 / 20.7 | 0.3 |
+| + 12 cows | 17.8 / 14.3 | 0.3 |
+| + 600 fish | 18.5 / 17.2 | 0.2 |
+
+So the animals' own work is about 0.3 ms; the rest is Blender's floor for any change among 11,000 objects. **A machine that stands still
+does pay that floor (0 → ~15 ms)** once animals move beside it. 24 pictures a second leave 42 ms.
+
+**Project size**, a film of 60 s, compressed (7.9 MB without; `cost.py run`):
+
+| Animals | More | Made in |
+| --- | --- | --- |
+| 20 near gulls | 1.3 MB | 1.8 s |
+| 300 far gulls | 6.0 MB | 1.0 s |
+| 3,000 far gulls | 67.5 MB | 1.9 s |
+| 600 fish | 12.7 MB | 1.1 s |
+| 12 cows | 22.3 MB (the pictures of the walk) | 6.1 s |
+
+The table and the shapes are derived data: L1 should leave them out of the save or keep them small, and work them out again from the start number.
 
 **3D page (worked out, not measured):** the near gull's 89 pictures are 142,886 points: about 3.5 MB for 18 gulls over 20 s; 500 fish
 about 2 MB. A bird's wings should be moved by the page itself (a few kB) before birds go there. Advice: leave animals out of the 3D page at first.
@@ -186,5 +242,6 @@ L2, L3 and L4 own separate `core/` files and can run side by side once L1 is mer
 - Assumed: 5 m alarm distance, the tail's beat per body length, how fast a cow's head moves while it eats.
 - Not tried: seal, sheep, crows, cormorant, geese; wind on the birds; rain; night; landing (the quay birds only leave).
 - The clips have few samples: sea and grass flicker in both versions. Not a fault of the animals.
-- Prototype: `tasks/0806/` (`scenes.py` renders a clip, `check.py` + `clear.py` count faults, `cost.py`, `distance.py`, `make_page.py`).
+- Prototype: `tasks/0806/` (`scenes.py` renders a clip, `check.py`, `clear.py` and `touch.py` count faults, `cost.py`, `distance.py`, `make_page.py`).
+- The licence search on Sketchfab: names, licences and texts read; its picture address is closed here, so how the models look is unknown.
 - **Model and effort:** Opus · Medium was right for the study; the cow took the most rounds.

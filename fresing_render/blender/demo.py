@@ -753,6 +753,7 @@ def surroundings(d: Demo):
     if res != {"FINISHED"}:
         raise RuntimeError(f"light look Sun returned {res}")
     s.env_detail = "SIMPLE"
+    s.env_look = "PLAIN"                      # task 0638: the demo brings its own ship and quay
     if d.quay:
         # the quay scene first: the ship moored starboard side to, Quayside surroundings
         quay = d.root("quay")

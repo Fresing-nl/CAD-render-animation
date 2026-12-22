@@ -2802,6 +2802,8 @@ def _scene_settings(s):
             yield key, tuple((w, states._plain(getattr(s.vessel_work, w))) for w in states.VESSEL_WORK_KEYS)
         elif hasattr(s, key):
             yield key, states._plain(getattr(s, key))
+    if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
+        yield "env_look", s.env_look
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 

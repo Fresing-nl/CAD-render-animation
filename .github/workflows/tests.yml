@@ -33,8 +33,8 @@ name: Tests
 # the release on GitHub (tag v<version>, installer, extension, index.json, changelog.json), checks on
 # Windows that an installed old version finds it and updates itself from it, and only then makes it the
 # newest ("latest") release - the one the installed apps are offered (task 0020).
-# A branch push whose commit message holds "[release rehearsal]" does the same as a pre-release
-# v<version>-rehearsal.<run>, checks it, and deletes it again.
+# A branch push whose commit message holds "[release rehearsal]" does the same with a draft release
+# v<version>-rehearsal.<run> (404 without a key, task 0790), checks it, and deletes it again.
 # How to read the results from a chat: CLAUDE.md section 5.
 
 on:
@@ -582,7 +582,12 @@ jobs:
           $more = @{ AssetsZip = $env:ASSETS_ZIP; AssetsPin = $env:ASSETS_PIN; PcCheckOnly = $env:ONLY }   # task 0358 / 0583a
           if ($env:PART -eq "u") {
             $old = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release-old") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
-            $more += @{ OldReleaseZip = $old.FullName; UpdateRepo = (Join-Path $env:RUNNER_TEMP "update-listing") }
+            # task 0790: the files as the release job publishes them, taken from a share, no network
+            $files = Join-Path $env:RUNNER_TEMP "release-files"
+            $v = [regex]::Match($release.Name, '^FresingRender-(.+)-windows\.zip$').Groups[1].Value
+            python tools/release_tools.py prepare --repo-dir (Join-Path $env:RUNNER_TEMP "update-listing") --out $files --tag "v$v"
+            if ($LASTEXITCODE -ne 0) { throw "release_tools.py prepare failed" }
+            $more += @{ OldReleaseZip = $old.FullName; UpdateRepo = $files; UpdateShare = $true }
           }
           ./tools/ci_windows_install.ps1 -Part $env:PART -ReleaseZip $release.FullName -BlenderZip $blender `
             -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results @more
@@ -837,12 +842,12 @@ jobs:
           PRERELEASE: ${{ steps.plan.outputs.prerelease }}
           RUN_STARTED: ${{ github.event.head_commit.timestamp }}
         run: |
-          python tools/release_tools.py prepare --repo-dir update-listing --out release-out --tag "$TAG" \
-            --repository "$GITHUB_REPOSITORY"
+          python tools/release_tools.py prepare --repo-dir update-listing --out release-out --tag "$TAG"
           cp release-in/FresingRender-*-windows.zip release-out/
           # not "latest" yet: the apps are offered it only after the Windows check below (job release-latest)
           flags=""
-          if [ "$PRERELEASE" = "true" ]; then flags="--prerelease"; else flags="--latest=false"; fi
+          # a rehearsal is a draft: it answers 404 to everyone without a key (task 0790)
+          if [ "$PRERELEASE" = "true" ]; then flags="--draft --prerelease"; else flags="--latest=false"; fi
           gh release create "$TAG" --target "$GITHUB_SHA" --title "Fresing Render $VERSION" \
             --notes-file release-out/notes.md $flags \
             release-out/FresingRender-*-windows.zip release-out/fresing_render-*.zip \
@@ -852,12 +857,53 @@ jobs:
           echo "⏱️ since the commit was made: $(( ($(date +%s) - $(date -d "$RUN_STARTED" +%s)) / 60 )) min" >> "$GITHUB_STEP_SUMMARY"
           echo "Release: $url"
 
+  # Task 0790: the files as GitHub holds them now, fetched with this job's key (no public access needed), for the
+  # Windows check. A job of its own: when it fails, "Re-run failed jobs" repeats only this – running the job above again
+  # would find the release already there, publish nothing and leave it unoffered
+  release-files:
+    name: Fetch the published files back into a folder
+    needs: [release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.publish == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write                # a rehearsal's draft is shown only to a key that may write; nothing is written
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release.outputs.tag }}
+      PRERELEASE: ${{ needs.release.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch them with the key
+        run: |
+          for i in 1 2 3 4; do
+            if python3 tools/release_folder.py "$TAG" release-files --no-pack; then break; fi
+            test "$i" != 4 && sleep 15
+          done
+
+      - name: Rehearsal - without the key the same address answers 404
+        if: needs.release.outputs.prerelease == 'true'
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/index.json"
+          code=$(curl -sL -o /dev/null -w '%{http_code}' "$url")
+          echo "without a key $url answers $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$code" = 404
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: release-files/
+          retention-days: 7
+          compression-level: 0          # a zip already
+          overwrite: true               # a re-run of this job
+
   release-check:
     name: Windows - an installed old version updates itself from the release
-    needs: [release]
+    needs: [release, release-files]
     # !cancelled() and the explicit results: without them GitHub skips this job whenever a job further up the
     # chain was skipped (the test jobs in mode docs or reuse), even though the release itself ran
-    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.publish == 'true' }}
+    if: ${{ !cancelled() && needs.release-files.result == 'success' && needs.release.outputs.publish == 'true' }}
     runs-on: windows-2025
     timeout-minutes: 40
     defaults:
@@ -877,6 +923,11 @@ jobs:
           run-id: ${{ needs.release.outputs.artifacts_run }}
           github-token: ${{ github.token }}
 
+      - uses: actions/download-artifact@v8              # what the job above fetched from the release
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release-files
+
       - name: Blender version (pinned in the installer)
         id: pin
         run: |
@@ -890,19 +941,17 @@ jobs:
           path: ${{ runner.temp }}/blender-zip
           key: blender-${{ steps.pin.outputs.version }}-windows-x64-zip
 
-      - name: Install the old version, let it find the release on GitHub and update itself
+      - name: Install the old version, let it find the release's files in a folder and update itself
         env:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
-          TAG: ${{ needs.release.outputs.tag }}
           VERSION: ${{ needs.release.outputs.version }}
-          PRERELEASE: ${{ needs.release.outputs.prerelease }}
         run: |
           $old = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release-old") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
           $blender = Join-Path $env:RUNNER_TEMP "blender-zip\blender-$($env:BLENDER_VERSION)-windows-x64.zip"
           if (-not (Test-Path -LiteralPath $blender)) { $blender = "" }     # not cached: Install.bat downloads it
-          # the release's own address: it becomes "latest" (offered to every PC) only when this check passes
-          $from = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/download/$($env:TAG)/index.json"
-          ./tools/ci_windows_install.ps1 -OldReleaseZip $old.FullName -BlenderZip $blender -UpdateFrom $from `
+          # the release's own files: it becomes "latest" (offered to every PC) only when this check passes
+          $files = Join-Path $env:RUNNER_TEMP "release-files"
+          ./tools/ci_windows_install.ps1 -OldReleaseZip $old.FullName -BlenderZip $blender -UpdateRepo $files `
             -Expect $env:VERSION -OnlyUpdate -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir release-check-results
 
       - uses: actions/upload-artifact@v7
@@ -917,7 +966,7 @@ jobs:
     needs: [release, release-check]
     if: >-
       ${{ !cancelled() && needs.release.result == 'success' && needs.release-check.result == 'success'
-      && needs.release.outputs.publish == 'true' && needs.release.outputs.prerelease == 'false' }}
+      && needs.release.outputs.publish == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -925,25 +974,25 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.release.outputs.tag }}
     steps:
-      - name: Mark it "latest" - the address every installed app asks
-        env:
-          TAG: ${{ needs.release.outputs.tag }}
+      - uses: actions/checkout@v7
+
+      # both checks ask GitHub with this job's key: no public access needed (task 0790)
+      - name: Mark it "latest" - the release every installed app is offered
+        if: needs.release.outputs.prerelease == 'false'
         run: |
           gh release edit "$TAG" --latest
-          url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/index.json"
-          for i in 1 2 3 4 5 6; do                      # GitHub follows within seconds
-            got=$(curl -sSfL "$url" | python3 -c "import json,sys; print(json.load(sys.stdin)['data'][0]['version'])" || true)
-            [ "v$got" = "$TAG" ] && break
-            sleep 10
-          done
-          echo "latest/download/index.json says: $got"
-          test "v$got" = "$TAG"
+          python3 tools/release_tools.py offered --tag "$TAG"
           echo "### Offered to the apps: $TAG" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Rehearsal - the draft would be offered, and is not the newest release
+        if: needs.release.outputs.prerelease == 'true'
+        run: python3 tools/release_tools.py offered --tag "$TAG" --rehearsal
+
   release-rehearsal-cleanup:
-    name: Delete the rehearsal pre-release
-    needs: [release, release-check]
+    name: Delete the rehearsal draft
+    needs: [release, release-files, release-check, release-latest]
     if: ${{ always() && needs.release.outputs.publish == 'true' && needs.release.outputs.prerelease == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -953,15 +1002,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Delete the pre-release and its tag
+      - name: Delete the draft (it has no tag)
         env:
           TAG: ${{ needs.release.outputs.tag }}
-        run: gh release delete "$TAG" --yes --cleanup-tag
+        run: gh release delete "$TAG" --yes
 
   pages:
     name: Landing page (GitHub Pages, task 0047)
     needs: [release-latest]
-    if: ${{ !cancelled() && needs.release-latest.result == 'success' }}
+    if: ${{ !cancelled() && needs.release-latest.result == 'success' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       actions: read        # task 0339: pages.yml waits until the run lists its artifact

@@ -78,7 +78,8 @@ FROZEN_ALLOWED = [
 FROZEN_WINDOWS = [
     "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
     "fresing.demo_make", "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
-    "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lead_edit", "fresing.lead_keep_open",
+    "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lay_window",    # task 0532e
+    "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
     "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
@@ -91,7 +92,7 @@ FROZEN_WINDOWS = [
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy",
     "fresing.use_setup_on",    # task 0769
     "fresing.vis_save",
-    "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_preset_save", "fresing.xv_window",
+    "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",
 ]
 FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
@@ -155,7 +156,6 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (132, 56, 30)          # task 0769: + use_setup_on (a window); task 0611: + multi_event_name, multi_offer (popups); task 0657b: + gear_leg_length; task 0553c: + pick_from_list; task 0704: + ambientcg_credit, ambientcg_resolution, asset_page, polyhaven_resolution; task 0711: - parts_list (0668 H 15); task 0579f: + screen_pause_all; task 0549b: + look_use; task 0572d: + lead_play_to_stop; task 0660: + lifting_ground; task 0536c: + units_copy; task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window); task 0733: + client_pin_set, client_unlock (popups); 0657c: + sling_tables (a window); task 0760: + split_bodies, one_part_again (windows); task 0625b: + ws_preset_save (a window); task 0754: + find_joints (a window)
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 

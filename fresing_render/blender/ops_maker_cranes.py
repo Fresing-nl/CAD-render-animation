@@ -131,9 +131,9 @@ def problem_line(scene, cid: str) -> str:
     p = placed_of(scene, cid)
     if p is None:
         return _PLAN["error"] or "Fits."
-    said = [pr.sentence(MW._show) for pr in p.problems]
-    if not said:
-        return "Fits."
+    said = [pr.sentence(MW._show) for pr in p.problems if pr.code != "crane_lamps"]
+    if not said:                                         # (the lamps have their own sentence below, task 0748)
+        return "Fits." if len(said) == len(p.problems) else "Fits – see the lamps below."
     return said[0] + (f" (and {len(said) - 1} more)" if len(said) > 1 else "")
 
 

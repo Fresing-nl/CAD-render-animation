@@ -240,6 +240,7 @@ def _add_buttons(layout, scene, first: bool) -> None:
     like a cable, Add all. Grey: the section's one blue button is Build & play."""
     big(layout, "fresing.cable_add", "Add cable", "ADD", BIG if first else MEDIUM)
     big(layout, "fresing.cable_draw", "Draw cable route", "GREASEPENCIL")    # task 0240: no cable in the CAD model
+    big(layout, "fresing.lay_window", "Lay line…", "FORCE_VORTEX")          # task 0532e: the stations in a list
     n = found_count(scene)
     if n:
         layout.operator("fresing.cable_add_all", text=f"Add all {n} found by name", icon="VIEWZOOM")

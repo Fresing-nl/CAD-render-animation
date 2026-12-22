@@ -936,6 +936,20 @@ def carried_by(hitch: str, legs, across: bool = False) -> float:
     return sum(get(lg, "force") for lg in legs) / G
 
 
+def planned_by(carried: float, hitch: str, mass: float, slings: int, angle: float = 0.0, spreader: bool = False,
+               mode: str = "rigid") -> float:
+    """kg one of ``slings`` slings is planned for (task 0812), as the set's rating counts it (``lifting_set.rate``): with
+    three or more on a rigid load two carry – from a spreader always, from the hook by the "3 / 4 legs" rule ``mode``
+    (equalised: an equal share, dnv: that × 1.25). ``angle``: the sling's largest leg angle (degrees to the vertical) –
+    a choke's one leg pulls 1 / cos β harder, a basket's factor holds its angle. Never less than ``carried``."""
+    if slings < 3:
+        return carried
+    part = {"equalised": 1.0 / slings, "dnv": LS.SKEW_DNV / slings}.get(mode, 0.5) if not spreader else 0.5
+    if hitch != "basket":
+        part /= max(0.1, math.cos(math.radians(angle)))
+    return max(carried, part * mass)
+
+
 def blocks(checks) -> bool:
     """The owner's pick 4: only red checks stop "Put on the load"; amber ones show on the end and in the plan."""
     return any(c[0] == RED for c in checks)
