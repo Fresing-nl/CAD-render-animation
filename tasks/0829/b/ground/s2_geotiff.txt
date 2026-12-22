@@ -1,0 +1,25 @@
+area.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+bits.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+crs_ft.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+crs_ft2.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+crs_m.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+f64.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+ft.tif | REFUSED This file's heights are not in metres (it says "ft") | REFUSED This file's heights are not in metres (it says "ft")
+ftus.tif | REFUSED This file's heights are not in metres (it says "US survey foot") | REFUSED This file's heights are not in metres (it says "US survey foot")
+huge.tif | step 5: err -0.213 … +0.000 m holes 4356 copy 31 m | step 70: err -0.376 … +0.014 m holes 251 copy 31 m
+huge_ov.tif | step 5: err -0.213 … +0.000 m holes 4356 copy 31 m | step 70: err -0.390 … +0.855 m holes 220 copy 62 m
+nan.tif | step 5: err -0.213 … +0.000 m holes 4356 copy 31 m | step 70: err -0.376 … +0.014 m holes 251 copy 31 m
+ov.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 62 m
+ov_9999_unsaid.tif | step 5: err -0.213 … +0.000 m holes 4356 copy 31 m | step 70: err -7732.182 … +0.000 m holes 220 copy 62 m
+ov_near.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.272 … +0.548 m holes 0 copy 62 m
+ov_point.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 62 m
+point.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+scaled.tif | step 5: err -0.217 … +0.004 m holes 4356 copy 31 m | step 70: err -0.375 … +0.014 m holes 251 copy 31 m
+scaled_ov.tif | step 5: err -0.004 … +0.004 m holes 0 copy 31 m | step 70: err -0.003 … +0.003 m holes 0 copy 62 m
+southup.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+southup_point.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+sparse.tif | REFUSED There are no heights here: these files have nothing for this area | step 70: err -0.000 … +0.082 m holes 979 copy 31 m
+sparse_nonodata.tif | REFUSED There are no heights here: these files have nothing for this area | step 70: err -0.000 … +0.082 m holes 979 copy 31 m
+strip.tif | step 5: err -0.000 … +0.000 m holes 0 copy 31 m | step 70: err -0.000 … +0.000 m holes 0 copy 31 m
+zero_unsaid.tif | step 5: err -109.761 … +0.000 m holes 0 copy 31 m | step 70: err -126.726 … +0.000 m holes 0 copy 31 m
+(1 file point = 0.56 m of height north-south, 0.28 m east-west: a half-point shift would show as 0.14-0.42 m)

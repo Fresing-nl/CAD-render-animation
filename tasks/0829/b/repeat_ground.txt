@@ -1,0 +1,10 @@
+4 links with the pin at 52.3702, 4.8952:
+   https://www.google.com/maps?ll=52.0,4.0&z=12&q=52.3702,4.8952 -> Reading(status='ok', lat=52.0, lon=4.0, zoom=None, choices=(), message='')
+   https://maps.apple.com/?ll=52.0,4.0&q=52.3702,4.8952 -> Reading(status='ok', lat=52.0, lon=4.0, zoom=None, choices=(), message='')
+   https://maps.apple.com/?q=52.3702,4.8952&ll=52.0,4.0 -> Reading(status='ok', lat=52.3702, lon=4.8952, zoom=None, choices=(), message='')
+1 an older project (Sky, no look stored) through the Client view:
+   before | background SKY | look PLAIN | stored False | ground objects 0
+   in the Client view | background SKY | look PLAIN | stored False | ground objects 0
+   tried the light look Product | background COLOR | look PLAIN | stored False | ground objects 0
+   left the Client view | background SKY | look REAL | stored True | ground objects 2
+2 heights in feet by the vertical system only (file of the helper, written by rasterio): see ground/s2_geotiff.txt
