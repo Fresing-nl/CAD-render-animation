@@ -298,7 +298,7 @@ model; Above the load leaves room); 9 nearby files 244 passed, 11 more 211 passe
 
 # 0655e – Slings W4 P4: a basket across two padeyes (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** open – waits: 0655d merged · **Branch:** `task/0655e-basket-two-padeyes`
+**Who:** worker · **Status:** running (21 Dec) · **Branch:** `claude/compassionate-maxwell-xuw94r`
 **Model:** Opus · effort High · **Area:** `core/lifting_wrap.py` (a basket whose two legs end on two tops), the gear
 builder's node rule (`core/lifting_set.py`, `core/gear_layout.py`, `blender/gear_nodes.py` – a sling node with two
 parents), `blender/lifting_wrap.py`, `blender/lifting_rig.py`, tests, visible bits.

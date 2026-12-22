@@ -47,6 +47,11 @@ fn(id="looks.adjust", order=600, task_ws=('builder',), short="Adjust a look",
    tour=("look_adjust",), pccheck=("looks.adjust",), since="0.2.245")
 fn(id="looks.rule_sets", order=610, task_ws=('welding', 'builder'), title="Rule sets", family="looks", panel="FRESING_PT_looks",
    button="fresing.rule_set_switch", guide="rule-sets", pccheck=("rules.switch",), since="0.2.13", changed="0.2.319")
+# task 0785: looks typed in words (core/look_words.py), no AI
+fn(id="looks.words", order=615, task_ws=('sales', 'quick', 'welding'), short="Looks from words",
+   title="Describe the looks: type which part gets which colour or material, in English, Dutch or German",
+   family="looks", panel="FRESING_PT_looks", button="fresing.looks_words_apply", guide="looks-words",
+   tour=("look_words",), pccheck=("looks.words",), since="0.2.614")
 fn(id="looks.faces", order=620, task_ws=('welding',), title="Paint faces", family="looks", panel="FRESING_PT_faces", button="fresing.paint_faces",
    guide="faces", tour=("faces",), pccheck=("faces.painted", "faces.undo"), since="0.2.9")
 fn(id="looks.decals", order=630, task_ws=('sales',), title="Logos & stickers", family="looks", panel="FRESING_PT_decals",

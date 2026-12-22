@@ -21,6 +21,8 @@ say why. The Client view only looks.
   5, 6.
 - The owner's picks: the review lives in the main window – list in the left panel, card bar over the 3D view (13);
   motions first (14); Client view: the review looking only (20).
+- 0776's report "Open": a list of many marks passes one `Look` to `link_to` (else every new link walks all parts);
+  joints of a Full Copy scene share their ids – a mark there must not jump to the other scene's joint without a word.
 - The side-panel look (`core/side_look.py`), `ui_colours` (dark and light), `lock.py` for the Client view.
 
 ## Do

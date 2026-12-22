@@ -320,6 +320,9 @@ def draw_walls(col, context, scene, ws) -> None:
         ui.hint(col, context, "Click the corners of the walls over the plan in the view. A click on the first corner "
                               "closes the room; Enter ends a wall that stops.")
     button(col, "draw", style="primary")
+    if ws is None:                                          # task 0625b: or start from a ready-made / saved one
+        from . import ops_maker_presets
+        ops_maker_presets.draw_more(col, context, scene)
     if maker_plan.has_plan(scene) and mk.plan.kind == "DXF":
         button(col, "from_layer")
     s = ui.split_props(col)
@@ -529,7 +532,10 @@ def draw_machine(col, context, scene, ws) -> None:
 
 
 def draw_building(col, context, scene, ws) -> None:
+    from . import ops_maker_presets
     mk = scene.fresing.maker
+    ops_maker_presets.draw_more(col, context, scene)        # task 0625b: Save as my workshop…, Use a saved workshop
+    ui.gap(col, size=0.5)
     if not MW.has_workshop(scene):
         ui.hint(col, context, "Nothing to build yet: draw the walls in 2 Walls first.")
         return

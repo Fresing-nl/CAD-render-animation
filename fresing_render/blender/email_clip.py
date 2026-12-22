@@ -106,6 +106,7 @@ def _brand(scene, a, film=None) -> None:
     if has_logo and a.fin_logo == "NONE":
         a.fin_logo = "BR"
     a.fin_captions = False if film is None else film.fin_captions
+    a.fin_lift = True if film is None else film.fin_lift
 
 
 def _shot(scene, cam, film=None):

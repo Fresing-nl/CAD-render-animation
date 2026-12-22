@@ -96,6 +96,9 @@ colour whose parts are all cast iron gets **Cast iron, painted** while the Paint
 first) and click **Continue**. A new revision keeps the model's choices; a colour it did not have gets its default and
 is named in the update report.
 
+**Describe the looks** (optional): words such as `frame RAL 5010, cylinders chrome` give those parts their look on
+this import; **Use last words** puts in what you typed last (see [Describe the looks](#looks-words)).
+
 <a id="import-options"></a>
 ### Import options – leave out small parts, bolts or sub-assemblies; very large models
 

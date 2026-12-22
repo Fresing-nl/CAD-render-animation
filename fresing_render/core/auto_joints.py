@@ -408,9 +408,14 @@ def find(parts: list, chosen=None) -> Finding:
                     for p in work])
     U = _Bodies(vol)
 
-    # 1. fasteners glue what they touch; a bolt, its washer and its nut are one thing
+    # 1. fasteners glue what they touch; a bolt, its washer and its nut are one thing. A part whose name says it is a
+    #    bought part drawn as one solid (a hinge, a slewing bearing …, ``core/auto_names``) is bolted to both of its
+    #    sides: its fasteners glue only the side they hold (step 2c splits it)
+    from . import auto_names
+    rl = [None if fast[i] else auto_names.role(p.name) for i, p in enumerate(work)]
+    held = [r_ in auto_names.BOUGHT for r_ in rl]
     for k, cs in C.items():
-        if (fast[k[0]] or fast[k[1]]) and any(c.touching for c in cs):
+        if (fast[k[0]] or fast[k[1]]) and not (held[k[0]] or held[k[1]]) and any(c.touching for c in cs):
             U.join(*k, force=True)
     # a roller: a line contact on a flat, and a bore (or shaft) on the same axis round something else; other line
     # contacts (a bolt beside a face, a bar lying on a plate) are no roller and are left out
@@ -448,8 +453,8 @@ def find(parts: list, chosen=None) -> Finding:
     for k, cs in C.items():
         if fast[k[0]] or fast[k[1]]:
             continue
-        if motion([c for c in cs if c.touching]).cls == "fixed":
-            U.join(*k)
+        if motion([c for c in cs if c.touching]).cls == "fixed" and not auto_names.pair_rule(rl[k[0]], rl[k[1]]):
+            U.join(*k)                                          # (a carriage fitted on its rail with no play moves)
     for k in C:
         if fast[k[0]] and fast[k[1]]:
             U.join(*k, force=True)
@@ -498,7 +503,10 @@ def find(parts: list, chosen=None) -> Finding:
         return hit
 
     # 2. pins: a body whose contacts are all round, on one line, with two or more bodies -> the one it overlaps most
+    #    (not a shaft or a rod whose name pairs it with what it sits in: step 2c reads those)
+    paired = sorted({i for k in C if auto_names.pair_rule(rl[k[0]], rl[k[1]]) for i in k})
     for _ in range(2):
+        proots = {U.find(i) for i in paired}
         rel = relations()
         by: dict = {}
         for k, cs in rel.items():
@@ -506,7 +514,7 @@ def find(parts: list, chosen=None) -> Finding:
             by.setdefault(k[1], []).append((k[0], cs))
         for r in sorted(by):
             nb = by[r]
-            if U.find(r) != r or len(nb) < 2:
+            if U.find(r) != r or len(nb) < 2 or r in proots:
                 continue
             allc = [c for _, cs in nb for c in cs]
             if any(c.kind != "round" for c in allc):
@@ -536,6 +544,21 @@ def find(parts: list, chosen=None) -> Finding:
                 axles.add(other)
         if axles:
             U.join(rr, max(axles, key=lambda a: (U.vol[a], -a)), force=True)
+    # 2c. names (task 0753, ``core/auto_names``): a carriage on its rail, a rod in its barrel, a hinge or a slewing
+    #     bearing drawn as one solid … – nothing is joined across what the names say moves; tools are clamped
+    NP = auto_names.plan(work, C, fast, U.find, vol, motion, KIN)
+    for t_, h_ in NP.clamp:
+        U.join(t_, h_, force=True)
+    for ln in NP.links:
+        if ln.bought < 0:
+            U.forbid(ln.fixed, ln.moving)
+            continue
+        for x in ln.sides[0] + ln.sides[1]:
+            U.forbid(ln.bought, x)
+        for x in ln.sides[0]:
+            for y in ln.sides[1]:
+                U.forbid(x, y)
+    notes.extend(NP.notes)
     # 3. bodies resting on each other (one flat contact) or fixed by close fits: biggest contact first (a pair held
     #    only by clearances is judged last: once the touching parts are together, the two rails of a slide hold it
     #    from both sides, while one rail alone would look like a corner)
@@ -544,6 +567,8 @@ def find(parts: list, chosen=None) -> Finding:
     #    keeps the biggest contact first; only the pairs of a body that grew are judged again.
     for clear_too in (False, True, False):
         _rest(U, relations(), bmotion, clear_too)
+
+    links = auto_names.settle(NP, work, U, lambda r_: U.vol[U.find(r_)])
 
     def edges_now():
         roots = sorted({U.find(i) for i in range(n)})
@@ -571,7 +596,24 @@ def find(parts: list, chosen=None) -> Finding:
                 E.append(_Edge(a, b, TURN, m.d, m.o, cs, "turn", sh, 1))
             elif m.cls == "roll":
                 E.append(_Edge(a, b, SLIDE, m.d, pt, cs, "roll", None, 0))
-        return roots, bodies, _pinned_slides(E)
+        E = _pinned_slides(E)
+        for ln in links:                                 # what the names see (task 0753)
+            a, b = idx[U.find(ln.fixed)], idx[U.find(ln.moving)]
+            if a == b:
+                continue
+            e = _Edge(a, b, ln.kind, ln.direction, ln.origin, [], "name", None, 1, ln.why, ln.doubts)
+            if any(s_.how == "name" and {s_.a, s_.b} == {a, b} for s_ in E):
+                continue                                 # a second hinge on the same door
+            same = [k_ for k_, s_ in enumerate(E) if s_.how != "name" and {s_.a, s_.b} == {a, b}]
+            if same:
+                s_ = E[same[0]]
+                if s_.kind == e.kind and abs(float(_unit(s_.d) @ _unit(e.d))) > AC.PAR and \
+                        (e.kind == SLIDE or _on_line(_unit(s_.d), np.asarray(s_.o, float), _unit(e.d), e.o, 5 * MM)):
+                    s_.named = (ln.why, ln.doubts)       # the shapes see it too: the name decides what they left open
+                    continue
+                e.alt = same[0]                          # two candidates for one place
+            E.append(e)
+        return roots, bodies, E
 
     # 4. a turn about the axis of a cylinder's slide is its thread (a rod eye on its rod): one body
     for _ in range(3):
@@ -596,6 +638,9 @@ def find(parts: list, chosen=None) -> Finding:
     touched = set()
     for k in relations():
         touched.update(k)
+    for ln in links:
+        if U.find(ln.fixed) != U.find(ln.moving):
+            touched.update((U.find(ln.fixed), U.find(ln.moving)))
     floating = [r for r in roots if r not in touched]
     if len(roots) > 1 and floating:
         members = {r: bodies[k] for k, r in enumerate(roots)}
@@ -674,6 +719,10 @@ class _Edge:
     how: str
     shaft: int | None
     rank: int
+    why: str = ""                   # a name's edge (task 0753): its own words
+    doubts: str = ""
+    alt: int = -1                   # a name's edge beside a shape's edge for the same two bodies: its index
+    named: tuple = ()               # a shape's edge a name says too: the name's (why, doubts)
 
 
 def _middle(cs) -> np.ndarray:
@@ -695,7 +744,33 @@ def _canon(d) -> np.ndarray:
 
 
 def _proposals(work, bodies, edges, vol):
-    """Bodies -> base, walk, joints, cylinders, mechanisms (internal part indices)."""
+    """Bodies -> base, walk, joints, cylinders, mechanisms (internal part indices). A name's edge beside a shape's
+    edge (``_Edge.alt``) is given after the joints, for the same parts, and the two name each other."""
+    alts = [e for e in edges if e.alt >= 0]
+    keep_i = [k for k, e in enumerate(edges) if e.alt < 0]
+    new_i = {k: n_ for n_, k in enumerate(keep_i)}
+    edges = [edges[k] for k in keep_i]
+    B, P_ = _proposals_main(work, bodies, edges, vol)
+    if not alts:
+        return B, P_
+    joints_ = [p for p in P_ if p.kind in (SLIDE, TURN)]
+    rest = [p for p in P_ if p.kind not in (SLIDE, TURN)]
+    for e in alts:
+        s_ = edges[new_i[e.alt]] if e.alt in new_i else None
+        mate = next((p for p in joints_ if s_ is not None and set(p.bodies) == {s_.a, s_.b}), None)
+        if mate is None:
+            continue
+        pid = f"J{len(joints_) + 1}"
+        o = np.asarray(e.o, np.float64)
+        d = _canon(e.d)
+        joints_.append(Proposal(pid, e.kind, o, d, mate.moving, mate.against, mate.rides_on, e.why,
+                                "; ".join(t for t in (e.doubts, f"the shapes say otherwise: {mate.id}") if t),
+                                source="name", alternatives=(mate.id,), bodies=mate.bodies))
+        mate.alternatives = tuple(mate.alternatives) + (pid,)
+    return B, joints_ + rest
+
+
+def _proposals_main(work, bodies, edges, vol):
     bvol = np.array([vol[b].sum() for b in bodies])
     nb = len(bodies)
     adj: dict = {}
@@ -751,10 +826,14 @@ def _proposals(work, bodies, edges, vol):
     P: list = []
     for k, (e_i, x, y, loop) in enumerate(props):
         e = edges[e_i]
-        why, doubts = _why(e.kind, None, e.cs, e.how)
+        why, doubts = _why(e.kind, None, e.cs, e.how) if e.how != "name" else (e.why, e.doubts)
+        named = e.how == "name" or bool(e.named)
+        if e.named:                                     # the shapes and the name agree: the name's words first
+            why = f"{e.named[0]}; the shapes say so too ({why})"
+            doubts = "; ".join(t for t in (e.named[1], doubts) if t)
         d = _canon(e.d)
         o = np.asarray(e.o, np.float64)
-        if e.kind == TURN:                              # a point on the axis near the contact's middle
+        if e.kind == TURN and e.cs:                     # a point on the axis near the contact's middle
             mid = _middle(e.cs)
             o = o + ((mid - o) @ d) * d
         rides = ""
@@ -763,7 +842,7 @@ def _proposals(work, bodies, edges, vol):
         if loop:
             doubts = "; ".join(t for t in (doubts, "it closes a loop: the parts are moved by the others") if t)
         P.append(Proposal(f"J{k + 1}", e.kind, o, d, tuple(bodies[y] if loop else subtree(y)), tuple(bodies[x]),
-                          rides, why, doubts, bodies=(y, x)))
+                          rides, why, doubts, source="name" if named else "shape", bodies=(y, x)))
     jid = {e_i: P[by_edge[e_i]].id for e_i in by_edge}
     # cylinders: a chain of slides on one line whose two ends sit on pins across it
     cyls = _cylinders(edges, bodies, bvol, jid, P)
