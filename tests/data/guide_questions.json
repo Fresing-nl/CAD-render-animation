@@ -141,6 +141,8 @@
  ["dirty floor in the hall", ["hall-floor"]],
  ["grass to the horizon", ["outdoor-look"]],
  ["fewer things on the quay", ["quay-things"]],
+ ["paint the ship red", ["ship-setup"]],
+ ["ship with a helideck", ["ship-setup"]],
  ["tensioner squeeze the cable", ["grip"]],
  ["choke a sling round a pipe", ["lifting-wrap"]],
  ["beam with two slings round it hung from a spreader", ["lifting-wrap-spreader"]],

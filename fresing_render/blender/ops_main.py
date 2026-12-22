@@ -570,6 +570,9 @@ def _template_from_scene(scene) -> Template:
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
         + (("env_things",) if s.is_property_set("env_things") else ())}
+    from . import ship
+    if ship.shown(s) and ship.data_of(s):        # task 0837b: her paint and set-up, when not today's
+        t.background["ship"] = ship.data_of(s)
     t.output = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
                                           "out_use_bleed", "out_bleed_mm", "out_file_type", "quality")}
     from . import decals
@@ -628,7 +631,12 @@ def apply_template(scene, t: Template) -> None:
         s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
     if t.background and "sky_weather" not in t.background:
         s.sky_weather = "SUN"                # a template made before the weather existed: a sunny sky
+    if t.background.get("ship"):                 # task 0837b
+        from . import ship
+        ship.from_saved(scene, t.background["ship"])
     for k, v in t.background.items():
+        if k == "ship":
+            continue
         try:
             setattr(s, k, v)
         except (AttributeError, TypeError, ValueError):

@@ -5370,6 +5370,30 @@
 "short": "Things around"
 },
 {
+"id": "scene.ship",
+"title": "Ship: her paint and set-up, a company scheme, Random",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.ship_random",
+"text": "",
+"prop": "",
+"guide": "ship-setup",
+"tour": [
+"ship_setup"
+],
+"pccheck": [
+"scene.ship_setup"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ship"
+},
+{
 "id": "scene.light",
 "title": "Light",
 "family": "scene",

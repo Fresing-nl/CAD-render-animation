@@ -351,6 +351,9 @@ def distance_words(m: float) -> str:
 
 
 def _shown_value(key: str, v) -> str:
+    if key == "ship":
+        from ..core import ship_setup
+        return _ship().words(ship_setup.from_data(json.loads(v)))
     if isinstance(v, bool):
         return "on" if v else "off"
     if isinstance(v, str) and _enum_name(key, v):
@@ -409,6 +412,10 @@ def start_scene_changes(scene, shot_name: str, keys=None) -> list[tuple]:
             now = _plain(getattr(s.weather, k))
             if _differs(now, w[k]):
                 out.append((full, WEATHER_NAMES.get(k, k.replace("_", " ").capitalize()), now, w[k]))
+    if _shows_ship(data) and _ship().shown(s) and (keys is None or "ship" in keys):     # task 0837b
+        now, then = _ship().text_of(s), _ship_text(data.get("ship"))
+        if now != then:
+            out.append(("ship", "Ship", now, then))
     vw = data.get("vessel_work")                 # what the vessel does (task 0154)
     if isinstance(vw, dict):
         for k in VESSEL_WORK_KEYS:
@@ -430,6 +437,7 @@ def _tracked(scene) -> dict:
     out = {k: _plain(getattr(s, k)) for k in BUILD_KEYS}
     out.update({f"weather.{k}": _plain(getattr(s.weather, k)) for k in WEATHER_KEYS})
     out.update({f"vessel_work.{k}": _plain(getattr(s.vessel_work, k)) for k in VESSEL_WORK_KEYS})
+    out["ship"] = _ship().text_of(s)
     return out
 
 
@@ -489,10 +497,27 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
             data.setdefault("weather", {})[k.split(".", 1)[1]] = now
         elif k.startswith("vessel_work."):
             data.setdefault("vessel_work", {})[k.split(".", 1)[1]] = now
+        elif k == "ship":
+            data[k] = json.loads(now)
         else:
             data[k] = now
     shot.world = json.dumps(data)
     return [name for _k, name, _n, _t in changes]
+
+
+def _ship_text(data) -> str:
+    """A stored ship as ``ship.text_of`` writes today's."""
+    from ..core import ship_setup
+    return json.dumps(ship_setup.to_data(ship_setup.from_data(data or {})), sort_keys=True)
+
+
+def _ship():
+    from . import ship
+    return ship
+
+
+def _shows_ship(data) -> bool:
+    return data.get("background") in ("DECK", "QUAY") and data.get("env_look") == "REAL"
 
 
 def settings_json(s, keys) -> str:
@@ -500,7 +525,9 @@ def settings_json(s, keys) -> str:
         keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
     if "background" in keys and s.background == "QUAY" and s.env_look == "REAL":
         keys = tuple(keys) + ("env_things",)     # task 0815
-    return json.dumps({k: ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
+    if "background" in keys and s.background in ("DECK", "QUAY") and s.env_look == "REAL":
+        keys = tuple(keys) + ("ship",)           # task 0837b
+    return json.dumps({k: _ship().data_of(s) if k == "ship" else ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
                            else {w: _plain(getattr(s.vessel_work, w)) for w in VESSEL_WORK_KEYS}
                            if k == "vessel_work" else _plain(getattr(s, k))) for k in keys})
 
@@ -548,6 +575,8 @@ def apply_settings_json(scene, text: str) -> None:
             if k == "weather":
                 _apply_weather(s.weather, v)
                 continue
+            if k == "ship":
+                continue
             if k == "vessel_work":
                 if isinstance(v, dict):
                     for w, x in v.items():
@@ -566,6 +595,8 @@ def apply_settings_json(scene, text: str) -> None:
                     setattr(s, k, v)
                 except (TypeError, ValueError):
                     pass
+        if _shows_ship(data):                    # task 0837b: none stored = saved before: today's ship
+            _ship().from_saved(scene, data.get("ship"))
     finally:
         s.live_update = live
         props.KEEP_LOOK[0] = keep
