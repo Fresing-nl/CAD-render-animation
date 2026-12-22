@@ -119,6 +119,55 @@ def test_no_part_inside_another_in_a_made_crane(key):
     assert MO.overlaps(root, skip_pair=MO.moving_pair) == [], key
 
 
+# what must be held by something you can see (the independent tester found them loose, 9 to 100 mm from all else)
+HELD = (("FRONT BUMPER", "CHASSIS FRAME"), ("MUDGUARD", "CHASSIS FRAME"), ("STEERED AXLE", "CHASSIS FRAME"),
+        ("DASHBOARD", "CARRIER CAB"), ("WORK LAMP", "CRANE CAB"), ("FOLDING JIB HEAD", "FOLDING JIB FRAME"),
+        ("BOOM HEAD", "BOOM SECTION"), ("BOOM REST", "CARRIER DECK"))
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_nothing_hangs_in_the_air(name):
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    root, _L = mobile.build(C.CLASSES[name])
+    rows = [(n.name, g.xform(n.shape, W)) for n, _u, W, *_ in g.walk(root) if isinstance(n, g.Part)]
+    loose = []
+    for what, on in HELD:
+        to = [s for n, s in rows if n.startswith(on)]
+        for s in (s for n, s in rows if n == what):
+            d = min(BRepExtrema_DistShapeShape(s, t).Value() for t in to)
+            if d > 0.5:
+                loose.append((what, on, round(d, 1)))
+    assert loose == []
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_the_ropes_go_free_through_the_boom_head(name):
+    """The falls on the boom's side of the head sheaves, plumb at any luff, and the lead rope over the sheaves."""
+    c = C.CLASSES[name]
+    root, L = mobile.build(c)
+    spec = mobile_upper.Boom(c, L, mobile_carrier.look(c)).spec
+    head = next(g.xform(n.shape, W) for n, _u, W, *_ in g.walk(root) if isinstance(n, g.Part) and n.name == "BOOM HEAD")
+    x, _y, z = L.pts["sheave"]
+    r, hit = spec.head_r, []
+    for k in range(spec.heads):
+        y = (k - (spec.heads - 1) / 2) * spec.head_pitch
+        ropes = [((x, y, z + r), (-1.0, 0.0, 0.0), "lead")]
+        for deg in (3, 10, 25, 45, 60, 82):
+            a = np.radians(deg)
+            ropes.append(((x - r * np.cos(a), y, z + r * np.sin(a)), (-np.sin(a), 0.0, -np.cos(a)), deg))
+        for at, way, what in ropes:
+            v = g.volume(g.common(head, g.cyl(spec.rope_d / 2, 1500.0, tuple(map(float, at)), tuple(map(float, way)))))
+            if v > 1.0:
+                hit.append((k, what, round(v)))
+    assert hit == []
+
+
+@pytest.mark.parametrize("start, up", [("AT-40", {"rated": 171}), ("AT-40", {"L0": 10200, "wheel_r": 450, "cw_x": 2270})])
+def test_the_boom_rest_finds_its_place(start, up):
+    root, _L = mobile.build(P.to_class("AT", dict(P.of_class(start), **up), "MADE"))
+    assert names(root)["BOOM REST"] == 1
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_the_light_crane_is_as_big_with_few_triangles(name):
     from test_lifting_hooks import mesh

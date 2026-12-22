@@ -2,9 +2,8 @@
 
 OpenCascade writes every point, direction and vector once per use and every number with 17 digits. Here equal ones are
 written once, numbers are rounded far below OpenCascade's own tolerance (a point to 1e-9 mm, a direction to 1e-14)
-and the entities
-are numbered again: the same solids, faces, names and colours in a little over half the bytes. Plain text work on what
-OpenCascade writes (one entity after the other, ``#12 = NAME(…);``, long ones over several lines); a file that looks
+and the entities are numbered again: the same solids, faces, names and colours in about two thirds of the bytes. Plain
+text work on what OpenCascade writes (one entity after the other, ``#12 = NAME(…);``, long ones over several lines); a file that looks
 different is left as it is."""
 
 from __future__ import annotations

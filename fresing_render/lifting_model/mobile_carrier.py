@@ -190,6 +190,9 @@ def axles(car: Asm, c, p, light: bool) -> None:
         beam.append(g.cyl(0.030 * r, 2 * ya, (xr, -ya, zr), (0, 1, 0)))
         for sy in (-1, 1):
             beam.append(g.beam((0, sy * (ya - 15), r), (xr + 0.03 * r, sy * (ya - 15), zr), 30.0, 0.09 * r))
+    under = p["deck"] - 520.0                                       # two suspension struts up to the frame
+    if under - r > 60.0 and not light:
+        beam += [g.cyl(min(0.11 * r, 0.3 * frame_half(c)), under - r, (0, sy * 0.62 * frame_half(c), r)) for sy in (-1, 1)]
     ax = Part("STEERED AXLE", K.one(*beam), K.CARRIER_GREY)
     for x in p["axles"]:
         for sy in (1, -1):
@@ -218,6 +221,9 @@ def mudguards(car: Asm, c, p, light: bool) -> None:
     if not light:                                                  # a flanged outer edge
         lip = [P(ri - 14.0, -a), ("arc", P(ri - 14.0, 0.0), P(ri - 14.0, a)), P(ri + 4, a), ("arc", P(ri + 4, 0.0), P(ri + 4, -a))]
         shape = g.fuse(shape, D.across(lip, W / 2 - 8.0, W / 2))
+        y0, z1 = frame_half(c), p["deck"] - PLATE - 6.0 - r          # its stay on the frame's side
+        if z1 > ro + 10.0:
+            shape = g.fuse(shape, g.box(-32.0, y0, ro - 6.0, 64.0, W / 2 - tw + 10.0 - y0, z1 - ro + 6.0))
     part = Part("MUDGUARD", shape, D.BLACK)
     for x in xs:
         for sy in (1, -1):
@@ -516,7 +522,7 @@ def _cab_inside(car, q, belt, door0, lk, t) -> None:
     xd = x1 - 330.0
     yd = y1 - 0.27 * wide if lk.wide_cab else 0.5 * (y0 + y1)
     dash = D.across(D.rounded([(xd, belt - 260.0), (x1 - 110.0, belt - 260.0), (x1 - 110.0, belt - 40.0), (xd + 60.0, belt - 30.0), (xd, belt - 90.0)], 25.0),
-                    y0 + t + 12.0, y1 - t - 12.0)
+                    y0 + t, y1 - t)
     ax = K.unit((-0.62, 0, 0.78))
     c = np.array([xd - 110.0, yd, belt + 25.0])
     ring = g.xform(g.fuse(g.tube(235.0, 210.0, 22.0), g.box(-215, -18, 4, 430, 36, 12), g.box(-18, -215, 4, 36, 430, 12), g.cyl(45.0, 30.0, (0, 0, -8))),
@@ -609,6 +615,14 @@ def bumper(car: Asm, c, p, lk: Look, light: bool) -> None:
     s = D.across(D.rounded([(x0, z0 + 90.0), (front - 60.0, z0), (front, z0 + 60.0), (front, z1 - 40.0), (front - 30.0, z1), (x0, z1)], [5, 40, 40, 20, 20, 5]),
                  -W / 2, W / 2)
     s = trim(s, around(x0 - 400.0, front, -W / 2, W / 2, z0, z1, 170.0))
+    # its two arms, back under the cab to the chassis frame (its front end 750 mm back, 520 mm deep)
+    xf, zf, fh = front - 750.0, p["deck"] - 520.0, frame_half(c)
+    ya, zl = max(60.0, fh - 90.0), max(z1 - 170.0, z0 + 95.0)
+    if zf >= z1 - 6.0:                                              # up to its underside
+        arm = [(x0 + 20.0, zl), (x0 + 20.0, z1 - 6.0), (xf - 10.0, z1 - 6.0), (xf - 10.0, zf), (xf - 150.0, zf), (xf - 150.0, zl + 60.0), (xf - 90.0, zl)]
+    else:                                                           # against its front
+        arm = [(x0 + 20.0, zl), (x0 + 20.0, z1 - 6.0), (xf, z1 - 6.0), (xf, zl)]
+    s = g.fuse(s, *[D.across(arm, y, y + 30.0) for y in (ya, -ya - 30.0)])
     zc = 0.5 * (z0 + z1) + 20.0
     h = min(0.42 * (z1 - z0), 170.0)
     lamps, cuts = [], []
@@ -629,8 +643,14 @@ def boom_rest(car: Asm, c, p, light: bool) -> None:
     boom, no lips (the boom slews over it)."""
     x0, x1 = p["hood"]
     zb = p["zp"] - c.boom_h / 2 - 8.0
-    x = x0 - 150.0 if x1 - x0 >= 450.0 else None
-    if x is None or not any(a < x - 90 and x + 90 < b for a, b in p["deck_spans"]) or x - 100.0 < p["swing"]:
+    # right behind the bonnet (without one: the cab), else as far back as the deck between the outrigger boxes and the
+    # upper works' swing leave room
+    x = (x0 if x1 - x0 >= 450.0 else x1) - 150.0
+    while not any(a < x - 90 and x + 90 < b for a, b in p["deck_spans"]):
+        x -= 25.0
+        if x - 100.0 < p["swing"]:
+            return
+    if x - 100.0 < p["swing"]:
         return
     deck = p["deck"]
     hw = min(0.36 * c.boom_w, 330.0)

@@ -143,7 +143,7 @@ def houses(sup: Asm, c, L, f: dict, lk: Look, light: bool) -> None:
     K.put(sup, Part("CAB MOUNT", feet, D.BLACK))
     if not light:
         lamp = D.work_lamp(120.0)
-        for y in ((-0.30, 0.30) if lk.size < 2 else (-0.34, 0.0, 0.34)):
+        for y in ((-0.30, 0.30) if lk.size < 2 else (-0.34, 0.34)):      # beside the roof window
             for q in lamp:
                 K.put(sup, q, M @ g.T(0.78 * clen, y * cw, ch))
     # the tank behind the cab
@@ -499,7 +499,8 @@ def _jib(a: Asm, c, B: Boom, rings: list, light: bool) -> None:
         cheeks = [g.fuse(D.across(D.hull((x, z), 0.45 * rs, (x + rs + 20.0, z), 0.8 * rs), yy, yy + 14.0),) for yy in (y - 40.0, y + 26.0)]
         cheeks = [g.common(q, g.box(x - 2 * rs, y - 200, z - 2 * rs, B.xp + a0 - 30.0 - x + 2 * rs, 400, 4 * rs)) for q in cheeks]
         pin = g.cyl(0.13 * rs, 80.0, (x, y - 40.0, z), (0, 1, 0))
-        K.put(sub, Part("FOLDING JIB HEAD", K.one(cheeks[0], pin, cheeks[1]), K.BOOM_YELLOW))
+        foot = g.box(B.xp + a0 - 44.0, y - 60.0, z - e + 4.0, 14.0, 120.0, 2 * e - 8.0)      # over the end frame's window
+        K.put(sub, Part("FOLDING JIB HEAD", K.one(foot, cheeks[0], pin, cheeks[1]), K.BOOM_YELLOW))
         sh = H.sheave_shape(0.84 * rs, 0.10 * rs, 44.0, 0.13 * rs + 0.5, 0)
         K.put(sub, Part("HEAD SHEAVE", g.xform(sh, g.T(x, y, z) @ H.ABOUT_Y), K.STEEL))
 
@@ -577,6 +578,14 @@ def head(a: Asm, c, L, B: Boom, light: bool) -> None:
     else:
         back = g.prism(section_profile(2 * half, hb, min(0.28 * hb, 0.6 * half), 25.0), B.plate, D._face((xb, 0, zs)))
     xe = xb + B.plate
+    # open for the ropes: the falls on the boom's side go down through it when the boom is up, the lead rope comes along
+    # over the sheaves from behind; what stays is the two sides and, where there is room, a strip along the top
+    ys, zt = (s.heads - 1) / 2 * s.head_pitch + 1.2 * d, zs + s.head_r + 3.0 * d
+    if zs + hb / 2 - zt < 35.0:
+        ys = min(ys, w / 2 - c.wall - 12.0)
+        zt = zs + hb
+    ys = min(ys, gi - 3.0)
+    back = g.cut(back, g.box(xb - 5.0, -ys, zs - hb, B.plate + 10.0, 2 * ys, zt - zs + hb))
     ro = max(0.56 * rs, 0.30 * h)
     tie = (xs + (rs + 48.0) * math.cos(math.radians(24)), zs + (rs + 48.0) * math.sin(math.radians(24)))
     rt = max(12.0, 0.055 * rs)
