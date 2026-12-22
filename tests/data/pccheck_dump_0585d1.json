@@ -2506,6 +2506,22 @@
    "code": "c9112e6b41bf16a7"
   },
   {
+   "id": "web3d.lifting",
+   "title": "Web 3D model: the lifting gear on the page – slings round a beam, the spreader, its legs, the link",
+   "since": "0.2.625",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0735: the box beam of test_wrap.step on two web slings under the built-in spreader beam SB-10, hung on an AT-40 (the set-up of lifting.wrap_spreader), saved as a web 3D model: all six pieces between hook and beam are on the page, at 0 / 25 / 50 / 75 / 100 % of the slider 'Swing the beam' within 1 mm of the app; opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_lifting",
+   "code": "2d8880f2ab456c4f"
+  },
+  {
    "id": "web3d.explode",
    "title": "Web 3D model: exploded views as sliders",
    "since": "0.2.420",
@@ -2680,6 +2696,22 @@
    "limit": 0.0,
    "fn": "scene_hall_floor",
    "code": "310b07430a2dff3b"
+  },
+  {
+   "id": "scene.outdoor_look",
+   "title": "Outdoors: open ground, a real ship, a quay in use",
+   "since": "0.2.625",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); then Look: Plain gives the shapes of before",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_outdoor_look",
+   "code": "fc2482de94be9c64"
   },
   {
    "id": "scene.props",
@@ -4978,6 +5010,38 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.presets",
+   "title": "Surroundings maker: a ready-made hall, saved, used again and saved as an environment",
+   "since": "0.2.625",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, the project left as it was; the hall rendered small from inside (processor, draft): judge a large hall with columns along its walls, the mill in the middle under rows of lamps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_presets",
+   "code": "6ab9fd73f230d7e4"
+  },
+  {
+   "id": "maker.buildings",
+   "title": "Surroundings maker: buildings and a yard on the ground, one moved",
+   "since": "0.2.626",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only its light form is worked out), put down and moved back (walls, aprons and ground made once each); every building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge the buildings level on the hill, the grass up to their gravel strips, the dark yard with no grass in it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_buildings",
+   "code": "70f586a3a578b783"
+  },
+  {
    "id": "maker.without_model",
    "title": "Surroundings maker without a model: the place first, the machine later",
    "since": "0.2.577",
@@ -4991,7 +5055,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_without_model",
-   "code": "d30807427b2c1fca"
+   "code": "f7f22ccc7ca9e67b"
   },
   {
    "id": "maker.terrain_photo",
@@ -5806,6 +5870,24 @@
    "code": "e7717a1f0159c339"
   },
   {
+   "id": "heavy.move_building",
+   "title": "Big machine: a building on the ground dragged and put down",
+   "since": "0.2.626",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "A 160 m ground with hills and a hall, an office and a store on it made round the 3,000-part machine; the store dragged 60 steps (only its light form is worked out) and put down five times – its walls, door, apron and the ground under it made once each time",
+   "expected": 60,
+   "shows": "Whether moving a building stays quick with a big model in the project: a step of the drag (the aim: a few ms at most, whatever the model) and the release (about 0.2 s on the 4-core test machine)",
+   "not_shown": "The drag in the window itself (what the graphics card draws), your own workshops",
+   "limit": 0.0,
+   "fn": "heavy_move_building",
+   "code": "b6829c69c29a8784"
+  },
+  {
    "id": "heavy.maker_crane",
    "title": "Big machine: an overhead crane in the workshop round it follows the hall",
    "since": "0.2.622",
@@ -6463,6 +6545,7 @@
   "_lost_views",
   "_mean_light",
   "_mill_scene",
+  "_move_store",
   "_ob",
   "_ob_v",
   "_own_time_test",
@@ -6636,6 +6719,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_buildings",
   "maker_crane",
   "maker_doors",
   "maker_kept",
@@ -6643,6 +6727,7 @@
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
+  "maker_presets",
   "maker_terrain",
   "maker_terrain_photo",
   "maker_water_line",
@@ -6737,6 +6822,7 @@
   "scene_hall_floor",
   "scene_looks",
   "scene_ocean_types",
+  "scene_outdoor_look",
   "scene_props",
   "scene_render_view",
   "scene_render_view_window",
@@ -6802,6 +6888,7 @@
   "web3d_export",
   "web3d_film",
   "web3d_lead_motions",
+  "web3d_lifting",
   "web3d_milling",
   "web3d_moving",
   "web3d_multi_lift",
@@ -6971,6 +7058,7 @@
    "outputs.customer",
    "web3d.lead_motions",
    "web3d.multi_lift",
+   "web3d.lifting",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -6982,6 +7070,7 @@
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
+   "scene.outdoor_look",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -7119,6 +7208,8 @@
    "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.presets",
+   "maker.buildings",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
@@ -7168,6 +7259,7 @@
    "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
+   "heavy.move_building",
    "heavy.maker_crane",
    "heavy.crane_drag"
   ],
@@ -7299,6 +7391,9 @@
     "own.import"
    ],
    "heavy.maker_workshop": [
+    "heavy.import"
+   ],
+   "heavy.move_building": [
     "heavy.import"
    ],
    "heavy.maker_crane": [
@@ -7466,6 +7561,7 @@
     "outputs.customer",
     "web3d.lead_motions",
     "web3d.multi_lift",
+    "web3d.lifting",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -7477,6 +7573,7 @@
     "scene.vessel_work",
     "scene.hall",
     "scene.hall_floor",
+    "scene.outdoor_look",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -7614,6 +7711,8 @@
     "maker.crane",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.presets",
+    "maker.buildings",
     "maker.without_model",
     "maker.terrain_photo",
     "scene.plants",
@@ -7663,6 +7762,7 @@
     "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
+    "heavy.move_building",
     "heavy.maker_crane",
     "heavy.crane_drag"
    ],
@@ -7690,6 +7790,7 @@
     "tour.vessel_type",
     "tour.fine_sea",
     "tour.weather",
+    "tour.outdoor_look",
     "tour.weather_step",
     "tour.start_scene",
     "tour.night",
@@ -7708,9 +7809,11 @@
     "tour.outdoor_plants_tab",
     "tour.roads",
     "tour.water_bodies",
+    "tour.outdoor_buildings",
     "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
+    "tour.maker_hall",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -7784,6 +7887,7 @@
     "tour.lifting_sling_table",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
+    "tour.lifting_page",
     "tour.multi_lift_film",
     "tour.lifting_wrap_across",
     "tour.lifting_multi_window",
@@ -8066,6 +8170,7 @@
    "outputs.customer",
    "web3d.lead_motions",
    "web3d.multi_lift",
+   "web3d.lifting",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -8077,6 +8182,7 @@
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
+   "scene.outdoor_look",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -8214,6 +8320,8 @@
    "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.presets",
+   "maker.buildings",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",

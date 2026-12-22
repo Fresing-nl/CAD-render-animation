@@ -63,8 +63,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0
-          filter: blob:none            # the whole history; the file contents come when a train is built (merge_train.make_whole)
+          fetch-depth: 0               # the whole history WITH the file contents: never a filter (task 0792)
           token: ${{ steps.app.outputs.token }}
 
       - uses: actions/setup-python@v7

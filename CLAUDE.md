@@ -462,6 +462,11 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
 fresing_render/            the Blender extension (Python package)
   core/                    no Blender: fasteners (DIN/ISO names), rules, RAL table, materials, size presets, templates,
                            surroundings.py (layouts of the sea, deck, quay, halls; props for scale),
+                           ship_hull.py (task 0638: ONE invented work vessel – ``Hull(length, beam, depth, freeboard, stern_x,
+                           y, z, bow)``: skin, decks, house, foredeck gear, ``outline`` = the waterline, ``half_beam``; the
+                           vessel deck, the vessel at the quay, later the drydock),
+                           open_ground.py (task 0638: the ground to the horizon – a mesh with a hole where the terrain lies,
+                           its border's heights met, lower under a workshop, hills at the rim –, rows of trees),
                            studio.py (light looks, light in words, blur and turntable numbers),
                            sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
                            = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
@@ -619,6 +624,9 @@ fresing_render/            the Blender extension (Python package)
                            settings_pages.py (task 0585f: the Fresing Settings window's ``Page`` (key, title, icon,
                            order, gap) and ``Section`` (page, key, order, draw(layout, context, prefs), gap), ``ordered``,
                            ``problems`` = two keys / one order twice / an unknown page / a bad gap in plain words)
+                           geo.py / sun.py (task 0801: a real place – ``read_place`` (a pasted link / typed coordinates → ok,
+                           "ask" or a refusal, never a guess), ``Local`` = lat / lon ↔ the scene's metres (+y true north);
+                           the sun for a date, clock time and place; tasks/0801/PLACE-API.md)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
@@ -652,6 +660,11 @@ fresing_render/            the Blender extension (Python package)
                            shot_rules.py (task 0784, study 0596: the rules of a good picture S1–S9 as numbers – ``propose`` = three
                            ``Shot``s for a ``Model``, ``check`` / ``check_framing`` = the broken rules, ``differ`` = two views
                            alike or not, ``Taste``, pacing; no AI)
+                           geotiff.py (task 0802: heights and land cover of a real place from big free files – ``Request`` says which
+                           bytes it needs (``needs`` / ``feed``, never the network itself), ``Heights`` / ``Cover`` = the pieces on an
+                           ``Area``'s points without seams, holes filled and counted, ``put_on`` a terrain; PNG height tiles; every
+                           other kind of file refused in words; hand-over note tasks/0802/HEIGHT-API.md; its test files are
+                           written by rasterio: tools/make_test_geotiff.py, by hand)
                            bodies.py (task 0760: a part of several bodies split into parts – which parts split
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
@@ -683,6 +696,10 @@ fresing_render/            the Blender extension (Python package)
                            `_common` and the standard library at its top (props.py imports the registry)
     reimport.py            model update to a new STEP revision, keeping all work
     render.py world.py cameras.py materials.py   (cameras.py: views, blur, sharp spot, turntable camera)
+    outdoor_looks.py       task 0638: the materials of the open ground, the ship and the quay in use (KEYS), the haze (a node
+                           group: Cycles sends the ray on with Ray Portal, EEVEE has a twin), POROUS for the wet look;
+                           ``surroundings.wanted`` = "GROUND" under Sky / a 360° photo not picked, ``env_look`` Real / Plain
+                           (unset = an older project = plain; ``props._background_changed`` sets Real with a click)
     surroundings.py        surroundings and props: meshes, procedural materials (hall cut-away), sea waves, photo ground
     turntable.py           one-click turntable: camera, saved scene and animation "Turntable"
     sea_settings.py ui_sea.py ops_sea.py  task 0402: ``scene.fresing.sea`` (``props.FRSea``: ocean type + controls;
@@ -753,6 +770,17 @@ fresing_render/            the Blender extension (Python package)
                            values kept, limits follow), a new shape (kind, gate style, hand) makes it again; roller curtain
                            and sectional panels move by Geometry Nodes ("FR door roll" / "FR door panels") from ONE
                            simple-expression driver on the joint; `set_choices` = the page's hand / style / swing / hood
+    maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
+    ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
+    ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
+                           and takes the machine along; `set_up_test` = tour set outdoor_buildings, PC checks maker.buildings +
+                           heavy.move_building; the page = Outdoor's step 8 Buildings; aprons' and yards' looks in
+                           maker_looks_yards.py (`maker_workshop.PART_LOOKS`: a part's own look BEFORE its object stands – a
+                           slot added later costs a second whole update, ~1.6 s at 25k objects)
+    maker_site_view.py     task 0630b: a building moved by hand with no button first (tasks/0756/MOVE.md): hover outline
+                           (`frmaker.hover`, Window keymap), press-drag (`frmaker.grab`, 3D View) → `Hold` = the light form only
+                           (core/site_move.py: catching, typed numbers, red on overlap), R turns, the release = `maker_site.move`,
+                           one undo step; the Workshop tab's Pick holds a whole building through the same `Hold`
     registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
@@ -1098,6 +1126,10 @@ fresing_render/            the Blender extension (Python package)
                            is a COPY of a Cycles scene (switching an engine froze the real app); ops_web3d.py (Export…,
                            progress, Cancel), ui_web3d.py (5 Scene & Render > Web 3D model); viewer: fresing_render/web/
                            (model-viewer 4.4.0, Apache-2.0); site: "Turn it yourself" -> model/index.html.
+                           **The app's own objects on the page (task 0735):** a module says ``WEB_PARTS = web_objects`` (``fn(scene)``
+                           -> its mesh objects; hidden ones are dropped by ``web3d.objects``) and, for what cannot go along,
+                           ``WEB_LEFT = web_left_out`` (-> texts for the line under Export…) – found by name, no list to edit;
+                           a mesh with two levels of detail (``fr_lod``) goes along as one level (``web3d_drawn.one_level``)
                            web3d_film.py (task 0252): the **Film** – the built Animation camera read in `Job._motion`'s
                            pass through the frames (place, turn, fov from `calc_matrix_camera`), the video's cuts, and
                            with the export's tick boxes its captions, labels (point in its part's glTF node) and title /
@@ -2426,6 +2458,9 @@ the release → Delete); the next run on `main` publishes it again.
   (15 Dec 2026 evening: branch runs 75 – 110 min while `main`'s 145 jobs started within seconds). Judge GitHub's limit
   only by jobs nothing of ours holds back (`ci_precheck.never_held`, single jobs). Jobs waiting on `needs` are not
   listed at all until their needs are done.
+- `cameras.add_camera` fits a camera's far clip to the machine (at least 100 m): on the maker's terrain a small machine's
+  camera cut buildings off behind a slanting line (task 0630b; it looked like broken walls). `surroundings.fix_clip` now
+  counts the terrain; it runs when a camera is added and when a terrain is made or grown.
 - **A speed check is written steady (task 0745).** A test piece runs four pytest workers (and their helper programs) on
   four cores of a runner that may be a slower processor, so the clock time of the same work swung 2 x: `main` went red
   on the drum's wind speed (1.64 s against 1.5 s) while the code was as quick as on 4 Dec (0.84 s), and a plan's 0.46 ms
@@ -2449,5 +2484,7 @@ the release → Delete); the next run on `main` publishes it again.
 - **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
   missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
   refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
-  2026 merge train steps died so for hours, at the third or the sixth task. `merge_train.make_whole` fetches the rest before a train is built
-  (~30 s), and a merge git gives up on sends nobody back.
+  2026 merge train steps died so for hours, at the third or the sixth task. Fetching
+  the rest afterwards is no cure: `git fetch --refetch` takes only the branches that moved since the clone, when any did
+  (the second train died of that). The train's checkout has no filter (~15 s more), and a merge git gives up on sends
+  nobody back.

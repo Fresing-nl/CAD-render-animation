@@ -5,6 +5,69 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.626 – 22 Dec 2026 – Buildings on the ground: drag them where you want them (0630b) · Lifting gear with shackled drops: some sets now get a lower rating (0812)
+
+### Buildings on the ground: drag them where you want them (task 0630b)
+
+- **Surroundings maker, Outdoor, step 8 Buildings**: put a shed, a store, a hall or an office on the ground round the
+  machine. Each gets its own level ground, a gravel strip along its walls and a sloped apron before every outside door.
+- **Move a building without a button first**: press on it in the window's view and drag. A light form follows the
+  mouse, **R** turns it, a typed number is an exact distance; when you let go the building and its ground are made
+  there. Ctrl+Z puts both back at once. The same drag works on the Workshop tab.
+- The building your machine stands in takes the machine along; its floor always stays at 0.
+- **Fit to the ground** finds the floor height that needs the least digging, and says how much earth that is.
+- **Draw yard** (More): concrete, asphalt or gravel, sloped a little, meeting the doors' aprons.
+
+### Lifting gear with shackled drops: some sets now get a lower rating (task 0812)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a set with **three or more** slings that hang through a shackle (or a hook, a
+  swivel, a hoist) from a spreader or a ring now gets a **lower rating** than before. A stiff load can hang on two of its
+  slings, so two of them must be able to carry it. The app already counted so for slings hung straight on the
+  spreader or ring, but a shackle on top made it count a third or a quarter of the load per sling – and from a ring it
+  forgot the slings' angle too. Example: four 1 t slings on shackles under a spreader read 4 t and now read 2 t; four
+  from a ring at 45° read 4 t and now read 1.41 t.
+- The shackles, hooks and rings in such a drop now count the same share as its sling.
+- **The plan's C4 rows** for three or more slings under a spreader, or three or more slings round a part, count the
+  same way: two carry. Their use % can be higher than before, and matches the gear window and the sheet.
+- **Check your plans again** when they use such a set: a lift that was green can now be amber or red. A load already on
+  the hook with such drops shows the red line "… Hang on the hook again": press it once to get the new numbers.
+
+## 0.2.625 – 22 Dec 2026 – Workshops: save as environment, and a tour stop (0625d) · Outdoors as a real place (0638) · The lifting gear on the 3D page (0735) · Cranes step: small points (0748)
+
+### Workshops: save as environment, and a tour stop (task 0625d)
+
+On the Surroundings maker's Workshop tab (More, 10 Building), **Save as environment…** puts your hall in the
+Environments list, so others can set it round their machine without using the maker.
+The test tour now shows **A ready-made hall**, and the user guide has a section on ready-made and saved workshops.
+
+### Outdoors as a real place (task 0638)
+
+- **5 Scene & Render > Background & surroundings**: a new row **Look: Real / Plain** for the outdoor backgrounds. New
+  projects start on Real; a project made before keeps its look until you pick a background again or press Real.
+- **Sky**: a gravel pad under the machine, grass, fields and trees to a hazy horizon instead of a grey plane. A terrain
+  of the Outdoor tab and a workshop keep their place.
+- **Vessel deck**: a real ship under the deck, with a bow, a stern, a house and red paint below the waterline.
+- **Quayside**: used concrete, a vessel moored alongside, land behind the quay; the shed no longer stands in the
+  camera's way.
+
+### The lifting gear on the 3D page (task 0735)
+
+- **5 Scene & Render > Web 3D model**: a lift sent as a 3D page now shows everything between the hook and the load –
+  shackles, chain and wire rope legs, slings round a part in the colour of their capacity, spreaders, your own lifting
+  gear. Before, the load hung in the air.
+- They move with the crane: the sliders of **Motions**, the exploded views, the animation and the **Film**.
+- What is hidden in the app stays off the page. What the page cannot show (the slings of a lift with more than one
+  crane, which the app does not draw) is named in the line under Export….
+
+### Cranes step: small points (task 0748)
+
+- **Girders** has its own row.
+- The notice about lamps hanging in a crane's way is shown whole, once, with a **Set it** button.
+- **Lift and move** pressed again makes that crane's motion again instead of adding "Lift and move 2, 3 …"; a motion you
+  changed yourself is kept.
+- **Play** and a slider under the button move the crane in the Surroundings maker's own view.
+- With two cranes on one runway, a sentence says when the motion would run into the other one.
+
 ## 0.2.624 – 22 Dec 2026 – The Lay line window: name the stations in order, the cable follows (0532e) · Updates from any address (0790)
 
 ### The Lay line window: name the stations in order, the cable follows (task 0532e)

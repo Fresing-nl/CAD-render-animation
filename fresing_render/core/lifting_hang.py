@@ -542,8 +542,8 @@ def checks(h: Hang, mass: float, leg_wll: float | None = None, shackle_wll: floa
         out.append(lifting.wll_use(mass * G, spreader_wll, item="spreader", limits=limits))
         for lg in h.legs:
             if not lg.at_hook:
-                out.append(lifting.wll_use(lg.force, leg_wll, item=f"sling leg {lg.name}", angle=lg.angle,
-                                           limits=limits))
+                out.append(lifting.wll_use(design_force(h, lg, mass, mode), leg_wll, item=f"sling leg {lg.name}",
+                                           angle=lg.angle, limits=limits))
     if shackle_wll is not None:
         for lg in h.legs:
             if spread and lg.at_hook:
@@ -555,7 +555,8 @@ def checks(h: Hang, mass: float, leg_wll: float | None = None, shackle_wll: floa
 
 def design_force(h: Hang, lg: LegResult, mass: float, mode: str = "rigid") -> float:
     """The force a leg (and its shackle) is planned for: its own force; on a 3- or 4-leg set to the hook the C3
-    rule's (``rigid``: two legs carry, T = (W/2)·L/h; ``equalised``: W/n·L/h; ``dnv``: x 1.25)."""
+    rule's (``rigid``: two legs carry, T = (W/2)·L/h; ``equalised``: W/n·L/h; ``dnv``: x 1.25). Task 0812: with three or more drops below a spreader two of them carry (W/2·L/h, never less
+    than its own force) – as the set's rating counts them (``lifting_set.rate``), whatever ``mode`` says."""
     hook_legs = [x for x in h.legs if x.at_hook]
     if lg.at_hook and len(hook_legs) in (3, 4) and len(h.poses) == 1:
         dz = float(h.hook[2] - lg.bottom[2])
@@ -565,4 +566,9 @@ def design_force(h: Hang, lg: LegResult, mass: float, mode: str = "rigid") -> fl
                 return mass * G / 2.0 * L / dz
             share = mass * G / len(hook_legs) * L / dz
             return share * (lifting.SKEW_FACTOR_DNV if mode == "dnv" else 1.0)
+    drops = [x for x in h.legs if not x.at_hook]
+    if not lg.at_hook and len(h.poses) > 1 and len(drops) >= 3:
+        dz = float(lg.top[2] - lg.bottom[2])
+        if dz > 0:
+            return max(lg.force, mass * G / 2.0 * float(np.linalg.norm(lg.top - lg.bottom)) / dz)
     return lg.force

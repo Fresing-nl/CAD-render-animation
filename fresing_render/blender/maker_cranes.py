@@ -23,15 +23,17 @@ largest door, on the floor, to over the machine's middle at its top + 0.5 m, the
 from __future__ import annotations
 
 import json
+import re
 import time
 
 import bpy
 from bpy.app.handlers import persistent
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from ..core import workshop as W
 from ..core import workshop_crane as C
 from ..core import workshop_runway as R
+from . import joints, lead_motions
 from . import maker_workshop as MW
 from . import workshop_crane as WC
 
@@ -406,18 +408,18 @@ def lift_points(scene, cid: str) -> tuple:
     """(pick, place, words) of *Lift and move* for the crane ``cid``: the pick on the floor just inside its room's
     largest door (no door: the runway's near end, under the crane), the place PLACE_ABOVE over the machine's middle at
     its top (no machine: the middle of the bridge's area, on the floor). ``words`` says what was taken."""
-    from mathutils import Vector
     p = next((q for q in placed(scene) if q.id == cid), None)
     if p is None or not p.made:
         raise MW.WorkshopError(f"There is no crane \"{cid}\" standing in this workshop.")
     ws = MW.get(scene)
     door = _largest_door(ws, p.room) if ws is not None else None
+    floor = W.room_level(ws, p.room) if ws is not None else 0.0      # task 0630b: its building's floor
     if door is not None:
-        pick = Vector((door[1][0], door[1][1], 0.0))
+        pick = Vector((door[1][0], door[1][1], floor))
         said = ["from the largest door"]
     else:
         a = p.area
-        pick = Vector(((a[0][0] + a[3][0]) / 2.0, (a[0][1] + a[3][1]) / 2.0, 0.0))
+        pick = Vector(((a[0][0] + a[3][0]) / 2.0, (a[0][1] + a[3][1]) / 2.0, floor))
         said = ["from the runway's near end (the room has no door)"]
     box = _machine_box(scene)
     if box is not None:
@@ -426,15 +428,117 @@ def lift_points(scene, cid: str) -> tuple:
         said.append("to over the machine")
     else:
         a = p.area
-        place = Vector((sum(x for x, _ in a) / 4.0, sum(y for _, y in a) / 4.0, 0.0))
+        place = Vector((sum(x for x, _ in a) / 4.0, sum(y for _, y in a) / 4.0, floor))
         said.append("to the middle of the hall (no machine in the project)")
     return pick, place, " ".join(said)
 
 
+# ------------------------------------------------------------------- task 0748: one motion a crane, Play, two cranes
+
+LIFT_NAME = re.compile(rf"^{WC.LIFT_AND_MOVE}( \d+| – .*)?$")   # the names the button gives (older ones: "… 2")
+_MADE: list = []                    # what this session's button made (``_print``): a motion still like that is ours
+
+
+def _rows(rows) -> tuple:
+    return tuple((r.joint, float(r.v0), float(r.v1), float(r.start), float(r.end), str(r.easing), int(r.stage))
+                 for r in rows)
+
+
+def _print(lm) -> tuple:
+    """Everything of a lead motion the user can change."""
+    return (lm.name, round(float(lm.seconds), 4), lm.description,
+            tuple((x.name, round(float(x.at), 3)) for x in lm.stops),
+            tuple((r.kind, r.joint, round(float(r.v0), 4), round(float(r.v1), 4), round(float(r.start), 3),
+                   round(float(r.end), 3), r.easing, int(r.stage)) for r in lm.rows))
+
+
+def _as_made(lm, rows) -> bool:
+    """Whether ``lm`` is still as the button made it: made in this session and untouched, or (another session) just
+    what the button would make now."""
+    if _print(lm) in _MADE:
+        return True
+    if (not LIFT_NAME.match(lm.name) or abs(lm.seconds - 12.0) > 1e-4 or lm.description != WC.LIFT_WORDS
+            or len(lm.stops) or len(lm.rows) != len(rows)):
+        return False
+    for r, want in zip(lm.rows, _rows(rows)):
+        have = (r.joint, r.v0, r.v1, r.start, r.end, r.easing, r.stage)
+        if (have[0], have[5], have[6]) != (want[0], want[5], want[6]) or r.kind == "LEAD":
+            return False
+        if any(abs(have[k] - want[k]) > 1e-4 for k in (1, 2, 3, 4)):
+            return False
+    return True
+
+
+def motions_of(scene, cid: str) -> list:
+    """The *Lift and move* motions of the crane ``cid``, found from their joints: every row drives one of this crane's
+    three joints, and the name is (still) the button's."""
+    root = roots(scene).get(cid)
+    if root is None:
+        return []
+    names = set()
+    for key in ("bridge", "trolley", "hoist"):
+        j = WC.joint(scene, root, key)
+        if j is None:
+            return []
+        names.add(j.name)
+    return [lm for lm in scene.fresing.lead_motions
+            if lm.name.startswith(WC.LIFT_AND_MOVE) and not lm.made_by and len(lm.rows)
+            and all(r.joint in names for r in lm.rows)]
+
+
+def motion_of(scene, cid: str):
+    """(index, lead motion) the page's Play row drives: the newest of ``motions_of``; (-1, None) without one."""
+    got = motions_of(scene, cid)
+    if not got:
+        return -1, None
+    lm = got[-1]
+    return next(i for i, x in enumerate(scene.fresing.lead_motions) if x == lm), lm
+
+
+def _span(scene, root) -> tuple:
+    """(where the bridge's middle stands at value 0, the runway's direction, half a bridge's room along it) in the
+    world."""
+    c = WC.crane_of(root)
+    s = C.sizes(c)
+    m = root.matrix_world
+    return (m @ Vector((s.park, 0.0, 0.0)), (m.to_3x3() @ Vector((1.0, 0.0, 0.0))).normalized(),
+            s.ec_len / 2.0 + 0.6 * s.buffer_d)
+
+
+def crash_line(scene, cid: str) -> str:
+    """One sentence when the crane's *Lift and move* drives its bridge into the other crane of its runway, as that one
+    stands now (two cranes share a runway and the motion moves only its own); "" otherwise."""
+    _i, lm = motion_of(scene, cid)
+    root = roots(scene).get(cid)
+    if lm is None or root is None:
+        return ""
+    runway = cid.split(".")[0]
+    others = [(k, r) for k, r in roots(scene).items() if k != cid and k.split(".")[0] == runway]
+    if not others:
+        return ""
+    bridge = WC.joint(scene, root, "bridge")
+    ends = [v for r in lm.rows if bridge is not None and r.joint == bridge.name for v in (r.v0, r.v1)]
+    if not ends:
+        return ""
+    zero, along, half = _span(scene, root)
+    lo, hi = min(ends), max(ends)
+    for _k, other in others:
+        j = WC.joint(scene, other, "bridge")
+        if j is None:
+            continue
+        z2, a2, half2 = _span(scene, other)
+        at = (z2 + a2 * joints.get_value(j) - zero).dot(along)
+        if lo - (half + half2) + 1e-3 < at < hi + (half + half2) - 1e-3:
+            name = WC.crane_of(other).name
+            return f"Played now, it runs into \"{name}\": set that crane's Bridge joint back to 0 first."
+    return ""
+
+
 def lift_and_move(scene, cid: str = ""):
     """0617's *Lift and move* on the workshop crane ``cid`` (or the picked one, or the only one): the hook goes up from
-    just inside the room's largest door, travels at its highest and comes down over the machine. Returns (the lead
-    motion, words)."""
+    just inside the room's largest door, travels at its highest and comes down over the machine. One motion a crane
+    (task 0748): pressed again it is made again, unless the user changed it – then it is kept and a new one made.
+    Returns (the lead motion, words)."""
     if not cid:
         cid = picked(scene)[0]
     if not cid:
@@ -448,8 +552,27 @@ def lift_and_move(scene, cid: str = ""):
         raise MW.WorkshopError(f"The crane \"{cid}\" is not made yet – see the problems under the crane.")
     pick, place, words = lift_points(scene, cid)
     bpy.context.view_layer.update()
-    lm = WC.lift_and_move(scene, root, pick, place, clear=0.0)
+    rows = WC.lift_rows(scene, root, pick, place, clear=0.0)
+    name = f"{WC.LIFT_AND_MOVE} – {WC.crane_of(root).name}"
+    there = motions_of(scene, cid)
+    ours = [x for x in there if _as_made(x, rows)]
+    if ours:
+        lm = ours[-1]
+        lead_motions.set_position(lm, 0.0)               # (its old rows, back to the start)
+        if lm.name != name:
+            lm.name = lead_motions.unique_name(scene, name, skip=lm)
+        lead_motions.set_rows(lm, rows)
+        lm.seconds, lm.description = 12.0, WC.LIFT_WORDS
+        scene.fresing.lead_index = next(i for i, x in enumerate(scene.fresing.lead_motions) if x == lm)
+        lead_motions.settle_windows()
+        words += "; made again"
+    else:
+        lm = lead_motions.add(scene, name, rows, seconds=12.0, description=WC.LIFT_WORDS)
+        if there:
+            words += f"; \"{there[-1].name}\" is not as Lift and move made it, so it is kept"
     lm.position = 0.0
+    _MADE.append(_print(lm))
+    del _MADE[:-50]
     return lm, words
 
 

@@ -465,20 +465,20 @@ def test_queue_names_what_a_hand_made_merge_of_main_lost(repo):
     assert ask(as_merged=True) == 0 and "'mains' is lost" in out[-2] and "QUEUED" in out[-1]
 
 
-def test_a_clone_without_file_contents_is_made_whole_before_a_train(repo, tmp_path):
-    """Task 0792: the workflow's checkout has no file contents; git asked GitHub for them in the middle of a merge and
-    the merge did not start (22 Dec 2026, every step)."""
-    three_tasks(repo)
-    origin = git(repo, "remote", "get-url", "origin")
-    git(origin, "config", "uploadpack.allowFilter", "true")
-    thin = str(tmp_path / "thin")
-    git(str(tmp_path), "clone", "-q", "--filter=blob:none", "file://" + origin, thin)
-    missing = lambda: [x for x in git(thin, "rev-list", "--objects", "--all", "--missing=print").splitlines()
-                       if x.startswith("?")]
-    assert missing()
-    assert mt.make_whole(thin) and not missing()
-    assert not git(thin, "config", "--get-regexp", "promisor|partialclone", check=False)
-    assert mt.make_whole(thin) is False                               # a whole clone: nothing to do
+def test_the_trains_checkout_is_the_whole_repository():
+    """Task 0792: with ``filter: blob:none`` git fetches file contents in the middle of a merge, together with files only
+    the train's own merges hold, GitHub refuses, the merge does not start (22 Dec 2026). A full fetch afterwards
+    (``--refetch``) takes only the branches that moved since the checkout – so it is whole from the start."""
+    wf = open(os.path.join(ROOT, ".github", "workflows", "merge-train.yml"), encoding="utf-8").read()
+    keys = [ln.split("#")[0].strip() for ln in wf.splitlines()]
+    assert "fetch-depth: 0" in keys and not [k for k in keys if k.startswith(("filter:", "sparse-checkout"))]
+
+
+def test_a_log_that_cannot_be_read_is_said():
+    """Task 0792: "no test named in the logs" hid that the train could not read them."""
+    assert mt.unnamed("== a job\nall fine\n") == "no test named in the logs"
+    said = mt.unnamed("(log not available: gh api repos/x/actions/jobs/1/logs: HTTP 403)")
+    assert "could not be read" in said and "HTTP 403" in said
 
 
 def test_a_merge_git_gives_up_on_sends_nobody_back(repo, monkeypatch):
