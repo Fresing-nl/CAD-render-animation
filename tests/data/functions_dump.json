@@ -881,6 +881,7 @@
 "settings.side_look",
 "structure.cleanup",
 "structure.copy",
+"structure.ground_drag",
 "structure.move",
 "structure.paste_across",
 "structure.place",
@@ -2484,6 +2485,37 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Place"
+},
+{
+"id": "structure.ground_drag",
+"title": "Drag a machine, sub-assembly or prop over the ground (press on it and drag): it stands on the terrain, floor, quay or deck under it, upright or leaning with it; Stand on it again",
+"family": "import",
+"panel": "FRESING_PT_place",
+"fold": "",
+"button": "fresing.ground_drag",
+"text": "",
+"prop": "",
+"guide": "ground-drag",
+"tour": [
+"ground_lean",
+"ground_upright"
+],
+"pccheck": [
+"place.ground_drag"
+],
+"lesson": "",
+"since": "0.2.629",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Drag over ground"
 },
 {
 "id": "structure.remove",
@@ -6115,7 +6147,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "0.2.592",
+"changed": "0.2.629",
 "workspaces": [
 "cnc",
 "offshore",

@@ -59,3 +59,7 @@
 - crane Check: Esc after ~9 min takes the check animation away, 0 dangling
 - a second window's workspace: Ctrl+Z inside the Client view on big ship undoes the switch (F4 again)
 - undo suspects done slowly: cnc_air_click, cnc_coolant_click, lead_test, ws_machine: the same both ways; ws_marking / ws_mezzanine: redo brings the thing back, only not picked (page shows defaults)
+- big day 3 (seed 3): all 200 steps, then the test machine ran out of memory in the last save (kernel OOM at 5.1 GB for this app, three big projects open) – not the app;
+  the file saved 20 steps before is whole (Blender writes a new file beside it first). One such app holds 4.7 – 5.2 GB after 80 – 200 steps.
+- F6's first times were taken with Python's profiler on AND a queue render running along: too high. New round: `repro/quiet_times.json`.
+- cnc_rotary_check slowly: the same both ways
