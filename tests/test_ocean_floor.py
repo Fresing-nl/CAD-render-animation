@@ -504,3 +504,17 @@ def test_the_shapes_are_not_saved_but_there_again(bed, scene, tmp_path):        
     bpy.data.libraries.remove(linked[0].library)
     bpy.ops.wm.open_mainfile(filepath=path)
     assert points() == before
+
+
+def test_a_new_project_does_not_work_out_the_world(monkeypatch):
+    """Its floor was switched on with the click's update: 0.6 s of sky at every new project (found by lessoni)."""
+    from fresing_render.blender import sea_settings, world
+    calls = []
+    monkeypatch.setattr(world, "apply", lambda *a, **k: calls.append(a))
+    bpy.ops.wm.read_homefile(use_empty=False)
+    monkeypatch.setattr(sea_settings, "_in_background", lambda: False)               # (as in the app's window)
+    s = bpy.context.scene.fresing
+    live = s.live_update
+    calls.clear()
+    assert sea_settings.new_project() >= 1
+    assert s.sea_floor and s.live_update == live and not calls
