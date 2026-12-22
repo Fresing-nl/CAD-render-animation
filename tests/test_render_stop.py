@@ -8,6 +8,7 @@ Blender as a Python module the timer that took over from the modal operator – 
 """
 
 import os
+import sys
 import subprocess
 
 import numpy as np
@@ -293,7 +294,18 @@ def test_a_folder_that_refuses_sends_it_to_pictures_and_says_so(crane, refusing,
 
 
 @pytest.mark.parametrize("file_type, background", [("PNG", "COLOR"), ("JPEG", "STUDIO"), ("PNG", "TRANSPARENT")])
-def test_save_picture_gives_the_normal_saves_picture(crane, refusing, tmp_path, monkeypatch, file_type, background):
+def test_save_picture_gives_the_normal_saves_picture(request, file_type, background):
+    """Each case in a process of its own: a text (the watermark) drawn again after ``read_factory_settings`` crashes
+    Blender now and then (task 0822: 1 in 3 runs; the app never resets Blender between two pictures)."""
+    if os.environ.get("FR_FRESH_PROCESS") != "1":
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        done = subprocess.run([sys.executable, "-m", "pytest", f"{os.path.abspath(__file__)}::{request.node.name}", "-q",
+                               "-x", "-p", "no:cacheprovider"], env=dict(os.environ, FR_FRESH_PROCESS="1"),
+                              capture_output=True, text=True, cwd=root, timeout=600)
+        assert done.returncode == 0 and "1 passed" in done.stdout, done.stdout[-4000:] + done.stderr[-1500:]
+        return
+    crane, refusing, tmp_path, monkeypatch = (request.getfixturevalue(n) for n in (
+        "crane", "refusing", "tmp_path", "monkeypatch"))
     s = crane.fresing
     kinds = {i.identifier for i in s.bl_rna.properties["background"].enum_items}
     s.background = background if background in kinds else next(iter(kinds - {"COLOR", "TRANSPARENT"}))
