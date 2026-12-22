@@ -133,7 +133,7 @@
 - Not tried: Windows (a locked file while a folder is renamed, junctions, a mapped drive), a really read-only disk (simulated).
 - **0835f:** `review_motions.marks_now` got two small guards for damaged lines; keep them.
 
-**Model:** Opus · Medium, right for it. One breaker subagent, same model. Runs on GitHub: one `[full run]` (result: see below when it is in).
+**Model:** Opus · Medium, right for it. One breaker subagent, same model. Runs on GitHub: one `[full run]`, green at the first try (51193319238, 24 min).
 
 # 0835i – Find joints… the same wherever the model stands
 
