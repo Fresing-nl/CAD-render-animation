@@ -7651,6 +7651,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("REAL", "Real", "A real place: a gravel pad, grass and fields to the horizon; a ship with a bow and a "
                                 "house; a used quay with a vessel alongside. It leaves a terrain of the Outdoor tab "
                                 "free", 1)])
+    env_things: IntProperty(
+        name="Things on the quay", default=60, min=0, max=100, subtype="PERCENTAGE", update=_world_changed,
+        description="How much stands on the real quay: vehicles, pallets, a fence with a gate, light poles. They keep "
+                    "clear of the machine and of the camera's side. 0 leaves only the quay, the ship and the sheds")
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",

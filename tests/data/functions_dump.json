@@ -5267,11 +5267,35 @@
 ],
 "lesson": "",
 "since": "0.2.625",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Real outdoors"
+},
+{
+"id": "scene.quay_things",
+"title": "Things around: how much stands on the real quay",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_scene_more",
+"button": "",
+"text": "",
+"prop": "env_things",
+"guide": "quay-things",
+"tour": [
+"outdoor_look"
+],
+"pccheck": [
+"scene.outdoor_look"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Things around"
 },
 {
 "id": "scene.light",

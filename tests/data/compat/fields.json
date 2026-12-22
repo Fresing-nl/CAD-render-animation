@@ -9183,6 +9183,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRSceneSettings.env_things": {
+   "default": 60,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
   "FRSceneSettings.explode_direction": {
    "default": "RADIAL",
    "file": "blender/props.py",
@@ -14401,6 +14407,7 @@
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
+    "blender/lay_window.py",
     "blender/lifting_zones.py",
     "blender/maker_water.py",
     "blender/paths_sea.py",
@@ -15055,8 +15062,6 @@
     "blender/context_menu.py",
     "blender/lessons/basics.py",
     "blender/logic.py",
-    "blender/ops_main.py",
-    "blender/states.py",
     "blender/tree.py",
     "blender/ui.py"
    ],
@@ -16193,6 +16198,12 @@
    ],
    "kind": "name"
   },
+  "fr_out_v": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_output": {
    "files": [
     "blender/ops_setup.py",
@@ -16450,6 +16461,12 @@
     "pccheck/lines/importing.py"
    ],
    "kind": "choice"
+  },
+  "fr_quay": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_queue_films": {
    "files": [
@@ -16791,7 +16808,8 @@
   },
   "fr_scene_more": {
    "files": [
-    "blender/ui.py"
+    "blender/ui.py",
+    "core/functions/scene.py"
    ],
    "kind": "name"
   },
@@ -17017,6 +17035,12 @@
   "fr_shift": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship": {
+   "files": [
+    "blender/outdoor_looks.py"
    ],
    "kind": "derived"
   },
@@ -17531,6 +17555,7 @@
   },
   "fr_track_role": {
    "files": [
+    "blender/lay_window.py",
     "blender/tracks.py"
    ],
    "kind": "derived"
