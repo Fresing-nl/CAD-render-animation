@@ -35,5 +35,31 @@ Pictures: `tasks/0638/before-after-quay.jpg`, `-deck.jpg`. What the lead sees in
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**State 22 Dec: built, waiting for the owner's OK on the pictures (`tasks/0815/*.jpg`: before left, after right). Not queued.**
+
+**What changed**
+- **Ship** (`core/ship_hull.py`, looks in `blender/outdoor_looks.py`): name VELDERIN and port HAVENMOND (invented), draught marks at bow and stern, load line, anchors in pockets, scuppers with rust under them, welds and wavy plates in the look, rub marks at fender height. House with windows set back, doors, stairs, railings, mast with radar and domes, lifeboats, funnels, vents; hatches and a mooring winch on the deck edge. No cable-lay equipment.
+- **Quay** (`core/quay_place.py`, new): slabs of different age, joints, drain, tyre tracks; a broken edge with gravel, rubble and weeds; fence, gate, gatehouse, light poles; the sheds stand on their own yard; a ditch, trees and a road that leaves through the gate.
+- **More > Things around** (`env_things`, 0-100 %, 60 to start): vehicles, pallets, poles, fence. Kept in saved scenes, templates and the render queue. The first row of settings did not grow.
+- A project already on Real gets the new ship and quay the next time its surroundings are built (`LOOK_VERSION` 2, as 0638 set it up). Plain is untouched.
+
+**Measured** (4-core web machine, no graphics card, 640 x 360, Preview; one render each, run one at a time; before = `main`)
+
+| View | Before s | After s | x |
+| --- | --- | --- | --- |
+| test crane, quay, eye | 11.0 | 11.7 | 1.06 |
+| test crane, quay, from a crane | 13.8 | 16.1 | 1.17 |
+| AT-100, quay, eye | 4.9 | 5.4 | 1.10 |
+| AT-100, deck, wide | 14.0 | 14.4 | 1.03 |
+
+- Saved project (AT-100 on the quay): 4.13 -> 4.62 MB, +0.49 MB - just inside the limit. The test project `lifting.blend` went over its own size limit, raised from 2.6 to 2.9 MB (`tests/test_compat_projects.py`).
+- Plain, test crane, wide: 0 pixels differ from before.
+- The test crane scaled to about 2 m and to about 80 m: the quay fits (looked at both); checked by numbers for 2, 12 and 80 m machines. Snow looked at; rain not looked at.
+
+**Tests:** `tests/test_surroundings.py` 120 passed (new ones for this task included). First lane run 51067407321: red on the tour stop `outdoor_look`, whose check still asked for the old ground's material; fixed.
+
+**Open**
+- The trees by the road are simple shapes: right from the quay, not from close by.
+- With a terrain of the Outdoor tab over the quay, the quay's painted lines lie across the grass, as before this task (0800's area).
+
 

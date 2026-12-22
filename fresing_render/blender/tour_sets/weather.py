@@ -93,7 +93,7 @@ def _check_outdoor_look(scene):
                 for m in ob.data.materials if m is not None}
 
     _check(s.background == "QUAY" and s.env_look == "REAL", "the set does not stand on the real quay")
-    missing = {"quay_used", "open_ground", "hull_sea", "rope", "riprap"} - names()
+    missing = {"quay_used", "quay_land", "hull_sea", "rope", "riprap"} - names()
     _check(not missing, f"the quay misses {sorted(missing)}")
     _check(s.env_things > 0 and "fence_wire" in names(), "nothing stands on the quay: no fence")       # task 0815
     s.env_look = "PLAIN"
