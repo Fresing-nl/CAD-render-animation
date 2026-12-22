@@ -5,6 +5,42 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.642 – 23 Dec 2026 – Saved workshops keep their yards and doors (0834d) · Paint schemes paste along; a damaged library file is skipped (0835a) · A picture is only "saved" when it can be opened (0835b) · Use this set-up on…: the right way, only what is really the same (0835c)
+
+### Saved workshops keep their yards and doors (task 0834d)
+
+- **Surroundings maker, Workshop**: a saved workshop that is put round your machine or added to the one you have now
+  brings its yards along, in the right place and at the right height. Before, **Add to it** dropped them, and round a
+  machine further away the hall moved but its yard stayed behind.
+- **Add to it**: doors in a wall the two halls share stay where they were and open to the same side. Before, they stood
+  mirrored in that wall. An added hall no longer lands on a yard: it goes to the right of it.
+- A damaged saved workshop is refused in one plain sentence, and nothing of it is brought in.
+
+### Paint schemes paste along; a damaged library file is skipped (task 0835a)
+
+- **Paste** and **Add model from project** work again for a project that has a saved paint scheme; the scheme comes along.
+- **Lifting equipment**: one damaged file no longer stops the whole library. That item is listed with what is wrong; the others and the cranes work as before.
+
+### A picture is only "saved" when it can be opened (task 0835b)
+
+- **Render image, Render this view, Save picture…**: a finished picture is read back whole before the app says
+  "Saved". When the disk is full it says so ("the disk is full") and the picture goes to `Pictures\Fresing Render`; before,
+  a cut-off file could be called saved. A picture that was there already is only replaced once the new one is good.
+- **Save picture…** asks when a picture of that name is there already: **Keep both** or **Replace it** – also when you
+  type the name without its ending. A picture that is open in another program is kept, and the new one gets the next
+  number behind its name.
+- When a picture cannot be saved the reason is in plain words: no permission, the drive or share is not there any more,
+  the folder and the name together are too long.
+
+### Use this set-up on…: the right way, only what is really the same (task 0835c)
+
+- **Every copy goes the right way.** All four jaws of a chuck go in together (the one opposite went out), and a guide roller that stands upside down over the cable runs with it (it turned against it).
+- **What the place does not say, it asks.** For a clamp at a quarter turn from the one you set up, the window shows **Same way | Other way** behind its name. Left open, it goes as on the one you set up and the message names it.
+- **The lowest and highest limit swap** when a copy turns the other way, so it stops at the same place of the cable.
+- **A mirrored part is not the same.** A right-hand door is no longer listed with the left-hand ones; the window names it ("is mirrored there").
+- **Pressing it twice no longer gives two hoses**: hoses, cables, drums, way covers and tracks count as a set-up too.
+- **Many copies are much quicker** and the bottom line of the window counts them; **Esc** stops, one Ctrl+Z takes everything away.
+
 ## 0.2.641 – 22 Dec 2026 – The ship and the quay, round 2 (task 0815)
 
 - **5 Scene & Render > Background & surroundings**, Look on **Real**: the ship now has her name and port, draught marks,

@@ -42,7 +42,7 @@
 
 # 0852b – The film uses the camera you see
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** **running** · **Branch:** the session's
 **Area:** `blender/animation.py` (the start camera), `FRESING_OT_anim_fit_camera` in `ops_motion.py`, the words at the Video settings, tests. **Beside it:** 0851a has the camera list and `block_duplicate`; do not touch those
 
 1. **The fault:** the animation is built, he adds a camera and looks through it, the list says "Active: Camera 2", and the film comes from the old one: Build puts back `anim_restore_camera`. *Fit camera to the whole motion* fits the old one too. Both testers rendered the wrong camera.

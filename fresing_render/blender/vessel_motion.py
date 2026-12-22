@@ -752,6 +752,8 @@ def follow(scene, force: bool = True) -> None:
         flex.motion_changed(scene, force=force)
         paths.motion_changed(scene, force=force)
         cameras_changed(scene, force=force)
+    from . import swing
+    swing.motion_changed(scene)                 # task 0803a: a load that swings on the ship: "changed – Build & play"
 
 
 def cameras_changed(scene, force: bool = True) -> None:

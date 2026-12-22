@@ -2,6 +2,7 @@
 
     python tools/make_test_same_parts.py out.step   TEST.SAME PARTS (tests/data/test_same_parts.step, copy in
                                                     fresing_render/data/)
+    python tools/make_test_same_parts.py many out.step   TEST.SAME MANY (tests/data/test_same_many.step, task 0835c)
     python tools/make_test_same_parts.py numbers    prints NUMBERS
 
 A work deck with four identical winches and six identical deck rollers, as a ship has several of the same winch or
@@ -32,6 +33,13 @@ times (as a CAD program writes copies of a sub-assembly), so the copies share th
                     turned round (its axis points in):
     SUPPORT STAND   a foot 500 x 300 x 30 with two cheeks (x ±220..±250, z 30..450), grey
     SUPPORT ROLLER  a cylinder Ø240 x 400 along X, its axis at (0, 0, 430): its top touches the turntable, steel
+
+TEST.SAME MANY: 15 round tables 1500 apart along X, each with four identical clamps at 0°, 90°, 180° and 270° (instances
+CLAMP 01 … CLAMP 60). One pusher along X works them all: which way a clamp at 90° / 270° is linked to it, its place does
+not say – "Use this set-up on…" asks. 59 copies: put on in lots, with the progress and Esc.
+  TABLE (15 x)      a disc Ø600 x 50 (z -50..0), grey     PUSHER   a bar 600 x 100 x 50 beside them (y -700), blue
+  CLAMP.ASM (60 x)  CLAMP BASE a block 100 x 80 x 50 at x 300..400 (z -50..0); CLAMP SLIDE a bar 120 x 40 x 30 on it
+                    (x 260..380, z 0..30), steel
 """
 
 from __future__ import annotations
@@ -131,12 +139,31 @@ def model() -> G.Asm:
     return root
 
 
+def many() -> G.Asm:
+    """Task 0835c: 60 clamps (see the top)."""
+    root = G.Asm("TEST.SAME MANY")
+    table = G.Part("TABLE", G.cyl(300.0, 50.0, (0.0, 0.0, -50.0)), GREY)
+    root.add(G.Part("PUSHER", G.box(-300.0, -750.0, -50.0, 600.0, 100.0, 50.0), BLUE))
+    a = G.Asm("CLAMP.ASM")
+    a.add(G.Part("CLAMP BASE", G.box(300.0, -40.0, -50.0, 100.0, 80.0, 50.0), GREY))
+    a.add(G.Part("CLAMP SLIDE", G.box(260.0, -20.0, 0.0, 120.0, 40.0, 30.0), STEEL))
+    for t in range(15):
+        at = G.T(1500.0 * t, 0.0, 0.0)
+        root.add(table, at)
+        for k in range(4):
+            root.add(a, at @ G.Rot((0, 0, 1), 90.0 * k), instance=f"CLAMP {4 * t + k + 1:02d}")
+    return root
+
+
 def main(argv) -> int:
     if not argv:
         print(__doc__)
         return 2
     if argv[0] == "numbers":
         print(json.dumps(NUMBERS, indent=1))
+        return 0
+    if argv[0] == "many":
+        G.write_step(many(), argv[1])
         return 0
     G.write_step(model(), argv[0])
     return 0
