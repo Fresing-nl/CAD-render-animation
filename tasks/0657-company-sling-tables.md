@@ -231,21 +231,47 @@ lists, colour inventory and settings-sections lists updated. Not seen on screen 
 
 # 0657d – Company sling tables: visible
 
-**Who:** worker · **Status:** waits for 0657b and 0657c · **Branch:** `task/0657d-sling-tables-visible`
+**Who:** worker · **Status:** done (train) · **Branch:** `claude/funny-fermat-mn0hgy`
 **Model:** Sonnet · effort Medium
 
 ## Done when
 
-- [ ] Tour stop "A company's own sling colours" in set `lifting_wrap` (a 3.2 t blue round sling stamped from an
+- [x] Tour stop "A company's own sling colours" in set `lifting_wrap` (a 3.2 t blue round sling stamped from an
       invented table "Example Lifting Ltd"; `check` = its colour and width), `since=` / `changed=` + `tour_versions.py
       --record`.
-- [ ] PC-check line `lifting.sling_table` (lines/lifting.py: make the example table in a temp Mine folder, stamp, draw,
+- [x] PC-check line `lifting.sling_table` (lines/lifting.py: make the example table in a temp Mine folder, stamp, draw,
       reopen without it – the same colour), function entry (family lifting, `lesson` none), guide section + picture
       (`tools/guide_screens.py`), `docs/SEARCH-WORDS.md` ("colour code", "sling colours"), a question in
       `tests/data/guide_questions.json`.
-- [ ] Real-app test `tools/ui_test_sling_table.py` (META): pick a size in the words page, the node picture's colour,
+- [x] Real-app test `tools/ui_test_sling_table.py` (META): pick a size in the words page, the node picture's colour,
       Ctrl+Z, the newer-table button.
-- [ ] Pictures of the window and the 3D view for the owner.
+- [x] Pictures of the window and the 3D view for the owner.
+
+## Report (0657d)
+
+**What changed**
+- Tour: new stop "Lifting: own sling colours" (set `lifting_wrap`). Its build gives sling A the company table's blue
+  3.2 t row and sling B EN 1492's green 2 t, so **the older stop "slings round a part" now shows one blue and one
+  green sling** (marked changed; its text says so). Both stops look at the same project.
+- PC-check line `lifting.sling_table`; function entry `lifting.sling_table`; guide section "A company's own colour
+  code and sizes" with two pictures; a guide question. No search-word row (the list is at its limit of 110).
+- Real-app test `tools/ui_test_sling_table.py` (14 checks).
+- The gear window's Size list ends with **Sling colours and sizes…** (0657c's open point).
+- **Fault found and fixed:** the table window was made from the small area it was opened from – from the gear window it
+  came out 180 px high. It now opens from the main view (from the gear window and from Fresing Settings' Edit…).
+
+**Tested** (web machine, 4 cores, no graphics card): the real-app test 14 / 14; PC-check lines `lifting.wrap` and
+`lifting.sling_table` OK; the two tour stops, the set's clash check and the related test files. GitHub full run
+50930542937 green at the first try (12.3 min, includes the Windows PC check).
+**Runs:** 1. **Model:** Sonnet · Medium, about right. No subagents (the work is visible bits of merged code).
+
+**Pictures** (test machine): `tasks/img/0657d_1_gear_window.png`, `0657d_2_table_window.png`, `0657d_3_on_the_pipe.png`.
+
+**Open (for the lead, not changed here)**
+- 0657c: **Save** offers the Mine folder first, also for a table opened from the Company folder. The saved version 2
+  then lies in Mine, and Automatic keeps using the Company's version 1.
+- 0657b: with the set's problems shown above it, the "… is newer · Use the new one" line falls below the words area of
+  the gear window at its first size (scroll to see it).
 
 ---
 
