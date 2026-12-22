@@ -1669,7 +1669,7 @@
    "group": "Look",
    "set": "outdoor_buildings",
    "title": "Buildings on the ground",
-   "see": "Seen from high in front: a hall with a dark pitched roof stands level where the machine is (the test crane is inside it), a dark asphalt yard along its front and a concrete apron before each door. A flat-roofed office stands higher on the slope to the right, a small store turned at an angle on the ground behind. Each building has its own flat ground with a gravel strip round its walls, and the grass runs up to it without a step or a gap. Open Fresing > Surroundings maker…, Outdoor: move the mouse over the store in the window's view – it is outlined; press and drag it: a light blue form follows, R turns it, and when you let go the store, its ground and its apron stand there. Ctrl+Z puts it back. Step 8 Buildings lists the three buildings and the yard.",
+   "see": "Seen from high in front: a hall with a dark pitched roof stands level where the machine is (the test crane is inside it), a dark asphalt yard along its front and a concrete apron before each door. A flat-roofed office stands higher on the slope to the right, a small store turned at an angle on the ground behind to the left. Each building has its own flat ground with a gravel strip round its walls, and the grass runs up to it without a step or a gap. Open Fresing > Surroundings maker…, Outdoor: move the mouse over the store in the window's view – it is outlined; press and drag it: a light blue form follows, R turns it, and when you let go the store, its ground and its apron stand there. Ctrl+Z puts it back. Step 8 Buildings lists the three buildings and the yard.",
    "where": "Fresing > Surroundings maker… (Outdoor > 8 Buildings)",
    "since": "next",
    "changed": "",
@@ -7506,7 +7506,7 @@
    }
   },
   "outdoor_buildings": {
-   "fp": "2389e49ed3b9db2f",
+   "fp": "158b7dafb92ce958",
    "added": "next",
    "changed": "",
    "models": [
@@ -7517,7 +7517,7 @@
    ],
    "stops": {
     "outdoor_buildings": {
-     "fp": "8af3eafe73eceb91",
+     "fp": "ab981928f9436210",
      "since": "next",
      "changed": ""
     }

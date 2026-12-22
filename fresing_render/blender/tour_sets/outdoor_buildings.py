@@ -7,7 +7,7 @@ place in the tour (after the outdoor set)."""
 
 from __future__ import annotations
 
-from ..tour import Build, LOOK, _shot, stop, tour_set
+from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
 @tour_set("outdoor_buildings", "Buildings on the ground", "test_crane_a.step", added="next", order=498)
@@ -32,4 +32,5 @@ stop("outdoor_buildings", LOOK, "outdoor_buildings", "Buildings on the ground",
      "Fresing > Surroundings maker…, Outdoor: move the mouse over the store in the window's view – it is outlined; "
      "press and drag it: a light blue form follows, R turns it, and when you let go the store, its ground and its "
      "apron stand there. Ctrl+Z puts it back. Step 8 Buildings lists the three buildings and the yard.",
-     where="Fresing > Surroundings maker… (Outdoor > 8 Buildings)", since="next", check=_check_buildings, order=296.9)
+     where="Fresing > Surroundings maker… (Outdoor > 8 Buildings)", since="next", check=_check_buildings, models=ALL,
+     order=296.9)

@@ -730,6 +730,17 @@ fresing_render/            the Blender extension (Python package)
                            values kept, limits follow), a new shape (kind, gate style, hand) makes it again; roller curtain
                            and sectional panels move by Geometry Nodes ("FR door roll" / "FR door panels") from ONE
                            simple-expression driver on the joint; `set_choices` = the page's hand / style / swing / hood
+    maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
+    ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
+    ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
+                           and takes the machine along; `set_up_test` = tour set outdoor_buildings, PC checks maker.buildings +
+                           heavy.move_building; the page = Outdoor's step 8 Buildings; aprons' and yards' looks in
+                           maker_looks_yards.py (`maker_workshop.PART_LOOKS`: a part's own look BEFORE its object stands – a
+                           slot added later costs a second whole update, ~1.6 s at 25k objects)
+    maker_site_view.py     task 0630b: a building moved by hand with no button first (tasks/0756/MOVE.md): hover outline
+                           (`frmaker.hover`, Window keymap), press-drag (`frmaker.grab`, 3D View) → `Hold` = the light form only
+                           (core/site_move.py: catching, typed numbers, red on overlap), R turns, the release = `maker_site.move`,
+                           one undo step; the Workshop tab's Pick holds a whole building through the same `Hold`
     registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
@@ -2384,6 +2395,9 @@ the release → Delete); the next run on `main` publishes it again.
   (15 Dec 2026 evening: branch runs 75 – 110 min while `main`'s 145 jobs started within seconds). Judge GitHub's limit
   only by jobs nothing of ours holds back (`ci_precheck.never_held`, single jobs). Jobs waiting on `needs` are not
   listed at all until their needs are done.
+- `cameras.add_camera` fits a camera's far clip to the machine (at least 100 m): on the maker's terrain a small machine's
+  camera cut buildings off behind a slanting line (task 0630b; it looked like broken walls). `surroundings.fix_clip` now
+  counts the terrain; it runs when a camera is added and when a terrain is made or grown.
 - **A speed check is written steady (task 0745).** A test piece runs four pytest workers (and their helper programs) on
   four cores of a runner that may be a slower processor, so the clock time of the same work swung 2 x: `main` went red
   on the drum's wind speed (1.64 s against 1.5 s) while the code was as quick as on 4 Dec (0.84 s), and a plan's 0.46 ms

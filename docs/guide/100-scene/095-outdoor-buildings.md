@@ -21,6 +21,8 @@ line at the bottom says "Press and drag to move the Store".
 3. **Let go.** The walls, roof, doors, aprons and the ground are made there, the floor fitted to the ground. **Ctrl+Z**
    puts all of it back at once. **Esc** while you drag puts the building back where it was.
 
+<img src="img/maker_site_drag.png" alt="A store being dragged: its light blue form with the distance beside it, the store itself still on its old place">
+
 A **click** picks a building: a ring with a round knob (drag it to turn) and two arrows (drag one to move straight) show
 round it. The same drag works on the **Workshop** tab: press on a wall or in a room (a corner still moves the corner).
 
@@ -28,6 +30,8 @@ round it. The same drag works on the **Workshop** tab: press on a wall or in a r
 machine is never lifted.
 
 **The page.**
+
+<img src="img/maker_site_page.png" alt="Step 8 Buildings with More: Add building and Draw yard, the list of buildings with their floor heights and a yard, the picked store's Floor level, Fit to the ground, X, Y, Turn, Edit in the Workshop tab and Remove">
 
 - **Add building ▾** – **Shed**, **Store**, **Hall** or **Office**: its form follows the mouse, a click puts it down
   with its floor fitted to the ground.
