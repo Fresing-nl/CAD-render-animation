@@ -159,20 +159,82 @@ class _Tree:
         return m, m.outputs[out]
 
 
-def _tile_tree(im, material):
+LUMPS = {"Dry sand": (2600, 0.0012, 0.0045), "Wet sand": (1500, 0.0025, 0.014), "Clay": (420, 0.008, 0.045),
+         "Gravel": (2600, 0.004, 0.016), "Mud": (60, 0.003, 0.012)}          # per m2 of dug soil, radius from … to (m)
+
+
+def _stone(t, material):
+    """One lump: a ball pushed out of shape."""
+    ball = t.n.new("GeometryNodeMeshIcoSphere")
+    ball.inputs["Radius"].default_value = 1.0
+    ball.inputs["Subdivisions"].default_value = 2
+    no = t.n.new("ShaderNodeTexNoise")
+    no.inputs["Scale"].default_value = 1.1
+    k = t.math("ADD", t.math("MULTIPLY", no.outputs[0], 1.1), 0.35)
+    pos = t.n.new("GeometryNodeInputPosition").outputs[0]
+    sc = t.n.new("ShaderNodeVectorMath")
+    sc.operation = "SCALE"
+    t.l.new(pos, sc.inputs[0])
+    t.l.new(k, sc.inputs["Scale"])
+    _m, geo = t.node("GeometryNodeSetPosition", ball.outputs["Mesh"], Position=sc.outputs[0])
+    st = t.n.new("GeometryNodeStoreNamedAttribute")
+    st.data_type, st.domain = "FLOAT", "POINT"
+    st.inputs["Name"].default_value = "fr_loose"
+    st.inputs["Value"].default_value = 1.0
+    t.l.new(geo, st.inputs[0])
+    m = t.n.new("GeometryNodeSetMaterial")
+    m.inputs["Material"].default_value = material
+    t.l.new(st.outputs[0], m.inputs["Geometry"])
+    return m.outputs["Geometry"]
+
+
+def _tile_tree(im, material, soilk):
     t = _Tree("FR soil tile", im)
+
+    def store(geo, name, v):
+        s = t.n.new("GeometryNodeStoreNamedAttribute")
+        s.data_type, s.domain = "FLOAT", "POINT"
+        s.inputs["Name"].default_value = name
+        t.l.new(geo, s.inputs[0])
+        t.l.new(v, s.inputs["Value"])
+        return s.outputs[0]
+
     m, geo = t.node("GeometryNodeDeleteGeometry", t.inp, Selection=t.math("LESS_THAN", t.r, -8.0))
+    geo = flat = store(geo, "fr_loose", t.a)
     _m, geo = t.node("GeometryNodeSetPosition", geo, Offset=t.xyz(None, None, t.r))
-    m, geo2 = t.node("GeometryNodeSetMeshNormal", geo)
+    m, geo = t.node("GeometryNodeSetMeshNormal", geo)
     m.mode = "FREE"
     m.domain = "POINT"
     t.l.new(t.xyz(t.gg, t.b, 1.0), m.inputs["Custom Normal"])
-    s = t.n.new("GeometryNodeStoreNamedAttribute")
-    s.data_type, s.domain = "FLOAT", "POINT"
-    s.inputs["Name"].default_value = "fr_loose"
-    t.l.new(geo2, s.inputs[0])
-    t.l.new(t.a, s.inputs["Value"])
-    t.l.new(s.outputs[0], t.out)
+    # lumps on dug soil, in renders only: put on the flat grid, which never changes, so they do not flicker
+    dens, lo, hi = LUMPS[soilk.name]
+    flat = store(flat, "fr_h", t.r)
+    loose = t.math("MULTIPLY", t.math("GREATER_THAN", t.attr("fr_loose"), 0.55), dens)
+    d = t.n.new("GeometryNodeDistributePointsOnFaces")
+    t.l.new(flat, d.inputs["Mesh"])
+    t.l.new(loose, d.inputs["Density"])
+    _m, pts = t.node("GeometryNodeSetPosition", d.outputs["Points"], Offset=t.xyz(None, None, t.attr("fr_h")))
+    rnd = t.n.new("FunctionNodeRandomValue")
+    rnd.data_type = "FLOAT"
+    size = t.math("ADD", t.math("MULTIPLY", t.math("POWER", rnd.outputs["Value"] if rnd.outputs["Value"].enabled
+                                                  else next(o for o in rnd.outputs if o.enabled), 4.0), hi - lo), lo)
+    turn = t.n.new("FunctionNodeRandomValue")
+    turn.data_type = "FLOAT_VECTOR"
+    next(i_ for i_ in turn.inputs if i_.name == "Max" and i_.enabled).default_value = (6.28, 6.28, 6.28)
+    i = t.n.new("GeometryNodeInstanceOnPoints")
+    t.l.new(pts, i.inputs["Points"])
+    t.l.new(_stone(t, material), i.inputs["Instance"])
+    t.l.new(size, i.inputs["Scale"])
+    t.l.new(next(o for o in turn.outputs if o.enabled), i.inputs["Rotation"])
+    j = t.n.new("GeometryNodeJoinGeometry")
+    t.l.new(i.outputs["Instances"], j.inputs[0])
+    t.l.new(geo, j.inputs[0])
+    sw = t.n.new("GeometryNodeSwitch")
+    sw.input_type = "GEOMETRY"
+    t.l.new(t.n.new("GeometryNodeIsViewport").outputs[0], sw.inputs["Switch"])
+    t.l.new(j.outputs[0], sw.inputs["False"])
+    t.l.new(geo, sw.inputs["True"])
+    t.l.new(sw.outputs[0], t.out)
     return t.g
 
 
@@ -288,7 +350,7 @@ class Live:
             _int(me, "fr_px", src)
             im = _picture(f"FR soil {k}", N, N)
             self.pics.append(im.name)
-            self.tiles.append(add(f"FR soil {k}", me, _tile_tree(im, material)))
+            self.tiles.append(add(f"FR soil {k}", me, _tile_tree(im, material, self.field.soil)))
         # the undug ground: one sheet; a small picture says which 2 m squares are dug (drawn by a tile instead)
         st = self.tile_step
         n = T // st
@@ -654,7 +716,7 @@ class Live:
             self.history = self.history[:self.at]
             self.at = None
         self.history.append(([None if p is None else p.copy() for p in self.last], self.sim.keep()))
-        self.history = self.history[-60:]
+        self.history = self.history[-300:]                      # a state is a small dict: its tiles are shared
 
     def on_undo(self, scene, redo=False):
         now = self.places()

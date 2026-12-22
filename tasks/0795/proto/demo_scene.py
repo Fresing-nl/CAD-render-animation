@@ -213,3 +213,112 @@ def key_plain(scene, d, down=25, start_z=1.0, which="trencher"):
         for fc in ob.animation_data.action.layers[0].strips[0].channelbags[0].fcurves:
             for k in fc.keyframe_points:
                 k.interpolation = "LINEAR"
+
+
+def under_water(scene, d):
+    """The sea's light and haze (a look only): blue-green, everything fades within about 12 m; the sand cloud."""
+    w = scene.world.node_tree
+    w.nodes["Background"].inputs[0].default_value = (0.012, 0.075, 0.085, 1)
+    w.nodes["Background"].inputs[1].default_value = 1.0
+    for o in scene.objects:
+        if o.type == "LIGHT":
+            o.data.color, o.data.energy, o.data.angle = (0.35, 0.85, 0.85), 2.2, 0.25
+            o.rotation_euler = (math.radians(18), math.radians(8), 0)
+    for s in (-1, 1):                                               # the machine's own lamps
+        l = bpy.data.objects.new(f"Lamp {s}", bpy.data.lights.new("Lamp", "SPOT"))
+        l.data.energy, l.data.spot_size, l.data.color, l.data.shadow_soft_size = 260, 1.5, (1, 0.95, 0.85), 0.05
+        l.location = (1.0, s * 0.9, 1.35)
+        l.rotation_euler = (0, math.radians(38), 0)
+        l.parent = d["mover"]
+        scene.collection.objects.link(l)
+    m = bpy.data.materials.new("Water haze")
+    m.use_nodes = True
+    n = m.node_tree.nodes
+    n.clear()
+    v, o = n.new("ShaderNodeVolumePrincipled"), n.new("ShaderNodeOutputMaterial")
+    v.inputs["Color"].default_value = (0.10, 0.45, 0.45, 1)
+    v.inputs["Density"].default_value = 0.10
+    m.node_tree.links.new(v.outputs[0], o.inputs["Volume"])
+    b = obj("WATER", TS.box(40, 40, 14, (2, 0, 6.0)), m, 0, False)
+    b.visible_shadow = False
+    c = bpy.data.materials.new("Sand cloud")
+    c.use_nodes = True
+    n, lk = c.node_tree.nodes, c.node_tree.links
+    n.clear()
+    v, o = n.new("ShaderNodeVolumePrincipled"), n.new("ShaderNodeOutputMaterial")
+    v.inputs["Color"].default_value = (0.86, 0.78, 0.60, 1)
+    v.inputs["Emission Color"].default_value = (0.10, 0.20, 0.17, 1)       # light scattered many times (not followed)
+    v.inputs["Emission Strength"].default_value = 0
+    v.inputs["Density"].default_value = 0
+    at = n.new("ShaderNodeAttribute")
+    at.attribute_name = "density"
+    no = n.new("ShaderNodeTexNoise")
+    no.inputs["Scale"].default_value, no.inputs["Detail"].default_value, no.inputs["Distortion"].default_value = 2.6, 5, 0.8
+    no.noise_dimensions = "4D"
+    ge = n.new("ShaderNodeNewGeometry")
+    lk.new(ge.outputs["Position"], no.inputs["Vector"])
+    r1 = n.new("ShaderNodeMapRange")
+    r1.inputs["From Min"].default_value, r1.inputs["From Max"].default_value = 0.42, 0.72
+    r1.inputs["To Max"].default_value = 9.0
+    lk.new(no.outputs[0], r1.inputs["Value"])
+    mu = n.new("ShaderNodeMath")
+    mu.operation = "MULTIPLY"
+    lk.new(at.outputs["Fac"], mu.inputs[0])
+    lk.new(r1.outputs[0], mu.inputs[1])
+    lk.new(mu.outputs[0], v.inputs["Density"])
+    em = n.new("ShaderNodeMath")
+    em.operation = "MULTIPLY"
+    em.inputs[1].default_value = 0.55
+    lk.new(mu.outputs[0], em.inputs[0])
+    lk.new(em.outputs[0], v.inputs["Emission Strength"])
+    lk.new(v.outputs[0], o.inputs["Volume"])
+    d["cloud_noise"] = no
+    me = bpy.data.meshes.new("SAND CLOUD")
+    ob = d["cloud"] = bpy.data.objects.new("SAND CLOUD", me)
+    scene.collection.objects.link(ob)
+    g = bpy.data.node_groups.new("Sand cloud", "GeometryNodeTree")
+    g.interface.new_socket("G", in_out="INPUT", socket_type="NodeSocketGeometry")
+    g.interface.new_socket("G", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    n, lk = g.nodes, g.links
+    a, z = n.new("NodeGroupInput"), n.new("NodeGroupOutput")
+    p, q, s = n.new("GeometryNodeMeshToPoints"), n.new("GeometryNodePointsToVolume"), n.new("GeometryNodeSetMaterial")
+    r = n.new("GeometryNodeInputNamedAttribute")
+    r.data_type = "FLOAT"
+    r.inputs["Name"].default_value = "rad"
+    for k in q.inputs:
+        if k.name == "Resolution Mode":
+            k.default_value = "Size"
+        if k.name == "Voxel Size":
+            k.default_value = 0.07
+        if k.name == "Density":
+            k.default_value = 1.0
+    s.inputs["Material"].default_value = c
+    lk.new(a.outputs[0], p.inputs["Mesh"])
+    lk.new(p.outputs[0], q.inputs["Points"])
+    lk.new(r.outputs["Attribute"], q.inputs["Radius"])
+    lk.new(q.outputs[0], s.inputs["Geometry"])
+    lk.new(s.outputs[0], z.inputs[0])
+    ob.modifiers.new("Cloud", "NODES").node_group = g
+
+
+def cloud(scene, d, f):
+    """The cloud at frame f, worked out from the frame alone: puffs let go at the share, rising, spreading, thinning."""
+    rng = np.random.default_rng(7)
+    n = 900
+    born = np.sort(rng.random(n)) * 200 + 14                        # frame each puff is let go
+    r3 = rng.normal(size=(n, 3))
+    age = (f - born) / 25.0
+    ok = (age > 0) & (age < 7)
+    path = lambda q: np.interp(q, (1, 25, d["frames"]), (0, 0.25, d["length"]))
+    x = path(born) - 0.45 - 0.10 * age + r3[:, 0] * (0.12 + 0.10 * age)
+    y = r3[:, 1] * (0.22 + 0.17 * age)
+    z = 0.10 + np.abs(r3[:, 2]) * (0.10 + 0.16 * np.sqrt(np.maximum(age, 0))) + 0.05 * age
+    rad = np.minimum(0.05 + 0.13 * np.sqrt(np.maximum(age, 0)), 0.40) * np.clip((7 - age) / 3, 0, 1)
+    me = d["cloud"].data
+    me.clear_geometry()
+    me.vertices.add(int(ok.sum()))
+    me.vertices.foreach_set("co", np.stack([x, y, z], 1)[ok].astype(np.float32).ravel())
+    at = me.attributes.get("rad") or me.attributes.new("rad", "FLOAT", "POINT")
+    at.data.foreach_set("value", rad[ok].astype(np.float32))
+    me.update()
+    d["cloud_noise"].inputs["W"].default_value = f * 0.006
