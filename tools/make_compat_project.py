@@ -99,11 +99,13 @@ def _a_removal(sc) -> str:
 
 
 def _workshop_crane(sc) -> str:
-    """An overhead crane made by the app over the mill (``fr_wcrane``: its choices on its root) – a small single girder
-    on the hall, so the project stays small (the tour's 10 t double girder on its own columns adds ~0.7 MB)."""
-    from fresing_render.blender import workshop_crane
-    root = workshop_crane.set_up_example(sc, **WORKSHOP_CRANE)[0]
-    return f"overhead crane {root.name}"
+    """The set's own overhead crane in the hall (task 0623d; ``fr_wcrane``: its choices on its root) made a small single
+    girder with the crane's own settings, as a user may – so the project stays small (the tour's 10 t double girder
+    adds ~0.25 MB). Until 0623d the set had no crane and the free-standing one was added here."""
+    from fresing_render.blender import maker_cranes, maker_workshop
+    runway = maker_workshop.get(sc).cranes[0]["id"]
+    maker_cranes.set_crane(sc, runway, 0, **WORKSHOP_CRANE)
+    return f"overhead crane {maker_cranes.roots(sc)[runway].name}"
 
 
 def _own_workspace(sc) -> str:
@@ -190,7 +192,7 @@ def _scratch(name: str) -> str:
     return path
 
 
-WORKSHOP_CRANE = {"girders": 1, "supports": "HALL", "span": 5.0, "length": 6.0, "capacity_t": 2.0, "walkway": "NO"}
+WORKSHOP_CRANE = {"girders": 1, "capacity_t": 2.0, "walkway": "NO"}
 PASTE_PART = "WHEEL"
 REMOVE_PART = "ISO 4762 M24 x 60 - 12.9"
 

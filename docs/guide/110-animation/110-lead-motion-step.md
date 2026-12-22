@@ -1,7 +1,7 @@
 <a id="lead-motion-step"></a>
 ### Lead motion: a whole function in one step
 
-<img class="panel" src="img/panel_6_lead_step.png" alt="A Lead motion step: Boom up and out, from where it is to 100 %">
+<img class="panel" src="img/panel_6_lead_step.png" alt="A Lead motion step: Boom up and out, from 0 % to 100 %">
 
 The step **Lead motion** moves one of the machine's lead motions (above, 4 Motion > Lead motions) – pick it from the
 short list, set **To** (in %) and the **Duration**: "Boom up and out, 0 → 100 % in 6 s". **From where it is** starts

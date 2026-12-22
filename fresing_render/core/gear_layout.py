@@ -378,6 +378,14 @@ def remove(g, nid: str) -> tuple[bool, str]:
     up, down = g.ins(nid), g.outs(nid)
     if len(down) == 1 and len(g.ins(down[0]["to"])) > 1:
         c = down[0]["to"]
+        if len(up) == 1 and g.kind(c) in LS.SLINGS:       # task 0655e: a shackle at one end of a basket across two
+            new = {**{k: v for k, v in up[0].items() if k != "to"}, "to": c}
+            if isinstance(down[0].get("in"), int):
+                new["in"] = down[0]["in"]
+            g.remove(nid)
+            g.links.append(new)
+            g.touch()
+            return True, "Removed – the rest moved up."
         g.remove(nid)
         return True, f"Removed – the {word(g.kind(c))} now hangs from the other leg."
     if len(up) == 1 and len(down) == 1:
@@ -392,6 +400,89 @@ def remove(g, nid: str) -> tuple[bool, str]:
         g.remove(x)
     n = len(gone)
     return True, ("Removed." if n == 1 else f"Removed with the {n - 1} {'piece' if n == 2 else 'pieces'} below it.")
+
+
+# a basket across two padeyes (task 0655e)
+
+def across_refusal(g, end: str, lookup=None) -> str:
+    """Why the sling round a part ``end`` cannot go up to a second padeye ('' when it can, or already does)."""
+    n = g.node(end) or {}
+    leg = g.parent(end)
+    if n.get("kind") != LS.ROUND_PART or leg is None:
+        return "Put a sling above the round part first."
+    if len(g.ins(leg)) > 1:
+        return ""
+    k = g.kind(leg)
+    if k == "chain":
+        return "A chain sling is not used in a basket here: use a round or web sling."
+    if k not in LS.SLINGS_ACROSS:
+        return "Only a round sling or a web sling goes across two padeyes."
+    ways = LS.sling_ways(g, leg)
+    if not ways or ways[0][0] is None:
+        return "A basket across two padeyes hangs under a spreader: put a spreader above the sling first."
+    if any(len(g.outs(c)) > 1 for c in ways[0][2]):
+        return "Give the sling a padeye of its own first: the piece above it holds something else too."
+    if _second_padeye(g, ways[0], lookup) is None:
+        return "The spreader has no free bottom padeye: take the sling off the other one first."
+    return ""
+
+
+def _second_padeye(g, way, lookup=None):
+    """The free bottom padeye of the way's spreader nearest the one the sling hangs on (None: none free)."""
+    sid, port, _b = way
+    P = LS.spreader_bottom(g.node(sid), lookup)
+    if not port < len(P):
+        return None
+    used = {k.get("port") if k.get("port") is not None else i for i, k in enumerate(g.outs(sid))}
+    free = [i for i in range(len(P)) if i not in used]
+    return min(free, key=lambda i: (round(sum((float(a) - float(b)) ** 2 for a, b in zip(P[i], P[port])), 9), i),
+               default=None)
+
+
+def put_across(g, end: str, lookup=None) -> str:
+    """The other end of the sling round a part ``end`` up to the nearest free padeye of its spreader, through the same
+    pieces as the first (a shackle of its own); its hitch becomes a basket. ValueError in words when it cannot."""
+    why = across_refusal(g, end, lookup)
+    if why:
+        raise ValueError(why)
+    leg = g.parent(end)
+    g.node(end)["hitch"] = "basket"
+    if len(g.ins(leg)) > 1:
+        g.touch()
+        return leg
+    way = LS.sling_ways(g, leg)[0]
+    port = _second_padeye(g, way, lookup)
+    if g.outs(way[0]) and any(k.get("port") is None for k in g.outs(way[0])):   # links by order: name them now
+        for i, k in enumerate(g.outs(way[0])):
+            k.setdefault("port", i)
+    g.ins(leg)[0]["in"] = 0
+    up = way[0]
+    for old in reversed(way[2]):                          # from the padeye down
+        m = {k: copy.deepcopy(v) for k, v in g.node(old).items() if k not in ("id", "kind", "pos")}
+        nid = g.add(g.kind(old), **m)
+        g.link(up, nid, port)
+        up, port = nid, None
+    g.link(up, leg, port)
+    g.links[-1]["in"] = 1
+    g.touch()
+    return leg
+
+
+def take_across(g, end: str) -> bool:
+    """A basket across two padeyes back on its first padeye: the second way up and its own pieces go. True when there
+    was one."""
+    leg = g.parent(end)
+    if leg is None or not LS.across(g, leg):
+        return False
+    first, second = LS.ins_in_order(g, leg)[:2]
+    gone = LS.sling_ways(g, leg)[1][2]
+    g.links.remove(second)
+    first.pop("in", None)
+    for x in gone:
+        if not g.outs(x):
+            g.remove(x)
+    g.touch()
+    return True
 
 
 def copy_branch(g, nid: str) -> dict:

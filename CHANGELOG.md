@@ -5,6 +5,77 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.624 – 22 Dec 2026 – The Lay line window: name the stations in order, the cable follows (0532e) · Updates from any address (0790)
+
+### The Lay line window: name the stations in order, the cable follows (task 0532e)
+
+- **4 Motion > Cables and paths > Lay line…** opens a window with the stations of a lay line in a list, from the carousel
+  to the seabed, each with its bend and pull. No need to know where to click.
+- **Find stations** lists what the app is sure of: the coil in the carousel, the tensioners, and the sheaves, rollers
+  and chutes on their line. Add others with **Pick in the view** or **From the list…**; a tensioner is one row.
+- **The check** is always in view: a green tick when the line fits, a warning sign when it bends tighter than allowed, and
+  two red rows when the cable would run into something between them – with a button that adds a forgotten station.
+- **Into the sea**, water depth and layback, the route's length beside the length on the reel, then **Make the cable**:
+  one cable, one Ctrl+Z. A cable you drew by clicking opens in the window too; **Update the cable** changes it.
+- **Draw cable route** checks a drawn route faster on big models.
+
+### Updates from any address (task 0790)
+
+- **Updates work from the place the app is told to look in** – a folder on your network, your own web server or GitHub. The
+  update now lies beside its list and is taken from there: a PC that looks in a network folder needs no internet access to
+  update.
+- **Clearer words when an update cannot be fetched**: a file that is missing, incomplete or not the one the list names is
+  refused in plain words and nothing is installed. **Try again** first looks which version is the newest now.
+- For IT: `tools/release_folder.py` puts the files of one version in a folder, ready for `Install.bat -UpdateUrl`
+  (docs/COMPANY-USE.md, "Holding one approved version").
+
+## 0.2.623 – 22 Dec 2026 – Find joints: the app looks for what can move (task 0754)
+
+- **4 Motion > Joints > Find joints…**: the app reads the shapes of the parts and their names – pins in holes, slides, cylinders, scissor
+  lifts and linkages – and shows what can move as arrows on the model and in a list. Tick what is right and press **Make
+  the ticked**: all joints, cylinders and mechanisms are made in one go, and one Ctrl+Z takes them away again.
+- Green arrow = ticked, yellow = ticked but with a doubt (the list says which), red = not ticked. A joint that
+  only a name speaks for (a trolley, a hinge drawn as one piece) waits for your tick. A click on a row shows
+  its parts. With something selected it looks only there and at what touches it.
+- Joints you already have are not proposed again. Limits are not found yet: type each joint's Min and Max yourself.
+
+## 0.2.622 – 22 Dec 2026 – An overhead crane in your workshop (task 0623d)
+
+- **Fresing > Surroundings maker…, Workshop**: step **6 Cranes** puts an overhead crane in your hall – as wide and as
+  high as the hall lets it be, 5 t or 10 t by its size. Change its capacity, girders, rail height, control and the
+  colour of its bridge, trolley, hook block and runway; add a second crane on the same runway.
+- The crane **follows the hall**: higher eaves raise its rail, a moved corner changes its span, and it keeps its moves.
+- **Lift and move** makes the motion for you: from the largest door to over your machine, on one slider in Lead motions.
+- On the Simple page, tick **Overhead crane** before Make the workshop.
+- New in the Learning hub: "An overhead crane in your workshop". The test mill in that hall now stands on the floor (it
+  stood 0.9 m deep in it).
+
+## 0.2.621 – 22 Dec 2026 – Two cable-lay lessons: the second end, and a lay as a client film (task 0772)
+
+- **Learn…**: new lesson **The second end over the quadrant** – keep tight, the moving hang-off, let go onto the seabed, a
+  pulley the cable reaches only later.
+- New lesson **A lay as a client film** – lead motion, cameras, the tensioner opening, captions, logo, a Draft video and
+  the 3D page with the Film.
+- Both are at the end of the practice path's Cable lay part.
+
+## 0.2.620 – 22 Dec 2026 – One sling under a part, its two ends on two padeyes (task 0655e)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a round or web sling round a part can now go up to **two padeyes of the
+  spreader**, one end each. Select the end on the canvas and press **Hitch > 2 padeyes**; Choke or Basket brings it back
+  to one.
+- **Put on the load** hangs the part level in the sling and shows what each end pulls. Friction holds the sling where it
+  lies; when it cannot, the sling slides round the part until it does, and the words say how far.
+- The words warn when the ends run more than 5° off the plumb, when one sling alone holds a long part, and when the part
+  would roll over in it.
+- Lifting gear sets you made before open as they were.
+
+## 0.2.619 – 22 Dec 2026 – Water on the ground: ponds, rivers and lakes (task 0631d)
+
+- **Surroundings maker > Outdoor > 7 Water**: draw a **pond** (click its outline), draw a **river** (click along its way, Enter) or fill a **lake** (one click in a hollow). Change the level, depth and width of each; Ctrl+Z takes it back.
+- The water has small waves and a darker, wet strip of ground round it; with a sea background the strip runs up the beach.
+- A river never runs uphill: where you draw it over a hill its channel cuts through, and the step says where.
+- Test tour: the new set "Water on the ground". User guide: 5 Scene & Render > Surroundings maker.
+
 ## 0.2.618 – 22 Dec 2026 – Trying a value before it counts (groundwork) (task 0777)
 
 - Groundwork for the motion review (nothing new to click yet – the review card comes with a later update): a value
