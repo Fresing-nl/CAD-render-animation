@@ -52,7 +52,7 @@ The owner starts real animation work with the app after New Year. Find what make
 | F6 | **Big model stands still for minutes** | every time (24,934 objects, a block of 11,058, nothing else running) | Exclude 137 s · Bring back 131 s · Hide 123 s · Show all 106 s · Update model 64 s · Remove 43 s | **Ours.** About 97 % in `blender/logic.py` `set_visible_flags`: part by part. 2,000 parts: the eye 18.4 s, `hide_render` 5.0 s, `hide_viewport` 3.9 s; in one go 0.58 s (`object.hide_view_set` on a selection) and 0.07 s (`foreach_set`) | 2 looks like a crash | C |
 | F3 | **House bake cannot be stopped at once** | every bake | House bake at full quality: the window and Esc wait 254, 91, 75, 66, 52 s at the longest stretches (4 cores, other tests running, no graphics card) | `blender/house_bake.py` `_bake`: each light bake is one call. A stopped or undone small bake never crashed | 3 (your graphics card: expected far shorter, not measured) | D |
 | F2 | **First Ctrl+Z after opening closes the exploded view** | each time (Learning hub 19 parts, ship 105 parts) | Save with an exploded view shown → open → any change → Ctrl+Z: the change AND the exploded view go | `blender/xviews.py` `_show_saved` runs after Blender made its first undo step | 3 surprise, saved view not lost | E |
-| F4 | **Ctrl+Z after leaving the Client view locks the project again** | 2 of 2 read | Client view → All functions → Ctrl+Z; Ctrl+Z and Ctrl+Shift+Z then do nothing | a workspace switch is an undo step: `blender/ops_workspace.py`, `blender/lock.py` | 3 surprise | F |
+| F4 | **Ctrl+Z after leaving the Client view locks the project again** | 2 of 2 read | Client view → All functions → Ctrl+Z; Ctrl+Z and Ctrl+Shift+Z then do nothing until Fresing > Unlock… (works, 1 of 1) | a workspace switch is an undo step: `blender/ops_workspace.py`, `blender/lock.py` | 3 surprise | F |
 | F5 | The same mistake as F1 in three more places, **no crash seen** | 0 of 3 each for the first two | copy a scene into the client film; copy a tool | `blender/email_clip.py` `_shot`, `blender/tools.py` `copy_row`, `pccheck/lines/scene.py` 1306 | 2 waiting to happen | A |
 
 Small, no work lost: paint mode is off after save + reopen; the studio floor can come back in another size after a reopen when a lead motion had moved the model.
@@ -76,7 +76,7 @@ Small, no work lost: paint mode is off after save + reopen; the studio floor can
 2. **In a milling project, save right after Update model and don't press Ctrl+Z back past it.** To go back, open the version you saved before the update.
 3. **On a very large model, save before you hide, show, exclude or bring back a big block, then wait.** It can take minutes. The app is busy, not stuck.
 4. **Save before a House bake and let it finish.** Esc is only heard between two lights.
-5. **Don't press Ctrl+Z right after leaving the Client view.** §UNLOCK§
+5. **Don't press Ctrl+Z right after leaving the Client view.** If it happened: Fresing > Unlock… brings you out, and undo works again (tried once).
 
 ### Tested and measured
 
