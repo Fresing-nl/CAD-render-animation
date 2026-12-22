@@ -38,6 +38,48 @@
 
 **Done when:** 500 random halls (30 × 20 m default, L-shaped, all door kinds): whenever it says "Fits.", a separate box check finds no crane part inside a door, open or shut.
 
+## Report 0834a (22 Dec 2026)
+
+**What changed**
+- **One call for the room a door takes:** `core/workshop_doors.py` `room_taken(spec, door)` / `taken_in` (in the world) –
+  way through, leaf, gate, roll, track, window hole; shut, open and between; written down in its docstring for 0831b and 0639a.
+  `core/workshop_runway.py` `crane_room(crane)` / `placed_room` = the crane's side of it (beams, brackets, the remote's
+  stand; bridge, trolley, hook and pendant over the whole travel).
+- **Runway and doors (A9):** new sentences with the free height; brackets step aside for a door or window by themselves.
+  The Simple page's hall comes out right by itself – the other two walls, else higher eaves, else the doors in the end
+  walls – and its line says which. A typed eaves height is never changed. Its doors now stand between the hall's columns.
+- **Open doors (A13):** checked over the whole travel, the sentence says what meets what.
+- **Add crane twice (A12):** the second goes on the same runway at the far end, else in a free bay, else a sentence. Two
+  runways in one place (an older project) are said.
+- **New choice** in 6 Cranes: **Runs: Along the hall / Across**. An older project has no such entry and plans as before.
+- The tour's and PC check's hall: its roller door is 3.2 m high instead of 4.5 m – the old one stood under the runway.
+
+**Tested and measured** (web machine, 4 cores)
+- `tests/test_crane_doors_0834.py`, 33 tests. Its check uses the drawn shapes (crane pieces swept over the travel, leaves,
+  curtain and panels at 7 positions), never the boxes the app judges by. **500 random halls:** in 338 a crane stands;
+  149 were called clear, **0 of them with a crane part in a door**; 189 got a sentence, 179 of those true by the real shapes.
+- That check found faults of mine before the push: the remote's stand in a doorway, a door opening outwards, the columns'
+  base plates, five small pieces outside the crane's box (then held against ~360 random cranes).
+- A second test found that trying out a second crane changed the project's own list; fixed.
+- The findings' scripts (`tasks/0829/a/cranes/`) on the new code: every hall of `simple_page.py` clear of its doors and
+  "Fits." rightly; `door_and_crane.py` and `two_cranes.py` now get their sentences.
+- Real app `maker_cranes` 12 of 12; PC check lines maker.crane, .workshop, .presets, .doors OK; tour clash of the maker sets 0.
+- Full runs: one, 51197269305 (`f3642c9`). Everything green at once but `crashstart` (restart after a crash; the fixed 9 s
+  of task 0832, not about this task): red twice at different steps, green on the third try, only that job run again; 16 of 16
+  on the web machine.
+
+**For the lead / the owner**
+- **The order "other walls first" gives a very long bridge.** The default 30 × 20 m hall gets a 29.0 m span with its hook
+  at 3.7 m at most; a 24 × 12 m hall a 23.0 m span and so 10 t instead of 5 t. "Higher eaves first" would keep the short
+  bridge (18.6 m). It is one swap in `workshop_runway.fit_new`; built as the brief says.
+- A sectional door or gate in an end wall often gets a sentence because the **hook** can be lowered onto the open door, also
+  when bridge and girders pass over it. True over the whole travel, as asked, but strict.
+- Ready-made halls (0834d's files) only get the sentence; the app does not rearrange them.
+- Only the columns that carry the crane are judged against doors, not the hall's others.
+- Not tested: Windows, a graphics card (nothing here depends on them).
+
+**Model · effort:** Opus · Medium, no subagents; right for this task.
+
 # 0834b – Lift and move follows the hall
 
 **Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** A10, A11, the plate of A22 · **Waits:** 0626a merged
