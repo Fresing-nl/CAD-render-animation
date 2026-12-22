@@ -79,7 +79,7 @@ repository is private. He gets one page with a recommendation and two or three o
   (2 ms) and `ui_test_gear_nodes.py` (50 ms) miss their time limits with 6 pieces side by side: 0788's idea 7 (speed checks apart). EEVEE and
   the app's window stay on the processor also with `--gpu`.
 - Runs: 2 full runs (51171067578 stopped by the second push, which added the certificates; 51171354243: 14.9 min, everything green but
-  `crashstart` – the fixed 9 s of task 0832 on slow runners: 13, 13 and 15 of 16 in three tries, 16/16 on the web machine; only that job run again) and 1 lane run on 21 Dec. Subagents: none. Model and effort were right for the first half; the second half would have done with Medium.
+  `crashstart` – the fixed 9 s of task 0832 on slow runners: red in four tries, green in the fifth; red in 4 of 10 other branches' and train runs that evening too; only that job run again) and 1 lane run on 21 Dec. Subagents: none. Model and effort were right for the first half; the second half would have done with Medium.
 
 ### State before (21 Dec)
 
