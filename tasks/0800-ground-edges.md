@@ -65,3 +65,15 @@ stand-in for such groups (`travel_check.py`, outside the brief's Area: it drew b
 - Dirt: proposed as a ninth kind, picked as a swatch's Kind; nothing built (it is only in the pictures' script).
 - `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails (`undo_core`) on this machine, on an
   untouched `main` too.
+
+### Round 2, first two pairs (22 Dec 2026) – waits for the owner's OK
+
+- The app's own grounds now read tile pictures made by `tools/make_ground_tiles.py` (from numbers, no photo;
+  `fresing_render/data/ground/`, 6.4 MB): colour, height and slopes per kind. Pictures: `tasks/0800/round2_*.jpg`
+  (left `main`, right new). Yardsticks: polyhaven.com/a/dirt_aerial_02, polyhaven.com/a/aerial_grass_rock (linked only).
+- Cost, one render at a time, 960 x 540, 24 samples, 4-core web machine, one render each, eye / near / crane:
+  sand-dirt 1.54 / 1.66 / 1.77 x `main`; gravel-grass 1.31 / 1.31 / 1.35 x. No lighter level yet.
+- Red here, to settle after the OK: `test_a_look_has_its_settings`, `test_made_ground_keeps_its_painted_edge_…`,
+  `test_painted_ground_shows_in_the_solid_view`, `test_save_reopen_gives_the_same_terrain_and_a_small_file` (every
+  tile picture is packed into the project: 6.6 MB); `test_real_undo_redo_…` (`undo_core`) was red on `main` here too.
+- Not looked at yet: the other four pairs, solid view, EEVEE, wet / rain / snow, fly-over, tile seams.

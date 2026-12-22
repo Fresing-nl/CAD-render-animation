@@ -20,27 +20,34 @@ nothing: ground painted fully, further than ``REACH`` from the edge of the paint
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 
 from . import terrain as T
 
 PREFIX = "ground:"
-VERSION = 2                 # raise when a look's numbers change: the node groups are made again (``group``)
+VERSION = 3                 # raise when a look's numbers change: the node groups are made again (``group``)
 
-# kind: (colour a, colour b, roughness, pattern size m, bump strength, pattern)
+# Each kind: ``swatch`` = the tile picture's mean colour, ``roughness``, ``tile`` = how many metres its pictures span,
+# ``relief`` = the metres between the lowest and the highest of its height picture. The pictures (``TILES``) are made by
+# ``tools/make_ground_tiles.py`` from numbers: nobody else's photo.
 _LOOKS = {
-    "grass": ((0.080, 0.160, 0.035), (0.160, 0.220, 0.060), 0.85, 1.5, 0.25, "noise"),
-    "gravel": ((0.300, 0.280, 0.250), (0.450, 0.430, 0.400), 0.90, 0.08, 0.50, "voronoi"),
-    "sand": ((0.550, 0.470, 0.330), (0.660, 0.580, 0.420), 0.90, 0.6, 0.15, "noise"),
-    "asphalt": ((0.045, 0.047, 0.050), (0.090, 0.090, 0.095), 0.75, 0.05, 0.15, "noise"),
-    "concrete": ((0.420, 0.410, 0.390), (0.550, 0.540, 0.510), 0.85, 0.8, 0.08, "noise"),
-    "rock": ((0.220, 0.200, 0.180), (0.380, 0.350, 0.320), 0.80, 0.5, 0.60, "voronoi"),
-    "mud": ((0.100, 0.070, 0.045), (0.170, 0.120, 0.080), 0.45, 0.7, 0.30, "noise"),
-    "snow": ((0.800, 0.820, 0.860), (0.920, 0.930, 0.950), 0.60, 1.0, 0.10, "noise"),
+    "grass": dict(swatch=(0.090, 0.109, 0.033), roughness=0.90, tile=2.6, relief=0.011),
+    "gravel": dict(swatch=(0.199, 0.183, 0.159), roughness=0.90, tile=2.6, relief=0.030),
+    "sand": dict(swatch=(0.375, 0.265, 0.151), roughness=0.92, tile=3.2, relief=0.030),
+    "asphalt": dict(swatch=(0.049, 0.049, 0.050), roughness=0.80, tile=2.0, relief=0.004),
+    "concrete": dict(swatch=(0.360, 0.351, 0.327), roughness=0.85, tile=4.0, relief=0.003),
+    "rock": dict(swatch=(0.210, 0.193, 0.174), roughness=0.85, tile=4.0, relief=0.160, upright=True),
+    "mud": dict(swatch=(0.083, 0.056, 0.036), roughness=0.50, tile=3.2, relief=0.050),
+    "snow": dict(swatch=(0.836, 0.855, 0.888), roughness=0.60, tile=4.0, relief=0.040),
 }
+TILES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "ground")
+TILE_PIXELS = 1024
+SLOPE = 0.16                # the steepest slope a height picture holds (height per pixel; its green and blue)
+GRAINS_TILE = 2.6           # m: the picture of single grains and small heaps (``grains_height.jpg``)
 
 IDS: tuple = tuple(PREFIX + k for k in T.KINDS)
-PATTERNS = ("noise", "voronoi")
 
 
 def known(look_id) -> bool:
@@ -56,17 +63,13 @@ def kind_of(look_id: str) -> str:
 
 
 def look(look_id: str) -> dict:
-    """A look's settings: ``a`` / ``b`` (linear RGB the pattern mixes between), ``roughness``, ``scale`` (the
-    pattern's size in metres), ``bump`` (strength), ``pattern`` ("noise" | "voronoi"). A copy: change it freely."""
-    a, b, rough, scale, bump, pattern = _LOOKS[kind_of(look_id)]
-    return {"id": look_id, "a": tuple(a), "b": tuple(b), "roughness": float(rough), "scale": float(scale),
-            "bump": float(bump), "pattern": pattern}
+    """A look's settings (``_LOOKS``), every one there. A copy: change it freely."""
+    return {"id": look_id, "upright": False, **_LOOKS[kind_of(look_id)]}
 
 
 def swatch(look_id: str) -> tuple:
-    """The look's swatch colour (linear RGB): the middle of its two colours."""
-    lk = look(look_id)
-    return tuple((x + y) / 2 for x, y in zip(lk["a"], lk["b"]))
+    """The look's swatch colour (linear RGB)."""
+    return tuple(look(look_id)["swatch"])
 
 
 def name(look_id: str) -> str:
@@ -81,6 +84,11 @@ def for_kind(kind: str) -> str:
     return PREFIX + kind
 
 
+def picture(look_id: str, what: str) -> str:
+    """The path of a look's tile picture: ``what`` = "colour" or "height"."""
+    return os.path.join(TILES, f"{kind_of(look_id)}_{what}.jpg")
+
+
 def key(look_id: str) -> str:
     """What the look's node group is made from, as text: a group whose key differs is made again."""
     lk = look(look_id)
@@ -89,13 +97,16 @@ def key(look_id: str) -> str:
 
 # ------------------------------------------------------------------------------- where two grounds meet (task 0800)
 
-REACH = 2.5                 # m: how far one ground can show past the painted line
-KEEP = 0.20                 # the share of a level that is the paint itself (a narrow painted path stays one)
-BLEND = 0.34                # two grounds closer than this mix; further apart the higher one alone shows
-FRAY = 5.2                  # how much the frayed noise counts (the noise's own spread is about 0.1)
-FRAY_SIZE = 1.6             # m: its largest shapes …
-FRAY_DETAIL = 6.0           # … and how often they halve: 1.6 m, 0.8 m … 2.5 cm (metres, decimetres, centimetres)
-FRAY_ROUGH = 0.78           # … and how much of each step is left in the next
+REACH = 3.0                 # m: how far one ground can show past the painted line
+KEEP = 0.15                 # the share of a level that is the paint itself (a narrow painted path stays one)
+BLEND = 0.42                # the thin layer: grounds closer than this show through each other
+FRAY = 2.0                  # how much the slow noise counts: the border is wide here and narrow there (its spread ~0.1)
+FRAY_SIZE = 2.6             # m: its shapes – the metres only; the decimetres and centimetres are the grounds' own
+FRAY_DETAIL = 2.0
+FRAY_ROUGH = 0.5
+GRAIN = 0.80                # single grains and small heaps: how much higher loose ground stands there
+TINT = 0.55                 # how much of each other's colour two grounds take on where they meet
+THICK = 0.022               # m: how thick loose ground lies where it is closed (its edge catches the light)
 MADE_EDGE = 0.03            # made ground: half the soft step of its edge, as a share
 MADE_FRAY = 0.25            # … and how much the noise wears it
 MADE_LEVEL = 0.44           # how high loose ground must come to lie on made ground (over BLEND: none at level 0) …
@@ -106,7 +117,7 @@ PURE = 1e-5                 # a level this close to 1 (the others together this 
 GROUP = {"sand": "loose", "gravel": "loose", "mud": "loose", "snow": "loose", "grass": "firm", "rock": "firm",
          "asphalt": "made", "concrete": "made"}
 # how much a kind's own height counts at a border: loose ground lies level, stones and clods stand out
-_RISE = {"sand": 0.12, "snow": 0.10, "mud": 0.45, "gravel": 0.55, "grass": 0.70, "rock": 0.90, "asphalt": 0.0,
+_RISE = {"sand": 0.35, "snow": 0.30, "mud": 0.80, "gravel": 0.90, "grass": 1.70, "rock": 1.70, "asphalt": 0.0,
          "concrete": 0.0}
 
 
@@ -177,9 +188,9 @@ def alone(level: np.ndarray) -> np.ndarray:
         (level.max(axis=0) >= 1.0 - PURE) & (level.sum(axis=0) <= 1.0 + 2 * PURE)
 
 
-def heights(level, h, noise, kinds) -> list:
+def heights(level, h, noise, kinds, grain=0.0) -> list:
     """Plain numbers of what the shader works out at one point: how high each slot stands, from its ``level``, its
-    ground's own height ``h`` (0 … 1) and the noise's three channels (0 … 1, middle 0.5)."""
+    ground's own height ``h`` (0 … 1), the noise's three channels (0 … 1, middle 0.5) and the ``grain`` there (0 … 1)."""
     fr = [FRAY * sum(d * (c - 0.5) for d, c in zip(fray_direction(k), noise)) for k in range(len(kinds))]
     made = 0.0
     m = [0.0] * len(kinds)
@@ -195,6 +206,7 @@ def heights(level, h, noise, kinds) -> list:
             continue
         n = rise(kind) * (h[k] - 0.5) + fr[k]
         if group_of(kind) == "loose":
+            n += GRAIN * grain
             n += made * (MADE_LIFT - MADE_CALM * n)
         b = level[k] + _mid(level[k]) * n - (level[k] < PURE)
         out.append(b - 2.0 * made if group_of(kind) == "firm" else b)

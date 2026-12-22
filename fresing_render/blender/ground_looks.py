@@ -23,6 +23,8 @@ how high each ground stands (height blending) and feeds ONE Principled BSDF.
 from __future__ import annotations
 
 import json
+import math
+import os
 
 import bpy
 
@@ -32,6 +34,7 @@ from ..core import terrain as T
 GROUP_PREFIX = "FR ground "
 KEY = "fr_ground_key"          # on a look's node group: ``G.key`` of what it was made from
 LOOK_TAG = "fr_ground_look"    # on a look's node group: its look id
+TILE = "fr_ground_tile"        # on a picture: which of the app's tile pictures it is
 MAT_KEY = "fr_terrain_key"     # on the terrain's material: the slots' looks it was made from
 LEVELS = ("fr_tz0", "fr_tz1")  # on the tiles: the slots' levels (task 0800; the drawn shares stay ``fr_tw0`` / 1)
 OUTS = (("Color", "NodeSocketColor"), ("Roughness", "NodeSocketFloat"), ("Height", "NodeSocketFloat"),
@@ -41,7 +44,7 @@ WET = "fr_wet"                 # task 0631b: the tiles' wetness 0 … 1 by the w
 WET_NODE = "FR wet band"       # the wet band's Attribute node in the terrain's material
 WET_DARK = 0.5                 # the colour x this where fully wet (wet soil, sand and grass look darker)
 WET_ROUGH = 0.2                # … and this smooth (a film of water)
-VERSION = 2                    # raise when the terrain's material is built another way: it is made again
+VERSION = 3                    # raise when the terrain's material is built another way: it is made again
 
 
 class Nodes:
@@ -93,40 +96,89 @@ def new_outputs(ng):
     return ng.nodes.new("NodeGroupOutput")
 
 
+def _picture(path: str, colour: bool):
+    """A tile picture of the app, once in the project and packed into it: the project draws the same on any PC."""
+    name = "FR ground " + os.path.splitext(os.path.basename(path))[0]
+    im = next((i for i in bpy.data.images if i.get(TILE) == name and i.library is None), None)
+    if im is None:
+        im = bpy.data.images.load(path)
+        im.name, im[TILE] = name, name
+        im.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+        im.pack()
+    return im
+
+
+def _look_up(b, im, at, upright: bool = False):
+    tex = b.new("ShaderNodeTexImage")
+    tex.image = im
+    if upright:                                                 # (rock also stands upright: a flat picture would smear)
+        tex.projection, tex.projection_blend = "BOX", 0.3
+    b.links.new(at, tex.inputs["Vector"])
+    return tex.outputs["Color"]
+
+
+TWINS = ((0.0, 0.0, 1.0), (1.13, 0.37, 0.87))      # the two ways a tile lies: turned (rad), shifted, how large
+
+
 def _build_group(ng, look_id: str) -> None:
+    """The look's tile pictures by the world position, each read twice – as it lies, and turned and shifted –, one slow
+    noise going from one to the other (no repeat to see from a crane) and shading the colour a little."""
     lk = G.look(look_id)
     out = new_outputs(ng)
     out.location = (600, 0)
     b = Nodes(ng)
-    sc = b.new("ShaderNodeVectorMath")
-    sc.operation = "SCALE"
-    sc.inputs["Scale"].default_value = 1.0 / lk["scale"]
-    b.links.new(b.new("ShaderNodeNewGeometry").outputs["Position"], sc.inputs[0])
-    if lk["pattern"] == "voronoi":
-        tex = b.new("ShaderNodeTexVoronoi")
-        tex.inputs["Scale"].default_value = 1.0
-        fac = tex.outputs["Distance"]
-        height = b.math("SUBTRACT", 1.0, fac, clamp=True)      # a stone's middle is its top
-    else:
-        tex = b.new("ShaderNodeTexNoise")
-        tex.inputs["Scale"].default_value = 1.0
-        tex.inputs["Detail"].default_value = 4.0
-        fac = tex.outputs["Fac"]
-        height = b.math("MULTIPLY_ADD", fac, 2.0, -0.5, clamp=True)     # (its numbers lie round 0.5 ± 0.1)
-    b.links.new(sc.outputs["Vector"], tex.inputs["Vector"])
-    ramp = b.new("ShaderNodeValToRGB", 200)
-    ramp.color_ramp.elements[0].color = (*lk["a"], 1.0)
-    ramp.color_ramp.elements[1].color = (*lk["b"], 1.0)
-    b.links.new(fac, ramp.inputs["Fac"])
-    relief = height if lk["pattern"] == "voronoi" else fac
-    b.put(out.inputs["Color"], ramp.outputs["Color"])
+    geo = b.new("ShaderNodeNewGeometry")
+    at = geo.outputs["Position"]
+    slow = b.new("ShaderNodeTexNoise")
+    slow.noise_dimensions = "2D"
+    slow.inputs["Scale"].default_value = 0.55 / lk["tile"]
+    slow.inputs["Detail"].default_value = 1.0
+    b.links.new(at, slow.inputs["Vector"])
+    part = b.math("MULTIPLY_ADD", slow.outputs["Fac"], 7.0, -3.0, clamp=True)
+    toss = b.new("ShaderNodeTexWhiteNoise")                     # (one of the two, tossed for at every sample: half the
+    toss.noise_dimensions = "3D"                                # look-ups, and the samples add up to the same blend)
+    fine = b.new("ShaderNodeVectorMath")
+    fine.operation = "SCALE"
+    fine.inputs["Scale"].default_value = 1000.0
+    b.links.new(at, fine.inputs[0])
+    b.links.new(fine.outputs[0], toss.inputs["Vector"])
+    pick = b.math("GREATER_THAN", part, toss.outputs["Value"])
+    places = []
+    for turn, shift, size in TWINS:
+        m = b.new("ShaderNodeMapping")
+        m.inputs["Scale"].default_value = (1.0 / (lk["tile"] * size),) * 3
+        m.inputs["Rotation"].default_value = (0.0, 0.0, turn)
+        m.inputs["Location"].default_value = (shift, shift * 1.7, 0.0)
+        b.links.new(at, m.inputs["Vector"])
+        places.append(m.outputs["Vector"])
+    place = b.mix("VECTOR", pick, *places)
+    colour, height = _picture(G.picture(look_id, "colour"), True), _picture(G.picture(look_id, "height"), False)
+    c = _look_up(b, colour, place, lk["upright"])
+    shade = b.new("ShaderNodeVectorMath")
+    shade.operation = "SCALE"
+    b.links.new(c, shade.inputs[0])
+    b.put(shade.inputs["Scale"], b.math("MULTIPLY_ADD", slow.outputs["Fac"], 0.7, 0.65))
+    b.put(out.inputs["Color"], shade.outputs[0])
     b.put(out.inputs["Roughness"], lk["roughness"])
-    b.put(out.inputs["Height"], height)
-    bump = b.new("ShaderNodeBump", -200)
-    bump.inputs["Strength"].default_value = lk["bump"]
-    bump.inputs["Distance"].default_value = lk["scale"] * 0.05
-    b.put(bump.inputs["Height"], relief)
-    b.put(out.inputs["Normal"], bump.outputs["Normal"])
+    sp = b.new("ShaderNodeSeparateColor")
+    b.links.new(_look_up(b, height, place, lk["upright"]), sp.inputs[0])
+    b.put(out.inputs["Height"], sp.outputs[0])
+    leans = []
+    for turn, _shift, size in TWINS:                            # the picture's slopes as a lean of the normal, turned back
+        k = -2.0 * G.SLOPE * G.TILE_PIXELS * lk["relief"] / (lk["tile"] * size)
+        u, v = (b.math("MULTIPLY_ADD", sp.outputs[i], k, -0.5 * k) for i in (1, 2))
+        xy = b.new("ShaderNodeCombineXYZ")
+        b.put(xy.inputs[0], b.math("MULTIPLY_ADD", u, math.cos(turn), b.math("MULTIPLY", v, math.sin(turn))))
+        b.put(xy.inputs[1], b.math("MULTIPLY_ADD", v, math.cos(turn), b.math("MULTIPLY", u, -math.sin(turn))))
+        leans.append(xy.outputs[0])
+    lean = b.new("ShaderNodeVectorMath")
+    lean.operation = "ADD"
+    b.links.new(geo.outputs["Normal"], lean.inputs[0])
+    b.links.new(b.mix("VECTOR", pick, *leans), lean.inputs[1])
+    one = b.new("ShaderNodeVectorMath")
+    one.operation = "NORMALIZE"
+    b.links.new(lean.outputs[0], one.inputs[0])
+    b.put(out.inputs["Normal"], one.outputs[0])
     ng[KEY] = G.key(look_id)
     ng[LOOK_TAG] = look_id
 
@@ -184,7 +236,7 @@ def _levels(b: Nodes) -> list:
     return out
 
 
-def stand(b, level, height, chans, slots: list) -> list:
+def stand(b, level, height, chans, slots: list, grain=None) -> list:
     """How high each of the ``slots`` [(slot number, kind)] stands, as sockets: ``core/ground_looks.heights`` in nodes
     (``b``: shader nodes here, geometry nodes for the solid view – ``ground_view``). ``height`` = the grounds' own
     heights (sockets, or 0.5), ``chans`` = the noise's three channels, each with 0.5 taken off."""
@@ -205,6 +257,8 @@ def stand(b, level, height, chans, slots: list) -> list:
         s = b.math("MULTIPLY_ADD", chans[2], G.FRAY * d[2], s)
         if isinstance(height[i], bpy.types.NodeSocket):
             s = b.math("MULTIPLY_ADD", b.math("SUBTRACT", height[i], 0.5), G.rise(kind), s)
+        if grain is not None and G.group_of(kind) == "loose":
+            s = b.math("MULTIPLY_ADD", grain, G.GRAIN, s)
         if made is not None and G.group_of(kind) == "loose":
             s = b.math("MULTIPLY_ADD", made, b.math("MULTIPLY_ADD", s, -G.MADE_CALM, G.MADE_LIFT), s)
         s = b.math("MULTIPLY_ADD", s, mids[i], level[i])
@@ -232,13 +286,23 @@ def fray(b, position) -> list:
     return list(sep.outputs)[:3]
 
 
-def _mix_group(t: T.Terrain, ng, mix: list):
+def _grains(b, position):
+    """Where single grains and small heaps of loose ground lie, and how high (0 … 1)."""
+    m = b.new("ShaderNodeVectorMath")
+    m.operation = "SCALE"
+    m.inputs["Scale"].default_value = 1.0 / G.GRAINS_TILE
+    b.links.new(position, m.inputs[0])
+    return _look_up(b, _picture(os.path.join(G.TILES, "grains_height.jpg"), False), m.outputs[0])
+
+
+def _mix_group(t: T.Terrain, ng, mix: list, relief: list):
     """The mixing group ``ng`` (None: a new one), made again when it does not mix every slot of ``mix`` or a kind
     changed: every slot's looks in, the mixed Color, Roughness and Normal out. Only the slots of ``mix`` are used in it
     (Cycles and EEVEE leave out what nothing reads)."""
     kinds = [s.kind for s in t.slots]
     was = _built(ng) if ng is not None else {}
-    if was.get("v") == [VERSION, G.VERSION] and was.get("kinds") == kinds and set(mix) <= set(was.get("mix", ())):
+    if was.get("v") == [VERSION, G.VERSION] and was.get("kinds") == kinds \
+            and was.get("relief") == relief and set(mix) <= set(was.get("mix", ())):
         return ng
     if ng is None:
         ng = bpy.data.node_groups.new(MIX_GROUP, "ShaderNodeTree")
@@ -254,28 +318,73 @@ def _mix_group(t: T.Terrain, ng, mix: list):
     gin = b.new("NodeGroupInput").outputs
     slots = [(k, kinds[k]) for k in mix]
     every = _levels(b)
-    chans = fray(b, b.new("ShaderNodeNewGeometry", 900).outputs["Position"])
-    high = stand(b, [every[k] for k in mix], [gin[f"Height {k + 1}"] for k in mix], chans, slots)
+    geo = b.new("ShaderNodeNewGeometry", 900).outputs
+    loose = [i for i, k in enumerate(mix) if G.group_of(kinds[k]) == "loose"]
+    chans = fray(b, geo["Position"])
+    high = stand(b, [every[k] for k in mix], [gin[f"Height {k + 1}"] for k in mix], chans, slots,
+                 _grains(b, geo["Position"]) if loose else None)
     top = high[0]
     for h in high[1:]:
         top = b.math("MAXIMUM", top, h)
     floor = b.math("SUBTRACT", top, G.BLEND)
     w = [b.math("MAXIMUM", b.math("SUBTRACT", h, floor), 0.0) for h in high]
-    names = {"Color": "RGBA", "Roughness": "FLOAT", "Normal": "VECTOR"}
-    out, acc = {n: gin[f"{n} {mix[0] + 1}"] for n in names}, w[0]
-    for i, k in enumerate(mix[1:], 1):
-        acc = b.math("ADD", acc, w[i])
-        f = b.math("DIVIDE", w[i], acc, clamp=True)
-        for n, kind in names.items():
-            out[n] = b.mix(kind, f, out[n], gin[f"{n} {k + 1}"])
+    acc = w[0]
+    for x in w[1:]:
+        acc = b.math("ADD", acc, x)
+    w = [b.math("DIVIDE", x, acc) for x in w]                   # how much of each shows: 1 together
+    def total(parts):
+        """The sum of (weight, socket) as numbers."""
+        s = None
+        for f, v in parts:
+            s = b.math("MULTIPLY", f, v) if s is None else b.math("MULTIPLY_ADD", f, v, s)
+        return s
+
+    def vectors(parts):
+        """… and as vectors (colours too)."""
+        s = None
+        for f, v in parts:
+            m = b.new("ShaderNodeVectorMath")
+            m.operation = "SCALE"
+            b.put(m.inputs[0], v)
+            b.put(m.inputs["Scale"], f)
+            if s is not None:
+                a = b.new("ShaderNodeVectorMath")
+                a.operation = "ADD"
+                b.links.new(s, a.inputs[0])
+                b.links.new(m.outputs[0], a.inputs[1])
+                m = a
+            s = m.outputs[0]
+        return s
+    lv = [every[k] for k in mix]
+    colours = [gin[f"Color {k + 1}"] for k in mix]
+    names = ("Color", "Roughness", "Normal")
+    out = {"Color": vectors(zip(w, colours)), "Roughness": total((f, gin[f"Roughness {k + 1}"]) for f, k in zip(w, mix))}
+    # where they meet each takes on a little of the other's colour (0 where one is alone)
+    meet = b.math("SUBTRACT", 1.0, total((x, x) for x in lv), clamp=True)
+    out["Color"] = b.mix("RGBA", b.math("MULTIPLY", meet, G.TINT), out["Color"], vectors(zip(lv, colours)))
+    # the relief: every ground's own, and the edge of loose ground's thickness – it stands and falls with the heights of
+    # the grounds it lies between, whose slopes their normals tell (no Bump node: it does all of this three times more)
+    normals = [gin[f"Normal {k + 1}"] for k in mix]
+    parts = list(zip(w, normals))
+    if loose and len(mix) > 1:
+        some = total((w[i], b.math("SUBTRACT", 1.0, w[i])) for i in loose)       # 0 where it is closed or gone
+        for i, k in enumerate(mix):
+            steep = G.THICK / G.BLEND * G.rise(kinds[k]) / (relief[k] or 0.03)
+            f = b.math("MULTIPLY", b.math("MULTIPLY", some, 4.0 * steep if i in loose else -4.0 * steep),
+                       b.math("MULTIPLY", lv[i], b.math("SUBTRACT", 1.0, lv[i])))
+            d = b.new("ShaderNodeVectorMath")
+            d.operation = "SUBTRACT"
+            b.links.new(normals[i], d.inputs[0])
+            b.links.new(geo["Normal"], d.inputs[1])
+            parts.append((f, d.outputs[0]))
     one = b.new("ShaderNodeVectorMath")
     one.operation = "NORMALIZE"
-    b.links.new(out["Normal"], one.inputs[0])
+    b.links.new(vectors(parts), one.inputs[0])
     out["Normal"] = one.outputs[0]
     go = b.new("NodeGroupOutput")
     for n in names:
         b.links.new(out[n], go.inputs[n])
-    ng[MAT_KEY] = json.dumps({"v": [VERSION, G.VERSION], "kinds": kinds, "mix": list(mix)})
+    ng[MAT_KEY] = json.dumps({"v": [VERSION, G.VERSION], "kinds": kinds, "mix": list(mix), "relief": relief})
     return ng
 
 
@@ -326,7 +435,8 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS, alone: int | None = N
         mat = bpy.data.materials.new(maker_terrain.MAT)
     ng = None
     if alone is None:
-        ng = _mix_group(t, mixer(like) or mixer(mat), mix)
+        ng = _mix_group(t, mixer(like) or mixer(mat), mix,
+                        [None if d[1] is not None else G.look(d[0])["relief"] for d in drawn])
     if mat.node_tree is not None and mat.get(MAT_KEY) == key and mixer(mat) == ng:
         return mat
     if mat.node_tree is None:                   # (5.2.3 gives a new material its tree; use_nodes goes in 6.0)

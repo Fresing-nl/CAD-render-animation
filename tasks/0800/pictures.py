@@ -24,12 +24,13 @@ from fresing_render.core import ground_looks as G  # noqa: E402
 from fresing_render.core import terrain as T  # noqa: E402
 from fresing_render.core import texture_maps as TM  # noqa: E402
 
-DIRT = ((0.150, 0.095, 0.058), (0.270, 0.190, 0.125), 0.92, 0.30, 0.55, "noise")
+DIRT = dict(swatch=(0.105, 0.066, 0.039), roughness=0.92, tile=3.2, relief=0.045)
 #        base ground, painted ground, the painted ground's photo and the base's (None: the app's looks)
 SETS = {"1_sand_mud": ("mud", "sand"), "2_sand_dirt": ("dirt", "sand"), "3_gravel_grass": ("grass", "gravel"),
         "4_sand_asphalt": ("asphalt", "sand"), "5_mud_rock": ("rock", "mud"),
         "6_photos": ("dirt", "sand", "brown_mud_dry", "aerial_beach_01")}
-VIEWS = {"eye": ((1.5, -10.5, 1.7), (-0.5, 0, 0.6), 30), "crane": ((17, -19, 17), (0.5, 0.5, 0), 34)}
+VIEWS = {"eye": ((1.5, -10.5, 1.7), (-0.5, 0, 0.6), 30), "near": ((-4.6, -9.0, 1.5), (-4.4, -5.4, 0.0), 30),
+         "crane": ((17, -19, 17), (0.5, 0.5, 0), 34)}
 
 
 def add_dirt():
@@ -37,7 +38,7 @@ def add_dirt():
     G._LOOKS["dirt"] = DIRT
     G.IDS = tuple(dict.fromkeys((*G.IDS, "ground:dirt")))
     if hasattr(G, "GROUP"):
-        G.GROUP["dirt"], G._RISE["dirt"] = "firm", 0.8
+        G.GROUP["dirt"], G._RISE["dirt"] = "firm", 1.8
 
 
 def photo(sc, slot, folder, size):
@@ -110,14 +111,15 @@ def aim(cam, view):
 
 def main():
     out, tag, tex, names = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:] or list(SETS)
+    w, spp = (int(v) for v in os.environ.get("FR_SIZE", "960,24").split(","))
     os.makedirs(out, exist_ok=True)
     for n in names:
         base, top, *ph = SETS[n]
         sc = scene(base, top, *(ph or (None, None)), tex=tex)
         cam = light(sc)
         r = sc.render
-        r.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", "CPU", 24, False
-        r.resolution_x, r.resolution_y, r.resolution_percentage = 960, 540, 100
+        r.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", "CPU", spp, False
+        r.resolution_x, r.resolution_y, r.resolution_percentage = w, w * 9 // 16, 100
         sc.view_settings.view_transform = "AgX"
         for v in VIEWS:
             aim(cam, v)
