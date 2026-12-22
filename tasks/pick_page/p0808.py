@@ -15,7 +15,7 @@ PAGE = {
   "text": ["You move three sliders: up and down, tilt left and right, tilt forward and back. The rotor turns as well. The app works out the cylinders, the links and the four blades.",
            "<b>Every rod kept its length to within 0.001 mm</b> on every picture of the film. The film also plays on a computer without our app."],
   "pics": (420, ("swash.webp", "First all blades up together, then the ring tilts while the rotor turns: each blade goes up and down once per turn."),
-                ("swash_parts.png", "The parts by name."))},
+                ("swash_parts.jpg", "The parts by name."))},
  {"title": "What works today, and how well",
   "text": ["Some missing joints can be made with a trick. I tried them in today’s app and measured the result."],
   "table": [["What", "The trick today", "How good it is"],
