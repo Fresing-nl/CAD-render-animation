@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.629 · train/0.2.629 · e57c87259e65a5566d14025320812047c8620d81 · tasks 0797, 0814 · started 22 Dec 13:57
 task 0797 · claude/inspiring-fermat-2r88bf · 0e9f1990f913f767a862cba7c3f8bf385d0fe499 · run 51005709989 · queued 22 Dec 13:44
 task 0814 · claude/vibrant-bell-8iuh1f · 85d49cbffda4d2f972fe2e2877dfce6e1099bbe4 · run 51019394764 · queued 22 Dec 13:56
 
