@@ -5092,7 +5092,7 @@
   {
    "id": "maker.roofs",
    "title": "Surroundings maker: the four roofs – flat, pitched, mono-pitch, saw-tooth – and their roof steel",
-   "since": "next",
+   "since": "0.2.633",
    "modes": [
     "full"
    ],
@@ -5108,7 +5108,7 @@
   {
    "id": "maker.mezzanine",
    "title": "Surroundings maker: a mezzanine with a stair, and floor markings",
-   "since": "next",
+   "since": "0.2.633",
    "modes": [
     "full"
    ],

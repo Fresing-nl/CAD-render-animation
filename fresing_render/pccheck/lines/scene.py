@@ -2190,7 +2190,7 @@ def _drop_yard_ground(ob) -> None:
 
 
 @line("maker.roofs", "Surroundings maker: the four roofs – flat, pitched, mono-pitch, saw-tooth – and their roof steel",
-      "next",
+      "0.2.633",
       what="Fresing > Surroundings maker…, Workshop, More, 3 Rooms: the made-up hall round the test mill with a flat "
            "roof on trusses, a pitched and a mono-pitch roof on rafters and a saw-tooth roof on rafters; each rendered "
            "small from outside and inside (processor, draft): judge the roof's shape, the saw-tooth's glass and the "
@@ -2229,7 +2229,7 @@ def maker_roofs(ctx):
     return f"4 roofs, each with its steel; the slowest change took {max(times):.2f} s"
 
 
-@line("maker.mezzanine", "Surroundings maker: a mezzanine with a stair, and floor markings", "next",
+@line("maker.mezzanine", "Surroundings maker: a mezzanine with a stair, and floor markings", "0.2.633",
       what="Fresing > Surroundings maker…, Workshop, More, 7 Mezzanines and 8 Floor markings: in the made-up hall "
            "round the test mill Add along a wall makes a mezzanine with its stair, its deck height changed and timed; "
            "a walkway, a zone and a hatched area painted on the floor; rendered small (processor, draft): judge the "

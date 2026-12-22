@@ -15,7 +15,7 @@ from ..tour import ALL, Build, LOOK, MOTION, _animation, _check, _shot, _update,
 CRANE_ANIM = "Crane: lift and move"      # task 0623d: the animation that plays the workshop crane's lead motion
 
 
-@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.622",
+@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.633",
           order=495)
 def build_maker(b: Build):
     """Task 0619: the Surroundings maker's Plan step – a made-up hall of 40.3 x 22.3 m (a DXF) loaded under the test
@@ -229,14 +229,14 @@ stop("maker_sawtooth", LOOK, "maker", "A saw-tooth roof",
      "Inside the hall, looking up: the roof is a row of teeth, each with a long sloped side of metal and a steep side "
      "of clear glass that faces the front, so daylight comes down into the hall; steel rafters carry it. Open Fresing "
      "> Surroundings maker…, tab Workshop, More, step 3 Rooms: Roof Saw-tooth, with Teeth, Glass angle and Glass faces "
-     "the other way.", where="Fresing > Surroundings maker… (Workshop, More, 3 Rooms)", since="next",
+     "the other way.", where="Fresing > Surroundings maker… (Workshop, More, 3 Rooms)", since="0.2.633",
      check=_w4_check("maker_sawtooth"), setup=_w4_setup("maker_sawtooth"), models=ALL, order=298.2)
 
 stop("maker_steel", LOOK, "maker", "Steel under the roof",
      "The same hall with a flat roof: white trusses (lattice girders) span it from wall to wall, with purlins across "
      "them under the roof. Roof steel is None, Rafters (portal frames) or Trusses; a new workshop starts with rafters "
      "under a sloped roof and trusses under a wide flat one. It is drawn in Full detail only.",
-     where="Fresing > Surroundings maker… (Workshop, More, 3 Rooms)", since="next",
+     where="Fresing > Surroundings maker… (Workshop, More, 3 Rooms)", since="0.2.633",
      check=_w4_check("maker_steel"), setup=_w4_setup("maker_steel"), models=ALL, order=298.4)
 
 stop("maker_mezzanine", LOOK, "maker", "A mezzanine with a stair",
@@ -244,11 +244,11 @@ stop("maker_mezzanine", LOOK, "maker", "A mezzanine with a stair",
      "rails on its open edges and a straight stair down with yellow handrails; the test mill stands in front of it. "
      "Step 7 Mezzanines: Draw mezzanine (two clicks on the floor), Add stair, or Add along a wall; pick it to change "
      "its size, deck height and rails.", where="Fresing > Surroundings maker… (Workshop, More, 7 Mezzanines)",
-     since="next", check=_w4_check("maker_mezzanine"), setup=_w4_setup("maker_mezzanine"), models=ALL, order=298.6)
+     since="0.2.633", check=_w4_check("maker_mezzanine"), setup=_w4_setup("maker_mezzanine"), models=ALL, order=298.6)
 
 stop("maker_markings", LOOK, "maker", "Floor markings",
      "Yellow paint on the concrete floor: a walkway 1.2 m wide from the roller door towards the mill, a line round the "
      "mill's place and a hatched area inside the door (keep clear). Step 8 Floor markings lists them (Kind, widths, "
      "yellow or white, Remove); Draw marking in step 7's row of tools draws new ones by clicks on the floor.",
-     where="Fresing > Surroundings maker… (Workshop, More, 8 Floor markings)", since="next",
+     where="Fresing > Surroundings maker… (Workshop, More, 8 Floor markings)", since="0.2.633",
      check=_w4_check("maker_markings"), setup=_w4_setup("maker_markings"), models=ALL, order=298.8)
