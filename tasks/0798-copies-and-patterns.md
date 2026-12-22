@@ -64,10 +64,11 @@ Select a machine, choose **Pattern…**, see the copies at once in the 3D view, 
 - The test crane here has no joints; with joints the PC-check line makes 10 cranes as working copies in 0.6 s.
 - Pictures of every layout with both kinds, crane and mill: `tasks/img/0798_layouts.jpg` (rows: crane light, crane working – one boom raised –, mill light, mill working).
 - GitHub: 2 full runs, no lane runs. The first (run 1, 9cf4ec1) was red on two unit-list checks – the window's fields were listed under a group that exists only once the window was opened –, the second (50941759424, 485ad1e) all green, 14.6 min. The train then sent the branch back (conflicts with `main` 0.2.624 in three test files: the Client view's name list, the guide search's limit, the tour sets' seconds). `main` was merged in and they were settled as `main` now has them (0792's rules, the pattern set's line in `tour_set_seconds.json`); no app code was in conflict. Third full run (51009082046, 543b835) all green, 20.4 min.
+- Sent back a second time (22 Dec 10:07, `fields.json`, after 0797 landed). Merged `main` again: the right-click menu and `props.py` keep both tasks' lines, the shared lists settled by `--settle`, no row taken out. 27 test files of the area and the real-app Pattern… test (18/18) green on the web machine; full run 4 (51168625429, d04503b) green in 16.9 min.
 
 **Open points / follow-up tasks:**
 - **Turning the view was not timed** (no graphics card here): the table has the scene update instead. On the owner's PC: 100 light copies and 10 working copies of a real machine, turn the view.
 - The Cycles frame with 100,485 objects ran out of memory on this 16 GB machine while other renders ran beside it, and was not repeated.
-- **Each on the ground** uses the one floor height; use 0797's `core/ground_place.py` once it is on `main`.
+- **Each on the ground** still uses the one floor height. 0797's `core/ground_place.py` is on `main` since this task's last merge, but was not wired in here (this round was the merge only): it also needs the outlines, the arrows and light copies that lean. A follow-up for the lead.
 - Light copies are not in the web 3D model, mesh export and clash check (said in words there). Web 3D could take them as repeated nodes: a task of its own if wanted.
 - Older than this task: the test mill's raw block and finished part share faces, and Cycles draws them black once the mill is copied – also with one ordinary Paste on `main`. Hiding the raw block removes it.
