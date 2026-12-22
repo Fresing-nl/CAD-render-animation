@@ -510,7 +510,7 @@ def web3d_lifting(ctx):
     return f"{text}; the page in {os.path.basename(browser)} the same at 50 %"
 
 
-@line("web3d.workshop", "Web 3D model: the workshop on the page – its doors open with the slider", "next",
+@line("web3d.workshop", "Web 3D model: the workshop on the page – its doors open with the slider", "0.2.640",
       what="Task 0736: the two-room example workshop round the test mill (the set-up of maker.doors) saved as a web 3D "
            "model: walls, roof, floor, columns and lamps are on the page, and at 0 / 25 / 50 / 100 % of the slider 'Open "
            "the doors' every door part – the roller curtains on their rolls and the sectional's panels too – is within "

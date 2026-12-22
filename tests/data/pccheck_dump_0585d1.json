@@ -2556,7 +2556,7 @@
   {
    "id": "web3d.workshop",
    "title": "Web 3D model: the workshop on the page – its doors open with the slider",
-   "since": "next",
+   "since": "0.2.640",
    "modes": [
     "full"
    ],

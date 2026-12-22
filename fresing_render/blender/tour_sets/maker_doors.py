@@ -12,7 +12,7 @@ from ..tour import ALL, Build, MOTION, _animation, _check, _shot, _update, stop,
 DOORS_ANIM = "Open the doors"            # the animation that plays the lead motion of the same name
 
 
-@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499", changed="0.2.604",
+@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499", changed="0.2.640",
           order=496)
 def build_maker_doors(b: Build):
     """Task 0622d: the example workshop round the test mill (``maker_doors.set_up_test``, shared with the PC check's
@@ -76,5 +76,5 @@ stop("doors_page", MOTION, "maker_doors", "Workshop on the 3D page",
      "hall there – walls, roof, floor, columns, windows and lamps with their looks – and the page opens where this view "
      "stands. In the page's Motions the slider 'Open the doors' opens every door as in the app: the roller curtains wind "
      "onto their rolls, the sectional door's panels run up under the roof (top bar > Lead motions > Open the doors).",
-     where="5 Scene & Render > Web 3D model", since="next", check=_check_doors_page, setup=None, models=ALL,
+     where="5 Scene & Render > Web 3D model", since="0.2.640", check=_check_doors_page, setup=None, models=ALL,
      order=1046.5)

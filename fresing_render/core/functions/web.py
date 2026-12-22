@@ -60,7 +60,7 @@ fn(id="web.lifting", order=2118, short="Page lift gear", title="Web 3D page: the
    pccheck=("web3d.lifting",), since="0.2.625")      # task 0735
 fn(id="web.workshop", order=2119, short="Page workshop", title="Web 3D page: the workshop round the machine – its doors open with the slider and in the animation",
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-workshop", tour=("doors_page",),
-   pccheck=("web3d.workshop",), since="next")      # task 0736
+   pccheck=("web3d.workshop",), since="0.2.640")      # task 0736
 fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
