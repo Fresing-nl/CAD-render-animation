@@ -837,7 +837,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | brief later (lead) – after 0845b | tasks/0851-from-file-to-film-fixes.md |
 | 0852a | **A film to send: the lift's check stays valid after reopening** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
 | 0852b | **A film to send: the film uses the camera you see** | worker | Opus · Medium | open – can start; beside 0851a | tasks/0852-a-film-to-send.md |
-| 0852c | **A film to send: Quick look with progress and Cancel** | worker | Opus · Medium | open – can start; beside 0851b | tasks/0852-a-film-to-send.md |
+| 0852c | **A film to send: Quick look with progress and Cancel** | worker | Opus · Medium | running (23 Dec); beside 0851b | tasks/0852-a-film-to-send.md |
 | 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
 | 0852e | **A film to send: there and back; shots that say what they are for** | worker | Opus · Medium | open – can start | tasks/0852-a-film-to-send.md |
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
