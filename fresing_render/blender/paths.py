@@ -3260,7 +3260,7 @@ LAY_HALVES = 10                         # halvings when a slide that far would m
 
 
 def _held_start(item) -> bool:
-    """A spool's cable whose second end a wheel holds (prep 0532g): that end can be let go."""
+    """A spool's cable whose second end a wheel holds (task 0532g): that end can be let go."""
     from . import second_end
     return second_end.holder(item)[1] is not None
 
