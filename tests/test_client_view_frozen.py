@@ -74,7 +74,8 @@ FROZEN_ALLOWED = [
 FROZEN_WINDOWS = [
     "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
     "fresing.demo_make", "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
-    "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lead_edit", "fresing.lead_keep_open",
+    "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lay_window",    # task 0532e
+    "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
     "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",

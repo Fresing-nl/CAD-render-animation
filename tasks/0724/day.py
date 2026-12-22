@@ -268,6 +268,14 @@ def day(G, ci, seed, n, every, path):
                 bpy.ops.wm.open_mainfile(filepath=path, load_ui=True)
             yield 3.0
             diff(k, "reopen", A, G["summary"]())
+            if sc().get("fr_xv_at_save") is not None:            # an exploded view was shown when it was saved
+                X = mod("blender.xviews")
+                at = dict(sc()["fr_xv_at_save"])
+                see = lambda: (at, X.STATS.get("load"), len(X._S["touched"]), X._S.get("view"),  # noqa: E731
+                               [v.name for v in s().exploded_views], str(X.active_view(sc()) and X.active_view(sc()).name))
+                mark("DAYXV", ci, k, str(see()))
+                yield 8.0
+                mark("DAYXV", ci, k, str(see()), len(G["differ"](A, G["summary"]())))
             dangling(k)
             mark("DAYSAVE", ci, k, f"{time.time() - t:.0f} s, {A['counts']}")
     return f"{n} steps, {diffs[0]} differences, {time.time() - t0:.0f} s"

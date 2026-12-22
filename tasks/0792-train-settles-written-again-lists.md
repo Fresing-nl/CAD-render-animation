@@ -1,6 +1,6 @@
 # 0792 – The merge train settles the lists that every task writes again
 
-**Who:** worker · **Model:** Opus · effort High (merge tooling) · **Status:** done (train) · **Branch:** `claude/relaxed-davinci-3asqzo`
+**Who:** worker · **Model:** Opus · effort High (merge tooling) · **Status:** done (claim path) · **Branch:** `claude/relaxed-davinci-3asqzo`
 **Area:** `tools/merge_train.py`, the counts driver, `tools/stamps.py`, `.gitattributes`, `tests/test_merge_train*.py`, `tests/test_merge_driver.py`, `tests/test_ci_tools.py` (the job limit), `CLAUDE.md` section 2
 
 ## Goal
@@ -69,6 +69,6 @@ On the merged trees of six and of nine tasks the tests that judge the lists were
 
 - Still by hand: the step dump `tests/data/steps_0585g/dump.json.gz` (binary; its tool writes it), guide text, the name lists of the Client view test.
 - Two tasks that take the same `order=` number are not settled: the function list's test turns the train red and names them.
-- **The train on `main` cannot repair itself:** it runs `main`'s tool, which stops at 0798. 0792 has to land by the claim path, or a step by hand with 5 tasks per train goes first.
+- **The train on `main` cannot repair itself:** it runs `main`'s tool, which stops at 0798; so 0792 landed by the claim path (owner, 22 Dec). The old tool did not always stop at the same task (0798 or 0657d); a train of two (0790, 0532e) got through as 0.2.624.
 - The count line of `tests/test_client_view_frozen.py` is gone here and raised by 0532e and 0798: whichever lands second has one line to settle.
 - The train on GitHub has not carried a train with these lists yet: the first real one shows the workflow's Blender set-up. If it cannot be loaded, the tour's and PC check's dumps conflict as before; nothing wrong gets through.

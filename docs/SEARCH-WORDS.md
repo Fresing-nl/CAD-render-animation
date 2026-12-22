@@ -51,7 +51,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | winch, reel, spool, hoist drum | #drums |
 | conveyor, crawler, caterpillar, sprocket | #tracks |
 | tensioner, tensioners, caterpillar, squeeze, pads, grip, grips | #grip |
-| mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station | #along |
+| mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
