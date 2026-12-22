@@ -5234,22 +5234,6 @@
    "code": "a6ca13b3dde52acf"
   },
   {
-   "id": "scene.road_junctions",
-   "title": "Outdoor > Roads: two roads that cross, and a roundabout",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain: a country road drawn over a street makes a crossing (four arms, rounded kerbs, stop lines), a second one over it is made a roundabout (island, splitter islands, give-way blocks). No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey crossing on the left and the round green island on the right, light kerbs round every corner, no green showing through the road",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "road_junctions_line",
-   "code": "0ebda877fd58bb3b"
-  },
-  {
    "id": "scene.screen_step",
    "title": "Screen steps: an animation plays, pauses and switches off the screen",
    "since": "0.2.526",
@@ -5296,6 +5280,22 @@
    "limit": 0.0,
    "fn": "screens_shape_line",
    "code": "7588432e7fd075f4"
+  },
+  {
+   "id": "scene.road_junctions",
+   "title": "Outdoor > Roads: two roads that cross, and a roundabout",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain: a country road drawn over a street makes a crossing (four arms, rounded kerbs, stop lines), a second one over it is made a roundabout (island, splitter islands, give-way blocks). No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey crossing on the left and the round green island on the right, light kerbs round every corner, no green showing through the road",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_junctions_line",
+   "code": "0ebda877fd58bb3b"
   },
   {
    "id": "scene.screens_ready",
@@ -7361,10 +7361,10 @@
    "scene.roads_edit",
    "app.switch",
    "scene.screens",
-   "scene.road_junctions",
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
+   "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
@@ -7871,10 +7871,10 @@
     "scene.roads_edit",
     "app.switch",
     "scene.screens",
-    "scene.road_junctions",
     "scene.screen_step",
     "scene.screens_pause",
     "scene.screens_shape",
+    "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
     "app.client_pin",
@@ -8495,10 +8495,10 @@
    "scene.roads_edit",
    "app.switch",
    "scene.screens",
-   "scene.road_junctions",
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
+   "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
