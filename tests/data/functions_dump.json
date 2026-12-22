@@ -6023,7 +6023,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "0.2.592",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

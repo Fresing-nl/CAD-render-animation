@@ -2379,7 +2379,7 @@ def maker_terrain_photo(ctx):
            "stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked "
            "out again), the project saved (its plants' points emptied in the file) and opened again (the same plants "
            "back, point for point); rendered small (processor, draft) from a low camera: judge green trees and "
-           "darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, "
+           "darker conifers on the hills, a row of bushes (branches with leaves, no balls), grey rocks on the gravel and grass near the camera, "
            "nothing pink or floating", order=2587)
 def maker_plants(ctx):
     import time as _time

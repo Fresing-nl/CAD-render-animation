@@ -1657,10 +1657,10 @@
    "group": "Look",
    "set": "outdoor",
    "title": "Trees, bushes, rocks and grass",
-   "see": "From low beside the pad: broadleaf trees on the hill to the left, darker conifers to the right, a row of round bushes along the front of the pad, grey boulders and stones on the gravel patch and grass round the crane, thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees grow into each other. The tour painted these six plant layers itself; the stop \"The Plants and rocks step\" shows them in the Outdoor tab.",
+   "see": "From low beside the pad: broadleaf trees on the hill to the left (oak, birch, alder), darker conifers to the right, a row of bushes along the front of the pad – real ones: branches from the ground, every leaf on a twig, an uneven outline, no two alike –, grey boulders and stones on the gravel patch and grass of different heights with dry blades round the crane, thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees grow into each other. The tour painted these six plant layers itself; the stop \"The Plants and rocks step\" shows them in the Outdoor tab.",
    "where": "Fresing > Surroundings maker… (Outdoor)",
    "since": "0.2.569",
-   "changed": "0.2.592",
+   "changed": "next",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -7755,7 +7755,7 @@
    }
   },
   "outdoor": {
-   "fp": "deb5c2a767ebb072",
+   "fp": "3a4a5467d03269fd",
    "added": "0.2.474",
    "changed": "0.2.592",
    "models": [
@@ -7780,9 +7780,9 @@
      "changed": "0.2.569"
     },
     "outdoor_plants": {
-     "fp": "71c2f136a212ffcc",
+     "fp": "2556b5205bbe9dbf",
      "since": "0.2.569",
-     "changed": "0.2.592"
+     "changed": "next"
     },
     "outdoor_plants_tab": {
      "fp": "1db41d0900cd3e5c",
