@@ -1,5 +1,7 @@
 # DRIVE-API – one drive / path tool for everything that drives
 
+**Version 3 – 22 Dec 2026: section 18 holds wherever it differs from the sections before it.**
+
 **Version 2 – 10 Dec 2026 (end of study 0598).** Version 1 was written before the measurements; this version has
 what they settled (the change list is at the bottom; changed places are marked **v2**). Numbers: the study's report
 (`tasks/0598-study-vehicles-round-2.md`), measured with the prototype in `tasks/0598/proto/` (`drivecore.py` = this
@@ -389,6 +391,41 @@ full-lock reversing, a lever thrown from forward to reverse. No hang and no NaN 
 Not checked by it: the Catmull–Rom curve kind, slope and grip in the plan, the speed planner of drawn paths beyond
 crashes, the vessel pilot's quality, the trailer, closed pieces, frame rates other than 25 fps, drives beyond 3.4 km.
 
+## 18 · v3 – the owner's picks and what a ship needs (22 Dec 2026, lead) – **read this before 5 – 12: where it differs, this section holds**
+
+**Picks (0598, all ★):** bumps = props and strokes · curve = the C2 spline for every drive path, camera and walk paths stay · an unedited take plays exactly as driven · Xbox-type controller after the keyboard · car and truck first, then the all-terrain crane, trailer, forklift, tracked · tyres that squash · motion blur offered with one tick · start now, V0 – V10. **His note:** later also other controllers such as a steering wheel (he has a Logitech G920).
+
+From `tasks/0597/r1/FOR-0598.md` (its point number in brackets):
+
+1. **Reference point and `v`** (1): `v` is the sideways speed **at the reference point**. A vessel's is 0.375 of her length from the bow; it stays the same going astern.
+2. **Heading keys of a piloted kind are written only where the driver used `side`, `spin` or hold** (2). Drift in a turn and crabbing into a current are the model's own, never keys.
+3. **Current and wind** (3, 4): `Surface.flow(x, y, t)` and new `Surface.wind(x, y, t)`. `step(state, controls, dt, env)` with `env = (flow, wind)` at the thing; both default to none. The core adds `flow` to the place after every step, in `plan` **and** in the live drive; wind is the model's own affair. `pilot`'s target carries the flow.
+4. **Samples and Track** (5, 6, 9): samples have **12** columns as listed in 4 (`flags` is the 12th). The Track also has `flow_x, flow_y`, and the controls **as applied** (`ap_go, ap_steer, ap_side, ap_spin`) beside those pressed: a crash stop shows full astern, not an idle lever.
+5. **Flags** (16): bit 8 = cannot hold.
+6. **`Target.to_end`** (7) = metres left in the piece. The planner brakes with a share of `limits(u).dec` (a vessel 0.5), never with a crash stop.
+7. **`controls_map.tick(held, pressed, device, dt)`** (8): `pressed` = the presses since the last tick, so two quick taps in one slow tick are two notches.
+8. **Spin piece with `hold`** (10): true = holds her place, false = lies still and drifts. "Be at point 4 at 14:32" is not built now.
+9. **A lane may register a piece kind of its own** (11), such as "push on" at a turbine: `register_piece(kind, plan_fn)`. The core knows only drive, wait and spin.
+10. **Followers** (12): `follows = "towed"` = a pure function of a leader's Track (hitch point, length). A truck's trailer and a towed barge are the same pass. `Piece.from_track(other, side, delay)` for two in formation.
+11. **Astern** (13): `Limits.u_reverse` is its own number. Sharing the axes over thrusters (14) is the Sea lane's.
+12. **Points are cleaned before any curve is built** (16): within 1 mm of the one before = dropped; not a number = refused in words; fewer than two different points = refused.
+
+### Where the controls come from: a device, not "a game controller"
+
+So that a steering wheel fits later without a change in the core:
+
+- A **device** has a name, a kind (`keys`, `pad`, `wheel`), and `read()` → named raw values. The controls map turns them into the four axes. The core never names a make.
+- An axis value says whether it is **a wish or a position**. A stick is a wish: the vehicle's own steering rate and its smaller lock at speed apply. A steering wheel is a **position**: the front wheels stand where the wheel stands, through the vehicle's steering ratio, without return-to-middle or the smaller lock; only the vehicle's largest steering angle and steering rate limit it.
+- Throttle and brake are two values that can both be pressed; `go` = throttle − brake. A pedal may be reversed or not reach its end: the map has a rest value, an end value and a dead zone per axis.
+- What a user set for a device (which axis does what, the ends) is **his, in the app's settings folder**, never in the project.
+- A device that is pulled out: its axes go to 0 at once, the keyboard takes over, the take goes on.
+
+### Settled since v2
+
+- The curve is on `main` as `core/path_c2.py` (roads); `core/drive_curve.py` is made by 0839a around it. Nobody writes a third.
+- Step kinds: one file in `blender/steps/` (0585g is merged). Terrain, stamps and roads are merged (0627, 0629a – c).
+- Names: 0836 owns `core/vehicles/` and `blender/vehicles.py` (what a vehicle looks like). The rig is `vehicle_rig` (how it moves).
+
 ## Changes
 
 - v1, 10 Dec 2026: first note. Open: the curve kind (7), `at` in path points (7), keeping the raw recording (7),
@@ -400,3 +437,4 @@ crashes, the vessel pilot's quality, the trailer, closed pieces, frame rates oth
   include roughness and bumps, the carrying plane (9); the measured table per kind (11); trucks with trailers stay
   "exact" (16); the independent check's faults as rules for the build (17). Nothing in sections 3–6 (units, samples, controls, the model protocol) changed: what 0597 wrote
   against v1 still fits.
+- **v3, 22 Dec 2026 (lead, after the owner's picks):** section 18 – the picks, the vessel's 16 points (0597), devices instead of "a game controller" (a steering wheel later), what is on `main` by now.

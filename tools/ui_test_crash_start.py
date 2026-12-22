@@ -249,11 +249,8 @@ def main(argv=None) -> int:
         import ci_real_app
         user = os.path.join(work, "user")
         ci_real_app.install(a.blender, a.wheels, user, work)
-    r, w = os.pipe()                                   # an X server of our own: it outlives the start that closes itself
-    x = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0", "1400x900x24", "-nolisten", "tcp"], pass_fds=(w,),
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    os.close(w)
-    display = ":" + os.read(r, 16).decode().strip()
+    import ci_update_test
+    x, display = ci_update_test.start_xvfb("1400x900x24")  # an X server of our own: it outlives the start that closes itself
 
     def one(name):
         c = Case(name, work, user, a.blender, display)

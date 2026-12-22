@@ -9,18 +9,14 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-
-## On the train
-
-train 0.2.639 · train/0.2.639 · dcb5cd442b221ab76e02af9da8e38ee7c1f80a6e · tasks 0798 · started 22 Dec 22:27
-task 0798 · claude/optimistic-cerf-ptulso · d04503b536317e37d27126d7b7460de73683eaa7 · run 51168625429 · queued 22 Dec 22:18
+task 0835c · claude/relaxed-mayer-ixdc8n · 595d1da2bd0681f2886e740d952b918132e81fac · run 51184066823 · queued 22 Dec 23:42
+task 0835b · claude/vigilant-ride-6zbivu · 688a521f7596864392b08c5e382068353242acd4 · run 51181297922 · queued 22 Dec 23:47
+task 0835a · claude/determined-cray-u4rr74 · 1abee784b1b0e9612750ce7c528b65f1912d4a9b · run 51187436689 · queued 22 Dec 23:48
+task 0803a · claude/fervent-ramanujan-7cj1qv · f7955b8d60c15a4899fef977deafb30488e6812f · run 51181488206 · no version · queued 22 Dec 23:49
+task 0834d · claude/sleepy-dijkstra-89lhyp · 775ff9878cd6e694477d981fc8454cef2257e045 · run 51191244085 · queued 23 Dec 00:08
 
 ## Left the train
 
-- 22 Dec 08:29 task 0657d sent back: a conflict with main in docs/guide/130-lifting.md – merge main into your branch, push, queue again
-- 22 Dec 08:29 task 0798 sent back: a conflict with main in tests/test_client_view_frozen.py, tests/test_guide_search.py, tests/test_tour.py – merge main into your branch, push, queue again
-- 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
-- 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
 - 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
 - 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
 - 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
@@ -47,3 +43,7 @@ task 0798 · claude/optimistic-cerf-ptulso · d04503b536317e37d27126d7b7460de736
 - 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
 - 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
 - 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
+- 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
+- 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
+- 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
+- 22 Dec 23:58 train 0.2.641 landed on main: tasks 0815 (75dd3f4)

@@ -140,7 +140,10 @@ def one_level(me, level: int):
 
 def is_drawn(ob) -> bool:
     mod, kind, _tag = _spool_mod()
-    return ob.type == "MESH" and (bool(len(ob.modifiers)) and _on(ob)) and not (
+    if ob.type == "MESH" and not len(ob.modifiers):
+        from . import web3d_doors              # task 0736: a rope drawn by a shape key
+        return ob.data is not None and ob.data.shape_keys is not None and web3d_doors.is_rope(ob)
+    return ob.type == "MESH" and _on(ob) and not (
         ob.get(build.PROP_KIND) == kind and ob.get("fr_spool_role") == "solid")
 
 
@@ -341,6 +344,11 @@ class Drawn:
             if it is not None:
                 return it
         own = ob.data
+        from . import web3d_doors
+        if web3d_doors.is_bent(ob) or web3d_doors.is_rope(ob):                  # task 0736: a curtain or panels, shut or open: the page bends them
+            it = Item(ob, SHAPE)
+            it.mesh = self._copy(ob, dg)
+            return it
         if own is not None and len(own.vertices) == n:
             base = _vertices(own).astype(np.float64)
             co = _vertices(me).astype(np.float64)

@@ -1,6 +1,6 @@
 # 0532g – Cable-lay: the second end over the quadrant, on the one cable
 
-**Who:** worker · **Model:** Opus · effort High (pieces as subagents: B Sonnet · Medium, C and D Opus · Medium) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (pieces as subagents: B Sonnet · Medium, C and D Opus · Medium) · **Status:** running · **Branch:** `claude/zen-rubin-zit66o`
 **Started by:** lead, 22 Dec 2026 (study 0532: pick 1 A one cable, pick 3 warn, pick 4 pull at stations, note n3; prep P0532g)
 **Private vessel:** no. The invented lay line (`tools/make_test_lay.py`) is the only model.
 **Area:** new `core/second_end.py`, new `blender/second_end.py`; `blender/paths.py`, `paths_sea.py`, `spool.py`, `props.py` (four fields), `lay_stations.py`, `core/lay_line.py`, `core/lay_list.py`, `lay_window.py`, `ops_lay_window.py`, `ui_lay_window.py`, `ui_paths.py`, `ops_paths.py`; tests; tour, PC check, functions, guide

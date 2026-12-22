@@ -238,8 +238,8 @@
   },
   "maker_doors": {
    "added": "0.2.499",
-   "changed": "0.2.604",
-   "fp": "b9fc29895d7d6ca1"
+   "changed": "0.2.640",
+   "fp": "13bb85c9b352945d"
   },
   "maker_presets": {
    "added": "0.2.625",
@@ -310,6 +310,11 @@
    "added": "0.2.391",
    "changed": "0.2.604",
    "fp": "921d35e2dddf181e"
+  },
+  "pattern": {
+   "added": "0.2.639",
+   "changed": "",
+   "fp": "89a220fb7ad570a1"
   },
   "people": {
    "added": "0.2.128",
@@ -443,8 +448,8 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.625",
-   "fp": "eefe726899fa4f45"
+   "changed": "0.2.641",
+   "fp": "f3d35ec021e4a3c0"
   },
   "welds": {
    "added": "0.2.231",

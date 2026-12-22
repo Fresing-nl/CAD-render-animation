@@ -409,3 +409,5 @@ the good look costs more than about 2 x, show also a lighter level (Simple / Det
 and a **3-second clip** of the fall per route (small is fine) – water is judged in motion. Look at your own pictures first and say honestly in
 one line per route what still looks fake. Pushed to the branch under `tasks/0631e/round2/`, with `FINDINGS-2.md` (what, cost, limits, your pick).
 Then the owner picks; the build part of the brief above follows after that.
+
+**The owner's pick (22 Dec 2026): way 1 (R1).** The build is `tasks/0850-falling-water.md`; nothing more is built from this file.

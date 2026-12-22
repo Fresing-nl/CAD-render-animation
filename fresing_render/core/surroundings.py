@@ -14,7 +14,7 @@ import math
 import random
 from dataclasses import dataclass, field, replace
 
-from . import floor_wear, open_ground, ship_hull
+from . import floor_wear, open_ground, quay_place, ship_hull
 
 # ---------------------------------------------------------------------------
 # the choices (also the items of the Background setting; numbers are stored in project files)
@@ -296,9 +296,15 @@ def pallet() -> list:
 PALLET_H = 0.144
 
 
-def pallet_load(rng: random.Random, max_h: float = 1.2) -> list:
+def pallet_light() -> list:
+    """The same pallet in fewer shapes (task 0815: the ones further off and in stacks): runners and top boards."""
+    return ([Box("wood", 0.0, y, 0.0, 1.2, 0.1, 0.122) for y in (-0.35, 0.0, 0.35)]
+            + [Box("wood", x, 0.0, 0.122, 0.145, 0.8, 0.022) for x in (-0.5275, -0.26, 0.0, 0.26, 0.5275)])
+
+
+def pallet_load(rng: random.Random, max_h: float = 1.2, light: bool = False) -> list:
     """A pallet with boxes or a wrapped load on it."""
-    s = pallet()
+    s = pallet_light() if light else pallet()
     h = rng.uniform(0.45, max_h)
     if rng.random() < 0.5:
         s.append(Box("wrap", 0.0, 0.0, PALLET_H, 1.16, 0.78, h))
@@ -417,6 +423,7 @@ class Layout:
     floor: str = "CLEAN"                         # halls (task 0637): "USED" or "CLEAN"
     ship: object = None                          # task 0638: the vessel deck's ``core/ship_hull.Hull`` (look REAL)
     moored: object = None                        # task 0638: the vessel lying at the quay
+    quay: object = None                          # task 0815: ``core/quay_place.Place`` (its road, ditch, drain)
     pad: tuple | None = None                     # task 0638: the gravel pad on the open ground (x, y, half x, half y)
     modules: list = field(default_factory=list)  # task 0362: Module rows (what a pack may replace)
     masters: dict = field(default_factory=dict)  # task 0637: key -> shapes at the origin (rack bays)
@@ -513,13 +520,14 @@ def _rect_lines(mat, hx, hy, width=0.1) -> list:
 
 
 def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", water_level: float = 0.0,
-          floor: str = "CLEAN", look: str = "PLAIN", hole: tuple | None = None, rim=None, sinks=()) -> Layout:
+          floor: str = "CLEAN", look: str = "PLAIN", hole: tuple | None = None, rim=None, sinks=(),
+          things: float = 0.6) -> Layout:
     """Layout of a built-in surrounding for a machine of ``size`` = (x, y, z) metres. ``floor`` (halls, task 0637):
     "USED" = the floor and its lines as in a workshop that is worked in, "CLEAN" = as new (the ids of before).
     ``look`` (task 0638, DECK and QUAY): "REAL" = a ship's hull under the deck, a quay with land behind it and a vessel
     alongside; "PLAIN" = the plain shapes of before. ``kind`` "GROUND" is the open ground under the sky. ``hole``: the
     rectangle of the Outdoor tab's terrain (x0, y0, x1, y1), left free; ``rim``: its height at (x, y); ``sinks``: floors
-    of their own that lie on the ground (a workshop)."""
+    of their own that lie on the ground (a workshop). ``things`` (task 0815, 0 … 1): how much stands on the real quay."""
     w, d, h = (max(0.2, float(v)) for v in size)
     detailed = detail == "DETAILED"
     rng = random.Random(1234)
@@ -534,7 +542,7 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
     elif kind == "DECK":
         (_ship_deck if look == "REAL" else _deck)(lay, w, d, h, detailed, rng)
     elif kind == "QUAY" and look == "REAL":
-        _harbour(lay, w, d, h, detailed, rng, hole, rim)
+        _harbour(lay, w, d, h, detailed, rng, hole, rim, min(1.0, max(0.0, things)))
     elif kind == "QUAY":
         _quay(lay, w, d, h, detailed, rng)
     elif kind in HALL_KINDS:
@@ -723,6 +731,8 @@ def _ship_deck(lay: Layout, w, d, h, detailed, rng) -> None:
             lay.put("contents", [Tube("bollard", (x - 0.35, y, 0.0), (x - 0.35, y, 0.6), 0.16, 12),
                                  Tube("bollard", (x + 0.35, y, 0.0), (x + 0.35, y, 0.6), 0.16, 12),
                                  Box("bollard", x, y, 0.0, 1.2, 0.5, 0.06)])
+    for group in ship.deck_gear():                         # task 0815
+        lay.put("contents", group)
 
 
 def _sagging(mat, a, b, sag: float, r: float = 0.035, n: int = 10) -> list:
@@ -751,8 +761,9 @@ def _shed(x, y, sx, sy, height) -> list:
 MOORED_MAX = 38.0          # m: with a model whose half length is more, the berth stays free (a ship lies there itself)
 
 
-def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None) -> None:
-    """The quay: used concrete, a vessel alongside on its lines, sheds to the side, land behind up to the horizon."""
+def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: float = 0.6) -> None:
+    """The quay: used concrete that breaks off into gravel and weeds, a vessel alongside on its lines, sheds to the
+    side, a fence with a gate, a road into the land behind (task 0815: ``things`` = how much stands there)."""
     import numpy as np
     kx, ky, kh = lay.keepout
     edge = ky + 5.0
@@ -783,10 +794,41 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None) -> None:
                           Quad("quay_wall", ((qx, coast - 1, -9.0), (qx, edge, -9.0), (qx, edge, 0.0),
                                              (qx, coast - 1, 0.0)))])
     # the land behind and beside it, and the stone slope down to the water
+    q = lay.quay = quay_place.place_for(kx, ky, edge, qx, land)
+    away = -(max(qx, lay.view_radius) + 26.0)               # the sheds: never between a camera and the machine
+    shed_y = coast - 8.0 - 29.0                             # (on the land, not over the water)
+    yard = (away - 14.0, min(shed_y - 33.0, -land), -qx, coast - 3.0)
+
+    def meets(x0, y0, x1, y1):
+        return hole is not None and hole[0] < x1 and hole[2] > x0 and hole[1] < y1 and hole[3] > y0
+
+    def stand(role, group) -> bool:
+        """A group of things, where neither the machine, the camera's view nor a terrain wants the place."""
+        f = [footprint(sh) for sh in group]
+        if meets(min(v[0] for v in f), min(v[2] for v in f), max(v[1] for v in f), max(v[3] for v in f)):
+            return False
+        return lay.put(role, group)
+    round_it = (-qx - 14.0, -land - 14.0, qx + 14.0, coast)
+    edged, yarded = not meets(*round_it), not meets(*yard)
     holes = [(-qx, -land, qx, edge + 1.0)] + ([hole] if hole is not None else [])
-    pts, quads = open_ground.mesh(holes, (), (hole, rim) if hole is not None and rim is not None else None, coast=coast)
-    lay.add("floor", [Patch("open_ground", pts, quads)])
-    lay.pad = (0.0, -land / 2 - 20.0, qx + 45.0, land / 2 + 60.0)
+    ditch = None
+    if hole is None:
+        ditch = (q.ditch_y, quay_place.DITCH_DEEP, float(q.road_at(q.ditch_y)))
+    else:
+        q.ditch_y = 1.0e6
+    pts, quads = open_ground.mesh(holes, ([round_it] if edged else [])
+                                  + ([(yard[0] - 9.0, yard[1] - 9.0, yard[2], coast)] if yarded else []),
+                                  (hole, rim) if hole is not None and rim is not None else None, coast=coast, ditch=ditch)
+    lay.add("floor", [Patch("quay_land", pts, quads)])
+    if edged:                                               # no straight cut: slabs that go on, slabs that are gone
+        lay.add("floor", [Patch("quay_used", a, b, smooth=False) for a, b in quay_place.broken_edge(q, coast)])
+        lay.add("contents", [s for s in quay_place.rubble(q, coast, 70 if detailed else 40) + quay_place.weeds(q, coast, 60 if detailed else 40)
+                             if not overlaps_keepout(s, lay.keepout)])
+    if yarded:
+        x0, y0, x1, y1 = yard
+        lay.add("floor", [Quad("quay_used", ((x0, y0, -0.015), (x1, y0, -0.015), (x1, y1, -0.015), (x0, y1, -0.015)))]
+                + [Patch("quay_used", a, b, smooth=False) for a, b in quay_place.broken_edge(q, coast, 819, yard, -0.015)])
+    lay.pad = (0.0, (coast - land) / 2 - 5.0, qx + 13.0, (coast + land) / 2 + 9.0)
     for side in (-1, 1):
         run = [qx * side] + [side * float(v) for v in np.geomspace(qx + 6.0, open_ground.RADIUS * 0.98, 46)]
         rings = []
@@ -805,7 +847,9 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None) -> None:
         lay.put("contents", [Tube("bollard", (x, edge - 0.9, 0.0), (x, edge - 0.9, 0.55), 0.24, 14),
                              Tube("bollard", (x, edge - 0.9, 0.55), (x, edge - 0.9, 0.68), 0.34, 14)])
         lay.add("structure", [Tube("rubber", (x + 2.0, edge + 0.5, -QUAY_HEIGHT - 0.3), (x + 2.0, edge + 0.5, -0.4),
-                                   0.5, 14)])
+                                   0.5, 14)]
+                + [Beam("bollard", (x + 2.0 + dx, edge + 0.02, -0.12), (x + 2.0 + dx * 0.4, edge + 0.5, -0.42), 0.05, 0.05)
+                   for dx in (-0.5, 0.5)])                      # its chains
     for y in (edge - 4.0, edge - 16.0):
         for xa, xb in ((-qx + 1, -kx - 0.5), (kx + 0.5, qx - 1)) if abs(y) < ky + 0.3 else ((-qx + 1, qx - 1),):
             lay.add("floor", [Box("rail_steel", (xa + xb) / 2, y, 0.0, xb - xa, 0.12, 0.005)])
@@ -848,9 +892,10 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None) -> None:
                         (gx + dx, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t + 1.0), 0.05, 0.05)
                    for dx in (-0.45, 0.45) for t in (0.0, 0.33, 0.66, 1.0)])
     # sheds and stacks to the side, never between a camera and the machine
-    away = -(max(qx, lay.view_radius) + 26.0)
-    lay.add("structure", _shed(away, -8.0, 24.0, 58.0, 9.5))
-    lay.add("structure", _shed(away - 20.0, -78.0, 30.0, 46.0, 12.0))
+    if not meets(away - 12.0, shed_y - 29.0, away + 12.0, shed_y + 29.0):
+        lay.add("structure", _shed(away, shed_y, 24.0, 58.0, 9.5))
+    if not meets(away - 62.0, shed_y - 26.0, away - 28.0, shed_y + 20.0):
+        lay.add("structure", _shed(away - 45.0, shed_y - 3.0, 30.0, 46.0, 12.0))
     x0 = -kx - 10.0
     if detailed:
         _container_stack(lay, rng, x0 - 12.0, -ky - 6.0, 2, 3, 3)
@@ -863,15 +908,59 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None) -> None:
         for lv in range(2 + k % 2):
             for j in range(3):
                 col = rng.choice(("container_blue", "container_red", "container_grey", "container_green"))
-                lay.add("contents", recolor(place(container(), away + 24.0 + 6.5 * k, -land - 6.0 - 2.55 * j, lv * CONTAINER_SIZE[2]),
-                                            {"container_blue": col}))
+                stand("contents", recolor(place(container(), away + 17.0 + 6.5 * k, -land + 4.0 + 2.55 * j, lv * CONTAINER_SIZE[2]),
+                                          {"container_blue": col}))
+    _quay_things(lay, q, kx, ky, stand, things, detailed, rng, away, coast, ditch is not None)
     for x in (-qx + 12, qx - 12):
         lay.add("structure", [Tube("galvanized", (x, edge - 7.0, 0.0), (x, edge - 7.0, 18.0), 0.18, 10),
                               Box("lamp_head", x, edge - 7.0, 18.0, 1.6, 0.8, 0.35)])
         lay.add("lights", [Box("light", x, edge - 7.0, 17.97, 1.4, 0.6, 0.03)])
     trees = open_ground.tree_rows([hole] if hole is not None else [], max(330.0, lay.view_radius * 1.6),
                                   40 if detailed else 26, coast=coast)
+    # (none on the road, and none in the ditch)
+    trees = [r for r in trees if all(abs(p[0] - float(q.road_at(p[1]))) > 16.0 for ring in r for p in ring[2:3])]
     lay.add("contents", [Loft("far_trees", r, closed=False, smooth=True) for r in trees])
+
+
+def _quay_things(lay: Layout, q, kx, ky, stand, amount: float, detailed: bool, rng, away: float, coast: float, land_free: bool) -> None:
+    """Task 0815: what makes the quay a place where people work, ``amount`` 0 (nothing) … 1; the most telling first."""
+    Q = quay_place
+    turn = math.pi / 2
+    if land_free:                                           # trees along the road and the ditch: land, not "things"
+        for tree in Q.tree_line(q, 16 if detailed else 9):
+            stand("contents", tree)
+    if amount <= 0.0:
+        return
+    for bay in Q.fence(q, away - 66.0, max(q.qx + 16.0, lay.view_radius + 6.0), coast - 2.0):
+        stand("contents", bay)
+    stand("contents", Q.gate(q))
+    stand("contents", Q.gatehouse(q))
+    for x in [q.road_x + 9.0 + 36.0 * i for i in range(-1, 5)]:
+        if x < q.qx - 4.0 and stand("contents", [Tube("galvanized", (x, -q.land + 2.0, 0.0), (x, -q.land + 2.0, 14.0), 0.14, 10),
+                                                 Box("plinth", x, -q.land + 2.0, 0.0, 0.7, 0.7, 0.35),
+                                                 Box("lamp_head", x, -q.land + 2.4, 14.0, 0.6, 1.3, 0.22)]):
+            lay.add("lights", [Box("light", x, -q.land + 2.4, 13.97, 0.45, 1.1, 0.03)])
+    # (shapes, x, y, turned): in the order they come as the slider goes up
+    row = -q.land + 5.0
+    parked = [(Q.van(), -kx - 15.0, ky - 0.6, 0.06), (Q.forklift(), -kx - 9.6, ky - 1.9, 0.12),
+              (Q.pickup("cabinet_red"), q.road_x + 16.0, row, turn + 0.03), (Q.flatbed(), q.road_x + 1.7, -q.land + 13.0, turn),
+              (Q.van("machine_blue"), q.road_x + 19.4, row, turn - 0.02), (Q.pickup(), -kx - 28.0, ky + 0.4, math.pi + 0.08),
+              (Q.pickup("deckhouse"), q.road_x + 26.2, row, turn), (Q.van("cabinet_grey"), away + 18.0, coast - 22.0, 0.05),
+              (Q.pickup("lamp_head"), q.road_x + 29.5, row, turn + 0.02), (Q.flatbed("machine_blue"), q.qx - 14.0, -q.land + 16.0, turn)]
+    for shapes, x, y, a in parked[:math.ceil(amount * (len(parked) if detailed else 6))]:
+        stand("contents", place(shapes, x, y, 0.0, a))
+    n = int(round(amount * (22 if detailed else 8)))
+    for i in range(n):                                      # pallets: beside the stacks and along the back
+        if i % 2:
+            x, y = -kx - 9.0 - 1.6 * (i // 2 % 5), -q.land + 8.0 + 1.5 * (i // 10)
+        else:
+            x, y = q.road_x + 36.0 + 1.6 * (i // 2 % 6), -q.land + 3.2 + 1.5 * (i // 12)
+        if rng.random() < 0.35:                             # empty ones, stacked
+            stand("contents", [s for k in range(rng.randint(3, 7)) for s in place(pallet_light(), x, y, k * PALLET_H, 0.03 * (k % 3))])
+        else:
+            stand("contents", place(pallet_load(rng, light=True), x, y, 0.0, rng.uniform(-0.08, 0.08)))
+    for i in range(int(round(amount * 6))):                 # barriers beside the drain, where the paving is being mended
+        stand("contents", place(barrier(), -kx - 27.0 + 2.2 * (i % 3), q.drain_y - 3.0 - 2.6 * (i // 3), 0.0, 0.05 * i))
 
 
 # ---- halls ---------------------------------------------------------------------

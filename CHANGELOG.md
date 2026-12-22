@@ -5,6 +5,35 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.641 – 22 Dec 2026 – The ship and the quay, round 2 (task 0815)
+
+- **5 Scene & Render > Background & surroundings**, Look on **Real**: the ship now has her name and port, draught marks,
+  a load line, anchors in their pockets, welds and a slight waviness in her plates, and rust under the scuppers. Her
+  house has windows set back in their frames, doors, stairs, railings, a mast with radar and lifeboats.
+- **Quayside, Real**: slabs of different age, joints, a drain and tyre tracks. The concrete no longer stops at a straight
+  line: it breaks off into gravel and weeds, then come a fence with a gate, a ditch with trees and a road into the fields.
+- **More > Things around**: how many vehicles, pallets, light poles and fences stand on the quay (60 % is the standard,
+  0 % none). They keep clear of the machine and of the camera's side.
+- Look on **Plain** is exactly as before.
+
+## 0.2.640 – 22 Dec 2026 – The workshop and its doors on the 3D page (task 0736)
+
+- **5 Scene & Render > Web 3D model**: a machine in a workshop made with the Surroundings maker now stands in that hall on
+  the web page: walls, roof, roof steel, floor, markings, columns, windows, lamps, mezzanine and stairs with their looks.
+- The slider **Open the doors** opens them there as in the app: a roller curtain winds onto its roll, the panels of a
+  sectional door run up under the roof. The same in the animation and the Film.
+- The hoist rope of an overhead crane gets longer and shorter with its hook on the page.
+- A page with a workshop opens where your 3D view stands; walls and roof you hid stay hidden.
+- With **baked** light the hall's lamps light the page. With Live only they do not, and the line under Export… says so.
+
+## 0.2.639 – 22 Dec 2026 – Copies in a row, a grid, a circle or along a line (task 0798)
+
+- **Pattern…** (right-click a machine, 2 Structure > Place or > Patterns): copies in a **row**, a **grid**, a **circle** or **along a line** (drawn by clicks, a part's edge, a road or a curve). Outlines show where they come; type the number and distance or drag the arrows.
+- **Light copies** show the original – its looks, its pose, also in an animation – and are one object each: a hundred cost almost nothing. **Working copies** have their own joints and looks. **Make this one a working copy** turns one into the other.
+- It **stays a pattern**: 2 Structure > Patterns > **Change…** sets another number, distance or layout later. Copies you worked on are kept, and one with your work never goes unasked.
+- Leave single copies out by clicking their outline; take one out of the pattern to use it on its own.
+- Pasting many copies of a machine at once is one pass now, not one per copy.
+
 ## 0.2.638 – 22 Dec 2026 – The terrain brush follows the mouse on a big model (0732) · Two slings in one line: some sets now get a lower rating (0824)
 
 ### The terrain brush follows the mouse on a big model (task 0732)
