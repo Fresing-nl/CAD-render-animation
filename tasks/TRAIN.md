@@ -11,11 +11,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 0823 · claude/cad-render-animation-0823-vnyh7y · e3664926e753f78dc02f30837d057a33f031ca74 · run 51093092055 · no version · queued 22 Dec 16:47
 
-## On the train
-
-train 0.2.635 · train/0.2.635 · 1a421ab5dcbfcbf6ae68a6e318601ec416c9e098 · tasks 0822 · started 22 Dec 16:26 · re-runs 1
-task 0822 · claude/optimistic-edison-bdjcpn · 442fd2b836a1846d8ae72435c80663eda378d7df · run 51091702270 · queued 22 Dec 16:25
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -42,3 +37,4 @@ task 0822 · claude/optimistic-edison-bdjcpn · 442fd2b836a1846d8ae72435c80663ed
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
 - 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
 - 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
+- 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
