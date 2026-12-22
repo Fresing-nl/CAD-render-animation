@@ -11,11 +11,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 0791 · claude/eloquent-gates-210qid · 475a3cf640670f77e8e7d759e26315569dbb11ba · run 51082991969 · queued 22 Dec 15:49
 
-## On the train
-
-train 0.2.633 · train/0.2.633 · cf8410daf9d8cbf4bb6ca9be7fc19983cabcab91 · tasks 0624d · started 22 Dec 15:36
-task 0624d · claude/beautiful-babbage-115u3m · 493d94b910a6464d526d038e5bf63276d101f889 · run 51081037850 · queued 22 Dec 15:35
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -40,3 +35,4 @@ task 0624d · claude/beautiful-babbage-115u3m · 493d94b910a6464d526d038e5bf6327
 - 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
 - 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
+- 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
