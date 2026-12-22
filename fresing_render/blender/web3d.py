@@ -1885,8 +1885,6 @@ class Job:
             yield 0.985
             from . import swing, web3d_xview           # task 0480g: the exploded views as sliders beside them
             with swing.straight(scene) as swings:      # task 0803a: the sliders show loads that hang straight
-                if swings:
-                    bpy.context.view_layer.update()
                 self._lead_block = web3d_xview.read(self, web3d_lead.read(self))
                 if swings and self._lead_block is not None:
                     self._stand_straight()

@@ -2615,6 +2615,8 @@ def _bake(scene, anim) -> dict:
     keep = _keep_edits(scene, store.pop(anim.name, None), warnings)
     _write_edits(scene, store)
     if keep:
+        if swing.LAST:                    # task 0803a: worked out before these keys were laid, as hoses and cables are
+            warnings.append("A load that swings follows the steps' own keys, not the ones you changed by hand")
         scene[KEPT] = ", ".join(keep)     # 6 Animation says it while built (0380 row 27)
         last = _last_key(scene)
         if last > f_end + 1e-6:           # task 0422 (hunt 10 row 16, 0456 row 6): a kept key past the steps' end

@@ -17424,6 +17424,12 @@
    ],
    "kind": "derived"
   },
+  "fr_swing_was": {
+   "files": [
+    "blender/swing.py"
+   ],
+   "kind": "derived"
+  },
   "fr_swivel_was": {
    "files": [
     "blender/paths_swivel.py"

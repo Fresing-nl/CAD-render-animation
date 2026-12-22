@@ -28,6 +28,7 @@ RATE = 240.0             # steps per second at least
 LAG = 0.12               # s: time constant (twice) of the crane's push
 SHORTEST = 0.5           # m: a rope shorter than this swings as one of this length
 LIFT = 0.3 * G           # the largest up / down push of the hoist that is felt (the rope never goes slack)
+WIND = 2.0               # per second: the rope's length changes at most this share of itself in the damping (a hoist in no time)
 HAND = 1.0               # extra damping (share of critical) while the load is guided at the ground
 
 
@@ -83,7 +84,7 @@ def solve(pivot, length, fps: float, style: Style, hold=None, start=None) -> np.
     L = np.maximum(np.broadcast_to(np.asarray(length, float), (n,)), SHORTEST)
     hold = np.zeros(n) if hold is None else np.asarray(hold, float)
     out = np.tile([0.0, 0.0, -1.0], (n, 1))
-    edges = [0, *jumps(p, fps), n]
+    edges = [0, *sorted({*jumps(p, fps), *jumps(L[:, None], fps)}), n]
     for a, b in zip(edges[:-1], edges[1:]):
         out[a:b] = _run(p[a:b], L[a:b], hold[a:b], fps, style, start if a == 0 else None)
     return out
@@ -109,13 +110,14 @@ def _run(p, L, hold, fps, style, start):
         a0, a1 = acc[i], acc[i + 1]
         l0, l1, m0, m1 = L[i], L[i + 1], Lm[i], Lm[i + 1]
         ln = y * l0 + x * l1 + ((y ** 3 - y) * m0 + (x ** 3 - x) * m1) * dt * dt / 6.0
+        ln = max(ln, SHORTEST)                      # (the spline swings past the ends of a very fast hoist)
         dl = (l1 - l0) / dt + ((1.0 - 3.0 * y * y) * m0 + (3.0 * x * x - 1.0) * m1) * dt / 6.0
         k = soft(math.hypot(c0, c1), lim)
         fx, fy, fz = -c0 * k, -c1 * k, -G - c2 * soft(abs(c2), LIFT)
         fu = fx * ux + fy * uy + fz * uz
         vv = vx * vx + vy * vy + vz * vz
         z = style.zeta + HAND * (y * hold[i] + x * hold[i + 1])
-        d = 2.0 * dl / ln + 2.0 * z * math.sqrt(G / ln)
+        d = 2.0 * max(-WIND, min(WIND, dl / ln)) + 2.0 * z * math.sqrt(G / ln)
         return (vx, vy, vz,
                 (fx - fu * ux) / ln - d * vx - vv * ux,
                 (fy - fu * uy) / ln - d * vy - vv * uy,
