@@ -30,7 +30,7 @@ import prints  # noqa: E402
 import rec  # noqa: E402
 
 ROOT = each.ROOT
-VERSION = 3                                            # raise it when rec / prints / pick change their meaning
+VERSION = 4                                            # raise it when rec / prints / pick change their meaning
 
 
 def tree(root, cache):
@@ -138,7 +138,9 @@ def main(argv=None):
         p = subprocess.run([sys.executable, os.path.join(HERE, "start_check.py")], cwd=ROOT, capture_output=True, text=True,
                            errors="replace")
         print(p.stdout[-1500:], flush=True)
-        if p.returncode:
+        if p.returncode == 3:                         # another list of handlers: run everything
+            todo, keep = todo + [(3, 0, t, "the handlers differ") for t in keep], []
+        elif p.returncode:
             print(p.stderr[-2500:], flush=True)
             bad.append("the app's start")
             todo = [] if not a.all else todo

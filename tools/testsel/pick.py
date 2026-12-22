@@ -20,13 +20,17 @@ import os
 import re
 
 APP = "fresing_render/"
-LISTS = {"=CLASSES", "=PANELS", "=SETTINGS_SECTIONS", "=PREFS", "=KINDS", "=__doc__"}
+LISTS = {"=CLASSES", "=PANELS", "=SETTINGS_SECTIONS", "=PREFS", "=__doc__"}
+HANDLER = re.compile(os.environ.get("FR_H") or r"(^|\.)_?(on|before|after)_(?!load)\w+$")   # what Blender calls and nobody names; which
+#   ones are switched on at all (register()) and in which order is start_check.py's: its list differs = everything runs
 START = APP + "__init__.py"
+REGISTER = False                                      # the package's own register(): start_check.py's list of handlers
 FAMILY = re.compile(r"fresing_render/(core/functions/(?!__init__)|blender/(tour_sets|steps|lessons)/|pccheck/lines/)")
 LINES = APP + "pccheck/lines/"
 PROPS = APP + "blender/props"
 READERS = {APP + "core/functions/__init__.py": (APP + "core/functions/", {"Function", "_load_families", "fn", "Function.shown_in"}),
-           APP + "blender/tour.py": (APP + "blender/tour_sets/", None)}      # None: what every start of the app runs
+           APP + "blender/tour.py": (APP + "blender/tour_sets/", None)}      # None: only these read it:
+TOUR_READS = {"find", "apply", "build_all", "open_set"}
 ALWAYS = ("tools/requirements-dev.txt", "installer/Install-FresingRender.ps1", "tox.ini", "pytest.ini", ".pytest.ini",
           "setup.cfg", "pyproject.toml", "conftest.py", "tests/__init__.py", "tests/conftest.py")
 _VER = re.compile(rb'^((?:__version__|version) *= *")[^"]*"', re.M)
@@ -231,7 +235,7 @@ class Graph:
         return self._t[k]
 
 
-GUARD = re.compile(r"\b(FUNCTIONS|ALLOWED|ALLOWED_PREFIXES|LESSONS|SETS|STOPS|read_repo|get_rna_type|bl_rna|dir\(bpy\.(types|ops))\b")
+GUARD = re.compile(r"\b(__version__|manifest_version|FUNCTIONS|ALLOWED|ALLOWED_PREFIXES|LESSONS|SETS|STOPS|read_repo|get_rna_type|bl_rna|dir\(bpy\.(types|ops))\b")
 
 
 def is_guard(text, cpu, most=120):
@@ -240,7 +244,8 @@ def is_guard(text, cpu, most=120):
 
 
 def start_code(deps, share=0.9, least=600):
-    """The functions that run whenever the app starts: those ``share`` of all tests that load their file ran."""
+    """The functions that run whenever the app starts: those ``share`` of all tests that load their file ran. Not the
+    ones in core/ (cheap, tested directly) and not what Blender calls by itself (breaker, round 2: nobody names them)."""
     import collections
     ran, load = collections.Counter(), collections.Counter()
     for d in deps:
@@ -248,7 +253,8 @@ def start_code(deps, share=0.9, least=600):
             if f.startswith(APP):
                 load[f] += 1
                 ran.update((f, p) for p in x if is_fn(p))
-    return {k for k, n in ran.items() if load[k[0]] >= least and n >= share * load[k[0]]}
+    return {k for k, n in ran.items() if load[k[0]] >= least and n >= share * load[k[0]]
+            and not k[0].startswith(APP + "core/") and not HANDLER.search(k[1])}
 
 
 def used(dep, g, decl=False, start=frozenset()):
@@ -257,13 +263,15 @@ def used(dep, g, decl=False, start=frozenset()):
     lists = set()
     if decl:                                          # the lists a test reads: it ran a function that goes through them
         for f, (fam, base) in READERS.items():
-            if base is not None and any(is_fn(p) and p not in base for p in mods.get(f, ())):
+            ran = mods.get(f, ())
+            if TOUR_READS & set(ran) if base is None else any(is_fn(p) and p not in base for p in ran):
                 lists.add(fam)
         if any(f.startswith(LINES) for f in mods):    # no start of the app loads the PC check's lines: this test reads them
             lists.add(LINES)
     consts, values = g.names()
     out, there, words, open_ = set(), set(), set(), set()
     todo = []
+    mine = set()                                      # files with a function of the test's own, beyond the app's start
     near = set(mods)                                  # the files whose names may be meant by a bare word
     if start:
         near = {f for f, ran in mods.items() if f.startswith(PROPS) or not f.startswith(APP)
@@ -271,9 +279,11 @@ def used(dep, g, decl=False, start=frozenset()):
     for f, ran in mods.items():
         all_ = not f.startswith(APP)                  # the test's own files: everything in them
         own = any(is_fn(p) and (f, p) not in start and not _bare_class(f, p, g) for p in ran)
+        if own and start:
+            mine.add(f)
         for p in g.s.of(f)[0]:
             if all_ or (p in ran and is_fn(p) and not _bare_class(f, p, g) and (f, p) not in start):
-                if decl and f == START and p in ("register", "unregister"):
+                if decl and f == START and p in ("register", "unregister") and not REGISTER:
                     continue
                 todo.append((f, p))
             elif p[-1:] == "@" and (f in near or any(f.startswith(x) for x in lists)):
@@ -290,7 +300,8 @@ def used(dep, g, decl=False, start=frozenset()):
         if f not in mods and f.startswith(APP):       # named, never loaded
             there.add((f, p))
             continue
-        if decl and (p in LISTS and f.startswith(APP) or f == START and p in ("register", "unregister")):
+        if decl and (p in LISTS and f.startswith(APP) and f not in mine or p == "=KINDS" and f.startswith(APP + "blender/steps/")
+                     or f == START and p in ("register", "unregister") and not REGISTER):
             continue
         out.add((f, p))
         if (f, p) in start:                           # counts (the test's own code calls it), but is not followed on

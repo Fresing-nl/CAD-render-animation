@@ -60,10 +60,25 @@ if not bad:
     try:
         import fresing_render
         fresing_render.register()
+        import bpy
+        now = [f"{k} {f.__module__}.{f.__qualname__}" for k in sorted(dir(bpy.app.handlers))
+               if isinstance(getattr(bpy.app.handlers, k), list) for f in getattr(bpy.app.handlers, k)
+               if str(getattr(f, "__module__", "")).startswith("fresing_render")]
         fresing_render.unregister()
     except Exception as e:  # noqa: BLE001
         bad.append(f"the app does not switch on: {type(e).__name__}: {e}")
+LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "handlers.txt")   # what Blender calls, in its order
+if "--write" in sys.argv and not bad:
+    with open(LIST, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(now) + "\n")
+with open(LIST, encoding="utf-8") as fh:
+    was = fh.read().split("\n")[:-1]
+moved = [] if bad else [f"- {x}" for x in was if x not in now] + [f"+ {x}" for x in now if x not in was]
+if not bad and not moved and was != now:
+    moved = ["another order"]
+if moved:
+    print("HANDLERS DIFFER: what Blender calls in the app is not what it was - nothing is kept:", "; ".join(moved[:12]))
 print(f"START CHECK {'OK' if not bad else 'RED'}: {n} modules loaded, the app switched on and off, {time.time() - t0:.1f} s")
 print("\n".join(bad[:20]))
 sys.stdout.flush()
-os._exit(1 if bad else 0)
+os._exit(1 if bad else 3 if moved else 0)
