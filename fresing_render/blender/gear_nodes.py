@@ -43,6 +43,7 @@ import time
 
 import bpy
 
+from .areas import set_regions
 from ..core import gear_layout as GL
 from ..core import lifting_set as LS
 from ..core import units_text as UT
@@ -2033,9 +2034,9 @@ def canvas(area, load=None):
         space.tree_type = TREE
         space.node_tree = t
         if hasattr(space, "show_region_toolbar"):
-            space.show_region_toolbar = True
+            set_regions(area, show_region_toolbar=True)
         if hasattr(space, "show_region_ui"):
-            space.show_region_ui = False             # Blender's node sidebar (Group, Node …) means nothing here
+            set_regions(area, show_region_ui=False)             # Blender's node sidebar (Group, Node …) means nothing here
         tries = [0]
         bpy.app.timers.register(lambda: _settle(area, tries), first_interval=0.05)
     return t
@@ -2049,7 +2050,7 @@ def _settle(area, tries):
         if space.type != "NODE_EDITOR":
             return None
         if not space.show_region_toolbar:
-            space.show_region_toolbar = True
+            set_regions(area, show_region_toolbar=True)
             return 0.1 if tries[0] < 30 else None
         reg = next((r for r in area.regions if r.type == "TOOLS"), None)
         if reg is None or reg.width <= 1:

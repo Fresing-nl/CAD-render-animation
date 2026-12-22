@@ -4,8 +4,9 @@ Blender, ``handler_panel``; seen with ``tools/panel_slides.py`` before it stops 
 
 Every window ``ops_setup.open_window`` makes: Edit lead motions…, Keep open, Settings, Set-up, an output, Assets, the first
 set-up, the Surroundings maker, Lifting gear, Make lifting gear, Multi-crane lift. Then: a window as large as the main one;
-windows resized right after opening and later (their page as wide as the window, the lead motions' strip there); Blender's
-editors shown and hidden with a sliding Properties panel.
+windows resized right after opening and later (their page as wide as the window, the lead motions' strip there; most kinds
+in ``ui_test_window_areas_small.py``); Blender's
+editors shown and hidden with a sliding Properties panel; a view shown full screen or a broken project opened meanwhile.
 
     BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/wa xvfb-run -a -s "-screen 0 1800x1200x24" blender \\
         -p 0 0 1800 1200 --app-template fresing_render --enable-event-simulate --python tools/ui_test_window_areas.py
@@ -16,7 +17,7 @@ only these.
 
 META = {
     "key": "windowareas",
-    "checks": 29,
+    "checks": 19,
     "run": "app",
     "about": "Real app: every app window opened and closed while panels slide, and resized (ui_test_window_areas.py)",
 }
@@ -46,7 +47,7 @@ import panel_slides  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_window_areas"))
 MODEL = os.path.join(HERE, "..", "tests", "data", "test_crane_a.step")
-SKIP = os.environ.get("UITEST_SKIP_OPEN") == "1"            # only the resizing (while working on it)
+SKIP = os.environ.get("UITEST_SKIP_OPEN") == "1"            # without the round of openings (ui_test_window_areas_small.py)
 LONG = int(os.environ.get("UITEST_LONG", "0"))
 IMG = os.path.join(OUT, "img")
 os.makedirs(IMG, exist_ok=True)
@@ -295,8 +296,11 @@ def s_open_and_close():
 @step
 def s_counted():
     n = LONG or 2 * len(KINDS)
-    check("every window opened and closed, the mouse moving", COUNT["opened"] == n and set(COUNT) == {"opened"}, dict(COUNT))
-    if panel_slides.available():
+    if SKIP:
+        n = 0
+    if n:
+        check("every window opened and closed, the mouse moving", COUNT["opened"] == n and set(COUNT) == {"opened"}, dict(COUNT))
+    if n and panel_slides.available():
         check("panels slid while areas were closed", S["slides_at_close"] >= n // 8, f"{S['slides_at_close']} of {S['closed']}")
         check("no slide was left pointing at a panel that is gone", S["gone"] == 0, S["gone"])
     S["view"] = view = main_area()                    # (a window bigger than half of it: the other half, areas.py)
@@ -351,6 +355,70 @@ def s_big_checked():
     shot("big.png")
     close_window(w)
     return 0.5
+
+
+# … and something else happens while the pieces wait for their panels to rest: the main window ends up whole all the same
+
+def meanwhile(what, act, back=None):
+    def opened():
+        S["t"], S["caught"] = time.time(), False
+        main = windows()[0]
+        with override():
+            mod("blender.ops_setup").open_window(main, main_area(), mark="fr_settings", value="settings",
+                                                 done=mod("blender.ops_settings")._opened, size=(main.width, main.height))
+        return 0.0
+
+    def now():
+        # in the small window while the piece rests, in the large one (closed at once there) while the view is split
+        if (mod("blender.areas").busy() and len(windows()) > 1) if SKIP else len(windows()[0].screen.areas) > S["areas"]:
+            S["caught"] = True
+            act()
+            return 1.2
+        return ("more", 0.0) if time.time() - S["t"] < 15 else 0.0
+
+    def after():
+        if back is not None:
+            back()
+        return 2.0
+
+    def look():
+        for w in windows()[1:]:
+            close_window(w)
+        main, S["view"] = windows()[0], main_area()
+        got = (len(main.screen.areas), region(S["view"], "UI").width, region(S["view"], "TOOLS").width)
+        check(f"{what} while the window opens: the main window is whole again, its panels as before", S["caught"]
+              and got == (S["areas"], *S["panels"]), f"in time: {S['caught']}; {got} of {(S['areas'], *S['panels'])}")
+        return 0.5
+
+    for fn in (opened, now, after, look):
+        fn.__name__ = f"s_{what.replace(' ', '_')}_{fn.__name__}"
+        STEPS.append(fn)
+
+
+def full_screen():
+    with override():
+        bpy.ops.screen.screen_full_area()
+
+
+def full_screen_back():
+    main = windows()[0]
+    if main.screen.show_fullscreen:
+        S["view"] = main_area()
+        full_screen()
+
+
+def broken_file():
+    path = os.path.join(OUT, "broken.blend")
+    with open(path, "wb") as fh:
+        fh.write(b"not a project")
+    try:
+        bpy.ops.wm.open_mainfile(filepath=path)
+    except RuntimeError as exc:
+        log("as expected:", str(exc).strip()[:80])
+
+
+meanwhile("the view shown full screen", full_screen, full_screen_back)
+meanwhile("a project that cannot be opened", broken_file)
 
 
 # resized right after opening, and later
@@ -421,12 +489,13 @@ def gear_page(w):
 
 resize_steps("lead", (1500, 1000), (560, 800), with_strip)
 resize_steps("settings", (1200, 900), (500, 700), full)
-resize_steps("assets", (1500, 900), (700, 700), full)
-resize_steps("setup", (700, 900), (420, 640), side)
-resize_steps("output", (800, 900), (460, 640), side)
-resize_steps("gear", (1500, 1000), (1100, 800), gear_page)
-resize_steps("multi", (1500, 1000), (1000, 800), left_page)
-resize_steps("own", (1500, 1000), (1000, 800), left_page)
+if SKIP:                                             # (the other kinds: ui_test_window_areas_small.py)
+    resize_steps("assets", (1500, 900), (700, 700), full)
+    resize_steps("setup", (700, 900), (420, 640), side)
+    resize_steps("output", (800, 900), (460, 640), side)
+    resize_steps("gear", (1500, 1000), (1100, 800), gear_page)
+    resize_steps("multi", (1500, 1000), (1000, 800), left_page)
+    resize_steps("own", (1500, 1000), (1000, 800), left_page)
 
 
 # Blender's own column at the right: its Properties editor has panels that slide too

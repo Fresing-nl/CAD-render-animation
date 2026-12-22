@@ -269,6 +269,7 @@ def opening() -> bool:
 
 def _look():
     """Shortly after the start: does this start come from a crash? Then open the app with its layout."""
+    from . import backups, updates
     try:
         wm = bpy.context.window_manager
         if wm is None or not wm.windows:
@@ -277,7 +278,6 @@ def _look():
         STATE["auto"] = "no"
         if not started_without():
             return None
-        from . import backups, updates
         now = time.time()
         key = crash_to_use(backups.temp_base(), _read_kept(), now)
         if not key or updates.project_dirty() or not _write_kept(key, now):
@@ -289,8 +289,10 @@ def _look():
         err = _restart(bpy.context, "DONT_SAVE")
         if err or os.environ.get(DRY_ENV):
             STATE["auto"] = "no"
+            backups.keep_session()
     except Exception as exc:  # noqa: BLE001 - the button is still there
         STATE["auto"] = "no"
+        backups.keep_session()
         print("Fresing Render: the app was not opened again by itself:", exc)
     return None
 

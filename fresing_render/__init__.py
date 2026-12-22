@@ -488,7 +488,8 @@ def unregister():
     machining.unregister()
     from .blender import project_name
     project_name.unregister()
-    from .blender import ops_backups
+    from .blender import app_layout, ops_backups
+    app_layout.unregister()
     ops_backups.unregister()
     handlers.unregister()
     from .blender import ops_tour

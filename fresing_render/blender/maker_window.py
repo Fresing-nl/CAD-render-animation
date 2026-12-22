@@ -18,6 +18,7 @@ import time
 import bpy
 from bpy.app.handlers import persistent
 
+from .areas import set_regions
 from . import maker_plan
 
 MARK = "fr_maker"                # the window's screen carries it
@@ -208,14 +209,14 @@ def layout_step() -> bool:
     ok = True
     tool_header = next((r for r in area.regions if r.type == "TOOL_HEADER"), None)
     if sp.show_region_header or (tool_header is not None and tool_header.height > 1):
-        sp.show_region_header = True            # the tool header can only be switched off while this is on
-        sp.show_region_tool_header = False
-        sp.show_region_header = False
+        set_regions(area, show_region_header=True)            # the tool header can only be switched off while this is on
+        set_regions(area, show_region_tool_header=False)
+        set_regions(area, show_region_header=False)
         ok = False
     for name, value in (("show_region_toolbar", True), ("show_region_ui", False), ("show_region_asset_shelf", False),
                         ("show_region_hud", False), ("lock_camera", False)):
         if getattr(sp, name, value) != value:
-            setattr(sp, name, value)
+            set_regions(area, **{name: value})
             ok = False
     _dress_view(sp)
     tools = next((r for r in area.regions if r.type == "TOOLS"), None)

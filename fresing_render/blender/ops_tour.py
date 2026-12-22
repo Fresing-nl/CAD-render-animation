@@ -11,6 +11,7 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
+from .areas import set_regions
 from . import tour
 
 _BUILD: dict = {}           # the running build: {"proc", "folder", "log", "version"}
@@ -380,7 +381,7 @@ def _show_tab() -> None:
         for area in win.screen.areas:
             if area.type != "VIEW_3D":
                 continue
-            area.spaces.active.show_region_ui = True
+            set_regions(area, show_region_ui=True)
             for region in area.regions:
                 if region.type == "UI":
                     try:

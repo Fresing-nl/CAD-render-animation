@@ -369,9 +369,9 @@ def test_the_window_button_in_a_background_run(tmp_path):
     assert sc.fresing.setup_kind == "MECH"
     assert ops_setup.setup_windows() == [] and not ops_setup.is_setup_window(None)
     assert not bpy.ops.fresing.setup_close.poll()
-    before = len(bpy.app.handlers.load_pre)
+    before = len(bpy.app.handlers.load_post)
     ops_setup.restore_tabs()                                    # nothing to do, nothing left behind
-    assert len(bpy.app.handlers.load_pre) == before and not ops_setup._STATE["busy"]
+    assert len(bpy.app.handlers.load_post) == before and not ops_setup._STATE["busy"]
     # a button that picks in the 3D view: only the listed ones, and a plain message without a view
     with pytest.raises(RuntimeError, match="not a button that picks"):
         bpy.ops.fresing.setup_in_view(op="wm.quit_blender")
@@ -489,7 +489,8 @@ def test_a_dropped_window_job_closes_the_pieces_it_left(left, want, monkeypatch)
     areas = {n: Area(n) for n in ("main", "n1", "n2")}
     win = Win(*[areas[n] for n in left])
     fake = _made_up(monkeypatch, [win], (areas["n1"], areas["n2"]))
-    job = {"gen": ops_setup._STATE["gen"], "win": win, "pieces": [areas["n1"], areas["n2"]], "areas": 1}
+    job = {"gen": ops_setup._STATE["gen"], "win": win, "pieces": [areas["n1"], areas["n2"]], "areas": 1,
+           "screen": win.screen}
     ops_setup._tidy(job)
     assert fake.closed == want and [a.name for a in win.screen.areas] == ["main"]
 
@@ -499,9 +500,11 @@ def test_a_job_of_another_project_or_a_closed_window_is_left_alone(monkeypatch):
     a = [Area("main"), Area("n1")]
     win = Win(*a)
     fake = _made_up(monkeypatch, [], a[1:])                       # the window is gone
-    ops_setup._tidy({"gen": ops_setup._STATE["gen"], "win": win, "pieces": [a[1]], "areas": 1})
+    ops_setup._tidy({"gen": ops_setup._STATE["gen"], "win": win, "pieces": [a[1]], "areas": 1,
+                     "screen": win.screen})
     fake = _made_up(monkeypatch, [win], a[1:])
-    ops_setup._tidy({"gen": ops_setup._STATE["gen"] - 1, "win": win, "pieces": [a[1]], "areas": 1})
+    ops_setup._tidy({"gen": ops_setup._STATE["gen"] - 1, "win": win, "pieces": [a[1]], "areas": 1,
+                     "screen": win.screen})
     assert fake.closed == [] and len(win.screen.areas) == 2
 
 

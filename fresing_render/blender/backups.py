@@ -733,6 +733,12 @@ def _at_exit() -> None:
         note_session(ended=True)
 
 
+def keep_session() -> None:
+    """Task 0821: the app could not be opened again: this session goes on, with a clean end of its own."""
+    if _S.pop("passed_on", None):
+        note_session(project=project_file(), ended=False)
+
+
 def pass_on_session() -> None:
     """Task 0821: this start only opens the app again after a crash (``app_layout``): the next one must see the session
     that crashed, not this one – it asks the question about its backups."""

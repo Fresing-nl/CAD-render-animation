@@ -1115,7 +1115,7 @@ fresing_render/            the Blender extension (Python package)
                            another project closes them. ``WINDOWS`` / ``POPUPS`` = the inventory, built at register from
                            each operator's ``fr_form`` (task 0585c; ``tests/test_form_window.py``)
     areas.py page_fit.py   task 0821: ``areas`` = the ONE place that splits and closes areas (never while a panel in them may
-                           slide: Blender stops; ``split_off`` a piece for a window, ``close`` / ``close_all`` rest first);
+                           slide: Blender stops; ``set_regions`` = the ONE way to switch a side region or header; ``split_off`` a piece for a window, ``close`` / ``close_all`` rest first);
                            ``page_fit`` = every app window's page (and the lead motions' strip) follows a resize; checked with
                            ``tools/panel_slides.py`` (reads Blender 5.2.3's memory: slides that point at a panel that is gone)
     app_layout.py          task 0563: the app's own Blender started without its layout (Blender's Restart): Open Fresing Render;
@@ -2564,6 +2564,10 @@ the release → Delete); the next run on `main` publishes it again.
   elsewhere). Reduce Motion is no cure: with it on a slide still lives until the next timer tick. `tools/panel_slides.py`
   sees a slide left behind without needing the crash. In the same way a tooltip's timer (0.5 s) points at the region the
   mouse rested in: a piece has its gizmos off and rests 0.6 s when it was the user's view.
+- **Never set `show_region_*` directly** (task 0821, found by its independent tester): a timer sometimes runs while
+  `bpy.context.window` is None, and switching a side panel, toolbar or header then stops Blender 5.2.3 (5 of 5 runs with a
+  1000 x 700 main window). `areas.set_regions(area, show_region_ui=True)` names the area's own window; `tests/test_areas.py`
+  refuses the direct way. Give `temp_override` the window and area, never `screen=` (refused while an area is full screen).
 - **A page as wide as its area is drawn empty** (task 0821): Blender squeezes a toolbar region that no longer fits to the
   area's edge (556 px in an area of 556) and shows nothing; the page wants 4 px less. `blender/page_fit.py` fits every app
   window's page again after a resize – a new window with a page adds its mark to `page_fit.wanted`.

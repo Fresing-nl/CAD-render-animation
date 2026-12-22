@@ -36,6 +36,7 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 
+from .areas import set_regions
 from . import ui_setup
 from .ui_setup import MARK, SETUPS, STEP_OF, TAB
 
@@ -177,8 +178,8 @@ _UNDO_LISTS = ("undo_post", "redo_post")
 
 
 def _watch_loads() -> None:
-    if _on_load not in bpy.app.handlers.load_pre:
-        bpy.app.handlers.load_pre.append(_on_load)
+    if _on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.insert(0, _on_load)
     for name in _UNDO_LISTS:
         lst = getattr(bpy.app.handlers, name)
         if _after_undo not in lst:
@@ -198,9 +199,9 @@ def _dress(window) -> None:
         sp = area.spaces.active
         tool_header = next((r for r in area.regions if r.type == "TOOL_HEADER"), None)
         if sp.show_region_header or (tool_header is not None and tool_header.height > 1):
-            sp.show_region_header = True            # the tool header can only be switched off while this is on
-            sp.show_region_tool_header = False
-            sp.show_region_header = False
+            set_regions(area, show_region_header=True)            # the tool header can only be switched off while this is on
+            set_regions(area, show_region_tool_header=False)
+            set_regions(area, show_region_header=False)
         strip = _is_output(window)                 # task 0308: the outputs strip lives in the toolbar region
         settling = strip and window.screen.get(STRIP_SETTLE)   # … being made narrow (ops_make.settle_strip)
         for name, value in (("show_region_ui", not settings), ("show_region_toolbar", settings or strip),
@@ -209,7 +210,7 @@ def _dress(window) -> None:
             if settling and name in ("show_region_ui", "show_region_toolbar"):
                 continue                            # (both at once would squeeze the settings for good)
             if getattr(sp, name, value) != value:
-                setattr(sp, name, value)
+                set_regions(area, **{name: value})
         if sp.overlay.show_overlays:
             sp.overlay.show_overlays = False
         if sp.shading.type != "SOLID":
@@ -363,13 +364,19 @@ def _split(job, direction: str) -> bool:
     return True
 
 
+def _room(job) -> int:
+    """The width the user's view needs for its two side panels and a strip of picture between them – never more than it
+    had when the window was asked for."""
+    return min(job.get("side", 0) + job.get("left", 0) + job["keep"], job.get("full", 1 << 30) - 6)
+
+
 def _narrow(job, view, room: int) -> None:
     """A window nearly as wide as the main one leaves the user's view a strip of ``KEEP`` px for a moment, and Blender
-    squeezes a side panel that does not fit – for good (27 px of 292, tasks 0690 and 0821). So it is off, before it is
-    ever drawn there, until the view has its room again (``_room_again``)."""
-    if view.type != "VIEW_3D" or not view.spaces.active.show_region_ui or room >= job.get("side", 0) + job["keep"]:
+    squeezes a side panel that does not fit beside the left panel – for good (27 px of 292, tasks 0690 and 0821). So it
+    is off, before it is ever drawn there, until the view has its room again (``_room_again``)."""
+    if view.type != "VIEW_3D" or not view.spaces.active.show_region_ui or room >= _room(job):
         return
-    view.spaces.active.show_region_ui = False
+    set_regions(view, show_region_ui=False)
     job["narrow"] = True
 
 
@@ -378,23 +385,30 @@ def _room_again(job) -> None:
     if not job.get("narrow"):
         return
     win, tries = job["win"], [0]
+    _STATE["room"] = True
 
     def later():
-        tries[0] += 1
+        from . import areas
+        again = None
         try:
-            if job["gen"] != _STATE["gen"] or not any(w == win for w in bpy.context.window_manager.windows):
-                return None
-            view = max((a for a in win.screen.areas if a.type == "VIEW_3D"), key=lambda a: a.width * a.height, default=None)
-            if view is None or tries[0] > 40:
-                return None
-            if view.width < job["side"] + job["keep"]:          # not drawn at its size yet
-                return 0.05
-            view.spaces.active.show_region_ui = True
-            if job.get("restore"):
-                view.spaces.active.show_region_toolbar = True
+            if any(w == win for w in bpy.context.window_manager.windows):
+                if win.screen != job["screen"]:            # shown full screen, another workspace: once it is back
+                    again = areas.AWAY_S if any(s == job["screen"] for s in bpy.data.screens) else None
+                else:
+                    tries[0] += 1
+                    view = max((a for a in win.screen.areas if a.type == "VIEW_3D"), key=lambda a: a.width * a.height,
+                               default=None)
+                    if view is not None and view.width < _room(job) and tries[0] < 40:     # not drawn at its size yet
+                        again = 0.05
+                    elif view is not None:
+                        set_regions(view, show_region_ui=True)
+                        if job.get("restore"):
+                            set_regions(view, show_region_toolbar=True)
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: the main view's side panel was not put back:", exc)
-        return None
+        if again is None:
+            _STATE["room"] = False
+        return again
 
     bpy.app.timers.register(later, first_interval=0.1)
 
@@ -428,7 +442,7 @@ def _take(job) -> None:
         # (``_settled``), so setting it is safe (CLAUDE.md, 0221)
         other = b if piece == a else a
         if other.type == "VIEW_3D":
-            other.spaces.active.show_region_toolbar = True
+            set_regions(other, show_region_toolbar=True)
         job["restore"] = False
 
 
@@ -447,6 +461,8 @@ def _finish(job) -> None:
     new[0].screen[job.get("mark", MARK)] = job.get("value", 1)
     if job.get("mark") == OUTPUT_MARK:
         new[0].screen[STRIP_SETTLE] = 1       # task 0308: ops_make.settle_strip shows the strip, then the settings
+    from . import page_fit
+    page_fit.new_window(new[0])
     _dress(new[0])
     restore_tabs()
     redraw_all()
@@ -473,6 +489,10 @@ def _first_place_later(new, main, tries: int = 8) -> None:
             wm = bpy.context.window_manager
             if not any(w == new for w in wm.windows) or not any(w == main for w in wm.windows):
                 return None
+            from . import areas
+            if areas.busy() or _STATE.get("room"):      # task 0821: the main view's panels are not back yet
+                left[0] += 1
+                return 0.1
             again = first_place(new, main) is None
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: the window opened, not moved to its first place:", exc)
@@ -535,7 +555,7 @@ def first_place(new, main):
 def _close(job) -> None:
     """Closes the pieces, never while a panel in them slides (task 0821: ``areas.py``)."""
     from . import areas
-    areas.close_all(job["win"], job["close"], done=lambda: _room_again(job))
+    areas.close_all(job["win"], job["close"], done=lambda: _room_again(job), screen=job["screen"])
     job["close"] = []
 
 
@@ -544,8 +564,6 @@ def _run(job):
     try:
         if not _alive(job):
             _tidy(job)                     # 0328 row 25: a dropped job left the main window split
-            if job.get("restore") or job.get("narrow"):
-                bpy.app.timers.register(_left_back, first_interval=0.5)
             _STATE["busy"] = False
             return None
         from . import editors
@@ -567,8 +585,6 @@ def _run(job):
     except Exception as exc:  # noqa: BLE001 - never leave the main window split
         print("Fresing Render: the Set-up window did not open:", exc)
         _tidy(job)
-        if job.get("restore") or job.get("narrow"):            # the left panel back on the main view, once it was drawn again
-            bpy.app.timers.register(_left_back, first_interval=0.5)
     _STATE["busy"] = False
     return None
 
@@ -584,15 +600,23 @@ def _tidy(job) -> None:
         if not any(w == win for w in bpy.context.window_manager.windows):
             return
         from . import areas
-        left = [p for p in reversed(job["pieces"]) if any(a == p for a in win.screen.areas)]
-        areas.close_all(win, left[:max(0, len(win.screen.areas) - job.get("areas", 0))], done=lambda: _give_back(win))
+        screen = job["screen"]                      # (the view shown full screen meanwhile: once it is back)
+        if not any(s == screen for s in bpy.data.screens):
+            return
+        left = [p for p in reversed(job["pieces"]) if any(a == p for a in screen.areas)]
+        areas.close_all(win, left[:max(0, len(screen.areas) - job.get("areas", 0))], done=lambda: _put_back(job),
+                        screen=screen)
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render: the main window was not tidied after a window did not open:", exc)
 
 
-def _give_back(win) -> None:
-    """The main window is in one piece again: its view shows its side panel as before (task 0821) – once it was drawn."""
+def _put_back(job) -> None:
+    """The window did not open and the main window is in one piece again: its view shows its panels as before (task
+    0821) – once it was drawn."""
     from . import areas
+    win = job["win"]
+    if job.get("restore") or job.get("narrow"):
+        bpy.app.timers.register(_left_back, first_interval=0.5)
 
     def later():
         try:
@@ -667,15 +691,16 @@ def _open_window(window, area, mark: str = MARK, value=1, done=None, size=None) 
     job = {"win": window, "piece": area, "pieces": [], "pair": None, "close": [], "tries": 0,
            "todo": ["VERTICAL", "HORIZONTAL"], "w": w, "h": h, "keep": int(KEEP * scale),
            "smallest": int(SMALLEST * scale), "gen": _STATE["gen"], "mark": mark, "value": value, "done": done,
-           "areas": len(window.screen.areas)}
+           "areas": len(window.screen.areas), "screen": window.screen, "full": area.width}
     space = area.spaces.active if area.type == "VIEW_3D" else None
     if space is not None and space.show_region_ui:
         job["side"] = next((r.width for r in area.regions if r.type == "UI"), 0)
     if space is not None and space.show_region_toolbar:
+        job["left"] = next((r.width for r in area.regions if r.type == "TOOLS"), 0)
         # task 0260: the toolbar region holds the app's left panel. A split copies it into the piece, and Blender
         # then keeps the side panel squeezed beside it (measured: 27 px of a 297 px piece, also after hiding it
         # later) – so it is off while the view is split and back on the main view after the first split
-        space.show_region_toolbar = False
+        set_regions(area, show_region_toolbar=False)
         job["restore"] = True
     try:
         _split(job, job["todo"].pop(0))
@@ -683,10 +708,10 @@ def _open_window(window, area, mark: str = MARK, value=1, done=None, size=None) 
     except Exception:
         _STATE["busy"] = False
         if job.get("restore"):
-            space.show_region_toolbar = True
+            set_regions(area, show_region_toolbar=True)
         raise
     if not job["pair"] and job.get("restore"):      # no split was made: nothing to wait for
-        space.show_region_toolbar = True
+        set_regions(area, show_region_toolbar=True)
         job["restore"] = False
 
 
@@ -733,8 +758,8 @@ class FRESING_OT_setup_window(bpy.types.Operator):
 
     @classmethod
     def unregister(cls):
-        while _on_load in bpy.app.handlers.load_pre:
-            bpy.app.handlers.load_pre.remove(_on_load)
+        while _on_load in bpy.app.handlers.load_post:
+            bpy.app.handlers.load_post.remove(_on_load)
         for name in _UNDO_LISTS:
             lst = getattr(bpy.app.handlers, name)
             while _after_undo in lst:

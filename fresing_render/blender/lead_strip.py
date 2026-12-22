@@ -22,6 +22,7 @@ import time
 
 import bpy
 
+from .areas import set_regions
 from ..core import lead_motions as core
 from ..core import lead_strip as S
 from ..core import ui_colours as U
@@ -403,7 +404,7 @@ def _step() -> bool:
         sp = strip.spaces.active
         for name in ("show_region_header", "show_region_ui", "show_region_footer"):
             if getattr(sp, name, False):
-                setattr(sp, name, False)
+                set_regions(strip, **{name: False})
         for name in ("show_line_numbers", "show_syntax_highlight", "show_word_wrap"):
             if getattr(sp, name, False):
                 setattr(sp, name, False)
@@ -427,7 +428,7 @@ def _step() -> bool:
         low.type = STRIP_TYPE
         sp = low.spaces.active                            # its header never shows, not even for a step
         if getattr(sp, "show_region_header", False):
-            sp.show_region_header = False
+            set_regions(low, show_region_header=False)
     return False
 
 

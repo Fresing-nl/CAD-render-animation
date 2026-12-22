@@ -37,6 +37,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from .areas import set_regions
 from ..core import axis_radii
 from ..core import gear_points as GP
 from ..core import lifting_set as LS
@@ -1182,10 +1183,10 @@ def layout_step() -> bool:
     for a in (strip, words):
         sp = a.spaces.active
         if not sp.show_region_toolbar:
-            sp.show_region_toolbar = True
+            set_regions(a, show_region_toolbar=True)
             ok = False
         if sp.show_region_ui:
-            sp.show_region_ui = False
+            set_regions(a, show_region_ui=False)
         tools = next((r for r in a.regions if r.type == "TOOLS"), None)
         if tools is None or tools.width <= 1:
             ok = False
@@ -1202,7 +1203,7 @@ def _dress_view(view) -> None:
     for name, value in (("show_region_toolbar", False), ("show_region_ui", False), ("show_region_header", False),
                         ("show_gizmo", False)):
         if getattr(sp, name, value) != value:
-            setattr(sp, name, value)
+            set_regions(view, **{name: value})
     ov = sp.overlay
     if not ov.show_overlays:
         ov.show_overlays = True                   # (an add-on's drawing shows only with the overlays on)

@@ -52,6 +52,7 @@ import json
 
 import bpy
 
+from .areas import set_regions
 from .panels import side_window
 
 ON = [False]                  # the quiet window is drawn
@@ -838,13 +839,9 @@ def _restore_areas() -> int:
 def _set_hud(area, show: bool) -> None:
     """The redo panel of one 3D view on or off. Its update needs the area in the context: set from a timer without it,
     switching it back ON crashed Blender 5.2.3 (segfault, also in a plain Blender – task 0332)."""
-    win = next((w for w in bpy.context.window_manager.windows
-                if w.screen is not None and any(a == area for a in w.screen.areas)), None)
-    region = next((r for r in area.regions if r.type == "WINDOW"), None)
-    if win is None or region is None:
-        return
-    with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
-        area.spaces.active.show_region_hud = show
+    from . import areas
+    if areas.window_of(area) is not None:
+        set_regions(area, show_region_hud=show)
 
 
 def _tool_header_tick():
@@ -873,7 +870,7 @@ def _tool_header_tick():
         for area in _views():
             sp = area.spaces.active
             if show is not None and sp.show_region_tool_header != show:
-                sp.show_region_tool_header = show
+                set_regions(area, show_region_tool_header=show)
             if hud is not None and sp.show_region_hud != hud:
                 _set_hud(area, hud)
             if text is not None and sp.overlay.show_text != text:

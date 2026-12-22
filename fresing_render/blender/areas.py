@@ -19,11 +19,15 @@ may slide must never be closed. ``tasks/0821/BLENDER-REPORT.md`` has the lines.
   returns False, call it again from a timer until it returns True (``close_all`` does).
 
 Blender's *Reduce Motion* is not touched: with it on a slide still lives until the next timer tick, and it is the user's
-own setting. No other file may call ``area_split``, ``area_close`` or ``area_join`` (``tests/test_areas.py``).
+own setting.
+
+``set_regions`` is the one way to switch a side region or a header on or off. No other file may do that, or call
+``area_split``, ``area_close`` or ``area_join`` (``tests/test_areas.py``).
 """
 
 from __future__ import annotations
 
+import contextlib
 import time
 
 import bpy
@@ -42,19 +46,47 @@ _PIECES: dict = {}               # a piece (as_pointer) -> {"since": when someth
 #                                  "was": what was switched off}
 _DREW: dict = {}                 # area pointer -> when its panels were last drawn (editors that say so: ``_WATCHED``)
 _RESTS: dict = {}                # area pointer -> [since when, looks after the rest, how long it rests]
+_LATER: dict = {}                # one entry per ``close_all`` that goes on from a timer -> [its screen is not shown now]
+AWAY_S = 0.5                     # s between two looks while it is not
 _WATCHED = ("PROPERTIES",)       # editors whose last draw is known; an Outliner has no panels
 _NO_PANELS = ("OUTLINER",)
 _DRAW: list = []
 
 
-def _override(win, area=None):
-    kw = {"window": win, "screen": win.screen}
-    if area is not None:
-        kw["area"] = area
-        region = next((r for r in area.regions if r.type == "WINDOW"), None)
-        if region is not None:
-            kw["region"] = region
+def _override(win, area):
+    """The context of ``area`` in its window. (No ``screen=``: Blender refuses that while an area is maximised.)"""
+    kw = {"window": win, "area": area}
+    region = next((r for r in area.regions if r.type == "WINDOW"), None)
+    if region is not None:
+        kw["region"] = region
     return bpy.context.temp_override(**kw)
+
+
+def window_of(area):
+    """The window that shows this area now, or None."""
+    for win in bpy.context.window_manager.windows:
+        if win.screen is not None and any(a == area for a in win.screen.areas):
+            return win
+    return None
+
+
+def set_regions(area, **values) -> None:
+    """Switch side regions and headers of an area on or off (``show_region_ui=True`` …) – **the only way to do it**
+    (``tests/test_areas.py``). Blender lays the area out again at once and reads the *window* of the context for that;
+    a timer sometimes runs while the context has none, and Blender 5.2.3 stopped there (task 0821: five of five runs
+    with a small main window; ``show_region_hud`` stops without the area too, task 0332). So the area's own window is
+    always named."""
+    space = area.spaces.active
+    win = window_of(area)
+    if win is not None:
+        ctx = _override(win, area)
+    elif bpy.context.window is None and len(bpy.context.window_manager.windows):       # on a screen not shown now
+        ctx = bpy.context.temp_override(window=bpy.context.window_manager.windows[0])
+    else:
+        ctx = contextlib.nullcontext()
+    with ctx:
+        for name, value in values.items():
+            setattr(space, name, value)
 
 
 def split(win, area, direction: str, factor: float):
@@ -94,8 +126,8 @@ def split_off(win, area, direction: str, px: int):
 def _piece(area, since: float) -> None:
     space = area.spaces.active
     was = {name: True for name in OFF if getattr(space, name, False)}
-    for name in was:
-        setattr(space, name, False)
+    if was:
+        set_regions(area, **{name: False for name in was})
     _PIECES[area.as_pointer()] = {"since": since, "was": was}
 
 
@@ -104,9 +136,8 @@ def give_back(win) -> None:
     was his own) and shows what it showed. From a timer, once the areas were drawn (CLAUDE.md 8, task 0221)."""
     for area in win.screen.areas:
         piece = _PIECES.pop(area.as_pointer(), None)
-        for name in (piece["was"] if piece and area.as_pointer() not in _RESTS else ()):
-            if hasattr(area.spaces.active, name):
-                setattr(area.spaces.active, name, True)
+        if piece and area.as_pointer() not in _RESTS:
+            set_regions(area, **{n: True for n in piece["was"] if hasattr(area.spaces.active, n)})
 
 
 def _last_start(area) -> tuple:
@@ -156,15 +187,26 @@ def close(win, area) -> bool:
     return gone
 
 
-def close_all(win, pieces, done=None) -> bool:
+def _there(screen) -> bool:
+    return any(s == screen for s in bpy.data.screens)
+
+
+def close_all(win, pieces, done=None, screen=None) -> bool:
     """Close these areas one after the other (those still there, never the window's last one): at once when none of them
     can slide – the usual case –, else from a timer until all are gone. ``done`` is called when they are. True = all
-    gone now."""
+    gone now. ``screen`` (the window's screen now): where they are. While the window shows another one – a view shown
+    full screen, another Blender workspace – they wait for it to come back: nothing can be closed on a screen that is not
+    shown, and forgetting them left the main window split."""
     todo = list(pieces)
+    screen = win.screen if screen is None else screen
+    away = [False]
 
     def step():
         if not any(w == win for w in bpy.context.window_manager.windows):
             return True
+        away[0] = win.screen != screen
+        if away[0]:
+            return not _there(screen)
         while todo:
             area = todo[0]
             if any(a == area for a in win.screen.areas) and len(win.screen.areas) > 1:
@@ -178,16 +220,17 @@ def close_all(win, pieces, done=None) -> bool:
             done()
         return True
     tries = [0]
-    _LATER[0] += 1
+    job = object()
+    _LATER[job] = away
 
     def later():
-        tries[0] += 1
+        tries[0] += not away[0]
         try:
             if not step() and tries[0] < 60:
-                return 0.05
+                return AWAY_S if away[0] else 0.05
         except Exception as exc:  # noqa: BLE001 - a timer never fails loudly
             print("Fresing Render: the main window was not put back in one piece:", exc)
-        _LATER[0] = max(0, _LATER[0] - 1)
+        _LATER.pop(job, None)
         if done is not None:
             done()
         return None
@@ -196,20 +239,18 @@ def close_all(win, pieces, done=None) -> bool:
     return False
 
 
-_LATER = [0]
-
-
 def busy() -> bool:
     """An area is about to be closed (it rests until nothing in it slides)."""
-    return _LATER[0] > 0
+    return any(not away[0] for away in _LATER.values())
 
 
 def forget(_dummy=None) -> None:
-    """Another project: its areas are new ones, at addresses that may have been used before."""
+    """Another project is open: its areas are new ones, at addresses that may have been used before. (After the load, not
+    before it: a file that cannot be opened leaves everything as it is.)"""
     _PIECES.clear()
     _DREW.clear()
     _RESTS.clear()
-    _LATER[0] = 0
+    _LATER.clear()
 
 
 forget = bpy.app.handlers.persistent(forget)
@@ -224,12 +265,12 @@ def _drew() -> None:
 def register() -> None:
     if not _DRAW and not bpy.app.background:
         _DRAW.append(bpy.types.SpaceProperties.draw_handler_add(_drew, (), "WINDOW", "POST_PIXEL"))
-    if forget not in bpy.app.handlers.load_pre:
-        bpy.app.handlers.load_pre.append(forget)
+    if forget not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.insert(0, forget)
 
 
 def unregister() -> None:
     while _DRAW:
         bpy.types.SpaceProperties.draw_handler_remove(_DRAW.pop(), "WINDOW")
-    if forget in bpy.app.handlers.load_pre:
-        bpy.app.handlers.load_pre.remove(forget)
+    if forget in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(forget)

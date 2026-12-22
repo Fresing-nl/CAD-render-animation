@@ -21,6 +21,7 @@ import time
 import bpy
 import numpy as np
 
+from .areas import set_regions
 from . import own_gear as OG
 
 MARK = "fr_own_gear"
@@ -175,11 +176,11 @@ def layout_step() -> bool:
     ok = True
     sp = page.spaces.active
     if not sp.show_region_toolbar:
-        sp.show_region_toolbar = True
+        set_regions(page, show_region_toolbar=True)
         ok = False
     for name in ("show_region_ui", "show_region_header", "show_region_tool_header"):
         if getattr(sp, name, False):
-            setattr(sp, name, False)
+            set_regions(page, **{name: False})
     tools = next((r for r in page.regions if r.type == "TOOLS"), None)
     if tools is None or tools.width <= 1:
         ok = False
@@ -202,7 +203,7 @@ def dress_view(view) -> None:
     for name, value in (("show_region_toolbar", False), ("show_region_ui", False), ("show_region_header", False),
                         ("show_region_tool_header", False), ("show_gizmo", False)):
         if getattr(sp, name, value) != value:
-            setattr(sp, name, value)
+            set_regions(view, **{name: value})
     for t in TYPES:
         for kind in ("viewport", "select"):
             n = f"show_object_{kind}_{t}"

@@ -36,6 +36,7 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.props import StringProperty
 
+from .areas import set_regions
 from . import ops_setup, panels, ui, ui_top
 from .ops_setup import FIRST_SETUP_MARK, FORM_MARK, OUTPUT_MARK, OUTPUT_TAB, SETTINGS_MARK, STRIP, STRIP_SETTLE
 
@@ -311,9 +312,9 @@ def _settle_tick(win, job):
             return 0.1
         if job["step"] == 0:                      # the side panel off, the strip on
             if sp.show_region_ui:
-                sp.show_region_ui = False
+                set_regions(area, show_region_ui=False)
             if not sp.show_region_toolbar:
-                sp.show_region_toolbar = True
+                set_regions(area, show_region_toolbar=True)
             job["step"] = 1
             return 0.1
         if job["step"] == 1:                      # the strip drawn: make it narrow
@@ -325,7 +326,7 @@ def _settle_tick(win, job):
             job["step"] = 2
             return 0.1
         if not sp.show_region_ui:
-            sp.show_region_ui = True              # the settings back
+            set_regions(area, show_region_ui=True)              # the settings back
             return 0.1
         fill(win)                                 # … filling what the strip leaves (no empty view beside them)
     except Exception as exc:  # noqa: BLE001 - the window works with any strip
@@ -333,7 +334,7 @@ def _settle_tick(win, job):
         try:
             area = _view_area(win)
             if area is not None:
-                area.spaces.active.show_region_ui = True
+                set_regions(area, show_region_ui=True)
         except Exception:  # noqa: BLE001
             pass
     try:

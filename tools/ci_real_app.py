@@ -74,7 +74,8 @@ SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"
            "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),  # task 0481a: 2560, then 1920
            "maker": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),      # task 0619: fits 1080p
            "maker_cranes": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),   # task 0623d: the guide's picture
-           "maker_terrain": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"])}  # task 0627b
+           "maker_terrain": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),  # task 0627b
+           "windowareas_small": ("-screen 0 1800x1200x24", ["-p", "0", "0", "1000", "700"])}   # task 0821
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
 # pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).

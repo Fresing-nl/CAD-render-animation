@@ -148,6 +148,11 @@ def _drew() -> None:
     bpy.app.timers.register(lambda: _look(key), first_interval=WAIT)
 
 
+def new_window(win) -> None:
+    """A window just made may stand at the address of a closed one: nothing known of that one counts for it."""
+    _STATE.pop(win.as_pointer(), None)
+
+
 def forget(_dummy=None) -> None:
     _STATE.clear()
 
@@ -159,14 +164,14 @@ def register() -> None:
     if not _DRAW and not bpy.app.background:
         for kind in ("WINDOW", "TOOLS", "UI"):
             _DRAW.append((bpy.types.SpaceView3D.draw_handler_add(_drew, (), kind, "POST_PIXEL"), kind))
-    if forget not in bpy.app.handlers.load_pre:
-        bpy.app.handlers.load_pre.append(forget)
+    if forget not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.insert(0, forget)
 
 
 def unregister() -> None:
     while _DRAW:
         h, kind = _DRAW.pop()
         bpy.types.SpaceView3D.draw_handler_remove(h, kind)
-    if forget in bpy.app.handlers.load_pre:
-        bpy.app.handlers.load_pre.remove(forget)
+    if forget in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(forget)
     _STATE.clear()

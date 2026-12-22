@@ -30,6 +30,7 @@ import os
 import bpy
 from bpy.props import EnumProperty
 
+from .areas import set_regions
 from . import panels, ui
 
 OPEN_WIDTH = 240             # px at UI scale 1: the left panel's width when nothing else was chosen
@@ -98,8 +99,8 @@ def set_side_width(area, px: int) -> bool:
         return False
     ctypes.c_short.from_address(addr).value = int(max(160, min(900, px)))
     space = area.spaces.active
-    space.show_region_ui = False             # Blender takes the new width when the region is laid out again
-    space.show_region_ui = True
+    set_regions(area, show_region_ui=False)             # Blender takes the new width when the region is laid out again
+    set_regions(area, show_region_ui=True)
     area.tag_redraw()
     return True
 
@@ -132,8 +133,8 @@ def squeezed_side(area, px: int, ratio: float) -> bool:
         return False
     ctypes.c_short.from_address(addr).value = int(max(160, min(900, px / ratio)))
     space = area.spaces.active
-    space.show_region_ui = False
-    space.show_region_ui = True
+    set_regions(area, show_region_ui=False)
+    set_regions(area, show_region_ui=True)
     area.tag_redraw()
     return True
 
@@ -164,8 +165,8 @@ def fit_side(area, px: int) -> bool:
     ratio = _SIDE[key][1] or 1.0
     ctypes.c_short.from_address(addr).value = int(max(160, min(4000, px / ratio)))     # (task 0821: a window as wide as the screen)
     space = area.spaces.active
-    space.show_region_ui = False
-    space.show_region_ui = True
+    set_regions(area, show_region_ui=False)
+    set_regions(area, show_region_ui=True)
     area.tag_redraw()
     return True
 
@@ -199,8 +200,8 @@ def fit_width(area, px: int) -> bool:
     ratio = _PAGE[key][1] or 1.0
     ctypes.c_short.from_address(addr).value = int(max(STRIP_WIDTH, min(4000, px / ratio)))  # 0273: wider than 900
     space = area.spaces.active
-    space.show_region_toolbar = False
-    space.show_region_toolbar = True
+    set_regions(area, show_region_toolbar=False)
+    set_regions(area, show_region_toolbar=True)
     area.tag_redraw()
     return True
 
@@ -222,8 +223,8 @@ def set_width(area, px: int) -> bool:
         return False
     ctypes.c_short.from_address(addr).value = int(max(STRIP_WIDTH, min(600, px)))
     space = area.spaces.active
-    space.show_region_toolbar = False        # Blender takes the new width when the region is laid out again
-    space.show_region_toolbar = True
+    set_regions(area, show_region_toolbar=False)        # Blender takes the new width when the region is laid out again
+    set_regions(area, show_region_toolbar=True)
     area.tag_redraw()
     return True
 
@@ -322,7 +323,7 @@ def ensure(area) -> bool:
     False: try again after the next redraw (a region gets its size only then)."""
     space = area.spaces.active
     if not space.show_region_toolbar:
-        space.show_region_toolbar = True
+        set_regions(area, show_region_toolbar=True)
         return False
     region = tools_region(area)
     if region is None or region.width <= 1:
@@ -605,7 +606,7 @@ class FRESING_OT_left_fold(bpy.types.Operator):
         store_set(folded=fold, width=int(p.left_width))      # task 0278: kept over a restart
         done = False
         for area in areas:
-            area.spaces.active.show_region_toolbar = True
+            set_regions(area, show_region_toolbar=True)
             done = set_width(area, STRIP_WIDTH if fold else p.left_width) or done
         if not done:
             self.report({"INFO"}, "Drag the left panel's edge to make it wider or narrower")

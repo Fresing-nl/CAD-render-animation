@@ -30,6 +30,23 @@ def test_no_other_file_splits_or_closes_an_area():
     assert not found, f"use areas.split / split_off / close (CLAUDE.md 8, task 0821): {found}"
 
 
+def test_side_regions_and_headers_are_switched_in_one_place():
+    """A timer sometimes runs without a window in the context, and Blender stops when a region is switched then."""
+    direct = re.compile(r"\.show_region_\w+ *=[^=]")
+    loop = re.compile(r"setattr\((sp|space|area\.spaces\.active), *name")
+    found = []
+    for name in sorted(os.listdir(BLENDER)):
+        if name.endswith(".py") and name != "areas.py":
+            with open(os.path.join(BLENDER, name), encoding="utf-8") as fh:
+                text = fh.read()
+            found += [f"{name}:{text[:m.start()].count(chr(10)) + 1}" for m in direct.finditer(text)]
+            for m in loop.finditer(text):                            # … or by name, from a list above
+                head = text[:m.start()]
+                if "show_region_" in head[head.rfind("for name"):]:
+                    found.append(f"{name}:{head.count(chr(10)) + 1}")
+    assert not found, f"use areas.set_regions (CLAUDE.md 8, task 0821): {found}"
+
+
 # ---------------------------------------------------------------------------
 # a made-up window
 # ---------------------------------------------------------------------------
@@ -56,7 +73,9 @@ class Area:
 
 class Win:
     def __init__(self, *found):
-        self.screen = type("Screen", (dict,), {})()          # (a Blender ID keeps custom properties like a dict)
+        self.screen = type("Screen", (dict,), {"__eq__": object.__eq__, "__ne__": object.__ne__,
+                                           "__hash__": object.__hash__})()
+        # (a Blender ID keeps custom properties like a dict)
         self.screen.areas = list(found)
 
 
@@ -69,12 +88,13 @@ class Bpy:
         self.closed, self.timers, self._at = [], [], None
 
         class Ctx:
+            window = None
             window_manager = type("WM", (), {"windows": list(wins)})()
 
             @staticmethod
             @contextlib.contextmanager
-            def temp_override(window=None, screen=None, area=None, region=None):
-                me._at = (screen, area)
+            def temp_override(window=None, area=None, region=None):
+                me._at = (window.screen, area)
                 yield
 
         def area_split(direction, factor):
@@ -100,6 +120,7 @@ class Bpy:
             return {"FINISHED"}
 
         self.context = Ctx()
+        self.data = type("Data", (), {"screens": [w.screen for w in wins]})()
         self.ops = type("Ops", (), {"screen": type("S", (), {"area_split": staticmethod(area_split),
                                                              "area_close": staticmethod(area_close)})()})()
         self.app = type("App", (), {"timers": type("T", (), {
@@ -210,6 +231,45 @@ def test_close_all_goes_on_from_a_timer_and_says_when_done(monkeypatch, clock):
     clock.now += areas.REST_S + 0.01
     assert later() == 0.05 and later() is None
     assert done == [1] and not areas.busy() and fake.closed == ["view"]
+
+
+def test_a_view_shown_full_screen_meanwhile(monkeypatch, clock):
+    """Ctrl+Space while the piece rests: the pieces are not on the screen shown – and were forgotten, for good."""
+    view = Area("view")
+    win = Win(view)
+    fake = _use(monkeypatch, win)
+    areas.split_off(win, view, "VERTICAL", 800)
+    done, own = [], win.screen
+    assert not areas.close_all(win, [view], done=lambda: done.append(1))
+    win.screen = Win(Area("full")).screen
+    later = fake.timers[0]
+    clock.now += 60
+    for _ in range(200):
+        assert later() == areas.AWAY_S
+    assert not areas.busy() and not done, "other windows can open meanwhile"
+    win.screen = own
+    assert later() == 0.05 and later() is None and done == [1] and fake.closed == ["view"]
+
+
+def test_the_screen_of_the_pieces_is_gone(monkeypatch, clock):
+    view = Area("view")
+    win = Win(view)
+    fake = _use(monkeypatch, win)
+    areas.split_off(win, view, "VERTICAL", 800)
+    areas.close_all(win, [view])
+    win.screen = Win(Area("other")).screen
+    fake.data.screens = [win.screen]
+    assert fake.timers[0]() is None and not fake.closed
+
+
+def test_a_region_is_switched_with_its_own_window_named(monkeypatch, clock):
+    one, two = Area("one"), Area("two")
+    a, b = Win(one), Win(two)
+    fake = _use(monkeypatch, a, b)
+    areas.set_regions(two, show_region_ui=False, show_region_toolbar=True)
+    assert fake._at == (b.screen, two) and not two.spaces.active.show_region_ui
+    areas.set_regions(Area("on another workspace"), show_region_ui=False)
+    assert fake._at == (a.screen, None), "some window, never none"
 
 
 def test_a_new_area_at_an_old_address_starts_clean(monkeypatch, clock):
