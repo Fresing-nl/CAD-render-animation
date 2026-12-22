@@ -2597,6 +2597,10 @@ the release → Delete); the next run on `main` publishes it again.
   `bpy.context.window` is None, and switching a side panel, toolbar or header then stops Blender 5.2.3 (5 of 5 runs with a
   1000 x 700 main window). `areas.set_regions(area, show_region_ui=True)` names the area's own window; `tests/test_areas.py`
   refuses the direct way. Give `temp_override` the window and area, never `screen=` (refused while an area is full screen).
+- **A load does not always bring new windows** (task 0821): with Blender's *Load UI* off the windows, screens and areas stay
+  at their addresses (only the screens' `session_uid` changes), and every timer that is not `persistent` is gone – what was
+  half done stayed so. Keep an `areas.Place`, make the timer persistent, and clear what is known of areas in `load_post`,
+  not `load_pre` (a file that cannot be opened runs `load_pre` too).
 - **A page as wide as its area is drawn empty** (task 0821): Blender squeezes a toolbar region that no longer fits to the
   area's edge (556 px in an area of 556) and shows nothing; the page wants 4 px less. `blender/page_fit.py` fits every app
   window's page again after a resize – a new window with a page adds its mark to `page_fit.wanted`.
