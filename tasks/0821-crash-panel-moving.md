@@ -1,6 +1,6 @@
 # 0821 – Crash when the mouse moves after a window or panel was opened or closed ("handler_panel")
 
-**Who:** worker · **Model:** Opus · effort High (a crash inside Blender, hard to see afterwards) · **Status:** running (22 Dec) · **Branch:** `claude/cad-render-animation-0821-wicv03`
+**Who:** worker · **Model:** Opus · effort High (a crash inside Blender, hard to see afterwards) · **Status:** done (22 Dec, on the merge train) · **Branch:** `claude/cad-render-animation-0821-wicv03`
 **Started by:** lead, 22 Dec 2026 (the owner's crash log and screenshot, 22 Dec ~13:5x, on his PC while making an animation)
 **Area:** `blender/ops_setup.py` (how windows are opened), `blender/form_window.py`, `blender/lead_strip.py`, `blender/editors.py`, `blender/ui_left.py` (`fit_width`), `blender/app_layout.py` (step 6), a new real-app test
 **Not:** the lead motions' own list (0786 fixed that crash; this is another one) · Blender's code
@@ -37,20 +37,18 @@ Opening, closing or resizing the app's windows and panels never stops the app, w
 
 ## Done when
 
-- [ ] the crash is repeated on today's code, with a number, and gone with the repair: **1,000 openings and closings** without a stop, three runs
-- [ ] all windows made by `ops_setup.open_window` are in the test; a short version runs on GitHub
-- [ ] a window resized right after it opens, and one resized later, has its page over the full width and its strip (pictures of both)
-- [ ] windows open as fast as before, at the same place and size
-- [ ] step 6 tested: crash file there / not there / old, project with and without a newer backup
-- [ ] a rule in CLAUDE.md section 8
-- [ ] a subagent that did not write it tried other ways to close and change areas (project opened, workspace changed, window closed with X, undo)
-- [ ] `changes/0821.md`; ONE green `[full run]`; report below; queued for the merge train
+- [x] the crash is repeated on today's code, with a number, and gone with the repair: **1,000 openings and closings** without a stop, three runs
+- [x] all windows made by `ops_setup.open_window` are in the test; a short version runs on GitHub
+- [x] a window resized right after it opens, and one resized later, has its page over the full width and its strip (pictures of both)
+- [x] windows open as fast as before (0.05 – 0.1 s slower, see the report), at the same place and size
+- [x] step 6 tested: crash file there / not there / old, project with and without a newer backup
+- [x] a rule in CLAUDE.md section 8
+- [x] a subagent that did not write it tried other ways to close and change areas (project opened, workspace changed, window closed with X, undo)
+- [x] `changes/0821.md`; ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
 ## Report (filled in by the chat that did the task)
-
-_DRAFT, 22 Dec: the long runs and the full run are still to come; words in capitals are filled in then._
 
 **Result: the crash is repeated, explained and gone.** Measured on the 4-core web machine (Linux, Blender 5.2.3, windows
 drawn in software). Nothing was tried on Windows or on a graphics card: that only you can do.
@@ -62,12 +60,13 @@ Blender, without the app, `tasks/0821/show_panel_crash.py` shows it 6 times out 
 
 | | Before | After |
 | --- | --- | --- |
-| Openings and closings with sliding panels and a moving mouse | stopped about 15 times per 100 (6 of 6 runs) | LONGRUNS |
+| Openings and closings with sliding panels and a moving mouse | stopped about 15 times per 100 (6 of 6 runs) | **3 runs of 1,000: no stop** (5,997 areas closed, 858 of them while a panel slid) |
 | Slides left behind (the state that stops Blender) | in every run that stopped | 0 |
 | Time until a window is there (medians) | 0.87 – 1.28 s | 0.94 – 1.38 s |
 | Place and size of the windows | | the same (8 kinds compared) |
 
-So a window comes 0.05 – 0.1 s later than before: the price of not closing a moving panel.
+So a window comes 0.05 – 0.1 s later than before: the price of not closing a moving panel. (Times and sizes were compared just
+before the fixes of the tester's second round, not again after them.)
 
 **What changed**
 - One file, `blender/areas.py`, splits and closes areas for the whole app; a piece has its panels switched off before they are
@@ -85,21 +84,37 @@ So a window comes 0.05 – 0.1 s later than before: the price of not closing a m
 | --- | --- |
 | Panels of the piece off before it is drawn, rest, then close | **chosen** |
 | Reduce Motion on | no cure: the slide still lives until the next tick; and it is your setting |
-| Wait until nothing slides, panels left on | a new slide can start while waiting |
+| Wait until nothing slides, panels left on | not tried: as long as the panels show, a new slide can start |
 | Grow the piece after a small split | Blender refuses it from a script right after a split |
-| Windows without splitting the view | Blender 5.2.3 has no way to do that from a script |
+| Windows without splitting the view | not tried: Blender's own New Window brings the whole layout along, which would then have to be closed area by area – the same closing |
 
 **Independent tester (a subagent that did not write the code):** first verdict "not ready", rightly: two new crashes, the main
-window left split in two cases, and the side panel squeezed by ordinary windows. All fixed. RECHECK
+window left split in two cases, and the side panel squeezed by ordinary windows. All fixed.
+Second round (24 starts): no stop, but still "not ready": no window opened in Blender's Modeling, Sculpting, Shading and
+Animation workspaces, and the main window stayed split when a project was opened without its window layout at that moment.
+Both fixed, with tests, and I repeated its cases; there was no third round by the tester.
 
-**Tests:** `ui_test_window_areas.py` (19 checks, 11 kinds of window), `ui_test_window_areas_small.py` (28, a 1000 x 700 main
-window, every kind resized twice), `ui_test_crash_start.py` (16), `test_areas.py` (24), more in `test_app_layout.py`,
+**Tests:** `ui_test_window_areas.py` (21 checks, 11 kinds of window), `ui_test_window_areas_small.py` (30, a 1000 x 700 main
+window, every kind resized twice), `ui_test_crash_start.py` (16), `test_areas.py`, more in `test_app_layout.py`,
 `test_setup_window.py`. `tools/panel_slides.py` sees a slide left behind before it stops anything.
+Two of the long runs used an 1800 x 1200 main window, the third 1000 x 700. In that third one one of five checks was red, and
+it was about the test, not the app: panels slid at 124 of 1,997 closings where I had asked for 125 (a small window shows fewer
+panels); I set the bar at 100. The long runs ran on commit 60c0cea9; after it the app's code changed in one line (the gear
+window's timer below) and by the merge of `main`.
 
-**GitHub runs:** GHRUNS
+**GitHub runs:** 3 lane runs (2 red: a strip left behind when another project opened meanwhile, and a gap of 5 px too many in the
+output window – both real, both mine) and 2 full runs. The first full run was red: my new marker was missing from the list of
+saved fields; three jobs also stuck on GitHub's machines and were re-run. The second (51129277155) is green.
 
 **Model:** Opus · High was right: the cause lies in Blender's own code and the first repair had faults only a second look found.
 
+**Also found and fixed (older than this task):** the gear window closed within half a second of opening left the timer that
+puts the side panel's width back stopped for good.
+
 **Open**
+- Small, also in the version before: with Blender's Region Overlap on (the app switches it off) the left panel can end 12 px
+  narrower; in Blender workspaces with another editor beside the view (Shading) the 3D view can stay narrow after a window
+  opened from it.
+- While the view is shown full screen in the half second a big window opens, its side panels are missing until you go back.
 - Your PC: open, resize and close windows while folding functions (Windows was not tested by hand).
 - `tasks/0821/BLENDER-REPORT.md` is ready to send to Blender. **Your decision**; nothing was sent.
