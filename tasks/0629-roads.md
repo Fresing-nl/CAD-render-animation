@@ -358,6 +358,30 @@ tester's cases (a roundabout on a slope, five arms, an arm too short, two rounda
 real-app test draws a crossing and a roundabout and undoes them; pictures (outside, two views) for the owner's OK
 before the claim; report.
 
+## Design (0629d, 22 Dec 2026)
+
+- **New module `core/road_junctions.py`** (`J`; imported at the end of `core/roads.py`): one stamp kind "junction"
+  (`Junction`: `at`, `kind` crossing | roundabout, `radius`, `ring`, `corner`, `splitters`, `stops`, its plane `z gx gy`,
+  `follow`, `reach`, `roads`, `id`), order 35 = after every road, before bumps, yards, buildings, water and the pad.
+- **Who is on it:** a road with a clicked point exactly on `at` – a point in the middle = goes through, an end = one arm.
+  Roads stay whole. Moving the junction moves those points.
+- **One plane:** fitted to the ground along the arms (at most 4 % / 2.5 %); a road with Follow off gives its own height.
+  Each road carries `nodes` (derived, as `ends` is): the plane, how far the junction reaches back / ahead, the metres it
+  takes to turn into its own cross-section. At the seam both sides are the same formula: no step.
+- **Exact shape** (`Geo`): the distance outside the carriageway's outline = the least of the road edges, the ring and the
+  corner arcs (each touching both edges); beside it the kerb + pavement or shoulder of that edge, one turning into the
+  other round the corner; then banks. No grid, no angles in what `shape` / `paint` write.
+- **One change** (`roads._change`): settings are written straight onto the stamps, the ground is worked out once at the
+  end; refused anywhere = every road and junction as it was.
+- **A road drawn or dragged over another makes the crossing by itself** (`cross=True`, the page); in the core a crossing
+  road without it stays refused. **Refused in words:** arms under 30° apart, an arm too short, junctions that touch, a
+  side road joined inside one, a road over a roundabout that does not end on it.
+- **Ribbon:** its own object per junction in "FR roads"; the roads' ribbons stop at the seams with the same row of points.
+- **Page:** the list shows the junctions too; a tool Roundabout (click the middle – on a crossing it becomes one –, move
+  for the size, click); the middle and the ring dragged in the view with no button first.
+- **Split:** one session builds core → Blender → page; an independent tester (subagent, own worktree) writes tests from the
+  brief and this design; the drive path through a junction and left-hand traffic stay for later tasks.
+
 ---
 
 # 0629e – Roads O3 P4: the motorway with full interchanges (lead's brief, 14 Dec)

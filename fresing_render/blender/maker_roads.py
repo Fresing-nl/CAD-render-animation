@@ -10,6 +10,9 @@ file only draws them – **nothing here is a saved choice**.
   ground as drawn (``height_fine`` + 5 mm), a side road 1 mm higher per tier (its mouth lies on the main road's
   carriageway), standing at a whole metre near the road's corner (32-bit points stay good far from the origin).
   Written in place (``clear_geometry`` + ``foreach_set``: CLAUDE.md 8, task 0682 – undo keeps or reads a mesh whole).
+- **Crossings and roundabouts** (task 0629d, ``core/road_junctions.py``) are ribbons of their own beside the roads'
+  (tag = the junction's id, four material slots: the fourth is the white of stop lines and give-way blocks, which are
+  faces there); the roads' ribbons stop at their seams.
 - **Markings** are drawn by the asphalt material from the ribbon's UVs (u = offset m, + = left of the drawn
   direction; v = station m) and its point attribute ``fr_road_mark`` (0 = no edge line: a mouth), the style from the
   object's ``fr_road_style`` (0 none, 1 centre, 2 edges, 3 edges + centre) and ``fr_road_half`` – Attribute nodes of
@@ -42,6 +45,7 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 
+from ..core import road_junctions as J
 from ..core import roads as R
 from ..core import terrain as T
 from . import maker_terrain as MT
@@ -58,6 +62,7 @@ HIDE = "fr_hide"                 # FACE attribute on a tile: the faces under a r
 HOLE_GROUP = "FR terrain hole"
 HOLE_MOD = "FR terrain hole"
 MAT_NAMES = ("FR road asphalt", "FR road kerb", "FR road pavement")
+MAT_WHITE = "FR road white"      # a junction's fourth slot (``road_junctions.MAT_WHITE``)
 STYLES = {"none": 0, "centre": 1, "edges": 2, "edges_centre": 3}
 TIER_LIFT = 0.001                # m a side road lies above the road it joins, per tier (its mouth is on that road)
 EDGE_LINE_IN = 0.30              # m from the carriageway's edge to the edge line's middle
@@ -103,6 +108,11 @@ def ribbons(scene) -> list:
 
 def is_ribbon(ob) -> bool:
     return ob is not None and ob.get(TAG) is not None
+
+
+def drawn(t: T.Terrain) -> list:
+    """What has a ribbon: the roads that are not only painted, then the junctions of such roads (task 0629d)."""
+    return [r for r in R.roads(t) if r.surface == "ribbon"] + [j for j in J.junctions(t) if j.ribbon]
 
 
 def _ribbon_map(coll) -> dict:
@@ -203,6 +213,7 @@ def _plain(colour, rough):
 
 KERB = (0.55, 0.54, 0.52)
 WALK = (0.42, 0.40, 0.38)
+WHITE = (0.72, 0.72, 0.70)       # the markings (``_asphalt``'s own white)
 
 
 def materials(new: bool = True) -> list:
@@ -217,6 +228,14 @@ def materials(new: bool = True) -> list:
     return out
 
 
+def white_material(new: bool = True):
+    """The white of a junction's stop lines and blocks; made when missing."""
+    m = _mat(MAT_WHITE, _plain(WHITE, 0.63), new)
+    if m is not None and tuple(m.diffuse_color)[:3] != WHITE:
+        m.diffuse_color = WHITE + (1.0,)
+    return m
+
+
 # ---------------------------------------------------------------------------------------------------- ribbons
 
 def _origin(road) -> tuple:
@@ -225,8 +244,8 @@ def _origin(road) -> tuple:
 
 
 def _fill(ob, m: dict, lift: float) -> None:
-    """The ribbon's mesh written in place (the same datablock): points relative to the object, quads, slots, UVs, the
-    edge-line attribute."""
+    """The ribbon's mesh written in place (the same datablock): points relative to the object, quads (and a junction's
+    triangles), slots, UVs, the edge-line attribute."""
     me = ob.data
     me.clear_geometry()
     o = np.array(ob.location, float)
@@ -234,17 +253,23 @@ def _fill(ob, m: dict, lift: float) -> None:
     F = m["faces"].astype(np.int32)
     me.vertices.add(len(V))
     me.vertices.foreach_set("co", V.ravel())
-    me.loops.add(len(F) * 4)
-    me.loops.foreach_set("vertex_index", F.ravel())
-    me.polygons.add(len(F))
-    me.polygons.foreach_set("loop_start", np.arange(0, len(F) * 4, 4, dtype=np.int32))
-    me.polygons.foreach_set("material_index", m["mat"].astype(np.int32))
+    tris = m.get("tris")
+    loops, starts, mats = F.ravel(), np.arange(0, len(F) * 4, 4, dtype=np.int32), m["mat"].astype(np.int32)
+    if tris is not None and len(tris):
+        starts = np.concatenate([starts, len(loops) + np.arange(0, len(tris) * 3, 3, dtype=np.int32)])
+        loops = np.concatenate([loops, tris.astype(np.int32).ravel()])
+        mats = np.concatenate([mats, m["tri_mat"].astype(np.int32)])
+    me.loops.add(len(loops))
+    me.loops.foreach_set("vertex_index", loops)
+    me.polygons.add(len(starts))
+    me.polygons.foreach_set("loop_start", starts)
+    me.polygons.foreach_set("material_index", mats)
     me.update(calc_edges=True)
     uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
-    uv.data.foreach_set("uv", m["uv"][F.ravel()].astype(np.float32).ravel())
+    uv.data.foreach_set("uv", m["uv"][loops].astype(np.float32).ravel())
     a = me.attributes.get(MARK) or me.attributes.new(MARK, "FLOAT", "POINT")
     a.data.foreach_set("value", m["mark"].astype(np.float32))
-    me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
+    me.polygons.foreach_set("use_smooth", np.ones(len(starts), bool))
 
 
 def _key(t: T.Terrain, road) -> str:
@@ -252,6 +277,8 @@ def _key(t: T.Terrain, road) -> str:
     road's mouth, the machine's pad). The corridor's heights never depend on the brushed ground (``Road.shape``)."""
     x0, y0, x1, y1 = road.bounds()
     parts = [road.to_data()]
+    if isinstance(road, J.Junction):
+        parts.append(road.key())                       # (the roads on it)
     for st in t.stamps:
         if st is road or st.order <= road.order:
             continue
@@ -262,22 +289,23 @@ def _key(t: T.Terrain, road) -> str:
 
 
 def _write_one(ob, t, road, rds) -> bool:
-    m = R.mesh(road, rds, t)
+    junction = isinstance(road, J.Junction)
+    m = J.mesh(t, road) if junction else R.mesh(road, rds, t)
     if m is None:
         return False
     loc = _origin(road)
     if tuple(ob.location) != loc:
         ob.location = loc
-    ob[STYLE] = float(STYLES.get(road.markings, 0))
-    ob[HALF] = float(road.half)
-    _fill(ob, m, TIER_LIFT * road.tier)
+    ob[STYLE] = 0.0 if junction else float(STYLES.get(road.markings, 0))
+    ob[HALF] = float(road.radius if junction else road.half)
+    _fill(ob, m, 0.0 if junction else TIER_LIFT * road.tier)
     return True
 
 
 def _new_ribbon(coll, road, mats):
     name = f"FR road {road.id}"
     me = bpy.data.meshes.new(name)
-    for mt in mats:
+    for mt in mats + ([white_material()] if isinstance(road, J.Junction) else []):
         me.materials.append(mt)
     ob = bpy.data.objects.new(name, me)
     ob[TAG] = road.id
@@ -302,8 +330,9 @@ def write(scene, ids=None, new: bool = True) -> int:
     have = _ribbon_map(coll)
     mats = materials() if new else None
     n = 0
-    for r in rds:
-        if r.surface != "ribbon" or (ids is not None and r.id not in ids):
+    show = drawn(t)
+    for r in show:
+        if ids is not None and r.id not in ids:
             continue
         ob = have.get(r.id)
         if ob is None:
@@ -314,7 +343,7 @@ def write(scene, ids=None, new: bool = True) -> int:
             ob[KEY] = _key(t, r)
             n += 1
     if new:
-        keep = {r.id for r in rds if r.surface == "ribbon"}
+        keep = {r.id for r in show}
         gone = [ob for rid, ob in have.items() if rid not in keep]
         if gone:
             MT._remove_objects(gone)
@@ -355,7 +384,7 @@ def holes(scene, ids, t=None) -> int:
     coll = MT.collection(scene)
     if t is None or coll is None:
         return 0
-    rds = [r for r in R.roads(t) if r.surface == "ribbon"]
+    rds = drawn(t)
     have = MT._tile_map(coll)
     g = None
     n = 0
@@ -368,7 +397,7 @@ def holes(scene, ids, t=None) -> int:
         tx, ty = tid
         near = [r for r in rds if r.meets((tx * step - 1.0, ty * step - 1.0, (tx + 1) * step + 1.0,
                                            (ty + 1) * step + 1.0))]
-        mask = R.hidden_faces(t, near, tx, ty) if near else None
+        mask = R.hidden_faces(t, [r for r in near if isinstance(r, R.Road)], tx, ty) if near else None
         me = ob.data
         a = me.attributes.get(HIDE)
         if mask is None or not mask.any():
@@ -442,9 +471,9 @@ def on_tiles(scene, ids) -> None:
     step = t.step * T.TILE
     have = _ribbon_map(coll)
     want = set()
-    for r in R.roads(t):
+    for r in drawn(t):
         ob = have.get(r.id)
-        if ob is None or r.surface != "ribbon":
+        if ob is None:
             continue
         if _empty(ob) or (ob.get(KEY) != _key(t, r) and _meets(r, tiles, step)):
             want.add(r.id)
@@ -486,8 +515,8 @@ def _change(scene, fn, ids=()):
         MT.update(scene)
     finally:
         want = _PENDING.pop()
-    keep = {r.id for r in R.roads(t)}
-    write(scene, {i for i in want if i in keep} | {r.id for r in R.roads(t) if (collection(scene) is None or
+    keep = {r.id for r in drawn(t)}
+    write(scene, {i for i in want if i in keep} | {r.id for r in drawn(t) if (collection(scene) is None or
                                                     r.id not in _ribbon_map(collection(scene)))})
     TIMES["change"] = time.perf_counter() - t0
     return out
@@ -504,23 +533,45 @@ def new_id(scene, kind: str = "road") -> str:
     return f"{words} {k}"
 
 
-def add(scene, kind: str, points, rid: str | None = None, **settings):
-    """A new road of ``kind`` through ``points`` ((x, y), …) on the scene's terrain; returns it."""
+def add(scene, kind: str, points, rid: str | None = None, cross: bool = False, **settings):
+    """A new road of ``kind`` through ``points`` ((x, y), …) on the scene's terrain; returns it. ``cross``: where it
+    crosses another road a crossing is made (else that is refused)."""
     rid = rid or new_id(scene, kind)
-    return _change(scene, lambda t: R.add(t, R.new(kind, points, id=rid, **settings)), {rid})
+    return _change(scene, lambda t: R.add(t, R.new(kind, points, id=rid, **settings), cross=cross), {rid})
 
 
-def change(scene, rid: str, refit=None, **settings) -> None:
+def change(scene, rid: str, refit=None, cross: bool = False, **settings) -> None:
     """Change a road's settings (``core/roads.move``)."""
-    _change(scene, lambda t: R.move(t, rid, refit=refit, **settings), {rid})
+    _change(scene, lambda t: R.move(t, rid, refit=refit, cross=cross, **settings), {rid})
 
 
-def drag_point(scene, rid: str, i: int, xy) -> None:
-    _change(scene, lambda t: R.drag_point(t, rid, i, xy), {rid})
+def drag_point(scene, rid: str, i: int, xy, cross: bool = False) -> None:
+    _change(scene, lambda t: R.drag_point(t, rid, i, xy, cross=cross), {rid})
 
 
-def insert_point(scene, rid: str, i: int, xy) -> None:
-    _change(scene, lambda t: R.insert_point(t, rid, i, xy), {rid})
+def insert_point(scene, rid: str, i: int, xy, cross: bool = False) -> None:
+    _change(scene, lambda t: R.insert_point(t, rid, i, xy, cross=cross), {rid})
+
+
+def add_junction(scene, kind: str, at, jid: str | None = None, **settings):
+    """Task 0629d: a "crossing" or "roundabout" with its middle at ``at`` (``road_junctions.add``); returns it."""
+    return _change(scene, lambda t: J.add(t, kind, at, id=jid, **settings))
+
+
+def change_junction(scene, jid: str, **settings):
+    """Change a junction (``road_junctions.move``: ``at``, ``kind``, ``radius``, ``z`` …); returns it."""
+    return _change(scene, lambda t: J.move(t, jid, **settings), {jid})
+
+
+def remove_junction(scene, jid: str) -> None:
+    """A roundabout away: a crossing again when its roads can make one, else gone."""
+    _change(scene, lambda t: J.remove(t, jid), {jid})
+
+
+def junctions(scene) -> list:
+    """The scene's crossings and roundabouts (``road_junctions.Junction``), in the order added."""
+    t = MT.current(scene)
+    return J.junctions(t) if t is not None else []
 
 
 def delete_point(scene, rid: str, i: int) -> None:
@@ -556,7 +607,7 @@ def fit_stale(scene) -> list:
     """After a brush stroke (0629c's ``STROKE_END`` hook, inside the stroke's undo step): the roads with "Follow the
     ground" the stroke met fitted again; returns their ids."""
     t = MT.current(scene)
-    if t is None or not any(getattr(r, "_stale", False) for r in R.roads(t)):
+    if t is None or not any(getattr(r, "_stale", False) for r in R.roads(t) + J.junctions(t)):
         return []
     return _change(scene, lambda t: R.fit_stale(t))
 
@@ -684,21 +735,10 @@ def ground_through(scene, per_road: int = 4000, seed: int = 7) -> float:
     rng = np.random.default_rng(seed)
     have = _ribbon_map(collection(scene))
     worst = -1e9
-    for r in R.roads(t):
-        ob = have.get(r.id)
-        if ob is None or _empty(ob):
-            continue
-        rt = BVHTree.FromObject(ob, dg)
-        ro = Vector(ob.location)
-        L = r.line().length
-        # a free end: a ground face across the ribbon's end stays (else a hole) – start a cell's diagonal in
-        free = t.step * 1.5
-        s0 = 0.0 if len(r.ends[0]) else free
-        s1 = L - (0.0 if len(r.ends[1]) else free)
-        s = rng.uniform(s0, s1, per_road)
-        o = rng.uniform(-(r.edge - 0.05), r.edge - 0.05, per_road)
-        xy, tg, _k = r.line().at(s)
-        X, Y = xy[:, 0] - tg[:, 1] * o, xy[:, 1] + tg[:, 0] * o
+
+    def fall(rt, ro, X, Y):
+        """Rays straight down at the points: the ground's first hit against the ribbon's."""
+        nonlocal worst
         for x, y in zip(X, Y):
             tid = (int(math.floor(x / step)), int(math.floor(y / step)))
             tob = tiles.get(tid)
@@ -714,6 +754,31 @@ def ground_through(scene, per_road: int = 4000, seed: int = 7) -> float:
             if hr[0] is None or hg[0] is None:
                 continue
             worst = max(worst, (hg[0].z + to.z) - (hr[0].z + ro.z))
+
+    for r in R.roads(t):
+        ob = have.get(r.id)
+        if ob is None or _empty(ob):
+            continue
+        rt = BVHTree.FromObject(ob, dg)
+        ro = Vector(ob.location)
+        L = r.line().length
+        # a free end: a ground face across the ribbon's end stays (else a hole) – start a cell's diagonal in
+        free = t.step * 1.5
+        s0 = 0.0 if len(r.ends[0]) else free
+        s1 = L - (0.0 if len(r.ends[1]) else free)
+        s = rng.uniform(s0, s1, per_road)
+        o = rng.uniform(-(r.edge - 0.05), r.edge - 0.05, per_road)
+        xy, tg, _k = r.line().at(s)
+        X, Y = xy[:, 0] - tg[:, 1] * o, xy[:, 1] + tg[:, 0] * o
+        fall(rt, ro, X, Y)
+    for j in J.junctions(t):                             # task 0629d: all over a junction's ribbon
+        ob, g = have.get(j.id), j._try()
+        if ob is None or g is None or _empty(ob):
+            continue
+        X = g.C[0] + rng.uniform(-g.core, g.core, per_road)
+        Y = g.C[1] + rng.uniform(-g.core, g.core, per_road)
+        on = g.cover(X, Y, 0.05)
+        fall(BVHTree.FromObject(ob, dg), Vector(ob.location), X[on], Y[on])
     return round(worst * 1000.0, 1) if worst > -1e9 else -1e9
 
 
