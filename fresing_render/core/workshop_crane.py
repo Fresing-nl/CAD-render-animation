@@ -419,6 +419,8 @@ def sizes(c: Crane) -> Sizes:
         if h <= 0.9:
             s.girder = "ROLLED"
             h = max(0.24, round(h, 2))
+            if q > 17.0:                                         # the trolley's side plates end under the conductor
+                h = max(h, 0.25)                                 # line's arms (only a gantry is that short)
             s.girder_h, s.girder_b = h, round(_clamp(0.75 * h, 0.2, 0.3), 3)
             s.girder_bf = s.girder_bl = s.girder_b
             s.girder_tf, s.girder_tw = round(0.012 + 0.014 * h, 4), round(0.007 + 0.007 * h, 4)

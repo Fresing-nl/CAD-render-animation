@@ -243,7 +243,7 @@ def test_parts_twice_give_the_same_arrays():
 
 def test_fitted_brings_every_choice_into_its_range():
     c = core.fitted(core.Crane(span=400.0, capacity_t=0.0, rail_z=-3.0, girders=7, supports="SKY", control="VOICE",
-                               walkway="MAYBE", kind="GANTRY", bay=99.0, pendant_at=5.0, length=0.1, hook_low=-4.0))
+                               walkway="MAYBE", kind="TOWER", bay=99.0, pendant_at=5.0, length=0.1, hook_low=-4.0))
     s = core.sizes(c)
     assert c.span == 35.0 and c.capacity_t == 1.0 and c.rail_z == 2.5 and c.girders == 2
     assert (c.supports, c.control, c.walkway, c.kind) == ("HALL", "PENDANT", "AUTO", "BRIDGE")
@@ -276,7 +276,7 @@ def test_from_data_takes_old_new_and_odd_data():
     new = dict(d, jib_radius=4.0, version=99, slewing={"a": 1})               # a newer app's keys
     assert core.Crane.from_data(new).to_data() == core.Crane.from_data(d).to_data()
     odd = {"span": "12", "capacity_t": "5.5", "girders": "1", "rail_z": None, "supports": 7, "control": ["x"],
-           "walkway": {}, "bay": "wide", "length": [3], "hook_low": "low", "kind": "GANTRY", "pendant_at": "0.2"}
+           "walkway": {}, "bay": "wide", "length": [3], "hook_low": "low", "kind": "TOWER", "pendant_at": "0.2"}
     c = core.Crane.from_data(odd)                    # (a number typed as a text: read, or the start value – both fine)
     assert c.span in (12.0, 15.0) and c.capacity_t in (5.5, 10.0) and c.girders in (1, 2)
     assert c.pendant_at in (0.2, 0.85)

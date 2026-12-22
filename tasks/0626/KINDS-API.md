@@ -24,22 +24,26 @@ with, `K.NAMES[kind]` = what it is called.
   fitted crane changes nothing).
 - `C.sizes(c)` → every size; `.limits` = {"bridge", "trolley", "hoist"}: (lowest, highest).
 - `C.rig(c)` → the three joints; the keys stay **"bridge", "trolley", "hoist"** ("bridge" = slew or travel).
-- `C.hook_point(c, bridge, trolley, hoist)` → the hook's seat; `C.joint_values(c, point)` → the way back, inside the limits.
+- `C.hook_point(c, bridge, trolley, hoist)` → the hook's seat; `C.joint_values(c, point)` → the way back, inside the limits (else the
+  nearest the arm or the trolley comes).
 - `C.hook_clear(c)` → how high the hook's seat must be to pass **between the legs** of a gantry with a cantilever (over
   its sill); 0 for every other crane. `WC.lift_and_move` keeps to it by itself.
 - `C.envelope(c)` → without making a shape: `below`, `above` (past the −y / +y rail; a jib: round its axis), `top` (above
   the hall's rail for BRIDGE and SEMI_GANTRY, **above the floor** for the others), and for the new kinds `z_top`,
   `z_under`, `x0`, `x1`, a jib's `radius`, `tail`, `axis`.
 - `K.zones(c)` → what to test a room with: `Zone(name, outline, z0, z1, moving)`, the outline a polygon in the crane's
-  frame. Every part is inside one of them at every joint value (tested on 200 random cranes a kind). "hoist" goes down to
+  frame. Every part is inside one of them at every joint value (tested on 200 random cranes a kind); "remote" is
+  the stand of a gantry's radio remote. "hoist" goes down to
   `hook_low` – leave it out for "does the crane fit", use it for "what may the load reach".
 - `C.group_names(c)` → names of the sub-assemblies (Pillar / Brackets / Track, Arm / Gantry, Trolley, Hook block).
 
 In Blender: `WC.make(scene, c, at=…)`, `WC.remake(scene, root, c)` (also from one kind to another),
 `WC.remove`, `WC.joint(scene, root, "bridge" | "slew" | "travel" | "trolley" | "hoist")`, `WC.hook_point`,
-`WC.lift_and_move`, `WC.crane_of(root)`. `remake` keeps joints and values; another kind makes the joints again (trolley
-and hoist keep name and value; the first one too while a slew stays a slew), and so does a wall jib whose axis moves –
-a **built animation is taken off** then.
+`WC.lift_and_move`, `WC.crane_of(root)`. `remake` keeps joints and values,
+also for another kind or a wall jib whose axis moves: the joints' axes are moved, so what the user hung on them (a load on
+the hook by a joint of their own, a follower, poses) stays. When a slew becomes a travel, or the other way round, that joint
+starts at 0 and gets the new name. A **built animation is taken off** when an axis moves. `remove` leaves such a load where
+it is and takes its joint off.
 
 ## For the Workshop tab (0626b)
 

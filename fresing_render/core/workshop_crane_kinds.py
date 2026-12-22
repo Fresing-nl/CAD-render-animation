@@ -411,14 +411,18 @@ def fitted(c: Crane) -> Crane:
         o.travel = c.travel if c.travel in TRAVELS else "RAILS"
         for k in ("cant_low", "cant_high"):
             setattr(o, k, max(0.0, _num(getattr(c, k), 0.0)))
-    for _ in range(8):                                           # each may ask for a little more of another
+    for _ in range(40):                                          # each may ask for a little more of another
         if c.kind == "GANTRY":
             most, least = min(CANT * o.span, CANT_MOST), sizes(o).cant_min
             for k in ("cant_low", "cant_high"):
                 v = getattr(o, k)
                 if v > 0.0:
                     setattr(o, k, 0.0 if (v < 0.5 * least or least > most) else _clamp(v, least, most))
-        want = _room(o, sizes(o))
+        s = sizes(o)
+        if not jib:
+            o.length = _clamp(o.length, s.min_length, C.LENGTH)
+            s = sizes(o)
+        want = _room(o, s)
         if not want:
             break
         for k, v in want.items():
@@ -532,8 +536,9 @@ def joint_values(c: Crane, point) -> tuple:
         a = math.atan2(y, x - s.axis)
         # the same direction a turn further on, when that is where the limits are; else the nearer end
         turns = [a + k * 2.0 * math.pi for k in (0, -1, 1)]
-        a = min(turns, key=lambda v: (round(max(b0 - v, v - b1, 0.0), 9), abs(v)))
-        return _clamp(a, b0, b1), _clamp(math.hypot(x - s.axis, y) - s.r_min, t0, t1), down
+        a = _clamp(min(turns, key=lambda v: (round(max(b0 - v, v - b1, 0.0), 9), abs(v))), b0, b1)
+        # how far out along the arm the point lies (all of its distance, unless the arm stops short of it)
+        return a, _clamp((x - s.axis) * math.cos(a) + y * math.sin(a) - s.r_min, t0, t1), down
     return _clamp(x - s.park, b0, b1), _clamp(y, t0, t1), down
 
 
@@ -609,7 +614,7 @@ def _width(c: Crane, s: KindSizes) -> float:
     out = s.gauge / 2.0 + max(s.girder_bf / 2.0 + 0.37, s.t_beam_w / 2.0 + 0.02 + s.gearbox_t + 0.05)
     if s.walkway:
         out = max(out, s.walk_out + 0.03, _ladder_x(s)[2] + 0.385 if _ladder_side(c, s) else 0.0)
-    return max(out, (s.walk_out + 0.18 if s.walkway else s.gauge / 2.0 + s.girder_bf / 2.0 + 0.4)
+    return max(out, (s.walk_out + 0.18 if s.walkway else s.gauge / 2.0 + s.girder_bf / 2.0 + 0.41)
                if c.control == "PENDANT" else 0.0)
 
 
@@ -657,7 +662,8 @@ def _sector(cx: float, r: float, near: float, a: float, b: float) -> list:
 def zones(c: Crane) -> list:
     """The spaces the crane needs, for a room's fit and its warnings: every part, at every joint value, is inside one of
     them. Jib: "foot" (pillar or brackets, still), "arm", "hoist" (the hook's circle down to its lowest). Gantry:
-    "track −y" / "track +y" (a rail with its legs and sill), "girders" (with the trolley), "hoist"."""
+    "track −y" / "track +y" (a rail with its legs and sill), "girders" (with the trolley and the pendant), "hoist",
+    "remote" (the radio remote's stand)."""
     c = C.fitted(c)
     s = sizes(c)
     e = envelope(c)
@@ -696,7 +702,11 @@ def zones(c: Crane) -> list:
                         e.z_top))
     lo, hi = s.limits["trolley"]
     out.append(Zone("girders", _rect(x0, x1, -half - e.below - 0.01, half + e.above + 0.01),
-                    1.0 if c.control == "PENDANT" else min(z_gear, s.z_gb - 0.35), e.z_top))
+                    min(z_gear, s.z_gb - 0.35, *((min(1.25, s.z_gb - 1.0) - 0.01,) if c.control == "PENDANT" else ())),
+                    e.z_top))
+    if c.control != "PENDANT" and c.remote:                      # the radio remote on its stand
+        x, y, z = remote_place(c)
+        out.append(Zone("remote", _rect(x - 0.17, x + 0.17, y - 0.14, y + 0.14), 0.0, z + 0.4, False))
     out.append(Zone("hoist", _rect(s.park - hook, s.park + s.limits["bridge"][1] + hook, lo - hook, hi + hook), z_hook,
                     s.z_gt))
     return out
@@ -1269,7 +1279,8 @@ def _gantry_parts(c: Crane, s: KindSizes) -> dict:
         if semi:
             C._carriage(s, half, 1.0, c.rail_z, lines, carr, drives)
     lad = _ladder_side(c, s)
-    cab = None if semi else -0.5 * half - s.mid                  # (in the girders' own frame)
+    beside = c.girders == 2 and not s.walkway and c.pendant_at < 0.0                      # the pendant hangs there
+    cab = None if semi else (0.5 if beside else -0.5) * half - s.mid                       # (in the girders' own frame)
     on = _moved(C._girder_set(c, s, s.run, collector=semi, cab_y=cab, open_end=lad), T(0.0, s.mid, 0.0))
     bridge = on[:1] + [_legs(c, s, (-1.0,) if semi else (-1.0, 1.0)), carr, drives] + bridge + on[1:]
     if not semi:

@@ -516,15 +516,14 @@ def make(scene, crane: core.Crane | None = None, at=None):
 def remake(scene, root, crane: core.Crane):
     """Change the crane under ``root`` to these choices, in place: the same objects with new meshes, the same joints
     with new limits (their values brought inside them). The crane keeps its name. Another kind of crane, or a wall jib
-    whose axis moves, gets its joints made again: trolley and hoist keep names and values, the first joint too as long
-    as it still turns or still slides. Returns the root."""
+    whose axis moves, gets the axes of its joints moved (``_new_axes``): what the user hung on them stays there. The first
+    joint starts at 0 when it turned and now slides, or the other way round. Returns the root."""
     c = core.fitted(crane)
     c.name = root.get(build.PROP_NAME) or c.name
     was = crane_of(root)
     first, old = core.rig(c)[0], core.rig(was)[0]
-    other = first["kind"] != old["kind"] or (first["kind"] == "ROTATE" and
-                                             abs(first["origin"][0] - old["origin"][0]) > 1e-9)
-    kept = _unrig(scene, root) if other or any(g not in objects(root) for g in ASSEMBLIES) else None
+    other = c.kind != was.kind or (first["kind"] == "ROTATE" and abs(first["origin"][0] - old["origin"][0]) > 1e-9)
+    kept = _unrig(scene, root) if any(g not in objects(root) for g in ASSEMBLIES) else None
     if kept is not None and first["kind"] != old["kind"]:        # a slew is no travel: a joint of its own, at 0
         for k in kept:
             k.pop("bridge", None)
@@ -532,6 +531,8 @@ def remake(scene, root, crane: core.Crane):
     have = _sync(scene, root, c, was)
     if kept is not None:
         bpy.context.view_layer.update()                          # the objects made again: their places, once
+    elif other:
+        _new_axes(scene, root, c, was, have)
     _rig(scene, root, c, have, kept and kept[0])                 # (a joint the user removed comes back)
     for key, v in (kept[1] if kept else {}).items():
         j = joint(scene, root, key)
@@ -545,11 +546,40 @@ def remake(scene, root, crane: core.Crane):
     return root
 
 
+def _new_axes(scene, root, c: core.Crane, was: core.Crane, have: dict) -> None:
+    """The crane's joints on the axes of ``c``: each one's kind, axis and – when it still had the app's name – name. The
+    joints themselves stay, so do the joints, followers, poses and steps the user made with them. A built animation is
+    taken off first (as for every change to the joints)."""
+    from . import animation
+    if animation.has_keys(scene):
+        animation.clear_keys(scene)
+    for spec, old in zip(core.rig(c), core.rig(was)):
+        j = joint(scene, root, spec["key"])
+        if j is None or not joints.is_valid(j):
+            continue
+        name = j.name
+        if j.kind != spec["kind"]:
+            joints.set_kind(scene, j, spec["kind"])
+            if name.startswith(old["name"]):                     # (also "… slew 2")
+                j.name = spec["name"] + name[len(old["name"]):]
+                if j.name == name:                               # (the name is taken: number it)
+                    j.name = joints.unique_name(scene, spec["name"])
+                name = j.name
+        bpy.context.view_layer.update()
+        owner = {"bridge": root, "trolley": have["bridge"], "hoist": have["trolley"]}[spec["key"]]
+        at = owner.matrix_world.copy()                           # what it sits on, where the joints below hold it now
+        joints.set_axis(scene, joints.find(scene, name), at @ Vector(spec["origin"]), at.to_3x3() @ Vector(spec["direction"]))
+    bpy.context.view_layer.update()
+
+
 def _own_joints(scene, root) -> list:
     """The names of the crane's joints, also broken ones (their arrows are in the crane's own collection), in the
-    order they were made."""
+    order they were made. A joint the user hung on the crane has its arrow there too: it moves something else."""
     mine = {ob for col in root.users_collection for ob in col.objects}
-    return [j.name for j in scene.fresing.joints if j.motion in mine or j.frame in mine]
+    have = objects(root)
+    own = {have.get(k) for k in ("bridge", "trolley", "hook")} - {None}
+    return [j.name for j in scene.fresing.joints if (j.motion in mine or j.frame in mine) and
+            (not joints.members(j) or own.intersection(joints.members(j)))]
 
 
 def _unrig(scene, root):
@@ -601,8 +631,20 @@ def _unrig(scene, root):
 
 
 def remove(scene, root) -> None:
-    """Take a crane out of the project: its joints (the top of the stack first), its objects and its collection."""
+    """Take a crane out of the project: its joints (the top of the stack first), its objects and its collection. What
+    the user hung on it by a joint of their own loses that joint and stays where it is."""
     have = objects(root)
+    gone = {ob for col in root.users_collection for ob in col.objects}
+    own = set(_own_joints(scene, root))
+    for name in [j.name for j in scene.fresing.joints if j.name not in own and (j.frame in gone or j.motion in gone)][::-1]:
+        j = joints.find(scene, name)
+        bpy.context.view_layer.update()
+        kept = [(ob, ob.matrix_world.copy()) for ob in joints.members(j) if ob not in gone]
+        joints.remove(scene, j)
+        for ob, world in kept:
+            if ob.parent in gone:
+                ob.parent = None
+            ob.matrix_world = world
     for key in ("hook", "trolley", "bridge"):
         ob = have.get(key)
         j = joints.joint_of_object(scene, ob) if ob is not None else None
