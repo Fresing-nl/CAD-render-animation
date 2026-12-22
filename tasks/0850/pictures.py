@@ -1,7 +1,7 @@
 """Task 0850a's pictures: ``pictures.py <view> <WxH> <samples> <out> [key=value …]`` with ~/venv/bin/python.
 
 Views: ``fall`` ``foot`` ``weir`` (the study's own site, light and cameras: ``tasks/0631e/round2``), ``high`` (a fall of
-6 m, 8 m wide), ``rapid`` (0.5 m), ``gate`` (a wide weir with a gate). Keys: ``detail=full|simple``, ``without=1`` (the
+6 m, 8 m wide), ``rapid`` (0.5 m), ``gate`` (a wide weir with a gate), ``wide`` (10 m high, 30 m wide). Keys: ``detail=full|simple``, ``without=1`` (the
 rocks stay, the falling water is left out: what the times are compared with), ``engine=CYCLES|BLENDER_EEVEE``,
 ``frame=40``, ``frames=1-100`` (a clip, PNGs in the folder <out>), ``grass=0``,
 ``part=x0,y0,x1,y1`` (a piece of it at full size). Prints one RESULT line."""
@@ -26,7 +26,7 @@ view, size, spp, out = sys.argv[1:5]
 opt = dict(a.split("=", 1) for a in sys.argv[5:])
 size = tuple(int(v) for v in size.split("x"))
 SITES = {"high": dict(drop=6.0, width=8.0, depth=0.9), "rapid": dict(drop=0.5, width=5.0, depth=0.6),
-         "gate": dict(drop=1.8, width=14.0, depth=1.2)}
+         "gate": dict(drop=1.8, width=14.0, depth=1.2), "wide": dict(drop=10.0, width=30.0, depth=1.5)}
 
 
 def own_site(drop, width, depth):
@@ -64,7 +64,7 @@ for fn, li in ((MF.cuts, MW.CUTS), (MF.draw, MW.AFTER_REFRESH)):
         li.append(fn)
 t1 = time.time()
 falls = MW.water(sc).falls
-kinds = {"high": ("waterfall",), "rapid": ("rapid",), "gate": ("weir",)}.get(view, ("waterfall", "weir"))
+kinds = {"high": ("waterfall",), "rapid": ("rapid",), "gate": ("weir",), "wide": ("waterfall",)}.get(view, ("waterfall", "weir"))
 for f, kind in zip(falls, kinds):
     set_up = dict(detail=opt.get("detail", "full"))
     if view == "gate":
@@ -93,7 +93,8 @@ L.light2(sc, engine, size, int(spp))
 if own:
     w, d = SITES[view]["width"], SITES[view]["drop"]
     eye = {"high": ((L.X0 + 15.5, -5.2, 3.2), (L.X0 + 0.8, 0.1, 2.9), 30.0), "rapid": ((L.X0 + 6.2, -2.7, 1.55), (L.X0 + 0.6, 0.0, 0.1), 32.0),
-           "gate": ((L.X0 + 13.5, -6.0, 3.6), (L.X0 + 0.5, -0.2, 0.6), 30.0)}[view]
+           "gate": ((L.X0 + 13.5, -6.0, 3.6), (L.X0 + 0.5, -0.2, 0.6), 30.0),
+           "wide": ((L.X0 + 34.0, -12.0, 6.5), (L.X0 + 1.0, 0.0, 4.2), 28.0)}[view]
     P1.camera(sc, *eye)
     sc.camera.data.clip_start = 0.05
 else:

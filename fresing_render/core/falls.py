@@ -397,6 +397,8 @@ class Lip:
         self.f = 1.0 / st.big ** 0.7                    # a big fall has bigger ropes
         self.o = (st.seed * 7.31) % 97.0
         self.thick = float(np.clip(0.22 * (st.q / 0.5) ** 0.6, 0.05, 0.8))       # m of water over the lip
+        # more water in the river: fewer gaps in the curtain
+        self.more = float(np.clip(0.30 * math.log(st.q / 0.53), -0.25, 0.40)) + 0.15 * (st.flow - 1)
         self.v0 = float(np.clip(1.55 * (st.q / 0.5) ** (1 / 3), 0.8, 3.2))       # m/s it leaves with
 
     def z(self, a):
@@ -417,7 +419,7 @@ class Lip:
         """How much water, about 0 … 1.7: thick ropes where the rock is low, thin between, none on a stone."""
         a = np.asarray(a, np.float32)
         st = self.st
-        w = np.clip(0.72 + 0.40 * (st.flow - 1) + 1.15 * perlin(a * 1.05 * self.f + self.o, 0.4, 9.1, 61)
+        w = np.clip(0.72 + self.more + 1.15 * perlin(a * 1.05 * self.f + self.o, 0.4, 9.1, 61)
                     + 0.42 * perlin(a * 3.1 * self.f, 0.4, self.o, 62), 0.05, 1.75)
         w = w * sstep(st.hw * 1.0, st.hw * 0.90, np.abs(a))
         for c, h in self.splits:
@@ -449,6 +451,8 @@ def _splits(st: Site, rng) -> list:
     for i in range(n):
         h = float(rng.uniform(0.22, 0.42)) * st.big * min(1.0, st.width / 3.5)
         c = -st.hw * 0.86 + (i + float(rng.uniform(0.25, 0.75))) * cell
+        if rng.uniform() < 0.35 and n > 4:                   # a wide lip: no row of stones at even steps
+            continue
         out.append((c, min(h, 0.3 * cell)))
     return out
 
@@ -885,7 +889,7 @@ def _waterfall(st: Site, rng, out: Made):
     lw = st.hw + 0.9
     pool_end = min(x0 + land_x + 3.6 + 3.6 * math.sqrt(st.height), max(st.down * 0.75, x0 + land_x + 0.8))
     x, y = _pool_grid(st, max(x0 - 0.45, 0.05), pool_end, lw, x0 + land_x * 1.4 + 1.2)
-    length = 0.7 + 0.95 * math.sqrt(st.height)
+    length = 0.9 + 0.5 * st.height ** 0.9
     boil = _boil(st, x, y, ex, ey, np.ones(len(ex)), 0.40 * st.big, length)
     X, Y = np.meshgrid(x, y, indexing="ij")
     b = boil(X, Y)
@@ -900,7 +904,7 @@ def _waterfall(st: Site, rng, out: Made):
     spray = _stone_spray(st, stones, boil, rng, int(n * 0.12))
     out.points["drops"] = drops
     out.points["splash"] = _join(spl, spray, _fizz(st, x0, x0 + land_x * 2 + 1.5, st.hw + 0.4, boil, rng, int(n * 0.45)))
-    out.points["mist"] = _mist(st, ex, ey, rng, _puffs(st, 34), min(st.big, 2.0) * (1.25 if st.simple else 1.0),
+    out.points["mist"] = _mist(st, ex, ey, rng, _puffs(st, 34), min(st.big, 2.0) * (1.25 if st.simple else 1.0) * (0.85 + 0.075 * st.height),
                                0.8 + 0.55 * st.height ** 0.5)
     out.cut = (-up, pool_end, lw)
     out.numbers.update(lip=x0, lands=land_x, pool=pool_end, on_rock=float(land["rock"].mean()), stones=len(stones))
