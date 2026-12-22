@@ -5202,22 +5202,6 @@
    "code": "c560b1d1d3b4dfdc"
   },
   {
-   "id": "scene.road_junctions",
-   "title": "Outdoor > Roads: two roads that cross, and a roundabout",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain: a country road drawn over a street makes a crossing (four arms, rounded kerbs, stop lines), a second one over it is made a roundabout (island, splitter islands, give-way blocks). No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey crossing on the left and the round green island on the right, light kerbs round every corner, no green showing through the road",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "road_junctions_line",
-   "code": "0ebda877fd58bb3b"
-  },
-  {
    "id": "app.switch",
    "title": "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth",
    "since": "0.2.472",
@@ -5248,6 +5232,22 @@
    "limit": 0.0,
    "fn": "screens_line",
    "code": "a6ca13b3dde52acf"
+  },
+  {
+   "id": "scene.road_junctions",
+   "title": "Outdoor > Roads: two roads that cross, and a roundabout",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain: a country road drawn over a street makes a crossing (four arms, rounded kerbs, stop lines), a second one over it is made a roundabout (island, splitter islands, give-way blocks). No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey crossing on the left and the round green island on the right, light kerbs round every corner, no green showing through the road",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_junctions_line",
+   "code": "0ebda877fd58bb3b"
   },
   {
    "id": "scene.screen_step",
@@ -7361,6 +7361,7 @@
    "scene.roads_edit",
    "app.switch",
    "scene.screens",
+   "scene.road_junctions",
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
@@ -7369,8 +7370,7 @@
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
-   "lifting.hooks",
-   "scene.road_junctions"
+   "lifting.hooks"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7871,6 +7871,7 @@
     "scene.roads_edit",
     "app.switch",
     "scene.screens",
+    "scene.road_junctions",
     "scene.screen_step",
     "scene.screens_pause",
     "scene.screens_shape",
@@ -7879,8 +7880,7 @@
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
-    "lifting.hooks",
-    "scene.road_junctions"
+    "lifting.hooks"
    ],
    "heavy": [
     "heavy.scene",
@@ -8495,6 +8495,7 @@
    "scene.roads_edit",
    "app.switch",
    "scene.screens",
+   "scene.road_junctions",
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
@@ -8503,8 +8504,7 @@
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
-   "lifting.hooks",
-   "scene.road_junctions"
+   "lifting.hooks"
   ]
  }
 }

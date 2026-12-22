@@ -2974,7 +2974,7 @@ def roads_edit_line(ctx):
            "(island, splitter islands, give-way blocks). No step over 1 mm at a seam, no hole and no ground showing "
            "through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, "
            "draft): judge the grey crossing on the left and the round green island on the right, light kerbs round "
-           "every corner, no green showing through the road", order=2589.5)
+           "every corner, no green showing through the road", order=2591)
 def road_junctions_line(ctx):
     import time as _time
 
