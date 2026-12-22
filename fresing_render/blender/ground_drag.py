@@ -39,7 +39,7 @@ from ..core import site_move, units_text as ut
 from ..core.words import plural
 from . import build, hover, place
 
-KEY = "fr_ground"                 # on the thing: {"mode", "off", "up", "lean", "at", "on", "m"}
+KEY = "fr_ground"                 # on the thing: {"mode", "off", "up", "lean", "at", "free", "hi", "on", "void", "in", "m"}
 CLIMB = 1.0                       # m: how far above its lowest point it looks for ground first
 DROP = 1.0                        # m: ground this far below its feet still is its own height
 REAL_PARTS = 300                  # up to this many parts follow the mouse for real …
@@ -68,6 +68,24 @@ def _top_prop(ob):
             return p
         p = p.parent
     return None
+
+
+def _hangs_on(ob, names) -> bool:
+    """Is one of ``names`` above it (Blender's parents and the CAD tree)? Then it goes along by itself."""
+    p = ob.parent
+    for _ in range(200):
+        if p is None:
+            return False
+        if p.name in names:
+            return True
+        if p.get(build.PROP_KIND) in build.MODEL_KINDS:
+            q = build.logical_parent(p)
+            while q is not None:
+                if q.name in names:
+                    return True
+                q = build.logical_parent(q)
+        p = p.parent
+    return False
 
 
 def what_moves(context, offer: bool = True) -> tuple:
@@ -100,6 +118,8 @@ def what_moves(context, offer: bool = True) -> tuple:
     # a subassembly under a machine that goes as a whole goes with it
     names = {o.name for o in out if place.is_root(o)}
     out = [o for o in out if place.is_root(o) or getattr(build.model_root_of(o), "name", "") not in names]
+    gone = {o.name for o in out}
+    props = [p for p in props if not _hangs_on(p, gone | {q.name for q in props if q is not p})]   # they go along
     held = [p for p in props if all(p.lock_location)]
     out += [p for p in props if p not in held]
     if not out:
@@ -312,7 +332,17 @@ def _rot(m) -> np.ndarray:
 
 def _upright(ob, data) -> tuple:
     """(the 3x3 world turn that stands ``ob`` upright from how it is now, known?). A thing the last drag leant is
-    stood up again about the same heading; any other thing stands upright as it is."""
+    stood up again about the same heading, a subassembly of a machine that leans with that machine's lean; any other
+    thing stands upright as it is."""
+    U, known = _stood(ob, data)
+    if not known and ob.get(build.PROP_KIND) in build.MODEL_KINDS and not place.is_root(ob):
+        root = build.model_root_of(ob)
+        if root is not None and root is not ob:
+            return _stood(root, stored(root))
+    return U, known
+
+
+def _stood(ob, data) -> tuple:
     up, lean = data.get("up"), float(data.get("lean") or 0.0)
     if not up or lean < 1e-3:
         return np.eye(3), False
@@ -418,12 +448,16 @@ def _is_ground(ob) -> bool:
         return True
     if ob.get("fr_terrain_water") is not None or ob.get("fr_scatter_layer") is not None:
         return False
-    return not (ob.name.startswith("FR ") or any(m.type == "NODES" for m in ob.modifiers))
+    # (what the app draws with its own nodes is no ground; Blender's "Smooth by Angle" is a NODES modifier too)
+    return not (ob.name.startswith("FR ") or any(m.type == "NODES" and getattr(m.node_group, "name", "").startswith("FR ")
+                                                 for m in ob.modifiers))
 
 
 class _Solid:
-    """One object the rays may meet: ``down(x, y, z)`` = its highest face looking up at or below z, or None."""
-    __slots__ = ("ob", "cast", "mw", "mi", "dl", "scale", "nz", "ox", "row")
+    """One object the rays may meet: ``down(x, y, z, top)`` = its highest face looking up at or below z, or None
+    (``top`` = its highest point). From above it the first face met is its top, whichever way the file drew it; from
+    within its height the faces' own directions count – turned round when the object is drawn inside out."""
+    __slots__ = ("ob", "cast", "mw", "mi", "dl", "nz", "row", "sign")
 
     def __init__(self, ob, mw, dg=None, bvh=None):
         self.ob = ob
@@ -433,6 +467,7 @@ class _Solid:
         self.dl = d.normalized()
         self.nz = self.mi.to_3x3().transposed().row[2].copy()
         self.row = mw.row[2].copy()
+        self.sign = 0                                             # 1 = faces look outwards, -1 = inside out, 0 = not known
         if bvh is not None:
             def cast(o, v):
                 loc, n, i, _d = bvh.ray_cast(o, v)
@@ -442,7 +477,10 @@ class _Solid:
                 return ob.ray_cast(o, v, depsgraph=dg)
         self.cast = cast
 
-    def down(self, x, y, z, up_only=True):
+    def down(self, x, y, z, top):
+        above = z >= top
+        if not self.sign and not above:
+            self.sense(x, y, top)
         o = self.mi @ Vector((x, y, z))
         for _ in range(24):
             hit, loc, n, _i = self.cast(o, self.dl)
@@ -450,10 +488,17 @@ class _Solid:
                 return None
             r = self.row
             wz = r[0] * loc[0] + r[1] * loc[1] + r[2] * loc[2] + r[3]
-            if n.dot(self.nz) > 1e-6:
+            if above or n.dot(self.nz) * (self.sign or 1) > 1e-6:
                 return wz
             o = self.mi @ Vector((x, y, wz - 1e-4))              # came out below a solid: look on under it
         return None
+
+    def sense(self, x, y, top) -> None:
+        """Do its faces look outwards? Asked of the first one met from above."""
+        if not self.sign:
+            hit, _loc, n, _i = self.cast(self.mi @ Vector((x, y, top + 0.01)), self.dl)
+            if hit:
+                self.sign = 1 if n.dot(self.nz) >= 0.0 else -1
 
 
 _BVH: dict = {}
@@ -529,11 +574,14 @@ class Ground:
             self.solids[i] = s
         return s
 
-    def under(self, xy, start: float) -> tuple:
-        """(heights, who) of points (n, 2): the ground at or below ``start`` – the terrain always counts, also above it.
+    def under(self, xy, start) -> tuple:
+        """(heights, who) of points (n, 2): the ground at or below ``start`` (one height, or one per point) – the
+        terrain always counts, also above it.
         ``who`` = the number of the object, -1 the terrain, -2 nothing (the height is then the floor's)."""
         xy = np.asarray(xy, dtype=np.float64).reshape(-1, 2)
         n = len(xy)
+        start = np.broadcast_to(np.asarray(start, dtype=np.float64), (n,))
+        high = float(start.max()) if n else 0.0
         z, who = np.full(n, -np.inf), np.full(n, -2, dtype=np.int64)
         if self.terrain is not None and n:
             x0, y0, x1, y1 = self.terrain.rect
@@ -544,26 +592,43 @@ class Ground:
         if len(self.lo) and n:
             a, b = xy.min(axis=0), xy.max(axis=0)
             cand = np.nonzero((self.lo[:, 0] <= b[0]) & (self.hi[:, 0] >= a[0]) & (self.lo[:, 1] <= b[1])
-                              & (self.hi[:, 1] >= a[1]) & (self.lo[:, 2] <= start))[0]
+                              & (self.hi[:, 1] >= a[1]) & (self.lo[:, 2] <= high))[0]
             if len(cand):
-                cand = cand[np.argsort(-np.minimum(self.hi[cand, 2], start), kind="stable")]
+                cand = cand[np.argsort(-np.minimum(self.hi[cand, 2], high), kind="stable")]
                 lo, hi = self.lo[cand], self.hi[cand]
                 for k in range(len(cand)):
-                    top = min(hi[k, 2], start)
+                    top = np.minimum(hi[k, 2], start)
                     on = np.nonzero((xy[:, 0] >= lo[k, 0]) & (xy[:, 0] <= hi[k, 0]) & (xy[:, 1] >= lo[k, 1])
                                     & (xy[:, 1] <= hi[k, 1]) & (z < top))[0]
                     if not len(on):
                         continue
                     s = self.solid(int(cand[k]))
-                    from_z = min(start, float(hi[k, 2]) + 0.01)
+                    h = float(hi[k, 2]) + 0.01
                     self.rays += len(on)
                     for i in on.tolist():
-                        got = s.down(xy[i, 0], xy[i, 1], from_z)
-                        if got is not None and got > z[i] and got <= start + 1e-6:
+                        got = s.down(xy[i, 0], xy[i, 1], min(start[i], h), h)
+                        if got is not None and got > z[i] and got <= start[i] + 1e-6:
                             z[i], who[i] = got, int(cand[k])
         none = who == -2
-        z[none] = min(self.floor, start)
+        z[none] = np.minimum(self.floor, start[none])
         return z, who
+
+    def buried(self, p) -> np.ndarray:
+        """Per point (n, 3): the top of the solid it lies inside, -inf when it lies in none (a floor made so much higher
+        that the thing stands in it from its feet to its top)."""
+        out = np.full(len(p), -np.inf)
+        for i in np.nonzero((self.lo[:, 2] < p[:, 2].max()) & (self.hi[:, 2] > p[:, 2].min()))[0].tolist() \
+                if len(self.lo) and len(p) else ():
+            a, b = self.lo[i], self.hi[i]
+            for k in np.nonzero(((p > a) & (p < b)).all(axis=1))[0].tolist():
+                s, h = self.solid(i), float(b[2]) + 0.01
+                s.sense(p[k, 0], p[k, 1], h)
+                o = s.mi @ Vector(p[k])
+                hit, _loc, n, _i = s.cast(o, s.dl)
+                up, loc, _n, _i = s.cast(o, -s.dl)
+                if hit and up and n.dot(s.nz) * (s.sign or 1) < -1e-6:
+                    out[k] = max(out[k], float((s.mw @ loc).z))
+        return out
 
     def levels(self, x: float, y: float) -> list:
         """[(height, who)] of every face looking up at one spot, the lowest first."""
@@ -574,10 +639,10 @@ class Ground:
                 out.append((float(_z[0]), -1))
         k = np.nonzero((self.lo[:, 0] <= x) & (self.hi[:, 0] >= x) & (self.lo[:, 1] <= y) & (self.hi[:, 1] >= y))[0]
         for i in k.tolist():
-            top = float(self.hi[i, 2]) + 0.01
+            h = top = float(self.hi[i, 2]) + 0.01
             s = self.solid(i)
             for _ in range(60):
-                got = s.down(x, y, top)
+                got = s.down(x, y, top, h)
                 if got is None:
                     break
                 out.append((got, i))
@@ -624,21 +689,43 @@ class Ground:
             return "at the floor's height, nothing is there"
         return ground_name(self.objs[who][0])
 
-    def bumps(self, who, box) -> np.ndarray | None:
-        """Corners (n, 3) of the objects ``who`` inside the world box (lo, hi): what can stick up between two rays."""
-        out = []
-        for i in who:
-            if i < 0:
-                continue
-            ob, inst = self.objs[i]
-            me, M = (inst if inst is not None else (ob.data, ob.matrix_world))
-            if (inst is None and len(ob.modifiers)) or len(me.vertices) > 400_000:
-                continue
-            m = np.array(M, dtype=np.float64)
-            p = _points_of(me) @ m[:3, :3].T + m[:3, 3]
-            k = ((p >= box[0]) & (p <= box[1])).all(axis=1)
-            if k.any():
-                out.append(p[k])
+    def steep(self, lo, hi, start: float) -> bool:
+        """Is there something in this world rectangle that goes on above ``start`` (a ramp, a quay with a building)?"""
+        return bool(len(self.lo) and ((self.lo[:, 0] <= hi[0]) & (self.hi[:, 0] >= lo[0]) & (self.lo[:, 1] <= hi[1])
+                                      & (self.hi[:, 1] >= lo[1]) & (self.lo[:, 2] <= start)
+                                      & (self.hi[:, 2] > start)).any())
+
+    def bumps(self, who, box, start) -> np.ndarray | None:
+        """Corners (n, 3) of the ground inside the world rectangle ``box`` ((x, y), (x, y)), below ``start`` (a function
+        of points): what can stick up between two rays. The objects the rays met (``who``), and every other one there
+        that is wholly below – a stone no ray came down on."""
+        lo, hi = box
+        out, points = [], 0
+        if -1 in who:
+            t = self.terrain
+            w = t.window(lo[0], lo[1], hi[0], hi[1], 1)
+            if w is not None and (w[0].stop - w[0].start) * (w[1].stop - w[1].start) < 400_000:
+                X, Y = t.grid(w)
+                out.append(np.column_stack([X.ravel(), Y.ravel(), t.height(X.ravel(), Y.ravel())]))
+        if len(self.lo):
+            k = np.nonzero((self.lo[:, 0] <= hi[0]) & (self.hi[:, 0] >= lo[0]) & (self.lo[:, 1] <= hi[1])
+                           & (self.hi[:, 1] >= lo[1]))[0]
+            met = np.isin(k, who)
+            low = self.hi[k, 2] <= start(np.clip((lo + hi) / 2, self.lo[k, :2], self.hi[k, :2]))
+            k = k[met | low]
+            for i in k[np.lexsort((-self.hi[k, 2], ~np.isin(k, who)))].tolist():
+                ob, inst = self.objs[i]
+                me, M = (inst if inst is not None else (ob.data, ob.matrix_world))
+                if points > 3_000_000 or len(me.vertices) > 400_000:
+                    continue
+                p = _mesh_arrays(ob, True)[0] if inst is None and len(ob.modifiers) else _points_of(me)
+                points += len(p)
+                m = np.array(M, dtype=np.float64)
+                p = p @ m[:3, :3].T + m[:3, 3]
+                p = p[((p[:, :2] >= lo) & (p[:, :2] <= hi)).all(axis=1)]
+                p = p[p[:, 2] <= start(p[:, :2])] if len(p) else p
+                if len(p):
+                    out.append(p)
         return np.concatenate(out) if out else None
 
 
@@ -852,22 +939,57 @@ class Drag:
             self._show()
         return self.stand
 
+    def _climb(self, x, y, start: float):
+        """The height the rays start from at each point, as a function of points (n, 2). Beside its middle the ground may
+        be higher than ``start`` (the uphill end of a long machine on a ramp): walked outwards from the middle in eight
+        directions, step by step, never more than ``CLIMB`` up at a time."""
+        c = self.thing.centre[:2]
+        a, b = self.thing.lo[:2] - c, self.thing.hi[:2] - c
+        far = float(np.linalg.norm(np.maximum(np.abs(a), np.abs(b))))
+        here = np.array([x, y])
+        if far < 1.5 or not self.ground.steep(here - far, here + far, start):
+            return lambda p: np.full(len(p), start)
+        T = G.turn_z(self.turn)[:2, :2]
+        d = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j], dtype=np.float64)
+        n = max(1, int(math.ceil(far / 2.0)))
+        ends = np.where(d > 0, b, np.where(d < 0, a, 0.0))        # to the corners and the middles of its box
+        h = np.full(8, start - CLIMB)
+        P, H = [here[None]], [np.array([start - CLIMB])]
+        for k in range(1, n + 1):
+            p = (ends * (k / n)) @ T.T + here
+            z, who = self.ground.under(p, h + CLIMB)
+            h = np.where(who == -2, h, z)
+            P.append(p)
+            H.append(h)
+        P, H = np.concatenate(P), np.concatenate(H)
+
+        def top(q):
+            q = np.asarray(q, dtype=np.float64).reshape(-1, 2)
+            out = np.empty(len(q))
+            for i in range(0, len(q), 20_000):
+                e = ((q[i:i + 20_000, None] - P[None]) ** 2).sum(axis=2)
+                out[i:i + 20_000] = H[e.argmin(axis=1)]
+            return np.maximum(out + CLIMB, start)
+        return top
+
     def _stand(self, x, y, start, fine=False) -> None:
         got: dict = {}
+        top = self._climb(x, y, start)
 
         def ground(p):
-            z, who = self.ground.under(p, start)
+            z, who = self.ground.under(p, top(p))
             got["z"], got["who"], got["p"] = z, who, p
             return z
         bumps = None
         if fine:
             c = self.thing.centre[:2]                             # as far as any corner of it can reach, however turned
             far = float(np.linalg.norm(np.maximum(np.abs(self.thing.lo[:2] - c), np.abs(self.thing.hi[:2] - c)))) + 0.1
-            box = np.array([x - far, y - far, -1e9]), np.array([x + far, y + far, start])
-            _z, who = self.ground.under(self._feet(x, y), start)
-            bumps = self.ground.bumps(sorted({int(w) for w in who}), box)
+            here = np.array([x, y])
+            _z, who = self.ground.under(self._feet(x, y), top(self._feet(x, y)))
+            bumps = self.ground.bumps(sorted({int(w) for w in who}), (here - far, here + far), top)
         st = G.settle(self.thing.under, x, y, self.turn, ground, self.mode, self.offset, fine=fine,
                       forward=self.thing.forward, bumps=bumps)
+        self.top = top
         self.x, self.y, self.stand = x, y, st
         self.level = float((st.matrix @ np.array([*self.thing.centre, 1.0]))[2]) - self.offset
         w = got["who"]
@@ -945,9 +1067,15 @@ class Drag:
         start = min(self.level + CLIMB, self._start(self.x, self.y))
         self._stand(self.x, self.y, start, fine=True)
         D = self.thing.delta(self.stand)
-        move(self.scene, self.thing.objs, D)
-        if len(self.thing.objs) == 1:
-            keep(self)
+        ups = {o.name: _rot(o.matrix_world).T @ _upright(o, stored(o))[0].T @ np.array([0.0, 0.0, 1.0])
+               for o in self.thing.objs}
+        before = _Before(self.scene, self.thing.objs)
+        try:
+            move(self.scene, self.thing.objs, D)
+            keep(self, ups)
+        except Exception:
+            before.put_back()                                      # never half a move
+            raise
         STATS["release_s"] = time.perf_counter() - t0
         if self.times:
             STATS.update(steps=len(self.times), step_ms=1000 * float(np.median(self.times)),
@@ -964,6 +1092,45 @@ class Drag:
         if 0.02 < self.open < 1.0:
             t += " · part of it hangs over nothing"
         return t
+
+
+class _Before:
+    """The places a release writes, as they were: an error in the middle of it puts every one back."""
+
+    def __init__(self, scene, objs):
+        self.scene = scene
+        self.names = [o.name for o in scene.objects]
+        self.basis = np.empty(16 * len(self.names), dtype=np.float32)
+        scene.objects.foreach_get("matrix_basis", self.basis)
+        self.props: dict = {}
+        parts = any(o.get(build.PROP_KIND) in build.MODEL_KINDS and not place.is_root(o) for o in objs)
+        for o in scene.objects if parts else objs:               # (a whole model or a prop: its own object only)
+            self.props[o.name] = {k: _plain(o.get(k)) for k in (KEY, build.PROP_CAD_BASIS, build.PROP_REST_BASIS,
+                                                                place.FILE, place.FRAME_FROM)}
+
+    def put_back(self) -> None:
+        obs = {o.name: o for o in self.scene.objects}
+        for n, old in self.props.items():
+            for k, v in old.items() if n in obs else ():
+                now = _plain(obs[n].get(k))
+                if now == v:
+                    continue
+                if v is None:
+                    del obs[n][k]
+                else:
+                    obs[n][k] = v
+        for i, n in enumerate(self.names):
+            ob = obs.get(n)
+            if ob is None:
+                continue
+            m = self.basis[16 * i:16 * i + 16].reshape(4, 4).T
+            if np.abs(np.array(ob.matrix_basis, dtype=np.float32) - m).max() > 0.0:
+                ob.matrix_basis = Matrix(m.tolist())
+        place._after(self.scene)
+
+
+def _plain(v):
+    return list(v) if hasattr(v, "__len__") and not isinstance(v, str) else v
 
 
 def _near(e, p, reach) -> bool:
@@ -988,12 +1155,33 @@ def move(scene, objs, D: Matrix) -> None:
 
 # ------------------------------------------------------------------------------------- what a thing remembers
 
+def _numbers(v, n: int) -> bool:
+    return isinstance(v, list) and len(v) == n and all(isinstance(x, (int, float)) and math.isfinite(x)
+                                                       and abs(x) < 1e7 for x in v)
+
+
+#: key -> is this what the app writes there? Anything else (a file changed by hand, another program) counts as nothing
+_FITS = {
+    "mode": lambda v: v in (G.UPRIGHT, G.FOLLOW),
+    "off": lambda v: _numbers([v], 1) and abs(v) <= 1000.0,
+    "up": lambda v: _numbers(v, 3) and max(map(abs, v)) > 1e-6,
+    "lean": lambda v: _numbers([v], 1) and 0.0 <= v <= 180.0,
+    "at": lambda v: isinstance(v, list) and all(_numbers(q, 3) for q in v),
+    "free": lambda v: isinstance(v, list) and all(_numbers(q, 3) for q in v),
+    "hi": lambda v: _numbers([v], 1) and 0.0 < v <= 100.0,
+    "on": lambda v: isinstance(v, list) and all(isinstance(q, str) for q in v),
+    "void": lambda v: isinstance(v, (bool, int)),
+    "in": lambda v: isinstance(v, (bool, int)),
+    "m": lambda v: _numbers(v, 16),
+}
+
+
 def stored(ob) -> dict:
     try:
         d = json.loads(ob.get(KEY) or "{}")
-        return d if isinstance(d, dict) else {}
     except (TypeError, ValueError):
         return {}
+    return {k: v for k, v in d.items() if k in _FITS and _FITS[k](v)} if isinstance(d, dict) else {}
 
 
 def _store(ob, d: dict) -> None:
@@ -1005,23 +1193,70 @@ def _store(ob, d: dict) -> None:
     _CHECK.pop(ob.name, None)
 
 
-def keep(drag: Drag) -> None:
-    """Remember how the thing stands (called after the move)."""
-    ob, st, th = drag.thing.objs[0], drag.stand, drag.thing
-    d = dict(th.data)
-    d["mode"] = d.get("mode") if drag.mode == drag.thing.mode else drag.mode
-    d["off"] = round(drag.offset, 6)
-    r = _rot(ob.matrix_world)
-    up_world = st.matrix[:3, 2]                                    # the body's upright, as it leans now
-    d["up"] = [round(float(v), 9) for v in r.T @ up_world] if st.leans > 1e-3 else None
-    d["lean"] = round(st.leans, 6) if st.leans > 1e-3 else None
-    p = np.unique(np.round(st.points, 3), axis=0)
-    if len(p) > 12:
-        p = p[np.unique(np.linspace(0, len(p) - 1, 12).astype(int))]
-    d["at"] = [[round(float(v), 5) for v in q] for q in p]
-    d["on"] = sorted({_key_of(drag.ground, i) for i in drag.who if i != -2})[:20]
-    d["m"] = [round(float(v), 6) for row in ob.matrix_world for v in row]
-    _store(ob, d)
+def keep(drag: Drag, ups: dict) -> None:
+    """Remember how each thing stands (called after the move). ``ups`` = which way of each one is up when it stands
+    upright, in its own coordinates."""
+    objs = drag.thing.objs
+    for ob in objs:
+        d = stored(ob)
+        up = ups[ob.name]
+        n = _rot(ob.matrix_world) @ up
+        lean = math.degrees(math.acos(max(-1.0, min(1.0, float(n[2] / np.linalg.norm(n))))))
+        if len(objs) == 1:
+            lean = drag.stand.leans
+        d["up"] = [round(float(v), 9) for v in up] if lean > 1e-3 else None
+        d["lean"] = round(lean, 6) if lean > 1e-3 else None
+        for k in ("at", "free", "hi", "on", "void", "in", "m"):
+            d[k] = None
+        if len(objs) == 1:
+            if drag.mode != drag.thing.mode:
+                d["mode"] = drag.mode
+            d["off"] = round(drag.offset, 6)
+            d.update(_seen_now(drag, ob))
+            d["m"] = [round(float(v), 6) for row in ob.matrix_world for v in row]
+        _store(ob, d)
+
+
+def _spread(p, n: int) -> np.ndarray:
+    """At most ``n`` of the points, far from each other (the outermost first)."""
+    if len(p) <= n:
+        return p
+    q = p[:, :2]
+    pick = [int(np.linalg.norm(q - q.mean(axis=0), axis=1).argmax())]
+    d = np.linalg.norm(q - q[pick[0]], axis=1)
+    while len(pick) < n:
+        pick.append(int(d.argmax()))
+        d = np.minimum(d, np.linalg.norm(q - q[pick[-1]], axis=1))
+    return p[pick]
+
+
+def _seen_now(drag, ob) -> dict:
+    """What ``changed`` compares with later: the ground at the spots it touches ("at"), its own underside where it hangs
+    free ("free"), from how high above them it is looked at ("hi"), what it stands on ("on"; "void": also on nothing at
+    the floor's height)."""
+    st, th, g = drag.stand, drag.thing, drag.ground
+    p = st.points[np.unique(np.round(st.points, 3), axis=0, return_index=True)[1]]
+    p = _spread(p, 12)
+    if not len(p):
+        return {}
+    near, who = g.under(p[:, :2], drag.top(p[:, :2]))
+    # looked at from the thing's own height, so ground that came up a lot is seen – unless something is over there now
+    hi = float(np.clip(th.hi[2] - th.lo[2], 0.5, 20.0))
+    q = th.under.pts @ st.matrix[:3, :3].T + st.matrix[:3, 3]
+    q = _spread(q, 24)
+    top = float(p[:, 2].max())
+    z, _w = g.under(p[:, :2], top + hi)
+    f, _w = g.under(q[:, :2], np.maximum(top, q[:, 2] - drag.offset) + hi)
+    if np.abs(z - near).max() > CHANGED or (f > q[:, 2] + CHANGED).any():
+        hi = 0.5
+        z = near
+        f, _w = g.under(q[:, :2], np.maximum(top, q[:, 2] - drag.offset) + hi)
+    q = q[f <= q[:, 2] + CHANGED]
+    return {"at": [[round(float(a), 6), round(float(b), 6), round(float(c), 6)] for (a, b, _c), c in zip(p, z,
+                                                                                                         strict=True)],
+            "in": bool((g.buried(p + [0.0, 0.0, 0.05]) > -np.inf).mean() >= 0.5),
+            "free": [[round(float(v), 4) for v in a] for a in q], "hi": round(hi, 3),
+            "on": sorted({_key_of(g, int(i)) for i in who if i != -2})[:20], "void": bool((who == -2).any())}
 
 
 def _key_of(ground, i) -> str:
@@ -1040,13 +1275,25 @@ def carry_over(ob_old, ob_new) -> None:
         ob_new[KEY] = ob_old[KEY]
 
 
+def stands_there(ob, d=None) -> bool:
+    """Is ``ob`` still where the last drag put it? (Ask it with the sea at rest.)"""
+    d = stored(ob) if d is None else d
+    if not (d.get("at") and d.get("m")):
+        return False
+    m = np.array(d["m"], dtype=float).reshape(4, 4)
+    return bool(np.abs(np.array(ob.matrix_world) - m).max() < 1e-3 * max(1.0, np.abs(m[:3, 3]).max() / 100.0))
+
+
 def set_height(scene, ob, metres: float) -> None:
     """"Height above it" in Place: kept for the thing; one that stands on the ground already moves at once."""
-    d = stored(ob)
-    d["off"] = round(float(metres), 6)
-    _store(ob, d)
-    if d.get("at"):
-        stand_again(scene, [ob])
+    from . import vessel_motion
+    with vessel_motion.at_rest(scene):
+        d = stored(ob)
+        was, there = float(d.get("off") or 0.0), stands_there(ob, d)
+        d["off"] = round(float(metres), 6)
+        _store(ob, d)
+        if there:
+            stand_again(scene, [ob], was=was)
 
 
 def forget() -> None:
@@ -1079,38 +1326,65 @@ def changed(scene, ob, look: bool = False) -> bool:
     if not look:
         return bool(got and got[1])
     d = stored(ob)
-    res = False
-    if d.get("at") and d.get("m"):
-        m = np.array(d["m"], dtype=float).reshape(4, 4)
-        if np.abs(np.array(ob.matrix_world) - m).max() < 1e-3 * max(1.0, np.abs(m[:3, 3]).max() / 100.0):
-            res = _look(scene, ob, d)
+    res = stands_there(ob, d) and _look(scene, ob, d)
     _CHECK[ob.name] = (hover._B["gen"], res)
     return res
 
 
+def _heights(g, p, start) -> np.ndarray:
+    """(5, n) the ground at each point and 1 mm beside it on four sides: a spot on an edge is on both sides of it."""
+    q = np.concatenate([p[:, :2] + s for s in ((0, 0), (1e-3, 0), (-1e-3, 0), (0, 1e-3), (0, -1e-3))])
+    z, who = g.under(q, np.tile(start, 5))
+    return z.reshape(5, -1), who.reshape(5, -1)
+
+
 def _look(scene, ob, d) -> bool:
     names = [n for n in d.get("on", ()) if n]
-    if any(scene.objects.get(n) is None for n in names):
-        return True                                                # what it stood on is gone
     skip = members(scene, [ob])
-    small = len(scene.objects) < 3000
-    g = Ground(scene, skip, only=None if small else names)
-    if "" in d.get("on", ()) and g.terrain is None:
-        return True
+    whole = len(scene.objects) < 3000 or any(scene.objects.get(n) is None for n in names)       # (renamed or gone)
+    g = Ground(scene, skip, only=None if whole else names)
     p = np.array(d["at"], dtype=float)
-    z, _who = g.under(p[:, :2], float(p[:, 2].max()) + 0.5)
-    return bool(np.abs(z - p[:, 2]).max() > CHANGED)
+    hi = float(d.get("hi") or 0.5)
+    top = float(p[:, 2].max())
+    z, who = _heights(g, p, np.full(len(p), top + hi))
+    if (np.abs(z - p[:, 2]).min(axis=0) > CHANGED).any():
+        return True
+    if not d.get("void") and (who == -2).all(axis=0).any():
+        return True                                                # what it stood on is gone, the floor is as high
+    if d.get("free"):
+        q = np.array(d["free"], dtype=float)
+        z, _who = _heights(g, q, np.maximum(top, q[:, 2] - float(d.get("off") or 0.0)) + hi)
+        if (z.min(axis=0) > q[:, 2] + CHANGED).any():             # the ground came up into it
+            return True
+    return not d.get("in") and bool((g.buried(p + [0.0, 0.0, 0.05]) > -np.inf).mean() >= 0.5)
 
 
-def stand_again(scene, objs) -> tuple:
-    """Stand things on the ground under them where they are: (moved up by m, words, note)."""
-    dr = Drag(scene, objs, real=False)
-    z = dr.z0
-    dr.put(dr.x, dr.y)
-    note = dr.release()
-    x = dr.thing.centre
-    new = float((dr.stand.matrix @ np.array([*x, 1.0]))[2])
-    return new - z, dr.words(), note
+def stand_again(scene, objs, was: float | None = None) -> tuple:
+    """Stand things on the ground under them where they are: (moved up by m, words, note). ``was`` = the height above the
+    ground it has now, when another one was just chosen."""
+    from . import vessel_motion
+    with vessel_motion.at_rest(scene):                            # on a moving ship: where it stands on a still sea
+        dr = Drag(scene, objs, real=False)
+        z = dr.z0
+        if was is not None:
+            dr.level = z - was
+        d = dr.thing.data
+        if stands_there(objs[0], d):                              # the ground may have come up a lot, round its feet
+            p, q = np.array(d["at"], dtype=float), np.array(d.get("free") or d["at"], dtype=float)
+            top, hi = float(p[:, 2].max()), float(d.get("hi") or 0.5)
+            off = dr.thing.offset if was is None else was
+            up, who = dr.ground.under(np.concatenate([p, q])[:, :2],
+                                      np.concatenate([np.full(len(p), top), np.maximum(top, q[:, 2] - off)]) + hi)
+            if (who != -2).any():
+                dr.level = max(dr.level, float(up[who != -2].max()))
+            deep = dr.ground.buried(p + [0.0, 0.0, 0.05])
+            if not d.get("in") and (deep > -np.inf).mean() >= 0.5:
+                dr.level = max(dr.level, float(deep.max()))
+        dr.put(dr.x, dr.y)
+        note = dr.release()
+        x = dr.thing.centre
+        new = float((dr.stand.matrix @ np.array([*x, 1.0]))[2])
+        return new - z, dr.words(), note
 
 
 # ------------------------------------------------------------------------------ cables to something that stays

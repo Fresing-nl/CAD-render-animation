@@ -3623,7 +3623,7 @@
    "id": "ground_lean",
    "group": "Motion",
    "set": "ground_drag",
-   "title": "Drag over the ground: the crane leans with the hill",
+   "title": "Drag over the ground: leaning",
    "see": "The crane stands on the hillside, off its pad, and leans about 11° with the ground: Follow the ground. Try it: press on the crane and drag it over the ground, let go – its height and its lean follow; Ctrl+Z puts it back.",
    "where": "2 Structure > Place > Drag over the ground",
    "since": "next",
@@ -3646,12 +3646,12 @@
    "id": "ground_upright",
    "group": "Motion",
    "set": "ground_drag",
-   "title": "Drag over the ground: an IBC tank stays upright",
+   "title": "Drag over the ground: upright",
    "see": "The tank beside the crane stands straight (Stay upright): its highest corner touches the slope, nothing sinks into it, and the gap under its other end shows. Follow the ground in Place lays it on the slope.",
    "where": "2 Structure > Place > Drag over the ground",
    "since": "next",
    "changed": "",
-   "shot": "Drag over the ground: the crane leans with the hill",
+   "shot": "Drag over the ground: leaning",
    "animation": "",
    "at": 0.0,
    "play": false,
@@ -8054,7 +8054,7 @@
    }
   },
   "ground_drag": {
-   "fp": "87eafc41a174ca97",
+   "fp": "ba69886df880883e",
    "added": "next",
    "changed": "",
    "models": [
@@ -8067,12 +8067,12 @@
    ],
    "stops": {
     "ground_lean": {
-     "fp": "56ea9337311391d4",
+     "fp": "65c4f0ea6989dcb1",
      "since": "next",
      "changed": ""
     },
     "ground_upright": {
-     "fp": "0c572ee6f944c047",
+     "fp": "b48faa9b5df05c01",
      "since": "next",
      "changed": ""
     }

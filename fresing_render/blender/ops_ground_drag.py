@@ -67,6 +67,7 @@ class Hold:
         self.region, self.rv3d, self.area = context.region, context.region_data, context.area
         self.typing, self.turned, self.base = "", 0.0, 0.0
         self.nudge = Vector((0.0, 0.0))
+        self.fixed = None                                          # (x, y) of a typed distance a turn or height came after
         self.mouse = Vector((event.mouse_x, event.mouse_y))
         self.ctrl, self.moved = False, False
         self.flash, self.status, self.shown = "", None, []
@@ -112,6 +113,8 @@ class Hold:
     def follow(self, context) -> None:
         """Stand it where the mouse is now."""
         dr = self.drag
+        if self.fixed is not None:                                 # a typed distance holds: the mouse does not change it
+            return
         try:
             o, v = self._ray()
         except (ValueError, ReferenceError):
@@ -130,6 +133,8 @@ class Hold:
         if self.typing and kind not in ("r", "h"):
             x, y = self._typed_place()
             dr.put(x + self.nudge.x, y + self.nudge.y, self.turned)
+        elif self.fixed is not None:
+            dr.put(self.fixed[0] + self.nudge.x, self.fixed[1] + self.nudge.y, self.turned)
         elif self.moved:
             dr.put(self.at[0] + self.nudge.x, self.at[1] + self.nudge.y, self.turned, snap=not self.ctrl,
                    radius=self._radius())
@@ -152,6 +157,8 @@ class Hold:
         if t == "BACK_SPACE":
             if self.typing:
                 self.typing = self.typing[:-1]
+                if not self.typing:
+                    self.fixed = None
                 self._read()
                 self.again(context)
             return True
@@ -160,11 +167,15 @@ class Hold:
         if number or letters:
             was = self.typing
             self.typing += uni.lower()
-            if self.typing[:1] in ("r", "h") and not self._read():
+            if self.typing[:1] not in ("r", "h"):
+                self.fixed = None
+            elif not self._read() and not (letters and self.typing[0] == "h"):     # ("h6f" on its way to "h6ft")
                 self.typing = was
                 return True
             self.again(context)
             return True
+        if t in ("R", "H") and self.typing and self.typing[:1] not in ("r", "h"):
+            self.fixed = self._typed_place()
         if t == "R":
             step = -site_move.TURN_STEP if event is not None and event.shift else site_move.TURN_STEP
             self.base = self.turned                                # digits after it: that many degrees from here
@@ -503,15 +514,17 @@ class FRESING_OT_ground_mode(bpy.types.Operator):
         if not objs:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
-        stood = [o for o in objs if D.stored(o).get("at")]
-        for o in objs:
-            D.set_mode(o, self.mode)
+        from . import vessel_motion
         words = ""
-        try:
-            for o in stood:
-                words = " · " + D.stand_again(context.scene, [o])[1]
-        except RuntimeError as exc:
-            self.report({"WARNING"}, str(exc))
+        with vessel_motion.at_rest(context.scene):
+            stood = [o for o in objs if D.stands_there(o)]         # (one lifted since keeps its place: only the choice)
+            for o in objs:
+                D.set_mode(o, self.mode)
+            try:
+                for o in stood:
+                    words = " · " + D.stand_again(context.scene, [o])[1]
+            except RuntimeError as exc:
+                self.report({"WARNING"}, str(exc))
         what = "leans with the ground" if self.mode == G.FOLLOW else "stays upright"
         self.report({"INFO"}, f"{D.name_of(objs[0])} {what}{words}")
         return {"FINISHED"}

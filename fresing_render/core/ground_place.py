@@ -32,6 +32,7 @@ FLAT = 0.002               # m: gaps this small under it = the ground is flat th
 DRAG_POINTS = 80           # contacts looked at while the mouse moves
 FINE = 96                  # cells of the fine underside along its longer side
 BLOCK = 6                  # fine cells per drag cell
+ROUNDS = 10                 # looks at the release: each takes in what still sticks in
 SINK = 1e-4                # m: a point deeper than this is put right at the release
 THIN = 0.04                # the feet's shape narrower than this share of its length = it stands on one line
 
@@ -186,6 +187,22 @@ class Underside:
     lo: np.ndarray = field(default_factory=lambda: np.zeros(3))
     hi: np.ndarray = field(default_factory=lambda: np.zeros(3))
     owner: np.ndarray | None = None      # per ``pts``: which part it belongs to
+    _low: np.ndarray | None = None       # per cell of the fine grid: the lowest point in it or beside it
+
+    def about(self, xy) -> np.ndarray:
+        """Roughly how low the underside is at body points (n, 2) – never higher than it is, inf where there is none."""
+        if self._low is None:
+            c = np.floor((self.fine[:, :2] - [self.x0, self.y0]) / self.step + 1e-9).astype(np.int64)
+            n = c.max(axis=0) + 1
+            g = np.full((n[0] + 4, n[1] + 4), np.inf)
+            np.minimum.at(g, (c[:, 0] + 2, c[:, 1] + 2), self.fine[:, 2])
+            for ax in (0, 1):
+                g = np.minimum(np.minimum(np.roll(g, 1, ax), np.roll(g, -1, ax)), g)
+            self._low = g
+        g = self._low
+        c = np.floor((np.asarray(xy) - [self.x0, self.y0]) / self.step + 1e-9)
+        c = np.clip(c + 2, 0, np.array(g.shape) - 1).astype(np.int64)
+        return g[c[:, 0], c[:, 1]]
 
     @property
     def size(self) -> float:
@@ -426,24 +443,27 @@ def settle(u: Underside, x: float, y: float, turn: float, ground, mode: str = UP
     pts, known = P, None
     Rm, z, note = solve(pts)
     if fine:
-        extra, top = _from_bumps(u, bumps, Rm, T, pc, at, z)
-        every = np.concatenate([F, (extra - pc) @ T.T])
-        tops = np.concatenate([np.full(len(F), -np.inf), top])
+        every, tops = F, np.full(len(F), -np.inf)
         known = np.full(len(P), -np.inf)
-        for k in range(8):
+        for k in range(ROUNDS):
+            extra, top = _from_bumps(u, bumps, Rm, T, pc, at, z)   # corners of the ground that stick into it as it is now
+            if len(extra):
+                every, tops = np.concatenate([every, (extra - pc) @ T.T]), np.concatenate([tops, top])
             q, h = pose(Rm, every, tops)
-            # a closer look round where it touches: between two points of the fine grid
-            close = every[np.argsort(z - h, kind="stable")[:6]]
-            more = (_patches(u, close @ T + pc) - pc) @ T.T
-            if len(more):
-                every = np.concatenate([every, more])
-                tops = np.concatenate([tops, np.full(len(more), -np.inf)])
-                h = np.concatenate([h, pose(Rm, more)[1]])
+            # a closer look round where it touches, then closer still: between two points of the fine grid, where an edge
+            # of it lies across an edge of the ground
+            for half in (u.step, u.step / 6.0):
+                close = every[_apart(every, z - h, 2.0 * half)]
+                more = (_patches(u, close @ T + pc, half) - pc) @ T.T
+                if len(more):
+                    every = np.concatenate([every, more])
+                    tops = np.concatenate([tops, np.full(len(more), -np.inf)])
+                    h = np.concatenate([h, pose(Rm, more)[1]])
             deep = h - z
             bad = np.nonzero(deep > SINK)[0]
             if not len(bad):
                 break
-            if k == 7:
+            if k == ROUNDS - 1:
                 z += float(deep.max())
                 break
             bad = bad[np.argsort(-deep[bad], kind="stable")][:40]
@@ -473,21 +493,35 @@ def _from_bumps(u, bumps, Rm, T, pc, at, z) -> tuple:
     M = Rm @ T
     b = (w - np.array([at[0], at[1], z])) @ M + pc
     k = np.nonzero((b[:, 0] >= u.lo[0]) & (b[:, 0] <= u.hi[0]) & (b[:, 1] >= u.lo[1]) & (b[:, 1] <= u.hi[1])
-                   & (b[:, 2] > u.lo[2] - 0.5))[0]
-    k = k[np.argsort(-b[k, 2], kind="stable")][:200]             # the highest ones
+                   & (b[:, 2] > u.lo[2]))[0]
+    into = b[k, 2] - u.about(b[k, :2])                           # how far it sticks in (at least): only those matter
+    k, into = k[into > SINK], into[into > SINK]
+    k = k[np.argsort(-into, kind="stable")][:200]
     zu = lower_at(u.tris, b[k, :2])
     k, zu = k[np.isfinite(zu)], zu[np.isfinite(zu)]
     return np.column_stack([b[k, :2], zu]), w[k, 2]
 
 
-def _patches(u, points, n: int = 9) -> np.ndarray:
-    """The underside round a few body points, eight times closer than the fine grid."""
+def _apart(p, gap, reach: float, n: int = 8) -> list:
+    """The ``n`` points with the least room under them, no two within ``reach`` of each other: all the spots that touch
+    or nearly do, not one spot over and over."""
+    out: list = []
+    for i in np.argsort(gap, kind="stable")[:2000].tolist():
+        if all(abs(p[i, 0] - p[k, 0]) > reach or abs(p[i, 1] - p[k, 1]) > reach for k in out):
+            out.append(i)
+            if len(out) == n:
+                break
+    return out
+
+
+def _patches(u, points, half: float, n: int = 9) -> np.ndarray:
+    """The underside round a few body points, n x n points within ``half`` of each."""
     out = []
     for p in np.asarray(points).reshape(-1, 3):
-        x0, y0, st = p[0] - u.step, p[1] - u.step, 2.0 * u.step / (n - 1)
+        x0, y0, st = p[0] - half, p[1] - half, 2.0 * half / (n - 1)
         t = u.tris
-        k = ((t[:, :, 0].min(axis=1) <= p[0] + u.step) & (t[:, :, 0].max(axis=1) >= x0)
-             & (t[:, :, 1].min(axis=1) <= p[1] + u.step) & (t[:, :, 1].max(axis=1) >= y0))
+        k = ((t[:, :, 0].min(axis=1) <= p[0] + half) & (t[:, :, 0].max(axis=1) >= x0)
+             & (t[:, :, 1].min(axis=1) <= p[1] + half) & (t[:, :, 1].max(axis=1) >= y0))
         g = lower(t[k], x0, y0, st, n, n)
         i, j = np.nonzero(np.isfinite(g))
         out.append(np.column_stack([x0 + i * st, y0 + j * st, g[i, j]]))

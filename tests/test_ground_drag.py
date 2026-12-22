@@ -308,7 +308,7 @@ def test_stored_data_is_small_and_plain():
     slab("Ramp", -20, -30, 60, 30, 0.0, slope=0.1)
     drag(scene, [root], 20, 0, mode=G.FOLLOW)
     raw = root[D.KEY]
-    assert len(raw) < 1500 and set(json.loads(raw)) <= {"mode", "off", "up", "lean", "at", "on", "m"}
+    assert len(raw) < 1500 and set(json.loads(raw)) <= {"mode", "off", "up", "lean", "at", "on", "m", "free", "hi", "void", "in"}
     root[D.KEY] = "{broken"
     assert D.stored(root) == {} and not D.changed(scene, root, look=True)
 
