@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.632 – 22 Dec 2026 – Lifting on a ship at sea (task 0817)
+
+- **8 Lifting plan with Vessel motion**: crane, hook, slings, load, spreader, lifting gear of your own and crane mats now move together with the deck. Before, a load on one crane swung through the ship's motion twice, and the beam of a two-crane lift and the crane mats stood still (up to about 0.6 m off).
+- A load **set down on the deck** rides with the ship; set down on something that does not move with it (a part kept Still, a quay, the seabed) it stays there from then on.
+- The 3D page and its Film show the same places.
+- After a **model update** there is one spreader with its top legs and link, no longer two, and slings that still fit stay exactly as they hang.
+- **A film of a lift at sea made before may look different when you render it again**: the load is now in the right place. If a load was hung on the hook while the ship was moving, press **Hang on the hook** once more.
+
 ## 0.2.631 – 22 Dec 2026 – Draw roads on the outdoor ground (0629c) · Review the motions of your machine (0779)
 
 ### Draw roads on the outdoor ground (task 0629c)
