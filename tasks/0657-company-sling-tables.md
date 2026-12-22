@@ -296,3 +296,8 @@ a chain / rope leg today and what a size changes (link size, rope Ø).
 **Goal:** a company's stocked chain and wire-rope sizes (grade, WLL per size and legs, tag colour, lengths, a Default
 row) picked in the gear window like the textile slings. **Done when:** a chain and a rope table round-trip; a stamped
 chain leg draws its link size; ratings unchanged for unstamped legs; tour stop / PC-check line / guide; report.
+
+**Sent back by the train (22 Dec 08:29), merged main and queued again:** conflict in the guide chapter `130-lifting.md`
+with the "One sling across two padeyes" section (both kept); also the guide questions and the generated lists (both
+tasks' rows kept, lists written again with `merge_train.py --settle`); the function entry `lifting.sling_table` moved
+to order 1826 (1824 and 1825 were taken). Full run 51008771012 on c942d88 green at the first try (15.4 min).
