@@ -2716,6 +2716,8 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
                 raise Stopped()
             if piece:
                 fin.label_track = {f - p0 + 1: v for f, v in fin.label_track.items() if p0 <= f <= p1}
+        from . import video_lift                  # task 0613d: a multi-crane lift: each crane's share in every frame
+        fin.lift_track = video_lift.track(scene, anim, f_end, p0, p1, say=lambda text: progress(96, text))
         progress(96, "Making the video" + (" with cards, logo, captions or watermark" if fin.active else ""))
         from ..core import estimate
         mp4 = folder + estimate.piece_suffix(p0, p1, int(anim.fps), f_end) + ".mp4"
@@ -2729,6 +2731,10 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
         return mp4
     if job.get("watermark") or anim.fin_logo != "NONE" or anim.fin_title_on or anim.fin_end_on or anim.fin_captions:
         progress(96, "Logo, cards, captions and watermark only go into MP4 videos, not into PNG frames")
+    if getattr(anim, "fin_lift", False):          # task 0613d
+        from . import video_lift
+        if video_lift.has_lift(scene, anim):
+            progress(96, "Each crane's share only goes into MP4 videos, not into PNG frames")
     return folder
 
 
@@ -2950,7 +2956,7 @@ def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int
             pass
         from . import video
         label_dir = os.path.join(frames_dir, "_labels")
-        if finishing is not None and finishing.label_track:
+        if finishing is not None and (finishing.label_track or finishing.lift_track):
             finishing.label_dir = label_dir
         plan = video.build_sequence(enc, [os.path.join(frames_dir, f) for f in files], (width, height), fps,
                                     finishing, steps, white_under=white_under)

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.607"
+__version__ = "0.2.617"
 
 _modules = []
 
@@ -78,6 +78,8 @@ def register():
     props.register()
     from .blender import import_settings
     import_settings.register()               # task 0340: the import settings window's rows
+    from .blender import ops_looks_words
+    ops_looks_words.register()               # task 0785: the words lines (3 Looks, the import window)
     decals.register()
     from .blender import screens
     screens.register()                       # task 0579b0: the screens' settings and their own handlers
@@ -124,6 +126,8 @@ def register():
     from .blender import lesson
     lesson.register()                        # task 0230: the lessons (nothing runs until one is started)
     lock.register()                          # task 0062: the Client view's lock (keys, new objects)
+    from .blender import addon_guard
+    addon_guard.register()                   # task 0783: the line when a code add-on is on
     ui_left.register()                       # task 0423: a message saved with the file is not shown as current
     workspaces.register()                    # the project's workspace after a load; the open sections at a save
     ui_top.register_header()                 # "Make" in the 3D view's header
@@ -267,6 +271,8 @@ def register():
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
     review_try.register_handlers()           # task 0777: a try never reaches a saved file; a file carrying one repaired
+    from .blender import review_motions
+    review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -399,6 +405,8 @@ def unregister():
     review_things.unregister()               # task 0776
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
+    from .blender import review_motions
+    review_motions.unregister()              # task 0778
     from .blender import maker_roads
     maker_roads.unregister()
     maker_scatter.unregister()
@@ -499,6 +507,8 @@ def unregister():
     ops_settings.unregister()
     from .blender import keys
     keys.unregister()
+    from .blender import ops_looks_words
+    ops_looks_words.unregister()
     from .blender import ui_material_picker
     ui_material_picker.unregister()          # task 0273
     from .blender import ops_usage
@@ -517,6 +527,8 @@ def unregister():
     from .blender import lock, panels, ui_left, ui_top, workspaces
     ui_top.unregister_header()
     workspaces.unregister()
+    from .blender import addon_guard
+    addon_guard.unregister()
     ui_left.unregister()
     lock.unregister()
     from .blender import lesson

@@ -1,6 +1,6 @@
 # 0584d – the switch-over to the merge train: draft for lead review
 
-**Reviewed by the lead 15 Dec: not as written – six fixes, see `tasks/0584e-merge-train-switch-over.md` (its text wins over this one).** Nothing here is in force. Until the lead says OK (and the owner's App is in place, report of
+**Reviewed by the lead 15 Dec: not as written – six fixes, see `tasks/0584e-merge-train-switch-over.md` (its text wins over this one).** **Superseded:** task 0584e wrote the switch-over into CLAUDE.md §2 ("One merge at a time – the merge train") and §7 – read those, not this draft. Until the lead says OK (and the owner's App is in place, report of
 0584d), sessions keep the claim path of CLAUDE.md §2 ("One merge at a time", 0584b + 0584c). The commit that makes the
 switch replaces the texts below in CLAUDE.md; the claim path stays as the fallback.
 

@@ -173,6 +173,24 @@
       ' background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }',
     '#fr-mpanel .fr-mchip[aria-pressed="true"] { background: rgba(242,169,0,.28); border-color: #F2A900; }',
     '#fr-mpanel .fr-mend { flex: none; font-size: 12px; color: #D5DBE0; font-variant-numeric: tabular-nums; white-space: nowrap; }',
+    // task 0613b: each crane's share of a multi-crane lift, under the lift's slider
+    '#fr-mpanel .fr-lift { display: grid; gap: 4px; padding: 2px 0 6px; font-size: 12px; font-variant-numeric: tabular-nums; }',
+    '#fr-mpanel .fr-lcrane { display: flex; align-items: center; gap: 8px; min-width: 0; }',
+    '#fr-mpanel .fr-lname { flex: 0 1 64px; min-width: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+    '#fr-mpanel .fr-lbar { flex: 1 1 40px; min-width: 32px; height: 10px; border-radius: 5px; overflow: hidden;',
+    '  background: rgba(255,255,255,.16); }',
+    '#fr-mpanel .fr-lbar i { display: block; height: 100%; width: 0; background: #5CB03F; }',
+    '#fr-mpanel .fr-lshare, #fr-mpanel .fr-luse, #fr-mpanel .fr-ldeg { flex: none; white-space: nowrap; text-align: right; }',
+    '#fr-mpanel .fr-lshare { min-width: 82px; }',
+    '#fr-mpanel .fr-luse { min-width: 56px; color: #D5DBE0; }',
+    '#fr-mpanel .fr-ldeg { min-width: 34px; color: #D5DBE0; }',
+    '#fr-mpanel .fr-lamber .fr-lbar i { background: #F2A900; }',
+    '#fr-mpanel .fr-lamber :is(.fr-lname, .fr-lshare, .fr-luse) { color: #F2A900; }',
+    '#fr-mpanel .fr-lred .fr-lbar i { background: #E5484D; }',
+    '#fr-mpanel .fr-lred :is(.fr-lname, .fr-lshare, .fr-luse) { color: #FF8A8E; font-weight: 600; }',
+    // a mark as well as the colour (the app's drop-down has an icon)
+    '#fr-mpanel .fr-lamber .fr-lname::before { content: "\\24D8  "; }',
+    '#fr-mpanel .fr-lred .fr-lname::before { content: "\\26A0  "; }',
     '#fr-mpanel .fr-mfoot { display: flex; justify-content: flex-end; padding: 4px 8px 8px; border-top: 1px solid rgba(255,255,255,.12); }',
     '#fr-mpanel .fr-mfoot .fr-btn { min-height: 40px; }',
     // the list of all views: a sheet from the bottom (a phone), a panel above the stack (wide)
@@ -1009,6 +1027,77 @@
   // plays there over the motion's own pace and stays.
   var mBtn = null, mpanel = el('div', { id: 'fr-mpanel', role: 'dialog', 'aria-label': 'Motions' }), mRows = [];
   document.body.appendChild(mpanel);
+  // Task 0613b: a multi-crane lift's share bars under its master's slider. The rows come from ``ST.lead.lifts``
+  // (core/web3d_lead.lift_entry): straight lines between the samples, the status from the nearer one – this is the
+  // twin of core/web3d_lead.lift_at. They are drawn like the app's drop-down (blender/ui_lifting_multi.draw_shares).
+  var LIFTS = (page.settings.lead && page.settings.lead.lifts) || [], liftBoxes = [];
+  function liftRows(e, pct) {
+    var xs = e.x, n = xs.length, i = 0;
+    while (i < n && xs[i] < pct) i++;
+    i = Math.min(Math.max(i, 1), n - 1);
+    var a = xs[i - 1], b = xs[i], u = b - a < 1e-12 ? 0 : Math.min(Math.max((pct - a) / (b - a), 0), 1);
+    function mix(v) { return v[i - 1] + (v[i] - v[i - 1]) * u; }
+    var rows = e.cranes.map(function (c, k) {
+      var ua = e.use[k][i - 1], ub = e.use[k][i];
+      return [c, mix(e.t[k]), 0, ua === null || ub === null ? null : (ua + (ub - ua) * u) / 1000,
+              mix(e.deg[k]), +e.st[k].charAt(u < 0.5 ? i - 1 : i)];
+    });
+    var total = rows.reduce(function (s, r) { return s + Math.max(r[1], 0); }, 0) || 1;
+    rows.forEach(function (r) { r[2] = Math.max(r[1], 0) / total; });
+    return rows;
+  }
+  page.liftState = function (i) {          // tests: lift i's rows at its slider's place, as core lift_at gives them
+    var e = LIFTS[i], st = page.leadState && page.leadState();
+    return e && st && st.motions[e.m] ? liftRows(e, st.motions[e.m].pos) : null;
+  };
+  // the words, in the page's units (task 0536i), one decimal as in the app while that unit is the Metric one
+  function liftText(value, kind, metric) {
+    var c = page.unitChoice && page.unitChoice();
+    if (!c) return value.toFixed(1) + (kind === 'mass' ? ' t' : '°');
+    var si = kind === 'mass' ? value * 1000 : value * Math.PI / 180;
+    var o = c.units[kind] === metric && c.decimals[kind] === undefined ? { decimals: 1 } : {};
+    return window.FRUnits.show(si, kind, c, o);
+  }
+  var LIFT_WORDS = ['', ', near the limit', ', over the limit'];
+  function addLift(row, k) {
+    LIFTS.forEach(function (e) {
+      if (e.m !== k || !e.cranes.length) return;
+      var box = el('div', { 'class': 'fr-lift', role: 'group', 'aria-label': 'Each crane’s share of the load' });
+      var lines = e.cranes.map(function (c) {
+        var ln = el('div', { 'class': 'fr-lcrane', role: 'group' }), bar = el('span', { 'class': 'fr-lbar', 'aria-hidden': 'true' });
+        var o = { el: ln, fill: el('i'), share: el('span', { 'class': 'fr-lshare' }), use: el('span', { 'class': 'fr-luse' }),
+                  deg: el('span', { 'class': 'fr-ldeg', title: 'Rope angle from vertical' }) };
+        ln.appendChild(el('span', { 'class': 'fr-lname', text: c, title: c }));
+        bar.appendChild(o.fill);
+        [bar, o.share, o.use, o.deg].forEach(function (x) { ln.appendChild(x); });
+        box.appendChild(ln);
+        return o;
+      });
+      row.appendChild(box);
+      liftBoxes.push({ e: e, lines: lines });
+    });
+  }
+  function refreshLifts(st) {
+    liftBoxes.forEach(function (l) {
+      liftRows(l.e, st.motions[l.e.m].pos).forEach(function (r, n) {
+        var o = l.lines[n];
+        var share = liftText(r[1], 'mass', 't') + ' · ' + Math.round(r[2] * 100) + ' %';
+        var use = r[3] === null ? 'use –' : 'use ' + Math.round(r[3] * 100) + ' %';
+        var deg = liftText(r[4], 'angle', 'deg');
+        o.el.className = 'fr-lcrane' + (r[5] === 2 ? ' fr-lred' : r[5] === 1 ? ' fr-lamber' : '');
+        o.fill.style.width = (Math.min(Math.max(r[2], 0), 1) * 100).toFixed(1) + '%';
+        o.share.textContent = share;
+        o.use.textContent = use;
+        o.deg.textContent = deg;
+        o.el.setAttribute('aria-label', r[0] + ': ' + share + ', ' + use + ', rope ' + deg + LIFT_WORDS[r[5]]);
+        o.el.title = r[5] ? r[0] + LIFT_WORDS[r[5]] : '';
+      });
+    });
+  }
+  if (LIFTS.length && page.setUnitMode) {          // the Measure panel's unit button changes the bars' words too
+    var setUnitMode = page.setUnitMode;
+    page.setUnitMode = function (mode) { setUnitMode(mode); refreshMotions(); };
+  }
   function buildMotions() {
     var all = page.motions || [], ms = all.filter(function (m) { return m.menu; });   // task 0572e: "Show in the menu"
     if (!ms.length) return;
@@ -1057,6 +1146,7 @@
         });
         row.appendChild(box);
       }
+      addLift(row, k);                          // task 0613b
       list.appendChild(row);
       mRows[k] = { play: pb, slider: sl, by: by, chips: chips, dragging: function () { return drag; } };
     });
@@ -1069,6 +1159,7 @@
   function refreshMotions() {
     var st = page.leadState && page.leadState();
     if (!st || !mRows.length) return;
+    refreshLifts(st);
     st.motions.forEach(function (m, k) {
       var r = mRows[k];
       if (!r) return;

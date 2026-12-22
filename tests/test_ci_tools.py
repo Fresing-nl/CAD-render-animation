@@ -1163,6 +1163,50 @@ def test_catchup_falls_back_to_full_when_main_brought_a_shared_file(repo):
     assert mode == "full" and "props.py is shared" in why, why
 
 
+def _no_version_land_repo(r):
+    """Task 0584e (M6): a branch that raises no version (G green), main brings a core shared file (props.py), the land
+    step merges main (C) – the version stays where it was."""
+    r.commit("M1", dict(V11, **{"fresing_render/clash.py": "c = 1\n", "tests/test_clash.py":
+                                "from fresing_render import clash\n", "tests/test_other.py": "x = 1\n"}))
+    r.git("checkout", "-q", "-b", "task")
+    r.commit("G", {"fresing_render/clash.py": "c = 2\n"})
+    r.git("checkout", "-q", "main")
+    r.commit("M2", {"fresing_render/blender/props.py": "p = 1\n"})
+    r.git("checkout", "-q", "task")
+    r.merge("C", "main")
+
+
+@pytest.mark.parametrize("ref", ["refs/heads/task", "refs/heads/train/0.2.12"])
+def test_the_claim_holders_merge_whose_catchup_must_be_full_runs_full_not_lane(repo, ref):
+    """M6 (0584d's report): a no-version claim whose catch-up must be full got a LANE run, which main cannot reuse
+    (0584d and 0720 then ran all ~142 pieces again on main). The claim holder's merge – a session's or a train's – runs
+    full; anybody else's merge of main stays a lane run as before."""
+    _no_version_land_repo(repo)
+    P = _pre()
+    runs = _Runs({repo.sha["G"]: "green"})
+    branch = ref[len("refs/heads/"):]
+    if branch != "task":
+        repo.git("branch", "-q", branch, "task")
+    mode, _, why, plan = P.decide_plan("push", ref, repo.sha["C"], repo.sha["G"], "1", runs, sleep=runs.sleep,
+                                       message="Task: merge main", claim_branch=branch)
+    assert mode == "full" and plan is None, (mode, why)
+    assert "holding the version claim" in why and "props.py" in why, why
+    # not the claim holder (or no claim): a lane run, as before
+    for other in ("task/0999-other", ""):
+        mode, _, why, plan = P.decide_plan("push", ref, repo.sha["C"], repo.sha["G"], "1", runs, sleep=runs.sleep,
+                                           message="Task: merge main", claim_branch=other)
+        assert mode == "lane" and plan, (other, mode, why)
+
+
+def test_the_claim_holders_catchup_that_need_not_be_full_stays_a_catchup(repo):
+    """M6 changes nothing for a catch-up that is not full: the claim holder still gets its short catch-up."""
+    _catchup_repo(repo)
+    runs = _Runs({repo.sha["G"]: "green"})
+    mode, _, why, plan = _pre().decide_plan("push", "refs/heads/task", repo.sha["V"], repo.sha["G"], "1", runs,
+                                            sleep=runs.sleep, message="Task: merge main", claim_branch="task")
+    assert mode == "catchup" and plan, why
+
+
 def test_catchup_with_only_documents_from_main_builds_and_runs_no_test(repo):
     _catchup_repo(repo, main_change={"tasks/0001-x.md": "brief\n", "README.md": "r\n"})
     mode, _, why, plan = _plan(repo, _Runs({repo.sha["G"]: "green"}), "V", "G")
@@ -1668,12 +1712,13 @@ def test_widths_with_the_organizations_500_slots():
     n = len(_layout().plan()["jobs"])
     # task 0698: 148 = the most for which three full runs + the claim's reserve still fit; task 0766 (two tour sets,
     # 149): the third run beside two others with a claim held runs all but two of its jobs at once (open point, lead);
-    # task 0769 (a new test file, 150): all but five; task 0771 (four tour sets + PC-check lines, 152): all but eleven
-    assert n <= 152, n
+    # task 0769 (a new test file, 150): all but five; task 0771 (four tour sets + PC-check lines, 152): all but eleven;
+    # task 0778 (three test files, one builds every tour set: 153, up to 157 once their times are recorded)
+    assert n <= 157, n
     busy = 0
     for k in range(3):                                                # three full runs side by side, a claim held
         got = P.share(False, {"task": "0001"}, busy, n)
-        assert got == 0 or (k == 2 and got >= n - 11), (k, got)
+        assert got == 0 or (k == 2 and got >= n - 26), (k, got)    # task 0778: at 157 jobs all but 26
         busy += n
 
 
@@ -1684,7 +1729,7 @@ def test_ten_tasks_building_each_get_a_full_runs_jobs():
     n = len(_layout().plan()["jobs"])
     for claim in (None, {"task": "0001"}):
         got = P.share(False, claim, 2 * n, n)
-        assert got == 0 or (claim and got >= n - 11), (claim, got)    # tasks 0766 / 0769 / 0771: 149 / 150 / 152 jobs
+        assert got == 0 or (claim and got >= n - 26), (claim, got)    # tasks 0766 / 0769 / 0771 / 0778: 149 … 157 jobs
 
 
 def test_split_width_shares_a_run_over_its_matrices():

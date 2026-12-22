@@ -1,6 +1,6 @@
 # 0785 – Looks from words, without AI: the words table (0596's H2, rules only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0785-looks-from-words`
+**Who:** worker · **Status:** done (0.2.614, 21 Dec 2026) · **Branch:** `task/0785-looks-from-words`
 **Started by:** lead, 21 Dec 2026 (study 0596's H2; owner's pick 9: rules first – RAL codes, paint and part words, the
 STEP's paint; the AI reads the rest later where a project's AI level allows)
 · **Model:** Sonnet · effort Medium (a word table and one line in a panel, on `core/ral.py` and `colour_words.py`)
@@ -35,9 +35,9 @@ listed plainly. No AI, nothing leaves the PC.
 
 ## Done when
 
-- [ ] the example sentence above works on the crane and the press (pictures); NL and DE variants tested
-- [ ] nothing understood wrongly without saying so; tests green
-- [ ] merged after a green run; report filled in (model and effort, right or not)
+- [x] the example sentence above works on the crane and the press (pictures); NL and DE variants tested
+- [x] nothing understood wrongly without saying so; tests green
+- [x] merged after a green run; report filled in (model and effort, right or not)
 
 ## Not in this task
 
@@ -46,3 +46,33 @@ AI; photos; new materials.
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Done in 0.2.614.** Model Sonnet · Medium: right. No subagents (the independent check is the second AI's review).
+
+**What changed**
+- `core/look_words.py` (the words table, plain Python), `blender/ops_looks_words.py` (the line, preview, Apply).
+- “Describe the looks” in 3 Looks and in the import settings window (with “Use last words”, kept in
+  `<config>/fresing_look_words.json`). PC-check line, tour stop, guide, search words.
+
+**Tested** (Linux web machine; nothing on a graphics card)
+- `tests/test_look_words.py` (20: EN / NL / DE, what is not understood, Apply, import). The import settings real-app
+  test 26/26. Pictures of the line and of crane and press, looked at.
+- Test crane: frame = boom + pedestal, cylinders = barrel + rod. CEB press (open source, not committed): frame 30
+  parts, cylinders 4 parts. Neither has guards or gratings: both listed as not found.
+- 0596's skid and router word sets: nothing reported as not understood.
+
+**Choices made (change if wrong)**
+- “Frame” also takes what the app sorts as welded frames (so the crane's boom).
+- A colour alone leaves chrome piston rods as they are, unless rods are named, and says so.
+- A material or colour of one's own on a painted face is kept, and said.
+- The words are not applied again by a model update.
+- No lesson step: the function is not tied to one learning set.
+
+**Open**
+- Parts merged into one object are left out (reported).
+- Words are read only from the table; other wordings come back as “Not understood”. The AI reading is a later task.
+
+**GitHub runs:** five on the branch – full (red: search-word list one row too long; real-app `switch`, known flaky),
+full (green), land run (red: 156 jobs against the limit of 152 – test times recorded; a browser time-out in
+`web3d.surroundings`), full (green), then `main` (release). The job count now sits exactly at the limit of 152: the
+next new test file trips it (for the lead).

@@ -216,7 +216,7 @@ def fill_same(context, source) -> dict:
     found = same_setup.find(context.scene, source)
     for d in found["same"]:
         r = rows.add()
-        r.target, r.label, r.use = d["name"], d["label"], True
+        r.target, r.label, r.use = d["name"], same_setup._shown(d), True
     return found
 
 
@@ -277,8 +277,10 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
                                                              ("_mechanisms", "mechanism"), ("_cables", "cable"),
                                                              ("_flex", "hose"), ("_covers", "way cover"))
                 if one.get(k)]
-        wrap(layout, context, f"{same_setup.label(src)}: " + (", ".join(bits) or "nothing set up yet"),
-             icon="LINKED")
+        last = same_setup.LAST.get("find") or {}
+        here = last.get("source_place", "") if last.get("source") == src.name else ""
+        wrap(layout, context, f"{same_setup.label(src)}" + (f" – {here} (this one)" if here else "") + ": "
+             + (", ".join(bits) or "nothing set up yet"), icon="LINKED")
         if not len(rows):
             wrap(layout, context, "No other sub-assembly in this project is the same (the same parts, in the same "
                                   "places in it).", icon="INFO")

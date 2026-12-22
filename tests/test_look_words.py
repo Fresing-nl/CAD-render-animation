@@ -1,0 +1,180 @@
+"""Task 0785: looks from words, without AI. The word table (``core/look_words``) in English, Dutch and German, and the
+two places that use it: the "Describe the looks" line of 3 Looks and the line in the import settings window."""
+
+import os
+
+import pytest
+
+from fresing_render.core import look_words as L
+
+HERE = os.path.dirname(__file__)
+CRANE = os.path.join(HERE, "data", "test_crane_a.step")
+SENTENCE = {
+    "en": "frame RAL 5010, cylinders chrome, guards RAL 1023, gratings galvanised",
+    "nl": "frame RAL 5010, cilinders verchroomd, beschermkappen RAL 1023, roosters verzinkt",
+    "de": "Rahmen RAL 5010, Zylinder verchromt, Schutzhauben RAL 1023, Gitterroste verzinkt",
+}
+MACHINE = [("MAIN FRAME", ""), ("HYDRAULIC CYLINDER.ROD", ""), ("HYDRAULIC CYLINDER.BARREL", ""),
+           ("MOTOR GUARD", ""), ("GRATING 30x3", ""), ("Rooster 1000x800", ""), ("ISO 4017 M16 x 50", ""),
+           ("BOOM", "BOOM.ASM"), ("BOOM.PIN", "BOOM.ASM"), ("Part47", "FRAME.ASM")]
+
+
+def parts(rows=MACHINE, colour=""):
+    return [L.Part(n, n, a, "", colour) for n, a in rows]
+
+
+def said(text, rows=MACHINE):
+    got = L.plan(text, parts(rows))
+    return {k: (ln.material, ln.colour) for ln in got.lines for k in ln.keys}, got.problems
+
+
+@pytest.mark.parametrize("lang", SENTENCE)
+def test_the_example_sentence_in_three_languages(lang):
+    got, problems = said(SENTENCE[lang])
+    assert got == {"MAIN FRAME": ("", "RAL 5010"), "Part47": ("", "RAL 5010"),
+                   "BOOM": ("", "RAL 5010"),          # the app knows a boom as a welded frame
+                   "HYDRAULIC CYLINDER.ROD": ("chrome", ""), "HYDRAULIC CYLINDER.BARREL": ("chrome", ""),
+                   "MOTOR GUARD": ("", "RAL 1023"), "GRATING 30x3": ("galvanized", ""),
+                   "Rooster 1000x800": ("galvanized", "")}
+    assert problems == []
+
+
+def test_a_part_word_nothing_answers_to_is_said():
+    got, problems = said("guards RAL 1023, sails white", [("BASE", "")])
+    assert got == {}
+    assert len(problems) == 2 and all("no part is called that" in p for p in problems)
+
+
+@pytest.mark.parametrize("text, words", [
+    ("not the guards yellow", "not understood"),
+    ("boom", "no colour or material"),
+    ("yellow", "which parts"),
+    ("RAL 9999 boom", "not a RAL"),
+    ("stainless boom black", "its own colour"),
+    ("shiny boom red", "not understood: shiny"),
+])
+def test_what_is_not_certain_is_said(text, words):
+    _got, problems = said(text)
+    assert any(words in p for p in problems), problems
+
+
+def test_two_looks_joined_by_and_are_two_pieces():
+    got, problems = said("yellow boom and black guards")
+    assert got["BOOM"] == ("", "RAL 1023") and got["MOTOR GUARD"] == ("", "RAL 9005") and problems == []
+
+
+def test_one_look_for_two_part_words():
+    got, _ = said("RAL 1003 boom and guards")
+    assert got["BOOM"] == got["MOTOR GUARD"] == ("", "RAL 1003")
+    assert "BOOM.PIN" not in got                       # a pin is not the boom
+
+
+def test_bolts_only_when_named_and_rods_stay_chrome_under_a_colour():
+    got, problems = said("everything black")
+    assert "ISO 4017 M16 x 50" not in got and "HYDRAULIC CYLINDER.ROD" not in got
+    assert any("piston rods are left" in p for p in problems)
+    got, _ = said("bolts galvanised")
+    assert got == {"ISO 4017 M16 x 50": ("galvanized", "")}
+    got, problems = said("cylinder rods chrome, cylinders black")
+    assert got["HYDRAULIC CYLINDER.ROD"] == ("chrome", "")
+    assert got["HYDRAULIC CYLINDER.BARREL"] == ("", "RAL 9005") and problems == []
+
+
+def test_a_cylinders_pins_bushings_and_mounts_are_not_the_cylinder():
+    rows = [("PIN OF MAIN CYLINDER", ""), ("BUSHING 3 OF MAIN CYLINDER", ""), ("MAIN CYLINDER MOUNT", ""),
+            ("BARREL OF MAIN CYLINDER", ""), ("ROD OF MAIN CYLINDER", "")]
+    got, _ = said("cylinders chrome", rows)
+    assert set(got) == {"BARREL OF MAIN CYLINDER", "ROD OF MAIN CYLINDER"}
+
+
+def test_the_cad_paint_picks_the_parts():
+    rows = [L.Part("a", "Part1", colour="#2874B2"), L.Part("b", "Part2", colour="#C1121C")]
+    got = L.plan("blue parts stainless", rows)
+    assert [ln.keys for ln in got.lines] == [["a"]] and got.problems == []
+
+
+def test_parts_matched_by_their_sub_assembly_are_counted():
+    got = L.plan("frame RAL 5010", parts([("Part47", "FRAME.ASM"), ("MAIN FRAME", "")]))
+    assert got.lines[0].by_assembly == 1
+
+
+def test_a_colour_keeps_a_plastic_plastic_and_a_material_keeps_the_colour():
+    line = L.Line("x", [], "", "RAL 5010")
+    assert L.merge(line, "plastic_matte", "#000000") == ("plastic_matte", "RAL 5010")
+    assert L.merge(line, "steel_plate", "") == ("paint_satin", "RAL 5010")
+    assert L.merge(L.Line("x", [], "powder_coat"), "paint_satin", "RAL 1023") == ("powder_coat", "RAL 1023")
+    assert L.merge(L.Line("x", [], "chrome"), "paint_satin", "RAL 1023") == ("chrome", "")
+
+
+# ---- in the app ---------------------------------------------------------------------------------------------------------
+
+bpy = pytest.importorskip("bpy")
+
+
+@pytest.fixture(scope="module")
+def app(tmp_path_factory):
+    import addon_utils
+
+    import fresing_render
+    os.environ["FRESING_LOOK_WORDS_STORE"] = str(tmp_path_factory.mktemp("words") / "words.json")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+    del os.environ["FRESING_LOOK_WORDS_STORE"]
+
+
+def crane(words=None):
+    import addon_utils
+
+    from fresing_render.blender import import_settings as IS
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    IS.PENDING.clear()
+    if words:
+        IS.PENDING[IS.path_key(CRANE)] = dict(IS.defaults(), words=words)
+    assert bpy.ops.fresing.import_step(filepath=CRANE, quality="draft") == {"FINISHED"}
+    return bpy.context.scene
+
+
+def look_of(scene, name):
+    from fresing_render.blender import build
+    ob = next(o for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == name)
+    g = scene.fresing.groups[ob[build.PROP_GROUP]]
+    return g.material, g.color
+
+
+def test_apply_in_3_looks_gives_the_parts_their_looks_and_keeps_them(app):
+    from fresing_render.blender import logic, ops_looks_words as W
+    scene = crane()
+    before = look_of(scene, "BASE")
+    wm = bpy.context.window_manager
+    wm.fresing_look_words = "frame RAL 5010, cylinders chrome, gratings galvanised"
+    assert W.STATE["text"] == wm.fresing_look_words and len(W.STATE["lines"]) == 2
+    assert W.STATE["problems"] == ["gratings galvanised: no part is called that"]
+    assert bpy.ops.fresing.looks_words_apply() == {"FINISHED"}
+    assert look_of(scene, "BOOM") == ("paint_satin", "RAL 5010")
+    assert look_of(scene, "PEDESTAL") == ("paint_satin", "RAL 5010")
+    assert look_of(scene, "HYDRAULIC CYLINDER.ROD")[0] == "chrome"
+    assert look_of(scene, "BASE") == before
+    logic.apply_rules(scene)                            # a re-sort keeps them
+    assert look_of(scene, "BOOM") == ("paint_satin", "RAL 5010")
+    assert W.last_words().startswith("frame RAL 5010")
+    wm.fresing_look_words = ""
+    assert bpy.ops.fresing.looks_words_last() == {"FINISHED"}
+    assert wm.fresing_look_words.startswith("frame RAL 5010")
+
+
+def test_words_typed_at_the_import_reach_the_model(app):
+    from fresing_render.blender import ops_looks_words as W
+    scene = crane("boom and pedestal yellow, hoses black")
+    assert look_of(scene, "BOOM") == ("paint_satin", "RAL 1023")
+    assert "Looks from your words" in scene.fresing.last_message
+    assert "hoses black: no part is called that" in scene.fresing.last_message
+    assert W.take_notice() == ""
+
+
+def test_an_import_without_words_changes_nothing(app):
+    scene = crane()
+    assert "from your words" not in scene.fresing.last_message

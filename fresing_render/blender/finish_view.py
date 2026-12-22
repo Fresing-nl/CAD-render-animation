@@ -99,14 +99,17 @@ def picture(scene) -> FL.Picture | None:
         return FL.picture(fin, size, part, logo_wh=lw)
     fin.label_px = callouts.C.font_px(size[1], s.callout_size)
     draws = _labels(scene, size, a, fin)
-    text = ""
+    text, lift = "", ()
+    if a is not None and s.anim_baked == a.name:            # task 0613d: a lift's shares at this frame
+        from . import video_lift
+        lift = video_lift.view_items(fin, size, video_lift.now(scene, a), lw)
     if a is not None and s.anim_baked == a.name and (fin.captions_on or fin.title_on):
         from . import animation, video
         fps = max(1, int(a.fps))
         body = animation.frame_of(a, animation.length_seconds(a))
         pl = brand.plan(fin, body, fps, video.captions_of(a, scene))
         text, _al = FL.caption_at(pl.captions, pl.title_frames + scene.frame_current)
-    return FL.picture(fin, size, "BODY", draws, text, logo_wh=lw)
+    return FL.picture(fin, size, "BODY", draws, text, logo_wh=lw, lift=lift)
 
 
 # ---------------------------------------------------------------------------
