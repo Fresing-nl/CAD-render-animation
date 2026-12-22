@@ -130,6 +130,43 @@
 3. From the evening of 22 Dec: a fault in a test on `main` itself kept sending finished tasks back (0832). When the same test fails in two trains with different tasks on board, say "looks like main or the test, not the tasks" and put the tasks back in front instead of sending them away.
 4. Prove it on made-up runs and one dry step.
 
+## Report 0835j (22 Dec 2026)
+
+**What changed** (`tools/merge_train.py`, `.github/workflows/merge-train.yml`; nothing in the app: no version, no
+`changes/` file, no guide text):
+- **`main` moved while the train took its claim or landed:** the step tries again at once (4 pushes, up to 3 builds, a
+  few seconds between). Only the task list moved = the same train is claimed on top of it, not built again. A step that
+  still got nowhere, could not reach GitHub or hit an error starts the next one itself, at most 5 in a row.
+- **A piece GitHub stopped at its 15 minutes** is named with the test it was in and run once more; the train is not
+  halved for it. Stopped in two different places = no task is blamed.
+- **The same test failed on trains with no task in common:** "looks like main or the test, not the tasks"; the tasks
+  wait again in front. Again with them, and other trains since the last landing too: **NO NEW TRAIN** until `main` has
+  new code or somebody presses Run workflow.
+- Found on the way and fixed: `--no-start` (task 0792) was read but never used; a waiting task whose run GitHub no
+  longer has held the whole line without a word (now it goes back); a train branch GitHub refuses made the train go
+  round for ever (now: three times, then an hour's wait).
+
+**Independent tester (one subagent):** 10 faults reproduced, 10 attacks held. The serious ones: with more than five tests
+broken on `main`, after one stop, or for a test that hangs, finished tasks were still sent away one by one. All ten
+are fixed; its 23 tests are in `tests/test_merge_train_breaker_0835j.py`, with 250 made-up evenings of trains.
+
+**Tested:** 160 train tests on the web machine (56 new) and 195 of the CI tools. Finding 26: the causes read in the logs
+of the three red steps (51017542879, 51060680281, 51163750157). Finding 27: the real run 51093092055 is now read as
+"Linux - test suite 58 stopped at its 15 minutes … in tests/test_review_motions.py", no test blamed.
+**Dry step:** on the web machine with this code against the real repository, the push left out: a train of the four tasks
+then waiting (0835c, 0835b, 0835a, 0803a) built in 24 s. Not through GitHub: a dry run there uses `main`'s code, not a branch's.
+
+**GitHub runs:** one, green at the first try: 51192412418 (18.9 min, 172 jobs).
+
+**Model:** Opus · effort High – right: the first version passed all its own tests and still had the ten faults.
+
+**Open:**
+- "The train starts its own next step" uses the GitHub App's key; that call is tested with a stand-in only. First real
+  proof: the next lost race after this has landed (the step's page then says "started by the train itself").
+- Older trains' lines in "Left the train" do not say who was on board, so they count for nothing: the comparison
+  starts with the first red train after this lands.
+- A press on Run workflow is lost when GitHub fails while the stop is being taken off: press again.
+
 # 0835k – Small ones
 
 **Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** 29 (rest) · **Waits:** c, d, f, i and 0798 merged
