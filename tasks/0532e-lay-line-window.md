@@ -1,6 +1,6 @@
 # 0532e – Cable-lay L5: the "Lay line" window – name the stations in order, the cable follows
 
-**Who:** worker · **Status:** running – pictures wait for a look (21 Dec 2026) · **Branch:** `claude/lucid-euler-thr021`
+**Who:** worker · **Status:** done (21 Dec 2026), queued for the merge train · **Branch:** `claude/lucid-euler-thr021`
 **Started by:** lead, 15 Dec 2026 (study 0532 route C; brought forward by the owner 14 Dec, 0665 choice 1 ★ (a); 0715 has merged) · **Model:** Opus · effort High
 (TASKS.md's old row said Medium; a new window with picks in the view is High)
 **Area (files you own):** new `core/lay_list.py`, `blender/lay_window.py`, `blender/ops_lay_window.py`, `blender/ui_lay_window.py`; one button in `blender/ui_paths.py`; one line each in
@@ -84,10 +84,30 @@ Without a carousel, without tensioners, or with tensioners not on one line, Find
 
 ## Report (filled in by the chat that did the task)
 
-_So far (21 Dec 2026), web machine, 4 cores:_
-- **Real app, real clicks (`tools/ui_test_lay_window.py`, 23 of 23):** empty window -> Find stations -> Into the sea -> Make the cable: one cable from the carousel to the seabed, 119.50 m (the list said 119.5 m before Make; not compared with a cable clicked by hand into the sea). The route over the deck: 25.777 m from the list, 25.777 m from the nine clicks.
-- **0715's four refusals** each mark the right two rows (`tests/test_lay_window.py`); a missing tensioner or roller is one button in the sentence.
-- **Stress model with the line beside it (11,807 objects):** opening 0.2 ms empty, 0.07 s on a made cable; one row removed 0.34 s, one row added 0.36 s (0.54 / 0.58 s before `_parts_near` and one map of the file per check); Find stations 0.43 s (1.84 s before).
-- **Nothing new saved.**
-- **Left to do after the pictures are approved:** guide section + picture, guide question, function entry, tour stop, PC-check line, search words, `changes/0532e.md`, the `[full run]`, claim, merge.
-- **Open point:** Make the cable takes ~10 s on that stress project (1.2 s on the test line alone); not looked into.
+_Done 21 Dec 2026, Opus · High. Everything below was measured on the web machine (4 cores, no graphics card)._
+
+**What the owner gets:** 4 Motion > Cables and paths > **Lay line…**: a window with the line's stations in a list. Find stations, Pick in the view, From the list…, Into the sea, Make / Update the cable (one undo step). A fault marks the two rows it lies between; a missing station is one button.
+
+- **Pictures approved by the owner** (21 Dec) with one change, made: a row that bends tighter than allowed gives a **warning sign** in the sentence, not the green tick; the rows are red under "Bends it to". New pictures in `tasks/img/0532e_*` and the guide.
+- **Real app, real clicks** (`tools/ui_test_lay_window.py`): 23 of 23, run again after that change. One cable from the carousel to the seabed, 119.50 m (as the list said before Make; not compared with a cable clicked by hand into the sea). Over the deck: 25.777 m from the list and from the nine clicks.
+- **0715's four refusals** each mark the right two rows (`tests/test_lay_window.py`, 34 tests; `tests/test_lay_list.py`, 18).
+- **Stress model with the line beside it (11,807 objects):** opening 0.2 ms empty, 0.07 s on a made cable; a row removed 0.34 s, added 0.36 s; Find stations 0.43 s.
+- **Nothing new saved** (`fields.json` unchanged).
+- **Around it:** guide section "The Lay line window" with two pictures, two search questions, function entry, `changes/0532e.md`, PC-check line `motion.lay_window` (5.2 s), tour stop `lay_window`.
+
+**Differs from the brief**
+- The tour stop is in the `lay` set, not the sea cable's: that test model has no carousel and no tensioners.
+- Speed-only changes outside the area: `paths._parts_near` reads all boxes in one go, `paths._cable_words` is kept, `tree_maps.operation(reads=True)`.
+
+**Open points**
+- Make the cable takes ~10 s on the stress project (1–2 s on the test line alone); not looked into.
+- The Pull column shows "–" until the cable is made.
+- No lesson step: the lay line's lesson still teaches the clicks.
+- No second person tried to break it here; the second AI's review after the merge is the check.
+- The plan stands at its ceiling of 152 jobs: the next new test file needs the times recorded again.
+
+**Runs:** two lane runs while building (green) and one `[full run]`, 50926948024: green at the third attempt. Only the real-app test `switch` was red ("the pill is drawn", 21/23), twice. It is not this task: plain `main` fails the same way on the web machine, 1 of 6 runs; `switch` ran first in its piece, so what shares the piece does not matter. For task 0791: the top bar is not redrawn within the 1 s the test waits after the setting goes on.
+
+**For the merge:** the branch conflicts with `main` (after 0.2.615) in one file, the written list `tests/data/tour_dump_0585d3.json`. If the train sends it back: merge `main`, `python tests/test_tour_split.py --write` (also `test_functions_split.py`, `test_pccheck_split.py`), `[full run]`, queue again – or 0792 does it.
+
+**Model and effort:** Opus · High was right (new window, picks in the view, speed on a big model).
