@@ -1,7 +1,7 @@
 """Task 0735: the lifting gear on the web 3D page.
 
 What hangs between hook and load – shackles, slings and chains, a sling round a part, spreaders, own gear, the box loads
-and crane mats – goes on the page and moves with it. Five lifts (``lifting_page_scenes``) are compared with Blender at
+and crane mats – goes on the page and moves with it. Six lifts (``lifting_page_scenes``) are compared with Blender at
 five places of their slider: every page point of every piece within 1 mm, in the Python twin of the page and in a real
 browser; the looks, what is hidden, an exploded view, a built animation with its Film, two lifts in one
 project, the level of detail of a sling and the travel check."""
@@ -100,6 +100,7 @@ def test_every_piece_is_on_the_page_once_with_its_name(lift):
     assert not [n for n in names if n.startswith("FR ")]
     kinds = {"points": ("Shackle", "Sling", "Master link"), "wraps": ("Wrap",),
              "wraps_spreader": ("Wrap", "Spreader", "Sling", "Master link"),
+             "wraps_across": ("Wrap", "Spreader", "Sling", "Master link"),
              "own": ("Load box", "Shackle", "Sling", "Master link", "Spreader"),
              "two_cranes": ("Load box", "Multi spreader")}[lift["what"]]
     assert {k for k in kinds if any(n.startswith(k) for n in names)} == set(kinds)

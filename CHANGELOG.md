@@ -5,6 +5,24 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.620 – 22 Dec 2026 – One sling under a part, its two ends on two padeyes (task 0655e)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a round or web sling round a part can now go up to **two padeyes of the
+  spreader**, one end each. Select the end on the canvas and press **Hitch > 2 padeyes**; Choke or Basket brings it back
+  to one.
+- **Put on the load** hangs the part level in the sling and shows what each end pulls. Friction holds the sling where it
+  lies; when it cannot, the sling slides round the part until it does, and the words say how far.
+- The words warn when the ends run more than 5° off the plumb, when one sling alone holds a long part, and when the part
+  would roll over in it.
+- Lifting gear sets you made before open as they were.
+
+## 0.2.619 – 22 Dec 2026 – Water on the ground: ponds, rivers and lakes (task 0631d)
+
+- **Surroundings maker > Outdoor > 7 Water**: draw a **pond** (click its outline), draw a **river** (click along its way, Enter) or fill a **lake** (one click in a hollow). Change the level, depth and width of each; Ctrl+Z takes it back.
+- The water has small waves and a darker, wet strip of ground round it; with a sea background the strip runs up the beach.
+- A river never runs uphill: where you draw it over a hill its channel cuts through, and the step says where.
+- Test tour: the new set "Water on the ground". User guide: 5 Scene & Render > Surroundings maker.
+
 ## 0.2.618 – 22 Dec 2026 – Trying a value before it counts (groundwork) (task 0777)
 
 - Groundwork for the motion review (nothing new to click yet – the review card comes with a later update): a value

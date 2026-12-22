@@ -71,6 +71,8 @@ BY_PROP = {
         "FADE_IN": "animation.fade", "SEQUENCE": "animation.sequence", "CAD": "animation.back_to_cad",
         "WEATHER": "animation.weather_step", "VESSEL": "animation.vessel_step",
         "LEAD": "animation.lead_motion_step"},
+    ("fresing.water_draw", "kind"): {"POND": "scene.water_pond", "RIVER": "scene.water_river",
+                                     "LAKE": "scene.water_lake"},                                  # task 0631d
     ("fresing.queue_add", "kind"): {"STILL": "queue.still", "ANIMATION": "queue.video", "TEST": "queue.time_test"},
 }
 # Buttons no function names that still count for one (the section's main button does the function's work).

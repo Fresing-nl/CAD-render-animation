@@ -1,0 +1,205 @@
+{
+ "machine": "web machine, 4 cores, no graphics card, 22 Dec 2026; processor version",
+ "known": [
+  {
+   "case": "closed box, a wheel driven round at 8.5 m/s, 4 s",
+   "water_m3": 16.384,
+   "worst_change_share": 5.6298301118892204e-08,
+   "drops": 5666,
+   "min_depth": 0.09698571264743805,
+   "finite": true,
+   "s": 13.9
+  },
+  {
+   "case": "dam break on a dry bed (Ritter)",
+   "mean_error_mm": 3.3805922821176604,
+   "depth_at_dam": 0.13527362048625946,
+   "theory_at_dam": 0.13333333333333333,
+   "s": 0.3
+  },
+  {
+   "case": "towed body 2.0 m long at 2.0 m/s, 4.0 m deep",
+   "depth_froude": 0.32,
+   "angle": 22.40597375725028,
+   "theory": 19.47,
+   "s": 26.2
+  },
+  {
+   "case": "towed body 1.0 m long at 3.0 m/s, 0.3 m deep",
+   "depth_froude": 1.75,
+   "angle": 37.92107839538775,
+   "theory": 34.87857428272493,
+   "s": 12.0
+  },
+  {
+   "case": "towed body 1.0 m long at 4.5 m/s, 0.3 m deep",
+   "depth_froude": 2.62,
+   "angle": 24.39879134170496,
+   "theory": 22.409650322801316,
+   "s": 12.5
+  },
+  {
+   "case": "pile 0.8 m in 1.2 m/s, 0.6 m deep, cells 10 cm",
+   "rise_mm": 91.76138305664062,
+   "stagnation_mm": 73.39449541284402,
+   "behind_mm": -42.55710220336914,
+   "swing": 0.07850475609302521,
+   "strouhal": 0.07031250000000001,
+   "s": 9.4
+  },
+  {
+   "case": "pile 0.8 m in 1.2 m/s, 0.6 m deep, cells 5 cm",
+   "rise_mm": 94.44894409179688,
+   "stagnation_mm": 73.39449541284402,
+   "behind_mm": -48.4271240234375,
+   "swing": 0.1886165887117386,
+   "strouhal": 0.1171875,
+   "s": 39.7
+  },
+  {
+   "case": "pile 0.8 m in 2.0 m/s, 0.6 m deep, cells 5 cm",
+   "rise_mm": 249.56642150878906,
+   "stagnation_mm": 203.8735983690112,
+   "behind_mm": -207.81370544433594,
+   "swing": 0.9191110730171204,
+   "strouhal": 0.19453125000000002,
+   "s": 40.1
+  },
+  {
+   "case": "pile 0.8 m in 0.6 m/s, 0.6 m deep, cells 5 cm",
+   "rise_mm": 23.823144912719727,
+   "stagnation_mm": 18.348623853211006,
+   "behind_mm": -16.972763061523438,
+   "swing": 0.062273334711790085,
+   "strouhal": 0.1171875,
+   "s": 31.9
+  }
+ ],
+ "fording": [
+  {
+   "depth_cm": 10.0,
+   "speed": 1.5,
+   "v2_2g_cm": 11.5,
+   "bow_wave_cm": 15.1,
+   "hollow_behind_cm": -12.0,
+   "drops": 0,
+   "steps": 5
+  },
+  {
+   "depth_cm": 10.0,
+   "speed": 3.0,
+   "v2_2g_cm": 45.9,
+   "bow_wave_cm": 30.5,
+   "hollow_behind_cm": -8.9,
+   "drops": 1324,
+   "steps": 8
+  },
+  {
+   "depth_cm": 10.0,
+   "speed": 6.0,
+   "v2_2g_cm": 183.5,
+   "bow_wave_cm": 8.0,
+   "hollow_behind_cm": -7.9,
+   "drops": 5763,
+   "steps": 16
+  },
+  {
+   "depth_cm": 30.0,
+   "speed": 1.5,
+   "v2_2g_cm": 11.5,
+   "bow_wave_cm": 20.6,
+   "hollow_behind_cm": -34.4,
+   "drops": 40,
+   "steps": 7
+  },
+  {
+   "depth_cm": 30.0,
+   "speed": 3.0,
+   "v2_2g_cm": 45.9,
+   "bow_wave_cm": 40.4,
+   "hollow_behind_cm": -33.1,
+   "drops": 918,
+   "steps": 8
+  },
+  {
+   "depth_cm": 30.0,
+   "speed": 6.0,
+   "v2_2g_cm": 183.5,
+   "bow_wave_cm": 38.7,
+   "hollow_behind_cm": -29.9,
+   "drops": 5718,
+   "steps": 16
+  },
+  {
+   "depth_cm": 60.0,
+   "speed": 1.5,
+   "v2_2g_cm": 11.5,
+   "bow_wave_cm": 29.6,
+   "hollow_behind_cm": -59.5,
+   "drops": 289,
+   "steps": 9
+  },
+  {
+   "depth_cm": 60.0,
+   "speed": 3.0,
+   "v2_2g_cm": 45.9,
+   "bow_wave_cm": 47.3,
+   "hollow_behind_cm": -63.6,
+   "drops": 559,
+   "steps": 9
+  },
+  {
+   "depth_cm": 60.0,
+   "speed": 6.0,
+   "v2_2g_cm": 183.5,
+   "bow_wave_cm": 48.2,
+   "hollow_behind_cm": -60.6,
+   "drops": 5694,
+   "steps": 16
+  }
+ ],
+ "lower": [
+  {
+   "case": "hook block",
+   "up_cm": 2.7,
+   "down_cm": -2.0,
+   "at_end_cm": 0.42
+  },
+  {
+   "case": "cable 10 cm at 5 cm cells",
+   "largest_cm": 34.9
+  }
+ ],
+ "seam": {
+  "rock": {
+   "jump_mm": 0,
+   "first_4_cells_mm": 15.9
+  },
+  "carrier": {
+   "jump_mm": 0,
+   "first_4_cells_mm": 0.45
+  }
+ },
+ "split": {
+  "10 cm": {
+   "cells": [
+    125,
+    105
+   ],
+   "frame_ms": 23.5,
+   "run_ms": 15.6,
+   "surface_ms": 3.0,
+   "kept_mb": 0.5
+  },
+  "5 cm": {
+   "cells": [
+    250,
+    210
+   ],
+   "frame_ms": 136.7,
+   "run_ms": 108.1,
+   "surface_ms": 12.7,
+   "kept_mb": 2.02
+  }
+ }
+}

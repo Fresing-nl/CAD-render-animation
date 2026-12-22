@@ -63,6 +63,15 @@ def wraps_spreader(step):
     return sc, ld, add_slider(sc, c)
 
 
+def wraps_across(step):
+    """The box beam in one web sling whose two ends hang on the two padeyes of an SB-10 (task 0655e)."""
+    from fresing_render.blender.tour_sets import lifting_wrap_across as TA
+    sc = T._new(step)
+    c = T._crane(sc, at=(-5.0, 7.6, 0.0))
+    ld, _put = TA.set_up_example(sc, c)
+    return sc, ld, add_slider(sc, c)
+
+
 def own(tmp=None):
     """A box under the invented yoke kept from Make lifting gear (its own model)."""
     _BL, RG, _RP = T._mods()
@@ -95,7 +104,8 @@ def make_step(folder) -> str:
     return out
 
 
-MAKERS = {"points": points, "wraps": wraps, "wraps_spreader": wraps_spreader, "own": own, "two_cranes": two_cranes}
+MAKERS = {"points": points, "wraps": wraps, "wraps_spreader": wraps_spreader,
+          "wraps_across": wraps_across, "own": own, "two_cranes": two_cranes}
 
 
 def set_slider(sc, name, pct: float) -> None:
