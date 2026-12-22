@@ -194,7 +194,7 @@ def test_which_lamps_light_the_ground():
     for s in ("NORMAL", "ALL"):
         rs = [r for r in L.real_lights(ps, s) if r.kind == "dipped"]
         near = L.KINDS["dipped"].beam.near[0]
-        assert sum(r.beam.candela * r.power for r in rs) == pytest.approx(2 * 26000 * (1 + near))
+        assert sum(r.beam.candela * r.power for r in rs) == pytest.approx(2 * L.KINDS["dipped"].beam.candela * (1 + near))
 
 
 @pytest.mark.parametrize("kind", ["dipped", "tail", "masthead", "beacon", "reflector_red", "window"])

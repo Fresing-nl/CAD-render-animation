@@ -208,10 +208,13 @@ class Kind:
 
 _K = (
     # -- road: UN Regulation 48; the paragraph of each kind
+    # (a dipped beam is a bright flat core + a weak, higher part for the road just in front, both about as wide: Cycles'
+    #  light tree puts the two in one group with the light of the first and the width of the widest – a second part 50
+    #  degrees wide drew nearly all samples beside the vehicle, and the indicators' light there came out as grain)
     Kind("dipped", "Dipped beam", "low", WHITE, "R48 6.2", rank=1, glow=0.9, bright=5.0, facing=5.0,
-         beam=Beam(26000, 28.0, 2.7, -2.4, 1.0, 0.03, (0.115, 50.0, 9.0, -4.0))),      # its edge: CUT_OFF below
+         beam=Beam(45000, 22.0, 2.7, -2.45, 1.0, 0.03, (0.013, 25.0, 14.0, -8.0))),      # its edge: CUT_OFF below
     Kind("main", "Main beam", "high", WHITE, "R48 6.1", rank=1, glow=1.1, bright=7.0, facing=9.0,
-         beam=Beam(45000, 12.0, 5.0, -0.8, 0.7, 0.045)),
+         beam=Beam(75000, 12.0, 5.0, -0.8, 0.7, 0.045)),
     Kind("front_fog", "Front fog lamp", "fogf", WHITE, "R48 6.3", rank=2, glow=0.5, bright=3.5, facing=4.0,
          beam=Beam(3500, 50.0, 5.0, -6.0, 0.25, 0.04)),
     Kind("daytime", "Daytime running lamp", "drl", (0.97, 0.985, 1.0), "R48 6.19", glow=0.45, bright=4.5, facing=1.5),
