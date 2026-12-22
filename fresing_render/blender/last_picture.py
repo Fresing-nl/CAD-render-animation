@@ -21,7 +21,7 @@ import time
 
 import bpy
 from bpy.app.handlers import persistent
-from bpy.props import StringProperty
+from bpy.props import BoolProperty, EnumProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper
 
 LAST: dict = {}              # scene session_uid -> {"state", "path", "why", "note", "recipe", "final", "count"}
@@ -140,11 +140,9 @@ def words(scene) -> tuple:
 
 
 def reason(exc) -> str:
-    """Why a save failed, in a few words ("Permission denied")."""
-    if isinstance(exc, OSError) and exc.strerror:
-        return exc.strerror
-    text = " ".join(str(exc).split())
-    return text[len("Error: "):] if text.startswith("Error: ") else (text or type(exc).__name__)
+    """Why a save failed, in a few plain words ("the disk is full")."""
+    from ..core import picture_file
+    return picture_file.words(exc)
 
 
 def log(text: str) -> None:
@@ -207,15 +205,23 @@ def folders_line(scene) -> str:
 
 class FRESING_OT_save_picture(bpy.types.Operator, ExportHelper):
     """Saves the rendered picture that is still in memory: pick a folder and a name. It gets its logo, labels and
-    background as the normal save gives them. It is there until the next render, or until the project is closed"""
+    background as the normal save gives them. A picture of that name that is there already is only replaced when you say
+    so. It is there until the next render, or until the project is closed"""
 
     bl_idname = "fresing.save_picture"
     fr_client_view = "saves a rendered picture to a file – changes nothing in the model"
     bl_label = "Save picture"
 
     filename_ext = ".png"
-    check_extension = None                               # the ending is the picture's own (``_ending``)
+    check_extension = None                               # the ending is the picture's own (``_named``)
+    fr_form = "popup"                                    # one question: that name is there – Keep both / Replace it (0835b)
     filter_glob: StringProperty(default="*.png;*.jpg", options={"HIDDEN"})
+    ask: BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
+    over: EnumProperty(name="That name is there already", options={"SKIP_SAVE"}, default="ASK", items=[
+        ("ASK", "Ask", "Nothing is written over a picture without asking"),
+        ("KEEP", "Keep both", "The older picture stays; this one gets the next free number behind its name"),
+        ("REPLACE", "Replace it", "The older picture goes, once the new one is written whole")],
+        description="What happens to the older picture of that name")
 
     @classmethod
     def poll(cls, context):
@@ -237,6 +243,9 @@ class FRESING_OT_save_picture(bpy.types.Operator, ExportHelper):
 
     def invoke(self, context, event):
         from . import render
+        if self.ask:
+            return context.window_manager.invoke_props_dialog(
+                self, width=420, title=f"{os.path.basename(self.filepath)} is there already", confirm_text="Save")
         scene = context.scene
         rcp, final = self._recipe(scene)
         if not final:
@@ -250,32 +259,75 @@ class FRESING_OT_save_picture(bpy.types.Operator, ExportHelper):
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
 
-    def check(self, _context):
-        return False
+    @staticmethod
+    def _named(filepath: str, rcp: dict) -> str:
+        """The typed name with the picture's own ending ('' without a name)."""
+        from . import render
+        base, ext = os.path.splitext(filepath)
+        if not os.path.basename(base):
+            return ""
+        return (base if ext.lower() in (".png", ".jpg", ".jpeg") else base + ext) + render.ending(rcp)
+
+    def check(self, context):
+        """The ending is added while the file window is open: it then shows (red) that the name is there already."""
+        named = self._named(self.filepath, self._recipe(context.scene)[0])
+        if not named or named == self.filepath:
+            return False
+        self.filepath = named
+        return True
+
+    def draw(self, context):
+        if not self.ask:                                 # (the file window's side)
+            return
+        from . import render
+        col = self.layout.column()
+        col.label(text=f"In {os.path.basename(os.path.dirname(self.filepath)) or os.path.dirname(self.filepath)}", icon="FILE_FOLDER")
+        col.prop_enum(self, "over", "KEEP", text=f"Keep both: save as {os.path.basename(render.free_name(self.filepath))}")
+        col.prop_enum(self, "over", "REPLACE")
+
+    def _question(self, context, out: str) -> set:
+        """``out`` is there already: ask. The file window is just closing, so the question opens from a timer."""
+        name = os.path.basename(out)
+        if bpy.app.background or context.window is None:
+            self.report({"WARNING"}, f"Not saved: {name} is there already. Pick another name")
+            return {"CANCELLED"}
+        window = context.window.as_pointer()
+
+        def show():
+            from . import ops_setup
+            wins = bpy.context.window_manager.windows
+            win = next((w for w in wins if w.as_pointer() == window), None) or ops_setup.main_view(bpy.context)[0]
+            with bpy.context.temp_override(window=win):
+                if bpy.ops.fresing.save_picture.poll():
+                    bpy.ops.fresing.save_picture("INVOKE_DEFAULT", filepath=out, ask=True, over="KEEP")
+        bpy.app.timers.register(show, first_interval=0.2)
+        return {"CANCELLED"}
 
     def execute(self, context):
         from . import render
         scene = context.scene
         rcp, _final = self._recipe(scene)
-        base, ext = os.path.splitext(bpy.path.abspath(self.filepath))
-        if not os.path.basename(base):
+        out = self._named(bpy.path.abspath(self.filepath), rcp)
+        if not out:
             self.report({"WARNING"}, "Type a name for the picture first")
             return {"CANCELLED"}
-        if ext.lower() not in (".png", ".jpg", ".jpeg"):
-            base += ext
-        out = base + render.ending(rcp)
+        if self.over == "ASK" and os.path.lexists(out):
+            return self._question(context, out)
         try:
             os.makedirs(os.path.dirname(out), exist_ok=True)
-            render.write_picture(scene, rcp, out)
+            path_ = render.write_picture(scene, rcp, out, replace=self.over == "REPLACE")
         except Exception as exc:  # noqa: BLE001 - any refusal: said, and the picture stays in memory
             log(f"Save picture… to {out} failed: {exc!r}")
             self.report({"ERROR"}, f"Not saved: {reason(exc)}. Pick another folder")
             return {"CANCELLED"}
-        scene.fresing.last_render = out
-        text = render.saved_note(out)
+        scene.fresing.last_render = path_
+        text = render.saved_note(path_)
+        if self.over == "REPLACE" and path_ != out:      # Windows does not replace a file another program holds
+            text = (f"Saved as {os.path.basename(path_)}: {os.path.basename(out)} could not be replaced (open in another "
+                    "program, or write-protected) and is as it was")
         scene["fr_render_note"] = text
-        ended(scene, "saved", text, path=out)
-        log(f"saved by hand: {out}")
+        ended(scene, "saved", text, path=path_)
+        log(f"saved by hand: {path_}")
         self.report({"INFO"}, text)
         from . import ops_main
         ops_main._redraw()

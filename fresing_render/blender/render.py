@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import errno
 import functools
 import os
 import re
+import shutil
 import sys
+import tempfile
 import time
 
 import bpy
 import numpy as np
 
-from ..core import gpu_choice, presets
+from ..core import gpu_choice, picture_file, presets
 from ..core import render_time
 
 QUALITY = {
@@ -332,14 +335,7 @@ def view_output_path(scene, s, when: float | None = None, quality: str | None = 
     return free_name(os.path.join(folder, base + ext))
 
 
-def free_name(path: str) -> str:
-    """``path``, or the first ``_002``, ``_003`` … that is not there yet: never over an earlier picture."""
-    base, ext = os.path.splitext(path)
-    n = 2
-    while os.path.exists(path):
-        path = f"{base}_{n:03d}{ext}"
-        n += 1
-    return path
+free_name = picture_file.free_name           # ``path``, or the first ``_002`` … that is not there yet
 
 
 def output_path(scene, s, suffix: str = "", finished: bool = False) -> str:
@@ -362,9 +358,12 @@ def _composite_over_color(png_path: str, color_srgb, out_path: str, file_type: s
     as data so Blender does not convert it, and written back as display values.
     """
     img = bpy.data.images.load(png_path, check_existing=False)
+    res = None
     try:
         img.colorspace_settings.is_data = True
         w, h = img.size
+        if not w or not h:                               # (a full disk cut it off: Blender loads it without a word)
+            raise picture_file.Broken("the rendered picture is cut off")
         px = np.empty(w * h * 4, dtype=np.float32)
         img.pixels.foreach_get(px)
         px = px.reshape(h, w, 4)
@@ -378,8 +377,9 @@ def _composite_over_color(png_path: str, color_srgb, out_path: str, file_type: s
         res.filepath_raw = out_path
         res.file_format = "JPEG" if file_type == "JPEG" else "PNG"
         res.save()
-        bpy.data.images.remove(res)
     finally:
+        if res is not None:
+            bpy.data.images.remove(res)
         bpy.data.images.remove(img)
 
 
@@ -419,13 +419,31 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     return final, target, device
 
 
-def finish_still(scene, s, rendered: str, final: str, watermark: bool | None = None) -> None:
+def finish_still(scene, s, rendered: str, final: str, watermark: bool | None = None) -> str:
     """Composite the background colour / convert to JPEG where needed, then the logo and the watermark
-    (task 0018). ``watermark``: None = as the switch in 6 Animation > Watermark says."""
-    _finish_still_file(scene, s, rendered, final)
+    (task 0018). ``watermark``: None = as the switch in 6 Animation > Watermark says. Task 0835b: ``final`` is only
+    written once the picture is whole; returns where it is (another name when an older picture there is held open)."""
     from . import video
-    fin = video.finishing_for_still(scene, s.wm_on if watermark is None else watermark)
-    video.finish_picture(final, fin, s.out_file_type)
+    like = _like(recipe(scene, s))
+
+    def make(work: str) -> str:
+        copy = os.path.join(work, "rendered.png")
+        if not os.path.exists(rendered):
+            raise RuntimeError("Blender wrote no file")
+        try:
+            size = picture_file.check(rendered)
+        except picture_file.Broken as exc:
+            raise _full_or(exc, os.path.dirname(os.path.abspath(rendered)), _room(scene)) from exc
+        shutil.copyfile(rendered, copy)
+        return _finished(scene, like, copy, size, video.finishing_for_still(scene, s.wm_on if watermark is None else watermark))
+    whole = False
+    try:
+        out = _make_and_put(scene, make, final, replace=True)
+        whole = True
+        return out
+    finally:
+        if rendered != final or not (whole or _is_whole(rendered)):
+            _remove(rendered)
 
 
 def _finish_still_file(scene, s, rendered: str, final: str) -> None:
@@ -466,40 +484,105 @@ def ending(rcp: dict) -> str:
     return ".jpg" if rcp["file_type"] == "JPEG" else ".png"
 
 
-def write_picture(scene, rcp: dict, final: str) -> None:
-    """Write the picture Blender holds for this scene to ``final`` (background, JPEG, logo, labels, watermark). Raises
-    when the file is refused; a half-written file is not left behind."""
+def _like(rcp: dict):
+    """A recipe as the settings ``_finish_still_file`` reads."""
     from types import SimpleNamespace
+    return SimpleNamespace(out_file_type=rcp["file_type"], background=rcp["background"], background_color=rcp["color"])
+
+
+def _remove(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _is_whole(path: str) -> bool:
+    try:
+        picture_file.check(path)
+    except (OSError, picture_file.Broken):
+        return False
+    return True
+
+
+def _finished(scene, like, rendered: str, size: tuple, fin) -> str:
+    """The rendered PNG in a working folder -> the finished picture beside it (background, JPEG, logo …), read whole."""
     from . import video
+    made = os.path.join(os.path.dirname(rendered), "picture" + (".jpg" if like.out_file_type == "JPEG" else ".png"))
+    _finish_still_file(scene, like, rendered, made)
+    picture_file.check(made, size)
+    if fin is not None:
+        video.finish_picture(made, fin, like.out_file_type)
+        picture_file.check(made, size)
+    return made
+
+
+def _room(scene) -> int:
+    """The picture's bytes without any packing: with less free than this, a file that came out short met a full disk."""
+    r = scene.render
+    return 8 * (r.resolution_x * r.resolution_percentage // 100) * (r.resolution_y * r.resolution_percentage // 100)
+
+
+def _full_or(exc: Exception, folder: str, room: int) -> Exception:
+    """``exc``, or "the disk is full" when ``folder`` has no room for a picture (Blender itself does not say)."""
+    if isinstance(exc, OSError) and exc.errno is not None:
+        return exc
+    free = picture_file.free_space(folder)
+    return OSError(errno.ENOSPC, os.strerror(errno.ENOSPC), folder) if free is not None and free < room else exc
+
+
+def _make_and_put(scene, make, final: str, replace: bool) -> str:
+    """Task 0835b: ``make(working folder)`` makes the finished picture and returns its file; it is brought to ``final``
+    whole or not at all. The working folder is the PC's own temporary one; when that has no room, one beside the target."""
+    room = _room(scene)
+    places = [tempfile.gettempdir(), os.path.dirname(os.path.abspath(final))]
+    free = picture_file.free_space(places[0])
+    if free is not None and free < 3 * room:
+        places.reverse()
+    error = None
+    for place in places:
+        work = ""
+        try:
+            work = tempfile.mkdtemp(prefix=".fr_saving_", dir=place)
+            made = make(work)
+        except Exception as exc:  # noqa: BLE001 - the other place may have the room
+            error = _full_or(exc, place, room)
+            if work:
+                shutil.rmtree(work, ignore_errors=True)
+            continue
+        try:
+            return picture_file.put(made, final, replace)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+    raise error
+
+
+def write_picture(scene, rcp: dict, final: str, replace: bool = False) -> str:
+    """Write the picture Blender holds for this scene to ``final`` (background, JPEG, logo, labels, watermark); returns
+    the file. ``replace``: over an older picture of that name; else – and when that one is open in another program – the
+    next free name. Raises when the file is refused: an older picture is as it was, nothing half is left behind."""
     img = bpy.data.images.get("Render Result")
     if img is None:
         raise RuntimeError("the picture is not in memory any more")
-    like = SimpleNamespace(out_file_type=rcp["file_type"], background=rcp["background"], background_color=rcp["color"])
-    target = final + ".tmp.png" if needs_composite(like) else final
+    like = _like(rcp)
     r, vs = scene.render, scene.view_settings
     im = r.image_settings
     kept = [(im, k, getattr(im, k)) for k in ("file_format", "color_mode", "color_depth")]
     kept += [(vs, k, getattr(vs, k)) for k in _VIEW_KEYS] + [(r, "film_transparent", r.film_transparent)]
-    made = not os.path.exists(final)
-    try:
+
+    def make(work: str) -> str:
         _set(im, "file_format", "PNG")
         _set(im, "color_mode", "RGBA")
         _set(im, "color_depth", rcp["depth"])
         for k, v in rcp["view"].items():
             _set(vs, k, v)
-        img.save_render(target, scene=scene)
-        _finish_still_file(scene, like, target, final)
-        if rcp.get("fin") is not None:
-            video.finish_picture(final, rcp["fin"], rcp["file_type"])
-        if not os.path.exists(final):
-            raise RuntimeError("the file is not there after saving it")
-    except Exception:
-        for p in ([target] if target != final else []) + ([final] if made else []):
-            try:
-                os.remove(p)
-            except OSError:
-                pass
-        raise
+        rendered = os.path.join(work, "rendered.png")
+        img.save_render(rendered, scene=scene)
+        if not os.path.exists(rendered):
+            raise RuntimeError("Blender wrote no file")
+        return _finished(scene, like, rendered, picture_file.check(rendered), rcp.get("fin"))
+    try:
+        return _make_and_put(scene, make, final, replace)
     finally:
         for data, k, v in kept:
             try:
@@ -519,8 +602,7 @@ def save_picture(scene, rcp: dict, final: str) -> tuple[str, str]:
     from . import last_picture
     try:
         os.makedirs(os.path.dirname(final), exist_ok=True)
-        write_picture(scene, rcp, final)
-        return final, ""
+        return write_picture(scene, rcp, final), ""      # (a name taken while it rendered: the next free one)
     except Exception as exc:  # noqa: BLE001 - rights, a drive that is gone, a folder Windows guards, a full disk
         last_picture.log(f"{final} was refused: {exc!r}")
         why, folder = last_picture.reason(exc), rescue_dir()
@@ -529,8 +611,7 @@ def save_picture(scene, rcp: dict, final: str) -> tuple[str, str]:
         first = exc
     try:
         os.makedirs(folder, exist_ok=True)
-        path = free_name(os.path.join(folder, os.path.basename(final)))
-        write_picture(scene, rcp, path)
+        path = write_picture(scene, rcp, os.path.join(folder, os.path.basename(final)))
     except Exception as exc:  # noqa: BLE001
         last_picture.log(f"{folder} was refused too: {exc!r}")
         raise first from exc
@@ -540,16 +621,16 @@ def save_picture(scene, rcp: dict, final: str) -> tuple[str, str]:
 def render_still(scene, s, quality: str = "final", filepath: str | None = None,
                  watermark: bool | None = None) -> dict:
     """Render the active camera to a file and wait for it (scripts, self-test, background mode)."""
-    final, target, device = prepare_still(scene, s, quality)
+    final, _target, device = prepare_still(scene, s, quality)
     if filepath:
         final = filepath
-        target = final + ".tmp.png" if needs_composite(s) else final
+    target = final + ".tmp.png"                          # never straight over an older picture (task 0835b)
     r = scene.render
     t0 = time.time()
     r.filepath = target
     os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
     bpy.ops.render.render(write_still=True, scene=scene.name)
-    finish_still(scene, s, target, final, watermark)
+    final = finish_still(scene, s, target, final, watermark)
     from . import last_picture
     last_picture.ended(scene, "saved", saved_note(final), path=final)
     return {"path": final, "seconds": round(time.time() - t0, 1), "device": device,

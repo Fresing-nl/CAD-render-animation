@@ -746,6 +746,27 @@ def render_saved(ctx):
         _check(len(a) == len(b) and max(abs(x - y) for x, y in zip(a, b)) < 0.03,
                "Save picture… gives another picture than the normal save")
         _check(last_picture.folder_to_show(scene)[0] == by_hand, "Show in folder does not find the last picture")
+        # task 0835b: that name is there – never over it unasked; open in another program (Windows): both are kept
+        finish(os.path.join(blocked, "sub"))
+        with open(by_hand, "rb") as fh:
+            before = fh.read()
+        bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=os.path.join(top, "by hand"))
+        with open(by_hand, "rb") as fh:
+            _check(fh.read() == before and last_picture.can_save(scene), "Save picture… wrote over a picture without asking")
+        with open(by_hand, "rb") as held:
+            bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=by_hand, over="REPLACE")
+            _check(held.read() == before, "a picture open in another program was changed")
+        second = last_picture.path(scene)
+        want = os.path.join(top, "by hand_002.png") if os.name == "nt" else by_hand
+        _check(second == want and len(pixels(second)) == len(b), f"replacing an open picture: '{second}', "
+               f"'{last_picture.note(scene)}'")
+        finish(os.path.join(blocked, "sub"))
+        deep = os.path.join(top, *["a folder with a rather long name of fifty letters"] * 6, "deep.png")
+        try:
+            bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=deep)
+            _check(os.path.isfile(last_picture.path(scene)), "a very long path: said to be saved, but it is not there")
+        except RuntimeError as exc:                      # (Windows without long paths: refused in words)
+            _check("too long" in str(exc) and last_picture.can_save(scene), f"a very long path: '{exc}'")
     finally:
         render.rescue_dir = keep
         ops_main._JOB.clear()
