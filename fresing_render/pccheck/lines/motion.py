@@ -1175,6 +1175,9 @@ def cables_along(ctx):
            "frame, its length the same from the off on, the end on one spot of the quadrant, no jump, and the app moves "
            "the vessel on by itself so nothing piles up or is pulled straight (task 0532g)", order=688)
 def cables_second_end(ctx):
+    import bpy
+    import numpy as np
+
     from ...blender import lesson, paths, paths_sea, second_end
     from ...blender.lessons import second_end as L
     from ...blender.tour_sets import second_end as T
