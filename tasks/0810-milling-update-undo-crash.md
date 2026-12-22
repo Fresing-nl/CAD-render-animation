@@ -1,6 +1,6 @@
 # 0810 – Milling, Update model, Ctrl+Z twice, redo: the app stops
 
-**Who:** worker · **Model:** Opus · effort High (undo and live meshes; a wrong fix is hard to see) · **Status:** built, full run going · **Branch:** claude/magical-maxwell-gj44kd
+**Who:** worker · **Model:** Opus · effort High (undo and live meshes; a wrong fix is hard to see) · **Status:** done, for the merge train · **Branch:** claude/magical-maxwell-gj44kd
 **Started by:** lead, 22 Dec 2026 (finding F7 of 0724)
 **Area:** `blender/machining.py` (`refresh`, `_ensure_own_mesh`), its frame / depsgraph handler; if the cause is there, the milling part of `blender/reimport.py`; their tests
 **Not:** the cutting itself (`core/machining.py`, `core/heightmap.py`) · `ops_motion.py` (0809) · `logic.py` (0811)
@@ -30,7 +30,7 @@ A project with milling survives a model update followed by undo and redo.
 - [x] the case 0 of 10, and 0 of 3 for each neighbour in step 3
 - [x] a real-app test of the case, red before, green after
 - [x] cost of one live update before and after, on the test mill
-- [ ] `changes/0810.md`; ONE green `[full run]`; report below; queued for the merge train
+- [x] `changes/0810.md`; ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
@@ -86,7 +86,7 @@ After undoing a model update the number of chips can differ by one to four (cool
 stops in round 1, new code 28 of 28. `tests/test_live_undo_0810.py` (new, 7). Run here and green: chips, coolant, coolant liquid (+ rotary), milling
 (+ fixes, shows), tool changes, G-code, rotary, air, 0682's hoses, undo steps, undo rule.
 
-**Full run:** 51015354347, still running when this was written; the result follows here.
+**Full run:** 51015354347 – green at the first try, 15.7 min, 164 jobs, new test included. One run needed.
 
 **Left open.** Nothing from this task. The other live updates (cables, hoses, sea) were 0682's and not touched.
 
