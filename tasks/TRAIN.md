@@ -11,12 +11,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 0791 · claude/eloquent-gates-210qid · 292693f179e4663170c1fa9a23ecac14f23ee441 · run 51060998318 · queued 22 Dec 14:00
 
-## On the train
-
-train 0.2.629 · train/0.2.629 · e57c87259e65a5566d14025320812047c8620d81 · tasks 0797, 0814 · started 22 Dec 13:57
-task 0797 · claude/inspiring-fermat-2r88bf · 0e9f1990f913f767a862cba7c3f8bf385d0fe499 · run 51005709989 · queued 22 Dec 13:44
-task 0814 · claude/vibrant-bell-8iuh1f · 85d49cbffda4d2f972fe2e2877dfce6e1099bbe4 · run 51019394764 · queued 22 Dec 13:56
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -35,3 +29,4 @@ task 0814 · claude/vibrant-bell-8iuh1f · 85d49cbffda4d2f972fe2e2877dfce6e1099b
 - 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
 - 22 Dec 11:55 train 0.2.627 landed on main: tasks 0657d, 0809 (6c904b6)
 - 22 Dec 12:14 train 0.2.628 landed on main: tasks 0811, 0810, 0807a (bdf22d9)
+- 22 Dec 14:11 train 0.2.629 landed on main: tasks 0797, 0814 (0794792)
