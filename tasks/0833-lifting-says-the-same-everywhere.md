@@ -15,7 +15,7 @@
 
 # 0833a – The gear window and the sheet's list say what the plan says
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0824 is merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (22 Dec) · **Branch:** claude/quirky-gauss-s7s2bc
 **Findings:** 1, 2, 3, 4 (window and list), 5 · rows A and B
 **Area:** `blender/gear_nodes.py`, `gear_window.py`, `lifting_plan.py`, `lifting.py` (`load_changed` only), `core/lifting_gear_list.py`, `core/lifting_set.py`, tests, guide
 **Not:** `lifting_rig.py`, `core/lifting_hang.py`, `lifting_path.py` (0813, then b and d) · `ops_gear.py` (c) · how gear looks (0825)
