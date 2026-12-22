@@ -234,28 +234,20 @@ def _closures(nt, seen=None) -> int:
     return n
 
 
-def test_the_wet_band_lives_inside_the_look_groups_and_adds_no_closure():
+def test_the_wet_band_is_in_the_terrains_material_and_adds_no_closure():
     from fresing_render.blender import ground_looks as GL
     sc = _scene()
     MT().set_up_test(sc)
-    mat = MT().tiles(sc)[0].data.materials[0]
-    groups = [n.node_tree for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"]
-    assert len(groups) == T.SLOTS and all(g.nodes.get(GL.WET_NODE) is not None for g in groups)
-    before = _closures(mat.node_tree)
-    for g in groups:                                    # a terrain made before 0631b: no band in its groups
-        wet = g.nodes[GL.WET_NODE]
-        for name in [lk.to_node.name for lk in wet.outputs["Fac"].links] + [wet.name]:
-            g.nodes.remove(g.nodes[name])
-    assert all(g.nodes.get(GL.WET_NODE) is None for g in groups)
-    MW().set_up_test(sc)                                # the first water gives them the band
-    assert all(g.nodes.get(GL.WET_NODE) is not None for g in groups)
-    assert _closures(mat.node_tree) == before
-    for g in groups:
-        bsdf = next(n for n in g.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+    mats = list(MT().tiles(sc)[0].data.materials)
+    assert all(_closures(m.node_tree) == 1 for m in mats)             # one Principled, eight grounds or one (task 0800)
+    MW().set_up_test(sc)
+    for m in mats:
+        bsdf = next(n for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
         for name in ("Base Color", "Roughness"):
             src = bsdf.inputs[name].links[0].from_node
-            assert src.bl_idname == "ShaderNodeMix" and src.inputs["Factor"].links[0].from_node.name == GL.WET_NODE
-    assert GL.wet_band(groups[0]) is False                 # once per group
+            assert src.bl_idname == "ShaderNodeMix"
+            assert next(i for i in src.inputs if i.name == "Factor" and i.is_linked).links[0].from_node.name == GL.WET_NODE
+    assert all(_closures(m.node_tree) == 1 for m in mats)
 
 
 def test_the_seas_shore_wets_up_to_its_run_up():

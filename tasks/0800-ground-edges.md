@@ -46,10 +46,22 @@ A setting for how wide or rough the border is (a follow-up once 0630b and 0629c 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 22 Dec 2026. State: built, waiting for the owner's OK on the pictures (`tasks/0800/`).
 
-**What changed:**
+**What changed:** (so far) grounds meet by height with a frayed edge (`core/ground_looks.py`, `blender/ground_looks.py`),
+one Principled per terrain material, photo grounds give colour / roughness / height too, levels `fr_tz0/1` on the tiles
+(the paint is unchanged), the solid view's finer border (`blender/ground_view.py`, view only), the travel check's grey
+stand-in for such groups (`travel_check.py`, outside the brief's Area: it drew black otherwise).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Cycles on the processor):
+- `tasks/0632_prep/measure_blender.py`, median of 3, before -> after: app looks 2.65 -> 3.37 s (1.27x) high, 1.66 -> 2.07 s
+  (1.25x) low; photo grounds 3.98 -> 5.43 s (1.36x) high, 2.18 -> 2.82 s (1.29x) low. A coarser noise saves only ~2 %.
+  A border filling the picture costs more (about 1.55x at eye height, measured before the last tuning).
+- Ground far from the paint is the same picture to the last digit, the same picture twice, no step at a tile border,
+  eight grounds without a closure warning, 12 frames of a slow fly-over looked at: the edges stand still.
+- Wet shore, rain, snow, EEVEE and the solid view looked at (`7_solid_view.jpg`, `8_shore_rain_snow.jpg`).
 
 **Open points / follow-up tasks:**
+- Dirt: proposed as a ninth kind, picked as a swatch's Kind; nothing built (it is only in the pictures' script).
+- `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails (`undo_core`) on this machine, on an
+  untouched `main` too.

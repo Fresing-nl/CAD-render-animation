@@ -295,20 +295,30 @@ def _stand_in(a: Applied, kind: str, idb):
 
 
 def _grey_outputs(ng, idb) -> None:
-    """A shader group's stand-in gets the same shader outputs, each a grey diffuse: an empty group would draw black
-    wherever it was mixed in (a terrain slot's photo ground, task 0632)."""
+    """A shader group's stand-in gets the same outputs, grey and flat: an empty group would draw black wherever it was
+    mixed in (a terrain slot's photo ground, tasks 0632 / 0800)."""
     if idb.bl_idname != "ShaderNodeTree":
         return
-    outs = [s for s in idb.interface.items_tree if getattr(s, "in_out", "") == "OUTPUT"
-            and getattr(s, "socket_type", "") == "NodeSocketShader"]
+    outs = [s for s in idb.interface.items_tree if getattr(s, "in_out", "") == "OUTPUT"]
     if not outs:
         return
     go = ng.nodes.new("NodeGroupOutput")
-    bsdf = ng.nodes.new("ShaderNodeBsdfDiffuse")
-    bsdf.inputs["Color"].default_value = GREY
+    bsdf = None
     for s in outs:
-        ng.interface.new_socket(s.name, in_out="OUTPUT", socket_type="NodeSocketShader")
-        ng.links.new(bsdf.outputs[0], go.inputs[s.name])
+        ng.interface.new_socket(s.name, in_out="OUTPUT", socket_type=s.socket_type)
+        kind = s.socket_type
+        if kind == "NodeSocketShader":
+            if bsdf is None:
+                bsdf = ng.nodes.new("ShaderNodeBsdfDiffuse")
+                bsdf.inputs["Color"].default_value = GREY
+            ng.links.new(bsdf.outputs[0], go.inputs[s.name])
+        elif kind == "NodeSocketColor":                  # task 0800: a ground gives its colour, not a shader
+            go.inputs[s.name].default_value = GREY
+        elif s.name == "Normal":                         # (no normal of its own: the surface's)
+            geo = ng.nodes.new("ShaderNodeNewGeometry")
+            ng.links.new(geo.outputs["Normal"], go.inputs[s.name])
+        elif kind == "NodeSocketFloat":
+            go.inputs[s.name].default_value = {"Roughness": 0.85, "Height": 0.5}.get(s.name, 0.0)
 
 
 def _remap(a: Applied, kind: str, idb) -> None:

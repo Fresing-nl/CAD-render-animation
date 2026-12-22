@@ -436,7 +436,7 @@ def test_save_pre_and_post_leave_the_scene_as_it_was():
     coll = MT().collection(sc)
     assert isinstance(coll.get(MT().STORE), str) and coll[MT().STORE].startswith(T.STORE_MARK)
     assert all(len(ob.data.vertices) == 0 for ob in MT().tiles(sc))
-    assert all(len(ob.data.materials) == T.SLOTS for ob in MT().tiles(sc))
+    assert all(len(ob.data.materials) == MT().MATS for ob in MT().tiles(sc))
     MT().save_post()
     assert _tile_bytes(sc) == before
     assert set(MT().collection(sc).keys()) == keys
@@ -601,3 +601,51 @@ def test_problem_says_why_a_store_cannot_be_read():
     # a new terrain clears it
     MT().make(sc, 40.0, 40.0, 0.5)
     assert MT().problem(sc) == "" and MT().current(sc) is not None
+
+
+def test_the_levels_agree_on_every_tile_border_and_a_neighbour_follows():
+    """Task 0800: a dab beside a tile's border reaches over it: both tiles have the same numbers on the shared line."""
+    sc = _scene()
+    t = MT().make(sc, 64.0, 32.0, 0.5)
+    ts = {tuple(ob[MT().TAG]): ob for ob in MT().tiles(sc)}
+    n = T.TILE + 1
+
+    def lv(ob):
+        out = []
+        for name in MT().LEVELS:
+            a = np.zeros(n * n * 4, np.float32)
+            ob.data.attributes[name].data.foreach_get("color", a)
+            out.append(a.reshape(n, n, 4))
+        return np.concatenate(out, axis=2)
+    before = {k: lv(ob) for k, ob in ts.items()}
+    x0 = min(ob.location.x for ob in ts.values()) + T.TILE * 0.5           # the first border along x
+    t.paint_dab(2, x0 - 1.6, 0.0, 1.0, amount=1.0)
+    MT().update(sc)
+    after = {k: lv(ob) for k, ob in ts.items()}
+    changed = {k for k in ts if not np.array_equal(before[k], after[k])}
+    assert {k[0] for k in changed} == {-1, 0}                              # the neighbour's levels followed
+    for (i, j), a in after.items():
+        if (i + 1, j) in after:
+            assert np.array_equal(a[:, -1], after[(i + 1, j)][:, 0])
+        if (i, j + 1) in after:
+            assert np.array_equal(a[-1, :], after[(i, j + 1)][0, :])
+
+
+def test_the_solid_view_cuts_only_the_border_and_never_the_render():
+    """Task 0800: the view's finer border is a modifier the render leaves out."""
+    from fresing_render.blender import ground_view as GV
+    sc = _scene()
+    t = MT().make(sc, 32.0, 32.0, 0.5)
+    t.paint_dab(2, 0.0, 0.0, 4.0, amount=1.0)
+    MT().update(sc)
+    dg = bpy.context.evaluated_depsgraph_get()
+    cut = 0
+    for ob in MT().tiles(sc):
+        m = ob.modifiers[GV.MOD]
+        assert m.show_viewport and not m.show_render and ob.modifiers[0] == m
+        idx = np.zeros(len(ob.data.polygons), np.int32)
+        ob.data.polygons.foreach_get("material_index", idx)
+        mixed = int((idx < T.SLOTS).sum())
+        assert len(ob.evaluated_get(dg).data.polygons) == len(idx) + mixed * (4 ** GV.CUTS - 1)
+        cut += mixed
+    assert 0 < cut < 0.35 * 64 * 64

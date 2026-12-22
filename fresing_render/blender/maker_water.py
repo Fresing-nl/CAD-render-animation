@@ -19,8 +19,8 @@ stroke keeps its material while its waves stay the same.
 **The wet band.** The terrain tiles get a point attribute ``WET`` = ``fr_wet`` (0 dry … 1 wet) from
 ``water.bank_height``: wet from under the water up to ``water.STILL_BAND`` above still water, up to the sea's set-up + R2
 (``water.shore``) at the sea's shore, fading out over ``FADE`` above it. A tile without it is dry (an Attribute node reads
-0 where there is none) – so the attribute holds the wetness, not the height. The ground's look groups read it inside
-themselves (``ground_looks.wet_band``: darker, smoother) – no extra closure in the terrain's material.
+0 where there is none) – so the attribute holds the wetness, not the height. The terrain's material reads it before
+its one shader (``ground_looks.material``: darker, smoother) – no extra closure.
 
 **When it is drawn.** ``refresh`` = ``water.sync`` (cached by the terrain's version: 0 ms when nothing changed), then only
 the bodies that changed are written, and only the tiles whose wetness changed. It runs:
@@ -431,11 +431,6 @@ def refresh(scene, new: bool = True) -> int:
                     drawn.pop(bid, None)
         wet = wetness(t, w, shore(scene, t))
         STATS["tiles"] = _write_wet(scene, t, wet)
-        if new and bool(wet.any()):                  # cheap: the band is put in once per group
-            from . import ground_looks
-            for ob in MT.tiles(scene)[:1]:
-                if len(ob.data.materials) and ob.data.materials[0] is not None:
-                    ground_looks.wet_groups(ob.data.materials[0])    # (a terrain made before 0631b)
     except (AttributeError, RuntimeError):         # "Writing to ID classes in this context is not allowed" (a read
         _WAITING.add(scene.name)                    # while the page draws): a timer writes it
         _later()

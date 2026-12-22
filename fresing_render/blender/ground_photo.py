@@ -3,20 +3,25 @@ window becomes a terrain slot's node group.
 
 ``group(scene, look_id)`` finds the project's copy of the material (``scene.fresing.project_materials[look_id]
 .blend_mat``, appended "FRM <name>" by 0273's ``material_picker.remember``) and copies its node tree into a group
-"FR ground photo <name>" with ONE shader output "BSDF" – what ``blender/ground_looks.material`` mixes by the shares:
+"FR ground photo <name>" with the outputs every ground's group has (task 0800, ``ground_looks.OUTS``: Color, Roughness,
+Height, Normal) – what ``blender/ground_looks.material`` mixes into its one shader:
 
-- **every node is copied as it is** (its settings, its inputs' values, its links), so any material works – a Poly
-  Haven / ambientCG texture made by ``texture_material.build``, a texture folder of Mine, a hand-made one;
+- **every node before the shader is copied as it is** (its settings, its inputs' values, its links), so any material
+  works – a Poly Haven / ambientCG texture made by ``texture_material.build``, a texture folder of Mine, a hand-made one;
 - the **Texture Coordinate** node's Object / Generated / UV outputs are replaced by the world position (Geometry >
   Position): every tile is an object of its own standing at its corner, so object coordinates would start the
   picture again at each tile's border (a seam); box projection stays (its sides draw a cliff from the side);
-- the **Material Output**'s Surface becomes the group's BSDF; Displacement and Volume are dropped;
-- **Metallic is unlinked and 0** (ground is never metal; a linked Metallic doubled the render time, prep finding F2);
+- its **shader** is the Principled BSDF (else the first BSDF) behind the Material Output's Surface: what goes into its
+  colour and roughness becomes the group's. Metal, coat, sheen … are dropped (ground is never metal; a linked Metallic
+  doubled the render time, prep finding F2), Displacement and Volume too;
+- the **height** is what its Bump node reads (the texture's height picture), else it is worked out from the colour (dark
+  = low), which then makes the bump too; whatever its Normal reads is kept. Height is stretched to
+  0 … 1 round the picture's own mean, so it counts the same at a border whatever the picture's contrast;
 - the **repeat breaker** (owner, Q2: always, on the colour picture only – ~1.3 × the app's looks): the colour picture
   gets a twin that reads it turned and shifted, and a large soft noise mixes the two
   (``core/ground_photo.break_numbers``);
 - the group carries the material's ``fr_lib`` stamp (0507) – the travel check (0512) lists it as ONE row with the
-  material's own name, and its grey stand-in keeps a BSDF output (``travel_check._grey_outputs``).
+  material's own name, and its grey stand-in keeps the outputs (``travel_check._grey_outputs``).
 
 A look id whose material is not in the project (the copy was removed by hand) draws its kind's app look and says so
 (``problem``). Nothing here runs per frame or per brush dab: the group is made when a slot's look changes.
@@ -111,51 +116,85 @@ def _sock_index(sockets, s) -> int:
 
 
 MEAN_SIDE = 256                   # a larger picture is read from a copy scaled to this (a 4k picture: 256 MB of floats)
+NO_PICTURE = ((0.3, 0.3, 0.3), 0.15)
 
 
-def _mean_colour(img) -> tuple:
-    """The picture's mean colour (linear – Blender's float pixels of an sRGB picture are linear)."""
+def _numbers(img) -> tuple:
+    """The picture's mean colour (linear – Blender's float pixels of an sRGB picture are linear) and the spread
+    (standard deviation) of its brightness."""
     import numpy as np
     small = None
     try:
         w, h = img.size
         if not w or not h:
-            return (0.3, 0.3, 0.3)
+            return NO_PICTURE
         if w * h > MEAN_SIDE * MEAN_SIDE:
             small = img.copy()
             small.scale(MEAN_SIDE, MEAN_SIDE)
             img, w, h = small, MEAN_SIDE, MEAN_SIDE
         px = np.empty(w * h * 4, np.float32)
         img.pixels.foreach_get(px)
-        return tuple(float(v) for v in px.reshape(-1, 4)[:, :3].mean(axis=0))
+        rgb = px.reshape(-1, 4)[:, :3]
+        return tuple(float(v) for v in rgb.mean(axis=0)), float((rgb @ np.array(LUMA, np.float32)).std())
     except (RuntimeError, ValueError, AttributeError):
-        return (0.3, 0.3, 0.3)
+        return NO_PICTURE
     finally:
         if small is not None:
             bpy.data.images.remove(small)
 
 
+LUMA = (0.2126, 0.7152, 0.0722)
+
+
+def _shader(surface):
+    """The shader node a Material Output draws: the Principled BSDF behind its Surface, else the first shader with a
+    colour of its own (None: neither)."""
+    if surface is None or not surface.inputs["Surface"].is_linked:
+        return None
+    todo, seen, first = [surface.inputs["Surface"].links[0].from_node], set(), None
+    while todo:
+        n = todo.pop(0)
+        if n.name in seen:
+            continue
+        seen.add(n.name)
+        if n.bl_idname == "ShaderNodeBsdfPrincipled":
+            return n
+        if first is None and "BSDF" in n.outputs and "Color" in n.inputs:
+            first = n
+        todo += [lk.from_node for s in n.inputs if s.type == "SHADER" for lk in s.links]
+    return first
+
+
+def _behind(sock, kind: str):
+    """The node of ``kind`` a linked input reads, reroutes passed over (None: another node, or no link)."""
+    while sock is not None and sock.is_linked:
+        n = sock.links[0].from_node
+        if n.bl_idname != "NodeReroute":
+            return n if n.bl_idname == kind else None
+        sock = n.inputs[0]
+    return None
+
+
 def build(ng, mat, look_id: str, breaker: bool) -> None:
     """Copy ``mat``'s tree into the group ``ng`` (cleared first) as described in the module's text."""
-    ng.nodes.clear()
-    for item in list(ng.interface.items_tree):
-        ng.interface.remove(item)
-    ng.interface.new_socket("BSDF", in_out="OUTPUT", socket_type="NodeSocketShader")
-    nodes, links = ng.nodes, ng.links
+    from . import ground_looks as GL
     src = mat.node_tree
-    out = nodes.new("NodeGroupOutput")
+    surface = next((n for n in src.nodes if n.bl_idname == "ShaderNodeOutputMaterial" and n.is_active_output), None) \
+        or next((n for n in src.nodes if n.bl_idname == "ShaderNodeOutputMaterial"), None)
+    shader = _shader(surface)
+    n_in = shader.inputs.get("Normal") if shader is not None else None
+    bump = _behind(n_in, "ShaderNodeBump")
+    out = GL.new_outputs(ng)
+    nodes, links = ng.nodes, ng.links
     pos = nodes.new("ShaderNodeNewGeometry")
     pos.label = "World position"
-    made, surface = {}, None
+    made = {}
     xs = [n.location.x for n in src.nodes] or [0.0]
     pos.location = (min(xs) - 300, 0)
     for n in src.nodes:
-        if n.bl_idname == "ShaderNodeOutputMaterial":
-            if n.is_active_output or surface is None:
-                surface = n
-            continue
-        if n.bl_idname in ("ShaderNodeTexCoord", "NodeFrame"):
-            continue
+        if n.bl_idname in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "NodeFrame") \
+                or any(o.type == "SHADER" for o in n.outputs):
+            continue                                      # (the shader itself: the terrain's material has the one)
         m = nodes.new(n.bl_idname)
         m.location = n.location
         m.label = n.label
@@ -164,10 +203,6 @@ def build(ng, mat, look_id: str, breaker: bool) -> None:
     out.location = ((surface.location.x if surface else max(xs)) + 200, 0)
     for lk in src.links:
         a, b = lk.from_node, lk.to_node
-        if b.bl_idname == "ShaderNodeOutputMaterial":
-            if b == surface and lk.to_socket.name == "Surface" and a.name in made:
-                links.new(made[a.name].outputs[_sock_index(a.outputs, lk.from_socket)], out.inputs["BSDF"])
-            continue
         if b.name not in made:
             continue
         dst = made[b.name].inputs[_sock_index(b.inputs, lk.to_socket)]
@@ -181,9 +216,6 @@ def build(ng, mat, look_id: str, breaker: bool) -> None:
             continue
         if a.name not in made:
             continue
-        if b.bl_idname == "ShaderNodeBsdfPrincipled" and lk.to_socket.name == "Metallic":
-            dst.default_value = 0.0            # ground is never metal; a linked Metallic keeps Cycles from folding
-            continue                           # the metal closure away (1.5 – 2.1 × the render time, prep F2)
         links.new(made[a.name].outputs[_sock_index(a.outputs, lk.from_socket)], dst)
     # an image whose Vector is not linked reads UVs: give it the world position (scaled by the picture's size)
     size = size_of(mat)
@@ -195,19 +227,80 @@ def build(ng, mat, look_id: str, breaker: bool) -> None:
             sc.location = (m.location.x - 200, m.location.y)
             links.new(pos.outputs["Position"], sc.inputs[0])
             links.new(sc.outputs["Vector"], m.inputs["Vector"])
-    if breaker:
+    colour = next((m for m in made.values() if m.bl_idname == "ShaderNodeTexImage" and m.image is not None
+                   and m.image.colorspace_settings.name != "Non-Color"), None)
+    mean, spread = _numbers(colour.image) if colour is not None else (tuple(mat.diffuse_color[:3]), 0.15)
+    ng[SWATCH] = GP.swatch(mean)
+    _outputs(ng, out, made, shader, bump, size, (sum(c * f for c, f in zip(mean, LUMA)), spread))
+    if breaker:                                              # (after the outputs: they read the broken picture too)
         imgs = [m for m in made.values() if m.bl_idname == "ShaderNodeTexImage" and m.image is not None
                 and m.image.colorspace_settings.name != "Non-Color"]
         _break_repeats(ng, imgs, size)
-    colour = next((m for m in made.values() if m.bl_idname == "ShaderNodeTexImage" and m.image is not None
-                   and m.image.colorspace_settings.name != "Non-Color"), None)
-    ng[SWATCH] = GP.swatch(_mean_colour(colour.image)) if colour is not None else tuple(mat.diffuse_color[:3])
     ng[SIZE] = size
     ng[LOOK_TAG] = look_id
     ng[KEY] = GP.group_key(look_id, _stamp_of(mat), breaker)
     st = LB.read_stamp(mat) if LB.STAMP in mat else None
     if st is not None:
         LB.stamp(ng, st)
+
+
+def _outputs(ng, out, made: dict, shader, bump, size: float, bright: tuple) -> None:
+    """The group's outputs from what went into the material's ``shader`` (``bump`` = its Bump node, ``bright`` = the
+    colour picture's mean and spread of brightness)."""
+    from . import ground_looks as GL
+    b = GL.Nodes(ng)
+    b.x = out.location.x - 400
+
+    def got(name, default):
+        """The copied socket behind the shader's input ``name``, else its value."""
+        s = shader.inputs.get(name) if shader is not None else None
+        if s is None:
+            return default
+        return _copied(ng, made, s) or s.default_value
+    colour = got("Base Color" if shader is not None and "Base Color" in shader.inputs else "Color",
+                 (*ng[SWATCH], 1.0))
+    b.put(out.inputs["Color"], colour)
+    b.put(out.inputs["Roughness"], got("Roughness", 0.85))
+    normal = _copied(ng, made, shader.inputs["Normal"]) if shader is not None and "Normal" in shader.inputs else None
+    raw = _copied(ng, made, bump.inputs["Height"]) if bump is not None else None
+    mid, spread, sign = 0.5, 0.15, 1.0
+    if raw is not None:
+        sign = -1.0 if bump.invert else 1.0
+        pic = _behind(bump.inputs["Height"], "ShaderNodeTexImage")
+        if pic is not None and pic.image is not None:
+            rgb, spread = _numbers(pic.image)
+            mid = sum(c * f for c, f in zip(rgb, LUMA))
+    elif isinstance(colour, bpy.types.NodeSocket):              # no height picture: dark is low
+        bw = b.new("ShaderNodeRGBToBW")
+        b.links.new(colour, bw.inputs[0])
+        raw, (mid, spread) = bw.outputs[0], bright
+        if normal is None:
+            bn = b.new("ShaderNodeBump")
+            bn.inputs["Strength"].default_value = 0.5
+            bn.inputs["Distance"].default_value = GP.COLOUR_RELIEF * size
+            b.links.new(raw, bn.inputs["Height"])
+            normal = bn.outputs["Normal"]
+    if normal is None:
+        normal = next(x for x in ng.nodes if x.bl_idname == "ShaderNodeNewGeometry").outputs["Normal"]
+    b.put(out.inputs["Normal"], normal)
+    if raw is None:
+        b.put(out.inputs["Height"], 0.5)
+    else:
+        k = sign / (4.0 * max(spread, 0.01))
+        b.put(out.inputs["Height"], b.math("MULTIPLY_ADD", raw, k, 0.5 - mid * k, clamp=True))
+
+
+def _copied(ng, made: dict, sock):
+    """The socket in the group that stands for what ``sock`` (an input of the material's own tree) reads, by the copied
+    node; None when it is not linked."""
+    if not sock.is_linked:
+        return None
+    a, s = sock.links[0].from_node, sock.links[0].from_socket
+    i = _sock_index(a.outputs, s)
+    if a.name in made:
+        return made[a.name].outputs[i]
+    pos = next(n for n in ng.nodes if n.bl_idname == "ShaderNodeNewGeometry")
+    return pos.outputs["Position"]                             # (a Texture Coordinate straight into the shader)
 
 
 def size_of(mat) -> float:
