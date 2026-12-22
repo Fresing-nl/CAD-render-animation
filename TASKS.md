@@ -730,7 +730,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0807c | **Cranes made again: crawler cranes** CC-100 – 1600 | worker | Opus · High | open – after 0807a (beside b, d) | tasks/0807-crane-models-upgrade.md |
 | 0807d | **Cranes made again: knuckle-boom cranes on a truck** KB-20 – 200 | worker | Opus · High | open – after 0807a (beside b, c) | tasks/0807-crane-models-upgrade.md |
 | 0807e | **Cranes made again: the ship's deck crane, the test crane, guide and list pictures** | worker | Opus · Medium | open – after 0807b, c, d | tasks/0807-crane-models-upgrade.md |
-| 0808 | **Study: joints and mechanisms the app cannot do yet** (owner 22 Dec: "complex mechanisms like helicopter rotor swashplate") – ball, universal, screw and flat joints, cams, differentials, 3D loops with several inputs; prototypes: a swashplate and a platform on six cylinders; findings + pick page | worker | Opus · High | open – can start | tasks/0808-study-joints-and-mechanisms.md |
+| 0808 | **Study: joints and mechanisms the app cannot do yet** (owner 22 Dec: "complex mechanisms like helicopter rotor swashplate") – ball, universal, screw and flat joints, cams, differentials, 3D loops with several inputs; prototypes: a swashplate and a platform on six cylinders; findings + pick page | worker | Opus · High | running (22 Dec) | tasks/0808-study-joints-and-mechanisms.md |
 
 ## Done
 
