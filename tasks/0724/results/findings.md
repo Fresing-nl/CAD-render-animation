@@ -55,3 +55,6 @@
 - crane set-up Check on "Set up a crane from a STEP": still running after 10 min here (job with progress, not hung: 17 % after 0.5 min, 46 % ~3 min, 49 % ~4.5 min; 3 other apps running).
   0670 measured 67 – 71 s in one go. To time quietly at the end: scripted form against the button's job.
 - big day 2 (seed 2): 200 steps, 0 stops, 6 differences (all exploded-view timing or its marker)
+- undo suspects done slowly: lifting_hook_here, lifting_move, lifting_set_down_point: back and forth the same; xv_slide = by design (shows only, no undo step, its button again puts it back)
+- crane Check: Esc after ~9 min takes the check animation away, 0 dangling
+- a second window's workspace: Ctrl+Z inside the Client view on big ship undoes the switch (F4 again)
