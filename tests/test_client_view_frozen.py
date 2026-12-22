@@ -88,7 +88,7 @@ FROZEN_WINDOWS = [
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy",
     "fresing.use_setup_on",    # task 0769
     "fresing.vis_save",
-    "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_preset_save", "fresing.xv_window",
+    "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",
 ]
 FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",

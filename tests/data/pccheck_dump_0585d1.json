@@ -4994,6 +4994,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.presets",
+   "title": "Surroundings maker: a ready-made hall, saved, used again and saved as an environment",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, the project left as it was; the hall rendered small from inside (processor, draft): judge a large hall with columns along its walls, the mill in the middle under rows of lamps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_presets",
+   "code": "6ab9fd73f230d7e4"
+  },
+  {
    "id": "maker.without_model",
    "title": "Surroundings maker without a model: the place first, the machine later",
    "since": "0.2.577",
@@ -6642,6 +6658,7 @@
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
+  "maker_presets",
   "maker_terrain",
   "maker_terrain_photo",
   "maker_water_line",
@@ -7120,6 +7137,7 @@
    "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.presets",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
@@ -7615,6 +7633,7 @@
     "maker.crane",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.presets",
     "maker.without_model",
     "maker.terrain_photo",
     "scene.plants",
@@ -7711,6 +7730,7 @@
     "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
+    "tour.maker_hall",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -8215,6 +8235,7 @@
    "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.presets",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",

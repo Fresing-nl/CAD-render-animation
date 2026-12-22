@@ -5449,6 +5449,74 @@
 "short": "Workshop cranes"
 },
 {
+"id": "scene.maker_presets",
+"title": "Workshop: ready-made halls round the machine, and your own saved workshops",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_preset_pick",
+"text": "",
+"prop": "",
+"guide": "workshop-presets",
+"tour": [
+"maker_hall"
+],
+"pccheck": [
+"maker.presets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model a hall round the machine"
+],
+"headline": false,
+"short": "Ready-made halls"
+},
+{
+"id": "scene.maker_ws_save",
+"title": "Workshop: Save as my workshop…, or as an environment in the library",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_preset_save",
+"text": "",
+"prop": "",
+"guide": "workshop-presets",
+"tour": [
+"maker_hall"
+],
+"pccheck": [
+"maker.presets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"build the same hall again in the next project"
+],
+"headline": false,
+"short": "Save workshop"
+},
+{
 "id": "scene.screens",
 "title": "Screens: a video playing on a flat face of the model",
 "family": "scene",
