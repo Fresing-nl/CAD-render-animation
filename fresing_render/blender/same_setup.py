@@ -40,9 +40,12 @@ cannot be known is asked in the window (``asked``, ``other_way``) and named by a
 **Ratios** (task 0787): a joint that follows a TURNING joint outside (a support roller under a carousel) gets the
 ratio its own place needs: the turning part's surface moves at the leader's angle times the radius where the roller
 touches it, so the source's ratio gives that radius (ratio x the roller's own radius, read from its mesh) and a twin
-further out or in gets it moved by as much as its roller's centre is. The source's ratio is kept where the radius is
-the same, and for a leader that slides (a cable's speed: the same roller, the same ratio). A twin whose ratio cannot be
-worked out keeps the source's and is named in the result ("check it"). The results are ordinary joints on the target's part IDs: a model update keeps
+further out or in gets it moved by as much as its roller's centre is – in proportion when the roller runs on its middle,
+also one with a flange larger than its tread. The source's ratio is kept where the radius is the same, and for a leader
+that slides (a cable's speed: the same roller, the same ratio; one standing askew to it: only the speed square to its
+axis). A twin whose ratio cannot be worked out – beyond the turning part, a friction wheel nearer its axis (inside a
+ring?) – keeps the source's and is named in the result ("check it").
+The results are ordinary joints on the target's part IDs: a model update keeps
 them as it keeps a hand set-up.
 """
 
@@ -573,8 +576,8 @@ ROUND_GAP = math.radians(60.0)        # a rim with no gap wider than this is rou
 
 
 def _roller(objs, point: Vector, axis: Vector, memo: dict, tree=None):
-    """The members' centre (their mesh's middle along the axis), radius about the axis (0: not round, a lever) and reach
-    from the centre – world with every joint at 0, metres; None without a mesh."""
+    """The members' centre (their mesh's middle along the axis), radius about the axis (0: not round, a lever), reach
+    from the centre and every radius from half of that on (a flange, the tread) – world with every joint at 0, metres; None without a mesh."""
     pts = []
     for top in objs:
         for o in [top] + (tree.descendants(top) if tree is not None else []):
@@ -601,7 +604,22 @@ def _roller(objs, point: Vector, axis: Vector, memo: dict, tree=None):
         ang = np.sort(np.arctan2(rim @ np.cross(a, x), rim @ x))
         if float(np.diff(np.append(ang, ang[0] + 2.0 * math.pi)).max()) > ROUND_GAP:
             big = 0.0
-    return c, big, reach
+    radii = np.unique(np.round(r[r >= 0.5 * big], 4)) if big > 0.0 else ()
+    return c, big, reach, radii
+
+
+def _reach_of(objs, point: Vector, axis: Vector, memo: dict, tree) -> float | None:
+    """How far a turning leader's own parts reach from its axis at most (their boxes' corners); None without a part."""
+    far = None
+    for top in objs:
+        for o in [top] + tree.descendants(top):
+            if o.type != "MESH" or o.get(build.PROP_KIND) not in build.MODEL_KINDS:
+                continue
+            M = _cad_world(o, memo)
+            for c in o.bound_box:
+                v = M @ Vector(c) - point
+                far = max(far or 0.0, (v - axis * v.dot(axis)).length)
+    return far
 
 
 def _on_cable(line: np.ndarray, at, near: float):
@@ -628,6 +646,7 @@ def ways(scene, source, names_j, targets) -> dict:
     rows = []
     by_motion = {j.motion.name: j for j in s.joints if j.motion is not None}
     memo: dict = {}
+    reaches: dict = {}
     tree = logic.cached_tree(scene)
     from . import paths
     for n in names_j:
@@ -647,13 +666,18 @@ def ways(scene, source, names_j, targets) -> dict:
             pts = paths.shape_now(scene, item)
             if len(pts) > 1:
                 line, rope = np.asarray(pts, dtype=float), 0.5 * float(item.diameter)
-        rows.append((n, j.kind, lead.kind, _axis_of(_frame_world(lead, by_motion, memo)), ax, roll, k, line, rope))
+        lead_ax, out_to = _axis_of(_frame_world(lead, by_motion, memo)), None
+        if lead.kind == "ROTATE" and roll is not None:
+            if lead.name not in reaches:
+                reaches[lead.name] = _reach_of(joints.members(lead), *lead_ax, memo, tree)
+            out_to = reaches[lead.name]
+        rows.append((n, j.kind, lead.kind, lead_ax, ax, roll, k, line, rope, out_to))
     if not rows:
         return out
     back = _cad_world(source, memo).inverted()
     for t in targets:
         T = _cad_world(t, memo) @ back
-        for n, kind, lead_kind, lead_ax, ax, roll, k, line, rope in rows:
+        for n, kind, lead_kind, lead_ax, ax, roll, k, line, rope, out_to in rows:
             src = tgt = lead_ax
             if line is not None:
                 at = Vector(roll[0]) if roll is not None else ax[0]
@@ -662,7 +686,7 @@ def ways(scene, source, names_j, targets) -> dict:
                 if src is None or tgt is None:      # it does not pass there: nothing to read the way from
                     out[t.name][n] = (None, 1.0)
                     continue
-            out[t.name][n] = SW.way(np.array(T), lead_kind, src, tgt, kind, ax, roll, k, rope)
+            out[t.name][n] = SW.way(np.array(T), lead_kind, src, tgt, kind, ax, roll, k, rope, out_to)
     return out
 
 

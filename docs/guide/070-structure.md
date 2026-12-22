@@ -316,8 +316,9 @@ The window names the one you set up too ("… (this one)").
 with the chuck's scroll – keeps following **the same** thing, and goes the way it must **where it stands**: all four jaws
 of a chuck go in together, a roller over the cable (the same one upside down) runs with it, one that stands turned round
 gets its ratio with the other sign. Then its **lowest and highest limit swap** too, so it stops at the same place of the
-cable. When the place alone does not say which way – a clamp at a quarter turn from the one you set up, worked by the
-same cylinder –, the window **asks**: choose **Same way** or **Other way** behind its name. Leave it open and it goes as on
+cable. A roller that stands askew to the cable turns that much slower. When the place alone does not say which way – a
+clamp at a quarter turn from the one you set up, worked by the same cylinder; a support roller lifted above the
+turntable; a friction wheel nearer the middle, perhaps inside a ring –, the window **asks**: choose **Same way** or **Other way** behind its name. Leave it open and it goes as on
 the one you set up, and the message names it so you can check it: move what it follows and look.
 
 A roller that turns with a **turning** joint (a support roller under a carousel) gets the ratio **its own place** needs:
