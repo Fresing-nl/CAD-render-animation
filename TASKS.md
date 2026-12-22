@@ -753,7 +753,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0830c | **AI user test, a customer's film: cables and winches on a ship** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/lucid-meitner-h2dxvn`) | tasks/0830-a-customers-film.md |
 | 0831a | **Small workshop cranes: shapes and joints** (owner 22 Dec: "they can get very small and be in small spaces") – light crane under the ceiling or on its own frame, single track, gantry on castors, chain hoist, lighter jibs; research `tasks/0831/SMALL-CRANES.md`; pictures for his OK | worker | Opus · High | open – after 0626a | tasks/0831-small-workshop-cranes.md |
 | 0831b | **Small workshop cranes: in the Workshop tab, by the room's size** – today nothing fits under 6.5 m wide or 3.95 m high | worker | Opus · Medium | open – after 0831a, 0626b and 0829a's fix rows F, G | tasks/0831-small-workshop-cranes.md |
-| 0832 | **The restart test waits for the app** – `crashstart` closes Blender after a fixed 9 s; red on slow runners, it stopped train 0.2.638 three times; then queue 0813, 0732, 0824 (0798) again | worker | Sonnet · Medium | open – **can start, first of all** | tasks/0832-restart-test-waits.md |
+| 0832 | **The restart test waits for the app** – `crashstart` closes Blender after a fixed 9 s; red on slow runners, it stopped train 0.2.638 three times; then queue 0813, 0732, 0824 (0798) again | worker | Sonnet · Medium | running (22 Dec) · branch claude/fervent-ride-xln2u9 | tasks/0832-restart-test-waits.md |
 
 ## Done
 
