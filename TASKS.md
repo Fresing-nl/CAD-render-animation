@@ -769,7 +769,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834g | **Map links and height files** (0829b F6) | worker | Sonnet · Medium | open – **can start** | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
-| 0835a | **Paste with a paint scheme; a broken file never stops the lifting library** (0829c C1 + 0829a row H) | worker | Sonnet · Medium | running (22 Dec) | tasks/0835-app-and-motion-fixes.md |
 | 0835b | **A picture is only "saved" when it can be opened; no silent overwrite** (0829c C2) | worker | Opus · Medium | running (22 Dec, branch `claude/vigilant-ride-6zbivu`) | tasks/0835-app-and-motion-fixes.md |
 | 0835c | **Use this set-up on…: right direction, real likeness** (0829c C3) | worker | Opus · High | running (22 Dec, branch `claude/relaxed-mayer-ixdc8n`) | tasks/0835-app-and-motion-fixes.md |
 | 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | open – after 0532g | tasks/0835-app-and-motion-fixes.md |
@@ -820,6 +819,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0835a | **Paste with a paint scheme; a broken file never stops the lifting library** – Paste and Add model from project work again with a saved paint scheme; a damaged equipment file is listed with what is wrong, the rest stays; tasks/0835-app-and-motion-fixes.md | train |
 | 0798 | **Copies in a row, a grid, a circle or along a line** – Pattern… (right-click, 2 Structure > Patterns): light copies that follow the original (99 of a 1,000-part machine: 0.2 s, 99 objects) or working copies with their own joints (10: 2.8 s; 99: 38 s), outlines and arrows in the view, changeable afterwards; each on the ground waits for 0797's height code | train |
 | 0732 | **The terrain brush follows the mouse on a big model** – a stroke is drawn over the view as a see-through skin and written when the mouse rests 0.25 s and at the release; a mouse point 779 → 1.2 ms at 100,000 made-up objects (web machine; the view's own redraw not measured), the write ~0.8 s; small models stay live; the same ground number for number for all 8 brushes; undo, Remove, another project and a closed window in the middle of a stroke leave nothing half-written; tasks/0732-terrain-brush-overlay.md | train |
 | 0821 | **No more crash when windows and panels open or close** – Blender stopped at a mouse move when a sub-panel was still sliding in an area the app closed; `blender/areas.py` is now the one place that splits and closes areas (3 x 1,000 openings without a stop on the web machine), pages and the Lead motions strip follow a resize, after a crash the app opens again by itself; not tried on Windows by hand; `tasks/0821/BLENDER-REPORT.md` waits for the owner's decision; tasks/0821-crash-panel-moving.md | train |
