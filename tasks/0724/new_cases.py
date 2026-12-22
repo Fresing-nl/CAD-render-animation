@@ -146,14 +146,13 @@ JOBS = {
     "fine-sea": (P("The fine sea"), [inv("sea_fine_make")]),
     "rebake": (P("Cable into the sea"), [ex("anim_build"), inv("rebake")]),
     "toolpath": (P("The app makes the toolpath"), [inv("toolpath_make")]),
-    "web3d": (HUB, [ex("web3d_export", filepath=W + "page.html"), inv("web3d_export", filepath=W + "page2.html")]),
+    "web3d": (HUB, [inv("web3d_export", filepath=W + "page2.html")]),
     "freeways": (HUB, [ex("xv_new"), inv("xv_realistic")]),
     "welds": (P("Welds"), [inv("weld_cad_find")]),
     "arm": (P("Double-arm tool changer"), [inv("cnc_arm_check")]),
     "rotary": (P("4th axis - rotary table"), [inv("cnc_rotary_check")]),
     "house": (P("House from House Planner"), [inv("house_bake")]),
     "lift-make": (P("Lifting plan, crane from numbers"), [inv("lifting_make"), ["wait", 1], "enter"]),
-    "quicklook": (HUB, [ex("make_quick_look")]),
 }
 for k, (proj, start) in JOBS.items():
     for wait in (0.4,):
