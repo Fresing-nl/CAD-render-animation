@@ -446,6 +446,25 @@ def test_queue_refuses_a_lane_run_and_a_missing_whats_new_then_queues(repo):
     assert [(e["task"], e["no_version"]) for e in st["waiting"]] == [("0601", False), ("0603", True)]
 
 
+def test_queue_names_what_a_hand_made_merge_of_main_lost(repo):
+    """Task 0792: the train merges nothing when main is in the branch already, so the question is put here."""
+    commit(repo, {FQ: _q("a", "b")}, "the list")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "fetch", "-q", "origin")
+    task_branch(repo, "0603", {FQ: _q("a", "b", "mine")})
+    commit(repo, {FQ: _q("a", "b", "mains")}, "main moves")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "checkout", "-q", "task/0603-x")
+    git(repo, "merge", "origin/main", check=False)
+    sha = commit(repo, {FQ: _q("a", "b", "mine")}, "merged by hand")
+    git(repo, "push", "-q", "origin", "task/0603-x")
+    env, out = FakeEnv(repo), []
+    env.give_run(sha, "task/0603-x")
+    ask = lambda **k: mt.queue("0603", "task/0603-x", True, env=env, log=out.append, **k)
+    assert ask() == 1 and "'mains' is lost" in out[-1] and "--as-merged" in out[-1]
+    assert ask(as_merged=True) == 0 and "'mains' is lost" in out[-2] and "QUEUED" in out[-1]
+
+
 def test_a_report_push_after_queueing_rides_along(repo):
     """The session pushes its report (task list only, no run) after it queued: the train takes the newer head."""
     env = FakeEnv(repo)

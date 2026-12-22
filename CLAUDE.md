@@ -320,7 +320,9 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      `tests/test_client_view_frozen.py`, and the step dump `tests/data/steps_0585g/dump.json.gz`
      (`tools/steps_dump_0585g.py`). In a merge of your own that git stopped: settle those first, `git add` them, then
      **`python3 tools/merge_train.py --settle`** does the lists; then commit. (No Blender module on the machine: the
-     tour's and PC check's dumps stay as git left them, and it says so.) A new list of this kind = a line in `LISTS`
+     tour's and PC check's dumps stay as git left them, and it says so.) `--settle`, `--land` and `--queue` also compare
+     every merge of `main` on the branch: a row of either side that is gone stops them; **taken out on purpose** (two
+     wordings of one question) → run the same command with `--as-merged` and say why in the report. A new list of this kind = a line in `LISTS`
      (+ `.gitattributes` for a row-by-row one), never a hand edit at every merge.
      **No limit to raise any more:** the number of jobs is judged by a rule (`ci_precheck.layout_too_big`: three full runs
      beside a claim must still fit GitHub's slots with one extra round, 178 jobs today; ~155 planned), guide questions by

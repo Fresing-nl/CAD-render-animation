@@ -412,6 +412,21 @@ def test_land_compares_a_hand_made_merge_with_a_commit_on_top(repo, capsys):
     assert repo.land() != 0, "landed without a word although main's question 'm' is lost: " + capsys.readouterr().out
 
 
+def test_left_out_on_purpose_is_said_once_with_as_merged(repo, capsys):
+    """By the author: two wordings of one question, the person keeps main's. --land and --queue name the other one,
+    --as-merged goes on; a row taken out in a later commit needs no word."""
+    two_sides(repo, {Q: questions(BASE_Q + [("how do I", ["x"])])}, {Q: questions(BASE_Q + [("how to", ["x"])])})
+    repo.merge("origin/main")
+    repo.put(Q, questions(BASE_Q + [("how do I", ["x"])]))
+    git(repo.r, "add", Q)
+    git(repo.r, "commit", "-qm", "merged by hand")
+    assert repo.land() == 2 and "'how to' is lost" in capsys.readouterr().out
+    assert sl.lost_by_hand(repo.r, "HEAD", "origin/main") == [f"{Q}: guide question 'how to' is lost"]
+    assert repo.land(as_merged=True) == 0 and "on purpose" in capsys.readouterr().out
+    repo.commit({Q: questions(BASE_Q)}, "the other one goes too")
+    assert sl.lost_by_hand(repo.r, "HEAD", "origin/main") == [f"{Q}: guide question 'how to' is lost"]
+
+
 def test_land_refuses_and_leaves_no_half_merge(repo, capsys):
     """Held: git merges cleanly, the list does not (both added one question with other places, far apart; no driver)."""
     git(repo.r, "rm", "-q", ".gitattributes")
