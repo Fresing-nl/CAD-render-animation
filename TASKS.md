@@ -759,7 +759,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0833c | **Sling tables: units, and no lost work when saving** (0829a row D) | worker | Opus · Medium | open – **can start** | tasks/0833-lifting-says-the-same-everywhere.md |
 | 0833d | **Lifting at sea: say what is left out; the path check follows the ship** (0829a row E) | worker | Opus · Medium | open – after 0833a and 0813 | tasks/0833-lifting-says-the-same-everywhere.md |
 | 0833e | **Ropes that can carry what the hook's plate says** (0829a row I; **owner 22 Dec: more ropes**) – falls as on real cranes, a loader crane's heaviest loads on its fixed hook; pictures for his OK | worker | Opus · High | open – after 0848 | tasks/0833-lifting-says-the-same-everywhere.md |
-| 0834a | **The overhead crane against doors, and a second crane in one room** (0829a row F) – before 0626b, 0639a | worker | Opus · Medium | open – **can start** | tasks/0834-places-keep-together.md |
+| 0834a | **The overhead crane against doors, and a second crane in one room** (0829a row F) – before 0626b, 0639a | worker | Opus · Medium | running (22 Dec, `claude/busy-knuth-p2ejw5`) | tasks/0834-places-keep-together.md |
 | 0834b | **Lift and move follows the hall** (0829a row G) – before 0831a, 0803c | worker | Opus · Medium | open – after 0626a | tasks/0834-places-keep-together.md |
 | 0834c | **Machine, building and ground keep one height; a move takes the hoses along** (0829b F1) | worker | Opus · High | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834d | **Saved workshops keep their yards and doors** (0829b F2) | worker | Opus · Medium | open – **can start** | tasks/0834-places-keep-together.md |
