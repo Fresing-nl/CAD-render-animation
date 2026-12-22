@@ -78,6 +78,7 @@ FIELDS = (
     "reeving",                   # task 0232: the hoist rope's falls over head and block sheaves, the winch drum (mm)
     "rigging",                   # task 0232: a sling set's, shackle's or spreader's own numbers (core/lifting_gear)
     "slings", "id", "version",   # task 0657a: a sling table (core/sling_standard)
+    "saved_by", "saved_on",      # task 0833c: who saved a sling table, and when
 )
 SAMPLE_STILL = ("These are still the sample's charts: the SAMPLE mark stays. Enter the chart of your real equipment "
                 "first.")

@@ -378,11 +378,24 @@ the last line of a sling's **Size** list).
 5. **Save to** Company (if you may write there), Department or Mine, then **Save**. A company hands the folder to its
    people with a set-up file, as the other lifting gear.
 
+**Nothing is lost without a question.** **Save** looks in the folder first. When another table or other lifting gear
+has that name there, or somebody saved your table after you opened it, the window says what is there, from when, and –
+if the file says it – by whom. Then choose **Replace**, **Save under another name** ("My slings 2") or **Cancel**. **Open…** and **Start from
+EN 1492** ask too when you have changes that are not saved; closing the window keeps them until you quit the app. The
+file holds the name of the Windows user who saved it last, so that a colleague can see it.
+
+**A separate table:** change the **name** and save. The old table stays as it is, and slings made from it are never
+offered the new one as a newer version.
+
+**A table made outside the app** (the .json file) must say its units: `"units": {"mass": "t", "length": "m"}`, with t, kg or lb
+and m, mm or ft. The app shows and saves tonnes and metres. A table without units is refused, and so is a load that
+cannot be right for the sling's size (500 t on a strap of 40 × 6 mm: that was kg).
+
 A warning under the list (a WLL in another colour than EN's) is there to check that everyone on site knows your code; a
 row that is wrong is marked in red and nothing is saved until it is right.
 
 **Which table is used.** The same Settings row: **Automatic** takes your company's table, then your department's, then
-your own, else EN 1492; or choose one table.
+your own, else EN 1492 – the first one in that list when a folder holds more than one; or choose one table.
 
 **Pick a sling.** In the Lifting gear window, click a round or web sling: its **Size** and **Length** rows list the
 table's sizes and lengths, and the grey line under them says where its colour comes from ("From: Example Lifting Ltd
