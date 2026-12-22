@@ -1126,6 +1126,61 @@ def scene_camera_names(ctx):
     return f"'{name}' → '{cam.name}'"
 
 
+@line("scene.shots", "Propose three shots: rules kept over the whole motion", "0.2.615",
+      what="Propose three shots on the test crane with its boom going up in an animation: three cameras in the list, "
+           "every rule of a good picture kept, the whole motion inside the first two pictures, no two alike; Three "
+           "others changes them, a renamed one stays; the first one rendered with the boom up", order=1527)
+def scene_shots(ctx):
+    import numpy as np
+
+    import bpy
+
+    from ...blender import animation, cameras, joints, shot_proposals as SP
+    from ...core import shot_rules as R
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    SP.forget()
+    boom = _boom_joint(scene)
+    a = s.animations.add()
+    a.name = "Boom up"
+    b = a.blocks.add()
+    b.kind, b.joint, b.duration, b.use_from, b.to_angle = "JOINT", boom.name, 2.0, False, math.radians(60)
+    animation.bake(scene, a)
+    try:
+        t0 = time.perf_counter()
+        _check(bpy.ops.fresing.propose_shots() == {"FINISHED"}, "Propose three shots did not run")
+        seconds = time.perf_counter() - t0
+        cams = SP.proposals(scene)
+        _check(len(cams) == 3, f"{len(cams)} proposed cameras instead of three")
+        points, read = SP.motion_points(scene)
+        _check(read == "animation", "the built animation was not read")
+        views, fills = [], []
+        for c in cams:
+            shot, model = SP.shot_of(c)
+            at = (points.min(axis=0) + points.max(axis=0)) / 2.0
+            bad = R.check(shot, model)
+            if shot.kind == "detail":
+                at = np.array(cameras.focus_marker(c).matrix_world.translation)
+            else:
+                got = SP.shares(scene, c, points)
+                bad += R.check_framing(got)
+                fills.append(max(got[:2]))
+            _check(not bad, f"'{c.name}' breaks a rule: {'; '.join(bad)}")
+            views.append(SP.view_of(c, at))
+        _check(all(R.differ(views[i], views[j]) for i, j in ((0, 1), (0, 2), (1, 2))), "two of the shots look alike")
+        hero = next(c for c in cams if SP.shot_of(c)[0].kind == "hero")
+        hero.fresing_camera_name = "Kept"
+        _check(bpy.ops.fresing.propose_shots(others=True) == {"FINISHED"}, "Three others did not run")
+        _check("Kept" in bpy.data.objects and len(SP.proposals(scene)) == 3, "Three others did not keep the renamed one")
+        scene.camera = bpy.data.objects["Kept"]
+        scene.frame_set(scene.frame_end)
+        _small_output(s)
+        _cpu_still(ctx, scene, "shots", "The first proposed shot with the boom up: nothing cut off")
+    finally:
+        SP.forget()
+    return f"three shots in {seconds:.1f} s; the motion fills " + " and ".join(f"{100 * f:.0f} %" for f in fills)
+
+
 @line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.330",
       what="Social story 9:16 after a 16:9 camera view: the camera moves back so the whole crane is in the picture; "
            "a saved scene's Use says its picture size and weather", order=1530)

@@ -1407,7 +1407,8 @@ class Job:
                  faces: bool = True, view_names: str = "CAMERA", film_captions: bool = False,
                  film_labels: bool = False, film_cards: bool = False, lead_motions: bool = True,
                  page_path: str = ""):
-        from . import lightbake
+        from . import lightbake, review_try
+        review_try.gate(scene, "The web 3D export")   # task 0777: a web model never holds a tried value
         self.scene = scene
         self.marine_detail = marine_detail if marine_detail in core.MARINE_DETAILS else "NORMAL"
         self.light = lightbake.choice_id(light)  # task 0107: LIVE | SOFT | ALL; task 0742: SOFT is the standard
@@ -1446,6 +1447,7 @@ class Job:
         self._baker = None
         self.lowered_looks = False             # task 0364: a pack look was baked below the asked size
         self._drawn = None                     # task 0142: web3d_drawn.Drawn
+        self._ropes: list = []                 # task 0613c: ``ST.ropes``
         self._bed_track = None                 # task 0143: (times, seabed's world x, y) over the animation
         self._tubes_done = False
         self._rested = False                   # task 0189: the parts are read at rest (vessel motion muted)
@@ -1827,6 +1829,9 @@ class Job:
             if k % 20 == 0:
                 self.text = f"Writing part {k + 1} of {len(everything)}"
                 yield 0.5 + 0.4 * k / max(len(everything), 1)
+
+        from . import web3d_rope               # task 0613c: the cranes' reeved ropes, on the parts just placed
+        self._ropes = web3d_rope.read(self)
 
         # -- motion
         anim = False
@@ -2360,6 +2365,8 @@ class Job:
                 self.result["film_frames"] = self._film_block["n"]
             if self._lead_block is not None:              # task 0310: the lead motions' sliders
                 st["lead"] = self._lead_block
+            if self._ropes:                               # task 0613c: the reeved hoist ropes, joined by the page
+                st["ropes"] = self._ropes
             text = env.page_html(title, data, st, pictures, note="Made with Fresing Render", animated=animated)
             if self.surroundings is not None:
                 # what the surroundings add: the same page in its plain form, without pictures
@@ -2403,6 +2410,10 @@ class Job:
         if self.result.get("xviews"):                   # task 0480g
             from ..core.words import plural
             self.result["text"] += f" · {plural(self.result['xviews'], 'exploded view')} as sliders"
+        if self.result.get("ropes_left"):               # task 0613c
+            from ..core.words import plural
+            self.result["text"] += (f" · {plural(len(self.result['ropes_left']), 'hoist rope')} not on the page: the "
+                                    "crane's superstructure or sheaves are hidden")
         if self.result.get("film_bytes"):               # task 0252
             self.result["text"] += f" · Film: the video's camera, {self.result['film_bytes'] / 1000:.0f} KB"
         if self._lit is not None:
