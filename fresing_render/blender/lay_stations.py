@@ -15,6 +15,11 @@ Who calls what:
 * the panel (``ui_paths``), the red mark (``cable_mark``), the labels (``paths_sea.numbers``) – :func:`now`,
   :func:`values`, :func:`along_info`.
 
+**A cable whose second end comes off its spool** (task 0532g, ``blender/second_end.py``): ``res["tail"]`` says how far the
+end has run. A station it has passed – the carousel first – is ``past`` at that moment: "–" for its bend and its pull, and
+``row["past"]`` (the row itself stays: the panel stays still). :func:`now`'s ``"start"`` = the pull at the start of the
+cable: 0 at a free end, what the quadrant holds at a held one.
+
 Units: m, kN. Heights: the seabed's coordinates (z 0 = the waterline, up = up) for a cable into the sea, else the
 cable part's CAD place in the world.
 """
@@ -76,8 +81,50 @@ def _heights(scene, item, res: dict):
     return z_world
 
 
-def stations(scene, item, res: dict) -> list:
-    """The stations of ``item`` in order along it, from one solve's result ``res`` (F moments)."""
+def _end_of(scene, item, res: dict, first):
+    """None for a cable without a second end (nothing below changes for it), else {"tail": (F,) m its end has run from
+    the spool, "held": (F,) bool a wheel holds the end, "gone": (F,) bool it was let go from that wheel, "holder": that
+    wheel's number among the wheels, "hang": (F,) the wheel the cable hangs from, "along": (F, n) m}."""
+    from . import second_end
+    if res.get("tail") is None or math.isinf(second_end.off_at(item)):
+        return None
+    F = len(res["ok"])
+    held, q = np.zeros(F, dtype=bool), second_end.holder(item)[0]
+    if res.get("held_end") is not None:
+        held = np.asarray(res["held_end"], dtype=bool)
+    elif q >= 0 and res.get("rel") is not None:
+        slots = _paths()._inputs_of(item)[1]
+        held = second_end.held_mask(scene, item, _sea()._pay_of(scene, item, res["rel"], _sea()._roles(slots)), first)
+    f0 = second_end.let_go_frame(item)
+    frames = np.full(F, int(scene.frame_current)) if first is None else int(first) + np.arange(F)
+    gone = held & (f0 >= 0) & (frames >= f0)
+    scale = float(res["scale"])
+    hang = (res.get("sea") or {}).get("hang")
+    return {"tail": np.asarray(res["tail"], float) * scale, "held": held & ~gone, "gone": gone, "holder": q,
+            "hang": np.full(F, len(res["first"])) if hang is None else np.asarray(hang, int),
+            "along": np.asarray(res["s"], float) * scale}
+
+
+def _pass(out: list, item, end: dict) -> None:
+    """The stations the second end has gone past at each moment (all those before the wheel that holds it)."""
+    tail, held = end["tail"], end["held"] | end["gone"]
+    off = held | (tail > 0.0)
+    spans = {id(x): x.extra.get("wheel", -1) for x in out}
+    at = next((k for k, x in enumerate(out) if spans[id(x)] == end["holder"] >= 0), -1)
+    for k, x in enumerate(out):
+        if x.kind in (L.SPOOL, L.START):
+            past = off
+        elif spans[id(x)] >= 0:                         # (one after the hang-off wheel is not reached yet, not past)
+            past = off & x.extra["released"] & (spans[id(x)] < end["hang"])
+        else:
+            past = off & (tail >= np.asarray(x.s, float) + float(x.extra.get("half", 0.0)))
+        if at >= 0:
+            past = np.where(held, (k < at) | ((k == at) & end["gone"]), past)
+        L.set_past(x, past)
+
+
+def stations(scene, item, res: dict, end: dict | None = None) -> list:
+    """The stations of ``item`` in order along it, from one solve's result ``res`` (F moments; ``end``: :func:`_end_of`)."""
     from . import grips as _grips
     from . import kinds, spool
     paths = _paths()
@@ -121,14 +168,16 @@ def stations(scene, item, res: dict) -> list:
             arc = z_of(pts[:, lo + n // 2])
             if c.kind == "CHUTE" and n > 1:             # a chute: where the cable is highest on it
                 arc = np.max(np.stack([z_of(pts[:, j]) for j in range(lo, lo + n)]), axis=0)
-            out.append(L.Station(c.name, c.kind, s=float(c.s), radius=r, z=arc, checked=bool(checked[i]),
+            s = float(c.s) if end is None else end["along"][:, lo + n // 2]     # (c.s: the moment it was first drawn)
+            out.append(L.Station(c.name, c.kind, s=s, radius=r, z=arc, checked=bool(checked[i]),
                                  extra={"wheel": i, "released": released[:, i]}))
         elif c.kind == "GRIP" and c.grips:
             g = next((j for j, x in enumerate(gripping) if x == c), -1)
             half = 0.5 * float(getattr(c, "length", 0.0) or 0.0)
             for side in (0, 1):
                 if side == 1:
-                    out.append(L.Station(c.name, L.GRIP, s=float(c.s), z=np.full(F, math.nan)))
+                    out.append(L.Station(c.name, L.GRIP, s=float(c.s), z=np.full(F, math.nan),
+                                         extra={"half": half}))       # (it grips until the end is out of its tracks)
                 if 0 <= g < kink.shape[1]:
                     a = kink[:, g, side]
                     if (a > _grips.KINK_NOTE).any():
@@ -138,6 +187,8 @@ def stations(scene, item, res: dict) -> list:
         else:                                   # a roller, or a tensioner that does not grip: the cable runs
             out.append(L.Station(c.name, L.ROLLER, s=float(c.s), z=np.full(F, math.nan)))     # straight, holds nothing
     _fill_heights(out, res, scale, z_of)
+    if end is not None:
+        _pass(out, item, end)
     sea = res.get("sea")
     if sea is not None:
         out += _sea_stations(scene, item, res, sea, z_of, wheels)
@@ -199,7 +250,8 @@ def table(scene, item, res: dict, first=None, shown=None) -> dict:
     shown), "first": the frame of moment 0 (None: the pose shown), "tightest": Bend, "low": [Bend] in order along the
     cable, "pulls": [(F,) kN] per station or None (a cable not into the sea, or one lying on the seabed)}."""
     ps = _sea()
-    st = stations(scene, item, res)
+    end = _end_of(scene, item, res, first)
+    st = stations(scene, item, res, end)
     mbr = ps.min_bend(item)
     ok = np.asarray(res["ok"], dtype=bool)
     if shown is not None:
@@ -209,6 +261,10 @@ def table(scene, item, res: dict, first=None, shown=None) -> dict:
     sea = res.get("sea")
     if sea is not None:
         out["sea"] = sea
+        if end is not None:
+            off = (end["tail"] > 0.0) & ~end["held"]
+            z_end = _heights(scene, item, res)(np.asarray(res["points"], float)[:, 0])
+            out["end"] = {"free": off, "held": end["held"], "z": z_end}
         _pull(out, item)
     return out
 
@@ -221,8 +277,10 @@ def _pull(out: dict, item) -> None:
     top = np.asarray(sea["top"], float)
     hangs = ps.hangs(item, sea["h"], sea["suspended"])
     grips = any(x.kind == L.GRIP for x in st)
-    pulls = L.pulls(st, top=top, z_top=np.asarray(hang.z, float), w_air=ps.dry_weight(item), w_water=wet,
-                    waterline=0.0, back=float(item.back_tension) if grips else None)
+    kw = dict(top=top, z_top=np.asarray(hang.z, float), w_air=ps.dry_weight(item), w_water=wet, waterline=0.0,
+              back=float(item.back_tension) if grips else None)
+    end = out.get("end")
+    pulls = L.pulls(st, **kw) if end is None else L.pulls_of_end(st, end["free"], end["z"], **kw)
     for i, x in enumerate(st):              # a wheel the cable was let go from carries nothing of it
         rel = x.extra.get("released")
         if rel is not None:
@@ -231,7 +289,15 @@ def _pull(out: dict, item) -> None:
     for x in st:
         if x.held is not None:
             x.held = np.where(hangs, x.held, math.nan)
+        if x.extra.get("pull_in") is not None and end is not None:
+            x.extra["pull_in"] = np.where(hangs, x.extra["pull_in"], math.nan)
     out["back"] = float(item.back_tension)
+    if end is not None:                     # the pull at the cable's own start: the carousel, its free end, the quadrant
+        at = np.where(end["free"], 0.0, out["pulls"][0])           # (an end let go is a free end too)
+        for i, x in enumerate(st):
+            if x.past is not None and end["held"].any():
+                at = np.where(end["held"] & x.past, out["pulls"][min(i + 1, len(st) - 1)], at)
+        out["start"] = np.where(hangs, at, math.nan)
 
 
 def _show(r: float) -> str:
@@ -309,9 +375,11 @@ def _row(tab: dict, k: int) -> dict:
                      "pull": pull, "held": held, "checked": bool(x.checked),
                      "low": bool(x.checked and x.kind not in L.NOT_BENT and L.under(r, L.limit_of(x, tab["mbr"]))),
                      "z": float(x.arr("z", F)[k]), "s": float(x.arr("s", F)[k]),
-                     "pull_in": _num(x.extra.get("pull_in"), k)})
+                     "pull_in": _num(x.extra.get("pull_in"), k),
+                     "past": bool(x.past is not None and x.past[k])})
     now = L.tightest(st, tab["mbr"], ok=np.arange(F) == k) if F else L.Bend(-1, math.inf, 0, False)
-    return {"stations": rows, "mbr": tab["mbr"], "default": tab.get("default", False),
+    start = _num(tab["start"], k) if tab.get("start") is not None else (rows[0]["pull"] if rows else None)
+    return {"stations": rows, "mbr": tab["mbr"], "default": tab.get("default", False), "start": start,
             "now": {"station": now.station, "r": now.radius if math.isfinite(now.radius) else None,
                     "low": now.low}}
 
@@ -416,9 +484,10 @@ def along_info(item) -> dict:
 
 def values(scene, item) -> dict:
     """The label fields of the stations at the frame shown (task 0532d, owner's answer 5), kN and m:
-    "start" (the pull at the start of the line), "grip1" … "grip4" (the pull on each tensioner's sea side), "held1" …
-    "held4" (what each holds), "chute" (at the hang-off wheel's top), "bend" (the tightest bend now, m), "bendat"
-    (where: a word). A field with no number is None (the label shows "–")."""
+    "start" (the pull at the start of the line; once the second end is off its carousel: at that end), "grip1" …
+    "grip4" (the pull on each tensioner's sea side), "held1" … "held4" (what each holds), "chute" (at the hang-off
+    wheel's top), "bend" (the tightest bend now, m), "bendat" (where: a word). A field with no number is None (the label
+    shows "–")."""
     out = {"start": None, "chute": None, "bend": None, "bendat": ""}
     for n in range(1, MOST_GRIPS + 1):
         out[f"grip{n}"] = out[f"held{n}"] = None
@@ -426,8 +495,7 @@ def values(scene, item) -> dict:
     if row is None:
         return out
     rows = row["stations"]
-    if rows:
-        out["start"] = rows[0]["pull"]
+    out["start"] = row["start"]
     grips = [r for r in rows if r["kind"] == L.GRIP]
     for n, r in enumerate(grips[:MOST_GRIPS], start=1):
         out[f"grip{n}"], out[f"held{n}"] = r["pull"], r["held"]
