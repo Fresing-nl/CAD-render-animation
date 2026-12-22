@@ -74,7 +74,7 @@ shifted the numbers enough to show it (real-app test `modalundo`, red on GitHub 
 **GitHub runs:** 50941020749 red (tour title 33 characters, one search word too many, two test projects over their size limit,
 the Ctrl+Z fault above, the tour's time box); 50952994618 green at the third attempt (`switch`, known flaky, once; the tour's
 time box `test_the_tour_builds_every_project[0]` twice, 105 s against 101 s – 84 s here against 81 s on `main`; that piece took
-57–107 s on other branches that night); then 51005015834 after merging `main` (still running when this was written). No independent review by a second agent.
+57–107 s on other branches that night); then 51005015834 after merging `main`: green at the first attempt. No independent review by a second agent.
 **Model / effort:** Opus · Medium was right.
 
 **Open points / follow-up tasks:**
