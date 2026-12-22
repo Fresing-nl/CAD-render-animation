@@ -113,6 +113,9 @@ PC-check line (no new function).
    (read in the code, not tried).
 5. One leg beside a way without a sling counts as carrying everything. Too strict, now also for a lower sling there.
 
-**Runs:** one `[full run]`, 51161503834 (result pending when this was pushed).
+**Runs:** one `[full run]`, 51161503834 (170 jobs, 13 min): two real-app jobs red the first time, both green when only the
+failed jobs ran again, no new push. The tour test `tourui` hit its 10-minute limit (8.3 min for the whole job the second time:
+little room left). `lessoni` failed one check of 40 ("side panel closed: Show me still does the step"); 40 of 40 on the web
+machine with the same code. Neither uses the rating; the cause of the `lessoni` failure was not looked for.
 
 **Model:** Opus · Medium was right. One subagent (the independent check).
