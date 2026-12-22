@@ -13,7 +13,7 @@ up to the weight and agree with the hand formula for two legs within 1 %. Nothin
 
 - 0602's hang already accepts "any other legs"; the work is making those legs, rating the two kinds together, and the
   places that ask "slings OR points".
-- Of 218 existing gear / wrap tests run on the prototype, 5 fail: exactly those that state today's refusal (section 7).
+- Of 211 existing gear / wrap tests run on the prototype, 5 fail: exactly those that state today's refusal (section 7).
 - Times: `results/times.json` (web machine). Put on 0.4 s to the hook, 0.9 s under the beam; Hang 0.2 – 0.5 s.
 - **Not tried:** a real padeye picked by clicking (the test model has none: the points were placed by the test), a
   window, a model update, a basket in the app (only in the core), the canvas's uses, the sheet, 0735's page.
@@ -84,7 +84,7 @@ A **support** = one lift point's leg, or one sling round a part (a basket is one
 | `blender/lifting_plan.py` `gear_of` | angles of the lift points' legs too (today only the round ones) | no |
 | `blender/ops_lifting_rig.py:226` | check the `poll` that asks for lift points | no |
 
-`_mixed` hangs on 0602's `Result` as `res.mixed`; without lift points it is not there and every old path runs unchanged.
+`Mixed` hangs on 0602's `Result` as `res.mixed`; without lift points it is not there and every old path runs unchanged.
 0735 (3D page) reads what is drawn and `rig_result`: its worker should be told that `legs` can hold both kinds.
 
 **Saved fields: none.** `FRLiftLoad.points` and `.wraps` are two lists already, both by node; `lifting_rig._key`
