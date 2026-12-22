@@ -300,6 +300,258 @@ def test_what_cannot_be_checked_is_said(registered):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# what the independent tester found (green ticks a hand calculation calls red)
+
+def _quad(wll, length):
+    g = LS.Graph()
+    q = g.add("quad_set", wll=50.0)
+    g.link(g.add("crane_hook"), q)
+    for i in range(4):
+        a, e = g.add("round_sling", wll=wll, length=length), g.add("lift_point")
+        g.link(q, a, i)
+        g.link(a, e)
+    return g
+
+
+QUAD_AT = ((-1.0, -0.6), (-1.0, 0.6), (1.0, 0.6), (1.0, -0.6))
+
+
+def test_a_cog_moved_while_the_load_hangs(registered):
+    """5 t on two 4.5 t legs of 3 m, the CoG moved from the middle to 1.05 m of 1.1 m: the near leg carries nearly all of
+    it, 103 %. The plan's stamp does not see the CoG, so the old pulls stood with a tick (79 %)."""
+    from mathutils import Vector
+    GN, RT, GW, BL, _PL, _RG = _m()
+    sc, c, ld = _box(5.0, _two_slings(wll=4.5, shackle=8.5, length=3.0), ((-1.1, 0.0), (1.1, 0.0)))
+    GW.put_on(bpy.context, ld)
+    _hang(sc, c, ld)
+    BL.ensure_marker(sc, ld).location = Vector((1.05, 0.0, 0.5))
+    bpy.context.view_layer.update()
+    use, state, text = _window(ld)
+    assert use > 1.0 and state == "bad", text
+    assert _list(ld)[1].over
+
+
+def test_a_library_spreader_weighs_its_tonnes_at_rest(registered):
+    """LF-20 (1.4 t) hung by its own 3 m top slings, 2.3 t on four 1.7 t slings: (2300 + 1400) / 2 / cos β on 1.7 t =
+    119 %. ``place_spreader`` read the library's 1.4 t as 1.4 kg."""
+    from fresing_render.core import lifting_snap as SN
+    g = LS.Graph()
+    sp = g.add("spreader", ref="builtin:LF-20", top_length=3.0)
+    g.link(g.add("crane_hook"), sp)
+    eyes = LS.spreader_bottom(g.node(sp))
+    for i in range(4):
+        a, e = g.add("round_sling", wll=1.7, length=1.5), g.add("lift_point")
+        g.link(sp, a, i)
+        g.link(a, e)
+    at = [(float(p[0]), float(p[1])) for p in eyes[:4]]
+    size = (2.2 * max(abs(x) for x, _y in at), 2.2 * max(abs(y) for _x, y in at), 1.0)
+    _sc, _c, ld = _box(2.3, g, at, size=size, crane=False)
+    hang = _m()[1].place(ld, _m()[0].graph(ld), 2300.0).hang
+    top = [lg for lg in hang.legs if lg.at_hook]
+    up = sum(lg.force * math.cos(math.radians(lg.angle)) for lg in top) / G
+    assert up == pytest.approx(2300 + 1400, rel=5e-3)
+    _use, state, text = _window(ld)
+    assert state == "bad" and "own top slings" in text
+    assert SN is not None
+
+
+def test_leg_lengths_typed_in_rigging_count(registered):
+    """The Leg lengths of 8 Lifting plan > Rigging, which Hang on the hook takes: 1.05 m legs to points 1 m out stand at
+    72° – not rated; at 1.35 m 48°, factor 1.0: 109 % of 5 t. Before: the set's own 1.8 m legs and a tick."""
+    GN, _RT, GW, _BL, _PL, _RG = _m()
+    _sc, _c, ld = _box(5.45, _two_slings(wll=5.0, shackle=8.5, length=1.8), ((-1.0, 0.0), (1.0, 0.0)))
+    GW.put_on(bpy.context, ld)
+    assert _window(ld)[1] == "ok" and GW.put_current(ld)
+    for p in ld.points:
+        p.length = 1.05
+    use, state, text = _window(ld)
+    assert state == "bad" and "Not checked: the legs' lengths" in text, text
+    assert not GW.put_current(ld)
+    for p in ld.points:
+        p.length = 1.35
+    use, state, text = _window(ld)
+    assert use == pytest.approx(5450 / 5000, abs=2e-3) and state == "bad", text
+    GW.put_on(bpy.context, ld)                          # the set's own again
+    assert _window(ld)[1] == "ok"
+
+
+def test_flatter_legs_on_the_hook_and_their_shackles(registered):
+    """Hung with 1.375 m legs: over 45° (EN's factor 1.0) – 5.3 t on 5 t. And with 1.3 m legs the shackles' pins along the
+    lean: over 45° out of their plane, 50 %: 3.1 t."""
+    _GN, _RT, GW, _BL, _PL, _RG = _m()
+    sc, c, ld = _box(5.3, _two_slings(wll=5.0, shackle=8.5, length=1.8), ((-1.0, 0.0), (1.0, 0.0)))
+    GW.put_on(bpy.context, ld)
+    for p in ld.points:
+        p.length = 1.375
+    _hang(sc, c, ld)
+    use, state, text = _window(ld)
+    assert use == pytest.approx(5300 / 5000, abs=2e-3) and state == "bad", text
+    sc, c, ld = _box(3.1, _two_slings(wll=8.0, shackle=4.75, length=2.6), ((-1.0, 0.0), (1.0, 0.0)), axis=(1.0, 0.0, 0.0))
+    GW.put_on(bpy.context, ld)
+    for p in ld.points:
+        p.length = 1.3
+    _hang(sc, c, ld)
+    use, state, text = _window(ld)
+    assert use >= 2426 / (4750 * 0.5) - 5e-3 and state == "bad", text
+
+
+def test_the_hook_s_own_wll_counts(registered):
+    """12 t on a 10 t hook under slings for 28 t: 120 %, no tick."""
+    GN, _RT, GW, _BL, _PL, _RG = _m()
+    g = _two_slings(wll=20.0, shackle=20.0, length=2.0)
+    g.starts()[0]["wll"] = 10.0
+    _sc, _c, ld = _box(12.0, g, ((-1.0, 0.0), (1.0, 0.0)))
+    GW.put_on(bpy.context, ld)
+    _use, state, text = _window(ld)
+    assert state == "bad" and "carries 12.00 t: 120 % of its WLL" in text, text
+    assert _list(ld)[1].over and GW.state_of(ld) == "bad"
+
+
+def test_a_removed_or_renamed_load_leaves_no_tick(registered):
+    GN, RT, GW, BL, _PL, _RG = _m()
+    sc, _c, ld = _box(3.0, _two_slings(), ((-1.0, 0.0), (1.0, 0.0)))
+    GW.put_on(bpy.context, ld)
+    assert GN.summary_now()[1] == "CHECKMARK"
+    two = BL.new_box(sc, (1.0, 1.0, 1.0), 30.0, location=(20.0, 0.0, 0.0), name="Second")
+    GN.set_graph(two, _two_slings())
+    GW.set_load(sc.fresing.lifting.loads["Box"])
+    GN.solve(GN.graph(sc.fresing.lifting.loads["Box"]), sc.fresing.lifting.loads["Box"])
+    BL.remove_load(sc, sc.fresing.lifting.loads["Box"])
+    assert not RT.fresh() and GN.summary_now()[1] != "CHECKMARK"
+    RT._TIMER["at"] = 0.0
+    RT.settle()
+    assert "load 30 t" in GN.summary_now()[0] and GN.STATE["summary_state"] == "bad"
+
+
+def test_two_pieces_in_one_leg_both_carry_its_pull(registered):
+    """Sling – shackle – sling in each leg, 2.2 t with the CoG 0.1 m from one point: 2.12 t through that whole leg, on its
+    2 t upper sling (or a 2 t shackle between) 106 %."""
+    for up, mid in ((2.0, 20.0), (20.0, 2.0)):
+        g = LS.Graph()
+        h = g.add("crane_hook")
+        for i in range(2):
+            a, s, b, e = (g.add("round_sling", wll=up, length=1.0), g.add("shackle", wll=mid),
+                          g.add("round_sling", wll=5.0 if up == 2.0 else 20.0, length=8.0), g.add("lift_point"))
+            g.link(h, a, i)
+            g.link(a, s)
+            g.link(s, b)
+            g.link(b, e)
+        _sc, _c, ld = _box(2.2, g, ((-1.5, 0.0), (1.5, 0.0)), size=(3.6, 1.6, 1.0), cog=(1.4, 0.0), crane=False)
+        use, state, text = _window(ld)
+        assert use == pytest.approx(2.12 / 2.0, abs=0.01) and state == "bad", text
+
+
+def test_the_cog_beside_the_middle_of_four_legs(registered):
+    """The plan's "3 / 4 legs" rule takes the CoG in the middle; the window keeps its number and says the rest. By hand:
+    4.2 t, the CoG halfway to a corner: the pair over that diagonal carries it alone 75 : 25 – 3.15 t / cos 10° on 3 t =
+    107 %. Equalised and nearly over a corner the shares cannot be equal at all."""
+    _GN, _RT, GW, _BL, _PL, _RG = _m()
+    _sc, _c, ld = _box(4.2, _quad(3.0, 4.0), QUAD_AT, cog=(0.5, 0.3), crane=False)
+    use, state, text = _window(ld)
+    assert use < 0.8 and state == "bad" and "one leg can have to carry 3.20 t, 107 %" in text, text
+    GW.put_on(bpy.context, ld)
+    assert GW.state_of(ld) == "bad"
+    _sc, _c, ld = _box(4.9, _quad(3.0, 4.0), QUAD_AT, cog=(0.8, 0.48), crane=False)
+    ld.leg_mode = "EQUALISED"
+    _use, state, text = _window(ld)
+    assert state == "bad", text
+    _sc, _c, ld = _box(3.0, _quad(3.0, 4.0), QUAD_AT, crane=False)       # in the middle: nothing to say, a tick
+    assert _window(ld)[1] == "ok"
+
+
+def _frame(eyes, drop, length, mass, up=None, up_length=3.0, shackle=None):
+    """A frame over ``eyes`` with a sling (and shackle) at each, on four slings of WLL ``up`` or on its own."""
+    g = LS.Graph()
+    h = g.add("crane_hook")
+    if up:
+        top = [[-0.9, -0.5, 0.15], [0.9, 0.5, 0.15], [-0.9, 0.5, 0.15], [0.9, -0.5, 0.15]]
+    else:
+        top = [[0.0, 0.0, 0.15]]
+    sp = g.add("spreader", wll=50.0, mass=mass, height=0.3, top=top, bottom=[[x, y, -0.15] for x, y in eyes],
+               cog=[0.0, 0.0, 0.0])
+    if up:
+        for i in range(4):
+            a = g.add("round_sling", wll=up, length=up_length)
+            g.link(h, a, i)
+            g.link(a, sp)
+            g.links[-1]["in"] = i
+    else:
+        g.link(h, sp)
+    for j in range(len(eyes)):
+        a, e = g.add("round_sling", wll=drop, length=length), g.add("lift_point")
+        g.link(sp, a, j)
+        if shackle:
+            s = g.add("shackle", wll=shackle)
+            g.link(a, s)
+            a = s
+        g.link(a, e)
+    return g
+
+
+EYES = [(x, y) for x in (-0.6, 0.6) for y in (-0.6, 0.6)]
+WIDE = [(x * 1.35 / 0.6, y) for x, y in EYES]
+
+
+def test_leg_lengths_typed_under_a_spreader(registered):
+    """Drops from eyes 0.6 m out to holes 1.35 m out, typed 0.9 m: asin(0.75 / 0.9) = 56.4°; two of four carry 1.8 t:
+    3255 kg on 2.5 t = 130 %, as the plan's row once it hangs. Put on writes the set's own lengths again."""
+    _GN, _RT, GW, _BL, _PL, _RG = _m()
+    sc, c, ld = _box(3.6, _frame(EYES, 2.5, 2.4, 200.0, up=20.0), WIDE, size=(3.4, 1.6, 1.0))
+    GW.put_on(bpy.context, ld)
+    assert _window(ld)[1] == "ok"
+    for p in ld.points:
+        p.length = 0.9
+    use, state, text = _window(ld)
+    assert use == pytest.approx(1800 / math.cos(math.radians(56.44)) / 2500, abs=5e-3) and state == "bad", text
+    _hang(sc, c, ld)
+    assert _window(ld)[0] == pytest.approx(use, abs=5e-3)
+
+
+def test_shackles_under_a_spreader_at_other_lengths(registered):
+    """The same, 1.05 m: 45.6° out of the shackles' plane, share 50 % – 2 t / cos 45.6° on 4.75 t × 0.5 = 120 % or worse."""
+    _GN, _RT, GW, _BL, _PL, _RG = _m()
+    _sc, _c, ld = _box(4.0, _frame(EYES, 20.0, 2.4, 200.0, shackle=4.75), WIDE, size=(3.4, 1.6, 1.0), axis=(1.0, 0.0, 0.0))
+    GW.put_on(bpy.context, ld)
+    for p in ld.points:
+        p.length = 1.05
+    use, state, text = _window(ld)
+    assert use >= 1.2 and state == "bad", text
+
+
+def test_a_tilted_frame_on_four_slings(registered):
+    """3.6 t + 350 kg, the CoG halfway to a corner: the frame tilts, two slings over the diagonal stand at 18.8° and 43.2°
+    and hold it alone: 3950 · sin 43.2° / sin 62.0° = 3.06 t on 3 t = 102 %."""
+    eyes = [(x, y) for x in (-1.0, 1.0) for y in (-0.6, 0.6)]
+    _sc, _c, ld = _box(3.6, _frame(eyes, 20.0, 2.0, 350.0, up=3.0, up_length=2.0), eyes, cog=(0.5, 0.3), crane=False)
+    _use, state, text = _window(ld)
+    assert state == "bad" and "one leg can have to carry 3.05 t, 102 %" in text, text
+
+
+def test_four_slings_round_a_part_with_the_cog_beside_the_middle(model):
+    """Four chokes of 1.2 t at -1.4, 0.1, 0.5 and 1.4 m along the pipe, its CoG at 0.3 m, 1.15 t: A and C can carry it
+    alone, C (0.3 + 1.4) / 1.9 = 89.5 % = 1.03 t on 1.2 x 0.8 = 0.96 t: over. Before: 76 % and a tick."""
+    _GN, _RT, GW, BL, _PL, _RG = _m()
+    g = LS.Graph()
+    q = g.add("quad_set", wll=50.0)
+    g.link(g.add("crane_hook"), q)
+    for i in range(4):
+        a = g.add("round_sling", wll=1.2, length=6.0)
+        e = g.add("round_part", name="ABCD"[i], hitch="choke", wraps=1, turn=0.0, pads=False)
+        g.link(q, a, i)
+        g.link(a, e)
+    sc, _c, ld, _pipe = WR._pipe_on_at40(model, g, xs=(-1.4, 0.1, 0.5, 1.4), contingency=1.0, hang=False)
+    ld.mass_t = 1.15
+    GW.set_load(ld)
+    BL.ensure_marker(sc, ld)
+    at = ld.marker.matrix_world.copy()
+    at.translation.x += 0.3
+    ld.marker.matrix_world = at
+    bpy.context.view_layer.update()
+    _use, state, text = _window(ld)
+    assert state == "bad" and "one leg can have to carry 1.0" in text and " 10" in text.split("carry")[1], text
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # random loads and sets
 
 def _random_case(rng):

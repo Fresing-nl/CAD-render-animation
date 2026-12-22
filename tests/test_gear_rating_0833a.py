@@ -139,6 +139,78 @@ def test_what_is_not_checked_is_named():
     assert LS.not_checked_words(["a", "b", "c", "d", "e"]) == "Not checked: a; b; c and 2 more"
 
 
+def test_an_angle_nobody_worked_out_is_named():
+    """Two slings, a ring below each, two legs below each ring: the hang gives only the lowest legs an angle (report 0824,
+    open point 1). The upper slings are not taken as upright unsaid; one sling above it all is upright."""
+    g = LS.Graph()
+    h, low = g.add("crane_hook"), {}
+    for i in range(2):
+        a, r = g.add("round_sling", wll=1.0, length=2.0), g.add("master_link", wll=10.0)
+        g.link(h, a, i)
+        g.link(a, r)
+        for j in range(2):
+            c, e = g.add("chain", wll=1.0, length=2.0), g.add("lift_point")
+            g.link(r, c, j)
+            g.link(c, e)
+            low[c] = 30.0
+    r = LS.rate(g, low, load=100.0)
+    assert len(r.not_checked) == 2 and all(x.startswith("the angle of the round sling") for x in r.not_checked)
+    assert LS.rate(g, 30.0, load=100.0).not_checked == []
+    g = LS.Graph()
+    h, a, r = g.add("crane_hook"), g.add("chain", wll=5.0, length=2.0), g.add("master_link", wll=10.0)
+    g.link(h, a)
+    g.link(a, r)
+    low = {}
+    for j in range(2):
+        c, e = g.add("chain", wll=1.0, length=2.0), g.add("lift_point")
+        g.link(r, c, j)
+        g.link(c, e)
+        low[c] = 30.0
+    assert LS.rate(g, low, load=100.0).not_checked == []
+
+
+def test_the_shares_of_a_rigid_load_by_statics():
+    """Four points on ±1, ±0.6: in the middle two legs carry half each; halfway to a corner that diagonal 75 : 25;
+    outside the points nobody can."""
+    at = [(-1.0, -0.6), (-1.0, 0.6), (1.0, 0.6), (1.0, -0.6)]
+    assert LS.most_shares(at, (0.0, 0.0)) == pytest.approx([0.5] * 4)
+    assert max(LS.most_shares(at, (0.5, 0.3))) == pytest.approx(0.75)
+    assert LS.most_shares(at, (0.0, 0.0), even=True) == pytest.approx([0.25] * 4)
+    assert LS.most_shares(at, (0.2, 0.0), even=True) == pytest.approx([0.2, 0.2, 0.3, 0.3])
+    assert LS.most_shares(at, (1.5, 0.0)) is None
+    assert LS.most_shares(at[:3], (0.0, 0.0)) == pytest.approx([0.5, 0.0, 0.5], abs=1e-9)
+
+
+def test_the_pulls_of_legs_that_meet_at_a_hook():
+    """Two legs lean 20° and 40° either way: by the sines, W·sin 40° / sin 60° in the steep one and W·sin 20° / sin 60° in
+    the flat one – more together than the weight; a third leg beside them does not take that away."""
+    import math
+    d = [(math.sin(math.radians(a)), 0.0, math.cos(math.radians(a))) for a in (20.0, -40.0)]
+    want = [math.sin(math.radians(a)) / math.sin(math.radians(60.0)) for a in (40.0, 20.0)]
+    assert LS.most_pulls(d) == pytest.approx(want)
+    assert LS.most_pulls(d + [(0.0, 0.3, 1.0)])[:2] == pytest.approx(want)
+    assert max(LS.most_pulls(d + [(0.0, 0.0, 1.0)], even=True)) < max(want)
+
+
+def test_a_beam_straight_over_its_two_points():
+    """The most common beam lift: eyes and points on the x axis, the CoG in the middle. The two orders by angle flipped on
+    the ±180° seam and the drops were crossed ("stands 90°, not rated")."""
+    from fresing_render.core import lifting_snap as SN
+    for y in (0.0, -0.01, 0.01):
+        for cy in (0.0, 0.03):
+            g = LS.Graph()
+            sp = g.add("spreader", wll=10.0, mass=200.0, height=0.3, top=[[0.0, 0.0, 0.15]], cog=[0.0, 0.0, 0.0],
+                       bottom=[[-1.0, 0.0, -0.15], [1.0, 0.0, -0.15]], top_length=3.0)
+            g.link(g.add("crane_hook"), sp)
+            for i in range(2):
+                a, e = g.add("round_sling", wll=5.0, length=2.0), g.add("lift_point")
+                g.link(sp, a, i)
+                g.link(a, e)
+            pts = [SN.LiftPoint("", (x, y, 1.0), (0.0, 1.0, 0.0), 0.05, 0.03) for x in (-1.0, 1.0)]
+            placed = SN.place_spreader(g, pts, 3000.0, (0.0, cy, 0.5))
+            assert max(lg.angle for lg in placed.hang.legs if not lg.at_hook) < 3.0, (y, cy)
+
+
 def test_the_catalogue_leaves_nothing_unchecked():
     """Every spreader and hoist of the built-in library and catalogue has a mass, every item a WLL."""
     from fresing_render.core import lifting_gear as LGE

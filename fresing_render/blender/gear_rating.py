@@ -37,6 +37,8 @@ QUICK_MS = 8.0                   # ms: a set that is worked out faster than this
 KEEP = 12                        # results kept
 NOT_PUT = "legs taken at {a}: put the set on the load for its own angles"
 WORKING = "working out the legs' angles …"
+LENGTHS = ("the legs' lengths of 8 Lifting plan > Rigging are not the set's own – press Put on the load for the set's")
+SAME_LENGTH = 3e-3               # m
 SEVERAL = "Slings and shackles: not checked – this set hangs from two or more hooks."
 SEVERAL_PLAN = ("Slings and shackles: not checked for a lift with several cranes – check each one by hand against its WLL "
                 "and leg angle.")
@@ -63,6 +65,7 @@ class Input:
     assumed: str = ""             # why the angles are not the load's own ("" = they are)
     reds: list = field(default_factory=list)          # refusals and red checks in plain words
     not_checked: list = field(default_factory=list)
+    lean: dict = field(default_factory=dict)          # {piece: kg one of 3 or more legs can have to carry}
     ends: dict = field(default_factory=dict)          # {round-part end: "bad" | "warn"} – its dot is never green then
     pending: bool = False
     key: tuple | None = None
@@ -159,7 +162,7 @@ def key(ld, g=None) -> tuple:
             a = M[:3, :3] @ np.asarray(p.axis, float)
             places += [*q, *(a * 0.1)]              # (an axis turned by 0.1° is a change)
             if extra:
-                exact.append((p.node, p.obj.name))
+                exact.append((p.node, p.obj.name, round(float(p.length), 3)))
                 places += [float(p.hole), float(p.plate)]
             else:
                 me = p.obj.data
@@ -230,8 +233,12 @@ class Worked:
     hitch: dict | None = None
     pull: dict = field(default_factory=dict)
     tops: dict = field(default_factory=dict)
+    lean: dict = field(default_factory=dict)            # {piece: kg it can have to carry} – ``_lean``
+    lengths: dict = field(default_factory=dict)         # {end: the leg's own length, m}
+    reach: dict = field(default_factory=dict)           # {end: from its hole to its shackle's crown, m}
     ends: dict = field(default_factory=dict)            # {round-part end: its sling's worst check, "bad" | "warn"}
     reds: list = field(default_factory=list)
+    unlike: bool = False          # the legs' lengths in Rigging are not the set's own
     error: str = ""               # it cannot be worked out: why, in plain words
 
 
@@ -255,7 +262,7 @@ def rest_cog(ld) -> np.ndarray:
     return (np.linalg.inv(np.asarray(RG.rest_matrix(ld), float)) @ np.r_[c, 1.0])[:3]
 
 
-def place(ld, g, kg: float):
+def place(ld, g, kg: float, own_lengths: bool = False):
     """The set put on its picked points at rest: ``core/lifting_snap.place`` / ``place_spreader``. ValueError in words."""
     from . import lifting_rig as RG
     look = RG.lookup(ld.id_data)
@@ -269,8 +276,11 @@ def place(ld, g, kg: float):
             return SN.place_spreader(g, list(pts), kg, cog, lookup=look)
         named = SN.name_points(list(pts), cog)            # (names them A, B … by angle: the swap below)
         return SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named), lookup=look,
-                        multi=RG.multi_of(ld))            # task 0689: as the plan's C3 row
-    except ValueError:
+                        multi=RG.multi_of(ld), **({"mode": "equal"} if own_lengths else {}))    # task 0689: as the plan's C3 row
+    except ValueError as exc:
+        if "is not in list" in str(exc):                  # (Python's own words: a spreader below one leg of two)
+            raise ValueError("This set cannot be put on the load yet: a spreader with legs beside it is not solved by "
+                             "this version.") from None
         raise
     except Exception as exc:  # noqa: BLE001 – G1 cannot solve this kind of set yet: said, never a traceback
         raise ValueError("This set cannot be put on the load yet: a spreader with legs beside it is not solved by "
@@ -359,6 +369,81 @@ def _port_eyes(g, placed, look) -> list:
     return out
 
 
+def _lean(legs: list, below: float, mode: str, at_hook: bool) -> dict:
+    """{key: kg} what one of 3 or more legs can have to carry with the CoG where it is, whichever legs hang slack
+    (``lifting_set.most_pulls`` for legs to the hook, ``most_shares`` for a spreader's drops; an equalised set as even as
+    the CoG allows). The plan's "3 / 4 legs" rule takes the CoG in the middle: with it beside the middle one leg carries
+    more. ``legs``: [(key, bottom, top, force N, does its factor hold its lean already – a basket)]."""
+    if len(legs) < 3:
+        return {}
+    even = mode != "rigid" and at_hook
+    up = [np.asarray(t, float) - np.asarray(b, float) for _k, b, t, _f, _basket in legs]
+    cos = [max(0.02, float(u[2] / max(1e-9, np.linalg.norm(u)))) for u in up]
+    if at_hook:
+        s = LS.most_pulls(up, even)
+    else:
+        v = np.array([f * c for (_k, _b, _t, f, _basket), c in zip(legs, cos)])
+        if v.sum() <= 0.0:
+            return {}
+        pts = np.array([b for _k, b, _t, _f, _basket in legs], float)
+        s = [x / c for x, c in zip(LS.most_shares(pts, v @ pts / v.sum(), even) or [], cos)]
+    return {leg[0]: float(x * below * (c if leg[4] else 1.0)) for leg, x, c in zip(legs, s or [], cos)}
+
+
+def _lean_tops(hang, sp, kg: float, mode: str) -> dict:
+    """``_lean`` of the set's own slings over its spreader ({} for the spreader's own top slings)."""
+    _sid, sm, ups = sp
+    by = {lg.name: lg for lg in hang.legs if lg.at_hook}
+    return _lean([(u, by[f"top {u}"].bottom, by[f"top {u}"].top, float(by[f"top {u}"].force), False) for u in ups
+                  if f"top {u}" in by], kg + sm, mode, True)
+
+
+def _lean_up(f, lean: dict) -> dict:
+    """{piece: kg}: a leg's number on every piece of that leg, up to where the ways part."""
+    out: dict = {}
+    for x, kg in lean.items():
+        for y in LS.path_up(f, x):
+            if f.kind(y) in LS.STARTS + ("spreader",) or len(f.children(y)) > 1:
+                break
+            out[y] = max(out.get(y, 0.0), kg)
+    return out
+
+
+def _worse(a: Worked, b: Worked) -> None:
+    """``a`` takes the harder number of the two everywhere."""
+    for name in ("angles", "pull", "tops", "lean"):
+        mine = getattr(a, name)
+        for k, v in getattr(b, name).items():
+            mine[k] = max(mine.get(k, v), v)
+    for k, v in b.derate.items():
+        a.derate[k] = min(a.derate.get(k, v), v)
+    a.reds = list(dict.fromkeys(a.reds + b.reds))
+
+
+def _other_lengths(ld, g, w: Worked, kg: float) -> None:
+    """The legs' lengths typed in 8 Lifting plan > Rigging, which Hang on the hook takes: where they are not the set's own,
+    the set is worked out with them too and the harder numbers count; said, and never a tick."""
+    from . import gear_window as GW
+    g2 = LS.Graph(LS.flatten(g).data())
+    other = False
+    for e, L in w.lengths.items():
+        p = GW.point_of(ld, e)
+        if p is None or p.length <= 0 or abs(float(p.length) - L) <= SAME_LENGTH:
+            continue
+        leg = next((x for x in LS.path_up(g2, e) if g2.kind(x) in LS.SLINGS), None)
+        if leg is not None:
+            other = True
+            # Hang on the hook measures this length down to the hole, the shackle in it
+            g2.node(leg)["length"] = max(0.05, float(p.length) - w.reach.get(e, 0.0))
+    if not other:
+        return
+    w.unlike = True
+    try:
+        _worse(w, from_placed(ld, g2, place(ld, g2, kg, own_lengths=True), kg))
+    except Exception as exc:  # noqa: BLE001 – legs that do not reach: red, in words
+        w.reds.append(str(exc))
+
+
 def from_placed(ld, g, placed, kg: float) -> Worked:
     """What ``core/lifting_snap``'s result gives the rating."""
     from . import gear_window as GW
@@ -370,6 +455,15 @@ def from_placed(ld, g, placed, kg: float) -> Worked:
     for leg, lg in GW.leg_pairs(placed):
         w.angles[leg], w.pull[leg] = got[lg.name]
     f = LS.flatten(g)
+    sp = _spreader(g, look)
+    w.lengths = {e: float(L) for e, L in zip(placed.ends, placed.lengths)}
+    by = {lg.name: lg for lg in placed.hang.legs}
+    w.reach = {e: float(np.linalg.norm(np.asarray(placed.snaps[nm].crown) - np.asarray(placed.snaps[nm].frame)[:3, 3]))
+               for e, nm in placed.ends.items() if placed.snaps.get(nm) is not None}
+    drops = [(e, by[nm].bottom, by[nm].top, float(by[nm].force), False) for e, nm in placed.ends.items() if nm in by]
+    w.lean = _lean_up(f, _lean(drops, kg, mode, sp is None))
+    if sp is not None:
+        w.lean.update(_lean_up(f, _lean_tops(placed.hang, sp, kg, mode)))
     for e, name in placed.ends.items():                 # the shackle at each point, at its side share as it hangs
         sn = placed.snaps.get(name)
         up = LS.path_up(f, e)[1:]
@@ -377,7 +471,6 @@ def from_placed(ld, g, placed, kg: float) -> Worked:
                    if f.kind(x) == "shackle"), None)
         if sn is not None and sh is not None:
             w.derate[sh] = float(sn.share)
-    sp = _spreader(g, look)
     if sp is not None and len(placed.hang.poses) > 1:
         a, p, w.tops = _top_pulls(placed.hang, kg, sp, mode, w.reds)
         w.angles.update(a)
@@ -417,7 +510,17 @@ def from_wrapped(ld, g, res, kg: float) -> Worked:
         w.angles[leg] = 0.0 if p.hitch == "basket" else steep
         w.pull[leg] = CW.planned_by(carried, p.hitch, kg, len(res.paths), steep, plan is not None, mode) / kg
     sp = _spreader(g, look) if plan is not None else None
+    drops = []
+    for p in res.paths:
+        mine = [lg for lg in res.hang.legs if owner.get(lg.name) is p]
+        leg = leg_of.get(p.end)
+        if leg is not None and mine:
+            drops.append((leg, np.mean([lg.bottom for lg in mine], axis=0), np.mean([lg.top for lg in mine], axis=0),
+                          sum(float(lg.force) for lg in mine), p.hitch == "basket"))
+    f = LS.flatten(g)
+    w.lean = _lean_up(f, _lean(drops, kg, mode, sp is None))
     if sp is not None:
+        w.lean.update(_lean_up(f, _lean_tops(res.hang, sp, kg, mode)))
         a, p, w.tops = _top_pulls(res.hang, kg, sp, mode, w.reds)
         w.angles.update(a)
         w.pull.update(p)
@@ -461,6 +564,7 @@ def work(ld, g, k=None) -> Worked:
             w = from_wrapped(ld, g, LWB.solve(ld.id_data, ld, factor=_contingency(ld)), kg)
         else:
             w = from_placed(ld, g, place(ld, g, kg), kg)
+            _other_lengths(ld, g, w, kg)
     except Exception as exc:  # noqa: BLE001 – a set that cannot be hung: said, and never a tick
         w = Worked(error=str(exc) or type(exc).__name__)
     ms = (time.perf_counter() - t0) * 1000.0
@@ -472,16 +576,20 @@ def work(ld, g, k=None) -> Worked:
     return w
 
 
-def _angle(rest: float | None, hook: float) -> float:
+def _angle(rest: float | None, hook: float, unlike: bool = False) -> float:
     """The angle a sling's factor is looked up at: Put on's, which starts a leg at the shackle's bow – the hang on the hook
     starts it at the padeye's hole, up to a few degrees flatter on a short sling. What the leg pulls on the hook counts in
-    full beside it (``Input.pull``: the plan's own force), so the flatter leg is never lost; above 60° it is not rated."""
+    full beside it (``Input.pull``: the plan's own force), so the flatter leg is never lost; above 60° it is not rated.
+    ``unlike``: the legs hang at other lengths than Put on's: the hook's own angle."""
+    if unlike and rest is not None:
+        return max(rest, hook)
     return rest if rest is not None and hook <= LS.MAX_BETA else hook
 
 
 def _from_hook(ld, g, w: Worked, kg: float) -> bool:
-    """Angles, pulls and hitch factors of the hang on the crane's hook over those at rest – while the hang is up to date.
-    The plan's rows are made from the same numbers."""
+    """Angles, pulls and hitch factors of the hang on the crane's hook with those at rest, the harder of the two – while
+    the hang is up to date. The plan's rows are made from the same numbers. (Those at rest are of the load as it is NOW: a
+    CoG moved while the load hangs does not make the plan's rows out of date by itself.)"""
     from . import lifting_rig as RG
     if ld.rig_state == "NONE" or RG.stale(ld.id_data, ld):
         return False
@@ -495,9 +603,10 @@ def _from_hook(ld, g, w: Worked, kg: float) -> bool:
     for lg in r["legs"]:
         by.setdefault(lg.get("sling") or lg["name"], []).append(lg)
     if r.get("wraps"):
-        w.hitch = {x["end"]: x["factor"] for x in r["wraps"] if x.get("factor")}
+        for x in r["wraps"]:
+            if x.get("factor"):
+                w.hitch[x["end"]] = min(x["factor"], w.hitch.get(x["end"], x["factor"]))
         leg_of = {end["id"]: leg for leg, end, _f in LS._wrapped_legs(f, None)}
-        w.reds = []
         for x in r["wraps"]:
             leg = leg_of.get(x["end"])
             if not x.get("factor"):
@@ -507,7 +616,7 @@ def _from_hook(ld, g, w: Worked, kg: float) -> bool:
                 a = 0.0 if x["hitch"] == "basket" else max((lg["angle"] for lg in by.get(x["name"], [])), default=0.0)
                 w.angles[leg] = _angle(w.angles.get(leg), a)
                 if x.get("use") is not None:
-                    w.pull[leg] = x["use"] * x["wll"] / kg
+                    w.pull[leg] = max(w.pull.get(leg, 0.0), x["use"] * x["wll"] / kg)
     else:
         name_of = {p.node: p.name for p in ld.points if p.node}
         for e in LS.ends_of(f):
@@ -515,18 +624,21 @@ def _from_hook(ld, g, w: Worked, kg: float) -> bool:
             lg = next(iter(by.get(name_of.get(e["id"]), [])), None)
             if leg is None or lg is None:
                 return False
-            w.angles[leg] = _angle(w.angles.get(leg), float(lg["angle"]))
+            w.angles[leg] = _angle(w.angles.get(leg), float(lg["angle"]), w.unlike)
             three = sum(1 for x in r["legs"] if x["at_hook"]) >= 3
             force = lg.get("planned", lg["force"])
-            w.pull[leg] = (max(force, lg["force"]) if mode == "rigid" or not three else force) / (G * kg)
-        w.reds = list(r.get("problems") or [])
+            hung = (max(force, lg["force"]) if mode == "rigid" or not three else force) / (G * kg)
+            w.pull[leg] = max(w.pull.get(leg, 0.0), hung)
+        w.reds += list(r.get("problems") or [])
     sp = _spreader(g, look)
     tops = [lg for lg in r["legs"] if lg["at_hook"]]
     if sp is not None and tops:
         from types import SimpleNamespace
-        a, p, w.tops = _top_pulls(SimpleNamespace(legs=[SimpleNamespace(**lg) for lg in tops]), kg, sp, mode, w.reds)
+        a, p, t = _top_pulls(SimpleNamespace(legs=[SimpleNamespace(**lg) for lg in tops]), kg, sp, mode, w.reds)
         w.angles.update({u: _angle(w.angles.get(u), x) for u, x in a.items()})
-        w.pull.update(p)
+        for mine, new in ((w.pull, p), (w.tops, t)):
+            for u, x in new.items():
+                mine[u] = max(mine.get(u, 0.0), x)
     w.reds += [p["message"] for c in r.get("checks", []) if c.get("check") == "Own gear" for p in c.get("parts", [])
                if p.get("status") == "red"]
     return True
@@ -568,7 +680,9 @@ def of(ld, g=None, wait: bool = False, sound: bool | None = None) -> Input:
     out.source = "hook" if _from_hook(ld, g, w, out.kg) else "rest"
     out.angles, out.derate, out.hitch, out.pull, out.tops = w.angles, w.derate, w.hitch, w.pull, w.tops
     out.reds = list(dict.fromkeys(w.reds))
-    out.ends = w.ends
+    out.ends, out.lean = w.ends, w.lean
+    if w.unlike:
+        out.not_checked.append(LENGTHS)
     return out
 
 
@@ -577,6 +691,28 @@ def of(ld, g=None, wait: bool = False, sound: bool | None = None) -> Input:
 
 def state(use: float | None) -> str:
     return "" if use is None else "bad" if use >= 1.0 - 1e-9 else "warn" if use >= 0.8 - 1e-9 else "ok"
+
+
+def beside(inp: Input, r: LS.Rating) -> list:
+    """[(words, 'bad' | 'warn')] of what stands beside the set's rating: the hook's own WLL, and one of 3 or more legs that
+    carries more than the plan's rule takes because the CoG is not in the middle."""
+    kg = inp.kg
+    if not kg or inp.assumed or not r.rating:
+        return []
+    out = []
+    for s in LS.as_graph(inp.graph).starts():
+        w = s.get("wll")
+        if isinstance(w, (int, float)) and w > 0:
+            use = (kg + r.own) / (float(w) * 1000.0)
+            if state(use) != "ok":
+                out.append((use, f"The {LS.as_graph(inp.graph).title(s['id'])} carries {UT.t((kg + r.own) / 1000, 2)}: "
+                                 f"{use * 100:.0f} % of its WLL"))
+    worst = max(((k / x.wll, k, x) for x in r.rows for k in [inp.lean.get(x.node)] if k and x.wll),
+                key=lambda t: t[0], default=None)
+    if worst is not None and state(worst[0]) != "ok" and worst[0] > (worst[2].use or 0.0) + 0.01:
+        out.append((worst[0], f"The CoG is beside the middle: one leg can have to carry {UT.t(worst[1] / 1000, 2)}, "
+                              f"{worst[0] * 100:.0f} % of its {worst[2].title.removeprefix('the ')}'s WLL"))
+    return [(words, state(use)) for use, words in sorted(out, key=lambda t: -t[0])]
 
 
 def verdict(inp: Input, r: LS.Rating) -> tuple[str, str]:
@@ -594,6 +730,11 @@ def verdict(inp: Input, r: LS.Rating) -> tuple[str, str]:
         if st != "bad":                              # (over the rating is said by the numbers)
             tail.insert(0, inp.reds[0])
         st = "bad"
+    more = beside(inp, r)
+    if more:
+        tail = [w for w, _s in more] + tail
+        if st != "bad":
+            st = "bad" if any(s == "bad" for _w, s in more) else "warn"
     if st == "ok" and tail:
         st = ""
     text = f"Rating {UT.t(r.rating / 1000, 2)}" + load_words(kg, inp.mass, inp.contingency)
@@ -612,6 +753,19 @@ def solved(ld, g, inp: Input) -> None:
         _later()
 
 
+def GN_state() -> dict:
+    from . import gear_nodes as GN
+    return GN.STATE
+
+
+def _now():
+    """The load the window shows now: the canvas's, or – that one was removed – the active one."""
+    from . import gear_nodes as GN
+    from . import gear_window as GW
+    ld = GN.load_of()
+    return ld if is_load(ld) else (GW.the_load() or ld)
+
+
 def _shown():
     """(the load the canvas's numbers are for, their key), or (None, None)."""
     from . import gear_nodes as GN
@@ -627,8 +781,8 @@ def _shown():
 def fresh() -> bool:
     """Are the numbers the window shows those of the load as it is now? Asked by every drawing (about 0.1 ms)."""
     ld, k = _shown()
-    if ld is None:
-        return True
+    if ld is None:                                      # nothing shown – or a load that was removed or has another name
+        return not (GN_state().get("rated_for") or ("",))[0].startswith("LD:")
     try:
         return same(key(ld), k)
     except Exception:  # noqa: BLE001 – a load on its way out (a part deleted): worked out again
@@ -646,9 +800,9 @@ def check_shown() -> bool:
 def again() -> None:
     """The shown load may have changed (its mass, contingency, rule …): worked out again now, with the window closed too."""
     from . import gear_nodes as GN
-    ld, _k = _shown()
-    if ld is None or fresh():
+    if fresh():
         return
+    ld = _shown()[0] or _now()
     GN.solve(GN.graph(ld), ld)
 
 
@@ -671,12 +825,15 @@ def settle():
     if left > 0.005:
         return left
     from . import gear_nodes as GN
-    ld, _k = _shown()
+    ld = _shown()[0]
     if ld is None:
-        return None
+        if fresh():
+            return None
+        ld = _now()
     try:
         g = GN.graph(ld)
-        of(ld, g)
+        if is_load(ld):
+            of(ld, g)
         GN.solve(g, ld)
     except Exception as exc:  # noqa: BLE001 – never an error in a timer
         print("Fresing Render: the lifting gear could not be worked out:", exc)

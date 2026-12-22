@@ -691,11 +691,10 @@ def put_on(context, ld) -> object:
     placed = RT.place(ld, g, kg)
     _drop_put(ld)
     _draw(context.scene, ld, g, placed, spread)
-    if not spread:
-        for nid, L in zip([e for e in placed.ends], placed.lengths):
-            p = point_of(ld, nid)
-            if p is not None:
-                p.length = float(L)
+    for nid, L in zip([e for e in placed.ends], placed.lengths):
+        p = point_of(ld, nid)
+        if p is not None:
+            p.length = float(L)
     k = RT.key(ld)
     RT._keep(k, RT.from_placed(ld, g, placed, kg))      # task 0833a: the window and the list rate it from the same hang
     inp = RT.of(ld)
@@ -736,6 +735,8 @@ def rating_words(inp, r, said=()) -> list:
         out.append((f"The set carries {UT.t(rating / 1000, 2)} – less than the load's {load}", "bad"))
     elif use >= 0.8 - 1e-9:
         out.append((f"The set is used {use * 100:.0f} % (amber from 80 %)", "warn"))
+    from . import gear_rating as RT
+    out += RT.beside(inp, r)
     out += [(w, "bad") for w in inp.reds if w not in said]
     if r.not_checked:
         out.append((LS.not_checked_words(r.not_checked), "warn"))

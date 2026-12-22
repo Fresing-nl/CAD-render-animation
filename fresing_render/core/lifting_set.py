@@ -959,6 +959,63 @@ class Rating:
         return next((r for r in self.rows if r.node == nid), None)
 
 
+def _most(A, b) -> list | None:
+    """The largest each unknown can be in A·x = b, x ≥ 0, over every set of at most three of them that holds by itself."""
+    import itertools
+
+    import numpy as np
+    n = A.shape[1]
+    best = [None] * n
+    for k in (1, 2, 3):
+        for idx in itertools.combinations(range(n), k):
+            M = A[:, list(idx)]
+            if np.linalg.matrix_rank(M, tol=1e-6) < k:
+                continue
+            x = np.linalg.lstsq(M, b, rcond=None)[0]
+            if float(np.abs(M @ x - b).max()) > 5e-3 or float(x.min()) < -1e-9:
+                continue
+            for i, v in zip(idx, x):
+                best[i] = max(best[i] or 0.0, float(v))
+    return None if all(v is None for v in best) else [v or 0.0 for v in best]
+
+
+def _even(A, b) -> list | None:
+    """The most even x ≥ 0 with A·x = b (least squares; what would push goes slack); ``_most`` when none is found."""
+    import numpy as np
+    on = list(range(A.shape[1]))
+    while on:
+        x = np.linalg.lstsq(A[:, on], b, rcond=None)[0]
+        if float(np.abs(A[:, on] @ x - b).max()) > 5e-3:
+            break
+        if float(x.min()) >= -1e-9:
+            out = [0.0] * A.shape[1]
+            for i, v in zip(on, x):
+                out[i] = max(0.0, float(v))
+            return out
+        on.pop(int(np.argmin(x)))
+    return _most(A, b)
+
+
+def most_shares(points, centre, even: bool = False) -> list | None:
+    """Statics of a rigid load on 3 or more upright legs – the drops of a spreader (task 0833a): the largest share of the
+    load each can have to carry, whichever hang slack: every set of at most three that holds the load about ``centre``
+    (x, y of the CoG). Four with the CoG in the middle: 0.5 each ("two legs carry"); with the CoG beside it more.
+    ``even``: equalisers fitted, as even as the CoG allows. None: the centre lies outside the points."""
+    import numpy as np
+    P = np.asarray(points, float)[:, :2] - np.asarray(centre, float)[:2]
+    A = np.vstack([np.ones(len(P)), P.T / max(1e-9, float(np.abs(P).max()))])
+    return (_even if even else _most)(A, np.array([1.0, 0.0, 0.0]))
+
+
+def most_pulls(ups, even: bool = False) -> list | None:
+    """The same for legs to one hook: the largest pull of each leg per unit of the weight, from the balance of the forces
+    that meet at the hook. ``ups``: each leg's direction, from its bottom to the hook."""
+    import numpy as np
+    U = np.asarray(ups, float)
+    A = (U / np.linalg.norm(U, axis=1)[:, None]).T
+    return (_even if even else _most)(A, np.array([0.0, 0.0, 1.0]))
+
+
 def leg_groups(g: Graph) -> list[tuple[str, list[str]]]:
     """Legs that hang from the same node: (that node, [the legs]) – each such group is rated as one sling."""
     out = []
@@ -1336,9 +1393,11 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         if r < rating:
             rating = r
         for x in legs:                              # task 0833a: never less than the hang says it pulls
-            for y in [x] + line.get(x, []):
-                if y in (pull or {}) and float(pull[y]) > leg_share[y] * (1.0 + 1e-6):
-                    leg_share[y] = float(pull[y])
+            one = [x] + line.get(x, [])             # slings in one line pull the same: the largest given for any of them
+            most = max((float(pull[y]) for y in one if y in pull), default=0.0) if pull else 0.0
+            for y in one:
+                if most > leg_share[y] * (1.0 + 1e-6):
+                    leg_share[y] = most
                     pulled.add(y)
         if part is not None:
             if parent not in [x[0] for x in grp[:-1]]:
@@ -1383,6 +1442,12 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             mult[nid] = own_pull or plan.get(nid, 1.0)
     extra, own = _own_masses(g, nums, mult, plan, method, multi)
     not_checked = _not_checked(g, nums, mult, extra)
+    if isinstance(angles, dict):                    # task 0833a: a leg beside another that nobody gave an angle (slings
+        #                                             above rings with legs of their own) is not simply upright
+        for parent, legs, _part in groups_:
+            if len(g.children(parent)) > 1 and g.kind(parent) != "spreader":
+                not_checked += [f"the angle of the {g.title(x)}" for x in legs
+                                if not any(y in angles for y in [x] + line.get(x, []))]
     top_rows = []
     if tops:                                        # task 0833a: a spreader's own top slings, as strong as the set's
         have = [nums[n["id"]].wll for n in g.nodes if n.get("kind") in SLINGS and nums[n["id"]].wll]

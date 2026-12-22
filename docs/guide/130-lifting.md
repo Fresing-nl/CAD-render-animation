@@ -236,7 +236,11 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
    They can be stricter than the plan's rows (a sling table counts in steps, the rows with the real force), never milder.
    When the mass, the contingency, the set or the load's place changes, the set is worked out again; until then, and for
    anything that cannot be worked out, the line says **Not checked** and there is no tick: points not picked yet (the
-   legs are then taken at 30°), a piece without a WLL, a spreader without a mass, a set on two hooks.
+   legs are then taken at 30°), a piece without a WLL, a spreader without a mass, a set on two hooks, slings above rings
+   with legs of their own, leg lengths typed in 8 Lifting plan > Rigging that are not the set's.
+   The line also says when the **hook's own WLL** is used for 80 % or more, and when the CoG lies **beside the middle of 3
+   or 4 legs**: one leg can then have to carry more than the 3 / 4 legs rule takes – the window turns amber or red, the
+   plan's C3 row does not know it.
    **3 or 4 legs at one hook** are rated as the plan's C3 row rates them, by the load's **3 / 4 legs** rule
    (8 Lifting plan > Rigging): with *Two legs carry* (a rigid load, the usual rule) the set lifts at most 2 × cos β × one
    leg's WLL (β = the steepest leg's angle to the vertical), never more than the marked 2.1 × (1.5 × above 45°); with

@@ -749,7 +749,8 @@ fresing_render/            the Blender extension (Python package)
     gear_rating.py         task 0833a: the ONE input of a set's rating – ``of(load)`` (mass × contingency, the hang's angles
                            and pulls at rest or on the hook, hitches, side pull, own top slings) for the window
                            (`gear_nodes.solve`), the sheet's gear list (`lifting_plan.gear_of`) and Put on; ``verdict`` = the
-                           summary line + its state (a tick only when nothing is assumed or not checked); results kept under
+                           summary line + its state (a tick only when nothing is assumed or not checked), ``beside`` = the hook's own WLL and
+                           the CoG beside the middle of 3+ legs (`lifting_set.most_shares`); results kept under
                            ``key`` (what they were made from), ``fresh`` / ``again`` / ``settle`` = never an old number; a new
                            thing that changes a rating goes into ``of`` AND ``key``. By hand: tests/gear_hand_0833a.py
     gear_window.py         task 0546: the **Lifting gear window** (mark `fr_gear`, made like an output window): four areas –
