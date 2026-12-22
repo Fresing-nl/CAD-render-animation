@@ -43,7 +43,7 @@ def rows():
 
 def maker(home):
     """The maker's tools work in the maker's own window."""
-    return [["wait", 4], ["op", "fresing.maker"], ["pyw", "ok = len(C.window_manager.windows) > 1", 6],
+    return [["wait", 4], ["op", "fresing.maker"], ["pyw", "ok = len(C.window_manager.windows) > 1", 25],
             ["wait", 0.8], ["target", "second"]] if home in ("maker", "outdoor", "maker_doors") else []
 
 

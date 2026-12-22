@@ -31,6 +31,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
+| pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around, draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
@@ -88,8 +89,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lift plan, rigging plan, lifting plan, kraan, hijsplan, kran, hebeplan | #lifting |
 | capacity, load chart, swl, wll | #lifting-hook |
 | sling, slings, shackle, shackles, spreader bar | #lifting-rigging |
-| make my own spreader, make my own spreader beam, my own spreader | #lifting-own-gear |
 | beam with slings round it, slings round a part from a spreader, sling round a beam hung from a spreader | #lifting-wrap-spreader |
+| basket across two padeyes, sling under a beam to two padeyes, one sling both ends on a spreader, cradle sling, sling with two ends up | #lifting-wrap-across |
 | new revision, new model version, changed model, reimport | #update-model |
 | undo, back to start | #back-to-cad |
 | centre of gravity, cog, center of gravity | #lifting-cog |
@@ -99,8 +100,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colours, colour code, colour numbers | #scheme-from-ral |
 | several weathers, all weathers, weather variants | #each-weather |
 | first job, beginner, quick job, newcomer | #job-cards |
-| spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, padeye, lifting tool | #lifting-own-gear |
+| spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, make my own spreader, make my own spreader beam, padeye, lifting tool | #lifting-own-gear |
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
+| add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall | #maker-cranes |
 | where used, used where, which lists, which joint moves it, part in lists, find part | #find-in |
 | step sheets, step by step, assembly manual, build instructions, fitting instructions, bill of materials per step, assembly drawing | #assembly-instructions |
 | level, assembly level, select parent, select the whole assembly, select sub-assembly, pick level, breadcrumb, page up, page down | #pick-row |

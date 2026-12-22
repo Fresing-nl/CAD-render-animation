@@ -8,6 +8,7 @@ The whole automatic run (every stop rendered, the report) runs in the real Blend
 import os
 
 import pytest
+import steady
 
 from fresing_render.blender import tour
 from fresing_render.pccheck import core
@@ -183,10 +184,15 @@ SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine"
                "lifting_make": 9.1, "place": 2.0, "copy": 2.0, "from_project": 3.7, "paste_across": 3.5,
                "basics": 0.7, "crane": 2.8, "sits_on": 1.0, "multi_lift": 7.0,
                "winch": 3.6, "film": 1.4,       # task 0766: measured 17 Dec 2026, web machine
-               "drums": 4.6, "tensioner": 7.5, "into_sea": 22.9, "ship_at_sea": 21.8}   # task 0771: 21 Dec 2026
+               "drums": 4.6, "tensioner": 7.5, "into_sea": 22.9, "ship_at_sea": 21.8,   # task 0771: 21 Dec 2026
+               "second_end": 8.0, "lay_film": 28.0,   # task 0772: 21 Dec 2026, web machine
+               "lifting_wrap_across": 3.4,                          # task 0655e
+               "water": 4.0}                                        # task 0631d
 
 
-WHOLE_BUILD_S = 420.0      # task 0583c: 360; task 0771: + its four lesson sets (sum of SET_SECONDS ~381 s)
+# Task 0772: 420 was below the sum of SET_SECONDS (473 s), so a piece passed only on a fast runner (101 s against 97 s
+# on GitHub). Now the sum plus ~18 %, and the clock is read on the yardstick (tests/steady.py).
+WHOLE_BUILD_S = 560.0
 
 
 def _piece(i):
@@ -213,7 +219,12 @@ def test_the_tour_builds_every_project(built, piece):
     # slower, not the runner's speed of the day; making the sets lighter is the tour lane's (open point in 0371).
     # Task 0583c: the build in pieces – each piece's share of the 360 s.
     # Task 0771: the four cable-lay lesson sets add ~57 s (their lessons build twice) – the whole build 420 s.
-    assert sum(out["seconds"].values()) < WHOLE_BUILD_S * _share(sets), out["seconds"]
+    # Task 0772: the whole box is above the sum of the sets' times.
+    # Task 0655e: the clock on the yardstick, as the clash box (0745b) – 102.0 s failed a box of 102.0 s on a slow runner,
+    # whose clock counted against the sets. The box itself is as it was.
+    clock = sum(out["seconds"].values())
+    took = steady.scaled(clock, steady.yard())
+    assert took < WHOLE_BUILD_S * _share(sets), (f"{took:.0f} s on the yardstick ({clock:.0f} s clock)", out["seconds"])
 
 
 @pytest.mark.parametrize("stop_id", [s.id for s in tour.STOPS])

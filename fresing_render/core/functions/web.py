@@ -44,8 +44,8 @@ fn(id="web.phone", order=2090, task_ws=('sales', 'houses'), short="Web 3D, phone
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-phone", tour=("web3d",),
    pccheck=("web3d.export",), since="0.2.140", changed="0.2.253")
 fn(id="web.film", order=2100, task_ws=('sales', 'animator', 'video'), short="Web 3D Film", title="Web 3D page: Film – the motion seen through the video's camera, with captions, labels and cards",
-   family="web", panel="FRESING_PT_web3d", prop="film_captions", guide="web3d-film", tour=("web3d",),
-   pccheck=("web3d.film",), since="0.2.194")
+   family="web", panel="FRESING_PT_web3d", prop="film_captions", guide="web3d-film", tour=("web3d", "lay_film"),
+   pccheck=("web3d.film", "app.lesson_lay_film"), lesson="lay_film:12", since="0.2.194")
 fn(id="web.lead_motions", order=2110, short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
    pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")

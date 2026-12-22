@@ -5,6 +5,56 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.622 – 22 Dec 2026 – An overhead crane in your workshop (task 0623d)
+
+- **Fresing > Surroundings maker…, Workshop**: step **6 Cranes** puts an overhead crane in your hall – as wide and as
+  high as the hall lets it be, 5 t or 10 t by its size. Change its capacity, girders, rail height, control and the
+  colour of its bridge, trolley, hook block and runway; add a second crane on the same runway.
+- The crane **follows the hall**: higher eaves raise its rail, a moved corner changes its span, and it keeps its moves.
+- **Lift and move** makes the motion for you: from the largest door to over your machine, on one slider in Lead motions.
+- On the Simple page, tick **Overhead crane** before Make the workshop.
+- New in the Learning hub: "An overhead crane in your workshop". The test mill in that hall now stands on the floor (it
+  stood 0.9 m deep in it).
+
+## 0.2.621 – 22 Dec 2026 – Two cable-lay lessons: the second end, and a lay as a client film (task 0772)
+
+- **Learn…**: new lesson **The second end over the quadrant** – keep tight, the moving hang-off, let go onto the seabed, a
+  pulley the cable reaches only later.
+- New lesson **A lay as a client film** – lead motion, cameras, the tensioner opening, captions, logo, a Draft video and
+  the 3D page with the Film.
+- Both are at the end of the practice path's Cable lay part.
+
+## 0.2.620 – 22 Dec 2026 – One sling under a part, its two ends on two padeyes (task 0655e)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a round or web sling round a part can now go up to **two padeyes of the
+  spreader**, one end each. Select the end on the canvas and press **Hitch > 2 padeyes**; Choke or Basket brings it back
+  to one.
+- **Put on the load** hangs the part level in the sling and shows what each end pulls. Friction holds the sling where it
+  lies; when it cannot, the sling slides round the part until it does, and the words say how far.
+- The words warn when the ends run more than 5° off the plumb, when one sling alone holds a long part, and when the part
+  would roll over in it.
+- Lifting gear sets you made before open as they were.
+
+## 0.2.619 – 22 Dec 2026 – Water on the ground: ponds, rivers and lakes (task 0631d)
+
+- **Surroundings maker > Outdoor > 7 Water**: draw a **pond** (click its outline), draw a **river** (click along its way, Enter) or fill a **lake** (one click in a hollow). Change the level, depth and width of each; Ctrl+Z takes it back.
+- The water has small waves and a darker, wet strip of ground round it; with a sea background the strip runs up the beach.
+- A river never runs uphill: where you draw it over a hill its channel cuts through, and the step says where.
+- Test tour: the new set "Water on the ground". User guide: 5 Scene & Render > Surroundings maker.
+
+## 0.2.618 – 22 Dec 2026 – Trying a value before it counts (groundwork) (task 0777)
+
+- Groundwork for the motion review (nothing new to click yet – the review card comes with a later update): a value
+  can be **tried** on the model – a joint's limit, its axis, a step's target, a cylinder's stroke, a lead motion's row
+  – and nothing counts until **Apply**; **Reset** puts the old value back exactly.
+- While a try is open, **Save**, **Build & play**, a render, the render queue, every export, a backup and every button
+  that changes the project wait, and say which try is open with **Apply** and **Reset** beside it. Looking, hiding and
+  posing still work.
+- A tried value never reaches a saved file: a save Blender makes itself writes the old value, and a file that still
+  carries a try (Blender's autosave, a file kept after a crash) opens with the old value and one line saying so.
+- **Ctrl+Z** takes a try and its value back together; opening a try, Apply and Reset are one undo step each. Apply
+  writes a record of the change with the value read back into the project's review notes.
+
 ## 0.2.617 – 22 Dec 2026 – Review: the motion checks (groundwork) (task 0778)
 
 - **Review (groundwork, no button yet)**: every motion in a project – joints, couplings, cylinders, mechanisms, lead

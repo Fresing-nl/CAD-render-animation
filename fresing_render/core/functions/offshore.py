@@ -60,8 +60,8 @@ fn(id="offshore.moving_cable", order=1120, short="Moving cable", title="A cable 
    lesson="winch:6",
    since="0.2.95")
 fn(id="offshore.settle", order=1130, title="A let-go cable settles onto the seabed", family="offshore", panel="FRESING_PT_cables",
-   fold="fr_cables_sea", prop="sea_settle", guide="settle", tour=("moving_cable",), pccheck=("motion.moving_cable",),
-   since="0.2.103", changed="0.2.353")
+   fold="fr_cables_sea", prop="sea_settle", guide="settle", tour=("moving_cable", "second_end"), pccheck=("motion.moving_cable", "app.lesson_second_end"),
+   lesson="second_end:6", since="0.2.103", changed="0.2.353")
 fn(id="offshore.swivel", order=1140, title="A sheave on a swivel turns to its wire", family="offshore", panel="FRESING_PT_cables",
    prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), lesson="winch:10", since="0.2.103")
 fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", family="offshore", panel="FRESING_PT_spools",

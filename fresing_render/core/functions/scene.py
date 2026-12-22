@@ -118,6 +118,11 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    tour=("maker_doors",), pccheck=("maker.doors",), since="0.2.499", changed="0.2.561", short="Doors that open",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
+fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-cranes",
+   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", short="Workshop cranes",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
 fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
@@ -132,6 +137,24 @@ fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers
    tour=("outdoor_plants_tab",), pccheck=("scene.plants_brush",), since="0.2.592", short="Plants brush",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "scatter trees and rocks by hand and move them one by one where they should stand"))  # task 0628c
+fn(id="scene.water_pond", order=1517, title="Water: draw a pond on the ground, its banks dug in", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-pond", tour=("water_bodies",),
+   pccheck=("scene.water",), since="0.2.619", short="Draw a pond",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1200, "model a pond's banks into the ground and add a water surface by hand"))  # task 0631d
+fn(id="scene.water_river", order=1517.3, title="Water: draw a river along its way, never running uphill", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-river", tour=("water_bodies",),
+   pccheck=("scene.water",), since="0.2.619", short="Draw a river",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "cut a river channel into the ground and model its sloping water"))     # task 0631d
+fn(id="scene.water_lake", order=1517.6, title="Water: fill a hollow with a lake and drag its level", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-lake", tour=("water_bodies",),
+   since="0.2.619", short="Fill a lake", workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 600, "fit a water surface into a hollow and trim its shore"))                # task 0631d
+fn(id="scene.water_shore", order=1517.9, title="Water: a wet edge on the ground round it, up the beach with a sea",
+   family="scene", panel="FRESING_PT_maker_window", prop="water_level", guide="water-shore", tour=("water_edge",),
+   pccheck=("scene.water",), since="0.2.619", short="Wet shore",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0631d
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))

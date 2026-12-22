@@ -195,6 +195,9 @@ def day(G, ci, seed, n, every, path):
     t0 = time.time()
     done = []
     for k in range(n):
+        if bpy.context.scene.fresing.ws_name == "Client view":       # an undo put the project back in it: out again
+            mark("DAY", ci, k, "back in the Client view: left it", act("", lambda: op("workspace_pick", name="All functions")))
+            yield 0.6
         r = rng.random()
         if r < 0.13:
             mark("DAY", ci, k, "Ctrl+Z")
