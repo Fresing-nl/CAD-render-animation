@@ -44,7 +44,7 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0807b – Mobile cranes (AT-40, 100, 250, 500)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/funny-franklin-8vno1q` · **Area:** `lifting_model/mobile.py`, `data/lifting/AT-*`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done – waits for the owner's OK on the pictures, then the merge train · **Branch:** `claude/funny-franklin-8vno1q` · **Area:** `lifting_model/mobile.py`, `data/lifting/AT-*`
 Carrier with frame, both cabs, engine house, mudguards and decks; steered axles; outriggers with cylinders and pads; boom with a rounded lower side, wear pads and a real head with sheaves; counterweight in slabs; luffing cylinder; winch. The four sizes must differ as real ones do: today AT-100 and AT-500 look alike.
 
 # 0807c – Crawler cranes (CC-100, 300, 750, 1600)
@@ -136,3 +136,74 @@ the yard's container when the boom goes in – so it did before, the old plain b
 lifting and maker test projects passed their size limits → 2.0 and 1.7 MB in `tests/test_compat_projects.py`; (4) the tour's time box, 101.3 s
 of 101.26 s: `main` had already put it right (0772, 0655e). A second one was started before I had read all four (my mistake,
 stopped by the next push). The third, after one merge of `main`, is green (run 50961603548, commit cdc6053). After the owner's OK `main` was merged twice more. The next full run was green after the test-tour job alone ran again (it built every project in 576 of its 600 s; on the same processor 495 s with this task, 504 s without it). 0638's real quay and these hooks together make the test project `lifting.blend` 2.37 MB: its limit is 2.6 MB now.
+
+## Report – 0807b
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · High (right for this: shapes that must stay clear of each other at
+every size and in every pose).
+
+**What changed:**
+- **The four mobile cranes** (and every mobile crane made with "Make a crane") are drawn again. Carrier: frame, driver's cab with
+  seats behind glass, engine house with grilles, side boxes, steps, mudguards, axles with struts, tyres with tread, outriggers
+  with striped legs and dished pads, boom rest. Upper part: kit cab, winch, counterweight in plates, luffing cylinder with
+  gland and eyes, boom folded from plate with a rounded lower side, collars and slide pads, a real head with a sheave per loop
+  of rope; **the rope's fixed end is on** (0807a's open point).
+- **The sizes differ:** narrow cab, 3 axles (AT-40); folding jib along the boom (AT-100, AT-250); second row of seats from the
+  AT-250; 8 axles, stacked counterweight and guy masts on the boom (AT-500).
+- New `lifting_model/mobile_carrier.py`, `mobile_upper.py`, `step_compact.py` (writes the same shapes in about two thirds of
+  the bytes). Charts, joints, poses, masses: the four equipment files are byte for byte the same.
+- PC-check line `lifting.mobile_look`, a paragraph in the guide, `changes/0807b.md`.
+- Fixed on the way, in other lanes' files: **Set up a crane** lost the slew axis when a crane has many round parts
+  (`setup_crane.axis_candidates`); **Review** said "Left behind" of the driver's seat because a beam on the hook was counted
+  as drawn beside the crane (`review_motions`); the live drawing and rows read the scene once per look (`lifting_zones`,
+  about 0.54 → 0.32 ms per drag step, AT-40, web machine); the **two-crane tour sets** had West's cab standing inside East (12 m apart, both
+  facing one way; hidden until the cabs had parts) – now back to back.
+
+**Pictures** (`tasks/0807/b/`, before beside now, quay at eye height): `whole_`, `head_`, `cab_`, `hook_` for each of the four
+cranes; `four_sizes`, `four_fronts` = the four beside each other.
+
+**Measured** (4-core web machine, no graphics card, nothing else running, picture quality Normal; draw = Cycles on the
+processor, 960 px, 16 samples; one measurement each, they swing a few seconds; before = 0807a's cranes):
+
+| Crane | STEP KB | Parts | Triangles placed | Place first / again s | Draw s |
+| --- | --- | --- | --- | --- | --- |
+| AT-40 | 1,750 → 3,834 | 81 → 200 | 65,662 → 225,041 | 3.6 / 1.0 → 6.4 / 1.4 | 14 → 23 |
+| AT-100 | 1,905 → 4,363 | 94 → 318 | 84,264 → 345,000 | 4.0 / 1.4 → 8.6 / 2.4 | 16 → 16 |
+| AT-250 | 2,268 → 4,758 | 101 → 352 | 102,450 → 412,066 | 4.8 / 2.2 → 9.8 / 2.8 | 15 → 16 |
+| AT-500 | 2,353 → 4,879 | 112 → 286 | 123,194 → 498,416 | 7.7 / 4.4 → 10.5 / 4.8 | 21 → 15 |
+
+- **All 12 files: 24.7 → 34.2 MB** (target about 40, limit 45). `step_compact` takes the other eight from 16.4 to about 11 MB when they
+  are written again (0807c, d).
+- **The clash check on a mobile crane takes about twice as long** (one core, with the build: AT-40 26 → 46 s, AT-500 46 → 97 s):
+  every boom section is compared with every other, and a rounded section has more corners.
+- The maintenance test project "lifting" grew from 2.4 to 3.8 MB; its limit is 4.2 MB now.
+
+**Tested:** `tests/test_lifting_mobile_look.py` (34: grounded wheels and pads, nothing hangs in the air, ropes free through the
+head, light level under 30 % of the triangles …); all lifting, crane, set-up, web 3D and tour tests that touch the cranes;
+`tools/model_overlaps.py`: no part inside another on the four, now with the rope's fixed end against the head too.
+**Independent tester** (a subagent that did not write the code): 60 cranes, movement on 15, the compact files on 12 classes
+and 22 nasty inputs (nothing damaged). It found loose parts (folding jib's head, bumper, mudguards, axles, dashboard, lamp),
+ropes through the head's plate, the fixed end touching on awkward cranes and a missing boom rest on 12 of 60: all fixed.
+
+**Open points / follow-up tasks:**
+- The winch drum the app draws ignores the crane file: `core/lifting_reeve.from_data` reads `drum_r` / `drum_w`, the files say
+  `drum: {r, w}`, so it is always 300 / 800 mm; its flanges stand 40 mm into the AT-40's winch stands.
+- The head's sheaves sit on the boom's middle line, so at a steep boom the rear falls run through the boom; with the hook
+  pulled right up the block cuts into it (not one of the crane's own poses). Both older; needs another layout of the head.
+- Older too: at luff 0 the luffing rod touches the boom base (11 – 20 mm); on absurd made sizes the luffing cylinder cuts a
+  very wide boom (up to ~110 mm), a very long counterweight radius reaches the driver's cab, and a rope socket pin touches a
+  sheave (9.8 mm, one crane).
+- Made cranes: the boom's centre of gravity lies 0.3 – 0.4 m further out, so their SAMPLE chart changes a little (AT-100's
+  numbers: 147 of 2,106, at most 8 %). The library's cranes keep their charts.
+- The light version is made and tested, nothing in the app picks it yet (as 0807a).
+- **For 0807c, d:** a `common` of two shapes that share a face comes back empty without an error (`mobile_carrier.trim`); flat folds
+  instead of arcs on booms (clash check); keep `HOOK SWING.ASM` at three children or fewer; a sphere as large as the pipe it closes
+  gives faces without triangles; CC-1600's JIB FOOT is not a valid solid in today's file.
+- The run is at 172 jobs (rule: 178): several tests on `main` had no recorded time. Times were recorded from the green jobs of a
+  red full run, only for tests without a time and the crane tests.
+
+**GitHub runs:** three lane runs while building (two red: the slew axis, size limits, two timing faults in the multi-crane
+window's own test; the third green). First `[full run]` 51096389509 red in four pieces: the two cranes standing in each other;
+the live rows over their 5 % (more parts to read: made quicker, limit unchanged); a piece over 15 minutes because its tests had
+no recorded time (in it, not reached on GitHub but found here: the "Left behind" false alarm); the Lifting gear window 10.29 s
+against 10 (no crane in it, a slow runner; not changed). Second `[full run]` 51111557521 (commit e466c48): all green.
