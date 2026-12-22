@@ -103,5 +103,9 @@ steps a second here; not measured on a graphics card.
 **Runs.** Three `[full run]`s, no lane run: 50950796483 red (the lesson's step numbers in older tests, the guide file's name, a
 Client view list, the paste crash above; `quiet` once, a known flaky one); 50956340934 green, but `main` had moved on with
 conflicts and 0754 – another new step in the same lesson – was landing; merged both once, 50961446849 green.
+Sent back by the train on 22 Dec (conflicts in `CLAUDE.md` and `tests/test_client_view_frozen.py`; lists settled with `--settle`):
+51063315484 green, but 0797 landed meanwhile and added a line at the same place in `blender/queue.py`: merged by hand, so one
+more full run, 51067799793: green after its two failed jobs ran again (Ubuntu's package server did not answer; `quiet`, 148/148 here). The real-app test now waits for the test move (it looked once at 1.6 s: red under load).
+With 0797 (drag over the ground) in: review 35/35 and grounddrag 27/27 in the real app; a press on the card is the card's.
 
 **Model and effort:** Opus · Medium – right.
