@@ -2019,6 +2019,12 @@ def busy_job(scene) -> str:
             return "Cable re-bake"
     except Exception:                                # noqa: BLE001
         pass
+    try:
+        from . import ops_ground_drag
+        if ops_ground_drag.RUNNING["op"] is not None:                        # task 0797: a thing is held by the mouse
+            return "Drag over the ground"
+    except Exception:                                # noqa: BLE001
+        pass
     for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),
                        ("review_marks", "Check of the motions")):
         try:

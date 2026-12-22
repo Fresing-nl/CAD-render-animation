@@ -259,6 +259,9 @@ PLACES = {
         FINE, "Task 0549b: Blender's own numbers, set as a whole look."),
     B + "modes.py": row("Puts a look's theme table on, then the app colour (app_colour.apply)", "all", "no", ASKS,
         "Task 0549b."),
+    B + "ops_ground_drag.py": row("Drag over the ground (task 0797): outline and contact dots in the highlight's line colour, "
+        "the box beside the mouse in the app's line colour, both over ui_colours' dark under-line", "on the 3D view", "no",
+        ASKS, "Asks ui_colours.palette() at every draw; the hover pick's dark box."),
     B + "anim_bars.py": row("Step bars on the time line: GREY (0.52,0.52,0.52,0.50) l.33, selected = app base 0.70 (l.217-220), "
         "hover outline white 0.9 (l.265), handles white 0.55 / 0.30 (l.262), names white 0.95 (l.292), hint 0.85 grey (l.307)",
         "on the time line", "yes", ASKS,

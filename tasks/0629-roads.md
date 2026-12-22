@@ -261,7 +261,7 @@ The catch-up went **full** (a conflict settled by hand in code): green at the fi
 
 # 0629c – The Roads step on the Outdoor tab
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0629c-roads-step` · **Model:** Opus · effort Medium (Sonnet for
+**Who:** worker · **Status:** running (22 Dec) · **Branch:** `claude/nice-davinci-gf76z9` (the session's branch) · **Model:** Opus · effort Medium (Sonnet for
 the guide text)
 **Area:** `blender/ops_maker_roads.py` (new); shared: `blender/ui_maker_outdoor.py` (the new step, after 0628c),
 `blender/maker_map.py` (roads on the Map view), `blender/ops_maker_terrain.py` (the `STROKE_END` hook, one line),

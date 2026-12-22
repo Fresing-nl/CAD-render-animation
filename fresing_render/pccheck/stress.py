@@ -1886,6 +1886,44 @@ def stress_part_show(ctx):
             f"{worst_redraw:.2f} ms per redraw{'; ' + ', '.join(sorted(notes)) if notes else ''}")
 
 
+@stress_line("stress.ground_drag", "Stress model: dragging the whole model and a prop over the ground", 10, 30,
+             requires=("stress.import_normal",),
+             what="Task 0797: the whole big model, then a tool trolley beside it, dragged over the floor for 120 mouse "
+                  "steps each and put back: the time to take hold and the app's own work per mouse step",
+             shows="That a machine of thousands of parts follows the mouse at once (own work under 5 ms a step)",
+             not_shown="Blender's own drawing of the view while it is dragged")
+def stress_ground_drag(ctx):
+    import math
+
+    import bpy
+    import numpy as np
+
+    from ..blender import build, ground_drag as D, surroundings
+    scene = ctx.scene_of("stress.import_normal")
+    root = build.model_roots(scene)[0]
+    trolley = surroundings.add_prop(scene, "TOOL_TROLLEY")
+    bpy.context.view_layer.update()
+    notes = []
+    try:
+        for what, ob, r in (("model", root, 30.0), ("prop", trolley, 4.0)):
+            at = np.array(ob.matrix_world)
+            dr = D.Drag(scene, [ob])
+            for i in range(120):
+                a = math.radians(3.0 * i)
+                dr.put(dr.x0 + r * math.cos(a), dr.y0 + r * math.sin(a), None, True)
+            dr.put_back()
+            _check(np.abs(np.array(ob.matrix_world) - at).max() < 1e-5, f"the {what} moved though it was put back")
+            step = 1000.0 * float(np.median(dr.times))
+            ctx.metric(f"{what}: take hold", dr.start_s, "s")
+            ctx.metric(f"{what}: per mouse step", step, "ms")
+            ctx.metric(f"{what}: slowest step", 1000.0 * max(dr.times), "ms")
+            _check(step < bound(5.0), f"a mouse step with the {what} took {step:.1f} ms, more than {bound(5.0):.0f}")
+            notes.append(f"{what} {step:.2f} ms a step")
+    finally:
+        bpy.data.objects.remove(trolley)
+    return ", ".join(notes)
+
+
 @stress_line("stress.find_in", "Stress model: right-click Find in opens at once", 5, 15,
              requires=("stress.build",), since="0.2.484",
              what="Right-click Find in on three parts of the big model – a part the slew joint moves, a bolt of the "
