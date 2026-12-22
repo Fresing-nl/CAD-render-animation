@@ -455,6 +455,22 @@
    "code": "b0b87f5f2e8d5766"
   },
   {
+   "id": "lifting.wrap_across",
+   "title": "One sling across two padeyes: a basket under a box beam, one end up to each padeye of the SB-10",
+   "since": "0.2.620",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0655e: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without the window – the card 'Beam + 2 slings round a part', sling B taken off, sling A made 6 m long and set to Hitch > 2 padeyes, its spot clicked on the beam's middle, Put on the load – then hung on the AT-40's hook: the beam level (< 0.5°), the sling's two legs within 2 % of each other, no C4 row red; a small picture of it (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_wrap_across",
+   "code": "7d7c3668e24d38e9"
+  },
+  {
    "id": "lifting.gear_fold",
    "title": "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold",
    "since": "0.2.450",
@@ -5074,6 +5090,22 @@
    "code": "96031c53221a2505"
   },
   {
+   "id": "scene.water",
+   "title": "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them",
+   "since": "0.2.619",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge water in dug banks and a river that follows the ground, nothing pink, black or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_water_line",
+   "code": "94c290b7d834c7c9"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -6478,6 +6510,7 @@
   "lifting_setup",
   "lifting_user_tests",
   "lifting_wrap",
+  "lifting_wrap_across",
   "lifting_wrap_spreader",
   "lifting_zones",
   "line",
@@ -6509,6 +6542,7 @@
   "maker_plants_brush",
   "maker_terrain",
   "maker_terrain_photo",
+  "maker_water_line",
   "maker_without_model",
   "maker_workshop",
   "milling_air",
@@ -6706,6 +6740,7 @@
    "lifting.gear_window",
    "lifting.wrap",
    "lifting.wrap_spreader",
+   "lifting.wrap_across",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -6988,6 +7023,7 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
+   "scene.water",
    "app.client_pin",
    "looks.words"
   ],
@@ -7190,6 +7226,7 @@
     "lifting.gear_window",
     "lifting.wrap",
     "lifting.wrap_spreader",
+    "lifting.wrap_across",
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
@@ -7472,6 +7509,7 @@
     "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready",
+    "scene.water",
     "app.client_pin",
     "looks.words"
    ],
@@ -7551,6 +7589,8 @@
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.water_bodies",
+    "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7624,6 +7664,7 @@
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.multi_lift_film",
+    "tour.lifting_wrap_across",
     "tour.lifting_multi_window",
     "tour.lifting_own_gear",
     "tour.lifting_path",
@@ -7774,6 +7815,7 @@
    "lifting.gear_window",
    "lifting.wrap",
    "lifting.wrap_spreader",
+   "lifting.wrap_across",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -8056,6 +8098,7 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
+   "scene.water",
    "app.client_pin",
    "looks.words"
   ]

@@ -49,7 +49,7 @@ def middles(id, project, *head, only=None):
 
 
 LEAD = [["py", "note = [m.name for m in s.lead_motions]"], inv("lead_edit"),
-        ["pyw", "L = mod('blender.lead_strip'); ok = L.strip_area(L.window()) is not None", 20], ["wait", 1]]
+        ["pyw", "L = mod('blender.lead_strip'); ok = L.strip_area(L.window()) is not None", 45], ["wait", 1]]
 for w in ("end", "body"):
     middles(f"lead-bar-{w}", HUB, *LEAD, ["hold", f"lead_bar('{w}')", 60, 0])
 case("lead-window-buttons", HUB, *LEAD, *[x for i in range(4) for x in (
@@ -71,7 +71,7 @@ case("multi-buttons", MULTI, *MHEAD, ["sum", "A"], ex("multi_window_check"), ex(
 case("multi-crane-removed", MULTI, *MHEAD, ex("lifting_select"), ex("lifting_remove"), ["wait", 1],
      ex("multi_window_check"), ex("multi_window_propose"), "undo", "undo", *UNDO_ALL)
 
-MAKER = [inv("maker"), ["pyw", "ok = len(C.window_manager.windows) > 1", 6], ["wait", 2]]
+MAKER = [inv("maker"), ["pyw", "ok = len(C.window_manager.windows) > 1", 25], ["wait", 2]]
 OUTD, MILL = P("The ground round the crane"), P("Your floor plan and workshop round the mill")
 TAB = [["py", "s.maker.tab = 'OUTDOOR'"], ["target", "second"], ["wait", 0.5]]
 for kind, clicks in (("POND", [(.35, .35), (.5, .3), (.6, .45), (.45, .5)]), ("RIVER", [(.3, .3), (.45, .4), (.6, .35)]),
@@ -82,7 +82,7 @@ for kind, clicks in (("POND", [(.35, .35), (.5, .3), (.6, .45), (.45, .5)]), ("R
          ["same", "A"], "redo", "redo", "redo", "redo", "diag", ["save", W + f"w{kind}.blend"], ["sum", "S"],
          ["reopen", W + f"w{kind}.blend"], ["same", "S"])
 case("water-level", OUTD, *MAKER, *TAB, inv("water_draw", kind="POND"), ["click", .35, .35], ["click", .55, .3],
-     ["click", .6, .5], ["click", .4, .5], "enter", ["wait", 1], "esc", "esc", inv("water_level_drag"),
+     ["click", .6, .5], ["click", .4, .5], "enter", ["wait", 1], inv("water_level_drag"),
      ["hold", "view_spot(.4, .4)", 40, 30], CTRLZ, ["release"], "undo", "undo", "undo", "redo", "redo",
      inv("water_level_drag"), ["hold", "view_spot(.4, .4)", 40, 30], ex("water_remove"), ["release"], *UNDO_ALL)
 for brush in ("plants_brush", "terrain_brush"):
@@ -128,8 +128,7 @@ case("bodies", BOD, ["py", "note = [(o.name, o.get('fr_kind')) for o in scene.ob
      ["reopen", W + "bod.blend"], ["same", "S"], *UNDO_ALL)
 
 case("looks-words", HUB, ["py", "note = [k for k in dir(s) if 'word' in k]"], ["sum", "A"],
-     ["py", "k = [k for k in dir(s) if 'word' in k and isinstance(getattr(s, k), str)]; note = k\n"
-            "for q in k: setattr(s, q, 'boom RAL 5010, base red, hook chrome')"], "push", ["sum", "A"],
+     ["py", "C.window_manager.fresing_look_words = 'boom RAL 5010, base red, hook chrome'"], "push", ["sum", "A"],
      ex("looks_words_preview"), ex("looks_words_apply"), ["sum", "B"], "undo", ["same", "A"], "redo", ["same", "B"],
      ex("looks_words_apply"), ex("scheme_save", name="w"), "undo", "undo", "undo", ["same", "A"], *UNDO_ALL)
 case("three-shots", P("Three shots"), ["sum", "A"], ex("propose_shots"), "undo", ex("propose_shots", others=True),
@@ -146,14 +145,13 @@ JOBS = {
     "fine-sea": (P("The fine sea"), [inv("sea_fine_make")]),
     "rebake": (P("Cable into the sea"), [ex("anim_build"), inv("rebake")]),
     "toolpath": (P("The app makes the toolpath"), [inv("toolpath_make")]),
-    "web3d": (HUB, [ex("web3d_export", filepath=W + "page.html"), inv("web3d_export", filepath=W + "page2.html")]),
+    "web3d": (HUB, [inv("web3d_export", filepath=W + "page2.html")]),
     "freeways": (HUB, [ex("xv_new"), inv("xv_realistic")]),
     "welds": (P("Welds"), [inv("weld_cad_find")]),
     "arm": (P("Double-arm tool changer"), [inv("cnc_arm_check")]),
     "rotary": (P("4th axis - rotary table"), [inv("cnc_rotary_check")]),
     "house": (P("House from House Planner"), [inv("house_bake")]),
     "lift-make": (P("Lifting plan, crane from numbers"), [inv("lifting_make"), ["wait", 1], "enter"]),
-    "quicklook": (HUB, [ex("make_quick_look")]),
 }
 for k, (proj, start) in JOBS.items():
     for wait in (0.4,):

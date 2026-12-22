@@ -17263,7 +17263,8 @@
     "blender/maker_terrain.py"
    ],
    "json": true,
-   "kind": "choice"
+   "kind": "choice",
+   "why": "the terrain's store text; its water stamps (pond, lake, river, task 0631): every setting is a choice, id and into are names, meets is derived (the lake's level)"
   },
   "fr_terrain_tile": {
    "files": [

@@ -5988,6 +5988,136 @@
 "short": "Plants brush"
 },
 {
+"id": "scene.water_pond",
+"title": "Water: draw a pond on the ground, its banks dug in",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-pond",
+"tour": [
+"water_bodies"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "0.2.619",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1200,
+"model a pond's banks into the ground and add a water surface by hand"
+],
+"headline": false,
+"short": "Draw a pond"
+},
+{
+"id": "scene.water_river",
+"title": "Water: draw a river along its way, never running uphill",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-river",
+"tour": [
+"water_bodies"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "0.2.619",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"cut a river channel into the ground and model its sloping water"
+],
+"headline": false,
+"short": "Draw a river"
+},
+{
+"id": "scene.water_lake",
+"title": "Water: fill a hollow with a lake and drag its level",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-lake",
+"tour": [
+"water_bodies"
+],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.619",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+600,
+"fit a water surface into a hollow and trim its shore"
+],
+"headline": false,
+"short": "Fill a lake"
+},
+{
+"id": "scene.water_shore",
+"title": "Water: a wet edge on the ground round it, up the beach with a sea",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "water_level",
+"guide": "water-shore",
+"tour": [
+"water_edge"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "0.2.619",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Wet shore"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",
@@ -6885,6 +7015,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "From a spreader"
+},
+{
+"id": "lifting.wrap_across",
+"title": "One sling under a part, its two ends on two padeyes of a spreader: a basket across two padeyes, level when both ends pull alike",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap-across",
+"tour": [
+"lifting_wrap_across"
+],
+"pccheck": [
+"lifting.wrap_across"
+],
+"lesson": "",
+"since": "0.2.620",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Two padeyes"
 },
 {
 "id": "lifting.own_gear",
