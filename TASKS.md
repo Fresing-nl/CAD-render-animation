@@ -839,7 +839,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852b | **A film to send: the film uses the camera you see** | worker | Opus · Medium | open – can start; beside 0851a | tasks/0852-a-film-to-send.md |
 | 0852c | **A film to send: Quick look with progress and Cancel** | worker | Opus · Medium | running (23 Dec); beside 0851b | tasks/0852-a-film-to-send.md |
 | 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
-| 0852e | **A film to send: there and back; shots that say what they are for** | worker | Opus · Medium | open – can start | tasks/0852-a-film-to-send.md |
+| 0852e | **A film to send: there and back; shots that say what they are for** | worker | Opus · Medium | running (`claude/amazing-knuth-fzzswo`) | tasks/0852-a-film-to-send.md |
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
 | 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | open – after the owner's answer 2, 0849, 0851b | tasks/0852-a-film-to-send.md |
 | 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after the owner's answer 1, 0851b, 0852c | tasks/0852-a-film-to-send.md |
