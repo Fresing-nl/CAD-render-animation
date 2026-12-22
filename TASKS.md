@@ -791,7 +791,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0837a | **Lights on the app's own ships** (owner 22 Dec) – navigation lights by the rules, deck floodlights, lit windows | worker | Opus · Medium | open – after 0836a and 0815 | tasks/0837-ships-lights-and-paint.md |
 | 0837b | **Paint and set-ups of the work vessel** (owner 22 Dec) | worker | Opus · Medium | open – after 0815 | tasks/0837-ships-lights-and-paint.md |
 | 0837c | **More ships and boats, drawn from real ones** (owner 22 Dec) | worker | Opus · High | open – after 0837b; numbers from 0839c; the lead splits it | tasks/0837-ships-lights-and-paint.md |
-| 0838a | **The wake's core: the track through the water, the passage map, the formulas** (owner 22 Dec, 0597 A: the wake first) | worker | Opus · High | open – **can start** | tasks/0838-wake-round-2.md |
+| 0838a | **The wake's core: the track through the water, the passage map, the formulas** (owner 22 Dec, 0597 A: the wake first) | worker | Opus · High | running (22 Dec, `claude/sleepy-planck-4x2zkw`) | tasks/0838-wake-round-2.md |
 | 0838b | **The sea draws the new wake** – white, turquoise, calm lane, waves along the curve, slider Trail; pictures for his OK | worker | Opus · High | open – after 0838a, 0805, 0815; lands after 0804 | tasks/0838-wake-round-2.md |
 | 0838c | **Propeller churn, thruster wash when holding place, current** – pictures for his OK | worker | Opus · Medium | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | open – after 0838b | tasks/0838-wake-round-2.md |
