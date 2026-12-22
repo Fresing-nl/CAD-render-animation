@@ -291,6 +291,11 @@
    "changed": "0.2.592",
    "fp": "deb5c2a767ebb072"
   },
+  "outdoor_buildings": {
+   "added": "0.2.626",
+   "changed": "",
+   "fp": "158b7dafb92ce958"
+  },
   "painted": {
    "added": "0.2.305",
    "changed": "0.2.305",

@@ -10,7 +10,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor_buildings", "Buildings on the ground", "test_crane_a.step", added="next", order=498)
+@tour_set("outdoor_buildings", "Buildings on the ground", "test_crane_a.step", added="0.2.626", order=498)
 def build_outdoor_buildings(b: Build):
     """Task 0630b: the test site round the crane, seen from high in front of the hall."""
     from .. import maker_site
@@ -32,5 +32,5 @@ stop("outdoor_buildings", LOOK, "outdoor_buildings", "Buildings on the ground",
      "Fresing > Surroundings maker…, Outdoor: move the mouse over the store in the window's view – it is outlined; "
      "press and drag it: a light blue form follows, R turns it, and when you let go the store, its ground and its "
      "apron stand there. Ctrl+Z puts it back. Step 8 Buildings lists the three buildings and the yard.",
-     where="Fresing > Surroundings maker… (Outdoor > 8 Buildings)", since="next", check=_check_buildings, models=ALL,
+     where="Fresing > Surroundings maker… (Outdoor > 8 Buildings)", since="0.2.626", check=_check_buildings, models=ALL,
      order=296.9)

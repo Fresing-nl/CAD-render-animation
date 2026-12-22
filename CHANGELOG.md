@@ -5,6 +5,33 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.626 – 22 Dec 2026 – Buildings on the ground: drag them where you want them (0630b) · Lifting gear with shackled drops: some sets now get a lower rating (0812)
+
+### Buildings on the ground: drag them where you want them (task 0630b)
+
+- **Surroundings maker, Outdoor, step 8 Buildings**: put a shed, a store, a hall or an office on the ground round the
+  machine. Each gets its own level ground, a gravel strip along its walls and a sloped apron before every outside door.
+- **Move a building without a button first**: press on it in the window's view and drag. A light form follows the
+  mouse, **R** turns it, a typed number is an exact distance; when you let go the building and its ground are made
+  there. Ctrl+Z puts both back at once. The same drag works on the Workshop tab.
+- The building your machine stands in takes the machine along; its floor always stays at 0.
+- **Fit to the ground** finds the floor height that needs the least digging, and says how much earth that is.
+- **Draw yard** (More): concrete, asphalt or gravel, sloped a little, meeting the doors' aprons.
+
+### Lifting gear with shackled drops: some sets now get a lower rating (task 0812)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a set with **three or more** slings that hang through a shackle (or a hook, a
+  swivel, a hoist) from a spreader or a ring now gets a **lower rating** than before. A stiff load can hang on two of its
+  slings, so two of them must be able to carry it. The app already counted so for slings hung straight on the
+  spreader or ring, but a shackle on top made it count a third or a quarter of the load per sling – and from a ring it
+  forgot the slings' angle too. Example: four 1 t slings on shackles under a spreader read 4 t and now read 2 t; four
+  from a ring at 45° read 4 t and now read 1.41 t.
+- The shackles, hooks and rings in such a drop now count the same share as its sling.
+- **The plan's C4 rows** for three or more slings under a spreader, or three or more slings round a part, count the
+  same way: two carry. Their use % can be higher than before, and matches the gear window and the sheet.
+- **Check your plans again** when they use such a set: a lift that was green can now be amber or red. A load already on
+  the hook with such drops shows the red line "… Hang on the hook again": press it once to get the new numbers.
+
 ## 0.2.625 – 22 Dec 2026 – Workshops: save as environment, and a tour stop (0625d) · Outdoors as a real place (0638) · The lifting gear on the 3D page (0735) · Cranes step: small points (0748)
 
 ### Workshops: save as environment, and a tour stop (task 0625d)

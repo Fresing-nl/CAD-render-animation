@@ -6312,7 +6312,7 @@
 "maker.buildings"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.626",
 "changed": "",
 "workspaces": [
 "cnc",

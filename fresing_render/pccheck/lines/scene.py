@@ -2328,7 +2328,7 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
-@line("maker.buildings", "Surroundings maker: buildings and a yard on the ground, one moved", "next",
+@line("maker.buildings", "Surroundings maker: buildings and a yard on the ground, one moved", "0.2.626",
       what="Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an "
            "office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only "
            "its light form is worked out), put down and moved back (walls, aprons and ground made once each); every "

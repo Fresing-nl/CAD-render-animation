@@ -1884,7 +1884,7 @@ def heavy_maker_workshop(ctx):
             f"a door's Open step in {max(steps):.3f} s (slowest of 5); a door added in {added:.2f} s")
 
 
-@line("heavy.move_building", "Big machine: a building on the ground dragged and put down", "next", (H,),
+@line("heavy.move_building", "Big machine: a building on the ground dragged and put down", "0.2.626", (H,),
       requires=("heavy.import",), expected=60,
       what="A 160 m ground with hills and a hall, an office and a store on it made round the 3,000-part machine; the "
            "store dragged 60 steps (only its light form is worked out) and put down five times – its walls, door, "
