@@ -14,14 +14,8 @@ task 0835b · claude/vigilant-ride-6zbivu · 688a521f7596864392b08c5e38206835324
 task 0835a · claude/determined-cray-u4rr74 · 1abee784b1b0e9612750ce7c528b65f1912d4a9b · run 51187436689 · queued 22 Dec 23:48
 task 0803a · claude/fervent-ramanujan-7cj1qv · f7955b8d60c15a4899fef977deafb30488e6812f · run 51181488206 · no version · queued 22 Dec 23:49
 
-## On the train
-
-train 0.2.641 · train/0.2.641 · e35f8840398b39d7d6305233d1dd718054c76b5a · tasks 0815 · started 22 Dec 23:34 · re-runs 1
-task 0815 · claude/sleepy-lovelace-grotoy · 44f34eb20a1d1d7e08a9b08f10cfd41031c971f1 · run 51175860712 · queued 22 Dec 23:08
-
 ## Left the train
 
-- 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
 - 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
 - 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
 - 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
@@ -51,3 +45,4 @@ task 0815 · claude/sleepy-lovelace-grotoy · 44f34eb20a1d1d7e08a9b08f10cfd41031
 - 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
 - 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
 - 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
+- 22 Dec 23:58 train 0.2.641 landed on main: tasks 0815 (75dd3f4)
