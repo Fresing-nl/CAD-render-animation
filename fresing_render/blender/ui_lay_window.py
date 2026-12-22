@@ -4,7 +4,8 @@ button here only reads them.
 
 What does not apply now stays in its place, grey (CLAUDE.md, "the panel stays still"): the water rows while the line does
 not end in the sea, the picked row's buttons while none is picked, "Add the missing station" while none is missing; the
-check's sentence keeps its three lines.
+check's sentence keeps its three lines. **The second end's block** (task 0532g) is there while its quadrant has a row, and
+then always whole: three rows and two lines of words, "–" for what is not known yet.
 """
 
 from __future__ import annotations
@@ -13,13 +14,17 @@ import textwrap
 
 from ..core import lay_list as L
 from ..core import offshore_units as U
+from ..core import units_text as ut
 from . import lay_window as W, units_fields as UF
 from .ui import _chars_per_line, big, gap, hint, primary, wrap
 
 ICONS = {L.SPOOL: "MESH_TORUS", L.START: "EMPTY_SINGLE_ARROW", L.TENSIONER: "SNAP_MIDPOINT", L.SHEAVE: "MESH_CIRCLE",
-         L.ROLLER: "MESH_CYLINDER", L.CHUTE: "SPHERECURVE", L.END: "PINNED", L.SEA: "MOD_OCEAN"}
+         L.ROLLER: "MESH_CYLINDER", L.CHUTE: "SPHERECURVE", L.END: "PINNED", L.SEA: "MOD_OCEAN",
+         L.SECOND: "SPHERECURVE"}
 MIN_ROWS = 6                            # the list keeps this height at least
 SAYS = 3                                # … and the check's sentence this many lines
+SECOND_SAYS = 2                         # … and what is said of the second end this many
+ADD_SECOND = "Add as the second end's quadrant"
 NONE = "–"                              # a number nobody knows yet
 MARK = [None]                           # a button (its operator id) drawn red: the real-app test finds it by it
 LIST = 0.60                             # the station's share of a row; bend and pull take the rest
@@ -29,7 +34,8 @@ def view(scene) -> dict:
     """What the page shows, as plain data (a test reads it): {"rows": [(number, icon, text, bend, bend low, pull, marked,
     picked)], "sentence", "state" ("ok" | "tight": it can be made but bends tighter than
     allowed somewhere | "wrong" | "wait"), "add": a fix button's text or "", "lengths", "short",
-    "sea": the line ends there, "drawn", "changed", "note"}."""
+    "sea": the line ends there, "drawn", "changed", "note", "second": the second end's quadrant (``_second_view``) or
+    None}."""
     p = W.plan(scene)
     got = W.check(scene, p)
     fault = got.fault
@@ -41,7 +47,7 @@ def view(scene) -> dict:
         bend = pull = NONE
         if n is not None and n["r"] is not None:
             bend = "R " + U.show("bend", n["r"])
-        elif fault is None:
+        elif fault is None and not (n is not None and n.get("passed")):     # (the second end has run past it: nothing there)
             bend = "straight" if row.kind != L.SEA else NONE
         if n is not None and n["pull"] is not None:
             pull = U.show("tension", n["pull"])
@@ -54,7 +60,24 @@ def view(scene) -> dict:
         sentence, state = fault.text, "wait" if fault.wait else "wrong"
     return {"rows": rows, "sentence": sentence, "state": state, "add": f"Add '{fault.add[1]}' there" if fault is not None
             and fault.add is not None else "", "lengths": lengths, "short": short, "sea": bool(p.rows) and
-            p.rows[-1].kind == L.SEA, "drawn": p.drawn, "changed": p.edited, "cable": p.cable, "note": p.note}
+            p.rows[-1].kind == L.SEA, "drawn": p.drawn, "changed": p.edited, "cable": p.cable, "note": p.note,
+            "second": _second_view(scene, p, numbers.get(W.SECOND))}
+
+
+def _second_view(scene, p, n: dict | None) -> dict | None:
+    """The quadrant's row – {"on", "text", "bend", "low", "pull", "picked"} – and its block: "off" (m, None = not typed),
+    "held", "frame", their texts "held_text" and "go_text", "says", "alert", "ready"."""
+    b = W.second_block(scene, p)
+    if b is None:
+        return None
+    return {"on": p.second.on, "picked": p.picked == W.SECOND, "icon": ICONS[L.SECOND],
+            "text": f"{p.second.word if p.second.on else ADD_SECOND}  –  {p.second.name}",
+            "bend": "R " + U.show("bend", n["r"]) if n is not None and n["r"] is not None else NONE,
+            "low": bool(n and n["low"]),
+            "pull": U.show("tension", n["pull"]) if n is not None and n["pull"] is not None else NONE,
+            **{k: b[k] for k in ("ready", "off", "held", "frame", "says", "alert")},
+            "held_text": f"Held by {p.second.name} after  {ut.m(b['held'], 1) if b['held'] is not None else NONE}",
+            "go_text": f"Let go at frame  {b['frame'] if b['frame'] >= 0 else NONE}"}
 
 
 def _text(row: L.Row) -> str:
@@ -101,6 +124,8 @@ def draw(layout, context, form) -> None:
         hint(layout, context, "Read from the CAD file: its path is the CAD cable's, so its stations are only shown here.")
     _rows(layout, v)
     _row_buttons(layout, p)
+    if v["second"] is not None:
+        _second_block(layout, context, form, v["second"])
     wrap(layout, context, v["note"] or " ", icon="INFO" if v["note"] else "NONE")
 
     # -- is it right
@@ -138,21 +163,82 @@ def _rows(layout, v: dict) -> None:
     right.label(text="Bends it to")
     right.label(text="Pull" if v["cable"] else "Pull (once made)")
     col = box.column(align=True)
-    for n, icon, text, bend, low, pull, marked, picked in v["rows"]:
-        line = col.split(factor=LIST, align=True)
-        left = line.row(align=True)
-        left.alert = marked
-        num = left.row(align=True)
-        num.ui_units_x = 1.4
-        num.label(text=str(n))
-        left.operator("fresing.lay_row", text=text, icon="ERROR" if marked else icon, depress=picked).index = n - 1
-        right = line.split(factor=0.5)
-        r = right.row()
-        r.alert = low
-        r.label(text=bend, icon="ERROR" if low else "BLANK1")
-        right.label(text=pull)
-    for _ in range(MIN_ROWS - len(v["rows"])):
+    at = len(v["rows"]) - (1 if v["sea"] else 0)        # (the quadrant's row: behind the last station, before the sea)
+    for n, icon, text, bend, low, pull, marked, picked in v["rows"][:at]:
+        _station(col, n, icon, text, bend, low, pull, marked, picked)
+    if v["second"] is not None:
+        _second_row(col, v["second"])
+    for n, icon, text, bend, low, pull, marked, picked in v["rows"][at:]:
+        _station(col, n, icon, text, bend, low, pull, marked, picked)
+    for _ in range(MIN_ROWS - len(v["rows"]) - (v["second"] is not None)):
         col.label(text="")
+
+
+def _numbers(line, bend: str, low: bool, pull: str) -> None:
+    right = line.split(factor=0.5)
+    r = right.row()
+    r.alert = low
+    r.label(text=bend, icon="ERROR" if low else "BLANK1")
+    right.label(text=pull)
+
+
+def _second_row(col, s: dict) -> None:
+    line = col.split(factor=LIST, align=True)
+    left = line.row(align=True)
+    num = left.row(align=True)
+    num.ui_units_x = 1.4
+    _button(num, "fresing.lay_second", text="", icon="CHECKBOX_HLT" if s["on"] else "CHECKBOX_DEHLT", emboss=False)
+    left.operator("fresing.lay_row", text=s["text"], icon=s["icon"], depress=s["picked"]).index = W.SECOND
+    _numbers(line, s["bend"], s["low"], s["pull"])
+
+
+def _second_block(layout, context, form, s: dict) -> None:
+    """The second end: when it comes off, what holds it, when it is let go – always these three rows and two lines."""
+    box = layout.box()
+    col = box.column(align=True)
+    col.enabled = s["ready"]
+
+    def row(active: bool):
+        line = col.row(align=True).split(factor=LIST, align=True)
+        left = line.row(align=True)
+        left.active = active
+        return left, line.row(align=True)
+
+    left, right = row(s["off"] is not None)
+    left.label(text=UF.label("The end comes off after", "distance"))
+    right.prop(form, "end_off", text="")
+    x = right.row(align=True)
+    x.enabled = s["off"] is not None
+    x.operator("fresing.lay_end_off", text="", icon="X").never = True
+
+    left, right = row(s["held"] is not None)
+    left.label(text=s["held_text"])
+    _button(right, "fresing.lay_end_hold", text="Hold the end here", icon="PINNED")
+    x = right.row(align=True)
+    x.enabled = s["held"] is not None
+    x.operator("fresing.lay_end_hold", text="", icon="X").free = True
+
+    left, right = row(s["frame"] >= 0)
+    left.label(text=s["go_text"])
+    _button(right, "fresing.lay_end_go", icon="UNLINKED")
+    x = right.row(align=True)
+    x.enabled = s["frame"] >= 0
+    x.operator("fresing.lay_end_go", text="", icon="X").again = True
+
+    wrap(box, context, s["says"], icon="ERROR" if s["alert"] else "INFO", alert=s["alert"], inset=16)
+    for _ in range(SECOND_SAYS - len(textwrap.wrap(s["says"], _chars_per_line(context, 16 + 22)))):
+        box.label(text="")
+
+
+def _station(col, n, icon, text, bend, low, pull, marked, picked) -> None:
+    line = col.split(factor=LIST, align=True)
+    left = line.row(align=True)
+    left.alert = marked
+    num = left.row(align=True)
+    num.ui_units_x = 1.4
+    num.label(text=str(n))
+    left.operator("fresing.lay_row", text=text, icon="ERROR" if marked else icon, depress=picked).index = n - 1
+    _numbers(line, bend, low, pull)
 
 
 def _row_buttons(layout, p) -> None:

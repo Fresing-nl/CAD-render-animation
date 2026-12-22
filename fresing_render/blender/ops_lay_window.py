@@ -2,19 +2,23 @@
 Pick in the view, From the list…, Into the sea, the picked row's up / down / remove / other side / show, and **Make the
 cable** / **Update the cable**.
 
-Only Make / Update changes the project: one undo step. All others change the window's own list (``lay_window.Plan``: plain
-values, never saved – nothing for an undo step to keep) or only select and zoom. The window's fields are the operator's
-own properties with ``get`` / ``set`` on that list, so nothing is stored twice; lengths show in the user's units.
+**The second end** (task 0532g): the quadrant's tick (``lay_second``), and on the cable itself – each one undo step, the work
+and every refusal ``second_end.py``'s – the metres it comes off after (``lay_end_off``), Hold the end here (``lay_end_hold``),
+Let go here (``lay_end_go``).
+
+Besides these only Make / Update changes the project: one undo step. All others change the window's own list
+(``lay_window.Plan``: plain values, never saved – nothing for an undo step to keep) or only select and zoom. The window's
+fields are the operator's own properties with ``get`` / ``set`` on that list, so nothing is stored twice; lengths show in the user's units.
 """
 
 from __future__ import annotations
 
 import bpy
-from bpy.props import EnumProperty, FloatProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 
 from ..core import lay_list as L
 from ..core.words import plural
-from . import build, drawn, flex, lay_window as W, paths, units_fields as UF
+from . import build, drawn, flex, lay_window as W, paths, second_end, units_fields as UF
 from .ops_drawn import _Picker, _refuse
 
 NEW = "NEW"                             # the choice "New cable"
@@ -75,7 +79,7 @@ def _set_name(self, value) -> None:
     if value.strip() and value != p.name:
         p.name = value.strip()
         if p.cable:
-            W.touched(p)
+            W.touched(p, route=False)
 
 
 def _number(key: str, kind: str) -> tuple:
@@ -94,7 +98,26 @@ def _number(key: str, kind: str) -> tuple:
 
 
 _DIA, _DEPTH, _BACK = _number("diameter", "size"), _number("depth", "distance"), _number("layback", "distance")
-KINDS = {"diameter": "size", "depth": "distance", "layback": "distance"}
+KINDS = {"diameter": "size", "depth": "distance", "layback": "distance", "end_off": "distance"}
+
+
+def _end_off(b: dict | None) -> float:
+    """The metres the page shows for the second end: typed, else all that is wound (then it never comes off sooner)."""
+    return 0.0 if b is None else float(b["off"] if b["off"] is not None else b["wound"])
+
+
+def _get_end_off(self) -> float:
+    scene = bpy.context.scene
+    return _end_off(W.second_block(scene, W.plan(scene))) * UF.shown_unit("distance")[0]
+
+
+def _set_end_off(self, value) -> None:
+    """A number typed: the button's own work, so it is one undo step (a window's field has none of its own)."""
+    if abs(float(value) - _get_end_off(self)) <= 1e-6 * max(1.0, abs(float(value))):
+        return
+    metres = float(value) / UF.shown_unit("distance")[0]
+    if FRESING_OT_lay_end_off.poll(bpy.context):
+        bpy.ops.fresing.lay_end_off("EXEC_DEFAULT", not bpy.app.background, metres=metres)      # (no undo stack there)
 
 
 class FRESING_OT_lay_window(bpy.types.Operator):
@@ -116,6 +139,10 @@ class FRESING_OT_lay_window(bpy.types.Operator):
                             description="The cable's outside diameter, from its data sheet. Every station is checked for it")
     depth: FloatProperty(name="Water depth", get=_DEPTH[0], set=_DEPTH[1], min=0.0, precision=1,
                          description="From the water's surface down to the seabed. Used when the last station is the sea")
+    end_off: FloatProperty(name="The end comes off after", get=_get_end_off, set=_set_end_off, min=0.0, precision=1,
+                           description="How many metres are paid out when the cable's second end comes off the carousel. It "
+                                       "then runs along the line to the quadrant. What is left on the carousel stays there, "
+                                       "as if the cable were cut")
     layback: FloatProperty(name="Layback", get=_BACK[0], set=_BACK[1], min=0.0, precision=1,
                            description="How far behind the last station the cable touches the seabed, measured level. Used "
                                        "when the last station is the sea")
@@ -175,6 +202,15 @@ class _ListButton:
         return True
 
 
+def _on_second(context) -> bool:
+    """The picked row is the second end's quadrant."""
+    scene = context.scene
+    if scene is None or not hasattr(scene, "fresing"):
+        return False
+    p = W.plan(scene)
+    return p.picked == W.SECOND and p.second is not None
+
+
 class _RowButton(_ListButton):
     """… on the picked row."""
 
@@ -183,6 +219,10 @@ class _RowButton(_ListButton):
         if not super().poll(context):
             return False
         p = W.plan(context.scene)
+        if p.picked == W.SECOND and p.second is not None:
+            cls.poll_message_set("The second end's quadrant is no station of the lay: it stays between the last one "
+                                 "and the sea")
+            return False
         if not 0 <= p.picked < len(p.rows):
             cls.poll_message_set("Click a station in the list first")
             return False
@@ -191,7 +231,8 @@ class _RowButton(_ListButton):
 
 class FRESING_OT_lay_find(_ListButton, bpy.types.Operator):
     """Fills the list with the stations the app is sure of: the carousel's coil, the tensioners, and the sheaves,
-    rollers and chutes on their line. What it is not sure of it names below the list. Look at each row after it"""
+    rollers and chutes on their line. A quadrant beside them gets a row to tick. What it is not sure of it names below the
+    list. Look at each row after it"""
 
     bl_idname = "fresing.lay_find"
     bl_label = "Find stations"
@@ -209,9 +250,7 @@ class FRESING_OT_lay_find(_ListButton, bpy.types.Operator):
         p = W.plan(scene)
         found = W.find(scene, p.diameter)
         p.note = found.note
-        if found.rows:
-            p.rows, p.picked = found.rows, -1
-            W.touched(p)
+        W.take_found(p, found)
         _redraw()
         _say(context, self, f"{plural(len(found.rows), 'station')} found" + (f". {found.note}" if found.note else ""))
         return {"FINISHED"}
@@ -234,11 +273,22 @@ class FRESING_OT_lay_row(bpy.types.Operator):
 
 
 def _added(context, op, p: W.Plan, row: L.Row) -> int:
+    if row.kind == L.SECOND:
+        p.second, p.picked, p.note = row, W.SECOND, ""
+        W.touched(p, route=False)
+        _redraw()
+        return W.SECOND
     i = L.put(p.rows, p.picked, row)
     p.picked, p.note = i, ""
     W.touched(p)
     _redraw()
     return i
+
+
+def _row_words(i: int, row: L.Row) -> str:
+    if i == W.SECOND:
+        return f"'{row.name}' is the second end's quadrant"
+    return f"Row {i + 1}: {row.word.lower()} '{row.name}'"
 
 
 _PARTS: list = []
@@ -272,13 +322,14 @@ class FRESING_OT_lay_add(_ListButton, bpy.types.Operator):
         if not name:
             return {"CANCELLED"}
         p = W.plan(scene)
+        ob = scene.objects.get(name)
         try:
-            row = W.station(scene, scene.objects.get(name), 0.5 * p.diameter, start=not p.rows)
+            row = W._row(L.SECOND, ob) if W.is_second(p, ob) else W.station(scene, ob, 0.5 * p.diameter, start=not p.rows)
         except (paths.PathError, drawn.DrawError) as exc:
             _say(context, self, str(exc), "WARNING")
             return {"CANCELLED"}
         i = _added(context, self, p, row)
-        _say(context, self, f"Row {i + 1}: {row.word.lower()} '{row.name}'")
+        _say(context, self, _row_words(i, row))
         return {"FINISHED"}
 
 
@@ -353,8 +404,18 @@ class FRESING_OT_lay_remove(_RowButton, bpy.types.Operator):
     bl_idname = "fresing.lay_remove"
     bl_label = "Remove the station"
 
+    @classmethod
+    def poll(cls, context):
+        return _on_second(context) and _ListButton.poll.__func__(cls, context) or super().poll(context)
+
     def execute(self, context):
         p = W.plan(context.scene)
+        if _on_second(context):
+            on, p.second, p.picked = p.second.on, None, -1
+            if on:
+                W.touched(p, route=False)
+            _redraw()
+            return {"FINISHED"}
         del p.rows[p.picked]
         p.picked = min(p.picked, len(p.rows) - 1)
         W.touched(p)
@@ -400,16 +461,17 @@ class FRESING_OT_lay_show(bpy.types.Operator):
         if scene is None or not hasattr(scene, "fresing"):
             return False
         p = W.plan(scene)
-        return 0 <= p.picked < len(p.rows) and bool(p.rows[p.picked].part)
+        return _on_second(context) or 0 <= p.picked < len(p.rows) and bool(p.rows[p.picked].part)
 
     def execute(self, context):
         from . import ops_setup
         from .ops_spool import _select
         scene = context.scene
         p = W.plan(scene)
-        ob = W.part_of(scene, p.rows[p.picked])
+        row = p.second if _on_second(context) else p.rows[p.picked]
+        ob = W.part_of(scene, row)
         if ob is None:
-            _say(context, self, f"'{p.rows[p.picked].name}' is not in the model any more", "WARNING")
+            _say(context, self, f"'{row.name}' is not in the model any more", "WARNING")
             return {"CANCELLED"}
         _select(context, W._meshes_below(ob) if ob.type != "MESH" else [ob])
         win, area, region = ops_setup.main_view(context)
@@ -471,16 +533,16 @@ class FRESING_OT_lay_pick(_Picker, bpy.types.Operator):
         except (paths.PathError, drawn.DrawError, flex.FlexError) as exc:
             self._status(context, str(exc), alert=True)
             return {"RUNNING_MODAL"}
-        before = [r.copy() for r in p.rows], p.picked
+        before = [r.copy() for r in p.rows], p.picked, p.second
         i = _added(context, self, p, row)
         self._count.append(before)
-        self._status(context, f"Row {i + 1}: {row.word.lower()} '{row.name}'. " + self._next_prompt(context))
+        self._status(context, _row_words(i, row) + ". " + self._next_prompt(context))
         return {"RUNNING_MODAL"}
 
     def _take_back(self) -> None:
         if self._count:
             p = W.plan(bpy.context.scene)
-            p.rows, p.picked = self._count.pop()
+            p.rows, p.picked, p.second = self._count.pop()
             W.touched(p)
             _redraw()
 
@@ -508,7 +570,8 @@ class FRESING_OT_lay_make(_ListButton, bpy.types.Operator):
     def description(cls, context, properties):
         if W.shown(context.scene):
             return ("Lays this cable again over the list as it is now: its speed joint, its look and its animation steps stay. "
-                    "One Ctrl+Z puts it back")
+                    "When only its name or the second end's quadrant changed, the lay itself stays as it is. One Ctrl+Z puts "
+                    "it back")
         return " ".join(cls.__doc__.split())
 
     @classmethod
@@ -520,7 +583,7 @@ class FRESING_OT_lay_make(_ListButton, bpy.types.Operator):
         if p.cable and not p.edited:
             cls.poll_message_set("The cable is as the list says: change a station or a number first")
             return False
-        if W.check(scene, p).fault is not None:
+        if (p.route or not p.cable) and W.check(scene, p).fault is not None:
             cls.poll_message_set("The line is not right yet: see the sentence under the list")
             return False
         return True
@@ -528,7 +591,7 @@ class FRESING_OT_lay_make(_ListButton, bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         p = W.plan(scene)
-        new = not p.cable
+        new, route = not p.cable, p.route
         if not bpy.app.background and context.window is not None:
             context.window.cursor_set("WAIT")
         try:
@@ -548,12 +611,171 @@ class FRESING_OT_lay_make(_ListButton, bpy.types.Operator):
             print("Fresing Render:", n)
         from ..core import units_text as ut
         item = paths.find(scene, name)
-        _say(context, self, f"Cable '{name}' {'made' if new else 'laid again'}: {ut.m(item.length, 1)} over "
-             f"{plural(len(W.plan(scene).rows), 'station')}")
+        now = W.plan(scene)
+        text = f"Cable '{name}' {'made' if new else 'laid again' if route else 'updated'}: {ut.m(item.length, 1)} over " \
+               f"{plural(len(now.rows), 'station')}"
+        if now.says[0]:                             # (its second end: a refusal, or a hold that is gone)
+            _say(context, self, f"{text}. {now.says[0]}", "WARNING")
+        else:
+            _say(context, self, text)
         _redraw()
         return {"FINISHED"}
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# the second end (task 0532g): the quadrant's tick, and three buttons on the cable itself
+# ---------------------------------------------------------------------------------------------------------------------
+
+class FRESING_OT_lay_second(_ListButton, bpy.types.Operator):
+    """Add as the second end's quadrant. Ticked, Make or Update puts this quadrant behind the last station, wherever it is
+    parked: the cable only reaches it later, and its second end can go down with it. Without the tick it is not on the
+    cable"""
+
+    bl_idname = "fresing.lay_second"
+    bl_label = "Add as the second end's quadrant"
+
+    @classmethod
+    def poll(cls, context):
+        if not super().poll(context):
+            return False
+        if W.plan(context.scene).second is None:
+            cls.poll_message_set("No quadrant in the list: press Find stations, or add it From the list…")
+            return False
+        return True
+
+    def execute(self, context):
+        p = W.plan(context.scene)
+        p.second = p.second.copy()
+        p.second.on = not p.second.on
+        W.touched(p, route=False)
+        _redraw()
+        return {"FINISHED"}
+
+
+class _EndButton:
+    """A button on the shown cable's second end: works on the project, one undo step."""
+
+    bl_options = {"REGISTER", "UNDO", "INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        scene = context.scene
+        if scene is None or not hasattr(scene, "fresing"):
+            return False
+        p = W.plan(scene)
+        b = W.second_block(scene, p)
+        if b is None or not b["ready"]:
+            cls.poll_message_set("Tick the quadrant's row, then press Make the cable or Update the cable")
+            return False
+        return cls.why_not(b) == ""
+
+    @classmethod
+    def why_not(cls, b: dict) -> str:
+        return ""
+
+    def work(self, context, change, done) -> set:
+        """``change(scene, item)``, then ``done(what it gave)`` is said; a refusal is said word for word."""
+        scene = context.scene
+        p = W.plan(scene)
+        p.says = ("", ())
+        try:
+            got = change(scene, paths.find(scene, p.cable))
+        except (paths.PathError, flex.FlexError) as exc:
+            W.said(scene, W.plan(scene), str(exc))
+            _say(context, self, str(exc), "WARNING")
+            _redraw()
+            return {"CANCELLED"}
+        _say(context, self, done(got))
+        _redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_lay_end_off(_EndButton, bpy.types.Operator):
+    """The cable's second end comes off the carousel after so many metres paid out"""
+
+    bl_idname = "fresing.lay_end_off"
+    bl_label = "The end comes off"
+
+    metres: FloatProperty(name="Metres paid out", default=0.0, options={"SKIP_SAVE"},
+                          description="How many metres are paid out when the end comes off")
+    never: BoolProperty(name="Never", default=False, options={"SKIP_SAVE"},
+                        description="The end stays on the carousel, however much is paid out")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.never:
+            return ("The second end stays on the carousel again, however much is paid out. The quadrant then does not hold "
+                    "it any more either")
+        return " ".join(cls.__doc__.split())
+
+    def execute(self, context):
+        from ..core import units_text as ut
+        if self.never:
+            return self.work(context, lambda sc, it: second_end.comes_off(sc, it, None),
+                             lambda _g: "The second end stays on the carousel")
+        metres = float(self.metres)
+        return self.work(context, lambda sc, it: second_end.comes_off(sc, it, metres),
+                         lambda _g: f"The second end comes off after {ut.m(metres, 1)} paid out")
+
+
+class FRESING_OT_lay_end_hold(_EndButton, bpy.types.Operator):
+    """Fastens the cable's end on the quadrant where it lies in the pose shown: it then goes wherever the quadrant goes.
+    Pose it first: the quadrant under the cable, and as much paid out as brings the end onto it"""
+
+    bl_idname = "fresing.lay_end_hold"
+    bl_label = "Hold the end here"
+
+    free: BoolProperty(name="Not held", default=False, options={"SKIP_SAVE"},
+                       description="The quadrant does not hold the end any more")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.free:
+            return ("The quadrant does not hold the end any more: it runs on with what is paid out. Its let go is taken back "
+                    "too")
+        return " ".join(cls.__doc__.split())
+
+    def execute(self, context):
+        from ..core import units_text as ut
+        scene = context.scene
+        b = W.second_block(scene, W.plan(scene))
+        if self.free:
+            return self.work(context, second_end.unhold, lambda _g: f"'{b['name']}' does not hold the end any more")
+        return self.work(context, lambda sc, it: second_end.hold(sc, it, b["index"]),
+                         lambda pay: f"'{b['name']}' holds the end from {ut.m(pay, 1)} paid out on")
+
+
+class FRESING_OT_lay_end_go(_EndButton, bpy.types.Operator):
+    """Lets the held end go at the frame shown: from there on it stays where it is, on or near the seabed, and the quadrant
+    goes on without it. Go to that frame first. Build & play reads it again"""
+
+    bl_idname = "fresing.lay_end_go"
+    bl_label = "Let go here"
+
+    again: BoolProperty(name="Hold again", default=False, options={"SKIP_SAVE"},
+                        description="Take back Let go: the quadrant keeps holding the end")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.again:
+            return "Takes back Let go: the quadrant holds the end at every later frame again"
+        return " ".join(cls.__doc__.split())
+
+    @classmethod
+    def why_not(cls, b: dict) -> str:
+        if b["held"] is None:
+            cls.poll_message_set(f"Nothing holds the end yet: press Hold the end here when it lies on '{b['name']}'")
+            return "not held"
+        return ""
+
+    def execute(self, context):
+        if self.again:
+            return self.work(context, lambda sc, it: paths.hold(sc, it, "a"), lambda _g: "The end is not let go any more")
+        frame = context.scene.frame_current
+        return self.work(context, lambda sc, it: paths.let_go(sc, it, "a"), lambda _g: f"The end is let go at frame {frame}")
+
+
 CLASSES = (FRESING_OT_lay_window, FRESING_OT_lay_find, FRESING_OT_lay_row, FRESING_OT_lay_add, FRESING_OT_lay_sea,
            FRESING_OT_lay_fix, FRESING_OT_lay_move, FRESING_OT_lay_remove, FRESING_OT_lay_side, FRESING_OT_lay_show,
-           FRESING_OT_lay_pick, FRESING_OT_lay_make)
+           FRESING_OT_lay_pick, FRESING_OT_lay_make, FRESING_OT_lay_second, FRESING_OT_lay_end_off, FRESING_OT_lay_end_hold,
+           FRESING_OT_lay_end_go)

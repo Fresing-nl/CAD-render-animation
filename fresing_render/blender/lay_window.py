@@ -17,6 +17,10 @@ the page in ``ui_lay_window.py``.
 * **Find stations** proposes only what the geometry proves: a coil named like a carousel that stands up, the
   tensioners with cable rollers, and – on the one straight those rollers make – the rollers and chutes that touch the
   cable there, and the sheave that brings it up from the coil. The rest is named in one line, never put in the list.
+* **The second end's quadrant** (task 0532g) is ``Plan.second``, beside the rows: it is no station of the lay, so the
+  route and its check never see it. Find stations proposes it unticked; Make / Update then puts it on the cable with
+  ``second_end.add_later`` (``_second``; the click's place is worked out from its own round face, ``groove_point``) or
+  takes it off. ``second_block`` = what the page says of the end: the real cable's own numbers, nothing kept here.
 """
 
 from __future__ import annotations
@@ -37,7 +41,10 @@ from . import build, drawn, grips, joints, paths, round_parts, spool, tree_maps
 
 DIAMETER, DEPTH, LAYBACK = 0.12, 20.0, 30.0        # a new lay line: a 120 mm power cable, 20 m of water
 CHUTE_WORDS = ("CHUTE", "STINGER", "GLIJGOOT", "RUTSCHE", "TROUGH")
-NEEDS_HAND = ("QUADRANT", "BOW", "PLOUGH", "PLOW")  # named in the line's note, never proposed (a second end: 0532g)
+NEEDS_HAND = ("QUADRANT", "BOW", "PLOUGH", "PLOW")  # named in the line's note, never a station of it
+QUADRANT_WORDS = ("QUADRANT", "KWADRANT")           # … but proposed, unticked, for the second end (task 0532g)
+NOT_ITSELF = ("PIN", "PEDESTAL", "STAND")           # a quadrant's own pin and foot
+SECOND = -2                                         # the second end's quadrant where a row's place in the list is asked for
 RUNS_OVER = ("SHEAVE", "ROLLER", "CHUTE", "GRIP")   # the contacts that are a station (a BEND hangs in the air)
 CARRY_WORDS = ("ROLLER", "SHEAVE", "PULLEY", "CHUTE", "ROL", "SCHIJF", "ROLLE", "SCHEIBE", "QUADRANT")
 
@@ -57,6 +64,9 @@ class Plan:
     drawn: bool = True                      # False: read from the CAD file (shown only)
     sig: tuple = ()                         # that cable as it was then
     edited: bool = False
+    route: bool = False                     # … and the lay itself with it (else only the name or the second end's quadrant)
+    second: L.Row | None = None             # the second end's quadrant (task 0532g)
+    says: tuple = ("", ())                  # what the second end's buttons were refused with, and the pose it was said in
     check: object = None                    # the last ``Check`` and what it was worked out from
     check_key: tuple = ()
 
@@ -121,7 +131,7 @@ def plan(scene) -> Plan:
         item = paths.find(scene, name)
         if p is None or (not p.edited and p.sig != _sig(item)):
             keep = p.picked if p is not None else -1
-            p = fill(scene, item)
+            p = _carried(p, fill(scene, item))
             p.picked = min(keep, len(p.rows) - 1)
             _STATE["plans"][name] = p
     elif p is None:
@@ -129,15 +139,25 @@ def plan(scene) -> Plan:
     return p
 
 
-def touched(p: Plan) -> None:
-    """The list or a number changed: the check is worked out again when it is next asked for."""
-    p.edited, p.check = True, None
+def _carried(was: Plan | None, now: Plan) -> Plan:
+    """A quadrant that was only proposed stays proposed when the list is read from the cable again."""
+    if was is not None and was.second is not None and not was.second.on and now.second is None:
+        now.second = was.second.copy()
+    return now
+
+
+def touched(p: Plan, route: bool = True) -> None:
+    """The list or a number changed: the check is worked out again when it is next asked for. ``route`` False: only the
+    name or the second end's quadrant – the lay stays as it is, Update does not lay the cable again."""
+    p.edited = True
+    if route:
+        p.route, p.check = True, None
 
 
 def _sig(item) -> tuple:
     return (item.get(paths.ROUTE, ""), item.b_kind, round(float(item.diameter), 6), round(float(item.sea_depth), 4),
             round(float(item.sea_layback), 4), item.enabled,
-            tuple((c.kind, c.part_uid, int(c.side), bool(c.user)) for c in item.contacts))
+            tuple((c.kind, c.part_uid, int(c.side), bool(c.user), paths.reaches_later(c)) for c in item.contacts))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -244,6 +264,8 @@ def click(scene, p: Plan, ob, index: int, loc, normal) -> L.Row:
                                     (sp["round"] and paths._axis_of(ob, loc) is not None))
         row = _row(L.SPOOL if on else L.START, ob, drum=bool(on and not _upright(about[1])))
         return _spot_into(row, ob, sp)
+    if is_second(p, ob):                            # (a quarter disc: refused as a station, but round where clicked)
+        return _row(L.SECOND, ob, hit=_local(ob, loc))
     tens = paths._tensioner_of(ob)
     if tens is not None and grips_cable(scene, tens, r):
         return _row(L.TENSIONER, tens)              # (also a click on its cable roller: one row takes them all)
@@ -288,7 +310,7 @@ def choices(scene, p: Plan) -> list:
     are its assembly; bolts and pins thinner than the cable are left out."""
     r = 0.5 * p.diameter
     here = _here(scene, p)
-    taken = {row.part for row in p.rows}
+    taken = {row.part for row in p.rows} | ({p.second.part} if p.second is not None and p.second.on else set())
     out, tens = [], {}
     for ob in build.iter_parts(scene):
         if ob.get(build.PROP_EXCLUDED) or ob.data is None or drawn.is_drawn(ob) or max(ob.dimensions) < 2.0 * r \
@@ -593,7 +615,7 @@ def _min_bend(scene, p: Plan) -> float:
 def _check(scene, p: Plan) -> Check:
     STATS["checks"] += 1
     item = paths.find(scene, p.cable) if p.cable else None
-    if item is not None and not p.edited:
+    if item is not None and not p.route:
         return _of_cable(scene, p, item)
     out = Check()
     reel = part_of(scene, p.rows[0]) if p.rows and p.rows[0].kind == L.SPOOL else None
@@ -647,7 +669,7 @@ def _of_cable(scene, p: Plan, item) -> Check:
     for c in item.contacts:
         if c.kind in paths.SHAPING and c.part is not None and float(c.wrap) >= math.radians(1.0):
             k = where.get(c.part.name)
-            if k is not None:
+            if k is not None and k != SECOND:           # (the quadrant's bend is the pose's: ``station_numbers``)
                 out.bends[k] = min(out.bends.get(k, math.inf), float(paths.radius_of(item, c)))
     limit = _min_bend(scene, p)
     out.low = [(k, p.rows[k].name) for k in sorted(out.bends) if bool(lay_line.under(out.bends[k], limit))]
@@ -665,6 +687,8 @@ def _rows_by_part(scene, p: Plan) -> dict:
         if ob is not None:
             for o in (_meshes_below(ob) if ob.type != "MESH" else [ob]):
                 out[o.name] = i
+    if p.second is not None and p.second.on:
+        out[p.second.part] = SECOND
     return out
 
 
@@ -815,7 +839,7 @@ def _find(scene, diameter: float) -> L.Found:
             maybe.append(ob)
     coils = [ob for ob in maybe if is_coil(ob)]
     said = [name_of(ob) for ob in maybe if any(w in name_of(ob).upper() for w in NEEDS_HAND)
-            and not name_of(ob).upper().endswith(("PIN", "PEDESTAL", "STAND"))]
+            and not name_of(ob).upper().endswith(NOT_ITSELF)]
     if len(coils) > 1:
         out.note = f"{plural(len(coils), 'carousel')} found: add the one the cable starts on, then press Find stations again."
         chosen = _chosen_start(scene)
@@ -874,10 +898,43 @@ def _find(scene, diameter: float) -> L.Found:
     out.rows += [row for _at, row in kept]
     if out.rows[-1].kind == L.CHUTE and _has_sea(scene):
         out.rows.append(sea_row())
+    if out.rows[-1].kind != L.TENSIONER:            # (a line that ends on something the cable hangs from)
+        out.second = _find_second(scene, maybe, {row.part for row in out.rows}, r)
+    if out.second is not None:
+        said = [n for n in said if n != out.second.name]
+        out.note = (out.note + " " if out.note else "") + f"'{out.second.name}' is not on this line. Tick its row to " \
+            "let the cable's second end go down with it."
     if said:
         extra = " and ".join(f"'{n}'" for n in dict.fromkeys(said))
         out.note = (out.note + " " if out.note else "") + f"Not added: {extra} – the line does not run over it."
     return out
+
+
+def _quadrant_named(ob) -> bool:
+    up = name_of(ob).upper()
+    return any(w in up for w in QUADRANT_WORDS) and not up.endswith(NOT_ITSELF)
+
+
+def _find_second(scene, maybe: list, taken: set, r: float) -> L.Row | None:
+    """The part called a quadrant with a round face the cable can lie on, the biggest one: proposed, not ticked."""
+    best = None
+    for ob in maybe:
+        if ob.name in taken or not _quadrant_named(ob):
+            continue
+        try:
+            w = _wheel(scene, ob, r)
+        except paths.PathError:
+            continue
+        if w["only"] is not None and w["half"] < _round_at():
+            continue
+        if best is None or w["radius"] > best[0]:
+            best = (float(w["radius"]), ob)
+    return _row(L.SECOND, best[1], on=False) if best is not None else None
+
+
+def _round_at() -> float:
+    from . import second_end
+    return second_end.ROUND_AT
 
 
 def _box(ob, room: float) -> tuple:
@@ -978,7 +1035,10 @@ def fill(scene, item) -> Plan:
                                                                                else set())
     by_uid = {o.get(build.PROP_UID): o for o in scene.objects if o.get(build.PROP_UID) in want}
     rows = [_start_of(scene, item, data, by_uid)]
-    contacts = [c for c in item.contacts if c.kind in RUNS_OVER]
+    k2 = second_index(item)
+    if k2 >= 0 and item.contacts[k2].part is not None:
+        p.second = _row(L.SECOND, item.contacts[k2].part)
+    contacts = [c for i, c in enumerate(item.contacts) if c.kind in RUNS_OVER and i != k2]
     if data is not None:
         gone = {r.get("uid") for r in paths.removed_of(item)}
         by_part = {c.part_uid: c for c in contacts if c.part_uid}
@@ -1015,6 +1075,21 @@ def fill(scene, item) -> Plan:
                           uid=str(item.b_part.get(build.PROP_UID, "") or "")))
     p.rows = rows
     return p
+
+
+def second_index(item) -> int:
+    """The place in ``item.contacts`` of the second end's quadrant (-1: none): the last wheel, added by hand and only
+    reached later (``second_end.add_later``), never one the route was drawn over."""
+    at = [i for i, c in enumerate(item.contacts) if c.kind in paths.SHAPING]
+    if len(at) < 2:
+        return -1
+    c = item.contacts[at[-1]]
+    if not (c.user and paths.reaches_later(c)):
+        return -1
+    raw = item.get(paths.ROUTE) if item.drawn else None
+    if raw and c.part_uid in {w["uid"] for w in json.loads(raw)["wheels"]}:
+        return -1
+    return at[-1]
 
 
 def _on_start(first: L.Row, c) -> bool:
@@ -1088,26 +1163,39 @@ def station_numbers(scene, p: Plan) -> dict:
     low = {k for k, _n in got.low}
     out = {k: {"r": r, "low": k in low, "pull": None} for k, r in got.bends.items()}
     item = paths.find(scene, p.cable) if p.cable else None
-    if item is None or p.edited:
+    if item is None or p.route:
         return out
-    from . import lay_stations
+    from . import lay_stations, second_end
     now = (lay_stations.now(scene, item) or {}).get("stations") or []
     if not now:
         return out
     by_part = _rows_by_part(scene, p)
-    contacts = iter([c for c in item.contacts if c.kind in paths.SHAPING])
-    for st in now:
+    of = _contacts_of(item, now)
+    state = second_end.state(scene, item)
+    if state in ("OFF", "HELD"):                    # what the end has run past: nothing of the cable is there
+        there = {by_part.get(c.part.name) for n, c in of.items() if c.part is not None and
+                 not (now[n]["kind"] in paths.SHAPING and now[n].get("r") is None and now[n].get("pull") is None)}
+        if any(st["kind"] == "SPOOL" for st in now):
+            there.add(0)
+        if state == "HELD":                         # (the end lies on the quadrant)
+            there = {SECOND}
+        for i in {0} | {by_part.get(c.part.name) for c in item.contacts if c.part is not None}:
+            if i is not None and i not in there:
+                out[i] = {"r": None, "low": False, "pull": None, "passed": True}
+    for n, st in enumerate(now):
         kind = st["kind"]
         if kind == "SPOOL":
             i = 0
         elif kind in paths.SHAPING:
-            c = next(contacts, None)
+            c = of.get(n)
             i = by_part.get(c.part.name) if c is not None and c.part is not None else None
+            if i == SECOND and st.get("r") is None:
+                continue                            # (the cable does not reach the quadrant yet)
         elif kind == "TDP":
             i = len(p.rows) - 1 if p.rows[-1].kind == L.SEA else None
         else:
             continue
-        if i is None:
+        if i is None or out.get(i, {}).get("passed"):
             continue
         d = out.setdefault(i, {"r": None, "low": False, "pull": None})
         if st.get("r") is not None and (d["r"] is None or st["r"] <= d["r"] or kind in ("SPOOL", "TDP")):
@@ -1118,6 +1206,124 @@ def station_numbers(scene, p: Plan) -> dict:
     return out
 
 
+def _contacts_of(item, now: list) -> dict:
+    """{place in ``now``: the contact that station is}. Read from the sea back: the stations the second end has passed
+    leave the table from its start, and two rollers may have one name."""
+    left, out = list(item.contacts), {}
+    for n in range(len(now) - 1, -1, -1):
+        st = now[n]
+        if st["kind"] not in paths.SHAPING + ("ROLLER", "GRIP"):
+            continue
+        k = next((k for k in range(len(left) - 1, -1, -1) if left[k].name == st["name"]
+                  and (left[k].kind == st["kind"] or st["kind"] == "ROLLER" and left[k].kind not in paths.SHAPING)), None)
+        if k is not None:
+            out[n] = left[k]
+            del left[k:]
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the second end's quadrant (task 0532g)
+# ---------------------------------------------------------------------------------------------------------------------
+
+def is_second(p: Plan, ob) -> bool:
+    """A quadrant added to a line that has something to hang from already is the second end's."""
+    return ob is not None and ob.type == "MESH" and _quadrant_named(ob) and \
+        any(row.kind in (L.SHEAVE, L.ROLLER, L.CHUTE) for row in p.rows[1:])
+
+
+def take_found(p: Plan, found: L.Found) -> None:
+    """What Find stations found into the list. A cable that runs over just these stations already keeps its list: only
+    the quadrant is new then, and Update has nothing to lay again."""
+    if found.rows and not (p.cable and not p.route and L.same_line(p.rows, found.rows)):
+        p.rows, p.picked = found.rows, -1
+        touched(p)
+    if found.second is not None and not (p.second is not None and p.second.on):
+        p.second = found.second
+
+
+def groove_point(scene, ob, cable_r: float) -> np.ndarray:
+    """The point (world) in the middle of the round face a quadrant has, wherever it stands and however it is turned:
+    what a click in the bottom of its groove would give. Raises PathError."""
+    w = _wheel(scene, ob, cable_r)
+    out = w["only"]
+    if out is None:                                 # (round all the way: any side)
+        ax = w["axis"]
+        out = L.unit(np.cross(ax, (0.0, 1.0, 0.0) if abs(ax[1]) < 0.9 else (0.0, 0.0, 1.0)))
+    return np.asarray(w["centre"], dtype=float) + out * float(w["surface"])
+
+
+def _second(scene, p: Plan, name: str) -> list:
+    """The cable's second-end quadrant as the list says: added with ``second_end.add_later``, or taken off. A refusal
+    leaves the cable without it and comes back as a note, word for word."""
+    from . import second_end
+    item, want = paths.find(scene, name), p.second if p.second is not None and p.second.on else None
+    k = second_index(item)
+    if k >= 0 and (want is None or item.contacts[k].part is None or item.contacts[k].part.name != want.part):
+        second_end.unhold(scene, item)
+        paths.remove_contact(scene, paths.find(scene, name), k)
+        k = -1
+    if want is None or k >= 0:
+        return []
+    ob = part_of(scene, want)
+    if ob is None:
+        raise paths.PathError(f"'{want.name}' is not in the model any more: remove its row.")
+    item = paths.find(scene, name)
+    r = 0.5 * float(item.diameter)
+    second_end.add_later(scene, item, ob, paths._route_world(ob, want.hit) if want.hit is not None else
+                         groove_point(scene, ob, r))
+    return []
+
+
+def _pose_key(scene, item) -> tuple:
+    """What a refusal was said about: the frame, the metres paid out, the end's own numbers, where the last wheel stands."""
+    from . import paths_sea
+    k = second_index(item)
+    ob = item.contacts[k].part if k >= 0 else None
+    at = tuple(round(x, 4) for row in ob.matrix_world for x in row) if ob is not None else ()
+    return (item.name, int(scene.frame_current), round(paths_sea.payout(scene, item), 4),
+            round(float(item.a_off_at), 5), len(item.contacts), int(item.a_let_go_frame), at)
+
+
+def said(scene, p: Plan, text: str) -> None:
+    """Keep a refusal of the second end's buttons on the page until the pose, the frame or the cable changes."""
+    item = paths.find(scene, p.cable) if p.cable else None
+    p.says = (text, _pose_key(scene, item) if item is not None else ())
+
+
+def second_block(scene, p: Plan) -> dict | None:
+    """What the page says of the second end while its quadrant has a row, None without: {"name", "ready": the quadrant is
+    on the cable, "index": its place in ``item.contacts``, "off": m or None, "wound": m, "held": m or None, "frame": let go
+    at or -1, "state", "says", "alert"}. Cheap: read at every draw."""
+    if p.second is None:
+        return None
+    from . import second_end
+    item = paths.find(scene, p.cable) if p.cable else None
+    k = second_index(item) if item is not None else -1
+    out = {"name": p.second.name, "ready": k >= 0, "index": k, "off": None, "wound": 0.0, "held": None, "frame": -1,
+           "state": "", "alert": False}
+    ahead = 0.0
+    if item is not None:
+        off = float(item.a_off_at)
+        out["off"] = off if off >= 0.0 else None
+        out["wound"] = float(second_end.metres_wound(scene, item))
+        h = second_end.holder_index(item)
+        if h >= 0:
+            out["held"] = float(item.contacts[h].holds_at)
+            out["frame"] = int(paths.let_go_frame(item, "a"))
+        if k >= 0:
+            out["state"] = second_end.state(scene, item)
+            ahead = second_end.ahead(scene, item) if out["state"] == "HELD" else 0.0
+    text, key = p.says
+    if text and (item is None and not key or item is not None and key == _pose_key(scene, item)):
+        out["says"], out["alert"] = text, True
+    elif out["frame"] >= 0 and int(scene.frame_current) >= out["frame"]:
+        out["says"] = f"The end is let go: '{p.second.name}' goes on without it."
+    else:
+        out["says"] = L.second_state_words(out["state"], p.second.name, ahead, p.second.on)
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # make / update
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1125,6 +1331,8 @@ def station_numbers(scene, p: Plan) -> dict:
 def make(scene, p: Plan) -> tuple:
     """The cable of the list: made new, or – the window shows a drawn cable – that cable laid again over the changed
     list, with its speed joint, look and settings. Returns (its name, notes). Raises LayFault; nothing changes then."""
+    if p.cable and not p.route:
+        return _only_beside(scene, p)
     got = check(scene, p, fresh=True)
     if got.fault is not None:
         raise LayFault(got.fault)
@@ -1139,19 +1347,61 @@ def make(scene, p: Plan) -> tuple:
             raise LayFault(_read_back(scene, p, str(exc), ex)) from None
         name = item.name
     notes = list(notes) + _sea(scene, p, name)
+    refused = _try_second(scene, p, name)
     if p.cable:
         _STATE["plans"].pop(p.cable, None)
     else:
         p.made, p.check = name, None                # (undone: the list is still there)
     _STATE["plans"].pop(name, None)
     _STATE["cable"] = name
-    now, listed = plan(scene), {row.part for row in p.rows}
+    now, listed = _carried(p, plan(scene)), {row.part for row in p.rows}
     now.picked = min(p.picked, len(now.rows) - 1)
+    for text in (HOLD_GONE, OFF_GONE):
+        if text in notes:
+            said(scene, now, text)
+    _refused_second(scene, p, now, refused)
     also = [(i, row) for i, row in enumerate(now.rows) if row.part and row.part not in listed]
     if also:                                        # (it lies on them whether they are listed or not)
         now.note = "The cable also runs over " + " and ".join(f"'{row.name}' (row {i + 1})" for i, row in also[:3]) + \
             ": now in the list."
     return name, notes
+
+
+def _try_second(scene, p: Plan, name: str) -> str:
+    try:
+        _second(scene, p, name)
+    except paths.PathError as exc:
+        return str(exc)
+    return ""
+
+
+def _refused_second(scene, p: Plan, now: Plan, why: str) -> None:
+    """The quadrant did not go on the cable (or not off): its row stays as the cable is, the page says why."""
+    if not why:
+        return
+    if now.second is None and p.second is not None:
+        now.second = p.second.copy()
+        now.second.on = False
+    said(scene, now, why)
+
+
+def _only_beside(scene, p: Plan) -> tuple:
+    """Update with the lay itself untouched: the cable's name and its second end's quadrant; nothing is laid again, the
+    hold and the let go stay."""
+    name = p.cable
+    wanted = p.name.strip()
+    refused = _try_second(scene, p, name)
+    if wanted and wanted != name:
+        item = paths.find(scene, name)
+        item.name = wanted
+        name = item.name
+    _STATE["plans"].pop(p.cable, None)
+    _STATE["plans"].pop(name, None)
+    _STATE["cable"] = name
+    now = _carried(p, plan(scene))
+    now.picked = min(p.picked, len(now.rows) - 1)
+    _refused_second(scene, p, now, refused)
+    return name, []
 
 
 def _sea(scene, p: Plan, name: str) -> list:
@@ -1163,7 +1413,7 @@ def _sea(scene, p: Plan, name: str) -> list:
         return []
     with paths._quiet(item):
         item.sea_depth, item.sea_layback, item.sea_mode = p.depth, p.layback, item.sea_mode
-        if p.edited or not p.cable:
+        if p.route or not p.cable:
             item.sea_mode = "LAYBACK"
     try:
         return list(paths_sea.add_sea_end(scene, paths.find(scene, name)))
@@ -1206,10 +1456,18 @@ def _update(scene, p: Plan, ex: dict) -> tuple:
         item = paths.find(scene, name)
     made = ""
     try:
+        from . import second_end
+        held = second_end.holder_index(item) >= 0
+        if held:                                    # (where the end lay on the quadrant is another place now)
+            second_end.unhold(scene, item)
+            item = paths.find(scene, name)
+        k2 = second_index(item) if p.second is not None and p.second.on else -1
         with paths._quiet(item):
             item.diameter = p.diameter
-            for c in item.contacts:                 # the list says where the cable runs now
-                c.user = False
+            for i, c in enumerate(item.contacts):   # the list says where the cable runs now
+                c.user = i == k2
+                if i == k2:
+                    c.s = BEHIND                    # (it stays the last one, however long the line is now)
         drawn.set_tube(part, paths._tube_points(path), r)
         paths._store_route(item, ex["start"], ex["wheels"], ex["end"])
         if moved and on_drum:
@@ -1232,12 +1490,23 @@ def _update(scene, p: Plan, ex: dict) -> tuple:
         raise
     if on_drum and (moved or sp is None):
         notes += _wind(scene, name, rows[0])
+    if held:
+        notes.append(HOLD_GONE)
+    item = paths.find(scene, name)
+    if float(item.a_off_at) > second_end.metres_wound(scene, item) + second_end.EPS:
+        second_end.forget(scene, item)              # (another carousel, with less on it)
+        notes.append(OFF_GONE)
     wanted = p.name.strip()
     if wanted and wanted != name:
         item = paths.find(scene, name)
         item.name = wanted
         name = item.name
     return name, notes
+
+
+BEHIND = 1.0e6                          # m along the cable: behind every station of the line
+HOLD_GONE = "The line was laid again, so nothing holds its second end now: press Hold the end here again."
+OFF_GONE = "Less is wound on the new start than the metres typed for the second end: type again after how many it comes off."
 
 
 def _write_mesh(ob, verts, tris) -> None:

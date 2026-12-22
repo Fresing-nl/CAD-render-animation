@@ -10,7 +10,13 @@ Here: where a new row goes in the list and what may move (``place``, ``can_move`
 any geometry is looked at (``list_fault``), which side of a wheel the cable passes when nobody clicked it (``sides``:
 the shortest line over them all), where it comes off a carousel (``carousel_leave``), what lies on the tensioners' line
 (``Line``), which two rows a refusal lies between (``between``) and its words (``cut_words``), and the metres a coil
-holds (``coil_length``). ``blender/lay_window.py`` reads the parts and asks ``blender/paths.py`` for the route itself.
+holds (``coil_length``).
+
+**The second end's quadrant** (task 0532g) is no row among them: it is no station of the lay. One ``Row`` of the kind
+``SECOND``, kept beside the list and shown between its last station and the sea; ``on`` = ticked, the cable has it (or gets
+it with Make / Update). ``second_state_words`` says where the end is.
+
+``blender/lay_window.py`` reads the parts and asks ``blender/paths.py`` for the route itself.
 
 Units: metres, world coordinates.
 """
@@ -28,9 +34,10 @@ from .words import plural
 
 SPOOL, START, TENSIONER, SHEAVE, ROLLER, CHUTE, END, SEA = (
     "SPOOL", "START", "TENSIONER", "SHEAVE", "ROLLER", "CHUTE", "END", "SEA")
+SECOND = "SECOND"                       # the quadrant the cable's second end goes down with (never among the rows)
 STARTS, ENDS = (SPOOL, START), (END, SEA)
 WORDS = {SPOOL: "Carousel", START: "Start", TENSIONER: "Tensioner", SHEAVE: "Sheave", ROLLER: "Roller",
-         CHUTE: "Chute", END: "End", SEA: "Sea"}
+         CHUTE: "Chute", END: "End", SEA: "Sea", SECOND: "Quadrant – second end"}
 WRAP_BACK = math.radians(30.0)          # the cable starts this far round a carousel's coil before it comes off (as the
 #                                         lay line of task 0532b was clicked): it lies on the coil, not beside it
 ON_LINE = 0.005                         # m: a roller's top or a chute's surface this near the tensioners' line is on it
@@ -54,6 +61,7 @@ class Row:
     side: int = 0
     flip: bool = False
     drum: bool = False                  # a SPOOL lying down (a winch drum, a reel), not a carousel
+    on: bool = True                     # a SECOND: ticked (Find stations only proposes it)
 
     def copy(self) -> "Row":
         return replace(self)
@@ -439,3 +447,32 @@ class Found:
     rows: list = field(default_factory=list)
     note: str = ""
     sure: bool = False
+    second: Row | None = None           # the second end's quadrant, proposed (not ticked)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the second end's quadrant
+# ---------------------------------------------------------------------------------------------------------------------
+
+def same_line(a: list, b: list) -> bool:
+    """Do two lists name the same stations in the same order (the sea left out: Find stations only proposes one when the
+    project has it)?"""
+    def key(rows):
+        return [(r.kind, r.uid or r.part) for r in rows if r.kind != SEA]
+    return key(a) == key(b)
+
+
+def second_state_words(state: str, name: str, ahead: float = 0.0, on: bool = False) -> str:
+    """Where the cable's second end is, in one sentence. ``state`` as ``blender/second_end.state`` says it; "" = the
+    quadrant is not on the cable yet (``on``: it is ticked)."""
+    if state == "NONE":
+        return "Type how many metres are paid out when the cable's end comes off the carousel."
+    if state == "SPOOL":
+        return "The end is still on the carousel."
+    if state == "OFF":
+        return f"The end runs along the line. Hold it when it lies on '{name}'."
+    if state == "HELD":
+        gone = f"; the vessel has gone on {ut.m(ahead, 1)} since" if abs(ahead) >= 0.05 else ""
+        return f"'{name}' holds the end{gone}."
+    return ("Make or update" if on else f"Tick '{name}', then make or update") + \
+        " the cable: its second end can then go down with the quadrant."
