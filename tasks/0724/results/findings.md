@@ -24,3 +24,5 @@
   `blender/email_clip.py` `_shot` (`src` held across `s.shots.add()`, then the whole scene copied from it; ship, film with 10 saved scenes: no crash,
   1 – 2 of 3 runs read), `blender/tools.py` `copy_row` (`src.name` read after `add_row`; 3 → 11 tools, no crash, names right),
   `pccheck/lines/scene.py:1306` (`fly` after `a.blocks.add()`). `repro/list_item_after_add.json`
+- F5 runs: tool copy and e-mail clip 3 of 3 without a crash each. Big day 1: 24,908 -> 13,853 objects = its own "remove part" step 63 (ACCOMMODATION
+  BLOCK, 10,499 parts + its sub-assemblies), not lost. Ship days 2 + 4 (corrected day): steps 160 / 180 without a stop.
