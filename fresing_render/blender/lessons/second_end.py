@@ -108,9 +108,10 @@ def arrange(scene) -> None:
     a.name, a.tail, a.fps = ANIM, 0.0, str(FPS)
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
     _joint_step(a, made["joint"], 0.0, PAY / SPEED, PAY, "LINEAR", "The lay goes on")
-    for name, start, dur, to, what in (("Quadrant aft", 0.0, 2.5, AFT, "The quadrant goes aft"),
-                                       ("Quadrant up", 0.8, 2.7, -11.0, "… and under the cable"),
-                                       ("Quadrant across", 3.5, 2.0, ACROSS, "… over to the lay line"),
+    for name, start, dur, to, what in (("Quadrant up", 0.0, 1.0, 0.6, "The quadrant out of its saddle"),
+                                       ("Quadrant aft", 0.9, 2.1, AFT, "… goes aft"),
+                                       ("Quadrant up", 2.6, 1.8, -11.0, "… and under the cable"),
+                                       ("Quadrant across", 4.0, 1.5, ACROSS, "… over to the lay line"),
                                        ("Quadrant up", 5.5, 3.0, LIFT, "It takes the cable"),
                                        ("Quadrant up", LET_GO + 1.0, END - LET_GO - 1.0, -6.0, "It comes up empty")):
         _joint_step(a, name, start, dur, to, name=what)
