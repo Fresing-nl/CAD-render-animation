@@ -48,3 +48,7 @@
   measured in that time (F6's "quiet machine" too) shared the 4 cores with it. Stopped; `~/crash/tidy.py` now ends such renders of finished rounds. F6's times are measured again at the end.
 - **exploded view after a reopen: explained, no fault** – big day 4 (200 steps, 0 stops), DAYXV: at the reopen `_S["touched"]` 0 parts and no STATS, 8 s later "shown: Exploded view 1 at 100 %",
   241 parts, 0 – 1 differences (`fr_xv_at_save`, dropped once shown). The day script summed too early after the load on the busy machine.
+- big days: 4 through (200, 0 stops), 2 through step 200 (0 stops); exploded view as above in every reopen
+- "something else in the middle" 155 + 112-case part ok (only F7), windows 78 of 78 ok
+- quick undo pass flags: focus_pick fine when slow; crane_check = Ctrl+Z ignored while the Check runs (0683, by design), end state being checked; Quick look "hang" = pictures drawn
+  without a graphics card (~10 s each) in one go
