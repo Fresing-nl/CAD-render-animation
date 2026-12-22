@@ -131,8 +131,9 @@ def finishing_for_animation(scene, anim, watermark: bool = False) -> Finishing:
 def finish_test_frame(scene, anim, frame: int, path: str, size, watermark: bool = False) -> bool:
     """Task 0514 (V4): the Time test's picture with what the video puts on that frame – the logo, the labels where
     they are at that moment, and a caption. Nothing that is switched off. Returns True when anything was put on."""
-    from . import callouts
+    from . import callouts, video_lift
     fin = finishing_for_animation(scene, anim, watermark)
+    lift = video_lift.track(scene, anim, frame, first=frame)              # task 0613d: each crane's share
     fps = max(1, int(anim.fps))
     seconds = (frame - 1) / fps
     draws = []
@@ -144,9 +145,9 @@ def finish_test_frame(scene, anim, frame: int, path: str, size, watermark: bool 
                      color1=fin.color1, color2=fin.color2, font=fin.font, watermark=fin.watermark,
                      watermark_size=fin.watermark_size, watermark_opacity=fin.watermark_opacity,
                      wm_logo_file=fin.wm_logo_file, wm_place=fin.wm_place, wm_tint=fin.wm_tint,
-                     label_track={1: draws} if draws else {},
+                     label_track={1: draws} if draws else {}, lift_track=lift, captions_on=fin.captions_on,
                      label_px=C.font_px(size[1], scene.fresing.callout_size))
-    if not (only.logo_on or only.watermark or only.wm_logo_file or only.label_track):
+    if not (only.logo_on or only.watermark or only.wm_logo_file or only.label_track or only.lift_track):
         return False
     finish_picture(path, only)
     return True
@@ -566,6 +567,10 @@ def build_sequence(enc, files: list[str], size: tuple[int, int], fps: int, fin: 
 
     if fin.label_track:
         _add_labels(strips, fin, pl, size, font, fin.label_dir or tempfile.mkdtemp(prefix="fr_labels_"))
+    if fin.lift_track:                               # task 0613d: each crane's share, bottom left
+        from . import video_lift
+        video_lift.add_strips(strips, fin, pl, size, font, fin.label_dir or tempfile.mkdtemp(prefix="crane shares "),
+                              _image_size(fin.logo_file) if fin.logo_on else None)
     if fin.cards:
         _add_cards(strips, fin, pl, size, fps, font)
     pl.music = _add_music(enc, strips, fin, pl, fps)
@@ -662,7 +667,7 @@ def _scaled(px, w: int, h: int):
 
 def finish_picture(path: str, fin: Finishing, file_type: str = "PNG") -> None:
     """Put the logo and the watermark on a finished picture file (in place)."""
-    if not (fin.logo_on or fin.watermark or fin.wm_logo_file or fin.label_track):
+    if not (fin.logo_on or fin.watermark or fin.wm_logo_file or fin.label_track or fin.lift_track):
         return
     img = bpy.data.images.load(path, check_existing=False)
     try:
@@ -683,7 +688,8 @@ def finish_picture(path: str, fin: Finishing, file_type: str = "PNG") -> None:
                          color1=fin.color1, color2=fin.color2, font=fin.font, watermark=fin.watermark,
                          watermark_size=fin.watermark_size, watermark_opacity=fin.watermark_opacity,
                          wm_logo_file=fin.wm_logo_file, wm_place=fin.wm_place, wm_tint=fin.wm_tint,
-                         label_track=fin.label_track, label_px=fin.label_px, label_dir=work)
+                         label_track=fin.label_track, label_px=fin.label_px, label_dir=work,
+                         lift_track=fin.lift_track, captions_on=fin.captions_on)
         build_sequence(enc, [path], size, 1, only)
         enc.frame_start = enc.frame_end = 1
         im = r.image_settings

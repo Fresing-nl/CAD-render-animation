@@ -5,6 +5,38 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.618 – 22 Dec 2026 – Trying a value before it counts (groundwork) (task 0777)
+
+- Groundwork for the motion review (nothing new to click yet – the review card comes with a later update): a value
+  can be **tried** on the model – a joint's limit, its axis, a step's target, a cylinder's stroke, a lead motion's row
+  – and nothing counts until **Apply**; **Reset** puts the old value back exactly.
+- While a try is open, **Save**, **Build & play**, a render, the render queue, every export, a backup and every button
+  that changes the project wait, and say which try is open with **Apply** and **Reset** beside it. Looking, hiding and
+  posing still work.
+- A tried value never reaches a saved file: a save Blender makes itself writes the old value, and a file that still
+  carries a try (Blender's autosave, a file kept after a crash) opens with the old value and one line saying so.
+- **Ctrl+Z** takes a try and its value back together; opening a try, Apply and Reset are one undo step each. Apply
+  writes a record of the change with the value read back into the project's review notes.
+
+## 0.2.617 – 22 Dec 2026 – Review: the motion checks (groundwork) (task 0778)
+
+- **Review (groundwork, no button yet)**: every motion in a project – joints, couplings, cylinders, mechanisms, lead
+  motions and the animations' motion steps – can now be checked without AI, from the base outwards, with the result in
+  plain words: parts left behind, limits too small or the wrong way round, clashes on the way, a rod past its stroke,
+  two motions working against each other, a motion going the other way than its name or step says, and a motion that
+  moves nothing. Each says whether it is a problem (inside what the film uses) or something to look at (only beyond it).
+- A motion can be marked "checked"; the mark falls off by itself, saying why, when the motion or anything it hangs on
+  changes. The list and its cards come in a later update (task 0779).
+
+## 0.2.616 – 22 Dec 2026 – Each crane's share over a video (task 0613d)
+
+- **A video of a multi-crane lift now shows who carries what:** a panel at the bottom left with one line per crane – its
+  share of the load (*West 6.0 t · 50 %*), the use of its limit, its rope off plumb – and a bar. The numbers are the ones
+  under the lift's slider in **Lead motions**.
+- It appears by itself when a **Lead motion** step plays such a lift, from the moment the lift starts. To leave it out:
+  6 Animation > **Finishing** > untick **Each crane's share (multi-crane lift)**.
+- The camera view (**Show in the camera view**) and the **Time test** picture show it too. PNG frames do not have it.
+
 ## 0.2.615 – 22 Dec 2026 – Propose three shots (task 0784)
 
 - **5 Scene & Render > Camera > Propose three shots**: three cameras for your machine in one click – three-quarter, the
