@@ -9,17 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0630b · claude/elegant-turing-57ysd3 · 803a42e275ac8ed0341b9306e11ab3e3a2ac49cb · run 51005509980 · queued 22 Dec 09:13
+task 0812 · claude/intelligent-mayer-rw7cqw · f06cdc9d2e6999567b212bba60a8396405c9fa99 · run 51006531972 · queued 22 Dec 09:20
+task 0657d · claude/funny-fermat-mn0hgy · c942d88d413beed47eede4b1f93db66a3b7cf9bb · run 51008771012 · queued 22 Dec 09:33
+task 0809 · claude/dazzling-euler-4qo9aq · 3bdd237909b2fdf1f0cff8e58a26a9e15371e767 · run 51011053906 · queued 22 Dec 09:50
 task 0811 · claude/gifted-franklin-x544s4 · c738387b118b568e7a3e4c73c13fb7c0cbade4b8 · run 51016049218 · queued 22 Dec 10:04
 task 0810 · claude/magical-maxwell-gj44kd · e921fa27d72cc3d864a89864434c0eb041a462e8 · run 51015354347 · queued 22 Dec 10:08
 task 0807a · claude/festive-clarke-c9tpg6 · 802deacc986b070701a77963b63621e5a3401241 · run 51014305978 · queued 22 Dec 10:11
 
 ## On the train
 
-train 0.2.626 · train/0.2.626 · 8bd6cd03c087a1ec1f5bcadf5934941af4b2d1d4 · tasks 0630b, 0812, 0657d, 0809 · started 22 Dec 10:07 · re-runs 1
-task 0630b · claude/elegant-turing-57ysd3 · 803a42e275ac8ed0341b9306e11ab3e3a2ac49cb · run 51005509980 · queued 22 Dec 09:13
-task 0812 · claude/intelligent-mayer-rw7cqw · f06cdc9d2e6999567b212bba60a8396405c9fa99 · run 51006531972 · queued 22 Dec 09:20
-task 0657d · claude/funny-fermat-mn0hgy · c942d88d413beed47eede4b1f93db66a3b7cf9bb · run 51008771012 · queued 22 Dec 09:33
-task 0809 · claude/dazzling-euler-4qo9aq · 3bdd237909b2fdf1f0cff8e58a26a9e15371e767 · run 51011053906 · queued 22 Dec 09:50
+next train: at most 2 tasks (a red train named no task)
 
 ## Left the train
 
@@ -34,3 +34,4 @@ task 0809 · claude/dazzling-euler-4qo9aq · 3bdd237909b2fdf1f0cff8e58a26a9e1537
 - 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
 - 22 Dec 10:07 task 0797 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 22 Dec 10:07 task 0798 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 22 Dec 10:31 train 0.2.626 red in run 51018481613 (no test named in the logs), no single task named: the next train takes at most 2
