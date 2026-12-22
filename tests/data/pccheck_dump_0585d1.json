@@ -4355,13 +4355,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template fresing_render and the project; New project uses the app's start there. Nothing is closed or started.",
+   "what": "Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template fresing_render and the project; New project uses the app's start there; after a crash the app opens again by itself, once per crash (the rule). Nothing is closed or started.",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "panel_app_layout",
-   "code": "d84e987c7ed79367"
+   "code": "7105461b31064efd"
   },
   {
    "id": "panel.side_look",

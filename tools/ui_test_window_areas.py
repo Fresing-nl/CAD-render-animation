@@ -16,7 +16,7 @@ only these.
 
 META = {
     "key": "windowareas",
-    "checks": 30,
+    "checks": 29,
     "run": "app",
     "about": "Real app: every app window opened and closed while panels slide, and resized (ui_test_window_areas.py)",
 }
@@ -53,7 +53,7 @@ os.makedirs(IMG, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_window_areas.log"), "w")
 RESULTS, STEPS = [], []
 R = random.Random(int(os.environ.get("UITEST_SEED", "821")))
-S = {"folding": False, "gone": 0, "slides_at_close": 0, "closed": 0, "own_closed": [], "ticks": 0}
+S = {"folding": False, "gone": 0, "slides_at_close": 0, "closed": 0, "ticks": 0}
 COUNT = collections.Counter()
 TIMES = collections.defaultdict(list)
 
@@ -174,7 +174,6 @@ def watch_closes():
     real = areas.close
 
     def close(win, area):
-        S["own_closed"].append(area == S["view"])
         before = len(see()["sliding"])
         gone = real(win, area)
         if gone:
@@ -300,8 +299,7 @@ def s_counted():
     if panel_slides.available():
         check("panels slid while areas were closed", S["slides_at_close"] >= n // 8, f"{S['slides_at_close']} of {S['closed']}")
         check("no slide was left pointing at a panel that is gone", S["gone"] == 0, S["gone"])
-    check("the user's own view was never the area that was closed", not any(S["own_closed"]) and S["view"] == main_area())
-    view = main_area()
+    S["view"] = view = main_area()                    # (a window bigger than half of it: the other half, areas.py)
     check("the main window is in one piece again", len(windows()[0].screen.areas) == S["areas"]
           and (view.width, view.height) == S["size"], f"{len(windows()[0].screen.areas)} areas, {view.width} x {view.height}")
     for k, v in TIMES.items():

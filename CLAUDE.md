@@ -1114,6 +1114,12 @@ fresing_render/            the Blender extension (Python package)
                            (``prefs.window_places``, ``ops_make.remember`` / ``kept_size``); Esc / Return over it;
                            another project closes them. ``WINDOWS`` / ``POPUPS`` = the inventory, built at register from
                            each operator's ``fr_form`` (task 0585c; ``tests/test_form_window.py``)
+    areas.py page_fit.py   task 0821: ``areas`` = the ONE place that splits and closes areas (never while a panel in them may
+                           slide: Blender stops; ``split_off`` a piece for a window, ``close`` / ``close_all`` rest first);
+                           ``page_fit`` = every app window's page (and the lead motions' strip) follows a resize; checked with
+                           ``tools/panel_slides.py`` (reads Blender 5.2.3's memory: slides that point at a panel that is gone)
+    app_layout.py          task 0563: the app's own Blender started without its layout (Blender's Restart): Open Fresing Render;
+                           task 0821: right after a crash it does so by itself, once per crash (``<config>/fresing_crash_start.json``)
     editors.py             task 0221: Blender's right-hand column (Outliner + Properties next to the main 3D view) closed on
                            every load the app tidies, Fresing > Show / Hide Blender's editors, the choice in
                            `<config>/fresing_layout.json` (default hidden; always hidden in the Client view: `lock.apply`
@@ -2549,3 +2555,15 @@ the release → Delete); the next run on `main` publishes it again.
   the rest afterwards is no cure: `git fetch --refetch` takes only the branches that moved since the clone, when any did
   (the second train died of that). The train's checkout has no filter (~15 s more), and a merge git gives up on sends
   nobody back.
+- **Never close an area whose panels may slide** (task 0821, the owner's crash of 22 Dec: `ui::handler_panel`, an access
+  violation at the next mouse move). When a function opens, closes or changes height, the panels under it slide for 0.3 s;
+  the slide hangs on the *window*, and Blender 5.2.3 stops only the slides of an area's top panels when it closes – a
+  sliding **sub-panel** is freed with the area. The app closed such an area at every window it opened (a piece bigger than
+  half of the view is the user's own view: Blender makes the smaller half new). **`blender/areas.py` is the only file that
+  may split or close an area** (`split`, `split_off`, `close`, `close_all`; `tests/test_areas.py` refuses the operators
+  elsewhere). Reduce Motion is no cure: with it on a slide still lives until the next timer tick. `tools/panel_slides.py`
+  sees a slide left behind without needing the crash. In the same way a tooltip's timer (0.5 s) points at the region the
+  mouse rested in: a piece has its gizmos off and rests 0.6 s when it was the user's view.
+- **A page as wide as its area is drawn empty** (task 0821): Blender squeezes a toolbar region that no longer fits to the
+  area's edge (556 px in an area of 556) and shows nothing; the page wants 4 px less. `blender/page_fit.py` fits every app
+  window's page again after a resize – a new window with a page adds its mark to `page_fit.wanted`.

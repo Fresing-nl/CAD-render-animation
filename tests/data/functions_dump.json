@@ -11521,7 +11521,7 @@
 },
 {
 "id": "help.app_layout",
-"title": "Started without the Fresing Render layout (a cube, Blender's splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; New project opens the Fresing start",
+"title": "Started without the Fresing Render layout (a cube, Blender's splash – after Blender's own crash box's Restart): right after a crash the app opens again by itself, else the left panel says so and Open Fresing Render starts it; New project opens the Fresing start",
 "family": "help",
 "panel": "FRESING_PT_app_layout",
 "fold": "",
@@ -11535,7 +11535,7 @@
 ],
 "lesson": "",
 "since": "0.2.442",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

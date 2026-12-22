@@ -328,10 +328,14 @@ the front when you then zoom in.
 
 Blender's own crash box ("Blender has stopped working") has a **Restart** button. It starts Blender again without the
 app's layout: Blender's start screen, a cube, Blender's logo – the Fresing panels are there, the layout is not.
+- Right after a crash you need to do nothing: Fresing Render closes that window and opens again by itself, with your
+  project. If there is a newer backup, it asks about it there, as always.
+- It does this once per crash. If the app stops again within two minutes, or the crash was more than ten minutes ago,
+  the plain window stays.
 - The left panel then says **Started without the Fresing Render layout**. Click **Open Fresing Render**: the app closes
   and opens again as usual, with the project that was open (unsaved changes: it asks first – save them or not).
 - **New project** (File > New) in such a start already opens the Fresing start, not the cube.
-- Next time the crash box shows, click **Close** and start the app from its **Fresing Render** shortcut. Send the
+- **Close** in the crash box and the **Fresing Render** shortcut work as well. Send the
   crash log (**View Crash Log**, or `%TEMP%\blender.crash.txt`) along when you report it.
 
 <a id="import-problems"></a>
