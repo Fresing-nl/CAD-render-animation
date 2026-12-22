@@ -1431,7 +1431,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_track_drive",
-   "code": "13902155b2d48e65"
+   "code": "674cb51bff91829e"
   },
   {
    "id": "motion.hose_clash",
@@ -2903,7 +2903,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_curve",
-   "code": "9ca357cf4843d9df"
+   "code": "b3c141b53ce4869a"
   },
   {
    "id": "video.finishing",

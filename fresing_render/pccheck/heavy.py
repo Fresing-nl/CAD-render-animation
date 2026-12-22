@@ -710,13 +710,14 @@ def _heavy_animation(ctx, scene, name: str, seconds: float, quality: str):
         j3 = joints.create(scene, "ROTATE", [mods[2]], mods[2].matrix_world.translation.copy(), Vector((0, 0, 1)),
                            name="Heavy motor")
         joints.set_motor(scene, j3, True)
+    turn, slide, motor = "Heavy turn", "Heavy slide", "Heavy motor"  # (a new joint moves the list: names, task 0809)
     a = scene.fresing.animations.add()
     a.name, a.fps, a.tail, a.quality, a.video = name, "25", 0.0, quality, "MP4"
     a.out_resolution, a.out_format = z["anim_res"]
     third = seconds / 3.0
-    for kind, joint, start, extra in (("JOINT", j1.name, 0.0, {"to_angle": math.radians(90)}),
-                                      ("JOINT", j2.name, third, {"to_dist": 4.0}),
-                                      ("MOTOR", j3.name, 2 * third, {"speed_rpm": 15.0})):
+    for kind, joint, start, extra in (("JOINT", turn, 0.0, {"to_angle": math.radians(90)}),
+                                      ("JOINT", slide, third, {"to_dist": 4.0}),
+                                      ("MOTOR", motor, 2 * third, {"speed_rpm": 15.0})):
         b = a.blocks.add()
         b.kind, b.joint, b.start, b.duration, b.easing = kind, joint, start, third, "LINEAR"
         if kind == "JOINT":
