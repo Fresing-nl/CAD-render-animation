@@ -877,6 +877,7 @@ def _waterfall(st: Site, rng, out: Made):
     # how many drops: about the same over each square metre of falling water, larger ones on a large fall
     area = st.width * st.height ** 0.75
     n = int(np.clip(30000 * area / 8.4 / st.big ** 1.7, 9000, 330000) * 6.5 * (0.30 if st.simple else 1.0) * min(st.flow, 1.3) ** 0.5)
+    n = min(n, 450000)
     drops, land = _fall_drops(st, lip, top, rng, n)
     spl = _splash(st, top, land, rng, int(n * 0.60))
     ok = land["hit"]
