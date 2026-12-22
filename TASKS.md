@@ -820,7 +820,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846b, c | tasks/0846-the-drive-tool.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
-| 0847a | **Set up a vehicle: wheels, steering, suspension** (V1) | worker | Opus · High | open – **can start** | tasks/0847-vehicles-on-their-wheels.md |
+| 0847a | **Set up a vehicle: wheels, steering, suspension** (V1) | worker | Opus · High | running (22 Dec, branch `claude/eager-goodall-x4mxwz`) | tasks/0847-vehicles-on-their-wheels.md |
 | 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – after 0847a; the cranes after 0848 | tasks/0847-vehicles-on-their-wheels.md |
 | 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – after 0847a, 0846c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – after 0847c, 0800, 0629d | tasks/0847-vehicles-on-their-wheels.md |
