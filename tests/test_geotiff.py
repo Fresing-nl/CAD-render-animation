@@ -115,7 +115,7 @@ def test_where_the_points_lie():
 # a small writer of our own: every entry can be set, so every refusal can be made
 # --------------------------------------------------------------------------------------------------------------------
 
-def tiff(a, big=False, order="<", tile=16, sparse=(), pad=0, change=None, drop=(), wide_pred=1, extra_level=None):
+def tiff(a, big=False, order="<", tile=16, sparse=(), pad=0, change=None, drop=(), wide_pred=1, extra_level=None, smaller=None):
     """An uncompressed or deflated tiled GeoTIFF of ``a`` (degrees file). ``change``: {tag: (type, values)}."""
     h, w = a.shape
     raw = bytearray(pad)
@@ -161,7 +161,28 @@ def tiff(a, big=False, order="<", tile=16, sparse=(), pad=0, change=None, drop=(
     else:
         top = start + struct.pack(order + "HI", 42, ifd)
         d = struct.pack(order + "H", len(tags)) + entries
-    return bytes(top + raw + d + struct.pack(order + nxt, 0 if extra_level is None else extra_level(ifd)))
+    more = b""
+    if smaller is not None:                                       # a smaller copy ("overview") behind the first picture
+        at = ifd + len(d) + struct.calcsize(order + nxt)
+        sh, sw = smaller.shape
+        pieces = [zlib.compress(smaller.astype(smaller.dtype.newbyteorder(order)).tobytes())]
+        assert (sh, sw) == (tile, tile)
+        small = {254: (4, [1]), 256: (4, [sw]), 257: (4, [sh]), 258: (3, [smaller.dtype.itemsize * 8]), 259: (3, [8]),
+                 277: (3, [1]), 322: (4, [tile]), 323: (4, [tile]), 324: (4, [at]), 325: (4, [len(pieces[0])]),
+                 339: (3, [kind])}
+        assert not big
+        more = pieces[0]
+        sifd = at + len(more)
+        out = struct.pack(order + "H", len(small))
+        far = sifd + 2 + 12 * len(small) + 4
+        tail = b""
+        for t in sorted(small):
+            typ, vals = small[t]
+            v = struct.pack(f"{order}{len(vals)}{code[typ]}", *vals)
+            out += struct.pack(order + "HHI", t, typ, len(vals)) + v + bytes(4 - len(v))
+        more += out + bytes(4) + tail
+        extra_level = lambda _ifd: sifd                             # noqa: E731
+    return bytes(top + raw + d + struct.pack(order + nxt, 0 if extra_level is None else extra_level(ifd)) + more)
 
 
 HILL = (np.add.outer(np.arange(70) * 0.5, np.arange(90) * 0.25) + 10).astype("f4")
@@ -620,3 +641,79 @@ def test_nothing_but_numpy_and_no_network():
     with open(G.__file__, encoding="utf-8") as fh:
         got = {ln.split()[1].split(".")[0] for ln in fh if ln.startswith(("import ", "from "))}
     assert got == {"__future__", "math", "re", "struct", "zlib", "dataclasses", "numpy"}
+
+
+# ---- task 0834g: the unit of the heights is known or asked; -9999 never becomes a pit ------------------------------
+
+def vertical(system=None, unit=None):
+    keys = [k for key, v in ((4096, system), (4099, unit)) if v is not None for k in (key, 0, 1, v)]
+    return {34735: (3, [1, 1, 0, 3 + len(keys) // 4] + GEO[4:] + keys)}
+
+
+def said(text):
+    return {42112: (2, f'<Item role="unittype">{text}</Item>\0'.encode())}
+
+
+@pytest.mark.parametrize("system", sorted(G._FEET_SYSTEMS))
+def test_every_height_system_in_feet_is_refused(system):
+    assert system in (5614, 5702, 5754, 6130, 6131, 6132, 6358, 6359, 6360, 8050, 8051, 8052, 8053, 8228, 8897, 10919)
+    with pytest.raises(G.HeightFileError, match=f"EPSG {system}, counts in feet") as e:
+        answer(ask(), tiff(HILL, change=vertical(system)))
+    assert not isinstance(e.value, G.HeightUnitUnknown)          # feet are known: nothing to ask
+    with pytest.raises(G.HeightFileError, match="feet"):
+        answer(ask(metres=True), tiff(HILL, change=vertical(system)))
+
+
+@pytest.mark.parametrize("change", [
+    vertical(), vertical(0), vertical(3855), vertical(5703), vertical(4979), vertical(unit=9001),
+    vertical(3855, 9001), vertical(32767, 9001), {**vertical(5103), **said("m")}])
+def test_heights_in_metres_are_read(change):
+    assert np.array_equal(answer(ask(), tiff(HILL, change=change)).a, HILL)
+
+
+@pytest.mark.parametrize("change", [vertical(32767), vertical(5103), vertical(5030), vertical(6360, 9001),
+                                    {**vertical(8228), **said("m")}])
+def test_an_unknown_unit_is_asked_about(change):
+    raw = tiff(HILL, change=change)
+    with pytest.raises(G.HeightUnitUnknown, match="metres or in feet"):
+        answer(ask(), raw)
+    assert np.array_equal(answer(ask(metres=True), raw).a, HILL)
+
+
+def test_depths_are_not_heights():
+    with pytest.raises(G.HeightFileError, match="depths"):
+        answer(ask(), tiff(HILL, change=vertical(5706)))
+
+
+@pytest.mark.parametrize("unit", [9002, 9003])
+def test_a_unit_in_feet_beats_a_height_system_in_metres(unit):
+    with pytest.raises(G.HeightFileError, match="not in metres"):
+        answer(ask(metres=True), tiff(HILL, change=vertical(5703, unit)))
+
+
+MIDDLE = {33922: (12, [0, 0, 0, LON - 16 * 0.0005, LAT + 16 * 0.0003, 0])}      # 32 x 32 points round the area
+
+
+def averaged(a):
+    """A smaller copy as GDAL makes it when the file does not say which number is empty: -9999 is averaged in."""
+    return ((a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4).astype("f4")
+
+
+@pytest.mark.parametrize("mark", [-9999.0, -9999.9])
+def test_an_unsaid_mark_never_makes_a_pit_through_a_smaller_copy(mark):
+    a = np.full((32, 32), 100.0, "f4")
+    a[9:14, 11:15] = mark                                           # odd edges: the copy has means of mark and ground
+    small = averaged(a)
+    assert -12000 < small.min() < -100 and ((small > -9990) & (small < 0)).any()
+    area = G.Area((-400, -300, 400, 300), 130.0)                   # coarse: the smaller copy would do
+    raw = tiff(a, tile=16, smaller=small, change=MIDDLE)
+    h = G.Heights(area)
+    h.add(answer(ask(area=area), raw))
+    assert np.allclose(h.finish().z, 100.0, atol=1e-3)
+
+
+def test_a_file_that_says_its_mark_keeps_using_the_smaller_copy():
+    a = np.full((32, 32), 100.0, "f4")
+    q = ask(area=G.Area((-400, -300, 400, 300), 130.0))
+    answer(q, tiff(a, smaller=a[::2, ::2], change={**MIDDLE, 42113: (2, b"-9999\0")}))
+    assert q.told()["width"] == 16

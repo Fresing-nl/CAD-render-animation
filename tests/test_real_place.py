@@ -226,7 +226,6 @@ def test_a_sure_place(text, lat, lon):
     ("53.5°32'N 9°E", "may have decimals"), ("https://maps.app.goo.gl/AbC", "short link"), ("", "Nothing was typed"),
     ("https://maps.apple.com/?q=12,5+Main+Street", "no coordinates"), ("Hamburg", "not a place"),
     ("1234 N 5 E", "not a place"), ("53 N 1234 E", "not a place"),    # never 123 degrees 4 minutes
-    ("53.5373 N 9.9180 O", "not a place"),                            # O is east in German, west in French
 ])
 def test_a_refusal_says_why_and_what_to_do(text, why):
     got = geo.read_place(text)
@@ -659,3 +658,70 @@ def test_blender_sun_compass_points_and_north_offset():
     # +y points to compass bearing 10 (the scene is turned 10° clockwise): a sun at bearing 10 lies along +y
     assert close(sun.blender_sun(10.0, 0.0, north_offset_deg=10.0), (0.0, 1.0, 0.0))
     assert close(sun.blender_sun(100.0, 0.0, north_offset_deg=10.0), (1.0, 0.0, 0.0))
+
+
+# ---- task 0834g: a link with a view and a pin gives the pin; readable coordinates are read ------------------------
+
+PIN = (52.3702, 4.8952)
+
+
+@pytest.mark.parametrize("link", [
+    # Google: the pin in data=, the search (q=, query=), a searched or marked place in the path, the view only
+    "https://www.google.com/maps/place/Dam/@52.0,4.0,15z/data=!4m6!3m5!8m2!3d52.3702!4d4.8952",
+    "https://maps.google.com/maps?ll=52.0,4.0&z=14&q=52.3702,4.8952",
+    "https://www.google.com/maps/search/?api=1&query=52.3702%2C4.8952",
+    "https://www.google.com/maps/search/52.3702,+4.8952?entry=tts",
+    "https://www.google.com/maps/place/52%C2%B022'12.7%22N+4%C2%B053'42.7%22E/@52.0,4.0,17z",
+    "https://www.google.com/maps?q=52%C2%B022'12.7%22N+4%C2%B053'42.7%22E&z=17",
+    "https://www.google.com/maps/@52.3702,4.8952,15z",
+    "https://www.google.com/maps/@?api=1&map_action=map&center=52.3702%2C4.8952",
+    # Apple
+    "https://maps.apple.com/?ll=52.0,4.0&q=52.3702,4.8952",
+    "https://maps.apple.com/?q=52.3702,4.8952&ll=52.0,4.0",
+    "https://maps.apple.com/?ll=52.3702,4.8952&q=Dam",
+    "https://maps.apple.com/place?coordinate=52.3702,4.8952&name=x",
+    "https://maps.apple.com/frame?center=52.3702,4.8952",
+    # Bing
+    "https://www.bing.com/maps?cp=52.0~4.0&lvl=11&sp=point.52.3702_4.8952_Dam",
+    "https://www.bing.com/maps?cp=52.0~4.0&where1=52.3702,4.8952",
+    "https://www.bing.com/maps?cp=52.3702~4.8952&lvl=11",
+    "https://www.bing.com/maps?cp=52.3702%7E4.8952",
+    # OpenStreetMap
+    "https://www.openstreetmap.org/?mlat=52.3702&mlon=4.8952#map=12/52.0/4.0",
+    "https://www.openstreetmap.org/?mlon=4.8952&mlat=52.3702#map=12/52.0/4.0",
+    "https://www.openstreetmap.org/search?query=52.3702%2C4.8952#map=12/52.0/4.0",
+    "https://www.openstreetmap.org/?lat=52.3702&lon=4.8952&zoom=12",
+    "https://www.openstreetmap.org/#map=15/52.3702/4.8952",
+])
+def test_a_link_gives_the_pin_not_the_view(link):
+    got = geo.read_place(link)
+    assert got.status == "ok", got.message
+    assert (got.lat, got.lon) == pytest.approx(PIN, abs=1e-3)
+
+
+@pytest.mark.parametrize("text, lat, lon", [
+    ("53.5373 N, 9,9180 E", 53.5373, 9.918),
+    ("52 Z 4 W", -52.0, -4.0),
+    ("-33.8568 S 18 E", -33.8568, 18.0),
+])
+def test_readable_coordinates_are_read(text, lat, lon):
+    got = geo.read_place(text)
+    assert got.status == "ok", got.message
+    assert (got.lat, got.lon) == pytest.approx((lat, lon))
+
+
+@pytest.mark.parametrize("text, choices", [
+    ("(52.3702, 4.8952)", (PIN, PIN[::-1])),
+    ("52.3702/4.8952", (PIN, PIN[::-1])),
+    ("53.5 N 9.9 O", ((53.5, 9.9), (53.5, -9.9))),            # O is east in German, west in French: asked
+])
+def test_what_stays_unclear_is_asked(text, choices):
+    got = geo.read_place(text)
+    assert got.status == "ask" and got.lat is None
+    assert [v for c in got.choices for v in c] == pytest.approx([v for c in choices for v in c])
+    for lat, lon in got.choices:
+        assert geo.read_place(geo.in_words(lat, lon)).status == "ok"
+
+
+def test_a_minus_that_contradicts_the_letter_is_refused():
+    assert geo.read_place("-33.8568 N 18 E").status == "no"
