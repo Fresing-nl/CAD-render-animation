@@ -249,6 +249,14 @@ def test_decks_railings_and_brackets():
             kinds[v] = set(W.parts(ws, only=["mezzanine m1"])["mezzanine m1"].K)
             assert not words(ws)
     assert "glass" in kinds["glass"] and "glass" not in kinds["tubes"] and "concrete" in kinds["concrete"]
+    ws = _mezz(kind="spiral")                                    # one post at a corner: two in one place show black
+    V = W.parts(ws, only=["mezzanine m1"])["mezzanine m1"]
+    k, quads = 0, []
+    for n, kind in zip(V.N, V.K):
+        if kind == "handrail":
+            quads.append(tuple(sorted(tuple(round(c, 3) for c in v) for v in V.V[k:k + n])))
+        k += n
+    assert len(quads) == len(set(quads))
     ws = C.hall("pitched", w=40.0, d=18.0, eaves=8.0)
     for kind in MZ.STAIR_KINDS:
         d = MZ.walkway(ws, "r1", stair=kind)

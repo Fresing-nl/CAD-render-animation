@@ -177,6 +177,10 @@ class _Placed:
         self.hl, self.hd = m.length / 2, m.depth / 2
         self.gap = W._wall_gap(T, self.sh) if self.sh is not None else 0.15
         self.against = {e: self._against(e) for e in EDGES}
+        # task 0820a: where a post stands already – only for its own kinds: an older mezzanine keeps its double corner posts
+        new = m.deck_kind != "plate" or m.rail_kind != "tubes" or m.support != "columns" or \
+            any(st["kind"] != "straight" for st in m.stairs)
+        self.posts = set() if new else None
 
     def p(self, a: float, b: float, z: float = 0.0) -> tuple:
         """The point a along u and b along v from the middle (z up)."""
@@ -423,7 +427,7 @@ def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "", once:
     """A guard rail along level floor-frame points (a, b) on a deck at z0: posts, top and knee rail, toe plate – or
     (task 0820a, the mezzanine's ``rail_kind``) glass panes or wire mesh in the place of the knee rail. ``once``: one post at a
     corner between two runs (two in one place, as task 0624 has them, show black in a picture)."""
-    kind = P.m.rail_kind
+    kind, posts = P.m.rail_kind, getattr(P, "posts", None)
     hr, kr, toe = RAIL
     for (a0, b0), (a1, b1) in zip(pts[:-1], pts[1:]):
         L = math.hypot(a1 - a0, b1 - b0)
@@ -433,6 +437,11 @@ def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "", once:
         for i in range(1 if once and (a0, b0) != tuple(pts[0]) else 0, n + 1):
             k = i / n
             p = P.p(a0 + (a1 - a0) * k, b0 + (b1 - b0) * k, z0)
+            if posts is not None:
+                spot = tuple(round(c, 2) for c in p)
+                if spot in posts:
+                    continue
+                posts.add(spot)
             part.beam(p, (p[0], p[1], z0 + hr), 0.05, 0.05, "handrail", (1.0, 0.0, 0.0), m)
         if kind != "tubes":
             _infill(part, P, kind, (a0, b0), (a1, b1), n, z0 + toe + 0.05, z0 + hr - 0.08, m)
