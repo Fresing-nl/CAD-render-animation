@@ -27,7 +27,7 @@
 
 # 0847a – Set up a vehicle (V1)
 
-**Who:** worker · **Model:** Opus · effort High (mechanisms) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (mechanisms) · **Status:** running (22 Dec) · **Branch:** the session's
 **Area:** new `core/vehicle_rig.py`, `blender/vehicle_rig.py`, `ops_vehicle_rig.py`, `ui_vehicle_rig.py`; one more flow in `blender/ui_setup.py`; additive: `props.py`, functions, places, tour, PC check, guide
 **Not:** paths and driving (0846) · uneven ground (c) · how vehicles look (0836) · `core/linkages.py` stays as it is
 
