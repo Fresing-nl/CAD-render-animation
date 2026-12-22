@@ -1,0 +1,6 @@
+{"machine": "web session, 4 cores, Blender 5.2.3 as a Python module", "model": "tools/make_test_wrap.py BOX BEAM (5 m); core: the tests' own box beam",
+ "core_solve_ms": {"hook_1_point_1_choke": 131, "beam_1_point_1_choke": 318, "note": "best of 3; 0655 prep, slings only: 41-62 to the hook, 75-91 from a spreader"},
+ "put_on_ms": {"hook": 381, "hook_2_points_1_choke": 578, "beam_SB10": 871},
+ "hang_on_the_hook_ms": {"hook": 226, "hook_2_points_1_choke": 272, "beam_SB10": 451},
+ "tilt_deg": {"hook": 0.22, "hook_2_points_1_choke": 0.13, "beam_SB10": 0.26},
+ "tests": {"new": "12 passed", "existing_run": "218", "existing_failed": 5, "why": "all five state today's refusal"}}
