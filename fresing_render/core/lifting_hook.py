@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from functools import cached_property
+from functools import cached_property, lru_cache
 
 import numpy as np
 
@@ -233,6 +233,15 @@ def _hull(P) -> np.ndarray:
     return P[k[:-1] if len(k) > 1 and k[0] == k[-1] else k]
 
 
+def _even(sec) -> np.ndarray:
+    """A forged bar is as wide to the left as to the right, its mesh only nearly: both halves the same (the larger of
+    the two), else a hair's difference between two horns twists the load and shares it unevenly over four legs."""
+    lo, hi = float(sec[:, 0].min()), float(sec[:, 0].max())
+    if abs(lo + hi) > 0.05 * (hi - lo):
+        return sec
+    return _hull(np.vstack([sec, sec * np.array([-1.0, 1.0])]))
+
+
 def rest(section, r: float, lean: float = 0.0) -> tuple | None:
     """Where a link with a round end of inside radius ``r`` lies on a section when it hangs ``lean`` (radians, towards
     +u) out of plumb: (u, z) of its inside top. None: the steel does not fit in it."""
@@ -280,7 +289,7 @@ def _seat_at(V, T, p, ax, up, R=None) -> Seat | None:
     got = _bar_under(V, T, p, ax, up)
     if got is None or got[1] < -0.25 * max(1e-3, float(np.ptp(got[0][:, 0]))) - 0.002:
         return None
-    sec = _hull(got[0])
+    sec = _even(_hull(got[0]))
     top = p + up * got[1]
     if R is None:
         R = _bow_of(V, T, top, ax, up, 0.9 * float(np.ptp(sec[:, 0])))
@@ -303,7 +312,7 @@ def _along(V, T, seat: Seat, reach: float = 80.0) -> Seat:
             if got is None or not 0.6 < -got[1] / seat.R < 1.8:
                 break
             P = got[0][np.abs(got[0][:, 0]) < 1.6 * w0]     # (what is far to the side a loop does not reach)
-            sec = _hull(P[P[:, 1] > -2.5 * d0])
+            sec = _even(_hull(P[P[:, 1] > -2.5 * d0]))
             bar = bar and -got[1] / seat.R < 1.5 and np.ptp(sec[:, 0]) < 1.5 * w0 and -sec[:, 1].min() < 1.6 * d0
             end = a if bar else end
             row.append((a, -got[1], sec))
@@ -320,6 +329,16 @@ def plain(width: float = 0.06) -> Hook:
     sec = np.stack([r * np.cos(t), r * np.sin(t) - r], axis=1)
     return Hook("single", Seat(np.array([0.0, 0.0, 0.8 * width]), 0.8 * width, np.array([1.0, 0, 0]), sec),
                 measured=False)
+
+
+def horn_size(V) -> float:
+    """A double hook's seat diameter (each horn's) from how wide its two horns reach (3.525 of it, ``lifting_model/
+    hooks.DOUBLE``), 0 for a hook that is not flat and wide. ``measure`` looks whether the horns are there."""
+    V = np.asarray(V, float)
+    if not len(V):
+        return 0.0
+    ex, ey = float(np.ptp(V[:, 0])), float(np.ptp(V[:, 1]))
+    return ey / 3.525 if ey > 3.0 * ex else 0.0
 
 
 def measure(V, T, double: float = 0.0, guess: float = 0.06) -> Hook:
@@ -355,7 +374,7 @@ def measure(V, T, double: float = 0.0, guess: float = 0.06) -> Hook:
             horns = []
             break
         top = c + up * got[1]
-        sec = _hull(got[0])
+        sec = _even(_hull(got[0]))
         horns.append(_along(V, T, Seat(top + up * a / 2, a / 2, ax, sec, up=up)))
     if len(horns) != 2 or mid is None:
         s = _seat_at(V, T, o, best[1], up)
@@ -603,7 +622,7 @@ class Bar:
             g = 0.5 * width * min(0.35, abs(float(self.ax @ pull)))  # (askew on it: its edge)
             ax = _unit(self.ax - pull * float(self.ax @ pull))
             lean = abs(float(self.ax @ pull))
-            g += self.sag(width * (1.0 + lean)) + 0.0005 + 0.02 * thick
+            g += self.sag(width * (1.0 + lean)) + 0.0005 + 0.06 * thick
             g += (self.r + thick / 2) * (1.0 / math.sqrt(max(0.2, 1.0 - lean * lean)) - 1.0)     # (it crosses askew)
             return self.top - self.out * self.r + pull * g, pull, ax, self.r
         sec = self.section
@@ -997,6 +1016,12 @@ def shackle_far(pin: float, jaw: float, inside: float, bar: float) -> SH.Mesh:
     return SH.join(SH.tube(P, bar / 2, n=5), SH.cyl((-ext, 0, 0), (ext, 0, 0), pin / 2, n=6))
 
 
+@lru_cache(maxsize=32)
+def _shackle_mesh(size: tuple, lv: int) -> SH.Mesh:
+    """A set's shackles are all of one size: made once (``moved`` gives a new mesh)."""
+    return SH.shackle(*size) if lv == NEAR else shackle_far(*size)
+
+
 @dataclass
 class Shackle:
     pin_at: np.ndarray
@@ -1005,7 +1030,7 @@ class Shackle:
     size: tuple                # (pin, jaw, inside length, bar)
 
     def mesh(self, lv: int) -> SH.Mesh:
-        m = SH.shackle(*self.size) if lv == NEAR else shackle_far(*self.size)
+        m = _shackle_mesh(tuple(round(float(x), 6) for x in self.size), lv)
         return m.moved(_mat(self.axis, np.cross(self.up, self.axis), self.up, self.pin_at))
 
     def crown(self) -> Bar:

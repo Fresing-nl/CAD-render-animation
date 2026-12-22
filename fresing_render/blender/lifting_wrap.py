@@ -361,13 +361,17 @@ def _srgb_hex(rgb) -> str:
 PIECES = ("textile", "steel", "fittings", "pads")
 
 
-def _materials(path: dict) -> list:
+def _materials(path: dict, only=PIECES) -> list:
     """A material per piece (0603's looks): the textile in its WLL colour (``sling_round`` / ``sling_web``), the chain's
-    steel, a chain choke's hook painted red, the edge pads as black webbing."""
+    steel, a chain choke's hook painted red, the edge pads as black webbing. ``only``: the pieces drawn (a look not made
+    before costs ~0.1 s once), None for the others."""
     from . import lifting_rig as RG
     from . import materials
     out = []
     for piece in PIECES:
+        if piece not in only:
+            out.append(None)
+            continue
         try:
             if piece == "textile":
                 look = "sling_web" if path["kind"] == "web_sling" else "sling_round"
@@ -385,12 +389,13 @@ def _materials(path: dict) -> list:
     return out
 
 
-def pieces(path, outline=None) -> list:
-    """[(level 1 near / 2 far, slot, Mesh)] – 0603's meshes of one sling at both detail levels (rest frame)."""
+def pieces(path, outline=None, seats=None) -> list:
+    """[(level 1 near / 2 far, slot, Mesh)] – 0603's meshes of one sling at both detail levels (rest frame). ``seats``
+    (task 0813): what each top bears on – the crane hook's own steel, a link (``in_hook``)."""
     d = path.data() if hasattr(path, "data") else dict(path)
     out = []
     for lv, detail in ((1, "near"), (2, "far")):
-        got = SH.sling_round_part(d, None, detail, outline=outline)
+        got = SH.sling_round_part(d, seats, detail, outline=outline)
         for slot, piece in enumerate(PIECES):
             m = got.get(piece)
             if m is not None and len(m.tris):
@@ -439,7 +444,57 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     return me
 
 
-def draw(scene, ld, res, parent=None) -> list:
+def in_hook(scene, ld, res, held, coll=None, hook_ob=None) -> dict:
+    """Task 0813: the slings' tops IN the crane's hook – per path name {"tops": the bearing points (rest frame),
+    "seats": what they lie on}, and the link(s) between them and the hook drawn. ``held``: ``lifting_inhook.Held``
+    ({} without one, or when no sling's top is the crane hook: under a spreader)."""
+    from ..core import lifting_hook as LH
+    from . import lifting_inhook as HK
+    from . import lifting_rig as RG
+    if held is None or getattr(res, "spreader", None) is not None:
+        return {}
+    M = np.asarray(res.hang.poses[0], float)
+    to_hook = np.linalg.inv(held.F) @ M                  # the load's rest frame → the hook's
+    to_rest = np.linalg.inv(to_hook)
+    rows = []                                            # (path, which top, where that leg leaves the part)
+    for path in res.paths:
+        P, on = np.asarray(path.points, float), np.flatnonzero(np.asarray(path.on_part, bool))
+        for i in range(len(path.tops)):
+            rows.append((path, i, P[on[0] if len(path.tops) > 1 and i == 0 else on[-1]]))
+    ends = [to_hook[:3, :3] @ p + to_hook[:3, 3] for _path, _i, p in rows]
+    if len(ends) != held.plan.n:
+        return {}
+    links, bars = LH.upper(held.hook, held.plan, ends)
+    out: dict = {}
+    links = list(links)
+    turn = lambda v: to_rest[:3, :3] @ np.asarray(v, float)                           # noqa: E731
+    for (path, i, _p), end, bar in zip(rows, ends, bars):
+        d = path.data()
+        pull = LH._unit(bar.top - end)
+        got = out.setdefault(path.name, {"tops": [None] * len(path.tops), "seats": [None] * len(path.tops)})
+        if path.kind == "chain":
+            dia = float(d.get("diameter") or 0.0)
+            dia = dia if dia > 1e-6 else float(d["thickness"]) / 3.35
+            ring = LH._ring_on(bar, -pull, LH.connector(bar, dia))
+            links += LH._both(lambda lv, ring=ring: [("steel", ring.mesh(lv))])
+            got["tops"][i] = to_rest[:3, :3] @ (ring.bottom + pull * 0.5 * dia) + to_rest[:3, 3]
+            continue
+        sw, th = float(d["strand_width"]), float(d["thickness"])
+        size = LH.lie(sw, th, bar.R, bar.n) if path.kind == "round_sling" else (
+            LH.loop_width(held.plan, bar.R, bar.n), 2.0 * th)
+        c, up, ax, rad = bar.bar(pull, *size)
+        top = c + up * float(rad)
+        if isinstance(rad, SH.SectionBar):
+            rad = SH.SectionBar(rad.section, turn(rad.across), turn(rad.out))
+        got["tops"][i] = to_rest[:3, :3] @ top + to_rest[:3, 3]
+        got["seats"][i] = {"radius": rad, "axis": turn(ax), "up": turn(up), "shift": 0.0}
+    if links and hook_ob is not None:
+        mat = [RG._mat("shackle" if held.plan.how == "hole" else "chain")] * 4
+        HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.F, coll, hook_ob, ld)
+    return out
+
+
+def draw(scene, ld, res, parent=None, seats=None) -> list:
     """Each path as one object parented to its part (``parent``: another object to carry it), in the part's own
     coordinates – it rides with the load (the hang's Child Of moves the part, the wrap goes with it). 0603's meshes
     with the part's section as ``outline=``; both detail levels with the props-for-scale switch. The objects are the
@@ -455,7 +510,11 @@ def draw(scene, ld, res, parent=None) -> list:
             continue
         Mi = np.linalg.inv(rest_world(ld, part))
         d = path.data()
-        me = mesh_of(f"{WRAP}{ld.name} {path.name}", pieces(d, outline_of(ld, path)), Mi)
+        at = (seats or {}).get(path.name)                # task 0813: its tops lie in the hook
+        if at is not None:
+            for t, q in zip(d["tops"], at["tops"]):
+                t["point_rest"] = np.asarray(q, float).tolist()
+        me = mesh_of(f"{WRAP}{ld.name} {path.name}", pieces(d, outline_of(ld, path), at and at["seats"]), Mi)
         for mat in _materials(d):
             me.materials.append(mat)
         ob = bpy.data.objects.new(me.name, me)
