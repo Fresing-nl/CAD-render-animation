@@ -54,7 +54,7 @@ Lattice boom of sections with pin joints, tapered foot and head; pendant ropes o
 
 # 0807d – Knuckle-boom cranes on a truck (KB-20, 50, 100, 200)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0807a · **Area:** `lifting_model/knuckle.py`, `data/lifting/KB-*`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, waits for the owner's OK on the pictures · **Branch:** `claude/focused-fermi-5rn3oq` · **Area:** `lifting_model/knuckle.py`, `data/lifting/KB-*`
 Truck with a believable cab, chassis, tanks, mudguards and a bed; crane column, folding booms with linkage and hoses, extensions, stabiliser legs, controls.
 
 # 0807e – The ship's deck crane, the test crane, and what the user sees
@@ -136,3 +136,51 @@ the yard's container when the boom goes in – so it did before, the old plain b
 lifting and maker test projects passed their size limits → 2.0 and 1.7 MB in `tests/test_compat_projects.py`; (4) the tour's time box, 101.3 s
 of 101.26 s: `main` had already put it right (0772, 0655e). A second one was started before I had read all four (my mistake,
 stopped by the next push). The third, after one merge of `main`, is green (run 50961603548, commit cdc6053). After the owner's OK `main` was merged twice more. The next full run was green after the test-tour job alone ran again (it built every project in 576 of its 600 s; on the same processor 495 s with this task, 504 s without it). 0638's real quay and these hooks together make the test project `lifting.blend` 2.37 MB: its limit is 2.6 MB now.
+
+## Report – 0807d (knuckle-boom cranes on a truck)
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · High (right for this: geometry that must hold at every size).
+
+**What changed:**
+- **The truck** (new `lifting_model/truck.py`): cab with glass, seats, steering wheel, mirrors, wipers, beacons and steps; frame,
+  engine, axles, drive shaft, air springs; tyres with tread on rims with nuts; fuel, oil and air tanks, battery box, mudguards,
+  side guards, a bed with planks and drop sides, lamps and bumpers.
+- **The crane** (`knuckle.py`): column with cheeks and gussets, folded-plate booms, cylinders with eyes and pins, pipes and hoses at
+  every hinge, a cylinder and rod on each extension, stabiliser legs with warning stripes, control levers on both sides.
+- **"Make a crane"** uses the same makers. Near and light version, as the kit (nothing in the app picks the light one yet).
+- **Joints, limits, poses, masses, charts:** the four equipment files are byte for byte the same. A made crane is weighed from
+  the old plain solids (`knuckle_mass.py`): its centres of gravity are within 0.5 mm of the old maker's (8 random cranes);
+  measured from the new drawing the truck's would have moved by up to 0.7 m.
+- **Leaner STEP files:** `common.write_step` writes each point, line and plane once (about 30 % smaller, same shapes to the last
+  digit). For 0807b, c, e too: KIT-API.md, last section.
+- PC-check line `lifting.truck_cranes`, a paragraph in the guide, new library pictures, `changes/0807d.md`.
+
+**Pictures** (`tasks/0807/d/`, before beside now, quay at eye height): `whole_`, `hook_`, `head_`, `cab_KB-50`, `whole_` and `cab_` of KB-20
+and KB-200.
+
+**Measured** (4-core web machine, no graphics card, one crane at a time; draw = Cycles on the processor, 960 px, 16 samples):
+
+| Crane | STEP KB | Parts | Triangles placed | Place first / again s | Draw s |
+| --- | --- | --- | --- | --- | --- |
+| KB-20 | 1,319 → 3,820 | 61 → 192 | 60,810 → 247,581 | 2.2 / 0.8 → 4.6 / 1.1 | 7.5 → 9.1 |
+| KB-50 | 1,319 → 4,011 | 67 → 216 | 65,640 → 303,393 | 2.2 / 0.7 → 4.7 / 1.2 | 7.4 → 8.7 |
+| KB-100 | 1,366 → 4,229 | 72 → 231 | 70,962 → 334,483 | 2.1 / 0.7 → 4.8 / 1.3 | 7.6 → 8.7 |
+| KB-200 | 1,364 → 4,305 | 73 → 235 | 71,754 → 336,057 | 2.2 / 0.8 → 4.8 / 1.1 | 7.4 → 8.9 |
+
+All 12 crane folders: 24.7 → 36.3 MB. The eight AT and CC files get about 6 MB smaller by the leaner writer when they are made again.
+
+**Tested:**
+- `tools/model_overlaps.py`: no part inside another on the four classes. The app's clash check through every own pose: clean.
+- Made cranes: 174 with one number at the end of its range: all built, one closed solid per part. 60 with many numbers far out:
+  built and looked through for overlaps; the faults found (hoses, tanks under the cab, a crane base, a drive shaft, a slim last extension) are fixed.
+  In nine of the 60 the numbers themselves fold the boom into the truck or itself in the CAD pose; the old maker's cranes did too.
+- New `tests/test_lifting_kb_detail.py`: 17 tests.
+- No separate tester (subagent) this time: the many random cranes and the clash checks did that job; the second AI's review follows.
+- GitHub: FULLRUN
+
+**Open points:**
+- **The clash check of a KB crane takes longer** (web machine, all own poses: KB-20 24 → 62 s; a made crane with 7 extensions 175 s, was
+  452 on GitHub in the first version): more parts move against each other. Two things brought it down, also of use for 0807b and c: a
+  barrel is one part with the boom section it is bolted to, and nested sections have sharp corners inside and one flat per corner outside.
+- For 0807b, c: triangles come from small round things (knobs, bellows, tyre shoulders); flat facets there saved a third.
+- The wedge socket on a very thick rope with a very low ball (0807a's note) is not changed.

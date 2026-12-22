@@ -221,6 +221,7 @@ def wheels(tr: Asm, t: T) -> None:
     legs = []
     for i, x in enumerate(noses):
         b = np.array([x - 0.62 * r - 14.0, 0.0, r])
+        b[0] -= 1.45 * rs * abs(a[2] - r) / max(200.0, float(np.linalg.norm(b - a)))         # a steep shaft's joint leans back
         if b[0] - a[0] > 200.0:
             legs.append((a, b))
         a = np.array([x + 0.36 * r + 14.0, 0.0, r])

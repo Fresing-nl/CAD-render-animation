@@ -1066,7 +1066,7 @@ def lifting_truck_cranes(ctx):
     root = build.model_roots(scene)[0]
     logic.set_visible_flags_many([o for o in logic.descendants(root)], False)
     wanted = ("TRUCK CAB", "TRUCK CAB WINDOW", "MIRROR", "FUEL TANK", "CRANE OIL TANK", "MUDGUARD", "BED SIDE", "TYRE",
-              "HYDRAULIC HOSE", "EXTENSION RAM", "CONTROL LEVER")
+              "HYDRAULIC HOSE", "EXTENSION ROD", "CONTROL LEVER")
     counts = {}
     for k, name in enumerate(("KB-200", "KB-20")):
         c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, 30.0 * (1 - k), 0.0), 0.0)

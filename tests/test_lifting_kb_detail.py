@@ -29,7 +29,7 @@ NAMES = ["KB-20", "KB-50", "KB-100", "KB-200"]
 # what the owner asked to see (tasks/0807), by the word in the part's name
 WANTED = ("TRUCK CAB", "TRUCK CAB WINDOW", "TRUCK CHASSIS", "FUEL TANK", "CRANE OIL TANK", "MUDGUARD", "LOAD BED", "BED SIDE",
           "TYRE", "WHEEL RIM", "MIRROR", "CRANE COLUMN", "MAIN BOOM", "OUTER BOOM", "HYDRAULIC HOSE",
-          "EXTENSION 1", "EXTENSION RAM", "TIP SHEAVE", "CONTROL STAND", "CONTROL LEVER")
+          "EXTENSION 1", "EXTENSION ROD", "TIP SHEAVE", "CONTROL STAND", "CONTROL LEVER")
 
 # made cranes near the ends of what the form allows (the build was tried on ~230 of them in task 0807d)
 MADE = {
@@ -80,6 +80,23 @@ def test_a_made_crane_of_other_sizes(key):
     root, _L = KN.build(c)
     one_solid_each(root)
     assert MO.overlaps(root, skip_pair=MO.moving_pair) == []
+
+
+@pytest.mark.parametrize("w, h", [(150, 200), (582.3, 680), (1200, 1500), (300, 1500), (1200, 300)])
+def test_a_boom_section_stays_whole_however_slim(w, h):
+    """The cut-off lower corners turned inside out in the eighth extension of a made crane: a section is smaller than the
+    one round it, and its tube is what lies between its outside and its inside."""
+    import numpy as np
+    p, u, n = np.zeros(3), np.array([1.0, 0.0, 0.0]), np.array([0.0, 0.0, 1.0])
+    sec, before, wall = KN.Section(w, h), None, max(6.0, 0.025 * w)
+    for d in np.linspace(0.0, 0.45 * min(w, h), 25):
+        if min(w, h) / 2 - d - wall < 8.0:
+            break
+        out, inner = g.volume(sec.solid(p, u, n, 0, 100, d)), g.volume(sec.solid(p, u, n, 0, 100, d + wall, 0.0))
+        tube = sec.tube(p, u, n, 0, 100, d, wall)
+        assert g.solids(tube) == 1 and g.volume(tube) == pytest.approx(out - inner, rel=1e-3), d
+        assert before is None or out < before, d
+        before = out
 
 
 @pytest.mark.parametrize("name", ["KB-20", "KB-200"])

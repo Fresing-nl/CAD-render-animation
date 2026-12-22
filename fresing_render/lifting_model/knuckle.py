@@ -90,23 +90,35 @@ class Section:
 
     def __init__(self, w: float, h: float, light: bool = False):
         self.w, self.h, self.light = w, h, light
-        c = 0.22 * w
-        self.pts = [(-h / 2, -(w / 2 - c)), (-h / 2 + c, -w / 2), (h / 2, -w / 2), (h / 2, w / 2), (-h / 2 + c, w / 2),
-                    (-h / 2, w / 2 - c)]
-        self.r = 0.07 * w
+        self.c = min(0.22 * w, 0.35 * h)
+        self.r = min(0.05 * w, 0.08 * h)
 
     def outline(self, d: float, r: float | None = None) -> list:
-        pts = D.inset(self.pts, d) if abs(d) > 1e-9 else self.pts
-        if self.light:
+        y, x = self.w / 2 - d, self.h / 2 - d
+        c = self.c - (2.0 - math.sqrt(2.0)) * d        # the cut-off shrinks faster than the box: a slim section has none
+        if c > 2.0:
+            pts = [(-x, -(y - c)), (-x + c, -y), (x, -y), (x, y), (-x + c, y), (-x, y - c)]
+        else:
+            pts = [(-x, -y), (x, -y), (x, y), (-x, y)]
+        r = self.r if r is None else r
+        if self.light or r <= 0.0:
             return pts
-        return D.rounded(pts, max(1.0, self.r if r is None else r))
+        if d <= 0.0:
+            return D.rounded(pts, r)
+        out = []                                       # an extension: one flat instead of each round corner – the clash
+        for a, p, b in zip(pts[-1:] + pts[:-1], pts, pts[1:] + pts[:1]):   # check pays for every long face of every section
+            for q in (a, b):
+                v = np.subtract(q, p)
+                ln = float(np.linalg.norm(v))
+                out.append(tuple(np.add(p, min(0.6 * r, 0.3 * ln) * v / ln)))
+        return out
 
     def solid(self, p0, u, n, a0: float, a1: float, d: float = 0.0, r: float | None = None):
         m = g.Frame(np.asarray(p0, float) + a0 * np.asarray(u), n, u)
         return g.prism(self.outline(d, r), a1 - a0, m)
 
     def tube(self, p0, u, n, a0: float, a1: float, d: float, wall: float, closed: bool = False):
-        inner = self.solid(p0, u, n, a0 - 1.0, a1 - (wall if closed else -1.0), d + wall, max(1.0, self.r - wall))
+        inner = self.solid(p0, u, n, a0 - 1.0, a1 - (wall if closed else -1.0), d + wall, 0.0)      # (sharp inside: never seen)
         return g.cut(self.solid(p0, u, n, a0, a1, d), inner)
 
 
@@ -482,9 +494,9 @@ def _outer_boom(mb: Asm, B: Boom) -> Asm:
     lever += K.lug_pair(q2, p2 - q2, 1.6 * r2 + 10.0, 40.0, r, dist, 0.45 * r2 + 1.0)
     pieces = [tube, foot]
     if not B.light:
-        pieces.append(g.cut(B.sec.solid(p2, uo, no, front - 55.0, front, -10.0), B.sec.solid(p2, uo, no, front - 60.0, front + 5.0, wall, max(1.0, B.sec.r - wall))))
+        pieces.append(g.cut(B.sec.solid(p2, uo, no, front - 55.0, front, -10.0), B.sec.solid(p2, uo, no, front - 60.0, front + 5.0, wall, 0.0)))
     if not B.light:                                    # the lever's plates open out only over the boom's inside, never in it
-        free = B.sec.solid(p2, uo, no, 2.2 * pin_r + 40.0, front, wall, max(1.0, B.sec.r - wall))
+        free = B.sec.solid(p2, uo, no, 2.2 * pin_r + 40.0, front, wall, 0.0)
         lever = [g.cut(x, free) for x in lever]
     else:
         lever = [g.cut(x, B.sec.solid(p2, uo, no, 2.2 * pin_r + 40.0, front, wall)) for x in lever]
@@ -547,7 +559,11 @@ class Extensions:
                 c = B.p2 + (a1 - self.BR - 1.0) * B.uo + up * B.no + np.array([0.0, y, 0.0])
                 holes.append(g.cyl(self.rr + 3.0, self.BR + 2.0, c, B.uo))
         s = K.one(shape, *add)
-        return g.cut(s, *holes) if holes else s
+        if not holes:
+            return s
+        # the barrel is bolted to its bracket and one part with the section: loose, every barrel would be checked against
+        # every section and rod in the clash check (7 extensions: 7 times as long)
+        return K.one(g.cut(s, *holes), self._barrel(k + 1))
 
     def add(self, ob: Asm) -> None:
         B, c = self.B, self.B.c
@@ -555,7 +571,6 @@ class Extensions:
         h, w = c.boom_h, c.boom_w
         rs = B.p["sheave_r"]
         parent = ob
-        self._barrel(ob, 1)
         for k in range(1, c.extensions + 1):
             d, wall = self.d[k], self.ewall
             a1 = self.front + k * self.STEP
@@ -576,13 +591,10 @@ class Extensions:
                 for q in tip_parts:
                     K.put(ext, q)
                 K.hook_tree(ext, B.tip, rs, B.p["d0"], c.block_h, max(5.0, 0.04 * rs), H.spec_of(c), swings=2, light=light)
-            else:
-                self._barrel(ext, k + 1)
             parent = ext
 
-    def _barrel(self, asm: Asm, k: int) -> None:
-        if not self.on:
-            return
+    def _barrel(self, k: int):
+        """Cylinder k's barrel, its front end on the bracket's back."""
         B = self.B
         y, up = self.at(k)
         a = self.front + (k - 1) * self.STEP - self.BR
@@ -592,9 +604,8 @@ class Extensions:
             s = g.cyl(rb, L, p0, B.uo)
         else:
             q = 0.90 * rb
-            s = g.revolve([(0, 0), (0.8 * rb, 0), (rb, 0.2 * rb), (rb, 1.2 * rb), (q, 1.3 * rb), (q, L - 1.6 * rb), (rb, L - 1.5 * rb), (rb, L), (0, L)], p0, B.uo)
-        s = g.cut(s, g.cyl(rr + 3.0, L - 1.5 * rb + 5.0, p0 + 1.5 * rb * B.uo, B.uo))
-        K.put(asm, Part("EXTENSION RAM", s, K.BOOM_YELLOW))
+            s = g.revolve([(0, 0), (q, 0), (q, L - 1.5 * rb), (rb, L - 1.5 * rb), (rb, L), (0, L)], p0, B.uo)
+        return g.cut(s, g.cyl(rr + 3.0, L - 1.5 * rb + 5.0, p0 + 1.5 * rb * B.uo, B.uo))
 
     def _rod(self, asm: Asm, k: int) -> None:
         if not self.on:
