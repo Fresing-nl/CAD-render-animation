@@ -279,9 +279,12 @@ def _leaf_nodes(T, bsdf, out, what: str, dark, pale) -> None:
         T.L.new(col, bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.55
     bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    if what == "needle":                                    # too thick to shine through
+        T.L.new(bsdf.outputs[0], out.inputs["Surface"])
+        return
     thr = T.n("ShaderNodeHueSaturation", {"Hue": 0.492, "Saturation": 1.12, "Value": 1.75, "Color": col}).outputs[0]
     lit = T.n("ShaderNodeBsdfTranslucent", {"Color": thr})
-    mix = T.n("ShaderNodeMixShader", {0: {"leaf": 0.40, "grass": 0.40, "needle": 0.15}[what]})
+    mix = T.n("ShaderNodeMixShader", {0: 0.40})
     T.L.new(bsdf.outputs[0], mix.inputs[1])
     T.L.new(lit.outputs[0], mix.inputs[2])
     T.L.new(mix.outputs[0], out.inputs["Surface"])

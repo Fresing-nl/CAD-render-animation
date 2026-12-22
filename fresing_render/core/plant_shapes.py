@@ -392,6 +392,9 @@ BUSHES = (                       # what grows beside a yard, a ditch or a dike i
          "leaf_willow", 0.28),
 )
 SHARE = {"bush": 0.24, "broadleaf": 0.22, "spruce": 0.22, "pine": 0.22}    # leaves the light version keeps
+# A tree is never seen from as near as a bush: up close it draws this share of its leaves, each larger by the same
+# rule – measured in a forest of 13,651 trees, the nearest trees' 200,000 triangles were what made a picture slow.
+NEAR = {"broadleaf": 0.62, "spruce": 0.45, "pine": 0.45}
 
 
 def bush(seed: int = 1, size: float = 1.4, lod: str = "DETAILED", kind: int | None = None) -> MeshBuf:
@@ -525,7 +528,7 @@ def tree(seed: int = 1, height: float = 12.0, lod: str = "DETAILED", kind: int |
                 (0.0, 0.0, (T.base + crown * 0.4) * k))
     _sticks(b, tw, 0.0032 * k, "bark", False, detailed or T.bend > 0.3)      # a birch's hang: never drawn straight
     _leaves(b, tw, rng, T.per, T.leaf * k, T.wide, T.mat, T.outline, 0.14, 0.85, 0.25,
-            1.0 if detailed else SHARE["broadleaf"], detailed)
+            (NEAR if detailed else SHARE)["broadleaf"], False)
     return b
 
 
@@ -622,7 +625,7 @@ def spruce(seed: int = 1, height: float = 14.0, lod: str = "DETAILED") -> MeshBu
     sg.append(np.zeros(7))
     tw = (np.concatenate(st) * k, _unit(np.concatenate(di)), np.concatenate(le) * k, np.concatenate(sg))
     _sticks(b, tw, 0.0045 * k, "bark", False, detailed)
-    _needles(b, tw, rng, 17, 0.088 * k, 0.12, "needles_spruce", 0.8, 1.0 if detailed else SHARE["spruce"])
+    _needles(b, tw, rng, 17, 0.088 * k, 0.12, "needles_spruce", 0.8, (NEAR if detailed else SHARE)["spruce"])
     return b
 
 
@@ -654,7 +657,7 @@ def pine(seed: int = 1, height: float = 14.0, lod: str = "DETAILED") -> MeshBuf:
     _wood(b, P * k, par, main, R * k, "bark_pine", detailed, 0.0 if detailed else 0.014 * k)
     tw = _twigs(P * k, par, R, rng, 3300, (0.12 * k, 0.28 * k), 0.0, 0.75, 0.016, (0.0, 0.0, base * k))
     _sticks(b, tw, 0.005 * k, "bark_pine", False)
-    _needles(b, tw, rng, 26, 0.110 * k, 0.060, "needles_pine", 0.75, 1.0 if detailed else SHARE["pine"], 0.1)
+    _needles(b, tw, rng, 26, 0.110 * k, 0.060, "needles_pine", 0.75, (NEAR if detailed else SHARE)["pine"], 0.1)
     return b
 
 
@@ -675,19 +678,19 @@ class Clump:
     dry: float                   # share of dry blades on top of the usual
 
 
-CLUMPS = (Clump(17, 1.0, 0.09, 0.50, 0.0030, 0, 0.0), Clump(22, 0.62, 0.11, 0.75, 0.0032, 0, 0.0),
-          Clump(15, 1.45, 0.07, 0.42, 0.0034, 1, 0.05), Clump(19, 0.85, 0.12, 0.65, 0.0028, 0, 0.35),
-          Clump(12, 1.15, 0.06, 0.60, 0.0042, 2, 0.12), Clump(20, 0.75, 0.10, 0.85, 0.0030, 0, 0.08))
+CLUMPS = (Clump(12, 1.0, 0.09, 0.42, 0.0043, 0, 0.0), Clump(15, 0.62, 0.11, 0.62, 0.0045, 0, 0.0),
+          Clump(11, 1.45, 0.07, 0.36, 0.0047, 1, 0.05), Clump(13, 0.85, 0.12, 0.55, 0.0041, 0, 0.35),
+          Clump(9, 1.15, 0.06, 0.50, 0.0055, 2, 0.12), Clump(14, 0.75, 0.10, 0.70, 0.0043, 0, 0.08))
 
 
 def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, spread: float | None = None) -> MeshBuf:
-    """Bent blades from one spot (4 pieces, the last to a point), some of them dry, now and then a stalk with a seed
+    """Bent blades from one spot (3 pieces, the last to a point), some of them dry, now and then a stalk with a seed
     head; ``CLUMPS`` by the seed: short and thick, tall, lying over, half dry."""
     C = CLUMPS[(seed - 1) % len(CLUMPS)]
     rng = np.random.default_rng(5000 + seed)
     b = MeshBuf()
     n = C.blades if blades is None else blades
-    ts = np.array((0.0, 0.3, 0.6, 0.85, 1.0))
+    ts = np.array((0.0, 0.38, 0.74, 1.0))
     st = C.stalks if blades is None else 0
     m = n + st
     stalk = np.arange(m) >= n
@@ -704,15 +707,15 @@ def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, 
     side = np.column_stack([-np.sin(az + twist), np.cos(az + twist), np.zeros(m)])
     c = np.column_stack([foot, np.zeros(m)])[:, None] + out[:, None] * (h * lean)[:, None, None] * (ts ** 2)[None, :, None] \
         + np.array((0, 0, 1.0)) * (h[:, None] * (ts - 0.42 * np.minimum(lean, 1.1)[:, None] * ts ** 2.2))[:, :, None]
-    ww = w[:, None] * np.array((0.8, 1.0, 0.82, 0.45, 0.05))[None]
+    ww = w[:, None] * np.array((0.85, 1.0, 0.68, 0.05))[None]
     V = np.stack([c - side[:, None] * ww[:, :, None], c + side[:, None] * ww[:, :, None]], 2)
-    F = np.array([(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(4)])
-    F = (F[None] + (np.arange(m) * 10)[:, None, None]).reshape(-1, 4)
-    b.add(V.reshape(-1, 3), F, "grass_blade", np.repeat(u, 4))
+    F = np.array([(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(3)])
+    F = (F[None] + (np.arange(m) * 8)[:, None, None]).reshape(-1, 4)
+    b.add(V.reshape(-1, 3), F, "grass_blade", np.repeat(u, 3))
     for j in np.flatnonzero(stalk):                         # the seed head: small grains up the stalk's end
-        g = 14
+        g = 11
         t = np.linspace(0.0, 1.0, g)
-        p = c[j, 3] + (c[j, 4] - c[j, 3]) * t[:, None] * 1.25
+        p = c[j, 2] + (c[j, 3] - c[j, 2]) * (0.35 + 0.65 * t[:, None] * 1.25)
         a = np.arange(g) * 2.4
         o = np.column_stack([np.cos(a), np.sin(a), np.full(g, 1.1)]) * (0.013 * (1.15 - t))[:, None]
         s = np.column_stack([-np.sin(a), np.cos(a), np.zeros(g)]) * 0.0022
