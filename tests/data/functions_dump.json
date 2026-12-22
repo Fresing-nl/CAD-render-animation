@@ -6881,6 +6881,32 @@
 "short": "From a spreader"
 },
 {
+"id": "lifting.wrap_across",
+"title": "One sling under a part, its two ends on two padeyes of a spreader: a basket across two padeyes, level when both ends pull alike",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap-across",
+"tour": [
+"lifting_wrap_across"
+],
+"pccheck": [
+"lifting.wrap_across"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Two padeyes"
+},
+{
 "id": "lifting.own_gear",
 "title": "Make lifting gear: your own spreader, frame or yoke from its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
 "family": "lifting",

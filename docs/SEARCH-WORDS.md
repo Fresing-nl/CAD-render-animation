@@ -88,8 +88,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lift plan, rigging plan, lifting plan, kraan, hijsplan, kran, hebeplan | #lifting |
 | capacity, load chart, swl, wll | #lifting-hook |
 | sling, slings, shackle, shackles, spreader bar | #lifting-rigging |
-| make my own spreader, make my own spreader beam, my own spreader | #lifting-own-gear |
 | beam with slings round it, slings round a part from a spreader, sling round a beam hung from a spreader | #lifting-wrap-spreader |
+| basket across two padeyes, sling under a beam to two padeyes, one sling both ends on a spreader, cradle sling, sling with two ends up | #lifting-wrap-across |
 | new revision, new model version, changed model, reimport | #update-model |
 | undo, back to start | #back-to-cad |
 | centre of gravity, cog, center of gravity | #lifting-cog |
@@ -99,7 +99,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colours, colour code, colour numbers | #scheme-from-ral |
 | several weathers, all weathers, weather variants | #each-weather |
 | first job, beginner, quick job, newcomer | #job-cards |
-| spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, padeye, lifting tool | #lifting-own-gear |
+| spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, make my own spreader, make my own spreader beam, padeye, lifting tool | #lifting-own-gear |
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
 | where used, used where, which lists, which joint moves it, part in lists, find part | #find-in |
 | step sheets, step by step, assembly manual, build instructions, fitting instructions, bill of materials per step, assembly drawing | #assembly-instructions |
