@@ -50,3 +50,4 @@ Something not right? Try it on the card, without changing the project yet.
 - While a try is open, the app's Save, Build & play and most other buttons wait and name the open try.
 - **Ctrl+Z** after Apply opens the try again; once more puts the old value back.
 - One try at a time, on the motion whose card is open.
+
