@@ -3601,9 +3601,6 @@ class FRCableContact(bpy.types.PropertyGroup):
     ratio: FloatProperty(default=0.0)                      # degrees per mm of cable, with its sign
     user: BoolProperty(default=False)                      # added or changed by the user: a new reading keeps it
     note: StringProperty(default="")                       # '' or what the user should know (its own joint, a gap)
-    holds_at: FloatProperty(default=-1.0)                  # prep 0532g: it holds the cable's second end once this
-    #                                                        many metres are paid out (-1: it does not) …
-    holds_point: FloatVectorProperty(size=3)               # … at this place (carrier coordinates)
     let_go_frame: IntProperty(default=-1)                  # task 0082: from this frame on it stays where it was then
     #                                                        (in the seabed's coordinates for a cable into the sea),
     #                                                        whatever its carrier does; -1 = it stays with its carrier
@@ -3627,6 +3624,11 @@ class FRCableContact(bpy.types.PropertyGroup):
         description="The rotate joint of the swivel this sheave sits on (a sheave head that turns about a post). The "
                     "app turns it so the cable leaving the sheave stays in the sheave's plane, live and at Build & "
                     "play. Empty: the sheave keeps the turn its joints give it")
+    # ---- task 0532g: it holds the cable's second end (blender/second_end.py) ----
+    holds_at: FloatProperty(default=-1.0)                  # m paid out from which on it does (-1: it does not) …
+    holds_point: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))    # … at this place (carrier coordinates)
+    holds_pull: FloatProperty(default=0.0)                 # m: the hanging cable's catenary parameter then (its pull at
+    #                                                        the seabed), kept while the end goes down
 
 
 def _sea_end_changed(self, context):
@@ -3862,8 +3864,6 @@ class FRCable(bpy.types.PropertyGroup):
                     "there (seconds). 0 = it stays where it was let go, also when that is above or in the seabed")
     a_let_go_frame: IntProperty(default=-1)                # task 0082: the start stays where it was from this frame on
     b_let_go_frame: IntProperty(default=-1)                # … the end (-1 = it stays with its part)
-    a_off_at: FloatProperty(default=-1.0)                  # prep 0532g: metres paid out when its second end comes off
-    #                                                        the drum or carousel (-1: never)
     # ---- state (written by blender/paths.py) ----
     problem: StringProperty(default="")                    # '' or the warning shown in the panel
     problem_frame: IntProperty(default=0)                  # the first frame it happens at (0 = in the pose shown)
@@ -3929,6 +3929,13 @@ class FRCable(bpy.types.PropertyGroup):
         name="Show where", default=True, update=_tightest_shown,
         description="Shows a ring round the cable where it bends tightest, red when that is tighter than its smallest "
                     "bend. Only while the fold 'Along the cable' is open")
+    # ---- task 0532g: its second end comes off the drum or carousel (blender/second_end.py) ----
+    a_off_at: FloatProperty(default=-1.0)                  # metres paid out when it comes off (-1: never)
+    lower_ahead: BoolProperty(
+        name="Vessel goes on by itself", default=True, update=_cable_changed,
+        description="On: while the held end goes down, the app moves the vessel on just as far as it takes to keep the "
+                    "cable's pull at the seabed as it was – no pile, no cable too short. Off: you do it with a step for "
+                    "the cable speed")
 
 
 # ---------------------------------------------------------------------------

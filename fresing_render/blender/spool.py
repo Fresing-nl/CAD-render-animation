@@ -382,7 +382,7 @@ def payout(scene, sp) -> float:
 # ---------------------------------------------------------------------------
 
 def _off(item, p):
-    """Metres off the spool when ``p`` are paid out: no more once the cable's second end came off (prep 0532g)."""
+    """Metres off the spool when ``p`` are paid out: no more once the cable's second end came off (task 0532g)."""
     from . import second_end
     return second_end.spool_pay(item, p)
 
@@ -975,7 +975,7 @@ def _write_tables(scene, sp, tab=None) -> list[str]:
         j = joints.find(scene, name)
         if j is None:
             continue
-        from . import second_end                        # (prep 0532g: it stands still once the end came off)
+        from . import second_end                        # (task 0532g: it stands still once the end came off)
         off = second_end.off_at(it)
         if off < float(np.max(p)):
             y = np.append(np.asarray(y, dtype=float)[p < off], np.interp(off, p, y))
@@ -1331,7 +1331,7 @@ def _layer_driver(ob, path: str, part, source, A: float, B: float, T: float, W_l
         var.targets[0].data_path = data_path
     e = joints.expression(A, B)
     if W_left > T:
-        e = f"{float(T) + 1.0!r}"               # (prep 0532g: this layer never empties)
+        e = f"{float(T) + 1.0!r}"               # (task 0532g: this layer never empties)
     drv.expression = f"max(h, o, {e} <= {float(T)!r})"
 
 

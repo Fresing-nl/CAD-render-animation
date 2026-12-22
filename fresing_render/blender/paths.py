@@ -388,8 +388,6 @@ def grips_of(scene, item, rel: np.ndarray, slots, scale: float, W: int | None = 
     """Task 0532c: the grips as ``core.paths.solve_frames(grips=)`` takes them – [(k, entry (F, 3), exit (F, 3))] in
     the cable part's coordinates: the cable's middle half a diameter off the standing track's pad faces, along the
     grip's length. ``W``: only the grips before that many wheels (a cable into the sea: up to its hang-off)."""
-    if "sub" in _STATE:                         # (prep 0532g: the end is past every tensioner)
-        return []
     index = {sl.name: i for i, sl in enumerate(slots)}
     out = []
     half_d = 0.5 * float(item.diameter) / scale
@@ -1154,14 +1152,14 @@ def _ends(scene, item, part, geo: dict, keep_user: bool) -> None:
 _CONTACT_FIELDS = ("name", "kind", "part", "part_uid", "carrier", "carrier_uid", "centre", "axis", "radius", "surface",
                    "side", "wrap", "wrap_cad", "wrap_user", "gap", "s", "full", "turns", "joint", "made_joint", "coupled", "ratio",
                    "user", "note", "let_go_frame", "swivel", "grips", "normal", "length", "tracks", "closes", "squeeze",
-                   "squeeze_made", "gap_cad")
+                   "squeeze_made", "gap_cad", "holds_at", "holds_point", "holds_pull")
 _END_FIELDS = tuple(k + f for k in ("a", "b") for f in ("_kind", "_part", "_uid", "_point", "_free_end",
                                                          "_let_go_frame"))
 _ITEM_FIELDS = ("part", "part_uid", "diameter", "cad_diameter", "pitch", "length", "moving", "problem",
-                "problem_frame", "contacts_index") + _END_FIELDS
+                "problem_frame", "contacts_index", "a_off_at") + _END_FIELDS
 GRIPS_WAS = "fr_grips_was"               # task 0532c: the grips' choices while a model update makes the tracks again
 _CUSTOM = ("a_user", "b_user", "a_cad_free", "b_cad_free", "a_cad_point", "b_cad_point", "look_was", WAS,
-           "fr_let_go", REMOVED)
+           "fr_let_go", REMOVED, "fr_second_ahead", "fr_second_early")
 
 
 def _values(group, fields) -> dict:
@@ -1219,6 +1217,8 @@ def _write_contact(c, d: dict, memo: dict) -> None:
         c.note = d.get("note", "") or ""
         c.swivel = d.get("swivel", "") or ""                    # (task 0137: kept through every rewrite)
         c.let_go_frame = int(d.get("let_go_frame", -1))
+        c.holds_at, c.holds_pull = float(d.get("holds_at", -1.0)), float(d.get("holds_pull", 0.0))    # (task 0532g)
+        c.holds_point = tuple(_at(inv, d["holds_point"])) if c.holds_at >= 0.0 else (0.0, 0.0, 0.0)
         if d["kind"] == "GRIP":                                 # (task 0532c: a tensioner's grip)
             c.normal = tuple(_unit(inv[:3, :3] @ np.asarray(d["normal"], dtype=float)))
             c.length = float(d["length"])
@@ -1238,6 +1238,8 @@ def _row_of(c, memo: dict) -> dict:
             "turns": bool(c.turns),
             "joint": c.joint, "made": bool(c.made_joint), "coupled": bool(c.coupled), "user": bool(c.user),
             "note": c.note, "swivel": c.swivel, "let_go_frame": int(c.let_go_frame),
+            "holds_at": float(c.holds_at), "holds_pull": float(c.holds_pull),
+            "holds_point": _at(m, np.array(c.holds_point, dtype=float)),
             "normal": _unit(m[:3, :3] @ np.array(c.normal, dtype=float)) if c.kind == "GRIP" else np.zeros(3),
             "length": float(c.length), "tracks": c.tracks, "closes": c.closes, "squeeze": c.squeeze,
             "squeeze_made": bool(c.squeeze_made), "gap_cad": float(c.gap_cad), "grips": bool(c.grips)}
@@ -1337,6 +1339,7 @@ def _merge(scene, item, geo: dict, keep_removed: bool = False) -> list:
             d = rows[k]
             d["turns"] = bool(c.turns)
             d["swivel"], d["let_go_frame"] = c.swivel, int(c.let_go_frame)       # (task 0137)
+            d.update({key: row[key] for key in ("holds_at", "holds_pull", "holds_point")})     # (task 0532g)
             if c.joint and joints.find(scene, c.joint) is not None and d["kind"] in TURNING:
                 d["joint"], d["made"], d["coupled"] = c.joint, bool(c.made_joint), bool(c.coupled)
         elif c.made_joint and c.joint:
@@ -2886,9 +2889,9 @@ def _solve_parts(scene, item, rel: np.ndarray, _slots=None, known: bool = True, 
                                   starts)
     else:
         starts = point(a_slot, item.a_point)
-    if item.a_kind == "SPOOL" and let_go and _held_start(item):     # (prep 0532g: the quadrant holds the second end)
+    if item.a_kind == "SPOOL" and _held_start(item):                # (task 0532g: the quadrant holds the second end)
         from . import second_end
-        starts = second_end.starts(item, w_slots, rel, _slots, scene, starts, point)
+        starts = second_end.starts(item, w_slots, rel, _slots, scene, starts, point, first, let_go)
     if let_go and _let_goes(item):              # ends and contacts let go stay where they were (task 0082)
         values = {"a": starts}
         for k, i in enumerate(_wheel_indices(item)):
@@ -2897,7 +2900,7 @@ def _solve_parts(scene, item, rel: np.ndarray, _slots=None, known: bool = True, 
         for k, i in enumerate(_wheel_indices(item)):
             centres[:, k], axes[:, k] = values[str(i)][:, :3], values[str(i)][:, 3:]
     on0 = item.a_kind == "WHEEL" and W > 0
-    if let_go:                                  # (prep 0532g: a quadrant beside the line is not on the cable yet)
+    if let_go:                                  # (task 0532g: a quadrant beside the line is not on the cable yet)
         from . import second_end
         second_end.set_aside(item, wheels, centres, axes, radii, sides, scale)
     wraps0 = None
@@ -2930,7 +2933,7 @@ def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, firs
     if item.b_kind == "SEA":
         from . import paths_sea as _sea
         from . import second_end
-        if let_go and not math.isinf(second_end.off_at(item)):       # (prep 0532g: a cable with a second end)
+        if let_go and not math.isinf(second_end.off_at(item)):       # (task 0532g: a cable with a second end)
             res = second_end.solve(scene, item, rel, slots, (starts, centres, axes, radii, sides, on0, wraps0, scale),
                                    first)
         else:
@@ -2961,7 +2964,7 @@ def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, firs
 def start_ease(scene, item, rel: np.ndarray, slots, scale: float) -> tuple:
     """(dirs (F, 3), radius (F,)) where the cable starts on a spool: the free span eases off the wound rope (task 0409,
     ``spool.start_ease``); else (None, None) – it starts at a point and has no direction of its own there."""
-    if item.a_kind != "SPOOL" or "sub" in _STATE:
+    if item.a_kind != "SPOOL":
         return None, None
     from . import spool as _spool
     return _spool.start_ease(scene, item, rel, slots, scale)
@@ -3054,7 +3057,11 @@ def _note(scene, item, res: dict, first) -> list[str]:
     def frame(k):
         return 0 if first is None else first + int(k)
 
-    if (~ok & vis).any():
+    from . import second_end
+    above = second_end.above_words(item, res, vis)          # (task 0532g: a quadrant higher than the chute before it)
+    if above is not None:
+        found.append((f"{above[0]} {when(above[1])}", frame(above[1])))
+    if (~ok & vis).any() and above is None:
         k = int(np.argmax(~ok & vis))
         bad = int(res["bad"][k])
         what = f"cannot go round '{wheels[bad].name}'" if 0 <= bad < len(wheels) else "has no path"
@@ -3074,6 +3081,8 @@ def _note(scene, item, res: dict, first) -> list[str]:
             if c.wrap_cad < 0.0:
                 continue
             wide = (wrap[:, i] > float(c.wrap_cad) + LOOP) & ~off[:, i]
+            if above is not None:
+                wide &= ~np.asarray(res["above"], bool)[rows]
             if wide.any():
                 k = int(rows[int(np.argmax(wide))])
                 at = "" if first is None else f" at frame {first + k}"
@@ -3104,6 +3113,8 @@ def _note(scene, item, res: dict, first) -> list[str]:
     if res.get("sea") is not None:              # only where the cable is shown; a hang-off let go lies (task 0125)
         from . import paths_sea as _sea
         sea_notes = _sea._notes(item, res["sea"], ok & vis, _laid_down(scene, item, res["sea"], first, len(ok)))
+    for words, k in second_end.words_of(scene, item, res, first, ok & vis):       # (task 0532g)
+        found.append((f"{words} {when(k)}", frame(k)))
     for k, words in sea_notes:                  # the cable into the sea (task 0081)
         found.append((f"{words} {when(k)}", frame(k)))
     if along is not None and along["also"] is not None:     # (owner's answer 7: one line, in order along the cable)
@@ -3205,7 +3216,11 @@ def _rebuild(scene, item) -> list[str]:
         _wheels_, slots, _w, _a, _b = _inputs_of(item)
         stored = _stored_places(scene, item, slots) if _baked(scene) else None
         if stored is not None:
-            return _draw(scene, item, stored[0], stored[1])
+            rel = stored[0]
+            if item.b_kind == "SEA":
+                from . import second_end
+                rel = second_end.rebuilt(scene, item, rel, slots, stored[1])       # (task 0532g)
+            return _draw(scene, item, rel, stored[1])
         if not _baked(scene):
             _drop_places(scene, item)
         rel = _tight_now(scene, item, _rel_now(item, slots), slots)      # (the winch keeps it tight, task 0082)
@@ -3239,12 +3254,16 @@ def _held_start(item) -> bool:
 def _let_goes(item) -> list:
     """[(which, frame)]: the ends ("a", "b") and contacts (their index, as text) let go, and from which frame."""
     out = []
-    if item.a_let_go_frame >= 0 and (item.a_kind != "SPOOL" or _held_start(item)):
+    from . import second_end
+    held = _held_start(item)
+    holder = second_end.holder_index(item) if held else -1
+    if item.a_let_go_frame >= 0 and (item.a_kind != "SPOOL" or (held and second_end.let_go_frame(item) >= 0)):
         out.append(("a", int(item.a_let_go_frame)))
     if item.b_let_go_frame >= 0 and item.b_kind != "SEA":
         out.append(("b", int(item.b_let_go_frame)))
     for i, c in enumerate(item.contacts):
-        if c.let_go_frame >= 0 and c.kind in SHAPING:
+        if c.let_go_frame >= 0 and c.kind in SHAPING and (i != holder or item.a_let_go_frame < 0 or
+                                                          second_end.let_go_frame(item) >= 0):
             out.append((str(i), int(c.let_go_frame)))
     return out
 
@@ -3374,8 +3393,8 @@ def _lay_down(scene, item, rel1, slots, f0: int):
             freed = float(end["length"][0]) - keep - span0 - extra0       # (beyond what lay on the seabed)
             return True, float(end["excess"][0]) - extra0 - LAY_BIGHT * max(freed, 0.0)
 
-        good, more = piles(0.0)
         lo, hi = 0.0, None                      # slid this far it still piles up / it no longer does
+        good, more = piles(0.0)
         d = 0.0
         for _round in range(LAY_ROUNDS if good else 0):
             if more <= 1e-4:
@@ -3402,16 +3421,16 @@ def _lay_down(scene, item, rel1, slots, f0: int):
     return [float(slide[0]), float(slide[1]), float(slide[2]), keep, span0, extra0]
 
 
-def let_go_keep(scene, item, h: int, idx, first) -> dict:
+def let_go_keep(scene, item, h: int, idx, first, gone: int = 0) -> dict:
     """For the moments ``idx`` that hang a sea cable from wheel ``h`` (task 0248): what of the cable on the seabed stays
     where it lay when that wheel was let go – ``keep`` (len(idx),) the metres from its end S that lay straight then,
     ``frozen_span`` / ``frozen_extra`` the span and extra length of the bight it lay in next to the touch-down then
     (NaN / 0: none) – for ``core.catenary.bight``. NaN before the let-go, for a wheel not let go, or when nothing is
-    stored."""
+    stored. ``gone``: that many wheels are off the cable, h counts from the one after them (task 0532g)."""
     idx = np.asarray(idx, dtype=np.int64)
     out = {"keep": np.full(len(idx), np.nan), "frozen_span": np.full(len(idx), np.nan),
            "frozen_extra": np.zeros(len(idx))}
-    wi = _wheel_indices(item)[_STATE.get("sub", 0):]
+    wi = _wheel_indices(item)[gone:]
     if not 0 <= int(h) < len(wi):
         return out
     f0 = int(item.contacts[wi[int(h)]].let_go_frame)
@@ -3704,7 +3723,9 @@ def let_go(scene, item, which, frame=None) -> None:
     stored (Build reads it again): from the frames of a built animation, or the pose shown at the frame shown. A
     frame of an animation not built yet only sets the frame – its place is read when the animation is built (the
     pose shown is not that frame's). Raises PathError when it cannot be let go."""
+    from . import second_end
     w = _which_of(item, which)
+    group = second_end.together(item, w)        # (task 0532g: a held second end and its wheel)
     name = index_of(scene, item)
     frame = int(scene.frame_current if frame is None else frame)
     _wheels_, slots, _w, _a, _b = _inputs_of(item)
@@ -3713,17 +3734,21 @@ def let_go(scene, item, which, frame=None) -> None:
         (stored is not None and stored[1] <= frame < stored[1] + len(stored[0]))
     rel1 = _rel_at(scene, item, slots, frame) if known else None
     item = _cable(scene, name)
-    _set_let_go_frame(item, w, frame)
+    if len(group) > 1:
+        second_end.let_go(scene, item, rel1, slots, frame, stored is not None)
+    for w in group:
+        _set_let_go_frame(item, w, frame)
     if rel1 is not None:
         sea = _hold_frame(item, rel1, slots) is not None
-        _store_let_go(item, w, frame, sea, _places_now(scene, item, rel1, slots)[w])
+        places = _places_now(scene, item, rel1, slots)
+        for w in group:
+            _store_let_go(item, w, frame, sea, places[w])
         if sea:
             _store_lay(item, frame, _lay_down(scene, item, rel1, slots, frame))
     else:
         got = _stored_let_go(item)
-        if w in got:
-            del got[w]
-            item[LET_GO] = json.dumps(got)
+        if any(w in got for w in group):
+            item[LET_GO] = json.dumps({k: v for k, v in got.items() if k not in group})
         _store_lay(item, frame, None)
     changed(scene, item)
 
@@ -3736,11 +3761,13 @@ def hold(scene, item, which) -> None:
     if let_go_frame(item, w) < 0:
         return
     f0 = let_go_frame(item, w)
-    _set_let_go_frame(item, w, -1)
+    from . import second_end
+    group = second_end.together(item, w)        # (task 0532g: a held second end and its wheel)
+    for w in group:
+        _set_let_go_frame(item, w, -1)
     got = _stored_let_go(item)
-    if w in got:
-        del got[w]
-        item[LET_GO] = json.dumps(got)
+    if any(w in got for w in group):
+        item[LET_GO] = json.dumps({k: v for k, v in got.items() if k not in group})
     if f0 not in {f for _w, f in _let_goes(item)}:
         _store_lay(item, f0, None)
     changed(scene, item)
@@ -3947,6 +3974,9 @@ def ramp_steps(v, hang, n: int) -> np.ndarray:
 def _tight_now(scene, item, rel, slots) -> np.ndarray:
     """The pose shown (``rel``: K, 4, 4): the speed joint set where it keeps the cable tight, when that is more
     than ``TIGHT_TOL`` from where it is. Returns the slots as they are then."""
+    if item.b_kind == "SEA":                    # (task 0532g: the vessel goes on while a held end goes down)
+        from . import second_end
+        rel = second_end.carry_now(scene, item, rel, slots)
     if not item.keep_tight or _baked(scene):
         return rel
     got, v = _tighten(scene, item, rel[None], slots, None)
@@ -5267,11 +5297,15 @@ def _bake_steps(scene, notes: list):
     tight = [n for n in its if _cable(scene, n).keep_tight and _tight_joint(scene, _cable(scene, n))[0] is not None]
     written: dict = {}                          # joint name -> (the values written, those the pass above saw)
     again = None
-    order = tight + [n for n in its if n not in tight]
+    from . import second_end
+    lead = second_end.carrier(scene)            # (task 0532g: its held end carries the seabed: before the others in it)
+    lead = index_of(scene, lead) if lead is not None else -1
+    order = [n for n in its if n == lead] + [n for n in tight if n != lead] + \
+        [n for n in its if n not in tight and n != lead]
     yield 0.0
     for done, n in enumerate(order):
         it = _cable(scene, n)
-        if again is None and n not in tight:
+        if again is None and n not in tight and (n != lead or not tight):
             again = _after_tight(scene, its, tight, can, written, first, frames, mats)
             if again:
                 mats = {**mats, **again[0]}
@@ -5308,6 +5342,8 @@ def _bake_steps(scene, notes: list):
                         else:
                             break
             it = _cable(scene, n)
+        if it.b_kind == "SEA":                  # (task 0532g: how far the vessel goes on while a held end goes down)
+            rel = second_end.at_build(scene, it, rel, slots, first, mats, notes)
         if _let_goes(it):
             _refresh_let_go(scene, it, rel, slots, first)
         moving = len(rel) > 1

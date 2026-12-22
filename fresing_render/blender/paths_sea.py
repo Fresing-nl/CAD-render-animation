@@ -291,6 +291,7 @@ def sync_bed(scene) -> None:
     """The empty "FR seabed motion" for the scene's sea cables: at the waterline, moved aft by the payout or by the
     vessel speed x time (the first cable with a sea end decides the lay direction and the speed); the seabed of the
     Sea surroundings follows it. Nothing without a sea end."""
+    from . import second_end
     sea = [it for it in sea_cables(scene) if it.enabled]
     ob = bed(scene, create=bool(sea))
     if ob is None:
@@ -298,6 +299,9 @@ def sync_bed(scene) -> None:
     z = waterline(scene)
     if abs(ob.location.z - z) > 1e-7:
         ob.location.z = z
+    if not any(second_end.carries(scene, it) for it in sea) and (ob.delta_location[0] or ob.delta_location[1]) and \
+            not second_end._curves(ob):
+        ob.delta_location = (0.0, 0.0, 0.0)     # (task 0532g: no held end carries the seabed any more)
     if not sea:
         _keys_off(ob, keep=False)
         _undrive(ob)
@@ -396,17 +400,18 @@ class _Arrive:
     the solver's points (part coordinates) and the wheel in the seabed's coordinates (metres)."""
 
     def __init__(self, scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale, counts=None,
-                 last: int = -1):
+                 last: int = -1, gone: int = 0, held: bool = False):
         paths = _paths()
+        self.gone = gone                        # (task 0532g: the wheels before the one that holds the cable's end)
         roles = _roles(slots)
         F, W = rel.shape[0], len(radii)
         self.F, self.W, self.scale = F, W, scale
         self.bed = rel[:, roles["sea_bed"]]
         self.inv = np.linalg.inv(self.bed)
         self.pay = _pay_of(scene, item, rel, roles)
-        if "sub" in paths._STATE:               # (prep 0532g: held by the quadrant – its length stays what it is)
+        if held:                                # (held by the quadrant – its length stays what it is)
             self.pay = np.full(F, float(item.a_off_at))
-        wheels = paths._wheels(item)[paths._STATE.get("sub", 0):]
+        wheels = paths._wheels(item)[gone:]
         c_last = wheels[last]                   # (the hang-off: the last wheel, or one before it, task 0082)
         self.wmax = _wrap_max(item, c_last)
         n = axes[:, -1]
@@ -416,8 +421,11 @@ class _Arrive:
         e = _away(down, lay, n)
         td = centres[:, -1] + radii[-1] * sd * np.cross(e, n)          # where the wheel's tangent points down
         ends = td + e * max(float(radii[-1]), 1e-3)
-        s_dir, s_rad = paths.start_ease(scene, item, rel, slots, scale)     # (task 0409: eased into the grooves)
-        grips = paths.grips_of(scene, item, rel, slots, scale, W=W) or None   # (task 0532c: its tensioners)
+        self.is_held = held
+        s_dir, s_rad = (None, None) if held else \
+            paths.start_ease(scene, item, rel, slots, scale)                  # (task 0409: eased into the grooves)
+        grips = None if held else \
+            paths.grips_of(scene, item, rel, slots, scale, W=W) or None       # (task 0532c: its tensioners)
         if counts is None:
             res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, held=True, wraps0=wraps0,
                                  ease=paths.EASE, start_dir=s_dir, start_radius=s_rad, grips=grips)
@@ -426,7 +434,7 @@ class _Arrive:
             widest[-1] = max(float(widest[-1]), self.wmax)
             # every wheel may come to hang the cable (task 0082): points enough for the wrap it may have then, so a
             # pose shown live is drawn as finely as along a built animation
-            ws = paths._wheels(item)[paths._STATE.get("sub", 0):][:W]
+            ws = paths._wheels(item)[gone:][:W]
             widest[:len(ws)] = np.maximum(widest[:len(ws)], [_wrap_max(item, c) for c in ws])
             counts = paths._counts(np.asarray(radii) * scale, widest)
         res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, counts=counts, held=True,
@@ -484,19 +492,19 @@ def _down_point(centre, axis, radius: float, side: float, down, lay=None) -> np.
     return centre + radius * side * np.cross(e, axis)
 
 
-def _sub_arrive(scene, item, rel, slots, parts, idx, h: int, counts) -> _Arrive:
+def _sub_arrive(scene, item, rel, slots, parts, idx, h: int, counts, gone: int = 0, held: bool = False) -> _Arrive:
     """The path up to wheel ``h`` (the wheels after it left out) for the moments ``idx``."""
     starts, centres, axes, radii, sides, on0, wraps0, scale = parts
     return _Arrive(scene, item, rel[idx], slots, starts[idx], centres[idx][:, :h + 1], axes[idx][:, :h + 1],
                    radii[:h + 1], sides[:h + 1], on0, None if wraps0 is None else list(wraps0)[:h + 1], scale,
-                   counts=list(counts)[:h + 1], last=h)
+                   counts=list(counts)[:h + 1], last=h, gone=gone, held=held)
 
 
-def _landing(scene, item, h: int, idx, first):
+def _landing(scene, item, h: int, idx, first, gone: int = 0):
     """(len(idx),) bool: the moments whose free bend may come onto the seabed in a bend (task 0408) – not once wheel h
     was let go (from its let-go frame on it settles onto the seabed and the cable lies down from it, task 0248)."""
     paths = _paths()
-    wi = paths._wheel_indices(item)[paths._STATE.get("sub", 0):]
+    wi = paths._wheel_indices(item)[gone:]
     out = np.ones(len(idx), dtype=bool)
     if not 0 <= int(h) < len(wi):
         return out
@@ -507,14 +515,14 @@ def _landing(scene, item, h: int, idx, first):
     return frames < f0
 
 
-def _settled_bend(scene, item, h: int, idx, first) -> np.ndarray:
+def _settled_bend(scene, item, h: int, idx, first, gone: int = 0) -> np.ndarray:
     """(len(idx),) m: how tightly the bottom of the hang may bend at each moment (``core.catenary.hang``'s ``a_min``,
     task 0491) – none until wheel h is let go, then the cable's smallest bend (``min_bend``) eased in as it settles
     (the same share as the settle: no jump). Before, the let-go cable's hang bent onto the seabed at a radius of a few
     cm (the catenary's own a) and, once the sheave lay on the seabed, folded into a hook."""
     paths = _paths()
     out = np.zeros(len(idx))
-    wi = paths._wheel_indices(item)[paths._STATE.get("sub", 0):]
+    wi = paths._wheel_indices(item)[gone:]
     if not 0 <= int(h) < len(wi):
         return out
     f0 = int(item.contacts[wi[int(h)]].let_go_frame)
@@ -567,10 +575,10 @@ def _current_kw(scene, item) -> dict:
 
 def _hang_of(scene, item, a, idx, h: int, prev, F: int, first=None):
     """``core.catenary.hang_off`` for the moments ``idx`` hanging from wheel ``h`` (``a``: their _Arrive)."""
-    W = len(_paths()._wheels(item))
+    W = len(_paths()._wheels(item)) - a.gone
     L0 = float(item.sea_mark) + a.pay - a.s_arrive
-    land = _landing(scene, item, h, idx, first)
-    r_min = _settled_bend(scene, item, h, idx, first)
+    land = _landing(scene, item, h, idx, first, a.gone)
+    r_min = _settled_bend(scene, item, h, idx, first, a.gone)
     ck = _current_kw(scene, item)               # (task 0403: in a current; {} = still water, as before)
     if F > 1:
         # along an animation each moment keeps to the answer of the one before, never to the last Build's (task 0160:
@@ -586,6 +594,94 @@ def _hang_of(scene, item, a, idx, h: int, prev, F: int, first=None):
     return C.hang_off(a.centre, a.axis, a.radius, a.side, a.arrive, a.wmax, np.array(item.sea_start, dtype=float),
                       np.array(item.sea_dir, dtype=float), bottom_z(scene, item), L0, psi0=psi0, r_min=r_min,
                       land=land, turn_r=min_bend(item), **ck)
+
+
+def _second_end():
+    from . import second_end
+    return second_end
+
+
+SAG_ROUNDS = 6                          # the hanging piece before the last wheel and the hang after it: at most so many
+SAG_TOL = 0.0005                        # m … or until the point where it arrives moves less than this
+
+
+def _sagged(scene, item, a, idx, h: int, wheels, hr: dict, prev, F: int, first) -> tuple:
+    """(_Arrive, its hang) with the piece between wheel h - 1 and the last wheel h hanging, not straight (task 0532g,
+    ``core.second_end.span``): a quadrant coming up under the cable then lifts it from where it hangs – a straight would
+    arrive on it steeper and take the cable up to 0.3 m too late, in one frame. Moments that have no such piece (wheel h
+    stands aside, wheel h - 1 is not touched) stay as they are."""
+    from ..core import second_end as E
+    centres, axes, radii, sides, scale = wheels
+    res = a.res
+    apart = np.linalg.norm(centres[idx, h] - centres[idx, h - 1], axis=1) > 1e-9     # (else set aside: not there yet)
+    sel = np.flatnonzero(res["ok"] & ~res["lifted"][:, h] & ~res["lifted"][:, h - 1] & apart)
+    if not len(sel):
+        return a, hr
+    b = a.take(sel)
+    at = np.asarray(idx)[sel]
+    c1, k1 = _apply(b.inv, centres[at, h - 1]), _turn(b.inv, axes[at, h - 1]) * float(sides[h - 1])
+    k2, r1 = b.axis * b.side, float(radii[h - 1]) * scale
+    i1, n1 = int(res["first"][h - 1]), int(res["counts"][h - 1])
+    came = _apply(b.inv, b.res["points"][:, i1])                       # where the cable arrives on wheel h - 1
+    w_max = _wrap_max(item, _paths()._wheels(item)[a.gone:][h - 1])
+    rho = came - c1
+    t1 = _unit(np.cross(k1, rho))
+    was = b.res["wrap"][:, h - 1]
+    got = {"wrap": was}
+
+    def leave(d):                               # where it leaves wheel h - 1 along d, at most at that wheel's end
+        w = C._wrap_of(d, k1, t1)
+        w = was + (w - was + math.pi) % (2.0 * math.pi) - math.pi        # (the turn next to the straight's)
+        got["wrap"] = np.clip(w, 0.0, max(w_max, float(was.max())))
+        return C.wheel_point(c1, k1, r1, 1.0, came, got["wrap"])[0]
+
+    bottom = bottom_z(scene, item)
+    straight, s_straight = b.arrive.copy(), b.s_arrive.copy()
+    h2 = _take_hung(hr, sel, len(idx))
+    sp = None
+    for _ in range(SAG_ROUNDS):
+        touches = (h2["kind"] == C.NORMAL) | (h2["kind"] == C.PILED)
+        z0 = np.where(touches, bottom - h2["a"],
+                      np.asarray(h2["T"])[:, 2] - h2["a"] / np.maximum(np.cos(h2["angle"]), 1e-6))
+        sp = E.span(c1, k1, r1, b.centre, k2, b.radius, z0, leave)
+        good = sp["ok"] & np.isfinite(sp["P2"]).all(axis=1)
+        arrive = np.where(good[:, None], sp["P2"], straight)
+        s1 = b.res["s"][:, i1] * scale + r1 * got["wrap"]
+        far = float(np.linalg.norm(arrive - b.arrive, axis=1).max())
+        b.arrive, b.s_arrive = arrive, np.where(good, s1 + sp["length"], s_straight)
+        h2 = _hang_of(scene, item, b, at, h, prev, F, first)
+        if far < SAG_TOL:
+            break
+    # what is drawn: the arc on wheel h - 1 up to where the cable leaves it now, and the hanging piece
+    out = a.take(np.arange(a.F))
+    res = out.res = dict(out.res)
+    for key in ("points", "s", "wrap"):
+        res[key] = np.array(res[key])
+    g = np.flatnonzero(good)
+    if len(g):
+        on, bed = sel[g], b.bed[g]
+        t = np.linspace(0.0, 1.0, n1)
+        wrap = got["wrap"][g]
+        arc = np.stack([C.wheel_point(c1[g], k1[g], r1, 1.0, came[g], wrap * x)[0] for x in t], axis=1)
+        s0 = res["s"][on, i1] * scale
+        res["points"][on, i1:i1 + n1] = _apply_n(bed, arc)
+        res["s"][on, i1:i1 + n1] = (s0[:, None] + r1 * wrap[:, None] * t) / scale
+        res["wrap"][on, h - 1] = wrap
+        n = int(out.i0) - (i1 + n1)
+        if n > 0:
+            t = np.arange(1, n + 1) / (n + 1.0)
+            one = {k: v[g] for k, v in sp.items()}
+            res["points"][on, i1 + n1:out.i0] = _apply_n(bed, E.span_points(one, t))
+            res["s"][on, i1 + n1:out.i0] = ((s0 + r1 * wrap)[:, None] + one["length"][:, None] * t) / scale
+    out.arrive[sel], out.s_arrive[sel] = b.arrive, b.s_arrive
+    hr = {k: (np.array(v) if isinstance(v, np.ndarray) else v) for k, v in hr.items()}
+    for k, v in h2.items():
+        if isinstance(v, np.ndarray) and v.shape[:1] == (len(sel),) and isinstance(hr.get(k), np.ndarray) and \
+                hr[k].shape[:1] == (len(idx),):
+            if hr[k].dtype != v.dtype:
+                hr[k] = hr[k].astype(np.result_type(hr[k], v))
+            hr[k][sel] = v
+    return out, hr
 
 
 def _take_hung(hr: dict, sel, n: int) -> dict:
@@ -616,9 +712,12 @@ def _hang_offs(scene, item, rel, slots, parts, ar, prev=None, first=None) -> tup
         if not len(idx):
             break
         if h not in got:
-            got[h] = (idx, _sub_arrive(scene, item, rel, slots, parts, idx, h, ar.counts))
+            got[h] = (idx, _sub_arrive(scene, item, rel, slots, parts, idx, h, ar.counts, ar.gone, ar.is_held))
         a = got[h][1]
         hung[h] = _hang_of(scene, item, a, idx, h, prev, F, first)
+        if h == W - 1 and h > 0 and _second_end().sags(item):
+            a, hung[h] = _sagged(scene, item, a, idx, h, (centres, axes, radii, sides, _scale), hung[h], prev, F, first)
+            got[h] = (idx, a)
         if h == 0:
             break
         lifted = a.res["lifted"][:, h] & a.res["ok"]
@@ -650,7 +749,7 @@ def _hang_offs(scene, item, rel, slots, parts, ar, prev=None, first=None) -> tup
         h = int(h)
         want = np.flatnonzero(hang == h)
         if h not in got:
-            a = _sub_arrive(scene, item, rel, slots, parts, want, h, ar.counts)
+            a = _sub_arrive(scene, item, rel, slots, parts, want, h, ar.counts, ar.gone, ar.is_held)
             hr = _hang_of(scene, item, a, want, h, prev, F, first)
         else:
             idx, a = got[h]
@@ -721,7 +820,8 @@ _SEA_KEYS = ("kind", "psi", "a", "layback", "angle", "laid", "suspended", "exces
              "cur", "lean", "lean_side", "td_moved", "fleet", "share")    # (task 0403: in a current)
 
 
-def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale, first=None) -> dict:
+def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale, first=None,
+          gone: int = 0, held: bool = False) -> dict:
     """The cable's shape at F moments with its end in the sea: ``core.paths.solve_frames``' result (points in the
     cable part's coordinates) with the hang-off wheel's arc ending where the cable leaves it, the catenary and the
     part on the seabed after it; plus ``sea`` (the numbers per moment, "hang": the wheel it hangs from),
@@ -729,7 +829,11 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
 
     Every moment has the same points: a moment that hangs from an earlier wheel puts the points of the wheels it has
     left on its catenary. ``first``: the frame of moment 0 (None: the pose shown) – a moment after its hang-off wheel
-    was let go keeps the cable that lay on the seabed then where it lay (task 0248, ``core.catenary.bight``)."""
+    was let go keeps the cable that lay on the seabed then where it lay (task 0248, ``core.catenary.bight``).
+
+    ``gone`` / ``held`` (task 0532g): the cable's first ``gone`` wheels are off it (``radii`` … hold the others only) and
+    its second end is held by the first one left: its length is the one it had when that end came off its spool. The
+    numbers of the wheels in the result count from the first one left."""
     F = rel.shape[0]
     W = len(radii)
     if not W:
@@ -739,15 +843,17 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
                            for f in range(F)}
         return res
     parts = (starts, centres, axes, radii, sides, on0, wraps0, scale)
-    ar = _Arrive(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale)
-    prev = None if "sub" in _paths()._STATE else _STATE["sea"].get(_paths()._k(scene, item))
+    ar = _Arrive(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale, gone=gone, held=held)
+    prev = _STATE["sea"].get(_paths()._k(scene, item))
+    if gone and prev is not None:
+        prev = {**prev, "hang": np.asarray(prev["hang"]) - gone}
     hang, groups = _hang_offs(scene, item, rel, slots, parts, ar, prev, first)
     counts = np.asarray(ar.counts, dtype=np.int64)
     hung = {hh: g[2] for hh, g in groups.items()}
     r_min = min_bend(item)
     for hh, (idx, _a, hr) in groups.items():            # what the bight on the seabed must keep to (task 0248)
         hr.update(r_min=np.full(len(idx), r_min))
-        hr.update(_paths().let_go_keep(scene, item, hh, idx, first))
+        hr.update(_paths().let_go_keep(scene, item, hh, idx, first, gone))
         hr["bight"] = C.bight(hr)
     # how many points the hanging part needs (one count for all moments)
     good = np.concatenate([hr["a"][(hr["kind"] == C.NORMAL) | (hr["kind"] == C.LIFTED)] for hr in hung.values()])
@@ -766,6 +872,12 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
     reach += max(float(np.max(hr.get("turn_len", np.zeros(1)), initial=0.0)) for hr in hung.values())
     gap = max(float(getattr(item, "diameter", 0.0) or 0.0) * SPREAD, SPREAD_MIN)
     n_laid = laid_points(float(piles.max()), float(turns.max(initial=0.0))) if len(piles) else N_LAID
+    onto = max((float(np.max(hr["turn_len"] * (hr["turn_phi"] > ONTO_TURN), initial=0.0)) for hr in hung.values()
+                if "turn_len" in hr), default=0.0)
+    if onto > 0.0:          # (task 0532g: that arc needs points too where nothing piles up – drawn with 2, a quadrant let
+        #                     go beside the lay line lay 2 cm short and 13 cm beside where its pose showed it)
+        n_laid = max(n_laid, laid_points(onto, max(float(np.max(hr["turn_phi"], initial=0.0))
+                                                   for hr in hung.values() if "turn_phi" in hr)))
     # (task 0408: the whole free bend – onto the seabed too: down, level, along it)
     n_bend = bend_points(max(float(hr["bend_turn"].max(initial=0.0)) for hr in hung.values()))
     if F == 1:              # a pose shown keeps the points it was drawn with (as many as a built animation had)
@@ -880,14 +992,14 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
     out = dict(ar.res)
     out.update(points=pts, s=s_all, length=s_all[:, -1].copy(), wrap=wrap, lifted=lifted, ok=ok, bad=bad, held=held,
                problems=problems, released=released, sea=sea, sea_notes=_notes(item, sea, ok))
-    _STATE["sea"][_paths()._k(scene, item)] = {k: np.array(v) for k, v in sea.items()}
+    _STATE["sea"][_paths()._k(scene, item)] = {k: np.array(v) + (gone if k == "hang" else 0) for k, v in sea.items()}
     probe = _paths()._STATE.get("probe") is not None     # (a moment worked out for a let-go: not the pose shown)
     if not probe and (F == 1 or not item.sea_info):     # what the panel shows before anything is solved after a load
         info = {"layback": float(sea["layback"][0]), "angle": math.degrees(float(sea["angle"][0])),
                 "bottom": float(sea["bottom"][0]), "top": float(sea["top"][0]), "laid": float(sea["laid"][0]),
                 "hanging": float(sea["suspended"][0]), "kind": int(sea["kind"][0]), "a": float(sea["a"][0]),
                 "height": float(sea["h"][0]), "depth": depth(scene, item), "weight": weight(item),
-                "hang": int(hang[0])}
+                "hang": int(hang[0]) + gone}
         text = json.dumps({key: round(v, 4) if isinstance(v, float) else v for key, v in info.items()})
         if item.sea_info != text:
             try:
@@ -1054,7 +1166,7 @@ def bends(scene, item, n: dict | None = None) -> dict:
                 break
     tdp_r = None
     if n and n.get("kind", 0) in (C.NORMAL, C.PILED) and n.get("a") is not None \
-            and float(n.get("hanging", 0.0)) >= NO_HANG and float(n.get("height", 0.0)) >= NO_HANG:
+            and hangs(item, n.get("height", 0.0), n.get("hanging", 0.0)):
         tdp_r = float(n["a"])
     low = (lambda r: r is not None and limit > 0.0 and r < limit - 1e-6)
     return {"mbr": limit, "default": mbr_default(item), "rope": wire_rope(item), "wheel": wheel, "wheel_r": wheel_r, "tdp_r": tdp_r,
@@ -1126,8 +1238,7 @@ def _tdp_tight(item, sea) -> np.ndarray:
     """(F,) bool: the catenary's radius at the touch-down (its ``a``) is below the cable's smallest bend (task 0531)."""
     kind = np.asarray(sea["kind"])
     a = np.asarray(sea["a"], dtype=float)
-    hangs = (np.asarray(sea["suspended"], dtype=float) >= NO_HANG) & (np.asarray(sea["h"], dtype=float) >= NO_HANG)
-    return ((kind == C.NORMAL) | (kind == C.PILED)) & hangs & (a < min_bend(item) - 1e-6)
+    return ((kind == C.NORMAL) | (kind == C.PILED)) & hangs(item, sea["h"], sea["suspended"]) & (a < min_bend(item) - 1e-6)
 
 
 # ---------------------------------------------------------------------------
@@ -1345,9 +1456,18 @@ def changed(scene, item, live: bool = False) -> None:
 # what the panel and the surroundings read
 # ---------------------------------------------------------------------------
 
+ONTO_TURN = math.radians(0.5)   # an arc onto the lay line that turns more than this gets points of its own (0532g)
 NO_HANG = 5e-3                  # m: a cable hanging less than this (height or length) has no tension to show; clearly
                                 # above catenary.BED_GAP (1 mm), the height a bend resting on the seabed keeps (task
                                 # 0216, bug hunt 7 row 27: 21.5, 22.6, 17.0 … kN at frames 273–280 of the moving model)
+
+
+def hangs(item, height, hanging):
+    """Does the cable hang (bool, or one per moment) – or does it lie on the seabed, with no pull to show? It lies once
+    what is left to hang from is lower than the cable is thick (task 0532g: a quadrant let go and nearly down gave
+    6, 19, 172,660 kN – the pull a last few cm of a taut cable would need; below ``NO_HANG`` always)."""
+    least = max(NO_HANG, 0.0 if item is None else float(getattr(item, "diameter", 0.0) or 0.0))
+    return (np.asarray(hanging, dtype=float) >= NO_HANG) & (np.asarray(height, dtype=float) >= least)
 
 
 def numbers(scene, item) -> dict:
@@ -1373,7 +1493,7 @@ def numbers(scene, item) -> dict:
            "height": float(got["h"][k]), "depth": depth(scene, item), "weight": weight(item)}
     out.update(_hang_names(scene, item, got, k))
     out["current"] = current_words(scene, item, got, k)        # (task 0403: "" in still water)
-    if out["height"] < NO_HANG or out["hanging"] < NO_HANG:     # lying on the seabed: no tension to give (task 0187,
+    if not hangs(item, out["height"], out["hanging"]):          # lying on the seabed: no tension to give (task 0187,
         out["top"] = out["bottom"] = None                       # bug hunt 6 row 14: 16,802 kN from a height of 0)
     try:                                        # task 0532d: the pull at each station and the tightest bend (labels)
         from . import lay_stations

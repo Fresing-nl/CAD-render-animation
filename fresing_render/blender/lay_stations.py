@@ -168,7 +168,7 @@ def _sea_stations(scene, item, res, sea, z_of, wheels) -> list:
         out.append(L.Station(name, L.CHUTE_END, s=s_hang, radius=np.where(steep, r_h, math.inf), z=z_of(T),
                              extra=dict(per)))
     out.append(L.Station(name, L.HANG, s=s_hang, z=z_of(T), extra=dict(per)))
-    hangs = (np.asarray(sea["suspended"], float) >= ps.NO_HANG) & (np.asarray(sea["h"], float) >= ps.NO_HANG)
+    hangs = ps.hangs(item, sea["h"], sea["suspended"])
     kind = np.asarray(sea["kind"])
     from ..core import catenary as C
     touches = hangs & ((kind == C.NORMAL) | (kind == C.PILED))
@@ -219,7 +219,7 @@ def _pull(out: dict, item) -> None:
     hang = next(x for x in st if x.kind == L.HANG)
     wet = ps.weight(item)
     top = np.asarray(sea["top"], float)
-    hangs = (np.asarray(sea["suspended"], float) >= ps.NO_HANG) & (np.asarray(sea["h"], float) >= ps.NO_HANG)
+    hangs = ps.hangs(item, sea["h"], sea["suspended"])
     grips = any(x.kind == L.GRIP for x in st)
     pulls = L.pulls(st, top=top, z_top=np.asarray(hang.z, float), w_air=ps.dry_weight(item), w_water=wet,
                     waterline=0.0, back=float(item.back_tension) if grips else None)
