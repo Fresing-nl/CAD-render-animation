@@ -63,10 +63,10 @@ def box(lo, hi) -> AC.Shape:
     return m.shape()
 
 
-def tube(r_out, z0, z1, r_in=0.0, n=32, axis="z", at=(0.0, 0.0)) -> AC.Shape:
+def tube(r_out, z0, z1, r_in=0.0, n=32, axis="z", at=(0.0, 0.0), m=None) -> AC.Shape:
     """A round bar (``r_in`` 0) or a tube along ``axis`` from ``z0`` to ``z1`` (mm), centre ``at`` across it: the
-    outside one round face, the bore one, flat ends."""
-    m = _Mesh()
+    outside one round face, the bore one, flat ends. ``m``: a mesh it is added to (one part of several tubes)."""
+    m = m or _Mesh()
     ang = np.linspace(0, 2 * math.pi, n + 1)
     def P(r, a, z):                                  # (across, across, along) turned cyclically: still right-handed
         u, v = at[0] + r * math.cos(a), at[1] + r * math.sin(a)
@@ -307,3 +307,50 @@ def test_inside_matches_a_plain_barycentric_test():
         v = (v0[:, 0] * w[..., 1] - v0[:, 1] * w[..., 0]) / den
         want = np.any((u >= 0) & (v >= 0) & (u + v <= 1) & (np.abs(den) > 1e-9), axis=1)
     assert (got == want).mean() > 0.999 and got.sum() > 100           # a point on an edge may go either way
+
+
+# ------------------------------------------------------------------------------------------------ where the model stands (task 0835i)
+
+def _f32(M):
+    return np.asarray(M, np.float32).astype(np.float64)
+
+
+def test_the_gap_is_measured_at_the_faces_not_at_the_worlds_origin():
+    """Two faces a hair out of parallel (0.5°: they count as parallel): the gap is the same at 0, 10 and 5,000 m."""
+    def gap(at):
+        lean = turn((1, 0, 0), 0.5, about=(50, 50, 11))
+        parts = [place(box((0, 0, 0), (100, 100, 10)), "a", move=at),
+                 place(box((0, 0, 11), (100, 100, 20)), "b", M=place(box((0, 0, 0), (1, 1, 1)), "m", move=at).matrix @ lean)]
+        c, = AC.contacts(parts)
+        assert c.kind == "flat" and not c.touching
+        return c.gap * 1000
+    here = gap((0, 0, 0))
+    assert here == pytest.approx(1.0, abs=0.05)
+    for at in ((10_000, 6_600, 0), (0, 10_000, 0), (5_000_000, 0, 0), (0, 5_000_000, 100_000)):
+        assert gap(at) == pytest.approx(here, abs=1e-3), at
+
+
+@pytest.mark.parametrize("gap, alone", [(1.99, True), (2.0, False), (2.01, False)])
+def test_a_gap_drawn_exactly_at_the_limit_is_judged_alike_everywhere(gap, alone):
+    """A 2.0 mm gap: alone it holds nothing, whatever the rounding of the places says."""
+    for k in range(24):
+        M = turn((0, 0, 1), 15 * k)
+        M[:3, 3] = (0.37 * k, -0.71 * k, 0.13 * k)
+        parts = [place(box((0, 0, 0), (100, 60, 10)), "a", M=_f32(M)),
+                 place(box((0, 0, 10 + gap), (100, 60, 30)), "b", M=_f32(M))]
+        assert (len(AC.contacts(parts)) == 1) == alone, k
+
+
+def test_beside_a_shaft_in_its_bore_a_gap_at_the_limit_holds_it_along_its_axis():
+    for k in range(24):
+        M = turn((1, 2, 3), 15 * k)
+        M[:3, 3] = (0.37 * k, -0.71 * k, 0.13 * k)
+        parts = [place(tube(20, 0, 30, r_in=10), "eye", M=_f32(M)), place(tube(9.9, -20, 50), "pin", M=_f32(M)),
+                 place(tube(20, 32, 40, r_in=9.9), "ring", M=_f32(M))]
+        got = AC.contacts(parts)
+        assert kinds([c for c in got if {c.a, c.b} == {0, 1}]) == ["round"], k
+        assert not [c for c in got if {c.a, c.b} == {0, 2}], k                    # (alone)
+        m = _Mesh()                                                                 # (the ring is the pin's own collar)
+        tube(9.9, -20, 50, m=m)
+        both = AC.contacts([parts[0], place(tube(20, 32, 40, r_in=9.9, m=m), "pin", M=_f32(M))])
+        assert kinds(both) == ["flat", "round"], k

@@ -2616,3 +2616,8 @@ the release → Delete); the next run on `main` publishes it again.
 - **The status bar is no area of the screen either** (task 0822): words appended to it stayed after the render ended;
   `screen.show_statusbar = …` does not draw it again. Keep `context.area` from its own draw and tag that
   (`ops_main._BARS`), only while its window is open. And `render_complete` handlers run on the render's own thread.
+- **Measure where the parts are, not at the world's origin** (task 0835i): the gap between two faces a hair out of
+  parallel, taken from their planes' distances to the origin, was wrong by that hair x the model's distance – at 5 m a
+  2.0 mm gap read 1.89 and Find joints… gave other rows. A size drawn exactly at a limit is decided by the places' 32-bit
+  rounding: give a limit a named slack, and work in the model's own coordinates (`auto_joints.Reading.local`: the file's
+  places, 64 bits). A test of "the same everywhere" also turns the model: a turn finds what a move does not.
