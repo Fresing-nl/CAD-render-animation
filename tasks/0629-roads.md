@@ -344,7 +344,7 @@ error in a new test, the guide text in a file of its own (a file must be a `###`
 
 # 0629d – Roads O3 P3: crossings and roundabouts (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0629d-crossings-roundabouts`
+**Who:** worker · **Status:** running (22 Dec) · **Branch:** `claude/cad-render-task-0629-x9uqew` (the session's branch)
 **Model:** Opus · effort High · **Area:** `core/roads.py` (the junction kinds 0629a left room for), `blender/maker_roads.py`,
 `blender/ops_maker_roads.py`, the Roads step's rows, tests; the visible bits (tour stop, PC-check line, function entry,
 guide section) in this task.
