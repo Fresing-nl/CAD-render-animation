@@ -49,7 +49,7 @@ Carrier with frame, both cabs, engine house, mudguards and decks; steered axles;
 
 # 0807c – Crawler cranes (CC-100, 300, 750, 1600)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0807a · **Area:** `lifting_model/crawler.py`, `data/lifting/CC-*`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (22 Dec) · **Area:** `lifting_model/crawler.py`, `data/lifting/CC-*`
 Lattice boom of sections with pin joints, tapered foot and head; pendant ropes or bars; A-frame and mast; winches; cab, machine house, walkways; track frames with rollers, sprockets and shoes that still run (`tracks` in the crane file); jib on 750 and 1600. Lattice bars are the most triangles: measure early.
 
 # 0807d – Knuckle-boom cranes on a truck (KB-20, 50, 100, 200)
@@ -136,3 +136,64 @@ the yard's container when the boom goes in – so it did before, the old plain b
 lifting and maker test projects passed their size limits → 2.0 and 1.7 MB in `tests/test_compat_projects.py`; (4) the tour's time box, 101.3 s
 of 101.26 s: `main` had already put it right (0772, 0655e). A second one was started before I had read all four (my mistake,
 stopped by the next push). The third, after one merge of `main`, is green (run 50961603548, commit cdc6053). After the owner's OK `main` was merged twice more. The next full run was green after the test-tour job alone ran again (it built every project in 576 of its 600 s; on the same processor 495 s with this task, 504 s without it). 0638's real quay and these hooks together make the test project `lifting.blend` 2.37 MB: its limit is 2.6 MB now.
+
+## Report – 0807c
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · High (right: solids that must join at every size, and a tester that found eight faults).
+
+**What changed:**
+- **The four crawler cranes and every crawler crane from "Make a crane…"**: boom and jib in lattice sections pinned at the
+  corners, a real boom head and jib head with a sheave per loop of rope and the rope's fixed end, pendant bars that slide in
+  their ropes, A-frame, cab with glass, seat and wiper, machinery house, walkways, handrails, ladder, winches, slabs of
+  counterweight, track frames with rollers, sprocket and idler; the shoes still run. New `lifting_model/lattice.py`.
+- **The hoist drum has its real size.** The app drew the same small drum on every crawler (the crane file's numbers were never
+  read): on the CC-1600 it stood 76 cm through the deck, hidden by the old house. It now turns in a well of its own.
+- **Smaller files:** `lifting_model/step_small.py` keeps equal geometry in a STEP file once. The mobile and knuckle-boom cranes get
+  it when 0807b and d write their files.
+- PC-check line `lifting.crawlers`, a paragraph in the guide, `changes/0807c.md`, `tasks/0807/KIT-API.md` ("Added by 0807c").
+- Charts, masses, joints, axes, limits, poses and names are the same. The four crane files differ only in two new lines each (the
+  drum's size).
+
+**Pictures** (`tasks/0807/c/`, before beside now, quay): `whole`, `head`, `hook`, `works` for CC-300 and CC-1600, `cab` and `rear` for CC-300,
+`works` for CC-100 and CC-750. The hook is 0807a's and looks the same on purpose.
+
+**Measured** (4-core web machine, no graphics card, one crane at a time, nothing else running, picture quality Normal; draw = Cycles on
+the processor, 960 px, 16 samples):
+
+| Crane | STEP KB | Triangles placed | Place first / again s | Draw s |
+| --- | --- | --- | --- | --- |
+| CC-100 | 2,199 → 3,664 | 165,176 → 311,501 | 4.1 / 2.5 → 8.3 / 1.9 | 13 → 9 |
+| CC-300 | 2,624 → 4,154 | 189,650 → 358,330 | 6.6 / 3.8 → 8.7 / 3.2 | 11 → 9 |
+| CC-750 | 3,057 → 5,131 | 228,754 → 482,198 | 16.8 / 12.6 → 9.2 / 5.3 | 10 → 9 |
+| CC-1600 | 3,143 → 5,380 | 252,496 → 542,194 | 28.1 / 26.2 → 10.7 / 4.9 | 10 → 9 |
+
+All 12 crane files: 24.7 → 32.0 MB (limit in the test 40 MB, unchanged). The first placing of the two smaller cranes takes longer, because the
+app reads a bigger file; the two big ones are much quicker.
+
+**Tested:** the crane, "Make a crane", "Set up a crane", rigging, rope, web 3D, tour and pose-clash tests that touch crawlers; new
+`tests/test_lifting_cranes_lattice.py` (24 tests). `tools/model_overlaps.py`: no part inside another on the four classes, near and light, and at
+every awkward size tried but the one named under Open points.
+One test helper was changed, not its limits: `tests/lifting_rig.py` read track shoes where their object stands, not where they are drawn, and so
+saw a clash with the turning sprocket that is not there.
+
+**Independent tester** (a subagent that did not write the code; 63 whole builds, 15 cranes over their luff range). Fixed, each with a test or
+a repeated build of its cases: (1) "Make a crane" stopped with a narrow boom or 44 and more falls; (2) the hoist drum above; (3) the rope
+through the house roof on a short tail → the house then stands beside the deck; (4) the weight centre of a made crane jumped by metres
+against its class → heavy hollow parts counted right, now within 0.2 m along the upper works, 2.5 % along the boom; (5) wide shoes on a short
+pitch had no solid; (6) the winch and house in the counterweight on a very short tail; (7) shoes 2 mm in the slewing ring on a very narrow
+gauge. Not a fault: "the hook's face is invalid in the file" – sound where it is drawn, only OpenCascade's check rounds when it hangs 100 m up.
+
+**Open points / follow-up tasks:**
+- **The hoist rope still runs through steel near the boom's head** when the boom is steep, and through some lattice bars (the app's rope
+  goes straight from drum to head sheave; older than this task). It needs guide rollers in the rope's path: rigging lane.
+- The height of a made crane's upper-works weight centre is 0.8 – 2.3 m lower than the class's fixed number (the old solid house stood in for the
+  A-frame). The charts do not use it.
+- A CC-1600 with a boom only 0.8 m wide: the full drum reaches the boom's foot (54 cm). No sensible crane; "Make a crane" does not refuse it.
+- A crane name with an accent ("Käfig") comes back garbled from the STEP file (`demo_model/geom.py`; older).
+- The light version is made and tested, but nothing in the app picks it yet (as in 0807a). List pictures: 0807e.
+- **For the merge with 0807d** (its branch has a STEP packer of its own, `common.compact`, and a branch in `make.cogs_of`): keep both
+  `cogs_of` branches and one packer – `step_small` also shares curved surfaces and rounds.
+
+**GitHub runs:** three. (1) 51073298954, meant as a run in between, became a full one by itself: one red test, a real fault – "Set up a crane"
+found no hook swing on the CC-750, because the rope's fixed end was one part too many there. (2) 51087298898, the `[full run]`: one red test –
+my guide paragraph came before the workshop's walls in the guide's search. (3) 51090793490 (commit 1112274): green, all 169 jobs.
