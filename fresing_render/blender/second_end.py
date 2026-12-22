@@ -598,6 +598,13 @@ def add_later(scene, item, ob, hit) -> int:
     w = paths._wheel_at(scene, ob, hit, r)
     verts, tris = flex._mesh_arrays(ob.data)
     now = paths._world(ob)
+    if any(c.part == ob and np.linalg.norm(paths._at(paths._world(c.carrier), np.array(c.centre, float)) - w["centre"])
+           < 0.5 * w["radius"] for c in item.contacts):
+        raise paths.PathError(f"'{paths._part_name(ob)}' is in the cable's list already")
+    reach = np.asarray(hit, float) - w["centre"]
+    reach = float(np.linalg.norm(reach - w["axis"] * float(reach @ w["axis"])))
+    if abs(reach - w["radius"]) > max(0.25 * w["radius"], 4.0 * r):
+        raise paths.PathError(f"That is not the groove of '{paths._part_name(ob)}': click the bottom of its groove")
     n, d = w["axis"], paths._unit(np.asarray(hit, float) - w["centre"])
     d = paths._unit(d - n * float(d @ n))
     pts = np.array([w["centre"] + w["radius"] * (math.cos(a) * d + math.sin(a) * np.cross(n, d))
@@ -680,6 +687,10 @@ def comes_off(scene, item, at) -> None:
     if at > float(sp.wound) + EPS:
         from ..core import units_text as ut
         raise paths.PathError(f"Only {ut.m(float(sp.wound), 1)} are wound on '{spool.label(sp)}': type at most that")
+    if holder(item)[1] is not None and at >= held_from(item) - EPS:
+        from ..core import units_text as ut
+        raise paths.PathError(f"'{holder(item)[1].name}' holds the end from {ut.m(held_from(item), 1)} paid out: type less, or "
+                              "take the hold off first")
     with paths._quiet(item):
         item.a_off_at = float(at)
     spool._write_tables(scene, sp)
@@ -855,17 +866,21 @@ def above_words(item, res, vis):
             f"'{wheels[-1].name}'", int(np.argmax(bad)))
 
 
-def let_go(scene, item, rel1, slots, frame: int, built: bool) -> None:
-    """``paths.let_go`` of the held end: refused where nothing holds it at that frame; how far the vessel had gone on is
-    kept."""
+def let_go(scene, item, rel1, slots, frame: int, built: bool) -> bool:
+    """``paths.let_go`` of the held end: refused where a built animation does not hold it yet at that frame; how far the
+    vessel had gone on is kept. False: in the pose shown nothing holds the end (no animation is built) – Build works the
+    places out, and says so when it comes too early."""
     from . import paths_sea as ps
     if item.get(EARLY) is not None:
         del item[EARLY]
     if rel1 is None:
-        return
+        return False
     pay = float(ps._pay_of(scene, item, rel1, ps._roles(slots))[0])
     c = holder(item)[1]
     if pay < held_from(item) - EPS:
+        if not built:
+            return False
         raise _paths().PathError(f"'{c.name}' does not hold the end yet at frame {frame}: let it go later")
     y = shift_read(scene, item, frame if built else None, 1)[0] if carries(scene, item) else 0.0
     item[AHEAD] = json.dumps([int(frame), float(y)])
+    return True

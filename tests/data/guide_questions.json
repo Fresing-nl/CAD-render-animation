@@ -261,5 +261,7 @@
  ["try another limit", ["review-try"]],
  ["my picture was not saved", ["save-picture"]],
  ["the output folder is empty", ["save-picture", "renders-folder"]],
- ["accept what the ai proposes", ["review-proposed"]]
+ ["accept what the ai proposes", ["review-proposed"]],
+ ["lower the cable end with the quadrant", ["second-end", "learn-second-end"]],
+ ["the second end comes off the carousel", ["second-end", "learn-second-end"]]
 ]

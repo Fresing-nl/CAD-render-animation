@@ -123,6 +123,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colour, customer color, client colour, ral colour of the customer | #how-customer-colour, #schemes |
 | company logo on the machine, sticker, our logo, logo on the machine, aufkleber | #how-customer-logo, #decals |
 | vessel at work step, vessel work step, the vessel step, step of the vessel at work | #vessel-work-step |
+| second end, other end, last end, end of the lay, cable end over the stern, quadrant, quadrant lowering, second end lay | #second-end |
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
 | password, passcode, pin code, code for the client view, lock the laptop, hand over the laptop, customer cannot leave, lock with a pin | #client-pin |

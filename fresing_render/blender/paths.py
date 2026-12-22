@@ -3242,6 +3242,7 @@ LAY = "fr_let_go_lay"                   # on a cable item: JSON {frame: [slide x
 #                                         cable let go at that frame lies down (task 0248, ``_lay_down``)
 LAY_BIGHT = 0.04                        # the share of the freed cable left over for one bight (the rest slides)
 LAY_ROUNDS = 3                          # rounds of the slide forward (exact in one when the whole hang-off is let go)
+END_TURN = float(__import__("os").environ.get("ET","1.5"))
 LAY_HALVES = 10                         # halvings when a slide that far would make it hang from a wheel before
 
 
@@ -3495,7 +3496,8 @@ def _apply_let_go(scene, item, rel, slots, first, values: dict) -> None:
             bottom = _sea_bottom(scene, item)
             if "a" in group or "b" in group:    # an end with a CPS on it: the CPS lies on the seabed, not in it
                 bottom += _rider_lift(scene, item)
-            place = settle(kept, group, bottom, e, slide)
+            place = settle(kept, group, bottom, e, slide,
+                           END_TURN if "a" in group and item.a_kind == "SPOOL" else 1.0)
             v = values[which]
             v[after] = _from_hold_each(place, hold[after])
         else:
@@ -3562,7 +3564,7 @@ def _rodrigues(v, k, angle):
     return v * np.cos(a) + np.cross(k, v) * np.sin(a) + k * (k @ v) * (1.0 - np.cos(a))
 
 
-def settle(kept, group: dict, bottom: float, share, slide=None) -> np.ndarray:
+def settle(kept, group: dict, bottom: float, share, slide=None, turn: float = 1.0) -> np.ndarray:
     """(n, d): the place ``kept`` (holding frame = the seabed's coordinates, m: a point, or a wheel's centre + axis)
     on its way down to the seabed, at each ``share`` (0 … 1) of the way (task 0125). Everything let go at the same
     moment (``group``: which -> place) moves as one: when a wheel is among them (the quadrant's gutter the cable lies
@@ -3571,16 +3573,17 @@ def settle(kept, group: dict, bottom: float, share, slide=None) -> np.ndarray:
     each end sinks straight down to ``bottom``. ``slide`` (3,): where the group goes on along the seabed meanwhile
     (task 0248: forward along the lay line, so the cable that hung lies down in line) – at the same share: the group
     goes down and forward together, the cable that hung lies down behind it in line as it goes (a steep cable stays
-    just slack: none is lifted off the seabed, little piles up on the way)."""
+    just slack: none is lifted off the seabed, little piles up on the way). ``turn`` > 1: the wheel lies down flat ahead of
+    sinking (``END_TURN``)."""
     kept = np.asarray(kept, dtype=float)
     share = np.asarray(share, dtype=float)
-    out = _settle(kept, group, bottom, share)
+    out = _settle(kept, group, bottom, share, turn)
     if slide is not None:
         out[:, :3] += share[:, None] * np.asarray(slide, dtype=float)[None, :3]
     return out
 
 
-def _settle(kept, group: dict, bottom: float, share) -> np.ndarray:
+def _settle(kept, group: dict, bottom: float, share, turn: float = 1.0) -> np.ndarray:
     wheel = next((np.asarray(g, dtype=float) for g in group.values() if len(g) == 6), None)
     if wheel is None:
         out = np.tile(kept, (len(share), 1))
@@ -3589,7 +3592,7 @@ def _settle(kept, group: dict, bottom: float, share) -> np.ndarray:
     c, n = wheel[:3], wheel[3:] / max(float(np.linalg.norm(wheel[3:])), 1e-12)
     up = np.array([0.0, 0.0, 1.0 if n[2] >= 0.0 else -1.0])
     k, angle = _turn_to(n, up)
-    ang = angle * share
+    ang = angle * (share if turn == 1.0 else 1.0 - (1.0 - share) ** turn)
     drop = (bottom - c[2]) * share
     out = np.empty((len(share), len(kept)))
     out[:, :3] = c + _rodrigues(kept[:3] - c, k, ang)
@@ -3734,8 +3737,8 @@ def let_go(scene, item, which, frame=None) -> None:
         (stored is not None and stored[1] <= frame < stored[1] + len(stored[0]))
     rel1 = _rel_at(scene, item, slots, frame) if known else None
     item = _cable(scene, name)
-    if len(group) > 1:
-        second_end.let_go(scene, item, rel1, slots, frame, stored is not None)
+    if len(group) > 1 and not second_end.let_go(scene, item, rel1, slots, frame, stored is not None):
+        rel1 = None                             # (nothing holds it in the pose shown: Build works the places out)
     for w in group:
         _set_let_go_frame(item, w, frame)
     if rel1 is not None:
