@@ -419,7 +419,7 @@ Pictures: `tasks/img/0629d_crossing.jpg`, `tasks/img/0629d_roundabout.jpg` (the 
 **Measured** (web machine, 4 cores): moving a junction with two roads 0.6 – 1.0 s a step on 256 m ground, so its light outline
 follows the mouse and the ground follows when the mouse rests. Set-up of the test place 2.0 s.
 
-**Runs:** 2 lane runs (the 2nd red: the PC-check line had an order number its readers cannot read, fixed) and one `[full run]` (51107792364, still going when this was written).
+**Runs:** 2 lane runs (the 2nd red: the PC-check line had an order number its readers cannot read, fixed) and one `[full run]` (51107792364), green at the first attempt: 13 min, 170 jobs.
 
 **Model · effort:** Opus · High – right (new geometry; the tester's faults were in the rare cases).
 
