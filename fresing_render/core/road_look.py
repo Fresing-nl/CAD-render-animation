@@ -31,6 +31,7 @@ CYCLE_W = 1.75            # m: a cycle lane and a cycle path
 CYCLE_GAP = 5.0           # m between a roundabout's ring and its cycle path: room for one car (SWOV)
 TIGHT = 4.0                # m: the corner radius a junction takes by itself where a road is short …
 CYCLE_TIGHT = 13.0         # … and its cycle path's
+CYCLE_ANGLE = 55.0         # degrees: roads that cross more sharply get no cycle paths round it (they would lie on the lanes)
 CYCLE_BEND = 18.0         # m: the radius a cycle path turns a crossing's corner with (it then crosses the road about 5 m
                           # outside the other road's kerb)
 ZEBRA_W = 3.0             # m along the road
@@ -196,8 +197,9 @@ def _rows(g, a) -> dict:
         out["end"] = e + 0.5
         return out
     if g.paths:
-        e = a.strip + 0.5 * CYCLE_W
-        out["blocks"] = (e - CYCLE_W - 0.5, e + 0.05)
+        w = CYCLE_W * math.hypot(1.0, a.slope)       # (measured along the road)
+        e = a.strip + 0.5 * w
+        out["blocks"] = (e - w - 0.5, e + 0.05)
         out["wait"] = e + 0.65
         e += 0.65 + deep + 0.35
     else:
@@ -208,7 +210,7 @@ def _rows(g, a) -> dict:
         out["zebra"] = (e, e + ZEBRA_W)
         e += ZEBRA_W + 0.7
     out["stop"] = e
-    out["end"] = e + 0.6
+    out["end"] = e + 0.6 + abs(a.slope) * a.half
     return out
 
 
@@ -244,7 +246,7 @@ def _strip(g, a, e0, e1, lo, hi, n=None):
 
 def _frame(g, a, at: float):
     """``F(u, v)`` = the point ``u`` m to the left and ``v`` m further out than the row ``at``: a roundabout's rows are
-    arcs round its middle, a crossing's lie square to the road."""
+    arcs round its middle, a crossing's lie square to the road – with cycle paths along the path that crosses it."""
     if g.round:
         def F(u, v):
             u, v = np.asarray(u, float), np.asarray(v, float)
@@ -253,7 +255,7 @@ def _frame(g, a, at: float):
     else:
         def F(u, v):
             u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float))
-            return a.place(at + v, u) - g.C
+            return a.place(at + v + a.slope * u, u) - g.C
     return F
 
 
@@ -386,6 +388,7 @@ def build(g) -> Look:
                 e0, e1 = z[0] - 1.4, z[1] + 1.4
                 if g.paths:
                     e0 = a.strip - 0.5 * CYCLE_W - 1.8
+                e1 = min(e1, a.m - 0.35)             # (never past the junction's end)
             s = _splitter(g, a, e0, e1)
             if s is not None:
                 split += [p for p in _open(s - gone, 0.12).decompose() if p.area() > 0.5]
@@ -449,23 +452,38 @@ def _w(g, region) -> list:
     return [p + g.C for p in loops(region.simplify(0.002))]
 
 
-def _straights(g) -> list:
-    """A crossing's cycle paths straight across its arms, from corner to corner."""
+def cross_lines(g) -> None:
+    """A crossing's cycle paths: where the straight one across each arm starts and ends (``Arm.ends``, world), how far
+    out it crosses the road's middle (``strip``) and how much it slants there (``slope``: m out per m to the left)."""
     ends: dict = {}
     for f in g.fillets:
         mid = f.c + _unit(0.5 * (f.v1 + f.v2)) * (f.rho + 0.5 * CYCLE_W)
         ends[(id(f.a), 1)] = ends[(id(f.b), -1)] = mid
-    out = []
+
+    def on(a, p):
+        s, o, _a, _n = a.road.locate(np.array([p[0]]), np.array([p[1]]), far=1e9)
+        return a.side * (float(s[0]) - a.sc), a.side * float(o[0])
+
     for a in g.arms:
         P = {s: ends.get((id(a), s)) for s in (1, -1)}
         for s in (1, -1):
             if P[s] is None:                         # along the through road's own edge: square across, to its lane
-                o = P[-s]
-                e = a.strip if o is None else float((o - g.C) @ a.u)
+                e = on(a, P[-s])[0] if P[-s] is not None else a.half + 5.0
                 P[s] = a.place(e, s * (a.half - 0.5 * CYCLE_W))[0]
-        d = _unit(P[1] - P[-1])
+        a.ends = (P[1], P[-1])
+        (e1, o1), (e0, o0) = on(a, P[1]), on(a, P[-1])
+        a.slope = (e1 - e0) / max(o1 - o0, 1.0)
+        a.strip = e0 - o0 * a.slope
+
+
+def _straights(g) -> list:
+    """A crossing's cycle paths straight across its arms, from corner to corner."""
+    out = []
+    for a in g.arms:
+        p, m = a.ends
+        d = _unit(p - m)
         n = np.array([-d[1], d[0]]) * 0.5 * CYCLE_W
-        q = np.array([P[-1] - n, P[1] - n, P[1] + n, P[-1] + n]) - g.C
+        q = np.array([m - n, p - n, p + n, m + n]) - g.C
         out.append(_cs(q if _area(q) > 0 else q[::-1]))
     return out
 
@@ -705,12 +723,16 @@ def _furnish(g, c, way, rows, look, split) -> None:
 
 
 def _beside(g, a, e, side, out_by):
-    """A point beside the road (outside the junction's outline), ``out_by`` m past the kerb."""
+    """A point beside the road (outside the junction's outline), ``out_by`` m past the kerb; further out along the road
+    where there is none (a bent road on a large ring); None: nowhere."""
     q = np.arange(0.0, 14.0, 0.1)
-    P = a.place(np.full(len(q), e), side * (a.half + q))
-    d, _el, _l = g.field(P[:, 0], P[:, 1])
-    ok = np.nonzero(d >= out_by - 1e-9)[0]
-    return P[ok[0]] if len(ok) else a.place(e, side * (a.half + out_by))[0]
+    for more in np.arange(0.0, 12.5, 1.0):
+        P = a.place(np.full(len(q), e + more), side * (a.half + q))
+        d, _el, _l = g.field(P[:, 0], P[:, 1])
+        ok = np.nonzero(d >= out_by - 1e-9)[0]
+        if len(ok):
+            return P[ok[0]]
+    return None
 
 
 def _arm_signs(g, c, way, r, a, th) -> None:
@@ -719,6 +741,8 @@ def _arm_signs(g, c, way, r, a, th) -> None:
     gap = 0.45 if a.prof.kerb > 0 else 0.75
     e = min(a.m - 0.1, a.rim + r["end"] - g.Ro if g.round else r["end"])
     at = _beside(g, a, e, way, gap)
+    if at is None:
+        return
     if g.round:
         names = ["give", {"disc": "ring", "triangle": None, "plate": "one_way"}[c.sign]]
         if c.sign == "triangle":
@@ -752,10 +776,14 @@ def _nose_signs(g, c, way, th, split) -> None:
             best[id(a)] = (far, a, P)
     for far, a, P in best.values():
         u = _unit(a.place(a.m, 0.0)[0] - a.place(a.m - 1.0, 0.0)[0])
-        k = P @ u
-        end = float(k.max()) - 0.55
-        mid = P[np.abs(k - end) < 0.9]
-        at = g.C + (mid.mean(axis=0) if len(mid) else P[int(np.argmax(k))])
+        left = np.array([-u[1], u[0]])
+        k, o = P @ u, P @ left                       # 0.55 m from its tip, in the middle of what is there
+        end = float(k.max()) - min(0.55, 0.5 * float(np.ptp(k)))
+        cut = [oa + (ob - oa) * (end - ka) / (kb - ka) for ka, kb, oa, ob in zip(k, np.roll(k, -1), o, np.roll(o, -1))
+               if (ka - end) * (kb - end) < 0]
+        if len(cut) < 2:
+            continue
+        at = g.C + u * end + left * 0.5 * (min(cut) + max(cut))
         th.pole(at, 0.0, 0.75, 0.10, c.post, sides=14)
         th.pole(at, 0.75, 1.1, 0.03, STEEL)
         th.plate(at + u * 0.105, 1.05, u, _signs("keep" if c.keep == "disc" else "keep_plate", way))
@@ -769,6 +797,8 @@ def _lamps(g, th) -> None:
         s = 1.0 if i % 2 else -1.0
         e = a.m - 1.0
         at = _beside(g, a, e, s, max(a.prof.walk - 0.35, 0.4))
+        if at is None:
+            continue
         to = _unit(a.place(e, 0.0)[0] - at)
         th.pole(at, 0.0, 1.0, 0.09, STEEL, sides=12)
         th.pole(at, 1.0, 7.0, (0.07, 0.045), STEEL, sides=12)

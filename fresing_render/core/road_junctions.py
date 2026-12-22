@@ -23,6 +23,7 @@ A junction is a **stamp** of ``core/terrain.py`` (``@T.stamp_kind("junction")``)
 
 from __future__ import annotations
 
+import contextlib
 import math
 import re
 from dataclasses import dataclass
@@ -119,6 +120,8 @@ class Arm:
         self.t = 0.0              # where its corners end
         self.near = 0.0           # a crossing: where the other roads' kerb lines cross its own
         self.strip = 0.0          # … and where a cycle path crosses it (its middle)
+        self.slope = 0.0          # … how it slants there (m out per m to the left), and its two ends
+        self.ends = ()
         self.split = None         # its splitter island: (e0, eT, e1, rho, half flare …)
         self.ang = 0.0
 
@@ -316,6 +319,9 @@ class Geo:
                                      f"({_deg(ang)} apart): draw them as one road")
             rho = self._rho(a, b, ang)
             if self.paths:
+                if ang < math.radians(L.CYCLE_ANGLE):
+                    raise T.TerrainError(f"'{a.road.id}' and '{b.road.id}' cross too sharply ({_deg(ang)}) for cycle "
+                                         "paths round it: turn one of them, or untick Cycle paths")
                 bend = L.CYCLE_TIGHT if 0 < self.j.corner <= L.TIGHT else L.CYCLE_BEND
                 rho = max(rho, bend * min(1.0, ang / (0.5 * math.pi)))
             got, corner = self._meet(a, b, rho), self._meet(a, b, 0.0)
@@ -331,11 +337,10 @@ class Geo:
                        a.place(corner[0], a.half)[0], got[0], got[1])
             self.fillets.append(f)
             self.runs.append((a, b, [f]))
-            v = 0.5 * (f.v1 + f.v2)
-            mid = f.c + v / max(float(np.hypot(*v)), 1e-9) * (rho + 0.5 * L.CYCLE_W) - self.C
             for x, e in ((a, corner[0]), (b, corner[1])):
                 x.near = max(x.near, e)
-                x.strip = max(x.strip, float(mid @ x.u))
+        if self.paths:
+            L.cross_lines(self)
         for a in arms:                       # an ended road wider than the through road it ends on
             if a.k in self.through:
                 continue
@@ -447,6 +452,15 @@ class Geo:
             e = max(a.t, a.split[2] if a.split else 0.0) + margin
             if self.j.country:
                 e = max(e, L.reach(self, a))
+            if self.round:                           # past the ring's own pavement (wider than a narrow road's corners)
+                e = max(e, a.rim + self.prof.outer + 0.1)
+            for b in self.arms:                      # a road that ends here at a slant: its end's corners, on this one
+                if self.round or b.k in self.through or b.k == a.k:
+                    continue
+                n = np.array([-b.u[1], b.u[0]]) * (b.half + b.prof.outer)
+                for p in (n, -n):
+                    if abs(_cross(a.u, p)) < a.half + a.prof.outer:
+                        e = max(e, float(a.u @ p) + margin)
             a.m = math.ceil(e / STEP_M - 1e-9) * STEP_M
 
     def zone(self, k: int) -> tuple:
@@ -790,6 +804,8 @@ class Junction(T.Stamp):
             raise T.TerrainError("A crossing's stop lines are on all roads, on the side roads or on none")
         if not isinstance(self.splitters, bool) or not isinstance(self.follow, bool):
             raise T.TerrainError("A junction's 'Splitter islands' and 'Follow the ground' are on or off")
+        if not isinstance(self.country, str):
+            raise T.TerrainError("A junction's country is one of the list, or none")
         if self.country and self.country not in L.COUNTRIES:
             raise T.TerrainError(f"There is no look for the country '{self.country}' (one of {', '.join(L.COUNTRIES)})")
         if not all(isinstance(v, bool) for v in (self.cycle, self.zebra, self.signs)):
@@ -821,7 +837,7 @@ class Junction(T.Stamp):
         return (self.at, self.kind, self.radius, self.ring, self.corner, self.splitters, self.reach,
                 self.country, self.cycle, self.zebra, self.apron, self.signs, self.planting, self.stops,
                 tuple((r.id, i, r.points, r.width, r.lanes, r.kerb_h, r.walk, r.shoulder, r.kind, r.fill, r.cut,
-                       r.walk_slot, r.shoulder_slot, r.camber, r.cycle) for r, i in ms))
+                       r.walk_slot, r.shoulder_slot, r.camber, r.cycle, r.surface) for r, i in ms))
 
     def geo(self) -> Geo:
         """The shape (raises ``TerrainError`` when it cannot be made)."""
@@ -1031,9 +1047,11 @@ def nodes_of(t: T.Terrain, road: R.Road) -> tuple:
             sc2, b2, a2, _i2, j2 = zones[nb]
             gap = abs(sc2 - sc) - m - (b2 if sign > 0 else a2)
             if gap < 2 * FADE_MIN:
-                raise T.TerrainError(f"'{j.id}' and '{j2.id}' are too close together on '{road.id}': they need "
-                                     f"{abs(sc2 - sc) - gap + 2 * FADE_MIN:.0f} m from middle to middle, and have "
-                                     f"{abs(sc2 - sc):.0f} m")
+                no = T.TerrainError(f"'{j.id}' and '{j2.id}' are too close together on '{road.id}': they need "
+                                    f"{abs(sc2 - sc) - gap + 2 * FADE_MIN:.0f} m from middle to middle, and have "
+                                    f"{abs(sc2 - sc):.0f} m")
+                no.near = (j.id, j2.id)              # (``make_room``)
+                raise no
             return 0.5 * gap
         room = (L - sc) if sign > 0 else sc
         end = 1 if sign > 0 else 0
@@ -1401,13 +1419,8 @@ def move(t: T.Terrain, jid: str, **settings) -> Junction:
         want = L.settings(j.country, settings.get("kind", j.kind), [r for r, _i in members(t, j)]).get("corner", 0.0)
         own = list(dict.fromkeys((want, 0.0, L.TIGHT)))
         if any(abs(j.corner - c) < 1e-6 for c in own):
-            why = None
-            for c in own:
-                try:
-                    return _move(t, j, {**settings, "corner": c})
-                except T.TerrainError as e:
-                    why = why or e
-            raise why
+            _fit(t, j, settings, [{"corner": c} for c in own])
+            return j
     return _move(t, j, settings)
 
 
@@ -1487,7 +1500,62 @@ def country_of(t: T.Terrain) -> str | None:
     return next((st.country for st in sts if st.country), "") if sts else None
 
 
-LESS = ({}, {"corner": 0.0}, {"corner": L.TIGHT}, {"cycle": False}, {"cycle": False, "corner": 0.0})   # what a junction without room does without
+# what a junction without room for all of its country's look does without, one after the other
+LEAST = {"cycle": False, "corner": 0.0, "zebra": False}
+LESS = ({}, {"corner": 0.0}, {"corner": L.TIGHT}, {"cycle": False}, {"cycle": False, "corner": 0.0}, LEAST)
+
+
+@contextlib.contextmanager
+def _attempt(t: T.Terrain):
+    """A part of a change that may be refused: every road and junction is then as it was before it (also inside another
+    change, which goes on)."""
+    was = [(st, {k: v for k, v in vars(st).items() if k != "_t"}) for st in t.stamps if isinstance(st, (R.Road, Junction))]
+    order = list(t.stamps)
+    try:
+        with R._change(t):
+            yield
+    except T.TerrainError:
+        t.stamps[:] = order
+        for st, d in was:
+            vars(st).update(d)
+        raise
+
+
+def _fit(t: T.Terrain, j: "Junction", want: dict, tiers=LESS) -> bool:
+    """The first of ``tiers`` there is room for (its words when there is none); True = all of ``want``."""
+    why = None
+    for less in tiers:
+        try:
+            with _attempt(t):
+                _move(t, j, {**want, **{k: v for k, v in less.items() if k in want or k == "corner"}})
+            return why is None
+        except T.TerrainError as e:
+            why = why or e
+    raise why
+
+
+def make_room(t: T.Terrain, call):
+    """``call()`` – a change that is refused because junctions of a country's look take too much room is tried once more
+    with those on it made plain in size (no cycle paths, no zebras), which then get back what fits. Returns
+    (its answer, the names of those that lost something)."""
+    try:
+        with _attempt(t):
+            return call(), []
+    except T.TerrainError as e:
+        big = [j for j in junctions(t) if j.id in getattr(e, "near", ()) and j.country and (j.cycle or j.zebra)]
+        if not big:
+            raise
+        why = e
+    was = [(j, {k: getattr(j, k) for k in LEAST}) for j in big]
+    try:
+        with _attempt(t):
+            for j in big:
+                _move(t, j, dict(LEAST))
+            out = call()
+            short = [j.id for j, want in was if any(j is x for x in t.stamps) and not _fit(t, j, want)]
+        return out, short
+    except T.TerrainError:
+        raise why from None
 
 
 def redress(t: T.Terrain, rid: str) -> None:
@@ -1514,28 +1582,25 @@ def dress(t: T.Terrain, cid: str, ids=None) -> list:
     for all of it – cycle paths, wide mouths – it gets what fits; returns the names of those."""
     if cid and cid not in L.COUNTRIES:
         raise T.TerrainError(f"There is no look for the country '{cid}' (one of {', '.join(L.COUNTRIES)})")
-    short = []
     with R._change(t):
         for r in R.roads(t):
             if ids is None or r.id in ids:
                 for k, v in L.road_settings(cid, r).items():
                     setattr(r, k, v)
-        for j in junctions(t):
-            if ids is not None and j.id not in ids:
-                continue
-            want = L.settings(cid, j.kind, [r for r, _i in members(t, j)])
-            why = None
-            for less in LESS:
-                try:
-                    move(t, j.id, **{**want, **{k: v for k, v in less.items() if k in want}})
-                    break
-                except T.TerrainError as e:
-                    why = why or e
-            else:
-                raise why
-            if why is not None:
-                short.append(j.id)
-    return short
+        todo = [(j, L.settings(cid, j.kind, [r for r, _i in members(t, j)])) for j in junctions(t)
+                if ids is None or j.id in ids]
+        try:
+            with _attempt(t):
+                return [j.id for j, want in todo if not _fit(t, j, want)]
+        except T.TerrainError:                       # the first one left no room for the next: all small, then what fits
+            around = {id(m) for j, _w in todo for r, _i in members(t, j) for m in junctions(t)
+                      if any(r is q for q, _k in members(t, m))}
+            for j in junctions(t):
+                if id(j) in around and not any(j is k for k, _w in todo) and j.country:
+                    todo.append((j, {k: getattr(j, k) for k in LEAST}))
+            for j, want in todo:
+                _move(t, j, {**want, **LEAST})
+            return [j.id for j, want in todo if not _fit(t, j, want)]
 
 
 def fit_stale(t: T.Terrain) -> list:

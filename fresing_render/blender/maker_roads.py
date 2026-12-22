@@ -650,7 +650,7 @@ def _change(scene, fn, ids=()):
     t0 = time.perf_counter()
     with R._change(t):
         was = {id(j): j.kind for j in J.junctions(t)}
-        out = fn(t)
+        out, _less = J.make_room(t, lambda: fn(t))
         new = {j.id for j in J.junctions(t) if was.get(id(j)) != j.kind}
         if new and J.country_of(t):                      # task 0629d: a new crossing looks like its country's
             J.dress(t, J.country_of(t), new)

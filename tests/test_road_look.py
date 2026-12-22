@@ -200,3 +200,36 @@ def test_a_junction_dragged_where_a_road_is_short_takes_tighter_corners(kind):
         J.move(t, j.id, at=(-14.0, 0.5))
     j, = J.junctions(t)
     assert j.corner == 9.0 and j.at == (3.0, 0.0)
+
+
+def test_a_new_street_near_a_dutch_crossing_makes_it_smaller_instead_of_being_refused():
+    t = T.Terrain.new(224, 224)
+    R.add(t, R.new("street", ((-90, 0), (-20, 0), (90, 0)), id="a"))
+    R.add(t, R.new("street", ((-20, -80), (-20, 0), (-20, 80)), id="b"), cross=True)
+    J.dress(t, "NL")
+    new = R.new("street", ((16, -80), (16, 0), (16, 80)), id="c")
+    was = J.junctions(t)[0].geo().arms[0].m
+    with pytest.raises(T.TerrainError, match="too close together"):
+        R.add(t, new, cross=True)
+    out, short = J.make_room(t, lambda: R.add(t, R.new("street", new.points, id="c"), cross=True))
+    assert len(J.junctions(t)) == 2 and all(j.country == "NL" or j.id != short for j in J.junctions(t))
+    one = next(j for j in J.junctions(t) if j.at[0] < 0)
+    assert one.geo().arms[0].m < was and short == [one.id] and step(t, one) < 1e-3
+    J.dress(t, "NL", {j.id for j in J.junctions(t)})
+    assert {j.country for j in J.junctions(t)} == {"NL"}
+    def now():
+        return {st.id: {k: v for k, v in vars(st).items() if not k.startswith("_")} for st in R.roads(t) + J.junctions(t)}
+
+    state = now()                                                              # nothing helps: as it was
+    with pytest.raises(T.TerrainError):
+        J.make_room(t, lambda: R.add(t, R.new("street", ((22, -80), (22, 0), (22, 80)), id="d"), cross=True))
+    assert now() == state
+
+
+def test_a_narrow_road_with_a_wide_pavement_has_no_step_at_a_small_roundabout():
+    """The ring's 3.8 m pavement reached 14 cm past the junction's end, onto the road's lane."""
+    t = T.Terrain.new(192, 192)
+    J.add(t, "roundabout", (0, 0), radius=10.5)
+    R.add(t, R.new("farm", ((-60, -5), (0, 0), (60, 3)), id="a", width=3.0, kerb_h=0.15, walk=3.8))
+    j = J.junctions(t)[0]
+    assert step(t, j) < 1e-3

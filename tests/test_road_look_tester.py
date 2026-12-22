@@ -423,6 +423,9 @@ def test_the_blocks_lie_along_the_cycle_path(ang, end):
     red = L._join([cs(ps, g.C) for ps, mat, _l in g.look.flats if mat == L.MAT_CYCLE])
     near = L._grow(red, 0.8)
     white = [p for ps, mat, _l in g.look.flats if mat == J.MAT_WHITE for p in ps]
+    if ang < L.CYCLE_ANGLE:                              # (so sharp: no cycle paths round it, they would lie on the lanes)
+        assert not g.paths
+        return
     blocks = [p for p in white if abs(L._area(p) - 0.45 * 0.45) < 0.02]
     assert len(blocks) > 20
     off = [p for p in blocks if (cs([p], g.C) - near).area() > 0.1]
