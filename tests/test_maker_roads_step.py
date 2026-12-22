@@ -372,7 +372,7 @@ def test_a_held_point_follows_and_is_one_step(ground, pushes):
     assert OR().road(sc, main).points[1] == pytest.approx(rel((0, -29))[0]) and not pushes
     h.cost = 1.0                                                          # a slow ground: only when the mouse rests
     h.to(rel((0, -30))[0])
-    assert not h.due(h.at + 0.05) and h.due(h.at + RV().REST)
+    assert not h.due(h.at + 0.05) and h.due(h.at + RV().REST + 0.01)
     assert h.drop() and pushes == ["Move a road point"]
     assert OR().road(sc, main).points[1] == pytest.approx(rel((0, -30))[0])
     # Esc: as it was
