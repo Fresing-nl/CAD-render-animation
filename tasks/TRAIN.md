@@ -13,7 +13,7 @@ task 0816 · claude/adoring-noether-1rn6zz · 393d3eddfbc06282837af88719cf9c7857
 
 ## On the train
 
-train 0.2.630 · train/0.2.630 · 751c0b1aefb35d3fe383895ced676b58da8b4b62 · tasks 0624d · started 22 Dec 14:19
+train 0.2.630 · train/0.2.630 · 751c0b1aefb35d3fe383895ced676b58da8b4b62 · tasks 0624d · started 22 Dec 14:19 · re-runs 1
 task 0624d · claude/beautiful-babbage-115u3m · 19be9d5ce5b0ff5884b5003ce0f1686254ab8c60 · run 51063504409 · queued 22 Dec 14:18
 
 ## Left the train
