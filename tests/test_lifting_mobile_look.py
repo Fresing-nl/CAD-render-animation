@@ -1,0 +1,237 @@
+"""Task 0807b: the mobile cranes' shapes (``lifting_model/mobile*.py``) – OpenCascade, no Blender: one closed solid per
+part that stays valid through the STEP file, none inside another, everything there from the smallest to the largest crane
+"Make a crane…" takes, room for what the app draws itself (the reeved rope, its drum and sheaves), the four classes
+different as real ones are, a light level of the same size, and the STEP file written shorter with the same crane in it."""
+
+from __future__ import annotations
+
+import collections
+import os
+import random
+import sys
+
+import numpy as np
+import pytest
+
+pytest.importorskip("OCP")
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
+
+import model_overlaps as MO  # noqa: E402
+from fresing_render.demo_model import geom as g  # noqa: E402
+from fresing_render.lifting_model import classes as C  # noqa: E402
+from fresing_render.lifting_model import common as K  # noqa: E402
+from fresing_render.lifting_model import hooks as H  # noqa: E402
+from fresing_render.lifting_model import mobile, mobile_carrier, mobile_upper  # noqa: E402
+from fresing_render.lifting_model import params as P  # noqa: E402
+from fresing_render.lifting_model import step_compact as SC  # noqa: E402
+
+NAMES = [n for n, c in C.CLASSES.items() if c.kind == "AT"]
+# what no mobile crane may lose, whatever its numbers (OpenCascade gives an empty shape without an error when two
+# shapes share a face: the bumper was gone that way)
+ALWAYS = ("CHASSIS FRAME", "CARRIER DECK", "CARRIER CAB", "CARRIER CAB WINDOW", "FRONT BUMPER", "RADIATOR GRILLE", "TYRE", "WHEEL RIM",
+          "STEERED AXLE", "MUDGUARD", "SLEWING RING", "TURNTABLE", "UPPER FRAME", "BOOM PIVOT LUG", "LUFF PIN", "CRANE CAB",
+          "HYDRAULIC TANK", "HOIST WINCH DRUM", "COUNTERWEIGHT", "BOOM BASE SECTION", "BOOM HEAD", "HEAD SHEAVE",
+          "LUFF CYLINDER BARREL", "LUFF CYLINDER ROD", "HOIST ROPE")
+
+
+def parts_of(root) -> dict:
+    """Part -> its places, for every different part of a crane."""
+    out = {}
+    for node, _u, W, *_ in g.walk(root):
+        if isinstance(node, g.Part):
+            out.setdefault(id(node), (node, []))[1].append(W)
+    return {n.name + f" #{i}": (n, w) for i, (n, w) in enumerate(out.values())}
+
+
+def names(root):
+    return collections.Counter(n.name for n, *_ in g.walk(root) if isinstance(n, g.Part))
+
+
+def size(root):
+    lo, hi = np.full(3, 1e12), np.full(3, -1e12)
+    for node, _u, W, *_ in g.walk(root):
+        if isinstance(node, g.Part) and node.name != "HOIST ROPE":
+            a, b = MO._box(g.xform(node.shape, W))
+            lo, hi = np.minimum(lo, a), np.maximum(hi, b)
+    return lo, hi
+
+
+def pushed(start: str, up: dict) -> dict:
+    """A class's numbers with some pushed as far as "Make a crane…" takes them (+1 up, -1 down), one after the other."""
+    v = dict(P.of_class(start))
+    for key, way in up.items():
+        f = P.field("AT", key)
+        end = (f.hi if way > 0 else f.lo) * f.scale
+        for share in (1.0, 0.8, 0.6, 0.4, 0.2, 0.1):
+            x = v[key] + (end - v[key]) * share
+            x = (2 * round(x / 2) if key == "hook_falls" else round(x)) if f.integer else round(x, f.digits)
+            if x != v[key] and not P.validate("AT", dict(v, **{key: x})):
+                v[key] = x
+                break
+    return v
+
+
+SIZE = ("rated", "sections", "L0", "Lmax", "boom_w", "boom_h", "axles", "wheel_r", "width", "spread_full", "span_x", "pad",
+        "cw_3", "cw_x", "hook_falls", "line_pull", "block_h")
+CORNERS = {
+    "smallest": lambda: pushed("AT-40", {k: -1 for k in SIZE[::-1]}),
+    "largest": lambda: pushed("AT-500", {k: 1 for k in SIZE[::-1]}),
+    "fat boom": lambda: pushed("AT-250", {"boom_w": 1, "boom_h": 1, "wall": 1, "gap": 1, "wheel_r": 1, "width": -1}),
+    "slim boom": lambda: pushed("AT-250", {"boom_w": -1, "boom_h": -1, "wheel_r": -1, "sections": 1, "axles": 1, "width": 1}),
+    "short": lambda: pushed("AT-100", {"L0": -1, "axles": 1, "cw_x": 1, "cw_3": 1, "span_x": -1, "pad": 1}),
+    "random": lambda: P.random_values("AT", random.Random(807), spread=0.45),
+}
+
+
+def whole(root, where) -> None:
+    """Every part one closed solid with a volume, its shape valid."""
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    for name, (part, _w) in parts_of(root).items():
+        assert g.solids(part.shape) == 1, (where, name)
+        assert g.volume(part.shape) > 0.0, (where, name)
+        assert BRepCheck_Analyzer(part.shape).IsValid(), (where, name)
+
+
+@pytest.mark.parametrize("key", CORNERS)
+def test_every_crane_the_user_can_make_is_complete(key):
+    v = CORNERS[key]()
+    root, _L = mobile.build(P.to_class("AT", v, "MADE"))
+    whole(root, (key, v))
+    have = names(root)
+    assert [n for n in ALWAYS if not have[n]] == [], (key, v)
+    lo, _hi = size(root)
+    assert lo[2] == pytest.approx(0.0, abs=5.0), (key, lo)                          # it stands on the ground
+
+
+@pytest.mark.parametrize("key", CORNERS)
+def test_no_part_inside_another_in_a_made_crane(key):
+    root, _L = mobile.build(P.to_class("AT", CORNERS[key](), "MADE"))
+    assert MO.overlaps(root, skip_pair=MO.moving_pair) == [], key
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_the_light_crane_is_as_big_with_few_triangles(name):
+    from test_lifting_hooks import mesh
+    got = []
+    for light in (False, True):
+        root, _L = mobile.build(C.CLASSES[name], light)
+        tri = sum(mesh(p.shape)[1] * len(w) for p, w in parts_of(root).values())
+        got.append((size(root), tri, names(root), root))
+    (a, b), (c, d) = got[0][0], got[1][0]
+    assert np.abs(a - c).max() < 150.0 and np.abs(b - d).max() < 150.0, (name, a, c, b, d)
+    assert got[1][1] < 0.25 * got[0][1], (name, got[0][1], got[1][1])
+    assert [n for n in ALWAYS if not got[1][2][n]] == [], name
+    whole(got[1][3], (name, "light"))
+
+    # the light one has every sub-assembly a joint moves
+    def asms(root):
+        return {n.node.name for _p, _u, _w, _l, path in g.walk(root) for n in path if n.node.name.endswith(".ASM")}
+    near = {n for n in asms(got[0][3]) if not n.startswith("FOLDING JIB")}
+    assert near <= asms(got[1][3]), name
+
+
+def test_the_four_sizes_differ():
+    looks = {n: mobile_carrier.look(C.CLASSES[n]) for n in NAMES}
+    assert len(set(looks.values())) == 4
+    have = {n: names(mobile.build(C.CLASSES[n], light=True)[0]) for n in NAMES}
+    slabs = [have[n]["COUNTERWEIGHT"] for n in NAMES]
+    assert slabs == sorted(slabs) and len(set(slabs)) == 4, slabs
+    assert have["AT-500"]["BOOM GUY MAST"] == 2 and not have["AT-100"]["BOOM GUY MAST"]
+    assert have["AT-100"]["FOLDING JIB"] and not have["AT-500"]["FOLDING JIB"] and not have["AT-40"]["FOLDING JIB"]
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_room_for_the_rope_the_app_draws(name):
+    """The app draws the reeved rope's sheaves over the CAD's, and the fixed end hangs beside them: nothing of the boom
+    head in the sheaves' own room, no part of the crane in the drum's flanges."""
+    c = C.CLASSES[name]
+    root, L = mobile.build(c)
+    s = H.spec_of(c)
+    x, _y, z = L.pts["sheave"]
+    sheaves = g.cyl(s.head_r + 0.9 * s.rope_d, s.heads * s.head_pitch, (x, -0.5 * s.heads * s.head_pitch, z), (0, 1, 0))
+    wx, wz, wr = L.pts["winch"]
+    rd = 1.35 * wr
+    flanges = [g.tube(rd, wr + 1.0, 40.0, (wx, y, wz), (0, 1, 0)) for y in (-c.boom_w / 2 - 40.0, c.boom_w / 2)]
+    seen = 0
+    for part, places in parts_of(root).values():
+        for W in places:
+            sh = g.xform(part.shape, W)
+            if part.name in ("BOOM HEAD", f"BOOM SECTION {c.sections}", f"BOOM SECTION {c.sections - 1}", "BOOM SLIDE BLOCK"):
+                assert g.volume(g.common(sh, sheaves)) < 1.0, (name, part.name)
+                seen += 1
+            if part.name in ("UPPER FRAME", "WINCH STAND", "BOOM PIVOT LUG", "HOIST WINCH DRIVE", "ENGINE BONNET", "HYDRAULIC TANK"):
+                for f in flanges:
+                    assert g.volume(g.common(sh, f)) < 1.0, (name, part.name)
+                seen += 1
+    assert seen >= 9
+    assert names(root)["ROPE WEDGE SOCKET"] == 1 and names(root)["ROPE ANCHOR PLATE"] == 1       # the rope's fixed end
+
+
+def test_the_corner_trim_never_loses_a_part():
+    a = g.box(0, 0, 0, 100, 60, 40)
+    t = mobile_carrier.trim(a, mobile_carrier.around(0, 100, 0, 60, 0, 40, 15.0))
+    assert g.solids(t) == 1 and 0.97 * g.volume(a) < g.volume(t) < g.volume(a)
+    assert mobile_carrier.trim(a, g.box(500, 0, 0, 10, 10, 10)) is a
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the shorter STEP file
+
+def _solids(path):
+    """(area, volume, centre, valid) of every solid of a STEP file, in its order."""
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    from OCP.STEPControl import STEPControl_Reader
+    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+    r = STEPControl_Reader()
+    r.ReadFile(path)
+    r.TransferRoots()
+    e, out = TopExp_Explorer(r.OneShape(), TopAbs_SOLID), []
+    while e.More():
+        a, v = GProp_GProps(), GProp_GProps()
+        BRepGProp.SurfaceProperties_s(e.Current(), a)
+        BRepGProp.VolumeProperties_s(e.Current(), v)
+        c = v.CentreOfMass()
+        out.append((a.Mass(), v.Mass(), c.X(), c.Y(), c.Z(), BRepCheck_Analyzer(e.Current()).IsValid()))
+        e.Next()
+    return out
+
+
+def test_the_shorter_file_holds_the_same_crane(tmp_path, monkeypatch):
+    root, _L = mobile.build(C.CLASSES["AT-40"])
+    raw, short = str(tmp_path / "raw.step"), str(tmp_path / "short.step")
+    with monkeypatch.context() as m:
+        m.setattr(SC, "compact_file", lambda p: None)
+        K.write_step(root, raw)
+    with open(raw, encoding="latin-1", newline="") as fh:
+        text = fh.read()
+    with open(short, "w", encoding="latin-1", newline="") as fh:
+        fh.write(text)
+    SC.compact_file(short)
+    assert os.path.getsize(short) < 0.75 * os.path.getsize(raw)
+    a, b = _solids(raw), _solids(short)
+    assert len(a) == len(b) == sum(names(root).values())
+    assert all(x[5] for x in b)
+    a, b = np.array(a, float), np.array(b, float)
+    assert np.abs(a[:, :2] / b[:, :2] - 1.0).max() < 1e-7
+    assert np.abs(a[:, 2:5] - b[:, 2:5]).max() < 1e-5                              # mm
+
+
+def test_compact_keeps_names_and_leaves_a_strange_file_alone(tmp_path):
+    head, tail = "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n", "ENDSEC;\nEND-ISO-10303-21;\n"
+    body = ("#1 = CARTESIAN_POINT('',(1.00000000000012,-0.,2.5E-17));\n#2 = CARTESIAN_POINT('',(1.,0.,0.));\n"
+            "#3 = PRODUCT('O''NEIL; #2 = X (1.500)','a\n b',\n  (#1,#2));\n#4 = VECTOR('',#5,1.);\n#5 = DIRECTION('',(0.,0.,1.));\n")
+    got = SC.compact(head + body + tail)
+    assert got == head.rstrip("\n") + ("\n#1=CARTESIAN_POINT('',(1.,0.,0.));\n#2=PRODUCT('O''NEIL; #2 = X (1.500)','a b',(#1,#1));\n"
+                                       "#3=VECTOR('',#4,1.);\n#4=DIRECTION('',(0.,0.,1.));\n") + tail
+    assert [SC.number(x, 9) for x in ("1.E+03", "-0.", "1234.5", "1.23456789012E-05", "1.E-10", "3.E+20")] == [
+        "1000.", "0.", "1234.5", "1.2346E-5", "0.", "3.E20"]
+    odd = tmp_path / "odd.step"
+    odd.write_text("DATA;\nnot an entity;\nENDSEC;\n", encoding="latin-1")
+    SC.compact_file(str(odd))
+    assert odd.read_text(encoding="latin-1") == "DATA;\nnot an entity;\nENDSEC;\n"

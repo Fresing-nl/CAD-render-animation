@@ -451,7 +451,7 @@ def count_parts(root: Asm) -> int:
 
 def write_step(root: Asm, path: str) -> None:
     """The STEP file, without the faces' 2D parameter curves (OpenCascade's reader makes them again; the file is half
-    the size)."""
+    the size) and with equal points, directions and lines written once (``step_compact``, task 0807b: a third less)."""
     from OCP.Interface import Interface_Static
     from OCP.STEPControl import STEPControl_Controller
     STEPControl_Controller.Init_s()          # sets the defaults once; the setting below must come after it
@@ -462,3 +462,5 @@ def write_step(root: Asm, path: str) -> None:
         g.write_step(root, path)
     finally:
         Interface_Static.SetIVal_s("write.surfacecurve.mode", was)
+    from . import step_compact
+    step_compact.compact_file(path)
