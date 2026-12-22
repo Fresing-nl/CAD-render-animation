@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.621 – 22 Dec 2026 – Two cable-lay lessons: the second end, and a lay as a client film (task 0772)
+
+- **Learn…**: new lesson **The second end over the quadrant** – keep tight, the moving hang-off, let go onto the seabed, a
+  pulley the cable reaches only later.
+- New lesson **A lay as a client film** – lead motion, cameras, the tensioner opening, captions, logo, a Draft video and
+  the 3D page with the Film.
+- Both are at the end of the practice path's Cable lay part.
+
 ## 0.2.620 – 22 Dec 2026 – One sling under a part, its two ends on two padeyes (task 0655e)
 
 - **8 Lifting plan > Rigging > Lifting gear…**: a round or web sling round a part can now go up to **two padeyes of the

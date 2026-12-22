@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _check, _update, stop, tour_set
 LAY_FILM_ANIM = "Client film"          # = lessons/lay_film.ANIM
 
 
-@tour_set("lay_film", "A lay as a client film (lesson)", "test_lay_lesson.step", added="next", order=232)
+@tour_set("lay_film", "A lay as a client film (lesson)", "test_lay_lesson.step", added="0.2.621", order=232)
 def build_lay_film(b: Build):
     from .. import lesson
     lesson.run(b.scene, "lay_film")
@@ -49,5 +49,5 @@ stop("lay_film", MOTION, "lay_film", "A lay as a client film",
      "The film opens on the whole lay: the workboat with the cable from the carousel into the sea, and the first "
      "tensioner opens. It then glides down to the touch-down while the cable runs, a caption at the bottom and the "
      "logo in the corner.",
-     where="6 Animation: Client film", animation=LAY_FILM_ANIM, play=True, since="next",
+     where="6 Animation: Client film", animation=LAY_FILM_ANIM, play=True, since="0.2.621",
      check=_check_lay_film, auto="clip", order=733)

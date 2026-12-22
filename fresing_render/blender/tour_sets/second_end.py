@@ -14,7 +14,7 @@ SHOT = "Tour: second end"
 
 
 @tour_set("second_end", "The second end over the quadrant (lesson)", "test_moving.step", "test_later.step",
-          added="next", order=231)
+          added="0.2.621", order=231)
 def build_second_end(b: Build):
     from .. import lesson, paths
     sc = b.scene
@@ -61,5 +61,5 @@ def _check_second_end(scene):
 stop("second_end", MOTION, "second_end", "The second end over the quadrant",
      "The trolley carries the block with the cable end over the stern and down; the end is let go and lies on the "
      "seabed while the block is lifted away. Beside it the frame tilts and its pulley lifts the straight guide wire.",
-     where="4 Motion > Cables and paths", animation=SECOND_END_ANIM, play=True, since="next",
+     where="4 Motion > Cables and paths", animation=SECOND_END_ANIM, play=True, since="0.2.621",
      check=_check_second_end, auto="clip", models=ALL, order=731)
