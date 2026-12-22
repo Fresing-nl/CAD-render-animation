@@ -22,6 +22,13 @@ for _k in ('key("Z", ctrl=True)', 'key("Z", ctrl=True, shift=True)', 'key("ESC",
     _src = _src.replace(_k + "\n                    yield 0.5", _k + "\n                    yield 0.25")
 exec(compile(_src, "hunt_driver_0670", "exec"), globals())  # noqa: S102 - our own file
 
+_mark0 = mark  # noqa: F821
+
+
+def mark(*a):                                    # one line per step, also for a step with code of several lines
+    _mark0(*(str(x).replace("\n", " ; ").replace("\t", " ") for x in a))
+
+
 SUMS = {}
 TARGET = {"second": False}
 _main_view0 = main_view  # noqa: F821
