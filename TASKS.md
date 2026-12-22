@@ -773,7 +773,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | open – after 0532g | tasks/0835-app-and-motion-fixes.md |
 | 0835e | **One part again keeps or names everything** (0829c C5) | worker | Opus · Medium | running (22 Dec, branch `claude/amazing-volta-9kwmdj`) | tasks/0835-app-and-motion-fixes.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – after 0848 | tasks/0835-app-and-motion-fixes.md |
-| 0835g | **Looks from words: whole names, "not" words** (0829c C7) | worker | Opus · Medium | open – **can start** | tasks/0835-app-and-motion-fixes.md |
+| 0835g | **Looks from words: whole names, "not" words** (0829c C7) | worker | Opus · Medium | running (22 Dec, branch `claude/trusting-galileo-3n9h0k`) | tasks/0835-app-and-motion-fixes.md |
 | 0835h | **Review notes stay with their project** (0829c C8; **owner 22 Dec: Save As copies them along**) | worker | Opus · Medium | running (22 Dec, branch `claude/friendly-bardeen-gz2606`) | tasks/0835-app-and-motion-fixes.md |
 | 0835i | **Find joints… the same wherever the model stands** (0829c C9) | worker | Opus · High | running (22 Dec, branch `claude/loving-heisenberg-aqrylf`) | tasks/0835-app-and-motion-fixes.md |
 | 0835j | **The merge train tries again by itself** (0829c C10) | worker | Opus · High | running (22 Dec, branch `claude/relaxed-ritchie-o2k7ge`) | tasks/0835-app-and-motion-fixes.md |
