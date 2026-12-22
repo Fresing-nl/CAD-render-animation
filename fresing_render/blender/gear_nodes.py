@@ -400,7 +400,7 @@ def solve(g, load=None) -> None:
     STATE["problems"] = probs
     STATE["summary_state"] = ""
     from . import gear_rating as GR                     # task 0833a: one input for the window, the list and Put on
-    inp = GR.of(load, g, wait=True) if GR.is_load(load) and g.nodes else None
+    inp = GR.of(load, g, wait=True, sound=not probs) if GR.is_load(load) and g.nodes else None
     if inp is not None:
         kg = inp.kg
     else:

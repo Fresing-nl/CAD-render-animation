@@ -746,6 +746,12 @@ fresing_render/            the Blender extension (Python package)
                            `ready` / `stand_in` / `on_ready`; made in a timer step on the graphics card (never blocks the UI),
                            PNGs in `<cache_root>/gear_pictures/v<SHAPES_VERSION>/`, an own item's model read by the import's
                            reader in its own process (`ImportJob`, draft) and keyed by its content hash
+    gear_rating.py         task 0833a: the ONE input of a set's rating – ``of(load)`` (mass × contingency, the hang's angles
+                           and pulls at rest or on the hook, hitches, side pull, own top slings) for the window
+                           (`gear_nodes.solve`), the sheet's gear list (`lifting_plan.gear_of`) and Put on; ``verdict`` = the
+                           summary line + its state (a tick only when nothing is assumed or not checked); results kept under
+                           ``key`` (what they were made from), ``fresh`` / ``again`` / ``settle`` = never an old number; a new
+                           thing that changes a rating goes into ``of`` AND ``key``. By hand: tests/gear_hand_0833a.py
     gear_window.py         task 0546: the **Lifting gear window** (mark `fr_gear`, made like an output window): four areas –
     ops_gear.py ui_gear.py the cards strip (toolbar region of a 3D view, `ui_gear.FRESING_PT_gear_cards`), 0545's canvas
                            (`gear_nodes`), the words under it and the load's own 3D view (`parts(win)`); picking lifting

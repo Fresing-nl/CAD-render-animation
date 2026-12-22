@@ -65,6 +65,7 @@ class Input:
     not_checked: list = field(default_factory=list)
     ends: dict = field(default_factory=dict)          # {round-part end: "bad" | "warn"} – its dot is never green then
     pending: bool = False
+    key: tuple | None = None
 
     @property
     def kg(self) -> float | None:
@@ -108,6 +109,12 @@ def design_kg(ld) -> float:
 # ---------------------------------------------------------------------------------------------------------------------
 # what a result was made from
 
+def _flat(g):
+    """``g`` without groups, to read only (``lifting_set.flatten`` copies the whole set: a millisecond at every step of
+    a drag)."""
+    return LS.flatten(g) if any(n.get("kind") == "group" for n in g.nodes) else g
+
+
 def _text(g, ld) -> str:
     """The set without what changes no number (where its nodes stand on the canvas) and the library items in it as they
     are now: an item changed in the library is another set."""
@@ -115,7 +122,7 @@ def _text(g, ld) -> str:
     g = LS.as_graph(g)
     nodes = [{k: v for k, v in n.items() if k != "pos"} for n in g.nodes]
     look = RG.lookup(ld.id_data)
-    items = [look(r) for r in sorted({str(n["ref"]) for n in LS.flatten(g).nodes if n.get("ref")})]
+    items = [look(r) for r in sorted({str(n["ref"]) for n in _flat(g).nodes if n.get("ref")})]
     return repr((nodes, g.links, g.method, items))
 
 
@@ -429,7 +436,7 @@ def _missing(ld, g) -> str:
         return "the load has no mass yet"
     if lifting.cog_world(ld) is None:
         return "the load has no CoG yet"
-    f = LS.flatten(g)
+    f = _flat(g)
     ends = [n["id"] for n in f.nodes if n.get("kind") in LS.END_KINDS]
     if not ends:
         return "the set has no end on the load"
@@ -525,9 +532,10 @@ def _from_hook(ld, g, w: Worked, kg: float) -> bool:
     return True
 
 
-def of(ld, g=None, wait: bool = False) -> Input:
+def of(ld, g=None, wait: bool = False, sound: bool | None = None) -> Input:
     """The one input of the set's rating for the load ``ld`` (an ``FRLiftLoad``). ``wait``: True = the window while it is
-    worked in: a slow working out is left for ``settle`` and the answer says so."""
+    worked in: a slow working out is left for ``settle`` and the answer says so. ``sound``: whether the set has no problem
+    (``lifting_set.problems``), when the caller has just asked."""
     import copy
 
     from . import gear_nodes as GN
@@ -538,16 +546,17 @@ def of(ld, g=None, wait: bool = False) -> Input:
         from . import lifting_wrap as LWB
         g = LWB.filled(g, ld)
     out = Input(graph=g, mass=_mass(ld), contingency=_contingency(ld), multi=RG.multi_of(ld),
-                lookup=RG.lookup(ld.id_data))
-    if len(LS.flatten(g).starts()) > 1:
+                lookup=RG.lookup(ld.id_data), key=k)
+    if len(_flat(g).starts()) > 1:
         out.assumed = SEVERAL
-        return out
-    why = _missing(ld, g) or next(iter(LS.problems(g, solving=True, lookup=out.lookup)), "")
-    if why:
-        out.assumed = NOT_PUT.format(a=UT.angle(ASSUMED))
         return out
     w = _kept(k)
     if w is None:
+        if sound is None:
+            sound = not LS.problems(g, solving=True, lookup=out.lookup)
+        if not sound or _missing(ld, g):
+            out.assumed = NOT_PUT.format(a=UT.angle(ASSUMED))
+            return out
         if wait and not bpy.app.background and _COST.get(GN._ref(ld), 1e9) > QUICK_MS:
             out.assumed, out.pending = WORKING, True
             return out
@@ -598,7 +607,7 @@ def verdict(inp: Input, r: LS.Rating) -> tuple[str, str]:
 def solved(ld, g, inp: Input) -> None:
     """The canvas shows the set of ``ld`` as of now (``gear_nodes.solve`` calls this)."""
     from . import gear_nodes as GN
-    GN.STATE["rated_for"] = (GN._ref(ld), key(ld, g)) if is_load(ld) else None
+    GN.STATE["rated_for"] = (GN._ref(ld), inp.key or key(ld, g)) if is_load(ld) else None
     if inp.pending:
         _later()
 
