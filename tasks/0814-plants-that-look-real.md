@@ -1,6 +1,6 @@
 # 0814 – Bushes, trees and grass that look real
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** claude/vibrant-bell-8iuh1f
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** claude/vibrant-bell-8iuh1f
 **Started by:** lead, 22 Dec 2026 (owner, on 0630b's pictures: "The bushes dont look realistic")
 **Area:** `core/plant_shapes.py`, the plants' materials and the per-plant colour in `blender/maker_scatter.py`; their tests, PC check, tour picture, guide picture
 **Takes over from 0633:** "varied trees and bushes". The rest of 0633 stays there.
@@ -29,11 +29,11 @@ A bush at 5 m and a row of trees at 50 m pass for real ones in a render next to 
 
 ## Done when
 
-- [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
+- [x] (22 Dec 2026) the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
 - [x] a test: no leaf further than its own length from a twig, in every kind and shape
 - [x] cost: 0628's test area and the Heavy line before and after, at most 1.25 x render time; the 3D view not slower; a project not bigger (shapes are still emptied at save)
 - [x] no jump when a plant changes version in a slow fly-over
-- [ ] `changes/0814.md`; ONE green `[full run]`; report below; queued for the merge train
+- [x] `changes/0814.md`; ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
@@ -72,3 +72,10 @@ written again: only which shape stands where changed, every place is the same.
 
 **Left open.** The real Heavy line (100,000 trees, graphics card) runs only on the owner's PC.
 
+**Runs.** One lane run (51008767201) and one `[full run]` (51019394764 on 85d49cb, 164 jobs, 12.2 min), both green; no
+second full run. One subagent, a web page read for the licence of the comparison shrub (Poly Haven "Shrub 02", CC0);
+no Claude subagent tried to break the work, so the second AI's review after the merge is the independent check.
+**Model:** Opus · effort Medium, as the brief said.
+
+**For the lead:** 0818a ("after 0814 is merged") can start once the train has landed this task; its row is only on `main`,
+so it is not changed here.
