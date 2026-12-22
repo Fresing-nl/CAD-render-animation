@@ -24,8 +24,9 @@ def _ray(context, event):
     origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, coord)
     direction = view3d_utils.region_2d_to_vector_3d(region, rv3d, coord)
     depsgraph = context.evaluated_depsgraph_get()
-    hit, loc, normal, index, ob, _m = context.scene.ray_cast(depsgraph, origin, direction)
-    if not hit or ob is None:
+    from . import pattern
+    hit, loc, normal, index, ob, _m = pattern.cast(context.scene, depsgraph, origin, direction)
+    if not hit or ob is None or ob.get(pattern.TAG):           # (task 0798: a light copy has no parts of its own)
         return None
     return getattr(ob, "original", ob), index, loc, normal, rv3d
 

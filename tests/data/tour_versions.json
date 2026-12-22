@@ -311,6 +311,11 @@
    "changed": "0.2.604",
    "fp": "921d35e2dddf181e"
   },
+  "pattern": {
+   "added": "0.2.639",
+   "changed": "",
+   "fp": "89a220fb7ad570a1"
+  },
   "people": {
    "added": "0.2.128",
    "changed": "0.2.203",

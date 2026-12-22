@@ -1,0 +1,14 @@
+  put on : [['The set is used 86 % (amber from 80 %)', 'warn'], ['A: the hole (40 mm) is 11 mm larger than the pin (29 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn'], ['A: the plate (20 mm) fills 44% of the jaw (46 mm) – spacers or cheek plates keep the shackle in line.', 'warn'], ['B: the hole (40 mm) is 11 mm larger than the pin (29 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn'], ['B: the plate (20 mm) fills 44% of the jaw (46 mm) – spacers or cheek plates keep the shackle in line.', 'warn']] rating 7000
+== box 6.0 t, two 5 t slings, contingency 1.0
+  window : Rating 7.00 t · load 6 t · limited by the 2 round slings | state warn | ['round_sling 86% warn', 'shackle 50% ok', 'round_sling 86% warn', 'shackle 50% ok']
+  list   : Rating 7.00 t · load 6 t · limited by the 2 round slings | [['Round sling (weakest)', '5 t', '86 %'], ['Bow shackle', '8.5 t', '50 %']]
+  plan   : C2 Sling legs, 2-leg ok 86% [('Sling leg A WLL', 'ok', '86%'), ('Sling leg B WLL', 'ok', '86%')]
+  plan   : C4 Shackle A WLL ok 50% []
+  plan   : C4 Shackle B WLL ok 50% []
+  put on : [['The set is used 86 % (amber from 80 %)', 'warn'], ['A: the hole (40 mm) is 11 mm larger than the pin (29 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn'], ['A: the plate (20 mm) fills 44% of the jaw (46 mm) – spacers or cheek plates keep the shackle in line.', 'warn'], ['B: the hole (40 mm) is 11 mm larger than the pin (29 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn'], ['B: the plate (20 mm) fills 44% of the jaw (46 mm) – spacers or cheek plates keep the shackle in line.', 'warn']] rating 7000
+== box 6.0 t, two 5 t slings, contingency 1.3
+  window : Rating 7.00 t · load 6 t · limited by the 2 round slings | state warn | ['round_sling 86% warn', 'shackle 50% ok', 'round_sling 86% warn', 'shackle 50% ok']
+  list   : Rating 7.00 t · load 6 t · limited by the 2 round slings | [['Round sling (weakest)', '5 t', '86 %'], ['Bow shackle', '8.5 t', '50 %']]
+  plan   : C2 Sling legs, 2-leg red 111% [('Sling leg A WLL', 'red', '111%'), ('Sling leg B WLL', 'red', '111%')]
+  plan   : C4 Shackle A WLL ok 66% []
+  plan   : C4 Shackle B WLL ok 66% []

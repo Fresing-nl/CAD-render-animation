@@ -1,0 +1,13 @@
+load_find_hang: 121 things, worst 0.00 mm (JACK RR); extra at sea: []
+cog_from_parts: 108 things, worst 0.00 mm (JACK RR); extra at sea: []
+cog_hand: 108 things, worst 0.00 mm (JACK RR); extra at sea: []
+box: 109 things, worst 0.00 mm (JACK RR); extra at sea: []
+new_box: 109 things, worst 0.00 mm (JACK RR); extra at sea: []
+hook_here: 107 things, worst 0.00 mm (HOOK LATCH); extra at sea: []
+place: 107 things, worst 0.00 mm (JACK PAD FR); extra at sea: []
+lift_and_rehang: 121 things, worst 0.00 mm (JACK RR); extra at sea: []
+cog_hung: 121 things, worst 0.00 mm (BLOCK BOLT.005); extra at sea: []
+Fresing Render: reading test_wrap.step (draft)
+wrap_pick: 91 things, worst 0.01 mm (FR wrap Beam B); extra at sea: []
+put_on: 87 things, worst 0.00 mm (BLOCK BOLT.003); extra at sea: []
+balance: 91 things, worst 0.00 mm (FR spreader Beam); extra at sea: []

@@ -1,0 +1,2 @@
+still ship: rows of the panel per frame, median 0.0 ms, worst 19.1 ms (this thread's processor time, 196 objects)
+rough sea: rows of the panel per frame, median 0.0 ms, worst 12.1 ms (this thread's processor time, 204 objects)

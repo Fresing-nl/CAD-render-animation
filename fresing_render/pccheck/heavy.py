@@ -1553,9 +1553,9 @@ def make_weld_frame(path: str, cells: int, revision: str = "A") -> dict:
 
 @line("heavy.terrain", "Big ground: a 1 km terrain round the machine, shaped and saved", "0.2.474", (H,), expected=60,
       what="Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; "
-           "scaled down 250 m) made round the test crane, a 20-touch raise stroke and a paint stroke dragged as the "
-           "brush tool does, the project saved (how big) and opened again (how long until the ground is back)",
-      shows="Whether shaping a large ground stays quick on this PC (ms per touch with its tiles), how much it adds to "
+           "scaled down 250 m) made round the test crane, a raise stroke and a paint stroke of 20 mouse points as "
+           "the brush tool makes them, the raise stroke also as on a big model (drawn over the view, written at the end), the project saved (how big) and opened again (how long until the ground is back)",
+      shows="Whether shaping a large ground stays quick on this PC (ms per mouse point with its tiles), how much it adds to "
             "a project, how long it takes to come back when the project opens; memory",
       not_shown="The brush tool's drawing of its ring, a render of the ground")
 def heavy_terrain(ctx):
@@ -1571,12 +1571,15 @@ def heavy_terrain(ctx):
     x0, y0, x1, y1 = t.rect
     cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     path = [(cx + 40.0 + 2.0 * i, cy + 30.0) for i in range(20)]
-    dabs, per, worst = O.timed_stroke(scene, path, brush="RAISE", radius=8.0, strength=0.6)
-    _check(dabs >= 10, f"the raise stroke made only {dabs} touches")
-    ctx.metric("raise touch", per, "ms")
-    ctx.metric("raise touch, slowest", worst, "ms")
-    _pd, pper, _w = O.timed_stroke(scene, path, brush="PAINT", radius=8.0, strength=1.0)
-    ctx.metric("paint touch", pper, "ms")
+    up = O.timed_stroke(scene, path, brush="RAISE", radius=8.0, strength=0.6, live=True)
+    _check(up.dabs >= 10, f"the raise stroke made only {up.dabs} touches")
+    ctx.metric("raise, a mouse point", up.point, "ms")
+    ctx.metric("raise, slowest mouse point", up.worst, "ms")
+    over = O.timed_stroke(scene, path, brush="RAISE", radius=8.0, strength=0.6, live=False)      # task 0732
+    ctx.metric("raise with the overlay, a mouse point", over.point, "ms")
+    ctx.metric("raise with the overlay, the write at the end", over.write, "ms")
+    colour = O.timed_stroke(scene, path, brush="PAINT", radius=8.0, strength=1.0, live=True)
+    ctx.metric("paint, a mouse point", colour.point, "ms")
     path_blend = os.path.join(ctx.work, "heavy_terrain.blend")
     t0 = time.time()
     bpy.ops.wm.save_as_mainfile(filepath=path_blend)
@@ -1589,8 +1592,9 @@ def heavy_terrain(ctx):
     ctx.metric("reopen", time.time() - t0, "s")
     _check(back is not None and back.points == t.points, "the ground did not come back whole when the project opened")
     _memory(ctx)
-    return (f"{side:.0f} m at 1 m ({t.points:,} points): a raise touch {per:.1f} ms with its tiles (paint "
-            f"{pper:.1f} ms), "
+    return (f"{side:.0f} m at 1 m ({t.points:,} points): a mouse point of a raise stroke {up.point:.1f} ms with its tiles "
+            f"(paint {colour.point:.1f} ms), with the overlay of a big model {over.point:.1f} ms and "
+            f"{over.write:.0f} ms at the end, "
             f"project {size:.1f} MB")
 
 
