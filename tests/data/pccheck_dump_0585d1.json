@@ -2753,13 +2753,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); then Look: Plain gives the shapes of before",
+   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); Things around at 0 % takes the fence and the vehicles away (task 0815); then Look: Plain gives the shapes of before",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_outdoor_look",
-   "code": "fc2482de94be9c64"
+   "code": "4fdb0553f47b18eb"
   },
   {
    "id": "scene.props",

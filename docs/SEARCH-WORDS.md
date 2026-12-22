@@ -27,6 +27,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
 | hall, shed, building, factory hall, walls, wall, draw walls, draw the walls of my hall | #workshop |
+| parked cars, vans, forklift on the quay, fence, clutter, empty quay, fewer, fewer things, less on the quay | #quay-things |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |

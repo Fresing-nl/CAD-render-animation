@@ -498,6 +498,8 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
 def settings_json(s, keys) -> str:
     if "background" in keys and s.is_property_set("env_look"):
         keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
+    if "background" in keys and s.background == "QUAY" and s.env_look == "REAL":
+        keys = tuple(keys) + ("env_things",)     # task 0815
     return json.dumps({k: ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
                            else {w: _plain(getattr(s.vessel_work, w)) for w in VESSEL_WORK_KEYS}
                            if k == "vessel_work" else _plain(getattr(s, k))) for k in keys})
