@@ -105,5 +105,5 @@ fn(id="motion.review_try", order=2326, task_ws=('animator', 'reviewer', 'builder
 fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'), short="Proposed changes",
    title="Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",
    family="motion", panel="FRESING_PT_review", button="fresing.proposal_accept", guide="review-proposed",
-   tour=("proposals",), pccheck=("motion.proposals",), since="next", workspaces=_WORK + ("lifting",),
+   tour=("proposals",), pccheck=("motion.proposals",), since="0.2.636", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "read what was proposed, find the setting, type the value and check it"))

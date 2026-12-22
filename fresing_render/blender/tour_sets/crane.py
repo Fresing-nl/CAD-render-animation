@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.631", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.636", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1250,7 +1250,7 @@ stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
      "In the left panel open Review and look under the list, at Proposed: three changes wait, and nothing is changed yet. "
      "Click 'Hide COVER': the cover lights up and the card over the model says what would change. Press Accept – the "
      "cover goes, and Ctrl+Z brings it and the card back. Skip leaves the crane as it is; Accept all takes the rest one "
-     "by one.", where="Left panel > Review > Proposed; the card over the 3D view", since="next", shot="Tour view",
+     "by one.", where="Left panel > Review > Proposed; the card over the 3D view", since="0.2.636", shot="Tour view",
      setup=_proposals_show, check=_check_proposals, order=463)
 
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",

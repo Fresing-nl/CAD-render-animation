@@ -2343,7 +2343,7 @@ def review(ctx):
     return f"{n} motions; test move back exactly; a try put back; the mark fell off: its limits changed"
 
 
-@line("motion.proposals", "Review: proposed changes accepted and skipped", "next",
+@line("motion.proposals", "Review: proposed changes accepted and skipped", "0.2.636",
       what="A helper's three proposed changes on the crane: each waits on its card with the value that stands now, one is "
            "accepted (read back from the project, its record in the change list), one skipped, and a joint on a part "
            "that a cylinder moves already is refused in words", order=927)
