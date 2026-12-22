@@ -116,3 +116,9 @@ Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`
 - **`step_small.py`**: `write_step` keeps every point, direction and curve once: the same model, a third smaller.
 - **The rope's fixed end** hangs on a link on the side away from the sheaves (`hooks.fixed_point`): between a head's cheek
   plates it needs `(heads + 1) / 2 x pitch + 3.6 x rope` from the middle.
+- **`extras.py`**: accessories, each a list of `Part`s standing on its own origin: `locker`, `sling_rack`, `shackle`, `fuel_tank`, `extinguisher`,
+  `status_lamp`, `camera`, `wind_meter`, `tools_on_rail`, `cooler`, `jack`, `power_pack`, `catwalk`; `tier(rated)` = the size class 1 – 4. Their names are in `NAMES`
+  (they weigh nothing in the weight centre).
+- **Part names choose the look twice:** `core/part_types.py` sorts by whole words ("SLING" becomes bare steel, so the textile ones are `SOFT LOOP`) and
+  `core/crane_wear.py` `RULES` gives the wear (first match wins). A new part: check both, `crane_wear.place_of(name)`.
+- **`tools/crane_pictures.py --condition NEW,USED,WORN`**, shots `store` and `rack` (the storage platform).
