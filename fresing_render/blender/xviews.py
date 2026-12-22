@@ -1382,10 +1382,20 @@ def _on_load(_dummy=None):
     _S["stand"] = None
     _S["drag"] = None
     _S["outline"].clear()
-    if bpy.app.background:                       # task 0551b, 0550 row 2: the view shown at save shows again
-        _show_saved()
-    else:                                        # (the app: once the other load handlers have tidied the project)
-        bpy.app.timers.register(_show_saved, first_interval=0.0)
+    _show_saved()                                # task 0551b, 0550 row 2: the view shown at save shows again. Now, not
+    #                                              in a timer (task 0809): Blender takes its first undo step right after
+    #                                              the load handlers – a view shown later was no part of it, and the first
+    #                                              Ctrl+Z assembled the model again
+
+
+@persistent
+def _on_load_pre(_dummy=None):
+    """Task 0809: ``_on_load`` runs after every other load handler, as they have tidied the project by then (handlers
+    added since the app started included)."""
+    lst = bpy.app.handlers.load_post
+    if _on_load in lst:
+        lst.remove(_on_load)
+        lst.append(_on_load)
 
 
 SAVED_KEY = "fr_xv_at_save"       # task 0551b: {"view": name, "shown": 0 … 1} on the scene – what showed when it was saved
@@ -1394,7 +1404,7 @@ SAVED_KEY = "fr_xv_at_save"       # task 0551b: {"view": name, "shown": 0 … 1}
 def _show_saved(scene=None):
     """Task 0551b (0550 row 2): a project saved with an exploded view shown opens showing it – the file itself keeps
     the CAD places (places are derived), so the view is worked out again from its choices. A view deleted since: the
-    crane stays assembled. Returns None (a timer that runs once)."""
+    crane stays assembled."""
     try:
         scene = scene or bpy.context.scene
         if scene is None or not hasattr(scene, "fresing"):
@@ -1562,7 +1572,7 @@ def _save_post(_dummy=None):
         outline(True)
 
 
-HANDLERS = (("load_post", _on_load), ("undo_post", _on_undo), ("redo_post", _on_undo),
+HANDLERS = (("load_pre", _on_load_pre), ("load_post", _on_load), ("undo_post", _on_undo), ("redo_post", _on_undo),
             ("save_pre", _save_pre), ("save_post", _save_post), ("depsgraph_update_post", _on_depsgraph))
 
 

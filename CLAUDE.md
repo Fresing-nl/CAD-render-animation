@@ -462,6 +462,11 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
 fresing_render/            the Blender extension (Python package)
   core/                    no Blender: fasteners (DIN/ISO names), rules, RAL table, materials, size presets, templates,
                            surroundings.py (layouts of the sea, deck, quay, halls; props for scale),
+                           ship_hull.py (task 0638: ONE invented work vessel – ``Hull(length, beam, depth, freeboard, stern_x,
+                           y, z, bow)``: skin, decks, house, foredeck gear, ``outline`` = the waterline, ``half_beam``; the
+                           vessel deck, the vessel at the quay, later the drydock),
+                           open_ground.py (task 0638: the ground to the horizon – a mesh with a hole where the terrain lies,
+                           its border's heights met, lower under a workshop, hills at the rim –, rows of trees),
                            studio.py (light looks, light in words, blur and turntable numbers),
                            sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
                            = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
@@ -695,6 +700,10 @@ fresing_render/            the Blender extension (Python package)
                            `_common` and the standard library at its top (props.py imports the registry)
     reimport.py            model update to a new STEP revision, keeping all work
     render.py world.py cameras.py materials.py   (cameras.py: views, blur, sharp spot, turntable camera)
+    outdoor_looks.py       task 0638: the materials of the open ground, the ship and the quay in use (KEYS), the haze (a node
+                           group: Cycles sends the ray on with Ray Portal, EEVEE has a twin), POROUS for the wet look;
+                           ``surroundings.wanted`` = "GROUND" under Sky / a 360° photo not picked, ``env_look`` Real / Plain
+                           (unset = an older project = plain; ``props._background_changed`` sets Real with a click)
     surroundings.py        surroundings and props: meshes, procedural materials (hall cut-away), sea waves, photo ground
     turntable.py           one-click turntable: camera, saved scene and animation "Turntable"
     sea_settings.py ui_sea.py ops_sea.py  task 0402: ``scene.fresing.sea`` (``props.FRSea``: ocean type + controls;
@@ -725,6 +734,10 @@ fresing_render/            the Blender extension (Python package)
                            generation; `drop()` on house changes): `model_roots`, `part_count` (2 Structure header), the house
                            walk, `explodes_target` (the "Explodes:" line on `logic.cached_tree`); never a pass over the scene
                            per redraw (`tests/test_panel_cache.py`, Stress line `stress.panel`)
+    live_made.py           task 0810: what a live update (frame handler, timer) makes, kept safe from undo – ``with updating():``
+                           round the live update, ``made(kind, idb)`` round every ``.new()`` in it; just before an undo / redo
+                           loads those are taken out (``take_out``), right after it every ``draw_again_after_undo(fn)`` draws
+                           them anew; ``undoing()`` = write nothing now; used by machining, chips, coolant, liquid
     own_chain.py           task 0488a: `cad_pose(scene, objs)` = 0488's `joints.cad_pose(objs=)` for the callers outside joints.py
                            (cylinders, mechanisms, Place, copy, the crane set-up) – `objs` names every object read (parts, not
                            only the sub-assembly above them: `parts_below`); hidden parts on the chains are woken; `ensure_bases`
@@ -765,6 +778,17 @@ fresing_render/            the Blender extension (Python package)
                            values kept, limits follow), a new shape (kind, gate style, hand) makes it again; roller curtain
                            and sectional panels move by Geometry Nodes ("FR door roll" / "FR door panels") from ONE
                            simple-expression driver on the joint; `set_choices` = the page's hand / style / swing / hood
+    maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
+    ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
+    ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
+                           and takes the machine along; `set_up_test` = tour set outdoor_buildings, PC checks maker.buildings +
+                           heavy.move_building; the page = Outdoor's step 8 Buildings; aprons' and yards' looks in
+                           maker_looks_yards.py (`maker_workshop.PART_LOOKS`: a part's own look BEFORE its object stands – a
+                           slot added later costs a second whole update, ~1.6 s at 25k objects)
+    maker_site_view.py     task 0630b: a building moved by hand with no button first (tasks/0756/MOVE.md): hover outline
+                           (`frmaker.hover`, Window keymap), press-drag (`frmaker.grab`, 3D View) → `Hold` = the light form only
+                           (core/site_move.py: catching, typed numbers, red on overlap), R turns, the release = `maker_site.move`,
+                           one undo step; the Workshop tab's Pick holds a whole building through the same `Hold`
     registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
@@ -1117,6 +1141,10 @@ fresing_render/            the Blender extension (Python package)
                            is a COPY of a Cycles scene (switching an engine froze the real app); ops_web3d.py (Export…,
                            progress, Cancel), ui_web3d.py (5 Scene & Render > Web 3D model); viewer: fresing_render/web/
                            (model-viewer 4.4.0, Apache-2.0); site: "Turn it yourself" -> model/index.html.
+                           **The app's own objects on the page (task 0735):** a module says ``WEB_PARTS = web_objects`` (``fn(scene)``
+                           -> its mesh objects; hidden ones are dropped by ``web3d.objects``) and, for what cannot go along,
+                           ``WEB_LEFT = web_left_out`` (-> texts for the line under Export…) – found by name, no list to edit;
+                           a mesh with two levels of detail (``fr_lod``) goes along as one level (``web3d_drawn.one_level``)
                            web3d_film.py (task 0252): the **Film** – the built Animation camera read in `Job._motion`'s
                            pass through the frames (place, turn, fov from `calc_matrix_camera`), the video's cuts, and
                            with the export's tick boxes its captions, labels (point in its part's glTF node) and title /
@@ -1146,7 +1174,9 @@ fresing_render/            the Blender extension (Python package)
   lifting_model/           the built-in cranes of the Lifting lane (task 0191), no Blender: classes.py (12 invented classes
                            AT-40…500 / CC-100…1600 / KB-20…200, their layout, joints and the hook's kinematics), charts.py
                            (SAMPLE charts), equipment.py (the equipment file), common.py + mobile.py, crawler.py, knuckle.py
-                           (OpenCascade: the STEP), make.py; the files in data/lifting/<class>/ (tools/make_lifting_cranes.py)
+                           (OpenCascade: the STEP), make.py; task 0807a: hooks.py (hooks, hook blocks, ball), details.py (the
+                           shared kit: cab, ladder, winch, tyre, hoses, plates; near + light; tasks/0807/KIT-API.md), cogs.py
+                           (the 12 classes' centres of gravity as fixed numbers); the files in data/lifting/<class>/ (tools/make_lifting_cranes.py)
   demo_model/              the model maker of the demo (tasks 0076, 0153, 0166; task 0247: the bare ship), no Blender:
                            params.py (``ShipParams``, ``ParkParams``), route.py (shared route geometry: lines, arcs, rope
                            routes), geom.py shapes + scene tree + STEP writer (the library of every test model and
@@ -2317,6 +2347,14 @@ the release → Delete); the next run on `main` publishes it again.
   of the file per Hide (`logic._driven_children`), never `ob.children` (~2.5 ms a call on 11,000 objects: 20 s to hide
   4,876 bolts; task 0415 V2), and code that gives a child a driver calls `logic.drop_driven()`. A part hidden by hand
   in Blender keeps only its eye; animation keys (`fr_anim_hide`) own `hide_viewport` while a Build stands.
+- **Hiding many parts: `logic.set_visible_flags_many` / `set_hidden_many` / `set_eyes`, never a loop** (task 0811). Every
+  `hide_set`, `hide_render =` and `hide_viewport =` makes Blender 5.2.3 go over all objects of the scene (3 ms for the three
+  together at 25,000 objects without a window, ~11 ms in the app): 11,000 parts took 35–137 s, now ~3 s. `foreach_set` on
+  `bpy.data.objects` tells Blender nothing: write one switch the normal way afterwards, and `o.pass_index = o.pass_index` per
+  object, or drivers read the old value. The eyes go through Blender's own Hide / Show hidden, which want a 3D view of a
+  window that shows THIS scene (with a window on another scene – a crane being put down – Blender crashed) and run the
+  live handlers half-way (`handlers.pause_live`). `hide_view_clear` opens every eye of the scene, so the others are shut
+  again. One by one stays cheaper up to ~100 parts. `tests/test_hide_in_one_go.py` compares both ways part by part.
 - `ci_status.py --wait` judges a commit by its OWN change: for a commit that changes only `TASKS.md` / `tasks/` (a
   report, or a merge of the lead's task files) it prints "No test run for this commit" – even when GitHub DID start a
   run for the push because the push brought code (task 0289: the fast-forward of report + merge to `main` ran in docs
@@ -2432,6 +2470,13 @@ the release → Delete); the next run on `main` publishes it again.
   Rewrite a mesh the app owns in place (`flex.fit_points`: `clear_geometry` + `vertices.add` on the same mesh – undo
   keeps or reads a mesh whole, so its own numbers may change), write nothing between `undo_pre` and `undo_post`
   (`flex.undoing()`), and a datablock a live update must MAKE gets an undo step right after it (`flex._made_live`).
+- **Taking a datablock out in a live update and making it again is the same crash** (task 0810, crash hunt 0724 F7): the
+  milling's timer (0.3 s after a model update) removed the "FR chip" shapes and made them new; Ctrl+Z twice + a redo kept
+  their collection as it was in memory, pointing at the freed objects. Write into the ones that are there
+  (``chips._ensure_shapes``); what a live update has to make goes through ``live_made.made`` – taken out just before an
+  undo loads, drawn anew after it. An undo step of its own does not work there: after a Ctrl+Z the live update makes it
+  again and adds a step again, so the user never gets further back and loses redo. Such a case is found by checking,
+  after each undo, that every object pointer – also ``collection.objects`` – is one of ``bpy.data.objects``.
 - Two real-app tests that import the same model in one piece share the import cache: the second import comes from
   the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
   (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
@@ -2445,6 +2490,9 @@ the release → Delete); the next run on `main` publishes it again.
   (15 Dec 2026 evening: branch runs 75 – 110 min while `main`'s 145 jobs started within seconds). Judge GitHub's limit
   only by jobs nothing of ours holds back (`ci_precheck.never_held`, single jobs). Jobs waiting on `needs` are not
   listed at all until their needs are done.
+- `cameras.add_camera` fits a camera's far clip to the machine (at least 100 m): on the maker's terrain a small machine's
+  camera cut buildings off behind a slanting line (task 0630b; it looked like broken walls). `surroundings.fix_clip` now
+  counts the terrain; it runs when a camera is added and when a terrain is made or grown.
 - **A speed check is written steady (task 0745).** A test piece runs four pytest workers (and their helper programs) on
   four cores of a runner that may be a slower processor, so the clock time of the same work swung 2 x: `main` went red
   on the drum's wind speed (1.64 s against 1.5 s) while the code was as quick as on 4 Dec (0.84 s), and a plan's 0.46 ms
@@ -2473,5 +2521,7 @@ the release → Delete); the next run on `main` publishes it again.
 - **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
   missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
   refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
-  2026 merge train steps died so for hours, at the third or the sixth task. `merge_train.make_whole` fetches the rest before a train is built
-  (~30 s), and a merge git gives up on sends nobody back.
+  2026 merge train steps died so for hours, at the third or the sixth task. Fetching
+  the rest afterwards is no cure: `git fetch --refetch` takes only the branches that moved since the clone, when any did
+  (the second train died of that). The train's checkout has no filter (~15 s more), and a merge git gives up on sends
+  nobody back.

@@ -34,7 +34,7 @@ from mathutils import Matrix, Vector
 
 from ..core import machining as core
 from ..core import toolmarks
-from . import build, logic
+from . import build, live_made, logic
 from .idprops import store_array
 from ..core import units
 from ..core import units_text as ut
@@ -320,10 +320,19 @@ def _ensure_own_mesh(scene, ob) -> bool:
     old = s.cut_mesh
     s.cut_mesh = None
     _take_workpiece(scene, ob)
+    name = scene.name
+    live_made.put_back(("milled", name), lambda: _undo_take(name))     # (made by a live update: gone before an undo)
     if old is not None and old.users == 0:
         bpy.data.meshes.remove(old)
     runtime(scene).clear()
     return True
+
+
+def _undo_take(name: str) -> None:
+    scene = bpy.data.scenes.get(name)
+    wp = workpiece(scene) if scene is not None else None
+    if wp is not None and wp.data is settings(scene).cut_mesh:
+        _give_back(scene, wp)
 
 
 def set_workpiece(scene, ob) -> None:
@@ -508,7 +517,7 @@ def cut_material(scene, wp):
     name = CUT_MAT_PREFIX + label + (f" {colour}" if colour else "")
     mat = bpy.data.materials.get(name)
     if mat is None:
-        mat = bpy.data.materials.new(name)
+        mat = live_made.made("materials", bpy.data.materials.new(name))
         mat.use_nodes = True
     if mat.get(CUT_KEY) != key or mat.node_tree is None or not mat.node_tree.nodes:
         if mat.node_tree is None:
@@ -1475,11 +1484,14 @@ def _schedule(delay: float = 0.3) -> None:
 
 
 def _check_timer():
+    if live_made.undoing():
+        return 0.05
     _STATE["pending"] = False
     try:
         for scene in bpy.data.scenes:
             if hasattr(scene, "fresing") and is_active(scene):
-                update_if_needed(scene)
+                with live_made.updating():
+                    update_if_needed(scene)
     except Exception as exc:                         # never break the app over a preview update
         print("Fresing Render: milling update failed:", exc)
     return None
@@ -1529,7 +1541,8 @@ def make_fine(scene=None) -> None:
             continue
         shown = runtime(sc).get("shown")
         if shown is not None and len(shown) > 3 and shown[3]:
-            refresh(sc)
+            with live_made.updating():
+                refresh(sc)
 
 
 @persistent
@@ -1691,7 +1704,7 @@ def _in_window() -> bool:
 
 @persistent
 def _on_frame(scene, _depsgraph=None):
-    if _STATE["guard"] or scene is None or not hasattr(scene, "fresing"):
+    if _STATE["guard"] or live_made.undoing() or scene is None or not hasattr(scene, "fresing"):
         return
     _FRAME.clear()
     _FRAME["in_scene"] = {}
@@ -1714,7 +1727,8 @@ def _on_frame(scene, _depsgraph=None):
             mark_stale(scene)                    # 3D view: read soon; the queue reads it before rendering
             if not bpy.app.background:
                 return
-        refresh(scene, quick=_quick_now())
+        with live_made.updating():
+            refresh(scene, quick=_quick_now())
     except Exception as exc:
         print("Fresing Render: milling frame update failed:", exc)
     finally:
@@ -1753,9 +1767,17 @@ def _on_undo(_scene=None, _dummy=None):
     for rt in _RUNTIME.values():
         rt.pop("sig_ok", None)
         rt.pop("chain_names", None)
-    from . import coolant, gcode
+        rt.pop("shown", None)                    # the milled mesh may be of another frame now: written again (0810)
+    from . import chips, coolant, gcode
+    chips.after_undo()
     gcode._COPIES.clear()
     coolant.forget()
+
+
+def _after_undo(scene) -> None:
+    """The cut and the chips at the frame shown, from the path the project has (nothing is read again here)."""
+    if is_active(scene):
+        refresh(scene)
 
 
 @persistent
@@ -1775,6 +1797,8 @@ def _on_load(_dummy=None):
 
 
 def register():
+    live_made.register()
+    live_made.draw_again_after_undo(_after_undo)
     # the cut is written before the frame is worked out (task 0071): written after it, Blender works the whole scene
     # out a second time (about 11 ms a frame next to a 3,000-part machine). It needs nothing of the new frame but
     # its number: the bits' paths are read beforehand (``sample``)
@@ -1792,6 +1816,7 @@ def register():
 
 
 def unregister():
+    live_made.unregister()
     while _on_frame in bpy.app.handlers.frame_change_post:
         bpy.app.handlers.frame_change_post.remove(_on_frame)
     for lst, fn in ((bpy.app.handlers.frame_change_pre, _on_frame),

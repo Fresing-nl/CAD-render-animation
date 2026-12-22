@@ -99,8 +99,7 @@ class FRESING_OT_tree_row(bpy.types.Operator):
         if self.action == "HIDE":
             hidden = not logic.is_hidden(item.obj)
             if item.is_part:
-                for o in objs:
-                    logic.set_hidden(o, hidden, t)
+                logic.set_hidden_many(objs, hidden, t)
             else:
                 logic.set_hidden(item.obj, hidden, t)
             s.bounds_valid = False

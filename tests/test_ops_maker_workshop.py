@@ -313,7 +313,7 @@ def test_every_tool_and_button_has_the_id_the_page_uses():
     ids = {c.bl_idname for c in O.CLASSES}
     assert ids == {"fresing.ws_draw", "fresing.ws_pick", "fresing.ws_corner", "fresing.ws_opening",
                    "fresing.ws_column", "fresing.ws_from_layer", "fresing.ws_doors_from_layer", "fresing.ws_rebuild",
-                   "fresing.ws_remove", "fresing.ws_remove_item", "fresing.ws_crane_lead"}
+                   "fresing.ws_remove", "fresing.ws_remove_item", "fresing.ws_crane_lead", "fresing.ws_lamps_set"}
     for c in O.CLASSES:
         if c.bl_idname in ("fresing.ws_draw", "fresing.ws_pick", "fresing.ws_corner", "fresing.ws_opening",
                            "fresing.ws_column"):

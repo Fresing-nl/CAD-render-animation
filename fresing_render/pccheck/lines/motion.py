@@ -1306,6 +1306,7 @@ def motion_track_drive(ctx):
     a.name, a.tail, a.fps = tour.TRACK_DRIVE_ANIM, 0.0, "25"
     s.animations_index = len(s.animations) - 1
     _a, b = ops_tracks.add_motor_step(scene, it)
+    a = s.animations[s.animations_index]                # (again: the call may add to the list, task 0809)
     _check(b.joint == tracks.TEST_MOTOR, f"the Run motor step is on '{b.joint}', not on the motor")
     t0 = time.time()
     info = animation.bake(scene, a)

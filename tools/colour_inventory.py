@@ -365,6 +365,13 @@ PLACES = {
     B + "ops_maker_water.py": row("Water tools' clicks on the 3D view: a black 0.6 line 5 px wide under the body's blue 2.5 px, "
         "white dots under blue ones (l.~378-396)", "on the 3D view", "no", FINE,
         "Carries its own dark under-line, as the terrain brush's ring: readable on a light 3D view too."),
+    # --- task 0630b, 21 Dec 2026 --------------------------------------------------------------------------------------
+    B + "maker_site_view.py": row("A building taken hold of in the 3D view: outline, light form, ring + arrows blue (red where it "
+        "cannot stand, orange catch line), each over a dark under-line; the distance beside the mouse white with a dark shadow",
+        "on the 3D view", "no", FINE, "Every line carries its own dark under-line: readable on a light 3D view too."),
+    B + "ops_maker_site.py": row("Tools' clicks on the 3D view (Draw yard's corners, the new building's form): drawn by "
+        "maker_site_view / ops_maker_water's own colours", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.
@@ -419,6 +426,8 @@ OUT_OF_SCOPE = [
 
 TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> what it does, what a light theme changes)
     "tests/test_gear_nodes.py": "Checks that _theme() does not change node_backdrop: theme neutral.",
+    "tools/ui_test_sling_table.py": "Counts clearly blue pixels of the gear canvas (a company sling's picture): the "
+                                    "sling colour itself, the same on a light theme.",
     "tests/test_side_look.py": "look(ground) on dark, light (#EBEBEB) and mid grounds: already light-aware.",
     "tools/colour_inventory.py": "This checklist (its own patterns name every kind it looks for).",
     "tests/test_ui_colours.py": "The palette on Dark / Light / mid / light-3D-view grounds; Dark = today's numbers.",

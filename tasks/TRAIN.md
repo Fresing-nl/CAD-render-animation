@@ -9,10 +9,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0791 · claude/eloquent-gates-210qid · 41956c286154a7c1a54e3f2c4d46c8fee521cb1a · run 50937194395 · queued 22 Dec 03:14
-task 0735 · claude/funny-goodall-jf3aua · 43b0b76296873dbd1af3c04938b9fd8332e943c2 · run 50960678332 · queued 22 Dec 03:27
-task 0779 · claude/lucid-allen-fw2h70 · 867aad957052705132328d7e30ca61c1c6fe4b32 · run 50961446849 · queued 22 Dec 04:29
-task 0792 · claude/relaxed-davinci-3asqzo · 8177c383664c9bf5264a972fb50da33d2f4b7f83 · run 50964520823 · no version · queued 22 Dec 04:49
+task 0797 · claude/inspiring-fermat-2r88bf · 0e9f1990f913f767a862cba7c3f8bf385d0fe499 · run 51005709989 · queued 22 Dec 13:44
+task 0814 · claude/vibrant-bell-8iuh1f · 85d49cbffda4d2f972fe2e2877dfce6e1099bbe4 · run 51019394764 · queued 22 Dec 13:56
 
 ## Left the train
 
@@ -21,3 +19,14 @@ task 0792 · claude/relaxed-davinci-3asqzo · 8177c383664c9bf5264a972fb50da33d2f
 - 22 Dec 08:29 task 0798 sent back: a conflict with main in tests/test_client_view_frozen.py, tests/test_guide_search.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
 - 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
+- 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
+- 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
+- 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
+- 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
+- 22 Dec 10:07 task 0797 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 22 Dec 10:07 task 0798 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 22 Dec 10:31 train 0.2.626 red in run 51018481613 (no test named in the logs), no single task named: the next train takes at most 2
+- 22 Dec 10:47 train 0.2.626 landed on main: tasks 0630b, 0812 (22d514a)
+- 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
+- 22 Dec 11:55 train 0.2.627 landed on main: tasks 0657d, 0809 (6c904b6)
+- 22 Dec 12:14 train 0.2.628 landed on main: tasks 0811, 0810, 0807a (bdf22d9)

@@ -117,9 +117,15 @@ class FRESING_OT_ws_machine(bpy.types.Operator):
                 maker_looks_floors.machine_moved(context.scene)
             except Exception:  # noqa: BLE001 – the floor's wear never stops the placing
                 pass
+            said = ""
+            from . import maker_site                  # task 0630b: the building it stands in now: level 0
+            try:
+                said = maker_site.machine_placed(context.scene)
+            except Exception as e:  # noqa: BLE001 – the machine is placed all the same
+                print(f"Fresing Render: the building round the machine was not levelled ({e})")
             from .ops_panels import undo_step
             undo_step("Place the machine")
-            self.report({"INFO"}, "The machine is placed: " + self._label())
+            self.report({"INFO"}, "The machine is placed: " + self._label() + (" · " + said if said else ""))
             return {"FINISHED"}
         maker_window.say(self.WORDS, None, self._at, "", self._label())
         return {"RUNNING_MODAL"}

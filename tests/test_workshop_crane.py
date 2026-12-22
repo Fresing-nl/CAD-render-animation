@@ -307,7 +307,9 @@ def test_reeving_two_four_and_eight_falls():
 
 def test_the_triangle_budget():
     counts = {(c.span, c.capacity_t, c.girders): wc.triangles(c) for c in ALL[::5]}
-    for c in ALL[::3] + [wc.Crane(span=28.0, capacity_t=32.0, supports="COLUMNS", length=40.0)]:
+    # the heaviest there is: eight falls, the widest span, the highest rail, radio (task 0807a's tester: 42,784)
+    most = [wc.Crane(span=35.0, capacity_t=t, rail_z=20.0, control=k, walkway="YES") for t in (21.0, 50.0) for k in ("RADIO", "PENDANT")]
+    for c in ALL[::3] + [wc.Crane(span=28.0, capacity_t=32.0, supports="COLUMNS", length=40.0)] + most:
         p = wc.parts(wc.fitted(c))
         runway = sum(x.triangles for x in p["runway"])
         own = sum(x.triangles for g, ps in p.items() if g != "runway" for x in ps)

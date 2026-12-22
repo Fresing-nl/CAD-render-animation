@@ -785,33 +785,33 @@ def _on_save(_dummy=None):
             pass
 
 
-_KEPT: dict = {}                 # task 0227: the locked workspace before an undo / redo (scene name -> fields)
+_KEPT: dict = {}                 # scene name -> (locked, workspace fields) as they were before an undo / redo
 _WS_FIELDS = ("ws_name", "ws_data", "ws_ticks")
 
 
 @persistent
 def _before_undo(_dummy=None):
-    """Task 0227: remember the locked workspace before Ctrl+Z / Ctrl+Shift+Z. An undo to a step from before the
-    Client view was picked would take the project out of it – the lock off and the part selected then selected
-    again, so X and Delete deleted it. Only Workspace > Full access unlocks."""
-    from . import lock
+    """Remember the workspace and whether it locks before Ctrl+Z / Ctrl+Shift+Z: undo and redo never change that.
+    Task 0227: an undo to a step from before the Client view was picked would take the project out of it – the lock
+    off and the part selected then selected again, so X and Delete deleted it (only Unlock… leaves it). Task 0809:
+    the other way round too – after leaving the Client view, Ctrl+Z locked the project again."""
     _KEPT.clear()
     scene = bpy.context.scene
     s = _settings(scene) if scene is not None else None
-    if s is None or not lock.ON[0] or not locked(scene):
+    if s is None:
         return
-    _KEPT[scene.name] = tuple(getattr(s, f) for f in _WS_FIELDS)
+    _KEPT[scene.name] = (locked(scene), tuple(getattr(s, f) for f in _WS_FIELDS))
 
 
-def _keep_locked(scene) -> bool:
-    """After an undo / redo: the project was in a locked workspace before it and the step brought back one without
-    the lock – put the locked one back (the rest of the undo stays). True when it was put back."""
+def _keep_lock(scene) -> bool:
+    """After an undo / redo: the step brought back a workspace that locks where it did not before, or the other way
+    round – put the one from before back (the rest of the undo stays). True when it was put back."""
     kept = _KEPT.pop(scene.name, None)
     _KEPT.clear()
-    if kept is None or locked(scene):
+    if kept is None or locked(scene) == kept[0]:
         return False
     s = _settings(scene)
-    for f, v in zip(_WS_FIELDS, kept):
+    for f, v in zip(_WS_FIELDS, kept[1]):
         if getattr(s, f) != v:
             setattr(s, f, v)
     return True
@@ -839,19 +839,20 @@ def _after_save(_dummy=None):
 
 @persistent
 def _after_undo(_dummy=None):
-    """Undo and redo put the project's workspace back; the lock and Blender's tabs follow it. Task 0227: never out
-    of a locked workspace (``_before_undo``)."""
+    """Undo and redo put the project's workspace back; the lock and Blender's tabs follow it. Never out of a locked
+    workspace (task 0227) and never into one (task 0809): ``_before_undo``."""
     from . import lock
     scene = bpy.context.scene
     if scene is None or _settings(scene) is None:
         _KEPT.clear()
         return
     try:
-        if _keep_locked(scene):
+        if _keep_lock(scene):
             from . import panels
             panels.tab_check(scene)
             _redraw()
         if locked(scene) != lock.ON[0] or bool(lock.marked()) != lock.ON[0]:
+            lock._forget_clean()             # the step's objects may carry the lock's marks: look at them (0809)
             lock.apply(scene, locked(scene))
         elif lock.ON[0]:                     # task 0213: an undo step pushed before the lock marked the objects
             lock.relock()                    # (an import) brings them back unmarked: mark them again

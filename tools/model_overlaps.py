@@ -101,7 +101,8 @@ def moving_pair(a: str, b: str) -> bool:
     track = ("TRACK LINK", "TRACK SHOE")
     if a.startswith(track) and b.startswith(track):
         return True
-    return a.startswith("HOOK BLOCK") != b.startswith("HOOK BLOCK")
+    from fresing_render.lifting_model import hooks
+    return hooks.in_block(a) != hooks.in_block(b)
 
 
 def crane(name: str) -> list:

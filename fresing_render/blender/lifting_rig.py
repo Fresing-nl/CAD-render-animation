@@ -802,6 +802,9 @@ def _key(scene, load) -> list:
     if len(load.wraps):                # task 0604e: the spots of the slings round a part
         key.append([(w.node, w.obj.name if w.obj else "", [round(x, 5) for x in w.co], [round(x, 4) for x in w.axis])
                     for w in load.wraps])
+    if len(load.wraps) >= 3 or (len(load.points) >= 3 and (spreader_of(load) is not None if load.get(SET_KEY)
+                                                           else bool(load.spreader))):
+        key.append("two carry")        # task 0812: a hang from before it planned these drops too mildly – out of date
     stamp = project_stamp(scene)
     if stamp:                          # task 0607: a changed project copy (Use the new one) marks the hang out of date
         key.append([list(x) for x in stamp])
@@ -896,7 +899,10 @@ def _wrap_results(scene, h, used, load) -> dict:
                                 path.across)
         r = path.rating
         wll = float(r.wll) if r is not None else 0.0
-        use = carried / wll if wll > 0 else None
+        mine = [lg for lg in h.legs if owner.get(lg.name) is path]
+        plan = CW.planned_by(carried, path.hitch, mass, len(res.paths), max((lg.angle for lg in mine), default=0.0),
+                             used.get("spreader") is not None, MODES[load.leg_mode])   # task 0812: two carry
+        use = plan / wll if wll > 0 else None
         status = _wrap_status(path, use)
         row = {"end": path.end, "name": path.name, "part": used.get("parts", {}).get(path.end, ""),
                "kind": path.kind, "hitch": path.hitch, "wraps": int(path.wraps),
@@ -1832,3 +1838,12 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
     forces = ", ".join(f"{lg['name']} {core.tonnes(lg['force'] / core.G):.2f} t at {lg['angle']:.0f}°"
                        for lg in r["legs"])
     return f"{load.name} on {crane.name}: tilt {r['tilt']:.1f}°, legs {forces}"
+
+
+def web_objects(scene) -> list:
+    """Task 0735, for the web 3D page (``web3d.hooks``): every piece of rigging drawn on a hook – shackles, slings,
+    links, spreader, own gear, slings round a part. All of it is stiff: a piece rides on the hook, the hang or its part."""
+    return [ob for ob in scene.objects if ob.get(TAG) and ob.type == "MESH"]
+
+
+WEB_PARTS = web_objects

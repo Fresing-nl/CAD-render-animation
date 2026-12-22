@@ -20,6 +20,7 @@ from ..demo_model import geom as g
 from ..demo_model.geom import Asm, Part
 from . import classes as C
 from . import common as K
+from . import hooks as H
 
 
 def build(c: C.Knuckle):
@@ -179,7 +180,7 @@ def build(c: C.Knuckle):
         if last:
             K.put(ext, Part("BOOM TIP", tip_shape, K.BOOM_YELLOW))
             K.put(ext, sheave)
-            K.hook_tree(ext, tip, rs, p["d0"], c.block_h, 0.6 * w + 80.0, max(5.0, 0.04 * rs), swings=2)
+            K.hook_tree(ext, tip, rs, p["d0"], c.block_h, max(5.0, 0.04 * rs), H.spec_of(c), swings=2)
         parent = ext
     # ---- cylinders (top level) ------------------------------------------------------------------------------------
     for cy in L.cylinders:

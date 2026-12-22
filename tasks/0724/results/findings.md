@@ -44,3 +44,18 @@
   worked out again from the parts' places at the open. Seen, no fault for the user's work; the picture's floor edge can shift.
 - scope cut 06:35 UTC (pace ~60 checks an hour with a big day running): left are tools / buttons new or changed since 0.2.523 (112 "in the middle", 78 window, 205 undo cases)
   + 3 big days. Not run: 56 + 276 + 54 + 511 cases of operators whose own code is unchanged since the last hunt.
+- 09:00 UTC: a queue render started by ship day 2 (Start queue; turntable 250 frames) ran on in the background from 02:58 to 09:0x, as the app means it to – so everything
+  measured in that time (F6's "quiet machine" too) shared the 4 cores with it. Stopped; `~/crash/tidy.py` now ends such renders of finished rounds. F6's times are measured again at the end.
+- **exploded view after a reopen: explained, no fault** – big day 4 (200 steps, 0 stops), DAYXV: at the reopen `_S["touched"]` 0 parts and no STATS, 8 s later "shown: Exploded view 1 at 100 %",
+  241 parts, 0 – 1 differences (`fr_xv_at_save`, dropped once shown). The day script summed too early after the load on the busy machine.
+- big days: 4 through (200, 0 stops), 2 through step 200 (0 stops); exploded view as above in every reopen
+- "something else in the middle" 155 + 112-case part ok (only F7), windows 78 of 78 ok
+- quick undo pass flags: focus_pick fine when slow; crane_check = Ctrl+Z ignored while the Check runs (0683, by design), end state being checked; Quick look "hang" = pictures drawn
+  without a graphics card (~10 s each) in one go
+- crane set-up Check on "Set up a crane from a STEP": still running after 10 min here (job with progress, not hung: 17 % after 0.5 min, 46 % ~3 min, 49 % ~4.5 min; 3 other apps running).
+  0670 measured 67 – 71 s in one go. To time quietly at the end: scripted form against the button's job.
+- big day 2 (seed 2): 200 steps, 0 stops, 6 differences (all exploded-view timing or its marker)
+- undo suspects done slowly: lifting_hook_here, lifting_move, lifting_set_down_point: back and forth the same; xv_slide = by design (shows only, no undo step, its button again puts it back)
+- crane Check: Esc after ~9 min takes the check animation away, 0 dangling
+- a second window's workspace: Ctrl+Z inside the Client view on big ship undoes the switch (F4 again)
+- undo suspects done slowly: cnc_air_click, cnc_coolant_click, lead_test, ws_machine: the same both ways; ws_marking / ws_mezzanine: redo brings the thing back, only not picked (page shows defaults)
