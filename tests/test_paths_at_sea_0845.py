@@ -35,9 +35,11 @@ DRUM, DECK_SHEAVE, HEAD = (6000.0, 700.0), (2000.0, 550.0), (-1000.0, 4300.0)   
 
 @pytest.fixture(scope="module", autouse=True)
 def registered():
-    if not hasattr(bpy.types.Scene, "fresing"):
-        fresing_render.register()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
     yield
+    fresing_render.unregister()
 
 
 def load(folder, step):
