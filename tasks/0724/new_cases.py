@@ -150,7 +150,7 @@ JOBS = {
     "welds": (P("Welds"), [inv("weld_cad_find")]),
     "arm": (P("Double-arm tool changer"), [inv("cnc_arm_check")]),
     "rotary": (P("4th axis - rotary table"), [inv("cnc_rotary_check")]),
-    "house": (P("House from House Planner"), [inv("house_bake")]),
+    "house": (P("House from House Planner"), [inv("house_bake", samples=1, photo_samples=1, quick=True)]),
     "lift-make": (P("Lifting plan, crane from numbers"), [inv("lifting_make"), ["wait", 1], "enter"]),
 }
 for k, (proj, start) in JOBS.items():
