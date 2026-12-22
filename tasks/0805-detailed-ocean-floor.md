@@ -1,6 +1,6 @@
 # 0805 – A detailed ocean floor, with a switch
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0805-detailed-ocean-floor`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `task/0805-detailed-ocean-floor`
 **Started by:** lead, 22 Dec 2026 (owner: "More detailed ocean floor? a setting to toggle this. stones objects and such.")
 **Area:** new `core/ocean_floor.py` (no Blender), new `blender/ocean_floor.py`; in `blender/surroundings.py` only the seabed's functions (`_seabed_material`, `_seabed_mesh`, `_stones_mesh` and where they are called); additive: `props.py`, `ui_sea.py`, functions, tour, PC check, guide.
 **Not:** the rest of `blender/surroundings.py`: **0638 runs there** · sand that moves (0795) · water, light and the camera under water (0597 F, 0646) · fish and other life that moves (study 0806) · the terrain's own rocks (0628: use its shapes, do not change them).
@@ -31,13 +31,13 @@ The ocean floor looks like a real one wherever it shows: in the cut-away, and la
 
 ## Done when
 
-- [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
-- [ ] switch off = the same picture as today except the repaired glow; an older project keeps its look
-- [ ] a lay film over 500 m: no jump, no hole, no repeat to be seen, nothing through the cable; the same film twice
-- [ ] at most 1.3 x today's render time for the same picture; playing the film not slower than 1.1 x; both measured, machine named
-- [ ] soil section, vessel motion, clash check and the 3D page still work (on the page a light version, or left out and said so)
-- [ ] new saved fields recorded (CLAUDE.md section 6); tests, PC-check line, tour stop, function entry, guide with pictures; `changes/0805.md`
-- [ ] full run green, report, queue for the merge train
+- [x] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
+- [x] switch off = the same picture as today except the repaired glow; an older project keeps its look
+- [x] a lay film over 500 m: no jump, no hole, no repeat to be seen, nothing through the cable; the same film twice
+- [ ] at most 1.3 x today's render time for the same picture; playing the film not slower than 1.1 x; both measured, machine named – **partly:** usual view 1.23 – 1.29 x, a close-up 1.36 x; playing 1.14 x (the owner was told before his OK)
+- [x] soil section, vessel motion, clash check and the 3D page still work (on the page a light version, or left out and said so)
+- [x] new saved fields recorded (CLAUDE.md section 6); tests, PC-check line, tour stop, function entry, guide with pictures; `changes/0805.md`
+- [x] full run green, report, queue for the merge train
 
 ---
 
@@ -179,7 +179,19 @@ Pictures: `tasks/0805/round3_*.jpg` (round 2 left, round 3 right). The guide's p
 First try of the lighter 3D view left nothing on the floor (a switch of the wrong type); the floor's own tests caught it, and its
 numbers were thrown away. Pictures: `tasks/0805/round4_*.jpg` (round 3 left, round 4 right).
 
-**Owner's OK to the pictures:** rounds 1, 2 and 3 not OK; round 4 waiting.
+**Owner's OK to the pictures:** rounds 1, 2 and 3 not OK; **round 4 OK (22 Dec 2026)**. He was told that playing the film
+(1.14 x, limit 1.1) and the saved project (0.51 MB) lie just over their limits.
+
+**After the OK:** `main` merged (690 commits, 0638 and 0814 among them, then 0815). 0814's faster mesh buffer took only faces
+of one size at a time: the floor's shapes now sort theirs (`ocean_floor.MeshBuf`). The guide picture is round 4's.
+**A fault the first full run found:** "on in new projects" ran the update meant for a click, so every new project in the app's
+window worked out its sky once for nothing (opening 0.89 s instead of 0.04 s, 4-core web machine). Repaired (0.03 s),
+with a test that failed before (`test_a_new_project_does_not_work_out_the_world`).
+
+**GitHub runs:** two full runs. 51191830826 red in two pieces (`lessoni`, `tourui` over its 10 minutes); `lessoni` failed the same
+way on the web machine and passed on `main`'s code, so it was the fault above and not a random stop. 51198193134, with the
+repair and 0815 merged: green, `tourui` in 7.0 instead of 11.1 min (part of that may be the runner). `TASKS.md`: row 0815 stood
+above the Done table's divider on `main`; put straight here.
 
 **Open points / follow-up tasks**
 
