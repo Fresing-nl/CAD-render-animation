@@ -221,6 +221,8 @@
  ["lift with two cranes", ["multi-crane-lift"]],
  ["upend with a tailing crane", ["multi-crane-lift"]],
  ["tension at each station", ["along"]],
+ ["name the stations of the lay line in order", ["lay-window", "lay-line"]],
+ ["length on the reel", ["lay-window"]],
  ["minimum bend radius along the cable", ["along", "sea-bends"]],
  ["camera cannot see the touchdown", ["cut-camera", "into-the-sea"]],
  ["save changes before closing", ["close-ask", "saving"]],

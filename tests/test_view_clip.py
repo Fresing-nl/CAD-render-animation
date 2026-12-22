@@ -2,7 +2,7 @@
 import bpy
 import pytest
 
-from fresing_render.blender import surroundings
+from fresing_render.blender import panel_cache, surroundings
 
 
 def _views():
@@ -13,6 +13,7 @@ def _views():
 @pytest.fixture()
 def scene():
     bpy.ops.wm.read_factory_settings(use_empty=False)
+    panel_cache.drop()                            # no load handler here: another file's reach may be kept (task 0801)
     return bpy.context.scene
 
 

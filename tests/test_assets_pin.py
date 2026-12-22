@@ -109,7 +109,7 @@ def test_the_release_carries_assets_json(tmp_path):
         {"id": "fresing_render", "version": __version__, "archive_url": f"./fresing_render-{__version__}.zip"}]}))
     (repo / "changelog.json").write_text(json.dumps({"versions": []}))
     (repo / "assets.json").write_text("{}")
-    files = release_tools.prepare(str(repo), str(tmp_path / "out"), f"v{__version__}-rehearsal.3", "o/r")
+    files = release_tools.prepare(str(repo), str(tmp_path / "out"), f"v{__version__}-rehearsal.3")
     assert files[-1] == "assets.json" and (tmp_path / "out" / "assets.json").exists()
 
 
