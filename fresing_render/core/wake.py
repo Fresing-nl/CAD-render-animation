@@ -36,6 +36,7 @@ import math
 import os
 import struct
 import time as _time
+import uuid
 import zlib
 from dataclasses import dataclass, field
 from typing import NamedTuple
@@ -64,8 +65,10 @@ MAX_TEXELS = 4_000_000   # points a layer (64 MB)
 GUARD = 1.0              # points: where the smooth reading of d is further than this from the nearest point's own d,
                          # two passages meet between the points: the nearest point's numbers count, unmixed
 
-STILL_BELOW = 0.05       # m/s: too slow to have a direction through the water (the last one stays)
 START_KN = 0.5           # knots at the first frame: faster = she was already sailing (below it nothing shows anyway)
+STILL_BELOW = START_KN * KNOT   # m/s: too slow to have a direction through the water: a vessel that holds her place shakes
+SWING = 10.0             # s: her direction is the mean of this long, and the trail point goes from the stern to the middle
+                         # (and the trail from narrow to broad) in no less (by eye)
 ASIDE = (math.sin(math.radians(10.0)), math.sin(math.radians(45.0)))   # sine of the drift angle: the trail point goes
                          # from the stern to the middle between these (by eye)
 
@@ -144,9 +147,16 @@ class Hull:
         return np.asarray(U, float) / math.sqrt(G * self.length)
 
     def check(self):
-        nums = [self.length, self.hb, self.foam_fade, self.trail, *(v for p in self.props for v in p)]
-        if not all(math.isfinite(float(v)) for v in nums):
+        try:
+            nums = [self.length, self.hb, self.foam_fade, self.trail, *(v for p in self.props for v in p)]
+            good = all(math.isfinite(float(v) + 0.0 * v) for v in nums)
+            three = all(len(p) == 3 for p in self.props)
+        except (TypeError, ValueError):
+            good, three = False, True
+        if not good:
             raise WakeError("One of the vessel's sizes is not a number.")
+        if not three:
+            raise WakeError("A propeller needs three numbers: ahead of the transom, to port, diameter.")
         if self.length <= 0.0 or self.hb <= 0.0:
             raise WakeError("The vessel needs a length and a beam above 0.")
         if self.foam_fade <= 0.0 or self.trail < 0.0:
@@ -185,6 +195,8 @@ def _numbers(**named):
     n = None
     for name, v in named.items():
         if v is None:
+            if name not in ("u", "v"):
+                raise WakeError(f"The track has no {name}.")
             out[name] = None
             continue
         try:
@@ -206,6 +218,14 @@ def _numbers(**named):
     if not n:
         raise WakeError("The track has no points.")
     return out
+
+
+def _pair(current):
+    try:
+        a, b = current
+    except (TypeError, ValueError):
+        raise WakeError("The current needs two values.") from None
+    return a, b
 
 
 def _in_order(t, *places, said="The track is at two places at once"):
@@ -235,7 +255,7 @@ def track(t, x, y, psi, u=None, v=None, current=(0.0, 0.0)) -> Track:
     in the scene (over the ground), ``psi`` rad (the bow, from +x, turning to +y), ``u`` ``v`` m/s THROUGH THE WATER to
     the bow and to port. ``current`` = (x, y) m/s in the scene, one pair or two arrays. Without ``u`` and ``v`` they are
     worked out from the places."""
-    cx, cy = current
+    cx, cy = _pair(current)
     a = _numbers(times=t, x=x, y=y, heading=psi, u=u, v=v, cur_x=cx, cur_y=cy)
     if (a["u"] is None) != (a["v"] is None):
         raise WakeError("The track has one of the two speeds only: give both (to the bow, to port) or none.")
@@ -267,8 +287,11 @@ def ahead(t, knots, heading: float = 0.0, x: float = 0.0, y: float = 0.0, curren
     """"Ahead": the vessel's middle stands at (``x``, ``y``) in the scene, bow to ``heading`` (rad from +x), and the water
     passes at the keyed ``knots`` (at the times ``t``, straight lines between; one of each = one speed). ``current`` =
     (to the bow, to port) m/s, the vessel's frame as in ``vessel_work.water_frame``."""
-    a = _numbers(times=t, knots=knots, cur_u=current[0], cur_v=current[1])
-    _numbers(heading=heading, x=x, y=y)
+    cu, cv = _pair(current)
+    a = _numbers(times=t, knots=knots, cur_u=cu, cur_v=cv)
+    _numbers(heading=heading, x=x, y=y, step=dt)
+    if dt <= 0.0:
+        raise WakeError("The step between the keys must be above 0.")
     keep = _in_order(a["times"], a["knots"], a["cur_u"], a["cur_v"], said="The speed has two values at once")
     tk, kn, cu, cv = (a[k][keep] for k in ("times", "knots", "cur_u", "cur_v"))
     tt = tk
@@ -307,17 +330,43 @@ def seen(sin_d, cos_d, hull: Hull):
     return g, hull.hb * np.abs(c) + hl * sn, g * hl * c + hl * np.abs(c) + hull.hb * sn * (1.0 - g)
 
 
+def _eased(t, a, rate: float):
+    """``a`` changing by at most ``rate`` a second."""
+    dt = np.diff(t)
+    if not len(dt) or (np.abs(np.diff(a)) <= rate * dt * (1.0 + 1e-9)).all():
+        return a
+    out, now = [float(a[0])], float(a[0])
+    for to, most in zip(a[1:].tolist(), (rate * dt).tolist()):
+        now = min(max(to, now - most), now + most)
+        out.append(now)
+    return np.array(out)
+
+
+def _mean(t, a, over: float):
+    """``a`` averaged over ``over`` s round every moment (what there is of them at the film's ends)."""
+    if len(t) < 3:
+        return a
+    q0, q1 = np.maximum(t - over / 2.0, t[0]), np.minimum(t + over / 2.0, t[-1])
+    total = _summed(a, t)
+    return (np.interp(q1, t, total) - np.interp(q0, t, total)) / np.maximum(q1 - q0, 1e-9)
+
+
 def _trail_way(tr: Track, hull: Hull) -> _Way:
-    U = tr.speed
+    u, v = _mean(tr.t, tr.u, SWING), _mean(tr.t, tr.v, SWING)      # (not each shake of a vessel that holds her place)
+    U = np.hypot(u, v)
     moves = np.nonzero(U > STILL_BELOW)[0]
     if len(moves):              # lying still she keeps the direction she had (before the first move: the first one)
         k = moves[np.clip(np.searchsorted(moves, np.arange(len(U)), side="right") - 1, 0, None)]
-        c, s = tr.u[k] / U[k], tr.v[k] / U[k]
+        c, s = u[k] / U[k], v[k] / U[k]
     else:
         c, s = np.ones(len(U)), np.zeros(len(U))
     g, beam, lead = seen(s, c, hull)
+    if len(moves) and len(moves) < len(U):       # … and swings over to the next one while she lies still
+        g, beam, lead = (np.interp(tr.t, tr.t[moves], a[moves]) for a in (g, beam, lead))
+    g = _eased(tr.t, g, 1.0 / SWING)
+    beam, lead = (_eased(tr.t, a, hull.length / SWING) for a in (beam, lead))
     back = g * hull.length / 2.0
-    return _Way(tr.t, tr.x - back * np.cos(tr.psi), tr.y - back * np.sin(tr.psi), U, beam, lead,
+    return _Way(tr.t, tr.x - back * np.cos(tr.psi), tr.y - back * np.sin(tr.psi), tr.speed, beam, lead,
                 tr.psi + np.arctan2(s, c))
 
 
@@ -464,8 +513,8 @@ class Passages:
         return np.interp(t, self._t, self._U) / KNOT
 
     def shift_at(self, t):
-        """(x, y) m: a place in the scene + this = the place in the water's frame at time ``t``. (0, 0) without a current for
-        a vessel that sails; the way she sailed for one that stands ("Ahead"). Outside the film it goes on evenly."""
+        """(x, y) m: a place in the scene + this = the place in the water's frame at time ``t``. (0, 0) without a current
+        for a vessel that sails; the way she sailed for one that stands ("Ahead"). Outside the film it goes on evenly."""
         t = np.asarray(t, float)
         over = np.where(t < self._t[0], t - self._t[0], np.where(t > self._t[-1], t - self._t[-1], 0.0))
         if self.kind == MAP:                     # (a map ends with the film)
@@ -538,6 +587,7 @@ def _first_course(w: _Way, way) -> float:
 
 X, Y, TIME, SPEED, BEAM, LEAD = range(6)
 _TOL = np.array([0.02, 0.02, 0.02, 0.02, 0.10, 0.10])
+_TOL_WAY = 0.01       # rad: … and her direction: else the lean at a bend's end spreads over the whole straight leg
 
 
 def _turning_points(cols, s_full):
@@ -557,7 +607,7 @@ def _turning_points(cols, s_full):
 
 def _thin(t, cols, s_full, step: float):
     """The trail point's way with as few corners as it needs: taken every ``step`` m, then corners dropped while place,
-    time, speed (0.02 each) and width (0.1 m) stay within straight lines. A stop keeps one corner with two times.
+    time, speed (0.02 each), width (0.1 m) and direction stay within straight lines. A stop keeps one corner with two times.
     Returns (s, at arrival (N, 6), time left, direction in, direction out)."""
     total = float(s_full[-1])
     n = max(int(math.ceil(total / step)), 1)
@@ -595,6 +645,8 @@ def _thin(t, cols, s_full, step: float):
     else:
         a_in = a_out = np.full(2, chord[0])
     stop = (out - q[:, TIME]) > 1e-6
+    mid = np.unwrap(a_out)
+    from_in = mid + _wrap(a_in - a_out)
     keep, i = [0], 0
     while i < n:
         best, j = i + 1, min(i + 2, n)
@@ -605,7 +657,8 @@ def _thin(t, cols, s_full, step: float):
             g = ((sg[k] - sg[i]) / (sg[j] - sg[i]))[:, None]
             from_ = q[i].copy()
             from_[TIME] = out[i]
-            if (np.abs(from_ + (q[j] - from_) * g - q[k]) > _TOL).any():
+            if (np.abs(from_ + (q[j] - from_) * g - q[k]) > _TOL).any() \
+                    or (np.abs(mid[i] + (from_in[j] - mid[i]) * g[:, 0] - mid[k]) > _TOL_WAY).any():
                 break
             best, j = j, min(j + max(1, (j - i) // 2), n)      # (grows: a straight leg is one piece in ~log steps)
         keep.append(best)
@@ -650,54 +703,109 @@ def _along(u, v, L, ta, tb):
     return (u - v * ta) / np.maximum(L - v * (ta + tb), 0.05 * L)
 
 
-def _scan(order, grid, px, py, tas, tbs, x0, y0, h, reach_c, lock: bool):
-    """One pass over the pieces in ``order``: per point the piece (−1: none), where along it, and the signed distance –
-    of the FIRST passage met in that order (``lock``) or of the nearest of all."""
-    H, W = grid
-    best = np.full((H, W), np.inf, np.float32)
-    piece = np.full((H, W), -1, np.int32)
-    where = np.zeros((H, W), np.float32)
-    d = np.zeros((H, W), np.float32)
-    if lock:
-        locked = np.zeros((H, W), bool)
-        bestd = np.full((H, W), np.inf, np.float32)      # the distance itself of the one taken
-        met = np.full((H, W), -10, np.int32)
-    xs, ys = x0 + (np.arange(W) + 0.5) * h, y0 + (np.arange(H) + 0.5) * h
-    for n, k in enumerate(order):
-        ax, ay, bx, by = px[k], py[k], px[k + 1], py[k + 1]
-        ex, ey = bx - ax, by - ay
-        L2 = ex * ex + ey * ey
-        if L2 < 1e-12:
+def _near(k, px, py, tas, tbs, xs, ys, reach_c):
+    """Piece ``k`` seen from the picture's points round it: (their box, the distance to its start, the distance to it,
+    port +, the distance the search goes by, where along it); None: no point near."""
+    ax, ay, bx, by = px[k], py[k], px[k + 1], py[k + 1]
+    ex, ey = bx - ax, by - ay
+    L = math.hypot(ex, ey)
+    i0, i1 = np.searchsorted(xs, (min(ax, bx) - reach_c, max(ax, bx) + reach_c))
+    j0, j1 = np.searchsorted(ys, (min(ay, by) - reach_c, max(ay, by) + reach_c))
+    if L < 1e-6 or i1 <= i0 or j1 <= j0:
+        return None
+    rx, ry = (xs[i0:i1] - ax)[None, :], (ys[j0:j1] - ay)[:, None]
+    u, v = (rx * ex + ry * ey) / L, (ex * ry - ey * rx) / L
+    past = np.maximum(np.maximum(-u, u - L), 0.0)
+    dist = np.sqrt(v * v + past * past).astype(np.float32)
+    f = _along(u, v, L, tas[k], tbs[k])
+    key = dist + (PAST * L * np.maximum(np.maximum(f - 1.0, -f), 0.0)).astype(np.float32)
+    return (slice(j0, j1), slice(i0, i1)), (rx, ry), dist, np.where(v >= 0.0, dist, -dist), key, np.clip(f, 0.0, 1.0)
+
+
+def _scan(px, py, tas, tbs, xs, ys, reach_c):
+    """She never comes back: per point the piece (−1: none), where along it, and the signed distance, of the nearest."""
+    grid = (len(ys), len(xs))
+    best = np.full(grid, np.inf, np.float32)
+    piece, where, d = np.full(grid, -1, np.int32), np.zeros(grid, np.float32), np.zeros(grid, np.float32)
+    for k in range(len(px) - 1):
+        n = _near(k, px, py, tas, tbs, xs, ys, reach_c)
+        if n is None:
             continue
-        i0, i1 = max(int((min(ax, bx) - reach_c - x0) / h), 0), min(int((max(ax, bx) + reach_c - x0) / h) + 1, W)
-        j0, j1 = max(int((min(ay, by) - reach_c - y0) / h), 0), min(int((max(ay, by) + reach_c - y0) / h) + 1, H)
-        if i1 <= i0 or j1 <= j0:
-            continue
-        box = (slice(j0, j1), slice(i0, i1))
-        rx, ry = (xs[i0:i1] - ax)[None, :], (ys[j0:j1] - ay)[:, None]
-        L = math.sqrt(L2)
-        u, v = (rx * ex + ry * ey) / L, (ex * ry - ey * rx) / L
-        past = np.maximum(np.maximum(-u, u - L), 0.0)
-        dist = np.sqrt(v * v + past * past).astype(np.float32)
-        f = _along(u, v, L, tas[k], tbs[k])
-        key = dist + (PAST * L * np.maximum(np.maximum(f - 1.0, -f), 0.0)).astype(np.float32)
+        box, _r, dist, side, key, f = n
         b = best[box]
-        inside = dist <= reach_c
-        if lock:
-            lk, mt, bd = locked[box], met[box], bestd[box]
-            lk |= np.isfinite(b) & ((dist > bd + HYST[0] + HYST[1] * bd) | (inside & (mt < n - 1)))
-            take = inside & ~lk & (key < b)
-            mt[inside] = n
-            bd[take] = dist[take]
-        else:
-            take = inside & (key < b)
-        if not take.any():
-            continue
+        take = (dist <= reach_c) & (key < b)
         b[take] = key[take]
         piece[box][take] = k
-        where[box][take] = np.clip(f, 0.0, 1.0)[take]
-        d[box][take] = np.where(v >= 0.0, dist, -dist)[take]
+        where[box][take] = f[take]
+        d[box][take] = side[take]
     return piece, where, d
+
+
+def _over(d, core):
+    """How far a passage at distance ``d`` is from having gone OVER a place (0: it did)."""
+    return np.maximum(np.abs(d) - core, 0.0)
+
+
+def _scan_two(px, py, tas, tbs, core, xs, ys, reach_c):
+    """She comes back: every passage of every point in the order of time (one ends when the distance has risen by HYST,
+    the next begins when it falls by as much again), and of them two: (the younger, the older), each as ``_scan`` gives it.
+    Which two: those that went over the place – the first and the last of them –, else the nearest. ``core``: per piece
+    the half width that counts as "over"."""
+    size = len(ys) * len(xs)
+    grid = np.arange(size, dtype=np.int64).reshape(len(ys), len(xs))
+    i4, f4 = (lambda v: np.full(size, v, np.int32)), (lambda v: np.full(size, v, np.float32))
+    piece, where, d, best, low = i4(-1), f4(0), f4(0), f4(np.inf), f4(np.inf)       # the passage going on
+    high = f4(-1)                                # < 0: she comes nearer or is nearest; else the furthest since
+    met = i4(-10)
+    new = [i4(-1), f4(0), f4(0), f4(np.inf)]     # the two kept: piece, where, d, how far from over the place
+    old = [i4(-1), f4(0), f4(0), f4(np.inf)]
+
+    def ended(at):
+        """The passages going on at the points ``at`` are complete."""
+        at = at[piece[at] >= 0]
+        if not len(at):
+            return
+        e = _over(d[at], core[piece[at]]) + np.where(piece[at] == len(px) - 2, 1e-3, 0.0)     # (the piece past the film
+        eo, en = old[3][at], new[3][at]                                                      # never drives out a real one)
+        shift = (old[0][at] < 0) | ((eo > en) & (eo > e))                    # the older goes, the younger takes its place
+        put = shift | (new[0][at] < 0) | ((en >= eo) & (en >= e))            # (else this one is the furthest: not kept)
+        a = at[shift & (new[0][at] >= 0)]
+        for o, n in zip(old, new):
+            o[a] = n[a]
+        a = at[put]
+        for n, v in zip(new, (piece[a], where[a], d[a], e[put])):
+            n[a] = v
+
+    n = 0
+    for k in range(len(px) - 1):
+        got = _near(k, px, py, tas, tbs, xs, ys, reach_c)
+        n += 1
+        if got is None:
+            continue
+        box, (rx, ry), dist, side, key, f = got
+        inside = dist <= reach_c
+        at = grid[box][inside]
+        start = np.sqrt(rx * rx + ry * ry)[inside].astype(np.float32)
+        dist, side, key, f = dist[inside], side[inside], key[inside], f[inside].astype(np.float32)
+        lo, hi = low[at], high[at]
+        risen = (hi >= 0.0) | (start > lo + HYST[0] + HYST[1] * lo)
+        hi = np.where(met[at] < n - 1, np.float32(np.inf), np.where(risen, np.maximum(hi, start), np.float32(-1)))
+        begins = (hi >= 0.0) & (dist < hi - HYST[0] - HYST[1] * dist)
+        met[at] = n
+        ended(at[begins])
+        high[at] = np.where(begins, np.float32(-1), hi)
+        take = begins | ((hi < 0.0) & (key < best[at]))
+        a = at[take]
+        piece[a], where[a], d[a], best[a], low[a] = k, f[take], side[take], key[take], dist[take]
+    ended(np.arange(size))
+    return tuple(tuple(a.reshape(grid.shape) for a in p[:3]) for p in (new, old))
+
+
+def _cores(q):
+    """Per piece the half width within which she went over a place; the piece past the last frame: none."""
+    core = np.maximum(q[1:, BEAM], q[:-1, BEAM])
+    core[-1] = 0.0
+    return core
 
 
 def _picture(piece, where, d, s, q, out, sentinel, widths: bool):
@@ -772,22 +880,20 @@ def _make_map(w: _Way, seg, way, hull: Hull, reach, before, course, texel) -> Pa
             break
         texel *= max(max(W, H) / MAX_SIDE, math.sqrt(W * H / MAX_TEXELS), 1.02)
     x0, y0 = float(px.min() - pad), float(py.min() - pad)
-    args = ((H, W), px, py, *_tilts(px, py, a_in - angle, a_out - angle), x0, y0, texel, reach + 2.0 * texel)
-    order, sentinel = range(len(s) - 1), SENTINEL * reach
+    way_ = px, py, *_tilts(px, py, a_in - angle, a_out - angle)
+    points = x0 + (np.arange(W) + 0.5) * texel, y0 + (np.arange(H) + 0.5) * texel, reach + 2.0 * texel
+    sentinel = SENTINEL * reach
     vis = q[:, SPEED] > START_KN * KNOT          # one width for all of it, or a picture of the widths
     beam, lead = float(np.median(q[vis, BEAM])), float(np.median(q[vis, LEAD]))
     one = np.abs(q[vis, BEAM] - beam).max() < 0.02 * hull.hb and np.abs(q[vis, LEAD] - lead).max() < 0.02 * hull.length
     wide1 = first = None
     if _comes_back(s, q, reach + 2.0 * texel):
-        a, b = _scan(order[::-1], *args, lock=True), _scan(order, *args, lock=True)
+        a, b = _scan_two(*way_, _cores(q), *points)
         last, wide0 = _picture(*a, s, q, out, sentinel, not one)
-        first, wide1 = _picture(*b, s, q, out, sentinel, not one)
-        same = np.abs(first[..., 2] - last[..., 2]) < 1e-3
-        first[same, 0] = sentinel                # one passage only: nothing in the older layer
-        if same.all():
-            first = wide1 = None
+        if (b[0] >= 0).any():
+            first, wide1 = _picture(*b, s, q, out, sentinel, not one)
     else:
-        last, wide0 = _picture(*_scan(order, *args, lock=False), s, q, out, sentinel, not one)
+        last, wide0 = _picture(*_scan(*way_, *points), s, q, out, sentinel, not one)
     if one:
         wide = None
     else:                                        # (where she never passed: the usual width, never 0)
@@ -802,11 +908,11 @@ def _make_map(w: _Way, seg, way, hull: Hull, reach, before, course, texel) -> Pa
 
 
 def exact(m: PassageMap, x, y):
-    """Brute force for the tests: at places (x, y) of the water's frame every piece of the way is looked at – a passage is
-    a local minimum of the distance, a new one begins when it has risen by the hysteresis. Returns (first, last): arrays
-    (N, 6) d, T, s, U, beam, lead; NaN where she never comes within reach."""
+    """Brute force for the tests: at places (x, y) of the water's frame every piece of the way is looked at, all passages
+    are listed and two chosen as ``_scan_two`` does (``_scan`` when the map has one layer). Returns (first, last): arrays
+    (N, 6) d, T, s, U, beam, lead; NaN where there is none."""
     s, q, out = m.line["s"], m.line["q"], m.line["out"]
-    px, py = q[:, X], q[:, Y]
+    px, py, core = q[:, X], q[:, Y], _cores(q)
     tas, tbs = _tilts(px, py, m.line["a_in"], m.line["a_out"])
     x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float))
     first, last = np.full((len(x), 6), np.nan), np.full((len(x), 6), np.nan)
@@ -818,24 +924,34 @@ def exact(m: PassageMap, x, y):
         dist = np.hypot(v, np.maximum(np.maximum(-u, u - L), 0.0))
         f = _along(u, v, L, tas, tbs)
         key = dist + PAST * L * np.maximum(np.maximum(f - 1.0, -f), 0.0)
-        f = np.clip(f, 0.0, 1.0)
-
-        def scan(order):
-            took, low, low_d, before = -1, np.inf, np.inf, -10
-            for n, k in enumerate(order):
-                if took >= 0 and (dist[k] > low_d + HYST[0] + HYST[1] * low_d or (dist[k] <= reach and before < n - 1)):
-                    break
-                if dist[k] <= reach:
-                    before = n
-                    if key[k] < low:
-                        took, low, low_d = k, key[k], dist[k]
-            return took
-        for rows, order in ((first, range(len(L))), (last, range(len(L) - 1, -1, -1))):
-            k = scan(order)
-            if k >= 0:
-                mix = q[k] + (q[k + 1] - q[k]) * f[k]
-                rows[i] = (math.copysign(dist[k], v[k]), out[k] + (q[k + 1, TIME] - out[k]) * f[k],
-                           s[k] + (s[k + 1] - s[k]) * f[k], mix[SPEED], mix[BEAM], mix[LEAD])
+        near = np.nonzero(dist <= reach)[0]
+        if not len(near):
+            continue
+        if m.first is None:
+            found = [int(near[np.argmin(key[near])])]
+        else:
+            found, high, at_start = [], math.inf, np.hypot(cx - px, cy - py)
+            for n, k in enumerate(near):
+                if n and near[n - 1] != k - 1:
+                    high = math.inf
+                elif high >= 0.0 or at_start[k] > dist[found[-1]] * (1.0 + HYST[1]) + HYST[0]:
+                    high = max(high, at_start[k])
+                if high >= 0.0:
+                    if dist[k] < high - HYST[0] - HYST[1] * dist[k]:
+                        found.append(int(k))
+                        high = -1.0
+                elif key[k] < key[found[-1]]:
+                    found[-1] = int(k)
+        if len(found) > 2:
+            far = [float(_over(dist[k], core[k])) + (1e-3 if k == len(L) - 1 else 0.0) for k in found]
+            over = [k for k, e in zip(found, far) if e == 0.0]
+            found = [over[0], over[-1]] if len(over) > 1 else sorted(sorted(found, key=lambda k: far[found.index(k)])[:2])
+        for rows, k in ((last, found[-1]), (first, found[0] if len(found) > 1 else None)):
+            if k is not None:
+                g = min(max(float(f[k]), 0.0), 1.0)
+                mix = q[k] + (q[k + 1] - q[k]) * g
+                rows[i] = (math.copysign(dist[k], v[k]), out[k] + (q[k + 1, TIME] - out[k]) * g,
+                           s[k] + (s[k + 1] - s[k]) * g, mix[SPEED], mix[BEAM], mix[LEAD])
     return first, last
 
 
@@ -878,7 +994,7 @@ def write_map(m: PassageMap, folder: str, key: str) -> bool:
 
 
 def _swap_in(path: str, data: bytes):
-    tmp = f"{path}.{os.getpid()}.part"
+    tmp = f"{path}.{os.getpid()}.{uuid.uuid4().hex[:8]}.part"
     try:
         with open(tmp, "wb") as f:
             f.write(data)
@@ -907,11 +1023,15 @@ def read_map(folder: str, key: str) -> PassageMap | None:
                 pics[name] = exr_array(f.read())
             if pics[name].shape != (h["height"], h["width"], 4):
                 return None
+        if not (all(math.isfinite(h[k]) for k in ("x0", "y0", "angle", "beam", "lead"))
+                and 0.0 < h["texel"] < math.inf and 0.0 < h["reach"] < math.inf):
+            return None
         m = PassageMap(*(float(h[k]) for k in ("x0", "y0", "texel", "reach", "angle")), pics["last"], pics.get("first"),
                        pics.get("wide"), float(h["beam"]), float(h["lead"]))
         m.files = {name: paths[name] for name in pics}
         return m
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, struct.error, zlib.error, RecursionError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, struct.error, zlib.error, RecursionError,
+            OverflowError):
         return None
 
 
@@ -922,6 +1042,15 @@ def tidy(folder: str, keep: int = 20) -> int:
         old.sort(key=lambda n: os.path.getmtime(os.path.join(folder, n + ".json")), reverse=True)
     except OSError:
         return 0
+    whole = set(old)
+    for n in os.listdir(folder):                 # what a stopped write left: older than a day, and no .json beside it
+        path = os.path.join(folder, n)
+        if n.startswith("wake_") and (n.endswith(".part") or (n.endswith(".exr") and n.rsplit("_", 1)[0] not in whole)):
+            try:
+                if _time.time() - os.path.getmtime(path) > 86400.0:
+                    os.remove(path)
+            except OSError:
+                pass
     gone = 0
     for n in old[max(int(keep), 0):]:
         for end in (".json", "_last.exr", "_first.exr", "_wide.exr"):     # (the .json first: never half a map)

@@ -538,3 +538,30 @@ def test_blender_reads_the_pictures_as_they_are(tmp_path):
         im.pixels.foreach_get(got)
         bpy.data.images.remove(im)
         assert np.array_equal(got.reshape(h, w, 4), p.map.pictures()[name]), name
+
+
+def test_tidy_takes_old_left_overs_and_a_bad_head_is_made_anew(tmp_path):
+    tr = W.ahead([0.0, 20.0], [4.0, 9.0])
+    m = W.passages(tr, SHIP, folder=str(tmp_path)).map
+    head = next(tmp_path.glob("*.json"))
+    for name, days in (("wake_aa_last.exr.1.part", 2), ("wake_bb_last.exr", 2), ("wake_cc_last.exr", 0), ("other.exr", 2)):
+        (tmp_path / name).write_bytes(b"x")
+        os.utime(tmp_path / name, (os.path.getmtime(head) - days * 86400 - 60,) * 2)
+    assert W.tidy(str(tmp_path)) == 0
+    assert {f.name for f in tmp_path.iterdir()} == {head.name, "wake_cc_last.exr", "other.exr"} | {
+        os.path.basename(f) for f in m.files.values()}
+    text = head.read_text()
+    for a, b in (('"texel": 2.0', '"texel": 0.0'), ('"reach": 150.0', '"reach": NaN')):
+        assert a in text
+        head.write_text(text.replace(a, b))
+        assert W.read_map(str(tmp_path), W.fingerprint(tr, SHIP)) is None
+
+
+@pytest.mark.parametrize("make", [
+    lambda: W.ahead([0], [5], current=None), lambda: W.ahead([0, 9], [5, 6], dt=0.0),
+    lambda: W.passages(W.ahead([0], [5]), W.Hull("long", 3.0)),
+    lambda: W.passages(W.ahead([0], [5]), W.Hull(24.0, None)),
+    lambda: W.passages(W.ahead([0], [5]), W.Hull(24.0, 3.0, ((0.0, 1.0),)))])
+def test_a_wrong_vessel_or_speed_is_refused_in_words(make):
+    with pytest.raises(W.WakeError):
+        make()
