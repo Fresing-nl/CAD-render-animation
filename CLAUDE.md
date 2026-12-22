@@ -2306,6 +2306,14 @@ the release → Delete); the next run on `main` publishes it again.
   of the file per Hide (`logic._driven_children`), never `ob.children` (~2.5 ms a call on 11,000 objects: 20 s to hide
   4,876 bolts; task 0415 V2), and code that gives a child a driver calls `logic.drop_driven()`. A part hidden by hand
   in Blender keeps only its eye; animation keys (`fr_anim_hide`) own `hide_viewport` while a Build stands.
+- **Hiding many parts: `logic.set_visible_flags_many` / `set_hidden_many` / `set_eyes`, never a loop** (task 0811). Every
+  `hide_set`, `hide_render =` and `hide_viewport =` makes Blender 5.2.3 go over all objects of the scene (3 ms for the three
+  together at 25,000 objects without a window, ~11 ms in the app): 11,000 parts took 35–137 s, now ~2 s. `foreach_set` on
+  `bpy.data.objects` tells Blender nothing: write one switch the normal way afterwards, and `o.pass_index = o.pass_index` per
+  object, or drivers read the old value. The eyes go through Blender's own Hide / Show hidden, which want a 3D view of a
+  window that shows THIS scene (with a window on another scene – a crane being put down – Blender crashed) and run the
+  live handlers half-way (`handlers.pause_live`). `hide_view_clear` opens every eye of the scene, so the others are shut
+  again. One by one stays cheaper up to ~100 parts. `tests/test_hide_in_one_go.py` compares both ways part by part.
 - `ci_status.py --wait` judges a commit by its OWN change: for a commit that changes only `TASKS.md` / `tasks/` (a
   report, or a merge of the lead's task files) it prints "No test run for this commit" – even when GitHub DID start a
   run for the push because the push brought code (task 0289: the fast-forward of report + merge to `main` ran in docs

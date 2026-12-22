@@ -244,11 +244,7 @@ def save_visibility(scene, name: str):
 
 
 def show_all(scene) -> None:
-    for ob in scene.objects:
-        if ob.get(build.PROP_KIND) in build.MODEL_KINDS and not ob.get(build.PROP_EXCLUDED):
-            logic.set_visible_flags(ob, False)
-            if ob.get("fr_hidden"):
-                ob["fr_hidden"] = False
+    logic.show_every(scene)
     scene.fresing.bounds_valid = False
 
 
@@ -260,8 +256,7 @@ def hidden_objects(scene, vis) -> list:
 def apply_visibility_data(scene, vis) -> None:
     show_all(scene)
     tree = logic.Tree(scene)
-    for ob in hidden_objects(scene, vis):
-        logic.set_hidden(ob, True, tree)
+    logic.set_hidden_many(hidden_objects(scene, vis), True, tree)
     scene.fresing.bounds_valid = False
 
 

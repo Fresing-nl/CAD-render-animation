@@ -294,17 +294,19 @@ def apply(quiet_on: bool) -> None:
 
 def unhide_client(scene=None) -> int:
     """Show again what the Client view's menu hid in the view (the Client view is left). Returns how many."""
-    n = 0
-    for o in (scene.objects if scene is not None else bpy.data.objects):
-        if CV_HIDE in o:
-            del o[CV_HIDE]
-            try:
-                if o.hide_get():
-                    o.hide_set(False)
-            except RuntimeError:
-                pass
-            n += 1
-    return n
+    obs = [o for o in (scene.objects if scene is not None else bpy.data.objects) if CV_HIDE in o]
+    for o in obs:
+        del o[CV_HIDE]
+    logic.set_eyes(obs, False)
+    return len(obs)
+
+
+def _hide_client(objs) -> None:
+    """Hide in the view only, marked so that Show all and leaving the Client view show them again."""
+    hide = [o for o in objs if not o.hide_get()]
+    logic.set_eyes(hide, True)
+    for o in hide:
+        o[CV_HIDE] = True
 
 
 def stray_hidden(scene) -> list:
@@ -327,13 +329,7 @@ def stray_hidden(scene) -> list:
 def show_all_client(scene) -> int:
     """The Client view's Show all: what its menu and its H keys hid, and what Blender's own hide left hidden."""
     n = unhide_client(scene)
-    for o in stray_hidden(scene):
-        try:
-            o.hide_set(False)
-            n += 1
-        except RuntimeError:
-            pass
-    return n
+    return n + logic.set_eyes(stray_hidden(scene), False)
 
 
 # ---------------------------------------------------------------------------
@@ -522,10 +518,7 @@ class FRESING_OT_ctx_hide(_OnPart, bpy.types.Operator):
             return {"CANCELLED"}
         scene = context.scene
         if client(scene):
-            for o in _subtree(scene, ob):
-                if not o.hide_get():
-                    o.hide_set(True)
-                    o[CV_HIDE] = True
+            _hide_client(_subtree(scene, ob))
             return {"FINISHED"}
         _take_build_off(self, context)
         logic.set_hidden(ob, True, logic.Tree(scene))
@@ -556,10 +549,7 @@ class FRESING_OT_ctx_only(_OnPart, bpy.types.Operator):
             while p is not None:
                 names.add(p.name)
                 p = build.logical_parent(p)
-            for o in _model_objects(scene):
-                if o.name not in names and not o.hide_get():
-                    o.hide_set(True)
-                    o[CV_HIDE] = True
+            _hide_client([o for o in _model_objects(scene) if o.name not in names])
             return {"FINISHED"}
         _take_build_off(self, context)
         tree_mod.show_only(scene, keep, ob.get(build.PROP_NAME, ob.name))
@@ -583,11 +573,8 @@ class FRESING_OT_ctx_show_all(bpy.types.Operator):
             show_all_client(scene)
             return {"FINISHED"}
         _take_build_off(self, context)
-        for ob in scene.objects:                 # as 2 Structure's Show all (ops_main.FRESING_OT_show_all)
-            if ob.get(build.PROP_KIND) in build.MODEL_KINDS and not ob.get(build.PROP_EXCLUDED):
-                logic.set_visible_flags(ob, False)
-                if ob.get("fr_hidden"):
-                    ob["fr_hidden"] = False
+        logic.show_every(scene)                  # as 2 Structure's Show all (ops_main.FRESING_OT_show_all)
+        for ob in scene.objects:
             if ISO_HIDDEN in ob:
                 del ob[ISO_HIDDEN]
         scene.fresing.isolated = ""
