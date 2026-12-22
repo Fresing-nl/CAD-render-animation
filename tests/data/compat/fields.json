@@ -14947,12 +14947,6 @@
    ],
    "kind": "derived"
   },
-  "fr_ground_stand": {
-   "files": [
-    "blender/ground_looks.py"
-   ],
-   "kind": "derived"
-  },
   "fr_ground_swatch": {
    "files": [
     "blender/ground_looks.py",
@@ -16634,6 +16628,7 @@
   "fr_root": {
    "files": [
     "blender/build.py",
+    "blender/ground_pieces.py",
     "blender/models_listing.py"
    ],
    "kind": "derived"
@@ -17527,6 +17522,13 @@
    "files": [
     "blender/reimport.py",
     "blender/tree.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tt": {
+   "files": [
+    "blender/ground_looks.py",
+    "blender/maker_terrain.py"
    ],
    "kind": "derived"
   },

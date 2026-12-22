@@ -26,10 +26,10 @@ from . import maker_scatter as MS
 OBJ = "FR ground pieces"
 TAG = "fr_ground_pieces"
 KEY = "fr_ground_pieces_key"
-VERSION = 2
+VERSION = 3
 SHAPES = "FR ground piece shapes"
 UP = "fr_up_"                                    # on a tuft's points: how far up the blade
-BLADE = ((0.085, 0.130, 0.026), (0.270, 0.390, 0.080), (0.480, 0.400, 0.200))      # foot, tip, a dry tip
+ROOT = "fr_root"                                 # on a tuft: the colour of the ground picture it stands on
 STONE = ((0.120, 0.110, 0.097), (0.390, 0.365, 0.325))
 
 
@@ -42,11 +42,24 @@ def _tuft_material():
     b = GL.Nodes(m.node_tree)
     up = b.attribute(UP).outputs["Fac"]
     rnd = b.new("ShaderNodeObjectInfo").outputs["Random"]
-    tip = b.mix("VECTOR", b.math("MULTIPLY_ADD", rnd, 5.0, -4.0, clamp=True), BLADE[1], BLADE[2])
-    tip = b.vec("SCALE", tip, scale=b.math("MULTIPLY_ADD", b.math("FRACT", b.math("MULTIPLY", rnd, 7.0)), 0.7, 0.62))
+    # the ground's own colour there (so no tuft stands apart from the picture), darker at the foot, lighter at the tips; one
+    # in six a dry one
+    tone = b.math("MULTIPLY_ADD", b.math("FRACT", b.math("MULTIPLY", rnd, 7.0)), 0.6, 0.95)
+    tone = b.math("MULTIPLY", tone, b.math("MULTIPLY_ADD", up, 1.45, 0.45))
+    col = b.vec("SCALE", b.attribute(ROOT, "INSTANCER").outputs["Color"], scale=tone)
+    dry = b.math("MULTIPLY", up, b.math("MULTIPLY_ADD", rnd, 6.0, -5.0, clamp=True))
+    col = b.mix("VECTOR", dry, col, (0.40, 0.33, 0.17))
     sh = b.new("ShaderNodeBsdfDiffuse")
-    b.links.new(b.mix("VECTOR", up, BLADE[0], tip), sh.inputs[0])
-    b.links.new(sh.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+    b.links.new(col, sh.inputs[0])
+    # lit as the turf it is part of: blades standing up would be dark on one side (as games draw grass)
+    b.put(sh.inputs["Normal"], b.vec("NORMALIZE", b.vec("ADD", b.new("ShaderNodeNewGeometry").outputs["Normal"], (0, 0, 1.6))))
+    through = b.new("ShaderNodeBsdfTranslucent")                 # (the sun shines through a blade from behind)
+    b.links.new(col, through.inputs[0])
+    both = b.new("ShaderNodeMixShader")
+    b.put(both.inputs[0], b.math("GREATER_THAN", GL.toss(b, b.new("ShaderNodeNewGeometry").outputs["Position"]), 0.55))
+    b.links.new(sh.outputs[0], both.inputs[1])
+    b.links.new(through.outputs[0], both.inputs[2])
+    b.links.new(both.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
     m[KEY] = VERSION
     return m
 
@@ -148,7 +161,7 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
                 height.append(0.5)
                 soft_order.append(0.5)
                 continue
-            place = GL._place(b, at, lk, pick)[0]
+            place = GL._place(b, at, lk, pick)
             tex = N.n("GeometryNodeImageTexture", {"Vector": place})
             tex.inputs["Image"].default_value = GL._picture(G.picture(lk["id"]), True)
             order.append(tex.outputs["Alpha"])
@@ -161,10 +174,11 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
     def scattered(sort: str, seed: int):
         """The sort's points on the ground, and for each its number, its levels, its look at the places' numbers."""
         most, reach, _sizes = GP.SORTS[sort]
+        thin = 3.0 if sort == "tuft" else 2.0                   # (how quickly there are fewer of them further off)
         pos = N.out(N.n("GeometryNodeInputPosition"))
         cam = N.camera(pos)
         near = b.math("MULTIPLY_ADD", cam[5], -1.0 / reach, 1.0, clamp=True)
-        many = N.n("FunctionNodeFloatToInt", {0: b.math("MULTIPLY", b.math("MULTIPLY", near, near), float(most))},
+        many = N.n("FunctionNodeFloatToInt", {0: b.math("MULTIPLY", b.math("POWER", near, thin), float(most))},
                    rounding_mode="CEILING").outputs[0]
         cell = N.out(N.n("FunctionNodeHashValue", {"Value": pos}, data_type="VECTOR"))
         held = N.n("GeometryNodeCaptureAttribute", domain="POINT")
@@ -183,20 +197,21 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
         moved = N.n("GeometryNodeSetPosition", {"Geometry": kept.outputs["Geometry"], "Offset": rand(
             (-0.25, -0.25, 3.0), (0.25, 0.25, 3.0), seed, "FLOAT_VECTOR", ident)})
         hits, first = [], None
-        for name in (*GL.LEVELS, GL.VARY):
+        for name in (*GL.LEVELS, GL.VARY, GL.TINT):
             ray = N.n("GeometryNodeRaycast", {"Target Geometry": ground, "Attribute": N.attr(name, "FLOAT_COLOR"),
                                               "Ray Direction": (0, 0, -1), "Ray Length": 8.0}, data_type="FLOAT_COLOR")
             s = N.n("FunctionNodeSeparateColor", {0: N.out(ray, "Attribute")}).outputs
             hits.append(list(s)[:4])
             first = first or ray
         at = N.out(first, "Hit Position")
-        level = [(hits[0] + hits[1])[k] for k, _kind, _lk in slots]
+        base = [(hits[0] + hits[1])[k] for k, _kind, _lk in slots]
+        level = [GL.level(b, z, kind) for z, (_k, kind, _lk) in zip(base, slots)]
         order, _height, _soft = looks_at(at, hits[2][2])
-        high = GL.stand(b, level, order, [kind for _k, kind, _lk in slots])
+        high = GL.stand(b, base, order, [kind for _k, kind, _lk in slots])
         return dict(points=N.out(moved), at=at, up=N.out(first, "Hit Normal"), hit=N.out(first, "Is Hit"), id=ident,
                     level=level, order=order, high=high, vary=hits[2], colour=N.out(ray, "Attribute"))
 
-    def put(p: dict, sort: str, wanted, mat, seed: int, turn: bool = True, size=None, real: bool = False):
+    def put(p: dict, sort: str, wanted, mat, seed: int, turn: bool = True, size=None, real: bool = False, root=None):
         lo, hi = GP.SORTS[sort][2]
         if size is None:                                         # many small, few big
             r = rand(0.0, 1.0, seed + 1, ident=p["id"])
@@ -212,9 +227,9 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
         held = N.n("GeometryNodeCaptureAttribute", domain="POINT")
         for name, kind, v in (("keep", "BOOLEAN", keep), ("rot", "ROTATION", rot), ("size", "FLOAT", size),
                               ("var", "INT", rand(0, GP.VARIANTS - 1, seed + 3, "INT", p["id"])),
-                              ("vary", "RGBA", p["colour"])):
+                              ("tint", "RGBA", p["colour"] if root is None else root)):
             held.capture_items.new(kind, name)
-            ng.links.new(v, held.inputs[name])
+            b.put(held.inputs[name], v if isinstance(v, bpy.types.NodeSocket) or kind != "RGBA" else (*v, 1.0))
         ng.links.new(p["points"], held.inputs["Geometry"])
         ng.links.new(held.outputs["Geometry"], moved.inputs["Geometry"])
         shapes = N.n("GeometryNodeCollectionInfo", {"Collection": _shapes(sort, mat), "Separate Children": True,
@@ -223,10 +238,13 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
             "Points": N.out(moved), "Selection": held.outputs["keep"], "Instance": shapes.outputs[0], "Pick Instance": True,
             "Instance Index": held.outputs["var"], "Rotation": held.outputs["rot"], "Scale": held.outputs["size"]})
         geo = iop.outputs[0]
-        if real:                                                 # (its ground's own colour there: worn, damp …)
+        if root is not None:
+            geo = N.out(N.n("GeometryNodeStoreNamedAttribute", {"Geometry": geo, "Name": ROOT, "Value": held.outputs["tint"]},
+                            data_type="FLOAT_COLOR", domain="INSTANCE"))
+        if real:                                                 # (it wears its ground's look: that reads the place's tint)
             geo = N.out(N.n("GeometryNodeRealizeInstances", {"Geometry": geo}))
-            geo = N.out(N.n("GeometryNodeStoreNamedAttribute", {"Geometry": geo, "Name": GL.VARY, "Value":
-                                                                held.outputs["vary"]}, data_type="FLOAT_COLOR"))
+            geo = N.out(N.n("GeometryNodeStoreNamedAttribute", {"Geometry": geo, "Name": GL.TINT, "Value":
+                                                                held.outputs["tint"]}, data_type="FLOAT_COLOR"))
         ng.links.new(geo, join.inputs[0])
 
     def chance(p, seed, share):
@@ -243,8 +261,21 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
             grows = b.math("GREATER_THAN", p["order"][i], b.math("MAXIMUM", p["vary"][3], 0.22)) if lk else 1.0
             lo, hi = GP.SORTS["tuft"][2]
             lush = b.math("MULTIPLY_ADD", p["vary"][1], 0.5, b.math("MULTIPLY_ADD", p["vary"][0], -0.25, 0.85))
-            size = b.math("MULTIPLY", b.math("MULTIPLY_ADD", rand(0.0, 1.0, 10 * k + 2, ident=p["id"]), hi - lo, lo), lush)
-            put(p, "tuft", b.math("MULTIPLY", wins(p), grows), _tuft_material(), 10 * k + 3, size=size)
+            # they grow in clumps of a hand or two, the tall ones in the middle; far off only low ones are left
+            clump = N.n("ShaderNodeTexNoise", {"Vector": p["at"], "Scale": 3.2, "Detail": 1.0}).outputs[0]
+            clump = b.math("MULTIPLY_ADD", clump, 4.0, -1.45, clamp=True)
+            far_off = b.math("MULTIPLY_ADD", N.camera(p["at"])[5], -0.55 / GP.SORTS["tuft"][1], 1.0)
+            r = b.math("POWER", rand(0.0, 1.0, 10 * k + 2, ident=p["id"]), 1.8)
+            size = b.math("MULTIPLY_ADD", b.math("MULTIPLY", r, b.math("MULTIPLY_ADD", clump, 0.75, 0.25)), hi - lo, lo)
+            size = b.math("MULTIPLY", b.math("MULTIPLY", size, lush), far_off)
+            there = chance(p, 10 * k + 5, b.math("MULTIPLY_ADD", clump, 0.8, 0.2))
+            root = (0.12, 0.165, 0.04)
+            if lk is not None:
+                tex = N.n("GeometryNodeImageTexture", {"Vector": GL._place(b, p["at"], lk, 0.0)})
+                tex.inputs["Image"].default_value = GL._picture(G.picture(lk["id"], "far"), True)
+                root = b.vec("MULTIPLY", tex.outputs["Color"], p["colour"])
+            put(p, "tuft", b.math("MULTIPLY", b.math("MULTIPLY", wins(p), grows), there), _tuft_material(), 10 * k + 3,
+                size=size, root=root)
         elif kind == "gravel":
             p = scattered("stone", 10 * k + 1)                   # its bigger stones, and single ones further out
             lv = p["level"][i]
@@ -255,7 +286,7 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
             p = scattered("clod", 10 * k + 1)
             lv = p["level"][i]
             put(p, "clod", chance(p, 10 * k + 2, b.math("MULTIPLY", b.math("GREATER_THAN", lv, 0.06),
-                                                        b.math("MULTIPLY_ADD", lv, 0.3, 0.45))), mats[k], 10 * k + 3)
+                                                        b.math("MULTIPLY_ADD", lv, 0.3, 0.45))), mats[k], 10 * k + 3, real=True)
             for j in loose:                                      # the same places: the sand behind each of the bigger ones
                 top = b.math("GREATER_THAN", p["high"][j], p["high"][i])
                 there = b.math("MULTIPLY", top, b.math("GREATER_THAN", rand(0.0, 1.0, 10 * k + 4, ident=p["id"]), 0.45))
@@ -278,7 +309,8 @@ def _relief(b, N, ng, ground, slots: list, soft: list, looks_at):
     lv = []
     for name in GL.LEVELS:
         lv += list(N.n("FunctionNodeSeparateColor", {0: N.attr(name, "FLOAT_COLOR")}).outputs)[:4]
-    level = [lv[k] for k, _kind, _lk in slots]
+    base = [lv[k] for k, _kind, _lk in slots]
+    level = [GL.level(b, z, kind) for z, (_k, kind, _lk) in zip(base, slots)]
     some = level[soft[0]]
     for i in soft[1:]:
         some = b.math("ADD", some, level[i])
@@ -288,7 +320,7 @@ def _relief(b, N, ng, ground, slots: list, soft: list, looks_at):
     fine = N.out(N.n("GeometryNodeSubdivideMesh", {"Mesh": part.outputs[0], "Level": GP.RELIEF_CUTS}))
     stony = N.n("FunctionNodeSeparateColor", {0: N.attr(GL.VARY, "FLOAT_COLOR")}).outputs[2]
     _order, height, order = looks_at(pos, stony)
-    high = GL.stand(b, level, order, [kind for _k, kind, _lk in slots])
+    high = GL.stand(b, base, order, [kind for _k, kind, _lk in slots])
     loose = [i for i in soft if G.group_of(slots[i][1]) == "loose"]
     rest = [i for i in range(len(slots)) if i not in loose]
 

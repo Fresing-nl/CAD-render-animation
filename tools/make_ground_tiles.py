@@ -74,6 +74,29 @@ def stones(rng, h, col, count, small, big, dark, light, sunk=0.35, power=2.2, wh
         col[iy[on], ix[on]] = shade[on]
 
 
+def lumps_on(rng, h, col, count, small, big, dark, light, sunk=0.35, power=2.2, where=None):
+    """``count`` crumbs and clods of soil on ``h``: rounded, knobbly, half sunk – no flat tops, no straight sides."""
+    r = small * (1 - rng.random(count) * (1 - (small / big) ** power)) ** (-1 / power)
+    knob = rough(rng, 16, 1.5, 1.1)
+    for R in np.sort(r):
+        cx, cy = rng.random(2) * N
+        if where is not None and rng.random() > where[int(cy), int(cx)]:
+            continue
+        m = int(R * 1.6) + 2
+        ys, xs = np.mgrid[-m:m + 1, -m:m + 1]
+        a = np.arctan2(ys, xs)
+        k = rng.integers(2, 5)
+        rim = R * (1 + 0.16 * np.cos(k * a + rng.random() * 6.3) + 0.10 * np.cos((k + 3) * a + rng.random() * 6.3))
+        d = np.hypot(xs, ys) / rim
+        iy, ix = (ys + int(cy)) % N, (xs + int(cx)) % N
+        top = rng.uniform(0.4, 0.7) * R * np.sqrt(np.clip(1 - d ** 2.2, 0, 1)) * (1 + 0.13 * knob[iy, ix])
+        z = h[int(cy), int(cx)] - sunk * R * 0.5 + top
+        on = (d < 1) & (z > h[iy, ix])
+        shade = mixed(dark, light, np.clip(rng.random() + 0.16 * knob[iy, ix], 0, 1)) * rng.uniform(0.88, 1.08)
+        h[iy[on], ix[on]] = z[on]
+        col[iy[on], ix[on]] = shade[on]
+
+
 def hollows(h, col, deep=0.55, px=5.0) -> np.ndarray:
     """The colour darker where the surface lies lower than round it (the light does not reach there)."""
     d = h - 0.5 * (blur(h, px) + blur(h, px * 3))
@@ -88,12 +111,14 @@ def even(col, px=70.0, part=0.75) -> np.ndarray:
 
 
 def sand(rng):
-    """Dry blown sand: low ripples that come and go, soft hollows, grains, a few small stones."""
+    """Dry loose sand: soft hollows and heaps, a few broken ripples, grains, a few small stones."""
     z = rough(rng, 500, 3, 2.0) * 3
+    # what the wind leaves: small ridges across it that break off, fork and come and go (no even waves: they read as tyre
+    # tracks), lumps where it is a little damp
     y, x = np.mgrid[:N, :N] / N
-    bend = rough(rng, 420, 40, 2.4)
-    wave = 2 * np.pi * (24 * x + 9 * y) + 2.2 * bend
-    z += (np.sin(wave) + 0.35 * np.sin(2 * wave + 0.8)) * 1.5 * unit(rough(rng, 300, 60, 2.0)) ** 1.5
+    wave = 2 * np.pi * (19 * x + 13 * y) + 7.0 * rough(rng, 260, 50, 2.0)
+    z += (np.sin(wave) + 0.3 * np.sin(2 * wave + 0.8)) * 0.55 * np.maximum(rough(rng, 170, 40, 2.0) - 0.2, 0)
+    z += np.maximum(rough(rng, 34, 4, 1.5) - 0.8, 0) * 0.7
     z -= np.maximum(rough(rng, 110, 12, 2.0) - 0.9, 0) * 3.0                  # old prints, half filled again
     fine = rough(rng, 7, 1.0, 0.4)
     col = mixed((0.270, 0.185, 0.100), (0.460, 0.335, 0.198), unit(0.35 * z + 1.0 * rough(rng, 400, 6, 1.6) + 1.3 * fine))
@@ -119,9 +144,9 @@ def dirt(rng):
     col = mixed((0.085, 0.054, 0.032), (0.165, 0.110, 0.067), unit(fine + 0.8 * rough(rng, 300, 4, 1.6)))
     h += 0.3 * fine
     dark, light = (0.058, 0.035, 0.020), (0.200, 0.134, 0.083)
-    stones(rng, h, col, 16000, 1.4, 6, dark, light, 0.5, 2.0, 0.25 + 0.75 * lumps)              # crumbs
-    stones(rng, h, col, 1500, 6, 36, (0.090, 0.057, 0.034), (0.190, 0.127, 0.079), 0.5, 2.0, 0.08 + lumps ** 2)  # clods
-    stones(rng, h, col, 6000, 1.3, 4, dark, light, 0.3, 2.0)                                     # … and what fell off them
+    lumps_on(rng, h, col, 16000, 1.4, 6, dark, light, 0.5, 2.0, 0.25 + 0.75 * lumps)            # crumbs
+    lumps_on(rng, h, col, 1300, 6, 26, (0.080, 0.050, 0.030), (0.180, 0.120, 0.074), 0.6, 2.4, 0.08 + lumps ** 2)  # clods
+    lumps_on(rng, h, col, 6000, 1.3, 4, dark, light, 0.3, 2.0)                                     # … and what fell off them
     stones(rng, h, col, 260, 1.6, 9, (0.14, 0.12, 0.10), (0.33, 0.29, 0.23), 0.7)                 # stones
     h += 0.5 * rough(rng, 14, 1.5, 1.0) * unit(h)
     return h, hollows(h, col, 0.75, 4.0)
@@ -236,8 +261,9 @@ def heaps(rng) -> np.ndarray:
     h += np.maximum(dust - 0.9, 0) * 0.8 * unit(rough(rng, 200, 20, 1.6))
     col = np.zeros((N, N, 3))
     stones(rng, h, col, 5200, 1.2, 5, (0, 0, 0), (0, 0, 0), 0.0, 2.4)
-    grain = unit(rough(rng, 6, 1.0, 0.3), 0.5, 99.5)       # (and everywhere its edge is one of single grains)
-    return np.clip(0.62 * grain + 0.6 * h / 2.6, 0, 1)
+    grain = unit(rough(rng, 5, 0.8, 0.2), 0.5, 99.5)       # (and everywhere its edge is one of single grains …)
+    drifts = unit(rough(rng, 240, 14, 1.7))                # … in drifts of a hand's width and more
+    return np.clip(0.42 * grain + 0.42 * drifts + 0.45 * h / 2.6, 0, 1)
 
 
 WIND = 0.6                                                 # rad: loose ground comes to rest behind what stands in it

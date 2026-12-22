@@ -54,6 +54,7 @@ STORE = "fr_terrain_store"       # on the collection, only in a saved file: ``T.
 BOXES = "fr_terrain_boxes"       # on the collection: {model root's name: [local min, local max]} of the last measure
 MAT = "FR terrain"
 LEVELS = ("fr_tz0", "fr_tz1")    # task 0800: ``ground_looks.LEVELS``
+TINT = "fr_tt"                   # … and ``ground_looks.TINT``: what the colours are multiplied by at a point
 VARY = "fr_tv"                   # … and ``ground_looks.VARY``: worn, damp, stony, bare places (a tile's never change)
 MATS = 2 * T.SLOTS               # a tile's materials: per slot the mixing one in its colour, then per slot its ground alone
 PREFIX = "FR terrain "
@@ -154,17 +155,36 @@ def _points_xy(t: T.Terrain, tx: int, ty: int) -> tuple:
     return t.origin[0] + xs * t.step, t.origin[1] + ys * t.step
 
 
+def _places(t: T.Terrain, tx: int, ty: int) -> tuple:
+    """A tile's ``vary`` and ``border`` noise, kept on the terrain: they come from its place in the world alone, and a
+    stroke has no time for them."""
+    kept = t.__dict__.setdefault("_fr_places", {})
+    x, y = _points_xy(t, tx, ty)
+    key = (float(x[0, 0]), float(y[0, 0]), x.shape, t.step)
+    if key not in kept:
+        kept[key] = (G.vary(x, y), G.border(x, y))
+    return kept[key]
+
+
 def _level_arrays(t: T.Terrain, tx: int, ty: int) -> dict:
-    Z = G.levels(t.shares, t.tile_window(tx, ty), [s.kind for s in t.slots], t.step, _points_xy(t, tx, ty))
-    Z = Z.reshape(T.SLOTS, -1).T
-    return {"z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:])}
+    """What the picture mixes the grounds by at a tile's points: ``z0`` / ``z1`` = the slots' bases, ``tt`` = the tints, and
+    ``one`` = the points that hold one ground alone."""
+    kinds = [s.kind for s in t.slots]
+    places, noise = _places(t, tx, ty)
+    L = G.levels(t.shares, t.tile_window(tx, ty), kinds, t.step, noise=noise)
+    Z = G.bases(L, kinds).reshape(T.SLOTS, -1).T
+    return {"z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:]),
+            "tt": G.tints(L, kinds, places).reshape(-1, 4), "one": G.alone(L).reshape(-1)}
+
+
+_DRAWN = (("z0", LEVELS[0]), ("z1", LEVELS[1]), ("tt", TINT))
 
 
 def _write_levels(me, t: T.Terrain, tx: int, ty: int) -> bool:
     """A tile's levels (and its faces' materials) written again when they are not the ones it has; True when written."""
     arr = _level_arrays(t, tx, ty)
     same = True
-    for key, name in (("z0", LEVELS[0]), ("z1", LEVELS[1])):
+    for key, name in _DRAWN:
         a = me.attributes.get(name)
         if a is None or len(a.data) != len(arr[key]):
             same = False
@@ -174,7 +194,7 @@ def _write_levels(me, t: T.Terrain, tx: int, ty: int) -> bool:
         same = same and np.array_equal(have, arr[key].reshape(-1))
     if same:
         return False
-    for key, name in (("z0", LEVELS[0]), ("z1", LEVELS[1])):
+    for key, name in _DRAWN:
         _attr(me, name, "FLOAT_COLOR").data.foreach_set("color", arr[key].reshape(-1))
     win = t.tile_window(tx, ty)
     S = t.shares[:, win[0], win[1]].reshape(T.SLOTS, -1).T
@@ -209,8 +229,7 @@ def _neighbours(t: T.Terrain, ids) -> set:
 def _write_attrs(me, arr: dict) -> None:
     _attr(me, "custom_normal", "FLOAT_VECTOR").data.foreach_set("vector", arr["normal"].reshape(-1))
     _attr(me, "fr_tb", "FLOAT").data.foreach_set("value", np.ascontiguousarray(arr["base"], np.float32))
-    for key, name in (("w0", "fr_tw0"), ("w1", "fr_tw1"), ("p0", "fr_tp0"), ("p1", "fr_tp1"), ("z0", LEVELS[0]),
-                      ("z1", LEVELS[1])):
+    for key, name in (("w0", "fr_tw0"), ("w1", "fr_tw1"), ("p0", "fr_tp0"), ("p1", "fr_tp1"), *_DRAWN):
         _attr(me, name, "FLOAT_COLOR").data.foreach_set("color", np.ascontiguousarray(arr[key], np.float32).reshape(-1))
     for key, a in arr.items():
         if key.startswith("c_"):
@@ -387,15 +406,18 @@ def _give_mats_now(me, mats: list) -> None:
 
 def _face_slots(me, arr: dict) -> None:
     """Each quad's material = the slot with the largest share at its four corners (as drawn: ``w0`` / ``w1``) – its
-    ground alone where all four hold no other (``z0`` / ``z1``), else the one that mixes."""
+    ground alone where all four hold no other (``one``), else the one that mixes."""
     if len(me.materials) < 2:
         return
     f = _faces()
     S = np.concatenate([np.asarray(arr["w0"], np.float32), np.asarray(arr["w1"], np.float32)], 1)
     idx = S[f].reshape(-1, 4, S.shape[1]).sum(1).argmax(1).astype(np.int32)
     if len(me.materials) >= MATS:
-        one = G.alone(np.concatenate([arr["z0"], arr["z1"]], 1).T)
-        idx[one[f].reshape(-1, 4).all(1)] += T.SLOTS
+        # its ground alone where all four corners hold that one and no other (not by the paint: next to a border it can be
+        # the other ground that is left there)
+        who = np.concatenate([arr["z0"], arr["z1"]], 1).argmax(1).astype(np.int32)[f].reshape(-1, 4)
+        one = arr["one"][f].reshape(-1, 4).all(1) & (who == who[:, :1]).all(1)
+        idx[one] = who[one, 0] + T.SLOTS
     np.minimum(idx, len(me.materials) - 1, out=idx)
     me.polygons.foreach_set("material_index", idx)
 

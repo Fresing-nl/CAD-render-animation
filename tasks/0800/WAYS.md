@@ -1,4 +1,50 @@
-# 0800, round 3 – the ways compared (22 Dec 2026)
+# 0800 – the ways compared (22 Dec 2026)
+
+## Round 4: quicker, and what was still wrong in round 3
+
+Pictures: `round4_2_sand_dirt.jpg`, `round4_3_gravel_grass.jpg` (round 3 left, round 4 right).
+
+### Measured
+
+Same machine, picture size and rules as below. Seconds; `main` = best of 6, rounds 3 and 4 = best of 3, all in one evening,
+one render at a time. The machine drifts by up to 15 %, so a few % mean nothing.
+
+| View | sand – dirt: `main` / round 3 / **round 4** | gravel – grass: `main` / round 3 / **round 4** | Round 4 against `main` | Limit |
+| --- | --- | --- | --- | --- |
+| Eye height | 5.0 / 5.5 / **5.0** | 6.0 / 6.0 / **5.1** | 1.00 x, 0.85 x | 1.25 x |
+| Near, camera at 1.5 m | 7.6 / 9.4 / **6.3** | 9.1 / 9.3 / **7.6** | 0.83 x, 0.84 x | 1.25 x |
+| From a crane | 6.9 / 6.1 / **5.0** | 8.0 / 5.9 / **5.5** | 0.72 x, 0.69 x | 1.1 x |
+| At 1 m | 8.8 / 9.7 / **7.0** | 9.8 / 10.1 / **9.0** | 0.80 x, 0.92 x | 1.5 x |
+
+Saved project: 1.8 MB, as `main` (round 3: 2.3). A stroke, brush 2 m / 8 m: 22 / 41 ms (`main` 5 / 10); the first stroke of a
+new ground 0.05 – 0.08 s. Limit + 0.1 s.
+
+### Where the time went, and what each technique did
+
+In round 3's near view of sand – dirt a plain grey ground takes 4.0 s; the ground's shader added 4.5 s, the clods and relief 0.2 s.
+One picture look-up is only about 0.35 s: the rest was some ninety small sums at every sample. Round 4's shader adds about 2.7 s.
+
+| Technique | Result |
+| --- | --- |
+| **One ground per sample, by a toss** ([stochastic texture filtering](https://arxiv.org/pdf/2305.05810), [terrain with stochastic sampling](https://ensapra.com/2023/06/texturing-the-world)) | Built. A sample never works out two grounds; the samples average to the mix. It also gives sand its dusting of single grains |
+| **Leave out the side a mix does not show** ([Blender manual](https://docs.blender.org/manual/en/latest/render/cycles/optimizations/nodes.html)) | Built, now for every choice: near or far, wet or dry, which ground |
+| **Sums once per terrain point instead of at every sample** (own idea) | Built: heights, borders and worn or damp tones are stored on the terrain |
+| **A plain colour for light that bounces off the ground** (usual in film renderers) | Built: no picture is read for it |
+| **A simple matt shader where it is dry** | Built: the full shader cost 0.8 s more |
+| **Lay the picture a second way to hide its repeat** ([tiling and blending](https://unity.com/blog/engine-platform/procedural-stochastic-texturing-in-unity), [hex tiling](https://jcgt.org/published/0011/03/05/paper.pdf)) | Built in its simplest form: two ways, one read per sample. Three ways as in the papers cost more than they show |
+| **Rougher reading of the pictures** ("Closest") | Dropped: no gain |
+| **Blender 5.2's texture cache** ([article](https://digitalproduction.com/2026/05/12/blender-5-2-lts-targets-texture-heavy-renders/)) | Not tried: it saves memory for very large pictures, ours are small |
+
+### What changed in the look
+
+- **Sand** thins out to single grains instead of flaking like plaster; clods are rounded lumps of soil, not slabs; the ripples are gone but for traces.
+- **Borders** wander, with sharp and wide stretches and loose patches. A painted path stays whole ([wind-blown sand](https://pubs.usgs.gov/gip/deserts/eolian) as the example).
+- **Grass:** tufts take the colour of the ground they stand on, grow in clumps, get smaller and fewer with distance, and let the
+  sun through ([how a game does it](https://github.com/2Retr0/GodotGrass)). Bare spots are soft.
+
+The sources were read as search summaries only.
+
+# Round 3
 
 **Result: C + D + E is built.** Real tufts, stones and clods near the camera (C), true relief close by (D), and a ground
 that costs far fewer look-ups (E). B is not needed any more and blurs near the camera; F is dropped. That differs from

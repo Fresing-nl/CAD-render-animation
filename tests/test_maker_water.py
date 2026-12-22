@@ -230,8 +230,12 @@ def test_the_wet_band_is_in_every_ground_of_the_terrains_material():
     MW().set_up_test(sc)
     mats = list(MT().tiles(sc)[0].data.materials)
     trees = {n.node_tree for m in mats for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"}
+    mix = GL.mixer(mats[0])
+    inside = [n.node_tree for n in mix.nodes if n.bl_idname == "ShaderNodeGroup" and GL.NEAR_KEY in n.node_tree]
+    assert mix in trees and len(inside) >= 2 and len(set(inside)) == 1        # one shader, used by every ground
+    trees |= set(inside)
     near = [n for tree in trees for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
-    assert GL.mixer(mats[0]) in trees and len(near) >= 3                      # two grounds or more, and one alone
+    assert len(near) == 1
     for bsdf in near:
         for name in ("Base Color", "Roughness"):
             src = bsdf.inputs[name].links[0].from_node

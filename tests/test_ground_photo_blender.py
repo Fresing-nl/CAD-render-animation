@@ -127,7 +127,9 @@ def test_ground_is_never_metal(tmp_path):
     assert not any(n.bl_idname.startswith("ShaderNodeBsdf") for n in ng.nodes)
     mat = MT().tiles(sc)[0].data.materials[0]
     from fresing_render.blender import ground_looks as GL
-    ps = [n for tree in (mat.node_tree, GL.mixer(mat)) for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
+    trees = [mat.node_tree, *(n.node_tree for tree in (mat.node_tree, GL.mixer(mat)) for n in tree.nodes
+                              if n.bl_idname == "ShaderNodeGroup")]
+    ps = [n for tree in trees for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
     assert ps and all(not p.inputs["Metallic"].is_linked and p.inputs["Metallic"].default_value == 0.0 for p in ps)
 
 

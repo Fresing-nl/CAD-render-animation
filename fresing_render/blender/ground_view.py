@@ -20,7 +20,7 @@ from . import ground_looks as GL
 
 MOD = "FR ground view"
 KEY = "fr_ground_view_key"
-VERSION = 2
+VERSION = 3
 CUTS = 2                         # 0.5 m squares become 12.5 cm ones
 
 
@@ -46,12 +46,12 @@ def _build(ng, kinds: list) -> None:
     cut = b.new("GeometryNodeSubdivideMesh")
     cut.inputs["Level"].default_value = CUTS
     b.links.new(sep.outputs["Selection"], cut.inputs["Mesh"])
-    level = []
+    base = []
     for name in GL.LEVELS:
         s = b.new("FunctionNodeSeparateColor", 600)
         b.links.new(_attr(b, name), s.inputs[0])
-        level += list(s.outputs)[:4]
-    high = GL.stand(b, level, None, kinds)
+        base += list(s.outputs)[:4]
+    high = GL.stand(b, base, None, kinds)
     top, idx = high[0], 0.0
     for k in range(1, T.SLOTS):
         idx = b.mix("FLOAT", b.math("GREATER_THAN", high[k], top), idx, float(k))

@@ -105,12 +105,15 @@ def test_material_mixes_the_painted_slots_a_shader_each_and_one_far_away(bpy_mod
     nodes = mat.node_tree.nodes
     assert BG.slot_groups(mat) == list(G.IDS)
     # far away: one plain shader; near by: one per painted ground, so a ground that does not show is not worked out
-    assert _count(mat.node_tree, "ShaderNodeBsdfDiffuse") == 1 and _count(mat.node_tree, "ShaderNodeBsdfPrincipled") == 0
+    # … and light on its way to something else: its plain colour
+    assert _count(mat.node_tree, "ShaderNodeBsdfDiffuse") == 2 and _count(mat.node_tree, "ShaderNodeBsdfPrincipled") == 0
     mix = BG.mixer(mat)
-    assert len(nodes) < 8                                           # (a project holds eight of these: small)
-    assert _count(mix, "ShaderNodeBsdfPrincipled") == 2 and _count(mix, "ShaderNodeMixShader") == 1
+    assert len(nodes) < 9                                           # (a project holds eight of these: small)
+    assert sum(BG.NEAR_KEY in n.node_tree for n in mix.nodes if n.bl_idname == "ShaderNodeGroup") == 2
+    choose = [n.inputs[0].links[0].from_node for n in mix.nodes if n.bl_idname == "ShaderNodeMixShader"]
+    assert [n.operation for n in choose] == ["GREATER_THAN"]        # one or the other at each sample, never both
     attrs = {n.attribute_name for n in mix.nodes if n.bl_idname == "ShaderNodeAttribute"}
-    assert attrs == {"fr_tz0", "fr_tz1", BG.WET}                    # the levels, not the plants' shares
+    assert attrs == {"fr_tz0"}                                      # the levels, not the plants' shares
     assert all(n.attribute_type == "GEOMETRY" for n in mix.nodes if n.bl_idname == "ShaderNodeAttribute")
 
     def read(ng):
@@ -179,24 +182,64 @@ def test_made_ground_keeps_its_painted_edge_and_loose_ground_lies_over_it():
     lv = G.levels(s, (slice(0, 80), slice(0, 80)), KINDS, 0.5)
     assert np.array_equal(lv[3], s[3])
     kinds = ["asphalt", "sand"]
-    at = lambda a, b, order=0.5: G.shown(G.heights((a, b), (0.5, order), kinds))      # noqa: E731
+    at = lambda a, b, order=0.5: G.shown(G.heights((a, b), (0.5, order), kinds), kinds)      # noqa: E731
     assert at(1.0, 0.0) == [1.0, 0.0] and at(0.0, 1.0) == [0.0, 1.0]
-    lies = [at(1.0, b, 1.0)[1] for b in (0.05, 0.4, 0.8, 0.9)]      # its heaps and last grains (order 1)
+    lies = [at(1.0, b, 1.0)[1] for b in (0.05, 0.4, 0.8, 0.95)]     # its heaps and last grains (order 1)
     assert lies == sorted(lies) and lies[0] == 0.0 and lies[-1] == 1.0
-    assert at(1.0, 0.8, 0.0)[1] == 0.0                              # … and between them the asphalt shows
+    assert at(1.0, 0.6, 0.0)[1] == 0.0                              # … and between them the asphalt shows
+
+
+def test_sand_thins_out_to_a_dusting_and_a_tuft_does_not():
+    """How much shows, the further another ground stands over it: sand less and less, quickly and then slowly."""
+    reach = G.soft("sand")
+    dust = [G.shown([0.0, up], ["sand", "rock"])[0] for up in np.linspace(0.0, reach, 7)]
+    assert dust == sorted(dust, reverse=True) and dust[0] > 0.95 and dust[-1] < 0.02
+    assert dust[0] - dust[1] > 3 * (dust[4] - dust[5]) and 0.02 < dust[4] < 0.2
+    assert G.shown([0.0, 0.01], ["grass", "gravel"]) == [0.0, 1.0]
+    assert G.shown([0.01, 0.0], ["rock", "grass"]) == [1.0, 0.0]
+
+
+def test_the_border_wanders_and_ground_far_from_it_is_left_alone():
+    s = _half(n=240)
+    Y, X = np.mgrid[0:240, 0:240] * 0.5
+    lv = G.levels(s, (slice(0, 240), slice(0, 240)), KINDS, 0.5, (X, Y))
+    n = G.reach_points(0.5)
+    assert G.alone(lv)[:, :120 - n].all() and G.alone(lv)[:, 120 + n:].all()
+    line = (lv[2] > lv[0]).argmax(axis=1) * 0.5                     # where sand takes over, row by row
+    assert np.ptp(line) > 1.5 and line.std() > 0.3
+    wide = ((lv[2] > 0) & (lv[2] < 1)).sum(axis=1) * 0.5            # how wide the border is there
+    assert wide.min() < 0.7 * wide.max()
+
+
+def test_a_painted_path_is_not_broken():
+    s = np.zeros((T.SLOTS, 80, 240), np.float32)
+    s[0], s[0, 38:42], s[2, 38:42] = 1.0, 0.0, 1.0                  # sand, 2 m wide, through the grass
+    Y, X = np.mgrid[0:80, 0:240] * 0.5
+    for at in (0.0, 300.0, 700.0):
+        lv = G.levels(s, (slice(0, 80), slice(0, 240)), KINDS, 0.5, (X + at, Y))
+        assert (lv[2] > lv[0]).any(axis=0).all()
+
+
+def test_tints_are_each_grounds_own_and_plain_where_nothing_is_worn():
+    level = np.zeros((T.SLOTS, 3), np.float32)
+    level[0, 0] = level[2, 1] = level[0, 2] = 1.0
+    places = np.array([[1, 0, 0.5, 0], [0, 1, 0.5, 0], [0, 0, 0.1, 0]], np.float32)
+    tt = G.tints(level, KINDS, places)
+    assert np.allclose(tt[0, :3], G.look("ground:grass")["worn"]) and np.allclose(tt[1, :3], G.look("ground:sand")["damp"])
+    assert np.allclose(tt[2], (1, 1, 1, 0)) and abs(tt[0, 3] - 0.5) < 1e-6
 
 
 def test_a_ground_at_level_0_or_1_is_never_touched():
     rng = np.random.default_rng(1)
     for _ in range(300):
         kinds = [str(k) for k in rng.choice(KINDS, 3, replace=False)]
-        assert G.shown(G.heights((0.0, 1.0, 0.0), rng.random(3), kinds)) == [0.0, 1.0, 0.0], kinds
+        assert G.shown(G.heights((0.0, 1.0, 0.0), rng.random(3), kinds), kinds) == [0.0, 1.0, 0.0], kinds
 
 
 def test_stones_stand_out_of_the_sand():
     kinds = ["sand", "rock"]
-    low = G.shown(G.heights((0.5, 0.5), (0.5, 0.05), kinds))
-    high = G.shown(G.heights((0.5, 0.5), (0.5, 0.95), kinds))
+    low = G.shown(G.heights((0.5, 0.5), (0.5, 0.05), kinds), kinds)
+    high = G.shown(G.heights((0.5, 0.5), (0.5, 0.95), kinds), kinds)
     assert low[0] > 0.9 and high[1] > 0.9
 
 
@@ -232,7 +275,8 @@ def test_the_nodes_work_out_the_plain_formula(bpy_mod):
         a.data_type = "FLOAT"
         a.inputs["Name"].default_value = name
         return a.outputs["Attribute"]
-    lv = [got(f"l{k}", level[:, k]) for k in range(8)]
+    base = G.bases(level.T, KINDS).T
+    lv = [got(f"l{k}", base[:, k]) for k in range(8)]
     hh = [got(f"h{k}", h[:, k]) for k in range(8)]
     geo = b.new("NodeGroupInput").outputs[0]
     for k, s in enumerate(BG.stand(b, lv, hh, KINDS)):

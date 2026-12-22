@@ -619,7 +619,8 @@ def test_the_levels_agree_on_every_tile_border_and_a_neighbour_follows():
         return np.concatenate(out, axis=2)
     before = {k: lv(ob) for k, ob in ts.items()}
     x0 = min(ob.location.x for ob in ts.values()) + T.TILE * 0.5           # the first border along x
-    t.paint_dab(2, x0 - 1.6, 0.0, 1.0, amount=1.0)
+    for y in range(-12, 13, 3):                                            # (the border wanders: here and there it does)
+        t.paint_dab(2, x0 - 2.4, y, 2.0, amount=1.0)
     MT().update(sc)
     after = {k: lv(ob) for k, ob in ts.items()}
     changed = {k for k in ts if not np.array_equal(before[k], after[k])}

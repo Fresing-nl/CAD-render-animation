@@ -43,7 +43,7 @@ def add_dirt():
     G._LOOKS["dirt"] = DIRT
     G.IDS = tuple(dict.fromkeys((*G.IDS, "ground:dirt")))
     if hasattr(G, "GROUP"):
-        G.GROUP["dirt"], G._RISE["dirt"] = "firm", 1.8 if not hasattr(G, "FAR_AT") else 1.0
+        G.GROUP["dirt"], G._RISE["dirt"] = "firm", 1.8 if not hasattr(G, "FAR_AT") else 0.8 if hasattr(G, "STRETCH") else 1.0
     if hasattr(G, "FAR_AT"):                                   # (round 3: its pictures are made for these pictures only)
         DIRT.update(worn=(1.45, 1.42, 1.36), damp=(0.55, 0.52, 0.50))
         folder, was = os.environ.get("FR_DIRT", "/tmp/fr_dirt"), G.picture

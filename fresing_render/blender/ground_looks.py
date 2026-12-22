@@ -1,23 +1,25 @@
 """The ground looks as shader nodes (task 0627b; one shader since task 0800): a look of ``core/ground_looks.py`` -> a
 node group giving its colour, roughness, order and relief, and the terrain's one material that mixes its 8 slots' groups
-by how high each ground stands (height blending).
+by how high each ground stands.
 
 - ``group(look_id)`` makes the look's group once ("FR ground grass" …) and reuses it while its numbers are the same
   (``core/ground_looks.key`` on the group); a group whose numbers changed is rebuilt in place. Its outputs (``OUTS``):
   Color, Roughness, **Height** (0 … 1, the look's *order*: how long the spot holds out at a border) and Normal (its own
   relief), and **Far Color** / **Far Height** from the look's small picture.
-- **Near and far** (task 0800, round 3): the surface is a Mix Shader of a near shader (colour, order and relief: two
-  look-ups a ground) and a far one (one look-up a ground, no relief, matt), chosen at every sample – so its factor is
-  exactly 0 or 1 and Cycles works out only the one it takes. Far is: a picture point covers more than about
-  ``G.FAR_AT`` on the ground (the scene's ``fr_pixel_angle``, kept by ``cameras.update_pixel_angle``), and every ray
-  that does not come from the camera. Wet ground is always near (it shines).
+- **Work out only what a sample takes** (task 0800): every choice is a Mix Shader whose factor is exactly 0 or 1, so
+  Cycles leaves the other side out. Near or far (a picture point covers more than about ``G.FAR_AT`` on the ground, by the
+  scene's ``fr_pixel_angle``, kept by ``cameras.update_pixel_angle``): two look-ups a ground and its relief, or one and
+  no relief; wet ground is always near (it shines). Light on its way to something else takes a plain colour, no picture. Which
+  of two grounds, and which way its picture lies, is a **toss** per sample (``toss``): the samples of a picture point
+  average to the mix, and a sample never pays for both.
 - The pattern reads the **world position** (Geometry > Position), never the object's coordinates: every terrain tile
   is an object of its own standing at its corner, so object coordinates would start the pattern again at each tile's
   border (a seam).
 - ``material(t, mat)`` – the slots' **levels** from the tiles' attributes ``fr_tz0`` (slots 0–3) / ``fr_tz1`` (4–7)
-  (``core/ground_looks.levels``: spread and frayed there, no noise here), read by Attribute nodes of type GEOMETRY (Cycles
-  and EEVEE); each slot's height (``core/ground_looks.heights`` is the same formula in plain Python: change both) and share.
-- ``fr_tv`` = ``core/ground_looks.vary``: worn, damp, stony and bare places, per terrain point.
+  (``core/ground_looks.bases``: ``levels``, spread and frayed, with every sum a terrain point can do already done), read by
+  Attribute nodes of type GEOMETRY (Cycles and EEVEE); a slot's height is that number + rise x order
+  (``core/ground_looks.heights`` is the same formula in plain Python: change both), and the highest shows.
+- ``fr_tt`` = ``core/ground_looks.tints``: what the colours are multiplied by at a terrain point (worn, damp places).
 - ``material(t, mat, alone=k)`` – slot k's ground alone, for the faces no other ground comes near (most of a site):
   one look instead of eight, so the borders cost only where they are. Where one ground is alone both materials give the
   same numbers, so nothing shows where they meet.
@@ -48,11 +50,11 @@ TILE = "fr_ground_tile"        # on a picture: which of the app's tile pictures 
 MAT_KEY = "fr_terrain_key"     # on the terrain's material: the slots' looks it was made from
 LEVELS = ("fr_tz0", "fr_tz1")  # on the tiles: the slots' levels (task 0800; the drawn shares stay ``fr_tw0`` / 1)
 VARY = "fr_tv"                 # on the tiles: worn, damp, stony, bare (``core/ground_looks.vary``)
+TINT = "fr_tt"                 # on the tiles: ``core/ground_looks.tints``
 REAL = "fr_real"               # 1 where the relief is real geometry (``ground_pieces``), none = 0
 OUTS = (("Color", "NodeSocketColor"), ("Roughness", "NodeSocketFloat"), ("Height", "NodeSocketFloat"),
         ("Normal", "NodeSocketVector"))
 FAR = (("Far Color", "NodeSocketColor"), ("Far Height", "NodeSocketFloat"))     # (a photo ground: its near ones)
-STAND_KEY = "fr_ground_stand"    # on the small groups that work out how high a kind stands
 NEAR_KEY = "fr_ground_near"      # on the node group with the near shader of a ground alone
 DIST_KEY = "fr_ground_distance"        # on the node group that says near or far
 MIX_GROUP = "FR terrain mix"   # the mixing itself: one group in all the terrain's mixing materials
@@ -60,7 +62,7 @@ WET = "fr_wet"                 # task 0631b: the tiles' wetness 0 … 1 by the w
 WET_NODE = "FR wet band"       # the wet band's Attribute node in the terrain's material
 WET_DARK = 0.5                 # the colour x this where fully wet (wet soil, sand and grass look darker)
 WET_ROUGH = 0.2                # … and this smooth (a film of water)
-VERSION = 5                    # raise when the terrain's material is built another way: it is made again
+VERSION = 6                    # raise when the terrain's material is built another way: it is made again
 
 
 class Nodes:
@@ -198,74 +200,60 @@ def _look_up(b, im, at, upright: bool = False):
     return tex
 
 
-TWIN = (1.13, 0.37, 0.87)      # the second way a tile lies: turned (rad), shifted, how large
+TWIN = (0.37, 0.63, 0.0)       # the second way a tile lies: shifted by so much of itself (not turned: a relief picture
+                               # turned must have its slopes turned back at every sample)
 
 
-def toss(b, at):
-    """A number 0 … 1 that differs at every sample (the same one for every ground: nodes alike are worked out once)."""
+def toss(b, at, other: bool = False):
+    """A number 0 … 1 that differs at every sample (the same one for every ground: nodes alike are worked out once).
+    ``other``: a second one that has nothing to do with it."""
     n = b.new("ShaderNodeTexWhiteNoise")
     n.noise_dimensions = "3D"
     b.links.new(b.vec("SCALE", at, scale=1000.0), n.inputs["Vector"])
-    return n.outputs["Value"]
+    u = n.outputs["Value"]
+    return b.math("FRACT", b.math("MULTIPLY", u, 61.7)) if other else u
 
 
 def _place(b, at, lk: dict, pick):
-    """Where in a look's pictures the point ``at`` (world) lies: as they lie (``pick`` 0), or turned and shifted (1). Also
-    the turn's cosine and sine and the two scales. (Shader nodes, and geometry nodes for ``ground_pieces``.)"""
-    turn, shift, size = TWIN
-    k1, k2 = 1.0 / lk["tile"], 1.0 / (lk["tile"] * size)
-    c, s = math.cos(turn), math.sin(turn)
-    place = b.new("ShaderNodeCombineXYZ")
-    b.put(place.inputs[0], b.vec("DOT_PRODUCT", at, b.mix("VECTOR", pick, (k1, 0, 0), (k2 * c, -k2 * s, 0))))
-    b.put(place.inputs[1], b.vec("DOT_PRODUCT", at, b.mix("VECTOR", pick, (0, k1, 0), (k2 * s, k2 * c, 0))))
-    if lk["upright"]:
-        b.put(place.inputs[2], b.vec("DOT_PRODUCT", at, (0, 0, k1)))
-    return b.vec("ADD", place.outputs[0], (shift, shift * 1.7, 0.0)), c, s, (k1, k2)
+    """Where in a look's pictures the point ``at`` (world) lies: as they lie (``pick`` 0), or shifted (1). (Shader nodes, and
+    geometry nodes for ``ground_pieces``.)"""
+    k = 1.0 / lk["tile"]
+    return b.vec("MULTIPLY_ADD", at, (k, k, k), b.vec("SCALE", TWIN, scale=pick))
 
 
 def _build_group(ng, look_id: str) -> None:
-    """The look's pictures by the world position, lying one way here and turned and shifted there (which: ``fr_tv``, tossed for
-    at every sample in between – half the look-ups, and no repeat to see from a crane), with worn, damp and bare places."""
+    """The look's pictures by the world position, lying one way here and shifted there (which: ``fr_tt``'s
+    alpha, tossed for at every sample in between – half the look-ups), with worn, damp and bare places."""
     lk = G.look(look_id)
     out = new_outputs(ng)
     out.location = (600, 0)
     b = Nodes(ng)
     geo = b.new("ShaderNodeNewGeometry")
     at = geo.outputs["Position"]
-    tv = b.attribute(VARY)
-    worn, damp, stony = b.split(tv.outputs["Color"])
-    bare = tv.outputs["Alpha"]
-    pick = b.math("GREATER_THAN", b.math("MULTIPLY_ADD", stony, 3.0, -1.0), toss(b, at))
-    place, c, s, k = _place(b, at, lk, pick)
-    tone = b.mix("VECTOR", damp, b.mix("VECTOR", worn, (1.0, 1.0, 1.0), lk["worn"]), lk["damp"])
+    tint = b.attribute(TINT)
+    place = _place(b, at, lk, b.math("GREATER_THAN", tint.outputs["Alpha"], toss(b, at)))
 
     def shaded(tex):
         """A picture's colour with the places' tones, and bare soil where the tufts that go first are gone."""
-        col = b.vec("MULTIPLY", tex.outputs["Color"], tone)
+        col = b.vec("MULTIPLY", tex.outputs["Color"], tint.outputs["Color"])
         if lk["bare"] is None:
             return col
-        gone = b.math("MULTIPLY_ADD", b.math("SUBTRACT", bare, tex.outputs["Alpha"]), 8.0, 0.0, clamp=True)
-        soil = b.vec("SCALE", lk["bare"], scale=b.math("MULTIPLY_ADD", tex.outputs["Alpha"], 0.9, 0.55))
-        return b.mix("VECTOR", gone, col, soil)
+        bare = b.attribute(VARY).outputs["Alpha"]
+        gone = b.math("MULTIPLY_ADD", b.math("SUBTRACT", bare, tex.outputs["Alpha"]), 5.0, 0.2, clamp=True)
+        return b.mix("VECTOR", b.math("MULTIPLY", gone, 0.85), col, lk["bare"])
     near = _look_up(b, _picture(G.picture(look_id), True), place, lk["upright"])
     far = _look_up(b, _picture(G.picture(look_id, "far"), True), place, lk["upright"])
     b.put(out.inputs["Color"], shaded(near))
     b.put(out.inputs["Far Color"], shaded(far))
     b.put(out.inputs["Height"], near.outputs["Alpha"])
     b.put(out.inputs["Far Height"], far.outputs["Alpha"])
-    b.put(out.inputs["Roughness"], b.math("MULTIPLY_ADD", damp, -0.4 * lk["roughness"], lk["roughness"]))
-    rel = b.split(_look_up(b, _picture(G.picture(look_id, "relief"), False), place, lk["upright"]).outputs["Color"])
-    # the picture's slopes as a lean of the normal, turned back (no Bump node: it works everything before it out 3 x more)
-    steep = -2.0 * G.SLOPE * G.TILE_PIXELS * lk["relief"]
-    deep = b.math("MULTIPLY", b.mix("FLOAT", pick, steep * k[0], steep * k[1]), b.math("MULTIPLY_ADD", stony, 0.7, 0.65))
-    deep = b.math("MULTIPLY", deep, b.math("MULTIPLY_ADD", b.attribute(REAL).outputs["Fac"], -0.5, 1.0))
-    uv = b.new("ShaderNodeCombineXYZ")
-    for i in (0, 1):
-        b.put(uv.inputs[i], b.math("MULTIPLY", b.math("SUBTRACT", rel[i], 0.5), deep))
-    lean = b.new("ShaderNodeCombineXYZ")
-    b.put(lean.inputs[0], b.vec("DOT_PRODUCT", uv.outputs[0], b.mix("VECTOR", pick, (1, 0, 0), (c, s, 0))))
-    b.put(lean.inputs[1], b.vec("DOT_PRODUCT", uv.outputs[0], b.mix("VECTOR", pick, (0, 1, 0), (-s, c, 0))))
-    b.put(out.inputs["Normal"], b.vec("NORMALIZE", b.vec("ADD", geo.outputs["Normal"], lean.outputs[0])))
+    b.put(out.inputs["Roughness"], lk["roughness"])
+    rel = _look_up(b, _picture(G.picture(look_id, "relief"), False), place, lk["upright"]).outputs["Color"]
+    # the picture's slopes as a lean of the normal (no Bump node: it works everything before it out 3 x more)
+    m = -2.0 * G.SLOPE * G.TILE_PIXELS * lk["relief"] / lk["tile"]
+    lean = b.vec("MULTIPLY_ADD", rel, (m, m, 0.0), (-0.5 * m, -0.5 * m, 0.0))
+    lean = b.vec("SCALE", lean, scale=b.math("MULTIPLY_ADD", b.attribute(REAL).outputs["Fac"], -0.5, 1.0))
+    b.put(out.inputs["Normal"], b.vec("NORMALIZE", b.vec("ADD", geo.outputs["Normal"], lean)))
     ng[KEY] = G.key(look_id)
     ng[LOOK_TAG] = look_id
 
@@ -310,50 +298,28 @@ def _slot_groups(t: T.Terrain, n: int) -> list:
     return out
 
 
-def _levels(b: Nodes) -> list:
-    """The 8 slots' levels, from the tiles' attributes."""
+def _bases(b: Nodes, slots: list) -> list:
+    """The bases (``core/ground_looks.bases``) of ``slots``, from the tiles' attributes."""
     out = []
-    for name in LEVELS:
-        at = b.attribute(name)
-        out += [*b.split(at.outputs["Color"]), at.outputs["Alpha"]]
-    return out
+    for i, name in enumerate(LEVELS):
+        if any(k // 4 == i for k in slots):
+            at = b.attribute(name)
+            out += [*b.split(at.outputs["Color"]), at.outputs["Alpha"]]
+        else:
+            out += [None] * 4
+    return [out[k] for k in slots]
 
 
-def stand(b, level, order, kinds: list) -> list:
+def stand(b, base, order, kinds: list) -> list:
     """How high each slot stands, as sockets: ``core/ground_looks.heights`` in nodes (``b``: shader nodes here, geometry
     nodes for the solid view – ``ground_view``). ``order`` = the grounds' own (sockets), or None: level against level."""
-    out = []
-    for i, kind in enumerate(kinds):
-        s = b.math("SUBTRACT", level[i], b.math("LESS_THAN", level[i], G.PURE))
-        if order is not None:
-            full = b.math("MULTIPLY", b.math("MULTIPLY", level[i], 1.0 / (G.FULL * (1.0 - G.FULL))),
-                          b.math("SUBTRACT", 1.0, level[i]), clamp=True)
-            s = b.math("MULTIPLY_ADD", b.math("MULTIPLY_ADD", order[i], G.rise(kind), -0.5 * G.rise(kind)), full, s)
-        out.append(s)
-    return out
+    return [b.math("MULTIPLY_ADD", 0.5 if order is None else order[i], G.rise(kind), base[i])
+            for i, kind in enumerate(kinds)]
 
 
-def _stand(b, level, order, kinds: list) -> list:
-    """``stand`` in the material, a small group per kind: Blender looks a whole tree over at every node made, so a big one
-    makes the first stroke of a new ground wait."""
-    out = []
-    for lv, o, kind in zip(level, order, kinds):
-        key = f"{VERSION} {G.VERSION} {kind} {G.rise(kind)}"
-        ng = next((g for g in bpy.data.node_groups if g.get(STAND_KEY) == key and g.library is None), None)
-        if ng is None:
-            ng = bpy.data.node_groups.new(f"{GROUP_PREFIX}height {kind}", "ShaderNodeTree")
-            for name, way in (("Level", "INPUT"), ("Order", "INPUT"), ("Height", "OUTPUT")):
-                ng.interface.new_socket(name, in_out=way, socket_type="NodeSocketFloat")
-            c = Nodes(ng)
-            gin = c.new("NodeGroupInput").outputs
-            c.links.new(stand(c, [gin["Level"]], [gin["Order"]], [kind])[0], c.new("NodeGroupOutput").inputs[0])
-            ng[STAND_KEY] = key
-        gn = b.new("ShaderNodeGroup")
-        gn.node_tree = ng
-        b.links.new(lv, gn.inputs["Level"])
-        b.put(gn.inputs["Order"], o)
-        out.append(gn.outputs[0])
-    return out
+def level(b, base, kind: str):
+    """A slot's level (0 … 1) back from its base."""
+    return b.math("MULTIPLY_ADD", base, 1.0 / G.STRETCH, 0.5 * G.rise(kind) / G.STRETCH, clamp=True)
 
 
 def _highest(b, socks):
@@ -363,66 +329,39 @@ def _highest(b, socks):
     return top
 
 
-def _weights(b, high) -> list:
-    """How much of each shows (1 together): ``core/ground_looks.shown`` in nodes."""
-    if len(high) == 1:
-        return [1.0]
-    if len(high) == 2:                                          # (the same numbers with less work)
-        one = b.math("MULTIPLY_ADD", b.math("SUBTRACT", high[0], high[1]), 0.5 / G.BLEND, 0.5, clamp=True)
-        return [one, b.math("SUBTRACT", 1.0, one)]
-    floor = b.math("SUBTRACT", _highest(b, high), G.BLEND)
-    w = [b.math("MAXIMUM", b.math("SUBTRACT", h, floor), 0.0) for h in high]
-    acc = w[0]
-    for x in w[1:]:
-        acc = b.math("ADD", acc, x)
-    return [b.math("DIVIDE", x, acc) for x in w]
-
-
-def _sum(b, parts):
-    """The sum of weight x colour."""
-    s = None
-    for f, v in parts:
-        m = b.vec("SCALE", v, scale=f) if isinstance(f, bpy.types.NodeSocket) or f != 1.0 else v
-        s = m if s is None else b.vec("ADD", s, m)
-    return s
-
-
-def _edge(b, high, colours, kinds, dusts) -> list:
-    """Where loose ground ends on something firm or grown: the colours changed for it – dust just outside, a small shadow
-    where one stands over the other (``dusts`` = each kind's plain colour)."""
-    loose = [i for i, k in enumerate(kinds) if G.group_of(k) == "loose"]
-    rest = [i for i in range(len(kinds)) if i not in loose]
-    if not loose or not rest:
-        return colours
-    d = b.math("SUBTRACT", _highest(b, [high[i] for i in loose]), _highest(b, [high[i] for i in rest]))
-    dust = b.math("MULTIPLY_ADD", d, 1.0 / G.DUST_REACH, 1.0, clamp=True)        # 1 at the edge, 0 DUST_REACH away
-    dust = b.math("MULTIPLY", b.math("MULTIPLY", dust, dust), G.DUST)
-    rim = b.math("MULTIPLY_ADD", b.math("ABSOLUTE", d), -1.0 / G.EDGE, 1.0, clamp=True)
-    dark = b.math("MULTIPLY_ADD", b.math("MULTIPLY", rim, rim), -G.EDGE_DARK, 1.0)
-    grown = all(G.group_of(kinds[i]) == "grown" for i in rest)
-    out = list(colours)
-    for i in rest:
-        if not grown:
-            out[i] = b.vec("SCALE", b.mix("VECTOR", dust, out[i], dusts[loose[0]]), scale=dark)
-    for i in loose:
-        if grown:                                               # (a tuft stands over the stones: they lie in its shadow)
-            out[i] = b.vec("SCALE", out[i], scale=dark)
+def _chosen(b, high, kinds: list, any_) -> list:
+    """For every ground but the first: 1 where it stands over all before it, else 0 (``core/ground_looks.shown``; ``any_`` =
+    a toss, already x itself twice). The last one that says 1 is the ground of this sample."""
+    high = [b.math("MULTIPLY_ADD", any_, G.soft(k), h) if G.soft(k) else h for h, k in zip(high, kinds)]
+    out, top = [], high[0]
+    for i, h in enumerate(high[1:], 1):
+        out.append(b.math("GREATER_THAN", h, top))
+        if i < len(high) - 1:
+            top = b.math("MAXIMUM", top, h)
     return out
 
 
 def _near(b, wet, colour, rough, normal):
-    """The shader of ground near by, the water's wet band in it (task 0631b)."""
+    """The shader of ground near by: matt, and where the water wets it (task 0631b) dark and shining. Only one of the two is
+    worked out: the shining one costs a third more."""
+    dry = b.new("ShaderNodeBsdfDiffuse")
+    b.links.new(colour, dry.inputs["Color"])
+    b.links.new(normal, dry.inputs["Normal"])
     bsdf = b.new("ShaderNodeBsdfPrincipled")
     dark = (WET_DARK, WET_DARK, WET_DARK, 1.0)
     b.links.new(b.mix("RGBA", wet, colour, dark, "MULTIPLY"), bsdf.inputs["Base Color"])
     b.links.new(b.mix("FLOAT", wet, rough, WET_ROUGH), bsdf.inputs["Roughness"])
-    b.put(bsdf.inputs["Specular IOR Level"], b.math("MULTIPLY", wet, 0.5))       # (dry ground does not shine: richer
-    b.links.new(normal, bsdf.inputs["Normal"])                                  # colours, and quicker)
-    return bsdf.outputs["BSDF"]
+    b.put(bsdf.inputs["Specular IOR Level"], b.math("MULTIPLY", wet, 0.5))
+    b.links.new(normal, bsdf.inputs["Normal"])
+    both = b.new("ShaderNodeMixShader")
+    b.links.new(b.math("GREATER_THAN", wet, 0.0), both.inputs[0])
+    b.links.new(dry.outputs[0], both.inputs[1])
+    b.links.new(bsdf.outputs["BSDF"], both.inputs[2])
+    return both.outputs[0]
 
 
-def _one_near(b, got):
-    """``_near`` for a ground alone, from one group shared by all of them (its Principled BSDF is 20 kB of a project)."""
+def _one_near(b, colour, rough, normal):
+    """``_near`` from one group all grounds share (its Principled BSDF is 20 kB of a project)."""
     ng = next((g for g in bpy.data.node_groups if g.get(NEAR_KEY) == VERSION and g.library is None), None)
     if ng is None:
         ng = bpy.data.node_groups.new(GROUP_PREFIX + "near", "ShaderNodeTree")
@@ -436,8 +375,8 @@ def _one_near(b, got):
         ng[NEAR_KEY] = VERSION
     gn = b.new("ShaderNodeGroup")
     gn.node_tree = ng
-    for name in ("Color", "Roughness", "Normal"):
-        b.links.new(got[name], gn.inputs[name])
+    for name, v in (("Color", colour), ("Roughness", rough), ("Normal", normal)):
+        b.links.new(v, gn.inputs[name])
     return gn.outputs[0]
 
 
@@ -452,6 +391,12 @@ def _look_node(b, t: T.Terrain, drawn: list, k: int):
     gn = b.new("ShaderNodeGroup")
     gn.node_tree, gn.label = own or group(look_id), t.slots[k].name
     return gn.outputs
+
+
+def _swatch(d) -> tuple:
+    """The plain colour of a drawn slot (``_slot_groups``): its picker material's, or its look's."""
+    look_id, own, _key = d
+    return tuple(own["fr_ground_swatch"]) if own is not None else G.swatch(look_id)
 
 
 def _mix_group(t: T.Terrain, ng, mix: list, drawn: list):
@@ -471,34 +416,33 @@ def _mix_group(t: T.Terrain, ng, mix: list, drawn: list):
     if not len(ng.interface.items_tree):                # (kept when there: taking them out cuts the materials' links)
         ng.interface.new_socket("Near", in_out="OUTPUT", socket_type="NodeSocketShader")
         ng.interface.new_socket("Far Color", in_out="OUTPUT", socket_type="NodeSocketColor")
+        ng.interface.new_socket("Plain Color", in_out="OUTPUT", socket_type="NodeSocketColor")
     b = Nodes(ng)
     looks = [_look_node(b, t, drawn, k) for k in mix]
     kin = [kinds[k] for k in mix]
-    every = _levels(b)
-    level = [every[k] for k in mix]
-
-    def get(name):
-        return [o[name] for o in looks]
-    high = _stand(b, level, get("Height"), kin)
-    w = _weights(b, high)
-    colours = _edge(b, high, get("Color"), kin, [G.look(G.for_kind(k))["swatch"] for k in kin])
-    wet = _wet(b)
-    near = left = None
-    for f, c, r, n in zip(w, colours, get("Roughness"), get("Normal")):
-        one = _near(b, wet, c, r, n)
-        if near is None:
-            near, left = one, f                                 # ``left`` = the weights of the ones before, together
-            continue
+    base = _bases(b, mix)
+    any_ = toss(b, b.new("ShaderNodeNewGeometry").outputs["Position"], True)
+    any_ = b.math("MULTIPLY", b.math("MULTIPLY", any_, any_), any_)
+    # one ground at each sample, the others cost their order alone (no colour, no relief, no light)
+    near = [_one_near(b, o["Color"], o["Roughness"], o["Normal"]) for o in looks]
+    shader = near[0]
+    for yes, one in zip(_chosen(b, stand(b, base, [o["Height"] for o in looks], kin), kin, any_), near[1:]):
         both = b.new("ShaderNodeMixShader")
-        left = b.math("ADD", left, f)
-        b.put(both.inputs[0], b.math("DIVIDE", f, b.math("MAXIMUM", left, 1e-6)) if len(mix) > 2 else f)
-        b.links.new(near, both.inputs[1])
+        b.links.new(yes, both.inputs[0])
+        b.links.new(shader, both.inputs[1])
         b.links.new(one, both.inputs[2])
-        near = both.outputs[0]
+        shader = both.outputs[0]
     go = b.new("NodeGroupOutput")
-    b.links.new(near, go.inputs["Near"])
-    far = _weights(b, _stand(b, level, get("Far Height"), kin))
-    b.links.new(_sum(b, zip(far, get("Far Color"))), go.inputs["Far Color"])
+    b.links.new(shader, go.inputs["Near"])
+    far = looks[0]["Far Color"]
+    for yes, o in zip(_chosen(b, stand(b, base, [o["Far Height"] for o in looks], kin), kin, any_), looks[1:]):
+        far = b.mix("VECTOR", yes, far, o["Far Color"])
+    b.links.new(far, go.inputs["Far Color"])
+    plain = None
+    for z, k in zip(base, mix):
+        c = b.vec("SCALE", _swatch(drawn[k]), scale=level(b, z, kinds[k]))
+        plain = c if plain is None else b.vec("ADD", plain, c)
+    b.links.new(plain, go.inputs["Plain Color"])
     ng[MAT_KEY] = json.dumps({**want, "mix": list(mix)})
     return ng
 
@@ -571,38 +515,42 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS, alone: int | None = N
         return mat
     if ng is None:
         got = _look_node(b, t, drawn, alone)
-        near = _one_near(b, got)
+        near = _one_near(b, got["Color"], got["Roughness"], got["Normal"])
     else:
         gm = b.new("ShaderNodeGroup")
         gm.node_tree, gm.name = ng, MIX_GROUP
         got = gm.outputs
         near = got["Near"]
-    far = b.new("ShaderNodeBsdfDiffuse")
-    b.links.new(got["Far Color"], far.inputs["Color"])
-    both = b.new("ShaderNodeMixShader")
     dist = b.new("ShaderNodeGroup")
     dist.node_tree = _distance()
-    b.links.new(dist.outputs[0], both.inputs[0])
-    b.links.new(near, both.inputs[1])
-    b.links.new(far.outputs["BSDF"], both.inputs[2])
+    shader = near
+    for name, colour in (("Far", got["Far Color"]),
+                         ("Bounced", got["Plain Color"] if ng is not None else _swatch(drawn[alone]))):
+        flat = b.new("ShaderNodeBsdfDiffuse")
+        b.put(flat.inputs["Color"], colour if isinstance(colour, bpy.types.NodeSocket) else (*colour, 1.0))
+        both = b.new("ShaderNodeMixShader")
+        b.links.new(dist.outputs[name], both.inputs[0])
+        b.links.new(shader, both.inputs[1])
+        b.links.new(flat.outputs["BSDF"], both.inputs[2])
+        shader = both.outputs[0]
     out = b.new("ShaderNodeOutputMaterial")
     out.location.x += 300
-    b.links.new(both.outputs[0], out.inputs["Surface"])
+    b.links.new(shader, out.inputs["Surface"])
     mat[MAT_KEY] = key
-    ng0 = drawn[0][1]
-    mat.diffuse_color = (*(tuple(ng0["fr_ground_swatch"]) if ng0 is not None else G.swatch(drawn[0][0])), 1.0)
+    mat.diffuse_color = (*_swatch(drawn[0]), 1.0)
     _weather(mat)
     return mat
 
 
 def _distance():
-    """The node group whose one output is 1 where the small pictures are all one can see, else 0 – never in between (then
-    Cycles works out only one)."""
+    """The node group that says what is seen, 0 or 1 and never in between (then Cycles works out only one): Far = the small
+    pictures are all one can see; Bounced = light on its way from the ground to something else – its plain colour does."""
     ng = next((g for g in bpy.data.node_groups if g.get(DIST_KEY) == [VERSION, G.VERSION] and g.library is None), None)
     if ng is not None:
         return ng
     ng = bpy.data.node_groups.new(GROUP_PREFIX + "distance", "ShaderNodeTree")
-    ng.interface.new_socket("Far", in_out="OUTPUT", socket_type="NodeSocketFloat")
+    for name in ("Far", "Bounced"):
+        ng.interface.new_socket(name, in_out="OUTPUT", socket_type="NodeSocketFloat")
     b = Nodes(ng)
     wet = _wet(b)
     path = b.new("ShaderNodeLightPath")
@@ -611,7 +559,10 @@ def _distance():
     any_ = toss(b, b.new("ShaderNodeNewGeometry").outputs["Position"])
     at = b.math("MULTIPLY_ADD", any_, 0.7 * G.FAR_AT, 0.65 * G.FAR_AT)
     far = b.math("MAXIMUM", b.math("GREATER_THAN", covers, at), b.math("SUBTRACT", 1.0, path.outputs["Is Camera Ray"]))
-    b.links.new(b.math("MULTIPLY", far, b.math("LESS_THAN", wet, 0.02)), b.new("NodeGroupOutput").inputs[0])
+    dry = b.math("LESS_THAN", wet, 0.02)
+    go = b.new("NodeGroupOutput")
+    b.links.new(b.math("MULTIPLY", far, dry), go.inputs["Far"])
+    b.links.new(b.math("MULTIPLY", path.outputs["Is Diffuse Ray"], dry), go.inputs["Bounced"])
     ng[DIST_KEY] = [VERSION, G.VERSION]
     return ng
 

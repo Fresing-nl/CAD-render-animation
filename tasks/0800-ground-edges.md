@@ -109,3 +109,22 @@ the graphics card; an independent check. Then guide, `changes/0800.md`, PC-check
 CLAUDE.md's layout lines, and `main` merged in once.
 
 **Model:** Opus · High, right for this round (new geometry and shader work).
+
+### Round 4, the same two pairs (22 Dec 2026) – waits for the owner's OK
+
+The owner wanted one more round: the weak points left to the worker, and "try to optimize even more … research different techniques".
+
+**Pictures:** `tasks/0800/round4_2_sand_dirt.jpg`, `round4_3_gravel_grass.jpg` (round 3 left, round 4 right). **Techniques and all
+numbers:** top of `tasks/0800/WAYS.md`.
+
+**What changed:** sand thins out to grains; borders wander and a painted path stays whole; tufts have the ground's own
+colour, in clumps; bare spots and ripples softer. The ground's shader takes one ground per sample and gets its sums from the
+terrain's points: new attribute `fr_tt` (derived), `fr_tz0` / `fr_tz1` now hold `core/ground_looks.bases`. Stored paint is unchanged.
+
+**Limits:** all met. 0.69 – 1.00 x `main` in every view (round 3 on the same evening: 0.74 – 1.24 x); saved project as `main`; a
+stroke + 0.02 – 0.03 s, the first one of a new ground up to about + 0.07 s.
+
+**Tested** (web machine): 365 of the area's tests green, 1 red: `test_real_undo_redo_and_open_in_a_real_blender` (`undo_core`), which
+is red on untouched `main` too. New: the dusting, the wandering border, a path that holds, the tones. **GitHub runs:** none yet.
+
+**Still open:** as listed under round 3. `ways.py` (round 3's prototypes) was not run again on the new shader.

@@ -11,7 +11,7 @@ VERSION = 1
 CELL = 0.25                 # m²: a terrain square; the numbers below are per square
 WIND = 0.6                  # rad: the same as in ``tools/make_ground_tiles.py`` – sand rests behind what stands in it
 # per sort of piece: how many per square right at the camera, how far (m) until the last one is gone, the sizes (m)
-SORTS = {"tuft": (75, 11.0, (0.040, 0.085)), "stone": (9, 11.0, (0.010, 0.036)), "clod": (3, 12.0, (0.018, 0.075)),
+SORTS = {"tuft": (210, 11.0, (0.032, 0.095)), "stone": (9, 11.0, (0.010, 0.036)), "clod": (3, 12.0, (0.018, 0.075)),
          "drift": (3, 12.0, (0.018, 0.075))}
 VARIANTS = 4
 # true relief right at the camera, on grounds with lumps or something loose on them (not grass and gravel: they have pieces)
@@ -19,7 +19,7 @@ RELIEF_KINDS = ("sand", "mud", "snow", "rock", "dirt")
 RELIEF_REACH = 4.5          # m from the camera (gone there, whole 1.5 m nearer)
 RELIEF_CUTS = 5             # a square of 0.5 m in 32 x 32: 1.6 cm
 RELIEF_FROM = 0.35          # heights below this stay on the terrain: the relief only rises
-THICK = 0.018               # m: how thick loose ground lies a little inside its edge …
+THICK = 0.012               # m: how thick loose ground lies a little inside its edge …
 THICK_IN = 0.60             # … (this far inside, in the measure of ``ground_looks.heights``)
 
 
