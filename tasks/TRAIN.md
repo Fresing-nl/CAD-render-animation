@@ -12,7 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.627 · train/0.2.627 · 9879cf7bc88b9446a4c5b0353729d20693413c44 · tasks 0657d, 0809, 0811, 0810, 0807a · started 22 Dec 10:48
+train 0.2.627 · train/0.2.627 · 9879cf7bc88b9446a4c5b0353729d20693413c44 · tasks 0657d, 0809, 0811, 0810, 0807a · started 22 Dec 10:48 · re-runs 1
 task 0657d · claude/funny-fermat-mn0hgy · c942d88d413beed47eede4b1f93db66a3b7cf9bb · run 51008771012 · queued 22 Dec 09:33
 task 0809 · claude/dazzling-euler-4qo9aq · 3bdd237909b2fdf1f0cff8e58a26a9e15371e767 · run 51011053906 · queued 22 Dec 09:50
 task 0811 · claude/gifted-franklin-x544s4 · c738387b118b568e7a3e4c73c13fb7c0cbade4b8 · run 51016049218 · queued 22 Dec 10:04
