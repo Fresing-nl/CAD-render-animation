@@ -293,11 +293,16 @@ joints, couplings, cylinders, mechanisms, its cable rollers –, then put that s
    and click **Use this set-up on…** in 2 Structure > Place.
 2. A window lists every sub-assembly in the project that is **the same**: the same parts, as many of each, in the same
    places inside it – wherever it stands and however it is turned. All are ticked; untick the ones that must stay as
-   they are. The window also names one of the same name that **is not the same** and the part that differs ("WINCH 5
-   – 'WINCH MOTOR' has another shape or size there"), and one that **already has a set-up** (left alone).
+   they are. The window also names one that **is not the same** and the part that differs ("WINCH 5 – 'WINCH MOTOR' has
+   another shape or size there"). A **mirrored** one is not the same either: a right-hand door next to a left-hand one
+   is named ("'LEAF LH' is mirrored there") – set that one up by hand. One that **already has a set-up** – a joint, a
+   cylinder, a mechanism, a hose, a cable, a drum, a way cover or a track on its parts – is named and left alone, so
+   pressing it twice puts nothing on twice.
 3. Click **Make**. Each one gets the source's **joints** (with their limits and couplings), **cylinders**,
    **mechanisms**, **way covers**, **hoses and drag chains** and the **cables read from CAD with their drums** – each
-   where it sits on its own parts. One **Ctrl+Z** takes it all away again.
+   where it sits on its own parts. One **Ctrl+Z** takes it all away again. With **many** copies (25 or more) the bottom
+   line of the window counts them ("120 of 499 – Esc stops"). **Esc** stops: the ones done keep their whole set-up, the
+   others are as they were, and one Ctrl+Z takes it away from those too.
 
 **Names:** a name with the source's name in it gets the other's ("WINCH 1 drum" → "WINCH 2 drum"), any other gets the
 other's in brackets: "Drum (WINCH 2)". When the copies all have the **same name** (a supplier's file calls each one
@@ -307,12 +312,18 @@ direction they spread most ("no. 1" nearest), copies on both sides of that line 
 outwards), and several rows on one side are **row 1** (nearest the line), **row 2** … – only the words that are needed.
 The window names the one you set up too ("… (this one)").
 
-**What reaches outside it:** a roller that turns with a cable (it follows the cable's joint) keeps following **the
-same** cable – a roller that stands turned round turns the right way all the same (its ratio changes sign). A roller
-that turns with a **turning** joint (a support roller under a carousel) gets the ratio **its own place** needs: one
-further out turns faster, as the carousel's surface moves faster there (the source's ratio stays where the radius is the
-same). When that cannot be worked out – the source's ratio is not that of a roller on the carousel, or the copy stands
-another way to it – the copy keeps the source's ratio and the message names it: **check its ratio**. A joint
+**What reaches outside it:** a joint that follows something outside – a roller that turns with a cable, a jaw that slides
+with the chuck's scroll – keeps following **the same** thing, and goes the way it must **where it stands**: all four jaws
+of a chuck go in together, a roller over the cable (the same one upside down) runs with it, one that stands turned round
+gets its ratio with the other sign. Then its **lowest and highest limit swap** too, so it stops at the same place of the
+cable. When the place alone does not say which way – a clamp at a quarter turn from the one you set up, worked by the
+same cylinder –, the window **asks**: choose **Same way** or **Other way** behind its name. Leave it open and it goes as on
+the one you set up, and the message names it so you can check it: move what it follows and look.
+
+A roller that turns with a **turning** joint (a support roller under a carousel) gets the ratio **its own place** needs:
+one further out turns faster, as the carousel's surface moves faster there (the source's ratio stays where the radius is
+the same). When that cannot be worked out – the source's ratio is not that of a roller on the carousel, or the copy
+stands another way to it – the copy keeps the source's ratio and the message names it: **check its ratio**. A joint
 that sits on the deck sits on the deck. A joint, cylinder or hose that also moves or ends on parts outside it is not
 put on (the window says which). Labels, logos and welds stay on the one you set up.
 

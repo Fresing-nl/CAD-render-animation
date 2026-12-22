@@ -315,8 +315,11 @@ def test_many_go_in_lots_and_a_stop_leaves_whole_ones(tmp_path, monkeypatch):
     shown = []
     real = joint_show.show
     monkeypatch.setattr(joint_show, "show", lambda *a, **k: (shown.append(a), real(*a, **k))[1])
+    read = []
+    points = same_setup._points
+    monkeypatch.setattr(same_setup, "_points", lambda me: (read.append(me.name), points(me))[1])
     names = _all(scene, top)
-    assert len(names) == 40
+    assert len(names) == 40 and len(read) == 2, "a shape is read once, however many copies stand there"
     monkeypatch.setattr(same_setup, "CHUNK_S", 0.0)              # the smallest lots
     steps = same_setup.apply_steps(scene, top, names)
     done = []

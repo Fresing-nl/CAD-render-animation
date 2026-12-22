@@ -100,7 +100,7 @@ fn(id="structure.use_setup_on", order=482, task_ws=('builder',), short="Same set
    title="Use this set-up on… – one winch or roller set up by hand, its joints, mechanisms, cables, drums and rollers "
    "put on every one that is the same (right-click > Use this set-up on…, 2 Structure > Place)", family="import",
    panel="FRESING_PT_place", button="fresing.use_setup_on", guide="use-setup-on",
-   pccheck=("place.use_setup_on",), since="0.2.601", changed="0.2.608", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   pccheck=("place.use_setup_on",), since="0.2.601", changed="next", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.pattern", order=483, task_ws=('builder',), short="Pattern", title="Pattern… – copies of a machine, "
    "sub-assembly or part in a row, a grid, a circle or along a line (right-click > Pattern…, 2 Structure > Patterns): "
    "light copies that follow the original or working copies with their own joints", family="import",

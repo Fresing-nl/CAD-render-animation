@@ -325,6 +325,10 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
         else:
             wrap(layout, context, f"The same ({len(rows)}) – each gets it where it stands. Untick what must stay "
                                   "as it is:")
+            if self.ask:
+                wrap(layout, context, f"Which way {self.ask} goes with what it follows cannot be known from where these "
+                                      "stand. Choose it here, or leave it open and check it: move what it follows and "
+                                      "look.", icon="QUESTION")
             col = layout.column(align=True)
             for r in rows:
                 if not r.asked:
@@ -336,10 +340,6 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
                 sub.enabled = r.use
                 sub.prop_enum(r, "way", "SAME")
                 sub.prop_enum(r, "way", "OTHER")
-            if self.ask:
-                wrap(layout, context, f"Which way {self.ask} goes with what it follows cannot be known from where these "
-                                      "stand. Choose it here, or leave it open and check it: move what it follows and "
-                                      "look.", icon="QUESTION")
         for line in (self.lines or "").split("\n"):
             if line:
                 wrap(layout, context, line, icon="DOT")
