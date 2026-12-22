@@ -323,6 +323,7 @@
 "scene.screens_shape",
 "scene.screens_window",
 "scene.shapes",
+"scene.shots",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -420,6 +421,7 @@
 "scene.camera",
 "scene.light",
 "scene.shapes",
+"scene.shots",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -456,6 +458,7 @@
 "animation.joint_step",
 "animation.labels",
 "animation.lead_motion_step",
+"animation.lift_shares",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -503,6 +506,7 @@
 "import.settings",
 "import.step",
 "joints.couplings",
+"joints.find",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -555,6 +559,7 @@
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
+"scene.shots",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -816,6 +821,7 @@
 "import.update",
 "joints.cad_position",
 "joints.couplings",
+"joints.find",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -905,6 +911,7 @@
 "animation.joint_step",
 "animation.labels",
 "animation.lead_motion_step",
+"animation.lift_shares",
 "animation.motor",
 "animation.music",
 "animation.people",
@@ -989,6 +996,7 @@
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
+"scene.shots",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -1116,6 +1124,7 @@
 "help.start_here",
 "help.windows",
 "make.parts_list",
+"scene.shots",
 "panel.client_pin"
 ],
 "always": [
@@ -1187,7 +1196,9 @@
 "learn-film",
 "learn-into-sea",
 "learn-lay",
+"learn-lay-film",
 "learn-samples",
+"learn-second-end",
 "learn-ship-at-sea",
 "learn-tensioner",
 "learn-winch",
@@ -1395,7 +1406,7 @@
 "panel.addon_guard"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.613",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -2936,7 +2947,7 @@
 "looks.words"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.614",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -3226,6 +3237,30 @@
 "short": "Paint schemes"
 },
 {
+"id": "joints.find",
+"title": "Find joints: the app looks for what can move",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.find_joints",
+"text": "Find joints…",
+"prop": "",
+"guide": "find-joints",
+"tour": [
+"find_joints"
+],
+"pccheck": [
+"joints.find"
+],
+"lesson": "crane:3",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Find joints"
+},
+{
 "id": "joints.rotate",
 "title": "Rotate joint",
 "family": "motion",
@@ -3241,7 +3276,7 @@
 "pccheck": [
 "joints.rotate"
 ],
-"lesson": "crane:3",
+"lesson": "crane:4",
 "since": "0.2.0",
 "changed": "0.2.543",
 "workspaces": [],
@@ -3286,7 +3321,7 @@
 "joints.stack",
 "joints.show"
 ],
-"lesson": "crane:4",
+"lesson": "crane:5",
 "since": "0.2.10",
 "changed": "0.2.224",
 "workspaces": [],
@@ -3528,7 +3563,7 @@
 "pccheck": [
 "motion.exploded_views"
 ],
-"lesson": "crane:10",
+"lesson": "crane:11",
 "since": "0.2.380",
 "changed": "0.2.540",
 "workspaces": [
@@ -4371,12 +4406,14 @@
 "prop": "sea_settle",
 "guide": "settle",
 "tour": [
-"moving_cable"
+"moving_cable",
+"second_end"
 ],
 "pccheck": [
-"motion.moving_cable"
+"motion.moving_cable",
+"app.lesson_second_end"
 ],
-"lesson": "",
+"lesson": "second_end:6",
 "since": "0.2.103",
 "changed": "0.2.353",
 "workspaces": [],
@@ -5350,6 +5387,40 @@
 "short": "Workshop weather"
 },
 {
+"id": "scene.maker_cranes",
+"title": "Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_add",
+"text": "",
+"prop": "",
+"guide": "maker-cranes",
+"tour": [
+"maker_crane"
+],
+"pccheck": [
+"maker.crane"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model an overhead crane with its runway to the hall's size and rig it to move"
+],
+"headline": false,
+"short": "Workshop cranes"
+},
+{
 "id": "scene.screens",
 "title": "Screens: a video playing on a flat face of the model",
 "family": "scene",
@@ -5975,6 +6046,136 @@
 "short": "Plants brush"
 },
 {
+"id": "scene.water_pond",
+"title": "Water: draw a pond on the ground, its banks dug in",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-pond",
+"tour": [
+"water_bodies"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "0.2.619",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1200,
+"model a pond's banks into the ground and add a water surface by hand"
+],
+"headline": false,
+"short": "Draw a pond"
+},
+{
+"id": "scene.water_river",
+"title": "Water: draw a river along its way, never running uphill",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-river",
+"tour": [
+"water_bodies"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "0.2.619",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"cut a river channel into the ground and model its sloping water"
+],
+"headline": false,
+"short": "Draw a river"
+},
+{
+"id": "scene.water_lake",
+"title": "Water: fill a hollow with a lake and drag its level",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.water_draw",
+"text": "",
+"prop": "",
+"guide": "water-lake",
+"tour": [
+"water_bodies"
+],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.619",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+600,
+"fit a water surface into a hollow and trim its shore"
+],
+"headline": false,
+"short": "Fill a lake"
+},
+{
+"id": "scene.water_shore",
+"title": "Water: a wet edge on the ground round it, up the beach with a sea",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "water_level",
+"guide": "water-shore",
+"tour": [
+"water_edge"
+],
+"pccheck": [
+"scene.water"
+],
+"lesson": "",
+"since": "0.2.619",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Wet shore"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",
@@ -6339,13 +6540,41 @@
 "scene.views",
 "scene.camera_names"
 ],
-"lesson": "crane:5",
+"lesson": "crane:6",
 "since": "0.2.12",
 "changed": "0.2.597",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.shots",
+"title": "Propose three shots by the rules of a good picture",
+"family": "scene",
+"panel": "FRESING_PT_camera",
+"fold": "",
+"button": "fresing.propose_shots",
+"text": "",
+"prop": "",
+"guide": "propose-shots",
+"tour": [
+"shots"
+],
+"pccheck": [
+"scene.shots"
+],
+"lesson": "",
+"since": "0.2.615",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+600,
+"three cameras placed, aimed and fitted to the whole motion by hand"
+],
+"headline": false,
+"short": "Three shots"
 },
 {
 "id": "scene.blur",
@@ -6498,7 +6727,7 @@
 "pccheck": [
 "states.poses"
 ],
-"lesson": "crane:6",
+"lesson": "crane:7",
 "since": "0.2.12",
 "changed": "0.2.443",
 "workspaces": [],
@@ -6844,6 +7073,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "From a spreader"
+},
+{
+"id": "lifting.wrap_across",
+"title": "One sling under a part, its two ends on two padeyes of a spreader: a basket across two padeyes, level when both ends pull alike",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap-across",
+"tour": [
+"lifting_wrap_across"
+],
+"pccheck": [
+"lifting.wrap_across"
+],
+"lesson": "",
+"since": "0.2.620",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Two padeyes"
 },
 {
 "id": "lifting.own_gear",
@@ -7628,12 +7883,14 @@
 "prop": "film_captions",
 "guide": "web3d-film",
 "tour": [
-"web3d"
+"web3d",
+"lay_film"
 ],
 "pccheck": [
-"web3d.film"
+"web3d.film",
+"app.lesson_lay_film"
 ],
-"lesson": "",
+"lesson": "lay_film:12",
 "since": "0.2.194",
 "changed": "",
 "workspaces": [],
@@ -7706,7 +7963,7 @@
 "web3d.multi_lift"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.611",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -7774,7 +8031,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:7",
+"lesson": "crane:8",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -7796,7 +8053,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:8",
+"lesson": "crane:9",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -7820,7 +8077,7 @@
 "pccheck": [
 "animation.user_keys"
 ],
-"lesson": "crane:9",
+"lesson": "crane:10",
 "since": "0.2.10",
 "changed": "0.2.315",
 "workspaces": [],
@@ -8230,7 +8487,7 @@
 "motion.lead_motion",
 "lifting.multi_slider"
 ],
-"lesson": "crane:12",
+"lesson": "crane:13",
 "since": "0.2.236",
 "changed": "0.2.544",
 "workspaces": [
@@ -8457,13 +8714,37 @@
 "finishing"
 ],
 "pccheck": [],
-"lesson": "",
+"lesson": "lay_film:7",
 "since": "0.2.23",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "animation.lift_shares",
+"title": "Each crane's share over a video",
+"family": "video",
+"panel": "FRESING_PT_finishing",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "fin_lift",
+"guide": "lift-shares",
+"tour": [
+"multi_lift_film"
+],
+"pccheck": [
+"video.multi_lift"
+],
+"lesson": "",
+"since": "0.2.616",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane shares"
 },
 {
 "id": "animation.cards",
@@ -8551,7 +8832,7 @@
 "pccheck": [
 "video.finishing"
 ],
-"lesson": "",
+"lesson": "lay_film:9",
 "since": "0.2.23",
 "changed": "",
 "workspaces": [],
@@ -8725,7 +9006,7 @@
 "pccheck": [
 "queue.frame_shown"
 ],
-"lesson": "crane:11",
+"lesson": "crane:12",
 "since": "0.2.12",
 "changed": "0.2.322",
 "workspaces": [],

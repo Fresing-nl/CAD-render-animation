@@ -1,6 +1,6 @@
 # 0792 – The merge train settles the lists that every task writes again
 
-**Who:** worker · **Model:** Opus · effort High (merge tooling) · **Status:** open – can start; lands after the claim queue of 21 Dec is empty · **Branch:** `task/0792-train-settles-lists`
+**Who:** worker · **Model:** Opus · effort High (merge tooling) · **Status:** running · **Branch:** `claude/relaxed-davinci-3asqzo`
 **Area:** `tools/merge_train.py`, the counts driver, `tools/stamps.py`, `.gitattributes`, `tests/test_merge_train*.py`, `tests/test_merge_driver.py`, `tests/test_ci_tools.py` (the job limit), `CLAUDE.md` section 2
 
 ## Goal

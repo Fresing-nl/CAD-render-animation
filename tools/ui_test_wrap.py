@@ -16,12 +16,13 @@ guide's picture of the window with the slings put on is made from ``0604f_2_put_
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "wrap",
-    "checks": 20,
+    "checks": 28,
     "run": "app",
     "about": ("Real app: two slings round a pipe in the Lifting gear window (task 0604f) – the card, the section lit "
               "under the mouse, two real clicks on the pipe (the saddle refused), Ctrl+Z / Ctrl+Shift+Z of a spot, Put on "
               "the load drawing both slings, Ctrl+Z of Put on, Take off; task 0655d: the card Beam + 2 slings round a part, "
-              "two clicks on the beam, Put on drawing the slings and the spreader, Take off (ui_test_wrap.py)"),
+              "two clicks on the beam, Put on drawing the slings and the spreader, Take off; task 0655e: one sling on "
+              "the spreader's two padeyes, its undo, Put on level with both ends alike (ui_test_wrap.py)"),
 }
 
 import importlib
@@ -550,6 +551,116 @@ def s_beam_take_off():
     ld = the_load()
     check("Take off: the slings and the spreader go, the spots stay",
           r == {"FINISHED"} and not LW().drawn(ld) and not LW().drawn_spreader(ld) and len(GW().wraps_taken(ld)) == 2,
+          str(r))
+    return 0.4
+
+
+# task 0655e: the same beam in ONE sling whose two ends hang from the spreader's two padeyes
+
+def _legs_up():
+    """How many lines the canvas has from sling A's node up to nodes it draws (it draws one per link of the set)."""
+    drawn = {n.get(GN().GID) for n in GN().canvas_tree(make=False).nodes}
+    g = GN().graph(the_load())
+    leg = g.parent(LW().end_ids(g)[0])
+    return sum(1 for k in g.ins(leg) if k["from"] in drawn and leg in drawn)
+
+
+@step
+def s_across_set():
+    if "ba" not in S:
+        return 0.1
+    ld = the_load()
+    g = GN().graph(ld)
+    a, b = LW().end_ids(g)
+    for nid in (b, g.parent(b)):                          # sling B with its end: selected on the canvas, X
+        mod("core.gear_layout").remove(g, nid)
+    GN().set_graph(ld, g, "remove")
+    r = op("gear_leg_length", node=g.parent(a), length=6.0)
+    S["one"] = the_load()[GN().KEY]
+    r2 = op("gear_end_set", node=a, key="hitch", value="across")
+    g = GN().graph(the_load())
+    check("Hitch > 2 padeyes hangs sling A's other end from the spreader's second padeye",
+          r == r2 == {"FINISHED"} and LS().across(g, a) and "two padeyes" in GW().W["msg"], (str(r2), GW().W["msg"]))
+    S["across"] = the_load()[GN().KEY]
+    GN().select_node(a)
+    redraw()
+    return 0.6
+
+
+@step
+def s_across_canvas():
+    if "across" not in S:
+        return 0.1
+    n = _legs_up()
+    check("the canvas draws two lines up from the sling", n == 2, n)
+    view_key("Z", ctrl=True)
+    return 0.8
+
+
+@step
+def s_across_undone():
+    if "across" not in S:
+        return 0.1
+    check("one Ctrl+Z takes 2 padeyes back: the set as it was", the_load()[GN().KEY] == S["one"])
+    view_key("Z", ctrl=True, shift=True)
+    return 0.8
+
+
+@step
+def s_across_pick():
+    if "across" not in S:
+        return 0.1
+    check("Ctrl+Shift+Z hangs it from both padeyes again", the_load()[GN().KEY] == S["across"])
+    a = LW().end_ids(GN().graph(the_load()))[0]
+    op("gear_end_repick", node=a)
+    S["bm"] = beam_xy(0.0)
+    move(S["bm"][0], S["bm"][1], frm=(S["bm"][0] - 60, S["bm"][1]), steps=3)
+    return 0.6
+
+
+@step
+def s_across_click():
+    if "across" not in S:
+        return 0.1
+    click(S["bm"][0], S["bm"][1])
+    return 0.6
+
+
+@step
+def s_across_put_on():
+    if "across" not in S:
+        return 0.1
+    ld = the_load()
+    p = next((w for w in ld.wraps), None)
+    check("a click on the beam's middle stores the sling's spot", p is not None and len(GW().wraps_taken(ld)) == 1
+          and "basket across two padeyes" in GW().W["msg"], GW().W["msg"])
+    r = op("gear_put_on")
+    ld = the_load()
+    drawn, sp = LW().drawn(ld), LW().drawn_spreader(ld)
+    check("Put on the load draws one sling under the beam and the spreader above it, nothing red",
+          r == {"FINISHED"} and len(drawn) == 1 and len(sp) == 4 and GW().state_of(ld) in ("ok", "warn"),
+          (str(r), len(drawn), len(sp), GW().put_words(ld)))
+    res = LW().solve(bpy.context.scene, ld)
+    f = [lg.force for lg in res.hang.legs if lg.name not in res.spreader.top_legs]
+    check("the beam hangs level (< 0.5°) and the sling's two ends pull within 2 % of each other",
+          res.hang.tilts[0] < 0.5 and len(f) == 2 and max(f) - min(f) <= 0.02 * max(f),
+          (round(res.hang.tilts[0], 2), [round(x) for x in f]))
+    log("put words", GW().put_words(ld))
+    GN().select_node(LW().end_ids(GN().graph(ld))[0])
+    redraw()
+    return 0.8
+
+
+@step
+def s_across_shot():
+    if "across" not in S:
+        return 0.1
+    shot("0655e_1_put_on", "window")
+    shot("0655e_2_words", "area", part("words"))
+    r = op("gear_take_off")
+    ld = the_load()
+    check("Take off: the sling and the spreader go, the spot stays",
+          r == {"FINISHED"} and not LW().drawn(ld) and not LW().drawn_spreader(ld) and len(GW().wraps_taken(ld)) == 1,
           str(r))
     return 0.4
 

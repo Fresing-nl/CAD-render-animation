@@ -286,7 +286,7 @@ owner's OK before the claim** (the maker's bar: must look real) – inside the t
 then **"WAITING FOR YOU:"** with them. Version, CHANGELOG ("Cranes in the Workshop maker").
 
 ### Done when
-- [ ] the owner's OK on the pictures (his words quoted); tour 0 clashes; tests green on GitHub; merged with a version;
+- [x] the owner's OK on the pictures (his words quoted); tour 0 clashes; tests green on GitHub; merged with a version;
       report; TASKS.md: 0626 and 0639 "after 0623" lifted where they wait for it
 
 ---
@@ -297,3 +297,22 @@ then **"WAITING FOR YOU:"** with them. Version, CHANGELOG ("Cranes in the Worksh
 - 0621d: give the hall's columns and the crane's runway one look? (DESIGN R7)
 - 0624: `ceiling(ws, rid, v)` for trusses under the roof; a mezzanine under a runway is a problem sentence.
 - The swing wish (owner 11 Dec) stays its own task.
+
+### Report 0623d (branch `claude/lucid-cannon-0dttno`) – done, released as 0.2.622 (22 Dec 2026)
+
+- **Owner's OK:** "Pictures OK. Queue by the claim path and land it." (so by the version claim, not the merge train).
+- **State:** landed as 0.2.622; the landing run green (162 jobs, 14.8 min), `main` contains 3a69409f1, the release
+  published, the update of an installed old version checked on Windows, offered to the apps.
+- **Made:** tour stop `maker_crane` (0 clashes), PC check `maker.crane`, Heavy `heavy.maker_crane`, function
+  `scene.maker_cranes`, guide section `maker-cranes` with two pictures, real-app test `maker_cranes` (12 checks).
+- **Measured** (4-core web machine): 10 t, 2 girders, span 21.02 m, rail 4.61 m; crane added in 0.80 s, eaves change
+  0.18 s; Heavy scaled down (369 objects): added 0.98 s, eaves change 0.22 s.
+- **Example fixed:** the test mill stood 0.9 m deep in the hall's floor; its feet are on it now (picture
+  `maker_workshop_inside.jpg` made again). Only the example: the maker's floor is always at z = 0 (still open, 0639).
+- **Compatibility project "maker":** it takes the set's own crane, made small (2 t, one girder), no longer an extra
+  free-standing one; 1.47 MB, limit 1.5 MB – the next thing added to this set will pass the limit.
+- **Search words list:** its sanity bound raised 110 → 130 (111 rows now).
+- **For the lead:** dragging a corner of a 40 m wall sticks at the right angle for about 2 m (hold Ctrl to pass).
+- **Runs:** 3 full runs + the landing run (full: a list and a test bound settled by hand in the merge). The first: four small faults (title length, stop order, guide file name, project size); the
+  second: one frozen list not rewritten after the stop moved. Both could have been found locally.
+- **Model:** Opus · Medium, right for the work. No subagents.

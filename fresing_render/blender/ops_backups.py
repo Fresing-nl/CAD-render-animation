@@ -89,6 +89,7 @@ class FRESING_OT_backup_now(bpy.types.Operator):
     Settings > Backups says where it goes"""
 
     bl_idname = "fresing.backup_now"
+    fr_try_gate = "writes the project to a file"  # task 0777
     bl_label = "Back up now"
 
     def execute(self, context):

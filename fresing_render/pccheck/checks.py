@@ -272,9 +272,10 @@ def _top_of(scene, stock):
 
 
 def _tandem_beam(ctx):
-    """0610's lift, shared by lifting.multi_slider, lifting.multi_sheet and web3d.multi_lift: two AT-100s "West" and
-    "East" and a 12 t beam 9 m long on two lift points, proposed (lift 1.5 m, travel 3 m, set down) – the test tour's
-    set-up of the set "multi_lift" (task 0613a: one set-up for both). Returns (scene, ld, it, seconds of Propose)."""
+    """0610's lift, shared by lifting.multi_slider, lifting.multi_sheet, web3d.multi_lift and video.multi_lift: two
+    AT-100s "West" and "East" and a 12 t beam 9 m long on two lift points, proposed (lift 1.5 m, travel 3 m, set down) –
+    the test tour's set-up of the set "multi_lift" (task 0613a: one set-up for both). Returns (scene, ld, it, seconds of
+    Propose)."""
     import bpy
 
     from ..blender import workspaces
