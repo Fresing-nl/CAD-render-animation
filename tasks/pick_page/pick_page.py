@@ -17,7 +17,7 @@ CSS = """
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:150px}
 .band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1120px;margin:auto}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.08;margin:0 0 14px;text-wrap:balance}h2{font-size:clamp(25px,3.4vw,33px);line-height:1.15;margin:0 0 10px;text-wrap:balance}h3{font-size:20px;line-height:1.25;margin:0}
-p{margin:0 0 12px;max-width:72ch}a{color:inherit}img{display:block;max-width:100%;height:auto;border-radius:4px;background:#1a2027}
+p{margin:0 0 12px;max-width:72ch}a{color:inherit}img,video{display:block;max-width:100%;height:auto;border-radius:4px;background:#1a2027}
 figure{margin:0}figcaption{font-size:14px;color:var(--soft);margin-top:6px}
 .top{background:var(--deep);color:#e9edf0}.top .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:clamp(20px,4vw,48px);align-items:center}.top figcaption{color:#a9b4bd}
 .know dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 36px;margin:18px 0 0}.know dt{font-weight:700}.know dd{margin:2px 0 0;color:var(--soft)}
@@ -61,6 +61,11 @@ def make(nr: str) -> Path:
     page, out = importlib.import_module("p" + nr).PAGE, HERE.parent / f"{nr}_page"
 
     def fig(f, cap, first=False):
+        if f.endswith(".mp4"):          # a clip: its first picture is <name>_frame.png beside it
+            poster = f[:-4] + "_frame.png"
+            w, h = Image.open(out / "img" / poster).size
+            return (f'<figure><video src="img/{f}" poster="img/{poster}" width="{w}" height="{h}" controls muted loop playsinline '
+                    f'preload="metadata" aria-label="{html.escape(cap, True)}"></video><figcaption>{cap}</figcaption></figure>')
         w, h = Image.open(out / "img" / f).size
         return (f'<figure><img src="img/{f}" width="{w}" height="{h}" alt="{html.escape(cap, True)}"'
                 f'{"" if first else " loading=lazy"}><figcaption>{cap}</figcaption></figure>')
