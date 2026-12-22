@@ -14,11 +14,12 @@ The work is in paths.py; here is what a button does with the selection or with a
 from __future__ import annotations
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, FloatVectorProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, StringProperty
 
 from ..core import units_text as ut
 from ..core.words import plural
-from . import animation, flex, hover, joints, paths
+from . import animation, flex, hover, joints, paths, second_end
+from . import units_fields as UF
 from .ops_flex import _name, _say, _select, clicked, selected_parts
 
 KIND_WORDS = {"SHEAVE": "sheave", "ROLLER": "roller", "CHUTE": "chute", "BEND": "bend", "GRIP": "grip"}
@@ -681,6 +682,149 @@ class FRESING_OT_cable_let_go(_NeedsOn, bpy.types.Operator):
         return {"FINISHED"}
 
 
+# ---------------------------------------------------------------------------
+# the second end (task 0532g): it comes off the carousel, a wheel holds it, it is let go on the seabed
+# ---------------------------------------------------------------------------
+
+_PAID = UF.shown("metres", "distance")       # the typed metres, shown in the user's distance unit
+
+
+class FRESING_OT_cable_end_off(_NeedsOn, bpy.types.Operator):
+    """Says after how many metres paid out the second end comes off the drum or carousel; the rest stays on board,
+    as if the cable was cut there. Press it, type the metres and press OK, then pay the cable out past that"""
+
+    bl_idname = "fresing.cable_end_off"
+    fr_form = "popup"                 # task 0532g: one number typed for the chosen cable
+    bl_label = "The end comes off after"
+    bl_options = {"REGISTER", "UNDO"}
+
+    metres: FloatProperty(name="Metres", default=0.0, min=0.0, soft_max=100000.0, options={"HIDDEN"},
+                          description="The metres paid out when the second end leaves the drum or carousel")
+    paid: FloatProperty(name="Paid out", precision=1, step=100, get=_PAID[0], set=_PAID[1],
+                        description="How far the cable is paid out when the second end leaves the drum or carousel: "
+                                    "at most what is wound on it. Type it, then press OK")
+    stays: BoolProperty(name="Stays on board", default=False, options={"SKIP_SAVE", "HIDDEN"},
+                        description="Take the number off again: the second end stays on the drum or carousel")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.stays:
+            return ("The second end stays on board again: the cable comes off its drum or carousel as far as it is "
+                    "paid out. A wheel that held the end holds it no more")
+        return ("Says after how many metres paid out the second end comes off the drum or carousel; the rest stays "
+                "on board, as if the cable was cut there. Press it, type the metres and press OK")
+
+    def invoke(self, context, event):
+        if self.stays:
+            return self.execute(context)
+        item = _item(context)
+        self.metres = max(float(item.a_off_at), 0.0)
+        return context.window_manager.invoke_props_dialog(self, width=300)
+
+    def draw(self, context):
+        col = self.layout.column()
+        col.label(text=f"{ut.m(second_end.metres_wound(context.scene, _item(context)), 1)} are wound on it")
+        col.prop(self, "paid", text=UF.label("Paid out", "distance"))
+
+    def execute(self, context):
+        scene = context.scene
+        item = _item(context)
+        name = paths.label(item)
+        if self.stays:
+            second_end.forget(scene, item)
+            _say(context, self, f"The second end of '{name}' stays on board")
+            return {"FINISHED"}
+        try:
+            second_end.comes_off(scene, item, float(self.metres))
+        except paths.PathError as exc:
+            return _refuse(context, self, exc)
+        _say(context, self, f"The second end of '{name}' comes off after {ut.m(self.metres, 1)} paid out")
+        return {"FINISHED"}
+
+
+class FRESING_OT_cable_wheel_later(_Pick, _NeedsOn, bpy.types.Operator):
+    """Adds the wheel that takes the cable's second end later (a quadrant), wherever it stands now: press this, then
+    click the bottom of its groove in the 3D view. The cable runs straight past it until it reaches it. Esc cancels"""
+
+    bl_idname = "fresing.cable_wheel_later"
+    bl_label = "Add a wheel it reaches later"
+    prompt = "Click the bottom of the groove of the quadrant, sheave or chute the cable reaches later."
+
+    part: StringProperty(name="Part", options={"SKIP_SAVE", "HIDDEN"},
+                         description="The quadrant, sheave or chute (the name of its object). Empty: a click in "
+                                     "the 3D view")
+    point: FloatVectorProperty(name="Point", size=3, subtype="XYZ", options={"SKIP_SAVE", "HIDDEN"},
+                               description="The place in the groove that was clicked, in world coordinates")
+
+    def note(self, context, ob, name):
+        return f"Later over {name}"
+
+    def refuse(self, context, ob):
+        item = _item(context)
+        if item is not None and ob == item.part:
+            return "is the cable itself: click a quadrant, sheave or chute"
+        if ob.type != "MESH" or ob.data is None or "fr_axes" not in ob.data:
+            return "has no round face: click a quadrant, sheave or round chute"
+        return ""
+
+    def invoke(self, context, event):
+        return self.execute(context) if self.part else self.begin(context)
+
+    def execute(self, context):
+        ob = self.named()
+        if ob is None or not any(self.point):
+            _say(context, self, f"There is no part '{self.part}'" if self.part and ob is None else
+                 "Press this in the 3D view, then click the bottom of the groove of a quadrant, sheave or chute",
+                 "WARNING")
+            return {"CANCELLED"}
+        return self.picked(context, ob, tuple(self.point))
+
+    def picked(self, context, ob, point):
+        scene = context.scene
+        try:
+            at = second_end.add_later(scene, _item(context), ob, point)
+        except paths.PathError as exc:
+            return _refuse(context, self, exc)
+        item = _item(context)
+        _say(context, self, f"'{item.contacts[at].name}' added: '{paths.label(item)}' runs past it until it "
+             "reaches it")
+        return {"FINISHED"}
+
+
+class FRESING_OT_cable_hold_end(_NeedsContact, bpy.types.Operator):
+    """Fastens the cable's second end on the chosen wheel, where the end is in the pose shown. First pay out until the
+    end lies on the wheel, then press this. From there on the end goes where the wheel goes"""
+
+    bl_idname = "fresing.cable_hold_end"
+    bl_label = "Hold the end here"
+
+    release: BoolProperty(name="Hold no more", default=False, options={"SKIP_SAVE", "HIDDEN"},
+                          description="Take the hold off again: the end runs on with the pay-out")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.release:
+            return ("Removes the hold: nothing holds the second end any more, it runs on with the cable's speed. "
+                    "A Let go of the end is removed with it")
+        return ("Fastens the cable's second end on this wheel, where the end is in the pose shown. First pay out "
+                "until the end lies on the wheel, then press this. From there on the end goes where the wheel goes")
+
+    def execute(self, context):
+        scene = context.scene
+        item, index = chosen_contact(context)
+        name, cable = item.contacts[index].name, paths.label(item)
+        if self.release:
+            second_end.unhold(scene, item)
+            _say(context, self, f"Nothing holds the end of '{cable}' any more")
+            return {"FINISHED"}
+        try:
+            pay = second_end.hold(scene, item, index)
+        except paths.PathError as exc:
+            return _refuse(context, self, exc)
+        _say(context, self, f"'{name}' holds the end of '{cable}' from {ut.m(pay, 1)} paid out")
+        return {"FINISHED"}
+
+
 
 def _undo_step(message: str) -> None:
     """Task 0722: a stopped re-bake takes the Build off (keys cleared) and ends CANCELLED, which pushes no step of its
@@ -833,4 +977,5 @@ CLASSES = (FRESING_OT_cable_tightest_frame, FRESING_OT_cable_add, FRESING_OT_cab
            FRESING_OT_cable_contact_remove, FRESING_OT_cable_contact_flip, FRESING_OT_cable_contact_later,
            FRESING_OT_cable_grip_closes,
            FRESING_OT_cable_end,
-           FRESING_OT_cable_let_go, FRESING_OT_rebake, FRESING_OT_rebake_cancel)
+           FRESING_OT_cable_let_go, FRESING_OT_rebake, FRESING_OT_rebake_cancel,
+           FRESING_OT_cable_end_off, FRESING_OT_cable_wheel_later, FRESING_OT_cable_hold_end)

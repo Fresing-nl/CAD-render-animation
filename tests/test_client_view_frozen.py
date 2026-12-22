@@ -95,7 +95,8 @@ FROZEN_WINDOWS = [
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",
 ]
 FROZEN_POPUPS = [
-    "fresing.backup_offer", "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
+    "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
+    "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
     "fresing.gear_leg_length", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind",
     "fresing.library_add_texture_size",
     "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
