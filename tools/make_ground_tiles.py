@@ -6,8 +6,10 @@
 Writes to ``fresing_render/data/ground/``, each a tile of ``core/ground_looks`` ``tile`` metres that meets itself:
 ``<kind>.webp`` (1024 x 1024: the colour; alpha = the **order** in which its spots give way or hold out at a border, 1 = the
 last to be covered), ``<kind>_relief.webp`` (its slopes to the right and up, its height;
-alpha = the order smoothed, for how thick loose ground lies) and ``<kind>_far.webp`` (the first one small, for ground
-far from the camera). ``dirt`` is made only when named (no ground of the app yet).
+alpha = the order smoothed, for how thick loose ground lies) and ``<kind>_far.webp`` (the first one coarse, for ground
+far from the camera: ``G.FAR_TILES`` tiles long, laid anew from turned pieces so nothing in it comes back). ``fine.webp`` =
+the grains and crumbs of a millimetre and more that every ground gets right at the camera (its slopes, and light and
+dark). ``dirt`` is made only when named (no ground of the app yet).
 """
 
 from __future__ import annotations
@@ -117,14 +119,15 @@ def sand(rng):
     # tracks), lumps where it is a little damp
     y, x = np.mgrid[:N, :N] / N
     wave = 2 * np.pi * (19 * x + 13 * y) + 7.0 * rough(rng, 260, 50, 2.0)
-    z += (np.sin(wave) + 0.3 * np.sin(2 * wave + 0.8)) * 0.55 * np.maximum(rough(rng, 170, 40, 2.0) - 0.2, 0)
+    z += (np.sin(wave) + 0.3 * np.sin(2 * wave + 0.8)) * 0.35 * np.maximum(rough(rng, 170, 40, 2.0) - 0.4, 0)
     z += np.maximum(rough(rng, 34, 4, 1.5) - 0.8, 0) * 0.7
-    z -= np.maximum(rough(rng, 110, 12, 2.0) - 0.9, 0) * 3.0                  # old prints, half filled again
+    z += blur(rough(rng, 130, 40, 2.0), 10) * 1.6                              # low heaps, as it was shovelled or blown
+    z -= blur(np.maximum(rough(rng, 110, 12, 2.0) - 0.9, 0), 7) * 2.6         # old prints, half filled again
     fine = rough(rng, 7, 1.0, 0.4)
-    col = mixed((0.270, 0.185, 0.100), (0.460, 0.335, 0.198), unit(0.35 * z + 1.0 * rough(rng, 400, 6, 1.6) + 1.3 * fine))
+    col = mixed((0.295, 0.204, 0.112), (0.450, 0.325, 0.191), unit(0.12 * z + 0.7 * rough(rng, 400, 6, 1.6) + 1.3 * fine))
     h = z + 0.35 * fine
     stones(rng, h, col, 700, 1.3, 6, (0.13, 0.10, 0.075), (0.45, 0.40, 0.33))
-    return h, hollows(h, col, 0.4)
+    return h, hollows(h, col, 0.2)
 
 
 def crumbs(rng, wet=0.0):
@@ -310,9 +313,55 @@ def srgb(a) -> np.ndarray:
     return np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
 
 
+def fine() -> np.ndarray:
+    """What lies between the pictures' own points: grains and crumbs, as slopes (red, green) and light and dark (blue)."""
+    rng = np.random.default_rng(820)
+    h = rough(rng, 40, 1.2, 0.9) * 1.2
+    col = np.full((N, N, 3), 0.5) + 0.06 * rough(rng, 5, 1.0, 0.4)[..., None]
+    lumps_on(rng, h, col, 15000, 2.2, 15, (0.30, 0.30, 0.30), (0.72, 0.72, 0.72), 0.5, 2.3)
+    lumps_on(rng, h, col, 9000, 1.8, 5, (0.25, 0.25, 0.25), (0.85, 0.85, 0.85), 0.3, 2.0)
+    g = hollows(h, col, 0.5, 4.0)[..., 0]
+    g = g - blur(g, 40) + 0.5
+    return np.dstack([with_slopes(h / 6.0)[..., 1:], np.clip(0.5 + 0.17 * (g - g.mean()) / g.std(), 0, 1)])
+
+
+def laid(a, times: int, side: int) -> np.ndarray:
+    """``a`` (a tile that meets itself) laid out ``times`` as long, ``side`` points: from round pieces of it about a metre
+    across, each from another place, turned and mirrored – so what one tile would repeat does not come back."""
+    rng = np.random.default_rng(830)
+    n, one = side, len(a)
+    cells = times * 5
+    step = n / cells
+    J, I = np.mgrid[:n, :n]
+    ragged = np.kron(rng.random((n // 4, n // 4)), np.ones((4, 4)))
+    ragged = np.fft.irfft2(np.fft.rfft2(ragged - 0.5) * np.exp(-(np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None]) * 9) ** 2), s=(n, n))
+    ragged /= ragged.std()
+    out, sum_ = np.zeros((n, n, a.shape[2])), np.zeros((n, n))
+    r = int(step * 1.35)
+    for j in range(cells):
+        for i in range(cells):
+            cy, cx = ((np.array([j, i]) + 0.5 + rng.uniform(-0.28, 0.28, 2)) * step).astype(int)
+            y, x = np.mgrid[-r:r + 1, -r:r + 1]
+            t = rng.integers(0, 4)
+            u, v = [(x, y), (-y, x), (-x, -y), (y, -x)][t]
+            u = u * rng.choice((-1, 1))
+            sy, sx = rng.integers(0, one, 2)
+            piece = a[(v + sy) % one, (u + sx) % one]
+            jj, ii = (y + cy) % n, (x + cx) % n
+            w = np.exp(9.0 * (1.0 - np.hypot(x, y) / step + 0.10 * ragged[jj, ii])) * (np.hypot(x, y) <= r)
+            out[jj, ii] += w[..., None] * piece * np.array([rng.uniform(0.95, 1.05)] * 3 + [1.0])
+            sum_[jj, ii] += w
+    return out / sum_[..., None]
+
+
 def smaller(a, side: int) -> np.ndarray:
     k = N // side
     return a.reshape(side, k, side, k, -1).mean(axis=(1, 3))
+
+
+def steps(a, n: int) -> np.ndarray:
+    """``a`` in ``n`` steps: a WebP keeps its alpha exactly, and that was the larger part of the files."""
+    return np.round(a * n) / n
 
 
 def save(path: str, a: np.ndarray, quality: int) -> None:
@@ -337,11 +386,11 @@ def make(kind: str, out: str) -> None:
         order = heaps(np.random.default_rng(809))
     os.makedirs(out, exist_ok=True)
     col = even(np.clip(col, 0.002, 1))
-    save(os.path.join(out, f"{kind}.webp"), np.dstack([srgb(col), order]), 88)
+    save(os.path.join(out, f"{kind}.webp"), np.dstack([srgb(col), steps(order, 50)]), 88)
     save(os.path.join(out, f"{kind}_relief.webp"), np.dstack([with_slopes(unit(h, 0.5, 99.5))[..., (1, 2, 0)],
-                                                                     ranked(blur(order, 9))]), 92)
-    far = smaller(np.dstack([col, order]), G.FAR_PIXELS)
-    save(os.path.join(out, f"{kind}_far.webp"), np.dstack([srgb(far[..., :3]), far[..., 3]]), 90)
+                                                                     steps(ranked(blur(order, 9)), 50)]), 92)
+    far = laid(smaller(np.dstack([col, order]), G.FAR_PIXELS // G.FAR_TILES), G.FAR_TILES, G.FAR_PIXELS)
+    save(os.path.join(out, f"{kind}_far.webp"), np.dstack([srgb(far[..., :3]), steps(far[..., 3], 20)]), 60)
 
 
 if __name__ == "__main__":
@@ -351,5 +400,8 @@ if __name__ == "__main__":
         i = args.index("--out")
         folder = args[i + 1]
         del args[i:i + 2]
-    for k in args or (k for k in KINDS if k != "dirt"):
-        make(k, folder)
+    for k in args or (*(k for k in KINDS if k != "dirt"), "fine"):
+        if k == "fine":
+            save(os.path.join(folder, "fine.webp"), smaller(fine(), 512), 90)
+        else:
+            make(k, folder)

@@ -62,7 +62,7 @@ WET = "fr_wet"                 # task 0631b: the tiles' wetness 0 … 1 by the w
 WET_NODE = "FR wet band"       # the wet band's Attribute node in the terrain's material
 WET_DARK = 0.5                 # the colour x this where fully wet (wet soil, sand and grass look darker)
 WET_ROUGH = 0.2                # … and this smooth (a film of water)
-VERSION = 6                    # raise when the terrain's material is built another way: it is made again
+VERSION = 7                    # raise when the terrain's material is built another way: it is made again
 
 
 class Nodes:
@@ -214,10 +214,10 @@ def toss(b, at, other: bool = False):
     return b.math("FRACT", b.math("MULTIPLY", u, 61.7)) if other else u
 
 
-def _place(b, at, lk: dict, pick):
+def _place(b, at, lk: dict, pick, far: bool = False):
     """Where in a look's pictures the point ``at`` (world) lies: as they lie (``pick`` 0), or shifted (1). (Shader nodes, and
-    geometry nodes for ``ground_pieces``.)"""
-    k = 1.0 / lk["tile"]
+    geometry nodes for ``ground_pieces``.) ``far``: in its coarse picture."""
+    k = 1.0 / (lk["tile"] * (G.FAR_TILES if far else 1))
     return b.vec("MULTIPLY_ADD", at, (k, k, k), b.vec("SCALE", TWIN, scale=pick))
 
 
@@ -231,7 +231,8 @@ def _build_group(ng, look_id: str) -> None:
     geo = b.new("ShaderNodeNewGeometry")
     at = geo.outputs["Position"]
     tint = b.attribute(TINT)
-    place = _place(b, at, lk, b.math("GREATER_THAN", tint.outputs["Alpha"], toss(b, at)))
+    pick = b.math("GREATER_THAN", tint.outputs["Alpha"], toss(b, at))
+    place = _place(b, at, lk, pick)
 
     def shaded(tex):
         """A picture's colour with the places' tones, and bare soil where the tufts that go first are gone."""
@@ -242,8 +243,11 @@ def _build_group(ng, look_id: str) -> None:
         gone = b.math("MULTIPLY_ADD", b.math("SUBTRACT", bare, tex.outputs["Alpha"]), 5.0, 0.2, clamp=True)
         return b.mix("VECTOR", b.math("MULTIPLY", gone, 0.85), col, lk["bare"])
     near = _look_up(b, _picture(G.picture(look_id), True), place, lk["upright"])
-    far = _look_up(b, _picture(G.picture(look_id, "far"), True), place, lk["upright"])
-    b.put(out.inputs["Color"], shaded(near))
+    far = _look_up(b, _picture(G.picture(look_id, "far"), True), _place(b, at, lk, pick, True), lk["upright"])
+    span, dark, steep = G.FINE[G.kind_of(look_id)]
+    fine = _look_up(b, _picture(G.fine_picture(), False), b.vec("SCALE", at, scale=1.0 / span), lk["upright"])
+    fine = fine.outputs["Color"]
+    b.put(out.inputs["Color"], b.vec("SCALE", shaded(near), scale=b.math("MULTIPLY_ADD", b.split(fine)[2], 2.0 * dark, 1.0 - dark)))
     b.put(out.inputs["Far Color"], shaded(far))
     b.put(out.inputs["Height"], near.outputs["Alpha"])
     b.put(out.inputs["Far Height"], far.outputs["Alpha"])
@@ -253,6 +257,7 @@ def _build_group(ng, look_id: str) -> None:
     m = -2.0 * G.SLOPE * G.TILE_PIXELS * lk["relief"] / lk["tile"]
     lean = b.vec("MULTIPLY_ADD", rel, (m, m, 0.0), (-0.5 * m, -0.5 * m, 0.0))
     lean = b.vec("SCALE", lean, scale=b.math("MULTIPLY_ADD", b.attribute(REAL).outputs["Fac"], -0.5, 1.0))
+    lean = b.vec("ADD", lean, b.vec("MULTIPLY_ADD", fine, (-2 * steep, -2 * steep, 0.0), (steep, steep, 0.0)))
     b.put(out.inputs["Normal"], b.vec("NORMALIZE", b.vec("ADD", geo.outputs["Normal"], lean)))
     ng[KEY] = G.key(look_id)
     ng[LOOK_TAG] = look_id

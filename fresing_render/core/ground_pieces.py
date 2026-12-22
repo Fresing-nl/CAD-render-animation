@@ -1,4 +1,4 @@
-"""The small real things of the ground near the camera (task 0800, round 3), no Blender: grass tufts, stones, clods and
+"""The small real things of the ground near the camera (task 0800, round 3), no Blender: grass tufts and turf, stones, clods and
 the sand that lies against them – shapes about 1 m wide or 1 m high as plain arrays, and how many stand where."""
 
 from __future__ import annotations
@@ -7,18 +7,20 @@ import math
 
 import numpy as np
 
-VERSION = 1
+VERSION = 3
+TURF_LIGHT = 1.75           # the short grass shades itself: so much lighter, it is as light as the picture under it
 CELL = 0.25                 # m²: a terrain square; the numbers below are per square
 WIND = 0.6                  # rad: the same as in ``tools/make_ground_tiles.py`` – sand rests behind what stands in it
 # per sort of piece: how many per square right at the camera, how far (m) until the last one is gone, the sizes (m)
-SORTS = {"tuft": (210, 11.0, (0.032, 0.095)), "stone": (9, 11.0, (0.010, 0.036)), "clod": (3, 12.0, (0.018, 0.075)),
-         "drift": (3, 12.0, (0.018, 0.075))}
+SORTS = {"tuft": (110, 10.0, (0.032, 0.095)), "turf": (56, 6.0, (0.09, 0.16)), "stone": (20, 11.0, (0.006, 0.036)),
+         "clod": (3, 12.0, (0.018, 0.075)),         "drift": (3, 12.0, (0.018, 0.075))}
 VARIANTS = 4
 # true relief right at the camera, on grounds with lumps or something loose on them (not grass and gravel: they have pieces)
 RELIEF_KINDS = ("sand", "mud", "snow", "rock", "dirt")
 RELIEF_REACH = 4.5          # m from the camera (gone there, whole 1.5 m nearer)
 RELIEF_CUTS = 5             # a square of 0.5 m in 32 x 32: 1.6 cm
 RELIEF_FROM = 0.35          # heights below this stay on the terrain: the relief only rises
+LOOSE_RISE = 0.36           # how much of a loose ground's own relief is real (more would bury the clods in it)
 THICK = 0.012               # m: how thick loose ground lies a little inside its edge …
 THICK_IN = 0.60             # … (this far inside, in the measure of ``ground_looks.heights``)
 
@@ -43,6 +45,28 @@ def tuft(seed: int) -> tuple:
                 up.append(t)
         F += [(at, at + 1, at + 3), (at, at + 3, at + 2), (at + 2, at + 3, at + 5), (at + 2, at + 5, at + 4),
               (at + 4, at + 5, at + 6)]
+    return np.array(V, np.float32), np.array(F, np.int32), np.array(up, np.float32)
+
+
+def turf(seed: int) -> tuple:
+    """A piece of lawn 1 across: some 40 short thin blades, every way and at every slant – what closes the ground between
+    the tufts right at the camera."""
+    rng = np.random.default_rng(8300 + seed)
+    n = 42
+    r, turn = 0.5 * np.sqrt(rng.random(n)), rng.random(n) * 2 * math.pi
+    way, lean = rng.random(n) * 2 * math.pi, rng.uniform(0.2, 1.5, n)
+    long, wide = rng.uniform(0.16, 0.42, n) * (1.15 - 0.6 * r), rng.uniform(0.024, 0.042, n)
+    V, F, up = [], [], []
+    for k in range(n):
+        c, s, at = math.cos(way[k]), math.sin(way[k]), len(V)
+        for t in (0.0, 0.55, 1.0):
+            a = lean[k] * (0.45 + 0.75 * t)                       # (it bends over more towards its tip)
+            out, z = long[k] * t * math.sin(min(a, 1.5)), long[k] * t * math.cos(min(a, 1.35))
+            w = wide[k] * 0.5 * (1.0 - 0.45 * t)
+            for side in ((-1, 1) if t < 1.0 else (0,)):
+                V.append((r[k] * math.cos(turn[k]) + c * out - s * w * side, r[k] * math.sin(turn[k]) + s * out + c * w * side, z))
+                up.append(t)
+        F += [(at, at + 1, at + 3), (at, at + 3, at + 2), (at + 2, at + 3, at + 4)]
     return np.array(V, np.float32), np.array(F, np.int32), np.array(up, np.float32)
 
 
@@ -101,4 +125,4 @@ def drift(seed: int) -> tuple:
 
 
 def shape(sort: str, seed: int) -> tuple:
-    return {"tuft": tuft, "drift": drift}.get(sort, lambda k: lump(k, sort == "clod"))(seed)
+    return {"tuft": tuft, "turf": turf, "drift": drift}.get(sort, lambda k: lump(k, sort == "clod"))(seed)

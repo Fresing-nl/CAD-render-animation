@@ -36,18 +36,18 @@ import numpy as np
 from . import terrain as T
 
 PREFIX = "ground:"
-VERSION = 5                 # raise when a look's numbers change: the node groups are made again (``group``)
+VERSION = 6                 # raise when a look's numbers change: the node groups are made again (``group``)
 
 # Each kind: ``swatch`` = the tile picture's mean colour, ``roughness``, ``tile`` = how many metres its pictures span,
 # ``relief`` = the metres between the lowest and the highest of its height picture, ``worn`` / ``damp`` = what its colour
 # is multiplied by where ``vary`` says so, ``bare`` = the colour of the soil that shows where grass is thin. The pictures
 # (``TILES``) are made by ``tools/make_ground_tiles.py`` from numbers: nobody else's photo.
 _LOOKS = {
-    "grass": dict(swatch=(0.120, 0.165, 0.040), roughness=0.90, tile=2.6, relief=0.030, worn=(1.55, 1.22, 1.30),
+    "grass": dict(swatch=(0.120, 0.165, 0.040), roughness=0.90, tile=2.6, relief=0.018, worn=(1.55, 1.22, 1.30),
                   damp=(0.55, 0.74, 0.62), bare=(0.150, 0.116, 0.068)),
     "gravel": dict(swatch=(0.199, 0.183, 0.159), roughness=0.90, tile=2.6, relief=0.030, worn=(1.32, 1.30, 1.26),
                    damp=(0.60, 0.56, 0.50)),
-    "sand": dict(swatch=(0.375, 0.265, 0.151), roughness=0.92, tile=3.2, relief=0.030, worn=(1.22, 1.22, 1.24),
+    "sand": dict(swatch=(0.375, 0.265, 0.151), roughness=0.92, tile=3.2, relief=0.050, worn=(1.22, 1.22, 1.24),
                  damp=(0.66, 0.60, 0.53)),
     "asphalt": dict(swatch=(0.049, 0.049, 0.050), roughness=0.80, tile=2.0, relief=0.004, worn=(1.5, 1.48, 1.42),
                     damp=(0.72, 0.72, 0.74)),
@@ -62,7 +62,13 @@ _LOOKS = {
 }
 TILES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "ground")
 TILE_PIXELS = 1024
-FAR_PIXELS = 256            # the small colour picture, for ground far from the camera
+FAR_PIXELS = 768            # the coarse colour picture, for ground far from the camera …
+FAR_TILES = 3               # … so many tiles long
+# the fine picture (grains and crumbs) over everything near by: how many metres it spans, how much lighter and darker it
+# makes a ground, how steep its slopes are there
+FINE = {"grass": (0.45, 0.25, 0.25), "gravel": (0.45, 0.45, 0.6), "sand": (0.30, 0.30, 0.5), "asphalt": (0.40, 0.25, 0.4),
+        "concrete": (0.40, 0.12, 0.2), "rock": (0.55, 0.30, 0.5), "mud": (0.50, 0.30, 0.4), "snow": (0.35, 0.04, 0.3),
+        "dirt": (0.45, 0.55, 0.8)}
 FAR_AT = 0.011              # m a picture point covers on the ground: from about here the small picture is all one can see
 SLOPE = 0.16                # the steepest slope a relief picture holds (height per pixel; its red and green)
 
@@ -104,14 +110,20 @@ def for_kind(kind: str) -> str:
 
 
 def picture(look_id: str, what: str = "") -> str:
-    """The path of a look's tile picture: "" = colour + order, "relief" = slopes + height, "far" = the small one."""
+    """The path of a look's tile picture: "" = colour + order, "relief" = slopes + height, "far" = the coarse
+    one."""
     return os.path.join(TILES, f"{kind_of(look_id)}{'_' + what if what else ''}.webp")
+
+
+def fine_picture() -> str:
+    """The path of the grains and crumbs every ground gets right at the camera (``FINE``)."""
+    return os.path.join(TILES, "fine.webp")
 
 
 def key(look_id: str) -> str:
     """What the look's node group is made from, as text: a group whose key differs is made again."""
     lk = look(look_id)
-    return f"v{VERSION} " + repr(sorted(lk.items()))
+    return f"v{VERSION} " + repr(sorted(lk.items())) + repr(FINE[kind_of(look_id)])
 
 
 # ------------------------------------------------------------------------------- where two grounds meet (task 0800)

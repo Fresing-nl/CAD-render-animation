@@ -41,7 +41,17 @@ def test_a_look_has_its_settings():
 def test_the_apps_pictures_stay_small():
     import os
     assert sum(e.stat().st_size for e in os.scandir(G.TILES)) < 15e6
-    assert not [e.name for e in os.scandir(G.TILES) if e.name.split("_")[0].split(".")[0] not in T.KINDS]
+    assert [e.name for e in os.scandir(G.TILES) if e.name.split("_")[0].split(".")[0] not in T.KINDS]          \
+        == ["fine.webp"]
+    assert os.path.isfile(G.fine_picture()) and set(T.KINDS) <= set(G.FINE)
+
+
+def test_the_short_grass_is_low_thin_blades():
+    from fresing_render.core import ground_pieces as GP
+    V, F, up = GP.shape("turf", 0)
+    assert len(V) == len(up) and F.max() == len(V) - 1 and up.min() == 0.0 and up.max() == 1.0
+    assert V[:, 2].min() >= 0.0 and 0.15 < V[:, 2].max() < 0.5 and np.hypot(V[:, 0], V[:, 1]).max() < 1.0
+    assert (V[up == 0.0][:, 2] == 0.0).all() and not np.array_equal(V, GP.shape("turf", 1)[0])
 
 
 def test_a_look_is_a_copy_and_keys_differ():
@@ -91,6 +101,20 @@ def test_group_gives_a_grounds_numbers_and_is_reused(bpy_mod):
     with pytest.raises(ValueError):
         BG.group("picker:oak-floor")
     assert BG.app_look("picker:oak-floor", "mud") == "ground:mud"
+
+
+def test_a_far_picture_does_not_repeat_inside(bpy_mod):
+    """It is ``FAR_TILES`` tiles long: laid from turned pieces, so its parts are not each other's copies."""
+    im = bpy_mod.data.images.load(G.picture("ground:grass", "far"))
+    n, one = G.FAR_PIXELS, G.FAR_PIXELS // G.FAR_TILES
+    assert tuple(im.size) == (n, n)
+    px = np.empty(n * n * 4, np.float32)
+    im.pixels.foreach_get(px)
+    a = px.reshape(n, n, 4)[..., 1]
+    bpy_mod.data.images.remove(im)
+    for k in range(1, G.FAR_TILES):
+        for axis in (0, 1):
+            assert abs(np.corrcoef(a.ravel(), np.roll(a, k * one, axis).ravel())[0, 1]) < 0.15
 
 
 def _count(tree, idname):
