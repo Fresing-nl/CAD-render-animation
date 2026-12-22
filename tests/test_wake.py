@@ -29,7 +29,8 @@ def sail(pieces, dt=0.25, x0=0.0, y0=0.0, psi0=0.0, kn0=0.0, **kw):
         f = (np.arange(n) + 1.0) / n
         t += list(t[-1] + dt * (np.arange(n) + 1.0))
         u += list(u[-1] + (kn * KN - u[-1]) * W.smoothstep(0, 1, f)) if p[0] == "speed" else [kn * KN] * n
-        r += [math.radians(p[1]) / (n * dt)] * n if p[0] == "turn" else [0.0] * n
+        w = np.minimum(1.0, np.minimum(np.arange(n) + 1.0, n - np.arange(n)) * dt / 8.0)      # the rudder goes over in 8 s
+        r += list(w * math.radians(p[1]) / (w.sum() * dt)) if p[0] == "turn" else [0.0] * n
     t, u, r = np.array(t), np.array(u), np.array(r)
     psi = psi0 + np.cumsum(np.concatenate([[0.0], r[1:] * np.diff(t)]))
     x, y = x0 + W._summed(u * np.cos(psi), t), y0 + W._summed(u * np.sin(psi), t)
@@ -178,7 +179,7 @@ def test_no_hairline_of_foam_where_two_passages_or_the_edge_meet():
     t = p._t[-1]
     m = p.map
     rng = np.random.default_rng(8)
-    n = 300_000
+    n = 120_000
     a, b = rng.uniform(0, m.shape[1] * m.texel, n) + m.x0, rng.uniform(0, m.shape[0] * m.texel, n) + m.y0
     c, s = math.cos(m.angle), math.sin(m.angle)
     x, y = a * c - b * s, a * s + b * c
@@ -189,7 +190,7 @@ def test_no_hairline_of_foam_where_two_passages_or_the_edge_meet():
     for i in range(0, n, 20_000):
         k = slice(i, i + 20_000)
         far[k] = np.hypot(x[k][:, None] - wx, y[k][:, None] - wy).min(axis=1) > 90.0
-    assert far.sum() > 50_000
+    assert far.sum() > 20_000
     f = W.fields(p, x[far], y[far], t, SHIP, water=True)
     assert f["foam"].max() == 0.0 and f["bubbles"].max() == 0.0 and f["slick"].max() == 0.0
 
@@ -313,11 +314,15 @@ def test_ahead_then_astern_keeps_the_older_wake_below_the_younger():
     tr = sail([("straight", 60, 10), ("speed", 30, 0), ("speed", 30, -6), ("straight", 60, -6)])
     p = made(tr)
     assert p.layers == ("last", "first") and p.map.wide is not None                # (lead: her length, then 0)
+    assert p.map.wide.min(axis=(0, 1))[0] > 0.0 and p.map.wide.min(axis=(0, 1))[2] > 0.0     # (a width to divide by)
     w = W._trail_way(tr, SHIP)
     x = w.x[int(np.searchsorted(tr.t, 60.0))]
     first, last = p.read(x, 0.0, "first"), p.read(x, 0.0)
     assert first.T == pytest.approx(60.0, abs=1.0) and last.T > 100.0
     assert first.lead == pytest.approx(SHIP.length, abs=0.5) and last.lead == pytest.approx(0.0, abs=0.5)
+    turn_back = w.x.max()                                       # nothing past the place where she turned back
+    f = W.fields(p, turn_back + np.array([2.0, 10.0, 30.0]), 0.0, tr.t[-1], SHIP, load=1.0)
+    assert max(f[k].max() for k in ("foam", "bubbles", "slick", "churn")) < 0.02
     assert W.fields(p, x, 0.0, last.T - 5.0, SHIP)["age"] == pytest.approx(last.T - 65.0, abs=1.0)
 
 

@@ -103,7 +103,8 @@ Each a formula on (d, age, U, xs) – "before the texture", so lace, patches and
 | `trough`, `rooster` | hollow (−) and rooster tail (+), m; the tail's white | planing boats only |
 
 `Hull.trail` scales every lifetime of white, turquoise and calm lane, never the strength at the stern. Churn, trough and
-rooster tail only where she went ahead (`goes_ahead(lead)`).
+rooster tail only where she went ahead (`goes_ahead(lead)`), and churn only where she made way (`speed_on(U)`,
+0.5 – 2 kn; the wash of a vessel that lies still is 0838c's).
 **Two layers:** foam, bubbles, calm lane and arms = the larger of the two; waves, churn, trough = `last` where
 `xs + lead > 0` and `|d| < reach`, else `first`. `fields()` does all of this and is the reference for shader and page.
 `wob` (metres, the shader's noise, up to 0.3 x beam) lets the bands' edges wander.

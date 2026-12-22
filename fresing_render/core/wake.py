@@ -540,6 +540,21 @@ X, Y, TIME, SPEED, BEAM, LEAD = range(6)
 _TOL = np.array([0.02, 0.02, 0.02, 0.02, 0.10, 0.10])
 
 
+def _turning_points(cols, s_full):
+    """The way sailed at the points where she turns back, or where her speed is at its lowest below SPEED_ON[1]; at most one
+    every half metre."""
+    ex, ey, U = np.diff(cols[X]), np.diff(cols[Y]), cols[SPEED]
+    if len(ex) < 2:
+        return np.empty(0)
+    back = ex[1:] * ex[:-1] + ey[1:] * ey[:-1] < 0.0
+    low = (U[1:-1] < SPEED_ON[1] * KNOT) & (U[1:-1] <= U[:-2]) & (U[1:-1] < U[2:])
+    at = s_full[1:-1][back | low]
+    if not len(at):
+        return at
+    _half_metres, k = np.unique(np.floor(at * 2.0), return_index=True)
+    return at[k]
+
+
 def _thin(t, cols, s_full, step: float):
     """The trail point's way with as few corners as it needs: taken every ``step`` m, then corners dropped while place,
     time, speed (0.02 each) and width (0.1 m) stay within straight lines. A stop keeps one corner with two times.
@@ -548,6 +563,12 @@ def _thin(t, cols, s_full, step: float):
     n = max(int(math.ceil(total / step)), 1)
     sg = np.linspace(0.0, total, n + 1)
     stops = np.unique(s_full[1:][np.diff(s_full) == 0.0])
+    turns = _turning_points(cols, s_full)        # (where she turns back or is slowest: a corner exactly there)
+    if len(turns) and len(stops):
+        k = np.searchsorted(stops, turns)
+        turns = turns[np.minimum(np.abs(turns - stops[np.clip(k, 0, len(stops) - 1)]),
+                                 np.abs(turns - stops[np.clip(k - 1, 0, len(stops) - 1)])) > 0.01]
+    stops = np.unique(np.concatenate([stops, turns]))
     if len(stops):
         k = np.searchsorted(stops, sg)
         near = np.minimum(np.abs(sg - stops[np.clip(k, 0, len(stops) - 1)]),
@@ -767,7 +788,13 @@ def _make_map(w: _Way, seg, way, hull: Hull, reach, before, course, texel) -> Pa
             first = wide1 = None
     else:
         last, wide0 = _picture(*_scan(order, *args, lock=False), s, q, out, sentinel, not one)
-    wide = None if one else np.concatenate([wide0, wide1 if wide1 is not None else np.zeros_like(wide0)], axis=2)
+    if one:
+        wide = None
+    else:                                        # (where she never passed: the usual width, never 0)
+        wide = np.concatenate([wide0, np.zeros_like(wide0) if wide1 is None else wide1], axis=2)
+        for k, usual in enumerate((beam, lead, beam, lead)):
+            nobody = wide[..., 0 if k < 2 else 2] <= 0.0 if k % 2 == 0 else nobody
+            wide[..., k][nobody] = usual
     m = PassageMap(x0, y0, float(texel), float(reach), float(angle), last, first, wide, beam, lead,
                    {"s": s, "q": q, "out": out, "a_in": a_in, "a_out": a_out})
     m.seconds = _time.perf_counter() - clock
@@ -1183,7 +1210,7 @@ def of_reading(r: Reading, t: float, way: float, knots_now: float, hull: Hull, l
             "slick": slick(r.d, age, r.U, hull, wob, r.beam, reach),
             "arms": arms(r.d, xs, age, r.U, hull, r.beam, reach) * fast_arms(r.U, hull),
             "kelvin": kelvin(xs + r.lead, r.d, r.U, hull) * fast_mute(r.U, hull) * near * kelvin_now(knots_now),
-            "churn": churn(r.d, xs, load, hull) * near * fore * sail,
+            "churn": churn(r.d, xs, load, hull) * near * fore * sail * speed_on(r.U),
             "trough": high * near * sail, "rooster": white * near * sail}
 
 
