@@ -526,7 +526,7 @@ def draw_anim(layout, context) -> None:
     ui.gap(layout)
     ui_video.draw_quick_look(layout, context, a)
     ui.gap(layout)
-    op = layout.operator("fresing.queue_add", text="Time test (2 frames)", icon="SORTTIME")
+    op = layout.operator("fresing.queue_add", text=f"Time test: {a.name}", icon="SORTTIME")
     op.kind, op.name, op.start = "TEST", a.name, True
     op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
     op.kind, op.name, op.start = "ANIMATION", a.name, True
