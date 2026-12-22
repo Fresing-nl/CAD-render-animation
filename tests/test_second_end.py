@@ -75,6 +75,8 @@ def film(tmp_path_factory):
     for st in lesson.LESSONS["second_end"].steps[:-1]:
         if not lesson.is_done(sc, st):
             lesson.do(sc, st)
+        if st.title.startswith("A quadrant"):
+            groove = tuple(L.part(sc, "QUADRANT").matrix_world.inverted() @ L.click(sc)[1])
     got, was = {}, paths._draw
 
     def draw(scene, item, rel, first, ref=None):
@@ -89,7 +91,7 @@ def film(tmp_path_factory):
         paths._draw = was
     r = got["r"]
     yield {"sc": sc, "L": L, "r": r, "P": np.array(r["points"]) * r["scale"], "s": np.array(r["s"]) * r["scale"],
-           "folder": folder, "bpy": bpy}
+           "folder": folder, "bpy": bpy, "groove": groove}
     lesson.lessons_folder = real
     fresing_render.unregister()
 
@@ -211,6 +213,8 @@ def test_saved_and_opened_again_and_posed_by_hand_it_is_the_same(film):
 
 def test_the_refusals_say_what_to_do(film):
     """After the film (its animation is cleared by the test before)."""
+    from mathutils import Vector
+
     from fresing_render.blender import paths, second_end, states
     sc, L, bpy = film["sc"], film["L"], film["bpy"]
 
@@ -221,9 +225,10 @@ def test_the_refusals_say_what_to_do(film):
     it = L.cable(sc)
     q = L.quadrant_index(sc)
     paths.hold(sc, it, "a")
+    groove = (L.part(sc, "QUADRANT"), L.part(sc, "QUADRANT").matrix_world @ Vector(film["groove"]))
     assert "are wound on" in said(second_end.comes_off, sc, L.cable(sc), 1e6)
     assert "holds the end from" in said(second_end.comes_off, sc, L.cable(sc), L.PAY + 2.0)
-    assert "in the cable's list already" in said(second_end.add_later, sc, L.cable(sc), *L.click(sc))
+    assert "in the cable's list already" in said(second_end.add_later, sc, L.cable(sc), *groove)
     second_end.unhold(sc, L.cable(sc))
     states.apply_pose(sc, L.POSE)
     bpy.context.view_layer.update()
@@ -239,8 +244,12 @@ def test_the_refusals_say_what_to_do(film):
     assert "only the last wheel before the sea" in said(second_end.hold, sc, L.cable(sc), chute)
     L.pose(sc, {speed: L.PAY, "Quadrant up": -12.0})
     assert "bring it up under the cable" in said(second_end.hold, sc, L.cable(sc), q)
-    L.pose(sc, {"Quadrant up": 0.5})
-    assert "lower 'QUADRANT'" in L.cable(sc).problem
+    # higher than the chute: the cable lies over the quadrant and comes clear of the chute (said, still drawn)
+    L.pose(sc, {speed: 3.0, "Quadrant up": 2.0})
+    paths.refresh(sc)
+    assert "no longer touches 'STERN CHUTE'" in L.cable(sc).problem
+    top = L.part(sc, "QUADRANT").matrix_world.translation.z
+    assert max(p[2] for p in paths.shape_now(sc, L.cable(sc))) > top
     second_end.comes_off(sc, L.cable(sc), None)
     assert second_end.state(sc, L.cable(sc)) == "NONE"
     assert math.isinf(second_end.off_at(L.cable(sc)))

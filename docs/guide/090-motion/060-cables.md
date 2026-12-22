@@ -597,8 +597,8 @@ Good to know:
 
 - The hold is told by the **metres paid out**, not by a frame: when you move steps in time, the end is still held at the
   right moment. Only the let go is a frame.
-- Keep the quadrant's top **lower than the chute's top** while the cable runs over both. When it is too high the cable says
-  "lower 'QUADRANT'".
+- Keep the quadrant's top **lower than the chute's top** while the cable runs over both. A higher one lifts the cable clear
+  of the chute, and the cable's line says it "no longer touches" the chute.
 - Bring the quadrant in **below** the cable and lift it. When it swings in from the side the cable jumps onto it; the
   cable's line then says so.
 - When the end runs past the quadrant with nothing holding it, one line says "nothing holds the end here". Build goes on.

@@ -111,7 +111,7 @@ def arrange(scene) -> None:
     for name, start, dur, to, what in (("Quadrant aft", 0.0, 2.5, AFT, "The quadrant goes aft"),
                                        ("Quadrant up", 0.8, 2.7, -11.0, "… and under the cable"),
                                        ("Quadrant across", 3.5, 2.0, ACROSS, "… over to the lay line"),
-                                       ("Quadrant up", 5.5, 2.0, LIFT, "It takes the cable"),
+                                       ("Quadrant up", 5.5, 3.0, LIFT, "It takes the cable"),
                                        ("Quadrant up", LET_GO + 1.0, END - LET_GO - 1.0, -6.0, "It comes up empty")):
         _joint_step(a, name, start, dur, to, name=what)
     s.animations_index = list(s.animations).index(a)
@@ -311,7 +311,7 @@ SECOND_END = lesson(Lesson(
              more="Made as in the lessons Lay vessel and Into the sea; this lesson is about the cable's other end.",
              do=_import, done=_ready),
         Step("paths.second_end", "The second end comes off",
-             f"4 Motion > Cables and paths, Lay cable: beside Second end press the pencil and type {OFF_AT:g} m. After "
+             f"4 Motion > Cables and paths, Lay cable: beside Second end press Set… and type {OFF_AT:g} m. After "
              "that much paid out the end leaves the carousel, which then stands still.",
              more="The rest of the cable stays wound on it, as if it was cut there.",
              do=_off, done=_off_done, why=_off_why,

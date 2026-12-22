@@ -3000,11 +3000,22 @@ def _set_cad_wraps(scene, item, memo: dict | None = None) -> bool:
     """Each wheel's wrap in the CAD pose (``wrap_cad``; -1 = not known): what the solver measures a lifted wheel
     and the app a loop against. Written when the contacts or their sides change. True when the CAD pose has a path."""
     wheels = _wheels(item)
-    res = _solve_item(scene, item, _cad_rel(item, {} if memo is None else memo), known=False,
-                      let_go=False) if wheels else None
+    last = wheels[-1] if len(wheels) > 1 and item.b_kind == "SEA" and reaches_later(wheels[-1]) else None
+    kind = last.kind if last is not None else ""
+    try:
+        if last is not None:                    # (task 0532g: a quadrant reached later is no part of the CAD path: with it
+            with _quiet(last):                  # in, the chute before it read 305° and the carousel's sheave 21°)
+                last.kind = "ROLLER"
+        res = _solve_item(scene, item, _cad_rel(item, {} if memo is None else memo), known=False,
+                          let_go=False) if wheels else None
+    finally:
+        if last is not None:
+            with _quiet(last):
+                last.kind = kind
+        wheels = _wheels(item)
     good = res is not None and bool(res["ok"].all())
     for i, c in enumerate(wheels):
-        wrap = float(res["wrap"][0, i]) if good else -1.0
+        wrap = float(res["wrap"][0, i]) if good and (last is None or i < len(wheels) - 1) else -1.0
         if c.wrap_user and c.wrap_cad >= 0.0:
             continue                            # (set by hand: kept, task 0192)
         if abs(c.wrap_cad - wrap) > 1e-9:
@@ -3242,7 +3253,9 @@ LAY = "fr_let_go_lay"                   # on a cable item: JSON {frame: [slide x
 #                                         cable let go at that frame lies down (task 0248, ``_lay_down``)
 LAY_BIGHT = 0.04                        # the share of the freed cable left over for one bight (the rest slides)
 LAY_ROUNDS = 3                          # rounds of the slide forward (exact in one when the whole hang-off is let go)
-END_TURN = float(__import__("os").environ.get("ET","1.5"))
+END_TURN = 1.5                          # a held second end let go lies its quadrant down flat ahead of sinking (task 0532g:
+#                                         let go high over the seabed, a quadrant still tilted when it came down bent the
+#                                         cable round its low side, which left it too short to lie down)
 LAY_HALVES = 10                         # halvings when a slide that far would make it hang from a wheel before
 
 
