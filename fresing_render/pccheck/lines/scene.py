@@ -2328,6 +2328,65 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("maker.buildings", "Surroundings maker: buildings and a yard on the ground, one moved", "0.2.626",
+      what="Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an "
+           "office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only "
+           "its light form is worked out), put down and moved back (walls, aprons and ground made once each); every "
+           "building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge "
+           "the buildings level on the hill, the grass up to their gravel strips, the dark yard with no grass in it",
+      order=2581)
+def maker_buildings(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_site as M, maker_site_view as V
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "site_add"), "the Outdoor tab's Add building button is missing")
+    t0 = _time.perf_counter()
+    ids = M.set_up_test(scene)
+    ctx.metric("buildings.site", _time.perf_counter() - t0, "s")
+    note = M.check_test(scene)
+    step, down = _move_store(scene, M, V, ids["Store"])
+    ctx.metric("buildings.drag_step", step * 1000.0, "ms")
+    ctx.metric("buildings.put_down", down, "s")
+    M.check_test(scene)
+    try:
+        M.set_level(scene, ids["Hall"], 1.0)
+    except M.ERRORS:
+        pass
+    else:
+        raise RuntimeError("the hall the crane stands in was lifted – its floor must stay at 0")
+    scene.camera = M.test_camera(scene, "PC check buildings")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_buildings", "Buildings and a yard on hilly ground (processor, draft)",
+                      model_check=False)
+    return (f"{note}; a step of the drag {step * 1000:.2f} ms, put down in {down:.2f} s (walls and ground); "
+            f"render {info['seconds']} s")
+
+
+def _move_store(scene, M, V, bid):
+    """The store taken hold of, dragged 24 steps and put down, then moved back: (s per step, s the slower release)."""
+    import time as _time
+    b = M.building(scene, bid)
+    was = b.middle
+    h = V.Hold(scene, b, M.form(scene, b), was, b.level)
+    t0 = _time.perf_counter()
+    for k in range(1, 25):
+        h.follow((was[0] - 1.2 * k, was[1] - 0.2 * k), 0.4, True)
+    step = (_time.perf_counter() - t0) / 24
+    p = h.placed
+    t0 = _time.perf_counter()
+    M.move(scene, bid, p.dx, p.dy, p.turn)
+    down = _time.perf_counter() - t0
+    now = M.building(scene, bid).middle
+    _check(abs(now[0] - was[0] - p.dx) < 0.01 and abs(now[1] - was[1] - p.dy) < 0.01,
+           "the store does not stand where its light form was put down")
+    t0 = _time.perf_counter()
+    M.place(scene, bid, *was)
+    return step, max(down, _time.perf_counter() - t0)
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "
@@ -2339,6 +2398,7 @@ def maker_without_model(ctx):
 
     from ...blender import build, cameras, maker_simple as MS, maker_terrain as M, maker_workshop as MW, \
         surroundings_first as SF, workspaces
+    from ...core import workshop_site
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     workspaces.use_all(scene)
@@ -2373,7 +2433,9 @@ def maker_without_model(ctx):
     x0, y0, x1, y1 = pad["rect"]
     _check(x0 <= mn[0] and mx[0] <= x1 and y0 <= mn[1] and mx[1] <= y1, "the pad does not lie under the crane")
     xs, ys = np.meshgrid(np.linspace(mn[0], mx[0], 5), np.linspace(mn[1], mx[1], 5))
-    _check(float(np.abs(M.current(scene).height(xs, ys)).max()) < 1e-6, "the crane does not stand level on its pad")
+    # task 0630b: it stands on the hall's floor (0); the ground under a building lies level just below its floor
+    under = M.current(scene).height(xs, ys) + workshop_site.STEP_DOWN
+    _check(float(np.abs(under).max()) < 1e-6, "the ground under the crane is not level below the hall's floor")
     _check(-15.0 < mn[0] and mx[0] < 15.0 and -10.0 < mn[1] and mx[1] < 10.0,
            "the crane imported later does not stand inside the workshop")
     return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"

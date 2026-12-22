@@ -1884,6 +1884,50 @@ def heavy_maker_workshop(ctx):
             f"a door's Open step in {max(steps):.3f} s (slowest of 5); a door added in {added:.2f} s")
 
 
+@line("heavy.move_building", "Big machine: a building on the ground dragged and put down", "0.2.626", (H,),
+      requires=("heavy.import",), expected=60,
+      what="A 160 m ground with hills and a hall, an office and a store on it made round the 3,000-part machine; the "
+           "store dragged 60 steps (only its light form is worked out) and put down five times – its walls, door, "
+           "apron and the ground under it made once each time",
+      shows="Whether moving a building stays quick with a big model in the project: a step of the drag (the aim: a few "
+            "ms at most, whatever the model) and the release (about 0.2 s on the 4-core test machine)",
+      not_shown="The drag in the window itself (what the graphics card draws), your own workshops")
+def heavy_move_building(ctx):
+    import bpy
+
+    from ..blender import maker_site as M, maker_site_view as V, maker_terrain, maker_workshop
+    scene = ctx.scene_of("heavy.import")
+    t0 = time.perf_counter()
+    bid = M.set_up_test(scene)["Store"]
+    bpy.context.view_layer.update()
+    ctx.metric("site made", time.perf_counter() - t0, "s")
+    steps, downs = [], []
+    for k in range(5):
+        b = M.building(scene, bid)
+        x, y = b.middle
+        h = V.Hold(scene, b, M.form(scene, b), (x, y), b.level)
+        side = 1.0 if k % 2 else -1.0
+        for i in range(12):
+            t0 = time.perf_counter()
+            h.follow((x + side * 0.8 * (i + 1), y), 0.4, True)
+            steps.append(time.perf_counter() - t0)
+        t0 = time.perf_counter()
+        M.move(scene, bid, h.placed.dx, h.placed.dy, h.placed.turn)
+        bpy.context.view_layer.update()
+        downs.append(time.perf_counter() - t0)
+        if abs(M.building(scene, bid).middle[0] - x - h.placed.dx) > 0.01:
+            raise RuntimeError("the store does not stand where its light form was put down")
+    n = len(scene.objects)
+    maker_workshop.remove(scene)                 # the lines after this one see the machine as it was
+    maker_terrain.remove(scene)
+    ctx.metric("objects in the project", n, "")
+    ctx.metric("drag step (slowest of 60)", max(steps) * 1000.0, "ms")
+    ctx.metric("put down (slowest of 5)", max(downs), "s")
+    _memory(ctx)
+    return (f"{n} objects: a step of the drag {1000 * max(steps):.1f} ms, the building and its ground put down in "
+            f"{max(downs):.2f} s (slowest of 5)")
+
+
 @line("heavy.maker_crane", "Big machine: an overhead crane in the workshop round it follows the hall", "0.2.622", (H,),
       requires=("heavy.import",), expected=40,
       what="The made-up hall of the Surroundings maker built round the 3,000-part machine, a crane added by the hall's "

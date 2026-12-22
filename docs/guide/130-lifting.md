@@ -228,6 +228,9 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
    *Equal share* or *Share x 1.25* the marking or the shared force, whichever is less. So the window, the plan's gear list
    and its C3 row give the same number – the window is never greener than the sheet. When equal legs set the rating the
    words say so ("limited by the 4 chain legs, two carry"), not one leg that may hang slack.
+   A shackle, hook or hoist on top of a leg changes nothing: it is still a leg of that hook. **3 or more slings under a
+   spreader** count the same way – two of them carry the load, whatever the rule says – and everything in one sling's
+   way (shackle, sling, hook) counts what that sling carries; the plan's C4 rows say the same.
    **Alike legs are drawn once.** Three or more branches under one piece that are the same – four chain legs each with
    its shackle, eight slings under a spreader – show as one branch with a blue **× 4** on its top node, so a big set
    fits the canvas (a set of 190 pieces needs 2 columns instead of 52). A change to the drawn branch goes to all of

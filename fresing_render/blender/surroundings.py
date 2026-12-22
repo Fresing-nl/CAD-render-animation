@@ -800,10 +800,20 @@ def fix_view_clip(scene=None, far: float | None = None) -> None:
                     sp.clip_start = start
 
 
+def _terrain_reach(scene) -> float:
+    """Twice the corner-to-corner length of the Surroundings maker's terrain (m); 0 without one."""
+    from . import maker_terrain
+    t = maker_terrain.current(scene) if maker_terrain.collection(scene) is not None else None
+    if t is None:
+        return 0.0
+    x0, y0, x1, y1 = t.rect
+    return 2.0 * ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+
+
 def fix_clip(scene, far: float | None = None) -> None:
     """Cameras must see as far as the surroundings reach (the sea goes to the horizon);
-    the 3D views too (task 0193)."""
-    far = far_clip(scene) if far is None else far
+    the 3D views too (task 0193). Task 0630b: and across the maker's whole terrain, from anywhere on it."""
+    far = max(far_clip(scene) if far is None else far, _terrain_reach(scene))
     if far <= 0:
         fix_view_clip(scene)
         return

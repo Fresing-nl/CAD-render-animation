@@ -243,5 +243,7 @@
  ["describe the looks", ["looks-words"]],
  ["type the colours", ["looks-words"]],
  ["use a ready-made hall", ["workshop-presets"]],
- ["save my workshop for another project", ["workshop-presets"]]
+ ["save my workshop for another project", ["workshop-presets"]],
+ ["move a building", ["outdoor-buildings"]],
+ ["draw a yard", ["outdoor-buildings"]]
 ]
