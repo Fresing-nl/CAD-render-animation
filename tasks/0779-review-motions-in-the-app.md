@@ -107,5 +107,8 @@ Sent back by the train on 22 Dec (conflicts in `CLAUDE.md` and `tests/test_clien
 51063315484 green, but 0797 landed meanwhile and added a line at the same place in `blender/queue.py`: merged by hand, so one
 more full run, 51067799793: green after its two failed jobs ran again (Ubuntu's package server did not answer; `quiet`, 148/148 here). The real-app test now waits for the test move (it looked once at 1.6 s: red under load).
 With 0797 (drag over the ground) in: review 35/35 and grounddrag 27/27 in the real app; a press on the card is the card's.
+Queued with `--as-merged`: the queue's check names 9 `lesson` numbers in `functions_dump.json` as "not what the side that changed
+it has". On purpose: 0754 and 0779 each added a step to the crane lesson, so the merge of 0754 (c6773f82b) raised them by two;
+checked against the 15 steps in `blender/lessons/crane.py`, and `tests/test_lessons.py` is green.
 
 **Model and effort:** Opus · Medium – right.
