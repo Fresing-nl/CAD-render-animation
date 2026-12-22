@@ -71,7 +71,7 @@ def _check_doors_page(scene):
             f"app at {len(web3d_doors.PAGE_PCT)} places of the slider")
 
 
-stop("doors_page", MOTION, "maker_doors", "The workshop and its doors on the 3D page",
+stop("doors_page", MOTION, "maker_doors", "Workshop on the 3D page",
      "The two-room workshop stands round the test mill. Make > Web 3D model… saves the page: the machine stands in its "
      "hall there – walls, roof, floor, columns, windows and lamps with their looks – and the page opens where this view "
      "stands. In the page's Motions the slider 'Open the doors' opens every door as in the app: the roller curtains wind "

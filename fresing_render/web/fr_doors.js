@@ -1,6 +1,6 @@
 // Fresing Render web 3D page: a workshop's roller and sectional doors, an overhead crane's hoist rope (task 0736).
 //
-// Only in a page that holds such a part. A node with userData.fr_door is bent by the page: every point carries where
+// Only in a page that holds such a part. A node with userData.bend is bent by the page: every point carries where
 // it stands when the door is shut (_fr_door: metres across, up from the sill, its panel's lower edge); how far the door
 // is open is read from the place of the joint's node (moved by a slider, the animation or the Film). The twin of
 // core/workshop_doors.py curtain_point / panel_place (the app's Geometry Nodes), core/web3d_doors.py.
@@ -62,9 +62,9 @@
   // ---- the page's meshes: a mesh of the page's own beside the file's (its shape at the frame shown, not drawn)
   DOORS.setup = function (T, scene, nodes, meshes) {
     var holders = [];
-    scene.traverse(function (o) { if (o.userData && o.userData.fr_door) holders.push(o); });
+    scene.traverse(function (o) { if (o.userData && o.userData.bend) holders.push(o); });
     holders.forEach(function (o) {
-      var spec = o.userData.fr_door, src = [];
+      var spec = o.userData.bend, src = [];
       var by = nodes[spec.node];
       if (!by) return;
       by.userData.frPart = false;                  // the joint's node: a place, not a part

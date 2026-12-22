@@ -1895,7 +1895,7 @@ class Job:
                 by = self.gltf.node({"name": f"Door {len(self._nodes) + 1}", "matrix": _matrix_list(bend.motion.matrix_world)},
                                     root)
                 self._nodes.append((bend.motion, by))
-            self.gltf.doc["nodes"][node].setdefault("extras", {})["fr_door"] = bend.spec(by)
+            self.gltf.doc["nodes"][node].setdefault("extras", {})["bend"] = bend.spec(by)
         if self._bends:
             self.result["bent"] = len(self._bends)
         from . import web3d_rope               # task 0613c: the cranes' reeved ropes, on the parts just placed

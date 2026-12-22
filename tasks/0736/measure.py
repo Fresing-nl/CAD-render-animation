@@ -49,7 +49,7 @@ if __name__ == "__main__":
         sc = scene(name)
         t = time.perf_counter()
         job = web3d.Job(sc, os.path.join(OUT, name + ".glb"), light="SOFT" if "--light" in sys.argv else "LIVE",
-                        hide_names=False)
+                        hide_names=False, light_quality="DRAFT")
         r = job.run()
         row = {"set": name, "page_KB": r["page_bytes"] // 1000, "glb_KB": r["size"] // 1000, "tris": r["triangles"],
                "parts": r["parts"], "pictures": r["textures"], "s": round(time.perf_counter() - t, 1), "text": r["text"]}

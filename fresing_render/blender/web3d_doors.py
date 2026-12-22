@@ -36,7 +36,7 @@ class Bend:
         return core.rest_points(self.kind, co.reshape(-1, 3), s0)
 
     def spec(self, node: int) -> dict:
-        """The node extras ``fr_door``; ``node`` = the joint's node in the file."""
+        """The node extras ``bend``; ``node`` = the joint's node in the file."""
         m = self.motion.matrix_world
         ax = m.to_3x3().col[2].normalized()
         return {"k": self.kind, "node": node, "lift": round(self.lift, 6), "p0": [round(float(v), 6) for v in m.translation],

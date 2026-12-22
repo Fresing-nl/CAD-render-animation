@@ -309,8 +309,9 @@ def test_a_page_without_a_workshop_is_what_it_was(tmp_path):
     assert "[hall]" not in script and "[bent]" not in script and "FRDoors" not in script and "ST.hall" not in script
     with_hall = env.page_script({"hall": {"start": None}, "bent": 1})
     assert "window.FRDoors = DOORS" in with_hall and "ST.hall.start" in with_hall
-    kept = [ln for ln in env._read(env.PAGE_FILE).splitlines(keepends=True)
-            if env.HALL_LINE not in ln and env.BENT_LINE not in ln]
+    with open(os.path.join(core.WEB_DIR, env.PAGE_FILE), encoding="utf-8") as fh:
+        raw = fh.read()
+    kept = [ln for ln in raw.splitlines(keepends=True) if env.HALL_LINE not in ln and env.BENT_LINE not in ln]
     assert "".join(kept) == script
     sc = T._new(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "test_crane_a.step"))
     m = export(sc, tmp_path)

@@ -4359,7 +4359,7 @@
    "id": "doors_page",
    "group": "Motion",
    "set": "maker_doors",
-   "title": "The workshop and its doors on the 3D page",
+   "title": "Workshop on the 3D page",
    "see": "The two-room workshop stands round the test mill. Make > Web 3D model… saves the page: the machine stands in its hall there – walls, roof, floor, columns, windows and lamps with their looks – and the page opens where this view stands. In the page's Motions the slider 'Open the doors' opens every door as in the app: the roller curtains wind onto their rolls, the sectional door's panels run up under the roof (top bar > Lead motions > Open the doors).",
    "where": "5 Scene & Render > Web 3D model",
    "since": "next",
@@ -8101,7 +8101,7 @@
    }
   },
   "maker_doors": {
-   "fp": "2c8890be3e4db331",
+   "fp": "13bb85c9b352945d",
    "added": "0.2.499",
    "changed": "0.2.604",
    "models": [
@@ -8118,7 +8118,7 @@
      "changed": ""
     },
     "doors_page": {
-     "fp": "cb71c784cbe85fe9",
+     "fp": "dad63b2371b3a473",
      "since": "next",
      "changed": ""
     }

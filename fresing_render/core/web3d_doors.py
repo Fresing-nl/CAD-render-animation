@@ -67,7 +67,7 @@ def page_points(doc: dict, binary: bytes, node: int, matrices: dict, k: int = 0)
     points shared): ``matrices`` {node: its 4 x 4 place now} of the door and of its joint's node."""
     from . import web3d as w3
     nd = doc["nodes"][node]
-    spec = nd["extras"]["fr_door"]
+    spec = nd["extras"]["bend"]
     off, scale, holder = np.zeros(3), 1.0, nd
     if "mesh" not in nd:
         holder = doc["nodes"][nd["children"][0]]

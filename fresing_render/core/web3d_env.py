@@ -713,9 +713,15 @@ def sky_luminance(pixels: np.ndarray) -> float:
 # the page
 # ---------------------------------------------------------------------------
 
-def _read(name: str) -> str:
+def _read(name: str, marked: tuple = ()) -> str:
+    """A script of the page. ``fr_page.js`` comes without its lines for a workshop or for parts the page bends (task
+    0736) – every page that needs neither is what it was before –, but for the marks named in ``marked``."""
     with open(os.path.join(web3d.WEB_DIR, name), encoding="utf-8") as fh:
-        return fh.read()
+        text = fh.read()
+    if name != PAGE_FILE:
+        return text
+    out = [m for m in (HALL_LINE, BENT_LINE) if m not in marked]
+    return "".join(line for line in text.splitlines(keepends=True) if not any(m in line for m in out))
 
 
 def _inline(text: str) -> str:
@@ -847,8 +853,7 @@ def page_script(st: dict) -> str:
     """``fr_page.js`` for a page with these settings: the lines marked ``HALL_LINE`` stay only with a workshop
     (``st["hall"]``), those marked ``BENT_LINE`` and fr_doors.js only with parts the page bends (``st["bent"]``) – any
     other page is what it was before task 0736."""
-    out = ([] if st.get("hall") else [HALL_LINE]) + ([] if st.get("bent") else [BENT_LINE])
-    text = "".join(line for line in _read(PAGE_FILE).splitlines(keepends=True) if not any(m in line for m in out))
+    text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ()))
     return _read(DOORS_FILE) + "\n" + text if st.get("bent") else text
 
 
