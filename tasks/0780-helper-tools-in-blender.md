@@ -47,3 +47,50 @@ Any network or port (0781); whose value / take back (RV7).
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**What changed.** The tools of 0774 now work on the open project (`blender/helper.py`): the reading tools answer from it,
+and a changing tool writes nothing – its proposal waits on a **card** (`blender/review_proposals.py`). The app fills in what
+stands now, how many parts it touches and what 0778's checks say; a changed limit is tried on the model first (0777's try)
+and put back. The helper gets these checks in words with its answer, never just "ok".
+
+**In the app:** left panel **Review > Proposed**, under the motions list so nothing above it moves: cards grouped by what was
+asked ("by Claude Desktop", "by the app"), ✓ / × on each row and **Accept all**. A click on a row lights its parts up and
+opens the card over the model: what would change, what stands now, the checks, Accept (Enter) / Skip / Accept all, arrows for
+back and next. Only one card is open at a time: a motion's or a proposal's.
+
+**How it behaves**
+- Accept = one undo step; the value is read back into the record and the motion is checked again. Ctrl+Z puts the card back to
+  waiting, a redo accepts it again.
+- A card is done whole or not at all: when one of its values cannot be written, the others are taken back.
+- A value the user changed meanwhile is said and not written; Accept again writes it.
+- Accept all goes in order and stops at a card with a problem, which it opens.
+- Run level "stops in doubt": what is fine is applied by itself; the first card in doubt stops the run. A new joint or
+  cylinder, a joint's parts and an answer to a note always ask.
+- What the app would refuse (a part that a cylinder moves already …) is said to the helper before a card appears.
+- Client view: reading tools only, no card can be accepted or skipped. "No AI" refuses every tool. Both are read at each call.
+- A project never saved keeps the records in memory and writes them at the first save.
+
+**Different from the brief:** one tool call = one card, also when it holds several records (a joint with its two limits is one
+Accept and one Ctrl+Z), as study 0749 section 11 has it. The brief said one card per record.
+
+**Tests.** `tests/test_helper_bpy.py` (46): the 30 recorded requests replayed on the real functions (23 on the crane, 7 on the
+gantry) with the same answers and proposals as the pure tests, every card accepted, one undo step each; and 16
+tests of the cards. These run in Blender as a Python module, with the undo steps counted. The real app
+(`tools/ui_test_review.py`, 35 → 45 checks) presses Accept, Enter, Skip and × and does Ctrl+Z twice and a redo for real.
+PC-check line `motion.proposals`, tour stop "Proposed changes on cards" (an example of three cards), function entry, guide
+section with a picture. No lesson step: without a helper there is nothing for the user to build himself.
+
+**Pictures** (`tasks/0780/`): the card and the list in dark and light, the test crane.
+
+**Measured** (4-core web machine, no graphics card): a card for a limit, tried on the crane and checked: 0.19 s. Not measured
+on a large model.
+
+**Runs:** one full run, green the first time (14.8 min, 169 jobs). **Model · effort:** Opus · Medium, right for this task. No subagents.
+
+**Open, for 0781**
+- The door is `helper.session(scene, run, ai_level)` + `helper.call(session, tool, args)`, on Blender's main thread only. The AI
+  level is an argument now; 0781 stores it with the project and passes it.
+- The cards of a session are in memory: after reopening a project the records are in the review folder, but waiting cards are
+  not shown again.
+- The list shows at most 12 cards of a request; › on the card reaches the rest.
+- Independent check: the second AI's review after the merge, as the brief says.
