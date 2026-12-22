@@ -161,7 +161,7 @@ def page(scene, folder: str, size: int = 256) -> dict:
 
 
 @tour_set("lifting_wrap_spreader", "Lifting plan, slings round a part from a spreader", "test_wrap.step",
-          added="0.2.590", changed="0.2.604", order=606)
+          added="0.2.590", changed="0.2.625", order=606)
 def build_lifting_wrap_spreader(b: Build):
     """Task 0655d: the box beam on a quayside yard under the SB-10, its two web slings choked round it 2 m either side
     of its middle, hung on the hook of the AT-40 behind it; the camera looks at the beam, the spreader and the hook."""
@@ -236,4 +236,4 @@ stop("lifting_page", MOTION, "lifting_wrap_spreader", "The lifting gear on the 3
      "and the beam is on it – the two web slings round the beam in their violet (1 t), the yellow spreader, its two top "
      "legs and the link. In the page's Motions the slider 'Swing the beam' lifts the beam 1 m and swings it 30° aside: "
      "slings and spreader go along as in the app (top bar > Lead motions > Swing the beam).",
-     where="5 Scene & Render > Web 3D model", since="next", check=_check_lifting_page, setup=None, models=ALL, order=813.2)
+     where="5 Scene & Render > Web 3D model", since="0.2.625", check=_check_lifting_page, setup=None, models=ALL, order=813.2)

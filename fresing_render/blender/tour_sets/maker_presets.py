@@ -11,7 +11,7 @@ from ..tour import ALL, Build, LOOK, _check, _shot, stop, tour_set
 PRESET = "builtin:ASSEMBLY"
 
 
-@tour_set("maker_presets", "A ready-made hall round the mill", "test_mill.step", added="next", order=496.5)
+@tour_set("maker_presets", "A ready-made hall round the mill", "test_mill.step", added="0.2.625", order=496.5)
 def build_maker_presets(b: Build):
     """The mill's import, the ready-made Assembly hall round it, seen from a corner at eye height."""
     from .. import maker_presets, maker_workshop, ui_maker_mezz
@@ -49,5 +49,5 @@ stop("maker_hall", LOOK, "maker_presets", "A ready-made hall",
      "walls. Open Fresing > Surroundings maker…, tab Workshop, Simple: Start from A preset lists the four ready-made "
      "halls and every saved workshop; Make the workshop builds the picked one round the machine. On More, step 10 "
      "Building: Save as my workshop… keeps it for other projects, Save as environment… puts it in the Environments "
-     "library.", where="Fresing > Surroundings maker… (Workshop, Simple, Start from A preset)", since="next",
+     "library.", where="Fresing > Surroundings maker… (Workshop, Simple, Start from A preset)", since="0.2.625",
      check=_check_hall, models=ALL, order=298.5)

@@ -462,7 +462,7 @@ def web3d_multi_lift(ctx):
     return f"{text}; the page at 50 % gives the app's places in {os.path.basename(browser)}"
 
 
-@line("web3d.lifting", "Web 3D model: the lifting gear on the page – slings round a beam, the spreader, its legs, the link", "next",
+@line("web3d.lifting", "Web 3D model: the lifting gear on the page – slings round a beam, the spreader, its legs, the link", "0.2.625",
       what="Task 0735: the box beam of test_wrap.step on two web slings under the built-in spreader beam SB-10, hung on an "
            "AT-40 (the set-up of lifting.wrap_spreader), saved as a web 3D model: all six pieces between hook and beam are "
            "on the page, at 0 / 25 / 50 / 75 / 100 % of the slider 'Swing the beam' within 1 mm of the app; opened in "

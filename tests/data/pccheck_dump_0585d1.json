@@ -2508,7 +2508,7 @@
   {
    "id": "web3d.lifting",
    "title": "Web 3D model: the lifting gear on the page – slings round a beam, the spreader, its legs, the link",
-   "since": "next",
+   "since": "0.2.625",
    "modes": [
     "full"
    ],
@@ -2700,7 +2700,7 @@
   {
    "id": "scene.outdoor_look",
    "title": "Outdoors: open ground, a real ship, a quay in use",
-   "since": "next",
+   "since": "0.2.625",
    "modes": [
     "full"
    ],
@@ -5012,7 +5012,7 @@
   {
    "id": "maker.presets",
    "title": "Surroundings maker: a ready-made hall, saved, used again and saved as an environment",
-   "since": "next",
+   "since": "0.2.625",
    "modes": [
     "full"
    ],

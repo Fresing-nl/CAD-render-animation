@@ -900,7 +900,7 @@ def scene_hall_floor(ctx):
     return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
 
 
-@line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "next",
+@line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "0.2.625",
       what="The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches "
            "the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered "
            "small (processor, draft); then Look: Plain gives the shapes of before", order=1457)
@@ -2050,7 +2050,7 @@ def maker_crane(ctx):
             f"{info['seconds']} s")
 
 
-@line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "next",
+@line("maker.presets", "Surroundings maker: a ready-made hall, saved, used again and saved as an environment", "0.2.625",
       what="Fresing > Surroundings maker…, Workshop: the ready-made Assembly hall round the test mill (Simple, Start from "
            "A preset); Save as my workshop… into a test folder and used again in the same project (More, step 10): the "
            "same rooms and doors; Save as environment… into a test folder: one collection with a light under every lamp, "

@@ -5266,7 +5266,7 @@
 "scene.outdoor_look"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.625",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -5456,7 +5456,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "next",
+"changed": "0.2.625",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5489,7 +5489,7 @@
 "maker.presets"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.625",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5523,7 +5523,7 @@
 "maker.presets"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.625",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8107,7 +8107,7 @@
 "web3d.lifting"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.625",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

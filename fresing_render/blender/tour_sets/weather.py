@@ -27,7 +27,7 @@ STORM_SHOT = "Storm coming"
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.370", order=520)
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.625", order=520)
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -229,7 +229,7 @@ stop("outdoor_look", LOOK, "weather", "A quay in use, a vessel moored",
      "grass and fields behind. Set Look to Plain to see the bare quay of before; Background on Sky shows the ground to "
      "the horizon, Vessel deck the ship with its bow.",
      where="5 Scene & Render > Background & surroundings > Look", shot="Clear day", check=_check_outdoor_look,
-     since="next", order=195)
+     since="0.2.625", order=195)
 
 stop("weather_step", LOOK, "weather", "Weather changes in a video",
      "A Weather & time step: a clear late morning turns into a wet dusk over four seconds – the sun sinks and "
