@@ -558,11 +558,13 @@ def test_the_page_and_its_film_show_the_same_places_at_sea(what, step, tmp_path)
     assert VM.rig("pivot") is not None and BL.plan(sc).loads
 
 
-def test_slings_drawn_by_an_older_version_are_worked_out_again(step):
-    """A project from before keeps no section with its slings: they are drawn anew, the spreader above them is not."""
+@pytest.mark.parametrize("scene", ["wraps_spreader", "wraps"])
+def test_slings_drawn_by_an_older_version_are_worked_out_again(step, scene):
+    """A project from before keeps no section with its slings: they are drawn anew, the spreader above them is not. Task
+    0813: their tops lie again in the spreader's shackles, or straight in the crane's hook."""
     import json
     from fresing_render.blender import lifting_wrap as LW
-    sc, ld, _s = L.wraps_spreader(step)
+    sc, ld, _s = getattr(L, scene)(step)
     first = drawn(sc)
     for o in LW.drawn(ld):
         info = json.loads(o[LW.KEY])

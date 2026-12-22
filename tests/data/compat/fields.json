@@ -18044,6 +18044,7 @@
   },
   "fr_wcrane": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_workshop.py",
     "blender/video.py",
     "blender/workshop_crane.py"
@@ -18447,6 +18448,7 @@
   },
   "fr_ws_doors": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_doors.py",
     "blender/maker_workshop.py",
     "blender/video.py"
