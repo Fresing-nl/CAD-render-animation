@@ -870,7 +870,9 @@
   "tests/test_pick_list.py": 0.0,
   "tests/test_ui_maker_mezz.py": 10.2,
   "tests/test_rope_dd_0768.py": 6.0,
-  "tests/test_look_words.py": 1.9
+  "tests/test_look_words.py": 1.9,
+  "tests/test_review_motions.py": 480.0,
+  "tests/test_review_motions_break.py": 89.1
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -5401,6 +5403,12 @@
   ],
   "tests/test_look_words.py": [
    1.9
+  ],
+  "tests/test_review_motions.py": [
+   480.0
+  ],
+  "tests/test_review_motions_break.py": [
+   89.1
   ]
  }
 }
