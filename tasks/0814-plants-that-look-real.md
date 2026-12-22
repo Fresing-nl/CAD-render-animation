@@ -1,6 +1,6 @@
 # 0814 – Bushes, trees and grass that look real
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** claude/vibrant-bell-8iuh1f
 **Started by:** lead, 22 Dec 2026 (owner, on 0630b's pictures: "The bushes dont look realistic")
 **Area:** `core/plant_shapes.py`, the plants' materials and the per-plant colour in `blender/maker_scatter.py`; their tests, PC check, tour picture, guide picture
 **Takes over from 0633:** "varied trees and bushes". The rest of 0633 stays there.

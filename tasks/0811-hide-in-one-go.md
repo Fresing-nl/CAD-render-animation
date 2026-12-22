@@ -1,6 +1,6 @@
 # 0811 – Hide, Show all, Exclude and Bring back in one go on a big model
 
-**Who:** worker · **Model:** Opus · effort High (performance work on a function 18 places call) · **Status:** open · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (performance work on a function 18 places call) · **Status:** running · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (finding F6 of 0724)
 **Area:** `blender/logic.py` (`set_visible_flags` and a new version for many parts), its callers in `blender/`, their tests
 **Not:** `ops_motion.py`'s Duplicate step (0809) · `machining.py` (0810). 0798 waits on the merge train with changes in `logic.py`: whoever merges second merges `main`.
