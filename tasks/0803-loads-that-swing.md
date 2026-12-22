@@ -100,7 +100,7 @@ A load on a crane's hook can swing; it is worked out at Build. There is no butto
 
 **Not a visible function:** no tour stop, PC-check line, guide section or What's new (they come with b and c); queued with `--no-version`.
 
-**Runs:** one `[full run]` (51181488206, still going when this was pushed). **Model:** Opus · Medium was right.
+**Runs:** one `[full run]` (51181488206), green at the 5th attempt: every other job green at once; the job with `crashstart` was red four times (it closes Blender at 9 s, before the app has looked, on a slow runner – task 0832; 16 of 16 on the web machine), only that job was run again. **Model:** Opus · Medium was right.
 
 ---
 
