@@ -7749,6 +7749,30 @@
 "short": "Page hoist rope"
 },
 {
+"id": "web.lifting",
+"title": "Web 3D page: the lifting gear – slings, chains, shackles, spreaders and box loads go along and move with the crane",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-lifting",
+"tour": [
+"lifting_page"
+],
+"pccheck": [
+"web3d.lifting"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page lift gear"
+},
+{
 "id": "web.exploded_views",
 "title": "Web 3D page: the exploded views as sliders (Motions)",
 "family": "web",
@@ -8517,7 +8541,7 @@
 "video.multi_lift"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.616",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

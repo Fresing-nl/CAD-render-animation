@@ -581,10 +581,11 @@ def web_left_out(scene) -> list:
     out = []
     L = lifting.plan(scene)
     for it in L.multi_lifts:
-        load = L.loads.get(it.load)
-        if load is None or not it.master or not (len(it.holds) or uses_set(scene, it)):
+        if not it.master or not (len(it.holds) or any(r.start for r in it.cranes)):
             continue
-        if any(web3d._visible(ob) for ob in lifting.load_parts(load)):
+        load = L.loads.get(it.load)              # (a load renamed after the lift was made: its own spreaders tell)
+        if any(web3d._visible(ob) for ob in (lifting.load_parts(load) if load is not None else
+                                             [ob for ob in web_objects(scene) if ob.get(_tag()) == it.uid])):
             out.append(f"the slings and shackles of {it.name} (the app does not draw them for more than one crane)")
     return out
 

@@ -14120,6 +14120,12 @@
    ],
    "kind": "derived"
   },
+  "fr_crane_mat": {
+   "files": [
+    "blender/lifting.py"
+   ],
+   "kind": "derived"
+  },
   "fr_credit": {
    "files": [
     "blender/mesh_import.py"
@@ -14957,6 +14963,7 @@
     "blender/kinds.py",
     "blender/logic.py",
     "blender/merged.py",
+    "blender/ops_looks_words.py",
     "blender/ops_main.py",
     "blender/part_rows.py",
     "blender/paths.py",
@@ -15684,8 +15691,7 @@
    "files": [
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
-    "blender/vessel_motion.py",
-    "blender/web3d.py"
+    "blender/vessel_motion.py"
    ],
    "kind": "derived"
   },
@@ -16425,8 +16431,7 @@
   "fr_reeved": {
    "files": [
     "blender/lifting_rope.py",
-    "blender/tour_sets/lifting.py",
-    "blender/web3d.py"
+    "blender/tour_sets/lifting.py"
    ],
    "kind": "derived"
   },

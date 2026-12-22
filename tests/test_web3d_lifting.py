@@ -96,7 +96,7 @@ def lift(request, tmp_path_factory, step):
 def test_every_piece_is_on_the_page_once_with_its_name(lift):
     assert all(n is not None for n in lift["nodes"]), [o.name for o, n in zip(lift["gear"], lift["nodes"]) if n is None]
     assert len({o.name for o, _n in lift["job"]._nodes}) == len(lift["job"]._nodes)
-    names = [lift["doc"]["nodes"][n]["name"] for n in lift["nodes"]]
+    names = [lift["doc"]["nodes"][n]["extras"]["fr_card"] for n in lift["nodes"]]     # what a click says
     assert not [n for n in names if n.startswith("FR ")]
     kinds = {"points": ("Shackle", "Sling", "Master link"), "wraps": ("Wrap",),
              "wraps_spreader": ("Wrap", "Spreader", "Sling", "Master link"),
@@ -406,3 +406,101 @@ def test_the_travel_check_greys_a_library_look_on_the_gear(tmp_path):
         assert ob.material_slots[0].material == mat
     finally:
         del mat[LB.STAMP]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# what the independent tester found (task 0735): each of these failed before its fix
+
+def _worst(m, sc, obs, slider, places=(40.0, 60.0, 100.0)) -> float:
+    k = [x["name"] for x in m["st"]["lead"]["motions"]].index(slider)
+    nodes, worst = [node_of(m, o) for o in obs], 0.0
+    assert None not in nodes
+    for p in places:
+        L.set_slider(sc, slider, p)
+        got = lead.page_places(m["doc"], m["binary"], m["st"]["lead"], nodes, [(k, p)])
+        for o, n, M in zip(obs, nodes, got):
+            pts = mesh_of(m, n)[1]
+            worst = max(worst, float(np.linalg.norm(put(M, pts) - put(np.array(o.matrix_world), pts), axis=1).max()))
+    return worst
+
+
+def test_a_hidden_crane_still_carries_its_load(step, tmp_path):
+    """The load hangs on the hook by a constraint: with the crane hidden the hook's swing was baked into the luff's clip
+    and the load landed 0.42 m off."""
+    from fresing_render.blender import logic
+    sc, _ld, slider = L.wraps_spreader(step)
+    root = sc.fresing.lifting.cranes[0].root
+    for o in [root] + list(logic.descendants(root)):
+        logic.set_visible_flags(o, True)
+    T._update()
+    L.set_slider(sc, slider, 0.0)
+    m = export(sc, tmp_path)
+    beam = next(o for o in sc.objects if o.get("fr_name") == "BOX BEAM")
+    assert node_of(m, beam) is not None
+    obs = [beam] + [o for o in L.gear(sc) if o.name.startswith("FR wrap")]
+    assert _worst(m, sc, obs, slider) <= MM
+
+
+@pytest.mark.parametrize("who", ["crane", "load"])
+def test_gear_that_fades_in_is_in_the_film(who, step, tmp_path):
+    """Hidden at the frame the page is made, shown from 1 s on: the gear, the sheaves and the hoist rope come along."""
+    from fresing_render.blender import animation, web3d_rope
+    sc, _ld, _s = L.wraps_spreader(step)
+    target = sc.fresing.lifting.cranes[0].root if who == "crane" else next(
+        o for o in sc.objects if o.get("fr_name") == "BOX BEAM")
+    _film(sc, sc.fresing.lifting.cranes[0])
+    a = sc.fresing.animations[sc.fresing.animations_index]
+    b = a.blocks.add()
+    b.kind, b.start, b.duration, b.target_uid, b.target_name = "FADE_IN", 1.0, 0.5, target["fr_uid"], target.name
+    animation.bake(sc, a)
+    sc.frame_set(sc.frame_start)
+    gear = L.gear(sc)
+    hidden = [o for o in gear if not o.visible_get()]
+    assert hidden
+    m = export(sc, tmp_path, animation=True)
+    assert [o.name for o in gear if node_of(m, o) is None] == []
+    assert m["job"].result.get("ropes") == 1 and not m["job"].result.get("ropes_left")
+    sc.frame_set(sc.frame_start + 50)
+    assert all(o.visible_get() for o in hidden) and len(web3d_rope.ropes(sc)) == 1
+    main = next(i for i, x in enumerate(m["doc"]["animations"])
+                if i not in {j["clip"] for j in m["st"]["lead"]["joints"]})
+    nodes = [node_of(m, o) for o in hidden]
+    for n in nodes:                                   # (hidden now = scale 0 in the file; the clip's scale is 1 then)
+        m["doc"]["nodes"][n]["scale"] = [1.0, 1.0, 1.0]
+    for o, n, M in zip(hidden, nodes, lead.clip_places(m["doc"], m["binary"], main, nodes, 2.0)):
+        pts = mesh_of(m, n)[1]
+        assert np.linalg.norm(put(M, pts) - put(np.array(o.matrix_world), pts), axis=1).max() <= MM, o.name
+
+
+def test_gear_with_a_modifier_of_the_users_own_still_rides(step, tmp_path):
+    sc, _ld, slider = L.wraps(step)
+    sh = next(o for o in sc.objects if o.name.startswith("FR head sheaves"))
+    sl = next(o for o in L.gear(sc) if o.name.startswith("FR wrap"))
+    part = next(o for o in sc.objects if o.get("fr_name") == "PIPE")
+    for o, kind in ((sh, "BEVEL"), (sl, "SOLIDIFY"), (part, "BEVEL")):
+        o.modifiers.new("Mine", kind)
+    T._update()
+    m = export(sc, tmp_path)
+    assert _worst(m, sc, [sh, sl, part], slider) <= MM
+
+
+def test_an_export_that_stops_leaves_no_copies(step, tmp_path, monkeypatch):
+    from fresing_render.blender import web3d, web3d_drawn
+    sc, _ld, _s = L.wraps(step)
+    before = len(bpy.data.meshes)
+
+    def stop(*_a, **_k):
+        raise RuntimeError("stop")
+    monkeypatch.setattr(web3d_drawn, "is_drawn", stop)
+    with pytest.raises(RuntimeError):
+        web3d.Job(sc, str(tmp_path / "x.glb"), size=128, animation=False, light="LIVE").run()
+    assert len(bpy.data.meshes) == before
+
+
+def test_a_renamed_load_still_has_its_line(step):
+    from fresing_render.blender import lifting_multi_sets as MS
+    sc, ld, _s = L.two_cranes(step)
+    said = MS.web_left_out(sc)
+    assert len(said) == 1
+    ld.name = "Other load"
+    assert MS.web_left_out(sc) == said

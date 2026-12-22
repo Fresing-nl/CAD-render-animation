@@ -1075,6 +1075,10 @@ fresing_render/            the Blender extension (Python package)
                            is a COPY of a Cycles scene (switching an engine froze the real app); ops_web3d.py (Export…,
                            progress, Cancel), ui_web3d.py (5 Scene & Render > Web 3D model); viewer: fresing_render/web/
                            (model-viewer 4.4.0, Apache-2.0); site: "Turn it yourself" -> model/index.html.
+                           **The app's own objects on the page (task 0735):** a module says ``WEB_PARTS = web_objects`` (``fn(scene)``
+                           -> its mesh objects; hidden ones are dropped by ``web3d.objects``) and, for what cannot go along,
+                           ``WEB_LEFT = web_left_out`` (-> texts for the line under Export…) – found by name, no list to edit;
+                           a mesh with two levels of detail (``fr_lod``) goes along as one level (``web3d_drawn.one_level``)
                            web3d_film.py (task 0252): the **Film** – the built Animation camera read in `Job._motion`'s
                            pass through the frames (place, turn, fov from `calc_matrix_camera`), the video's cuts, and
                            with the export's tick boxes its captions, labels (point in its part's glTF node) and title /

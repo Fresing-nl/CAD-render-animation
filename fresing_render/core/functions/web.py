@@ -55,7 +55,7 @@ fn(id="web.multi_lift", order=2115, short="Web 3D lift", title="Web 3D page: a m
 fn(id="web.hoist_rope", order=2117, short="Page hoist rope", title="Web 3D page: a crane's hoist rope in its falls – it follows the sliders, the animation and the Film",
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-hoist-rope", tour=("multi_lift_page",),
    pccheck=("web3d.multi_lift",), since="0.2.611")      # task 0613c
-fn(id="web.lifting", order=2118, short="Page lifting gear", title="Web 3D page: the lifting gear – slings, chains, shackles, spreaders and box loads go along and move with the crane",
+fn(id="web.lifting", order=2118, short="Page lift gear", title="Web 3D page: the lifting gear – slings, chains, shackles, spreaders and box loads go along and move with the crane",
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-lifting", tour=("lifting_page",),
    pccheck=("web3d.lifting",), since="next")      # task 0735
 fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",

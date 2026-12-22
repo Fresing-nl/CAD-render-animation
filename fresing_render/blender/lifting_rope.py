@@ -463,7 +463,8 @@ def check(scene, crane, travel: float = 1.0) -> str:
 def web_objects(scene) -> list:
     """Task 0613a / 0735, for the web 3D page (``web3d.hooks``): the sheaves and the drum with its rope. The rope between
     them hangs on hook modifiers: ``web3d_rope`` draws it."""
-    return [ob for ob in scene.objects if ob.get(TAG) and ob.type == "MESH" and not ob.modifiers]
+    return [ob for ob in scene.objects if ob.get(TAG) and ob.type == "MESH"
+            and not any(m.type == "HOOK" for m in ob.modifiers)]
 
 
 WEB_PARTS = web_objects

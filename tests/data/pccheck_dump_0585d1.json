@@ -2458,6 +2458,22 @@
    "code": "c9112e6b41bf16a7"
   },
   {
+   "id": "web3d.lifting",
+   "title": "Web 3D model: the lifting gear on the page – slings round a beam, the spreader, its legs, the link",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0735: the box beam of test_wrap.step on two web slings under the built-in spreader beam SB-10, hung on an AT-40 (the set-up of lifting.wrap_spreader), saved as a web 3D model: all six pieces between hook and beam are on the page, at 0 / 25 / 50 / 75 / 100 % of the slider 'Swing the beam' within 1 mm of the app; opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_lifting",
+   "code": "2d8880f2ab456c4f"
+  },
+  {
    "id": "web3d.explode",
    "title": "Web 3D model: exploded views as sliders",
    "since": "0.2.420",
@@ -3175,7 +3191,7 @@
   {
    "id": "video.multi_lift",
    "title": "Each crane's share over a video of a multi-crane lift",
-   "since": "next",
+   "since": "0.2.616",
    "modes": [
     "full"
    ],
@@ -6648,6 +6664,7 @@
   "web3d_export",
   "web3d_film",
   "web3d_lead_motions",
+  "web3d_lifting",
   "web3d_milling",
   "web3d_moving",
   "web3d_multi_lift",
@@ -6814,6 +6831,7 @@
    "outputs.customer",
    "web3d.lead_motions",
    "web3d.multi_lift",
+   "web3d.lifting",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -7297,6 +7315,7 @@
     "outputs.customer",
     "web3d.lead_motions",
     "web3d.multi_lift",
+    "web3d.lifting",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -7603,6 +7622,7 @@
     "tour.lifting_wrap",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
+    "tour.lifting_page",
     "tour.multi_lift_film",
     "tour.lifting_multi_window",
     "tour.lifting_own_gear",
@@ -7879,6 +7899,7 @@
    "outputs.customer",
    "web3d.lead_motions",
    "web3d.multi_lift",
+   "web3d.lifting",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",

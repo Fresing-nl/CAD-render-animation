@@ -208,13 +208,10 @@ def hooks(line: str) -> list:
 
 
 def shown_name(ob) -> str:
-    """The name the page shows for ``ob``: the part's own, an app-made object's without its "FR " ("Sling Pump skid
-    A", task 0735)."""
-    name = str(ob.get(build.PROP_NAME) or "")
-    if name:
-        return name
-    name = ob.name[3:] if ob.name.startswith("FR ") and len(ob.name) > 3 else ob.name
-    return name[:1].upper() + name[1:]
+    """The name a click on the page shows for ``ob``: the part's own, an app-made object's without its "FR " ("Sling
+    Pump skid A", task 0735). The file's node names stay the objects' own."""
+    name = str(ob.get(build.PROP_NAME) or ob.name)
+    return name[3:4].upper() + name[4:] if name.startswith("FR ") and len(name) > 3 else name
 
 
 def objects(scene) -> tuple[list, list]:
@@ -279,21 +276,25 @@ def appearing(scene, shown: list) -> list:
     lost its tools."""
     from . import gcode
     have = {ob.name for ob in shown}
+    gear = {ob.name for fn in hooks("WEB_PARTS") for ob in fn(scene)}      # task 0735: a crane's slings fade in with it
     names = set(scene.view_layers[0].objects.keys()) if scene.view_layers else set()
     out = []
     for ob in scene.objects:
         if ob.name in have or ob.type != "MESH" or ob.data is None or not len(ob.data.polygons):
             continue
-        if not (ob.get(build.PROP_KIND) == "part" or ob.get(gcode.TAG) == "tool"):
+        if not (ob.get(build.PROP_KIND) == "part" or ob.get(gcode.TAG) == "tool" or ob.name in gear):
             continue
-        if ob.name not in names or ob.hide_get():
-            continue
-        fc = visibility_curve(ob)
-        if fc is None:
-            continue
-        if any(shown_at(fc, f) for f in range(scene.frame_start, scene.frame_end + 1)):
+        if ob.name in names and appears(scene, ob):
             out.append(ob)
     return out
+
+
+def appears(scene, ob) -> bool:
+    """Is ``ob``, hidden now, shown at some frame of the built animation?"""
+    if ob.hide_get():
+        return False
+    fc = visibility_curve(ob)
+    return fc is not None and any(shown_at(fc, f) for f in range(scene.frame_start, scene.frame_end + 1))
 
 
 def can_export(scene) -> str:
@@ -1493,7 +1494,7 @@ class Job:
     def _name(self, ob, k: int, what: str = "Part") -> str:
         if self.hide_names:
             return f"{what} {k}"
-        return shown_name(ob)
+        return str(ob.get(build.PROP_NAME) or ob.name)
 
     def _card(self, ob, labels: dict) -> str:
         """Task 0135: what the page's card says about a clicked part – its label's text (task 0025: the owner's own

@@ -77,6 +77,31 @@ def has_levels(ob) -> bool:
     return lod is not None and lod.domain == "FACE"
 
 
+# modifiers that only shape an object's own mesh: what they draw is as stiff as the mesh itself
+OWN_SHAPE = ("BEVEL", "SOLIDIFY", "SUBSURF", "WEIGHTED_NORMAL", "TRIANGULATE", "EDGE_SPLIT", "DECIMATE", "WELD")
+
+
+def is_stiff(ob) -> bool:
+    """Task 0735: a bevel or a thickness the user put on a shackle or a part: it rides like any part, so the sliders
+    and the exploded views move it (before, it stood still there). A keyed or driven modifier is no such thing."""
+    from . import props_scale as PS
+    on = [m for m in ob.modifiers if m.show_render]
+    if ob.type != "MESH" or not any(m.type in OWN_SHAPE for m in on) or not all(
+            m.type in OWN_SHAPE or m.name == PS.MODIFIER for m in on):
+        return False
+    ad = ob.animation_data
+    if ad is None:
+        return True
+    if any(d.data_path.startswith("modifiers") for d in ad.drivers):
+        return False
+    try:
+        from bpy_extras import anim_utils
+        bag = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot) if ad.action else None
+    except Exception:  # noqa: BLE001 - an action without a slot moves nothing
+        bag = None
+    return bag is None or not any(fc.data_path.startswith("modifiers") for fc in bag.fcurves)
+
+
 def _lods(me) -> np.ndarray:
     from . import props_scale as PS
     v = np.empty(len(me.polygons), np.int32)
@@ -222,9 +247,17 @@ class Drawn:
         self.scene = scene
         self.items: dict = {}
         self.copies: list = []
-        self.levels: dict = {}              # task 0735: name -> the copy with one level of detail
+        self.levels: dict = {}              # task 0735: name -> the stiff copy drawn (one level of detail; a bevel)
         self.notes: list = []
         self.fixes: dict = {}               # task 0189: name -> fn(ob, local points (m, 3), dg) -> points (TUBE)
+        try:
+            self._make(obs, animated)
+        except BaseException:
+            self.close()                    # its mesh copies never stay in the project
+            raise
+
+    def _make(self, obs: list, animated: bool) -> None:
+        scene = self.scene
         dg = bpy.context.evaluated_depsgraph_get()
         later = []
         two = [ob for ob in obs if has_levels(ob)]
@@ -241,6 +274,11 @@ class Drawn:
                 shown = bool(ob.visible_get())
             except RuntimeError:
                 shown = False
+            if shown and is_stiff(ob):
+                me = self._copy(ob, dg)
+                if len(me.polygons):
+                    self.levels[ob.name] = me
+                    continue
             if not shown:
                 later.append(ob)               # shown later by the animation: sorted at a frame it is shown
                 continue
