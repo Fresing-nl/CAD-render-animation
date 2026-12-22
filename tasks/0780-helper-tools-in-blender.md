@@ -85,7 +85,7 @@ section with a picture. No lesson step: without a helper there is nothing for th
 **Measured** (4-core web machine, no graphics card): a card for a limit, tried on the crane and checked: 0.19 s. Not measured
 on a large model.
 
-**Runs:** one full run, green the first time (14.8 min, 169 jobs). **Model · effort:** Opus · Medium, right for this task. No subagents.
+**Runs:** one full run, green the first time (14.8 min, 169 jobs); then one more run after merging `main`, because task 0822 had added a line at the same place in `tests/test_undo_rule.py` (both lines kept). **Model · effort:** Opus · Medium, right for this task. No subagents.
 
 **Open, for 0781**
 - The door is `helper.session(scene, run, ai_level)` + `helper.call(session, tool, args)`, on Blender's main thread only. The AI

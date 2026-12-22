@@ -67,6 +67,11 @@ NOT_FOLLOWED = {
 EXCEPTIONS: dict[str, str] = {
     "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
                            "Ctrl+Z takes them back one by one (task 0780)",
+    "presence":
+        "Task 0822: saves a finished picture whose timer did not come; the scene that puts the logo on it is made and "
+        "removed before it ends, nothing of the model changes",
+    "save_picture":
+        "It writes a rendered picture to a file; the scene that puts the logo on it is removed before it ends",
     "ws_environment_save":
         "It writes a file into the asset library; the copies it makes in the project are removed before it ends",
     "blender_all":

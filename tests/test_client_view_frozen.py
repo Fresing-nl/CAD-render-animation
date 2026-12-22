@@ -64,7 +64,7 @@ FROZEN_ALLOWED = [
     # task 0779: the review's list and card – looking and a test move that puts the model back; no try, no mark
     "fresing.review_close", "fresing.review_go", "fresing.review_hover", "fresing.review_key", "fresing.review_move",
     "fresing.review_press",
-    "fresing.save",
+    "fresing.save", "fresing.save_picture",
     "fresing.screen_pause_all",    # task 0579f: one Pause / Play of all screens
     "fresing.screen_pick", "fresing.screen_view", "fresing.screens_window",    # task 0579b2: the Screens window (View only)
     "fresing.self_test", "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
