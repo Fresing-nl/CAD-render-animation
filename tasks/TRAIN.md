@@ -13,12 +13,6 @@ task 0811 · claude/gifted-franklin-x544s4 · c738387b118b568e7a3e4c73c13fb7c0cb
 task 0810 · claude/magical-maxwell-gj44kd · e921fa27d72cc3d864a89864434c0eb041a462e8 · run 51015354347 · queued 22 Dec 10:08
 task 0807a · claude/festive-clarke-c9tpg6 · 802deacc986b070701a77963b63621e5a3401241 · run 51014305978 · queued 22 Dec 10:11
 
-## On the train
-
-train 0.2.627 · train/0.2.627 · 626e188d4413aa943614219df477b742e1324fc0 · tasks 0657d, 0809 · started 22 Dec 11:41
-task 0657d · claude/funny-fermat-mn0hgy · c942d88d413beed47eede4b1f93db66a3b7cf9bb · run 51008771012 · queued 22 Dec 09:33
-task 0809 · claude/dazzling-euler-4qo9aq · 3bdd237909b2fdf1f0cff8e58a26a9e15371e767 · run 51011053906 · queued 22 Dec 09:50
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -35,3 +29,4 @@ task 0809 · claude/dazzling-euler-4qo9aq · 3bdd237909b2fdf1f0cff8e58a26a9e1537
 - 22 Dec 10:31 train 0.2.626 red in run 51018481613 (no test named in the logs), no single task named: the next train takes at most 2
 - 22 Dec 10:47 train 0.2.626 landed on main: tasks 0630b, 0812 (22d514a)
 - 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
+- 22 Dec 11:55 train 0.2.627 landed on main: tasks 0657d, 0809 (6c904b6)
