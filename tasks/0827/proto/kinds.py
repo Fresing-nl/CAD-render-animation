@@ -215,7 +215,7 @@ class Pipe:
 
     @staticmethod
     def fit(s, dia):
-        dn = min(PIPE, key=lambda k: min(abs(PIPE[k][0] - dia), abs(PIPE[k][1] - dia)))
+        dn = min(PIPE, key=lambda k: min(abs(PIPE[k][0] - dia), abs(PIPE[k][0] - 2 * WALL[k] - dia)))
         return Pipe.read(f"DN {dn}", s)[0]
 
     @staticmethod

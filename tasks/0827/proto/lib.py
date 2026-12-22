@@ -17,7 +17,7 @@ from kinds import KINDS, LOOKS  # noqa: E402
 
 
 def _pkg():
-    n = next((m for m in sys.modules if m.endswith("fresing_render") and hasattr(sys.modules[m], "register")), "fresing_render")
+    n = next((m for m in sys.modules if m.endswith("fresing_render") and not m.startswith("bl_app") and hasattr(sys.modules[m], "register")), "fresing_render")
     return n
 
 
