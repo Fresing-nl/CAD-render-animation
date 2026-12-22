@@ -1,0 +1,12 @@
+  put on : [['A: the hole (40 mm) is 11 mm larger than the pin (29 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn'], ['A: the plate (20 mm) fills 44% of the jaw (46 mm) – spacers or cheek plates keep the shackle in line.', 'warn'], ['B: the hole (40 mm) is 11 mm larger than the pin (29 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn'], ['B: the plate (20 mm) fills 44% of the jaw (46 mm) – spacers or cheek plates keep the shackle in line.', 'warn']] rating 7000
+== box 3.0 t, two 5 t slings, contingency 1.0
+  window : Rating 7.00 t · load 3 t · limited by the 2 round slings | state ok | ['round_sling 43% ok', 'shackle 25% ok', 'round_sling 43% ok', 'shackle 25% ok']
+  list   : Rating 7.00 t · load 3 t · limited by the 2 round slings | [['Round sling (weakest)', '5 t', '43 %'], ['Bow shackle', '8.5 t', '25 %']]
+  plan   : C2 Sling legs, 2-leg ok 43% [('Sling leg A WLL', 'ok', '43%'), ('Sling leg B WLL', 'ok', '43%')]
+  plan   : C4 Shackle A WLL ok 25% []
+  plan   : C4 Shackle B WLL ok 25% []
+before      : Rating 7.00 t · load 3 t · limited by the 2 round slings ('CHECKMARK', False)
+mass 12 t   : Rating 7.00 t · load 3 t · limited by the 2 round slings ('CHECKMARK', False) | words: [('A: the hole (40 mm) is 11 mm larger than the pin (29 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn')]
+sheet's list: Rating 7.00 t · load 12 t · limited by the 2 round slings
+set_load    : Rating 7.00 t · load 3 t · limited by the 2 round slings ('CHECKMARK', False)
+worked again: Rating 7.00 t · load 12 t · limited by the 2 round slings ('ERROR', True)
