@@ -33,15 +33,16 @@ GLOW = "fr_lamp_glow"               # on a glow object
 LIGHT = "fr_lamp_light"             # on a real light: the numbers of its lamps
 BEAM = "fr_lamp_beam"               # on a beam in the air
 STATE = "fr_lamp_state"             # on a vehicle's root: the state picked last
+AIR = "fr_lamp_air"                 # Cycles' extra pass with the light of glows and beams (``after_weather``)
 SCENE = "fr_lamps_here"             # on a scene with lamps
 HELPER_KIND = "cnc"                 # fr_kind: not a part of the CAD tree (logic.Tree leaves it out)
 COLLECTION = "FR Lamps"
 VERSION = 1                         # raise when a material here changes: an older project's lamps are drawn anew
 WATT = 0.03                         # a real light's power per candela of its beam (tried at night beside the floodlights)
 HALO = 0.0021                       # the glow's radius per metre of distance (about 6 pixels in a 1920 picture)
+BEAM_LIGHT = 0.12                   # how strongly a beam shows in the air
 BEAM_LONG = 26.0                    # m: how far a beam shows in the air
 TRANSPARENT_STEPS = 48              # Cycles: glass and glow behind each other (8, its own number, turns black)
-ORDER = ("low", "high", "drl", "pos")
 
 
 # ---------------------------------------------------------------------------
@@ -374,14 +375,23 @@ def _sight(b: _N):
     return q, b.v("NORMALIZE", tr.outputs[0]), geo
 
 
-def _light_in_air(b: _N, tint, strength, geo):
-    """Transparent plus light, on the side that faces the viewer, for the camera's rays only."""
+def _light_in_air(b: _N, tint, strength, geo, inside=0.0):
+    """Transparent plus light for the camera's rays only, once: on the side that faces the viewer, or on the far side
+    when the viewer stands ``inside``."""
     lp = b.new("ShaderNodeLightPath")
-    s = b.m("MULTIPLY", strength, b.m("MULTIPLY", b.m("SUBTRACT", 1.0, geo.outputs["Backfacing"]),
-                                      lp.outputs["Is Camera Ray"]))
+    side = b.m("MAXIMUM", b.m("SUBTRACT", 1.0, geo.outputs["Backfacing"]), inside)
+    s = b.m("MULTIPLY", strength, b.m("MULTIPLY", side, lp.outputs["Is Camera Ray"]))
     em = b.new("ShaderNodeEmission")
     b.put(em.inputs["Color"], tint)
     b.put(em.inputs["Strength"], s)
+    # the same light once more as a pass of its own, for the fog (``after_weather``), less what the way to it takes
+    per_km = b.m("ADD", b.m("MAXIMUM", b.m("SUBTRACT", b.attr("VIEW_LAYER", _wx("fog")), weather_core.CLEAR_FOG), 0.0),
+                 b.m("MULTIPLY", b.attr("VIEW_LAYER", _wx("mist")), 0.7))
+    way = b.m("EXPONENT", b.m("MULTIPLY", b.m("MULTIPLY", per_km, -0.001),
+                              b.new("ShaderNodeCameraData").outputs["View Distance"]))
+    av = b.new("ShaderNodeOutputAOV")
+    av.aov_name = AIR
+    b.put(av.inputs["Color"], b.v("SCALE", tint, scale=b.m("MULTIPLY", s, way)))
     t = b.new("ShaderNodeBsdfTransparent")
     add = b.new("ShaderNodeAddShader")
     b.nt.links.new(em.outputs[0], add.inputs[0])
@@ -411,31 +421,57 @@ def _glow(b: _N, k, tint, on, dim):
     return _light_in_air(b, tint, s, geo)
 
 
+def _beam_half(k) -> float:
+    """Half the angle of a beam in the air: rounder than the light on the road."""
+    return min(k.beam.half_h * 1.6 + 5.0, 32.0)
+
+
 def _beam(b: _N, k, tint, lit):
-    """Light scattered on its way by fog, mist or rain: worked out where the line of sight passes the beam's axis."""
+    """Light scattered on its way by fog, mist or rain, added up along the line of sight. A point of that line at the
+    angle ``a`` seen from the lamp (0 where the line passes it nearest, at the distance ``d``) gets light / r2, and dr =
+    r2 / d da: the sum is the integral of the beam's profile over the angle, divided by d. The profile is a bell curve
+    of the angle to the beam's axis, so the integral is an error function: exact, no steps, no noise."""
     q, to, geo = _sight(b)
     aim = b.attr("GEOMETRY", "fr_lamp_d", "Vector")
-    along = b.v("DOT_PRODUCT", to, aim)
-    side = b.m("MAXIMUM", b.m("SUBTRACT", 1.0, b.m("MULTIPLY", along, along)), 0.05)
-    qa, qt = b.v("DOT_PRODUCT", q, aim), b.v("DOT_PRODUCT", q, to)
-    # the nearest point of the axis to the line of sight: s metres along the beam, miss metres beside it
-    s = b.m("DIVIDE", b.m("SUBTRACT", qa, b.m("MULTIPLY", along, qt)), side)
-    t = b.m("SUBTRACT", b.m("MULTIPLY", s, along), qt)
-    p = b.v("ADD", q, b.v("SCALE", to, scale=t))
-    miss = b.v("LENGTH", b.v("SUBTRACT", p, b.v("SCALE", aim, scale=s)))
-    s0 = b.m("MAXIMUM", s, 0.25)
-    wide = math.tan(math.radians(min(k.beam.half_h * 1.4, 32.0)))
-    x = b.m("DIVIDE", miss, b.m("ADD", b.m("MULTIPLY", s0, wide), 0.05))
-    inside = b.m("EXPONENT", b.m("MULTIPLY", b.m("MULTIPLY", x, x), -2.2))
-    fade = b.m("MULTIPLY", b.step(s, 0.0, 0.3), b.m("SUBTRACT", 1.0, b.step(s, 0.35 * BEAM_LONG, 0.95 * BEAM_LONG)))
+    far = b.new("ShaderNodeCameraData").outputs["View Distance"]
+    eye = b.v("ADD", q, b.v("SCALE", to, scale=far))             # the viewer, from the lamp
+    tc = b.v("DOT_PRODUCT", eye, to)                              # metres to the nearest point (looking along -to)
+    near = b.v("SUBTRACT", eye, b.v("SCALE", to, scale=tc))
+    d = b.m("MAXIMUM", b.v("LENGTH", near), 0.001)
+    cx = b.m("DIVIDE", b.v("DOT_PRODUCT", near, aim), d)          # the beam's axis in the plane of lamp and line
+    sx = b.m("MULTIPLY", b.v("DOT_PRODUCT", to, aim), -1.0)
+    a0 = b.m("ARCTAN2", sx, cx)
+    r = b.m("SQRT", b.m("ADD", b.m("MULTIPLY", cx, cx), b.m("MULTIPLY", sx, sx)))
+    off = b.m("ARCCOSINE", b.m("MINIMUM", r, 1.0))                # how far the axis leans out of that plane
+    w = 0.62 * math.radians(_beam_half(k))
+    start = b.m("ARCTANGENT", b.m("DIVIDE", b.m("MULTIPLY", tc, -1.0), d))
+
+    def erf(x):
+        return b.m("TANH", b.m("MULTIPLY", x, 1.2 / w))
+    end = math.pi / 2.0
+    if k.group == "road":                                         # a road lamp's light ends on the road (z = 0)
+        ez, tz = b.split(b.v("ADD", eye, b.attr("GEOMETRY", "fr_lamp_o", "Vector")))[2], b.split(to)[2]
+        down = b.m("SUBTRACT", b.m("DIVIDE", ez, b.m("MAXIMUM", tz, 1.0e-4)), tc)
+        end = b.m("ARCTANGENT", b.m("DIVIDE", down, d))
+    part = b.m("SUBTRACT", erf(b.m("SUBTRACT", end, a0)), erf(b.m("SUBTRACT", start, a0)))
+    bell = b.m("EXPONENT", b.m("MULTIPLY", b.m("POWER", b.m("DIVIDE", off, w), 2.0), -1.0))
+    v = b.m("DIVIDE", b.m("MULTIPLY", part, bell), b.m("ADD", d, 0.35))
+    ahead = b.v("DOT_PRODUCT", eye, aim)
+    beside = b.v("LENGTH", b.v("SUBTRACT", eye, b.v("SCALE", aim, scale=ahead)))
+    in_it = b.m("MULTIPLY", b.m("LESS_THAN", beside, b.m("MULTIPLY", ahead, 1.485 * math.tan(math.radians(_beam_half(k))))),
+                b.m("LESS_THAN", ahead, BEAM_LONG))
+    # it ends before the cone does
+    enter = b.m("MAXIMUM", start, b.m("SUBTRACT", a0, w))
+    away = b.m("DIVIDE", d, b.m("MAXIMUM", b.m("COSINE", enter), 0.01))
+    v = b.m("MULTIPLY", v, b.m("SUBTRACT", 1.0, b.step(away, 0.2 * BEAM_LONG, 0.85 * BEAM_LONG)), clamp=False)
+    v = b.m("MAXIMUM", v, 0.0)
     air = b.m("ADD", b.m("MULTIPLY", b.m("MAXIMUM", b.m("SUBTRACT", b.attr("VIEW_LAYER", _wx("fog")), 0.45), 0.0), 0.10),
               b.m("ADD", b.m("MULTIPLY", b.attr("VIEW_LAYER", _wx("mist")), 0.045),
                   b.m("MULTIPLY", b.attr("VIEW_LAYER", _wx("rain")), 0.22)), clamp=True)
     dim = b.m("POWER", 2.0, b.m("MULTIPLY", b.attr("VIEW_LAYER", _wx("exposure")), -1.0))
     dark = b.m("ADD", 0.06, b.m("MULTIPLY", b.attr("VIEW_LAYER", _wx("night")), 0.94))
-    v = b.m("MULTIPLY", b.m("MULTIPLY", inside, fade), b.m("DIVIDE", 1.0, b.m("ADD", s0, 0.6)))
     v = b.m("MULTIPLY", b.m("MULTIPLY", v, air), b.m("MULTIPLY", b.m("MULTIPLY", lit, dim), dark))
-    return _light_in_air(b, tint, b.m("MULTIPLY", v, 0.5 * k.bright), geo)
+    return _light_in_air(b, tint, b.m("MULTIPLY", v, BEAM_LIGHT * k.bright), geo, in_it)
 
 
 # ---------------------------------------------------------------------------
@@ -645,6 +681,43 @@ def _steps(scene) -> None:
         render._set(c, "transparent_max_bounces", TRANSPARENT_STEPS)
 
 
+def after_weather(scene) -> None:
+    """The weather's fog is laid over the finished picture by how far away the surface behind each pixel is – it would
+    take a beam out where a far hill is behind it. The light of glows and beams comes as a pass of its own (Cycles)
+    and is put back there. ``weather.after_world`` and ``refresh`` call this; without fog there is nothing to do."""
+    from . import weather_sky
+    ng = getattr(scene, "compositing_node_group", None)
+    if not scene.get(SCENE) or ng is None or ng.name != weather_sky.FOG_GROUP or not scene.view_layers:
+        return
+    vl = scene.view_layers[0]
+    if AIR not in {a.name for a in vl.aovs}:
+        a = vl.aovs.add()
+        a.name, a.type = AIR, "COLOR"
+    if ng.nodes.get(AIR) is not None:
+        return
+    layers = next((n for n in ng.nodes if n.bl_idname == "CompositorNodeRLayers"), None)
+    mix = next((n for n in ng.nodes if n.bl_idname == "ShaderNodeMix" and n.data_type == "RGBA"), None)
+    light = layers.outputs.get(AIR) if layers is not None else None
+    if mix is None or light is None:
+        return
+    keep = next(s for s in mix.inputs if s.name == "Factor" and s.enabled and s.type == "VALUE")
+    done = next(s for s in mix.outputs if s.type == "RGBA")
+    to = [k.to_socket for k in done.links]
+    gone = ng.nodes.new("ShaderNodeMath")
+    gone.operation, gone.location = "SUBTRACT", (300, -250)
+    gone.inputs[0].default_value = 1.0
+    ng.links.new(keep.links[0].from_socket, gone.inputs[1])
+    add = ng.nodes.new("ShaderNodeMix")
+    add.name, add.data_type, add.blend_type, add.location = AIR, "RGBA", "ADD", (380, -60)
+    add.clamp_factor, add.clamp_result = True, False
+    ins = {s.name: s for s in add.inputs if s.enabled}
+    ng.links.new(gone.outputs[0], ins["Factor"])
+    ng.links.new(done, ins["A"])
+    ng.links.new(light, ins["B"])
+    for s in to:
+        ng.links.new(next(o for o in add.outputs if o.type == "RGBA"), s)
+
+
 # ---------------------------------------------------------------------------
 # states
 # ---------------------------------------------------------------------------
@@ -715,8 +788,11 @@ def set_lamp(root, name: str, on: bool | None) -> int:
             z |= numbers
         o[core.HAND_ON], o[core.HAND_OFF] = core.masks(a), core.masks(z)
         o.update_tag()
-        for lob in _lights_of(o):
-            _drive(lob, o)
+        for c in list(o.children):
+            if LIGHT in c:
+                _drive(c, o)
+            elif BEAM in c:
+                _follow(c, o)
     return hits
 
 
@@ -726,10 +802,6 @@ def set_lamp(root, name: str, on: bool | None) -> int:
 
 def setting(scene) -> str:
     return str(getattr(scene.fresing, "lamp_lights", "NORMAL"))
-
-
-def _lights_of(ob) -> list:
-    return [o for o in ob.children if LIGHT in o]
 
 
 def _scene_carriers(scene) -> list:
@@ -767,6 +839,7 @@ def refresh(scene) -> int:
         for r, lamps in reals:
             n += 1
             _light(scene, col, ob, r, lamps)
+    after_weather(scene)
     return n
 
 
@@ -808,7 +881,7 @@ def _light(scene, col, ob, r, lamps) -> None:
     col.objects.link(lob)
     _drive(lob, ob)
     if r.cone and k.beam.candela >= 3000.0:
-        _cone(scene, col, ob, r, lamps, lob)
+        _cone(scene, col, ob, r, lamps)
 
 
 def _scene_of(ob):
@@ -874,30 +947,78 @@ def _drive(lob, ob) -> None:
     _expr(lob.data.driver_add("energy"), expr, scene, ob, fn)
 
 
-def _cone(scene, col, ob, r, lamps, lob) -> None:
-    """The beam in the air before a real light (one side of a pyramid is enough: the material does the rest)."""
+def _cone(scene, col, ob, r, lamps) -> None:
+    """The beams in the air before a real light, one for each of its lamps (a plain cone: the material does the rest)."""
+    from dataclasses import replace
     k = core.KINDS[r.kind]
     name = f"FR lamp beam {k.id} {r.function} {ob.data.name} {r.lamps[0]}"
     me = bpy.data.meshes.get(name)
-    if me is None or me.get("fr_v") != VERSION:
-        X, Y, Z = (Vector(v) for v in core.frame(r.aim))
-        t = math.radians(k.beam.tilt * (1.0 if k.blink != "BEACON" else 0.0))
-        d, up = X * math.cos(t) + Z * math.sin(t), Z * math.cos(t) - X * math.sin(t)
-        wide = BEAM_LONG * math.tan(math.radians(min(k.beam.half_h * 1.4, 32.0))) * 1.5 + 0.2
-        at = Vector(r.at)
-        n = 8
-        pts = [at - d * 0.02] + [at + d * BEAM_LONG + (Y * math.cos(2 * math.pi * i / n) +
-                                                      up * math.sin(2 * math.pi * i / n)) * wide for i in range(n)]
-        faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+    if me is None or me.get("fr_v") != VERSION or list(me.get(LIGHT, ())) != list(r.lamps):
+        t, n = math.radians(k.beam.tilt), 16
+        wide = BEAM_LONG * math.tan(math.radians(_beam_half(k))) * 1.5
+        pts, faces, rows = [], [], []        # (16 sides: "inside" in ``_beam`` is a round cone)
+        for i in r.lamps:
+            p = lamps[i]
+            X, Y, Z = (Vector(v) for v in core.frame(p.aim))
+            d, up, at, o = X * math.cos(t) + Z * math.sin(t), Z * math.cos(t) - X * math.sin(t), Vector(p.at), len(pts)
+            pts += [at - d * 0.02] + [at + d * BEAM_LONG + (Y * math.cos(2 * math.pi * j / n) +
+                                                            up * math.sin(2 * math.pi * j / n)) * wide for j in range(n)]
+            faces += [(o + 1 + (j + 1) % n, o + 1 + j, o) for j in range(n)] + [tuple(range(o + 1, o + 1 + n))]
+            rows += [(replace(p, aim=tuple(d)), i)] * (n + 1)
+        if me is not None and me.users == 0:
+            bpy.data.meshes.remove(me)
+        if k.group == "road":
+            pts, faces, rows = _above_road(pts, faces, rows)
         me = bpy.data.meshes.new(name)
-        me.from_pydata(pts, [], [f[::-1] for f in faces])
+        me.from_pydata(pts, [], faces)
         me.materials.append(material(k.id, "beam", r.function, r.colour))
-        lamp = lamps[r.lamps[0]]
-        from dataclasses import replace
-        _write(me, [(replace(lamp, at=tuple(at), aim=tuple(d)), r.lamps[0])] * n)
-        me["fr_v"] = VERSION
+        _write(me, rows)
+        me["fr_v"], me[LIGHT] = VERSION, list(r.lamps)
     c = bpy.data.objects.new(name, me)
-    c[BEAM] = 1
+    c[BEAM] = r.function
     _helper(c, ob)
     _rays(c)
     col.objects.link(c)
+    _follow(c, ob)
+
+
+def _above_road(pts, faces, rows, z: float = 0.05) -> tuple:
+    """The cones cut off just above the road, or the road would hide their lower side from a viewer who stands in one."""
+    import bmesh
+    out, n = ([], [], []), 17
+    for a in range(0, len(faces), n):
+        bm = bmesh.new()
+        ids = sorted({i for f in faces[a:a + n] for i in f})
+        vs = {i: bm.verts.new(pts[i]) for i in ids}
+        for f in faces[a:a + n]:
+            bm.faces.new([vs[i] for i in f])
+        if pts[ids[0]][2] > z:
+            geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            cut = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, z), plane_no=(0, 0, 1), clear_inner=True)
+            edges = [e for e in cut["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+            if edges:
+                bmesh.ops.contextual_create(bm, geom=edges)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        o = len(out[0])
+        bm.verts.index_update()
+        out[0].extend(tuple(v.co) for v in bm.verts)
+        out[1].extend(tuple(o + v.index for v in f.verts) for f in bm.faces)
+        out[2].extend([rows[a]] * len(bm.faces))
+        bm.free()
+    return out
+
+
+def _follow(c, ob) -> None:
+    """A beam in the air takes its lamps' level from the vehicle (a plain driver: also when that is keyed)."""
+    c[core.SEED] = float(ob.get(core.SEED, 0.0))
+    for h in (core.HAND_ON, core.HAND_OFF):
+        c[h] = [float(v) for v in ob.get(h, (0, 0, 0))]
+    p = core.prop(c[BEAM])
+    c[p] = float(ob.get(p, 0.0))
+    path = f'["{p}"]'
+    c.driver_remove(path)
+    d = c.driver_add(path).driver
+    d.type = "AVERAGE"
+    v = d.variables.new()
+    v.targets[0].id, v.targets[0].data_path = ob, path
+    c.update_tag()

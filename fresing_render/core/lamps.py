@@ -192,7 +192,7 @@ class Kind:
 _K = (
     # -- road: UN Regulation 48; the paragraph of each kind
     Kind("dipped", "Dipped beam", "low", WHITE, "R48 6.2", rank=1, glow=0.9, bright=5.0, facing=5.0,
-         beam=Beam(20000, 28.0, 3.2, -3.6, 0.50, 0.03, (0.13, 48.0, 8.5, -8.0))),
+         beam=Beam(26000, 28.0, 3.4, -2.0, 1.0, 0.03, (0.115, 50.0, 9.0, -4.0))),
     Kind("main", "Main beam", "high", WHITE, "R48 6.1", rank=1, glow=1.1, bright=7.0, facing=9.0,
          beam=Beam(45000, 12.0, 5.0, -0.8, 0.7, 0.045)),
     Kind("front_fog", "Front fog lamp", "fogf", WHITE, "R48 6.3", rank=2, glow=0.5, bright=3.5, facing=4.0,
@@ -432,7 +432,7 @@ def real_lights(lamps, setting: str = "NORMAL") -> list[Real]:
         if k.beam.near and setting != "FEW":
             share, w, h, tilt = k.beam.near
             out.append(replace(out[-1], beam=replace(k.beam, candela=k.beam.candela * share, half_w=w, half_h=h, tilt=tilt,
-                                                     edge=0.9, near=None), reach=out[-1].reach * RANK_REACH[2]
+                                                     edge=1.0, near=None), reach=out[-1].reach * RANK_REACH[2]
                                if setting != "ALL" else reach, cone=False))
     return out
 
