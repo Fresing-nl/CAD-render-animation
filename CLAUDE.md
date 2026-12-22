@@ -769,7 +769,9 @@ fresing_render/            the Blender extension (Python package)
                            scatter" Geometry Nodes (camera culling + reach, a ring for shadows, Far, LOD, view shapes,
                            Cull in view / Full in view) and "FR grass" (per tile near the camera, 15–45 m thinning, a
                            hash of the place: no shimmer); point meshes emptied in `save_pre`, refilled after; a picker
-                           prop as a layer's source; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
+                           prop as a layer's source; task 0814: the shapes are grown by core/plant_shapes.py
+                           (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
+                           `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
                            `set_up_test` = tour stop outdoor_plants, PC check scene.plants
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
