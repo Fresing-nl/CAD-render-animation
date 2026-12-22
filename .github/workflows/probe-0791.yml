@@ -72,7 +72,12 @@ jobs:
           lscpu | grep "Model name"
           python -m pip install -q "$(grep -E '^markdown==' tools/requirements-dev.txt)"
           python -m pip download -q "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" "pypdfium2==$PDFIUM_VERSION" --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --python-version 3.13 -d "$RUNNER_TEMP/linux-wheels"
-          one() { s=0; python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender --wheels "$RUNNER_TEMP/linux-wheels" --out /tmp/o_$1_$2 --only $1 --timeout-min 10 > /tmp/o_$1_$2.log 2>&1 || s=$?
-            echo "PROBE $1 r$2 exit $s $(grep -h 'FAIL' /tmp/o_$1_$2.log | head -4 | cut -c1-200 | tr '\n' ' ') max $(grep -ho 'waited [0-9.]* s' /tmp/o_$1_$2.log | sort -k2 -n | tail -1)"; }
-          end=$((SECONDS + 420)); r=0
-          while [ $SECONDS -lt $end ]; do r=$((r+1)); for t in switch quiet welds names libraries; do one $t $r & done; wait; done
+          sudo apt-get install -y -q gdb > /dev/null; python -m pip install -q py-spy
+          one() { s=0; UITEST_OUT_KEEP=1 python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender --wheels "$RUNNER_TEMP/linux-wheels" --out /tmp/o_$1_$2 --only ${1%2} --timeout-min 5 > /tmp/o_$1_$2.log 2>&1 || s=$?
+            echo "PROBE $1 r$2 exit $s $(grep -h 'FAIL' /tmp/o_$1_$2.log | head -3 | cut -c1-160 | tr '\n' ' ') $(grep -h 'stands where' /tmp/o_$1_$2.log | cut -c1-160)"
+            if [ $s != 0 ]; then find /tmp/o_$1_$2 -name "*.log" | while read f; do echo "== $f"; tail -25 "$f" | cut -c1-240 | sed 's/^/HANG /'; done; fi; }
+          watch() { sleep 285; for p in $(pgrep -f 'blender.*ui_test_welds'); do
+              [ "$(cat /proc/$p/comm)" = xvfb-run ] && continue; echo "STACK pid $p $(cat /proc/$p/comm) $(grep State /proc/$p/status)"
+              sudo env "PATH=$PATH" py-spy dump --pid $p 2>&1 | head -40 | sed 's/^/STACK /'
+              sudo timeout 60 gdb -p $p -batch -ex "thread apply all bt 22" 2>/dev/null | grep "^#\|^Thread" | cut -c1-170 | head -260 | sed 's/^/STACK /'; done; }
+          for r in 1; do watch & w=$!; for t in switch quiet welds names names2; do one $t $r & eval p_$t=$!; done; wait $p_switch $p_quiet $p_welds $p_names $p_names2; kill $w 2>/dev/null || true; done

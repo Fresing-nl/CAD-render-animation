@@ -11,7 +11,8 @@ window was drawn once, and finds "nothing happened". A step that needs something
             return "again"                       # the driver asks this step again in ui_wait.AGAIN s
         check("... and the pill is drawn", B().DRAWN["pill"] > 0)
 
-The check itself stays: when the thing never comes, the wait ends after ``END`` s and the check fails as before. END is no
+The check itself stays, and a wait that ends without the thing fails the test by itself (``ci_real_app.judge`` looks for
+its line): a switch whose slide never came to rest passed every other check, 20 s later. END is no
 measured limit of the app: it only keeps a real fault from hanging the test (the slowest seen came within 2 s)."""
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ _SINCE: dict = {}      # what -> when this wait began
 
 
 def more(what: str, ready, end: float = END, clock=time.monotonic) -> bool:
-    """True = not there yet, look again; False = there, or past ``end`` (the caller's check then says so)."""
+    """True = not there yet, look again; False = there, or past ``end`` (a failure of its own)."""
     t0 = _SINCE.setdefault(what, clock())
     ok = bool(ready())
     took = clock() - t0
@@ -32,7 +33,7 @@ def more(what: str, ready, end: float = END, clock=time.monotonic) -> bool:
         return True
     del _SINCE[what]
     if not ok:
-        print(f"[UITEST] waited {took:.1f} s for: {what} - it never came", flush=True)
+        print(f"[UITEST] FAIL waited {took:.1f} s for: {what} - it never came", flush=True)
     elif took > 1.0:
         print(f"[UITEST] waited {took:.1f} s for: {what}", flush=True)
     return False

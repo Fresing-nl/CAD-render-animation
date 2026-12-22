@@ -2400,6 +2400,17 @@ the release → Delete); the next run on `main` publishes it again.
   on the yardstick (`steady.scaled(clock, steady.yard())`); a ~1 ms effect inside a threaded update cannot be clocked
   steadily – count what makes it cheap instead (the sea view cut). A check that something is *never waited for* keeps
   the clock.
+- **Why tests failed at random (task 0791, 914 runs of 11–21 Dec 2026).** (1) A real-app test's step timer counts from
+  the step's START: a slow screenshot ate the whole wait and the check ran before the window was drawn. Wait for the
+  thing itself: the step returns "again" while `ui_wait.more("what", ready)` (`tools/ui_wait.py`; a wait
+  that runs out fails the test by itself – a slide that never came to rest passed every check). (2) A new project opened inside a save handler (`save_post`) stopped Blender (exit 139, 10 of 20 runners): the
+  scene being saved was freed under it. What must follow a save runs from a timer, or after the save call in a
+  background run (`project_name.go_on_pending`). (3) A test that sets an environment variable takes it away again: the
+  next file in the same worker fails. (4) Made-up data with a fixed date grows old (the inbox drops jobs after 30 days).
+  (5) Random salt in a check "holds no digits" fails by chance: fix the salt. (6) A test waits for a queued render with
+  `tests/queue_wait.py`: its limit fits the 15-minute job and the renderer's log says where it stood; every pytest
+  piece prints where its threads are 90 s before the job's limit (`tools/ci_shard.py`). (7) The first start of a browser
+  on a fresh machine takes 2–42 s, every later page at most 6 s (`web3d_env.wake`).
 - **GitHub's `schedule` is no clock** (task 0584e): the merge train's `cron: "4,19,34,49 * * * *"` (every 15 min) ran 26
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events

@@ -543,7 +543,15 @@ def menu_swapped() -> bool:
 # any other way to the save browser: fill in the proposal once
 # ---------------------------------------------------------------------------
 
+def _key(screen, space) -> tuple:
+    """One save browser, for this session. Not its memory address alone: a new browser often gets the address of the
+    one just closed, was taken for it and kept Blender's own name (task 0791). Its screen is new each time and has a
+    number Blender never gives twice in a session."""
+    return screen.session_uid, space.as_pointer()
+
+
 def _save_browsers():
+    """(screen, space, operator) of every open save browser."""
     wm = bpy.context.window_manager
     for win in (wm.windows if wm else ()):
         for area in (win.screen.areas if win.screen else ()):
@@ -553,7 +561,7 @@ def _save_browsers():
             op = getattr(space, "active_operator", None)
             idname = (getattr(op, "bl_idname", "") or "").lower()
             if "save_as_mainfile" in idname or "save_mainfile" in idname:
-                yield space, op
+                yield win.screen, space, op
 
 
 def fill_browsers() -> int:
@@ -562,8 +570,8 @@ def fill_browsers() -> int:
     n = 0
     if bpy.data.filepath:
         return 0
-    for space, op in _save_browsers():
-        key = space.as_pointer()
+    for screen, space, op in _save_browsers():
+        key = _key(screen, space)
         if key in _S["done"]:
             continue
         _S["done"].add(key)
@@ -607,7 +615,8 @@ def _on_browser_draw():
     if bpy.data.filepath:
         return
     space = bpy.context.space_data
-    if space is None or space.as_pointer() in _S["done"]:
+    screen = bpy.context.screen
+    if space is None or screen is None or _key(screen, space) in _S["done"]:
         return
     if not bpy.app.timers.is_registered(_fill_timer):
         bpy.app.timers.register(_fill_timer, first_interval=0.0)

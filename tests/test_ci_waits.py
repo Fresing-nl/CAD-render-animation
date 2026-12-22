@@ -86,3 +86,20 @@ def test_a_renderer_that_stands_still_says_where_in_its_log(tmp_path):
     assert not queue_wait.until_done(q, None, limit=1.0)
     text = log.read_text()
     assert "Fatal Python error: Aborted" in text and '"<string>", line 3' in text and not q.is_running(None)
+
+
+def test_a_wait_that_runs_out_fails_a_real_app_test_with_every_check_passed(capsys):
+    """Found by breaking the app: a slide that never came to rest cost 20 s and passed (task 0791)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+    import ci_real_app
+    import ui_wait
+    clock = iter([0.0, 1.0, 2.0, 30.0, 40.0, 41.5]).__next__
+    assert ui_wait.more("the slide over", lambda: False, clock=clock)
+    assert not ui_wait.more("the slide over", lambda: False, clock=clock)
+    late = capsys.readouterr().out
+    assert not ui_wait.more("the bar drawn", lambda: True, clock=clock)
+    in_time = capsys.readouterr().out
+    n = ci_real_app.MIN_CHECKS["switch"]
+    ok, detail, fails = ci_real_app.judge("switch", 0, late + f"RESULT {n}/{n} passed\n", 10)
+    assert not ok and "never came" in detail and "the slide over" in fails[0]
+    assert in_time and ci_real_app.judge("switch", 0, in_time + f"RESULT {n}/{n} passed\n", 10)[0]

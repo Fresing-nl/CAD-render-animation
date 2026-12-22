@@ -271,6 +271,10 @@ def judge(key: str, code, text: str, timeout_min: float, quick: bool = False, mi
         detail = f"{passed}/{total} passed"
         if total < minimum:
             detail += f", but at least {minimum} checks expected"
+    never = sum(ln.strip().startswith("[UITEST] FAIL waited ") for ln in lines)     # ui_wait.more (task 0791)
+    if never:
+        verdict = False
+        detail += f"; {never} thing(s) waited for never came"
     if stray:
         verdict = False
         i = stray[0]
