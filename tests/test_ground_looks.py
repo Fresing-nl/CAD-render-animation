@@ -23,19 +23,25 @@ def test_one_look_per_kind_in_the_kinds_order():
 
 
 def test_a_look_has_its_settings():
+    import os
     for lid in G.IDS:
         lk = G.look(lid)
-        assert set(lk) == {"id", "a", "b", "roughness", "scale", "bump", "pattern"}
-        assert lk["pattern"] in G.PATTERNS
-        for c in (lk["a"], lk["b"]):
-            assert len(c) == 3 and all(0.0 <= v <= 1.0 for v in c)
+        assert set(lk) == {"id", "swatch", "roughness", "tile", "relief", "worn", "damp", "bare", "upright"}
+        for c in (lk["swatch"], lk["worn"], lk["damp"]):
+            assert len(c) == 3 and all(0.0 <= v <= 2.0 for v in c)
         assert 0.0 <= lk["roughness"] <= 1.0
-        assert lk["scale"] > 0 and lk["bump"] >= 0
+        assert lk["tile"] >= 2.0 and 0.0 < lk["relief"] < 0.3
         assert G.name(lid) == T.KINDS[G.kind_of(lid)].words
-        sw = G.swatch(lid)
-        assert len(sw) == 3 and all(min(a, b) <= s <= max(a, b) for s, a, b in zip(sw, lk["a"], lk["b"]))
-    assert G.look("ground:gravel")["pattern"] == "voronoi"
+        assert G.swatch(lid) == tuple(lk["swatch"])
+        for what in ("", "relief", "far"):
+            assert os.path.isfile(G.picture(lid, what)), (lid, what)
     assert G.name("ground:asphalt") == "Asphalt"
+
+
+def test_the_apps_pictures_stay_small():
+    import os
+    assert sum(e.stat().st_size for e in os.scandir(G.TILES)) < 15e6
+    assert not [e.name for e in os.scandir(G.TILES) if e.name.split("_")[0].split(".")[0] not in T.KINDS]
 
 
 def test_a_look_is_a_copy_and_keys_differ():
@@ -70,7 +76,7 @@ def test_group_gives_a_grounds_numbers_and_is_reused(bpy_mod):
     outs = [i for i in ng.interface.items_tree if i.item_type == "SOCKET" and i.in_out == "OUTPUT"]
     assert [(i.name, i.socket_type) for i in outs] == [
         ("Color", "NodeSocketColor"), ("Roughness", "NodeSocketFloat"), ("Height", "NodeSocketFloat"),
-        ("Normal", "NodeSocketVector")]
+        ("Normal", "NodeSocketVector"), ("Far Color", "NodeSocketColor"), ("Far Height", "NodeSocketFloat")]
     assert not any(n.bl_idname.startswith("ShaderNodeBsdf") for n in ng.nodes)      # the one Principled is the material's
     assert not [i for i in ng.interface.items_tree if i.item_type == "SOCKET" and i.in_out == "INPUT"]
     # the pattern reads the world position (tiles are objects of their own: object coordinates would seam)
@@ -87,23 +93,29 @@ def test_group_gives_a_grounds_numbers_and_is_reused(bpy_mod):
     assert BG.app_look("picker:oak-floor", "mud") == "ground:mud"
 
 
-def test_material_mixes_the_painted_slots_into_one_principled(bpy_mod):
+def _count(tree, idname):
+    return sum(n.bl_idname == idname for n in tree.nodes)
+
+
+def test_material_mixes_the_painted_slots_a_shader_each_and_one_far_away(bpy_mod):
     from fresing_render.blender import ground_looks as BG
     t = T.Terrain.new(32, 32, 0.5)
     t.paint_dab(2, 0.0, 0.0, 4.0, amount=1.0)                       # sand in the grass
     mat = BG.material(t)
     nodes = mat.node_tree.nodes
     assert BG.slot_groups(mat) == list(G.IDS)
-    assert not any(n.bl_idname == "ShaderNodeMixShader" for n in nodes)
-    assert sum(n.bl_idname == "ShaderNodeBsdfPrincipled" for n in nodes) == 1
+    # far away: one plain shader; near by: one per painted ground, so a ground that does not show is not worked out
+    assert _count(mat.node_tree, "ShaderNodeBsdfDiffuse") == 1 and _count(mat.node_tree, "ShaderNodeBsdfPrincipled") == 0
     mix = BG.mixer(mat)
-    attrs = sorted(n.attribute_name for n in mix.nodes if n.bl_idname == "ShaderNodeAttribute")
-    assert attrs == ["fr_tz0", "fr_tz1"]                            # the levels, not the plants' shares
+    assert len(nodes) < 8                                           # (a project holds eight of these: small)
+    assert _count(mix, "ShaderNodeBsdfPrincipled") == 2 and _count(mix, "ShaderNodeMixShader") == 1
+    attrs = {n.attribute_name for n in mix.nodes if n.bl_idname == "ShaderNodeAttribute"}
+    assert attrs == {"fr_tz0", "fr_tz1", BG.WET}                    # the levels, not the plants' shares
     assert all(n.attribute_type == "GEOMETRY" for n in mix.nodes if n.bl_idname == "ShaderNodeAttribute")
 
     def read(ng):
-        gin = next(n for n in ng.nodes if n.bl_idname == "NodeGroupInput")
-        return {int(o.name.split()[-1]) - 1 for o in gin.outputs if o.name.startswith("Color") and o.is_linked}
+        return {G.IDS.index(n.node_tree[BG.LOOK_TAG]) for n in ng.nodes if n.bl_idname == "ShaderNodeGroup"
+                and BG.LOOK_TAG in n.node_tree}
     assert read(mix) == {0, 2}                                      # only what is painted costs render time
     before = len(nodes)
     assert BG.material(t, mat) == mat and len(mat.node_tree.nodes) == before
@@ -120,7 +132,10 @@ def test_material_mixes_the_painted_slots_into_one_principled(bpy_mod):
     assert BG.slot_groups(mat)[5] == "ground:rock"
     # one ground alone: no mixing group at all
     one = BG.material(t, None, alone=2)
-    assert BG.mixer(one) is None and sum(n.bl_idname == "ShaderNodeBsdfPrincipled" for n in one.node_tree.nodes) == 1
+    assert BG.mixer(one) is None and _count(one.node_tree, "ShaderNodeGroup") == 3          # its look, near, distance
+    # a ground nobody painted has no face: only a colour
+    none = BG.material(t, None, alone=6)
+    assert BG.slot_groups(none) == BG.slot_groups(one) and _count(none.node_tree, "ShaderNodeGroup") == 0
 
 
 # ------------------------------------------------------------------------------- where two grounds meet (task 0800)
@@ -147,13 +162,16 @@ def test_levels_reach_past_the_paint_and_leave_the_rest_alone():
     assert 1.0 <= 2 * G.REACH - 1.0 and (lv[2, 0, 36:40] > 0).all()  # sand shows 1-2 m past its painted line
 
 
-def test_levels_do_not_depend_on_the_window():
+@pytest.mark.parametrize("placed", (False, True))
+def test_levels_do_not_depend_on_the_window(placed):
     rng = np.random.default_rng(4)
     s = rng.random((T.SLOTS, 70, 90)).astype(np.float32)
     s /= s.sum(axis=0)
-    whole = G.levels(s, (slice(0, 70), slice(0, 90)), KINDS, 0.5)
+    Y, X = np.mgrid[0:70, 0:90] * 0.5 - 20.0
+    at = lambda *win: (X[win], Y[win]) if placed else None          # noqa: E731
+    whole = G.levels(s, (slice(0, 70), slice(0, 90)), KINDS, 0.5, at(slice(0, 70), slice(0, 90)))
     for win in ((slice(0, 33), slice(0, 33)), (slice(32, 65), slice(32, 65)), (slice(32, 70), slice(64, 90))):
-        assert np.array_equal(G.levels(s, win, KINDS, 0.5), whole[(slice(None), *win)])
+        assert np.array_equal(G.levels(s, win, KINDS, 0.5, at(*win)), whole[(slice(None), *win)])
 
 
 def test_made_ground_keeps_its_painted_edge_and_loose_ground_lies_over_it():
@@ -161,30 +179,33 @@ def test_made_ground_keeps_its_painted_edge_and_loose_ground_lies_over_it():
     lv = G.levels(s, (slice(0, 80), slice(0, 80)), KINDS, 0.5)
     assert np.array_equal(lv[3], s[3])
     kinds = ["asphalt", "sand"]
-    mid = (0.5, 0.5, 0.5)
-    at = lambda a, b, noise=mid: G.shown(G.heights((a, b), (0.5, 0.5), noise, kinds))      # noqa: E731
+    at = lambda a, b, order=0.5: G.shown(G.heights((a, b), (0.5, order), kinds))      # noqa: E731
     assert at(1.0, 0.0) == [1.0, 0.0] and at(0.0, 1.0) == [0.0, 1.0]
-    assert at(1.0, 0.5)[1] > 0.7                                    # sand covers the painted line …
-    assert at(1.0, 0.08)[1] < 0.35                                  # … and thins out
-    both = [at(1.0, 0.25, (x, 1 - x, 1 - x))[1] for x in np.linspace(0.3, 0.7, 9)]
-    assert min(both) < 0.2 and max(both) > 0.8                      # ragged, not a band
-    grass = G.shown(G.heights((1.0, 0.45), (0.5, 0.9), (0.6, 0.6, 0.6), ["asphalt", "grass"]))
-    assert grass == [1.0, 0.0]                                      # firm ground does not spill over it
+    lies = [at(1.0, b, 1.0)[1] for b in (0.05, 0.4, 0.8, 0.9)]      # its heaps and last grains (order 1)
+    assert lies == sorted(lies) and lies[0] == 0.0 and lies[-1] == 1.0
+    assert at(1.0, 0.8, 0.0)[1] == 0.0                              # … and between them the asphalt shows
 
 
 def test_a_ground_at_level_0_or_1_is_never_touched():
     rng = np.random.default_rng(1)
     for _ in range(300):
         kinds = [str(k) for k in rng.choice(KINDS, 3, replace=False)]
-        w = G.shown(G.heights((0.0, 1.0, 0.0), rng.random(3), rng.random(3), kinds))
-        assert w == [0.0, 1.0, 0.0], kinds
+        assert G.shown(G.heights((0.0, 1.0, 0.0), rng.random(3), kinds)) == [0.0, 1.0, 0.0], kinds
 
 
 def test_stones_stand_out_of_the_sand():
     kinds = ["sand", "rock"]
-    low = G.shown(G.heights((0.5, 0.5), (0.5, 0.05), (0.5,) * 3, kinds))
-    high = G.shown(G.heights((0.5, 0.5), (0.5, 0.95), (0.5,) * 3, kinds))
+    low = G.shown(G.heights((0.5, 0.5), (0.5, 0.05), kinds))
+    high = G.shown(G.heights((0.5, 0.5), (0.5, 0.95), kinds))
     assert low[0] > 0.9 and high[1] > 0.9
+
+
+def test_vary_is_the_worlds_and_differs_from_place_to_place():
+    Y, X = np.mgrid[0:120, 0:120] * 0.5
+    v = G.vary(X, Y)
+    assert v.shape == (120, 120, 4) and v.min() >= 0.0 and v.max() <= 1.0
+    assert np.array_equal(v[30:60, 40:90], G.vary(X[30:60, 40:90], Y[30:60, 40:90]))
+    assert (v.reshape(-1, 4).std(axis=0) > 0.08).all()
 
 
 def test_the_nodes_work_out_the_plain_formula(bpy_mod):
@@ -193,7 +214,7 @@ def test_the_nodes_work_out_the_plain_formula(bpy_mod):
     bpy = bpy_mod
     rng = np.random.default_rng(7)
     n = 400
-    level, h, noise = rng.random((n, 8)), rng.random((n, 8)), rng.random((n, 3))
+    level, h = rng.random((n, 8)), rng.random((n, 8))
     level[:60] = np.round(level[:60])
     me = bpy.data.meshes.new("p")
     me.vertices.add(n)
@@ -213,9 +234,8 @@ def test_the_nodes_work_out_the_plain_formula(bpy_mod):
         return a.outputs["Attribute"]
     lv = [got(f"l{k}", level[:, k]) for k in range(8)]
     hh = [got(f"h{k}", h[:, k]) for k in range(8)]
-    ch = [got(f"c{k}", noise[:, k] - 0.5) for k in range(3)]
     geo = b.new("NodeGroupInput").outputs[0]
-    for k, s in enumerate(BG.stand(b, lv, hh, ch, list(enumerate(KINDS)))):
+    for k, s in enumerate(BG.stand(b, lv, hh, KINDS)):
         st = b.new("GeometryNodeStoreNamedAttribute")
         st.data_type = "FLOAT"
         st.inputs["Name"].default_value = f"out{k}"
@@ -232,5 +252,64 @@ def test_the_nodes_work_out_the_plain_formula(bpy_mod):
         v = np.zeros(n, np.float32)
         out.attributes[f"out{k}"].data.foreach_get("value", v)
         have[:, k] = v
-    want = np.array([G.heights(level[i], h[i], noise[i], KINDS) for i in range(n)])
+    want = np.array([G.heights(level[i], h[i], KINDS) for i in range(n)])
     assert np.abs(have - want).max() < 2e-4
+
+
+# ----------------------------------------------------------------------------------- the small things near the camera
+
+def _site(bpy, *dabs):
+    from fresing_render.blender import maker_terrain as MT
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    sc = bpy.context.scene
+    MT.remove(sc, put_back=False)
+    MT.make(sc, 40.0, 40.0, 0.5)
+    for slot, x, y, r in dabs:
+        MT.current(sc).paint_dab(slot, x, y, r, amount=1.0)
+    MT.update(sc)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    return MT, sc, cam
+
+
+def test_pieces_come_and_go_with_the_terrain(bpy_mod):
+    from fresing_render.blender import ground_pieces as GP
+    MT, sc, _cam = _site(bpy_mod)
+    ob = GP.find(sc)
+    assert ob is not None and ob.hide_select and len(ob.data.vertices) == 0        # all of it worked out, none saved
+    assert GP.find(sc) not in MT.tiles(sc) and len([o for o in sc.objects if o.get(GP.TAG)]) == 1
+    MT.make(sc, 30.0, 30.0, 0.5)
+    assert len([o for o in sc.objects if o.get(GP.TAG)]) == 1
+    MT.remove(sc, put_back=False)
+    assert GP.find(sc) is None and not [o for o in bpy_mod.data.objects if o.get(GP.TAG)]
+    assert not [ng.name for ng in bpy_mod.data.node_groups if ng.name.startswith(GP.OBJ)]
+
+
+def test_pieces_are_made_for_a_render_and_gone_before_a_save_or_an_undo(bpy_mod, tmp_path):
+    from fresing_render.blender import ground_pieces as GP
+    _MT, sc, _cam = _site(bpy_mod, (2, 0.0, 0.0, 6.0))
+    ob = GP.find(sc)
+    ng = ob.modifiers[0].node_group
+    assert len(ng.nodes) == 1                                       # painting makes none
+    assert GP.ready(sc) and len(ng.nodes) > 100 and ob.modifiers[0].node_group == ng
+    kept = ng.nodes[0]
+    assert GP.ready(sc) and ng.nodes[0] == kept                     # the same grounds: the same nodes
+    me = ob.evaluated_get(bpy_mod.context.evaluated_depsgraph_get()).data
+    assert me is None or len(me.vertices) == 0                      # the view shows the plain ground
+    GP.plain()
+    assert len(ng.nodes) == 1 and GP.ready(sc) and len(ng.nodes) > 100
+    for name in ("save_pre", "undo_pre", "redo_pre"):
+        assert (name, GP.plain) in GP._HANDLERS
+
+
+def test_only_a_copy_that_leaves_the_pc_holds_the_apps_pictures(bpy_mod):
+    from fresing_render.blender import ground_looks as BG
+    _site(bpy_mod, (2, 0.0, 0.0, 6.0))
+    mine = [im for im in bpy_mod.data.images if im.get(BG.TILE)]
+    assert mine and not any(im.packed_file for im in mine)
+    paths = [im.filepath for im in mine]
+    with BG.taken_along() as n:
+        assert n > 0 and sum(im.packed_file is not None for im in mine) == n
+    assert not any(im.packed_file for im in mine) and [im.filepath for im in mine] == paths

@@ -326,6 +326,15 @@ def _material(coll, t: T.Terrain, new: bool = True):
 SHOW = "fr_terrain_show"         # task 0701: on the terrain material's copies: the slot whose colour it shows
 
 
+def _pieces(coll, t: T.Terrain) -> None:
+    """Task 0800: the terrain has its (empty) object for the small things near the camera. Only with a change the user
+    makes – never in a read (CLAUDE.md 8, task 0682)."""
+    from . import ground_pieces
+    scene = next((sc for sc in bpy.data.scenes if collection(sc) == coll), None)
+    if scene is not None:
+        ground_pieces.give(scene, t, coll)
+
+
 def _show_mats(t: T.Terrain, mat, have: list, new: bool = True) -> list:
     """Task 0701 (0665 row 19: painted ground showed only in the Map view): the solid view draws each face in its
     material's own colour, so each slot has a material whose solid-view colour is its swatch – slot 0 the terrain's
@@ -428,6 +437,8 @@ def _sync_tiles(coll, t: T.Terrain, new: bool = True) -> int:
     blank.done()
     if have:
         _remove_objects(list(have.values()))
+    if new:
+        _pieces(coll, t)
     return made
 
 
@@ -755,6 +766,7 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
     blank.done()
     t.take_dirty()
     scene.collection.children.link(coll)
+    _pieces(coll, t)
     _CACHE[_key(scene, coll)] = t
     _REFUSED.pop(_key(scene, coll), None)
     TIMES["make_core"] = t1 - t0
@@ -778,7 +790,8 @@ def remove(scene, put_back: bool = True) -> bool:
         SAID["remove"] = give_back_the_floor(scene)
     obs = [ob for ob in coll.objects if ob.get(TAG) is not None]
     mats = {m for ob in obs if ob.data is not None for m in ob.data.materials if m is not None}
-    from . import ground_looks
+    from . import ground_looks, ground_pieces
+    ground_pieces.remove(scene)
     view = ground_view.group_of(obs)
     _CACHE.pop(_key(scene, coll), None)
     _REFUSED.pop(_key(scene, coll), None)
@@ -904,6 +917,7 @@ def _slots_changed(scene, t: T.Terrain) -> None:
             tid = tuple(ob[TAG])
             if not _write_levels(ob.data, t, *tid) and fewer:
                 _face_slots(ob.data, _arrays(t, *tid))
+    _pieces(coll, t)
     _put_meta(coll, t)
     _after(scene, t.tile_ids())
 
@@ -1289,6 +1303,8 @@ _HANDLERS = (("save_pre", save_pre), ("save_post", save_post), ("load_post", loa
 
 
 def register():
+    from . import ground_pieces
+    ground_pieces.register()
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
@@ -1296,6 +1312,8 @@ def register():
 
 
 def unregister():
+    from . import ground_pieces
+    ground_pieces.unregister()
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:

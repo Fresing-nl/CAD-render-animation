@@ -1,0 +1,90 @@
+# 0800, round 3 – the ways compared (22 Dec 2026)
+
+**Result: C + D + E is built.** Real tufts, stones and clods near the camera (C), true relief close by (D), and a ground
+that costs far fewer look-ups (E). B is not needed any more and blurs near the camera; F is dropped. That differs from
+the lead's guess (B + C): E alone brought the cost down, so B's one advantage, speed, no longer pays for its blur.
+
+Pictures: `ways_2_sand_dirt.jpg`, `ways_3_gravel_grass.jpg` (one row a way; eye height, near, crane).
+Prototypes: `ways.py`. Round 2 beside round 3: `round3_2_sand_dirt.jpg`, `round3_3_gravel_grass.jpg`.
+
+## Measured
+
+4-core web machine, Cycles on the processor, 960 x 540, 24 samples, one render at a time. Seconds, best of 2 (A: of 3), in the
+order eye / near / crane. The machine drifts by up to 15 % between runs: small differences between rows mean nothing.
+
+| Way | sand – dirt | gravel – grass | Project saved (compressed) | Most memory |
+| --- | --- | --- | --- | --- |
+| `main` (before 0800) | 5.0 / 7.2 / 6.6 | 6.2 / 8.7 / 7.2 | – | – |
+| A · as round 2 | 8.8 / 13.0 / 11.9 | 8.1 / 10.6 / 10.3 | 6.4 MB on a bare site | not measured |
+| B · painted once | 3.9 / 4.7 / 5.2 | 3.3 / 4.9 / 5.0 | 9.2 MB | 0.81 – 0.89 GB |
+| C · real things (on E) | 5.9 / 8.9 / 6.6 | 5.8 / 10.5 / 6.2 | 0.6 MB | 0.80 – 0.89 GB |
+| D · real relief (on E) | 6.5 / 9.4 / 6.8 | 5.5 / 7.5 / 6.1 | 0.6 MB | 0.94 GB |
+| E · fewer look-ups | 5.2 / 8.0 / 6.2 | 4.8 / 7.1 / 5.5 | 0.6 MB | 0.73 – 0.83 GB |
+| F · border strips | 4.2 / 5.5 / 5.2 | 4.1 / 5.2 / 5.5 | 1.2 MB | 0.86 – 0.92 GB |
+| **C + D + E, built** | see below | see below | 0.6 MB | 0.91 GB |
+
+- The project is the test crane on a 64 m site; "bare site" = a 128 m site without a machine. B's pictures could be left out of the
+  file and painted again at every open (2.4 s here), so its size is a choice, not a limit.
+- Memory is the whole program's highest, Blender included.
+- B, F and E were measured before the node trees were made smaller; the pictures did not change by one digit.
+- **3D view:** the same for A, C, D, E and F – pieces and relief are for renders only, the solid view is untouched. B would
+  need its pictures in the solid view too. Speed on a graphics card can only be measured on the owner's PC.
+
+## What each way cannot do
+
+- **A · as now.** Slow, and what shows is a cross-fade: no thickness, no edge.
+- **B · painted once.** The quickest. At 4 cm a point the ground is a blur as soon as the camera is within some 5 m. Sharp
+  at 1 m needs about 2 mm a point: a 64 m site would be about 1,000 million points instead of 1.8 million. It must also be painted
+  again after every stroke.
+- **C · real things.** Gives grass its real end. Costs most in the near view of grass. On sand – dirt it adds little by itself.
+- **D · real relief.** Gives sand its thickness and the clods their shadow. Only worth it within 4.5 m. Nothing for gravel – grass.
+- **E · fewer look-ups.** Saves a third of A's time in the near view and about half from the crane. Flat close by.
+- **F · border strips.** Quick, but the strip shows as a band with an edge of its own, it repeats, and it folds over itself in
+  tight bends (the black spikes; a finished version could hide those). Every pair of grounds needs its own strip: 28 pairs.
+
+## What is built
+
+- Each ground has one picture of colour + the **order** in which its spots give way, one of relief, and one small picture for
+  far away. Far ground takes only the small one; the app chooses this itself, by how much ground one picture point covers.
+- A ground that does not show at a spot costs only its order, not its relief.
+- Tufts, stones, clods and relief follow the same formula as the picture, so they stand exactly where it shows that ground.
+  They are made when a render starts and are never in a saved project.
+- Worn, damp, stony and bare places over 2 – 40 m come from the place in the world: no repeat.
+
+## Against the limits
+
+Measured last, with the finished code, one render at a time, `main` (this branch's starting point) and round 3 in turn, best of 3:
+
+| View | sand – dirt: `main` → round 3 | gravel – grass: `main` → round 3 | Limit |
+| --- | --- | --- | --- |
+| Eye height | 5.3 → 6.0 s (1.13 x) | 5.3 → 5.9 s (1.11 x) | 1.25 x |
+| Near, camera at 1.5 m | 7.5 → 8.2 s (1.09 x) | 8.0 → 9.1 s (1.14 x) | 1.25 x |
+| From a crane (ground far) | 6.1 → 6.1 s (1.00 x) | 8.0 → 5.8 s (0.73 x) | 1.1 x |
+| At 1 m | 8.0 → 7.9 s (0.99 x) | 8.9 → 9.3 s (1.04 x) | 1.5 x |
+
+| Other | `main` | Round 2 | Round 3 | Limit |
+| --- | --- | --- | --- | --- |
+| Saved project (bare 128 m site, 3 grounds), uncompressed | 1.8 MB | 9.8 MB | 2.3 MB | + 1 MB |
+| The same, compressed | 0.19 MB | 6.4 MB | 0.21 MB | |
+| One stroke, brush 2 m / 8 m (middle value) | 5 / 14 ms | 25 / 67 ms | 16 / 39 ms | + 100 ms |
+| First stroke of a ground the site did not have | not measured | 0.2 s | 0.07 – 0.12 s | + 100 ms |
+| Once, when a render starts | – | – | + 0.6 s | |
+
+- Each further ground painted adds about 0.2 MB (uncompressed): a site with all eight comes near + 1.5 MB – an estimate, not measured.
+- The app itself carries 13.7 MB of ground pictures (24 files). A copy that leaves the PC (travel check) takes along those it uses.
+
+## How others do it
+
+Read as search summaries and documentation pages, not tried here.
+
+- **A, E:** blending by height is the standard way in games; the same sources limit the number of grounds a point looks up.
+  [Texture splatting](https://en.wikipedia.org/wiki/Texture_splatting) ·
+  [height blending in Blender](https://blenderartists.org/t/gamedev-net-article-on-more-advanced-terrain-texture-blending-possible-in-bge/581301) ·
+  [more than 4 layers in Unity](https://medium.com/@sinitsyndev/removing-the-4-layer-limit-for-height-based-blending-in-unity-terrain-urp-c0ba85444f58)
+- **B:** Unreal's Runtime Virtual Textures paint the mixed ground once and read it back.
+  [Performance](https://mythiclemon.com/articles/runtime-virtual-texture-landscape-performance-ue5/) ·
+  [how they work](https://alchemy-fox.de/blog/en/posts/runtime-virtual-textures.html)
+- **D:** Blender 5.0 made adaptive subdivision a normal part of
+  [Cycles](https://developer.blender.org/docs/release_notes/5.0/cycles/). Not used: it cuts whole tiles, ours only the squares near the camera.
+- **Yardsticks for the look** (linked only, never copied): [dirt](https://polyhaven.com/a/dirt_aerial_02) ·
+  [grass and rock](https://polyhaven.com/a/aerial_grass_rock)

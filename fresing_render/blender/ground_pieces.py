@@ -5,12 +5,14 @@ ONE object, "FR ground pieces", with no geometry of its own: its modifier reads 
 the squares in the picture and puts pieces on each. What stands where follows **the same formula as the picture**
 (``ground_looks.stand`` with the looks' own order pictures): tufts only where the picture shows grass, sand only against
 clods that stand in sand. A piece's place comes from its square's place in the world, so nothing jumps while the camera
-moves; with the distance squares hold fewer and fewer of the same pieces. Nothing is stored: a project keeps the empty
-object. On in renders only (the view shows the plain ground)."""
+moves; with the distance squares hold fewer and fewer of the same pieces. Its nodes are made when a render starts
+(``ready``) and taken out before an undo or a save (``plain``): a project keeps an empty object, painting never waits for
+them, and the view shows the plain ground."""
 
 from __future__ import annotations
 
 import json
+import threading
 
 import bpy
 import numpy as np
@@ -24,10 +26,10 @@ from . import maker_scatter as MS
 OBJ = "FR ground pieces"
 TAG = "fr_ground_pieces"
 KEY = "fr_ground_pieces_key"
-VERSION = 1
+VERSION = 2
 SHAPES = "FR ground piece shapes"
 UP = "fr_up_"                                    # on a tuft's points: how far up the blade
-BLADE = ((0.050, 0.092, 0.016), (0.200, 0.320, 0.056), (0.400, 0.330, 0.160))      # foot, tip, a dry tip
+BLADE = ((0.085, 0.130, 0.026), (0.270, 0.390, 0.080), (0.480, 0.400, 0.200))      # foot, tip, a dry tip
 STONE = ((0.120, 0.110, 0.097), (0.390, 0.365, 0.325))
 
 
@@ -93,12 +95,21 @@ def _shapes(sort: str, mat) -> bpy.types.Collection:
     return col
 
 
+def _sockets(ng) -> None:
+    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+
+
+def _bare(ng) -> None:
+    """Nothing but an output: no pieces."""
+    ng.nodes.clear()
+    ng.nodes.new("NodeGroupOutput")
+    ng[KEY] = ""
+
+
 def _build(ng, slots: list, mats: list, tiles) -> None:
     """``slots`` = [(slot, kind, look settings or None)] of the grounds the terrain has."""
     ng.nodes.clear()
-    if not len(ng.interface.items_tree):
-        ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
-        ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     N = MS._Tree(ng)                                             # (two small helpers on the same tree)
     b = GL.Nodes(ng)
     join = N.n("GeometryNodeJoinGeometry")
@@ -309,23 +320,118 @@ def _relief(b, N, ng, ground, slots: list, soft: list, looks_at):
                      data_type="FLOAT", domain="POINT"))
 
 
-def give(scene, t: T.Terrain, coll, mats: list):
-    """The pieces' object for the terrain ``t`` (tiles in ``coll``, materials ``maker_terrain.MATS``), its nodes made again
-    when the grounds it has changed."""
-    ob = next((o for o in scene.objects if o.get(TAG)), None)
+def _home(scene):
+    return next((c for c in scene.collection.children if c.get(TAG)), None)
+
+
+def find(scene):
+    """The scene's pieces' object (None: no terrain)."""
+    home = _home(scene)
+    return next((o for o in home.objects if o.get(TAG)), None) if home is not None else None
+
+
+def remove(scene) -> None:
+    """The pieces gone with their terrain (their shapes stay while another scene's use them)."""
+    home = _home(scene)
+    if home is None:
+        return
+    for ob in list(home.objects):
+        me, trees = ob.data, [m.node_group for m in ob.modifiers if m.type == "NODES" and m.node_group is not None]
+        bpy.data.objects.remove(ob)
+        if me is not None and me.users == 0:
+            bpy.data.meshes.remove(me)
+        for ng in trees:
+            if ng.users == 0:
+                bpy.data.node_groups.remove(ng)
+    bpy.data.collections.remove(home)
+    for col in [c for c in bpy.data.collections if c.name.startswith(SHAPES) and c.users == 0]:
+        for me in [o.data for o in col.objects]:
+            bpy.data.meshes.remove(me)                           # (its objects go with it)
+        bpy.data.collections.remove(col)
+
+
+def give(scene, t: T.Terrain, coll):
+    """The pieces' object of the terrain ``t`` – empty: its nodes are made when a render starts (``ready``)."""
+    ob = find(scene)
     if ob is None:
+        home = bpy.data.collections.new(OBJ)                     # (not the terrain's own: the pieces read that one)
+        home[TAG] = True
+        scene.collection.children.link(home)
         ob = bpy.data.objects.new(OBJ, bpy.data.meshes.new(OBJ))
-        ob[TAG], ob["fr_env"], ob.hide_select = True, True, True
-        scene.collection.objects.link(ob)
-        ob.modifiers.new(OBJ, "NODES")
-    m = ob.modifiers[0]
-    used = GL.used(t)
-    drawn = GL._slot_groups(t, T.SLOTS)
-    slots = [(k, t.slots[k].kind, None if drawn[k][1] is not None else G.look(drawn[k][0])) for k in used]
-    key = json.dumps([VERSION, GL.VERSION, G.VERSION, GP.VERSION, [(k, kind, drawn[k][0]) for k, kind, _l in slots]])
-    if m.node_group is None:
+        ob[TAG], ob.hide_select = True, True
+        home.objects.link(ob)
+        m = ob.modifiers.new(OBJ, "NODES")
         m.node_group = bpy.data.node_groups.new(OBJ, "GeometryNodeTree")
-    if m.node_group.get(KEY) != key:
-        _build(m.node_group, slots, mats[T.SLOTS:], coll)
-        m.node_group[KEY] = key
+        m.node_group[TAG] = True
+        _sockets(m.node_group)
+        _bare(m.node_group)
     return ob
+
+
+def ready(scene) -> bool:
+    """Before a picture or a video, on the main thread: the pieces' nodes made for the grounds the terrain has now (about
+    a second when they are new, else nothing). They stay until an undo or a save (``plain``)."""
+    ob = find(scene) if scene is not None else None
+    if ob is None or not ob.modifiers or ob.modifiers[0].node_group is None:
+        return False
+    from . import maker_terrain as MT
+    coll, t = MT.collection(scene), MT.current(scene)
+    tile = next((o for o in coll.objects if MT.is_tile(o) and len(o.data.materials) >= MT.MATS), None) if coll else None
+    if t is None or tile is None:
+        return False
+    drawn = GL._slot_groups(t, T.SLOTS)
+    slots = [(k, t.slots[k].kind, None if drawn[k][1] is not None else G.look(drawn[k][0])) for k in GL.used(t)]
+    key = json.dumps([VERSION, GL.VERSION, G.VERSION, GP.VERSION, [(k, kind, drawn[k][0]) for k, kind, _l in slots]])
+    m = ob.modifiers[0]
+    ng = m.node_group
+    if ng.get(KEY) != key:
+        m.node_group = None                                      # (a tree in use: the scene looked at again at every node)
+        try:
+            _build(ng, slots, list(tile.data.materials)[T.SLOTS:], coll)
+            ng[KEY] = key
+        finally:
+            m.node_group = ng
+    return True
+
+
+def sync_for_render(scene) -> None:
+    """``ready`` that never stops a render. The app's render buttons and the queue call it (as ``section``'s)."""
+    try:
+        ready(scene)
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: the ground's small pieces are left out of this render:", exc)
+
+
+@bpy.app.handlers.persistent
+def _on_render_init(scene, *_args):
+    """A render Blender started itself: only on the main thread (``section._on_render_init``)."""
+    if threading.current_thread() is threading.main_thread():
+        sync_for_render(scene)
+
+
+@bpy.app.handlers.persistent
+def plain(*_args) -> None:
+    """The nodes taken out again: before a save (they would be 1.5 MB of it), and before an undo – they name shapes made
+    at the render, after the last undo step: undo would free those and keep the nodes (CLAUDE.md 8, task 0682)."""
+    if bpy.app.is_job_running("RENDER"):
+        return
+    for ng in bpy.data.node_groups:
+        if ng.get(TAG) and ng.library is None and ng.get(KEY):
+            _bare(ng)
+
+
+_HANDLERS = (("render_init", _on_render_init), ("save_pre", plain), ("undo_pre", plain), ("redo_pre", plain))
+
+
+def register() -> None:
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        if fn not in lst:
+            lst.append(fn)
+
+
+def unregister() -> None:
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        while fn in lst:
+            lst.remove(fn)

@@ -16,7 +16,7 @@ SORTS = {"tuft": (75, 11.0, (0.040, 0.085)), "stone": (9, 11.0, (0.010, 0.036)),
 VARIANTS = 4
 # true relief right at the camera, on grounds with lumps or something loose on them (not grass and gravel: they have pieces)
 RELIEF_KINDS = ("sand", "mud", "snow", "rock", "dirt")
-RELIEF_REACH = 5.5          # m from the camera (gone there, whole 1.5 m nearer)
+RELIEF_REACH = 4.5          # m from the camera (gone there, whole 1.5 m nearer)
 RELIEF_CUTS = 5             # a square of 0.5 m in 32 x 32: 1.6 cm
 RELIEF_FROM = 0.35          # heights below this stay on the terrain: the relief only rises
 THICK = 0.018               # m: how thick loose ground lies a little inside its edge …

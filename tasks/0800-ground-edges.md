@@ -1,6 +1,6 @@
 # 0800 – Grounds that run into each other: sand between the dirt, no straight lines
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** `claude/optimistic-einstein-2bkqal`
+**Who:** worker · **Model:** Opus · effort Medium (round 3: High) · **Status:** round 3 waits for the owner's OK (22 Dec) · **Branch:** `claude/serene-wozniak-zvdq5s` (goes on from `claude/optimistic-einstein-2bkqal`)
 **Started by:** lead, 22 Dec 2026 (owner: "terrain painting and the lines between the different materials should not be direct lines and there could be grading between them, like sand and dirt. in the dirt sits some sand")
 **Area:** `core/ground_looks.py`, `blender/ground_looks.py`, `blender/ground_photo.py`; in `blender/maker_terrain.py` only what writes the drawn shares and the solid view's face colours (`fr_tw0` / `fr_tw1`, `_show_mats`, `_face_slots`). **Not** `ui_maker_outdoor.py` / `ops_maker_terrain.py` (0630b runs there, then 0629c).
 **Takes over from 0633:** "edges where materials meet" and 0632's finding F1. The rest of 0633 stays there.
@@ -77,3 +77,35 @@ stand-in for such groups (`travel_check.py`, outside the brief's Area: it drew b
   `test_painted_ground_shows_in_the_solid_view`, `test_save_reopen_gives_the_same_terrain_and_a_small_file` (every
   tile picture is packed into the project: 6.6 MB); `test_real_undo_redo_…` (`undo_core`) was red on `main` here too.
 - Not looked at yet: the other four pairs, solid view, EEVEE, wet / rain / snow, fly-over, tile seams.
+
+### Round 3, first two pairs (22 Dec 2026) – waits for the owner's OK
+
+**Pictures:** `tasks/0800/round3_2_sand_dirt.jpg`, `round3_3_gravel_grass.jpg` (round 2 left, round 3 right). **Ways compared:**
+`tasks/0800/WAYS.md` (all numbers) with `ways_2_sand_dirt.jpg`, `ways_3_gravel_grass.jpg`. The light in all of them, `main` and
+round 2 included, is a lower side sun than in round 2's own pictures, so relief shows.
+
+**What changed:** C + D + E of `ROUND3.md`, not the lead's guess B + C (B blurs within some 5 m and must be painted again
+after each stroke; E alone brought the cost down).
+- The ground's look is made again: per ground a colour picture with the order in which its spots give way, a relief picture and
+  a small far one (`tools/make_ground_tiles.py`, `fresing_render/data/ground/`); far ground takes only the small one, by itself.
+- New `core/ground_pieces.py` / `blender/ground_pieces.py`: tufts, stones, clods and true relief within some metres of the camera,
+  **in renders only**. Their nodes are made when a render starts (the app's render buttons, the queue, instructions, or a render
+  Blender starts in the background) and taken out before a save or an undo.
+- The app's pictures are not in a project any more; a copy that leaves the PC takes them along (`travel_check.py`).
+- Stored paint is unchanged. Dirt is still only proposed: it is in the pictures' script and the tile maker, not in the list.
+
+**Limits:** all met: 1.09 – 1.14 x `main` at eye height and near, 0.73 – 1.00 x from the crane, 0.99 – 1.04 x at 1 m; a saved
+project + 0.5 MB; a stroke + 0.01 – 0.03 s, the first stroke of a new ground 0.07 – 0.12 s.
+
+**Tested** (web machine, the area's files): all green but one. The four tests round 2 turned red are settled: two pass
+unchanged, two were rewritten for the new formula. `tests/terrain_undo_child.py` now also renders, undoes and redoes in a real
+Blender (11 checks more). `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` **still fails, and it fails the
+same way on untouched `main`** (4d232ac and cd34271, `undo_core`): not from this task, needs a fix of its own.
+**GitHub runs:** none (`[skip ci]`; no `[full run]` before the OK).
+
+**Not done or not looked at yet:** the other four pairs, wet / rain / snow, the solid view, EEVEE, the fly-over; a render started
+by Blender's own menu in the app window (that render runs beside the window, so it only has pieces if they were made before);
+the graphics card; an independent check. Then guide, `changes/0800.md`, PC-check line and tour stop, 0814's grass colours,
+CLAUDE.md's layout lines, and `main` merged in once.
+
+**Model:** Opus · High, right for this round (new geometry and shader work).

@@ -404,6 +404,8 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     world.apply(scene, s)
     from . import section                        # cut-away in step here, on the main thread (bug hunt 0118 row 15)
     section.sync_for_render(scene)
+    from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
+    ground_pieces.sync_for_render(scene)
     from . import cameras
     cameras.update_blur(scene.camera, scene)   # the camera may have been moved by hand since
     from ..core import customer as outputs

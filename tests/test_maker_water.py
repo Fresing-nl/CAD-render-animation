@@ -221,33 +221,25 @@ def test_the_tiles_wet_band():
     assert 0 < int(((wet > 0) & (wet < 1)).sum())                        # fading out between
 
 
-def _closures(nt, seen=None) -> int:
-    """Shader (closure) nodes in a tree and the groups it uses."""
-    n = 0
-    for nd in nt.nodes:
-        if nd.bl_idname == "ShaderNodeGroup" and nd.node_tree is not None:
-            n += _closures(nd.node_tree)
-        elif nd.bl_idname.startswith("ShaderNodeBsdf") or nd.bl_idname in ("ShaderNodeMixShader",
-                                                                             "ShaderNodeAddShader",
-                                                                             "ShaderNodeEmission"):
-            n += 1
-    return n
-
-
-def test_the_wet_band_is_in_the_terrains_material_and_adds_no_closure():
+def test_the_wet_band_is_in_every_ground_of_the_terrains_material():
+    """Task 0800: a shader per painted ground (only the one that shows is worked out), the band in each of them; the plain
+    shader of ground far away never shows where it is wet."""
     from fresing_render.blender import ground_looks as GL
     sc = _scene()
     MT().set_up_test(sc)
-    mats = list(MT().tiles(sc)[0].data.materials)
-    assert all(_closures(m.node_tree) == 1 for m in mats)             # one Principled, eight grounds or one (task 0800)
     MW().set_up_test(sc)
-    for m in mats:
-        bsdf = next(n for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+    mats = list(MT().tiles(sc)[0].data.materials)
+    trees = {n.node_tree for m in mats for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"}
+    near = [n for tree in trees for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
+    assert GL.mixer(mats[0]) in trees and len(near) >= 3                      # two grounds or more, and one alone
+    for bsdf in near:
         for name in ("Base Color", "Roughness"):
             src = bsdf.inputs[name].links[0].from_node
             assert src.bl_idname == "ShaderNodeMix"
-            assert next(i for i in src.inputs if i.name == "Factor" and i.is_linked).links[0].from_node.name == GL.WET_NODE
-    assert all(_closures(m.node_tree) == 1 for m in mats)
+            fac = next(i for i in src.inputs if i.name == "Factor" and i.is_linked).links[0].from_node
+            assert fac.name == GL.WET_NODE
+    dist = next(t for t in trees if t.get(GL.DIST_KEY))
+    assert any(n.name == GL.WET_NODE for n in dist.nodes)
 
 
 def test_the_seas_shore_wets_up_to_its_run_up():

@@ -512,7 +512,9 @@ class FRESING_OT_save_copy(bpy.types.Operator):
             return {"CANCELLED"}
         a = apply(context.scene, "project", self.travel)
         try:
-            bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, check_existing=False)
+            from . import ground_looks               # task 0800: the ground's pictures are the app's: only a copy
+            with ground_looks.taken_along():         # that leaves this PC holds them itself
+                bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, check_existing=False)
         except RuntimeError as exc:
             self.report({"ERROR"}, f"The copy could not be saved: {exc}")
             return {"CANCELLED"}

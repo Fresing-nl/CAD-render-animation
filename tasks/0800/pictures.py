@@ -93,13 +93,13 @@ def scene(base, top, base_photo=None, top_photo=None, tex=""):
         photo(sc, a, os.path.join(tex, base_photo), 2.0)
         photo(sc, b, os.path.join(tex, top_photo), 3.0)
     MT.update(sc)
-    if os.environ.get("FR_PIECES", "1") == "1" and hasattr(G, "FAR_AT"):
-        from fresing_render.blender import ground_pieces
-        coll = MT.collection(sc)
-        ground_pieces.give(sc, t, coll, list(next(iter(MT._tile_map(coll).values())).data.materials))
+    if os.environ.get("FR_PIECES", "1") == "0":
+        for ob in sc.objects:
+            if ob.get("fr_ground_pieces"):
+                ob.hide_render = True
     MT.take_the_floor(sc)
     for ob in bpy.data.objects:                 # (the studio's own floor and lamps: the sun below lights both alike)
-        if ob.type == "LIGHT" or (ob.get("fr_env") and ob.type == "MESH" and not ob.get("fr_ground_pieces")):
+        if ob.type == "LIGHT" or (ob.get("fr_env") and ob.type == "MESH"):
             ob.hide_render = True
     return sc
 

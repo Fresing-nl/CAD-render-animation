@@ -79,10 +79,10 @@ def _picker_material(sc, folder):
 
 
 def _slot_group(mat_terrain, look_id):
-    for n in mat_terrain.node_tree.nodes:
-        if n.bl_idname == "ShaderNodeGroup" and n.node_tree is not None and n.node_tree.get("fr_ground_look") == look_id:
-            return n.node_tree
-    return None
+    """The node group that draws a slot's look (task 0800: in the mixing group, or in the material of that ground alone)."""
+    from fresing_render.blender import ground_looks as BG
+    assert look_id in BG.slot_groups(mat_terrain)
+    return next((g for g in bpy.data.node_groups if g.get("fr_ground_look") == look_id and g.users), None)
 
 
 def test_a_slot_takes_the_picker_material_with_world_coordinates(tmp_path):
@@ -126,8 +126,9 @@ def test_ground_is_never_metal(tmp_path):
     ng = _slot_group(MT().tiles(sc)[0].data.materials[0], KEY)
     assert not any(n.bl_idname.startswith("ShaderNodeBsdf") for n in ng.nodes)
     mat = MT().tiles(sc)[0].data.materials[0]
-    p = next(n for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
-    assert not p.inputs["Metallic"].is_linked and p.inputs["Metallic"].default_value == 0.0
+    from fresing_render.blender import ground_looks as GL
+    ps = [n for tree in (mat.node_tree, GL.mixer(mat)) for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
+    assert ps and all(not p.inputs["Metallic"].is_linked and p.inputs["Metallic"].default_value == 0.0 for p in ps)
 
 
 def test_the_stamp_travels_as_one_row_and_its_stand_in_stays_grey_not_black(tmp_path):
@@ -144,7 +145,7 @@ def test_the_stamp_travels_as_one_row_and_its_stand_in_stays_grey_not_black(tmp_
     a = TC.Applied() if hasattr(TC, "Applied") else None
     stand = TC._stand_in(a, "node_group", ng)
     outs = [s.name for s in stand.interface.items_tree if getattr(s, "in_out", "") == "OUTPUT"]
-    assert outs == ["Color", "Roughness", "Height", "Normal"]
+    assert outs == ["Color", "Roughness", "Height", "Normal", "Far Color", "Far Height"]
     go = next(n for n in stand.nodes if n.bl_idname == "NodeGroupOutput")
     assert tuple(go.inputs["Color"].default_value) == pytest.approx(tuple(TC.GREY))
     assert go.inputs["Normal"].is_linked                                  # (a normal of 0 would draw black)

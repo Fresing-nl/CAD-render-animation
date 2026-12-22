@@ -14897,6 +14897,12 @@
    "json": true,
    "kind": "choice"
   },
+  "fr_ground_distance": {
+   "files": [
+    "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_key": {
    "files": [
     "blender/ground_looks.py"
@@ -14910,9 +14916,27 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_near": {
+   "files": [
+    "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_photo_key": {
    "files": [
     "blender/ground_photo.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_pieces": {
+   "files": [
+    "blender/ground_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_pieces_key": {
+   "files": [
+    "blender/ground_pieces.py"
    ],
    "kind": "derived"
   },
@@ -14923,10 +14947,22 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_stand": {
+   "files": [
+    "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_swatch": {
    "files": [
     "blender/ground_looks.py",
     "blender/ground_photo.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_tile": {
+   "files": [
+    "blender/ground_looks.py"
    ],
    "kind": "derived"
   },
@@ -16271,6 +16307,7 @@
   },
   "fr_pixel_angle": {
    "files": [
+    "blender/ground_looks.py",
     "core/assets_pack.py",
     "core/finishes.py",
     "pccheck/assets_test_pack.py"
@@ -16420,6 +16457,12 @@
   "fr_reach": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_real": {
+   "files": [
+    "blender/ground_looks.py"
    ],
    "kind": "derived"
   },
@@ -17515,6 +17558,13 @@
    ],
    "kind": "derived"
   },
+  "fr_tv": {
+   "files": [
+    "blender/ground_looks.py",
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tw0": {
    "files": [
     "blender/maker_scatter.py",
@@ -17587,6 +17637,12 @@
   "fr_up": {
    "files": [
     "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_up_": {
+   "files": [
+    "blender/ground_pieces.py"
    ],
    "kind": "derived"
   },
