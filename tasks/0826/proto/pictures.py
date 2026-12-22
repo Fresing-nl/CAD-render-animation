@@ -37,7 +37,7 @@ def no_crane(sc):
         if o.type == "MESH" and (o.name.split(".")[0] in ("BASE", "BOOM") or "fr_cad_basis" in o): o.hide_render = True
 
 
-def dusk(sc, elev=-2.2, strength=.55, exposure=.5):
+def dusk(sc, elev=-1.6, strength=.75, exposure=.9):
     """The same place after sunset: the app's sky with the sun just under the horizon."""
     nt = sc.world.node_tree
     for n in nt.nodes:
@@ -171,13 +171,15 @@ if __name__ == "__main__":
         scene.camera(sc, e, to, l)
     if what.startswith("road"):
         sc = open_("road"); no_crane(sc)
-        v, _ = on_road(sc, vehicle("van", paint="white"), "Country road", 60, -1.6), on_road(sc, vehicle("truck", paint="red"), "Country road", 48.5, -1.6)
-        e, to, l = {"road": ((4.6, -3.6, 1.5), (-5.2, .4, 1.25), 24), "road_van": ((4.4, -3.4, 1.4), (-1.0, 0, 1.0), 28)}[what]
+        near_ = what == "road_truck"
+        v, k = on_road(sc, vehicle("van", paint="white"), "Country road", 47.5 if near_ else 60, -1.6), on_road(sc, vehicle("truck", paint="red"), "Country road", 60 if near_ else 48.5, -1.6)
+        if near_: v = k
+        e, to, l = {"road_truck": ((5.8, -4.6, 1.6), (-.9, 0, 1.6), 24), "road": ((4.6, -3.6, 1.5), (-5.2, .4, 1.25), 24), "road_van": ((4.4, -3.4, 1.4), (-1.0, 0, 1.0), 28)}[what]
         scene.camera(sc, v.matrix_world @ Vector(e), v.matrix_world @ Vector(to), l)
     if what in ("dusk", "dusk_back"):                       # both on the country road after sunset, lamps on
         sc = open_("road"); no_crane(sc); dusk(sc)
-        st = "driving" if what == "dusk" else "braking"
+        st = "DRIVING" if what == "dusk" else "BRAKING"
         v, _ = on_road(sc, lit("van", st), "Country road", 60, -1.6), on_road(sc, lit("truck", st, "red"), "Country road", 48.5 if what == "dusk" else 72.5, -1.6)
-        e, to, l = {"dusk": ((9.5, -.4, 1.5), (0, .5, 1.0), 26), "dusk_back": ((-10.0, 1.9, 1.7), (0, -.2, 1.3), 28)}[what]
+        e, to, l = {"dusk": ((7.8, -2.5, 1.5), (-1.2, .1, 1.05), 26), "dusk_back": ((-10.0, 1.9, 1.7), (0, -.2, 1.3), 28)}[what]
         scene.camera(sc, v.matrix_world @ Vector(e), v.matrix_world @ Vector(to), l)
     print("made", round(time.time() - t, 1)); print("RENDER", what, round(scene.render(sc, out, w, h, spp), 1))

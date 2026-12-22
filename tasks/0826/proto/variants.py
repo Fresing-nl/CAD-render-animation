@@ -68,7 +68,7 @@ def cell(name):
             if n.bl_idname == "ShaderNodeTexSky": n.sun_elevation, n.sun_disc = math.radians(-1.5), False
             if n.bl_idname == "ShaderNodeBackground": n.inputs["Strength"].default_value = .5
         sc.view_settings.exposure = .6
-        r = P.lit("van", "working", "orange", light_bar_on=True)
+        r = P.lit("van", "WORKING", "orange", light_bar_on=True)
     if name == "day_tractor": r = P.vehicle("truck", paint="white", cab="day"); eye, to, l = (7.6, 6.4, 1.9), (-1.75, 0, 1.75), 30
     if name == "high_tractor": r = P.vehicle("truck", paint="green", cab="high"); eye, to, l = (7.6, 6.4, 1.9), (-1.75, 0, 1.75), 30
     if name == "box_truck":

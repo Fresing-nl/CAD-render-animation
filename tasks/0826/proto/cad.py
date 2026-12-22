@@ -314,26 +314,27 @@ def van_body(van, d=0.0, rounds=True):
     A = kit.Skin(*van.cage()[:2], solid=2)                      # the same width as way A, read off it at each point
     q = [(x, z, abs(h[0][1])) for x in np.linspace(-4.5, .6, 22) for z in np.linspace(.4, 2.2, 14)
          if z < float(I(x, [-.7, .1, .6], [2.2, 1.55, 1.05])) for h in [A.on((x, 3, z), (0, -1, 0))] if h]
-    pol = lambda x, z: np.stack([((x + 2) / 2.6) ** a * ((z - 1.3) / .9) ** b for a in range(5) for b in range(3)], -1)
+    pol = lambda x, z: np.stack([((x + 2) / 2.6) ** a * ((z - 1.3) / .9) ** b for a in range(4) for b in range(4)], -1)
     q = np.array(q); K = np.linalg.lstsq(pol(q[:, 0], q[:, 1]), q[:, 2], rcond=None)[0]
-    side = lambda x, z: (x, float(pol(np.float64(x), np.float64(z)) @ K) - d, z)
+    side = lambda x, z: (x, float(pol(np.float64(np.clip(x, -4.6, .62)), np.float64(np.clip(z, .4, 2.35))) @ K) - .35 * max(0, x - .62) - .3 * max(0, z - 2.35) - d, z)
     B = G.box(-5.3, -1.3, .30 + d, 6.6, 2.6, 2.6)
     f = surface(side, xs, zs)
     B = G.cut(B, beyond(f, (0, 1, 0)))
     f = surface(lambda x, z: (side(x, z)[0], -side(x, z)[1], z), xs, zs)
     B = G.cut(B, beyond(f, (0, -1, 0)))
     ys = np.linspace(-1.35, 1.35, 13)
-    front = lambda y, z: (.965 + .20 * (1 - (y / .84) ** 2) - .24 * max(0, z - .62) ** 1.35 - d, y, z)
+    front = lambda y, z: (.782 + .20 * (1 - (y / .84) ** 2) - .45 * max(0, z - .72) ** 1.35 - d, y, z)
     B = G.cut(B, beyond(surface(front, ys, np.linspace(.2, 1.6, 9)), (2, 0, 0)))
-    back = lambda y, z: (-4.95 - .04 * (1 - (y / 1.0) ** 2) + .05 * max(0, z - 1.1) ** 1.5 + d, y, z)
+    back = lambda y, z: (-4.88 - .04 * (1 - (y / 1.0) ** 2) + .05 * max(0, z - 1.1) ** 1.5 + d, y, z)
     B = G.cut(B, beyond(surface(back, ys, np.linspace(.2, 2.9, 9)), (-2, 0, 0)))
-    roof = lambda x, y: (x, y, float(I(x, [-5.2, -4.6, -3.6, -1.6, -.4, .4], [2.42, 2.46, 2.49, 2.49, 2.45, 2.40])) + .065 * (1 - (y / .9) ** 2) - d)
+    roof = lambda x, y: (x, y, float(I(x, [-5.2, -4.8, -4.5, -4, -3, -2, -1.6, -1.2, -.9, -.4, .4], [2.34, 2.357, 2.391, 2.408, 2.424, 2.432, 2.419, 2.385, 2.35, 2.30, 2.30])) + .065 * (1 - (y / .9) ** 2) - d)
     B = G.cut(B, beyond(surface(roof, np.linspace(-5.3, .6, 12), ys), (0, 0, 1)))
-    screen = lambda y, z: (float(I(z, [.9, 1.0, 1.33, 1.72, 2.36, 2.75], [.80, .72, .43, .11, -.44, -.78])) + .15 * (1 - (y / .9) ** 2) - d, y, z)
-    bonnet = lambda x, y: (x, y, float(I(x, [-1.6, .0, .42, .52, .80, 1.05, 1.4], [1.62, 1.35, 1.265, 1.235, 1.10, .96, .75])) + .05 * (1 - (y / .9) ** 2) - d)
+    screen = lambda y, z: (float(I(z, [.9, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.35, 2.75], [.70, .36, .08, -.206, -.425, -.652, -.90, -1.13, -1.75])) + .15 * (1 - (y / .9) ** 2) - d, y, z)
+    bonnet = lambda x, y: (x, y, float(I(x, [-1.6, .0, .216, .466, .666, .833, .95, 1.4], [1.62, 1.41, 1.35, 1.25, 1.15, 1.05, .93, .50])) + .05 * (1 - (y / .9) ** 2) - d)
     B = G.cut(B, G.common(beyond(surface(screen, ys, np.linspace(.6, 2.9, 14)), (3, 0, 0)), beyond(surface(bonnet, np.linspace(-1.6, 1.5, 14), ys), (0, 0, 3))))
+    B = biggest(B)
     if rounds:
-        cowl = lambda p: .3 < p[0] < .62 and 1.15 < p[2] < 1.4 and abs(p[1]) < .7        # the only hollow edge: stays sharp
+        cowl = lambda p: .0 < p[0] < .40 and 1.25 < p[2] < 1.55 and abs(p[1]) < .7        # the only hollow edge: stays sharp
         es = [e for e in edges(B) if middle(e)[2] > .325 + d and not cowl(middle(e))]
         sharp = B
         B, got = together(sharp, es, RADII, d)

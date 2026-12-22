@@ -1,18 +1,17 @@
-"""Lamps that work, prototype (task 0826; the real kit is 0836a). Kinds and states carry the names of 0836a's brief.
+"""Lamps that work, prototype (task 0826; the real kit is 0836a). Kinds and states carry the names of tasks/0836/LAMPS-API.md.
 ``light(parts, state)`` gives lit lamp faces their glowing material and says which real lights stand where; ``put(root, lights)`` makes those."""
 import math
 import bpy, numpy as np
 from mathutils import Matrix, Vector
 
-STATES = {"off": (), "parked": ("position", "tail"), "driving": ("dipped", "day", "position", "tail", "plate", "marker"),
-          "braking": ("dipped", "day", "position", "tail", "plate", "marker", "stop"), "hazard": ("dipped", "day", "position", "tail", "plate", "marker", "indicator"),
-          "working": ("dipped", "day", "position", "tail", "plate", "marker", "work", "beacon", "cab")}
+_ON = ("dipped", "daytime", "front_position", "tail", "plate", "side_marker", "outline_front", "outline_rear")
+STATES = {"OFF": (), "PARKED": ("front_position", "tail"), "DRIVING": _ON, "BRAKING": (*_ON, "stop"), "HAZARD": (*_ON, "indicator"), "WORKING": (*_ON, "work", "beacon", "cab")}
 # part name + material -> (kind that lights it, glowing material)
 FACES = {("HEAD LAMP LENS", "lens_glass"): ("dipped", "lit_dipped"), ("HEAD LAMP REFLECTOR", "reflector"): ("dipped", "lit_bowl"),
-         ("DAY LIGHT", "white_lamp"): ("day", "lit_day"), ("TAIL LAMP", "lens_red"): ("tail", "lit_red"), ("REAR LAMP", "lens_red"): ("tail", "lit_red"),
+         ("DAY LIGHT", "white_lamp"): ("daytime", "lit_day"), ("TAIL LAMP", "lens_red"): ("tail", "lit_red"), ("REAR LAMP", "lens_red"): ("tail", "lit_red"),
          ("TAIL LAMP", "lens_amber"): ("indicator", "lit_amber"), ("REAR LAMP", "lens_amber"): ("indicator", "lit_amber"), ("INDICATOR REFLECTOR", "reflector"): ("indicator", "lit_amber"),
-         ("MIRROR INDICATOR", "reflex_amber"): ("indicator", "lit_amber"), ("STOP LAMP", "lens_red"): ("stop", "lit_stop"), ("MARKER LAMP", "lens_white"): ("position", "lit_position"),
-         ("SIDE MARKER", "reflex_amber"): ("marker", "lit_marker"), ("END MARKER", "lens_red"): ("marker", "lit_red"), ("END MARKER", "lens_white"): ("marker", "lit_position"),
+         ("MIRROR INDICATOR", "reflex_amber"): ("indicator", "lit_amber"), ("STOP LAMP", "lens_red"): ("stop", "lit_stop"), ("MARKER LAMP", "lens_white"): ("front_position", "lit_position"),
+         ("SIDE MARKER", "reflex_amber"): ("side_marker", "lit_marker"), ("END MARKER", "lens_red"): ("outline_rear", "lit_red"), ("END MARKER", "lens_white"): ("outline_front", "lit_position"),
          ("LIGHT BAR", "lens_amber"): ("beacon", "lit_stop_amber"), ("WORK LAMP", "white_lamp"): ("work", "lit_work")}
 GLOW = {"lit_dipped": ((1, .93, .82), 60), "lit_bowl": ((1, .93, .82), 5), "lit_day": ((.93, .97, 1), 9), "lit_red": ((1, .015, .008), 2.6), "lit_stop": ((1, .015, .008), 14),
         "lit_amber": ((1, .30, .01), 8), "lit_stop_amber": ((1, .30, .01), 25), "lit_position": ((1, .95, .88), 4), "lit_marker": ((1, .30, .01), 2.2), "lit_work": ((.95, .98, 1), 40)}
