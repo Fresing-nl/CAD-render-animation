@@ -1483,6 +1483,7 @@ python3 tools/ci_precheck.py                   # the precheck's checks, on a cha
 python3 tools/merge_train.py --queue --task NNNN   # after the green [full run] AND the report push: queue, end the turn
 python3 tools/merge_train.py --settle          # task 0792: in YOUR merge that git stopped – the lists every task writes again
 python3 tools/merge_train.py --queued          # the merge train (tasks/TRAIN.md): waiting, on the train, left, main red
+python3 tools/merge_train.py --red <run id>    # a red run's failing tests, as the train reads them (task 0823)
 python3 tools/merge_train.py --step --dry --branches <a>,<b>   # build a train of these green branches, push train/dry-<time>
 python3 tools/stamps.py --check                 # "next" stamps and changes/ files in this tree
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383) – the train's too
