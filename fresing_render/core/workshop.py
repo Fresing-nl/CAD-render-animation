@@ -2500,8 +2500,14 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
         trim.beam(a, b, gw, gh, "gutter")
         n = 1 if L < 3.0 else max(2, int(math.ceil(L / 15.0)) + 1)
         back = max(0.0, reach[i] - s.h) + gw / 2 - (DOWNPIPE + 0.025)    # from the gutter's middle to the pipe
+        beside = any(o.wall == s.wall.id and o.more for o in T.openings)     # task 0820a: canopies, docks, steps
         for k in range(n):
-            d = L / 2 if n == 1 else 0.4 + (L - 0.8) * k / (n - 1)
+            d, z0 = L / 2 if n == 1 else 0.4 + (L - 0.8) * k / (n - 1), 0.0
+            if beside and len(T.of_wall.get(s.wall.id, ())) == 1:
+                from . import workshop_outside as _outside, workshop_roofs as _roofs
+                if any(_outside.pipe_at(T, s.wall.id)):
+                    d = min(max(d + _roofs._aside(T, sh, i, (a[0] + dx * d, a[1] + dy * d)), 0.1), L - 0.1)
+                    z0 = _roofs.foot(T, s.wall.id, (a[0] + dx * d - s.ax) * s.dx + (a[1] + dy * d - s.ay) * s.dy)
             gx, gy = a[0] + dx * d, a[1] + dy * d
             wx, wy = gx - nx * back, gy - ny * back
             z1 = zg - gh / 2
@@ -2511,7 +2517,7 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
             else:
                 drop = 0.0
             if z1 - drop > 0.1:
-                trim.tube((wx, wy, 0.0), (wx, wy, z1 - drop), DOWNPIPE, "gutter", 6, caps=False)
+                trim.tube((wx, wy, z0), (wx, wy, z1 - drop), DOWNPIPE, "gutter", 6, caps=False)
     return roof, trim
 
 
@@ -2649,7 +2655,11 @@ def _column_points(T: _Topo, sh: _Shape) -> list:
                 continue
             if any(_seg_dist(x, y, *sh.poly[i], *sh.poly[(i + 1) % n]) < lim for i in range(n)):
                 continue
-            out.append((x, y, fr.under_uv(u, v) if room.roof != "open" else room.eaves))
+            top = fr.under_uv(u, v) if room.roof != "open" else room.eaves
+            if fr.prof is not None and fr.prof.glazed:   # task 0820a: half under a raised strip: up to the main roof
+                sides = [fr.under_uv(u, v + k * h / 2) for k in (-1.05, 1.05)]
+                top = min(sides) if max(sides) - min(sides) > 0.3 else top
+            out.append((x, y, top))
     return out
 
 

@@ -145,6 +145,7 @@ class Building:
     area: float = 0.0
     docks: list = field(default_factory=list)        # task 0820a: ``workshop_outside.aprons`` of its walls
     no_apron: set = field(default_factory=set)       # … the doors without a slab of their own (docks, over a yard)
+    narrow: dict = field(default_factory=dict)       # … a slab's half width where a ramp lies beside it
 
     @property
     def stamp_id(self) -> str:
@@ -183,6 +184,7 @@ def _buildings(T_: W._Topo) -> list:
             b.docks = O.aprons(T_, set(walls))
             mine = {o.id: o for o in T_.openings}
             b.no_apron = {P.o.id for P in O._docks(T_)} | {d.id for d in b.doors if O.no_apron(T_, mine[d.id])}
+            b.narrow = {d.id: O.clear_beside(T_, mine[d.id], math.inf) for d in b.doors if d.id not in b.no_apron}
         out.append(b)
     return out
 
@@ -278,15 +280,16 @@ class Apron:
 def aprons(b: Building) -> list:
     """An apron in front of every door to the outside: as wide as the door + a margin (``APRON``), a lorry door's 6 m
     deep, its top ``APRON_TOP`` under the floor at the wall, falling 2 % away (never below the ground round it)."""
-    out = [Apron(d, xy, way, hw, deep, b.level - z0, b.level - z1, back)          # task 0820a: the loading docks'
-           for d, xy, way, hw, deep, z0, z1, back in b.docks]
+    out = []
     for d in b.doors:
         if d.id in b.no_apron:
             continue
         side, depth = APRON.get(d.kind, (0.4, 1.5))
         z0 = b.level - APRON_TOP
         z1 = max(z0 - APRON_FALL * depth, b.level - STEP_DOWN)
-        out.append(Apron(d.id, d.centre, d.out, d.width / 2 + side, depth, z0, z1))
+        out.append(Apron(d.id, d.centre, d.out, min(d.width / 2 + side, b.narrow.get(d.id, math.inf)), depth, z0, z1))
+    # task 0820a: the loading docks' – last, so a slab beside a ramp does not lift the ground in it again
+    out += [Apron(d, xy, way, hw, deep, b.level - z0, b.level - z1, back) for d, xy, way, hw, deep, z0, z1, back in b.docks]
     return out
 
 
@@ -919,6 +922,13 @@ def _turned(mx, my, dx, dy, c, s):
     return f
 
 
+def _across(ws, rooms) -> dict:
+    """The way each uneven room's roof is measured across: {room id: (x, y)}."""
+    T_ = W._Topo(ws)
+    return {r.id: (T_.shape_of[r.id].frame.vx, T_.shape_of[r.id].frame.vy) for r in rooms
+            if r.roof == "uneven" and r.id in T_.shape_of}
+
+
 def move_building(ws: W.Workshop, b: Building, dx: float, dy: float, turn: float = 0.0) -> None:
     """Move a building's corners by (dx, dy), turned ``turn`` degrees about its middle – and what stands in it: its
     single columns, mezzanines and floor markings. Its openings keep their places along their walls."""
@@ -932,9 +942,20 @@ def move_building(ws: W.Workshop, b: Building, dx: float, dy: float, turn: float
         return any(W._point_in(p, x, y) for p in b.polys)
     walls = set(b.walls)
     nodes = {n for w in ws.walls if w.id in walls for n in (w.a, w.b)}
+    mine = [r for r in ws.rooms if r.id in b.rooms]
+    was = _across(ws, mine) if any(r.roof == "uneven" for r in mine) else {}
     for k in nodes:
         if k in ws.nodes:
             ws.nodes[k] = f(*ws.nodes[k])
+    for r in mine:                                    # task 0820a: a ridge set in degrees turns with its building
+        if _finite(r.ridge):
+            r.ridge = r.ridge + float(turn)
+    for r, (vx, vy) in was.items():                   # … and an uneven roof keeps its steep side (the frame's own
+        now = _across(ws, mine).get(r)                # direction swaps when "long" or "short" turns past a half)
+        if now is not None and (vx * math.cos(rad) - vy * math.sin(rad)) * now[0] + \
+                (vx * math.sin(rad) + vy * math.cos(rad)) * now[1] < -0.5:
+            room = next(q for q in mine if q.id == r)
+            room.saw_flip = not room.saw_flip
     for col in ws.columns:
         if _finite(col.x) and _finite(col.y) and holds(col.x, col.y):
             col.x, col.y = f(col.x, col.y)

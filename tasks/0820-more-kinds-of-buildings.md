@@ -73,7 +73,7 @@ Everything is a **choice in the workshop's settings**; a missing one means "as b
 | --- | --- | --- |
 | Roof | `Room.roof` | + `barrel`, `hipped`, `monitor` (windows along the ridge), `butterfly`, `uneven` (two slopes) |
 | Where the ridge of `uneven` lies | `Room.ridge_at` (+ `saw_flip`) | `third`, `quarter` |
-| Roofs side by side | `Room.spans` | 1 – 12, for pitched, barrel, monitor, butterfly, uneven (`workshop_roofs.SPANNED`) |
+| Roofs side by side | `Room.spans` | 1 – 12, for pitched, barrel, hipped, monitor, uneven (`workshop_roofs.SPANNED`) |
 | Gutters and downpipes | `Room.gutters` | `standard`, `none`, `round`, `hoppers` |
 | Beams under the roof | `Room.steel` | + `truss_n`, `truss_w`, `truss_curved`, `cellular`, `timber`, `concrete` |
 | Mezzanine | `deck_kind` · `rail_kind` · `support` | `plate` `grating` `concrete` · `tubes` `glass` `mesh` · `columns` `wall` |
@@ -89,6 +89,7 @@ Everything is a **choice in the workshop's settings**; a missing one means "as b
 - **New surface kinds:** `timber`, `concrete`, `rubber`, each with a first look in `workshop_looks.py` (0820b may better them).
 - **Height under the roof:** `workshop_steel.ceiling(ws, room, x, y)` and `lowest(...)` answer for every new kind; cranes and lamps
   read them.
+- To take a canopy, dock or steps away, store `"none"` (do not drop the key): the change then also names the gutters.
 - A dock's sunk ramp shows only where the building stands on a terrain (the ground is lowered by the building's stamp).
 
 ## Report – 0820a (each part adds its own section below)

@@ -845,6 +845,23 @@ def check(ws, T) -> list:
                    for x, y in pts):
                 out.append(W.Problem("stair_wall", f"{name}: its stair at the {st['edge']} edge runs into a wall. "
                                                    f"Turn it or move it along the edge.", where))
+            if st["kind"] == "quarter":              # task 0820a: its second flight may turn back under the deck
+                leg = quarter(P, st)[0][1]
+                (ta, tb), (ra, rb), (sa, sb), z, length = leg[0], leg[1], leg[2], leg[3], leg[5]
+                w = st["width"] / 2
+                flight = [P.p(ta + ra * t + sa * k, tb + rb * t + sb * k)[:2]
+                          for t, k in ((0.0, -w), (length, -w), (length, w), (0.0, w))]
+                room = m.deck - m.thick - beam_depth(m) - z
+                if room < HEAD and _overlap(P.corners(), flight):
+                    out.append(W.Problem("stair_head", f"{name}: the second flight of its stair at the {st['edge']} edge "
+                                                       f"goes under the deck with only {{room}} of head room. Let it "
+                                                       f"turn the other way.", where,
+                                         {"room": (_down(max(room, 0.0)), "distance")}))
+        for i, st in enumerate(m.stairs):                # task 0820a (two old straight ones: as before, nothing said)
+            for other in m.stairs[:i]:
+                if {st["kind"], other["kind"]} != {"straight"} and _on_each_other(P, st, other):
+                    out.append(W.Problem("stair_edge", f"{name}: two of its stairs stand in each other. Move one along "
+                                                       f"its edge.", where))
         if not m.stairs:
             out.append(W.Problem("no_stair", f"{name} has no stair.", where, stops=False))
     out += _under_cranes(ws)
@@ -863,6 +880,12 @@ def _overlap(a: list, b: list) -> bool:
             if max(pa) <= min(pb) + 1e-9 or max(pb) <= min(pa) + 1e-9:
                 return False
     return True
+
+
+def _on_each_other(P, a: dict, b: dict) -> bool:
+    """Do two stairs' outlines overlap? (every 4 points of an outline = one rectangle)"""
+    A, B = ([o[i:i + 4] for i in range(0, len(o), 4)] for o in (stair_outline(P, a), stair_outline(P, b)))
+    return any(_overlap(p, q) for p in A for q in B)
 
 
 def _under_cranes(ws) -> list:

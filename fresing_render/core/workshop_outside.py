@@ -26,6 +26,7 @@ over a personnel door 0.9 to 1.5 m deep (Alumasc, Abberton). The 3 m of a goods 
 
 from __future__ import annotations
 
+import copy
 import math
 
 from . import workshop as W
@@ -46,6 +47,7 @@ DOCK = 1.20                     # the truck's side lies this far under the floor
 RAMP = 12.0                     # a ramp's length (8.75 %)
 RAMP_SIDE = 0.8                 # it is this much wider than the door, each side
 RAMP_WALL = 0.20
+BESIDE = 0.8                    # the ground dips this far beside a ramp's walls
 SHARE = 2.5                     # docks closer than this share one ramp
 BACK = 1.0                      # the ground is lowered this far in under the floor, so none shows at the dock's face
 SHELTER = (0.60, 0.55, 0.50, 0.60, 0.90)    # out from the wall, wider each side, higher, curtain width, head curtain
@@ -84,6 +86,11 @@ class Place:
         self.top = T.H[o.wall]
         self.sill = max(o.sill, 0.0)
         self.high = max(0.2, min(o.height, self.top - self.sill))
+
+    @staticmethod
+    def across(T, o) -> tuple:
+        """The way u runs for the door (as ``place``'s, for a door that leads outdoors)."""
+        return place(T, o).u
 
     def p(self, a: float, b: float, z: float = 0.0) -> tuple:
         return (self.x + self.u[0] * a + self.v[0] * b, self.y + self.u[1] * a + self.v[1] * b, z)
@@ -145,14 +152,69 @@ def bays(T, walls=None) -> list:
     return out
 
 
+def _bays_of(T, wall: str) -> list:
+    """The truck sides at one wall in metres along it: [(kind, from, to, the places on it)] (kept on ``T``)."""
+    kept = getattr(T, "_outside_bays", None)
+    if kept is None:
+        kept = T._outside_bays = {}
+        for kind, ps, (a0, a1) in bays(T):
+            o, s = ps[0].o, ps[0].seg
+            sg = 1.0 if s.dx * ps[0].u[0] + s.dy * ps[0].u[1] > 0 else -1.0
+            lo, hi = sorted((o.at + a0 * sg, o.at + a1 * sg))
+            kept.setdefault(o.wall, []).append((kind, lo, hi, ps))
+    return kept.get(wall, [])
+
+
+def ramp_at(T, o, grow: float = 0.0):
+    """The door whose sunk ramp lies before the opening ``o`` (within ``grow`` of it), or None."""
+    for kind, lo, hi, ps in _bays_of(T, o.wall):
+        if kind == "ramp" and o.at + o.width / 2 + grow > lo and o.at - o.width / 2 - grow < hi:
+            return ps[0].o
+    return None
+
+
+def clear_beside(T, o, half: float) -> float:
+    """Half the width a door's slab may have so it ends before a ramp beside it and the ground that dips there."""
+    for kind, lo, hi, _ps in _bays_of(T, o.wall):
+        if kind == "ramp":
+            half = min(half, max(lo - BESIDE - o.at, o.at - hi - BESIDE))
+    return half
+
+
+def pipe_at(T, wall: str) -> tuple:
+    """What a downpipe on this wall must know: (the stretches along the wall it keeps out of – canopies, shelters,
+    outside steps –, the stretches where the ground lies ``DOCK`` lower)."""
+    out = []
+    for o in T.openings:
+        if o.wall != wall or not isinstance(o.more, dict) or not o.more:
+            continue
+        a = []
+        P = _wants(T, o, "canopy")
+        if P is not None:
+            a += [-_canopy_half(P), _canopy_half(P)]
+        P = _wants(T, o, "dock")
+        if P is not None:
+            a += [-o.width / 2 - SHELTER[1], o.width / 2 + SHELTER[1]]
+        P = _wants(T, o, "steps")
+        if P is not None:
+            _h, (a0, a1), (ta, _tb), (da, _db), _side, s = _steps_plan(T, P)
+            a += [a0, a1, ta + da * s["run"]]
+        if a:
+            s, u = T.segs[T.of_wall[wall][0]], Place.across(T, o)
+            sg = 1.0 if s.dx * u[0] + s.dy * u[1] > 0 else -1.0
+            lo, hi = sorted((min(a) * sg, max(a) * sg))
+            out.append((o.at + lo - 0.12, o.at + hi + 0.12))
+    return out, [(lo - BESIDE, hi + BESIDE) for _k, lo, hi, _ps in _bays_of(T, wall)]
+
+
 def in_yard(T, wall: str) -> bool:
     """Does the wall stand over a loading yard (1.20 m under the floor)?"""
-    return any(choice(P.o, "dock") == "yard" for P in _docks(T, wall))
+    return any(kind == "yard" for kind, *_ in _bays_of(T, wall))
 
 
 def no_apron(T, o) -> bool:
-    """A door whose slab in front of it (``workshop_site.aprons``) makes room for steps or a loading yard."""
-    return choice(o, "dock") == "none" and in_yard(T, o.wall)
+    """A door without a slab in front of it (``workshop_site.aprons``): over a loading yard, or at a ramp's side."""
+    return in_yard(T, o.wall) or ramp_at(T, o, BESIDE) is not None
 
 
 def aprons(T, walls=None) -> list:
@@ -197,13 +259,18 @@ def canopy_at(P: Place) -> float:
     return P.sill + P.high + (SHELTER[2] + 0.10 if choice(P.o, "dock") != "none" else 0.20)
 
 
+def _canopy_half(P: Place) -> float:
+    half = P.o.width / 2 + (0.6 if P.o.kind not in PEOPLE else 0.3)
+    if choice(P.o, "dock") != "none":
+        half = max(half, P.o.width / 2 + SHELTER[1] + 0.2)
+    return half
+
+
 def _canopy(P: Place) -> W.Part:
     part = W.Part(f"canopy {P.o.id}", "openings")
     goods = P.o.kind not in PEOPLE
     deep = CANOPY.get(P.o.kind, 1.2)
-    half = P.o.width / 2 + (0.6 if goods else 0.3)
-    if choice(P.o, "dock") != "none":
-        half = max(half, P.o.width / 2 + SHELTER[1] + 0.2)
+    half = _canopy_half(P)
     z = canopy_at(P)
     n = max(1, int(math.ceil((2 * half - 0.2) / (2.5 if goods else 1.6))))
     arms = [-half + 0.1 + (2 * half - 0.2) * i / n for i in range(n + 1)]
@@ -223,6 +290,33 @@ def _canopy(P: Place) -> W.Part:
         for a in arms:
             part.beam(P.p(a, 0.02, z_rod + up), P.p(a, 0.8 * deep, z_rod), 0.025, 0.025, "steel", ends=False)
     return part.lift(P.level)
+
+
+def _foot(part, T, P: Place, a0: float, a1: float) -> None:
+    """The building's concrete foot behind a truck side and 1.5 m past it, round the corner too: the ground dips there."""
+    def under(s, lo, hi):
+        la, ra, lb, rb = W._ends(s)
+        h = s.h - 0.004
+        ring = [(max(ra, lo), -h), (min(rb, hi), -h), (min(lb, hi), h), (max(la, lo), h)]
+        if ring[1][0] - ring[0][0] < 0.01 or ring[2][0] - ring[3][0] < 0.01:
+            return
+        ring = [(s.ax + s.dx * k - s.dy * n, s.ay + s.dy * k + s.dx * n) for k, n in ring]
+        _solid(part, [(x, y, -DOCK - 0.30) for x, y in ring], [(x, y, -0.005) for x, y in ring], "concrete")
+    s = P.seg
+    sg = 1.0 if s.dx * P.u[0] + s.dy * P.u[1] > 0 else -1.0
+    lo, hi = sorted((P.o.at + a0 * sg, P.o.at + a1 * sg))
+    lo, hi = lo - 1.5, hi + 1.5
+    under(s, lo if lo > 0 else -9.0, hi if hi < s.L else s.L + 9.0)
+    for over, x, y in ((-lo, s.ax, s.ay), (hi - s.L, s.bx, s.by)):
+        if over <= 0.0:
+            continue
+        for q in T.segs:
+            if q.wall.id == s.wall.id:
+                continue
+            if math.hypot(q.ax - x, q.ay - y) < 1e-6:
+                under(q, -9.0, min(over + 0.5, q.L))
+            elif math.hypot(q.bx - x, q.by - y) < 1e-6:
+                under(q, max(q.L - over - 0.5, 0.0), q.L + 9.0)
 
 
 def _dock(T, P: Place) -> W.Part:
@@ -251,10 +345,7 @@ def _dock(T, P: Place) -> W.Part:
         if ps[0].o.id != P.o.id:
             continue
         _box(part, P, a0, a1, 0.0, 0.10, -DOCK - 0.30, -0.005, "concrete")           # the dock's face
-        s, sg = P.seg, 1.0 if P.seg.dx * P.u[0] + P.seg.dy * P.u[1] > 0 else -1.0    # … and the building's foot behind
-        e0, e1 = sorted(((0.0 - P.o.at) * sg, (s.L - P.o.at) * sg))                  # and beside it, where the ground
-        _box(part, P, max(a0 - 1.5, e0), min(a1 + 1.5, e1), -min(P.thick, 0.2), -0.004, -DOCK - 0.30, -0.005,    # dips
-             "concrete")
+        _foot(part, T, P, a0, a1)
         if kind != "ramp":
             continue
         for a, b in ((a0 - RAMP_WALL, a0), (a1, a1 + RAMP_WALL)):                    # the ramp's side walls
@@ -317,7 +408,8 @@ def _wants(T, o, key: str):
     P = place(T, o)
     if P is None or not any(True for _h in W._wall_holes_of(T, T.walls[o.wall], o)):
         return None
-    if key == "canopy" and canopy_at(P) + CANOPY_THICK > P.top - 0.02 or key == "steps" and rise(T, o) < STEPS_LEAST:
+    if key == "canopy" and canopy_at(P) + CANOPY_THICK > P.top - 0.02 or key == "steps" and (
+            rise(T, o) < STEPS_LEAST or ramp_at(T, o) is not None):
         return None
     return P
 
@@ -350,6 +442,8 @@ def names(T, o) -> set:
         for q in T.openings:
             if q.wall == o.wall:
                 out |= {f"{k} {q.id}" for k in CHOICES} | {f"apron {q.id}"}
+    if any(isinstance(q.more, dict) and any(k in q.more for k in CHOICES) for q in T.openings if q.wall == o.wall):
+        out |= {f"trim {sh.r.id}" for sh in T.rooms_at(o.wall)}        # the downpipes stand clear of them
     return out
 
 
@@ -430,20 +524,141 @@ def check(ws, T) -> list:
                                                 f"higher.", where, {"at": (canopy_at(P), "distance"),
                                                                     "top": (P.top, "distance")}))
                 continue
+            if key == "steps" and ramp_at(T, o) is not None:
+                out.append(W.Problem("outside", f"{name} stands over the loading ramp of \"{W._q(ramp_at(T, o).id)}\" – "
+                                                f"steps there would stand in the trucks' way, none are drawn. Move the "
+                                                f"door.", where, stops=False))
+                continue
             if key == "steps" and rise(T, o) < STEPS_LEAST:
                 out.append(W.Problem("outside", f"{name} stands only {{rise}} over the ground – it needs no outside "
                                                 f"steps, none are drawn.", where, {"rise": (rise(T, o), "distance")},
                                      stops=False))
                 continue
             if any(_blocked(T, f) for f in _footprint(T, P, key)):
-                out.append(W.Problem("outside", f"{name}: its {what} runs into a wall. Move the door, or give it "
+                out.append(W.Problem("outside", f"{name}: its {what} {'run' if key == 'steps' else 'runs'} into a wall. Move the door, or give it "
                                                 f"another side.", where))
+    if any(isinstance(o.more, dict) and any(choice(o, k) != "none" for k in CHOICES) for o in T.openings):
+        out += _doors_at_docks(ws, T) + _in_each_other(ws, T) + _lids(ws, T)
+    return out
+
+
+def _doors_at_docks(ws, T) -> list:
+    """The doors that open over a loading yard or a ramp, or right beside one."""
+    out = []
     for o in T.openings:
-        if o.kind in W.OPENINGS and o.kind != "window" and o.sill <= 0.05 and choice(o, "dock") == "none" and \
-                in_yard(T, o.wall) and place(T, o) is not None and choice(o, "steps") == "none":
-            out.append(W.Problem("outside", f"The {W._opening_words(ws, o)} \"{W._q(o.id)}\" opens {{drop}} over the "
-                                            f"loading yard. Give it outside steps or move it to another wall.",
+        if o.kind not in W.OPENINGS or o.kind == "window" or o.sill > 0.05 or choice(o, "dock") != "none" and \
+                o.kind in GOODS or not _bays_of(T, o.wall) or place(T, o) is None:
+            continue
+        name = f"The {W._opening_words(ws, o)} \"{W._q(o.id)}\""
+        ramp, near = ramp_at(T, o), ramp_at(T, o, BESIDE)
+        if in_yard(T, o.wall):
+            if choice(o, "steps") == "none" or o.kind not in PEOPLE:
+                text = f"{name} opens {{drop}} over the loading yard. Give it outside steps or move it to another wall."
+                out.append(W.Problem("outside", text, ("opening", o.id), {"drop": (DOCK, "distance")}, stops=False))
+        elif ramp is not None and choice(o, "steps") == "none":
+            out.append(W.Problem("outside", f"{name} opens {{drop}} over the loading ramp of \"{W._q(ramp.id)}\". Move it.",
                                  ("opening", o.id), {"drop": (DOCK, "distance")}, stops=False))
+        elif ramp is None and near is not None:
+            out.append(W.Problem("outside", f"{name} stands right beside the loading ramp of \"{W._q(near.id)}\", so there "
+                                            f"is no room for a slab before it. Move it a little.", ("opening", o.id),
+                                 stops=False))
+    return out
+
+
+def _things(T) -> list:
+    """What stands outside: (what it is, the opening, [(outline, from height, to height)])."""
+    out = []
+    for o in T.openings:
+        if o.kind not in W.OPENINGS or o.kind == "window":
+            continue
+        P = place(T, o)
+        if P is None:
+            continue
+
+        def ring(a0, a1, b0, b1, P=P):
+            return [P.p(a, b)[:2] for a, b in ((a0, b0), (a1, b0), (a1, b1), (a0, b1))]
+        z, half = P.level, o.width / 2
+        out.append(("front", o, [(ring(-half, half, 0.02, 0.6), z + P.sill + 0.05, z + P.sill + P.high)]))
+        if _wants(T, o, "canopy") is not None:
+            w, up = _canopy_half(P), z + canopy_at(P)
+            out.append(("canopy", o, [(ring(-w, w, 0.02, CANOPY[o.kind]), up, up + CANOPY_THICK)]))
+        if _wants(T, o, "dock") is not None:
+            w = half + SHELTER[1]
+            out.append(("shelter", o, [(ring(-w, w, 0.02, SHELTER[0]), z, z + P.high + SHELTER[2])]))
+        if _wants(T, o, "steps") is not None:
+            h, (a0, a1), (ta, tb), (da, db), (sa, sb), s = _steps_plan(T, P)
+            foot = z + P.sill - rise(T, o)
+            rows, w, n = [(ring(a0, a1, 0.02, LAND), foot + h - 0.2, foot + h + 1.1)], STEPS_WIDE / 2, 6
+            for i in range(n):
+                t0, t1 = s["run"] * i / n, s["run"] * (i + 1) / n
+                rows.append(([P.p(ta + da * t + sa * k, tb + db * t + sb * k)[:2]
+                              for t, k in ((t0, -w), (t1, -w), (t1, w), (t0, w))],
+                             foot + h * (1 - (i + 1) / n) - 0.25, foot + h * (1 - i / n) + 1.1))
+            out.append(("steps", o, rows))
+    for kind, ps, (a0, a1) in bays(T):
+        P = ps[0]
+        out.append((kind, P.o, [([P.p(a, b)[:2] for a, b in ((a0, 0.1), (a1, 0.1), (a1, RAMP), (a0, RAMP))],
+                                 P.level - DOCK - 0.3, P.level + 2.8)]))
+    return out
+
+
+THINGS = {"front": "the way out of", "canopy": "the canopy of", "shelter": "the dock shelter of",
+          "steps": "the outside steps of", "ramp": "the loading ramp of", "yard": "the loading yard of"}
+APART = {frozenset(k) for k in (("steps",), ("steps", "shelter"), ("steps", "front"), ("steps", "ramp"),
+                                ("steps", "yard"), ("steps", "canopy"), ("ramp",), ("ramp", "yard"), ("yard",),
+                                ("shelter",), ("shelter", "front"), ("shelter", "canopy"))}
+
+
+def _in_each_other(ws, T) -> list:
+    """A sentence for every two things outside that stand in each other."""
+    out, things = [], _things(T)
+    boxes = []
+    for _what, _o, rows in things:
+        xs, ys = [p[0] for r in rows for p in r[0]], [p[1] for r in rows for p in r[0]]
+        boxes.append((min(xs), min(ys), max(xs), max(ys)))
+    for i, (what, o, rows) in enumerate(things):
+        if what == "front":
+            continue
+        for j, (other, q, others) in enumerate(things):
+            if j == i or q.id == o.id or frozenset((what, other)) not in APART or j < i and other != "front":
+                continue
+            A, B = boxes[i], boxes[j]
+            if A[0] >= B[2] or B[0] >= A[2] or A[1] >= B[3] or B[1] >= A[3]:
+                continue
+            if {what, other} == {"steps", "yard"} and o.wall == q.wall:
+                continue                                              # steps down into their own yard
+            if any(za < zd and zc < zb and MZ._overlap(a, b) for a, za, zb in rows for b, zc, zd in others):
+                (w1, o1), (w2, o2) = ((what, o), (other, q)) if what in ("steps", "canopy") else ((other, q), (what, o))
+                first = THINGS[w1] + f" the {W._opening_words(ws, o1)} \"{W._q(o1.id)}\""
+                out.append(W.Problem("outside", f"{first[0].upper()}{first[1:]} and {THINGS[w2]} the "
+                                                f"{W._opening_words(ws, o2)} \"{W._q(o2.id)}\" stand in each other. Move one "
+                                                f"of the doors.", ("opening", o1.id)))
+    for what, o, rows in things:                                      # steps that leave their yard at its end
+        if what == "steps" and in_yard(T, o.wall):
+            s = T.segs[T.of_wall[o.wall][0]]
+            ks = [(x - s.ax) * s.dx + (y - s.ay) * s.dy for r in rows for x, y in r[0]]
+            if min(ks) < -0.05 or max(ks) > s.L + 0.05:
+                out.append(W.Problem("outside", f"The {W._opening_words(ws, o)} \"{W._q(o.id)}\": its outside steps run past "
+                                                f"the end of the loading yard into higher ground. Turn them the other "
+                                                f"way or move the door.", ("opening", o.id)))
+    return out
+
+
+def _lids(ws, T) -> list:
+    """A sentence for a paved yard that lies over a ramp or a lowered loading yard."""
+    from . import workshop_site as S
+    out = []
+    slabs = [y for y in S.yards(ws) if y.get("surface", "concrete") in S.SLAB_SURFACES]
+    if not slabs:
+        return out
+    for kind, ps, (a0, a1) in bays(T):
+        P = ps[0]
+        ring = [P.p(a, b)[:2] for a, b in ((a0, 0.1), (a1, 0.1), (a1, RAMP - 0.3), (a0, RAMP - 0.3))]
+        for y in slabs:
+            if any(MZ._overlap(ring, [tuple(p) for p in t]) for t in W._triangles([tuple(p) for p in y["points"]])):
+                out.append(W.Problem("outside", f"The paved yard \"{W._q(y['id'])}\" lies over {THINGS[kind]} the "
+                                                f"{W._opening_words(ws, P.o)} \"{W._q(P.o.id)}\" like a lid. End the yard "
+                                                f"before it.", ("yard", y["id"])))
     return out
 
 
@@ -455,6 +670,9 @@ def along(ws, wid: str, style: str = "band", height: float | None = None, sill: 
     """A window strip (``"band"``) or a glass front (``"front"``) in the longest free stretch of a wall; its id."""
     if style not in STYLES[1:]:
         raise W.WorkshopError(f"A wall takes {' or '.join(STYLES[1:])}, not \"{style}\".")
+    if any(v is not None and not W._is_num(v) for v in (height, sill)) or height is not None and height < 0.3 or \
+            sill is not None and sill < 0.0:
+        raise W.WorkshopError("The windows' height is a number of at least 0.30 m, their sill one of at least 0.")
     T = W._Topo(ws)
     if wid not in T.walls:
         raise W.WorkshopError(f"There is no wall \"{wid}\".")
@@ -494,6 +712,9 @@ def add_annex(ws, wid: str, depth: float = 5.0, height: float = 3.0, pitch: floa
         raise W.WorkshopError("An annex stands against an outer wall – this one has rooms on both sides, or none.")
     if not (W._is_num(depth) and W._is_num(height) and depth >= 1.5 and height >= 2.2):
         raise W.WorkshopError("An annex is at least 1.50 m deep and 2.20 m high.")
+    lo, hi = W.PITCH_RANGE["mono"]
+    if not (W._is_num(pitch) and lo <= pitch <= hi):
+        raise W.WorkshopError(f"An annex's roof slopes {lo:g} to {hi:g} degrees.")
     hall = left or right
     top = height + depth * math.tan(math.radians(pitch)) + 0.3
     low = min(T.H[wid], hall.r.eaves)
@@ -505,6 +726,11 @@ def add_annex(ws, wid: str, depth: float = 5.0, height: float = 3.0, pitch: floa
              for a, b in ((0.3, s.h + 0.3), (s.L - 0.3, s.h + 0.3), (s.L - 0.3, depth), (0.3, depth))]
     if _blocked(T, probe) or any(W._point_in(sh.poly, x, y) for sh in T.shapes for x, y in probe):
         raise W.WorkshopError("There is no room for an annex: another wall stands there.")
+    for o in ws.openings:
+        if o.wall == wid and W._is_num(o.sill) and W._is_num(o.height) and o.sill < top and o.sill + o.height > top - 0.6:
+            raise W.WorkshopError(f"The annex's roof would meet the wall at {top:.2f} m, in the {W._opening_words(ws, o)} "
+                                  f"\"{W._q(o.id)}\". Make the annex lower, or move that one.")
+    kept = copy.deepcopy((ws.nodes, ws.walls, ws.rooms, ws.openings))
     have = {r.id for r in ws.rooms}
     t = min(w.thickness, 0.3)
     a = ws.add_node(s.ax + ox * depth, s.ay + oy * depth)
@@ -516,6 +742,7 @@ def add_annex(ws, wid: str, depth: float = 5.0, height: float = 3.0, pitch: floa
     ws.sync_rooms()
     new = [r for r in ws.rooms if r.id not in have]
     if len(new) != 1:
+        ws.nodes, ws.walls, ws.rooms, ws.openings = kept
         raise W.WorkshopError("There is no room for an annex here.")
     r = new[0]
     r.name, r.eaves, r.roof, r.pitch = "Annex", height, "mono", pitch

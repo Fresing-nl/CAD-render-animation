@@ -345,6 +345,13 @@ def _lattice(part: W.Part, R: _Room, u: float, a: float, b: float, bay: tuple) -
             m = (p + v) / 2
             bar(p, top(p), m, low(m))
             bar(m, low(m), v, top(v))
+        elif R.kind == "truss_curved":                     # up the arch, so none hangs under its lower chord
+            def dip(z0, z1, p=p, v=v):                     # how far that bar would hang under the arch
+                ks = (0.1, 0.25, 0.5, 0.75, 0.9)
+                return max(low(p + (v - p) * k) - (z0 + (z1 - z0) * k) for k in ks)
+            two = sorted(((dip(low(p), top(v)), low(p), top(v)), (dip(top(p), low(v)), top(p), low(v))))
+            if two[0][0] < 0.02:                           # (a very steep, short arch: no bar in that panel)
+                bar(p, two[0][1], v, two[0][2])
         elif R.kind == "truss_n" or v <= mid + 1e-9:       # an N girder: every diagonal the same way
             bar(p, top(p), v, low(v))
         else:

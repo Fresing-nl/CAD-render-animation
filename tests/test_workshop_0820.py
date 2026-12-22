@@ -208,7 +208,8 @@ def test_every_stair_stands_in_its_footprint_from_the_floor_to_the_deck():
                         ws.mezzanines[0]["deck"] = deck
                         part = W.parts(ws, only=["mezzanine m1"])["mezzanine m1"]
                         assert not I.bad_faces(part), (kind, side, run, deck, edge)
-                        assert not words(ws), (kind, side, run, deck, edge)
+                        under = kind == "quarter" and (run, side) in (("left", "right"), ("right", "left"))
+                        assert not words(ws) or under and "under the deck" in words(ws)[0], (kind, side, run, deck, edge)
                         T = W._Topo(ws)
                         P = MZ._Placed(T, MZ.Mezz(ws.mezzanines[0]))
                         outline = MZ.stair_outline(P, P.m.stairs[0])

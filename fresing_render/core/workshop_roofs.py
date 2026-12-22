@@ -432,6 +432,9 @@ def _free(T, wid: str, s: float) -> float:
     """The place nearest ``s`` along the wall ``wid`` where a pipe crosses no door or window."""
     gaps = sorted((o.at - o.width / 2 - 0.2, o.at + o.width / 2 + 0.2) for o in T.openings
                   if o.wall == wid and W._is_num(o.at) and W._is_num(o.width) and o.kind in W.OPENINGS)
+    if any(o.wall == wid and o.more for o in T.openings):
+        from . import workshop_outside as OUT
+        gaps = sorted(gaps + OUT.pipe_at(T, wid)[0])          # … nor a canopy, a dock's shelter, outside steps
     joined = []
     for a, b in gaps:
         if joined and a <= joined[-1][1]:
@@ -442,6 +445,15 @@ def _free(T, wid: str, s: float) -> float:
         if a < s < b:
             return a if s - a <= b - s else b
     return s
+
+
+def foot(T, wid: str, s: float) -> float:
+    """Where a downpipe at ``s`` along the wall ends: at the floor's height, or lower over a loading dock's ground."""
+    if any(o.wall == wid and o.more for o in T.openings):
+        from . import workshop_outside as OUT
+        if any(a < s < b for a, b in OUT.pipe_at(T, wid)[1]):
+            return -OUT.DOCK
+    return 0.0
 
 
 def _aside(T, sh, i: int, p) -> float:
@@ -478,7 +490,7 @@ def _pipe(T, sh, trim, i: int, p, z: float, hopper: bool = False) -> None:
         trim.tube((p[0], p[1], z), (wx, wy, z - drop), W.DOWNPIPE, "gutter", 6, caps=False)
     else:
         drop = 0.0
-    trim.tube((wx, wy, 0.0), (wx, wy, z - drop), W.DOWNPIPE, "gutter", 6, caps=False)
+    trim.tube((wx, wy, foot(T, s.wall.id, free)), (wx, wy, z - drop), W.DOWNPIPE, "gutter", 6, caps=False)
 
 
 def _trough(trim, a, b, w: float, h: float, round_: bool) -> None:
