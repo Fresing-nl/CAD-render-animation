@@ -1,6 +1,6 @@
 # 0732 – The terrain brush follows the mouse on a big model
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (study 0669, the owner's choice 2 ★)
 **Area:** `blender/ops_maker_terrain.py`, a new `blender/maker_terrain_overlay.py`, their tests
 **Not:** `blender/maker_terrain.py` (0800 changes it and waits for the owner's OK: call its functions, change nothing there) · roads (0629d) · the grounds' looks
