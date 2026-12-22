@@ -249,13 +249,13 @@ def s_card_seen():
     with override():
         bpy.ops.ed.undo_push(message="Ready")
     click("play")
-    return 1.6
+    return 0.6
 
 
 @step
 def s_playing():
     mv = M().S["move"]
-    check("Test move moves the model", mv is not None and value() != SNAP["v"], f"{value()}")
+    soon("Test move moves the model", mv is not None and value() != SNAP["v"], f"{value()}")
     return 0.5
 
 
@@ -473,12 +473,12 @@ def s_client_keys():
     check("Client view: T and Enter change nothing", M().S["typed"] is None and not stamp() and
           SNAP["marks"] == len(mod("blender.review_things").store(bpy.context.scene, make=False).lines()))
     click("play")
-    return 1.6
+    return 0.6
 
 
 @step
 def s_client_play():
-    check("Client view: Test move moves the model", M().S["move"] is not None and value() != SNAP["v"], f"{value()}")
+    soon("Client view: Test move moves the model", M().S["move"] is not None and value() != SNAP["v"], f"{value()}")
     tap("ESC")
     return 0.8
 
