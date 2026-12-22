@@ -783,6 +783,7 @@ if MODE == "panels":
         ("panel_5_scene", [("FRESING_PT_scene", False, True)]),
         ("panel_5_surroundings", [("FRESING_PT_scene", False, True)]),
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
+        ("panel_5_proposed_shots", [("FRESING_PT_camera", False, True)]),           # task 0784: a proposed shot picked
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
         ("panel_5_screens", [("FRESING_PT_screens", False, True)]),         # task 0579b4
         ("panel_5_vessel_motion", [("FRESING_PT_vessel_motion", False, True)]),   # task 0085, on the vessel deck
@@ -959,6 +960,10 @@ if MODE == "panels":
                 sc.fresing.camera_blur = "STRONG"
                 trolley = ob("TROLLEY")
                 cams.set_focus(cam, sc, trolley, trolley.matrix_world.translation)
+            elif name == "panel_5_proposed_shots":      # task 0784: Propose three shots, the first one picked
+                SP = mod("blender.shot_proposals")
+                SP.forget()
+                SP.propose(sc)
             elif name == "panel_5_screens":             # a screen on the crane's base top, playing the test video
                 S = mod("blender.screens")
                 base = ob("BASE")

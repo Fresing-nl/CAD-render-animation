@@ -454,7 +454,7 @@ def _bounds_points(objs):
 
 # the finishing choices a new product video takes from the animation the user was working on (task 0451). Title card,
 # end card and captions come from the product video's own options; the cards' seconds are CARD_S.
-FINISHING = ("fin_logo", "fin_logo_size", "fin_subtitle", "shape_fit", "music_on", "music_file", "music_start",
+FINISHING = ("fin_logo", "fin_logo_size", "fin_subtitle", "fin_lift", "shape_fit", "music_on", "music_file", "music_start",
              "music_volume", "music_fade_in", "music_fade_out")
 
 

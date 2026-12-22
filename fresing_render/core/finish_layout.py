@@ -176,9 +176,10 @@ def label_line_space(px: int) -> float:
 
 
 def picture(fin: brand.Finishing, size, part: str = "BODY", draws=(), caption_text: str = "",
-            caption_alpha: float = 1.0, logo_wh=None) -> Picture:
+            caption_alpha: float = 1.0, logo_wh=None, lift=()) -> Picture:
     """What the finished video shows on top of one picture. ``part``: TITLE (the title card), END (the end card) or
-    BODY (the film: labels ``draws``, a caption, the logo). Nothing of what is switched off."""
+    BODY (the film: labels ``draws``, a caption, the logo,
+    ``lift`` = the items of the cranes' shares, ``core/lift_overlay.py``). Nothing of what is switched off."""
     p = Picture(tuple(size))
     if part == "TITLE":
         if fin.title_on:
@@ -190,6 +191,7 @@ def picture(fin: brand.Finishing, size, part: str = "BODY", draws=(), caption_te
         return p
     if draws:
         p.items += labels(fin, size, draws)
+    p.items += lift
     if caption_text:
         p.items.append(caption(caption_text, size, caption_alpha))
     lg = logo(fin, size, logo_wh)

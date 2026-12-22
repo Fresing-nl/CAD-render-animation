@@ -71,5 +71,9 @@
  "drums": 4.6,
  "tensioner": 7.5,
  "into_sea": 22.9,
- "ship_at_sea": 21.8
+ "ship_at_sea": 21.8,
+ "second_end": 8.0,
+ "lay_film": 28.0,
+ "lifting_wrap_across": 3.4,
+ "water": 4.0
 }

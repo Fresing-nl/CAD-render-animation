@@ -289,6 +289,11 @@ def spreader_args(es, plan) -> tuple:
     kw = {"sp_mass": plan["mass"], "sp_cog": plan["cog"], "sp_top": plan["top"], "sp_bottom": plan["bottom"],
           "top_lengths": plan["top_lengths"], "extras": [plan["extra"].get(i, 0.0) for i in ids],
           "between": [plan["between"].get(i, []) for i in ids]}
+    if plan.get("ports2"):                          # task 0655e: baskets across two padeyes
+        kw.update(ports2=[plan["ports2"].get(i) for i in ids], extras2=[plan["extra2"].get(i, 0.0) for i in ids],
+                  between2=[plan["between2"].get(i, []) for i in ids])
+        for e in es:
+            e.top2_node = plan["top2"].get(e.node, "")
     return [plan["ports"][i] for i in ids], kw
 
 
@@ -297,7 +302,7 @@ def hook_over_spreader(es, cog, plan) -> np.ndarray:
     its top padeyes and the longest top leg."""
     h = hook_over(es, cog)
     top_z = max((float(t[2]) for t in plan["top"]), default=0.0) - min(float(b[2]) for b in plan["bottom"])
-    extra = max((float(x) for x in plan["extra"].values()), default=0.0)
+    extra = max((float(x) for x in [*plan["extra"].values(), *plan.get("extra2", {}).values()]), default=0.0)
     h[2] += max(top_z, 0.0) + max(plan["top_lengths"]) + extra
     return h
 

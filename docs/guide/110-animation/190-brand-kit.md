@@ -23,3 +23,4 @@ be changed or deleted: load it, give it another name and **Save kit** to make a 
 
 **Logo on images** puts the logo in a corner of every still image you render (**Corner**, **Size**).
 
+**Learn it:** [A lay as a client film](#learn-lay-film).

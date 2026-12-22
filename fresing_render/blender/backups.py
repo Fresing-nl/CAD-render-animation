@@ -147,6 +147,9 @@ def wait_reason(scene) -> str:
     from . import compat
     if compat.blocked(scene):                    # task 0352: a project from a newer app is only looked at
         return "a project from a newer Fresing Render"
+    from . import review_try
+    if review_try.blocked(scene):                # task 0777: a backup never holds a tried value
+        return "a try is open"
     try:
         from . import workspaces
         if workspaces.locked(scene):

@@ -2070,6 +2070,22 @@ def app_lesson_ship_at_sea(ctx):
     return _lesson_built(ctx, "ship_at_sea", (6, 10), "ship_at_sea")
 
 
+@line("app.lesson_second_end", "Lesson The second end over the quadrant in Build it yourself", "0.2.621",
+      what="The lesson of task 0772 step by step with Do it for me: the cable end into the sea, the lift wire kept tight, "
+           "the end let go and settling on the seabed, a pulley reached only when the frame has tilted, built; the "
+           "practice path ticks it", order=2223)
+def app_lesson_second_end(ctx):
+    return _lesson_built(ctx, "second_end", (8, 12), "second_end")
+
+
+@line("app.lesson_lay_film", "Lesson A lay as a client film in Build it yourself", "0.2.621",
+      what="The lesson of task 0772 step by step with Do it for me: a lead motion for the lay, the cameras, the tensioner "
+           "opening, captions, a label and the logo, built, queued as a Draft video, the 3D page with the Film; the "
+           "practice path ticks it", order=2224)
+def app_lesson_lay_film(ctx):
+    return _lesson_built(ctx, "lay_film", (10, 14), "lay_film")
+
+
 @line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.293",
       what="The test pack's tool marks, marine growth, weld, chip and sticker looks are used when the project takes the "
            "pack's looks and the code looks are built when it does not (same nodes as before); the Learn window lists "
