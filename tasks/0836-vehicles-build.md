@@ -71,12 +71,12 @@ between two seeds, picture 0 … 1, without denoising.
 
 | Cycles, 16 samples | without | Few | Normal | All |
 | --- | --- | --- | --- | --- |
-| night, 1 vehicle | 1.64 s · 0.014 | 1.96 s · 0.015 (6 lights) | 1.95 s · 0.016 (18) | 1.97 s · 0.019 (27) |
-| night, 10 | 2.08 s · 0.014 | 2.33 s · 0.017 | 2.40 s · 0.030 | 2.87 s · 0.053 |
-| night, 100 | 2.11 s · 0.014 | 2.49 s · 0.017 (350 lights) | 2.96 s · 0.040 (1,250) | 5.82 s · 0.085 (1,950) |
-| mist, 10 | 2.24 s · 0.002 | 5.17 s · 0.007 | 5.34 s · 0.016 | 5.89 s · 0.034 |
+| night, 1 vehicle | 1.71 s · 0.014 | 2.08 s · 0.015 (6 lights) | 1.95 s · 0.018 (18) | 2.19 s · 0.018 (27) |
+| night, 10 | 1.93 s · 0.014 | 2.40 s · 0.017 (35) | 2.20 s · 0.025 (125) | 2.55 s · 0.045 (195) |
+| night, 100 | 2.18 s · 0.014 | 2.67 s · 0.018 (350) | 3.07 s · 0.033 (1,250) | 6.63 s · 0.074 (1,950) |
+| mist, 10 | 2.27 s · 0.002 | 4.75 s · 0.007 (35) | 4.87 s · 0.011 (125) | 5.43 s · 0.030 (195) |
 
-Changing the frame with 100 vehicles: Few 29 ms, Normal 70 ms, All 169 ms.
+Changing the frame with 100 vehicles: Few 25 ms, Normal 72 ms, All 135 ms.
 
 | EEVEE, software drawing, 160 x 90, 1 sample | without | Normal |
 | --- | --- | --- |
@@ -86,6 +86,11 @@ Changing the frame with 100 vehicles: Few 29 ms, Normal 70 ms, All 169 ms.
 
 So: Normal is right up to about 10 vehicles, Few for a full road or yard; in mist the beams cost about as much as the
 rest of the picture.
+
+**Learned:** Cycles' light tree takes a flat spot (scaled) for a round cone and puts lights close together in one group
+with the strength of the strongest and the width of the widest. A weak wide light beside a strong narrow one drew
+nearly all samples where neither shines, and other lamps came out as grain with a hairline after denoising. Lights at
+one place get about the same width. Without the light tree every picture had twice the noise.
 
 **Known limits.** EEVEE does not keep the beams in front of far foggy hills (Cycles does). Road beams in mist take z = 0
 of the lamp's mesh as the road. A camera cut by a timeline marker reaches the lamps' distance one frame later.
