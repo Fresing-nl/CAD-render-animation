@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.637 · train/0.2.637 · a4e381e505628c1568c63fd1d19b60be213ddd6b · tasks 0821 · started 22 Dec 19:13 · re-runs 1
 task 0821 · claude/cad-render-animation-0821-wicv03 · c944bcb5d23d72b4b44bf8e7b78bca883398814b · run 51129277155 · queued 22 Dec 19:12
 
 ## Left the train
