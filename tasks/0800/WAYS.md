@@ -1,5 +1,36 @@
 # 0800 – the ways compared (22 Dec 2026)
 
+## The other four pairs, and weather
+
+Pictures: `round6_1_sand_mud.jpg`, `round6_4_sand_asphalt.jpg`, `round6_5_mud_rock.jpg`, `round6_6_photos.jpg` (today's app left,
+new right), `round6_7_weather_and_views.jpg` (rain, snow, a shore, eight grounds, EEVEE, the solid view).
+
+### Measured
+
+Same machine, picture size and rules as below: seconds, best of 3, one render at a time, in one go. The machine drifts by up to
+15 %, so a few % mean nothing.
+
+| View | sand – mud: `main` / **new** | sand on asphalt | mud – rock | two photo grounds | Limit |
+| --- | --- | --- | --- | --- | --- |
+| Eye height | 5.5 / **4.5** (0.82 x) | 5.9 / **5.2** (0.88 x) | 6.1 / **4.7** (0.77 x) | 7.7 / **7.1** (0.92 x) | 1.25 x |
+| Near, camera at 1.5 m | 8.2 / **6.7** (0.82 x) | 8.1 / **7.1** (0.88 x) | 8.8 / **7.6** (0.86 x) | 10.4 / **10.1** (0.97 x) | 1.25 x |
+| From a crane | 6.6 / **5.1** (0.77 x) | 7.5 / **5.6** (0.75 x) | 8.7 / **5.3** (0.61 x) | 11.7 / **9.5** (0.81 x) | 1.1 x |
+| At 1 m | 8.8 / **7.3** (0.83 x) | 8.8 / **7.5** (0.85 x) | 9.4 / **7.5** (0.80 x) | 11.3 / **10.0** (0.88 x) | 1.5 x |
+
+The first two pairs with the finished code (best of 2, `main` not timed again): sand – dirt 5.5 / 7.5 / 6.0 / 8.1 s, gravel – grass
+5.8 / 9.0 / 5.8 / 11.1 s (same order of views): at most 1.12 x round 5's `main` numbers. A stroke, brush 2 m / 8 m: 29 / 50 ms, the
+longest 70 ms. Saved project 1.9 MB. The app's ground pictures: 14.2 MB.
+
+### What was found and changed
+
+- **Rock** is now big slabs with layers and mostly shut joints (cells before); mud lies in its cracks. **Mud** has lumps, crumbs, dark wet places.
+- **Sand on asphalt or concrete** is blown over it in streaks. Beside grass or rock a made ground keeps its painted edge exactly.
+- **Eight grounds at once** came past Cycles' limit of shader parts (106 of 64: parts would be left out). Each ground is now one matt
+  and one mirroring shader instead of a Principled BSDF that is only used where it is wet.
+- **Snow and puddles** were cut off along straight lines: the weather's pattern was read from each terrain tile's own corner. On the
+  terrain it now follows the world. The grass and the stones get wet and snowy too.
+- **Photo grounds** needed no change. They look a little darker and stronger than today: dry ground no longer has a shine over it.
+
 ## Round 5: sharp at 1 m, real blades, no repeat from the crane
 
 Pictures: `round5_2_sand_dirt.jpg`, `round5_3_gravel_grass.jpg` (round 4 left, round 5 right).

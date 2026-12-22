@@ -148,3 +148,27 @@ is red on untouched `main` too. New: the grain picture is there for every ground
 picture. **GitHub runs:** none yet.
 
 **Still open:** as listed under round 3. The other grounds' new pictures (asphalt, concrete, mud, rock, snow) were not looked at in a render.
+
+### The other four pairs (22 Dec 2026) – waits for the owner's OK
+
+After round 5 the owner said "Do the other four pairs".
+
+**Pictures:** `tasks/0800/round6_*.jpg` (today's app left, new right; `round6_7` = weather and other views). **Numbers and what was
+found:** top of `tasks/0800/WAYS.md`.
+
+**What changed:** rock, mud, asphalt and concrete pictures made new; sand drifts over made ground in streaks; one matt and one
+mirroring shader per ground (eight grounds came past Cycles' limit); `blender/weather_look.py`: snow and puddles on the terrain
+follow the world instead of each tile (they were cut off at tile borders), and reach the grass and stones. Stored paint is unchanged.
+
+**Limits:** all met. 0.61 – 0.97 x `main` in every view of the four pairs; a stroke at most 0.07 s; saved project 1.9 MB.
+
+**Looked at:** rain, a little snow, a lake's shore, all eight grounds together (no closure warning any more), EEVEE, the solid
+view, 10 frames of a slow fly-over for two pairs (nothing jumps or flickers).
+
+**Tested** (web machine): 371 of the area's tests green, 1 red: `test_real_undo_redo_and_open_in_a_real_blender` (`undo_core`), which
+is red on untouched `main` too. New: snow follows the world, sand over asphalt; three tests rewritten for the new shader and edge.
+**GitHub runs:** none yet.
+
+**Still open:** the graphics card (only the owner's PC); an independent check; a render started by Blender's own menu. After the
+OK: `main` merged in once, guide, `changes/0800.md`, PC-check line and tour stop, 0814's grass colours, CLAUDE.md's layout lines,
+`ways.py`, the `[full run]`, the queue.
