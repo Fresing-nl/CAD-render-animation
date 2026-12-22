@@ -234,14 +234,16 @@ def test_the_wet_band_is_in_every_ground_of_the_terrains_material():
     inside = [n.node_tree for n in mix.nodes if n.bl_idname == "ShaderNodeGroup" and GL.NEAR_KEY in n.node_tree]
     assert mix in trees and len(inside) >= 2 and len(set(inside)) == 1        # one shader, used by every ground
     trees |= set(inside)
-    near = [n for tree in trees for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
-    assert len(near) == 1
-    for bsdf in near:
-        for name in ("Base Color", "Roughness"):
-            src = bsdf.inputs[name].links[0].from_node
-            assert src.bl_idname == "ShaderNodeMix"
-            fac = next(i for i in src.inputs if i.name == "Factor" and i.is_linked).links[0].from_node
-            assert fac.name == GL.WET_NODE
+    # no Principled BSDF: Cycles counts all its parts for every ground (eight grounds: 106 of 64)
+    shaders = [n for n in inside[0].nodes if n.bl_idname.startswith("ShaderNodeBsdf")]
+    assert not [n for tree in trees for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
+    assert len(shaders) == 3 and 8 * len(shaders) + 2 < 64
+    wet = [n.inputs[i].links[0].from_node for n in shaders for i in ("Color", "Roughness")
+           if n.inputs[i].is_linked and n.inputs[i].links[0].from_node.bl_idname == "ShaderNodeMix"]
+    assert len(wet) == 2                                                      # the dark soil and the smooth film
+    for src in wet:
+        fac = next(i for i in src.inputs if i.name == "Factor" and i.is_linked).links[0].from_node
+        assert fac.name == GL.WET_NODE
     dist = next(t for t in trees if t.get(GL.DIST_KEY))
     assert any(n.name == GL.WET_NODE for n in dist.nodes)
 

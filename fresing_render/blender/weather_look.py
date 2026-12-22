@@ -30,7 +30,7 @@ import bpy
 GROUP = "FR weather"
 NODE = "FR weather"                    # the group node's name in a wrapped material
 TAG = "fr_weather_wrap"                # on a wrapped material (materials.build_nodes wraps it again after a rebuild)
-GROUP_VERSION = 5
+GROUP_VERSION = 6
 WET, COVER = "fr_wx_wet", "fr_wx_cover"
 SKY_DISTANCE = 25.0                    # m: what lies within this far above a point keeps the snow off it
 AO_SAMPLES = 4
@@ -153,7 +153,15 @@ def _build(ng, wet_on: bool = True, snow_on: bool = True) -> None:
     sep = b.node("ShaderNodeSeparateXYZ", -1420, 200)
     b.put(sep.inputs[0], geo.outputs["Normal"])
     up = sep.outputs["Z"]
-    p = tc.outputs["Object"]
+    # the terrain (task 0800) is many tiles, each standing at its corner: there the pattern follows the world, or it would be
+    # cut off at every tile's border (``ground_looks.LEVELS``: only the terrain has it, never 0)
+    ground = b.node("ShaderNodeAttribute", -1600, -200, attribute_type="GEOMETRY", attribute_name="fr_tz0")
+    far = b.vmath("LENGTH", ground.outputs["Vector"], x=-1420, y=-200)
+    own = b.node("ShaderNodeMix", -1240, -100, data_type="VECTOR")
+    b.put(own.inputs[0], b.math("GREATER_THAN", far, 1e-6, x=-1330, y=-200))
+    b.put(own.inputs[4], tc.outputs["Object"])
+    b.put(own.inputs[5], geo.outputs["Position"])
+    p = own.outputs[1]
 
     if not wet_on:
         wetted = None

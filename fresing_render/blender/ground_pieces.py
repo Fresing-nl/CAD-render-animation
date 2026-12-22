@@ -26,7 +26,7 @@ from . import maker_scatter as MS
 OBJ = "FR ground pieces"
 TAG = "fr_ground_pieces"
 KEY = "fr_ground_pieces_key"
-VERSION = 5
+VERSION = 6
 SHAPES = "FR ground piece shapes"
 UP = "fr_up_"                                    # on a tuft's points: how far up the blade
 ROOT = "fr_root"                                 # on grass: the colour of the ground picture it stands on, and a chance number
@@ -302,8 +302,14 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
             loose = [j for j in others if G.group_of(slots[j][1]) == "loose" and slots[j][1] != "gravel"]
             p = scattered("clod", 10 * k + 1)
             lv = p["level"][i]
-            put(p, "clod", chance(p, 10 * k + 2, b.math("MULTIPLY", b.math("GREATER_THAN", lv, 0.06),
-                                                        b.math("MULTIPLY_ADD", lv, 0.65, 0.1))), mats[k], 10 * k + 3, real=True)
+            there = chance(p, 10 * k + 2, b.math("MULTIPLY", b.math("GREATER_THAN", lv, 0.06),
+                                                 b.math("MULTIPLY_ADD", lv, 0.65, 0.1)))
+            if kind == "rock":                                   # broken stones, as big as clods
+                lo, hi = GP.SORTS["clod"][2]
+                r = b.math("POWER", rand(0.0, 1.0, 10 * k + 4, ident=p["id"]), 2.2)
+                put(p, "stone", there, _stone_material(), 10 * k + 3, size=b.math("MULTIPLY_ADD", r, hi - lo, lo))
+            else:
+                put(p, "clod", there, mats[k], 10 * k + 3, real=True)
             for j in loose:                                      # the same places: the sand behind each of the bigger ones
                 top = b.math("GREATER_THAN", p["high"][j], p["high"][i])
                 there = b.math("MULTIPLY", top, b.math("GREATER_THAN", rand(0.0, 1.0, 10 * k + 4, ident=p["id"]), 0.45))
@@ -362,7 +368,7 @@ def _relief(b, N, ng, ground, slots: list, soft: list, looks_at):
         else:
             z = t if z is None else b.math("MAXIMUM", z, t)
     fade = b.math("MULTIPLY_ADD", cam[5], -1.0 / 1.5, GP.RELIEF_REACH / 1.5, clamp=True)
-    up = N.n("ShaderNodeCombineXYZ", {2: b.math("MULTIPLY_ADD", z, fade, 0.001)})
+    up = N.n("ShaderNodeCombineXYZ", {2: b.math("MULTIPLY_ADD", z, fade, 0.0003)})
     raised = N.out(N.n("GeometryNodeSetPosition", {"Geometry": fine, "Offset": up.outputs[0]}))
     smooth = N.out(N.n("GeometryNodeSetShadeSmooth", {0: raised, "Shade Smooth": True}))
     return N.out(N.n("GeometryNodeStoreNamedAttribute", {"Geometry": smooth, "Name": GL.REAL, "Value": fade},
@@ -433,6 +439,7 @@ def ready(scene) -> bool:
     key = json.dumps([VERSION, GL.VERSION, G.VERSION, GP.VERSION, [(k, kind, drawn[k][0]) for k, kind, _l in slots]])
     m = ob.modifiers[0]
     ng = m.node_group
+    _weather(scene, [k for _k, k, _l in slots])
     if ng.get(KEY) != key:
         m.node_group = None                                      # (a tree in use: the scene looked at again at every node)
         try:
@@ -441,6 +448,19 @@ def ready(scene) -> bool:
         finally:
             m.node_group = ng
     return True
+
+
+def _weather(scene, kinds: list) -> None:
+    """The grass and the stones get wet and snowy with the ground they stand on (``weather_look``)."""
+    from . import weather_look as WL
+    on = WL._active(scene)
+    for mat in ([_tuft_material()] if any(G.group_of(k) == "grown" for k in kinds) else []) + (
+            [_stone_material()] if {"gravel", "rock"} & set(kinds) else []):
+        if on and not WL.is_wrapped(mat):
+            WL.node_group(*WL.needed(scene))
+            WL.wrap(mat)
+        elif not on and WL.is_wrapped(mat):
+            WL.unwrap(mat)
 
 
 def sync_for_render(scene) -> None:

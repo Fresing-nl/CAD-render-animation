@@ -19,7 +19,7 @@ Colours are linear RGB (what a material's Base Color takes), 0 … 1.
 
 A ground stands at ``base + rise x order`` (``bases``), and the highest shows: a clod is covered or it is not, a tuft is
 there or it is not – only sand and snow thin out into a dusting of grains (``soft``). Asphalt and concrete keep their
-painted edge. At level 0 or 1 a ground is alone: ground painted fully, further than ``REACH`` from the edge of the paint, is
+painted edge, but loose ground drifts over it. At level 0 or 1 a ground is alone: ground painted fully, further than ``REACH`` from the edge of the paint, is
 that ground alone.
 
 **Large differences in one ground** (``vary``): worn, damp, lush and bare places over 2 – 40 m, worked out once per
@@ -36,7 +36,7 @@ import numpy as np
 from . import terrain as T
 
 PREFIX = "ground:"
-VERSION = 6                 # raise when a look's numbers change: the node groups are made again (``group``)
+VERSION = 7                 # raise when a look's numbers change: the node groups are made again (``group``)
 
 # Each kind: ``swatch`` = the tile picture's mean colour, ``roughness``, ``tile`` = how many metres its pictures span,
 # ``relief`` = the metres between the lowest and the highest of its height picture, ``worn`` / ``damp`` = what its colour
@@ -53,7 +53,7 @@ _LOOKS = {
                     damp=(0.72, 0.72, 0.74)),
     "concrete": dict(swatch=(0.360, 0.351, 0.327), roughness=0.85, tile=4.0, relief=0.003, worn=(1.1, 1.1, 1.1),
                      damp=(0.72, 0.70, 0.67)),
-    "rock": dict(swatch=(0.210, 0.193, 0.174), roughness=0.85, tile=4.0, relief=0.160, worn=(1.25, 1.24, 1.2),
+    "rock": dict(swatch=(0.150, 0.139, 0.121), roughness=0.85, tile=4.0, relief=0.090, worn=(1.25, 1.24, 1.2),
                  damp=(0.62, 0.62, 0.62), upright=True),
     "mud": dict(swatch=(0.083, 0.056, 0.036), roughness=0.50, tile=3.2, relief=0.050, worn=(1.4, 1.4, 1.4),
                 damp=(0.66, 0.64, 0.62)),
@@ -136,6 +136,7 @@ FRAY_LONG = 1.9             # … this much longer the way the wind blows
 WIND = 0.6                  # rad: which way that is (as in the tile pictures)
 SHARP = (0.42, 1.0)         # the border's width from place to place: quite sharp here, as wide as it can be there …
 SHARP_SIZE = 9.0            # … over so many metres
+MADE_SHARP = 0.55           # … times this on asphalt and concrete: nothing stands there that would break it up
 NARROW = 1.0                # m: a strip narrower than twice this (a path) keeps its course
 STRETCH = 1.45              # what a level counts against the grounds' order: at 0 no order lifts a ground over the others
 
@@ -148,8 +149,8 @@ ABSENT = -3.0               # the base of a ground that is not there
 GROUP = {"sand": "loose", "gravel": "loose", "mud": "loose", "snow": "loose", "grass": "grown", "rock": "firm",
          "asphalt": "made", "concrete": "made"}
 # how much a kind's own order counts at a border (sand and snow lie flat: only their last grains and heaps)
-_RISE = {"sand": 0.50, "snow": 0.35, "mud": 0.8, "gravel": 1.0, "grass": 1.5, "rock": 1.3, "asphalt": 0.12,
-         "concrete": 0.12}
+_RISE = {"sand": 0.50, "snow": 0.35, "mud": 0.8, "gravel": 1.0, "grass": 1.5, "rock": 1.3, "asphalt": 0.50,
+         "concrete": 0.45}
 
 
 def group_of(kind: str) -> str:
@@ -221,7 +222,8 @@ def _narrow(a: np.ndarray, n: int, r: int) -> np.ndarray:
 
 def levels(shares: np.ndarray, win, kinds, step: float, xy=None, noise=None) -> np.ndarray:
     """The levels (slots, rows, columns; float32) of the window ``win`` = (rows, columns) of a terrain's drawn
-    ``shares`` (slots, all rows, all columns). A made ground's level is its share as painted; another's is its share
+    ``shares`` (slots, all rows, all columns). A made ground's level is its share as painted (where loose ground lies beside
+    it: as the others'); another's is its share
     mixed with the same share spread ``REACH`` metres round and frayed (``xy`` = the points' world x and y, or ``noise``
     = their ``border``). Each point's number depends on the paint round it alone, never on the window: two tiles agree on
     their border bit for bit."""
@@ -232,11 +234,18 @@ def levels(shares: np.ndarray, win, kinds, step: float, xy=None, noise=None) -> 
     I = np.clip(np.arange(cols.start - n, cols.stop + n), 0, nx - 1)
     near = shares[:, J[0]:J[-1] + 1, I[0]:I[-1] + 1]
     out = shares[:, rows, cols].astype(np.float32)
+    near_by = {}                                                    # per ground that is not made: its spread share
     lo, hi = near.min(axis=(1, 2)), near.max(axis=(1, 2))
     w = _spread(n)
     h, b = out.shape[1:]
-    for k, kind in enumerate(kinds):
-        if group_of(kind) == "made" or hi[k] - lo[k] <= 1e-7:          # the paint as it is; the same all round
+    order = sorted(range(len(kinds)), key=lambda k: group_of(kinds[k]) == "made")       # (the made ones last)
+    for k in order:
+        made = group_of(kinds[k]) == "made"
+        if hi[k] - lo[k] <= 1e-7:                                      # the same all round
+            if not made and hi[k] > 0.0:
+                near_by[k] = np.full((h, b), float(hi[k]))
+            continue
+        if made and not any(group_of(kinds[j]) == "loose" for j in near_by):              # the paint as it is
             continue
         a = shares[k][np.ix_(J, I)].astype(np.float64)
         r = np.zeros((h, a.shape[1]))
@@ -245,6 +254,8 @@ def levels(shares: np.ndarray, win, kinds, step: float, xy=None, noise=None) -> 
         z = np.zeros((h, b))
         for i, f in enumerate(w):
             z += f * r[:, i:i + b]
+        if not made:
+            near_by[k] = z
         v = KEEP * a[n:n + h, n:n + b] + (1.0 - KEEP) * z
         if xy is not None and noise is None:
             noise = border(*xy)
@@ -254,10 +265,15 @@ def levels(shares: np.ndarray, win, kinds, step: float, xy=None, noise=None) -> 
             n01 = np.clip(6.0 * v * (1.0 - v), 0.0, 1.0) * (d[0] * noise[0] + d[1] * noise[1])
             thin = _narrow(a, n, max(1, int(round(NARROW / step))))
             n01 *= 1.0 - thin
-            wide = noise[2] + (np.maximum(noise[2], 1.0) - noise[2]) * thin       # (nor sharp: it would show the points)
+            wide = noise[2] * (MADE_SHARP if made else 1.0)
+            wide = wide + (np.maximum(noise[2], 1.0) - wide) * thin       # (nor sharp: it would show the points)
             v = np.where((v < PURE) | (v > 1.0 - PURE), v, np.clip(0.5 + (v - 0.5 + FRAY * n01) / wide, 0.0, 1.0))
         v[v < PURE] = 0.0
         v[v > 1.0 - PURE] = 1.0
+        if made:                                       # its painted edge – but loose ground drifts over it, and wanders
+            loose = sum(near_by[j] for j in near_by if group_of(kinds[j]) == "loose")
+            share = np.clip(loose / np.maximum(sum(near_by.values()), 1e-9), 0.0, 1.0)
+            v = out[k] + share * (v - out[k])
         out[k] = v
     return out
 

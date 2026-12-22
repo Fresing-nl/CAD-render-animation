@@ -202,15 +202,24 @@ def test_levels_do_not_depend_on_the_window(placed):
 
 
 def test_made_ground_keeps_its_painted_edge_and_loose_ground_lies_over_it():
-    s = _half(a=3, b=2)                                             # asphalt | sand
-    lv = G.levels(s, (slice(0, 80), slice(0, 80)), KINDS, 0.5)
-    assert np.array_equal(lv[3], s[3])
+    Y, X = np.mgrid[0:80, 0:80] * 0.5
+    whole = (slice(0, 80), slice(0, 80))
+    for other in (0, 4, 5):                                         # beside grass, concrete, rock: as painted
+        s = _half(a=3, b=other)
+        assert np.array_equal(G.levels(s, whole, KINDS, 0.5, (X, Y))[3], s[3]), KINDS[other]
+    s = _half(a=3, b=2)                                             # beside sand: the sand drifts over it, not in a line
+    lv = G.levels(s, whole, KINDS, 0.5, (X, Y))
+    n = G.reach_points(0.5)
+    assert (lv[3][:, :40 - n] == 1.0).all() and (lv[3][:, 40 + n:] == 0.0).all()
+    assert (lv[3] < 0.5).argmax(axis=1).std() > 0.5
+    part = G.levels(s, (slice(20, 60), slice(30, 50)), KINDS, 0.5, (X[20:60, 30:50], Y[20:60, 30:50]))
+    assert np.array_equal(part, lv[:, 20:60, 30:50])                # (each tile works out the same)
     kinds = ["asphalt", "sand"]
     at = lambda a, b, order=0.5: G.shown(G.heights((a, b), (0.5, order), kinds), kinds)      # noqa: E731
     assert at(1.0, 0.0) == [1.0, 0.0] and at(0.0, 1.0) == [0.0, 1.0]
     lies = [at(1.0, b, 1.0)[1] for b in (0.05, 0.4, 0.8, 0.95)]     # its heaps and last grains (order 1)
     assert lies == sorted(lies) and lies[0] == 0.0 and lies[-1] == 1.0
-    assert at(1.0, 0.6, 0.0)[1] == 0.0                              # … and between them the asphalt shows
+    assert at(1.0, 0.4, 0.0)[1] == 0.0                              # … and between them the asphalt shows
 
 
 def test_sand_thins_out_to_a_dusting_and_a_tuft_does_not():

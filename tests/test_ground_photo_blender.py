@@ -129,8 +129,8 @@ def test_ground_is_never_metal(tmp_path):
     from fresing_render.blender import ground_looks as GL
     trees = [mat.node_tree, *(n.node_tree for tree in (mat.node_tree, GL.mixer(mat)) for n in tree.nodes
                               if n.bl_idname == "ShaderNodeGroup")]
-    ps = [n for tree in trees for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
-    assert ps and all(not p.inputs["Metallic"].is_linked and p.inputs["Metallic"].default_value == 0.0 for p in ps)
+    kinds = {n.bl_idname for tree in trees for n in tree.nodes if n.bl_idname.startswith("ShaderNodeBsdf")}
+    assert kinds == {"ShaderNodeBsdfDiffuse", "ShaderNodeBsdfAnisotropic"}       # matt, and a film of water: no metal
 
 
 def test_the_stamp_travels_as_one_row_and_its_stand_in_stays_grey_not_black(tmp_path):

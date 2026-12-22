@@ -62,7 +62,8 @@ WET = "fr_wet"                 # task 0631b: the tiles' wetness 0 … 1 by the w
 WET_NODE = "FR wet band"       # the wet band's Attribute node in the terrain's material
 WET_DARK = 0.5                 # the colour x this where fully wet (wet soil, sand and grass look darker)
 WET_ROUGH = 0.2                # … and this smooth (a film of water)
-VERSION = 7                    # raise when the terrain's material is built another way: it is made again
+WET_IOR = 1.45                 # … which mirrors the sky at a low angle
+VERSION = 8                    # raise when the terrain's material is built another way: it is made again
 
 
 class Nodes:
@@ -352,21 +353,32 @@ def _near(b, wet, colour, rough, normal):
     dry = b.new("ShaderNodeBsdfDiffuse")
     b.links.new(colour, dry.inputs["Color"])
     b.links.new(normal, dry.inputs["Normal"])
-    bsdf = b.new("ShaderNodeBsdfPrincipled")
+    # (a matt and a mirroring shader, not a Principled BSDF: Cycles counts all of its parts for every ground, and eight
+    # grounds came past its limit)
+    soil = b.new("ShaderNodeBsdfDiffuse")
     dark = (WET_DARK, WET_DARK, WET_DARK, 1.0)
-    b.links.new(b.mix("RGBA", wet, colour, dark, "MULTIPLY"), bsdf.inputs["Base Color"])
-    b.links.new(b.mix("FLOAT", wet, rough, WET_ROUGH), bsdf.inputs["Roughness"])
-    b.put(bsdf.inputs["Specular IOR Level"], b.math("MULTIPLY", wet, 0.5))
-    b.links.new(normal, bsdf.inputs["Normal"])
+    b.links.new(b.mix("RGBA", wet, colour, dark, "MULTIPLY"), soil.inputs["Color"])
+    b.links.new(normal, soil.inputs["Normal"])
+    film = b.new("ShaderNodeBsdfAnisotropic")
+    film.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    b.links.new(b.mix("FLOAT", wet, rough, WET_ROUGH), film.inputs["Roughness"])
+    b.links.new(normal, film.inputs["Normal"])
+    mirror = b.new("ShaderNodeFresnel")
+    mirror.inputs["IOR"].default_value = WET_IOR
+    b.links.new(normal, mirror.inputs["Normal"])
+    bsdf = b.new("ShaderNodeMixShader")
+    b.links.new(b.math("MULTIPLY", wet, mirror.outputs[0]), bsdf.inputs[0])
+    b.links.new(soil.outputs[0], bsdf.inputs[1])
+    b.links.new(film.outputs[0], bsdf.inputs[2])
     both = b.new("ShaderNodeMixShader")
     b.links.new(b.math("GREATER_THAN", wet, 0.0), both.inputs[0])
     b.links.new(dry.outputs[0], both.inputs[1])
-    b.links.new(bsdf.outputs["BSDF"], both.inputs[2])
+    b.links.new(bsdf.outputs[0], both.inputs[2])
     return both.outputs[0]
 
 
 def _one_near(b, colour, rough, normal):
-    """``_near`` from one group all grounds share (its Principled BSDF is 20 kB of a project)."""
+    """``_near`` from one group all grounds share."""
     ng = next((g for g in bpy.data.node_groups if g.get(NEAR_KEY) == VERSION and g.library is None), None)
     if ng is None:
         ng = bpy.data.node_groups.new(GROUP_PREFIX + "near", "ShaderNodeTree")

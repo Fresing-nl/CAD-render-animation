@@ -156,13 +156,20 @@ def dirt(rng):
 
 
 def mud(rng):
-    h, lumps = crumbs(rng, 1.0)
-    h = np.maximum(blur(h, 2.0), np.percentile(h, 12))
-    fine = rough(rng, 20, 2.0, 1.0)
-    col = mixed((0.045, 0.030, 0.019), (0.118, 0.080, 0.051), unit(h + 3.0 * rough(rng, 300, 5, 1.6) + fine))
-    stones(rng, h, col, 900, 2, 14, (0.055, 0.037, 0.024), (0.115, 0.078, 0.050), 0.8)
-    stones(rng, h, col, 90, 2, 8, (0.11, 0.10, 0.08), (0.24, 0.21, 0.18), 0.8)
-    return h, hollows(h, col, 0.45)
+    """Damp heavy soil: smeared lumps with a skin, pressed flat in places, crumbs between them, darker where it is wet."""
+    h = rough(rng, 500, 8, 2.3) * 4 + rough(rng, 120, 5, 1.8) * 1.6
+    fine = rough(rng, 8, 1.2, 0.6)
+    col = mixed((0.060, 0.040, 0.025), (0.098, 0.067, 0.043), unit(fine + 0.7 * rough(rng, 300, 4, 1.5)))
+    where = unit(rough(rng, 200, 20, 1.8))
+    lumps_on(rng, h, col, 1500, 7, 34, (0.056, 0.037, 0.023), (0.108, 0.074, 0.048), 0.8, 2.2, 0.1 + 0.9 * where)
+    h = blur(h, 1.5)
+    lumps_on(rng, h, col, 9000, 1.5, 6, (0.050, 0.033, 0.021), (0.112, 0.077, 0.050), 0.6, 2.2, 0.15 + 0.85 * where)
+    low = np.percentile(h, 14)                                                 # water stood here: flat, smooth, dark
+    wet = np.clip((low - blur(h, 3)) / 1.5 + 0.5, 0, 1)
+    h = np.maximum(h, low + 0.15 * (h - low)) + 0.3 * fine * (1 - 0.8 * wet)
+    col = mixed(col, (0.044, 0.030, 0.019), 0.6 * wet)
+    stones(rng, h, col, 110, 2, 8, (0.09, 0.08, 0.065), (0.20, 0.175, 0.145), 0.8)
+    return h, hollows(h, col, 0.6, 4.0)
 
 
 def gravel(rng):
@@ -226,21 +233,65 @@ def _even_points(rng, m):
     return g[:, 0], g[:, 1]
 
 
+def slabs(rng, count, longer=1.6, wander=10.0) -> tuple:
+    """The tile broken into ``count`` angular pieces, ``longer`` one way: per point which piece, how far (pixels) from its
+    middle both ways, and how far from the joint to the next piece."""
+    y, x = np.mgrid[:N, :N].astype(float)
+    x, y = x + wander * rough(rng, 150, 10, 2.2), y + wander * rough(rng, 150, 10, 2.2)
+    cx, cy = _even_points(rng, count)
+    first, second = np.full((N, N), 1e9), np.full((N, N), 1e9)
+    which, U, V = np.zeros((N, N), int), np.zeros((N, N)), np.zeros((N, N))
+    c, s = np.cos(0.5), np.sin(0.5)
+    for k in range(count):
+        dx, dy = (x - cx[k] + N / 2) % N - N / 2, (y - cy[k] + N / 2) % N - N / 2
+        u, v = (dx * c + dy * s) / longer, dy * c - dx * s
+        d = np.hypot(u, v)
+        on = d < first
+        second = np.where(on, first, np.minimum(second, d))
+        first = np.where(on, d, first)
+        which[on], U[on], V[on] = k, dx[on], dy[on]
+    return which, U, V, second - first
+
+
 def rock(rng):
-    z = rough(rng, 500, 1.6, 1.7) * 10
-    step = rough(rng, 420, 10, 2.0)
-    z += np.floor(step * 2.2 + 0.25 * rough(rng, 60, 3, 1.4)) * 4.5             # layers broken off
-    z -= np.exp(-(rough(rng, 420, 5, 1.8) / 0.03) ** 2) * 9
-    col = mixed((0.105, 0.095, 0.084), (0.310, 0.285, 0.258), unit(0.5 * z + 6 * rough(rng, 300, 1.5, 1.2)))
-    stones(rng, z, col, 1500, 2, 16, (0.13, 0.12, 0.105), (0.30, 0.275, 0.25), 0.7)
-    return z, hollows(z, col, 0.55)
+    """Bedrock: slabs that lie a little askew with joints between them, chipped edges, flakes broken off, lichen."""
+    n = 20
+    which, u, v, edge = slabs(rng, n, 2.3, 5.0)
+    lie = rng.normal(0, 0.022, (n, 2))
+    z = rng.normal(0, 3.2, n)[which] + u * lie[which, 0] + v * lie[which, 1]
+    small, us, vs, chip = slabs(rng, 210, 2.0, 7.0)                              # thinner layers, broken off in places
+    gone = (rng.random(210) < 0.45)[small]
+    z -= gone * (2.0 + 1.5 * rng.random(210)[small])
+    z += rough(rng, 200, 1.4, 1.5) * 1.6
+    z -= 1.6 * np.exp(-chip / 2.5) * np.clip(rough(rng, 200, 30, 2.0) + 0.3, 0, 1)
+    open_ = np.clip(0.30 + 0.60 * rough(rng, 260, 30, 2.0), 0.06, 1.4)            # a joint gapes here and is shut there
+    z -= 9.0 * open_ * np.exp(-(edge / (3.5 + 3.0 * open_)) ** 2) + 2.2 * np.exp(-edge / 16.0)
+    fine = rough(rng, 12, 1.0, 0.7)
+    tone = rng.normal(0.5, 0.17, n)[which] + 0.10 * rng.normal(0, 1, 210)[small]
+    col = mixed((0.098, 0.089, 0.077), (0.215, 0.200, 0.176), np.clip(tone + 0.13 * fine + 0.10 * rough(rng, 120, 3, 1.4), 0, 1))
+    lichen = np.clip((rough(rng, 90, 2, 1.3) - 1.0) * 2.5, 0, 0.75)
+    col = mixed(col, (0.235, 0.232, 0.190), lichen)
+    rust = np.clip((rough(rng, 220, 6, 1.8) - 0.9) * 1.2, 0, 0.6)
+    col = mixed(col, (0.165, 0.118, 0.074), rust)
+    col = mixed(col, (0.060, 0.048, 0.035), np.clip(1.3 * open_ * np.exp(-(edge / 5.0) ** 2), 0, 0.9))
+    z = blur(z, 2.5) + 0.35 * fine                                                # (edges worn round: they are real relief)
+    stones(rng, z, col, 900, 1.6, 9, (0.085, 0.077, 0.066), (0.205, 0.190, 0.168), 0.5)
+    return z, hollows(z, col, 0.55, 4.0)
 
 
 def asphalt(rng):
     h = rough(rng, 6, 1.4, 0.6) * 0.5
     col = mixed((0.030, 0.031, 0.033), (0.062, 0.062, 0.063), unit(h + 0.8 * rough(rng, 400, 3, 1.5)))
     stones(rng, h, col, 26000, 1.6, 4.5, (0.040, 0.040, 0.041), (0.125, 0.122, 0.118), 0.9, 3.0)
-    return h, hollows(h, col, 0.35, 2.0)
+    return h, hollows(h, col, 0.35, 2.0), swept(rng, h)
+
+
+def swept(rng, h) -> np.ndarray:
+    """The order in which a flat made ground is covered: in lobes and streaks the way the wind blows, its stones last."""
+    a = rough(rng, 220, 14, 1.9)
+    lee = sum(np.roll(a, (int(k * np.sin(WIND)), int(k * np.cos(WIND))), (0, 1)) for k in range(0, 60, 5)) / 12
+    d = h - blur(h, 6)
+    return ranked(lee / lee.std() + 0.45 * rough(rng, 60, 5, 1.5) + 0.45 * d / d.std())
 
 
 def concrete(rng):
@@ -249,7 +300,7 @@ def concrete(rng):
     pits = rough(rng, 9, 2.2, 0.4) > 3.1
     h[pits] -= 3
     col[pits] *= 0.6
-    return h, col
+    return h, col, swept(rng, h)
 
 
 def snow(rng):
