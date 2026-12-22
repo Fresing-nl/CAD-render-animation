@@ -1546,6 +1546,11 @@ def load_changed(scene, recompute: bool = True) -> None:
         if ld is not None:
             r = compute(scene, ld)
             ld.volume_mass = r["mass"] if ld.kind == "PARTS" else lifting.kg(ld.mass_t)
+    try:                                            # task 0833a: the Lifting gear window never keeps the old numbers
+        from . import gear_rating
+        gear_rating.again()
+    except Exception as exc:  # noqa: BLE001 – a setting is changed: never stopped by a drawing's numbers
+        print("Fresing Render: the lifting gear could not be rated again:", exc)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

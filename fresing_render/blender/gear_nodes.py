@@ -399,10 +399,18 @@ def solve(g, load=None) -> None:
     probs = [p for p in probs if not p.endswith(LS_PICK_SPOT)]   # task 0604b: an unpicked spot is its end's own dot
     STATE["problems"] = probs
     STATE["summary_state"] = ""
-    kg, angles = _load_input(load)
-    if g.nodes and not probs:
+    from . import gear_rating as GR                     # task 0833a: one input for the window, the list and Put on
+    inp = GR.of(load, g, wait=True) if GR.is_load(load) and g.nodes else None
+    if inp is not None:
+        kg = inp.kg
+    else:
+        kg, angles = _load_input(load)
+        inp = GR.Input(graph=g, mass=kg or 0.0, angles=angles, multi=RG.multi_of(load), lookup=look)
+    if g.nodes and GR.SEVERAL == inp.assumed:           # two or more hooks: never rated here, said (task 0833a)
+        STATE["summary"] = " ".join([GR.SEVERAL] + probs)
+    elif g.nodes and not probs:
         try:
-            r = LS.rate(g, angles=angles, load=kg, lookup=look, multi=RG.multi_of(load))   # task 0689: as C3
+            r = inp.rate()
         except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
             r = None
             STATE["summary"] = f"Not rated: {exc}"
@@ -413,29 +421,28 @@ def solve(g, load=None) -> None:
                     continue
                 u = row.use if kg else None
                 res[row.node] = (_state(u) if u is not None else "ok", u)
+            STATE["summary"], STATE["summary_state"] = GR.verdict(inp, r)
             if r.rating:
-                u = kg / r.rating if kg else None
+                u = max([kg / r.rating] + [x.use for x in r.rows if x.use is not None]) if kg else None
                 for s in g.starts():                 # a hook: its own use of its own WLL (the set's is in the header)
                     w = s.get("wll")
-                    own = kg / (float(w) * 1000.0) if kg and isinstance(w, (int, float)) and w > 0 else None
+                    own = (kg + r.own) / (float(w) * 1000.0) if kg and isinstance(w, (int, float)) and w > 0 else None
                     if own is not None:
                         res[s["id"]] = (_state(own), own)
                     else:                            # a fixed point: the set's state as its dot, no %
                         res[s["id"]] = (_state(u) if u is not None else "ok", None)
-                STATE["summary"] = (f"Rating {UT.t(r.rating / 1000, 2)}" + (f" · load {UT.t(kg / 1000)}" if kg else "")
-                                    + (" · " + LS.weakest_words(r) if LS.weakest_words(r) else ""))
-                # the set against the load: amber from 80 %, red when the rating is below the load (owner, task 0546)
-                STATE["summary_state"] = _state(u) if u is not None else ""
-            else:
-                STATE["summary"] = r.words
-                STATE["summary_state"] = "warn"
             for e in g.ends():
                 res[e["id"]] = ("ok", None)
-            res.update({nid: (st, None) for nid, (st, _w) in wrap_states(load, g).items()})
+            for nid, (st, _w) in wrap_states(load, g).items():
+                mine = inp.ends.get(nid, "ok")           # (task 0833a: its sling's worst check as the load is now)
+                res[nid] = (mine if _RANK[mine] > _RANK.get(st, 0) else st, None)
+            if kg and inp.assumed:                   # task 0833a: no green dot for angles nobody has worked out
+                res = {nid: ("idle" if st == "ok" else st, x) for nid, (st, x) in res.items()}
     else:
         STATE["summary"] = probs[0] if probs else "Start from a card, or add a crane hook."
         STATE["summary_state"] = "bad" if probs else ""
     STATE["res"] = res
+    GR.solved(load, g, inp)
     STATE["solve_ms"] = (time.perf_counter() - t0) * 1000
     tag_redraw()
 
@@ -468,12 +475,22 @@ def wrap_picked(load, nid: str) -> bool:
     return _wrap_of(load, nid) is not None
 
 
+def _rated_for(load) -> tuple:
+    """What a Put on the load's checks were made for: the set, the mass with its contingency, the 3 / 4 legs rule
+    (task 0833a) – another one of these and they are old."""
+    from . import gear_rating
+    from . import lifting_rig as RG
+    if not gear_rating.is_load(load):
+        return (load.get(KEY, "") if load is not None else "",)
+    return load.get(KEY, ""), round(gear_rating.design_kg(load), 3), RG.multi_of(load)
+
+
 def rated(load, result) -> None:
     """The window calls this after ``lifting_wrap.put_on`` (task 0604c): each end's sling's checks become its node's
     dot until the set or the spot changes. ``result``: ``core/lifting_wrap.Result``."""
     from ..core import lifting_wrap as LW
     ref = _ref(load)
-    text = load.get(KEY, "") if load is not None else ""
+    text = _rated_for(load)
     for key in [k for k in RATED if k[0] == ref]:
         del RATED[key]
     probs = list(getattr(result, "problems", []) or [])
@@ -504,7 +521,7 @@ def wrap_states(load, g) -> dict:
         return out
     from ..core import lifting_wrap as LW
     ref = _ref(load)
-    text = load.get(KEY, "") if load is not None else ""
+    text = _rated_for(load)
     for n in ends:
         nid = n["id"]
         w = _wrap_of(load, nid)
@@ -540,6 +557,24 @@ def summary_look() -> tuple:
     the set is not rated against a load yet."""
     st = STATE.get("summary_state", "")
     return {"ok": ("CHECKMARK", False), "warn": ("ERROR", False), "bad": ("ERROR", True)}.get(st, ("INFO", False))
+
+
+def shown_now() -> bool:
+    """Task 0833a: are the numbers on the canvas those of the load as it is now? Every drawing asks; when the mass, the
+    set, the pose … changed since, it draws no number and no green, and they are worked out again a moment later."""
+    from . import gear_rating
+    try:
+        return gear_rating.check_shown()
+    except Exception:  # noqa: BLE001 – a drawing never stops
+        return True
+
+
+def summary_now() -> tuple:
+    """(text, icon, alert) of the set's summary line for a drawing – never an old number (``shown_now``)."""
+    if not shown_now():
+        from . import gear_rating
+        return "Not checked: the load has changed – " + gear_rating.WORKING, "INFO", False
+    return (STATE.get("summary", ""), *summary_look())
 
 
 def short_name(kind: str, d: dict) -> str:
@@ -1024,6 +1059,8 @@ def _on_load(_d=None):
     STATE.update({"blender_step": False, "taking_back": 0, "auto": 0, "skipping": False, "g_text": None, "g": None, "msg": "", "msg_bad": False, "hot": None, "active": None})
     _NTEX.clear()
     RATED.clear()                                    # task 0604b: the last Put on the load was another project's
+    from . import gear_rating
+    gear_rating.forget()
     t = canvas_tree(make=False)
     if t is None:
         return
@@ -1335,6 +1372,7 @@ def draw_view():
     side = PIC * f
     groups = {}
     dots = {}
+    now = shown_now()                                # task 0833a: never the dots of another mass or pose
     for gid, (n, d) in shown.items():
         x0, y1, x1, y0 = node_box(n, f)
         py0 = (y1 + y0) / 2 - side / 2
@@ -1342,7 +1380,7 @@ def draw_view():
         tex = texture(d.get("kind", ""), d, 128)
         groups.setdefault(id(tex), [tex, []])[1].append((px0, py0, px0 + side, py0 + side))
         res = STATE["res"].get(gid)
-        st = res[0] if res is not None else "idle"
+        st = res[0] if res is not None and now else "idle"
         dots.setdefault(st, []).extend(_circle(px0 + side + 9 * f, (y1 + y0) / 2, 4.0 * f))
     sh = _shader("IMAGE")
     for tex, quads in groups.values():
@@ -1582,6 +1620,7 @@ def draw_pixel():
     if size >= 5.0:
         blf.size(font, size)
         line = size * 1.25
+        now = shown_now()
         for n in t.nodes:
             gid = n.get(GID, "")
             d = _data_of(n)
@@ -1598,7 +1637,7 @@ def draw_pixel():
             room = rx1 - rx
             name = short_name(d.get("kind", ""), d)
             res = STATE["res"].get(gid)
-            u = res[1] if res is not None else None
+            u = res[1] if res is not None and now else None
             lines, n_cut = node_lines(name, u, room, font)
             cut += n_cut
             ty = ry + (len(lines) - 1) * line / 2 - size * 0.35
@@ -1956,13 +1995,13 @@ def _header(self, context):
     row.operator("frgear.home", text="", icon="HOME")
     layout.separator_spacer()
     sub = layout.row()
-    icon, alert = summary_look()
+    text, icon, alert = summary_now()
     if STATE["msg"]:
         sub.alert = bool(STATE["msg_bad"])
         sub.label(text=STATE["msg"], icon="ERROR" if STATE["msg_bad"] else "INFO")
     else:
         sub.alert = alert
-        sub.label(text=STATE.get("summary", ""), icon=icon)
+        sub.label(text=text, icon=icon)
     layout.separator_spacer()
     if can_fold():
         layout.operator("frgear.fold", text="Fold alike", icon="TRIA_UP")
@@ -1973,7 +2012,7 @@ def _header(self, context):
     if STATE["msg"]:
         right = layout.row()
         right.alert = alert
-        right.label(text=STATE.get("summary", ""), icon=icon)
+        right.label(text=text, icon=icon)
 
 
 def _swap_header() -> bool:
