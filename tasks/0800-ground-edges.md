@@ -128,3 +128,23 @@ stroke + 0.02 – 0.03 s, the first one of a new ground up to about + 0.07 s.
 is red on untouched `main` too. New: the dusting, the wandering border, a path that holds, the tones. **GitHub runs:** none yet.
 
 **Still open:** as listed under round 3. `ways.py` (round 3's prototypes) was not run again on the new shader.
+
+### Round 5, the same two pairs (22 Dec 2026) – waits for the owner's OK
+
+The owner wanted one more round, without naming a point; the weak points were chosen by the worker.
+
+**Pictures:** `tasks/0800/round5_2_sand_dirt.jpg`, `round5_3_gravel_grass.jpg` (round 4 left, round 5 right). **Techniques and all
+numbers:** top of `tasks/0800/WAYS.md`.
+
+**What changed:** every ground is sharp at 1 m (one fine picture of grains, `fine.webp`); short real grass between the tufts near
+the camera, all the grass one mesh; the far pictures are 3 tiles long and do not repeat inside; calmer sand without dark stains,
+with fewer clods. Every ground's pictures were made again (alpha in steps, so they stay small). Stored paint is unchanged.
+
+**Limits:** all met. 0.67 – 1.06 x `main`; slower than round 4 in every view (4 – 23 %). Saved project 1.9 MB; a stroke
++ 0.02 – 0.05 s, the longest measured 0.07 s in all.
+
+**Tested** (web machine): 367 of the area's tests green, 1 red: `test_real_undo_redo_and_open_in_a_real_blender` (`undo_core`), which
+is red on untouched `main` too. New: the grain picture is there for every ground, the short grass's shape, no repeat inside a far
+picture. **GitHub runs:** none yet.
+
+**Still open:** as listed under round 3. The other grounds' new pictures (asphalt, concrete, mud, rock, snow) were not looked at in a render.

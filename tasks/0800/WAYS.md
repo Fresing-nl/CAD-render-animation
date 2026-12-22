@@ -1,5 +1,37 @@
 # 0800 – the ways compared (22 Dec 2026)
 
+## Round 5: sharp at 1 m, real blades, no repeat from the crane
+
+Pictures: `round5_2_sand_dirt.jpg`, `round5_3_gravel_grass.jpg` (round 4 left, round 5 right).
+
+### Measured
+
+Same machine, picture size and rules as below; seconds, best of 3 each, all in one evening, one render at a time. The machine
+drifts by up to 15 %, so a few % mean nothing.
+
+| View | sand – dirt: `main` / round 4 / **round 5** | gravel – grass: `main` / round 4 / **round 5** | Round 5 against `main` | Limit |
+| --- | --- | --- | --- | --- |
+| Eye height | 5.2 / 4.3 / **5.2** | 6.6 / 4.5 / **5.2** | 1.00 x, 0.79 x | 1.25 x |
+| Near, camera at 1.5 m | 7.8 / 6.2 / **7.4** | 8.6 / 7.4 / **9.1** | 0.95 x, 1.06 x | 1.25 x |
+| From a crane | 6.3 / 5.2 / **5.5** | 8.1 / 5.1 / **5.4** | 0.87 x, 0.67 x | 1.1 x |
+| At 1 m | 8.7 / 6.5 / **6.8** | 9.9 / 9.6 / **10.2** | 0.78 x, 1.03 x | 1.5 x |
+
+Round 5 is slower than round 4 in every view (4 – 23 %): the price of the grain picture and the lawn. Saved project 1.9 MB. A
+stroke, brush 2 m / 8 m: 22 / 57 ms (`main` 5 / 10), the longest 68 ms. The app's ground pictures: 14.0 MB (round 4: 13.7).
+
+### What each technique did
+
+| Technique | Result |
+| --- | --- |
+| **A fine grain picture over every ground near the camera** ([detail textures](https://gamedeveloper.com/programming/detail-textures), [in Unreal](https://dev.epicgames.com/documentation/unreal-engine/adding-detail-textures-to-unreal-engine-materials), [Frostbite's terrain](https://www.advances.realtimerendering.com/s2007/Andersson-TerrainRendering(Siggraph07)-CourseNotes.pdf)) | Built: one small picture (`fine.webp`) for all grounds, its own size and strength for each |
+| **A lawn of short real blades between the tufts** ([grass in patches](https://www.cg.tuwien.ac.at/research/publications/2013/JAHRMANN-2013-IGR/JAHRMANN-2013-IGR-paper.pdf)) | Built, up to 6 m from the camera |
+| **The grass as one mesh instead of copies** (measured here) | Built: the 1 m view 12.9 → 10.4 s. Copies that overlap this closely are slow to search |
+| **Fewer, larger pieces of lawn** (measured here) | Built: another 10.4 → 8.9 s |
+| **A cheaper material on the blades** | Dropped: 12.7 against 12.9 s |
+| **Far pictures without a repeat inside** ([ways to hide a repeat](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.4/manual/Shader-Graph-Sample-Terrain-Solutions.html), [by-example tiling](https://jcgt.org/published/0011/03/05/paper-lowres.pdf)) | Built ahead of time by the tile maker: 3 x 3 tiles laid from turned pieces. Nothing extra to work out in a render |
+
+The sources were read as search summaries only.
+
 ## Round 4: quicker, and what was still wrong in round 3
 
 Pictures: `round4_2_sand_dirt.jpg`, `round4_3_gravel_grass.jpg` (round 3 left, round 4 right).
