@@ -386,7 +386,9 @@ def _check_lifting_rig(scene):
     _check(len(ld.points) == 4 and r is not None and r["tilt"] > 1.0, "the skid does not hang tilted on 4 legs")
     near = max(r["legs"], key=lambda lg: lg["force"])
     msg = lifting_rig.check_hang(scene, L.cranes[0], ld)
-    return (msg + f"; most: leg {near['name']}; " + lifting_rope.check(scene, L.cranes[0]) + "; "
+    words = lifting_rig.hook_words(r)                        # task 0813
+    _check(r.get("how") == "quad" and words, f"the chains do not hang in a link in the hook ({r.get('how')})")
+    return (msg + f"; {words}; most: leg {near['name']}; " + lifting_rope.check(scene, L.cranes[0]) + "; "
             + _cog_in_view(scene, with_hook=True, load=ld))
 
 
@@ -497,8 +499,10 @@ stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "padeye – found by their names). Its CoG is off the middle (pump and motor on one side), so it hangs tilted a "
      "few degrees with the CoG straight under the hook; 8 Lifting plan > Rigging lists each leg's angle and force – "
      "the legs nearest the CoG carry most – and the checks: sling legs (two legs carry, C3) and each shackle (C4). "
-     "The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum.",
-     where="8 Lifting plan > Rigging", since="0.2.192", check=_check_lifting_rig, setup=_lift_rig,
+     "The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum. Go close to the hook: a "
+     "master link hangs in it, round its steel, with two links that take two chains each; each chain ends in the bow of "
+     "its shackle.",
+     where="8 Lifting plan > Rigging", since="0.2.192", changed="next", check=_check_lifting_rig, setup=_lift_rig,
      models=ALL, order=790)
 
 stop("lifting_spreader", MOTION, "lifting", "Lifting: container on a frame",

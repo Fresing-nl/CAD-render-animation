@@ -582,6 +582,10 @@ fresing_render/            the Blender extension (Python package)
                            tracks, forklift load centre, offshore DAF, upending – each a `Result` with inputs, formula,
                            status ok / amber / red / not_checked; load charts: lookup, validation, units; `Limits`
                            75 % / 90 % / 90 %; the plan's words, never "safe"; SI inside: kg, m, N, Pa)
+                           lifting_hook.py (task 0813: what hangs IN the hook – ``measure`` = the hook's steel from its mesh, ``arrange``
+                           -> ``Plan`` (eye / link / quad / horns / hole, ``drop`` = the hook point to where the legs' length
+                           starts, the words of a link too small), ``hang_on`` = links, legs, shackles near + far;
+                           blender/lifting_inhook.py = the same in the scene, blender/lifting_multi_gear.py = more than one crane)
                            lifting_path.py (task 0348: the checks at one moment of a lift – `Checks.at(values)`: C1, C10,
                            Set-up (beams, jacks), C5 / C6 from the file's masses + CoGs (`Supports`), backward stability
                            above the chart's counterweight, C2–C4 from the hang –; `search` = keys + grid + golden

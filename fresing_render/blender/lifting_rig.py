@@ -884,16 +884,23 @@ def _auto_gear(load, h, mass) -> bool:
     return new
 
 
-IN_HOOK = {"eye": "the slings' own eyes", "link": "a link", "quad": "a master link with two links in it",
-           "horns": "the legs shared over both horns", "hole": "a shackle through the hook's hole"}
+IN_HOOK = {"eye": "the slings' own eyes", "link": "a link", "quad": "two links in a link",
+           "horns": "legs on both horns", "hole": "a shackle in its hole"}
+
+
+def hook_lines(r: dict) -> list:
+    """What the load hangs in on the hook, and how far under the hook point its legs start (task 0813), each short
+    enough for the side panel; none = a hang of an older version."""
+    if r.get("how") not in IN_HOOK:
+        return []
+    out = [f"In the hook: {IN_HOOK[r['how']]}"]
+    if r.get("drop", 0.0) > 0.005:
+        out.append(f"Legs start {ut.m(r['drop'], 2)} under the hook")
+    return out
 
 
 def hook_words(r: dict) -> str:
-    """What the load hangs in on the hook, and how far under the hook point its legs start (task 0813); '' = a hang of
-    an older version."""
-    if r.get("how") not in IN_HOOK:
-        return ""
-    return f"In the hook: {IN_HOOK[r['how']]}" + (f", {ut.m(r['drop'], 2)} below it" if r.get("drop", 0.0) > 0.005 else "")
+    return "; ".join(hook_lines(r))
 
 
 def results(scene, h, used, load) -> dict:

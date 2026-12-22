@@ -38,5 +38,41 @@ In a close shot you see how the load hangs: a link or sling eye lies **in** the 
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**State:** built, waiting for the owner's OK to the pictures (`tasks/0813/`); no full run yet.
+
+### Design (as built)
+
+- `core/lifting_hook.py` (no Blender): `measure` reads the hook's real steel from its mesh (any crane), `arrange` says what hangs in it
+  (eye · link · master link with two links · both horns · a shackle in a double hook's hole) and how far below the hook point the legs
+  start (`Plan.drop`), `hang_on` draws links, legs and shackles, near and far.
+- `blender/lifting_inhook.py`: the same in the scene (one place for the gear's sizes, the hang and the drawing); `lifting_rig._draw` uses it.
+- Slings round a part: `lifting_wrap.in_hook`; under a spreader `in_shackles` (a shackle in each bottom eye).
+- Two or three cranes: `blender/lifting_multi_gear.py`. Hooks and load move against each other there, so a leg is stretched between its
+  link and its pin (0.0 mm off along the slider, not stretched more than 0.3 %). On the 3D page those legs are lines that ride on both ends.
+- Saved: one new field `FRMultiLiftCrane.drop` (worked out, not a choice).
+
+### The sums (Do 4)
+
+**The hang did not count the link before:** every leg ran straight from the hook point. Now a leg starts under the link. Measured with the
+old and the new app (box, legs of 3 m):
+
+| Lift | Leg angle · force before | now | Load lower by |
+| --- | --- | --- | --- |
+| AT-40, 1 chain, 4 t | 0.0° · 4.00 t | the same | 0.21 m |
+| AT-40, 2 chains, 8 t | 25.7° · 4.44 t | the same | 0.21 m |
+| AT-40, 2 round slings, 6 t | 25.7° · 3.33 t | the same | 0 |
+| AT-40, 3 chains, 6 t | 29.4° · 1.85 t (2x), 17.2° · 2.90 t | the same | 0.36 m |
+| AT-40, 4 chains, 8 t | 30.6° · 2.32 t | the same | 0.37 m |
+| AT-40, spreader SB-10, 6 t | top 11.5° · 3.24 t, bottom 0.0° · 3.00 t | the same | 0.21 m |
+| CC-300 (double hook), 1 chain, 4 t | 0.0° · 4.00 t | the same | 0.53 m |
+| CC-300, 2 chains, 16 t | 25.7° · 8.87 t | 23.1° · 8.70 t | 0.35 m |
+| CC-300, 3 chains, 12 t | 29.4° · 3.70 t (2x), 17.2° · 5.81 t | 26.6° · 3.72 t (2x), 9.0° · 5.42 t (tilt 10.0°, was 9.1°) | 0.39 m |
+| CC-300, 4 chains, 16 t | 30.6° · 4.64 t | 27.0° · 4.49 t | 0.41 m |
+
+- Double hook: the difference is the distance between the horns. The app keeps the hook as the crane model has it; on site it turns on its
+  shank. The planned forces (C2 / C3, two legs carry) stay the rules they were.
+- The other choice – a leg's length *with* the link in it – would change every angle (3 m legs would stand flatter); a sling set's length is
+  given without its link, so the length is the leg's own.
+- Shackles: a leg's length runs to the shackle's pin, as before, so the drawn chain is shorter by the shackle.
+- With two intermediate links the drawn legs are up to 3 cm shorter than the sum (≤ 1°): the sum lets all four legs start at one point.
 

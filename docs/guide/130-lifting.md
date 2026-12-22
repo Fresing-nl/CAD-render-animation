@@ -191,8 +191,8 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
   WLL for legs up to 45° from vertical, 1.5 x up to 60°, not rated above 60°).
 - **C4** each shackle (and with a spreader its WLL and each bottom leg).
 
-**What hangs in the hook.** The slings are drawn as they really hang, and the box says it in one line ("In the hook: a
-link, 0.28 m below it"):
+**What hangs in the hook.** The slings hang as they do on site, and the box says how ("In the hook: a link",
+"Legs start 0.28 m under the hook"):
 
 - **One leg, or two soft slings**: their own eyes lie in the hook, side by side, pressed flat where they bear.
 - **Chain, or three and four legs**: a master link hangs in the hook and the legs in the link (four legs: two on each
@@ -202,7 +202,7 @@ link, 0.28 m below it"):
   shackle through the hole in its middle.
 - **At the load**: every leg ends round the bow of its shackle; the shackle's pin goes through the lift point.
 
-A link or an eye too small for the hook's steel is drawn in the next size that fits, and the box says that this hook needs
+A link or an eye too small for the hook's steel is shown in the next size that fits, and the box says that this hook needs
 a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
 
 **The ground.** Before it hangs a load, the app looks straight down under it (the ground, a deck, a truck bed – the
@@ -497,7 +497,9 @@ size, and fits a 1080p screen.
    – **entered by you**, each with your name. *Enter the offered limits* writes 75 % and 2° with the name you type;
    change them to what your lift plan says. The app never decides a limit.
 5. **Propose** works out each crane's lead motions (in its own group in the Lead motions menu) and the lift's one
-   slider. **Check** runs along the whole slider and finds the **events** – lift-off, hand-overs, a rope going slack –
+   slider. It also hangs the slings between each hook and the load, with their links and shackles: they turn with the
+   lift, and go along on the web 3D page as plain lines. In a lift made with an older version: press Propose again.
+   **Check** runs along the whole slider and finds the **events** – lift-off, hand-overs, a rope going slack –
    and the stretches where a few centimetres of hook move tonnes.
 6. **Events** (folded): each event's place; **Go** puts the slider there, the pencil renames it.
 

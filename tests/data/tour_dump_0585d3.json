@@ -3281,10 +3281,10 @@
    "group": "Motion",
    "set": "lifting",
    "title": "Lifting: skid on a 4-leg sling",
-   "see": "The pump skid hangs on the AT-40's hook on a 4-leg grade 8 chain set (4 m legs, a 4.75 t bow shackle in each padeye – found by their names). Its CoG is off the middle (pump and motor on one side), so it hangs tilted a few degrees with the CoG straight under the hook; 8 Lifting plan > Rigging lists each leg's angle and force – the legs nearest the CoG carry most – and the checks: sling legs (two legs carry, C3) and each shackle (C4). The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum.",
+   "see": "The pump skid hangs on the AT-40's hook on a 4-leg grade 8 chain set (4 m legs, a 4.75 t bow shackle in each padeye – found by their names). Its CoG is off the middle (pump and motor on one side), so it hangs tilted a few degrees with the CoG straight under the hook; 8 Lifting plan > Rigging lists each leg's angle and force – the legs nearest the CoG carry most – and the checks: sling legs (two legs carry, C3) and each shackle (C4). The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum. Go close to the hook: a master link hangs in it, round its steel, with two links that take two chains each; each chain ends in the bow of its shackle.",
    "where": "8 Lifting plan > Rigging",
    "since": "0.2.192",
-   "changed": "",
+   "changed": "next",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -8255,7 +8255,7 @@
    }
   },
   "lifting": {
-   "fp": "0e3b2fedbee8e6c9",
+   "fp": "ab60a9a27aa6d1f7",
    "added": "0.2.156",
    "changed": "0.2.627",
    "models": [
@@ -8308,9 +8308,9 @@
      "changed": "0.2.369"
     },
     "lifting_rig": {
-     "fp": "0778db7e737fec81",
+     "fp": "89749059b7638413",
      "since": "0.2.192",
-     "changed": ""
+     "changed": "next"
     },
     "lifting_spreader": {
      "fp": "034d74728cce2e83",

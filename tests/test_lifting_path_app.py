@@ -158,19 +158,20 @@ def test_drag_is_no_slower_with_the_plan():
 
     def drag(plan: bool, n=40):
         """Processor ms per step (this thread's: Blender's worker threads spin while they wait and swing a process's
-        time) of the drag's own work, the mouse's 8 ms gap left out, and of the plan's part."""
-        work = spent = 0.0
+        time) of the drag's own work, the mouse's 8 ms gap left out; the plan's part goes to ``looks`` (a redraw that
+        worked the rows out) or ``idle`` (one that gave the last ones)."""
+        work = 0.0
         for i in range(n):
             t0 = time.thread_time()
             joints.set_value(j, math.radians(i * 0.5))
             bpy.context.view_layer.update()
             if plan:
-                t1 = time.thread_time()
+                t1, k = time.thread_time(), LP._LIVE["count"]
                 LP.bar_numbers(sc)                      # what one redraw does
-                spent += time.thread_time() - t1
+                (looks if LP._LIVE["count"] > k else idle).append(time.thread_time() - t1)
             work += time.thread_time() - t0
             time.sleep(GAP)                             # the time between two mouse moves (125 per second)
-        return work / n * 1000.0, spent / n * 1000.0
+        return work / n * 1000.0
 
     # Task 0745: this thread's processor time, the best of 5 tries each, scaled to the web machine by the yardstick of
     # tests/steady.py measured between the tries; a step = that work + the mouse's 8 ms gap (as written, never the
@@ -178,24 +179,27 @@ def test_drag_is_no_slower_with_the_plan():
     # The clock's median failed the first line on slower runners (0.458 ms against 5 % of 8.88 ms, 14 Dec).
     GAP = 0.008
     BL.plan(sc).data_box = True
-    with_, without, plan_ms, yard = [], [], [], [steady.yardstick()]
+    # Task 0813: how many looks fall in 40 steps is the clock's doing (2 on a quiet machine, 4 on a busy one, each 14
+    # times a plain redraw): the plan's work per step = a plain redraw + a look's share of the steps between two looks.
+    looks, idle = [], []
+    with_, without, yard = [], [], [steady.yardstick()]
     count0 = LP._LIVE["count"]
     t_all = time.perf_counter()
     for _ in range(5):
-        without.append(drag(False)[0])
-        w, p = drag(True)
-        with_.append(w)
-        plan_ms.append(p)
+        without.append(drag(False))
+        with_.append(drag(True))
         yard.append(steady.yardstick())
     t_all = time.perf_counter() - t_all
     k = steady.Y_REF / min(yard)
-    wo, w, p = min(without) * k + GAP * 1000.0, min(with_) * k + GAP * 1000.0, min(plan_ms) * k
+    wo, w = min(without) * k + GAP * 1000.0, min(with_) * k + GAP * 1000.0
+    look, plain = (sorted(x)[len(x) // 4] * k * 1000.0 for x in (looks, idle))
+    p = plain + look * min(1.0, wo / (LP.LIVE_EVERY * 1000.0))
     live = LP._LIVE["count"] - count0
     print(f"\ndrag step (with 8 ms between mouse moves): {wo:.2f} ms without the plan, {w:.2f} ms with it; the plan's "
-          f"own work {p:.3f} ms per step (live rows worked out {live} times in {t_all:.2f} s; processor time on the "
+          f"own work {p:.3f} ms per step, a look {look:.1f} ms (live rows worked out {live} times in {t_all:.2f} s; processor time on the "
           f"web machine's yardstick, x {k:.2f})")
     assert live <= t_all / LP.LIVE_EVERY + 5, live     # the live rows at most every LIVE_EVERY s (one per drag start)
-    assert p <= 0.05 * wo, (p, wo)                      # the plan's own work: under 5 % of a drag step
+    assert p <= 0.04 * wo, (p, wo, look)                # the plan's own work: under 4 % of a drag step
     assert w <= wo * 1.10, (w, wo)                      # the whole step: nothing else of the plan in the drag
 
 
