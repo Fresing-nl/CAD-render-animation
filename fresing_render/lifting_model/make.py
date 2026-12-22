@@ -53,6 +53,9 @@ def cogs_of(c, root) -> dict:
     for k, own in C.CLASSES.items():
         if type(own) is type(c) and replace(c, name=own.name) == own:
             return cogs.of(k)
+    if c.kind == "KB":                                 # weighed from its plain solids, not from the detailed drawing (0807d)
+        from . import knuckle_mass
+        return knuckle_mass.cogs(c, root)
     return common.group_cogs(root, E.groups(c))
 
 

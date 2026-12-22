@@ -103,3 +103,12 @@ The winch is the heaviest (every turn of rope is drawn, three layers): use the l
 The 12 cranes with the new hooks are 25 MB together: about 15 MB is left for 0807b – d (the owner's pick: about 40).
 
 Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`. Tests: `tests/test_lifting_hooks.py`.
+
+## Added by 0807d
+
+- **`truck.py`**: the truck under the KB cranes (frame, axles, wheels, cab, tanks, mudguards, bed, lamps), all from one `T(…)` of
+  numbers. `tyre(r, w)` and `rim(…)` there are the cheap wheels: a truck has 6 – 14 of them.
+- **The STEP writer is leaner** (`common.write_step` → `common.compact`): each point, direction, line and plane is written once.
+  The same shapes to the last digit, files about 30 % smaller. The AT and CC files get it when they are made again.
+- **Hollow cabs, tanks and frames move a made crane's centre of gravity** (the KB truck's by up to 0.7 m), and with it its charts.
+  For the KB cranes `knuckle_mass.py` keeps the old plain solids just for weighing (`make.cogs_of`). Do the same for AT and CC.

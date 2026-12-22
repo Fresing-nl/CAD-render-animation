@@ -43,6 +43,11 @@ plate at each axle and a plate with the crane's own rated load – they hold up 
 numbers (**Make a crane…**) gets the same, to its own size. A crane placed before stays as it was: **Remove** it and
 place it again for the new hook.
 
+The **knuckle-boom cranes** (KB-20 – KB-200) stand on a whole truck: cab with glass, seats, mirrors and beacons, frame, axles
+and drive shaft, fuel and oil tanks, mudguards, a bed with drop sides, stabiliser legs with warning stripes. The crane has
+folded-plate booms, cylinders with eyes and pins, hoses at every hinge, a cylinder on each extension and control levers on both
+sides. **Make a crane…** draws the same truck to your own width, wheels and number of axles.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc

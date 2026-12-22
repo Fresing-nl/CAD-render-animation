@@ -451,7 +451,7 @@ def count_parts(root: Asm) -> int:
 
 def write_step(root: Asm, path: str) -> None:
     """The STEP file, without the faces' 2D parameter curves (OpenCascade's reader makes them again; the file is half
-    the size)."""
+    the size) and with every point and direction written once (``compact``: a third smaller again)."""
     from OCP.Interface import Interface_Static
     from OCP.STEPControl import STEPControl_Controller
     STEPControl_Controller.Init_s()          # sets the defaults once; the setting below must come after it
@@ -462,3 +462,50 @@ def write_step(root: Asm, path: str) -> None:
         g.write_step(root, path)
     finally:
         Interface_Static.SetIVal_s("write.surfacecurve.mode", was)
+    with open(path, encoding="utf-8", newline="") as fh:
+        text = fh.read()
+    small = compact(text)
+    if small != text:
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(small)
+
+
+# what only describes geometry: two of them that read the same are the same thing (never a vertex, an edge or a face –
+# those are the solid's own)
+_GEOMETRY = frozenset(("CARTESIAN_POINT", "DIRECTION", "VECTOR", "AXIS2_PLACEMENT_3D", "LINE", "CIRCLE", "PLANE",
+                       "CYLINDRICAL_SURFACE", "CONICAL_SURFACE", "TOROIDAL_SURFACE", "SPHERICAL_SURFACE"))
+
+
+def compact(text: str) -> str:
+    """A STEP file's text with every repeated point, direction, line, plane … written once and numbered anew (task 0807d:
+    OpenCascade writes a box's corner up to 12 times). The shapes are the same to the last digit; a text that does not
+    read as OpenCascade writes it comes back as it is."""
+    import re
+    a, z = text.find("DATA;"), text.rfind("ENDSEC;")
+    if a < 0 or z < a:
+        return text
+    a += len("DATA;")
+    rows = re.findall(r"#(\d+)\s*=\s*(.*?);[ \t]*\r?\n", text[a:z], re.S)
+    if not rows or len(rows) != len(re.findall(r"^#\d+\s*=", text[a:z], re.M)):
+        return text
+    ref = re.compile(r"#(\d+)")
+    ents = {int(n): re.sub(r"\s*\r?\n\s*", "", e) for n, e in rows}
+    if any("'#" in e for e in ents.values()):          # a name that looks like a reference
+        return text
+    same: dict = {}
+    point = lambda m: f"#{same.get(int(m.group(1)), m.group(1))}"                             # noqa: E731
+    for _round in range(8):                            # points, then what stands on them, then what stands on that
+        first, found = {}, 0
+        for n, e in ents.items():
+            if e.split("(", 1)[0].strip() in _GEOMETRY:
+                if e in first:
+                    same[n] = first[e]
+                    found += 1
+                else:
+                    first[e] = n
+        if not found:
+            break
+        ents = {n: ref.sub(point, e) for n, e in ents.items() if n not in same}
+    new = {n: k for k, n in enumerate(ents, 1)}
+    body = "".join(f"#{new[n]}={ref.sub(lambda m: f'#{new[int(m.group(1))]}', e)};\n" for n, e in ents.items())
+    return text[:a] + "\n" + body + text[z:]
