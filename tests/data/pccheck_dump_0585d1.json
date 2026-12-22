@@ -3217,7 +3217,7 @@
   {
    "id": "render.saved",
    "title": "A finished picture is saved, or says why not",
-   "since": "next",
+   "since": "0.2.635",
    "modes": [
     "full"
    ],

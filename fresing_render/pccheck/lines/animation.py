@@ -691,7 +691,7 @@ def render_stop(ctx):
     return f"Esc and ✕ save nothing; saved; '{plan}'"
 
 
-@line("render.saved", "A finished picture is saved, or says why not", "next",
+@line("render.saved", "A finished picture is saved, or says why not", "0.2.635",
       what="A folder that takes no files: the picture goes to the Fresing Render folder and the line says so. Both "
            "refused: 'Not saved: …' in the picture's window, and Save picture… writes the same picture. Show in folder "
            "finds it and makes no empty folder", order=1735)
