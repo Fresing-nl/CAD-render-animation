@@ -1,6 +1,7 @@
 """Study 0806: what the animals cost beside a machine of 11,000 parts (the PC check "Stress"'s invented topside).
 
     ~/venv/bin/python tasks/0806/cost.py make <work>      the model, imported at Draft, saved as stress.blend (once)
+    ~/venv/bin/python tasks/0806/cost.py play <work>      ms per frame change beside a machine that moves, with and without
     ~/venv/bin/python tasks/0806/cost.py run <work>       set-up time, ms per frame change, project size, a small still
 
 Each case starts from the same saved project. "ms" = the best of 5 passes over 48 frame changes (this thread's own time and
@@ -106,4 +107,33 @@ def run(work):
         json.dump(out, fh, indent=1)
 
 
-{"make": make, "run": run}[sys.argv[1]](os.path.abspath(sys.argv[2]))
+def play(work):
+    """The fair comparison: a machine in which something moves already (one empty with keys), with and without animals; the
+    same in an empty project; every case twice, in turn."""
+    start(work)
+    out = {}
+    for _round in (1, 2):
+        for base in ("11,000 parts", "empty project"):
+            for what in ("still", "moving", "gulls 20 near", "gulls 300 far", "gulls 3000 far", "cows 12", "fish 600"):
+                if base[0] == "e":
+                    bpy.ops.wm.read_homefile(use_empty=True)
+                else:
+                    bpy.ops.wm.open_mainfile(filepath=os.path.join(work, "stress.blend"))
+                sc = bpy.context.scene
+                sc.frame_end = FPS * SECS
+                if what != "still":
+                    e = bpy.data.objects.new("mover", None)
+                    sc.collection.objects.link(e)
+                    for f, x in ((1, 0.0), (1440, 5.0)):
+                        e.location.x = x
+                        e.keyframe_insert("location", frame=f)
+                    if what != "moving":
+                        add(sc, what)
+                bpy.context.view_layer.update()
+                out.setdefault(f"{base} | {what}", []).append(passes(sc)[0])
+                print(base, what, out[f"{base} | {what}"][-1], flush=True)
+    with open(os.path.join(work, "play.json"), "w") as fh:
+        json.dump(out, fh, indent=1)
+
+
+{"make": make, "run": run, "play": play}[sys.argv[1]](os.path.abspath(sys.argv[2]))

@@ -135,4 +135,4 @@ parts drawn at different turns were 0.64 mm apart on the page (0.5 allowed) → 
 the yard's container when the boom goes in – so it did before, the old plain block was too coarse to be noticed → shorter rope; (3) the
 lifting and maker test projects passed their size limits → 2.0 and 1.7 MB in `tests/test_compat_projects.py`; (4) the tour's time box, 101.3 s
 of 101.26 s: `main` had already put it right (0772, 0655e). A second one was started before I had read all four (my mistake,
-stopped by the next push). The third, after one merge of `main`, is green (run 50961603548, commit cdc6053).
+stopped by the next push). The third, after one merge of `main`, is green (run 50961603548, commit cdc6053). After the owner's OK `main` was merged twice more. The next full run was green after the test-tour job alone ran again (it built every project in 576 of its 600 s; on the same processor 495 s with this task, 504 s without it). 0638's real quay and these hooks together make the test project `lifting.blend` 2.37 MB: its limit is 2.6 MB now.

@@ -136,6 +136,7 @@
  ["company unit presets", ["units-organisation", "setup-units"]],
  ["blender button top right", ["blender-switch"]],
  ["dirty floor in the hall", ["hall-floor"]],
+ ["grass to the horizon", ["outdoor-look"]],
  ["tensioner squeeze the cable", ["grip"]],
  ["choke a sling round a pipe", ["lifting-wrap"]],
  ["beam with two slings round it hung from a spreader", ["lifting-wrap-spreader"]],
@@ -231,6 +232,7 @@
  ["render the place before the machine is imported", ["surroundings-first"]],
  ["multi-crane lift on the 3d page", ["web3d-multi-lift"]],
  ["hoist rope on the 3d page", ["web3d-hoist-rope"]],
+ ["slings on the 3d page", ["web3d-lifting"]],
  ["pin code", ["client-pin"]],
  ["add-on warning", ["client-addons"]],
  ["others can reach your project", ["client-addons"]],
@@ -239,5 +241,7 @@
  ["show each crane's load in the video", ["lift-shares"]],
  ["suggest a good camera angle", ["propose-shots"]],
  ["describe the looks", ["looks-words"]],
- ["type the colours", ["looks-words"]]
+ ["type the colours", ["looks-words"]],
+ ["use a ready-made hall", ["workshop-presets"]],
+ ["save my workshop for another project", ["workshop-presets"]]
 ]

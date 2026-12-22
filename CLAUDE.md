@@ -462,6 +462,11 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
 fresing_render/            the Blender extension (Python package)
   core/                    no Blender: fasteners (DIN/ISO names), rules, RAL table, materials, size presets, templates,
                            surroundings.py (layouts of the sea, deck, quay, halls; props for scale),
+                           ship_hull.py (task 0638: ONE invented work vessel – ``Hull(length, beam, depth, freeboard, stern_x,
+                           y, z, bow)``: skin, decks, house, foredeck gear, ``outline`` = the waterline, ``half_beam``; the
+                           vessel deck, the vessel at the quay, later the drydock),
+                           open_ground.py (task 0638: the ground to the horizon – a mesh with a hole where the terrain lies,
+                           its border's heights met, lower under a workshop, hills at the rim –, rows of trees),
                            studio.py (light looks, light in words, blur and turntable numbers),
                            sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
                            = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
@@ -691,6 +696,10 @@ fresing_render/            the Blender extension (Python package)
                            `_common` and the standard library at its top (props.py imports the registry)
     reimport.py            model update to a new STEP revision, keeping all work
     render.py world.py cameras.py materials.py   (cameras.py: views, blur, sharp spot, turntable camera)
+    outdoor_looks.py       task 0638: the materials of the open ground, the ship and the quay in use (KEYS), the haze (a node
+                           group: Cycles sends the ray on with Ray Portal, EEVEE has a twin), POROUS for the wet look;
+                           ``surroundings.wanted`` = "GROUND" under Sky / a 360° photo not picked, ``env_look`` Real / Plain
+                           (unset = an older project = plain; ``props._background_changed`` sets Real with a click)
     surroundings.py        surroundings and props: meshes, procedural materials (hall cut-away), sea waves, photo ground
     turntable.py           one-click turntable: camera, saved scene and animation "Turntable"
     sea_settings.py ui_sea.py ops_sea.py  task 0402: ``scene.fresing.sea`` (``props.FRSea``: ocean type + controls;
@@ -1106,6 +1115,10 @@ fresing_render/            the Blender extension (Python package)
                            is a COPY of a Cycles scene (switching an engine froze the real app); ops_web3d.py (Export…,
                            progress, Cancel), ui_web3d.py (5 Scene & Render > Web 3D model); viewer: fresing_render/web/
                            (model-viewer 4.4.0, Apache-2.0); site: "Turn it yourself" -> model/index.html.
+                           **The app's own objects on the page (task 0735):** a module says ``WEB_PARTS = web_objects`` (``fn(scene)``
+                           -> its mesh objects; hidden ones are dropped by ``web3d.objects``) and, for what cannot go along,
+                           ``WEB_LEFT = web_left_out`` (-> texts for the line under Export…) – found by name, no list to edit;
+                           a mesh with two levels of detail (``fr_lod``) goes along as one level (``web3d_drawn.one_level``)
                            web3d_film.py (task 0252): the **Film** – the built Animation camera read in `Job._motion`'s
                            pass through the frames (place, turn, fov from `calc_matrix_camera`), the video's cuts, and
                            with the export's tick boxes its captions, labels (point in its part's glTF node) and title /

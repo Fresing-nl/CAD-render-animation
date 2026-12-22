@@ -1832,3 +1832,12 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
     forces = ", ".join(f"{lg['name']} {core.tonnes(lg['force'] / core.G):.2f} t at {lg['angle']:.0f}°"
                        for lg in r["legs"])
     return f"{load.name} on {crane.name}: tilt {r['tilt']:.1f}°, legs {forces}"
+
+
+def web_objects(scene) -> list:
+    """Task 0735, for the web 3D page (``web3d.hooks``): every piece of rigging drawn on a hook – shackles, slings,
+    links, spreader, own gear, slings round a part. All of it is stiff: a piece rides on the hook, the hang or its part."""
+    return [ob for ob in scene.objects if ob.get(TAG) and ob.type == "MESH"]
+
+
+WEB_PARTS = web_objects
