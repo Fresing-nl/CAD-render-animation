@@ -20,3 +20,7 @@
   Unlock helps). Hub, `repro/client_view_undo.json`. A workspace switch is an undo step (`blender/ops_workspace.py` pick, `blender/lock.py`).
 - not a fault: weather "Sun" → "Overcast" after save + reopen in the Client view (looks changed there are not saved, by design, `lock.LOOK_PROPS`)
 - 02:5x UTC: container restarted, 3 rounds started again; day.py now leaves the Client view when an undo put it back
+- **F5 same mistake as F1, no crash seen** (static scan `scan_items.py`, 31 places read, 2 real in the app + 1 in the PC check):
+  `blender/email_clip.py` `_shot` (`src` held across `s.shots.add()`, then the whole scene copied from it; ship, film with 10 saved scenes: no crash,
+  1 – 2 of 3 runs read), `blender/tools.py` `copy_row` (`src.name` read after `add_row`; 3 → 11 tools, no crash, names right),
+  `pccheck/lines/scene.py:1306` (`fly` after `a.blocks.add()`). `repro/list_item_after_add.json`
