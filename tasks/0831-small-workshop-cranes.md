@@ -56,7 +56,7 @@ A small workshop, down to a garage, can have a lifting crane that really fits it
 
 # 0831b – In the Workshop tab, by the room's size
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0831a and 0626b merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0831a, 0626b and the fix rows F and G of review 0829a merged · **Branch:** the session's
 **Area:** `core/workshop_runway.py`, `blender/maker_cranes.py`, `ops_maker_cranes.py`, step 6's rows, `maker_simple.py` (the crane's words), tour, PC check, guide
 
 1. **Add crane by size** gets smaller answers. Where the overhead crane fits: as today (5 t / 10 t). Where it does not: a light crane that spans the room; hung when the room has a roof, else on its own frame. The Simple page's *Overhead crane* tick does the same, so it no longer ends in "No crane" in a small hall.

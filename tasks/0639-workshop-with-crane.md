@@ -21,7 +21,7 @@
 
 # 0639a – Plan and build
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0805, 0815 (same file `blender/surroundings.py`) and 0820b (`maker_looks.py`) merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0805, 0815 (same file `blender/surroundings.py`), 0820b (`maker_looks.py`) and fix row F of review 0829a (the runway stands across the roller doors) merged · **Branch:** the session's
 **Area:** new `core/bg_workshop.py`, new `blender/bg_workshop.py`; additive in `core/surroundings.py`, `blender/surroundings.py`, `blender/maker_looks.py`, `blender/maker_simple.py`
 **Not:** `workshop_runway.py`, `maker_cranes.py`, `core/workshop.py` beyond calling them · looks of the contents and the doll's house (b) · panel rows and guide (c)
 
@@ -36,6 +36,7 @@ Take from the prototype what DESIGN §10 says "yes" to, with its 8 tests. The ba
 - [ ] DESIGN §5 rows 1 – 6 with the answers above, a test each
 - [ ] `touched()` stays False when only the app writes back (doors, weather, looks): test
 - [ ] the machine never moves; the floor goes to its lowest point (test mill)
+- [ ] the runway, its brackets and the open end door stand clear of each other and of every other door, on all five machines of DESIGN §4 (0829a findings 9 and 13); a hall the background makes itself never has that fault
 - [ ] F3: `_model_box` leaves out `fr_wcrane` and `fr_ws_doors` (test: Factory hall round the tour's crane example)
 - [ ] F5: floors and the yard carry no cut keys
 - [ ] real-app test `tools/ui_test_bg_workshop.py`: pick it, Ctrl+Z and Ctrl+Shift+Z twice, no crash, all back; change the eaves in the maker, pick another background: the hall stays

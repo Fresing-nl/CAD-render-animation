@@ -10,13 +10,13 @@
 
 ## Since the prep: 0813 and 0824
 
-0813 lets slings hang in the hook's steel: legs now start under a link (`Plan.drop`), and `lifting_rig.py`, `lifting_wrap.py`, `gear_nodes.py`, `gear_window.py` changed. 0824 changes the rating of slings in one line (`core/lifting_set.py`). Read both reports first. The prototype is older than both: take its design and `core/lifting_mixed.py`, and write its edits in the other files again on `main`'s text. A point's leg and a sling round the part must start at the same height under the hook.
+0813 lets slings hang in the hook's steel: legs now start under a link (`Plan.drop`), and `lifting_rig.py`, `lifting_wrap.py`, `gear_nodes.py`, `gear_window.py` changed. 0824 changes the rating of slings in one line (`core/lifting_set.py`). Read both reports first. The prototype is older than both: take its design and `core/lifting_mixed.py`, and write its edits in the other files again on `main`'s text. Review 0829a (22 Dec) found ratings in the gear window that read too good (contingency, real angles and hitch, a spreader's own mass, side pull); its fix rows A – C come first, and this task keeps their rules for both kinds. A point's leg and a sling round the part must start at the same height under the hook.
 
 ---
 
 # 0656a – It works: core, window, Rigging
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0813 and 0824 merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0813, 0824 and the fix rows A, B, C of review 0829a merged · **Branch:** the session's
 **Area:** new `core/lifting_mixed.py`; `core/lifting_wrap.py`, `lifting_set.py`, `gear_points.py`; `blender/lifting_wrap.py`, `gear_window.py`, `gear_nodes.py`, `lifting_rig.py`, `ui_lifting.py`, `lifting_plan.py`, `ops_lifting_rig.py`
 **Not:** card, test model, tour, PC check, guide (0656b) · lifts with several cranes (stay refused) · the 3D page · how gear looks (0825)
 
