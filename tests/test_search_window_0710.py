@@ -31,6 +31,7 @@ def addon(tmp_path_factory):
     yield
     fresing_render.unregister()
     os.environ.pop("FRESING_WORKSPACES_DIR", None)
+    os.environ.pop("FRESING_NO_USAGE", None)         # task 0791: left on, the usage tests after it counted nothing
 
 
 def _sw():

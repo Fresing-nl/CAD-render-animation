@@ -21,11 +21,11 @@ fn(id="animation.weather_change", order=1580, task_ws=('animator', 'video'), sho
 
 # ----- 6 Animation -----
 fn(id="animation.add", order=2140, task_ws=('essentials', 'animator', 'builder', 'video'), title="Animation", family="animation", panel="FRESING_PT_animation", button="fresing.anim_add",
-   guide="animation", tour=("joint",), lesson="crane:7", since="0.2.10")
+   guide="animation", tour=("joint",), lesson="crane:9", since="0.2.10")
 fn(id="animation.joint_step", order=2150, task_ws=('essentials', 'animator', 'builder', 'video'), title="Move joint step", family="animation", panel="FRESING_PT_animation",
-   button="fresing.block_add", guide="animation", tour=("joint",), lesson="crane:8", since="0.2.10")
+   button="fresing.block_add", guide="animation", tour=("joint",), lesson="crane:10", since="0.2.10")
 fn(id="animation.build", order=2160, task_ws=('essentials', 'sales', 'animator', 'reviewer', 'builder', 'video'), title="Build & play", family="animation", panel="FRESING_PT_left_quick",
-   button="fresing.anim_build", guide="animation", tour=("joint",), pccheck=("animation.user_keys",), lesson="crane:9",
+   button="fresing.anim_build", guide="animation", tour=("joint",), pccheck=("animation.user_keys",), lesson="crane:11",
    since="0.2.10", changed="0.2.315")     # task 0278: only on the left panel; tasks 0330, 0387: keep the user's own keys
 fn(id="animation.graph_keys", order=2170, short="Edit keys", title="Edit keys in the Graph Editor (Full access)",
    family="animation", panel="FRESING_PT_animation", button="fresing.anim_graph", guide="own-keys",

@@ -162,7 +162,9 @@ class Layout:
 def drawn(scene):
     lay = Layout()
     context_menu._draw(type("Menu", (), {"layout": lay})(), bpy.context)
-    return [t for kind, t in lay.items if kind != "label"], lay.items
+    texts = [t for kind, t in lay.items if kind != "label"]
+    # task 0797: a locked part offers its machine by name ("Drag 'TEST.CRANE' over the ground")
+    return ["Drag over the ground" if t.startswith("Drag '") else t for t in texts], lay.items
 
 
 def _right_click(scene, ob, point=(0.0, 0.0, 1.0)):

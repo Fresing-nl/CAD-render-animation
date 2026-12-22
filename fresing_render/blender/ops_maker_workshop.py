@@ -325,6 +325,8 @@ class _Drag:
         t0 = time.perf_counter()
         TIMES["cranes"] = maker_cranes.release(self.scene)
         TIMES["cranes_s"] = time.perf_counter() - t0
+        from . import maker_site                                  # task 0630b: the ground under the building too
+        maker_site.release(self.scene)
 
     def _came_or_went(self) -> None:
         """Task 0700 (review 0666 A 12): the walls are back where they were, but a live drag that passed a place where
@@ -436,8 +438,8 @@ class FRESING_OT_ws_pick(_WsTool, bpy.types.Operator):
     bl_label = "Pick"
     bl_options = set()                       # no UNDO: a moved corner pushes its own step (task 0565)
     WHO = "pick"
-    WORDS = ("Click a corner, wall, door, column, crane or room to pick it · drag a corner to move it · Delete removes"
-             " · Esc")
+    WORDS = ("Click a corner, wall, door, column, crane or room to pick it · drag a corner to move it, a wall or room to"
+             " move the building · Delete removes · Esc")
 
     @classmethod
     def poll(cls, context):
@@ -445,11 +447,36 @@ class FRESING_OT_ws_pick(_WsTool, bpy.types.Operator):
 
     def invoke(self, context, event):
         self._drag = None
+        self._hold = None                    # task 0630b: the whole building, taken hold of by a wall or room
         maker_window.say(self.WORDS)
         return self.start_tool(context)
 
+    def _whole(self, context, event) -> set:
+        """Task 0630b: one event while a building is held (``maker_site_view.Hold``): its light form follows the
+        mouse, the walls are made once at the release; a press without a move was the pick."""
+        from . import maker_site_view as V
+        got = self._hold.event(self, context, event, self._area)
+        if got == "pass":
+            return {"PASS_THROUGH"}
+        if got == "run":
+            return {"RUNNING_MODAL"}
+        words = {"put": f"The {self._hold.name} was moved", "back": "The building is back",
+                 "click": _picked_words(context.scene)}.get(got, "")
+        self._hold = None
+        V.clear()
+        if words:
+            maker_window.say(words + " · " + self.WORDS)
+        return {"RUNNING_MODAL"}
+
     def modal(self, context, event):
         scene = context.scene
+        if self._hold is not None:
+            if self.gone():
+                from . import maker_site_view as V
+                V.stop_timer(self)
+                V.clear()
+                return self.end(context)
+            return self._whole(context, event)
         if self.gone() or not maker_workshop.has_workshop(scene):
             if self._drag is not None:
                 self._drag.cancel()
@@ -495,6 +522,10 @@ class FRESING_OT_ws_pick(_WsTool, bpy.types.Operator):
                     self._drag = _Drag(scene, text.split(" ", 1)[1])
                 except W.WorkshopError:
                     self._drag = None
+            elif text.split(" ", 1)[0] in ("wall", "room", ""):     # task 0630b: the whole building
+                from . import maker_site_view as V
+                self._hold = V.hold_at(scene, event, self._area)
+                V.STATE["hold"] = self._hold
             maker_window.say(_picked_words(scene) + " · " + self.WORDS)
             return {"RUNNING_MODAL"}
         if event.type == "LEFTMOUSE" and event.value == "RELEASE":
@@ -918,7 +949,8 @@ class FRESING_OT_ws_remove_item(bpy.types.Operator):
 class FRESING_OT_ws_crane_lead(bpy.types.Operator):
     """Makes the lead motion "Lift and move" for the picked crane: its hook goes up from just inside the room's
     largest door, travels across at its highest and comes down over the machine's middle, half a metre above its top.
-    Play it with the Lead motions slider in the top bar; Ctrl+Z takes it away again"""
+    Press it again and it is made again (a motion you changed is kept and a new one made). Play it with Play and
+    the slider under the button, or Lead motions in the top bar; Ctrl+Z takes it back"""
 
     bl_idname = "fresing.ws_crane_lead"
     bl_label = "Lift and move"
@@ -942,11 +974,38 @@ class FRESING_OT_ws_crane_lead(bpy.types.Operator):
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
         maker_window.redraw()
-        self.report({"INFO"}, f"Made the lead motion \"{lm.name}\": the hook {words}. Play it with Lead motions in "
-                              f"the top bar")
+        crash = maker_cranes.crash_line(context.scene, self.crane or maker_cranes.picked(context.scene)[0])
+        self.report({"WARNING" if crash else "INFO"},
+                    f"Made the lead motion \"{lm.name}\": the hook {words}. " + (crash or "Press Play below"))
+        return {"FINISHED"}
+
+
+class FRESING_OT_ws_lamps_set(bpy.types.Operator):
+    """Hangs this room's lamps high enough to clear its crane: writes the lamp drop the notice asks for into
+    the room's Lamp drop (3 Rooms). Ctrl+Z takes it back"""
+
+    bl_idname = "fresing.ws_lamps_set"
+    bl_label = "Set it"
+    bl_options = {"REGISTER", "UNDO"}
+
+    room: bpy.props.StringProperty(options={"SKIP_SAVE"}, description="The room's id in the workshop")
+
+    def execute(self, context):
+        drops = [p.values["drop"][0] for p in maker_workshop.checked(context.scene)
+                 if p.code == "crane_lamps" and p.where[1] == self.room]
+        if not drops:
+            self.report({"INFO"}, "The lamps of this room clear the crane already")
+            return {"CANCELLED"}
+        try:
+            maker_workshop.set_room(context.scene, self.room, lamp_drop=min(drops))
+        except (W.WorkshopError, ValueError) as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        maker_window.redraw()
         return {"FINISHED"}
 
 
 CLASSES = (FRESING_OT_ws_draw, FRESING_OT_ws_pick, FRESING_OT_ws_corner, FRESING_OT_ws_opening,
            FRESING_OT_ws_column, FRESING_OT_ws_from_layer, FRESING_OT_ws_doors_from_layer, FRESING_OT_ws_rebuild,
-           FRESING_OT_ws_remove, FRESING_OT_ws_remove_item, FRESING_OT_ws_crane_lead)
+           FRESING_OT_ws_remove, FRESING_OT_ws_remove_item, FRESING_OT_ws_crane_lead,
+           FRESING_OT_ws_lamps_set)

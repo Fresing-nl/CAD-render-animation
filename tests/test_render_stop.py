@@ -8,8 +8,10 @@ Blender as a Python module the timer that took over from the modal operator – 
 """
 
 import os
+import sys
 import subprocess
 
+import numpy as np
 import pytest
 
 from fresing_render.core import render_time as rt
@@ -120,7 +122,7 @@ bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import ops_main, ops_render_view, render  # noqa: E402
+from fresing_render.blender import last_picture, ops_main, ops_render_view, quiet, render  # noqa: E402
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -248,3 +250,176 @@ def test_a_decal_picture_folder_says_pick_a_file_first(tmp_path):
     assert ops_decals.settings_problem(d).startswith("Pick a picture file first")
     d.picture = str(tmp_path / "gone.png")
     assert ops_decals.settings_problem(d).startswith("The picture file was not found")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0822: a finished picture is never lost without a word
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _finish(scene, **job):
+    """A render with everything a real one leaves: Blender's picture, the job, the end."""
+    bpy.context.view_layer.update()
+    final = _hand_over(scene)
+    ops_main._JOB.update(recipe=render.recipe(scene, scene.fresing), uid=scene.session_uid, **job)
+    bpy.ops.render.render(scene=scene.name)
+    ops_main._RENDER_STATE.clear()
+    ops_main._on_render_complete(scene)
+    return final
+
+
+def _pixels(path):
+    img = bpy.data.images.load(str(path), check_existing=False)
+    out = np.array(img.pixels[:])
+    bpy.data.images.remove(img)
+    return out
+
+
+@pytest.fixture()
+def refusing(tmp_path, monkeypatch):
+    """A folder that takes nothing (a file stands in its place: also for root), and a rescue folder."""
+    (tmp_path / "blocked").write_text("x")
+    monkeypatch.setattr(render, "rescue_dir", lambda: str(tmp_path / "Pictures" / "Fresing Render"))
+    return tmp_path / "blocked" / "sub"
+
+
+def test_a_folder_that_refuses_sends_it_to_pictures_and_says_so(crane, refusing, tmp_path):
+    crane.fresing.out_folder = str(refusing)
+    _finish(crane)
+    assert ops_main._poll_step() is None
+    path = last_picture.path(crane)
+    assert os.path.dirname(path) == str(tmp_path / "Pictures" / "Fresing Render") and os.path.isfile(path)
+    assert "did not take it" in last_picture.note(crane)
+    assert quiet.render_words(crane) == ("Saved: " + os.path.basename(path), "CHECKMARK", path)
+    assert not last_picture.can_save(crane)
+
+
+@pytest.mark.parametrize("file_type, background", [("PNG", "COLOR"), ("JPEG", "STUDIO"), ("PNG", "TRANSPARENT")])
+def test_save_picture_gives_the_normal_saves_picture(request, file_type, background):
+    """Each case in a process of its own: a text (the watermark) drawn again after ``read_factory_settings`` crashes
+    Blender now and then (task 0822: 1 in 3 runs; the app never resets Blender between two pictures)."""
+    if os.environ.get("FR_FRESH_PROCESS") != "1":
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        done = subprocess.run([sys.executable, "-m", "pytest", f"{os.path.abspath(__file__)}::{request.node.name}", "-q",
+                               "-x", "-p", "no:cacheprovider"], env=dict(os.environ, FR_FRESH_PROCESS="1"),
+                              capture_output=True, text=True, cwd=root, timeout=600)
+        assert done.returncode == 0 and "1 passed" in done.stdout, done.stdout[-4000:] + done.stderr[-1500:]
+        return
+    crane, refusing, tmp_path, monkeypatch = (request.getfixturevalue(n) for n in (
+        "crane", "refusing", "tmp_path", "monkeypatch"))
+    s = crane.fresing
+    kinds = {i.identifier for i in s.bl_rna.properties["background"].enum_items}
+    s.background = background if background in kinds else next(iter(kinds - {"COLOR", "TRANSPARENT"}))
+    s.background_color = (0.7, 0.1, 0.05)
+    s.out_file_type = file_type
+    s.wm_on = True                                           # the watermark comes along too
+    _finish(crane)
+    ops_main._poll_step()
+    normal = last_picture.path(crane)
+    assert normal
+    s.out_folder = str(refusing)
+    monkeypatch.setattr(render, "rescue_dir", lambda: str(refusing / "too"))
+    _finish(crane)
+    ops_main._poll_step()
+    text, icon, path = quiet.render_words(crane)
+    assert text.startswith("Not saved: ") and icon == "ERROR" and path == "" and last_picture.can_save(crane)
+    assert last_picture.note(crane).startswith("Not saved: ") and s.last_render == ""
+    s.out_file_type = "PNG" if file_type == "JPEG" else "JPEG"           # settings that moved on do not count
+    s.wm_on = False
+    s.background_color = (0.0, 1.0, 0.0)
+    assert bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=str(tmp_path / "by hand")) == {"FINISHED"}
+    by_hand = tmp_path / ("by hand.jpg" if file_type == "JPEG" else "by hand.png")
+    assert last_picture.path(crane) == str(by_hand) and not last_picture.can_save(crane)
+    a, b = _pixels(normal), _pixels(by_hand)
+    assert a.shape == b.shape and np.abs(a - b).max() < 0.02
+    assert not [f for f in os.listdir(tmp_path) if ".tmp" in f or ".fin" in f]
+
+
+def test_the_window_says_stopped_and_offers_what_there_is(crane, tmp_path):
+    _finish(crane)
+    ops_main._on_render_cancel(crane)
+    ops_main._poll_step()
+    assert quiet.render_words(crane)[0] == "Stopped – nothing saved" and last_picture.can_save(crane)
+
+
+def test_blenders_own_render_and_the_time_estimates_are_not_called_saved(crane):
+    _finish(crane)
+    ops_main._poll_step()
+    assert quiet.render_words(crane)[0].startswith("Saved: ")
+    bpy.ops.render.render(scene=crane.name)                              # Render > Blender > Render Image
+    assert quiet.render_words(crane)[0].startswith("Not saved") and last_picture.can_save(crane)
+    last_picture.tested(crane)                                           # what estimate.measure says after its renders
+    assert "test picture" in quiet.render_words(crane)[0] and not last_picture.can_save(crane)
+
+
+def test_the_words_do_not_hang_on_what_undo_takes_back(crane):
+    """Ctrl+Z after the render: last_render and the note go back to what the project had before it."""
+    _finish(crane)
+    ops_main._poll_step()
+    path = last_picture.path(crane)
+    crane.fresing.last_render = ""
+    crane["fr_render_note"] = "Rendering on CPU – working out the time left"
+    assert quiet.render_words(crane)[2] == path and last_picture.note(crane) == f"Saved {path}"
+    last_picture._on_load()                              # another session: a line from the middle of a render is stale
+    assert last_picture.note(crane) == ""
+
+
+def test_without_its_timer_the_next_mouse_move_saves(crane, monkeypatch):
+    final = _finish(crane, ui=True)
+    assert ops_main.running() and quiet.render_words(crane)[0] == "Saving the picture…"
+    assert not ops_main.look_after() and not os.path.exists(final)       # the timer gets its time first
+    ops_main._RENDER_STATE["t_end"] -= ops_main.LATE + 1
+    assert ops_main.look_after() and os.path.isfile(final) and not ops_main.running()
+    assert not ops_main.look_after()
+
+
+def test_the_window_starts_a_lost_timer_again(crane):
+    _finish(crane, ui=True)
+    ops_main.tend()
+    assert bpy.app.timers.is_registered(ops_main._poll)
+    bpy.app.timers.unregister(ops_main._poll)
+    ops_main._JOB.clear()
+    ops_main.tend()
+    assert not bpy.app.timers.is_registered(ops_main._poll)
+
+
+def test_a_render_whose_end_was_not_told_is_saved(crane):
+    """No render_complete seen, the job gone, Blender's last line says Finished: 0444 called that "Stopped"."""
+    final = _finish(crane)
+    ops_main._RENDER_STATE.clear()
+    ops_main._on_render_stats("Mem: 10M | Finished", None)
+    for _ in range(25):
+        if ops_main._poll_step() is None:
+            break
+    assert os.path.isfile(final) and last_picture.path(crane) == final
+
+
+def test_a_renamed_scene_is_still_saved(crane):
+    final = _finish(crane)
+    crane.name = "Another name"
+    ops_main._poll_step()
+    assert os.path.isfile(final)
+
+
+def test_show_in_folder_opens_the_right_folder_and_makes_none(crane, tmp_path, monkeypatch):
+    from fresing_render.blender import files
+    opened = []
+    monkeypatch.setattr(files, "show_in_folder", lambda p: opened.append(p) or "")
+    monkeypatch.setattr(files, "open_path", lambda p: opened.append(p) or "")
+    s = crane.fresing
+    assert bpy.ops.fresing.open_folder() == {"FINISHED"}
+    assert opened == [str(tmp_path)] and not os.path.exists(s.out_folder)     # nothing yet: where it will be
+    s.out_folder = ""
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "proj.blend"))
+    assert "for the customer" in last_picture.folders_line(crane) and "Renders" in last_picture.folders_line(crane)
+    s.quality = "final"
+    assert bpy.ops.fresing.open_folder() == {"FINISHED"}
+    assert sorted(p.name for p in tmp_path.iterdir() if p.is_dir() and p.name != "config") == []
+    s.quality = "draft"
+    final = _finish(crane)
+    ops_main._poll_step()
+    assert bpy.ops.fresing.open_folder() == {"FINISHED"} and opened[-1] == final
+
+
+def test_a_time_test_looks_like_one():
+    src = open(os.path.join(HERE, "..", "fresing_render", "blender", "ui_motion.py"), encoding="utf-8").read()
+    assert 'f"Time test · {text}"' in src and "press Render animation for the video" in src

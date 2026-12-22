@@ -21,12 +21,16 @@ META = {
 
 import os
 import subprocess
+import sys
 import time
 import traceback
 
 import bpy
 from bpy_extras import view3d_utils
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_welds"))
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_weldment.step")
@@ -282,6 +286,8 @@ def s_ctx_cancel():
 
 @step
 def s_undo():
+    if ui_wait.more("the picker ends (at the next event Blender hands it)", lambda: picker() is None):
+        return "again"
     check("Cancel stops the picker", picker() is None and bpy.context.scene.fresing_welds.picking == "")
     with override():
         bpy.ops.ed.undo()
@@ -433,6 +439,8 @@ def driver():
         win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=region.x + 300 + int(time.time()) % 7,
                            y=region.y + 300)
         return 1.0
+    if r == "again":                                  # a step that waits for the thing itself (ui_wait)
+        return ui_wait.AGAIN
     _w[0] = 0.0
     _i[0] += 1
     return r

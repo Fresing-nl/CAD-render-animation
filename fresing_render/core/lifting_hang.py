@@ -315,7 +315,7 @@ def _start(sys: _System) -> None:
 
 
 def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400, start=None, supports=(),
-          several_hooks: bool = False, tol: float = 1e-10) -> Hang:
+          several_hooks: bool = False, tol: float = 1e-10, frozen: bool = False) -> Hang:
     """Hang the bodies from the hook point (world, m). Raises ValueError for input that cannot hang (no mass, a leg
     of no length, a body nothing holds).
 
@@ -323,7 +323,9 @@ def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400, start=None, s
     tops"; ``supports`` = ``Support`` s the bodies may rest on (they only push up); ``several_hooks`` = the load is held
     by several hooks (fixed tops): its notes are worded for that – a load tilted between two hooks is tilted on purpose,
     so nothing is said about the tilt or about lift points above the CoG, only whether it is steady; ``tol`` = the
-    largest force left unbalanced (per unit of the weight) at which the search stops."""
+    largest force left unbalanced (per unit of the weight) at which the search stops. ``frozen`` (task 0655e) = the
+    curvature is worked out with the legs that pull now (``_System.hessian``, as for supports): with more legs than
+    are needed, some only just tight, the search otherwise creeps for hundreds of steps. The same answer."""
     bodies = list(bodies)
     legs = list(legs)
     supports = list(supports or ())
@@ -349,7 +351,7 @@ def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400, start=None, s
                   [Leg(lg.name, sh(lg.top), sh(lg.bottom), lg.length) for lg in legs], np.zeros(3),
                   [Support(sp.name, sh(sp.point), float(sp.height) - float(o[2]), float(sp.stiffness))
                    for sp in supports])
-    sys.frozen = sys.frozen or bool(several_hooks)
+    sys.frozen = sys.frozen or bool(several_hooks) or bool(frozen)
     if start is None:
         _start(sys)
     else:
@@ -540,8 +542,8 @@ def checks(h: Hang, mass: float, leg_wll: float | None = None, shackle_wll: floa
         out.append(lifting.wll_use(mass * G, spreader_wll, item="spreader", limits=limits))
         for lg in h.legs:
             if not lg.at_hook:
-                out.append(lifting.wll_use(lg.force, leg_wll, item=f"sling leg {lg.name}", angle=lg.angle,
-                                           limits=limits))
+                out.append(lifting.wll_use(design_force(h, lg, mass, mode), leg_wll, item=f"sling leg {lg.name}",
+                                           angle=lg.angle, limits=limits))
     if shackle_wll is not None:
         for lg in h.legs:
             if spread and lg.at_hook:
@@ -553,7 +555,8 @@ def checks(h: Hang, mass: float, leg_wll: float | None = None, shackle_wll: floa
 
 def design_force(h: Hang, lg: LegResult, mass: float, mode: str = "rigid") -> float:
     """The force a leg (and its shackle) is planned for: its own force; on a 3- or 4-leg set to the hook the C3
-    rule's (``rigid``: two legs carry, T = (W/2)·L/h; ``equalised``: W/n·L/h; ``dnv``: x 1.25)."""
+    rule's (``rigid``: two legs carry, T = (W/2)·L/h; ``equalised``: W/n·L/h; ``dnv``: x 1.25). Task 0812: with three or more drops below a spreader two of them carry (W/2·L/h, never less
+    than its own force) – as the set's rating counts them (``lifting_set.rate``), whatever ``mode`` says."""
     hook_legs = [x for x in h.legs if x.at_hook]
     if lg.at_hook and len(hook_legs) in (3, 4) and len(h.poses) == 1:
         dz = float(h.hook[2] - lg.bottom[2])
@@ -563,4 +566,9 @@ def design_force(h: Hang, lg: LegResult, mass: float, mode: str = "rigid") -> fl
                 return mass * G / 2.0 * L / dz
             share = mass * G / len(hook_legs) * L / dz
             return share * (lifting.SKEW_FACTOR_DNV if mode == "dnv" else 1.0)
+    drops = [x for x in h.legs if not x.at_hook]
+    if not lg.at_hook and len(h.poses) > 1 and len(drops) >= 3:
+        dz = float(lg.top[2] - lg.bottom[2])
+        if dz > 0:
+            return max(lg.force, mass * G / 2.0 * float(np.linalg.norm(lg.top - lg.bottom)) / dz)
     return lg.force

@@ -729,11 +729,13 @@ def track_removed(scene, key: str) -> list[str]:
         for i in reversed(idx):
             item = paths.find(scene, iname)
             c = item.contacts[i]
+            cname = c.name                       # task 0809: not read from ``c`` after the remove
             if c.squeeze_made:
                 _drop_made(scene, c.squeeze)
+            item = paths.find(scene, iname)
             with paths._quiet(item):
                 item.contacts.remove(i)
-            notes.append(f"Cable '{iname}': its grip in '{c.name}' is gone with the track")
+            notes.append(f"Cable '{iname}': its grip in '{cname}' is gone with the track")
         item = paths.find(scene, iname)
         paths._STATE["rest"].clear()
         paths._set_cad_wraps(scene, item)

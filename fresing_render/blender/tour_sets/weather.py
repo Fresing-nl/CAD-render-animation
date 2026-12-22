@@ -27,7 +27,7 @@ STORM_SHOT = "Storm coming"
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.370", order=520)
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.625", order=520)
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -81,6 +81,27 @@ def build_weather(b: Build):
     blk.wx_visibility, blk.wx_wind = 6000.0, 6.0
     blk.name = "Day to dusk, rain starting"
     a.start_shot = _shot(b, "Clear day").name
+
+
+def _check_outdoor_look(scene):
+    """Task 0638: the quay as a real place; Plain gives the one of before."""
+    from .. import surroundings
+    s = scene.fresing
+
+    def names():
+        return {m.name[len(surroundings.MAT_PREFIX):] for ob in surroundings._objects(scene)
+                for m in ob.data.materials if m is not None}
+
+    _check(s.background == "QUAY" and s.env_look == "REAL", "the set does not stand on the real quay")
+    missing = {"quay_used", "open_ground", "hull_sea", "rope", "riprap"} - names()
+    _check(not missing, f"the quay misses {sorted(missing)}")
+    s.env_look = "PLAIN"
+    try:
+        _check("quay_used" not in names() and "hull_sea" not in names(), "Look: Plain does not give the bare quay")
+    finally:
+        s.env_look = "REAL"
+    _check("hull_sea" in names(), "back on Real the vessel is gone")
+    return "Look Real: a vessel alongside, land behind the quay"
 
 
 def _check_weather(scene):
@@ -201,6 +222,14 @@ stop("weather", LOOK, "weather", "Weather: grey North Sea",
      "The crane on the quay in grey North Sea weather: overcast, a strong breeze, drizzle slanting in the wind and "
      "haze in the distance; the crane and the quay look wet (darker, glossy, puddles on flat parts).",
      where="5 Scene & Render > Weather & time", since="0.2.88", check=_check_weather, order=190)
+
+stop("outdoor_look", LOOK, "weather", "A quay in use, a vessel moored",
+     "The crane on the Quayside with Look on Real, on a clear day: stained concrete with repaired patches and worn "
+     "lines, bollards and crane rails, a small offshore vessel moored with its lines, sheds and containers to the side, "
+     "grass and fields behind. Set Look to Plain to see the bare quay of before; Background on Sky shows the ground to "
+     "the horizon, Vessel deck the ship with its bow.",
+     where="5 Scene & Render > Background & surroundings > Look", shot="Clear day", check=_check_outdoor_look,
+     since="0.2.625", order=195)
 
 stop("weather_step", LOOK, "weather", "Weather changes in a video",
      "A Weather & time step: a clear late morning turns into a wet dusk over four seconds – the sun sinks and "

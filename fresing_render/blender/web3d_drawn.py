@@ -15,6 +15,10 @@ the frame shown and, for an animation, at every frame, and sorts each part by wh
 ``SHAPE``   anything else a modifier changes: its evaluated mesh at the frame shown.
 ``HIDDEN``  nothing is drawn (the CAD coil a spool hides): left out.
 
+Task 0735: a mesh that holds two levels of detail (a sling round a part: the props-for-scale modifier shows one by the
+distance to the camera) is no drawn part: it is stiff. The file gets a copy with one level's faces (``levels``), and
+the sliders, exploded views and animation move it like any part.
+
 Nothing here changes the project: the cable, flex, spool and track code is only read. The evaluated meshes kept for
 the file are copies (``bpy.data.meshes.new_from_object``), removed by ``Drawn.close``.
 """
@@ -30,6 +34,8 @@ from . import build, cable_looks
 
 RIGID, TUBE, SPOOL, SHAPE, HIDDEN = "RIGID", "TUBE", "SPOOL", "SHAPE", "HIDDEN"
 COPY = "FR web shape"                       # name of the evaluated copies (removed at the end)
+NEAR_MOST = 60_000                          # task 0735: triangles the near level may take on a page, all slings together
+                                            # (a choked round sling: ~6,000 near, ~1,450 far); more: every one light
 
 
 def _spool_mod():
@@ -61,9 +67,83 @@ def spool_objects(scene) -> list:
     return out
 
 
+def has_levels(ob) -> bool:
+    """Task 0735: ``ob``'s own mesh holds both levels of detail and its one modifier only picks one of them."""
+    from . import props_scale as PS
+    on = [m for m in ob.modifiers if m.show_render]
+    if len(on) != 1 or on[0].name != PS.MODIFIER or ob.data is None:
+        return False
+    lod = ob.data.attributes.get(PS.LOD_ATTR)
+    return lod is not None and lod.domain == "FACE"
+
+
+# modifiers that only shape an object's own mesh: what they draw is as stiff as the mesh itself
+OWN_SHAPE = ("BEVEL", "SOLIDIFY", "SUBSURF", "WEIGHTED_NORMAL", "TRIANGULATE", "EDGE_SPLIT", "DECIMATE", "WELD")
+
+
+def is_stiff(ob) -> bool:
+    """Task 0735: a bevel or a thickness the user put on a shackle or a part: it rides like any part, so the sliders
+    and the exploded views move it (before, it stood still there). A keyed or driven modifier is no such thing."""
+    from . import props_scale as PS
+    on = [m for m in ob.modifiers if m.show_render]
+    if ob.type != "MESH" or not any(m.type in OWN_SHAPE for m in on) or not all(
+            m.type in OWN_SHAPE or m.name == PS.MODIFIER for m in on):
+        return False
+    ad = ob.animation_data
+    if ad is None:
+        return True
+    if any(d.data_path.startswith("modifiers") for d in ad.drivers):
+        return False
+    try:
+        from bpy_extras import anim_utils
+        bag = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot) if ad.action else None
+    except Exception:  # noqa: BLE001 - an action without a slot moves nothing
+        bag = None
+    return bag is None or not any(fc.data_path.startswith("modifiers") for fc in bag.fcurves)
+
+
+def _lods(me) -> np.ndarray:
+    from . import props_scale as PS
+    v = np.empty(len(me.polygons), np.int32)
+    me.attributes[PS.LOD_ATTR].data.foreach_get("value", v)
+    return v
+
+
+def level_for(scene, meshes: list) -> int:
+    """The level the page takes, one for all: 1 near, 2 far – the scene's own choice (Detail of the props), else near
+    while the near faces of ``meshes`` stay under ``NEAR_MOST``."""
+    mode = getattr(scene.fresing, "props_detail", "AUTO")
+    if mode in ("DETAILED", "LIGHT"):
+        return 1 if mode == "DETAILED" else 2
+    return 1 if sum(int((_lods(me) == 1).sum()) for me in meshes) <= NEAR_MOST else 2
+
+
+def one_level(me, level: int):
+    """A copy of ``me`` with only the faces of ``level`` (its looks' attributes and normals kept)."""
+    import bmesh
+    keep = _lods(me) == level
+    out = me.copy()
+    out.name = COPY
+    if not keep.any() or keep.all():           # one level only: all of it
+        return out
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(out)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.faces[int(i)] for i in np.where(~keep)[0]], context="FACES")
+        bm.to_mesh(out)
+    finally:
+        bm.free()
+    out.update()
+    return out
+
+
 def is_drawn(ob) -> bool:
     mod, kind, _tag = _spool_mod()
-    return ob.type == "MESH" and (bool(len(ob.modifiers)) and _on(ob)) and not (
+    if ob.type == "MESH" and not len(ob.modifiers):
+        from . import web3d_doors              # task 0736: a rope drawn by a shape key
+        return ob.data is not None and ob.data.shape_keys is not None and web3d_doors.is_rope(ob)
+    return ob.type == "MESH" and _on(ob) and not (
         ob.get(build.PROP_KIND) == kind and ob.get("fr_spool_role") == "solid")
 
 
@@ -170,17 +250,38 @@ class Drawn:
         self.scene = scene
         self.items: dict = {}
         self.copies: list = []
+        self.levels: dict = {}              # task 0735: name -> the stiff copy drawn (one level of detail; a bevel)
         self.notes: list = []
         self.fixes: dict = {}               # task 0189: name -> fn(ob, local points (m, 3), dg) -> points (TUBE)
+        try:
+            self._make(obs, animated)
+        except BaseException:
+            self.close()                    # its mesh copies never stay in the project
+            raise
+
+    def _make(self, obs: list, animated: bool) -> None:
+        scene = self.scene
         dg = bpy.context.evaluated_depsgraph_get()
         later = []
+        two = [ob for ob in obs if has_levels(ob)]
+        if two:
+            own = {ob.data.name_full: ob.data for ob in two}
+            self.level = level_for(scene, list(own.values()))
+            made = {name: one_level(me, self.level) for name, me in own.items()}
+            self.copies += made.values()
+            self.levels = {ob.name: made[ob.data.name_full] for ob in two}
         for ob in obs:
-            if not is_drawn(ob):
+            if ob.name in self.levels or not is_drawn(ob):
                 continue
             try:
                 shown = bool(ob.visible_get())
             except RuntimeError:
                 shown = False
+            if shown and is_stiff(ob):
+                me = self._copy(ob, dg)
+                if len(me.polygons):
+                    self.levels[ob.name] = me
+                    continue
             if not shown:
                 later.append(ob)               # shown later by the animation: sorted at a frame it is shown
                 continue
@@ -243,6 +344,11 @@ class Drawn:
             if it is not None:
                 return it
         own = ob.data
+        from . import web3d_doors
+        if web3d_doors.is_bent(ob) or web3d_doors.is_rope(ob):                  # task 0736: a curtain or panels, shut or open: the page bends them
+            it = Item(ob, SHAPE)
+            it.mesh = self._copy(ob, dg)
+            return it
         if own is not None and len(own.vertices) == n:
             base = _vertices(own).astype(np.float64)
             co = _vertices(me).astype(np.float64)
@@ -426,8 +532,11 @@ def _kind(self, ob) -> str:
 
 
 def _mesh(self, ob):
-    """The mesh the file shows for ``ob``: the evaluated copy of a tube, spool rope or shape, else its own."""
+    """The mesh the file shows for ``ob``: the evaluated copy of a tube, spool rope or shape, one level of detail of a
+    sling round a part, else its own."""
     it = self.items.get(ob.name)
+    if it is None and ob.name in self.levels:
+        return self.levels[ob.name]
     return it.mesh if it is not None and it.mesh is not None else ob.data
 
 

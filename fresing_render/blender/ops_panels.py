@@ -99,8 +99,7 @@ class FRESING_OT_tree_row(bpy.types.Operator):
         if self.action == "HIDE":
             hidden = not logic.is_hidden(item.obj)
             if item.is_part:
-                for o in objs:
-                    logic.set_hidden(o, hidden, t)
+                logic.set_hidden_many(objs, hidden, t)
             else:
                 logic.set_hidden(item.obj, hidden, t)
             s.bounds_valid = False
@@ -125,6 +124,7 @@ class FRESING_OT_show_only_selected(bpy.types.Operator):
     """Show only the selected parts and subassemblies; Show all brings everything back. After Build it takes the built animation off: Build again"""
 
     bl_idname = "fresing.show_only_selected"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show only selected"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -148,6 +148,7 @@ class FRESING_OT_show_only_end(bpy.types.Operator):
     """Show everything that Show only hid (parts you hid yourself stay hidden). After Build it takes the built animation off: Build again"""
 
     bl_idname = "fresing.show_only_end"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Back to everything"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -215,6 +216,7 @@ class FRESING_OT_find_select(bpy.types.Operator):
     2 Structure"""
 
     bl_idname = "fresing.find_select"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select ticked"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -313,6 +315,7 @@ class FRESING_OT_show_only_group(bpy.types.Operator):
     """Shows only the parts of one group and hides the rest. After Build it takes the built animation off: Build again"""
 
     bl_idname = "fresing.show_only_group"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show only these"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -422,8 +425,9 @@ def face_under_mouse(context, region, rv3d, x: int, y: int):
     origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, (x, y))
     direction = view3d_utils.region_2d_to_vector_3d(region, rv3d, (x, y))
     depsgraph = context.evaluated_depsgraph_get()
-    hit, loc, nrm, index, ob, _m = context.scene.ray_cast(depsgraph, origin, direction)
-    if not hit or ob is None:
+    from . import pattern
+    hit, loc, nrm, index, ob, _m = pattern.cast(context.scene, depsgraph, origin, direction)
+    if not hit or ob is None or ob.get(pattern.TAG):           # (task 0798: a light copy has no faces of its own)
         return None, -1
     ob = getattr(ob, "original", ob)
     from . import decals

@@ -68,6 +68,14 @@ def joints_stack(ctx):
     return "boom 30° + trolley 1000 mm"
 
 
+@line("joints.find", "Find joints: the app looks for what can move", "0.2.623",
+      what="The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, the "
+           "trolley from its name (not ticked by itself); made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice", order=525)
+def joints_find(ctx):
+    from ...blender.tour_sets.findjoints import check_crane
+    return check_crane(ctx.fresh(CRANE_A))
+
+
 @line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "0.2.543",
       what="A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
       order=535)
@@ -899,6 +907,51 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
+@line("motion.lay_window", "Lay line window: the stations found, a forgotten tensioner marked, the cable made", "0.2.624",
+      what="The lay-line test model: Find stations lists carousel, guide sheave, both tensioners, two deck rollers and the "
+           "chute, Into the sea adds the seabed. Without the tensioners the list marks the two rows the cable runs into "
+           "the machine between and one button puts the tensioner back. Make the cable gives ONE cable of 119.5 m from "
+           "the carousel to the seabed (task 0532e)", order=684)
+def motion_lay_window(ctx):
+    import bpy
+
+    from ...blender import lay_window as W
+    from ...blender import paths, ui_lay_window
+    scene = ctx.fresh(LAY_LINE)
+    ops = bpy.ops.fresing
+    t0 = time.time()
+    ops.lay_find("EXEC_DEFAULT")
+    ctx.metric("Find stations", time.time() - t0, "s")
+    ops.lay_sea("EXEC_DEFAULT")
+    p = W.plan(scene)
+    names = [r.name for r in p.rows]
+    _check(names == ["CABLE COIL", "GUIDE SHEAVE", "TENSIONER", "TENSIONER", "DECK ROLLER", "DECK ROLLER", "STERN CHUTE",
+                     "Into the sea"], f"the list reads {names}")
+    v = ui_lay_window.view(scene)
+    _check(v["state"] == "tight", f"the line fits but bends tighter than allowed; the window says: {v['sentence']}")
+    for _ in range(2):
+        p.picked = 2
+        ops.lay_remove("EXEC_DEFAULT")
+    t0 = time.time()
+    v = ui_lay_window.view(scene)
+    ctx.metric("the check after a change", time.time() - t0, "s")
+    marked = [r[0] for r in v["rows"] if r[6]]
+    _check(v["state"] == "wrong" and marked == [2, 3] and "'TENSIONER'" in v["sentence"],
+           f"without the tensioners rows {marked} are marked: {v['sentence']}")
+    ops.lay_fix("EXEC_DEFAULT")
+    _check([r.name for r in p.rows].count("TENSIONER") == 1, "the button did not put the tensioner back")
+    ops.lay_find("EXEC_DEFAULT")
+    ops.lay_sea("EXEC_DEFAULT")
+    t0 = time.time()
+    ops.lay_make("EXEC_DEFAULT")
+    ctx.metric("Make the cable", time.time() - t0, "s")
+    item = paths.find(scene, "Lay cable")
+    _check(item is not None and item.a_kind == "SPOOL" and item.b_kind == "SEA" and len(scene.fresing.cables) == 1,
+           "Make the cable did not give one cable from the carousel into the sea")
+    _check(abs(float(item.length) - 119.50) < 0.02, f"the cable is {float(item.length):.2f} m (119.50 m expected)")
+    return f"{len(names)} stations, {float(item.length):.2f} m; " + ui_lay_window.view(scene)["lengths"]
+
+
 @line("cables.big_part", "Draw cable route on one very big part: the mouse never waits", "0.2.595",
       what="An invented frame plate with ~1,150 bored holes and rounded edges – ONE part of ~200,000 triangles with 400 "
            "round face axes – and two sheaves over it are made and imported. Draw cable route: a click on the frame, "
@@ -1253,6 +1306,7 @@ def motion_track_drive(ctx):
     a.name, a.tail, a.fps = tour.TRACK_DRIVE_ANIM, 0.0, "25"
     s.animations_index = len(s.animations) - 1
     _a, b = ops_tracks.add_motor_step(scene, it)
+    a = s.animations[s.animations_index]                # (again: the call may add to the list, task 0809)
     _check(b.joint == tracks.TEST_MOTOR, f"the Run motor step is on '{b.joint}', not on the motor")
     t0 = time.time()
     info = animation.bake(scene, a)
@@ -2230,3 +2284,107 @@ def lead_bars(ctx):
     _check(off < 1e-5, f"the way back does not start where '{lm.name}' ends ({off:.6f} off)")
     ctx.metric("a bar drag step (slowest)", round(max(times), 2), "ms")
     return f"bars 0–60 / 60–100 %; a drag step {max(times):.2f} ms; the way back starts where it ends"
+
+
+@line("motion.review", "Review: the motions checked one by one", "0.2.631",
+      what="The crane's motions in the review's order; the Boom's card opened, its test move run (the model exactly back), "
+           "another highest angle tried and put back, every motion checked, the Boom marked – and the mark falls off "
+           "with its reason when a limit changes", order=925)
+def review(ctx):
+    import tempfile
+    import time
+
+    import bpy
+
+    from ...blender import joints
+    from ...blender import review_marks as M
+    from ...blender import review_try as RT
+    from ...blender.lessons import crane
+    scene = ctx.fresh(CRANE_A)
+    _boom_joint(scene)
+    crane._trolley(scene)
+    j = joints.find(scene, "Boom")
+    j.use_limits, j.rot_min, j.rot_max = True, 0.0, math.radians(35)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "review.blend"))   # the marks lie beside the project
+        scene = bpy.context.scene
+        _update()
+        t0 = time.perf_counter()
+        M.refresh(scene)
+        ctx.metric("list", (time.perf_counter() - t0) * 1000.0, "ms")
+        _check(not M.S["no_store"], f"the marks cannot be kept: {M.S['no_store']}")
+        names = [r["name"] for r in M.S["rows"]]
+        _check(names[:1] == ["Boom"] and "Trolley" in names, f"the list is {names}, not Boom, then what rides on it")
+        key = M.S["rows"][0]["key"]
+        _check(bpy.ops.fresing.review_go("EXEC_DEFAULT", key=key) == {"FINISHED"}, "the card did not open")
+        was = [round(x, 6) for o in scene.objects for r in o.matrix_world for x in r]
+        _check(bpy.ops.fresing.review_move("EXEC_DEFAULT") == {"FINISHED"}, f"Test move: {M.S['said']}")
+        _update()
+        _check(was == [round(x, 6) for o in scene.objects for r in o.matrix_world for x in r],
+               "the model is not back exactly after the test move")
+        field = next(f["id"] for f in M.S["card"]["fields"] if f["field"] == "rot_max")
+        _check(bpy.ops.fresing.review_card_try("EXEC_DEFAULT", field=field, text="30") == {"FINISHED"}
+               and abs(joints.find(scene, "Boom").rot_max - math.radians(30)) < 1e-6, f"the try: {M.S['said']}")
+        _check(bpy.ops.fresing.review_card_end("EXEC_DEFAULT", keep=False) == {"FINISHED"} and RT.STAMP not in scene
+               and abs(joints.find(scene, "Boom").rot_max - math.radians(35)) < 1e-6, "Reset did not put 35° back")
+        t0 = time.perf_counter()
+        _check(bpy.ops.fresing.review_check("EXEC_DEFAULT") == {"FINISHED"}, f"Check all motions: {M.S['said']}")
+        ctx.metric("check all", time.perf_counter() - t0, "s")
+        _check(bpy.ops.fresing.review_mark("EXEC_DEFAULT") == {"FINISHED"} and M.find(key)["mark"] == "stands",
+               f"Checked – next: {M.S['said']}")
+        joints.find(scene, "Boom").rot_max = math.radians(20)
+        M.refresh(scene)
+        row = M.find(key)
+        _check(row["mark"] == "fell" and "limits changed" in row["why"],
+               f"another limit, but the mark is '{row['mark']}': {row['why']}")
+        M.close()
+        n = len(M.S["rows"])
+        bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
+    return f"{n} motions; test move back exactly; a try put back; the mark fell off: its limits changed"
+
+
+@line("motion.proposals", "Review: proposed changes accepted and skipped", "0.2.636",
+      what="A helper's three proposed changes on the crane: each waits on its card with the value that stands now, one is "
+           "accepted (read back from the project, its record in the change list), one skipped, and a joint on a part "
+           "that a cylinder moves already is refused in words", order=927)
+def proposals(ctx):
+    import tempfile
+    import time
+
+    import bpy
+
+    from ...blender import helper, joints
+    from ...blender import review_proposals as P
+    from ...blender import review_things as R
+    from ...blender.lessons import crane
+    from ...core import helper_tools as H
+    scene = ctx.fresh(CRANE_A)
+    _boom_joint(scene)
+    crane._trolley(scene)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "proposals.blend"))
+        scene = bpy.context.scene
+        _update()
+        cover = helper.objects(scene, "COVER")[0]
+        run = P.example(scene)
+        hide, label, limit = P.waiting(run)
+        _check(not cover.hide_render, "the cover is hidden before Accept")
+        _check(bpy.ops.fresing.proposal_accept("EXEC_DEFAULT", card=hide["id"]) == {"FINISHED"}, P.S["said"])
+        _check(cover.hide_render and hide["state"] == P.DONE, "Accept did not hide the cover")
+        _check(bpy.ops.fresing.proposal_skip("EXEC_DEFAULT", card=label["id"]) == {"FINISHED"}
+               and not len(scene.fresing.callouts), "Skip wrote the label")
+        _check(bpy.ops.fresing.proposal_accept("EXEC_DEFAULT", card=limit["id"]) == {"FINISHED"}, P.S["said"])
+        _check(abs(joints.find(scene, "Trolley").slide_max - 1.5) < 1e-6, "the trolley's stop is not 1500 mm")
+        states = [ln["state"] for ln in R.store(scene, make=False).lines() if ln["e"] == "record.set"]
+        _check(states == ["applied", "skipped", "applied"], f"the change list says {states}")
+        run = H.Run("the boom to 20 degrees, and the cylinder turned", helper="rules")
+        t0 = time.perf_counter()
+        card = P.Sink(scene).propose(run, [H.proposal("'Boom': highest 20°", "Boom", "rot_max", math.radians(20), "asked")])
+        ctx.metric("a card tried on the model and checked", (time.perf_counter() - t0) * 1000.0, "ms")
+        _check(P.S["cards"][card]["checks"], "the card of a limit says nothing about it")
+        out = helper.call(helper.session(scene, run), "add_joint",
+                          {"name": "Barrel", "kind": "ROTATE", "parts": ["HYDRAULIC CYLINDER.BARREL"],
+                           "axis": "pin:PEDESTAL.LUFF.PIN", "plus": "up"})
+        _check("part of cylinder" in out.get("refused", ""), f"the cylinder moves its barrel, but the answer is {out}")
+        bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
+    return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"

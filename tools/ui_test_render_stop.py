@@ -25,7 +25,7 @@ yet)" after it; the next Make > Picture line names the expected time.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "renderstop",
-    "checks": 27,
+    "checks": 30,
     "run": "app",
     "about": ('Real app: a picture can be stopped – no Fresing modal operator on the render window; with REAL X events '
               "(xdotool, a child app without event simulation) Esc over the picture and a click on ✕ stop Blender's own"
@@ -327,6 +327,7 @@ def child():
             c["note_after"] = sc.get("fr_render_note", "")
             c["files_after"] = sorted(output_files())
             c["last_after"] = sc.fresing.last_render
+            c["window_words"] = mod("blender.quiet").render_words(sc)[0]        # task 0822
             c["view_cameras"] = view_cameras()
             c["camera"] = sc.camera.name if sc.camera else ""
             write()
@@ -461,6 +462,8 @@ def judge_child(got):
               str(c.get("modals")))
         check(f"{key}: the status line says it stopped and nothing was saved",
               c.get("note_after") == "Stopped – nothing saved", c.get("note_after", ""))
+        check(f"{key}: the picture's window says so too", c.get("window_words") == "Stopped – nothing saved",
+              c.get("window_words", ""))
         check(f"{key}: no picture written, and no earlier file named as the one saved",
               c.get("files_after") == c.get("files_before") and c.get("last_after") == "",
               str(sorted(set(c.get("files_after", [])) - set(c.get("files_before", [])))))

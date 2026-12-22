@@ -92,12 +92,12 @@ def opens(o: W.Opening) -> bool:
 
 def frame(spec: dict) -> list:
     """The door's frame as a 4 x 4 matrix (rows, world = M @ local): x = inner x up, y = inner, z = up, origin = the
-    opening's middle on the wall's centre line at its sill."""
+    opening's middle on the wall's centre line at its sill, on its building's floor level (task 0630b)."""
     (cx, cy), (ix, iy) = spec["centre"], spec["inner"]
     xx, xy = iy, -ix                                             # inner x up
     return [[xx, ix, 0.0, cx],
             [xy, iy, 0.0, cy],
-            [0.0, 0.0, 1.0, max(spec["sill"], 0.0)],
+            [0.0, 0.0, 1.0, max(spec["sill"], 0.0) + float(spec.get("level", 0.0))],
             [0.0, 0.0, 0.0, 1.0]]
 
 

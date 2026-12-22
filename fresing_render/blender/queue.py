@@ -703,7 +703,8 @@ def snapshot(scene=None) -> str:
         _DIRTY.discard(ident)
         return ""
     from . import compat
-    if compat.blocked(scene) or busy_job(scene):
+    from . import review_try
+    if compat.blocked(scene) or busy_job(scene) or review_try.blocked(scene):   # 0777: no copy with a tried value
         return ""
     root = os.path.join(_out_dir(scene), "_queue", "copies")
     folder = new_queue_dir(root)
@@ -1343,6 +1344,8 @@ def start(context, only=None) -> str:
     from . import compat
     if compat.blocked(scene):                    # task 0352: its copy would be rendered by an older app
         raise RuntimeError(compat.blocked(scene))
+    from . import review_try
+    review_try.gate(scene, "The render queue")   # task 0777: its copy would hold the tried value
     if is_running(scene):
         raise RuntimeError("The queue is already running")
     busy = busy_job(scene)
@@ -1490,6 +1493,8 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
         from . import compat
         if compat.blocked(scene):                # task 0352: its copy would be rendered by an older app
             raise RuntimeError(compat.blocked(scene))
+        from . import review_try
+        review_try.gate(scene, "The render queue")   # task 0777: its copy would hold the tried value
         busy = busy_job(scene)
         if busy:                                 # its temporary state would be copied and rendered (0118 row 11)
             raise RuntimeError(busy_note(busy))
@@ -2014,7 +2019,14 @@ def busy_job(scene) -> str:
             return "Cable re-bake"
     except Exception:                                # noqa: BLE001
         pass
-    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check")):
+    try:
+        from . import ops_ground_drag
+        if ops_ground_drag.RUNNING["op"] is not None:                        # task 0797: a thing is held by the mouse
+            return "Drag over the ground"
+    except Exception:                                # noqa: BLE001
+        pass
+    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),
+                       ("review_marks", "Check of the motions")):
         try:
             module = importlib.import_module(f"{__package__}.{mod}")
             if module.runtime(scene).get("running"):
@@ -2796,6 +2808,8 @@ def _scene_settings(s):
             yield key, tuple((w, states._plain(getattr(s.vessel_work, w))) for w in states.VESSEL_WORK_KEYS)
         elif hasattr(s, key):
             yield key, states._plain(getattr(s, key))
+    if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
+        yield "env_look", s.env_look
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 

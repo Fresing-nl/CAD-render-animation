@@ -102,6 +102,7 @@ class FRESING_OT_lead_play(bpy.types.Operator):
     back to 0 %. Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_play"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Play"
     bl_options = {"REGISTER", "UNDO"}
@@ -184,6 +185,7 @@ class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
     pick 6). Click the stop's chip under the slider. Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_play_to_stop"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "a stop chip plays the lead motion's slider to a named place, like ▶ – the model is only moved (task 0572d)"
     bl_label = "Go to stop"
     bl_options = {"REGISTER", "UNDO"}
@@ -251,6 +253,7 @@ class FRESING_OT_lead_test(bpy.types.Operator):
     so a built animation comes off first (Build & play brings it back). Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_test"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Test"
     bl_options = {"REGISTER", "UNDO"}
@@ -270,6 +273,7 @@ class FRESING_OT_lead_back_to_start(bpy.types.Operator):
     """Puts every lead motion back to 0 %: the machine stands where all its functions start"""
 
     bl_idname = "fresing.lead_back_to_start"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Back to start"
     bl_options = {"REGISTER", "UNDO"}

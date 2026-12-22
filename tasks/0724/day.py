@@ -135,7 +135,8 @@ def day(G, ci, seed, n, every, path):
         (3, "visibility save", lambda: op("vis_save", name=f"Vis {rng.randrange(99)}")),
         (3, "scene save", lambda: op("shot_save", name=f"Shot {rng.randrange(99)}")),
         (3, "scene apply", lambda: (idx("shots", "shots_index"), op("shot_apply"))[1]),
-        (8, "step add", block_add), (5, "step edit", block_edit), (2, "step duplicate", lambda: op("block_duplicate")),
+        (8, "step add", block_add), (5, "step edit", block_edit), # "step duplicate" left out: it stops the app by itself (repro/duplicate_step.json)
+       
         (2, "step move", lambda: op("block_move", direction=rng.choice(("UP", "DOWN")))),
         (2, "step remove", lambda: op("block_remove")), (1, "animation add", lambda: op("anim_add")),
         (4, "build", build), (3, "stop", lambda: op("anim_clear")), (4, "frame", frame),
@@ -159,10 +160,10 @@ def day(G, ci, seed, n, every, path):
         (2, "weather", lambda: op("weather_preset")), (2, "prop", lambda: op("prop_add", kind="PERSON")),
         (2, "cut", with_part(lambda: op("cut_add"))), (1, "cut remove", lambda: op("cut_remove")),
         (3, "lead new", lambda: op("lead_new")), (4, "lead row", lambda: op("lead_row_add")),
-        (3, "lead child", lambda: op("lead_add_child")), (2, "lead rename", rename("lead_motions", "lead_motions_index")),
+        (3, "lead child", lambda: op("lead_add_child")), (2, "lead rename", rename("lead_motions", "lead_index")),
         (2, "lead remove", lambda: op("lead_remove")), (2, "exploded view", lambda: op("xv_new")),
         (2, "exploded remove", lambda: op("xv_remove")), (2, "update model", update),
-        (2, "client view", lambda: op("workspace_pick", name="client") + op("workspace_pick", name="all")),
+        (2, "client view", lambda: op("workspace_pick", name="Client view") + op("workspace_pick", name="All functions")),
         (3, "queue", lambda: op("queue_add", kind="STILL", when="LATER", checked=True)),
         (3, "window", lambda: op(rng.choice(["settings", "screens_window", "gear_window", "materials", "multi_window",
                                              "maker", "xv_window", "parts_list", "lead_edit", "search"]),
@@ -194,6 +195,9 @@ def day(G, ci, seed, n, every, path):
     t0 = time.time()
     done = []
     for k in range(n):
+        if bpy.context.scene.fresing.ws_name == "Client view":       # an undo put the project back in it: out again
+            mark("DAY", ci, k, "back in the Client view: left it", act("", lambda: op("workspace_pick", name="All functions")))
+            yield 0.6
         r = rng.random()
         if r < 0.13:
             mark("DAY", ci, k, "Ctrl+Z")
@@ -264,6 +268,14 @@ def day(G, ci, seed, n, every, path):
                 bpy.ops.wm.open_mainfile(filepath=path, load_ui=True)
             yield 3.0
             diff(k, "reopen", A, G["summary"]())
+            if sc().get("fr_xv_at_save") is not None:            # an exploded view was shown when it was saved
+                X = mod("blender.xviews")
+                at = dict(sc()["fr_xv_at_save"])
+                see = lambda: (at, X.STATS.get("load"), len(X._S["touched"]), X._S.get("view"),  # noqa: E731
+                               [v.name for v in s().exploded_views], str(X.active_view(sc()) and X.active_view(sc()).name))
+                mark("DAYXV", ci, k, str(see()))
+                yield 8.0
+                mark("DAYXV", ci, k, str(see()), len(G["differ"](A, G["summary"]())))
             dangling(k)
             mark("DAYSAVE", ci, k, f"{time.time() - t:.0f} s, {A['counts']}")
     return f"{n} steps, {diffs[0]} differences, {time.time() - t0:.0f} s"

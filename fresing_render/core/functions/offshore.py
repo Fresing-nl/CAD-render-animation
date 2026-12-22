@@ -25,6 +25,11 @@ fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one
    tour=("lay_line", "lay_whole"), pccheck=("cables.lay_line", "app.lesson_lay"), lesson="lay:3", since="0.2.403",
    changed="0.2.550", manual_estimate=("use", 3600, "draw the cable from the carousel over every tensioner and the chute into the sea, "
                                  "and keep the carousel, the arm and the cable in step through the lay"))
+fn(id="paths.lay_window", order=1072, short="Lay line window", title="The Lay line window: name the stations in order, the cable follows",
+   family="offshore", panel="FRESING_PT_cables", button="fresing.lay_window", guide="lay-window",
+   tour=("lay_window",), pccheck=("motion.lay_window",), since="0.2.624",
+   manual_estimate=("use", 1800, "find every station of the lay line, draw the cable over them in order and look for "
+                                 "where it would run into the machine"))
 fn(id="paths.grip", order=1075, short="Tensioner grip", title="A tensioner that grips the cable: pads closed on its Ø, tension steps",
    family="offshore", panel="FRESING_PT_cables", prop="grips", text="Grips the cable", guide="grip",
    tour=("lay_line",), pccheck=("cables.grip",), lesson="lay:5", since="0.2.477", changed="0.2.600",
@@ -60,8 +65,8 @@ fn(id="offshore.moving_cable", order=1120, short="Moving cable", title="A cable 
    lesson="winch:6",
    since="0.2.95")
 fn(id="offshore.settle", order=1130, title="A let-go cable settles onto the seabed", family="offshore", panel="FRESING_PT_cables",
-   fold="fr_cables_sea", prop="sea_settle", guide="settle", tour=("moving_cable",), pccheck=("motion.moving_cable",),
-   since="0.2.103", changed="0.2.353")
+   fold="fr_cables_sea", prop="sea_settle", guide="settle", tour=("moving_cable", "second_end"), pccheck=("motion.moving_cable", "app.lesson_second_end"),
+   lesson="second_end:6", since="0.2.103", changed="0.2.353")
 fn(id="offshore.swivel", order=1140, title="A sheave on a swivel turns to its wire", family="offshore", panel="FRESING_PT_cables",
    prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), lesson="winch:10", since="0.2.103")
 fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", family="offshore", panel="FRESING_PT_spools",

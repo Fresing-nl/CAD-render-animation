@@ -319,6 +319,26 @@ def crash_time(tempdir: str, after: float, within: float = 3600.0) -> float | No
     return best
 
 
+def latest_crash(tempdir: str, now: float, within: float) -> tuple | None:
+    """Task 0821: Blender's newest crash file of the last ``within`` seconds: (its key – name and time –, its time),
+    else None."""
+    best = None
+    try:
+        entries = list(os.scandir(tempdir))
+    except OSError:
+        return None
+    for e in entries:
+        if not e.name.lower().endswith(CRASH_EXT):
+            continue
+        try:
+            t = e.stat().st_mtime
+        except OSError:
+            continue
+        if now - within <= t <= now + NEWER_MARGIN and (best is None or t > best[1]):
+            best = f"{e.name}|{int(t * 1000)}", t
+    return best
+
+
 def is_stand_in(project_path: str, documents: str, tempdir: str) -> bool:
     """Is this open file only a stand-in for work never saved – a backup opened in ``Recovered projects``, a Blender
     autosave or quit.blend? Its first Save asks where, its outputs and backups go as for a project never saved."""
@@ -487,6 +507,13 @@ def note_session(path: str, project: str | None = None, ended: bool | None = Non
     data["session"] = now
     save_state(path, data)
     return before
+
+
+def put_session(path: str, session: dict) -> None:
+    """Task 0821: the session as it was, word for word (a start that only passes on to the next one)."""
+    data = load_state(path)
+    data["session"] = {k: session[k] for k in ("project", "ended", "pid") if k in session}
+    save_state(path, data)
 
 
 def last_session_of(data: dict) -> dict:

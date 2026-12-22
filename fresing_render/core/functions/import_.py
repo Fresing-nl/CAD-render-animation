@@ -80,6 +80,12 @@ fn(id="structure.place", order=460, task_ws=('builder',), short="Place", title="
    "Back to the CAD place", family="import",
    panel="FRESING_PT_place", button="fresing.place_floor", guide="place", tour=("place", "basics_place"), pccheck=("place.move",),
    lesson="basics_place:3", since="0.2.219", changed="0.2.382", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0797: press on the selected thing and drag it over the background; the choice upright / with the ground
+fn(id="structure.ground_drag", order=465, task_ws=('builder',), short="Drag over ground", title="Drag a machine, sub-assembly "
+   "or prop over the ground (press on it and drag): it stands on the terrain, floor, quay or deck under it, upright or "
+   "leaning with it; Stand on it again", family="import",
+   panel="FRESING_PT_place", button="fresing.ground_drag", guide="ground-drag", tour=("ground_lean", "ground_upright"),
+   pccheck=("place.ground_drag",), since="0.2.629", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.remove", order=470, task_ws=('builder',), short="Remove", title="Remove a model, subassembly or parts with what lives on them (a window "
    "lists what goes; Delete / X open it)", family="import", panel="FRESING_PT_place", button="fresing.remove",
    guide="remove-model", tour=("remove",), pccheck=("place.remove",), since="0.2.219",
@@ -95,6 +101,11 @@ fn(id="structure.use_setup_on", order=482, task_ws=('builder',), short="Same set
    "put on every one that is the same (right-click > Use this set-up on…, 2 Structure > Place)", family="import",
    panel="FRESING_PT_place", button="fresing.use_setup_on", guide="use-setup-on",
    pccheck=("place.use_setup_on",), since="0.2.601", changed="0.2.608", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.pattern", order=483, task_ws=('builder',), short="Pattern", title="Pattern… – copies of a machine, "
+   "sub-assembly or part in a row, a grid, a circle or along a line (right-click > Pattern…, 2 Structure > Patterns): "
+   "light copies that follow the original or working copies with their own joints", family="import",
+   panel="FRESING_PT_patterns", button="fresing.pattern", guide="pattern", tour=("pattern",),
+   pccheck=("place.pattern",), since="0.2.639", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.split_bodies", order=485, task_ws=('builder',), short="Split bodies", title="Split a part of several "
    "bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); "
    "One part again puts it back", family="import",

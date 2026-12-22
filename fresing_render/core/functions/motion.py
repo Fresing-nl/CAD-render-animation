@@ -12,15 +12,18 @@ from __future__ import annotations
 from . import _WORK, fn
 
 # ----- 4 Motion: joints, poses -----
+fn(id="joints.find", short="Find joints", order=735, task_ws=('animator', 'builder'), title="Find joints: the app looks for what "
+   "can move", family="motion", panel="FRESING_PT_joints", button="fresing.find_joints", text="Find joints…",
+   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="0.2.623")     # task 0754
 fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
-   pccheck=("joints.rotate",), lesson="crane:3", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value
+   pccheck=("joints.rotate",), lesson="crane:4", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value
 fn(id="joints.slide", order=750, task_ws=('essentials', 'animator', 'builder'), title="Slide joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", lesson="mill:3", since="0.2.0",
    changed="0.2.543")                                         # task 0694: "+ = to +X" by the value
 fn(id="joints.stack", order=760, task_ws=('animator', 'builder'), title="Joint on a joint (stacked)", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", tour=("stack",),
-   pccheck=("joints.stack", "joints.show"), lesson="crane:4", since="0.2.10", changed="0.2.224")
+   pccheck=("joints.stack", "joints.show"), lesson="crane:5", since="0.2.10", changed="0.2.224")
 fn(id="joints.sits_on", short="Sits on", order=765, task_ws=('animator', 'builder'), title="Sits on: a new joint offered to ride on the "
    "joint whose parts it rests on", family="motion", panel="FRESING_PT_joints", button="fresing.joint_sits_on",
    guide="motion", tour=("sits_on",), pccheck=("joints.sits_on",), since="0.2.543")     # task 0694 (0558's hint, one click)
@@ -52,7 +55,7 @@ fn(id="poses.explode", order=840, task_ws=('animator', 'reviewer'), short="View 
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
 fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
-   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
+   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:12", since="0.2.380",
    changed="0.2.540",     # task 0696: Duplicate copies every choice (trail lines, Unscrew)
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
@@ -68,7 +71,7 @@ fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscre
 # task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
 fn(id="motion.lead_motions", order=2310, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Lead motions", title="Lead motions: one slider per function of the machine",
    family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
-   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:12", since="0.2.236", changed="0.2.544",
+   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:14", since="0.2.236", changed="0.2.544",
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
@@ -87,3 +90,20 @@ fn(id="view.part_show", order=2940, short="Row's parts", title="A clicked list r
    "a selection: tinted with their edges (fainter behind other parts), a label at the top, a short pulse; very big rows "
    "as boxes; Esc ends it", family="motion", panel="FRESING_PT_joints", button="fresing.part_show_clear",
    guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.404")        # task 0476a
+# task 0779 (study 0596, review RV3): the motions looked through one by one, in the main window
+fn(id="motion.review", order=2325, task_ws=('animator', 'reviewer', 'builder'), short="Review motions", headline=True,
+   title="Review: every motion of the machine checked one by one, with a test move and a mark", family="motion",
+   panel="FRESING_PT_review", button="fresing.review_go", guide="review-motions", tour=("review",),
+   pccheck=("motion.review",), lesson="crane:6", since="0.2.631", workspaces=_WORK + ("client", "lifting"),
+   manual_estimate=("use", 180, "find each joint in the list, move it to both ends and write down which ones you had"))
+fn(id="motion.review_try", order=2326, task_ws=('animator', 'reviewer', 'builder'), short="Try a value",
+   title="Try a value on a motion's card: Apply keeps it, Reset puts everything back", family="motion",
+   panel="FRESING_PT_review", button="fresing.review_next_open", guide="review-try", tour=("review",),
+   pccheck=("motion.review",), since="0.2.631", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 40, "note the old value, type the new one, look, type the old one back"))
+# task 0780 (study 0749 RV-A2): what a helper proposes, on cards
+fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'), short="Proposed changes",
+   title="Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",
+   family="motion", panel="FRESING_PT_review", button="fresing.proposal_accept", guide="review-proposed",
+   tour=("proposals",), pccheck=("motion.proposals",), since="0.2.636", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 60, "read what was proposed, find the setting, type the value and check it"))

@@ -83,6 +83,9 @@ def why_not(context, what: str) -> str:
     scene = context.scene
     if scene is None or getattr(scene, "fresing", None) is None:
         return "No Fresing project open"
+    from . import review_try
+    if review_try.blocked(scene):                # task 0777: an export never holds a tried value
+        return f"The export waits. {review_try.blocked(scene)}"
     if not build.model_roots(scene) and not any(True for _ in build.iter_parts(scene)):
         return "No model in the project yet: import a STEP file first"
     if what == "SELECTION" and not context.selected_objects:
@@ -512,6 +515,7 @@ class FRESING_OT_export_mesh(bpy.types.Operator):
     format, what and the units on the right of the file window"""
 
     bl_idname = "fresing.export_mesh"
+    fr_try_gate = "writes the model out to a file"  # task 0777
     bl_label = "Export mesh"
     bl_options = {"REGISTER"}
 
@@ -613,6 +617,9 @@ class FRESING_OT_export_mesh(bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
     def _done(self, context, msg: str):
+        from . import pattern                   # task 0798
+        note = pattern.left_out_line(context.scene, "the file")
+        msg += f". {note}" if note else ""
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         return {"FINISHED"}

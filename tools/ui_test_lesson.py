@@ -284,7 +284,16 @@ def _do_step(k):
 
 
 _click_step(2, "Product studio")
-_do_step(3)
+_click_step(3, "Find joints…")      # task 0754: its window opens, the list comes, the lesson goes on
+
+
+@step
+def s_close_find():
+    mod("blender.form_window").close("fresing.find_joints")
+    return 1.0
+
+
+_do_step(4)
 
 
 @step
@@ -305,9 +314,9 @@ def s_trolley_another_way():
 @step
 def s_trolley_up_refused():
     st = les().state()
-    check("step 4: a trolley joint pointing up is not accepted (task 0446)", st["step"] == 3 and st["phase"] == "wait",
+    check("step 5: a trolley joint pointing up is not accepted (task 0446)", st["step"] == 4 and st["phase"] == "wait",
           st)
-    check("step 4: the card says why", "along the boom" in les()._S["why"], les()._S["why"])
+    check("step 5: the card says why", "along the boom" in les()._S["why"], les()._S["why"])
     from mathutils import Vector
     joints = mod("blender.joints")
     j = bpy.context.scene.fresing.joints["My trolley"]
@@ -315,12 +324,13 @@ def s_trolley_up_refused():
     return 0.3
 
 
-wait_until("step 4 done another way counts", lambda: les().state()["step"] >= 4, 10)
-_click_step(5, "3/4 hero, high")
-_do_step(6)
-_click_step(7, "+ (new animation)")
+wait_until("step 5 done another way counts", lambda: les().state()["step"] >= 5, 10)
+_do_step(6)                        # task 0779: the review (its own clicks: ui_test_review.py)
+_click_step(7, "3/4 hero, high")
 _do_step(8)
-_click_step(9, "Build & play")
+_click_step(9, "+ (new animation)")
+_do_step(10)
+_click_step(11, "Build & play")
 
 
 @step
@@ -331,10 +341,10 @@ def s_stop_playing():
     return 0.3
 
 
-_do_step(10)
-_click_step(11, "Queue this")
-_do_step(12)                       # task 0309: a lead motion (its editor is a window of its own: Do it for me)
-_do_step(13)                       # task 0572d: the stop chip (the slider put on the stop)
+_do_step(12)
+_click_step(13, "Queue this")
+_do_step(14)                       # task 0309: a lead motion (its editor is a window of its own: Do it for me)
+_do_step(15)                       # task 0572d: the stop chip (the slider put on the stop)
 
 
 @step
@@ -366,8 +376,8 @@ def s_show_start():
     return 1.0
 
 
-wait_until("Show me starts at step 3 (Rotate joint), the steps before it done",
-           lambda: les().running() and les().state()["step"] == 2 and les().state()["mode"] == "SHOW", 60)
+wait_until("Show me starts at step 4 (Rotate joint), the steps before it done",
+           lambda: les().running() and les().state()["step"] == 3 and les().state()["mode"] == "SHOW", 60)
 
 
 @step
@@ -450,15 +460,15 @@ def s_show_waits():
 def s_show_waited():
     S["les_wait"] = les().stats()
     log("COST of the lesson's timer while it waits for Next", S["les_wait"])
-    check("Show me waits for Next (Play on is off)", les().state()["phase"] == "done" and les().state()["step"] == 2,
+    check("Show me waits for Next (Play on is off)", les().state()["phase"] == "done" and les().state()["step"] == 3,
           les().state())
     with override():
         bpy.ops.fresing.lesson_next()
     return 0.5
 
 
-wait_until("Next: step 4 (the trolley) is pointed at", lambda: les().state()["step"] == 3, 10)
-wait_until("Show me does step 4", lambda: les().state()["phase"] == "done", 15)
+wait_until("Next: step 5 (the trolley) is pointed at", lambda: les().state()["step"] == 4, 10)
+wait_until("Show me does step 5", lambda: les().state()["phase"] == "done", 15)
 
 
 @step
@@ -469,7 +479,7 @@ def s_back():
     return 1.0
 
 
-wait_until("Back undoes step 4: the lesson is at step 4 again, pointing", lambda: les().state()["step"] == 3
+wait_until("Back undoes step 5: the lesson is at step 5 again, pointing", lambda: les().state()["step"] == 4
            and les().state()["phase"] == "point" and not les().is_done(bpy.context.scene, les().step()), 10)
 
 
@@ -493,7 +503,7 @@ def s_reopened():
           and bpy.types.FRESING_PT_lesson.poll(bpy.context), sc.get(les().KEY))
     with override():
         bpy.ops.fresing.lesson_resume(mode="BUILD")
-    check("... and goes on at step 4", les().state()["step"] == 3 and les().state()["mode"] == "BUILD",
+    check("... and goes on at step 5", les().state()["step"] == 4 and les().state()["mode"] == "BUILD",
           les().state())
     with override():
         bpy.ops.fresing.lesson_stop()

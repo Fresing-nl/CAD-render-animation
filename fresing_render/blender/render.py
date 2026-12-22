@@ -326,22 +326,25 @@ def _stem(scene) -> str:
 def view_output_path(scene, s, when: float | None = None, quality: str | None = None) -> str:
     """Task 0308: the file of Render this view – ``<project>_View_<date>-<time>`` in the outputs' folder, never an
     earlier file. Task 0516: a finished picture (not Draft) goes to the customer folder."""
-    folder = dir_for(scene, "VIEW", quality or s.quality)
-    os.makedirs(folder, exist_ok=True)
+    folder = dir_for(scene, "VIEW", quality or s.quality)       # (made when the picture is saved, task 0822)
     ext = ".jpg" if s.out_file_type == "JPEG" else ".png"
     base = f"{_stem(scene)}_View_{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(when))}"
-    path = os.path.join(folder, base + ext)
+    return free_name(os.path.join(folder, base + ext))
+
+
+def free_name(path: str) -> str:
+    """``path``, or the first ``_002``, ``_003`` … that is not there yet: never over an earlier picture."""
+    base, ext = os.path.splitext(path)
     n = 2
     while os.path.exists(path):
-        path = os.path.join(folder, f"{base}_{n:03d}{ext}")
+        path = f"{base}_{n:03d}{ext}"
         n += 1
     return path
 
 
 def output_path(scene, s, suffix: str = "", finished: bool = False) -> str:
     """``finished`` (task 0516): a finished picture – it goes to the customer folder (``finished_dir``)."""
-    folder = finished_dir(scene) if finished else default_output_dir(scene)
-    os.makedirs(folder, exist_ok=True)
+    folder = finished_dir(scene) if finished else default_output_dir(scene)     # (made when it is saved, task 0822)
     stem = _stem(scene)
     cam = _safe(scene.camera.name) if scene.camera else "view"
     ext = ".jpg" if s.out_file_type == "JPEG" else ".png"
@@ -349,12 +352,7 @@ def output_path(scene, s, suffix: str = "", finished: bool = False) -> str:
     w = scene.render.resolution_x * pct // 100
     h = scene.render.resolution_y * pct // 100
     base = f"{stem}_{cam}_{w}x{h}{suffix}"
-    path = os.path.join(folder, base + ext)
-    n = 2
-    while os.path.exists(path):  # never overwrite an earlier render
-        path = os.path.join(folder, f"{base}_{n:03d}{ext}")
-        n += 1
-    return path
+    return free_name(os.path.join(folder, base + ext))           # never overwrite an earlier render
 
 
 def _composite_over_color(png_path: str, color_srgb, out_path: str, file_type: str) -> None:
@@ -395,8 +393,9 @@ def needs_composite(s) -> bool:
 
 def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     """Set up output, quality, world and file settings. Returns (final path, file to render to, device)."""
-    from . import world
+    from . import review_try, world
 
+    review_try.gate(scene, "The render")         # task 0777: a picture never shows a tried value as if it counted
     if scene.camera is None:
         raise RuntimeError("No camera: add a camera first")
     apply_output(scene, s)
@@ -442,6 +441,102 @@ def _finish_still_file(scene, s, rendered: str, final: str) -> None:
         os.replace(rendered, final)
 
 
+# ---------------------------------------------------------------------------
+# task 0822: the picture in memory -> a file, from what was chosen when it was rendered
+# ---------------------------------------------------------------------------
+
+_VIEW_KEYS = ("view_transform", "look", "exposure", "gamma")
+
+
+def recipe(scene, s) -> dict:
+    """How this picture is written, kept as plain values: Save picture… uses them when the settings moved on (Render
+    this view puts its borrowed file type and light back). ``fin`` (logo, labels, watermark) is worked out when the
+    render ended, while its camera is still there: ``add_finishing``."""
+    return {"file_type": s.out_file_type, "background": s.background, "color": tuple(s.background_color[:3]),
+            "depth": "8" if needs_composite(s) else "16", "fin": None,
+            "view": {k: getattr(scene.view_settings, k) for k in _VIEW_KEYS}}
+
+
+def add_finishing(scene, rcp: dict) -> None:
+    from . import video
+    rcp["fin"] = video.finishing_for_still(scene, scene.fresing.wm_on)
+
+
+def ending(rcp: dict) -> str:
+    return ".jpg" if rcp["file_type"] == "JPEG" else ".png"
+
+
+def write_picture(scene, rcp: dict, final: str) -> None:
+    """Write the picture Blender holds for this scene to ``final`` (background, JPEG, logo, labels, watermark). Raises
+    when the file is refused; a half-written file is not left behind."""
+    from types import SimpleNamespace
+    from . import video
+    img = bpy.data.images.get("Render Result")
+    if img is None:
+        raise RuntimeError("the picture is not in memory any more")
+    like = SimpleNamespace(out_file_type=rcp["file_type"], background=rcp["background"], background_color=rcp["color"])
+    target = final + ".tmp.png" if needs_composite(like) else final
+    r, vs = scene.render, scene.view_settings
+    im = r.image_settings
+    kept = [(im, k, getattr(im, k)) for k in ("file_format", "color_mode", "color_depth")]
+    kept += [(vs, k, getattr(vs, k)) for k in _VIEW_KEYS] + [(r, "film_transparent", r.film_transparent)]
+    made = not os.path.exists(final)
+    try:
+        _set(im, "file_format", "PNG")
+        _set(im, "color_mode", "RGBA")
+        _set(im, "color_depth", rcp["depth"])
+        for k, v in rcp["view"].items():
+            _set(vs, k, v)
+        img.save_render(target, scene=scene)
+        _finish_still_file(scene, like, target, final)
+        if rcp.get("fin") is not None:
+            video.finish_picture(final, rcp["fin"], rcp["file_type"])
+        if not os.path.exists(final):
+            raise RuntimeError("the file is not there after saving it")
+    except Exception:
+        for p in ([target] if target != final else []) + ([final] if made else []):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+        raise
+    finally:
+        for data, k, v in kept:
+            try:
+                _set(data, k, v)
+            except (TypeError, ValueError, AttributeError):
+                pass
+
+
+def rescue_dir() -> str:
+    """Where a picture goes when its own folder refuses it."""
+    return os.path.join(pictures_dir(), "Fresing Render")
+
+
+def save_picture(scene, rcp: dict, final: str) -> tuple[str, str]:
+    """Save the finished picture to ``final``; when that folder refuses it, to Pictures\\Fresing Render. Returns (the
+    file, '' or why its own folder refused it); raises when both refused."""
+    from . import last_picture
+    try:
+        os.makedirs(os.path.dirname(final), exist_ok=True)
+        write_picture(scene, rcp, final)
+        return final, ""
+    except Exception as exc:  # noqa: BLE001 - rights, a drive that is gone, a folder Windows guards, a full disk
+        last_picture.log(f"{final} was refused: {exc!r}")
+        why, folder = last_picture.reason(exc), rescue_dir()
+        if os.path.normpath(folder) == os.path.normpath(os.path.dirname(final)):
+            raise
+        first = exc
+    try:
+        os.makedirs(folder, exist_ok=True)
+        path = free_name(os.path.join(folder, os.path.basename(final)))
+        write_picture(scene, rcp, path)
+    except Exception as exc:  # noqa: BLE001
+        last_picture.log(f"{folder} was refused too: {exc!r}")
+        raise first from exc
+    return path, why
+
+
 def render_still(scene, s, quality: str = "final", filepath: str | None = None,
                  watermark: bool | None = None) -> dict:
     """Render the active camera to a file and wait for it (scripts, self-test, background mode)."""
@@ -452,7 +547,10 @@ def render_still(scene, s, quality: str = "final", filepath: str | None = None,
     r = scene.render
     t0 = time.time()
     r.filepath = target
+    os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
     bpy.ops.render.render(write_still=True, scene=scene.name)
     finish_still(scene, s, target, final, watermark)
+    from . import last_picture
+    last_picture.ended(scene, "saved", saved_note(final), path=final)
     return {"path": final, "seconds": round(time.time() - t0, 1), "device": device,
             "size": (r.resolution_x * r.resolution_percentage // 100, r.resolution_y * r.resolution_percentage // 100)}

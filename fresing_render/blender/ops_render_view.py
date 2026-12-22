@@ -23,6 +23,7 @@ project). Shift-click, and a call without the window's values (scripts, the PC c
 
 from __future__ import annotations
 
+import os
 import time
 
 import bpy
@@ -32,7 +33,7 @@ from mathutils import Matrix, Vector
 
 from ..core import view_camera
 from ..core import view_render as _vr
-from . import ops_main, ops_setup, render
+from . import last_picture, ops_main, ops_setup, render
 
 TEMP_NAME = "FR view camera (temporary)"
 VIEW_MARK = "fr_view_camera"            # on the temporary camera object: a leftover is found and removed
@@ -209,6 +210,7 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
     choice. In camera view it renders that camera"""
 
     bl_idname = "fresing.render_view"
+    fr_try_gate = "renders the model as it stands"  # task 0777
     fr_client_view = "renders a picture or a video – changes nothing in the model"
     fr_form = "window"
     bl_label = "Render this view"
@@ -315,9 +317,11 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
         final, target, _device = self._prepare(scene, s, self._choice["quality"])
         t0 = time.time()
         scene.render.filepath = target
+        os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
         bpy.ops.render.render(write_still=True, scene=scene.name)
         render.finish_still(scene, s, target, final)
         s.last_render = final
+        last_picture.ended(scene, "saved", render.saved_note(final), path=final)
         self.report({"INFO"}, f"Saved {final} ({time.time() - t0:.1f} s)")
         return {"FINISHED"}
 

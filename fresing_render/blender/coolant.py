@@ -29,7 +29,7 @@ from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
 from ..core import coolant as core
-from . import build
+from . import build, live_made
 from .idprops import store_array
 
 ROOT = "FR coolant"
@@ -133,7 +133,7 @@ def space_matrix(scene) -> Matrix:
 def _collection(scene):
     col = bpy.data.collections.get(COLLECTION)
     if col is None:
-        col = bpy.data.collections.new(COLLECTION)
+        col = live_made.made("collections", bpy.data.collections.new(COLLECTION))
         col[TAG] = "collection"
     if col.name not in scene.collection.children:
         scene.collection.children.link(col)
@@ -145,10 +145,10 @@ def _object(scene, name: str, role: str, data=True):
     if ob is not None and ob.get(TAG) != role:
         ob = None
     if ob is None:
-        me = bpy.data.meshes.new(name) if data else None
+        me = live_made.made("meshes", bpy.data.meshes.new(name)) if data else None
         if me is not None:
             me[TAG] = role
-        ob = bpy.data.objects.new(name, me)
+        ob = live_made.made("objects", bpy.data.objects.new(name, me))
         ob[TAG] = role
         ob[build.PROP_KIND] = "cnc"
         ob.hide_select = True
@@ -204,7 +204,7 @@ def liquid_material(kind: str) -> bpy.types.Material:
     if mat is not None and mat.get(TAG) == sig:
         return mat
     if mat is None:
-        mat = bpy.data.materials.new(name)
+        mat = live_made.made("materials", bpy.data.materials.new(name))
     mat[TAG] = sig
     try:
         mat.use_nodes = True
@@ -237,7 +237,7 @@ def hose_material() -> bpy.types.Material:
     if mat is not None and mat.get(TAG) == "hose":
         return mat
     if mat is None:
-        mat = bpy.data.materials.new(MAT_HOSE)
+        mat = live_made.made("materials", bpy.data.materials.new(MAT_HOSE))
     mat[TAG] = "hose"
     try:
         mat.use_nodes = True
@@ -262,7 +262,7 @@ def _drops_group() -> bpy.types.NodeTree:
         return ng
     if ng is not None:
         bpy.data.node_groups.remove(ng)
-    ng = bpy.data.node_groups.new(NODE_GROUP, "GeometryNodeTree")
+    ng = live_made.made("node_groups", bpy.data.node_groups.new(NODE_GROUP, "GeometryNodeTree"))
     ng[TAG] = "nodes"
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
@@ -1068,7 +1068,7 @@ def _off_main_thread() -> bool:
 
 
 def _draw_frame(scene, pre: bool) -> None:
-    if _STATE["guard"] or scene is None or not hasattr(scene, "fresing"):
+    if _STATE["guard"] or live_made.undoing() or scene is None or not hasattr(scene, "fresing"):
         return
     try:
         if not is_on(scene):
@@ -1086,7 +1086,8 @@ def _draw_frame(scene, pre: bool) -> None:
                 _patch_new_materials(scene, r)
         _STATE["guard"] += 1
         try:
-            refresh(scene)
+            with live_made.updating():
+                refresh(scene)
         finally:
             _STATE["guard"] -= 1
     except Exception as exc:
@@ -1191,7 +1192,14 @@ def after_model_update(scene, new) -> list:
     return notes
 
 
+def _after_undo(scene) -> None:
+    _HOSE_KEY.pop(scene.name, None)
+    for pre in (True, False):
+        _draw_frame(scene, pre)
+
+
 def register():
+    live_made.draw_again_after_undo(_after_undo)
     for lst, fn in ((bpy.app.handlers.frame_change_post, _on_frame), (bpy.app.handlers.frame_change_pre, _on_frame_pre),
                     (bpy.app.handlers.load_post, _on_load)):
         if fn not in lst:

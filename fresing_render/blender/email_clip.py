@@ -119,6 +119,7 @@ def _shot(scene, cam, film=None):
         if shot is None:
             shot = s.shots.add()
             shot.name = states.unique_shot_name(scene, EC.NAME)
+            src = s.shots[film.start_shot]     # task 0809: add() may move the list, both are taken again
         _copy(src, shot)
         for sub in ("own_scheme", "own_pose", "own_visibility"):
             for key, p in getattr(src, sub).bl_rna.properties.items():

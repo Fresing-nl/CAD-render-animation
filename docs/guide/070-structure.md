@@ -155,6 +155,9 @@ panel opens in a window of its own from the right-click menu: **Move / turn…**
    floor, else height 0). **Back to the CAD place** puts a subassembly or part back where the CAD file has it;
    for a whole model the button is **Back to where it was imported**.
 
+To put something down **on the ground, a floor, a quay or a deck**, drag it there: [Drag over the
+ground](#ground-drag).
+
 What a Place move does:
 
 - **It stays.** Build & play, poses, Reset pose, saved scenes and a model update keep the new place (a move with **G**
@@ -164,6 +167,65 @@ What a Place move does:
 - **A subassembly with a joint** (the boom on its pin): when you move everything the joint moves, the joint's axis
   goes with it. When the joint also moves other parts, only what you chose moves and the axis stays.
 - **A built animation** is taken off first – Build again afterwards.
+- In the **Client view** nothing can be moved.
+
+<a id="ground-drag"></a>
+### Drag anything over the ground
+
+<img src="img/view_ground_drag.png" alt="The test crane dragged over a hillside: dots where it touches the ground, a box by the mouse">
+
+Take hold of a machine, a subassembly or a prop, drag it over the background and let go: it stands on what is under it –
+the terrain, a workshop floor, the quay, a ship's deck, a road, another machine's platform. Nothing sinks into the ground
+and nothing floats above it.
+
+1. **Select it** – a whole model (click a part, then **Top** in the view's header, or its row in 2 Structure) or a
+   prop.
+2. **Press on it and drag.** While you drag, dots show where it touches the ground, and the box by the mouse says how
+   far it went, what it stands on, how much it leans and the largest gap under it.
+3. **Let go**: it stays there. **Ctrl+Z** takes the whole drag back; **Esc** or the right button while you drag puts
+   it back too.
+
+Pressing on anything else – the ground, a part that is not selected – selects as always, and the middle button and the
+wheel turn and zoom the view, also while you hold something.
+
+**The button.** **Drag over the ground** in 2 Structure > Place and in the right-click menu does the same without holding
+the mouse button: the thing comes to the mouse, a click puts it down. A part that is **Locked in place** is not dragged
+on its own: the button then offers its whole machine (*"Drag 'CRANE' over the ground"*).
+
+**Upright or leaning** – the two buttons under it in Place, kept for each thing:
+
+- **Stay upright** – a crane, a cabinet, a container. It stands level on the highest ground under it; the largest gap
+  under it is said, so you see what needs packing.
+- **Follow the ground** – vehicles, tracks, a trolley. It leans until it rests on at least three points and keeps
+  pointing where it pointed. Above 15° the box says so.
+
+The app starts with Follow the ground for what has wheels or tracks, else Stay upright. One click changes it, also after
+the drag; **L** changes it while you drag.
+
+While you drag:
+
+| Key | What it does |
+| --- | --- |
+| **R** / **Shift+R** | turn 15° / back; **R 9 0** = 90° |
+| **Ctrl** (hold) | no catching on the edges and corners of what stands around |
+| a number, e.g. **6** or **6; 2** | exactly 6 m the way you drag (6 m and 2 m to the side); then **Enter** |
+| arrow keys | one step (Place's **Step**) |
+| **H 0 . 2** | 0.2 m above the ground (minus = below: feet sunk in the ground) |
+| **L** | upright / leaning |
+| **Page Up** / **Page Down** | the next level: a platform, a roof, the floor under it |
+
+- **Under a roof it stays under the roof**: in a workshop the machine runs on the floor. Point at a deck or a platform and
+  it goes up on it.
+- **Height above it** in Place keeps it a little above the ground (feet that are not in the model) or below it (a
+  foundation).
+- **The ground under it changed** (you raised the terrain, moved the floor): nothing moves by itself. The button under
+  the two choices then says *"The ground under it changed: stand on it again"* – click it. **Stand on it again** is also
+  the way to put something down where it is, without dragging.
+- Everything on it comes along – joints, cylinders, cables, hoses, labels, cameras that ride on it. A cable to something
+  that stays behind is drawn anew between the two, and the message says so.
+- A big model (or one with hoses, cables or a built animation) shows its outline while you drag and moves when you let
+  go; a built animation is taken off – **Build & play** again.
+- On a ship with [vessel motion](#vessel-motion) on, it is put down with the ship at rest and moves with the deck after.
 - In the **Client view** nothing can be moved.
 
 <a id="remove-model"></a>
@@ -255,6 +317,50 @@ that sits on the deck sits on the deck. A joint, cylinder or hose that also move
 put on (the window says which). Labels, logos and welds stay on the one you set up.
 
 **Model updates** keep it: the joints sit on the other winches' own parts, as if you had made them by hand.
+
+<a id="pattern"></a>
+### Pattern… – copies in a row, a grid, a circle or along a line
+
+Three CNC mills side by side, ten cranes along a quay, pallets in a grid – and you can still change the number and the
+distance next week.
+
+<img class="wide" src="img/window_pattern.jpg" alt="Pattern of the test crane: the window and the outlines in the view, one copy left out">
+
+1. Select a machine, a sub-assembly or a part and choose **Pattern…** – in the right-click menu, in 2 Structure > Place
+   or in 2 Structure > **Patterns**. A small window opens and the view shows an **outline** for every copy.
+2. Choose what the copies are:
+   - **Light copies** show the original: its looks, the pose it is in, what is hidden. Move the original's joints – by
+     hand or in an animation – and all light copies move too. Each is **one object**, so a hundred cost almost nothing.
+     They cannot be posed or painted on their own.
+   - **Working copies** have their own parts, joints and looks, as [Copy and Paste](#copy-paste) makes them.
+
+   The window says how many objects each kind adds. When working copies would add more than about 5,000 objects it
+   starts on light copies.
+3. Choose **Row**, **Grid**, **Circle** or **Line** and type the numbers – or **drag the arrows** in the view: the one
+   at the first copy is the distance, the one with a box at the end the number. The distance is **Between middles**, the
+   **Free space** between the machines, or the **Total length** of the row. On a circle, **Turn with the circle** turns each copy
+   along.
+4. **Line:** **Draw** (click the points on the floor, Enter when done), **Pick an edge** (click a straight edge of a
+   part, for example a quay's), or **Road or curve** – one that is in the project. **Beside the line** moves the copies
+   to the left of it (minus: to the right).
+5. One must stay empty? **Leave out by clicking**, click its outline (it turns red), Enter. Click it again to have it
+   back.
+6. Press **Make**. One **Ctrl+Z** takes the whole pattern away.
+
+**Change it later:** 2 Structure > **Patterns** lists every pattern. **Change…** opens the same window with its numbers.
+Working copies stay the same copies: a pose, paint or place you gave one is kept. When fewer copies would take one with
+your own work away, the window says so and you tick **Remove copies with my work too** – nothing goes unasked.
+
+**One copy on its own:** click it, then (right-click or in Patterns) **Make this one a working copy**, **Take it out of
+the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put back** brings the left-out ones back.
+
+**Good to know:**
+
+- Move the original and the light copies move along; a model update of the original shows in them at once. Remove the
+  original and its light copies go too (the window says so); working copies stay.
+- Light copies are in every picture, video and render-queue job. They are **not** in the clash check, the web 3D model and
+  mesh exports, and they are not copied to another project. Those places say so: use working copies there.
+- **Each on the ground** puts every copy on the floor height; it does not follow hills yet.
 
 <a id="paste-across"></a>
 ### Paste in another project

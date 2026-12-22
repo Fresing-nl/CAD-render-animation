@@ -37,6 +37,12 @@ before that. The app remembers it for you (a preference), so it asks once per us
    a deck or any surface: **turn the mouse wheel** to turn it (15° a step), **click** where its slew axis should stand.
    **Esc** or a right-click takes it out again.
 
+Each crane has the hook for its load: a **single hook** with a latch, a **double hook** (ramshorn) from 160 t, a **ball
+with a small hook** when it lifts on one fall of rope. The block has a sheave for every loop of rope, a pin with a keeper
+plate at each axle and a plate with the crane's own rated load – they hold up in a close shot. A crane you make from
+numbers (**Make a crane…**) gets the same, to its own size. A crane placed before stays as it was: **Remove** it and
+place it again for the new hook.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc
@@ -199,7 +205,9 @@ Plain words when something is odd: a slack leg, a leg too short to reach its poi
 
 **Set down** lowers (or raises) the hook until the load stands **on the surface under it** – the ground, a deck, a
 truck bed – and takes it off the hook there; the message names the surface and how far the hook went. The slings and
-the spreader are taken off. **Remove** takes the rigging off: the parts stand where they stood before; the
+the spreader are taken off. On a ship at sea ([Vessel motion](#vessel-motion)) crane, load, gear and crane mats move with
+the deck; a load set down on the deck keeps riding with it, one set down on something that does not move with the ship (a
+part kept Still, a quay, the seabed) stays there. **Remove** takes the rigging off: the parts stand where they stood before; the
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
 
@@ -228,6 +236,12 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
    *Equal share* or *Share x 1.25* the marking or the shared force, whichever is less. So the window, the plan's gear list
    and its C3 row give the same number – the window is never greener than the sheet. When equal legs set the rating the
    words say so ("limited by the 4 chain legs, two carry"), not one leg that may hang slack.
+   Two slings in one line (sling – shackle – sling) are one leg: both pull the same at the leg's angle, so the weaker one
+   sets the rating ("limited by the 2 lower round slings").
+   A shackle, hook or hoist on top of a leg changes nothing: it is still a leg of that hook, so **two legs** with
+   shackles on top lift 1.4 × one leg's WLL up to 45° and 1 × up to 60°, like two legs without them. **3 or more slings under a
+   spreader** count the same way – two of them carry the load, whatever the rule says – and everything in one sling's
+   way (shackle, sling, hook) counts what that sling carries; the plan's C4 rows say the same.
    **Alike legs are drawn once.** Three or more branches under one piece that are the same – four chain legs each with
    its shackle, eight slings under a spreader – show as one branch with a blue **× 4** on its top node, so a big set
    fits the canvas (a set of 190 pieces needs 2 columns instead of 52). A change to the drawn branch goes to all of
@@ -270,7 +284,7 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
    PIPE, choke – Put on the load to see it"). Each click is one undo step. Only parts of the load can be clicked: a
    click on the saddles under it says "Not the load …".
 3. **The end's settings** under the canvas (select its node): **Choke** or **Basket**, **Once** or **Twice** round the
-   part, **Turn the plane** ‹ 15° › (the sling square to the part is 0°), the **Choke point** towards the hook or where
+   part, **2 padeyes** (under a spreader: [the section after next](#lifting-wrap-across)), **Turn the plane** ‹ 15° › (the sling square to the part is 0°), the **Choke point** towards the hook or where
    you put it, **Pads on the edges**, **Over the balance point** (moves the spot along the part until the load hangs
    level) and **Pick the spot again**.
 4. **Put on the load** draws the slings round the part as they would lie – the choke's eye pulled tight, the sling
@@ -312,6 +326,74 @@ A long beam hung by two slings round it from a spreader beam hangs level and is 
 4. In 8 Lifting plan > Rigging, **Hang on the hook** hangs the beam on the crane by the spreader: the spreader, its top legs and the link ride on the hook, and Rigging adds the
    spreader's C4 row (the load and the slings under it against its WLL) and the top legs' row. **Above the load**
    leaves room for the slings and the spreader over them.
+
+<a id="lifting-wrap-across"></a>
+#### One sling across two padeyes
+
+<img src="img/gear_wrap_across.png" alt="The Lifting gear window with one web sling on both padeyes of the spreader: two lines run up from the sling to the spreader on the canvas, the end's Hitch is on 2 padeyes, and on the right the box beam hangs in the sling, one end up to each padeye">
+
+One sling can carry a part like a cradle: under the part, one end up to each of two padeyes of the spreader. In the Lifting
+gear window:
+
+1. Hang a **round sling** or a **web sling** from a padeye of a spreader and end it in **Round a part** – for example the
+   card *Beam + 2 slings round a part* with sling B taken off (select the sling and its end B on the canvas, X).
+2. Select the end **A** and press **Hitch > 2 padeyes** under the canvas. The sling's other end goes up to the nearest free
+   padeye, with a shackle of its own when the first end has one: the canvas shows **two lines** up from the sling.
+   **Choke** or **Basket** brings it back to one padeye. The button is grey without a spreader above the sling, without a
+   free padeye, or for a chain or wire sling.
+3. Give the sling the **length** to go under the part and up to both padeyes. Too short is said with the length it needs
+   ("… it needs at least 4.25 m").
+4. **Click the part** under its centre of gravity (or press **Over the balance point**) and **Put on the load**. The
+   spreader is turned so that its padeyes lie either side of the part, and the sling starts with the part level.
+   Friction holds the sling where it lies; when the two ends pull more unlike than that, the sling **slides round the part** until
+   it holds, and the words say how far.
+
+What the words may say:
+
+- **Off the plumb** (amber): an end leans more than 5° from its padeye. Padeyes about as far apart as the part is wide
+  pull straight up; the further apart, the lower the sling's rating (1.4 × up to 45°, 1 × up to 60°, above that not
+  rated: red).
+- **At one place along the part** (amber): one sling alone holds a long part level only by its own width. Use two
+  slings round the part, or tag lines.
+- **The load would roll over** (red): the sling holds the part from below, so its centre of gravity must lie right between the two
+  ends. Far-apart padeyes hold it less well – above all a wide frame that hangs on only two padeyes in line itself.
+
+<a id="lifting-sling-table"></a>
+### A company's own colour code and sizes
+
+<img src="img/sling_table_window.png" alt="The window Sling colours and sizes: the table's name, the choice Round slings or Web slings, a row for each size with its WLL, colour and width, the picked row's fields, the lengths and Save to">
+
+Out of the box, slings are drawn in the EN 1492 colour code. A company with its own colours or sizes writes them down
+once, in a table.
+
+**Make the table.** Fresing Settings > General > **Sling colours and sizes** > **Edit…** (or, in the Lifting gear window,
+the last line of a sling's **Size** list).
+
+1. Give the table a **name**. A new table starts from the EN 1492 code, so only what is different needs changing.
+2. Pick **Round slings** or **Web slings**, click a row and change its **WLL**, **Colour** (an EN name, or pick any
+   colour), **Width** and **Thickness**; a web sling also has its **Eye** and tracer **Stripes**. **Add row** and
+   **Remove row** change the list.
+3. Tick **Default** on the size a new sling should start with.
+4. Type the **Lengths** you keep, like 1, 2, 3, 4, 6.
+5. **Save to** Company (if you may write there), Department or Mine, then **Save**. A company hands the folder to its
+   people with a set-up file, as the other lifting gear.
+
+A warning under the list (a WLL in another colour than EN's) is there to check that everyone on site knows your code; a
+row that is wrong is marked in red and nothing is saved until it is right.
+
+**Which table is used.** The same Settings row: **Automatic** takes your company's table, then your department's, then
+your own, else EN 1492; or choose one table.
+
+**Pick a sling.** In the Lifting gear window, click a round or web sling: its **Size** and **Length** rows list the
+table's sizes and lengths, and the grey line under them says where its colour comes from ("From: Example Lifting Ltd
+slings v1"). The pencil beside Length takes any other length; it is then marked "not in your list". Each change is one
+Ctrl+Z.
+
+<img src="img/sling_table_size.png" alt="The Lifting gear window with a sling picked: the Size row says 3.2 t, blue, 62 mm, under it the Length row and the line From: Example Lifting Ltd slings v1">
+
+The sling is drawn in that colour and width, in the window and on the load. **A project keeps the colour and size** it
+was given, also on a computer without your company's folder. When you save a newer version of the table, nothing
+changes by itself: the sling says so and **Use the new one** takes it.
 
 <a id="lifting-own-gear"></a>
 ### Make your own lifting gear
@@ -502,7 +584,7 @@ against the real crane or ground: the lift must be checked and approved by a com
 <a id="lifting-zones"></a>
 ### Clearance & zones: what the lift comes near, and what it needs on the ground
 
-<img class="panel" src="img/panel_8_lifting_zones.png" alt="Clearance & zones: the clearance needed and now, the ground drawings, the zone margin, Plan sheet">
+<img class="panel" src="img/panel_8_lifting_zones.png" alt="Clearance & zones: the clearance needed and now, the ground drawings, the ground drawings button, the zone margin">
 
 8 Lifting plan > **Clearance & zones** adds four things to the lift:
 

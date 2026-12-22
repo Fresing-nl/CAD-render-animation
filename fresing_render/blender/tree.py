@@ -376,25 +376,28 @@ def show_only(scene, keep: list, label: str) -> int:
         while p is not None and p.name not in keep_names:
             keep_names.add(p.name)
             p = build.logical_parent(p)
-    n = 0
+    hide = []
     for o in scene.objects:
         if o.get(build.PROP_KIND) not in build.MODEL_KINDS or o.name in keep_names:
             continue
         if o.hide_get() or o.hide_render:
             continue                         # already hidden by the user: leave it to them
+        hide.append(o)
+    for o in hide:
         o[ISO_HIDDEN] = True
-        logic.set_visible_flags(o, True)
-        n += 1
+    logic.set_visible_flags_many(hide, True)
     scene.fresing.isolated = label
     scene.fresing.bounds_valid = False
-    return n
+    return len(hide)
 
 
 def end_show_only(scene) -> None:
+    show = []
     for o in scene.objects:
         if o.get(ISO_HIDDEN):
             del o[ISO_HIDDEN]
             if not o.get("fr_hidden") and not o.get(build.PROP_EXCLUDED):
-                logic.set_visible_flags(o, False)
+                show.append(o)
+    logic.set_visible_flags_many(show, False)
     scene.fresing.isolated = ""
     scene.fresing.bounds_valid = False

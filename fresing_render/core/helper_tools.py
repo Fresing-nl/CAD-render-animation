@@ -639,8 +639,12 @@ class Session:
 
     def _propose(self, proposals: list, said: str, notes: list | None = None) -> dict:
         card = self.sink.propose(self.run, proposals)
-        out = {"card": card, "state": "waiting for the user", "proposed": [p["title"] for p in proposals],
-               "text": said}
+        now = self.sink.state(card)              # task 0780: applied by itself (the run's level), the app's checks
+        out = {"card": card, "state": now.get("state", "waiting for the user"),
+               "proposed": [p["title"] for p in proposals], "text": said}
+        for k in ("checks", "result", "app_notes", "why"):
+            if now.get(k):
+                out[k] = now[k]
         if notes:
             out["notes"] = notes
         return out

@@ -47,6 +47,13 @@ def can_paste(scene) -> bool:
 OPENED = [""]                          # what opening Move / turn after a paste gave (tests)
 
 
+def _open_place():
+    try:
+        OPENED[0] = str(bpy.ops.fresing.place_window("INVOKE_DEFAULT"))
+    except RuntimeError as exc:              # a window opening already: the copy is made all the same
+        print("Fresing Render: Paste: Move / turn not opened:", exc)
+
+
 def do_paste(op, context, at=None, open_place: bool = True) -> set:
     """Paste (the button, Paste here and Ctrl+V – each pushes its own undo step: an operator called from another one
     pushes none, CLAUDE.md 8)."""
@@ -75,10 +82,9 @@ def do_paste(op, context, at=None, open_place: bool = True) -> set:
     context.view_layer.objects.active = tops[0]
     _say(op, context, copy.summary(p)[0] + ". Ctrl+Z takes it away")
     if open_place and not bpy.app.background and getattr(context, "window", None) is not None:
-        try:
-            OPENED[0] = str(bpy.ops.fresing.place_window("INVOKE_DEFAULT"))
-        except RuntimeError as exc:          # a window opening already: the copy is made all the same
-            print("Fresing Render: Paste: Move / turn not opened:", exc)
+        # task 0779: not at once – with 4 Motion > Joints open its rows still point at the joints as they lay before the
+        # copy's were added, and a window opened before they are drawn again stopped Blender (every time)
+        bpy.app.timers.register(_open_place, first_interval=0.2)
     return {"FINISHED"}
 
 
@@ -95,6 +101,7 @@ class FRESING_OT_copy(bpy.types.Operator):
     it is left out"""
 
     bl_idname = "fresing.copy"
+    fr_try_gate = "copies what is selected"  # task 0777
     bl_label = "Copy"
 
     names: StringProperty(options={"SKIP_SAVE", "HIDDEN"})          # object names, one per line (else the selection)
@@ -153,6 +160,7 @@ class FRESING_OT_copy_key(bpy.types.Operator):
     """Ctrl+C in the 3D view outside Full access: Copy what is selected (in Full access the key is Blender's own)"""
 
     bl_idname = "fresing.copy_key"
+    fr_try_gate = "copies what is selected"  # task 0777
     bl_label = "Copy (Ctrl+C)"
     bl_options = {"INTERNAL"}
 

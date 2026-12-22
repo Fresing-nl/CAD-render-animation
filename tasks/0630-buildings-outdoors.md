@@ -127,7 +127,7 @@ an apron's top there (hidden by the slab).
 - **The same drag works on the Workshop tab** for a whole building (there is none today: only corners and mezzanines).
 - Slopes, neighbours and the line where wall and ground meet stay as 0630a built them; study 0756 part B brings what comes after.
 
-**Who:** worker · **Status:** open – waits: 0628c, 0631c, 0746 merged · **Branch:** `task/0630b-buildings-outdoors` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** done – on the merge train after the owner's OK of the pictures · **Branch:** `claude/elegant-turing-57ysd3` · **Model:** Opus · effort Medium
 (guide text Sonnet) · **Area:** `blender/maker_site.py`, `blender/ops_maker_site.py` (new), `ui_maker_outdoor.py`
 (a step), `maker_terrain.py` (one import + sync calls), `maker_doors.py` (one line: the level), `core/workshop_looks.py`
 (asphalt), the usual visible bits
@@ -146,26 +146,73 @@ workshop stands on the terrain too. Pictures for his OK (the realism bar of 0571
 
 ## Done when
 
-- [ ] `maker_site.after` in `maker_workshop.AFTER`: `workshop_site.sync` + `maker_terrain.update` (only dirty tiles);
+- [x] `maker_site.after` in `maker_workshop.AFTER`: `workshop_site.sync` + `maker_terrain.update` (only dirty tiles);
       sync once when a terrain is made after the workshop or the pad is fitted; `maker_terrain` imports
       `core.workshop_site` before any store is read (R3 – a test opens a saved project with a building stamp).
-- [ ] The machine's building (round the machine's roots) stays at 0: its level field greyed, `set_level` refuses in
+- [x] The machine's building (round the machine's roots) stays at 0: its level field greyed, `set_level` refuses in
       words; Place the machine keeps working.
-- [ ] Step "Buildings" (replaces the greyed `LATER` line): the list, Floor level + Fit to the ground with its line,
+- [x] Step "Buildings" (replaces the greyed `LATER` line): the list, Floor level + Fit to the ground with its line,
       Move / Turn (modal drag on `t.ray`), Edit in the Workshop tab, Remove; Add building ▾ (Shed · Store · Hall ·
       Office) + a click; Yards: Draw yard (modal: an undo step per click – the 0565 rule), surface, Fit, Remove;
       problems on an always-drawn row; lengths by `core/units.py`; Simple page = Add building + the list.
-- [ ] 0622's doors and 0623's cranes in a raised building stand at its level (`opening_spec["level"]`); a test.
-- [ ] Asphalt yards have a look (F1 / Q5); the picture shows no white slab.
-- [ ] Real-app test: add a building, Fit, move it, Ctrl+Z – walls and ground back together (R5); draw a yard.
-- [ ] Tour stop (set "maker" or a new set on the test terrain: the hall + a store fitted on the hill + an asphalt
+- [x] 0622's doors and 0623's cranes in a raised building stand at its level (`opening_spec["level"]`); a test.
+- [x] Asphalt yards have a look (F1 / Q5); the picture shows no white slab.
+- [x] Real-app test: add a building, Fit, move it, Ctrl+Z – walls and ground back together (R5); draw a yard.
+- [x] Tour stop (set "maker" or a new set on the test terrain: the hall + a store fitted on the hill + an asphalt
       yard; `check` = levels in mm, aprons, stamps), PC-check line `maker.buildings` (Full: build + one move timed,
       a picture) and a Heavy line (a move with the 25k model loaded – expected +0.02–0.05 s over 0620's rebuild),
       function entry `scene.maker_buildings`, guide section + pictures, `docs/SEARCH-WORDS.md` (building, shed,
       office, yard, apron, levelling), tooltips.
-- [ ] Pictures outside (two views, the realism bar) in the report for the owner's OK **before the claim**.
-- [ ] Tests, version, CHANGELOG, report; the usual cycle (CLAUDE.md 2).
+- [x] Pictures outside (two views, the realism bar) in the report for the owner's OK **before the claim**.
+- [x] Tests, version, CHANGELOG, report; the usual cycle (CLAUDE.md 2).
 
 ## Not in this task
 
 Roads to the doors (0629 reads the aprons – F4), fences, retaining walls (Q6), lamps outdoors, mass buildings (F6).
+
+## Report (0630b, 22 Dec 2026)
+
+**What the owner gets.** Outdoor tab, step 8 Buildings: Add building ▾ (shed, store, hall, office) with one click, each on
+its own level ground with a gravel strip and aprons; the list, Floor level, Fit to the ground (says the m³ dug and
+filled), X / Y / Turn, Edit in the Workshop tab, Remove; Draw yard (concrete, asphalt, gravel). **A building is moved
+without a button first**: outlined under the mouse, press-drag, R turns, typed numbers, Ctrl = no catching, Esc; only
+a light form follows, walls and ground are made at the release, one Ctrl+Z. The same drag on the Workshop tab's Pick.
+The machine's building stays at 0 and takes the machine along.
+
+**Pictures for the OK:** `tasks/img/0630b_near.jpg`, `tasks/img/0630b_far.jpg` (the tour's site + painted trees, bushes, grass).
+
+**New files:** `core/site_move.py`, `blender/maker_site.py`, `ops_maker_site.py`, `ui_maker_site.py`, `maker_site_view.py`,
+`maker_looks_yards.py`; tour set `outdoor_buildings` (own set, owner's wish – not in "maker"); PC check
+`maker.buildings` (Full), `heavy.move_building` (Heavy); guide `095-outdoor-buildings.md`.
+
+**Found by looking at the pictures / measuring, and fixed.**
+- The hall's flat ground came up to 12 cm through the asphalt yard: a building's stamp now stays under a paved yard.
+- A camera fitted to a small machine stopped at 100 m and cut buildings off on a slant – true for every terrain, not only
+  here: cameras now see across the whole ground (`surroundings.fix_clip`).
+- The "office" had a roller door and no windows: now a double door and two rows of windows.
+- Grass grew through the aprons (their ground was still marked grass): it is concrete now, with a soft edge.
+- An apron's look added after its object stood cost a second whole update (a door added: 3.5 s instead of 1.6 s with 25,000
+  objects): `maker_workshop.PART_LOOKS` gives it before.
+
+**Measured** (web machine, 4 cores, no graphics card): a step of the drag 0.05 ms of the app's own work (0.3 ms in the real
+app); 24 drawn mouse moves in ~1.9 s, 20 ms pauses included (drawn by the processor – smoothness on a graphics card is the
+owner's to see); let go → walls + ground 0.14 s, 0.25 s in the real app, 0.18 s beside the scaled-down Heavy machine
+(466 objects). Not measured: the release beside a real 25,000-part model (Heavy on the owner's PC says it).
+
+**Tested.** `tests/test_maker_site.py` (33), `tests/test_site_move.py`; real app `tools/ui_test_maker_site.py` (17 checks: hover, click,
+drag, R, release, Ctrl+Z / Ctrl+Shift+Z of walls and ground together, Esc, add, Fit, yard, Workshop tab); 52 test files that
+touch the maker, green locally. GitHub: 3 `[full run]`s – 50933803374 red (a check of 0701's
+that expected the ground at 0 inside a hall, the second-fit test, the guide file's heading: all this task's), 50936386831
+stopped by me for the apron's edge, 50936742969 green (11.8 min).
+
+**Why three runs:** the pictures were looked at after the first push; next time pictures before the first `[full run]`.
+
+**After the owner's OK of the pictures (22 Dec):** `main` merged twice (0.2.624, then tasks 0731, 0801, 0802). Conflicts:
+the shared lists (0792's `--settle`), three limits (`main`'s rules taken, my raised numbers dropped), `pccheck/heavy.py`
+(both new lines kept). New with 0623d's overhead cranes: a crane goes along with its building, once, and leaves with it
+(a test; no code change needed). GitHub: a fourth `[full run]`, 51005509980 green (14 min).
+
+**Subagents:** none. **Model / effort:** Opus · Medium – right.
+
+**Open.** Beyond the terrain's
+edge the sky's grey ground shows from high cameras (as before; 0799 / 0800). Moving in the Map view, copies: not in this task.
