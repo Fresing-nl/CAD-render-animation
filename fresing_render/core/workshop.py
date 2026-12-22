@@ -3093,7 +3093,7 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     """The names of the parts a change touches – after the change was made to ``ws``. One of: a moved corner
     (``node``), a changed wall (its thickness, height, curve, material …), a changed room setting, a changed or
     moved opening. Never too few: a corner takes the walls at it, the rooms beside those and every wall round
-    those rooms (their mitres and gables); an opening only its wall and itself. Parts that are new or gone show
+    those rooms (their mitres and gables); an opening only its wall and itself (and the gutters whose downpipes stand clear of it, task 0820a). Parts that are new or gone show
     when ``part_names`` is compared before and after. ``was``: the ``topology`` from before the change – when the
     rooms are no longer the same rooms, every part is named. ``level`` (task 0630a): a room id whose BUILDING's floor
     level changed – every part of that building, its aprons and what stands in it. ``yard=`` names a yard's part. An
