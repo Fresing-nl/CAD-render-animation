@@ -20,8 +20,6 @@ task 0735 · claude/funny-goodall-jf3aua · 43b0b76296873dbd1af3c04938b9fd8332e9
 task 0779 · claude/lucid-allen-fw2h70 · 867aad957052705132328d7e30ca61c1c6fe4b32 · run 50961446849 · queued 22 Dec 04:29
 task 0792 · claude/relaxed-davinci-3asqzo · 8177c383664c9bf5264a972fb50da33d2f4b7f83 · run 50964520823 · no version · queued 22 Dec 04:49
 
-## On the train
+## Left the train
 
-train 0.2.624 · train/0.2.624 · 1a3ee6542f679ede3d8684c56e6af91e14315636 · tasks 0790, 0532e · started 22 Dec 05:55
-task 0790 · claude/compassionate-planck-mj8214 · d4f1d9c35804533c377b571a223d4acc293651d5 · run 50928273788 · queued 22 Dec 01:03
-task 0532e · claude/lucid-euler-thr021 · 9f8391920836ec196f6d86580c6722e5ffa09968 · run 50961840512 · queued 22 Dec 01:07
+- 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
