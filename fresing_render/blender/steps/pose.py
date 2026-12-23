@@ -61,7 +61,7 @@ def _check(scene, b) -> str:
     return "" if scene.fresing.poses.get(b.pose) is not None else f"there is no pose '{b.pose}'"
 
 
-TIME_LINE = OnTimeLine(STATE, ("motion",), covers=_covers, check=_check)
+TIME_LINE = OnTimeLine(STATE, ("motion",), covers=_covers, check=_check, name_of=lambda b: b.pose)
 
 KINDS = (Kind("POSE", 1, "Go to pose", "Moves every joint and moved subassembly to a saved pose (e.g. an exploded view)",
               "ARMATURE_DATA", motion=True, label_of=label, bake=bake, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)

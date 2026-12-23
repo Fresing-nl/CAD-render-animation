@@ -1543,3 +1543,65 @@ def anim_bars(ctx):
     _check(ms < 2.0, f"30 bars took {ms:.2f} ms to lay out")
     return f"3 bars in 2 rows; moved, stretched and built again with your key kept; G-code length refused; " \
            f"scrub held the camera; 30 bars {ms:.3f} ms"
+
+
+@line("anim.key_bars", "Keys on the time line: poses dragged, copied, taken off", "0.2.660",
+      what="Task 0856c: the time line drawn as States; a pose's key dragged (nothing written before the release), stopped by "
+           "its neighbour, put down once more with Ctrl, taken off again; built, the crane stands in each pose at its "
+           "key; 60 keys laid out in well under 2 ms", order=2515)
+def anim_key_bars(ctx):
+    import time
+
+    from ...blender import anim_bars as bars, animation, joints, key_states, ops_anim_bars, states
+    from ...core import anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    poses = {"Down": 0.0, "Half": 0.25, "Up": 0.5}
+    for name, v in poses.items():
+        joints.set_value(j, v)
+        states.save_pose(scene, name)
+    joints.set_value(j, 0.0)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Keys", "25", 0.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    scene.fresing.bars_view = "STATES"
+    for name, t in (("Up", 2.0), ("Half", 4.0), ("Down", 6.0)):
+        got = key_states.drop(scene, a, key_states.pose(name), t)
+        _check(got.ok, f"'{name}' did not go on the time line: {got.refused}")
+    animation.bake(scene, a)
+
+    def drag(index, to, copy=False):
+        at = a.blocks[index].start + a.blocks[index].duration
+        d = ops_anim_bars.KeyDrag(scene, a, index, core.KEY, at, 50.0)
+        d.to(to, copy=copy)
+        _check(abs(a.blocks[index].start + a.blocks[index].duration - at) < 1e-6, "a drag wrote before its release")
+        return d.finish()[0]
+
+    def ends():
+        return sorted((b.pose, round(b.start + b.duration, 2)) for b in a.blocks)
+    text = drag(1, 5.0)
+    _check(ends() == [("Down", 6.0), ("Half", 5.0), ("Up", 2.0)] and "built again" in text, f"{ends()}: {text}")
+    drag(1, 9.0)
+    _check(("Half", 5.96) in ends(), f"dragged past its neighbour: {ends()}")
+    drag(1, 5.0)
+    drag(0, 3.0, copy=True)
+    _check(ends() == [("Down", 6.0), ("Half", 5.0), ("Up", 2.0), ("Up", 3.0)], f"Ctrl + drag: {ends()}")
+    for b in a.blocks:
+        scene.frame_set(animation.frame_of(a, b.start + b.duration))
+        v = joints.get_value(joints.find(scene, "Boom"))
+        _check(abs(v - poses[b.pose]) < 1e-4, f"at the key '{b.pose}' the boom stands at {v:.4f} rad, not {poses[b.pose]}")
+    said, gone = ops_anim_bars.remove_step(scene, a, a.blocks_index)
+    _check(gone and len(a.blocks) == 3, f"X: {said}")
+    names = list(poses)
+    for i in range(57):
+        key_states.drop(scene, a, key_states.pose(names[i % 3]), 7.0 + i)
+    keys = bars.state_bars(scene, a)
+    rows, hold = core.state_rows(keys, 20.0, 20.0), core.holds(keys, 70.0)
+    best = 1.0
+    for _ in range(10):
+        t0 = time.perf_counter()
+        lay = core.lay_out_states(keys, lambda t: 40.0 + 20.0 * t, 71.0, rows=rows, hold=hold)
+        best = min(best, time.perf_counter() - t0)
+    _check(len(lay.placed) == 60 and best < 0.004, f"{len(lay.placed)} keys laid out in {best * 1000:.2f} ms")
+    ctx.metric("60 keys laid out", best * 1000, "ms")
+    return f"three poses dragged, copied and taken off, each reached at its key; 60 keys laid out in {best * 1000:.2f} ms"

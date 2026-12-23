@@ -144,7 +144,11 @@ def _link(scene, b, above, write: bool) -> bool:
     return abs(b.xview_from - now) < 1e-3
 
 
-TIME_LINE = OnTimeLine(STATE, _track, check=_check, link=_link)
+def _name(b) -> str:
+    return f"{b.xview} {b.xview_to:.0f} %" if b.xview else ""
+
+
+TIME_LINE = OnTimeLine(STATE, _track, check=_check, link=_link, name_of=_name)
 
 KINDS = (Kind("XVIEW", 16, "Explode to view", "Plays an exploded view: its pieces move from their places at From % to "
               "their places at To % (0 % = where the CAD file has them, 100 % = the exploded view). Back to CAD brings "

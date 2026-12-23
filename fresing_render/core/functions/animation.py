@@ -39,6 +39,9 @@ fn(id="animation.real_speed", order=2185, short="Real speed", title="Steps as fa
 fn(id="animation.bars", order=2190, short="Step bars", title="Steps on the time line", family="animation",
    panel="FRESING_PT_animation", prop="anim_bars", guide="steps-on-the-time-line", tour=("step_bars",),
    pccheck=("anim.bars",), since="0.2.401")     # task 0480d (study 0480 picks D + E)
+fn(id="animation.key_bars", order=2195, task_ws=('animator', 'video'), short="Time line keys",
+   title="Poses, cameras and views as keys on the time line", family="animation", panel="FRESING_PT_animation",
+   prop="bars_view", guide="keys-on-the-time-line", tour=("key_bars",), pccheck=("anim.key_bars",), since="0.2.660")     # task 0856c
 fn(id="animation.motor", order=2200, task_ws=('animator', 'builder', 'video'), title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), lesson="lay:6", since="0.2.18")
 fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
