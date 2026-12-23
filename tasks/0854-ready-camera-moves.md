@@ -65,7 +65,9 @@ Parts without a section below are briefed by the lead when they can start; the s
   picture, both almost wholly under the ground, and both said so. This found and fixed two faults: a push to a part deep
   under the ground crashed; "Crane up" beside a thing lower than a person's eye went **down**.
 - GitHub: two `[full run]`s. The first (51303282848) had two red pieces for reasons outside this task (nothing in the
-  app imports the new file), see "Found along the way"; the second has the recorded times. Independent tester: none (the random test above; the second AI's review follows the merge).
+  app imports the new file), see "Found along the way"; the second (51312455185, with the recorded times)
+  had only real-app `tourui` red: 553 s to build the tour on an AMD EPYC 7763, over its 10-minute box (0840b gives it 13);
+  that job was run again. Independent tester: none (the random test above; the second AI's review follows the merge).
 
 **Open points**
 - A move does not see the other parts: round or to a part it may pass through the model (note `AMONG`). 0854b can ask
