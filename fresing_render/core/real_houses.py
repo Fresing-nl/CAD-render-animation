@@ -57,6 +57,8 @@ class Houses:
 def _drop(h: Houses, why: str) -> None:
     h.dropped[why] = h.dropped.get(why, 0) + 1
 
+CORNERS_LOOKED = 400                   # an outline with more is first drawn a little simpler
+
 
 def outlines(things: list, rect) -> Houses:
     """The clean outlines of the building things [(thing, rings)]: inside the square, square corners, none on another."""
@@ -105,6 +107,9 @@ def _box(r) -> np.ndarray:
 
 
 def _house(th, r, holes) -> House | None:
+    tol = 0.05
+    while len(r) > CORNERS_LOOKED:                         # thousands of corners: nobody sees them, looking at each pair costs
+        r, tol = P.tidy(r, tol), 2 * tol
     q, how = P.square(r)
     if q is None or len(q) > CORNERS_MOST:
         if q is None and not P.is_simple(P.tidy(r, 0.05)):
@@ -207,6 +212,14 @@ def _clear(h: Houses) -> None:
         hi = np.array([x.ring.max(0) for x in some])
         return [(some[i], some[j]) for i, j in P.close_pairs(lo, hi, 30.0)]
 
+    inner = set()
+    for a, b in pairs(h.each):
+        for big, small in ((a, b), (b, a)):                # a house in another one's courtyard: no room for both
+            if big.yard is not None and id(small) not in inner and small.area < big.area \
+                    and P.inside(np.asarray(big.ring), *small.ring.mean(0)[:, None])[0]:
+                inner.add(id(small))
+                _drop(h, "in another building's courtyard")
+    h.each = [x for x in h.each if id(x) not in inner]
     bad = set()
     for a, b in pairs(h.each):
         if not P.apart(a.walls, b.walls):
@@ -254,7 +267,8 @@ def height_of(h: House) -> None:
         h.height = min(max(v or guess, W.EAVES_RANGE[0]), W.EAVES_RANGE[1])
         h.eaves, h.roof = h.height, "flat"
         facts(h.id, "height", f"{h.height:.1f} m", "map" if v else "guess",
-              "the map's height" if v else f"{what.replace('_', ' ')} {2 * r:.0f} m across", h.thing.id)
+              "the map's height" + (f" is {v:g} m: drawn as high as a wall can be here" if abs(h.height - v) > 0.05 else "")
+              if v else f"{what.replace('_', ' ')} {2 * r:.0f} m across", h.thing.id)
         return
     row = TB.BUILDINGS.get(what)
     known = row is not None

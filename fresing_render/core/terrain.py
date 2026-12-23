@@ -184,6 +184,7 @@ class Stamp:
     machine always stands level)."""
     KIND = ""
     order = 50
+    tight = False                          # True: it changes nothing at all outside its ``bounds``
     keep_near = False                      # True: ``keep`` is 1 further than its reach + 2 m from its ``areas``
 
     def bounds(self) -> tuple[float, float, float, float]:
@@ -571,6 +572,20 @@ class Terrain:
                 continue
             if X is None:
                 X, Y = self.grid(win)
+            if st.tight and stamps is not None:            # only the points it can reach: a small pad in a big tile
+                k = self.window(bx0, by0, bx1, by1, pad=1)
+                if k is None:
+                    continue
+                k = (slice(max(k[0].start - rows.start, 0), max(k[0].stop - rows.start, 0)),
+                     slice(max(k[1].start - cols.start, 0), max(k[1].stop - cols.start, 0)))
+                x, y = X[k], Y[k]
+                if not x.size:
+                    continue
+                h[k] = st.shape(x, y, h[k])
+                w2 = st.paint(x, y, W[(slice(None), *k)])
+                if w2 is not None:
+                    W[(slice(None), *k)] = w2
+                continue
             h = st.shape(X, Y, h)
             w2 = st.paint(X, Y, W)
             if w2 is not None:

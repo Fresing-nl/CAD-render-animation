@@ -18,6 +18,7 @@ from . import real_shapes as P
 from . import real_tables as TB
 from . import terrain as T
 from . import water as W
+from .words import plural, verb
 
 RIVERS_MOST = 120              # rivers with water of their own; the smallest beyond it are cut as dry ditches
 SAME_LEVEL = 0.5               # m: touching waters nearer than this are one body
@@ -37,6 +38,7 @@ class Body:
     row: TB.WaterRow
     sea: bool = False
     level_from: str = ""
+    win: tuple = (0, 0, 0, 0)              # its rows and columns (from, to, from, to)
 
 
 @dataclass
@@ -53,6 +55,7 @@ class Waters:
     notes: list = field(default_factory=list)
     quay: np.ndarray = None                # piers and quays standing in water
     small: int = 0
+    dropped: dict = field(default_factory=dict)            # why -> [count, metres] of the lines left out
 
 
 def row_of(what: str) -> TB.WaterRow:
@@ -120,6 +123,11 @@ def make(g: P.Grid, h: np.ndarray, things: list, coast: list, lines: list, quay:
     order = sorted(range(len(things)), key=lambda k: -sum(abs(P.area(r)) for r in things[k][1]))
     sea, csegs = _sea_mask(g, coast, notes)
     use = []
+    if sea is not None and sea_level is not None and sea.any() and not sea.all():
+        at, beside = float(np.median(h[sea])) - sea_level, float(np.median(h[~sea])) - sea_level
+        if at > 4.0 and beside < at - 2.0:                 # the heights say it: the sea does not lie on a hill
+            sea = ~sea
+            notes.append("The coast line runs the wrong way round in the map: the sea is put on its low side.")
     if sea is not None and sea.any():
         use.append((None, None, "sea"))
         of[sea] = 1
@@ -218,7 +226,8 @@ def make(g: P.Grid, h: np.ndarray, things: list, coast: list, lines: list, quay:
                 lv, how = min(lv, sea_level) if how != "the ground inside it" else sea_level, "sea level"
             w.bodies.append(Body(f"lake {len(w.bodies) + 1}" if not is_sea else "sea", big,
                                  [use[k - 1][0] for k in mine if use[k - 1][0] is not None], lv,
-                                 float(size[c] * g.step ** 2), row, is_sea, how))
+                                 float(size[c] * g.step ** 2), row, is_sea, how,
+                                 (int(r0), int(r1), int(c0), int(c1))))
             keep_no[c] = len(w.bodies)
         w.own = keep_no[lab]
         w.level = np.array([b.level for b in w.bodies])
@@ -283,14 +292,16 @@ def _falling(g, sub, corner, lines, w: Waters, area: float) -> bool:
     for li, (th, p, _nodes) in enumerate(lines):
         if th.what not in ("river", "canal", "tidal_channel") or len(p) < 2:
             continue
-        A, B = P.cut_segments(p[:-1], p[1:], g.step)
-        q = np.vstack([A, B[-1:]])
+        inside = [c for c, _k in P.clip_line(p, g.rect) if len(c) > 1]       # (its line runs on far outside)
+        if not inside:
+            continue
+        q = np.vstack([np.vstack([a, b[-1:]]) for a, b in (P.cut_segments(c[:-1], c[1:], g.step) for c in inside)])
         j, i = g.cell(q[:, 0], q[:, 1])
         ok = (j - r0 >= 0) & (j - r0 < sub.shape[0]) & (i - c0 >= 0) & (i - c0 < sub.shape[1])
         inn = np.zeros(len(q), bool)
         inn[ok] = sub[j[ok] - r0, i[ok] - c0]
         if inn.mean() > 0.5:
-            total += float(inn.mean()) * P.length(p)
+            total += float(inn.mean()) * sum(P.length(c) for c in inside)
             parts.append(li)
     if total < 0.3 * math.sqrt(area):
         return False
@@ -343,6 +354,7 @@ def _chains(lines: list) -> list:
 def rivers(t: T.Terrain, g: P.Grid, h: np.ndarray, w: Waters, lines: list, facts, name_of) -> None:
     """The lines -> ``W.River`` on ``w.rivers`` (levels fitted to the ground ``h``), the least ones cut as dry ditches."""
     jobs = []
+    turned = 0
     for ids, p in _chains(lines):
         th = lines[ids[0]][0]
         row = row_of(th.what)
@@ -351,17 +363,32 @@ def rivers(t: T.Terrain, g: P.Grid, h: np.ndarray, w: Waters, lines: list, facts
             for piece, start_in, end_in in _dry_parts(g, q, w):
                 if start_in and start_in == end_in:        # its middle line over an island of its own
                     continue
-                if P.length(piece) >= max(8.0, 2.5 * width):
-                    jobs.append([row.rank, P.length(piece), piece, th, row, width, wfrom, why, start_in, end_in])
+                if P.length(piece) < max(8.0, width):
+                    if P.length(piece) >= 8.0:
+                        _left(w, f"rivers wider than the stretch of them in this square ({width:.0f} m)", piece)
+                    continue
+                if th.what != "canal":                     # drawn uphill: the ground knows better
+                    a, b = P.cut_segments(piece[:-1], piece[1:], 5.0)
+                    q5 = np.vstack([a, b[-1:]])
+                    z = h[g.cell(q5[:, 0], q5[:, 1])]
+                    k = max(len(z) // 5, 1)
+                    if float(np.median(z[-k:]) - np.median(z[:k])) > 1.0:
+                        piece, start_in, end_in = piece[::-1], end_in, start_in
+                        turned += 1
+                jobs.append([row.rank, P.length(piece), piece, th, row, width, wfrom, why, start_in, end_in])
+    if turned:
+        w.notes.append(f"{plural(turned, 'river')} {verb(turned, 'runs', 'run')} uphill in the map: turned round.")
     jobs.sort(key=lambda j: (-j[0], -j[1], j[3].id))
     lite = copy.copy(t)
     lite.stamps = []
     lite.base = lite.h = h.astype(np.float32)
-    done = []
+    done, free = [], None
     for n, (rank, long_, p, th, row, width, wfrom, why, start_in, end_in) in enumerate(jobs):
         drawn = max(width, 1.5 * g.step)
         if n >= RIVERS_MOST or (rank == 0 and wfrom != "map"):
-            _ditch(g, h, p, drawn, row.depth)
+            if free is None:
+                free = ~P.grow(w.own > 0, 3)
+            _ditch(g, h, p, drawn, row.depth, free)
             w.ditches += 1
             w.ditch_m += long_
             continue
@@ -371,12 +398,23 @@ def rivers(t: T.Terrain, g: P.Grid, h: np.ndarray, w: Waters, lines: list, facts
             r = W.fit_river(lite, p, width=drawn, depth=min(row.depth, drawn / 2.5), bank=2.0, rid=rid, into="",
                             below=W.BELOW if rank > 1 else 0.2)
         except T.TerrainError:
+            _left(w, "rivers whose line the river tool cannot follow", p)
             continue
         lv = np.asarray(r.levels, float)
         if th.what == "canal" and lv[0] - lv[-1] < 2.0:
             lv = np.full(len(lv), float(np.percentile(lv, 20)))
         if start_in:
-            lv = np.minimum(lv, w.level[start_in - 1])
+            top = float(w.level[start_in - 1])
+            if lv[-1] >= top - 0.3:                        # as good as level: the lake's own water carries on in it
+                lv = np.full(len(lv), top)
+            else:                                          # it falls away: the lake keeps its bank, the river starts behind
+                p = _shorter(p, drawn / 2 + 2.0 * r.depth + 3.0 * g.step)
+                if p is None:
+                    _left(w, "rivers too short to leave their lake", r._P())
+                    continue
+                r = W.fit_river(lite, p, width=drawn, depth=r.depth, bank=2.0, rid=rid, into="",
+                                below=W.BELOW if rank > 1 else 0.2)
+                lv = np.minimum(np.asarray(r.levels, float), top)
         if end_in:
             b = w.bodies[end_in - 1]
             if b.sea:
@@ -394,6 +432,24 @@ def rivers(t: T.Terrain, g: P.Grid, h: np.ndarray, w: Waters, lines: list, facts
         facts(rid, "width", f"{width:g} m", wfrom, why + (f"; drawn {drawn:g} m wide – the least this ground's points can "
                                                          "show" if drawn > width + 1e-9 else ""), th.id)
         facts(rid, "depth", f"{r.depth:g} m", "guess", f"{row.words} ({row.source})", th.id)
+
+
+def _left(w: Waters, why: str, p) -> None:
+    e = w.dropped.setdefault(why, [0, 0.0])
+    e[0] += 1
+    e[1] += P.length(p)
+
+
+def _shorter(p, by: float):
+    """A line without its first ``by`` metres; None when little is left."""
+    d = np.sqrt((np.diff(p, axis=0) ** 2).sum(1))
+    run = np.concatenate([[0.0], np.cumsum(d)])
+    if run[-1] < by + 8.0:
+        return None
+    k = int(np.searchsorted(run, by, side="right")) - 1
+    q = p[k] + (p[k + 1] - p[k]) * ((by - run[k]) / d[k])
+    rest = p[k + 1:]
+    return np.vstack([q, rest]) if ((rest[0] - q) ** 2).sum() > 0.25 or len(rest) < 2 else rest
 
 
 def _width(th, row, made):
@@ -457,7 +513,7 @@ def _dry_parts(g: P.Grid, p, w: Waters) -> list:
     return out
 
 
-def _ditch(g: P.Grid, h, p, width: float, depth: float) -> None:
+def _ditch(g: P.Grid, h, p, width: float, depth: float, free) -> None:
     d = P.near(g, p[:-1], p[1:], width / 2 + g.step)
-    m = np.isfinite(d)
+    m = np.isfinite(d) & free                              # (the bank of a lake it runs into stays)
     h[m] -= (min(depth, 0.5) * np.clip(1.0 - d[m] / (width / 2 + g.step), 0.0, 1.0)).astype(h.dtype)

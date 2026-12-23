@@ -140,13 +140,16 @@ def rect_of(width: float, depth: float, step: float | None = None) -> tuple:
 
 
 def box_of(lat, lon, width: float, depth: float, step: float | None = None, margin: float = 30.0) -> tuple:
-    """(south, west, north, east) in degrees to ask the map for: the terrain's rectangle and a little round it."""
+    """(south, west, north, east) in degrees to ask the map for: the terrain's rectangle and a little round it. Across the
+    date line west is bigger than east, as the map service wants it."""
     loc, width, depth, step = _checked(lat, lon, width, depth, step)
     x0, y0, x1, y1 = rect_of(width, depth, step)
     x = np.array([x0 - margin, x1 + margin, x0 - margin, x1 + margin])
     y = np.array([y0 - margin, y0 - margin, y1 + margin, y1 + margin])
     lats, lons = loc.ll(x, y)
-    return float(lats.min()), float(lons.min()), float(lats.max()), float(lons.max())
+    off = (lons - loc.lon0 + 180.0) % 360.0 - 180.0        # (round the date line: the west side's number is the bigger one)
+    west, east = ((loc.lon0 + v + 180.0) % 360.0 - 180.0 for v in (float(off.min()), float(off.max())))
+    return float(lats.min()), west, float(lats.max()), east
 
 
 def size_words(width: float, depth: float, buildings: int | None = None, trees: int | None = None) -> tuple:
@@ -177,6 +180,8 @@ class _Names:
 
     def __call__(self, words: str, kind: str) -> str:
         words = " ".join(str(words or "").split())[:60]
+        if words.startswith(("bld ", "yard ")) or words == "sea":      # what the building tools call their own pads
+            words = f"The {words}"
         base = words or kind
         if words and base not in self.used:
             self.used.add(base)
@@ -214,18 +219,35 @@ def _meets(arrays, rect, by: float = 0.0) -> bool:
     return bool(lo[0] <= rect[2] + by and hi[0] >= rect[0] - by and lo[1] <= rect[3] + by and hi[1] >= rect[1] - by)
 
 
-def _heights(ground, t: T.Terrain) -> np.ndarray | None:
+LOWEST, HIGHEST = -500.0, 9000.0        # m above the sea: a height outside is a hole in the file (-9999 …)
+
+
+def _heights(ground, t: T.Terrain, notes: list) -> np.ndarray | None:
     if ground is None:
         return None
     z = np.asarray(getattr(ground, "z", ground), float)
     if z.shape != t.shape:
         raise PlaceError("These heights were read for another square")
-    if not np.isfinite(z).all():
-        good = np.isfinite(z)
-        if not good.any():
-            raise PlaceError("These heights hold no numbers at all")
-        z = np.where(good, z, float(np.median(z[good])))
-    return z
+    with np.errstate(invalid="ignore"):
+        good = np.isfinite(z) & (z >= LOWEST) & (z <= HIGHEST)
+    if good.all():
+        return z
+    if not good.any():
+        raise PlaceError("These heights hold no numbers at all")
+    notes.append(f"The heights have holes ({100.0 * (1 - good.mean()):.1f} % of the square): filled in from the ground round "
+                 "them.")
+    out = np.where(good, z, float(np.median(z[good])))
+    todo = ~good
+    for n in (3, 12, 48, 192):                             # from the rim inwards, each time from further away
+        w = P.blur(good.astype(np.float64), n)
+        use = todo & (w > 0.02)
+        out[use] = P.blur(np.where(good, z, 0.0), n)[use] / w[use]
+        todo &= ~use
+        if not todo.any():
+            break
+    for n in (8,) * 12 + (2,) * 6:
+        out[~good] = P.blur(out, n)[~good]
+    return out
 
 
 def _bare(z, cover_mask, step: float):
@@ -316,7 +338,7 @@ class _Maker:
 
     # ---- heights ------------------------------------------------------------------------------------------------------
     def heights(self) -> None:
-        z = _heights(self.ground, self.t)
+        z = _heights(self.ground, self.t, self.place.notes)
         self.built = np.zeros(self.g.shape, bool)
         for _th, rings in self.by["building"] + self.by["tank"]:
             rs, cs, k = P.fill(self.g, rings)
@@ -439,6 +461,8 @@ class _Maker:
         for b in self.w.bodies:
             if b.sea:
                 self.place.sea = b.level
+            else:
+                b.id = self.names("", "lake")              # (a street may be called "lake 1")
             self.place.water_areas[b.id] = self.place.water_areas.get(b.id, 0.0) + b.area
             if b.what != "sea" or b.sea:
                 self.fact(b.id, "level", f"{b.level:+.2f} m", "guess" if self.flat else "heights", b.level_from,
@@ -568,9 +592,10 @@ class _Maker:
                         other = everything[owner[jj[h]]]
                         ol = PR.layer_of(other[0].tags)
                         spanned = owner[jj[h]] >= len(under)
-                        if set(other[2]) & set(keys) or (ol or (1 if spanned else 0)) >= layer:
-                            continue
                         at = q[ii[h]] + u[h] * r[h]
+                        if (ol or (1 if spanned else 0)) >= layer or any(      # (where they meet they do not cross)
+                                ((q[keys.index(c)] - at) ** 2).sum() < 1.0 for c in set(other[2]) & set(keys)):
+                            continue
                         j, i = self.g.cell(at[0], at[1])
                         z = deck.get(int(owner[jj[h]]), float(self.w.dry[j, i]))
                         what = "rail" if other[3] is None else "road"
@@ -606,7 +631,7 @@ class _Maker:
                           + ", ".join(sorted(over)), th.id)
                 for key, z in ((keys[0], float(lv[0])), (keys[-1], float(lv[1]))):
                     for _th, _q, ks, w in under:
-                        if w is not None and w.row.kind and key in (ks[0], ks[-1]):
+                        if w is not None and w.row.kind and key in ks:
                             w.pin[key] = max(z, w.pin.get(key, -math.inf))
 
     def roads(self) -> None:
@@ -615,10 +640,32 @@ class _Maker:
         self.place.crossings = self.net.crossings
         for why, (n, m) in self.net.dropped.items():
             self.leave(f"streets {why}", n, m)
+        n = max(self.net.loose, len(self.net.crossed))
+        if n:
+            at = f" (at {self.net.crossed[0][0]:.0f}, {self.net.crossed[0][1]:.0f})" if self.net.crossed else ""
+            self.place.notes.append(f"At {plural(n, 'place')} streets lie on each other without being joined{at}: they meet at "
+                                    "too sharp an angle, or too near another crossing.")
+        low = []
+        for b in self.place.bridges:                       # does the street reach the deck?
+            for p, z in ((b.points[0], b.levels[0]), (b.points[-1], b.levels[1])):
+                for r in self.net.roads:
+                    x0, y0, x1, y1 = r.bounds()
+                    if x0 <= p[0] <= x1 and y0 <= p[1] <= y1:
+                        s, o, past, _n = r.locate(np.array([p[0]]), np.array([p[1]]), far=1e9)
+                        if abs(float(o[0])) <= r.half and float(past[0]) < 0.5:
+                            d = float(z - r.z_centre(s)[0])
+                            if abs(d) > 0.3 and not b.rail:
+                                low.append((round(abs(d), 1), b.id))
+        if low:
+            d, name = max(low)
+            self.place.warnings.append(f"The street at {plural(len({n for _d, n in low}), 'bridge')} does not reach the deck: "
+                                       f"its ramp in the map is too short (most at '{name}': {d:.1f} m).")
 
     def rivers(self) -> None:
         h = self.w.dry.copy()
         PW.rivers(self.t, self.g, h, self.w, self.lines, self.fact, self.names)
+        for why, (n, m) in self.w.dropped.items():
+            self.leave(why, n, m)
         self.h += h - self.w.dry                           # (the ditches cut into the ground)
         self.wide = np.zeros(self.g.shape, np.int32)       # rivers too wide for a road to span as it is
         for k, r in enumerate(self.w.rivers):
@@ -713,6 +760,8 @@ class _Maker:
             if q.any():
                 lv = float(road_z[j, i][q].min()) + 0.1
                 on_street += bool(e.min() < -1.0)
+            for no in self._water_near(h.ring):            # its pad never cuts the bank of the water beside it
+                lv = max(lv, self.w.bodies[no - 1].level + TB.BANK_ABOVE)
             h.level = lv + 0.05
         self.on_street = on_street
         lo = np.array([h.ring.min(0) for h in houses]) - 0.4
@@ -738,6 +787,14 @@ class _Maker:
                     h.level = m
         for h in houses:
             h.level = round(h.level, 2)
+
+    def _water_near(self, ring, by: float = 8.0) -> list:
+        g = self.g
+        x0, y0 = ring.min(0) - by
+        x1, y1 = ring.max(0) + by
+        j, i = g.cell(np.array([x0, x1]), np.array([y0, y1]))
+        v = self.w.own[j[0]:j[1] + 1, i[0]:i[1] + 1]
+        return [n for n in np.unique(v).tolist() if n] if v.any() else []
 
     # ---- paint and plants -----------------------------------------------------------------------------------------------
     def paint(self) -> None:
@@ -797,7 +854,7 @@ class _Maker:
             t.paint[:, spots] = 0.0
             t.paint[0, spots] = 1.0
         t.refresh_all()
-        W.sync(t)
+        self.hold_water()
         for n, (lid, kind, name, a) in enumerate(jobs):
             if a is None or not a.any():
                 continue
@@ -806,6 +863,68 @@ class _Maker:
             sc.layers.append(ly)
             sc.tiles[lid] = {}
         sc.update(t, None)
+
+    def hold_water(self) -> None:
+        """The lakes as the app fills them, with the streets, rivers and pads in place: one that runs out over the land is
+        lowered until it stays in its bed, one a street cuts in two gets its other half."""
+        t, w = self.t, self.w
+        lakes = {s.id: s for s in t.stamps if s.KIND == "lake"}
+        for k, b in enumerate(w.bodies):
+            st = lakes.get(b.id)
+            if st is None:
+                continue
+            r0, r1, c0, c1 = b.win
+            mine = w.own[r0:r1, c0:c1] == k + 1
+            h = t.h[r0:r1, c0:c1]
+            by, down = 0.1, 0.0
+            while True:
+                wet = W._lake(t, st)[0]
+                over = float(wet.wet.sum()) * t.step ** 2 - b.area
+                if over <= 0.2 * b.area + 30.0:
+                    break
+                down += by
+                by *= 1.5
+                if down > max(b.row.depth, 1.0):
+                    st = None
+                    break
+                st = lakes[b.id] = W.Lake(id=b.id, seed=st.seed, level=float(b.level - down))
+            i = next(i for i, s in enumerate(t.stamps) if s.id == b.id)
+            if st is None:
+                del t.stamps[i]
+                self.leave("waters the land around cannot hold", 1)
+                self.place.facts = [f for f in self.place.facts if f.piece != b.id]
+                self.place.water_areas.pop(b.id, None)
+                continue
+            if down:
+                t.stamps[i] = st
+                self.place.facts = [f for f in self.place.facts if (f.piece, f.what) != (b.id, "level")]
+                self.fact(b.id, "level", f"{st.level:+.2f} m", "guess", f"{down:.1f} m lower than {b.level_from}: the land "
+                          "beside it does not hold it higher")
+            a0, a1 = wet.win[0].start, wet.win[1].start
+            full = np.zeros(mine.shape, bool)
+            j0, j1 = max(a0, r0), min(a0 + wet.wet.shape[0], r1)
+            i0, i1 = max(a1, c0), min(a1 + wet.wet.shape[1], c1)
+            if j1 > j0 and i1 > i0:
+                full[j0 - r0:j1 - r0, i0 - c0:i1 - c0] = wet.wet[j0 - a0:j1 - a0, i0 - a1:i1 - a1]
+            rest = mine & ~full & (h < st.level - 0.05)
+            if rest.sum() * t.step ** 2 < PW.SMALLEST:
+                continue
+            lab, n = P.label(rest)
+            size = np.bincount(lab.ravel(), minlength=n + 1)
+            for c in range(1, n + 1):
+                if size[c] * t.step ** 2 < PW.SMALLEST:
+                    continue
+                at = int(np.where(lab == c, h, np.inf).argmin())
+                j, i = divmod(at, h.shape[1])
+                more = W.Lake(id=self.names("", "lake"), seed=(t.origin[0] + (c0 + i) * t.step,
+                                                              t.origin[1] + (r0 + j) * t.step), level=st.level)
+                if float(W._lake(t, more)[0].wet.sum()) > 1.3 * size[c] + 30:
+                    continue
+                t.stamps.append(more)
+                self.place.water_areas[more.id] = float(size[c] * t.step ** 2)
+                self.place.water_areas[b.id] = max(self.place.water_areas[b.id] - float(size[c] * t.step ** 2), 0.0)
+                self.fact(more.id, "level", f"{more.level:+.2f} m", "heights", f"the same water as {b.id}, on the other side")
+        W.sync(t)
 
     def single_trees(self):
         """The map's own trees: each on the plant grid's nearest free place (at most a few metres beside)."""

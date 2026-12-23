@@ -208,10 +208,15 @@ def _ref(v):
     return None
 
 
+def _text(v) -> str:
+    """A word of the map as a project can store it (JSON may hold half of a two-part letter)."""
+    return str(v).strip()[:TAG_MOST].encode("utf-8", "ignore").decode("utf-8")
+
+
 def _tags(d) -> dict:
     if not isinstance(d, dict):
         return {}
-    return {str(k)[:TAG_MOST]: str(v).strip()[:TAG_MOST] for k, v in d.items()
+    return {_text(k): _text(v) for k, v in d.items()
             if isinstance(k, str) and isinstance(v, (str, int, float))}
 
 
@@ -618,15 +623,19 @@ def _ring_array(points) -> np.ndarray | None:
 def _things(raw: _Raw) -> tuple:
     things, missing, holes = [], 0, 0
     in_relation = set()                                # ways whose tags count through their relation
+    members_of = {m[1] for _ref, (members, _t) in raw.rels.items() for m in members}
     for ref in sorted(raw.rels):
         members, tags = raw.rels[ref]
         if tags.get("type", "multipolygon" if tags.get("building") or tags.get("natural") else "") != "multipolygon":
             continue
         kinds = [k for k in kinds_of(tags, True) if k[2]]
-        pieces, lost = [], 0
+        pieces, lost, had = [], 0, set()
         for typ, mref, role, pts in members:
             if typ not in ("way", None) or role not in ("outer", "inner", "", "outline"):
                 continue
+            if mref is not None and mref in had:
+                continue                               # named twice: it would take itself away
+            had.add(mref)
             way = raw.ways.get(mref)
             if way is None and not pts:
                 lost += 1
@@ -634,7 +643,7 @@ def _things(raw: _Raw) -> tuple:
             runs, miss = _line_of(raw, [way[0] if way else None, pts or way[1], {}])
             lost += bool(miss)
             pieces += [r[0] for r in runs]
-            if way is not None and kinds and any(k[:2] in {(a, b) for a, b, c in kinds_of(way[2], True) if c}
+            if way is not None and role != "inner" and kinds and any(k[:2] in {(a, b) for a, b, c in kinds_of(way[2], True) if c}
                                                  for k in kinds):
                 in_relation.add(mref)                  # an outline that repeats its relation's tags is drawn once
         if not kinds:
@@ -660,6 +669,8 @@ def _things(raw: _Raw) -> tuple:
             closed = _key(runs[0][0][0]) == _key(runs[0][0][-1])
         kinds = kinds_of(tags, closed)
         if not kinds:
+            missing += not closed and ref not in in_relation and ref not in members_of and any(
+                k[2] for k in kinds_of(tags, True))    # an area whose outline does not close
             continue
         if not runs:
             missing += 1

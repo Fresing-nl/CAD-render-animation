@@ -79,6 +79,8 @@ class Net:
     dropped: dict = field(default_factory=dict)   # why -> [count, metres]
     ways: dict = field(default_factory=dict)      # road id -> the map's numbers of its pieces
     ramps: set = field(default_factory=set)       # the roads that lead up to a bridge
+    loose: int = 0                                # ends that no road could take
+    crossed: list = field(default_factory=list)   # places where two roads lie over each other, not joined
 
 
 def drop(net_or_dict, why: str, p) -> None:
@@ -133,7 +135,164 @@ def way_of(th, p, keys, town: bool) -> Way:
                layer_of(tags))
 
 
-# ---------------------------------------------------------------------------------------------- crossings with no point
+# ------------------------------------------------------------------------------------------ what a map only nearly says
+
+NEAR_END = 1.0                 # m: a street that ends this near another one's line was meant to end on it
+DOUBLE = 0.8                   # m: a street this near another one along its length is the same street, drawn twice
+STUB = 3.5                     # m past half the widest street: a tail beyond a crossing that is no street of its own
+
+
+def _one_key(ways: list) -> None:
+    """Points at one place get one key, also when the map numbers them twice."""
+    root: dict = {}
+
+    def find(a):
+        while root.setdefault(a, a) != a:
+            a = root[a]
+        return a
+
+    for w in ways:
+        for k, q in zip(w.keys, w.p):
+            a, b = find(k), find(("at", round(float(q[0]), 1), round(float(q[1]), 1)))
+            if a != b:
+                root[b] = a
+    for w in ways:
+        keys = [find(k) for k in w.keys]
+        use = [0] + [n for n in range(1, len(keys)) if keys[n] != keys[n - 1]]
+        w.p, w.keys = w.p[use], [keys[n] for n in use]
+        w.pin = {find(k): z for k, z in w.pin.items()}
+
+
+def _no_doubles(ways: list, net) -> list:
+    """Stretches of a street that lie on another street go; the more important (then the longer) one stays."""
+    if len(ways) < 2:
+        return ways
+    order = sorted(range(len(ways)), key=lambda k: (-ways[k].row.rank, -P.length(ways[k].p), ways[k].id))
+    prio = np.empty(len(ways), int)
+    prio[order] = np.arange(len(ways))
+    A, B, own = [], [], []
+    for k, w in enumerate(ways):
+        a, b = P.cut_segments(w.p[:-1], w.p[1:], 4.0)
+        A.append(a)
+        B.append(b)
+        own.append(np.full(len(a), k))
+    A, B, own = np.vstack(A), np.vstack(B), np.concatenate(own)
+    pairs = P.close_pairs(np.minimum(A, B) - DOUBLE / 2, np.maximum(A, B) + DOUBLE / 2, 60.0)
+    if not len(pairs):
+        return ways
+    pairs = np.vstack([pairs, pairs[:, ::-1]])
+    a, b = pairs[:, 0], pairs[:, 1]
+    k = prio[own[b]] < prio[own[a]]
+    a, b = a[k], b[k]
+    r, v = B[a] - A[a], B[b] - A[b]
+    Lr, Lv = np.sqrt((r * r).sum(1)), np.sqrt((v * v).sum(1))
+    d = (A[a] + B[a]) / 2 - A[b]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        across = np.abs(r[:, 0] * v[:, 1] - r[:, 1] * v[:, 0]) / (Lr * Lv)
+        t = (d * v).sum(1) / (Lv * Lv)
+        off = np.abs(d[:, 0] * v[:, 1] - d[:, 1] * v[:, 0]) / Lv
+    on = np.zeros(len(A), bool)
+    on[a[(across < 0.12) & (t >= 0) & (t <= 1) & (off < DOUBLE)]] = True
+    if not on.any():
+        return ways
+    out = []
+    for k, w in enumerate(ways):
+        n = np.nonzero(own == k)[0]
+        f = on[n]
+        if not f.any():
+            out.append(w)
+            continue
+        q = np.vstack([A[n], B[n[-1:]]])
+        at = {}                                            # which of the cut points are the map's own
+        m = 0
+        for i in range(len(q)):
+            if m < len(w.p) and ((q[i] - w.p[m]) ** 2).sum() < 1e-12:
+                at[i] = w.keys[m]
+                m += 1
+        edges = np.flatnonzero(np.diff(np.r_[False, f, False].astype(int)))
+        gone = [(i, e) for i, e in zip(edges[::2], edges[1::2])
+                if P.length(q[i:e + 1]) >= 6.0 or i == 0 and e == len(f)]
+        if not gone:
+            out.append(w)
+            continue
+        start = 0
+        for i, e in gone + [(len(f), len(f))]:
+            if e > i:
+                drop(net, "drawn twice in the map", q[i:e + 1])
+            if i > start:
+                idx = [x for x in range(start, i + 1) if x in at or x in (start, i)]
+                keys = [at.get(x, ("cut", round(float(q[x, 0]), 2), round(float(q[x, 1]), 2))) for x in idx]
+                part = copy.copy(w)
+                part.p, part.keys = q[idx], keys
+                part.pin = {key: z for key, z in w.pin.items() if key in keys}
+                out.append(part)
+            start = e
+    return out
+
+
+def _insert(ways: list, extra: dict) -> None:
+    """New points on the ways: ``extra`` = {way: [(piece, share along it, key, place)]}."""
+    for wi, adds in extra.items():
+        w = ways[wi]
+        p, keys = list(w.p), list(w.keys)
+        done = set()
+        for i, _v, key, at in sorted(adds, key=lambda e: (-e[0], -e[1])):
+            if (key, i) not in done:
+                done.add((key, i))
+                p.insert(i + 1, np.asarray(at, float))
+                keys.insert(i + 1, key)
+        w.p, w.keys = np.array(p), keys
+
+
+def _snap_ends(ways: list) -> None:
+    """A street that ends a hand beside another one's line ends on it."""
+    used: dict = {}
+    for w in ways:
+        for k in w.keys:
+            used[k] = used.get(k, 0) + 1
+    ends = [(k, e) for k, w in enumerate(ways) for e in (0, -1) if used[w.keys[e]] == 1
+            and w.keys[e] not in w.pin and not (isinstance(w.keys[e], tuple) and w.keys[e][0] == "edge")]
+    if not ends:
+        return
+    E = np.array([ways[k].p[e] for k, e in ends])
+    A, B = np.vstack([w.p[:-1] for w in ways]), np.vstack([w.p[1:] for w in ways])
+    own = np.concatenate([np.full(len(w.p) - 1, k) for k, w in enumerate(ways)])
+    seg = np.concatenate([np.arange(len(w.p) - 1) for w in ways])
+    lo, hi = np.vstack([E - NEAR_END, np.minimum(A, B)]), np.vstack([E + NEAR_END, np.maximum(A, B)])
+    pairs = P.close_pairs(lo, hi, 60.0)
+    if not len(pairs):
+        return
+    pairs = np.sort(pairs, 1)
+    pairs = pairs[(pairs[:, 0] < len(E)) & (pairs[:, 1] >= len(E))]
+    best: dict = {}
+    for n, m in pairs.tolist():
+        m -= len(E)
+        if own[m] == ends[n][0]:
+            continue
+        v = B[m] - A[m]
+        t = min(max(float((E[n] - A[m]) @ v) / max(float(v @ v), 1e-12), 0.0), 1.0)
+        q = A[m] + v * t
+        d = math.sqrt(float(((E[n] - q) ** 2).sum()))
+        if d <= NEAR_END and (n not in best or d < best[n][0]):
+            best[n] = (d, m, t, q)
+    extra: dict = {}
+    for n, (_d, m, t, q) in sorted(best.items()):
+        k, e = ends[n]
+        w, o, i = ways[k], ways[own[m]], int(seg[m])
+        key = None
+        for c in (i, i + 1):
+            if ((o.p[c] - q) ** 2).sum() < 0.25:
+                key, q = o.keys[c], o.p[c]
+        if key is None:
+            key = ("on", round(float(q[0]), 2), round(float(q[1]), 2))
+            extra.setdefault(int(own[m]), []).append((i, t, key, q))
+        if key in w.keys or ((w.p[-1 if e == 0 else 0] - q) ** 2).sum() < 0.04:
+            continue
+        w.p = w.p.copy()
+        w.p[e] = q
+        w.keys[e] = key
+    _insert(ways, extra)
+
 
 def _meet(ways: list) -> None:
     """Streets on one level that cross without a common point in the map get one there."""
@@ -164,7 +323,7 @@ def _meet(ways: list) -> None:
         wa, wb = ways[W[a[n]]], ways[W[b[n]]]
         sa, sb = int(S[a[n]]), int(S[b[n]])
         ends = {wa.keys[sa], wa.keys[sa + 1]} & {wb.keys[sb], wb.keys[sb + 1]}
-        if ends or wa.layer != wb.layer:
+        if ends:
             continue
         at = A[a[n]] + t[n] * r[n]
         key = None                                         # a corner that lies on the other street: that corner
@@ -176,18 +335,9 @@ def _meet(ways: list) -> None:
                     key, at = w.keys[e], w.p[e]
         key = key or ("x", round(float(at[0]), 2), round(float(at[1]), 2))
         for w, wi, i, v in ((wa, int(W[a[n]]), sa, float(t[n])), (wb, int(W[b[n]]), sb, float(u[n]))):
-            if key not in w.keys:
+            if key not in (w.keys[i], w.keys[i + 1]):
                 extra.setdefault(wi, []).append((i, v, key, at))
-    for wi, adds in extra.items():
-        w = ways[wi]
-        p, keys = list(w.p), list(w.keys)
-        done = set()
-        for i, _v, key, at in sorted(adds, key=lambda e: (-e[0], -e[1])):
-            if key not in done:
-                done.add(key)
-                p.insert(i + 1, np.asarray(at, float))
-                keys.insert(i + 1, key)
-        w.p, w.keys = np.array(p), keys
+    _insert(ways, extra)
 
 
 # ----------------------------------------------------------------------------------------------------------- the runs
@@ -248,11 +398,13 @@ class _Run:
         self.seam = [self.seam[0], self.keys[-1]]
         return other
 
-    def halve(self, a: int, b: int) -> "_Run | None":
-        """Cut half-way between points a and b (a < b)."""
-        L = self.lengths()[a:b]
-        half, run = float(L.sum()) / 2, 0.0
-        for k, v in enumerate(L.tolist()):
+    def halve(self, a: int, b: int, stops=()) -> "_Run | None":
+        """Cut between points a and b (a < b): in the middle of the longest stretch without a meeting place."""
+        at = [a] + [i for i in range(a + 1, b) if self.keys[i] in stops] + [b]
+        L = self.lengths()
+        a, b = max(zip(at[:-1], at[1:]), key=lambda e: float(L[e[0]:e[1]].sum()))
+        half, run = float(L[a:b].sum()) / 2, 0.0
+        for k, v in enumerate(L[a:b].tolist()):
             if run + v >= half and v > 1e-6:
                 u = (half - run) / v
                 i = a + k
@@ -273,9 +425,10 @@ def _out(e: _Edge, end: int, far: float = 12.0):
     """The way an arm leaves its meeting place (unit), read some metres on."""
     p = e.p if end == 0 else e.p[::-1]
     run = 0.0
+    q = p[-1]
     for a, b in zip(p[:-1], p[1:]):
         L = math.sqrt(float(((b - a) ** 2).sum()))
-        if run + L >= far or b is p[-1]:
+        if run + L >= far:
             q = a + (b - a) * min((far - run) / L, 1.0) if L > 0 else b
             break
         run += L
@@ -284,8 +437,31 @@ def _out(e: _Edge, end: int, far: float = 12.0):
     return d / n if n > 1e-9 else np.array([1.0, 0.0])
 
 
-def runs(ways: list) -> tuple:
-    """(runs, meeting places {key: (the run through it or None, [(edge way, direction)])}) from the ways."""
+def _no_stubs(edges: list, net) -> list:
+    """The few metres some streets are drawn past their last crossing go: the others could not join them there."""
+    while True:
+        at = _arms(edges)
+        gone = set()
+        for k, e in enumerate(edges):
+            for end, other in ((0, -1), (-1, 0)):
+                arms = at[e.keys[other]]
+                if len(at[e.keys[end]]) == 1 and len(arms) > 2 and e.keys[end] not in e.way.pin and not any(
+                        i in gone for i, _e in arms) and P.length(e.p) < STUB + max(
+                        edges[i].way.width for i, _e in arms if i != k) / 2:
+                    gone.add(k)
+        if not gone:
+            return edges
+        for k in gone:
+            drop(net, "shorter than the street it joins is wide", edges[k].p)
+        edges = [e for k, e in enumerate(edges) if k not in gone]
+
+
+def runs(ways: list, net) -> tuple:
+    """(runs, meeting places {key: [(way, direction)]}) from the ways."""
+    _one_key(ways)
+    ways = [w for w in ways if len(w.p) > 1]
+    ways = _no_doubles(ways, net)
+    _snap_ends(ways)
     _meet(ways)
     used: dict = {}
     for w in ways:
@@ -297,6 +473,7 @@ def runs(ways: list) -> tuple:
         for a, b in zip(cut[:-1], cut[1:]):
             if P.length(w.p[a:b + 1]) > 0.05:
                 edges.append(_Edge(w, w.p[a:b + 1], w.keys[a:b + 1]))
+    edges = _no_stubs(edges, net)
     at = _arms(edges)
     link: dict = {}
     for key, arms in at.items():
@@ -348,19 +525,40 @@ def _untangled(out: list, meets: dict) -> list:
     while todo:                                            # closed streets first: two halves, away from their arms
         r = todo.pop(0)
         if r.keys[0] == r.keys[-1] and len(r.keys) > 2:
-            L = r.lengths()
-            i = int(L.argmax())                            # it starts in the middle of its longest piece …
-            mid = (r.p[i] + r.p[i + 1]) / 2
+            L, n = r.lengths(), len(r.p) - 1
+            stops = [i for i in range(n) if r.keys[i] in meets]
+            run = np.concatenate([[0.0], np.cumsum(L)])
+            third = None
+            if len(stops) > 1:                             # it starts in the middle of its longest stretch between arms …
+                a, b = max(zip(stops, stops[1:] + [stops[0] + n]),
+                           key=lambda e: (run[e[1] % n] - run[e[0]] + (run[-1] if e[1] >= n else 0.0), -e[0]))
+                half = (run[a] + run[b % n] + (run[-1] if b >= n else 0.0)) / 2
+                span = 2.0 * (half - run[a])
+                if len(stops) > 2 and span > 0.4 * run[-1] and run[-1] < 60.0:
+                    third = 0.4 * span                     # a small roundabout: both cuts there, away from its arms
+                    half += third / 2
+            else:                                          # … or opposite its only one
+                half = (run[stops[0]] if stops else 0.0) + run[-1] / 2
+            half %= run[-1]
+            i = min(int(np.searchsorted(run, half, side="right")) - 1, n - 1)
+            mid = r.p[i] + (r.p[i + 1] - r.p[i]) * ((half - run[i]) / max(L[i], 1e-9))
             key = ("seam", round(float(mid[0]), 3), round(float(mid[1]), 3))
             r.p = [mid] + r.p[i + 1:] + r.p[1:i + 1] + [mid]
             r.keys = [key] + r.keys[i + 1:] + r.keys[1:i + 1] + [key]
             r.of = r.of[i:] + r.of[:i + 1]
             r.seam = [key, key]
-            L = r.lengths()                                # … and is cut in the longest one about opposite
-            m = (np.cumsum(L) - L / 2) / L.sum()
-            far = np.where((m > 0.3) & (m < 0.7), L, 0.0)
-            i = int(far.argmax())
-            other = r.halve(i, i + 1) if far[i] > 0 else r.halve(0, len(r.p) - 1)
+            if third is not None:
+                m = np.cumsum(r.lengths())
+                i = min(int(np.searchsorted(m, m[-1] - third)), len(m) - 1)
+                q, v = r.p[i], r.p[i + 1] - r.p[i]
+                u = (m[-1] - third - (m[i - 1] if i else 0.0)) / max(m[i] - (m[i - 1] if i else 0.0), 1e-9)
+                out += [r, r.cut(i, q + v * min(max(u, 0.01), 0.99))]
+                continue
+            m = np.cumsum(r.lengths())                     # … and is cut again in the middle half of its length
+            m = m / m[-1]
+            a = int(np.searchsorted(m, 0.2))
+            b = int(np.searchsorted(m, 0.8)) + 1
+            other = r.halve(a, max(min(b, len(r.p) - 1), a + 1), meets)
             if other is not None:
                 out += [r, other]
                 continue
@@ -387,7 +585,7 @@ def _untangled(out: list, meets: dict) -> list:
             k = r.join[e]
             if k is not None and where.get(k) is r:
                 i = r.keys.index(k, 1) if e == 1 else len(r.keys) - 1 - r.keys[::-1].index(k, 1)
-                other = r.halve(i, len(r.p) - 1) if e == 1 else r.halve(0, i)
+                other = r.halve(i, len(r.p) - 1, meets) if e == 1 else r.halve(0, i, meets)
                 if other is not None:
                     note(r)
                     note(other)
@@ -403,7 +601,7 @@ def _untangled(out: list, meets: dict) -> list:
             break
         r, e, inner = ring                                 # r's end e joins on; the ring comes back at r's point inner
         i = r.keys.index(inner)
-        other = r.halve(i, len(r.p) - 1) if e == 1 else r.halve(0, i)
+        other = r.halve(i, len(r.p) - 1, meets) if e == 1 else r.halve(0, i, meets)
         if other is None:
             r.join[e] = None
             continue
@@ -486,7 +684,7 @@ def lay(t: T.Terrain, base: np.ndarray, ways: list, facts, name_of) -> Net:
     """The ways as roads on the ground ``base`` (their stamps in ``Net.roads``, in the order they go on the terrain; not
     yet put on it). ``facts`` / ``name_of``: see ``core/real_place.py``."""
     net = Net()
-    chains, meets = runs(ways)
+    chains, meets = runs(ways, net)
     where = {}
     for r in chains:
         for k in r.keys[1:-1]:
@@ -516,6 +714,7 @@ def lay(t: T.Terrain, base: np.ndarray, ways: list, facts, name_of) -> Net:
                 net.roads.append(road)
                 boxes.append((road.bounds(), road))
     net.roads.sort(key=lambda r: (r.order, r.id not in net.ramps))      # a ramp first: the road under it stays open
+    net.crossed = _crossed(net.roads)
     for key in meets:
         through = where.get(key)
         road = done.get(id(through)) if through is not None else None
@@ -537,19 +736,37 @@ def lay(t: T.Terrain, base: np.ndarray, ways: list, facts, name_of) -> Net:
     return net
 
 
-def _lay_one(r: _Run, lite, boxes, done, where, pins_at, facts, name_of, net: Net, step: float):
+def _crossed(roads: list) -> list:
+    """Places where two roads' middle lines still cross: too near another crossing, or at too sharp an angle, to be joined."""
+    if len(roads) < 2:
+        return []
+    boxes = np.array([r.bounds() for r in roads])
+    lines = [xy[P.simplify(xy, 0.03)] for xy in (r.line().xy for r in roads)]
+    out = []
+    for i, j in P.close_pairs(boxes[:, :2], boxes[:, 2:], 200.0).tolist():
+        a, b = lines[i], lines[j]
+        if ((a[[0, 0, -1, -1]] - b[[0, -1, 0, -1]]) ** 2).sum(1).min() < 0.01:
+            continue                                       # they carry on in each other
+        ii, _j, t, _u = P.crossings(a[:-1], a[1:], b[:-1], b[1:])
+        out += [tuple((a[k] + v * (a[k + 1] - a[k])).round(1).tolist()) for k, v in zip(ii.tolist(), t.tolist())]
+    return out
+
+
+def _lay_one(r: _Run, lite, boxes, done, where, pins_at, facts, name_of, net: Net, step: float, onto=None):
+    """One run as a road (None: it could not be laid). ``onto`` = {end: the road to join there} when the one it meets could
+    not take it."""
+    onto = onto or {}
     way = r.main()
     kind, s = _settings(way, step)
     p, keys = r.points, list(r.keys)
     probe = R.new(kind, [(0.0, 0.0), (1.0, 0.0)], **s)
-    joins = ["", ""]
+    joins, mains, near = ["", ""], {}, {}
     lo, hi = 0, len(p)
     for e in (0, 1):
-        if r.join[e] is None:
-            continue
-        main = done.get(id(where[r.join[e]]))
+        main = onto[e] if e in onto else done.get(id(where[r.join[e]])) if r.join[e] is not None else None
         if main is None:
             continue
+        mains[e] = main
         # its points inside the main road go: the end is set on that road's edge by the road tool
         q = p if e == 0 else p[::-1]
         A, B = P.cut_segments(q[:-1], q[1:], 2.0)          # (looked at every 2 m: it may end on the same road again)
@@ -567,13 +784,22 @@ def _lay_one(r: _Run, lite, boxes, done, where, pins_at, facts, name_of, net: Ne
             lo = k
         else:
             hi = len(p) - k
+        # its next point may lie past a bend of that road, on the other side of it: a point just outside says the side
+        _s, o2, _a, _n = main.locate(q[k:k + 1, 0], q[k:k + 1, 1], far=1e9)
+        if k < len(q) and float(o2[0]) * float(o[out[0]]) < 0:
+            near[e] = m[out[0]]
     idx = sorted({*([0] if joins[0] else []), *range(lo, hi), *([len(p) - 1] if joins[1] else [])})
     q, k2 = p[idx], [keys[i] for i in idx]
+    if 0 in near:
+        q, k2 = np.insert(q, 1, near[0], 0), k2[:1] + [("beside", 0)] + k2[1:]
+    if 1 in near:
+        q, k2 = np.insert(q, len(q) - 1, near[1], 0), k2[:-1] + [("beside", 1)] + k2[-1:]
+    own = q
     pin_keys = {k: z for w in r.of for k, z in w.pin.items()}
-    keep = [i for i, k in enumerate(k2) if k in pin_keys]
+    keep = [i for i, k in enumerate(k2) if k in pin_keys or k in (("beside", 0), ("beside", 1))]
     sel = P.simplify(q, 0.5 if way.row.rank > 3 else 0.8, keep=keep)
     q = P.round_corners(q[sel], way.row.radius, 1.5, probe.outer + 0.75)
-    room = sum(done[id(where[r.join[e]])].half for e in (0, 1) if joins[e])
+    room = sum(m.half for m in mains.values())
     if P.length(q) - room < SHORTEST:
         drop(net, "shorter than the street it joins is wide" if room else "too short to draw", p)
         return None
@@ -583,14 +809,11 @@ def _lay_one(r: _Run, lite, boxes, done, where, pins_at, facts, name_of, net: Ne
         if z is None:
             z = pins_at.get(k)
         if z is not None:
-            d = ((q - p[idx][i]) ** 2).sum(1)
+            d = ((q - own[i]) ** 2).sum(1)
             j = int(d.argmin())
             if d[j] < 9.0:
                 pins[j] = float(z)
-    rid = name_of(way.name, "road")
-    if pin_keys:
-        net.ramps.add(rid)
-    st = R._settings(R.new(kind, q.tolist(), id=rid, joins=tuple(joins), pins=tuple(sorted(pins.items())), **s))
+    st = R._settings(R.new(kind, q.tolist(), id="new road", joins=tuple(joins), pins=tuple(sorted(pins.items())), **s))
     try:
         T._checked(R.Road(**st))
         b = R.Road(**st).bounds()
@@ -598,6 +821,15 @@ def _lay_one(r: _Run, lite, boxes, done, where, pins_at, facts, name_of, net: Ne
         lite.stamps = [o for bb, o in boxes if not (bb[2] < b[0] - g or bb[0] > b[2] + g or bb[3] < b[1] - g
                                                     or bb[1] > b[3] + g)]
         st = R._with_joins(lite, st, False)
+        for e in (0, 1):
+            if joins[e] and not st["joins"][e]:            # refused: too near that road's own end – another one there?
+                other = _other_main(p[0 if e == 0 else -1], mains[e], onto.get(("not", e), ()), boxes, probe.outer)
+                no = (*onto.get(("not", e), ()), mains[e].id)
+                if other is None:
+                    net.loose += 1
+                return _lay_one(r, lite, boxes, done, where, pins_at, facts, name_of, net, step,
+                                {**onto, e: other, ("not", e): no})
+        st["id"] = rid = name_of(way.name, "road")
         trial = R.Road(**st)
         T._checked(trial)
         st = {**st, **R.fit(lite, trial)}
@@ -611,6 +843,8 @@ def _lay_one(r: _Run, lite, boxes, done, where, pins_at, facts, name_of, net: Ne
         k = r.seam[e]
         if k is not None and k not in pins_at:
             pins_at[k] = float(road.z_centre(np.array([0.0 if e == 0 else L]))[0])
+    if pin_keys:
+        net.ramps.add(rid)
     net.ways[rid] = list(dict.fromkeys(w.id for w in r.of))
     src = "map" if way.width_from == "map" else way.width_from
     facts(rid, "width", f"{way.width:g} m", src, way.width_why, way.id)
@@ -618,3 +852,16 @@ def _lay_one(r: _Run, lite, boxes, done, where, pins_at, facts, name_of, net: Ne
         facts(rid, "one width", f"{way.width:g} m", "guess", f"its pieces in the map are {min(w.width for w in r.of):g} to "
               f"{max(w.width for w in r.of):g} m wide", way.id)
     return road
+
+
+def _other_main(at, main, no, boxes, outer: float):
+    """Another road laid already whose carriageway holds this place, away from its ends; the nearest middle line first."""
+    best = None
+    for b, o in boxes:
+        if o.id == main.id or o.id in no or not (b[0] <= at[0] <= b[2] and b[1] <= at[1] <= b[3]):
+            continue
+        s, d, past, _n = o.locate(np.array([at[0]]), np.array([at[1]]), far=1e9)
+        s, d = float(s[0]), abs(float(d[0]))
+        if d <= o.half + outer and past[0] <= 0 and outer <= s <= o.line().length - outer and (best is None or d < best[0]):
+            best = (d, o)
+    return None if best is None else best[1]

@@ -346,6 +346,10 @@ class BuildingStamp(T.Stamp):
     keep_near = True
 
     @property
+    def tight(self) -> bool:
+        return not self.yards              # (a yard beside it is kept under its slab as far as the yard goes)
+
+    @property
     def order(self) -> int:
         """After roads and yards, before the machine's pad (90) – the building the machine stands in after it."""
         return ORDER_OVER_PAD if self.over_pad else ORDER_BUILDING

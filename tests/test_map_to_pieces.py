@@ -9,6 +9,7 @@ import copy
 import gzip
 import json
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -22,6 +23,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import make_test_places as made  # noqa: E402
 import map_faults  # noqa: E402
 import steady  # noqa: E402
+import test_nasty_maps as nasty  # noqa: E402
 from fresing_render.core import mapdata as M  # noqa: E402
 from fresing_render.core import real_place as RP  # noqa: E402
 from fresing_render.core import real_shapes as P  # noqa: E402
@@ -457,8 +459,9 @@ def test_land_cover_and_a_surface_model():
 
 # --------------------------------------------------------------- what the terrain, roads, water and plants gained
 
-def test_a_terrain_with_many_stamps_opens_to_the_same_ground():
-    pl = place("village")
+@pytest.mark.parametrize("name", ["coast", "farmland"])
+def test_a_terrain_with_many_stamps_opens_to_the_same_ground(name):
+    pl = place(name)
     t = pl.terrain
     one = copy.copy(t)
     one.h, one.shares = t.base.copy(), t.paint.copy()
@@ -514,4 +517,75 @@ def test_a_square_kilometre_of_town_in_ten_seconds():
     pl = RP.make(M.read(raw), LAT, LON, 1000)
     took = steady.since(mark)
     assert pl.counts["buildings"] > 1000 and pl.counts["roads"] > 60
-    assert took < 10.0, f"{took:.1f} s (7.5 s on the web machine, 23 Dec 2026)"
+    assert took < 10.0, f"{took:.1f} s (about 8 s on the web machine, 23 Dec 2026)"
+
+
+@pytest.mark.parametrize("name", ["village", "port", "industrial", "river", "coast", "farmland"])
+def test_the_independent_testers_checks_hold_for_the_six_places(name):
+    pl = place(name)
+    assert (nasty.crosses_itself(pl), nasty.on_top(pl), nasty.loose_ends(pl)) == ([], [], [])
+    assert (nasty.outside(pl), nasty.wrong_facts(pl), nasty.deck_steps(pl)) == ([], [], [])
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_a_dense_uneven_street_net_is_joined_or_said(seed):
+    """Streets every 42-75 m, crossings pushed about, streets that stop anywhere; in half of them no shared nodes."""
+    r = random.Random(1000 + seed)
+    gap = r.choice([42, 55, 75])
+    n, off = int(340 // gap) + 1, 0.18 * gap
+    at = {(i, j): (-170 + i * gap + r.uniform(-off, off), -170 + j * gap + r.uniform(-off, off))
+          for i in range(n) for j in range(n)}
+    nets = []
+    for i in range(n):
+        for line in ([(i, j) for j in range(n)], [(j, i) for j in range(n)]):
+            cur = [line[0]]
+            for q in line[1:]:
+                if r.random() < 0.2:
+                    nets += [cur] * (len(cur) > 1)
+                    cur = [q]
+                else:
+                    cur.append(q)
+            nets += [cur] * (len(cur) > 1)
+    push = 0.0 if seed % 2 else 0.2
+
+    def draw(m):
+        for k, c in enumerate(nets):
+            pts = [(at[q][0] + r.uniform(-push, push), at[q][1] + r.uniform(-push, push)) for q in c]
+            m.street(pts, r.choice(["primary", "tertiary", "residential", "service"]), name=f"N{k}")
+
+    pl = nasty.make(draw)
+    assert pl.counts["roads"] >= len(nets) // 2
+    if "without being joined" not in nasty.said(pl):
+        assert map_faults.faults(pl, store=False) == [] and nasty.loose_ends(pl) == []
+    assert nasty.crosses_itself(pl) == []
+
+
+def test_many_arms_at_one_place_and_an_outline_of_thousands_of_corners_stay_quick():
+    """95 s and 1.3 GB before (the independent tester); counted: the pairs of sides looked at."""
+    looked = []
+    real = P.crossings
+
+    def count(a, b, c, d):
+        looked.append(len(a) * len(c))
+        return real(a, b, c, d)
+
+    r = random.Random(1)
+    turn = [2 * math.pi * k / 6000 for k in range(6000)]
+    P.crossings = count
+    try:
+        pl = nasty.make(lambda m: m.area([((60 + r.uniform(-0.5, 0.5)) * math.cos(a), (60 + r.uniform(-0.5, 0.5))
+                                           * math.sin(a)) for a in turn], building="yes", name="Big"))
+        assert pl.counts["buildings"] == 1 and max(looked) < 400_000
+        looked.clear()
+        pl = nasty.make(lambda m: [m.street([(0, 0), (150 * math.cos(a), 150 * math.sin(a))], "residential", name=f"A{k}")
+                                   for k, a in enumerate(turn[::100])])
+        assert pl.counts["roads"] >= 50 and sum(looked) < 60_000_000, sum(looked)
+    finally:
+        P.crossings = real
+
+
+def test_a_coast_drawn_the_wrong_way_round_is_turned_by_the_heights():
+    def draw(m):
+        m.way([(200, -40), (-200, -40)], natural="coastline")      # the sea on its right: the north
+    pl = nasty.make(draw, lambda X, Y: np.where(Y > -40, 12.0, -3.0) + 0.0 * X)
+    assert "wrong way round" in nasty.said(pl) and nasty.wet(pl, 0, -150) and not nasty.wet(pl, 0, 100)
