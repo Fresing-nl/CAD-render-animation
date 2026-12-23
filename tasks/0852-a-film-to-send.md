@@ -302,7 +302,7 @@ Report 0830a, rows 7 and 8; repeat them first on the test mill.
 
 # 0852l – The clearance check sees the ship
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start once 0813 is merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
 **Area:** `blender/lifting_zones.py`, the plan and side views of the sheet, `core/lifting_drawing.py`, tests, guide
 
 Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
