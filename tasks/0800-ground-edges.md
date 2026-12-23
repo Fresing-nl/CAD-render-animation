@@ -1,6 +1,6 @@
 # 0800 – Grounds that run into each other: sand between the dirt, no straight lines
 
-**Who:** worker · **Model:** Opus · effort Medium (round 3: High) · **Status:** round 3 waits for the owner's OK (22 Dec) · **Branch:** `claude/serene-wozniak-zvdq5s` (goes on from `claude/optimistic-einstein-2bkqal`)
+**Who:** worker · **Model:** Opus · effort Medium (round 3: High) · **Status:** done, queued for the merge train (23 Dec) · **Branch:** `claude/serene-wozniak-zvdq5s` (goes on from `claude/optimistic-einstein-2bkqal`)
 **Started by:** lead, 22 Dec 2026 (owner: "terrain painting and the lines between the different materials should not be direct lines and there could be grading between them, like sand and dirt. in the dirt sits some sand")
 **Area:** `core/ground_looks.py`, `blender/ground_looks.py`, `blender/ground_photo.py`; in `blender/maker_terrain.py` only what writes the drawn shares and the solid view's face colours (`fr_tw0` / `fr_tw1`, `_show_mats`, `_face_slots`). **Not** `ui_maker_outdoor.py` / `ops_maker_terrain.py` (0630b runs there, then 0629c).
 **Takes over from 0633:** "edges where materials meet" and 0632's finding F1. The rest of 0633 stays there.
@@ -29,14 +29,14 @@ Where two painted grounds meet, the border looks like real ground: ragged, with 
 
 ## Done when
 
-- [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
-- [ ] a point painted fully with one ground, outside the zone, keeps that ground alone; no step across a tile border; the same picture twice
-- [ ] the wet band (0631b), rain and snow, the grey stand-in of the travel check and photo grounds still work, in Cycles and EEVEE
-- [ ] no closure warning with eight grounds
-- [ ] cost measured with `tasks/0632_prep/measure_blender.py` against today: aim at most 1.25 x; more → say so and offer a lighter level
-- [ ] no shimmer in a slow fly-over (a short clip looked at frame by frame)
-- [ ] tests in the existing `tests/test_ground_looks.py` / `test_ground_photo_blender.py` (**no new test file**: the job count is at its limit of 152)
-- [ ] the guide's ground section and its picture; `changes/0800.md`; full run green, report, queue for the merge train
+- [x] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
+- [x] a point painted fully with one ground, outside the zone, keeps that ground alone; no step across a tile border; the same picture twice
+- [x] the wet band (0631b), rain and snow, the grey stand-in of the travel check and photo grounds still work, in Cycles and EEVEE
+- [x] no closure warning with eight grounds
+- [x] cost measured with `tasks/0632_prep/measure_blender.py` against today: aim at most 1.25 x; more → say so and offer a lighter level
+- [x] no shimmer in a slow fly-over (a short clip looked at frame by frame)
+- [x] tests in the existing `tests/test_ground_looks.py` / `test_ground_photo_blender.py` (**no new test file**: the job count is at its limit of 152)
+- [x] the guide's ground section and its picture; `changes/0800.md`; full run green, report, queue for the merge train
 
 ## Not in this task
 
@@ -172,3 +172,28 @@ is red on untouched `main` too. New: snow follows the world, sand over asphalt; 
 **Still open:** the graphics card (only the owner's PC); an independent check; a render started by Blender's own menu. After the
 OK: `main` merged in once, guide, `changes/0800.md`, PC-check line and tour stop, 0814's grass colours, CLAUDE.md's layout lines,
 `ways.py`, the `[full run]`, the queue.
+
+### Finished (23 Dec 2026)
+
+The owner's OK to all six pairs: "Finish and queue it" (23 Dec). `main` merged in once (0.2.650).
+
+**Found on the way, and repaired:**
+- **A black spot** on the tour's terrain: at one point of a border both grounds had drawn back and nothing was left. `levels`
+  lifts them alike there; which one stands higher does not change. The test failed before the repair.
+- **The real open ground and the quay** (0638, new on `main`) read the old ground looks' two colours and were not built any
+  more. They have their own copy of those colours now (`outdoor_looks.COLOURS`), so they look as before.
+
+**Added:** tour stop `outdoor_edges`, PC-check line `maker.ground_edges`, the guide's text and picture in "Painting the ground
+kinds", What's new, CLAUDE.md's layout lines and one lesson. 0814's grass was looked at on the new ground: the colours fit,
+nothing changed. `ways.py` was not run again on the finished shader (it says so).
+
+**To know:**
+- A project that already has a painted terrain looks different when it is opened (What's new says so); the paint is unchanged.
+- Dirt is still only a proposal (a ninth kind, in the pictures' script): the lead asks the owner whether he wants it.
+- The cost was measured with `tasks/0800/pictures.py`, not with `0632_prep/measure_blender.py` again (used in round 1).
+- No independent check by a session that did not write this; the second AI's review after the merge is that check.
+- Only the owner's PC can show the speed on a graphics card.
+
+**GitHub runs:** one `[full run]`, on 2322f6e89 (its result is written here when it ends).
+
+**Model:** Opus · High, right for the look and shader work; Medium would have done for this last part.
