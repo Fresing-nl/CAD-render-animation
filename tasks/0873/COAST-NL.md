@@ -70,8 +70,8 @@ place = N.make(map_data, p, land, bed, "mean")        # -> real_place.Place; pla
 
 | | join | whole place |
 | --- | --- | --- |
-| 1 x 1 km, a point every 1 m | 0.9 to 1.7 s | about 2.5 s |
-| 1 x 1 km, a point every 0.5 m | about 4.5 s | about 9 s |
+| 1 x 1 km, a point every 1 m | 0.7 to 1.7 s | about 2 s |
+| 1 x 1 km, a point every 0.5 m | about 4 s | about 9.5 s |
 
 The Dutch grid against the published control points: 2 to 17 cm out (the official correction grid is left out: it would
 be megabytes for 10 cm on average, 21 cm at most along the coast); there and back under 1 mm.
