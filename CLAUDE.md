@@ -863,7 +863,7 @@ fresing_render/            the Blender extension (Python package)
                            out once per terrain point (``fr_tz0/1``, ``fr_tt``, ``fr_tv``: derived; the paint is never changed).
                            The shader takes ONE ground per sample by a toss; no Principled BSDF in it (Cycles counts the parts of
                            all eight: 64 is the limit). ground_pieces.py (+ core/) = tufts, short grass, stones, clods and true
-                           relief near the camera as Geometry Nodes, made at a render's start (``ready``), taken out before a
+                           relief near the camera as Geometry Nodes, made just before the app's renders (``ready``), taken out before a
                            save and an undo (``plain``). ground_view.py = the solid view's border. The pictures in data/ground/
                            (< 15 MB) come from tools/make_ground_tiles.py – numbers, no photos; they are never packed into a
                            project, only into a copy that leaves the PC (``ground_looks.taken_along``)
@@ -2709,6 +2709,10 @@ the release → Delete); the next run on `main` publishes it again.
   rounds on one site; the tour's terrain showed a black spot at once. Two grounds' borders, each pushed by its own noise,
   can both draw back at one point and leave nothing there: `core/ground_looks.levels` lifts them alike. And a Principled
   BSDF inside eight mixed shaders came past Cycles' 64 closures although only one of them is used at a time.
+- **Never make objects or node trees in a `render_init` handler** (task 0800): Blender 5.2.3 has not taken them in yet when
+  its render reads the scene, and stops (segfault; only in a render started by Blender itself on the main thread, so in a
+  background run: `tests/test_compat_projects.py`). Make them before the render is started, as `section.sync_for_render`'s
+  callers do.
 - **GitHub's `schedule` is no clock** (task 0584e): the merge train's `cron: "4,19,34,49 * * * *"` (every 15 min) ran 26
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events

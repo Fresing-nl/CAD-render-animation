@@ -12,7 +12,6 @@ them, and the view shows the plain ground."""
 from __future__ import annotations
 
 import json
-import threading
 
 import bpy
 import numpy as np
@@ -464,18 +463,12 @@ def _weather(scene, kinds: list) -> None:
 
 
 def sync_for_render(scene) -> None:
-    """``ready`` that never stops a render. The app's render buttons and the queue call it (as ``section``'s)."""
+    """``ready`` that never stops a render. Whoever starts a render of a scene calls it first (as ``section``'s): the app's
+    render buttons, the queue, the instructions."""
     try:
         ready(scene)
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render: the ground's small pieces are left out of this render:", exc)
-
-
-@bpy.app.handlers.persistent
-def _on_render_init(scene, *_args):
-    """A render Blender started itself: only on the main thread (``section._on_render_init``)."""
-    if threading.current_thread() is threading.main_thread():
-        sync_for_render(scene)
 
 
 @bpy.app.handlers.persistent
@@ -489,7 +482,9 @@ def plain(*_args) -> None:
             _bare(ng)
 
 
-_HANDLERS = (("render_init", _on_render_init), ("save_pre", plain), ("undo_pre", plain), ("redo_pre", plain))
+# Never in ``render_init``: objects made inside a render's own start are not known to it yet and stopped Blender 5.2.3
+# (segfault). A render Blender starts itself shows the plain ground, as it did in the window all along (another thread).
+_HANDLERS = (("save_pre", plain), ("undo_pre", plain), ("redo_pre", plain))
 
 
 def register() -> None:

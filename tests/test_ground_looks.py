@@ -403,6 +403,13 @@ def test_pieces_are_made_for_a_render_and_gone_before_a_save_or_an_undo(bpy_mod,
     assert len(ng.nodes) == 1 and GP.ready(sc) and len(ng.nodes) > 100
     for name in ("save_pre", "undo_pre", "redo_pre"):
         assert (name, GP.plain) in GP._HANDLERS
+    # a render Blender starts itself makes nothing (made inside its start they stopped Blender)
+    GP.plain()
+    r = sc.render
+    r.engine, r.resolution_x, r.resolution_y, r.resolution_percentage = "CYCLES", 32, 18, 100
+    sc.cycles.device, sc.cycles.samples, r.filepath = "CPU", 1, str(tmp_path / "plain.png")
+    bpy_mod.ops.render.render(write_still=True)
+    assert len(ng.nodes) == 1
 
 
 def test_only_a_copy_that_leaves_the_pc_holds_the_apps_pictures(bpy_mod):

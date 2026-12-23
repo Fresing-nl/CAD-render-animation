@@ -89,8 +89,8 @@ after each stroke; E alone brought the cost down).
 - The ground's look is made again: per ground a colour picture with the order in which its spots give way, a relief picture and
   a small far one (`tools/make_ground_tiles.py`, `fresing_render/data/ground/`); far ground takes only the small one, by itself.
 - New `core/ground_pieces.py` / `blender/ground_pieces.py`: tufts, stones, clods and true relief within some metres of the camera,
-  **in renders only**. Their nodes are made when a render starts (the app's render buttons, the queue, instructions, or a render
-  Blender starts in the background) and taken out before a save or an undo.
+  **in renders only**. Their nodes are made just before a render of the app (its render buttons, the queue,
+  instructions; never inside a render Blender starts itself) and taken out before a save or an undo.
 - The app's pictures are not in a project any more; a copy that leaves the PC takes them along (`travel_check.py`).
 - Stored paint is unchanged. Dirt is still only proposed: it is in the pictures' script and the tile maker, not in the list.
 
@@ -101,7 +101,9 @@ project + 0.5 MB; a stroke + 0.01 – 0.03 s, the first stroke of a new ground 0
 unchanged, two were rewritten for the new formula. `tests/terrain_undo_child.py` now also renders, undoes and redoes in a real
 Blender (11 checks more). `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` **still fails, and it fails the
 same way on untouched `main`** (4d232ac and cd34271, `undo_core`): not from this task, needs a fix of its own.
-**GitHub runs:** none (`[skip ci]`; no `[full run]` before the OK).
+**GitHub runs:** two full runs. The first (2322f6e89, run 51306191355) was red for the crash above, and for the real-app
+piece `tourui`, which ran out of its 10 minutes on an AMD EPYC 7763 (561 s of it the hub's build; 404 – 751 s and one more
+time-out in other branches' runs that morning; this task's set takes about 1 s longer than before). The second holds the repair.
 
 **Not done or not looked at yet:** the other four pairs, wet / rain / snow, the solid view, EEVEE, the fly-over; a render started
 by Blender's own menu in the app window (that render runs beside the window, so it only has pieces if they were made before);
@@ -183,6 +185,10 @@ The owner's OK to all six pairs: "Finish and queue it" (23 Dec). `main` merged i
 - **The real open ground and the quay** (0638, new on `main`) read the old ground looks' two colours and were not built any
   more. They have their own copy of those colours now (`outdoor_looks.COLOURS`), so they look as before.
 
+- **A crash in background renders**, found by the first full run (`tests/test_compat_projects.py` hung on GitHub and crashed
+  here): the pieces were also made in Blender's `render_init` handler, and objects made there are not known to that render
+  yet. The handler is gone; whoever starts a render makes the pieces first. In the window it had never done anything.
+
 **Added:** tour stop `outdoor_edges`, PC-check line `maker.ground_edges`, the guide's text and picture in "Painting the ground
 kinds", What's new, CLAUDE.md's layout lines and one lesson. 0814's grass was looked at on the new ground: the colours fit,
 nothing changed. `ways.py` was not run again on the finished shader (it says so).
@@ -192,6 +198,8 @@ nothing changed. `ways.py` was not run again on the finished shader (it says so)
 - Dirt is still only a proposal (a ninth kind, in the pictures' script): the lead asks the owner whether he wants it.
 - The cost was measured with `tasks/0800/pictures.py`, not with `0632_prep/measure_blender.py` again (used in round 1).
 - No independent check by a session that did not write this; the second AI's review after the merge is that check.
+- The time estimate measures without the pieces when none were made yet (starting the queue may not change the project), so it
+  can say a few percent too little with the camera close to painted ground.
 - Only the owner's PC can show the speed on a graphics card.
 
 **GitHub runs:** one `[full run]`, on 2322f6e89 (its result is written here when it ends).
