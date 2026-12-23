@@ -175,7 +175,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833e – Ropes that can carry what the hook's plate says
 
-**Who:** worker · **Model:** Opus · effort High (reeving geometry, 12 crane files) · **Status:** open – waits: 0807b, c and d merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (reeving geometry, 12 crane files) · **Status:** running (23 Dec) · **Branch:** claude/fervent-euler-91j62s
 **Finding:** 14 · row I. **The owner's choice, 22 Dec 2026: more ropes, not a lower number.**
 **Area:** `lifting_model/classes.py`, `equipment.py`, `hooks.py`, `common.py` (heads), `blender/lifting_rope.py`, `core/lifting_reeve.py`, `data/lifting/` made again, tests
 **Not:** charts, capacities, joints · the gear library's own blocks (0825c) · the overhead crane

@@ -9,11 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0837b · claude/happy-knuth-4pvngw · c4879aba90109059e613586b208cbc561eb43884 · run 51428787586 · queued 23 Dec 21:44
+
+## On the train
+
+train 0.2.657 · train/0.2.657 · 2ebf46839c0ae3137bff75c645ec8331079d36fa · tasks 0840b, 0643 · started 23 Dec 21:46
+task 0840b · claude/upbeat-pasteur-v49yjb · 723279009c52252638df3f77bde9a601fe0a418c · run 51430763749 · queued 23 Dec 21:42
+task 0643 · claude/sharp-franklin-tdvl1f · 318fdf7d6947f1f7b53360aa554c4915db8d3fc8 · run 51428415837 · queued 23 Dec 21:45
 
 ## Left the train
 
-- 23 Dec 02:30 task 0852c sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
-- 23 Dec 02:30 task 0847a sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 23 Dec 02:30 task 0852e waits for the next train: a conflict with task(s) 0737, 0852b, 0851a in tests/data/steps_0585g/dump.json.gz, which are not on main yet
 - 23 Dec 02:47 train 0.2.647 landed on main: tasks 0737, 0852b, 0851a (c987191)
 - 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
@@ -42,3 +47,5 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 23 Dec 14:44 task 0840b sent back: a conflict with main in fresing_render/blender/vessel_motion.py – merge main into your branch, push, queue again
 - 23 Dec 15:14 task 0643 sent back: train 0.2.656 (tasks 0643) red in run 51347456523 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question) – fix, push, wait for green, queue again
 - 23 Dec 18:07 train 0.2.656 landed on main: tasks 0848 (6779535)
+- 23 Dec 21:45 train no version landed on main: tasks 0820a (fc886c4)
+- 23 Dec 21:46 task 0837b waits for the next train: a conflict with task(s) 0840b in fresing_render/blender/props.py, which are not on main yet
