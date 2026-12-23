@@ -1,5 +1,7 @@
 # 0796 – Study: water that moves round things – hull, rocks, tyres in a river, live in the 3D view
 
+**PICKED by the owner, 23 Dec 2026: all ★ → 0862.**
+
 **Who:** worker + the owner's PC · **Model:** Opus · effort High (a new solver, live) · **Status:** done – findings (22 Dec); the owner's PC test and picks open · **Branch:** `claude/intelligent-allen-plxbz0`
 **Started by:** lead, 22 Dec 2026 (owner: "And water moving around objects? like ship hull, rocks, tires of vehicle driving through river etc.")
 **Area:** findings + prototype: `tasks/0796-*.md`, `tasks/0796/`; prototype on its own branch only. No app code on `main`.

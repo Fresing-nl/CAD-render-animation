@@ -21,7 +21,7 @@
 | **n** | The quay and the ship on the 3D page | B rows 3, 10 | Opus · Medium | his answer 5 · after 0407; together with 0738 |
 | **o** | Placing with numbers | B rows 9, 12, the ✕ of 16 | Sonnet · Medium | after l |
 
-**His six choices** (★ = recommended by the testers' reports): 1 the app checks clashes by itself before a render ★ · 2 Stop now stops only the running job ★ · 3 the end card picks light or dark by itself ★ · 4 ship and deck cargo count in the clearance check ★ · 5 quay and ship go along on the 3D page ★ · 6 one field Film length ★. **Open.**
+**His six choices** (★ = recommended by the testers' reports): 1 the app checks clashes by itself before a render ★ · 2 Stop now stops only the running job ★ · 3 the end card picks light or dark by itself ★ · 4 ship and deck cargo count in the clearance check ★ · 5 quay and ship go along on the 3D page ★ · 6 one field Film length ★. **Answered 23 Dec 2026: all ★.**
 
 **Every part:** repeat the fault first (scripts in `tasks/0830/a/`, `b/`) · a test that failed before · one green `[full run]`, `changes/<part>.md`, guide text where a button changed, report, queued. **j – o are for the lead to write out when they can start**; g – i are complete.
 
@@ -212,7 +212,7 @@ the same moment on one machine, so rough; most of it was there before).
 
 # 0852g – The queue does what you think
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: the owner's answer 2, 0849, 0851b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0849, 0851b (answer 2: ★) · **Branch:** the session's
 **Area:** `blender/queue.py`, the queue's store and words, `queue_runner.py`, 7 Render queue, `estimate.py`
 
 1. **★ Stop now stops only the running job.** The others stay "waiting". A stopped or failed job stays so until he starts it himself (*Render again* on its row); *Start queue* leaves it out and says "2 stopped jobs are left out". Today it renders them again, before his film, in a night.
@@ -225,7 +225,7 @@ the same moment on one machine, so rough; most of it was there before).
 
 # 0852h – Clashes are seen before the render
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: the owner's answer 1, 0851b, 0852c · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0851b (0852c is merged; answer 1: ★) · **Branch:** the session's
 **Area:** `blender/estimate.py`, `clash.py` (called, not changed), `ui_video.py`
 
 1. **★ Render animation and Start queue / Start later check by themselves** when the film was not checked since the last change, with progress and "Render without the check". Clashes: "3 clashes, worst 38 mm: tool in the workpiece – Look / Render anyway". None: it goes on without a click.
@@ -237,7 +237,7 @@ the same moment on one machine, so rough; most of it was there before).
 
 # 0852i – Cards that read, one font
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: the owner's answer 3 · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (answer 3: ★) · **Branch:** the session's
 **Area:** `core/brand.py`, `blender/video.py`, `blender/finish_view.py`, guide
 
 1. **★ The card picks a light or dark ground by itself** so that logo and text read: judged from the logo's own pixels where it is not see-through. A colour he chose stays; when logo or text would not read on it, a line says so beside the colour.
@@ -281,3 +281,49 @@ the same moment on one machine, so rough; most of it was there before).
 - **Not tried:** the line in the real app by hand. The PC check's `looks.words` line passes on the web machine.
 - The "running" line never reached `main`: its push was refused and was not sent again.
 - Sonnet · Medium was right. No subagents.
+
+---
+
+# 0852j – Find joints says what it left out; the free way
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0835i is merged) · **Branch:** the session's
+**Area:** `core/auto_joints.py`, `core/find_joints.py`, `blender/auto_joints.py`, `ops_auto_joints.py`, `ui_auto_joints.py`; new `core/free_way.py`; tests, guide. **Not:** `core/look_words.py` (0852k)
+
+Report 0830a, rows 7 and 8; repeat them first on the test mill.
+1. **The window lists what it could not place:** "6 parts touch nothing: Sliding door left …" with a click that shows the part, and what the user can do. Today the finder knows and never says it.
+2. **Both sliding doors are proposed:** two parts that touch only each other, mirrored, beside an opening or a rail. A guess is marked as a guess and not ticked.
+3. A small part on a moving one goes along (the release button stayed behind when the spindle moved: 55 mm clash).
+4. **The free way:** for a slide or a turn, how far it goes each way until something touches, from the shapes. Proposed as its limits, with the part it would hit by name; also a button in the joint's box for joints that exist. A tick for "leave 5 mm". What rides on the joint is taken along.
+5. The free way on the stress model in under 2 s; with Stop.
+
+**An independent tester** compares the free way with the clash check on 200 joints.
+
+---
+
+# 0852l – The clearance check sees the ship
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start once 0813 is merged · **Branch:** the session's
+**Area:** `blender/lifting_zones.py`, the plan and side views of the sheet, `core/lifting_drawing.py`, tests, guide
+
+Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
+1. Today "nothing within 4.47 m" with a container 1.52 m away. **Quay, hull, rails, house and deck cargo count,** and the vessel deck, a maker workshop, yards, fences, trees and vehicles too. What stands under the load or the crane because it carries it is no obstacle: say the rule.
+2. What is not checked stands on the sheet by name. Never green for something not looked at.
+3. The plan and side views draw the quay's edge, the ship and her deck; the load no longer seems to stand in the air.
+4. "worst: grey" becomes what is missing: "not entered: ground pressure".
+5. Older plans: "check again" once, with the reason.
+**An independent tester** places 100 random containers and compares the distance by hand.
+
+---
+
+# 0852n + 0738 – The quay, the ship and the surroundings on the 3D page
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0407 is merged) · **Branch:** the session's
+**Area:** `blender/web3d_env.py`, `core/web3d_env.py`, `blender/ui_web3d.py`, `props.py` (adds), tests, guide
+
+Report 0830b, rows 3 and 10; answer 5; and 0738 (study 0678 B3, choice 4 ★).
+1. **Quay and ship go along** when the scene has them. Today the crane stands on open sea.
+2. **Ticks that start off:** Ground (terrain, roads, plants near by), Hall, People and props. Each says what it adds in MB and in seconds before Export.
+3. What cannot go along is said **before** Export, in the settings, not after it.
+4. **An honest time:** "about 2 min" took 22. Worked out from this PC's own last export; without one, a range.
+5. The page stays within its size (say the limit) and draws at 30 pictures a second on a plain laptop's number of triangles; far things in their light form.
+6. A page without these ticks stays the same, byte for byte.

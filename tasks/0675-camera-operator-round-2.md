@@ -1,5 +1,7 @@
 # 0675 – Study: camera operator round 2 – ready-made camera moves on today's camera tools (findings only)
 
+**PICKED by the owner, 23 Dec 2026: all ★ → 0854.**
+
 **Who:** worker · **Status:** done – findings (14 Dec; pick page `tasks/0675_page/`) · **Branch:** `task/0675-camera-operator-round-2`
 **Started by:** lead, 13 Dec 2026 23:5x (owner 23:42: "a lot of tasks, prep tasks and studies to start now overnight … better to do more studies than too few") · **Model:** Opus · High
 **Area:** findings only. Pushes to `main` touch only `tasks/0675-camera-operator-round-2.md`, `tasks/0675/`, `tasks/0675_page/` and this task's `TASKS.md` row, each `[skip ci]`. No version, no claim, no `[full run]`; a prototype lives on the task branch only and is never merged.
