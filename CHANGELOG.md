@@ -5,6 +5,41 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.644 – 23 Dec 2026 – Sling tables: units, and no lost work (0833c) · Map links and height files (0834g) · One part again keeps or names everything (0835e)
+
+### Sling tables: units, and no lost work (task 0833c)
+
+- **Units:** a company's sling table is read in the unit it says – t, kg or lb, and m, mm or ft. 500 kg is 0.5 t; before,
+  it was read as 500 t. A table without units, or with a load that cannot be right for the sling's size, is refused in
+  words.
+- **Save asks first:** another table or other lifting gear of the same name, or your table saved by a colleague after
+  you opened it: **Replace**, **Save under another name** or **Cancel**. It says when it was saved and by whom. New tables
+  get a free name ("My slings 2").
+- **A changed name makes a separate table** that is never offered as a newer version of the old one.
+- **Open…** and **Start from EN 1492** ask before they drop changes that are not saved; closing the window keeps them.
+- **Automatic** takes the first table in the list, as Settings says – not the one saved most often.
+- Every size in the **Size** list can be picked, also from a table in lb, and a row always shows its own load.
+
+### Map links and height files (task 0834g)
+
+- **A map link with a pin** now gives the pin, not the middle of what was on the screen (Google, Apple, Bing and
+  OpenStreetMap links). Coordinates in brackets, with "/" between them, or with Dutch "Z" for south are read too.
+- **Height files in feet** are refused also when only their height system says feet. A file whose unit cannot be told
+  raises the question instead of being taken as metres.
+- **Height files with unmarked empty places** (-9999) no longer get deep pits when the area is large.
+- These are the groundwork for making a real place; there is no button for it yet.
+
+### One part again keeps or names everything (task 0835e)
+
+- **One part again…** (right-click a body): one body's material group no longer becomes the look of the whole part. The
+  part gets a group only when all its bodies have it, else the look it had before the split.
+- Faces painted on one copy only come back on that copy, and two bodies with different groups for one CAD colour each
+  keep their own.
+- The window now names all that is lost before you click: also the milling workpiece, a screen, a body you moved or hid,
+  a hose end, a measurement, a camera that rides on a body. "Nothing of your work is lost" only when that is so.
+- **Split into its bodies…**: a group picked for a CAD colour stays when a whole body has that colour (it was dropped).
+- Both windows say when they take the built animation off.
+
 ## 0.2.643 – 23 Dec 2026 – More looks for the workshop (0820b) · Looks from words: whole names, and words that leave parts out (0835g) · Review notes stay with their project (0835h) · Winches, sheaves and rollers turn right on a moving ship (0845a)
 
 ### More looks for the workshop (task 0820b)
