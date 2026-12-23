@@ -253,3 +253,71 @@ def test_a_page_without_two_leaders_is_what_it_was():
     plain = web3d_env.page_script({"lead": {"joints": [{"of": 0}]}})
     assert "[two]" not in plain and "jd.sum" not in plain
     assert "jd.sum" in web3d_env.page_script({"lead": {"joints": [{"sum": []}]}})
+
+
+# ------------------------------------------------------------------------------------------- the buttons of the panel
+
+def pick(sc, name):
+    sc.fresing.joints_index = sc.fresing.joints.find(name)
+    return joints.find(sc, name)
+
+
+def test_the_buttons(scene):
+    j = pick(scene, "Bolt")
+    op = bpy.ops.fresing
+    assert joints.curve_points(j) == [] and not op.curve_point.poll()
+    assert op.joint_by(mode="CURVE") == {"FINISHED"}
+    assert joints.curve_points(j) == [(0.0, 0.0), (100.0, 100.0)]          # its pusher's limits, on the ratio's line
+    put(scene, Pusher=37)
+    assert joints.get_value(joints.find(scene, "Bolt")) == pytest.approx(0.037, abs=1e-6)
+    j = pick(scene, "Bolt")
+    j.curve_index = 0
+    assert op.curve_point(action="ADD") == {"FINISHED"} and len(joints.find(scene, "Bolt").curve) == 3
+    j = pick(scene, "Bolt")
+    assert joints.curve_points(j)[j.curve_index] == (50.0, 50.0)
+    j.curve[j.curve_index].y = 20.0                                       # typed in the list
+    put(scene, Pusher=50)
+    assert joints.get_value(joints.find(scene, "Bolt")) == pytest.approx(0.020, abs=2e-6)
+    assert op.curve_point(action="REMOVE") == {"FINISHED"} and op.curve_point(action="REMOVE") == {"CANCELLED"}
+    assert not op.curve_shape.poll()                                      # the pusher slides: a shape is for a turn
+    assert op.joint_by(mode="RATIO") == {"FINISHED"} and len(joints.find(scene, "Bolt").curve) == 0
+    put(scene, Pusher=37)
+    assert joints.get_value(joints.find(scene, "Bolt")) == pytest.approx(0.037, abs=1e-6)
+
+
+def test_the_ready_shapes(scene):
+    op = bpy.ops.fresing
+    j = pick(scene, "Tappet")
+    for shape, kw, at, want in (("CAM", {"size": 12.0, "moving": 80.0, "rest": 40.0, "start": 20.0}, 110.0, 12.0),
+                                ("VALVE", {"size": 9.0, "moving": 60.0, "start": 0.0}, 60.0, 9.0),
+                                ("SINE", {"size": 6.0, "start": 0.0}, 0.0, 0.0)):
+        assert op.curve_shape(shape=shape, **kw) == {"FINISHED"}
+        put(scene, Shaft=at + 720.0)
+        assert 1000.0 * joints.get_value(joints.find(scene, "Tappet")) == pytest.approx(want, abs=0.002), shape
+    with pytest.raises(RuntimeError, match="'Tappet' slides"):
+        op.curve_shape(shape="GENEVA")
+    with pytest.raises(RuntimeError, match="more than one turn"):
+        op.curve_shape(shape="CAM", moving=170.0, rest=100.0)
+    pick(scene, "Geneva wheel")
+    assert op.curve_shape(shape="GENEVA", size=1.0, slots=6, start=10.0) == {"FINISHED"}
+    put(scene, Shaft=360.0 * 3)
+    v = joints.to_display("ROTATE", joints.get_value(joints.find(scene, "Geneva wheel")))
+    assert abs(v) == pytest.approx(180.0, abs=0.01)
+    assert j is not None
+
+
+def test_every_field_can_be_set_as_the_panel_does(scene):
+    j = pick(scene, "Carrier")
+    j.ratio2 = 0.25
+    put(scene, Sun=0, Ring=80)
+    assert joints.to_display("ROTATE", joints.get_value(joints.find(scene, "Carrier"))) == pytest.approx(20.0, abs=1e-4)
+    joints.find(scene, "Carrier").follows2 = ""
+    put(scene, Sun=70, Ring=80)
+    assert joints.to_display("ROTATE", joints.get_value(joints.find(scene, "Carrier"))) == pytest.approx(20.0, abs=1e-4)
+    j = pick(scene, "Tappet")
+    j.curve_repeat = False
+    put(scene, Shaft=360 + 120)
+    assert abs(joints.get_value(joints.find(scene, "Tappet"))) < 1e-7      # beyond its last point it waits
+    joints.find(scene, "Tappet").curve_repeat = True
+    put(scene, Shaft=360 + 121)
+    assert joints.get_value(joints.find(scene, "Tappet")) == pytest.approx(0.04, abs=1e-7)

@@ -267,6 +267,36 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
+@line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "next",
+      what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
+           "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
+      order=587)
+def joints_follow_curve(ctx):
+    from ...blender import follow_example, joints
+    from ..checks import CAMS
+    scene = ctx.fresh(CAMS)
+    follow_example.set_up_test_model(scene)
+    worst = {}
+    for shaft, sun, ring, push in ((45, 90, 0, 30), (205, -300, 80, 60), (1165, 500, -120, 95), (3600, 0, 0, 0),
+                                   (-3435, -720, 160, 100)):
+        for name, v in (("Shaft", shaft), ("Sun", sun), ("Ring", ring), ("Pusher", push)):
+            j = joints.find(scene, name)
+            joints.set_value(j, joints.from_display(j.kind, v))
+        _update()
+        for name, off in follow_example.test_errors(scene).items():
+            worst[name] = max(worst.get(name, 0.0), off)
+    _check(len(worst) == 7, f"{len(worst)} followers, not 7")
+    _check(max(worst.values()) < 0.02, f"a follower stands beside its place (° / mm): {worst}")
+    try:
+        joints.set_second(scene, joints.find(scene, "Ring"), "Carrier", 1.0)
+        said = ""
+    except RuntimeError as exc:
+        said = str(exc)
+    _check(bool(said), "a circle of joints that follow each other was not refused")
+    return (f"tappet to {worst['Tappet']:.4f} mm, Geneva wheel to {worst['Geneva wheel']:.4f}°, carrier to "
+            f"{worst['Carrier']:.5f}°; a circle is refused")
+
+
 @line("joints.mechanism", "Mechanisms: scissor lift height, slider-crank", "0.2.26",
       what="A 3-stage scissor lift is made from its arms (pins found by themselves): the platform goes to 1.5 m "
            "and every arm follows; a slider-crank's piston sits where the formula says", order=590)

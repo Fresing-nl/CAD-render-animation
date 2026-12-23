@@ -31,6 +31,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
 
   ball_ends   4 Motion > Cylinders with ball ends and rods of one part (task 0857a; as "panels").
 
+  follow_curve   4 Motion > Joints on the cams' model: a cam's curve, two leaders (task 0857b; as "panels").
+
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
 
   clash  6 Animation > Clash check (task 0065) on the clash test model, checked and its row clicked, and the two
@@ -2259,6 +2261,29 @@ elif MODE == "ball_ends":
         return 2.5
     step(_ball_setup)
     step(lambda: (shoot_sidebar("panel_4_ball_ends"), 0.5)[1])
+
+elif MODE == "follow_curve":
+    # task 0857b: 4 Motion > Joints on the cams' test model, the tappet's row picked (its cam curve)
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_cams.step")))
+    step(_wait_import)
+
+    def _cams_setup(which="Tappet"):
+        sc = bpy.context.scene
+        J = mod("blender.joints")
+        if J.find(sc, "Shaft") is None:
+            mod("blender.follow_example").set_up_test_model(sc)
+        for name, deg in (("Shaft", 60), ("Sun", 40), ("Ring", 20)):
+            J.set_value(J.find(sc, name), math.radians(deg))
+        sc.fresing.joints_index = sc.fresing.joints.find(which)
+        select_only()
+        show_only([("FRESING_PT_joints", False, True)])
+        wiggle()
+        return 2.5
+    step(_cams_setup)
+    step(lambda: (shoot_sidebar("panel_4_follow_curve"), 0.5)[1])
+    step(lambda: _cams_setup("Carrier"))
+    step(lambda: (shoot_sidebar("panel_4_follow_two"), 0.5)[1])
 
 elif MODE == "people_panel":
     # task 0157: 6 Animation > People with the example set up on the crane, Anna selected, her third step selected

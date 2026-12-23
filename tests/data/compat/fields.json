@@ -3805,6 +3805,24 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCurvePoint.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCurvePoint.x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCurvePoint.y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCut.color": {
    "default": [
     0.62,
@@ -5372,7 +5390,31 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRJoint.curve": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCurvePoint",
+   "type": "COLLECTION"
+  },
+  "FRJoint.curve_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRJoint.curve_repeat": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRJoint.follows": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.follows2": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
@@ -5383,6 +5425,12 @@
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FRJoint.hold_at_limits": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRJoint.is_motor": {
    "default": false,
@@ -5417,6 +5465,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRJoint.ratio2": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRJoint.role": {
    "default": "NONE",
@@ -15789,6 +15843,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
