@@ -83,12 +83,9 @@ L_SHAPE = ((-24, -14), (22, -14), (22, 4), (4, 4), (4, 18), (-24, 18))
 
 # -------------------------------------------------------------------------------------------------------- the surface
 
-@pytest.mark.parametrize("kind", GROUNDS)
+@pytest.mark.parametrize("kind, step", [(k, s) for k in GROUNDS for s in (0.5, 1.0, 2.0)] + [("step", 0.25)])
 @pytest.mark.parametrize("drain", A.DRAINS)
-@pytest.mark.parametrize("step", (0.25, 0.5, 1.0, 2.0))
-def test_a_surface_lies_over_its_ground_everywhere(kind, drain, step):
-    if step == 0.25 and kind != "step":
-        pytest.skip("the finest grid once")
+def test_a_surface_lies_over_its_ground_everywhere(kind, step, drain):
     t = ground(kind, step)
     s = A.add(t, A.surface(t, L_SHAPE, "asphalt", drain, pitch=12.0, edge="kerb"))
     q = inside(s.outline, 4000)
