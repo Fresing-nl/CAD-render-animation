@@ -13863,6 +13863,12 @@
    "kind": "derived",
    "why": "derived, but its print formula is frozen: a change makes every built key look changed by hand"
   },
+  "fr_anim_left_camera": {
+   "files": [
+    "blender/animation.py"
+   ],
+   "kind": "derived"
+  },
   "fr_anim_print": {
    "files": [
     "blender/animation.py"

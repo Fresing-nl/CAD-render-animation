@@ -1031,11 +1031,11 @@ def queue_time_test(ctx):
 @line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.371", requires=("import.crane",),
       what="Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is "
            "measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright "
-           "is 1080 × 1350", order=1810)
+           "is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)", order=1810)
 def video_quick_look(ctx):
     import bpy
 
-    from ...blender import estimate, queue, quick_look
+    from ...blender import animation, cameras, estimate, queue, quick_look
     from ...core import estimate as E
     from ...core import presets
     size = presets.compute("upright", "hd")
@@ -1046,6 +1046,10 @@ def video_quick_look(ctx):
     j = _boom_joint(scene)
     a = _short_animation(scene, "PC check piece", j.name, seconds=1.0, quality="draft")
     a.video, a.fps = "MP4", "25"
+    animation.bake(scene, a)                          # task 0852b: the camera picked after the Build is the film's
+    mine = cameras.add_camera(scene, "FRONT", name="PC check picked")
+    animation.bake(scene, a)
+    _check(scene.camera == mine, f"Build went back to '{scene.camera.name}' from the camera picked after it")
     a.piece_on = True
     a.piece_from, a.piece_to = 0.4, 0.5
     _check(queue.piece_of(a) == (11, 13), f"0.4 – 0.5 s is not frames 11 – 13: {queue.piece_of(a)}")

@@ -1172,7 +1172,8 @@ class FRESING_OT_anim_build(bpy.types.Operator):
 
 
 class FRESING_OT_anim_fit_camera(bpy.types.Operator):
-    """Zoom the start camera out so the model stays in view during the whole animation"""
+    """Zooms the film's camera out so the model stays in view during the whole animation: the camera you look through,
+    or the one its start scene or Camera steps start from (named under Video)"""
 
     bl_idname = "fresing.anim_fit_camera"
     bl_label = "Fit camera to the whole motion"
@@ -1187,7 +1188,7 @@ class FRESING_OT_anim_fit_camera(bpy.types.Operator):
         scene = context.scene
         a = _active_anim(context)
         info = animation.bake(scene, a)
-        cam = bpy.data.objects.get(scene.fresing.anim_restore_camera)
+        cam = bpy.data.objects.get(scene.fresing.anim_restore_camera)     # (task 0852b: the one picked last)
         if a.start_shot and a.start_shot in scene.fresing.shots and scene.fresing.shots[a.start_shot].camera:
             cam = scene.fresing.shots[a.start_shot].camera
         if cam is None or cam.type != "CAMERA":

@@ -1996,8 +1996,11 @@ the release → Delete); the next run on `main` publishes it again.
 - Undo/redo after "Build animation" called from a script (no undo step of its own) crashes Blender
   5.2.3 (also without milling, found 5 Nov 2026). Real-app tests call operators like a button
   (`"EXEC_DEFAULT", True`), which pushes the undo step.
-- Building an animation again puts back the camera it remembered first: to give an already built
-  animation another camera (a test), `animation.clear_keys(scene)` first, then set the camera, then build.
+- Building an animation again (task 0852b): a camera made active after the last Build is the user's choice and the film
+  uses it – Build notes the camera it left active (`animation.LEFT_CAMERA`), so its own cuts and rides are no choice and
+  nothing drifts. A film with Camera steps still starts from the camera it remembered at its first Build, one with a
+  start scene from that scene's: to give a built film with Camera steps another start camera, `animation.clear_keys(scene)`
+  first, then set the camera, then build. Ask `animation.film_camera(scene, a)`, never `scene.camera`, which one it is.
 - Blender as a Python module draws no text strips after `read_factory_settings()` once it has drawn some (found
   in 0018, 0025): a pytest that draws text (sequencer text strips) runs in a process of its own
   (`fresh_process` in `tests/test_video_labels.py`). Animated sound volume (keyframes) IS honoured in an MP4's

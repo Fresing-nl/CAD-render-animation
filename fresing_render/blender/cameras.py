@@ -497,6 +497,8 @@ def look_through(context, ob) -> None:
     """``ob`` becomes the scene's camera and the 3D view looks through it (Use camera's work)."""
     scene = context.scene
     scene.camera = ob
+    from . import animation
+    animation.camera_picked(scene, ob)             # task 0852b: the film uses the camera he picks
     screen = getattr(context, "screen", None)
     area = next((a for a in screen.areas if a.type == "VIEW_3D"), None) if screen else None
     if area is not None:
