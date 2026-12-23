@@ -275,6 +275,11 @@ PLACES = {
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),
+    B + "ops_drive_live.py": row("Drive it yourself (task 0846d): the keys, speed and words on the hover pick's dark box in white / grey, a pressed key in "
+        "the highlight's line colour with dark ink, a refusal amber", "on the 3D view", "no", ASKS,
+        "Asks ui_colours.palette() at every draw."),
+    B + "drive_live.py": row("The stand-in of a big machine that is driven: its parts in their own material's colour, shaded",
+        "on the 3D view", "no", FINE, "Task 0846d: the model's colours, not the app's."),
     B + "anim_bars.py": row("Step bars on the time line: GREY (0.52,0.52,0.52,0.50) l.33, selected = app base 0.70 (l.217-220), "
         "hover outline white 0.9 (l.265), handles white 0.55 / 0.30 (l.262), names white 0.95 (l.292), hint 0.85 grey (l.307)",
         "on the time line", "yes", ASKS,

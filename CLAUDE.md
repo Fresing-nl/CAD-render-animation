@@ -1217,6 +1217,12 @@ fresing_render/            the Blender extension (Python package)
                            vehicles; ``drive_view.py`` = lines and dots in the view with no button first, for ANY lane (a
                            ``Source``: hover, press-drag, wheel, X, right click, one undo step per edit); ``drive_dots.py`` = the
                            drives' ``Source``. Hand-over note tasks/0846/APP-API.md
+    drive_live.py ops_drive_live.py  task 0846d (with core/drive_take.py): **Drive it yourself…** – ``Live`` = the drive without a window
+                           (``tick(held, pressed, dt)``, ``back``, ``keep``, ``close``; nothing of the project changes before ``keep``; a save,
+                           an undo and a load put the thing back first), ``Real`` / ``StandIn`` = the thing itself, or its biggest parts
+                           drawn by the graphics card while its own collection's eye is shut (above 300 parts, in a file of 3,000 objects),
+                           ``View`` = the camera behind it; takes = ``FRDrive.takes`` / ``take``, the picked one lies in ``FRDrive.data``; the boom's
+                           way = ``Drive.extra["leads"]``; ``drive_with`` = made keys for tests, the tour and the PC check
     ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
                            part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
                            per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before

@@ -4479,11 +4479,35 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRDrive.take": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRDrive.takes": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRDriveTake",
+   "type": "COLLECTION"
+  },
   "FRDrive.thing": {
    "file": "blender/props.py",
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FRDriveTake.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRDriveTake.name": {
+   "default": "Take",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRExplodedPart.keep": {
    "default": false,
@@ -15789,6 +15813,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
