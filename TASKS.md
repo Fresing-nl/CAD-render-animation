@@ -806,7 +806,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0856b | **Put things on the time line, pose to pose: The list, Add at the playhead, Add here ▸** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
 | 0856c | **Put things on the time line, pose to pose: Keys on the bars** | worker | Opus · High | open – **can start** (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
 | 0856d | **Put things on the time line, pose to pose: Drag from the list with the ghost bar** | worker | Opus · High | open – after 0856b, 0856c; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
-| 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | open – **can start** (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
+| 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | running (23 Dec, branch `claude/gracious-cerf-kczixn`) | tasks/0856-pose-to-pose-time-line.md |
 | 0856f | **Put things on the time line, pose to pose: More rows** | worker | Sonnet · Medium | open – after 0856d; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856g | **Put things on the time line, pose to pose: More kinds: saved scene, visibility, labels, picture cards, music** | worker | Opus · Medium | open – after 0856b (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
 | 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | running (23 Dec, branch `claude/serene-lovelace-858flx`) | tasks/0857-more-joints-and-mechanisms.md |
