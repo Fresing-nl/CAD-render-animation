@@ -303,7 +303,8 @@ def copy_hit(scene, ob, matrix):
 
 def cast(scene, depsgraph, origin, direction, **kw):
     """``scene.ray_cast`` whose answer names the light copy itself (an empty: no part) when the ray met one."""
-    res = scene.ray_cast(depsgraph, origin, direction, **kw)
+    from . import hover                                             # (task 0840b: through the foam of what floats)
+    res = hover.through_wet(lambda o: scene.ray_cast(depsgraph, o, direction, **kw), origin, direction)
     if res[0] and res[4] is not None and len(patterns(scene)):
         got = copy_hit(scene, res[4], res[5])
         if got is not None:

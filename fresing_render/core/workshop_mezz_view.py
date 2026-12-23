@@ -238,11 +238,9 @@ def shapes(ws, skip: str = "", only: str = "", at=None) -> list:
 
 
 def stair_loops(pts: list) -> list:
-    """``workshop_mezz.stair_outline``'s points as closed outlines: the flight, and its landing when it has one."""
-    out = [[pts[0], pts[1], pts[3], pts[2]]]
-    if len(pts) >= 8:
-        out.append([pts[4], pts[5], pts[7], pts[6]])
-    return out
+    """``workshop_mezz.stair_outline``'s points as closed outlines: the flight, and its landing when it has one (task
+    0820a: four points per outline, as many as the stair has)."""
+    return [[pts[i], pts[i + 1], pts[i + 3], pts[i + 2]] for i in range(0, len(pts) - 3, 4)]
 
 
 # ------------------------------------------------------------------------------------------------------ Add stair
