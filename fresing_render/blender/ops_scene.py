@@ -42,7 +42,9 @@ class FRESING_OT_light_look(bpy.types.Operator):
         s.live_update = False                    # one rebuild, not one per setting
         try:
             for k, v in values.items():
-                setattr(s, k, v)
+                # task 0834f: the same background set again would count as a click on it (the outdoor Look)
+                if k != "background" or s.background != v:
+                    setattr(s, k, v)
         finally:
             s.live_update = live
         world.apply(scene, s)

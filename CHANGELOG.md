@@ -5,6 +5,69 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.649 – 23 Dec 2026 – An older project keeps its background (0834f) · Your own vessels get a place in Locations (0839c) · Set up a vehicle: wheels, steering, suspension (0847a) · Quick look with progress and Cancel (0852c) · There and back, and shots that say what they are for (0852e) · Describe the looks knows more words (0852k)
+
+### An older project keeps its background (task 0834f)
+
+- A visit to the **Client view** and back no longer changes an older project from the plain look to the real one, and a background tried there is not kept.
+- A brochure picture, a proposed shot's light, a house bake and a light look that keeps the sky leave the Look as it is. In a project where you have not picked a background yet, press **Real** under the background if you want the real places there.
+- **Floor lower by** with a terrain under the sky: no more step round the terrain.
+
+### Your own vessels get a place in Locations (task 0839c)
+
+- **Fresing > Settings… > Locations** has a new row **Vessels**: folders for vessels you save (size, weight, speed,
+  turning). A company's set-up file can bring them too.
+- Nine kinds of vessel – RIB, crew transfer vessel, harbour tug, multicat, platform supply vessel, cable-layer, barge,
+  jack-up and yacht – are ready as numbers. You will pick them in the panel for sailing vessels, which comes in a later
+  update.
+
+### Set up a vehicle: wheels, steering, suspension (task 0847a)
+
+- **Set up a vehicle…** (4 Motion > Vehicles on their wheels, and in the Set-up window): click any part of a car, truck or trailer. The app finds its wheels, which axles steer and the suspension; you look at five short steps and press **Set it up**.
+- **Wheels**: ticked wheels roll. Untick what is no wheel, or click a wheel's parts and press **Add clicked as a wheel**. Any number of axles, twin tyres count as one wheel.
+- **Suspension** per axle: None, Up and down, or read from your model: double wishbone, strut, trailing arm, rigid axle. A kind that does not fit says why.
+- **Steering**: every front wheel gets its own angle, so no steered wheel slides in a curve. The steering wheel and the rack move along.
+- **Try it**: drag **Forward** and **Steer**, and move each wheel up and down. **Back to start** puts everything back.
+- They are normal joints: poses, lead motions, animation steps, the clash check and the 3D page know them. A copy of the vehicle and a model update keep the set-up.
+- Springs ride along but do not get shorter yet. Driving along a path comes next.
+
+### Quick look with progress and Cancel (task 0852c)
+
+- **Quick look** (Make > Animation) no longer lets the app stand still: the row says "Quick look 120 of 526, about
+  2 min left", and **Cancel** or **Esc** stops it. No half film is written then, the last one stays, and your 3D view is
+  as before.
+- **Two buttons under it pick what it draws:** Solid or Material preview; the button's name says which. On a PC without
+  a graphics card it starts with Solid, which is 6 to 8 times quicker there.
+- **Longer than about 2 minutes?** It says so after the first pictures and offers to start again in Solid, with the time.
+- **Fast preview (EEVEE)** says so where it is slower than Draft: on a PC without a graphics card.
+
+### There and back, and shots that say what they are for (task 0852e)
+
+- **And back again** (Lead motions on the top bar, or a Lead motion step): one click adds the way back to your film –
+  the same steps the other way round, the last one out first, each from where it is. Nothing jumps.
+- **Propose three shots** now says what each shot is for: the whole machine; from the side, how far it goes; close, what
+  moves. The close one is chosen with the machine open, from the side where the moving part is seen best.
+- **Use these in the film** (under the camera list) cuts between those shots: the whole machine first, close while that
+  part moves, then from the side. The cuts are ordinary Camera steps. A film that has Camera steps already asks first.
+
+### Describe the looks knows more words (task 0852k)
+
+- "Bare steel" (blank staal, blanker Stahl) and "steel" give unpainted steel; beside a colour ("steel frame red") the
+  colour still counts.
+- "Rails" now means every rail, also linear rails and a door rail.
+- "Cabinet" takes the enclosure when no part is called a cabinet, and the list says so.
+- "Spindle" paints the part called SPINDLE; the list says that its housing and motor are left.
+- "Doors" and "sliding door" leave the door rail alone.
+
+## 0.2.648 – 23 Dec 2026 – Find joints… the same wherever the model stands (task 0835i)
+
+- **4 Motion > Joints > Find joints…** finds the same joints wherever your model stands and however it is turned. Before,
+  a machine a few metres from the middle, or turned, could give other parts and fewer or more rows.
+- Move or turn the model while the window is open: the joints are made where the arrows show. When the parts themselves
+  changed meanwhile (a model update), nothing is made and the app asks you to click **Look again**.
+- Already a joint of your own on part of a movement? The row names it ("'Mine' already moves part of it") and is not
+  ticked, also not with **All**: made as well, the two would add up.
+
 ## 0.2.647 – 23 Dec 2026 – The 3D page shows wood, bricks and sheets at their real size (0737) · Cameras and film steps (0851a) · The film uses the camera you see (0852b)
 
 ### The 3D page shows wood, bricks and sheets at their real size (task 0737)

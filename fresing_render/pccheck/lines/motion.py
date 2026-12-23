@@ -1359,6 +1359,55 @@ def motion_tracks(ctx):
     return note
 
 
+@line("motion.vehicles", "A car and a truck set up on their wheels", "0.2.649",
+      what="The invented test car and test truck, each set up from its shapes alone as the Set-up window does: four wheels on two "
+           "axles, double wishbones, trailing arms and rigid axles found; the car drives 5 m along a curve with its wheels "
+           "rolling and goes back to where it stood; then an animation steers and lifts the wheels, every wheel in its place",
+      order=715)
+def motion_vehicles(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, joints, ops_vehicle_rig, render, vehicle_rig
+    from ...blender.tour_sets import vehicles as tour_vehicles
+    notes = []
+    for name, model, kinds in (("Test car", "test_car.step", ["DOUBLE_WISHBONE", "TRAILING_ARM"]),
+                               ("Test truck", "test_truck.step", ["RIGID", "RIGID"])):
+        scene = ctx.fresh(os.path.join(DATA, model))
+        s = scene.fresing
+        t0 = time.time()
+        rig = ops_vehicle_rig.example(scene, build.model_roots(scene)[0])
+        rig.name = name
+        ctx.metric(f"set up the {name.lower()}", time.time() - t0, "s")
+        got = [a["suspension"] for a in vehicle_rig.spec(rig)["axles"]]
+        _check(got == kinds, f"{name}: the suspension read as {got}")
+        start = rig.top.matrix_world.copy()
+        joints.set_value(vehicle_rig.joint(scene, rig, "steer"), 0.3)
+        t0 = time.time()
+        for k in range(1, 51):
+            rig.forward = 0.1 * k
+        ctx.metric(f"drive the {name.lower()} by hand, per step", (time.time() - t0) / 50 * 1000.0, "ms")
+        bpy.context.view_layer.update()
+        went = (rig.top.matrix_world.translation - start.translation).length
+        roll = joints.get_value(vehicle_rig.joint(scene, rig, "1R.roll"))
+        _check(3.0 < went < 6.0 and roll > 8.0, f"{name}: it went {went:.2f} m, its wheel turned {roll:.1f} rad")
+        vehicle_rig.at_rest(scene, rig)
+        bpy.context.view_layer.update()
+        back = (rig.top.matrix_world.translation - start.translation).length
+        _check(back < 1e-5, f"{name}: Back to start leaves it {back * 1000:.2f} mm off")
+        a = tour_vehicles.animate_scene(scene, rig, name)
+        info = animation.bake(scene, a)
+        _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+        notes.append(f"{name}: " + tour_vehicles.check_vehicle(scene, name))
+        scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Vehicle view")
+        scene.frame_set(16)
+        _small_output(s)
+        s.use_gpu = False
+        path = os.path.join(ctx.work, model.replace(".step", ".png"))
+        render.render_still(scene, s, "draft", filepath=path)
+        ctx.picture(path, model.replace(".step", ""), f"{name}: steered left, a wheel up, a wheel down (processor, draft)")
+    return "; ".join(notes)
+
+
 @line("motion.track_drive", "A belt that follows a motor", "0.2.374",
       what="Task 0529: on the tensioner test model the belt follows a motor on a shaft of its own (Follows, its radius "
            "taken from pulley A with From wheel); a Run motor step on the motor (added by the panel's button, 10 m/min "
@@ -2365,6 +2414,23 @@ def lead_bars(ctx):
     _check(off < 1e-5, f"the way back does not start where '{lm.name}' ends ({off:.6f} off)")
     ctx.metric("a bar drag step (slowest)", round(max(times), 2), "ms")
     return f"bars 0–60 / 60–100 %; a drag step {max(times):.2f} ms; the way back starts where it ends"
+
+
+@line("motion.there_and_back", "And back again: a film's way back in one click", "0.2.649",
+      what="Three lead motions out on the enclosed test mill, one click for the way back: the last one out is the first "
+           "one back, nothing jumps, the built film ends where it began, a second click adds nothing", order=924)
+def there_and_back(ctx):
+    import bpy
+
+    from ...blender import animation
+    from ...blender.tour_sets import film_shots as F
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    F.set_up(scene)
+    a = scene.fresing.animations[F.FILM_ANIM]
+    _check(bpy.ops.fresing.lead_and_back() == {"FINISHED"} and len(a.blocks) == 6, "And back again did not add 3 steps")
+    _check(bpy.ops.fresing.lead_and_back() == {"CANCELLED"} and len(a.blocks) == 6, "a second click added more steps")
+    animation.bake(scene, a)
+    return F._check_back(scene)
 
 
 @line("motion.review", "Review: the motions checked one by one", "0.2.631",

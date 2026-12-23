@@ -715,6 +715,12 @@ fresing_render/            the Blender extension (Python package)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
+                           hull_read.py + vessel_kinds.py (task 0839c: ``Hull(points, triangles)`` = a hull read by signed rays –
+                           solids that touch or overlap count once, a hollow hull is filled – → ``Water``: waterline, weight,
+                           the body's draught and what hangs ``below``, KB, BM, two hulls; ``KINDS`` = nine typical vessels
+                           whose weight is the water they push away, ``gm`` stored and the roll period worked out, ``ship`` →
+                           ``vessel_track.Ship``, ``from_model`` = the nearest kinds, own kinds ``.frvessel`` in Locations >
+                           Vessels; sources and hand-over note tasks/0839/KINDS-API.md),
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -728,6 +734,15 @@ fresing_render/            the Blender extension (Python package)
     joints.py states.py    joints (drivers), stacks, couplings and motors; poses, visibility sets, saved scenes
     cylinders.py           cylinders: barrel aims at the rod pin, rod eye on its pin (constraints), drive mode,
                            telescopic stages; ops_cylinders.py; panel 4 Motion > Cylinders in ui_motion.py
+    vehicle_rig.py ops_vehicle_rig.py ui_vehicle_rig.py  task 0847a: **vehicles on their wheels** – core/vehicle_find.py
+                           (wheels, axles, arms from the shapes alone: ``find`` → ``spec``; ``again`` / ``carry`` for a
+                           change or a model update), core/vehicle_rig.py (the ONE text of a vehicle, checks in words, the
+                           plan = joints + followers "by table", ``drive`` = the exact way of the body for a steering
+                           angle; no Blender) and here the joints (tag ``fr_rig`` = the job, ``by table`` only: nothing runs
+                           while playing), Forward / Steer / wheel sliders, "moved by", copy, update, remove; a wheel's own
+                           joint of the user's is used (``fr_rig_own``); what 0836 / 0846 / 0847 read and write:
+                           tasks/0847/RIG-API.md; ``ops_vehicle_rig.example`` = tests, tour set "vehicles", PC check;
+                           test models tools/make_test_vehicles.py; 4 Motion > Vehicles on their wheels, Set-up window
     linkages.py            mechanisms (task 0014): a frame on the base, one empty per link it moves (keys when
                            built, a depsgraph handler while posing), the input is a normal joint; ops_linkages.py;
                            panel 4 Motion > Mechanisms in ui_motion.py
@@ -821,7 +836,12 @@ fresing_render/            the Blender extension (Python package)
                            prop as a layer's source; task 0814: the shapes are grown by core/plant_shapes.py
                            (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
                            `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
-                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants
+                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants; task 0818a: a **region** of the
+                           world (`set_region`) gives every plant layer its plants (core/plant_regions.py: `region_at(lat,
+                           lon)` from data/plant_regions.npz, no network; `mix`, `pick` = what a map says), grown by
+                           core/plant_ways.py (16 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
+                           core/plant_sets/<set>.py (found by name); versions switch by size in the picture; how to add a
+                           kind: tasks/0818/PLANT-API.md; look: tools/plant_sheet.py; the grid: tools/make_plant_regions.py
     maker_terrain_overlay.py  task 0732: when a terrain stroke is written – ``Writing``: at every mouse point, or (a write
                            with its scene update takes 60 ms or more: ~11,000 parts and up) when the mouse rests 0.25 s and at
                            the end, with ``Skin`` drawn over the maker's view until then (numbers only, nothing in bpy.data); an
@@ -1074,6 +1094,8 @@ fresing_render/            the Blender extension (Python package)
                            motion: ``motion_points``), ``propose`` / ``replace``, Three others / More / Less, the light row;
                            what is a proposal is session memory only (``MADE``), the taste is the user's
                            (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
+                           Task 0852e: each shot has a purpose (``Shot.purpose``); the close one is judged with the machine open (``Motion``
+                           = the moments of the film, ``_closest``); ``to_film`` = Use these in the film (``shot_rules.cuts``)
     drive.py drive_view.py drive_dots.py ops_drive.py ui_drive.py  task 0846c: things that go along a path over the ground
                            (``scene.fresing.drives``; 4 Motion > Drive along a path; the step kind ``steps/drive.py``): ``drive.py`` =
                            the thing (its feet's middle follows the path), the ground walked along the way (``Underfoot``), the
@@ -1157,6 +1179,10 @@ fresing_render/            the Blender extension (Python package)
                            prefs.py (the Add-ons page only has Open Fresing Settings). ``FRESING_OT_presence`` in the
                            add-on keymap "Window" (mouse move / click / wheel, PASS_THROUGH) is the usage tracker's only
                            sign of the user besides clicks and panel openings (``usage.presence``)
+    quick_look.py          task 0852c: Quick look = ``Job.steps`` (one picture a step, run by ``fresing.make_quick_look``'s modal):
+                           drawn with ``GPUOffScreen.draw_view3d`` into one buffer kept for the job; the look (Solid without a
+                           graphics card, `window_kind`), progress, the Solid offer; words + pace in core/quick_look.py;
+                           `make` = in one go (tour, PC check: ``background=True`` after ``gpu.init()``)
     last_picture.py        task 0822: what became of the last picture, per scene, in memory (Ctrl+Z does not take it back):
                            saved / not saved and why / stopped – the picture window's header, the line under Render image,
                            Save picture… (`fresing.save_picture`) and Show in folder read it; `<config>/fresing_pictures.log`;
@@ -2598,6 +2624,11 @@ the release → Delete); the next run on `main` publishes it again.
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
   like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
   stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
+- **Measure where the parts are, not at the world's origin** (task 0835i): the gap between two faces a hair out of
+  parallel, taken from their planes' distances to the origin, was wrong by that hair x the model's distance – at 5 m a
+  2.0 mm gap read 1.89 and Find joints… gave other rows. A size drawn exactly at a limit is decided by the places' 32-bit
+  rounding: give a limit a named slack, and work in the model's own coordinates (`auto_joints.Reading.local`: the file's
+  places, 64 bits). A test of "the same everywhere" also turns the model: a turn finds what a move does not.
 - **A live update (a depsgraph or frame handler) runs after the last undo step: it never gives an object a NEW
   datablock** (task 0682, crash hunt 0670 C3 / C4). The hoses' and cables' live update made a new shapes mesh whenever
   the number of points changed (a Build, Stop, a via point): undo kept the shapes object as it was in memory, pointing
@@ -2702,3 +2733,11 @@ the release → Delete); the next run on `main` publishes it again.
   same way, with no joint in between: `ride` names it too while an animation is built (task 0846c). A test at sea runs at least 10 s: in the first
   5 s the ship hardly moves and the old code passed. And a cable's reading may start at either end: the payout happens at
   its first point, so a wire drawn from a winch is read from the click (`read_cad(starts=)`).
+- **The 3D view's drawing, picture by picture** (task 0852c): `render.opengl` called once per frame starts EEVEE anew each
+  time (Material preview without a graphics card: 5.5 s a picture against 1.9). Keep ONE `gpu.types.GPUOffScreen` and call
+  `draw_view3d` with the camera's matrices: its engine lives as long as the buffer, and the view's shading, overlays and
+  camera view need switching only round that call. It also draws in a background Blender after `gpu.init()`. Timing such
+  a drawing: change the frame first – the same frame drawn again costs a fraction (0.6 s said for 3 s on 11,500 parts).
+- **A modal operator hears only its own window** (task 0852c): Esc and Ctrl+Z pressed in the Make window never reached a
+  job started in the main one. Quick look puts a small listener in every other window (`fresing.quick_look_keys`), and
+  ends itself when Undo is picked in the Edit menu (`undo_pre`: the old scene references are dead).

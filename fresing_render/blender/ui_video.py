@@ -195,15 +195,31 @@ def draw_piece(layout, context, a) -> None:
 
 
 def draw_quick_look(layout, context, a) -> None:
-    """Task 0513 (V1): Quick look and its note; Open once one was made."""
+    """Task 0513 (V1): Quick look and its note; Open once one was made. Task 0852c: which look it draws; while it runs
+    the same rows hold the progress with Cancel, the quick way and what it says about the time."""
+    from ..core import quick_look as Q
     from . import quick_look
     s = context.scene.fresing
+    job = quick_look.RUN["job"]
     row = layout.row(align=True)
     row.scale_y = 1.2
-    row.operator("fresing.make_quick_look", text="Quick look (MP4 in seconds)", icon="PLAY").name = a.name
-    if s.last_quick_look:
-        row.operator("fresing.open_file", text="", icon="FILE_MOVIE").path = s.last_quick_look
-    hint(layout, context, quick_look.PANEL_NOTE)
+    if job is not None:
+        row.progress(factor=job.progress, text=job.text)              # the whole width: its words are long
+    else:
+        look = quick_look.look_now(context)
+        row.operator("fresing.make_quick_look", text=f"Quick look (MP4, {Q.LOOKS[look]})", icon="PLAY").name = a.name
+        if s.last_quick_look:
+            row.operator("fresing.open_file", text="", icon="FILE_MOVIE").path = s.last_quick_look
+    row = layout.row(align=True)
+    if job is not None:
+        if job.solid_seconds is not None:
+            row.operator("fresing.quick_look_solid", text=f"Solid: {Q.time_words(job.solid_seconds)}",
+                         icon="SHADING_SOLID")
+        row.operator("fresing.quick_look_cancel", text="Cancel", icon="CANCEL")
+    else:
+        for key, icon in ((Q.SOLID, "SHADING_SOLID"), (Q.MATERIAL, "MATERIAL")):
+            row.operator("fresing.quick_look_look", text=Q.LOOKS[key], icon=icon, depress=key == look).look = key
+    hint(layout, context, job.offer if job is not None and job.offer else quick_look.PANEL_NOTE)
 
 
 def time_line(scene, a) -> tuple[str, str]:

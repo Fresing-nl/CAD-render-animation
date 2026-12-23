@@ -55,6 +55,7 @@ LISTS = {
     "followers": ListInfo("Drum followers", "FRESING_PT_spools", parent="spools"),
     "tracks": ListInfo("Tracks and belts", "FRESING_PT_tracks"),
     "wheels": ListInfo("Track wheels", "FRESING_PT_tracks", parent="tracks"),
+    "vehicles": ListInfo("Vehicles", "FRESING_PT_vehicles"),
     "waycovers": ListInfo("Way covers", "FRESING_PT_waycover"),
     "sections": ListInfo("Way-cover sections", "FRESING_PT_waycover", parent="waycovers"),
     "drives": ListInfo("Drives", "FRESING_PT_drive"),
