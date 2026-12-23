@@ -7,7 +7,7 @@ from ...core import places
 from ..tour import Build, LOOK, MOTION, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("float", "Let it float", "test_float.step", added="next", order=235)
+@tour_set("float", "Let it float", "test_float.step", added="0.2.657", order=235)
 def build_float(b: Build):
     from .. import float_example as X
     sc = b.scene
@@ -59,11 +59,11 @@ stop("float", LOOK, "float", "Let it float: how deep it lies",
      "A yellow buoy and a wooden pallet lie in the water before any Build, a small ring of foam and a dark, wet band round "
      "each; a crate hangs under a davit. In the list, click a thing: the line under it says how deep it lies, and that the "
      "steel block sinks. Drag the time line: they follow the waves.",
-     where=places.where("FRESING_PT_floaters"), since="next", check=_check_float, order=178)
+     where=places.where("FRESING_PT_floaters"), since="0.2.657", check=_check_float, order=178)
 
 stop("float_let_go", MOTION, "float", "Let it float: a crate let go",
      "The davit lowers a wooden crate to the water and lets go after 4 s: it drops in, bobs up and rides on the waves, "
      "drifting off. The buoy rises, falls and leans but stays near its place (its line is 6 m); the pallet drifts away; the "
      "steel block sinks at once.",
-     where=places.where("FRESING_PT_floaters") + "; 6 Animation", since="next", animation="Let it float", play=True,
+     where=places.where("FRESING_PT_floaters") + "; 6 Animation", since="0.2.657", animation="Let it float", play=True,
      check=_check_let_go, auto="clip", order=694)

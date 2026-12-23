@@ -27,7 +27,7 @@ fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", fam
 fn(id="scene.showroom", order=1459, task_ws=('sales', 'quick', 'animator', 'video'),
    title="Exhibition stand: the machine on a stand in the company's colours, its logo on the wall", short="Exhibition stand",
    family="scene", panel="FRESING_PT_scene", prop="env_stand_style", guide="showroom", tour=("showroom",),
-   pccheck=("scene.showroom",), since="next",
+   pccheck=("scene.showroom",), since="0.2.657",
    manual_estimate=("use", 2400, "model an exhibition stand with walls, lights and a logo round a machine"))   # task 0643
 fn(id="scene.bg_workshop_crane", order=1456, title="Background: a workshop with an overhead crane round the machine, in one click",
    short="Crane workshop", family="scene", panel="FRESING_PT_scene", prop="background", guide="bg-workshop-crane",

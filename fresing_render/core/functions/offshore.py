@@ -87,7 +87,7 @@ fn(id="offshore.vessel_work", order=1170, title="Vessel at work: wake, waves, th
    pccheck=("scene.vessel_work",), lesson="ship_at_sea:4", since="0.2.127")
 fn(id="offshore.float", order=1175, title="Let it float: things ride on the waves", family="offshore",
    panel="FRESING_PT_floaters", button="fresing.float_add", guide="let-it-float", tour=("float", "float_let_go"),
-   pccheck=("scene.float",), since="next",
+   pccheck=("scene.float",), since="0.2.657",
    manual_estimate=("use", 3600, "key by hand how each thing rises, tilts, turns and drifts on the waves you see, so it "
                                  "neither sinks into them nor hovers over them"))
 fn(id="offshore.thrusters", order=1180, short="Thrusters", title="The vessel's thrusters", family="offshore", panel="FRESING_PT_vessel_work",

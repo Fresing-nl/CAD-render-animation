@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _camera, _check, _shot, _update, stop, tour_set
 
 
-@tour_set("stand", "The crane on an exhibition stand", "test_crane_a.step", added="next", order=499)
+@tour_set("stand", "The crane on an exhibition stand", "test_crane_a.step", added="0.2.657", order=499)
 def build_stand(b: Build):
     s = b.s
     s.env_detail = "SIMPLE"
@@ -40,4 +40,4 @@ stop("showroom", LOOK, "stand", "The crane on an exhibition stand",
      "counter with a person, two stools and a leaflet stand. Choose another Style or Brand kit: the stand changes at once. "
      "Turn the view behind a wall: the wall is not drawn, so the crane stays in sight.",
      where="5 Scene & Render > Background & surroundings > Background: Exhibition stand", check=_check_stand,
-     since="next", order=299)
+     since="0.2.657", order=299)

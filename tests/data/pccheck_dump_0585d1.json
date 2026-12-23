@@ -2894,7 +2894,7 @@
   {
    "id": "scene.float",
    "title": "Let it float: weights, waves, a crate let go",
-   "since": "next",
+   "since": "0.2.657",
    "modes": [
     "full"
    ],
@@ -2958,7 +2958,7 @@
   {
    "id": "scene.showroom",
    "title": "Surroundings: an exhibition stand in the brand kit's colours",
-   "since": "next",
+   "since": "0.2.657",
    "modes": [
     "full"
    ],
@@ -6436,7 +6436,7 @@
   {
    "id": "heavy.float",
    "title": "Big machine: 100 things float on the sea beside it",
-   "since": "next",
+   "since": "0.2.657",
    "modes": [
     "heavy"
    ],

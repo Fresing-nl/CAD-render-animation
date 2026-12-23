@@ -1933,7 +1933,7 @@ def heavy_move_building(ctx):
             f"{max(downs):.2f} s (slowest of 5)")
 
 
-@line("heavy.float", "Big machine: 100 things float on the sea beside it", "next", (H,),
+@line("heavy.float", "Big machine: 100 things float on the sea beside it", "0.2.657", (H,),
       requires=("heavy.import",), expected=90,
       what="The open sea at Beaufort 5 round the 3,000-part machine with 100 props in it (containers, pallets, tanks): put in "
            "the water at once, then a film of 10 s built; no foam and no wet band (more than 20 things)",

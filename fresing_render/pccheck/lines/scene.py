@@ -900,7 +900,7 @@ def scene_vessel_work(ctx):
     return f"ahead rendered in {a['seconds']} s, sideways in {b['seconds']} s; azimuths steer to -90°"
 
 
-@line("scene.float", "Let it float: weights, waves, a crate let go", "next",
+@line("scene.float", "Let it float: weights, waves, a crate let go", "0.2.657",
       what="The float test model on the open sea at Beaufort 4: how deep the buoy, the pallet and the crate lie and that the "
            "steel block sinks; Build of a 10 s film in which a davit lowers the crate and lets go after 4 s; the same Build "
            "again gives the same film; Stop puts everything back. One frame rendered small (processor, draft): judge that "
@@ -1037,7 +1037,7 @@ def scene_hall_floor(ctx):
     return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
 
 
-@line("scene.showroom", "Surroundings: an exhibition stand in the brand kit's colours", "next",
+@line("scene.showroom", "Surroundings: an exhibition stand in the brand kit's colours", "0.2.657",
       what="The crane on the exhibition stand (task 0643): the three styles built, the kit's logo on the wall, the counter "
            "with a person, rendered small (processor, draft); back on Solid colour nothing of the stand is left", order=1456)
 def scene_showroom(ctx):
