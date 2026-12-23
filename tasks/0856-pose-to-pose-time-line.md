@@ -98,7 +98,7 @@ Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the ow
 
 # 0856c – Keys on the bars (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/peaceful-ramanujan-lnyyce`
 **Area:** `core/anim_bars.py`, `blender/anim_bars.py`, `ops_anim_bars.py`, tests (0480d's too), tour, PC check, guide. **Not:** the list (0856b), dragging out of it (0856d), `key_states.py`
 
 1. **A state is drawn as a key** at its end with its name ("Lifted … Reached … Home"), the move into it as the bar before it, a hold as a thin line. What plays stays a bar, a mark a tick. Colour per track; the app's own colours through `ui_colours`.
@@ -116,7 +116,7 @@ Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the ow
 
 # 0856e – Real speed, "Machine", "From the state before" (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/gracious-cerf-kczixn`
 **Area:** `props.py` (adds: a speed on `FRJoint`; one item at the END of `EASE_ITEMS`, `start_rule` and `length_rule`), `core/step_times.py`, `animation.py`, the step's box and the joint's row in `ui_motion.py`, `fields.json`, tests, tour, PC check, guide. **Not:** the coupling box (0857b), the bars' drawing (0856c)
 
 1. **A speed per joint** (°/s or m/min, in the user's units), empty = unknown. Ready values to pick from, marked as usual values: boom, slew, hoist, axis, door. Cylinders and lead motions work theirs out from their joints.
