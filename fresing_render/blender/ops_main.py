@@ -568,7 +568,8 @@ def _template_from_scene(scene) -> Template:
         "background", "background_color", "lighting", "light_rotation", "light_strength", "sun_elevation",
         "exposure", "floor", "floor_use_own_color", "floor_color",
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
-        "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())}
+        "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
+        + (("env_things",) if s.is_property_set("env_things") else ())}
     t.output = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
                                           "out_use_bleed", "out_bleed_mm", "out_file_type", "quality")}
     from . import decals
@@ -935,9 +936,12 @@ class FRESING_OT_camera_add(bpy.types.Operator):
                                     name=f"{label} (selection)" if on_selection else None, points=pts,
                                     margin=cameras.SPACE.get(s.view_space, 1.06))
         scene.camera = ob
-        area = next((a for a in context.screen.areas if a.type == "VIEW_3D"), None) if context.screen else None
-        if area is not None:                     # look through it straight away
-            area.spaces.active.region_3d.view_perspective = "CAMERA"
+        from . import ops_render_view
+        # task 0851a: the main view, as "Where I look now" reads (not for a script without a window of its own, as
+        # the test tour's build: its view stays as it is)
+        rv3d = ops_render_view.the_view(context)[2] if context.screen else None
+        if rv3d is not None:                     # look through it straight away
+            rv3d.view_perspective = "CAMERA"
         return {"FINISHED"}
 
 
@@ -956,6 +960,8 @@ class FRESING_OT_camera_activate(bpy.types.Operator):
         if ob is None:
             return {"CANCELLED"}
         context.scene.camera = ob
+        from . import animation
+        animation.camera_picked(context.scene, ob)      # task 0852b: the film uses the camera he picks
         area = next((a for a in context.screen.areas if a.type == "VIEW_3D"), None) if context.screen else None
         if area is not None:
             area.spaces.active.region_3d.view_perspective = "CAMERA"

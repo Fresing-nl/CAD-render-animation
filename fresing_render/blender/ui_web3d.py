@@ -326,9 +326,16 @@ def draw_surroundings(context, layout, w):
         return
     col = split_props(body)
     col.prop(w, "env_sea", text="Sea")
-    sub = col.row(align=True)
+    sub = col.row(align=True, heading="Waves")
+    sub.use_property_split = False                    # (else the first button's text becomes the row's label)
     sub.enabled = w.env_sea
-    sub.prop(w, "env_sea_state", expand=True)
+    typed = web3d_env.own_type(scene)                 # task 0407: the project's own ocean type, else Calm / Rough
+    for state in (("TYPE",) if typed else ()) + ("CALM", "ROUGH"):
+        sub.prop_enum(w, "env_sea_state", state, text="Project's" if state == "TYPE" else None)
+    if typed:
+        sub = col.row()
+        sub.enabled = w.env_sea and w.env_sea_state == "TYPE"
+        sub.prop(w, "env_sea_detail", text="Fine waves")
     sub = col.row()
     sub.enabled = w.env_sea and vessel_motion.effective(scene)
     sub.prop(w, "env_vessel", text="Vessel motion")

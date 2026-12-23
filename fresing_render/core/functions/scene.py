@@ -26,7 +26,11 @@ fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", fam
    changed="0.2.551")     # task 0702: swapped in place
 fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
    short="Real outdoors", family="scene", panel="FRESING_PT_scene", prop="env_look", guide="outdoor-look",
-   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625")          # task 0638
+   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625",
+   changed="0.2.641")        # task 0638; 0815: the ship's marks, house and deck gear, where the quay ends, the land behind
+fn(id="scene.quay_things", order=1458, title="Things around: how much stands on the real quay", short="Things around",
+   family="scene", panel="FRESING_PT_scene", fold="fr_scene_more", prop="env_things", guide="quay-things",
+   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.641")             # task 0815
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
@@ -143,7 +147,7 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
 fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-cranes",
-   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.625", short="Workshop cranes",
+   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.646", short="Workshop cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
 fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",
@@ -218,6 +222,9 @@ fn(id="scene.sea_fine", short="Fine sea", order=1540, title="The fine sea: real 
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
+fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="scene", panel="FRESING_PT_scene",
+   prop="sea_floor", guide="ocean-floor", tour=("sea_floor",), pccheck=("scene.ocean_floor",), since="0.2.645",
+   workspaces=("offshore", "education"))
 fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'houses'), title="Weather & time", family="scene", panel="FRESING_PT_weather", prop="enabled",
    guide="weather", tour=("weather",),
    pccheck=("weather.time", "weather.rain", "weather.snow", "weather.fog", "weather.sea"), since="0.2.88",
@@ -264,7 +271,8 @@ fn(id="scene.still", order=1680, task_ws=('essentials', 'sales', 'quick', 'anima
    lesson="basics_render:3", since="0.1.0", changed="0.2.635")                   # task 0822: the window says where it went
 fn(id="scene.save_picture", order=1685, short="Save picture", title="Save picture…: a rendered picture that is in no file yet (the folder refused "
    "it, the render was stopped, or Blender's own render), with its logo, labels and background", family="scene",
-   panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635")
+   panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635",
+   changed="0.2.642")                                     # task 0835b: read back before it counts as saved; asks before it replaces
 fn(id="scene.shapes", order=1700, task_ws=('sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list

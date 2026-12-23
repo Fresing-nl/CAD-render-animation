@@ -489,33 +489,16 @@ def gear_of(load):
         g = GW.graph(load)
         if not g.nodes:
             return None
-        got = GW._load_input(load)
-        kg, angles = got if got is not None else (None, 30.0)
-        from . import lifting_rig as RG
-        hitch = None
-        if RG.has_wraps(load):              # task 0604e: the ends' parts and spots, the hang's own hitch factors
-            from . import lifting_wrap as LW
-            g = LW.filled(g, load)
-            r = RG.result(load) if load.rig_state != "NONE" else None
-            hitch = {w["end"]: w["factor"] for w in (r or {}).get("wraps", [])} or None
-            if r is not None and r.get("legs"):
-                angles = {}
-                ends = {w["end"]: w["name"] for w in r["wraps"]}
-                for leg, end, _f in _wrapped_legs(g):
-                    a = [lg["angle"] for lg in r["legs"] if lg.get("sling") == ends.get(end["id"])]
-                    if a:
-                        angles[leg] = max(a)
-                angles = angles or 30.0
-        return GL.gear(g, angles=angles, load_kg=kg, lookup=RG.lookup(), hitch=hitch,   # task 0607
-                       multi=RG.multi_of(load))                                       # task 0689: as C3
+        from . import gear_rating as RT      # task 0833a: the window's own input – mass × contingency, the hang's angles,
+        inp = RT.of(load, g)                 # hitches, side pulls and spreader mass
+        if inp.assumed == RT.SEVERAL:
+            gr = GL.gear(g, load_kg=None, lookup=inp.lookup)
+            gr.problem, gr.summary, gr.over = RT.SEVERAL, "", False
+            return gr
+        return GL.gear(inp.graph, load_kg=inp.kg, lookup=inp.lookup, hitch=inp.hitch, rating=inp.rate,
+                       words=lambda r: RT.verdict(inp, r))
     except Exception:  # noqa: BLE001 – the sheet still prints, with the old words
         return None
-
-
-def _wrapped_legs(g) -> list:
-    """(leg id, end node, factor) of each sling round a part (``lifting_set._wrapped_legs``)."""
-    from ..core import lifting_set as LS
-    return LS._wrapped_legs(LS.as_graph(g), None)
 
 
 def rigging_words(load, gear=None) -> str:

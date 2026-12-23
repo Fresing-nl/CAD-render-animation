@@ -10,6 +10,7 @@ from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProp
                        IntProperty, PointerProperty, StringProperty)
 
 from ..core import materials_lib, places, presets
+from ..core.ocean_floor import FLOORS as _FLOORS_SEA
 from ..core import rules as R
 from ..core import studio
 from ..core import surroundings as env
@@ -987,6 +988,16 @@ class FRJoint(bpy.types.PropertyGroup):
                ("jack", "Jack", "Lowers an outrigger jack or stabiliser leg (+ = down)"),
                ("track", "Track", "A crawler track's wheel"),
                ("travel", "Travel", "Drives the whole crane along the ground")])
+    # task 0803a: the load on this hoist swings, worked out at Build (blender/swing.py); None = as before
+    swing: EnumProperty(name="Load swings", default="NONE",
+                        description="How much the load on this hook swings when the crane starts, stops or turns. "
+                                    "Worked out when you press Build", items=[
+                            ("NONE", "None", "The load always hangs straight"),
+                            ("CALM", "Calm", "A good crane driver: a small swing that soon dies out"),
+                            ("LIVELY", "Lively", "A clear swing that goes on for a while")])
+    swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
+                             description="How far above the joint's start the rope comes off its sheave: the point "
+                                         "the load swings about")
 
 
 class FRPoseJoint(bpy.types.PropertyGroup):
@@ -3624,6 +3635,11 @@ class FRCableContact(bpy.types.PropertyGroup):
         description="The rotate joint of the swivel this sheave sits on (a sheave head that turns about a post). The "
                     "app turns it so the cable leaving the sheave stays in the sheave's plane, live and at Build & "
                     "play. Empty: the sheave keeps the turn its joints give it")
+    # ---- task 0532g: it holds the cable's second end (blender/second_end.py) ----
+    holds_at: FloatProperty(default=-1.0)                  # m paid out from which on it does (-1: it does not) …
+    holds_point: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))    # … at this place (carrier coordinates)
+    holds_pull: FloatProperty(default=0.0)                 # m: the hanging cable's catenary parameter then (its pull at
+    #                                                        the seabed), kept while the end goes down
 
 
 def _sea_end_changed(self, context):
@@ -3924,6 +3940,13 @@ class FRCable(bpy.types.PropertyGroup):
         name="Show where", default=True, update=_tightest_shown,
         description="Shows a ring round the cable where it bends tightest, red when that is tighter than its smallest "
                     "bend. Only while the fold 'Along the cable' is open")
+    # ---- task 0532g: its second end comes off the drum or carousel (blender/second_end.py) ----
+    a_off_at: FloatProperty(default=-1.0)                  # metres paid out when it comes off (-1: never)
+    lower_ahead: BoolProperty(
+        name="Vessel goes on by itself", default=True, update=_cable_changed,
+        description="On: while the held end goes down, the app moves the vessel on just as far as it takes to keep the "
+                    "cable's pull at the seabed as it was – no pile, no cable too short. Off: you do it with a step for "
+                    "the cable speed")
 
 
 # ---------------------------------------------------------------------------
@@ -4784,7 +4807,12 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Sea state", default="CALM",
         description="How rough the sea on the page is. Starts as the project's",
         items=[("CALM", "Calm", "A gentle swell and small ripples"),
-               ("ROUGH", "Rough", "Higher waves, more ripples and white caps")])
+               ("ROUGH", "Rough", "Higher waves, more ripples and white caps"),
+               ("TYPE", "As in the project", "The project's own ocean type: its waves, colours and white caps")])
+    env_sea_detail: BoolProperty(
+        name="Fine waves", default=True,
+        description="Adds the short waves between the big ones to the page (about 1 MB), loaded after the page opens "
+                    "and only on bigger screens. Untick it for a smaller page; phones always show plain ripples")
     env_vessel: BoolProperty(
         name="Vessel motion", default=False,
         description="The model (and the vessel deck) heave, pitch and roll on the page with the app's numbers, in "
@@ -6380,6 +6408,17 @@ def _kc_bay_put(self, value):
     _kc().set_runway(self.id_data, bay=int(value))
 
 
+def _kc_along_get(self):                 # task 0834a: the runway along the room, or across it
+    try:
+        return 1 if _kc().runway_value(self.id_data, "along", "") == "cross" else 0
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _kc_along_put(self, value):
+    _kc().set_along(self.id_data, "cross" if value else "")
+
+
 def _kc_rail_auto_get(self):
     try:
         return _kc().runway_value(self.id_data, "rail_z", None) is None
@@ -7328,6 +7367,12 @@ class FRMaker(bpy.types.PropertyGroup):
         items=[("AUTO", "Auto", "The room's columns when it has them, else brackets on its walls", 0),
                ("COLUMNS", "Columns", "The runway lies on the room's columns", 1),
                ("WALLS", "Walls", "Brackets on the room's walls carry the runway", 2)])
+    crane_along: EnumProperty(
+        name="Runs", get=_kc_along_get, set=_kc_along_put,
+        description="Which way the runway runs. Across the hall its beams hang on the other two walls: use it when "
+                    "they would cross a big door",
+        items=[("ALONG", "Along the hall", "The beams run along the hall's long side (its ridge)", 0),
+               ("ACROSS", "Across", "The beams run across the hall, on the walls at its two ends", 1)])
     crane_bay: IntProperty(
         name="Bay", min=0, max=50, get=_kc_bay_get, set=_kc_bay_put,
         description="Which bay of the room's column grid the runway runs in, counted from the first row "
@@ -7835,6 +7880,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("REAL", "Real", "A real place: a gravel pad, grass and fields to the horizon; a ship with a bow and a "
                                 "house; a used quay with a vessel alongside. It leaves a terrain of the Outdoor tab "
                                 "free", 1)])
+    env_things: IntProperty(
+        name="Things on the quay", default=60, min=0, max=100, subtype="PERCENTAGE", update=_world_changed,
+        description="How much stands on the real quay: vehicles, pallets, a fence with a gate, light poles. They keep "
+                    "clear of the machine and of the camera's side. 0 leaves only the quay, the ship and the sheds")
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",
@@ -7852,6 +7901,27 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
+    sea_floor: BoolProperty(
+        name="Detailed ocean floor", default=False, update=_world_changed,
+        description="Draws the seabed in the cut-away as a real one: sand waves, coarser patches, hollows, shells, "
+                    "stones and seaweed, clear under the cable and round the piles. Off: the plain sand of older "
+                    "projects, the fastest to render")
+    sea_floor_kind: EnumProperty(
+        name="Ocean floor", default="SAND", update=_world_changed,
+        description="What the seabed is made of. Pick what lies at the site; the cable and the piles stay clear",
+        items=[(f.key, f.title, f.what) for f in _FLOORS_SEA.values()])
+    sea_floor_much: FloatProperty(
+        name="How much lies on it", default=0.5, min=0.0, max=1.0, subtype="FACTOR", update=_world_changed,
+        description="How many stones, shells and plants lie on the ocean floor. Halfway is usual for this floor, 0 is "
+                    "bare ground")
+    sea_floor_left: BoolProperty(
+        name="Things people left behind", default=False, update=_world_changed,
+        description="Puts old anchors, a piece of rope or chain, a tyre and a lobster pot here and there on the "
+                    "ocean floor")
+    sea_floor_shuffle: IntProperty(
+        name="Shuffle", default=0, min=0, max=99, update=_world_changed,
+        description="Lays the same ocean floor out in another way: other patches, stones and plants in other places. "
+                    "The same number always gives the same floor")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "

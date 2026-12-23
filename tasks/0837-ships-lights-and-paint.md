@@ -6,7 +6,7 @@
 | Part | Title | Starts |
 | --- | --- | --- |
 | **a** | Lights on the app's own ships | after 0836a and 0815 |
-| **b** | Paint schemes and set-ups of the work vessel | after 0815; beside a (other files) |
+| **b** | Paint schemes and set-ups of the work vessel | **now** (0815 merged, 0.2.641); beside a (other files) |
 | **c** | More ships and boats, drawn from real ones | after b; the kinds' numbers come from 0839c |
 
 One green `[full run]` each, `changes/<part>.md`, pictures for the owner's OK before queueing, report, queued.

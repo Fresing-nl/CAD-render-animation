@@ -15,6 +15,9 @@ three-viewer.min.js      three.js r180 (https://threejs.org, npm three@0.180.0) 
                          FRTHREE) by tools/build_web_viewer.py with esbuild. Licence: MIT (LICENSE-three.txt);
                          meshoptimizer's decoder: MIT, Arseny Kapoulkine.
 fr_math.js               our own: the sea's height and the vessel's motion (the app's formulas).
+fr_sea.js                our own (task 0407): the project's own ocean type – 64 waves, the crest push, white caps, the
+                         short waves' loop, their shaders. Only in a page that draws one; the twin of
+                         core/web3d_sea.py (tests/test_web3d_sea.py runs both).
 fr_tubes.js              our own: moving cables, ropes, hoses and spool ropes (task 0142; the export's maths).
 fr_stock.js              our own (task 0575): the milled block – its top's heights on a grid, played frame by frame.
 fr_merge.js              our own (task 0734): a big model's still parts drawn together (three.js BatchedMesh per

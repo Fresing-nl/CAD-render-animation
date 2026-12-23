@@ -19,7 +19,7 @@
 
 # 0842a – Core: waves on this coast
 
-**Who:** worker · **Model:** Opus · effort High (solver) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (solver) · **Status:** done · **Branch:** `claude/tender-mayer-go85w7`
 **Area:** new `core/shore.py`, tests, `tasks/0842/SHORE-API.md`. No Blender file, no version
 **Not:** `core/water.py` (read it; a wish goes in the report)
 
@@ -31,6 +31,33 @@
 6. At most 12 s for 1 km² on one core, in pieces that can be stopped; the same input gives the same maps; only what a dug or raised place changes is made again when that is safe.
 7. Formulas read again at their source (Stockdon 2006, breaker height), with links: the study wrote them from memory.
 8. A subagent that did not write it tries to break it.
+
+## Report (0842a)
+
+**Chat / date:** Claude Code on the web, 22–23 Dec 2026, Opus · effort High – right for this one (a solver; the first version passed all its own tests and still had ten faults).
+
+**What changed** (new files only): `fresing_render/core/shore.py` (no Blender), `tests/test_shore.py` (25), `tests/test_shore_breakers.py` (47, written by the independent tester), hand-over note `tasks/0842/SHORE-API.md`, one layout line in `CLAUDE.md`. No version, nothing the user sees yet.
+- Rays of 12 groups of waves over the terrain's depth give per group a map of phase, height and timing; the current is taken out of each row's period first.
+- Breaking (loss along the rays, height never over 0.78 x depth), white water, run-up with `water.runup`.
+- Behind an island, headland or breakwater: a fan of rays starts at its end; the height is Fresnel's formula for how much longer the way round is; two ends add up.
+- Past the ground's sides the coast goes on along itself for 1 km; the maps go over into the open sea in a 64 m wide apron (step 0.0000 m).
+
+**Tested and measured** (web machine, one core)
+- Straight 1 : 30 beach, waves up to 60° off: phase within 0.002 rad (asked 0.02). Height within 0.3 % at 99 of 100 points; **the worst single points 0.4–0.8 %**, so the 0.3 % is not met everywhere.
+- Waves along the shore, at exactly 90° and from the land: full maps. Lower in the bay than on the headland.
+- Time for 1 km² (limit 12 s): test coast 8–9 s; with 9 piers 10–11 s; with 12 islets 11 s. 60–70 pieces, the longest about 1.5 s. 260 m site about 4 s. File 21 MB in the cache folder.
+- Same input = same maps bit for bit; with the old maps at hand = bit for bit the fresh ones.
+- Formulas read again, links in `SHORE-API.md` section 4. **The papers themselves were blocked from here**: read in open packages, a manual and lecture notes, checked by numbers where possible.
+
+**Subagents:** one read the formulas; one that did not write the code tried to break it. It found 20 failing cases, all fixed: thin walls let waves through, a coast askew on the ground bent the waves, higher waves behind a headland than before it, several islands darkened the sea before them, a level bed worked as a lens, same key for different maps, run-up 38 m on a quay wall, plain Python errors for wrong numbers, up to 23 s with many obstacles.
+
+**GitHub runs:** 2 – one lane run while building (51193431277, green) and the one `[full run]` (51202405222, green, 25 min, 165 jobs). None repeated.
+
+**Open points**
+- **Wish for `core/water.py`:** `shore()` adds the set-up to R2, but Stockdon's R2 already holds it (`maker_water.py` shows the same sum), so run-up is told too high; and `runup` has no limit on the slope (38 m on a quay wall; `shore.py` takes 1 : 5 at most).
+- After digging in the surf nearly every group is made again, so it takes nearly the whole time; only dry ground and deep places are saved.
+- 12 groups instead of every wave on its own: heights within 1–3 %, but the drawn surface differs 14 % (deeper than 8 m) to 30 % (1–8 m). 24 groups halve that for about 1.7 x the time. 0842b's pictures should say whether 12 is enough.
+- Inside a small lagoon or harbour the height is spotty near the shore; two crossing wave trains are not drawn (the first counts); no waves thrown back by walls.
 
 ---
 

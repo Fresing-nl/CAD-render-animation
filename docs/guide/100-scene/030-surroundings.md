@@ -65,10 +65,12 @@ are real places. Under **Background & surroundings**, below the background:
   - **Sky** (and **360° photo** while no photo is picked): a gravel pad as large as the machine needs, a track to it,
     then grass, fields and rows of trees that fade into the haze at the horizon. Nothing repeats, also not from a
     crane.
-  - **Vessel deck**: a real ship under the deck – a bow, a stern, a house with a bridge, red paint below the
-    waterline. The ship grows with the machine; the working deck stays free.
-  - **Quayside**: concrete that is worked on, a small offshore vessel moored with its lines, sheds and containers to
-    the side, out of the camera's way, and land behind the quay. With a model longer than about 60 m the berth stays
+  - **Vessel deck**: a real ship under the deck – a bow, a stern, red paint below the waterline, a name, draught marks
+    and rust under the scuppers; a house with windows, stairs, railings, a mast and lifeboats. The ship grows with the
+    machine; the working deck stays free.
+  - **Quayside**: slabs of different age, joints, a drain and worn lines; a small offshore vessel moored with its
+    lines; sheds, containers and a few vehicles to the side, out of the camera's way. Behind it the concrete breaks off
+    into gravel and weeds, then a fence with a gate, a ditch, and a road into the fields. With a model longer than about 60 m the berth stays
     free: such a model is often a ship itself.
 - **Look: Plain**: the plain shapes of before, for a quiet picture.
 
@@ -80,6 +82,13 @@ scenes keep the look they were saved with.
 
 A real place renders about as fast as the plain one: at most 1.25 times as long for the test crane and the AT-100 mobile
 crane, in most views the same (measured on a 4-core test machine without a graphics card, 640 px, Preview).
+
+<a id="quay-things"></a>
+#### Things around: how much stands on the quay
+
+On the **Quayside** with Look on **Real**, open **More** and drag **Things around**: vans, a forklift, pallets, light poles, the
+fence and the gatehouse. 60 % is the standard; at 0 % only the quay, the ship and the sheds stay. Whatever you
+choose, nothing stands in the machine's space or between it and the standard camera's side.
 
 <a id="hall-floor"></a>
 #### A hall's floor: Used or Clean
@@ -161,6 +170,38 @@ An ocean type's white caps follow its own wind and sea, also while Weather & tim
 Switching the type builds only the sea again (the deck, the quay and the props stay). The first time a project shows a
 new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
 ([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
+
+<a id="ocean-floor"></a>
+**Detailed ocean floor** (open sea, under Water depth) puts stones on the seabed, with ripples, shells and
+seaweed: what you see in the cut-away looks like a real one. New projects have it on; a project you made before keeps its plain sand until you tick it.
+
+- **Ocean floor**: **Sand** (ripples, long waves, shells, a stone here and there), **Gravel and stones**, **Stones and
+  boulders** (half sunk in, each in its small hollow), **Mud** (smooth and dark, with burrows) or **Rock** (ledges and
+  cracks, sand in the low places);
+- **How much lies on it**: more or fewer stones, shells and plants. Halfway is usual for that floor, 0 is bare ground;
+- **Shuffle**: another number lays the same floor out in another way – other patches, stones and plants in other places.
+  The same number always gives the same floor;
+- **Things people left behind** (off): old anchors, rope, chain, a cut-off cable, a fishing net, an oil drum, a crate, a
+  bent steel plate, a tyre, a lobster pot here and there, some rustier and more overgrown than others.
+
+<img src="img/view_ocean_floor.jpg" alt="Stones and boulders on the seabed under a cable" width="700">
+
+You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, and so does
+the ground round every part that stands on the seabed. A pile gets the hollow the current digs round it. While a ship
+lays cable, new ground keeps coming in ahead; it never repeats, and the same film looks the same every time you render it.
+
+The ground changes every few metres: tongues of smooth sand, ripples that fade out, gravel, shell banks, dark patches and
+now and then some clay. Pebbles and shells gather in drifts and behind the boulders; other places are nearly bare.
+
+Most stones are small and only a few are big, and they lie in fields with emptier ground between them. They come rounded,
+sharp-edged, as flat slabs and broken, in grey, brown, reddish and light. Weed grows only where it can hold on: on stones, and
+on the bare rock of the floor **Rock**. One boulder carries a thick stand, the next is bare. The current bends the weed, and
+each kind grows as deep as the light allows: short green turf to about 10 m (33 ft), kelp to
+18 m (59 ft), bushy brown weed to 20 m (66 ft), fine red weed to 30 m (98 ft). Deeper there is none.
+
+The deeper the water, the dimmer and bluer the seabed – also with the switch off, where the sand used to glow. The 3D
+view shows the ground and the boulders; the small things come in the Rendered view and in renders. The web 3D model keeps
+its own plain sand. Without the cut-away you see no seabed, so the switch changes nothing then.
 
 <a id="fine-sea"></a>
 **The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.

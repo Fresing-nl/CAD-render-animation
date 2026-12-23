@@ -1508,6 +1508,7 @@ def travel_item(scene):
 # ------------------------------------------------------------------------------------------- the tour and the PC check
 
 TEST_EAVES = 7.0                    # m: the tour's / PC check's hall (task 0620e, DESIGN §8)
+TEST_DOOR = 3.2                     # m: its roller door's height, so its roll stays under the crane's runway (0834a)
 
 
 def _inside(pt, poly) -> bool:
@@ -1544,6 +1545,8 @@ def set_up_test(scene, folder: str) -> dict:
     t_walls = time.perf_counter() - t0
     t0 = time.perf_counter()
     doors = doors_from_layer(scene, "A-DOOR")
+    for o in get(scene).openings:
+        set_opening(scene, o.id, height=TEST_DOOR)
     t_doors = time.perf_counter() - t0
     t0 = time.perf_counter()
     set_room(scene, get(scene).rooms[0].id, lamps="highbay")

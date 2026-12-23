@@ -431,6 +431,16 @@ def s_amber_red():
         r = LSm.rate(g, angles=30.0, load=1000.0)
         uses = sorted((row.use for row in r.rows if row.use), reverse=True)
         m = 1000.0 * 1.04 / uses[0]
+    # task 0833a: a hoist's own mass counts too, so a use does not grow in step with the load: the weakest piece at 104 %,
+    # a shackle at 90 % worked out at that load itself
+    m = r.rating * 1.04
+    rows = LSm.rate(g, angles=30.0, load=m).rows
+    if not any(row.use and 0.8 <= row.use < 0.99 for row in rows):
+        worst = max(rows, key=lambda row: row.use or 0.0).node
+        g2 = LSm.Graph(g.data())
+        sh = next(row for row in rows if row.use and row.node != worst and g2.kind(row.node) == "shackle")
+        g2.node(sh.node)["wll"] = round(g2.node(sh.node)["wll"] * sh.use / 0.9, 4)
+        use_set(g2, push=False)
     S["mass"] = m
     GN().LOAD_INPUT.append(lambda load: (S["mass"], 30.0))
     GN().solve(graph(), bpy.context.scene)
