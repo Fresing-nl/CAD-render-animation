@@ -24,7 +24,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0857a – Ball ends for cylinders and rods
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** the session's
 **Area:** new `core/ball_ends.py`; `blender/cylinders.py`, `ops_cylinders.py`, the Cylinders box in `ui_motion.py`; `props.py` (`FRCylinder.ends`, `.one_part`), tests, a test model from the study's bench
 
 1. A cylinder whose ends are **balls** instead of pins points any way. Today's are up to 2.9° off under a platform that tilts two ways. Aim: both balls within 0.001 mm on every frame.

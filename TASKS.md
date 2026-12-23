@@ -824,7 +824,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | open – after 0856a; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856f | **Put things on the time line, pose to pose: More rows** | worker | Sonnet · Medium | open – after 0856d; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856g | **Put things on the time line, pose to pose: More kinds: saved scene, visibility, labels, picture cards, music** | worker | Opus · Medium | open – after 0856a; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
-| 0857a | **Joints and mechanisms the app cannot do yet: Ball ends for cylinders and rods** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
+| 0857a | **Joints and mechanisms the app cannot do yet: Ball ends for cylinders and rods** | worker | Opus · High | **running** (branch `claude/affectionate-hawking-d3uy8r`) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
 | 0857c | **Joints and mechanisms the app cannot do yet: Ready joints in one click** | worker | Opus · Medium | open – after 0857a, 0857b; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857d | **Joints and mechanisms the app cannot do yet: The solver for loops, no Blender** | worker | Opus · High | **running** (23 Dec, claude/amazing-keller-pcksj0) | tasks/0857-more-joints-and-mechanisms.md |
