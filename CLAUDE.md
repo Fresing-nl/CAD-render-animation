@@ -1186,6 +1186,11 @@ fresing_render/            the Blender extension (Python package)
                            -> its mesh objects; hidden ones are dropped by ``web3d.objects``) and, for what cannot go along,
                            ``WEB_LEFT = web_left_out`` (-> texts for the line under Export…) – found by name, no list to edit;
                            a mesh with two levels of detail (``fr_lod``) goes along as one level (``web3d_drawn.one_level``)
+                           web3d_size.py (task 0737, with core/web3d_size.py): a look that repeats at a **size of its own** – a
+                           picture material (``fr_texture``), the workshop's looks – is baked over that size: ``find`` (which looks),
+                           ``bake`` (one look, laid as it lies in the hall), ``corner_uv``; core = ``workshop_rule`` (a new
+                           workshop recipe adds its line there, else it is a 20 cm square), ``plan`` (repeat or once, px per
+                           metre), ``Tile.transform`` = its KHR_texture_transform; tests/web3d_look.py = what the page shows at a spot
                            web3d_film.py (task 0252): the **Film** – the built Animation camera read in `Job._motion`'s
                            pass through the frames (place, turn, fov from `calc_matrix_camera`), the video's cuts, and
                            with the export's tick boxes its captions, labels (point in its part's glTF node) and title /

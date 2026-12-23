@@ -551,6 +551,65 @@ def web3d_workshop(ctx):
     return f"{text}; {seen} door parts in {os.path.basename(browser)} the same at 50 %"
 
 
+@line("web3d.look_size", "Web 3D model: a picture material repeats at its real size", "next",
+      what="Task 0737: a 1 m chequer of 4 x 4 squares put on the test crane as a picture material, saved as a web 3D "
+           "model: the page's picture holds all 16 squares and repeats every metre, not every 20 cm", order=1372)
+def web3d_look_size(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import build, texture_material, web3d
+    from ...core import web3d as core
+    scene = ctx.fresh(CRANE_A)
+    folder = os.path.join(ctx.work, "web3d")
+    os.makedirs(folder, exist_ok=True)
+    j, i = np.mgrid[0:128, 0:128] // 32
+    light = ((i + j) % 2).astype(np.float32)
+    path = os.path.join(folder, "chequer.png")
+    with open(path, "wb") as fh:
+        fh.write(core.png(core.to_bytes(np.stack([0.1 + 0.8 * light] * 3, -1))))
+    mat = texture_material.build("PC check chequer", {"colour": path}, 1.0)
+    part = max(build.iter_parts(scene), key=lambda o: max(o.dimensions))
+    part.data = part.data.copy()
+    for k, slot in enumerate(part.material_slots):
+        slot.link = "DATA"
+        part.data.materials[k] = mat
+    out = web3d.Job(scene, os.path.join(folder, "Chequer web 3D.glb"), size=512, page=False, light="LIVE").run()
+    with open(out["path"], "rb") as fh:
+        data = fh.read()
+    bad = core.problems(data)
+    _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
+    size = (out.get("looks_sized") or {}).get(mat.name)
+    _check(size is not None, "the chequer was baked as a 20 cm square")
+    _check(abs(size[0] - 1.0) < 1e-3, f"the chequer repeats every {size[0]} m on the page, not every 1 m")
+    doc, binary = core.read_glb(data)
+    n = 0
+    for m in doc["materials"]:
+        info = m["pbrMetallicRoughness"].get("baseColorTexture")
+        t = ((info or {}).get("extensions") or {}).get("KHR_texture_transform")
+        if t is None or abs(t["scale"][0] * core.UV_Q - core.TILE_M) > 1e-6:
+            continue
+        raw = core.view_bytes(doc, binary, doc["images"][core.texture_image(doc, info["index"])]["bufferView"])
+        img = bpy.data.images.new("fr pccheck chequer", 8, 8)
+        try:
+            img.pack(data=raw, data_len=len(raw))
+            img.source = "FILE"
+            w, h = img.size
+            a = np.empty(w * h * 4, np.float32)
+            img.pixels.foreach_get(a)
+        finally:
+            bpy.data.images.remove(img)
+        a = a.reshape(h, w, 4)[..., 0]
+        cells = np.array([[a[(2 * y + 1) * h // 8, (2 * x + 1) * w // 8] for x in range(4)] for y in range(4)]) > 0.5
+        good = all(cells[y, x] != cells[y, (x + 1) % 4] and cells[y, x] != cells[(y + 1) % 4, x]
+                   for y in range(4) for x in range(4))
+        _check(good, "the page's picture is not the chequer: its 16 squares are not dark and light in turn")
+        n += 1
+    _check(n == 1, f"{n} pictures of 1 m in the file, not 1")
+    ctx.metric("export", out["seconds"], "s")
+    return f"{out['text']}; the chequer repeats every {size[0]:g} m, {size[2]} px"
+
+
 @line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.420",
       what="Task 0480g: the crane with an exploded view (Levels), saved as a web 3D model: the file holds one clip "
            "for the view (tracks only for the parts it moves, the view's name in its extras) and the page lists the "

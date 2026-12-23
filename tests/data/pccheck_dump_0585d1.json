@@ -2586,6 +2586,22 @@
    "code": "7d98cea3a3eda75b"
   },
   {
+   "id": "web3d.look_size",
+   "title": "Web 3D model: a picture material repeats at its real size",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0737: a 1 m chequer of 4 x 4 squares put on the test crane as a picture material, saved as a web 3D model: the page's picture holds all 16 squares and repeats every metre, not every 20 cm",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_look_size",
+   "code": "2b82c8daa5b4a054"
+  },
+  {
    "id": "web3d.moving",
    "title": "Web 3D model: cables, ropes and coils move with their looks",
    "since": "0.2.114",
@@ -7078,6 +7094,7 @@
   "web3d_film",
   "web3d_lead_motions",
   "web3d_lifting",
+  "web3d_look_size",
   "web3d_milling",
   "web3d_moving",
   "web3d_multi_lift",
@@ -7253,6 +7270,7 @@
    "web3d.lifting",
    "web3d.workshop",
    "web3d.explode",
+   "web3d.look_size",
    "web3d.moving",
    "web3d.under",
    "web3d.welds",
@@ -7766,6 +7784,7 @@
     "web3d.lifting",
     "web3d.workshop",
     "web3d.explode",
+    "web3d.look_size",
     "web3d.moving",
     "web3d.under",
     "web3d.welds",
@@ -8395,6 +8414,7 @@
    "web3d.lifting",
    "web3d.workshop",
    "web3d.explode",
+   "web3d.look_size",
    "web3d.moving",
    "web3d.under",
    "web3d.welds",

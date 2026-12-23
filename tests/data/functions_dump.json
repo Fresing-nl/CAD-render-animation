@@ -8151,11 +8151,12 @@
 ],
 "pccheck": [
 "web3d.export",
-"web3d.small"
+"web3d.small",
+"web3d.look_size"
 ],
 "lesson": "",
 "since": "0.2.77",
-"changed": "0.2.296",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [
 "use",
