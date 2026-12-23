@@ -777,7 +777,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0839c | **Nine kinds of vessel, as numbers** | worker | Opus · Medium | running (23 Dec, branch `claude/amazing-hamilton-j09xjs`) | tasks/0839-vessels-that-sail.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0839b, 0838b | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, c, d | tasks/0839-vessels-that-sail.md |
-| 0840b | **Let it float: in the app** – pictures and a clip for his OK | worker | Opus · Medium | open – can start | tasks/0840-things-that-float.md |
+| 0840b | **Let it float: in the app** – pictures and a clip for his OK | worker | Opus · Medium | running (23 Dec, branch `claude/upbeat-pasteur-v49yjb`) | tasks/0840-things-that-float.md |
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – after 0840b (sailing ships: 0839b) | tasks/0840-things-that-float.md |
 | 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | built; **pictures wait for the owner's OK**; then `main` with 0805's floor merged in, `[full run]`, queue (branch `claude/fervent-tesla-1gfute`) | tasks/0841-camera-under-water.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0838b, 0805 and the owner's 0646 picks (0842a done) | tasks/0842-waves-on-a-shore.md |
