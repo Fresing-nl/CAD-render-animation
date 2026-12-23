@@ -24,11 +24,41 @@ def _tide():
                         description="How high the sea stands on the beach. You can change it later with Water level…")
 
 
-def _level():
-    return FloatProperty(
+class FRCoastLengths(bpy.types.PropertyGroup):
+    """The lengths of the two windows, shown in the user's units (``units_fields``); the operators take them over below."""
+
+    width: FloatProperty(
+        name="Beach width", default=140.0, min=40.0, max=400.0, subtype="DISTANCE", unit="LENGTH",
+        description="From the foot of the dunes to the water at low tide. With a very flat slope it becomes as wide as "
+                    "the wet beach needs")
+    sea: FloatProperty(
+        name="Into the sea", default=250.0, min=20.0, max=800.0, subtype="DISTANCE", unit="LENGTH",
+        description="How far the ground goes on under water beyond low tide. A machine can stand anywhere on it; "
+                    "beyond it lies the sea's own bed")
+    along: FloatProperty(
+        name="Along the coast", default=250.0, min=100.0, max=1024.0, subtype="DISTANCE", unit="LENGTH",
+        description="How long a stretch of coast you can stand on and change by hand")
+    land: FloatProperty(
+        name="Land behind the dunes", default=100.0, min=50.0, max=300.0, subtype="DISTANCE", unit="LENGTH",
+        description="How far the ground goes on inland: nearly flat grass with a farm track, on the same ground as the "
+                    "beach and the sea bed")
+    level: FloatProperty(
         name="Above mean sea level", default=0.0, min=-6.0, max=2.5, subtype="DISTANCE", unit="LENGTH",
-        description="The sea's height when Water level is Typed, counted from mean sea level: 1 m = about high tide, "
-                    "below 0 = lower")
+        description="The sea's height when Water level is Typed: 0 is mean sea level (Middle), above 0 is higher, "
+                    "below 0 is lower")
+
+
+LENGTHS = ("width", "sea", "land", "along", "level")
+for _k in LENGTHS:
+    UF.twin(FRCoastLengths, _k, "distance", precision=2 if _k == "level" else 0)
+
+
+def _with_lengths(cls, *keys: str) -> None:
+    """The operator ``cls`` and its window's values get these lengths with their shown fields."""
+    own = FRCoastLengths.__annotations__
+    cls.__annotations__.update({n: own[n] for k in keys for n in (k, k + "_u", k + "_u_i")})
+    for ident in (cls.__name__, "FRESING_PG_form_" + cls.bl_idname.replace(".", "_")):
+        UF.FORM_OF[ident] = "FRCoastLengths"
 
 
 class FRESING_OT_coast_make(bpy.types.Operator):
@@ -46,10 +76,6 @@ class FRESING_OT_coast_make(bpy.types.Operator):
         items=[("NONE", "None", "Flat, grassy land behind the beach", 0),
                ("LOW", "Low", "Dunes of about 8 m above the sea", 1),
                ("HIGH", "High", "Dunes of about 16 m above the sea", 2)])
-    width: FloatProperty(
-        name="Beach width", default=140.0, min=40.0, max=400.0, subtype="DISTANCE", unit="LENGTH",
-        description="From the foot of the dunes to the water at low tide. With a very flat slope it becomes as wide as "
-                    "the wet beach needs")
     slope: FloatProperty(
         name="Slope, 1 in", default=40.0, min=10.0, max=100.0, precision=0, step=100,
         description="How flat the wet beach falls to the sea: 1 in 40 drops 1 m over 40 m. A larger number is flatter")
@@ -57,19 +83,7 @@ class FRESING_OT_coast_make(bpy.types.Operator):
         name="Sand bars under water", default=2, min=0, max=3,
         description="How many sand bars lie under water along the beach, each with a deeper trough on the land's side. "
                     "The third lies about 400 m out: the ground must go far enough into the sea")
-    sea: FloatProperty(
-        name="Into the sea", default=250.0, min=20.0, max=800.0, subtype="DISTANCE", unit="LENGTH",
-        description="How far the ground goes on under water beyond low tide. A machine can stand anywhere on it; "
-                    "beyond it lies the sea's own bed")
-    along: FloatProperty(
-        name="Along the coast", default=250.0, min=100.0, max=1024.0, subtype="DISTANCE", unit="LENGTH",
-        description="How long a stretch of coast you can stand on and change by hand")
-    land: FloatProperty(
-        name="Land behind the dunes", default=100.0, min=50.0, max=300.0, subtype="DISTANCE", unit="LENGTH",
-        description="How far the ground goes on inland: nearly flat grass with a farm track, on the same ground as the "
-                    "beach and the sea bed")
     tide: _tide()
-    level: _level()
     seed: IntProperty(
         name="Another beach", default=1, min=0, max=100000,
         description="Another number gives another beach of the same kind: other dunes, other bends in the water line and "
@@ -161,7 +175,6 @@ class FRESING_OT_coast_water(_OnBeach, bpy.types.Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     tide: _tide()
-    level: _level()
 
     def invoke(self, context, event):
         from . import form_window
@@ -236,8 +249,7 @@ def draw_buttons(col, context) -> None:
             row.operator("fresing.coast_machine", text=name).where = key
 
 
-for _k in ("width", "sea", "land", "along", "level"):
-    UF.twin(FRESING_OT_coast_make, _k, "distance", precision=2 if _k == "level" else 0)
-UF.twin(FRESING_OT_coast_water, "level", "distance", precision=2)
+_with_lengths(FRESING_OT_coast_make, *LENGTHS)
+_with_lengths(FRESING_OT_coast_water, "level")
 
-CLASSES = (FRESING_OT_coast_make, FRESING_OT_coast_water, FRESING_OT_coast_machine)
+CLASSES = (FRCoastLengths, FRESING_OT_coast_make, FRESING_OT_coast_water, FRESING_OT_coast_machine)

@@ -1,5 +1,5 @@
 <a id="outdoor-beach"></a>
-#### A beach with the sea in it
+### A typical beach: dunes, sand and tide
 
 <img src="img/maker_beach.jpg" alt="The test crane standing in the sea before a wide beach with low dunes, a gap through them and a concrete track">
 
