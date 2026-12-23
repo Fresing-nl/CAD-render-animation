@@ -26,8 +26,14 @@ line at the bottom says "Press and drag to move the Store".
 A **click** picks a building: a ring with a round knob (drag it to turn) and two arrows (drag one to move straight) show
 round it. The same drag works on the **Workshop** tab: press on a wall or in a room (a corner still moves the corner).
 
-**The building the machine stands in** takes the machine along when you move it, and its floor always stays at 0: the
-machine is never lifted.
+**The building the machine stands in** takes the machine along when you move it – with its joints, hoses, cables and
+drums. Its floor always lies under the machine's feet and the ground is fitted to that floor: a building you put round a
+machine on a hill gets its floor there. That is why **Floor level** is grey for it. If a machine of an older project hangs
+over its floor or stands in it, the row at the bottom says how far: pick the building and press **Fit to the ground**, and
+the floor goes under the machine. A building cannot stand inside another one; the page says which one is in the way.
+
+**A built animation** ends when you add or remove a building with doors, or move the one with the machine. The row at the
+bottom then says "The animation was taken off: Build & play again".
 
 **The page.**
 

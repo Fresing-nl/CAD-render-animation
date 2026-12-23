@@ -5,7 +5,7 @@ workshop's shell (``core/workshop.py``) standing on the terrain (``core/terrain.
   standing in another, are one building. Several buildings live in the ONE workshop dict (a hall, an office block, a
   store across the yard); each is drawn, edited, saved and rebuilt by the Workshop tab as today. Its **level** (its
   floor's top, metres) is the ``Room.level`` of its biggest room; ``core/workshop.py`` builds every part of it at that
-  level (``_Topo._levels``). The machine's building stays at 0 (the Blender side keeps it there).
+  level (``_Topo._levels``). The machine's building has its floor at the machine's feet (``blender/machine_floor.py``).
 - **On the ground** a building is a ``"building"`` stamp (``BuildingStamp``, order 80): the ground flat ``STEP_DOWN``
   under the floor round the walls, blending into the terrain, a gravel strip along the walls, no plants; under each
   door to the outside the ground follows its **apron** (a concrete slab, part ``apron <opening id>``).
@@ -225,6 +225,25 @@ def set_level(ws: W.Workshop, b: Building, level: float) -> None:
             ws.room(rid).level = lv
         except W.WorkshopError:
             continue                                  # a face with no room of its own yet (sync_rooms makes it)
+
+
+def main_building(ws: W.Workshop) -> Building | None:
+    """The biggest building under a roof (task 0834c: the one a machine goes in), else the biggest one, or None."""
+    try:
+        bs = buildings(ws)
+        roofed = {r.id for r in ws.rooms if r.roof != "open"}
+    except (W.WorkshopError, ValueError, KeyError, ZeroDivisionError):
+        return None
+    return max([b for b in bs if any(r in roofed for r in b.rooms)] or bs, key=lambda b: b.area, default=None)
+
+
+def lift(ws: W.Workshop, dz: float) -> None:
+    """The whole site ``dz`` metres up (down below 0): every room's floor and every yard's plane (task 0834c)."""
+    for r in ws.rooms:
+        r.level = _level_number(round(float(r.level) + dz, 6)) if _finite(r.level) else r.level
+    for y in yards(ws):
+        c, gx, gy = y.get("plane", (0.0, 0.0, 0.0))
+        y["plane"] = [round(float(c) + dz, 6), gx, gy]
 
 
 # ------------------------------------------------------------------------------------------------------ the aprons

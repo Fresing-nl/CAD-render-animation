@@ -730,15 +730,49 @@ def _measure_walk(scene, roots) -> dict:
     return out
 
 
+def _pad_z(scene, now: float | None, keep=None) -> float:
+    """Task 0834c: the pad's height = the floor of the building the machine stands in, else the machine's own lowest
+    point (``now``, the pad's height, when a machine stands on it already). ``keep``: only these machines count."""
+    from . import machine_floor as MF
+    from . import maker_site as MS
+    try:
+        mine = [r for r in MF.roots(scene) if keep is None or r in keep]
+        held = [b for b in MS.buildings(scene) if any(r in mine for r in MS.machines_in(scene, b))]
+        if held:
+            return float(held[0].level)
+        z = MF.level_for(MF.heights(scene, mine).values(), now)
+    except Exception as e:  # noqa: BLE001 – a machine that cannot be measured: the pad stays at its height
+        print(f"Fresing Render: the machine's height was not found ({e})")
+        z = now
+    return float(z) if z is not None else 0.0
+
+
+def _elsewhere(scene, now: float | None) -> list:
+    """Machines a drag stood on other ground (up a hill, on a lorry) while another one stands on the pad: the pad is not
+    for them."""
+    from . import ground_drag
+    from . import machine_floor as MF
+    mine = MF.roots(scene)
+    if len(mine) < 2:
+        return []
+    zs = MF.heights(scene, mine)
+    there = {r.name for r in mine if ground_drag.stands_there(r)}
+    to = MF.level_for([z for n, z in zs.items() if n not in there] or zs.values(), now)
+    out = [r for r in mine if r.name in there and abs(zs.get(r.name, to) - to) > MF.TOL]
+    return out if len(out) < len(mine) else []
+
+
 def _boxes_now(scene, local: dict) -> list | None:
     """The models' world boxes now, from their stored local boxes and their roots' places (None: a model has no
-    stored box – a new model)."""
+    stored box – a new model). One stored without a box (task 0834c) stands on other ground: not the pad's."""
     roots = _roots(scene)
     if not roots:
         return []
     out = []
     for r in roots:
         lb = local.get(r.name)
+        if lb is None and r.name in local:
+            continue
         if lb is None:
             return None
         out.append(_move_box(r.matrix_world, lb[0], lb[1]))
@@ -772,7 +806,11 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
         centre = ((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2) if rect else (0.0, 0.0)
     t = T.Terrain.new(width, depth, float(step), centre=centre)
     if rect is not None:
-        t.add_stamp(T.Pad(rect=rect, z=0.0, id=PAD))
+        z = _pad_z(scene, None)                          # task 0834c: the ground starts at the height the machine stands on
+        if abs(z) > 1e-6:
+            t.base += np.float32(z)
+            t.h[...] = t.base
+        t.add_stamp(T.Pad(rect=rect, z=z, id=PAD))
     t1 = time.perf_counter()
     coll = bpy.data.collections.new(COLL)
     coll[COLL_TAG] = scene.name
@@ -873,14 +911,20 @@ def fit_pad(scene) -> bool:
     coll = collection(scene)
     roots = _roots(scene)
     local = _measure_walk(scene, roots) if roots else {}      # (the button: measured afresh, whatever was kept)
+    st = t.stamp(PAD)
+    away = _elsewhere(scene, st.z if st is not None else None) if roots else []
+    for r in away:
+        if r.name in local:
+            local[r.name] = None
     rect = _pad_rect(scene, local) if local else None
     if rect is None:
         return False
     coll[BOXES] = json.dumps(local)
-    if t.stamp(PAD) is None:
-        t.add_stamp(T.Pad(rect=rect, z=0.0, id=PAD))
+    z = _pad_z(scene, st.z if st is not None else None, [r for r in roots if r not in away])
+    if st is None:
+        t.add_stamp(T.Pad(rect=rect, z=z, id=PAD))
     else:
-        t.move_stamp(PAD, rect=rect)
+        t.move_stamp(PAD, rect=rect, z=z)
     _put_meta(coll, t)
     update(scene)
     _buildings(scene)                                     # (the machine may stand in another building now)
@@ -889,12 +933,12 @@ def fit_pad(scene) -> bool:
 
 def pad_follows(scene) -> bool:
     """Task 0630b: the machine moved with its building – the pad (when there is one) goes where the models' boxes, as
-    measured before, now lie (nothing is measured again). False: nothing to do."""
+    measured before, now lie (nothing is measured again), at its building's floor (task 0834c). False: nothing to do."""
     t = current(scene)
     if t is None or t.stamp(PAD) is None or not pad_off(scene):
         return False
     rect = _pad_rect(scene, _stored_boxes(collection(scene)))
-    return set_pad(scene, rect=rect) if rect is not None else False
+    return set_pad(scene, rect=rect, z=_pad_z(scene, t.stamp(PAD).z)) if rect is not None else False
 
 
 def _buildings(scene) -> None:
@@ -916,7 +960,28 @@ def pad_off(scene) -> bool:
     rect = _pad_rect(scene, _stored_boxes(collection(scene)))
     if rect is None:
         return bool(_roots(scene))
-    return any(abs(a - b) > PAD_TOL for a, b in zip(rect, st.rect))
+    return any(abs(a - b) > PAD_TOL for a, b in zip(rect, st.rect)) or pad_step(scene) != 0.0
+
+
+def pad_step(scene) -> float:
+    """Task 0834c: how far the machine stands over (+) or under its pad, m; 0 = on it, or in a building (whose floor
+    counts). From what is kept – the page may ask at every redraw."""
+    t = current(scene)
+    st = t.stamp(PAD) if t is not None else None
+    if st is None:
+        return 0.0
+    from . import machine_floor as MF
+    from . import maker_site as MS
+    try:
+        local = _stored_boxes(collection(scene))
+        mine = [r for r in MF.roots(scene) if local.get(r.name) is not None]
+        if not mine or any(r in mine for b in MS.buildings(scene) for r in MS.machines_in(scene, b)):
+            return 0.0
+        zs = MF.heights(scene, mine, fresh=False)
+    except Exception:  # noqa: BLE001 – a question of the page never breaks it
+        return 0.0
+    off = min((z - st.z for z in zs.values()), key=abs, default=0.0)
+    return off if abs(off) > 5 * MF.TOL else 0.0
 
 
 # ---------------------------------------------------------------------------------------------------- the slots

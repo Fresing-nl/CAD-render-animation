@@ -469,6 +469,8 @@ def _after(scene) -> None:
         pass
     scene.fresing.bounds_valid = False
     logic.drop_tree_cache()
+    from . import machine_floor
+    machine_floor.forget()                       # task 0834c: a machine's lowest point may be another one now
     try:
         from . import flex, linkages, paths
         linkages.refresh_all(scene)
@@ -804,7 +806,12 @@ def put_on_floor(scene, objs) -> float:
     z = lowest_z(scene, objs)
     if not math.isfinite(z):
         return 0.0
-    dz = core.to_floor(z, floor_z(scene))
+    from . import machine_floor                  # task 0834c: the floor of the building it is in, the terrain's ground
+    box = bounds_many(scene, objs)
+    lo = [min(b[0][i] for b in box) for i in range(3)]
+    hi = [max(b[1][i] for b in box) for i in range(3)]
+    under = machine_floor.under(scene, lo, hi)
+    dz = core.to_floor(z, floor_z(scene) if under is None else under)
     if abs(dz) > 1e-7:
         move(scene, objs, Matrix.Translation((0.0, 0.0, dz)))
     return dz

@@ -638,6 +638,7 @@ def remove(scene) -> None:
     st.workshop = ""
     st.pick = ""
     forget()
+    _plan_follows(scene)
 
 
 # ------------------------------------------------------------------------------------------------------------- lamps
@@ -810,8 +811,28 @@ def _change(scene, edit, extra=(), **which):
         out, more = out
         kw.update(more)
     names = W.changes(ws, detail=det, was=was, **kw) | set(extra)
+    for rid in _settle(scene, get(scene), ws):            # task 0834c: a building that takes the machine in
+        names |= W.changes(ws, detail=det, was=was, level=rid)
     rebuild(scene, ws, names, was_names)
+    _plan_follows(scene)
     return out
+
+
+def _settle(scene, was, ws) -> list:
+    """Task 0834c: the floors go to the machines' heights (``machine_floor.settle``), just before ``ws`` is stored."""
+    from . import machine_floor
+    try:
+        return machine_floor.settle(scene, was, ws)
+    except Exception as e:  # noqa: BLE001 – a machine that cannot be measured never stops the workshop
+        print(f"Fresing Render: the machine's height was not found ({e})")
+        return []
+
+
+def _plan_follows(scene) -> None:
+    """Task 0834c: the floor plan lies on the floor, also when that floor is not at 0."""
+    from . import maker_plan
+    if maker_plan.plan_object(scene) is not None:
+        maker_plan.on_the_floor(scene)
 
 
 def _settings(obj, what: str, settings: dict) -> None:
@@ -1159,23 +1180,31 @@ def apply_chain(scene, chain) -> list:
     made, touched = chain.finish()
     from . import ui_maker_mezz                        # task 0624b: a new room starts with its roof steel (Q2)
     ui_maker_mezz.new_steel(ws, [r.id for r in before.rooms] if before is not None else ())
+    level = _settle(scene, before, ws)                 # task 0834c: a hall drawn round the machine
     if before is None:
         put(scene, ws)
         build(scene)
+        _plan_follows(scene)
         return made
     names = set()
     for nid in touched:
         if nid in ws.nodes:
             names |= W.changes(ws, node=nid, detail=det, was=was)
+    for rid in level:
+        names |= W.changes(ws, detail=det, was=was, level=rid)
     rebuild(scene, ws, names, was_names)
+    _plan_follows(scene)
     return made
 
 
 def new_from(scene, ws: W.Workshop) -> dict:
     """A whole new workshop (Simple page, walls from a layer, a preset, a saved one): stored, then built whole."""
     was = _claims(get(scene))
+    _settle(scene, None, ws)                              # task 0834c: its floor under the machine
     put(scene, ws)
-    return build(scene, was_claims=was)
+    built = build(scene, was_claims=was)
+    _plan_follows(scene)
+    return built
 
 
 def set_detail(scene, value: str) -> None:
@@ -1346,7 +1375,9 @@ def place_targets(scene, selected=None, quick: bool = False) -> tuple:
 def place_machine(scene, x: float, y: float, turn_deg: float | None = None) -> int:
     """Moves the models' roots only (0468: their parts are never touched); several models move together, keeping
     their places to each other (owner's Q4), their middle to (x, y), turned ``turn_deg`` more about it. A root is
-    never a free move, so a Build keeps the place. Returns how many roots moved."""
+    never a free move, so a Build keeps the place. Task 0834c: the way 2 Structure > Place does it
+    (``machine_floor.carry``: hoses, cables and drums follow, a built animation is taken off). Returns how many roots
+    moved."""
     from mathutils import Matrix, Vector
     roots = machine_roots(scene)
     if not roots:
@@ -1359,8 +1390,8 @@ def place_machine(scene, x: float, y: float, turn_deg: float | None = None) -> i
     if turn_deg:
         turn = Matrix.Rotation(math.radians(turn_deg), 4, "Z")
     to = Matrix.Translation(Vector((x, y, c.z))) @ turn @ Matrix.Translation(-c)
-    for r in roots:
-        r.matrix_world = to @ r.matrix_world
+    from . import machine_floor
+    machine_floor.carry(scene, roots, to)
     return len(roots)
 
 
@@ -1539,6 +1570,7 @@ def set_up_test(scene, folder: str) -> dict:
     model placed in the room's middle – as a user does it on the More page. Returns the times in s."""
     import time
     from . import maker_plan
+    _feet_on_floor(scene)                    # first: the hall's floor is made at the machine's feet (task 0834c)
     if not maker_plan.has_plan(scene):
         maker_plan.set_up_test(scene, folder, "DXF")
     st = state(scene)
@@ -1557,13 +1589,12 @@ def set_up_test(scene, folder: str) -> dict:
     x, y = room_middle(scene)
     place_machine(scene, x, y)
     bpy.context.view_layer.update()
-    _feet_on_floor(scene)
     return {"walls": t_walls, "doors": t_doors, "room": t_room, "said": f"{walls} {doors}"}
 
 
 def _feet_on_floor(scene) -> None:
-    """The test mill's origin lies 0.9 m above its feet: its roots go up until the lowest part stands on the hall's
-    floor (z = 0; task 0623d – before it the example's mill stood 0.9 m deep in the floor)."""
+    """The test mill's origin lies 0.9 m above its feet: its roots go up until the lowest part stands at z = 0, where
+    the example's hall and its pictures have their floor (task 0623d)."""
     from . import maker_cranes
     box = maker_cranes._machine_box(scene)
     if box is None:
