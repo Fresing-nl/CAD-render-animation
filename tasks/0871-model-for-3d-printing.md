@@ -11,7 +11,7 @@ A machine of 10 – 100 m becomes a model of 200 – 300 mm that a printer can m
 ## Do
 
 1. **Size:** longest side in mm, or a scale (1 : 50, 100, 150, 200, own). Shows the size both ways and says what gets too thin at this scale before anything is made.
-2. **Printer:** build space and smallest wall. Ready: filament 0.4 mm nozzle, resin, powder (SLS / MJF), own numbers. Use makers' published numbers, with links in the report.
+2. **Printer:** build space and smallest wall. **The first one, and what a new project starts with: Bambu Lab H2S** (the printer for the first job, 23 Dec): 340 × 320 × 340 mm, filament, one nozzle, 0.4 mm standard, 0.2 mm for fine parts. The 3MF must open in Bambu Studio with its pieces, names and colours: check its form against the maker's own files; what could not be tried there, say so. Ready: filament 0.4 mm nozzle, resin, powder (SLS / MJF), own numbers. Use makers' published numbers, with links in the report.
 3. **Thin things get thicker:** plates, railings, cables and wires up to the smallest wall, outwards and visibly still themselves. Bolts, holes and gaps under a set size go. Parts hidden inside are left out.
 4. **Closed bodies:** each piece is one watertight solid, normals right, no loose crumbs, nothing left out unseen: list what was left out or changed.
 5. **Pieces:** ★ by what is on the model (groups or sub-assemblies, for colours and painting) · by build space (cuts with pins and holes, a gap to choose, 0.2 mm at first) · all in one. Each piece turned with its best flat side down.
