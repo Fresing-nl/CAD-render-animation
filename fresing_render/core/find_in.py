@@ -56,6 +56,8 @@ LISTS = {
     "tracks": ListInfo("Tracks and belts", "FRESING_PT_tracks"),
     "wheels": ListInfo("Track wheels", "FRESING_PT_tracks", parent="tracks"),
     "vehicles": ListInfo("Vehicles", "FRESING_PT_vehicles"),
+    "track_rides": ListInfo("Machines on track sets", "FRESING_PT_track_sets"),
+    "track_sets": ListInfo("Track sets", "FRESING_PT_track_sets", parent="track_rides"),
     "waycovers": ListInfo("Way covers", "FRESING_PT_waycover"),
     "sections": ListInfo("Way-cover sections", "FRESING_PT_waycover", parent="waycovers"),
     "drives": ListInfo("Drives", "FRESING_PT_drive"),

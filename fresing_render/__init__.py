@@ -297,6 +297,8 @@ def register():
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
     from .blender import vehicle_rig
     vehicle_rig.register()                   # task 0847a: what was read of a vehicle is dropped on load / undo
+    from .blender import track_ride
+    track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -441,6 +443,8 @@ def unregister():
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import auto_joints
     auto_joints.unregister()                 # task 0754
+    from .blender import track_ride
+    track_ride.unregister()                  # task 0868a
     from .blender import vehicle_rig
     vehicle_rig.unregister()                 # task 0847a
     from .blender import review_things

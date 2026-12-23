@@ -1886,6 +1886,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     trails.after_clear(scene)
     from . import swing
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
+    from . import track_ride
+    track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
     from . import flex
     flex.after_clear(scene)                        # hoses and drag chains follow the parts live again (task 0058)
@@ -2351,7 +2353,8 @@ def _joints_only(scene, anim, light: bool) -> bool:
         return False
     if any(j.swing != "NONE" for j in s.joints):         # (task 0803a: a swinging load reads where it hangs)
         return False
-    return not any(len(c) for c in (s.mechanisms, s.cables, s.spools, s.flex, s.trails, s.tracks))
+    return not any(len(c) for c in (s.mechanisms, s.cables, s.spools, s.flex, s.trails, s.tracks,
+                                    s.track_rides))
 
 
 def _capture_joints(scene, pose) -> None:
@@ -2651,6 +2654,10 @@ def _bake(scene, anim) -> dict:
             shared.setdefault(sig, []).append(ob)
     for n, ((sig, fsig), obs) in enumerate(shared.items()):
         _shared_visibility(obs, [(f, v, "CONSTANT", "AUTO") for f, v in sig] if sig else None, n, fsig)
+
+    # ---- a machine on track sets that a joint moves (task 0868a): its place, tilts and tracks from the ground ---------
+    from . import track_ride
+    track_ride.bake_joints(scene, k, f_end)
 
     # ---- vessels that sail (task 0839b): before everything that reads where things are -----------------------------
     from . import vessel_sail

@@ -31,6 +31,17 @@ A heavy machine stands on several track sets. A set holds one or more tracks and
 **An independent tester** (a subagent that did not write it): a 30 cm step under one set, a slope of 1 : 8 across, a trench edge, one set in the air, a turn on the spot, a mirrored model, a set with three tracks, a pivot far from the middle.
 **Done when:** an invented machine on four sets of two tracks goes over a ramp and a rough beach: no track floats or sinks more than 3 cm outside bridged hollows · Build of 60 s of film under 20 s on the web machine · tour stop, clip in the report.
 
+### Design (0868a)
+
+- `core/track_ride.py` – the machine over the ground: best rest of every set on what its tracks cover (a hollow shorter than
+  the track is filled to the line over it), the frame on its pivots, the way every track runs.
+- `core/track_sets.py` – the machine's text, which tracks make a set, the check, the words after a Build.
+- `blender/track_ride.py` – reading the model, the joints (per set: up/down → tilt → side; per track a run joint it Follows),
+  Try it, the drive's hooks, a machine on a joint of its own (`bake_joints`), model update, copy, remove.
+- `blender/ops_track_ride.py`, `ui_track_ride.py` – the buttons, five pages of the Set-up window, 4 Motion > Machines on track sets.
+- Numbers and names for others: `tasks/0868/TRACKSET-API.md`. Test model: `tools/make_test_tracksets.py`.
+- Limits: tilt ±15°, side ±5°, play at a pivot ±0.30 m (level: cylinders ±0.50 m); all can be changed.
+
 ---
 
 # 0868b – Ready-made tracks and digging chains

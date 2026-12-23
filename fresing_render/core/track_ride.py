@@ -39,13 +39,15 @@ AIR = -1000.0               # a height that means "no ground here"
 HUBER = 0.10                # m: a set lower than this against the frame's plane pulls no harder (it hangs)
 PULL = 1e-3                 # how much the sets' own slopes count for the frame's (only felt where the pivots leave it open)
 HOLLOW = (0.08, 0.16)       # m: a dip shorter than the track and deeper than this is a hollow: the track goes over it
+EARLY = 0.08                    # m before an upright edge it counts already
+NEAR = 25                       # frames between two stretches at an end that count as one
 NEAR_END = math.radians(0.05)
 
 
 @dataclass
 class Track:
     """One track of a set: its middle line at ``y``, ``half`` its half width, ``shape`` = the underside as (x, z)
-    points from back to front (z = 0 where it lies on the ground, the raised ends included)."""
+    points from back to front (lowest where it lies on the ground, the raised ends included)."""
     y: float
     half: float
     shape: list
@@ -216,7 +218,7 @@ def _track_points(t: Track) -> tuple:
     z = np.interp(u, shape[:, 0], shape[:, 1])
     rows = max(2, int(math.ceil(2.0 * t.half / ACROSS)) + 1)
     U, V = np.meshgrid(u, np.linspace(-t.half, t.half, rows), indexing="ij")
-    low = shape[shape[:, 1] < 1e-3, 0]
+    low = shape[shape[:, 1] < shape[:, 1].min() + 1e-3, 0]
     flat = float(np.ptp(low)) if len(low) > 1 else length
     return np.stack([U.ravel(), t.y + V.ravel(), np.repeat(z, rows)], 1), k, rows, u, max(flat, 1e-3)
 
@@ -233,13 +235,29 @@ def footprint(s: Set) -> tuple:
     return np.concatenate(pts), w / w.sum()
 
 
+def _early(h, P, ground, z, ahead):
+    """Beside an upright edge across the way (a kerb, a trench's wall) the ground counts from ``EARLY`` before it: the
+    nose goes up in time, in place of standing in the wall until the smoothed tilt has followed."""
+    d = np.diff(h, axis=1)
+    k = np.flatnonzero((np.abs(d) > 0.07).any((1, 2)))
+    if not len(k):
+        return h
+    step = (ahead[k] * EARLY)[:, None]
+    up = np.maximum(ground(P[k] + step, z[k]), ground(P[k] - step, z[k])).reshape(len(k), *h.shape[1:])
+    e = np.clip((up - h[k] - 0.05) / 0.04, 0.0, 1.0)
+    out = h.copy()
+    out[k] = np.where(up > AIR / 2, np.where(h[k] > AIR / 2, h[k] + (up - h[k]) * e, up), h[k])
+    return out
+
+
 def _read(s: Set, rows, ground, xy, at, Rs, z, lean):
     """Heights (n, m) under the set's footprint, hollows shorter than a track bridged."""
     out = []
     for g in rows:
         kk, nr = g.at.shape[:2]
         rel = np.einsum("nij,mj->nmi", Rs[:, :2], g.at.reshape(-1, 3) - np.asarray(s.pivot, float))
-        h = ground(xy[:, None] + at[:, None, :2] + rel, z).reshape(len(xy), kk, nr)
+        P = xy[:, None] + at[:, None, :2] + rel
+        h = _early(ground(P, z).reshape(len(xy), kk, nr), P, ground, z, Rs[:, :2, 0])
         flat = h.transpose(0, 2, 1).reshape(-1, kk)
         flat = bridged(flat, g.span, np.repeat(lean, nr)[:, None] * g.step)
         h = flat.reshape(len(xy), nr, kk).transpose(0, 2, 1)
@@ -251,7 +269,7 @@ def _load_at(pts, pivot):
     """Where the pivot's load presses (x, y): under the pivot, held well inside the footprint."""
     out = []
     for a in (0, 1):
-        low = pts[pts[:, 2] < 1e-3] if (pts[:, 2] < 1e-3).any() else pts
+        low = pts[pts[:, 2] < pts[:, 2].min() + 1e-3]
         lo, hi = float(low[:, a].min()), float(low[:, a].max())
         mid, half = 0.5 * (lo + hi), 0.35 * (hi - lo)
         out.append(min(max(float(pivot[a]), mid - half), mid + half))
@@ -737,7 +755,7 @@ def stands(m: Machine, r: Ride, ground, frames=None, bridge: bool = True) -> lis
 
 
 def ends(m: Machine, r: Ride) -> list:
-    """What came to its end: ("tilt" | "side" | "slide" | "air", set index, first frame, last frame, the most)."""
+    """What came to its end: ("tilt" | "side" | "slide" | "air", set index, first frame, last frame, the most), one per stretch."""
     out = []
     for i, s in enumerate(m.sets):
         rows = (("tilt", (r.tilt[:, i] >= s.up - NEAR_END) & (s.up > 0) | (r.tilt[:, i] <= -s.down + NEAR_END) & (s.down > 0),
@@ -747,6 +765,7 @@ def ends(m: Machine, r: Ride) -> list:
                 ("slide", (np.abs(r.slide[:, i]) >= m.stroke - 1e-4) & (r.gap[:, i] <= 0.005), np.abs(r.slide[:, i])))
         for what, hit, size in rows:
             k = np.flatnonzero(hit)
-            if len(k):
-                out.append((what, i, int(k[0]), int(k[-1]), float(size[k].max())))
+            if len(k):                                          # stretches: two less than NEAR frames apart are one
+                for g in np.split(k, np.flatnonzero(np.diff(k) > NEAR) + 1):
+                    out.append((what, i, int(g[0]), int(g[-1]), float(size[g].max())))
     return out
