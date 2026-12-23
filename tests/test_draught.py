@@ -128,6 +128,15 @@ def test_no_hull_and_no_open_sea_stay_at_zero(name, first):
     assert s.water_level == 0.0 and s.water_suggested == 0.0
 
 
+def test_the_sea_is_made_once_when_it_is_picked(monkeypatch):
+    from fresing_render.blender import world
+    scene = project("test_lay_lesson.step")
+    made, real = [], world.apply
+    monkeypatch.setattr(world, "apply", lambda *a, **k: (made.append(1), real(*a, **k))[1])
+    scene.fresing.background = "SEA"
+    assert len(made) == 1 and scene.fresing.water_level == pytest.approx(1.5, abs=0.11)
+
+
 def test_a_typed_level_and_a_project_with_its_sea_are_left_alone():
     scene = project("test_lay_lesson.step")
     s = scene.fresing

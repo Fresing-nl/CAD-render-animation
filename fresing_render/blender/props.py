@@ -286,12 +286,15 @@ def _one_rebake(fn):
 @_one_rebake
 def _sea_water_changed(self, context):
     """Water depth or water level changed: the surroundings, then a cable into the sea lies on the new seabed (0081)."""
+    if QUIET_LEVEL[0]:              # task 0851c: the app's own suggestion: the background's pick does both itself
+        return
     _world_changed(self, context)
     if context is not None and context.scene is not None and len(context.scene.fresing.cables):
         from . import paths_sea
         paths_sea.water_changed(context.scene)
 
 
+QUIET_LEVEL = [False]        # task 0851c: a water level written while a background is picked: the sea is made once
 KEEP_LOOK = [False]          # a saved scene or an old project's own background is put back: its look stays as it is
 
 
@@ -318,10 +321,19 @@ def _background_changed(self, context):
             self.env_look = "REAL"
         finally:
             self.live_update = live
+    level = self.water_level
     if not KEEP_LOOK[0]:
         from . import draught               # task 0851c: a hull gets a water level suggested on its first sea
-        draught.background_picked(self)
+        QUIET_LEVEL[0] = True
+        try:
+            draught.background_picked(self)
+        finally:
+            QUIET_LEVEL[0] = False
     _world_changed(self, context)
+    if self.water_level != level and context is not None and context.scene is not None \
+            and len(context.scene.fresing.cables):
+        from . import paths_sea
+        paths_sea.water_changed(context.scene)     # … and a cable into the sea follows the new level
 
 
 @_one_rebake
