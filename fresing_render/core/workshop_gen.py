@@ -1155,7 +1155,7 @@ def _spot(ws: W.Workshop, kind: str) -> dict:
             cap, g = (c.get("capacity_t"), c.get("girders")) if isinstance(c, dict) else (None, 2)
             cap = float(cap) if _is_num(cap) else 5.0
             rail = min(high + 0.5 - 0.57 - _crane_up(cap, B, g), RAIL_MOST)
-            high = min(high, rail - (1.05 + 0.075 * cap if g == 1 else 0.42 + 0.012 * cap))
+            high = min(high, rail - (1.05 + 0.075 * cap if g == 1 else 0.50 + 0.012 * cap))
     if kind == "warehouse":                               # the floor behind the loading doors
         box = [x0 + L * 0.35, x0 + L * 0.65, y0 + 2.3, y0 + 7.3]
     else:

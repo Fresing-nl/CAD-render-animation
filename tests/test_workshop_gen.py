@@ -16,10 +16,9 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tasks", "0860"))
 
-import measure  # noqa: E402
 import steady  # noqa: E402
+import workshop_gen_checks as checks  # noqa: E402
 
 from fresing_render.core import workshop as W  # noqa: E402
 from fresing_render.core import workshop_doors as D  # noqa: E402
@@ -82,13 +81,13 @@ GOLD_BITS = [0x8645F03F39BFDC8D, 0x4857C2BCB70F5C99, 0x8464DBFB0A7B597B]
 
 @pytest.mark.parametrize("kind", K.ORDER)
 def test_every_number_gives_a_sound_workshop(kind):
-    got = measure.run((kind, 0, NUMBERS, False))
+    got = checks.run((kind, 0, NUMBERS, False))
     assert not got["bad"], got["ex"]
 
 
 @pytest.mark.parametrize("kind", K.ORDER)
 def test_what_the_user_fixed_stays_and_is_sound(kind):
-    got = measure.run((kind, 0, NUMBERS // 2, True))
+    got = checks.run((kind, 0, NUMBERS // 2, True))
     assert not got["bad"], got["ex"]
 
 
