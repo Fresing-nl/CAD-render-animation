@@ -63,6 +63,7 @@ LISTS = {
     "points": ListInfo("Lift points", "FRESING_PT_lifting_rigging", parent="loads"),
     "visibility": ListInfo("Visibility sets", "FRESING_PT_visibility"),
     "still": ListInfo("Still parts", "FRESING_PT_vessel_motion", "fr_vessel_still"),
+    "floating": ListInfo("Things that float", "FRESING_PT_floaters"),
     "thrusters": ListInfo("Thrusters", "FRESING_PT_vessel_work", "fr_vessel_thrusters"),
     "callouts": ListInfo("Labels", "FRESING_PT_labels"),
     "trails": ListInfo("Trail lines", "FRESING_PT_trails"),

@@ -59,7 +59,7 @@ stop("float", LOOK, "float", "Let it float: how deep it lies",
      "A yellow buoy and a wooden pallet lie in the water before any Build, a small ring of foam and a dark, wet band round "
      "each; a crate hangs under a davit. In the list, click a thing: the line under it says how deep it lies, and that the "
      "steel block sinks. Drag the time line: they follow the waves.",
-     where=places.where("FRESING_PT_floaters"), since="next", check=_check_float, order=692)
+     where=places.where("FRESING_PT_floaters"), since="next", check=_check_float, order=178)
 
 stop("float_let_go", MOTION, "float", "Let it float: a crate let go",
      "The davit lowers a wooden crate to the water and lets go after 4 s: it drops in, bobs up and rides on the waves, "

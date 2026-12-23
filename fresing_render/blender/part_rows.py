@@ -875,6 +875,9 @@ def _list_rows(scene, P: _Part):
     for i, st in each(s.vessel.still):
         if st.uid in P.uids:
             hit([("still", i)], st, i)
+    for i, fl in each(s.floating.items):
+        if P.holds(fl.obj):
+            hit([("floating", i)], fl, i)
     for i, th in each(s.vessel_work.thrusters):
         if th.joint in P.joints:
             hit([("thrusters", i)], th, i)
