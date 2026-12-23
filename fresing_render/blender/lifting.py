@@ -595,8 +595,6 @@ def place_at(crane, location, heading: float) -> None:
     deck (setting the world matrix counted the vessel's move twice: 0.34 m into the deck, 0209 row 11)."""
     _put_root(crane.root, location, heading)
     _update()
-    from . import condition                        # task 0807b: the dust on a worn crane starts at the ground it is on
-    condition.moved(bpy.context.scene, crane.root)
     try:
         from . import paths
         paths.refresh(bpy.context.scene, force=True)

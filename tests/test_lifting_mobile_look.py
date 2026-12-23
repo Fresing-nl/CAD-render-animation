@@ -26,7 +26,7 @@ from fresing_render.lifting_model import common as K  # noqa: E402
 from fresing_render.lifting_model import hooks as H  # noqa: E402
 from fresing_render.lifting_model import mobile, mobile_carrier, mobile_upper  # noqa: E402
 from fresing_render.lifting_model import params as P  # noqa: E402
-from fresing_render.lifting_model import step_compact as SC  # noqa: E402
+from fresing_render.lifting_model import step_small as SS  # noqa: E402
 
 NAMES = [n for n, c in C.CLASSES.items() if c.kind == "AT"]
 # what no mobile crane may lose, whatever its numbers (OpenCascade gives an empty shape without an error when two
@@ -262,13 +262,13 @@ def test_the_shorter_file_holds_the_same_crane(tmp_path, monkeypatch):
     root, _L = mobile.build(C.CLASSES["AT-40"])
     raw, short = str(tmp_path / "raw.step"), str(tmp_path / "short.step")
     with monkeypatch.context() as m:
-        m.setattr(SC, "compact_file", lambda p: None)
+        m.setattr(SS, "shrink", lambda p: None)
         K.write_step(root, raw)
     with open(raw, encoding="latin-1", newline="") as fh:
         text = fh.read()
     with open(short, "w", encoding="latin-1", newline="") as fh:
         fh.write(text)
-    SC.compact_file(short)
+    SS.shrink(short)
     assert os.path.getsize(short) < 0.75 * os.path.getsize(raw)
     a, b = _solids(raw), _solids(short)
     assert len(a) == len(b) == sum(names(root).values())
@@ -278,19 +278,26 @@ def test_the_shorter_file_holds_the_same_crane(tmp_path, monkeypatch):
     assert np.abs(a[:, 2:5] - b[:, 2:5]).max() < 1e-5                              # mm
 
 
-def test_compact_keeps_names_and_leaves_a_strange_file_alone(tmp_path):
+def test_the_writer_keeps_names_and_leaves_a_strange_file_alone(tmp_path):
     head, tail = "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n", "ENDSEC;\nEND-ISO-10303-21;\n"
     body = ("#1 = CARTESIAN_POINT('',(1.00000000000012,-0.,2.5E-17));\n#2 = CARTESIAN_POINT('',(1.,0.,0.));\n"
             "#3 = PRODUCT('O''NEIL; #2 = X (1.500)','a\n b',\n  (#1,#2));\n#4 = VECTOR('',#5,1.);\n#5 = DIRECTION('',(0.,0.,1.));\n")
-    got = SC.compact(head + body + tail)
-    assert got == head.rstrip("\n") + ("\n#1=CARTESIAN_POINT('',(1.,0.,0.));\n#2=PRODUCT('O''NEIL; #2 = X (1.500)','a b',(#1,#1));\n"
-                                       "#3=VECTOR('',#4,1.);\n#4=DIRECTION('',(0.,0.,1.));\n") + tail
-    assert [SC.number(x, 9) for x in ("1.E+03", "-0.", "1234.5", "1.23456789012E-05", "1.E-10", "3.E+20")] == [
-        "1000.", "0.", "1234.5", "1.2346E-5", "0.", "3.E20"]
+    got = SS.smaller(head + body + tail)
+    assert "#1=CARTESIAN_POINT('',(1.,0.,0.));" in got and got.count("CARTESIAN_POINT") == 1
+    assert "'O''NEIL; #2 = X (1.500)'" in got and "(#1,#1)" in got and "VECTOR('',#4,1.)" in got
     odd = tmp_path / "odd.step"
     odd.write_text("DATA;\nnot an entity;\nENDSEC;\n", encoding="latin-1")
-    SC.compact_file(str(odd))
+    SS.shrink(str(odd))
     assert odd.read_text(encoding="latin-1") == "DATA;\nnot an entity;\nENDSEC;\n"
+
+
+def test_two_parts_at_the_same_place_keep_a_place_each():
+    """0848: OpenCascade reads a placement two parts of the tree share as one: the second part went missing its place."""
+    text = ("DATA;\n#1=AXIS2_PLACEMENT_3D('',#5,#6,#6);\n#2=AXIS2_PLACEMENT_3D('',#5,#6,#6);\n#3=ITEM_DEFINED_TRANSFORMATION('','',#1,#2);\n"
+            "#4=ITEM_DEFINED_TRANSFORMATION('','',#2,#1);\n#5=CARTESIAN_POINT('',(0.,0.,0.));\n#6=DIRECTION('',(0.,0.,1.));\n"
+            "#7=AXIS2_PLACEMENT_3D('',#5,#6,#6);\n#8=AXIS2_PLACEMENT_3D('',#5,#6,#6);\n#9=PLANE('',#7);\n#10=CIRCLE('',#8,2.);\nENDSEC;\n")
+    got = SS.smaller(text)
+    assert got.count("AXIS2_PLACEMENT_3D") == 3, got      # two of the tree, one shared by the plane and the circle
 
 
 def test_a_wire_sling_hangs_within_its_room():

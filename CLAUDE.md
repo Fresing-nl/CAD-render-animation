@@ -712,6 +712,8 @@ fresing_render/            the Blender extension (Python package)
                            ``Area``'s points without seams, holes filled and counted, ``put_on`` a terrain; PNG height tiles; every
                            other kind of file refused in words; hand-over note tasks/0802/HEIGHT-API.md; its test files are
                            written by rasterio: tools/make_test_geotiff.py, by hand)
+                           condition.py (task 0848: New / Slightly worn / Worn out – ``role_of(name, look)`` → ``ROLES`` = how much of each kind of
+                           wear a part gets, the names of the numbers a part carries (``PROPS``), an even tone for the 3D page)
                            bodies.py (task 0760: a part of several bodies split into parts – which parts split
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
@@ -742,6 +744,8 @@ fresing_render/            the Blender extension (Python package)
   importer/                STEP reader (OpenCascade via OCP) and the runner that starts it as a subprocess
     step_reader.py         reads STEP -> tree.json + meshes.npz cache; meshes on all cores with helper processes;
                            facets by size (task 0074, `FACETS`): big parts capped in mm, small standard parts lighter
+    packed.py              task 0848: the app's own STEP files shipped packed (``KB-20.step.gz``); everything says ``KB-20.step``, who opens it
+                           or looks whether it is there asks here (``isfile``, ``on_disk``, ``read_bytes``, ``copy`` = plain for the user)
     runner.py              ImportJob: starts the reader with Blender's own Python, follows its progress
   blender/                 bpy code
     build.py               builds objects from the cache (one mesh per unique part)
@@ -791,6 +795,11 @@ fresing_render/            the Blender extension (Python package)
                            it last -> the attributes of core/toolmarks.py written with the mesh; ``gcode.feeds`` (F and S
                            per frame, stored at Build); quick normals while the frame changes, exact ones when it stands
                            still and in renders (``refresh(quick=)``, ``make_fine``)
+    condition.py ops_condition.py  task 0848: **Condition** – the numbers of ``core/condition.py`` on each part (``set_machine`` / ``follow``;
+                           ``fr_condition`` on the machine's top), ONE shared node group "FR condition" behind the look of the
+                           materials worn parts use (``wire``, from ``materials.build_nodes``; a part without the numbers looks as before),
+                           places as the machine was drawn (nothing runs per frame), the drawn hoist rope by its metres; raise ``VERSION`` when
+                           the nodes change; ``web3d.py`` bakes the look under it (``before``) and tones each part (``web_tone``)
     ops_looks_words.py     task 0785: "Describe the looks" in 3 Looks and in the import settings window (preview, Apply,
                            the last words in <config>/fresing_look_words.json)
     finishes.py            task 0274: the finishes' shader nodes (``apply`` from ``materials.build_nodes`` for a library
@@ -1326,7 +1335,9 @@ fresing_render/            the Blender extension (Python package)
                            (OpenCascade: the STEP), make.py; task 0807a: hooks.py (hooks, hook blocks, ball), details.py (the
                            shared kit: cab, ladder, winch, tyre, hoses, plates; near + light; tasks/0807/KIT-API.md), cogs.py
                            (the 12 classes' centres of gravity as fixed numbers), task 0807d: truck.py (the truck under the KB cranes, all from one
-                           ``T``), knuckle_mass.py (the old plain solids, only to weigh a made KB crane: its charts stay); the files in data/lifting/<class>/ (tools/make_lifting_cranes.py)
+                           ``T``), knuckle_mass.py (the old plain solids, only to weigh a made KB crane: its charts stay), mobile_carrier.py + mobile_upper.py
+                           (0807b), lattice.py (0807c: a lattice boom's pieces), gear a crane carries: stowed.py, extras.py, truck_gear.py, stored_gear.py;
+                           step_small.py (0848: the ONE STEP writer of the cranes); the files in data/lifting/<class>/ (tools/make_lifting_cranes.py)
   demo_model/              the model maker of the demo (tasks 0076, 0153, 0166; task 0247: the bare ship), no Blender:
                            params.py (``ShipParams``, ``ParkParams``), route.py (shared route geometry: lines, arcs, rope
                            routes), geom.py shapes + scene tree + STEP writer (the library of every test model and

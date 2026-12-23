@@ -942,7 +942,7 @@ def looks_condition(ctx):
     took = time.time() - t0
     obs = condition.parts_of(scene, root)
     _check(all(condition.is_worn(o) for o in obs), "parts still look new")
-    _check(all(o[CO.PROP][1] == 0.0 for o in obs if "ROD" in o.get(build.PROP_NAME, "").upper().split(".")), "a chrome rod rusts")
+    _check(all(o[CO.RUST][0] == 0.0 for o in obs if "ROD" in o.get(build.PROP_NAME, "").upper().split(".")), "a chrome rod rusts")
     mats = {sl.material for o in obs for sl in o.material_slots if sl.material is not None}
     _check(all(m.node_tree.nodes.get(condition.NODE) for m in mats), "a material has no wear in it")
     from ...blender import tour
@@ -960,6 +960,6 @@ def looks_condition(ctx):
     render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "condition", "The test crane worn out (processor, draft)", model_check=False)
     bpy.ops.fresing.condition(level="NEW", machine=root.name)
-    _check(not any(CO.PROP in o for o in obs) and not any(m.node_tree.nodes.get(condition.NODE) for m in mats),
+    _check(not any(k in o for o in obs for k in CO.PROPS) and not any(m.node_tree.nodes.get(condition.NODE) for m in mats),
            "New left some wear behind")
     return f"{n} parts worn out in {took:.1f} s, and new again"

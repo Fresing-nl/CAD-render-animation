@@ -58,7 +58,7 @@ def _check_condition(scene):
     obs = condition.parts_of(scene, c.root)
     if not all(condition.is_worn(o) for o in obs):
         raise ValueError("parts of the crane still look new")
-    rust = {o.name.split(".")[0]: o[CO.PROP][1] for o in obs}
+    rust = {o.name.split(".")[0]: o[CO.RUST][0] for o in obs}
     most = max(rust.values())
     if not any("EXHAUST" in n and v == most for n, v in rust.items()):
         raise ValueError("the exhaust is not among the rustiest parts")
@@ -103,8 +103,8 @@ stop("lifting_make", MOTION, "lifting_make", "Lifting: a crane from numbers",
      check=_check_lifting_make, models=ALL, order=860)
 
 stop("condition", MOTION, "lifting_make", "Looks: a machine worn out",
-     "The same crane from closer: worn out. Its paint is faded, the wheels and low parts are dusty, there is rust on the "
-     "exhaust, the outriggers, the racks and in corners, the glass is dirty and the hoist rope greasy. On the deck and along the "
+     "The same crane from closer: worn out. Its paint is faded, the wheels and low parts are dirty, bright slide marks "
+     "run along the boom and outrigger beams, there is rust on the exhaust, the outrigger feet, the frame and the racks, and the hoist rope is greasy. On the deck and along the "
      "side it carries its gear: slings and shackles, mats, chests, cones, jerrycans. Click New, Slightly worn or Worn out "
      "under Condition: only this crane changes.",
      where="8 Lifting plan > Equipment > Condition (any machine: 3 Looks > Condition)", since="next",

@@ -239,9 +239,10 @@ def measure(names, folder: str) -> dict:
     import bpy
     from fresing_render.blender import lifting as BL, logic
     from fresing_render.blender import ops_import
+    from fresing_render.importer import packed
     out = {}
     for name in names:
-        row = {"step_kb": round(os.path.getsize(os.path.join(folder, name, f"{name}.step")) / 1000)}
+        row = {"step_kb": round(os.path.getsize(packed.on_disk(os.path.join(folder, name, f"{name}.step"))) / 1000)}
         ops_import._ROOT_OVERRIDE[:] = [tempfile.mkdtemp()]          # an empty import cache: a first import
         for k in ("place_first_s", "place_again_s"):
             sc = start()
@@ -339,7 +340,7 @@ def main(argv=None) -> int:
     ap.add_argument("--turn", type=float, default=0.0, help="degrees the camera goes round")
     ap.add_argument("--data", default=os.path.join(DATA, "lifting"))
     ap.add_argument("--background", default="QUAY")
-    ap.add_argument("--condition", default="", help="NEW, USED, WORN (comma-separated): one picture each, named after it")
+    ap.add_argument("--condition", default="", help="NEW, SLIGHT, WORN (comma-separated): one picture each, named after it")
     ap.add_argument("--measure", action="store_true")
     ap.add_argument("--kit", action="store_true", help="the detail kit's sheets")
     a = ap.parse_args(argv)
@@ -354,6 +355,7 @@ def main(argv=None) -> int:
             json.dump(rows, fh, indent=1)
         return 0
     import bpy
+    from fresing_render.blender import condition
     for name in names:
         sc = start()
         c, _ld, _t = set_up(sc, name, a.data)

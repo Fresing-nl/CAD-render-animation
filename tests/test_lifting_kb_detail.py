@@ -24,6 +24,7 @@ from fresing_render.lifting_model import knuckle as KN  # noqa: E402
 from fresing_render.lifting_model import knuckle_mass as KM  # noqa: E402
 from fresing_render.lifting_model import make as M  # noqa: E402
 from fresing_render.lifting_model import params as P  # noqa: E402
+from fresing_render.lifting_model import step_small as SS  # noqa: E402
 from fresing_render.lifting_model import truck_gear as TG  # noqa: E402
 
 NAMES = ["KB-20", "KB-50", "KB-100", "KB-200"]
@@ -143,7 +144,7 @@ def test_the_lean_step_file_holds_the_same_shapes(tmp_path):
     root.add(g.Part("BAR", g.cyl(12, 400, (0, 0, 80), (1, 0, 0)), K.STEEL))
     g.write_step(root, str(raw))
     text = raw.read_text(encoding="utf-8")
-    short = K.compact(text)
+    short = SS.smaller(text)
     lean.write_text(short, encoding="utf-8")
     assert len(short) < 0.8 * len(text)
     vols = []
@@ -158,5 +159,5 @@ def test_the_lean_step_file_holds_the_same_shapes(tmp_path):
             ex.Next()
         vols.append(sorted(v))
     assert vols[1] == pytest.approx(vols[0], rel=1e-9) and len(vols[0]) == 2      # (points to 7 decimals of a mm)
-    assert K.compact("not a STEP file") == "not a STEP file"
-    assert K.compact(short) == short                       # nothing left to take out
+    assert SS.smaller("not a STEP file") == "not a STEP file"
+    assert SS.smaller(short) == short                       # nothing left to take out

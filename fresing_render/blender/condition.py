@@ -1,34 +1,42 @@
-"""The condition of a machine (task 0807b): New, Slightly worn, Worn out – what ``core/condition.py`` says, drawn.
+"""The condition of a machine (tasks 0807b – d, 0848): New, Slightly worn, Worn out – what ``core/condition.py`` says, drawn.
 
-Each part carries ``fr_used``; the materials of those parts get one shared node group, "FR condition", behind their look
-(``wire``, called by ``materials.build_nodes`` too: a colour changed later keeps it). It reads the part's own numbers with an
-Attribute node of type Object – no driver, no picture, no script – so the same yellow is new on one crane and worn on the
-next. A part without the numbers reads 0 and looks exactly as before; a material no worn part uses has no extra nodes.
+Each part carries its own numbers (``CO.PROPS``); the materials of those parts get one shared node group, "FR condition",
+behind their look (``wire``, called by ``materials.build_nodes`` too: a colour changed later keeps it). It reads the part's
+numbers with Attribute nodes of type Object – no driver, no picture, no script – so the same yellow is new on one crane
+and worn on the next. A part without the numbers reads 0 and looks exactly as before; a material no worn part uses has no
+extra nodes.
 
-What it draws, from below to the top: faded, duller paint; streaks of dirt down upright faces; grime in corners; dust and
-mud on what is near the ground; edges chipped to steel; rust there, in corners and seams, and in short streaks below. The
-hoist rope: old grease, rust between the wires. EEVEE has no edge chips (Cycles' bevel), the rest is there.
+What it draws, from below to the top: chalky paint; bare steel in slide marks, scratches and at chipped edges; rust in
+patches, at a panel's lower edge and in streaks below; grease; dirt from the ground up and dust on top; edges that run on
+something, bright through it all. Only the chipped edges trace rays (Cycles' bevel: two of them, and none on a part
+without chipped edges); EEVEE has no such edges, the rest is there. The drawn hoist rope rusts along its own length
+(``CO.ROPE_ATTR``), so the rust travels with it.
 
-A machine's top object keeps the choice (``fr_condition``): parts that come later – the reeved rope, a model update, another
-crane of the same item – get theirs through ``follow``."""
+Where a part sits (its up, its height, its long way) is written once, **as the machine was drawn**: dirt stays on a part
+however the machine moves, and nothing runs per frame. A machine's top object keeps the choice (``fr_condition``): parts
+that come later – the reeved rope, a model update, another crane of the same item – get theirs through ``follow``.
+
+The 3D page has no such shader: ``before`` hands it the look under the wear, ``web_tone`` an even tone on top."""
 
 from __future__ import annotations
 
 import bpy
+import numpy as np
 
 from ..core import condition as CO
 from ..core import ral
 
 GROUP = "FR condition"
 NODE = "FR condition"
-VERSION = 1                                    # raise when the nodes change: the group is made again
+VERSION = 2                                    # raise when the nodes change: the group is made again
 WIRED = "fr_condition_on"                      # on a material: it has the node (build_nodes puts it back)
-ROPES = ("FR Hoist rope", "Hoist rope")
 
-DUST = (0.44, 0.38, 0.30)                      # sRGB: dried mud
-GRIME = (0.13, 0.11, 0.09)
-GREASE = (0.10, 0.085, 0.07)
-STEEL = (0.50, 0.50, 0.50)
+MUD = (0.47, 0.40, 0.32)                       # sRGB
+DUST = (0.61, 0.57, 0.50)
+GREASE = (0.16, 0.14, 0.12)
+BARE = (0.665, 0.665, 0.67)
+CHALK = (0.81, 0.80, 0.78)
+BRIGHT = (0.735, 0.725, 0.715)
 
 
 def _lin(c):
@@ -46,7 +54,6 @@ def node_group():
 
 
 def _build(ng) -> None:
-    from . import marine_looks as ML
     from . import rust as rs
     from .materials import _bump, _Nodes
     ng.nodes.clear()
@@ -54,122 +61,154 @@ def _build(ng) -> None:
     for name, kind, d in (("Colour", "NodeSocketColor", (0.8, 0.8, 0.8, 1.0)), ("Metallic", "NodeSocketFloat", 0.0),
                           ("Roughness", "NodeSocketFloat", 0.4), ("Normal", "NodeSocketVector", (0.0, 0.0, 1.0)),
                           ("Coat", "NodeSocketFloat", 0.0), ("Rusts", "NodeSocketFloat", 1.0), ("Paint", "NodeSocketFloat", 1.0),
-                          ("Clear", "NodeSocketFloat", 0.0), ("Rope", "NodeSocketFloat", 0.0)):
+                          ("Clear", "NodeSocketFloat", 0.0)):
         ng.interface.new_socket(name, in_out="INPUT", socket_type=kind).default_value = d
     for name, kind in (("Colour", "NodeSocketColor"), ("Metallic", "NodeSocketFloat"), ("Roughness", "NodeSocketFloat"),
                        ("Normal", "NodeSocketVector"), ("Coat", "NodeSocketFloat")):
         ng.interface.new_socket(name, in_out="OUTPUT", socket_type=kind)
     b = _Nodes(ng)
-    i = b.node("NodeGroupInput", -2300, 300).outputs
-    go = b.node("NodeGroupOutput", 1600, 0)
+    i = b.node("NodeGroupInput", -2600, 0).outputs
+    go = b.node("NodeGroupOutput", 1800, 0)
     m = b.math
 
-    def times(*v):
-        out = v[0]
-        for x in v[1:]:
-            out = m("MULTIPLY", out, x)
+    def soft(v, lo, hi):
+        return b.map(v, lo, hi, 0.0, 1.0)
+
+    def times(*vs):
+        out = vs[0]
+        for v in vs[1:]:
+            out = m("MULTIPLY", out, v)
         return out
 
-    def most(*v):
-        out = v[0]
-        for x in v[1:]:
-            out = m("MAXIMUM", out, x)
-        return out
+    def less(v):
+        return m("SUBTRACT", 1.0, v)
 
-    def less(x):
-        return m("SUBTRACT", 1.0, x)
+    def three(name):
+        n = b.node("ShaderNodeSeparateXYZ", -2450, 0)
+        b.put(n.inputs[0], b.attr(name))
+        return n.outputs[0], n.outputs[1], n.outputs[2]
 
-    # the part's own numbers; every part its own pattern (else four equal outriggers wear alike)
-    num = b.node("ShaderNodeSeparateXYZ", -2300, -100)
-    b.put(num.inputs[0], b.attr(CO.PROP))
-    b.attr(CO.ROPE)
-    num_rope = b._attrs[CO.ROPE].outputs["Fac"]
-    clear = i["Clear"]
-    L = times(num.outputs[0], less(times(clear, 0.65)))
-    R = times(num.outputs[1], i["Rusts"])
-    info = b.node("ShaderNodeObjectInfo", -2300, -300)
-    P = b.vmath("ADD", b.coord(), b.vmath("SCALE", (17.0, 31.0, 23.0), scale=info.outputs["Random"]))
-    big, mid, fine = b.noise(P, 1.7, 3.0), b.noise(P, 9.0, 4.0), b.noise(P, 70.0, 4.0)
-    geo = b.node("ShaderNodeNewGeometry", -2300, -600)
-    pos = b.node("ShaderNodeSeparateXYZ", -2100, -600)
-    b.put(pos.inputs[0], geo.outputs["Position"])
-    nrm = b.node("ShaderNodeSeparateXYZ", -2100, -800)
-    b.put(nrm.inputs[0], geo.outputs["Normal"])
-    high = m("SUBTRACT", pos.outputs[2], num.outputs[2])           # above the machine's ground, m
-    ao = b.node("ShaderNodeAmbientOcclusion", -2100, -1000, Distance=0.07)
-    ao.samples, ao.only_local = 1, True      # (each picture sample asks again: one is enough, and a third of the time)
-    corner = b.map(ao.outputs["AO"], 0.30, 0.92, 1.0, 0.0)
-    bev = b.node("ShaderNodeBevel", -2100, -1200, Radius=0.007)
-    bev.samples = 2
-    edge = b.map(less(b.vmath("DOT_PRODUCT", bev.outputs["Normal"], geo.outputs["Normal"])), 0.004, 0.07, 0.0, 1.0)
-    up = ML._up(b, -2300, -1400)
-    upright = ML._upright(b, -2300, -1600)
-    run = ML._lines(b, up, 26.0, 0.55, 0.50, 0.74, -2300, -1800)    # wide, pale streaks
-    drip = ML._lines(b, up, 55.0, 1.6, 0.60, 0.72, -2300, -2100)    # thin ones, rust
-    paint, rope = i["Paint"], m("MAXIMUM", i["Rope"], num_rope)
+    fade, dirt, dust = three(CO.USED)                   # the part's own numbers: 0 on a part that is not worn
+    edge, scrape, polish = three(CO.EDGE)
+    patch, streak, grease = three(CO.RUST)
+    floor, lowest, size = three(CO.AT)
+    up, along = b.attr(CO.UP), b.attr(CO.ALONG)
+    slide = b.vmath("LENGTH", along)
+    paint, rusts, clear = i["Paint"], i["Rusts"], i["Clear"]
+    patch, streak = times(patch, rusts), times(streak, rusts)
+    col, met, rough = i["Colour"], i["Metallic"], i["Roughness"]
 
-    # 1 the paint: chalky and dull, more in some places than in others
-    fade = times(L, paint, b.map(big, 0.30, 0.70, 0.12, 0.42))
-    hsv = b.node("ShaderNodeHueSaturation", -900, 500, Saturation=0.62, Value=1.0)
-    b.put(hsv.inputs["Color"], i["Colour"])
-    col = b.mix("RGBA", fade, i["Colour"], b.mix("RGBA", 0.13, hsv.outputs[0], (0.62, 0.61, 0.58, 1.0)))
-    rough = b.mix("FLOAT", times(L, b.map(fine, 0.3, 0.7, 0.35, 0.75), less(clear)), i["Roughness"], 0.68)
-    metal = i["Metallic"]
-    # 2 dirt: down the walls, in corners, a film everywhere
-    dirt = most(times(run, upright, b.map(big, 0.35, 0.62, 0.0, 1.0), 0.42), times(corner, b.map(mid, 0.3, 0.6, 0.45, 1.0), 0.85),
-                b.map(mid, 0.40, 0.80, 0.02, 0.22))
-    dirt = times(L, dirt)
-    col = b.mix("RGBA", dirt, col, _lin(GRIME))
-    rough = b.mix("FLOAT", dirt, rough, 0.88)
-    metal = b.mix("FLOAT", dirt, metal, 0.0)
-    # 3 dust and mud: thick at the wheels, gone 1.7 m up; and what settles on top of things
-    wave = m("ADD", high, b.map(big, 0.3, 0.7, -0.35, 0.35))
-    low = times(b.map(wave, 0.10, 1.70, 1.0, 0.0), b.map(mid, 0.32, 0.62, 0.35, 1.0), 0.80)
-    top = times(b.map(nrm.outputs[2], 0.75, 0.98, 0.0, 1.0), b.map(mid, 0.38, 0.66, 0.05, 0.42))
-    dust = times(L, most(low, top), b.map(rope, 0.0, 1.0, 1.0, 0.0))
-    col = b.mix("RGBA", dust, col, _lin(DUST))
-    rough = b.mix("FLOAT", dust, rough, 0.92)
-    metal = b.mix("FLOAT", dust, metal, 0.0)
-    # 4 edges: chipped to the steel, first here and there, then along the whole edge
-    chips = b.map(m("ADD", fine, times(mid, 0.5)), m("SUBTRACT", 1.02, times(L, 0.34)), m("SUBTRACT", 1.07, times(L, 0.34)), 0.0, 1.0)
-    spots = b.map(b.noise(P, 38.0, 5.0), m("SUBTRACT", 0.84, times(L, 0.115)), m("SUBTRACT", 0.85, times(L, 0.115)), 0.0, 1.0)
-    bare = times(m("MAXIMUM", times(edge, chips), times(spots, paint)), i["Rusts"], b.map(L, 0.0, 0.25, 0.0, 1.0))
-    col = b.mix("RGBA", bare, col, _lin(STEEL))
-    rough = b.mix("FLOAT", bare, rough, 0.38)
-    metal = b.mix("FLOAT", bare, metal, 1.0)
-    # 5 rust: on the bare places, in corners and seams, low down; streaks below; between a rope's wires
-    where = m("ADD", m("ADD", m("ADD", times(mid, 0.8), times(big, 0.45)), times(fine, 0.25)),
-              m("ADD", times(corner, 0.42), m("ADD", times(edge, 0.26), times(b.map(high, 0.0, 1.2, 1.0, 0.0), 0.08))))
-    lo = m("SUBTRACT", 1.20, times(R, 0.33))
-    patch = b.node("ShaderNodeMapRange", 200, -900, To_Min=0.0, To_Max=1.0)
-    b.put(patch.inputs["Value"], where)
-    b.put(patch.inputs["From Min"], lo)
-    b.put(patch.inputs["From Max"], m("ADD", lo, 0.07))
-    on = b.map(R, 0.0, 0.12, 0.0, 1.0)
-    chipped = times(bare, b.map(mid, 0.62, 0.40, 1.0, 0.25), b.map(R, 0.0, 0.5, 0.0, 1.0))
-    streak = times(drip, upright, b.map(mid, 0.45, 0.62, 0.0, 1.0), m("MINIMUM", R, 1.0), 0.75)
-    wires = times(rope, b.map(fine, 0.42, 0.66, 0.0, 1.0), m("MINIMUM", R, 1.0), 0.85)
-    rust = most(times(patch.outputs["Result"], on), chipped, streak, wires)
+    def lay(mask, colour, metal, r):
+        nonlocal col, met, rough
+        col, met, rough = b.mix("RGBA", mask, col, colour), b.mix("FLOAT", mask, met, metal), b.mix("FLOAT", mask, rough, r)
+
+    # where a point is: the part's own coordinates, every part its own pattern (300 track shoes are one mesh); on the drawn
+    # hoist rope the metres along it
+    here = b.coord()
+    info = b.node("ShaderNodeObjectInfo", -2600, -300)
+    rope_at = b.node("ShaderNodeAttribute", -2600, -500)
+    rope_at.attribute_name = CO.ROPE_ATTR
+    metres = b.node("ShaderNodeSeparateXYZ", -2450, -500)
+    b.put(metres.inputs[0], rope_at.outputs["Vector"])
+    metres = metres.outputs[0]
+    roped = m("GREATER_THAN", metres, 0.5)
+    p = b.vmath("ADD", b.vmath("SCALE", here, scale=m("POWER", m("MAXIMUM", size, 1.0), 0.5)),
+                b.vmath("SCALE", (17.0, 31.0, 23.0), scale=info.outputs["Random"]))
+    p = b.vmath("ADD", b.vmath("SCALE", p, scale=less(roped)), b.vmath("SCALE", rope_at.outputs["Vector"], scale=roped))
+    big, mid, fine = b.noise(p, 2.2, 3.0), b.noise(p, 14.0, 5.0), b.noise(p, 90.0, 4.0)
+    face = b.vmath("DOT_PRODUCT", b.coord("Normal"), up)              # the face against the machine's up, as drawn
+    height = m("ADD", b.vmath("DOT_PRODUCT", here, up), floor)
+    ground = times(height, size)
+
+    def lines(axis, across, length, seed):
+        """A noise drawn out along ``axis``: ``across`` / ``length`` features per metre."""
+        q = b.vmath("ADD", b.vmath("SCALE", p, scale=across),
+                    b.vmath("SCALE", axis, scale=m("MULTIPLY", b.vmath("DOT_PRODUCT", p, axis), length - across)))
+        return b.noise(b.vmath("ADD", q, (seed, 1.7 * seed, 2.3 * seed)), 1.0, 3.0)
+
+    # 1 chalky paint: lighter and dull, more on what looks up
+    f = times(fade, paint, m("ADD", 0.55, m("MULTIPLY", soft(face, -0.2, 0.9), 0.45)), b.map(big, 0.3, 0.7, 0.6, 1.0))
+    col = b.mix("RGBA", m("MULTIPLY", f, 0.42), col, _lin(CHALK))
+    rough = b.mix("FLOAT", f, rough, 0.78)
+
+    # 2 bare steel: slide marks along a boom section (thin ones, a few broad ones), scratches every way, chipped edges
+    way = b.vmath("NORMALIZE", along)
+    marks = m("MAXIMUM", soft(lines(way, 130.0, 0.8, 3.0), 0.56, 0.66), soft(lines(way, 16.0, 0.35, 11.0), 0.565, 0.62))
+    marks = times(marks, slide, b.map(big, 0.35, 0.65, 0.55, 1.0))
+    scratches = m("MAXIMUM", soft(lines((0.62, 0.71, 0.33), 160.0, 6.0, 5.0), 0.66, 0.72),
+                  soft(lines((-0.80, 0.55, 0.24), 110.0, 5.0, 8.0), 0.66, 0.72))
+    scratches = times(m("MAXIMUM", scratches, soft(m("ADD", mid, m("MULTIPLY", big, 0.5)), 0.96, 0.99)), scrape)
+    rounded = b.node("ShaderNodeBevel", -2400, -1650)
+    rounded.samples = 2                                 # (radius 0 = no rays: a part without chipped or bright edges)
+    sharp = m("MAXIMUM", edge, polish)
+    b.put(rounded.inputs["Radius"], m("DIVIDE", times(m("GREATER_THAN", sharp, 0.0), m("ADD", 0.003, m("MULTIPLY", sharp, 0.006))),
+                                      m("MAXIMUM", size, 1.0)))
+    geo = b.node("ShaderNodeNewGeometry", -2400, -1850)
+    rim = b.map(less(b.vmath("DOT_PRODUCT", rounded.outputs["Normal"], geo.outputs["Normal"])), 0.004, 0.06, 0.0, 1.0)
+    knocked = times(rim, soft(mid, 0.66, 0.40), m("MULTIPLY", edge, 1.3))
+    knocked = m("MAXIMUM", scratches, knocked)
+    bare = m("MAXIMUM", marks, m("MINIMUM", knocked, 1.0))
+    lay(bare, _lin(BARE), 0.9, 0.38)
+
+    # 3 rust: patches that grow out of the scratches, low places and a panel's lower edge; the stain round them; streaks down
+    # upright faces. The drawn rope: stretches of its length, and by its end fitting
+    low = m("MAXIMUM", b.map(ground, 0.2, 1.5, 0.16, 0.0), b.map(times(m("SUBTRACT", height, lowest), size), 0.0, 0.30, 0.17, 0.0))
+    t = m("ADD", m("ADD", m("ADD", m("MULTIPLY", big, 0.55), m("MULTIPLY", mid, 0.45)), low), m("MULTIPLY", knocked, 0.10))
+    d = m("SUBTRACT", t, m("SUBTRACT", 0.80, m("MULTIPLY", patch, 0.32)))
+    on = times(soft(patch, 0.0, 0.02), less(roped))
+    rust = times(soft(d, 0.0, 0.035), on)
+    upright = b.map(m("ABSOLUTE", face), 0.5, 0.85, 1.0, 0.0)
+    run = times(soft(lines(up, 55.0, 1.3, 23.0), 0.56, 0.68), upright, soft(m("ADD", big, low), 0.46, 0.66),
+                m("MULTIPLY", streak, 0.75), less(roped))
+    halo = m("MAXIMUM", times(soft(d, -0.09, 0.02), m("MULTIPLY", patch, 0.45), on), run)
+    lay(halo, rs._lin((0.42, 0.24, 0.13)), 0.0, 0.8)
+    far = b.node("ShaderNodeTexNoise", -1100, 1500)
+    far.noise_dimensions = "1D"
+    b.put(far.inputs["W"], metres)
+    b.put(far.inputs["Scale"], 0.55)
+    stretch = m("MAXIMUM", soft(far.outputs["Fac"], 0.44, 0.62), b.map(metres, 1.3, 2.8, 0.85, 0.0))
+    rope = times(stretch, b.map(fine, 0.35, 0.6, 0.35, 1.0), patch, roped)
+    rust = m("MAXIMUM", rust, rope)
     rust.node.use_clamp = True
-    rust = rs.named(rust, "FR rust")
-    grease = times(rope, L, b.map(mid, 0.3, 0.6, 0.55, 0.9))
-    col = b.mix("RGBA", grease, col, _lin(GREASE))
-    rough = b.mix("FLOAT", grease, rough, 0.50)
-    metal = b.mix("FLOAT", grease, metal, 0.15)
-    brown = b.mix("RGBA", b.map(mid, 0.35, 0.65, 0.15, 0.60), rs.color(b, 160.0, x=200, y=-1300), _lin(rs.STOPS[1][1]))
-    col = b.mix("RGBA", rust, col, brown)
-    rough = b.mix("FLOAT", rust, rough, 0.90)
-    metal = b.mix("FLOAT", rust, metal, 0.0)
-    flake = _bump(b, times(rust, m("ADD", 0.35, fine)), 1.0, 0.0005, i["Normal"], 900, -900)
+    rs.named(rust, "FR rust")
+    fresh = b.mix("RGBA", soft(m("ADD", m("MULTIPLY", fine, 0.7), m("MULTIPLY", mid, 0.3)), 0.40, 0.62),
+                  rs.color(b, 420.0, x=-300, y=-900), rs._lin((0.60, 0.33, 0.15)))         # orange where it is fresh
+    lay(rust, fresh, 0.0, 0.88)
+
+    # 4 grease: a dark film, thick in places, wet
+    smear = b.mix("FLOAT", roped, lines(b.vmath("NORMALIZE", b.vmath("ADD", along, (0.0, 0.0, 1e-6))), 9.0, 1.2, 17.0), fine)
+    film = times(grease, b.map(m("ADD", m("MULTIPLY", big, 0.45), m("MULTIPLY", smear, 0.55)), 0.42, 0.62, 0.06, 1.0), 0.85)
+    lay(film, _lin(GREASE), 0.0, 0.42)
+
+    # 5 dirt from the ground up, thrown in splashes, with a ragged edge; dust on what looks up
+    near = b.node("ShaderNodeMapRange", -950, -2200, From_Min=CO.DIRT_TOP, From_Max=CO.DIRT_FULL, To_Min=0.0, To_Max=1.0)
+    near.interpolation_type = "SMOOTHSTEP"
+    b.put(near.inputs["Value"], m("ADD", ground, m("MULTIPLY", m("SUBTRACT", mid, 0.5), 1.3)))
+    thrown = times(near.outputs["Result"], dirt, b.map(fine, 0.3, 0.65, 0.55, 1.0))
+    spots = times(soft(b.noise(p, 45.0, 1.0), 0.66, 0.70), thrown, 1.2)
+    thrown = m("MAXIMUM", m("MULTIPLY", thrown, 0.92), spots)
+    thrown.node.use_clamp = True
+    lay(thrown, b.mix("RGBA", soft(mid, 0.35, 0.65), _lin(MUD), _lin(DUST)), 0.0, 0.92)
+    lay(times(soft(face, 0.45, 0.95), dust, b.map(mid, 0.3, 0.7, 0.35, 0.9), 0.8), _lin(DUST), 0.0, 0.9)
+
+    # 6 edges that run on something: bright through mud and rust
+    shine = times(rim, polish, soft(fine, 0.36, 0.50), rusts)
+    lay(shine, _lin(BRIGHT), 1.0, 0.28)
+
+    # (a bump works its height out three times: from the three noises only, not from the scratches and the bevel's rays)
+    grown = m("ADD", m("ADD", m("MULTIPLY", big, 0.55), m("MULTIPLY", mid, 0.45)), low)
+    grown = times(soft(m("SUBTRACT", grown, m("SUBTRACT", 0.80, m("MULTIPLY", patch, 0.32))), 0.0, 0.035), on)
+    flake = _bump(b, times(grown, m("ADD", 0.5, fine)), 0.6, 0.0005, i["Normal"], 1400, -300)
     # (a part without the numbers keeps its look's own normal: a bump of nothing still costs a little rounding)
-    worn = b.map(num.outputs[0], 0.0, 0.001, 0.0, 1.0)
-    mixn = b.node("ShaderNodeMix", 1200, -700)
-    mixn.data_type = "VECTOR"
-    b.put(mixn.inputs[0], worn)
-    b.put(mixn.inputs[4], i["Normal"])
-    b.put(mixn.inputs[5], flake)
-    coat = times(i["Coat"], less(times(L, 0.85)))
-    for name, s in (("Colour", col), ("Metallic", metal), ("Roughness", rough), ("Normal", mixn.outputs[1]), ("Coat", coat)):
+    pick = b.node("ShaderNodeMix", 1600, -500)
+    pick.data_type = "VECTOR"
+    b.put(pick.inputs[0], m("GREATER_THAN", size, 0.0))
+    b.put(pick.inputs[4], i["Normal"])
+    b.put(pick.inputs[5], flake)
+    dull = m("MAXIMUM", m("MAXIMUM", f, thrown), m("MAXIMUM", rust, film))
+    dull.node.use_clamp = True
+    for name, s in (("Colour", col), ("Metallic", met), ("Roughness", rough), ("Normal", pick.outputs[1]),
+                    ("Coat", times(i["Coat"], less(times(dull, 0.9))))):
         ng.links.new(s, go.inputs[name])
     ng["fr_version"] = VERSION
 
@@ -203,7 +242,6 @@ def wire(mat, spec: dict, rusts: bool) -> bool:
     n.inputs["Rusts"].default_value = 1.0 if rusts and not clear else 0.0
     n.inputs["Paint"].default_value = 1.0 if float(spec.get("metallic", 0.0)) < 0.5 and not clear else 0.0
     n.inputs["Clear"].default_value = 1.0 if clear else 0.0
-    n.inputs["Rope"].default_value = 1.0 if mat.name in ROPES or spec.get("cable", {}).get("kind") == "ROPE" else 0.0
     mat[WIRED] = True
     return True
 
@@ -245,12 +283,51 @@ def ensure(mat) -> None:
 
 
 def is_worn(ob) -> bool:
-    v = ob.get(CO.PROP)
-    return v is not None and v[0] > 0.0
+    return ob.get(CO.USED) is not None
 
 
 def materials_on(ob) -> set:
     return {sl.material for sl in ob.material_slots if sl.material is not None}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# where a part sits
+
+def _drawn_place(ob, root, memo: dict) -> np.ndarray:
+    """The part's place in the machine as it was drawn (its top's coordinates), whatever pose it stands in."""
+    from . import build
+    if ob is None or ob == root:
+        return np.eye(4)
+    got = memo.get(ob.name)
+    if got is None:
+        got = memo[ob.name] = _drawn_place(build.logical_parent(ob), root, memo) @ np.array(build.cad_basis(ob))
+    return got
+
+
+def long_way(me) -> np.ndarray:
+    """The direction a part is long in (its own coordinates): the one its faces look away from – the axis of a tube or a
+    beam, whatever is bolted to it."""
+    n = len(me.polygons)
+    if not n:
+        return np.array([1.0, 0.0, 0.0])
+    N, A = np.empty(3 * n, np.float32), np.empty(n, np.float32)
+    me.polygons.foreach_get("normal", N)
+    me.polygons.foreach_get("area", A)
+    N = N.reshape(-1, 3).astype(float)
+    _w, v = np.linalg.eigh((N * A[:, None]).T @ N)
+    return v[:, 0]
+
+
+def _role(ob, drawn: dict) -> str:
+    """What kind of part it is: by its name, else its look; the rope, drum and sheaves the app draws by what they are."""
+    from . import build
+    from ..core import materials_lib
+    if ob.name in drawn:
+        return drawn[ob.name]
+    mat = ob.material_slots[0].material if ob.material_slots else None
+    mid = str(mat.get("fr_material", "")) if mat is not None else ""
+    metal = float((materials_lib.get(mid) or {}).get("metallic", 0.0)) if mid else 0.0
+    return CO.role_of(ob.get(build.PROP_NAME) or ob.name, mid, metal)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -260,44 +337,95 @@ def level_of(root) -> str:
     return CO.clean(root.get(CO.CHOICE)) if root is not None else "NEW"
 
 
-def ground_of(obs) -> float:
-    """The lowest point of these parts (world z, m): what the machine stands on."""
-    import numpy as np
-    from . import logic
-    low = [min((logic.world(ob) @ _vec(c)).z for c in ob.bound_box) for ob in obs if ob.type == "MESH" and len(ob.data.vertices)]
-    return float(np.min(low)) if low else 0.0
+def _parts(scene, root) -> tuple:
+    """(the machine's parts, {name: role} of the rope, drum and sheaves the app draws for a crane)."""
+    from . import lifting, lifting_rope, logic
+    obs = [ob for ob in logic.descendants(root) if ob.type == "MESH"]
+    drawn: dict = {}
+    crane = lifting.crane_of_root(scene, root)
+    if crane is not None:
+        have = {ob.name for ob in obs}
+        for r in crane.rope_objects:
+            ob = r.obj
+            if ob is None or ob.type != "MESH":
+                continue
+            drawn[ob.name] = "ROPE" if ob.name.startswith((lifting_rope.ROPE, lifting_rope.COIL)) else \
+                "RING" if ob.name.startswith(lifting_rope.DRUM) else "SHEAVE"
+            if ob.name not in have:
+                obs.append(ob)
+    return obs, drawn
 
 
-def _vec(c):
-    from mathutils import Vector
-    return Vector(c)
+def parts_of(scene, root) -> list:
+    """The parts of a machine; a crane's hoist rope, sheaves and drum the app draws belong to it."""
+    return _parts(scene, root)[0]
 
 
-def write(obs, level: str, ground: float) -> int:
+def _clean(ob) -> bool:
+    if CO.USED not in ob:
+        return False
+    for k in CO.PROPS:
+        if k in ob:
+            del ob[k]
+    ob.update_tag(refresh={"OBJECT"})
+    return True
+
+
+def _numbers(scene, root, obs, drawn, level) -> list:
+    """(part, {property: three numbers}) for every part."""
+    from . import build, logic
+    memo: dict = {}
+    ways: dict = {}
+    up = np.array([0.0, 1.0, 0.0] if logic.up_axis_of(root) == "Y" else [0.0, 0.0, 1.0])
+    back = None
+    seats = []
+    for ob in obs:
+        if ob.name in drawn or ob.get(build.PROP_KIND) != "part":
+            if back is None:
+                back = np.linalg.inv(np.array(logic.world(root)))
+            M = back @ np.array(logic.world(ob))
+        else:
+            M = _drawn_place(ob, root, memo)
+        way = up @ M[:3, :3]                                  # a height is ``way`` · point + ``z``
+        z = float(up @ M[:3, 3])
+        box = np.array([c[:] for c in ob.bound_box]) @ way + z
+        seats.append((way, z, float(box.min()), float(box.max())))
+    low = min((s[2] for s, ob in zip(seats, obs) if ob.name not in drawn), default=0.0)
+    high = max((s[3] for s, ob in zip(seats, obs) if ob.name not in drawn), default=0.0)
+    size = CO.dirt_scale(high - low)
+    out = []
+    for ob, (way, z, lo, _hi) in zip(obs, seats):
+        a = CO.amounts(_role(ob, drawn), level)
+        v = CO.vectors(a)
+        v[CO.UP] = tuple(float(x) for x in way)
+        v[CO.AT] = (z - low, lo - low, size)
+        if a["slide"] > 0.0:
+            if ob.data.name not in ways:
+                ways[ob.data.name] = long_way(ob.data)
+            v[CO.ALONG] = tuple(float(x) * a["slide"] for x in ways[ob.data.name])
+        else:
+            v[CO.ALONG] = (0.0, 0.0, 0.0)
+        out.append((ob, v))
+    return out
+
+
+def write(scene, root, obs, drawn, level: str) -> int:
     """The numbers on these parts, their materials ready for it. Returns how many parts changed."""
-    from . import build
+    if level == "NEW":
+        return sum(_clean(ob) for ob in obs)
     n = 0
     mats: set = set()
-    for ob in obs:
-        if ob.type != "MESH":
-            continue
-        want = CO.values(level, ob.get(build.PROP_NAME) or ob.name, ground)
-        have = ob.get(CO.PROP)
-        if level == "NEW":
-            if have is None:
-                continue
-            del ob[CO.PROP]
-            if CO.ROPE in ob:
-                del ob[CO.ROPE]
-        else:
-            mats |= materials_on(ob)
-            if have is not None and all(abs(a - b) < 1e-5 for a, b in zip(have, want)):
-                continue
-            ob[CO.PROP] = want
-            if CO.is_rope(ob.get(build.PROP_NAME) or ob.name):
-                ob[CO.ROPE] = 1.0
-        ob.update_tag(refresh={"OBJECT"})
-        n += 1
+    for ob, v in _numbers(scene, root, obs, drawn, level):
+        mats |= materials_on(ob)
+        changed = False
+        for k, want in v.items():
+            have = ob.get(k)
+            if have is None or any(abs(x - y) > 1e-5 for x, y in zip(have, want)):
+                ob[k] = want
+                changed = True
+        if changed:
+            ob.update_tag(refresh={"OBJECT"})
+            n += 1
     for mat in mats:
         ensure(mat)
     return n
@@ -317,48 +445,73 @@ def tidy() -> None:
         unwire(m)
 
 
-def parts_of(scene, root) -> list:
-    """The parts of a machine; a crane's hoist rope, sheaves and drum the app draws belong to it."""
-    from . import lifting, logic
-    obs = [ob for ob in logic.descendants(root) if ob.type == "MESH"]
-    crane = lifting.crane_of_root(scene, root)
-    if crane is not None:
-        have = {ob.name for ob in obs}
-        obs += [r.obj for r in crane.rope_objects if r.obj is not None and r.obj.name not in have]
-    return obs
-
-
 def set_machine(scene, root, level: str) -> int:
     """New, Slightly worn or Worn out for a whole machine (its top object)."""
     level = CO.clean(level)
     if level == "NEW":
-        for k in (CO.CHOICE, CO.GROUND):
-            if k in root:
-                del root[k]
+        if CO.CHOICE in root:
+            del root[CO.CHOICE]
     else:
         root[CO.CHOICE] = level
-    return follow(scene, root, tidy_up=True)
-
-
-def moved(scene, root) -> None:
-    """The machine was put somewhere else: only another height matters."""
-    if level_of(root) == "NEW":
-        return
-    z = float(root.matrix_world.translation.z)
-    if abs(z - float(root.get(CO.GROUND, z + 1.0))) > 0.01:
-        follow(scene, root)
-
-
-def follow(scene, root, tidy_up: bool = False) -> int:
-    """Every part of the machine as its choice says: after new parts came (a reeved rope, a model update) or it was put
-    on other ground."""
-    level = level_of(root)
-    obs = parts_of(scene, root)
-    if level == "NEW" and not any(CO.PROP in ob for ob in obs):
-        return 0
-    n = write(obs, level, ground_of(obs) if level != "NEW" else 0.0)
-    if level != "NEW":
-        root[CO.GROUND] = float(root.matrix_world.translation.z)
-    if tidy_up:
-        tidy()
+    n = follow(scene, root)
+    tidy()
     return n
+
+
+def follow(scene, root) -> int:
+    """Every part of the machine as its choice says: after new parts came (a reeved rope, a model update)."""
+    level = level_of(root)
+    obs, drawn = _parts(scene, root)
+    if level == "NEW" and not any(CO.USED in ob for ob in obs):
+        return 0
+    return write(scene, root, obs, drawn, level)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the 3D page (``web3d.py``): no shader there – the look under the wear, and an even tone
+
+def before(sock):
+    """What feeds a shader's input under the wear: (the output linked there or None, the input that holds the value)."""
+    if not sock.is_linked:
+        return None, sock
+    link = sock.links[0]
+    n = link.from_node
+    if n.name != NODE or n.bl_idname != "ShaderNodeGroup":
+        return link.from_socket, sock
+    src = n.inputs[link.from_socket.name]
+    if not src.is_linked or (src.name == "Normal" and src.links[0].from_node.type == "NEW_GEOMETRY"):
+        return None, src
+    return src.links[0].from_socket, src
+
+
+def web_tone(ob) -> tuple | None:
+    """A worn part's even tone (``CO.average``), None for any other."""
+    if not is_worn(ob):
+        return None
+    v = [*ob.get(CO.USED), *ob.get(CO.EDGE, (0.0,) * 3), *ob.get(CO.RUST, (0.0,) * 3)]
+    a = dict(zip(("fade", "dirt", "dust", "edge", "scrape", "polish", "rust", "streak", "grease"), v))
+    at = ob.get(CO.AT, (0.0, 0.0, 1.0))
+    a["dirt"] *= max(0.0, min(1.0, (CO.DIRT_TOP + 0.4 - at[1] * at[2]) / CO.DIRT_TOP))      # none high up
+    return CO.average(a)
+
+
+def web_material(mat: dict, tone: tuple) -> dict:
+    """The page's material in that tone (a copy)."""
+    import copy
+    brown, pale, metal, dull = tone
+    out = copy.deepcopy(mat)
+    pbr = out["pbrMetallicRoughness"]
+    c = list(pbr.get("baseColorFactor", (1.0, 1.0, 1.0, 1.0)))
+    earth, chalk = _lin((0.40, 0.32, 0.25)), _lin(CHALK)
+    # a factor on a picture can only darken: there the chalk is left out
+    c[:3] = [min(1.0, (x * (1 - pale) + chalk[k] * pale) * (1 - brown) + earth[k] * brown) if "baseColorTexture" not in pbr
+             else x * (1 - brown + earth[k] * brown) for k, x in enumerate(c[:3])]
+    pbr["baseColorFactor"] = c
+    pbr["metallicFactor"] = float(pbr.get("metallicFactor", 1.0)) * metal
+    if "metallicRoughnessTexture" not in pbr:
+        r = float(pbr.get("roughnessFactor", 1.0))
+        pbr["roughnessFactor"] = r + (0.85 - r) * dull if r < 0.85 else r
+    coat = out.get("extensions", {}).get("KHR_materials_clearcoat")
+    if coat is not None:
+        coat["clearcoatFactor"] = float(coat["clearcoatFactor"]) * (1.0 - 0.9 * dull)
+    return out

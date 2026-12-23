@@ -509,17 +509,20 @@ look its age:
 1. Click a part of the machine (with one machine in the project that is not needed).
 2. Click **New**, **Slightly worn** or **Worn out**.
 
-- **Slightly worn**: duller paint, chipped edges, dust on the wheels and the low parts, a first touch of rust.
-- **Worn out**: faded paint, dirt on the lower half, bare and rusty edges, rust in corners and seams with streaks below.
-- **Rust comes first where it does on a real machine**: exhaust, outrigger pads, shackles and chains, then frame, axles,
-  steps, wheel rims, bolts, pins and the hook. A cab rusts late; glass, tyres, wood and an oiled cylinder rod never. The app
-  goes by the part names.
-- **The hoist rope** of a crane gets old, dark grease with a little rust between its wires.
+- **Slightly worn**: duller paint, chipped edges, slide marks on the boom sections, dust on the wheels and the low parts, a
+  first touch of rust.
+- **Worn out**: faded paint, dirt from the ground up, bare steel where parts run and scrape, rust with streaks below.
+- **Every part wears its own way**: boom and outrigger sections get bright slide marks along their length, tracks and
+  sheaves are rubbed bright on their edges, winches and the slewing ring are greasy. Rust comes first at the exhaust, the
+  outrigger feet, the lugs and pins, the counterweight and the frame; a cab rusts late, and glass, tyres, wood and a chrome
+  cylinder rod never. The app goes by the part names, and by the look for a part whose name says nothing.
+- **The hoist rope** of a crane gets old, dark grease and rust in stretches; the rust travels with the rope as the hook goes
+  up and down.
 
 It is for that machine only: another machine in the same colours stays new, and the material groups keep their own **Wear**
 and **Rust**. A new colour or material on a worn machine is worn too, and a model update keeps it. **New** gives the exact
-look from before. Chipped edges and rust in corners show in Cycles pictures, not in the Material preview; the web 3D model
-shows the machine as new.
+look from before. Dirt stays on a part when the machine moves. Chipped edges show in Cycles pictures, not in the Material
+preview. The web 3D model gives every worn part one duller, browner tone, without spots and streaks.
 
 <a id="rule-sets"></a>
 ### Rule sets

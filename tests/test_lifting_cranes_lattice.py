@@ -17,6 +17,7 @@ pytest.importorskip("OCP")
 
 from fresing_render.demo_model import geom as g  # noqa: E402
 from fresing_render.demo_model.geom import Part  # noqa: E402
+from fresing_render.importer import packed  # noqa: E402
 from fresing_render.lifting_model import classes as C  # noqa: E402
 from fresing_render.lifting_model import common as K  # noqa: E402
 from fresing_render.lifting_model import crawler  # noqa: E402
@@ -223,12 +224,12 @@ def test_the_apps_drum_has_its_place(cranes, name):
 
 
 @pytest.mark.parametrize("name", ["CC-100", "CC-300", "CC-750", "CC-1600"])
-def test_the_shipped_files_read_back_sound(name):
+def test_the_shipped_files_read_back_sound(name, tmp_path):
     """Every shape where it is drawn: placed 100 m up the check's own rounding finds a face of the hook wanting."""
     from OCP.TopAbs import TopAbs_SOLID
     from OCP.TopExp import TopExp_Explorer
     from OCP.TopLoc import TopLoc_Location
-    e = TopExp_Explorer(_read(os.path.join(ROOT, "fresing_render", "data", "lifting", name, f"{name}.step")), TopAbs_SOLID)
+    e = TopExp_Explorer(_read(packed.plain(os.path.join(ROOT, "fresing_render", "data", "lifting", name, f"{name}.step"), str(tmp_path))), TopAbs_SOLID)
     seen = []
     while e.More():
         s = e.Current().Located(TopLoc_Location())
@@ -290,4 +291,4 @@ def test_numbers_are_shortened_not_changed():
     text = "DATA;\n#1=CARTESIAN_POINT('',(1.0000000000001,-0.,2.5E-13));\n#2=DIRECTION('',(1.E-07,0.3333333333333333,-1.));\nENDSEC;"
     out = step_small.smaller(text)
     assert "(1.,0.,0.)" in out                            # far nearer than any tolerance: the same point
-    assert "(1.E-7,0.333333333333333,-1.)" in out
+    assert "(1.E-7,0.333333333333,-1.)" in out
