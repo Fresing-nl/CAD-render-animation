@@ -25,7 +25,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0863a – From map to pieces
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/eloquent-feynman-ppkhlj`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/eloquent-feynman-ppkhlj`
 **Area:** new `core/mapdata.py`, new `core/place.py`, made-up sample answers in `tests/data/place/`, tests, `tasks/0863/PLACE-DATA.md`. **Not:** `blender/`, the network
 
 Read first: `tasks/0801/PLACE-API.md`, `tasks/0802/HEIGHT-API.md`, and what the Outdoor tab saves for terrain, paint, plants, roads, water, buildings and yards.
@@ -39,6 +39,35 @@ Read first: `tasks/0801/PLACE-API.md`, `tasks/0802/HEIGHT-API.md`, and what the 
 **Sample data is invented.** The data of a real place never goes into the repository.
 **An independent tester** writes ten nasty map files.
 **Done when:** a drawn sheet of six invented places (village, port, industrial area, river bend, coast, farmland) for the owner to see.
+
+**Report** (23 Dec 2026, Opus · High: right – new geometry, and the tester found much; web machine, 4 cores)
+
+- **What there is now:** a map file or a map service's answer becomes a terrain with streets, water, buildings and plants,
+  in the Outdoor tab's own data. Nothing in the app uses it yet. The next parts call `mapdata.read` and
+  `real_place.make`: `tasks/0863/PLACE-DATA.md`. The six invented places on one sheet: `tasks/0863/places.jpg`.
+- **New:** `core/mapdata.py`, `core/real_place.py`, `real_tables.py`, `real_shapes.py`, `real_roads.py`, `real_water.py`,
+  `real_houses.py`; `tools/make_test_places.py`; six invented answers in `tests/data/place/`; `tests/map_faults.py`,
+  `tests/test_map_to_pieces.py`, `tests/test_nasty_maps.py`. **The brief's name `core/place.py` was taken** (2 Structure >
+  Place), so the module is `real_place.py`.
+- **Files outside the area** (`core/terrain.py`, `roads.py`, `water.py`, `scatter.py`, `workshop_site.py`; speed only): a
+  terrain with 300 buildings took 61 s to open, now 1.7 s. Three places opened with `main`'s code and with this: ground,
+  paint and plants the same bit for bit.
+- **Independent tester** (a Claude subagent that did not write the code; ten nasty maps, 110 tests): 56 of its 110 tests
+  failed at first, 21 kinds of fault (streets left unjoined, a crash on short stubs, lakes that ran out over sloping land,
+  wide rivers dropped without a word, names that clash, holes in the heights, the date line …). All 110 pass; no test was
+  made easier. Beyond it: 35 dense invented street nets: one place not joined, and the notes say where.
+- **Measured:** 1 km² of town (1,150 buildings) 8.2 s best of three, 8.6 – 12.6 s from run to run as the machine's speed
+  swings (goal 10); 25 km² of countryside 31 s + 5 s to write its text (goal 60). 120 streets at one crossing 95 → 10 s.
+- **Where the numbers come from:** checked in public texts: German lane widths (RAL, 3.50 m), Dutch residential streets
+  (CROW, 4.5 – 6.2 m), the waterway classes (CEMT). The other class values are the usual ones from memory, **not checked**
+  – `real_tables.py` says which; each is marked as a guess in the place.
+- **Not tried:** a real place's data (none in the repository; part b fetches it). First thing to do in 0863b / c.
+- **Left open:** bridges and tunnels are given as lines, not drawn; railways without rails; fences counted only;
+  `building:part` not read; streets that cross at a very sharp angle lie on each other (said in the notes); a 25 km² terrain
+  adds 19.5 MB to a project.
+- **Seen, not from this task:** `tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on this
+  web machine (`undo_core`), on `main`'s code too; GitHub skips it.
+- **Runs:** one lane run and one full run (51319632665, 16 min, 179 jobs), both green the first time.
 
 ---
 

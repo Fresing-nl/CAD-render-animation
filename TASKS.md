@@ -870,8 +870,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | open – after 0862b, 0839b; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | worker | Opus · Medium | open – after 0862b, 0850a; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
-| 0863a | **A real place from map data: From map to pieces** | worker | Opus · High | running (branch `claude/eloquent-feynman-ppkhlj`) | tasks/0863-a-real-place.md |
-| 0863b | **A real place from map data: Fetching** | worker | Opus · High | open – after 0863a; brief later (lead) | tasks/0863-a-real-place.md |
+| 0863b | **A real place from map data: Fetching** | worker | Opus · High | open – 0863a is done; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | open – after 0863a, 0863b, 0629d; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863d | **A real place from map data: The far land** | worker | Opus · High | open – after 0863c, 0819; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863e | **A real place from map data: The real sun for a place and a date** | worker | Opus · Medium | open – **can start** | tasks/0863-a-real-place.md |
@@ -888,6 +887,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0863a | **A real place from map data: from map to pieces** – a map file becomes terrain, streets joined at their crossings, water that stays in its bed, buildings on pads and plants, as the Outdoor tab's own data; every number says where it comes from, a guess is a guess; 1 km² of town 8 s, 25 km² of countryside 31 s; a terrain with 300 buildings opens in 1.7 s (was 61); nothing in the app uses it yet; tasks/0863/PLACE-DATA.md, sheet tasks/0863/places.jpg, tasks/0863-a-real-place.md | train |
 | 0834f | **An older project keeps its background** – a visit to the Client view, a house bake, a brochure picture or a proposed shot's light no longer turns it Real; "Floor lower by" leaves no step round a terrain (`tasks/0834-places-keep-together.md`) | train |
 | 0839c | **Nine kinds of vessel, as numbers** – RIB, crew transfer vessel, tug, multicat, supply vessel, cable-layer, barge, jack-up, yacht: weight = the water she pushes away (within 0.5 %), roll stability stored, keel apart from the hull; a hull's waterline read from its mesh (public ship within 0.5 cm); own vessels in Locations; turning, stopping and side speed are estimates, nobody publishes them; the panel comes with 0839e; tasks/0839/KINDS-API.md, tasks/0839-vessels-that-sail.md | train |
 | 0852c | **Quick look with progress and Cancel** – "Quick look 120 of 526, about 2 min left", Cancel, Esc; longer than 2 min it says so and offers Solid; Solid by itself without a graphics card, the look is picked beside the button; cancelled = the older film stays; "Fast preview" says when it is slow here; graphics card not measured (PC check line "Quick look"); tasks/0852-a-film-to-send.md | train |
