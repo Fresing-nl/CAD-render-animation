@@ -436,7 +436,7 @@ def test_the_set_up_file_keeps_it(tmp_path):
     said = " ".join(L.changes(plain, s))
     assert "without asking" in said and "http://files.local/dem/" in said
     assert not [x for x in L.changes(s, back) if "eal" in x]
-    assert L.KINDS[-1].key == "places"
+    assert L.KIND_KEYS.index("places") == L.KIND_KEYS.index("props") + 1      # at the end when it came: the order is kept
 
 
 def test_the_map_is_kept_packed_as_it_came():

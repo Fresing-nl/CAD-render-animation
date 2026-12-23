@@ -18,7 +18,7 @@ from fresing_render.core import locations as L
 
 
 def test_two_new_kinds_with_folders_of_their_own():
-    assert L.KIND_KEYS[-2:] == ("environments", "props")
+    assert L.KIND_KEYS.index("props") == L.KIND_KEYS.index("environments") + 1      # (later kinds come after them)
     assert L.kind("environments").sub == "Environments" and L.kind("props").sub == "Props"
     assert len({k.sub.casefold() for k in L.KINDS}) == len(L.KINDS)
 
