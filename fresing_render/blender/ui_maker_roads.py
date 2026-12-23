@@ -40,6 +40,7 @@ def draw_settings(col, context, r, more: bool) -> None:
     row = c.row(align=True)
     row.label(text="Lines")
     row.prop(mk, "road_markings", text="")
+    c.prop(mk, "road_cycle")
     col.prop(mk, "road_follow")
     # one of its points: its height, the pin, Delete
     i = OR.point_of(context.scene, r)
@@ -52,8 +53,38 @@ def draw_settings(col, context, r, more: bool) -> None:
     row = c.row(align=True)
     row.active = not joined
     UF.prop(row, mk, "road_height", text=f"Height of {joined}"[:24] if joined else "Height")
-    pinned = i in dict(r.pins) and not joined
+    pinned = OR.pinned(context.scene, r, i)
     row.operator("fresing.road_pin", text="", icon="PINNED" if pinned else "UNPINNED", depress=pinned)
+
+
+def draw_junction(col, context, j, more: bool) -> None:
+    """The picked crossing's or roundabout's settings (task 0629d)."""
+    mk = context.scene.fresing.maker
+    col.row(align=True).prop(mk, "junction_kind", expand=True)
+    c = col.column(align=True)
+    if j.kind == "roundabout":
+        UF.prop(c, mk, "junction_size")
+        if more:
+            UF.prop(c, mk, "junction_ring")
+            UF.prop(c, mk, "junction_apron")
+    if more:
+        UF.prop(c, mk, "junction_corner")
+    c = col.column(align=True)
+    c.active = bool(j.country)                       # (a plain one has none of these)
+    row = c.row(align=True)
+    row.active = OR.town(context.scene, j)
+    row.prop(mk, "junction_cycle")
+    c.prop(mk, "junction_zebra")
+    c.prop(mk, "junction_signs")
+    if j.kind == "roundabout":
+        c.prop(mk, "junction_plants")
+        col.prop(mk, "junction_splitters")
+    else:
+        row = col.row(align=True)
+        row.label(text="Stop lines")
+        row.prop(mk, "junction_stops", text="")
+    col.prop(mk, "junction_follow")
+    UF.prop(col.column(align=True), mk, "junction_height", text="Height")
 
 
 def message(scene, r) -> tuple[str, bool]:
@@ -77,26 +108,42 @@ def draw(col, context, number, more: bool) -> None:
     from ..core.words import plural
     from .ui_maker import _box_title
     scene = context.scene
-    rds = OR.MR.roads(scene)
+    rds, js = OR.MR.roads(scene), OR.MR.junctions(scene)
     _box_title(col, number, TITLE, plural(len(rds), "road") if rds else "")
-    row = col.row()
+    row = col.row(align=True)
     row.scale_y = 1.3
     row.menu("FRESING_MT_road_add", text="Add road", icon="ADD")
-    r = OR.picked(scene)
-    if not rds:
+    row.operator("fresing.roundabout_draw", icon="MESH_CIRCLE")
+    row = col.row(align=True)
+    row.label(text="Country")
+    row.prop(scene.fresing.maker, "road_country", text="")
+    r, j = OR.picked(scene), OR.picked_junction(scene)
+    if not rds and not js:
         _hint(col, context, "Pick a kind, then click along the road in the view. Enter ends it.")
     else:
-        _hint(col, context, "In the view: drag a point, press on the line to add one, X deletes, right click pins "
-                            "the height.")
+        _hint(col, context, "In the view: drag its middle or its edge, right click on the middle pins the height."
+              if j is not None else "In the view: drag a point, press on the line to add one, X deletes, right click "
+                                    "pins the height.")
         lst = col.column(align=True)
         for b in rds:
             op = lst.operator("fresing.road_pick", text=OR.label(b), icon=OR.ICONS.get(b.kind, ICON),
                               depress=r is not None and b.id == r.id)
             op.rid = b.id
+        for b in js:
+            op = lst.operator("fresing.road_pick", text=OR.label(b), depress=j is not None and b.id == j.id,
+                              icon="MESH_CIRCLE" if b.kind == "roundabout" else "ADD")
+            op.rid = b.id
+    if j is not None:
+        box = col.box().column()
+        draw_junction(box, context, j, more)
+        row = box.row()
+        row.active = j.kind == "roundabout"              # a crossing goes with one of its roads
+        row.operator("fresing.roundabout_remove", icon="TRASH")
     if r is not None:
         box = col.box().column()
         draw_settings(box, context, r, more)
         box.operator("fresing.road_remove", icon="TRASH")
+    r = r or j
     text, bad = message(scene, r)                       # two rows, always drawn: the panel stays still
     c = col.column(align=True)
     c.scale_y = 0.8

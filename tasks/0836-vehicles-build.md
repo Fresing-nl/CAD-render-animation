@@ -34,7 +34,7 @@ A road, quay, yard or building site fills with European vehicles that look real 
 
 # 0836a – Lamps that work (vehicles, ships, machines)
 
-**Who:** worker · **Model:** Opus · effort High (light, render time, both engines) · **Status:** running (22 Dec) · **Branch:** `claude/gifted-thompson-9ph15u`
+**Who:** worker · **Model:** Opus · effort High (light, render time, both engines) · **Status:** done (23 Dec) · **Branch:** `claude/gifted-thompson-9ph15u`
 **Area:** new `core/lamps.py`, new `blender/lamps.py`, tests, one tour stop, `tasks/0836/LAMPS-API.md`
 **Not:** `weather_sky.py` and today's Work lights (they stay as they are; use their way where it fits) · any vehicle or ship shape · `props.py` beyond additions at the end
 
@@ -50,9 +50,57 @@ A road, quay, yard or building site fills with European vehicles that look real 
 8. A test bench of plain boxes with every kind, pictures by day, dusk, night and rain. **The owner's OK before queueing.**
 
 **Done when:**
-- [ ] every kind has colour, beam, arc and state, each with its source; tests
-- [ ] an older project and today's Work lights are unchanged
-- [ ] times table; one green `[full run]`
+- [x] every kind has colour, beam, arc and state, each with its source; tests
+- [x] an older project and today's Work lights are unchanged
+- [x] times table; one green `[full run]`
+
+## Report – 0836a (22 Dec 2026)
+
+**What is there.** `core/lamps.py` (34 kinds, states, flashing, which lamps get real light, places, ready shapes),
+`blender/lamps.py` (materials, glow, beams in the air, real lights), `blender/lamps_bench.py` (truck, trailer, van and
+ship of plain boxes), the setting **5 Scene & Render > Weather & time > Vehicle lamps that light the ground** (Few ·
+Normal · All; the row shows only when a project has such lamps), the 3D page's lamps, tour stop "Vehicle lamps at
+night", PC check line `scene.vehicle_lamps`, guide section, `tasks/0836/LAMPS-API.md`.
+
+**Read at the source:** UN R48 (EU Official Journal, 2019), UN R65 (text of 1986), COLREG (text of 1972); links in
+LAMPS-API.md. Later amendments of R65 and of COLREG's Annex I were not read. Reading them changed: the towing light's
+"yellow" (it is amber), the dipped beam's edge (1.0 – 1.5 % down), the way a beacon turns (clockwise from above).
+
+**Times** on the 4-core web machine, no graphics card; on the owner's PC not measured. Best of 3, 480 x 270; noise = RMS
+between two seeds, picture 0 … 1, without denoising.
+
+| Cycles, 16 samples | without | Few | Normal | All |
+| --- | --- | --- | --- | --- |
+| night, 1 vehicle | 1.71 s · 0.014 | 2.08 s · 0.015 (6 lights) | 1.95 s · 0.018 (18) | 2.19 s · 0.018 (27) |
+| night, 10 | 1.93 s · 0.014 | 2.40 s · 0.017 (35) | 2.20 s · 0.025 (125) | 2.55 s · 0.045 (195) |
+| night, 100 | 2.18 s · 0.014 | 2.67 s · 0.018 (350) | 3.07 s · 0.033 (1,250) | 6.63 s · 0.074 (1,950) |
+| mist, 10 | 2.27 s · 0.002 | 4.75 s · 0.007 (35) | 4.87 s · 0.011 (125) | 5.43 s · 0.030 (195) |
+
+Changing the frame with 100 vehicles: Few 25 ms, Normal 72 ms, All 135 ms.
+
+| EEVEE, software drawing, 160 x 90, 1 sample | without | Normal |
+| --- | --- | --- |
+| night, 1 vehicle | 3.9 s | 6.6 s |
+| night, 10 | 5.1 s | 9.7 s (125 lights) |
+| night, 100 | 6.5 s | 34.3 s (1,250 lights) |
+
+So: Normal is right up to about 10 vehicles, Few for a full road or yard; in mist the beams cost about as much as the
+rest of the picture.
+
+**Learned:** Cycles' light tree takes a flat spot (scaled) for a round cone and puts lights close together in one group
+with the strength of the strongest and the width of the widest. A weak wide light beside a strong narrow one drew
+nearly all samples where neither shines, and other lamps came out as grain with a hairline after denoising. Lights at
+one place get about the same width. Without the light tree every picture had twice the noise.
+
+**Known limits.** EEVEE does not keep the beams in front of far foggy hills (Cycles does). Road beams in mist take z = 0
+of the lamp's mesh as the road. A camera cut by a timeline marker reaches the lamps' distance one frame later.
+
+**Pictures:** approved by the owner on 23 Dec 2026: `tasks/img/0836a_lamps.jpg` (day, dusk, night, work, reflectors, rain, mist, ship from the left / right / behind / in mist; plain boxes).
+
+**Runs:** lane run 51196325082 red (the tour stop stood after another chapter's stops: order 1810 → 285), lane run 51279421492 after merging main green (36 jobs, 13.4 min). Full run 51302187230 on b593f194 (main merged once more) green at the first try, 23 Dec: 179 jobs, 25.6 min. So three runs: one red for the stop's place, one after the merge, the one full run.
+
+**Model:** Opus · High, right for this task (light and render time took most of the work).
+**Model / effort:** Opus · High – right: light, two engines, exact flashing without scripts.
 
 ---
 

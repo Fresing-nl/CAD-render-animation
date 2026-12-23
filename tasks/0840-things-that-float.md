@@ -137,7 +137,8 @@ her deck then jumped 0.5 m. `floaters.again` works it out again too (`test_let_g
 **Runs:** 4 full runs: 1 red (Find in, a stop's group, the guide's contents, a time-out elsewhere), 2 red (a stored list), 3 red
 (the tour test's 10 minutes, again when run again), 4 green with its
 longer box; then `main` merged (two test lists settled by hand) and run once more
-(red: the tour's cap of 260 stops, raised on `main` meanwhile), then `main` with the sailing vessels (0839b) merged.
+(red: the tour's cap of 260 stops, raised on `main` meanwhile), then `main` with the sailing vessels (0839b) merged: green;
+`main` had moved on again (two PC-check lines at one place): merged and run once more.
 **Model:** Opus · Medium – right.
 
 ---
