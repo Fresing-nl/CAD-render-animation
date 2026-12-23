@@ -64,8 +64,8 @@ Parts without a section below are briefed by the lead when they can start; the s
 - About 60,000 random boxes, grounds, parts and lenses: never through the subject or the ground, no jump; 2 left the
   picture, both almost wholly under the ground, and both said so. This found and fixed two faults: a push to a part deep
   under the ground crashed; "Crane up" beside a thing lower than a person's eye went **down**.
-- GitHub: one `[full run]` (51303282848). Two of its pieces were red for reasons outside this task (nothing in the app
-  imports the new file) and were run again – see "Found along the way". Independent tester: none (the random test above; the second AI's review follows the merge).
+- GitHub: two `[full run]`s. The first (51303282848) had two red pieces for reasons outside this task (nothing in the
+  app imports the new file), see "Found along the way"; the second has the recorded times. Independent tester: none (the random test above; the second AI's review follows the merge).
 
 **Open points**
 - A move does not see the other parts: round or to a part it may pass through the model (note `AMONG`). 0854b can ask
@@ -78,9 +78,10 @@ Parts without a section below are briefed by the lead when they can start; the s
 - Real-app `maker_roads`, "the point follows the mouse …": fails on a busy machine. It waits a fixed 0.8 s after the
   drag. Red on GitHub and here beside other tests, with the same numbers; alone 19 / 19 on this branch, on the commit it
   started from and on `main` 0.2.651. It should wait for the point itself (`tools/ui_wait.py`).
-- "Linux - test suite 9" was stopped at its 15 minutes (planned 4.9): `test_floaters.py` and
-  `test_lifting_in_hook_app.py` have no time in `tools/ci_times.json` yet, so the planner packs them too tightly.
-  Recording a green run's times (`ci_status.py --run <id> --record`) should help.
+- "Linux - test suite 9" was stopped at its 15 minutes twice (planned 4.9). `test_floaters.py` (280 s on one core) and
+  `test_lifting_in_hook_app.py` (319 s) had no time in `tools/ci_times.json`, so the planner put both in one piece. Any
+  task could draw that. Their times are now recorded here (those two files only, from the green full run 51302187230),
+  so they are planned as what they are.
 
 **Model and effort:** Opus · High – right (new solver).
 
