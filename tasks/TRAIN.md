@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train no version · train/no-version-23-Dec-0837 · e48f40edc5b5c5d04a627a3f98b70a5d2e7b4c07 · tasks 0818a · started 23 Dec 08:37
 task 0818a · claude/determined-johnson-1qa911 · 58e13e41dc4f9ca21b2b1b026a743a035bd6d8d4 · run 51194599420 · no version · queued 23 Dec 08:36
 
 ## Left the train
