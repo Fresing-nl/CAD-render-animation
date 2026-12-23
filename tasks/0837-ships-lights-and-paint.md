@@ -46,7 +46,7 @@ One green `[full run]` each, `changes/<part>.md`, pictures for the owner's OK be
 
 **Merging `main`:** task 0839b had brought another `FRShip` and another `_ship_changed` into `props.py`. Git merged both names without a word; the second one silently took over (a set-up choice no longer built the ship). Mine are now `FRShipLook` / `_ship_look_changed`. `--settle` therefore names the renamed saved fields: on purpose (`--as-merged`).
 
-**GitHub runs:** three lane runs while building (one red: a tour title 2 letters too long, and the row shown in the Client view where Random cannot work), then the `[full run]` on 70fcf466 (still going when this was written).
+**GitHub runs:** three lane runs while building (one red: a tour title 2 letters too long, and the row shown in the Client view where Random cannot work), then ONE `[full run]` on 70fcf466 (51317088270): green after one re-run of its only red job, real-app `tourui` over its 600 s box on an AMD EPYC 7763. Not from this task: its tour part takes 1.2 s of that test (measured on the web machine); the test is at its limit for every task and needs a split (0839b said so too).
 
 **Model and effort:** Opus · Medium was right for paint and set-ups; the first cranes show that drawn things need a close-up look at each part, not only pictures of the whole ship.
 
