@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import math
@@ -54,6 +55,25 @@ ROLES = ("pivot", "still_pivot", "level_pivot", "off", "off_still", "off_level")
 CON_TO_ROLE = {VM.CON: "pivot", VM.CON_STILL: "still_pivot", VM.CON_LEVEL: "level_pivot"}
 
 
+_READ: list = [0, {}]                # > 0: inside ``reading``; {uid: model root}
+
+
+def reading(fn):
+    """The models are looked up once while ``fn`` runs (a walk over every object: 15 ms at 11,000 parts)."""
+    @functools.wraps(fn)
+    def run(*a, **kw):
+        if not _READ[0]:
+            _READ[1] = {}
+        _READ[0] += 1
+        try:
+            return fn(*a, **kw)
+        finally:
+            _READ[0] -= 1
+            if not _READ[0]:
+                _READ[1] = {}
+    return run
+
+
 # =============================================================================
 # the vessels
 # =============================================================================
@@ -77,6 +97,7 @@ def has_line(sh) -> bool:
     return bool(sh.sails) and len(sh.points) > 1
 
 
+@reading
 def sailing(scene) -> list:
     """The vessels Build lets sail: they have a model, a line and vessel motion is on."""
     if not len(VM.settings(scene).ships) or not VM.effective(scene):
@@ -103,12 +124,22 @@ class Hull:
         return math.hypot(max(a, 0.0), max(b, 0.0)) if a > 0.0 or b > 0.0 else max(a, b)
 
 
+def _roots(scene) -> dict:
+    """{part id: model root}; the first of two with one id."""
+    from . import build
+    got = _READ[1].get(scene.name) if _READ[0] else None
+    if got is None:
+        got = {}
+        for r in build.model_roots(scene):
+            got.setdefault(str(r.get(build.PROP_UID, r.name)), r)
+        if _READ[0]:
+            _READ[1][scene.name] = got
+    return got
+
+
 def _members(scene, sh) -> list:
     """The models the user gave to ``sh``, in the order of the list."""
-    from . import build
-    by = {}
-    for r in build.model_roots(scene):
-        by.setdefault(r.get(build.PROP_UID, r.name), r)
+    by = _roots(scene)
     return [by[t.uid] for t in VM.settings(scene).belongs if t.ship == sh.uid and t.uid in by]
 
 
@@ -127,8 +158,7 @@ def hull(scene, sh) -> Hull | None:
     else:
         if sh.m_length <= 0.0:
             return None
-        from . import build
-        lead = next((r for r in build.model_roots(scene) if r.get(build.PROP_UID, r.name) == sh.m_root), None)
+        lead = _roots(scene).get(sh.m_root)
         if lead is None:
             return None
         M = lead.matrix_basis
@@ -325,6 +355,7 @@ def _choices(scene) -> dict:
     return {t.uid: t.ship for t in v.belongs if t.ship in known}
 
 
+@reading
 def assign(scene) -> dict:
     """{object name: vessel uid | None (stands still)} of everything that can go along: the models, the Vessel deck's
     objects, props, load boxes, mats, and any object the user gave to a vessel himself."""
@@ -406,6 +437,7 @@ def ship_of(scene, ob, who: dict | None = None):
     return ship(scene, _above(ob, assign(scene) if who is None else who) or "")
 
 
+@reading
 def layout(scene, owners: dict) -> tuple[dict, dict]:
     """``vessel_motion._layout`` with vessels in the list: ({object name: (object, [(constraint, (vessel uid, role))])},
     {object name: mode}). A mode "STILL" also stands for what goes with no vessel."""
@@ -837,6 +869,7 @@ def _keys(scene, sh, h: Hull) -> tuple:
             json.dumps([[round(c, 4) for c in (*h.mid, *h.pivot)], round(h.psi, 6)]))
 
 
+@reading
 def sync(scene, owners: dict) -> bool:
     """The rigs and constraints as the list of vessels says. Cheap when nothing changed."""
     from . import animation
@@ -962,6 +995,7 @@ def _way_key(scene, sh, h: Hull) -> str:
     return hashlib.md5((line + _keys(scene, sh, h)[1]).encode()).hexdigest()
 
 
+@reading
 def key_ship(scene, sh, h: Hull, roles) -> None:
     frames = _frames(scene)
     v = _values(scene, sh, h, frames)
@@ -987,6 +1021,7 @@ def _roles(sh) -> list:
 # =============================================================================
 
 
+@reading
 def bake(scene) -> list[str]:
     """Build: every vessel with a line gets its keys (before the loads that swing, the camera, hoses and cables, which
     read where things are). Returns what the user should know."""
@@ -1022,6 +1057,7 @@ def _eyes(scene, frames) -> np.ndarray | None:
     return at
 
 
+@reading
 def refine(scene, only=None) -> bool:
     """After the camera has its keys: a vessel so far from it that the sea leaves waves out there rides on the waves that
     are drawn only (study 0597, choice 4: never bobbing on flat water). True: a vessel moves otherwise
@@ -1076,6 +1112,7 @@ def _way(scene, sh, h: Hull, frames) -> tuple:
     return way.x, way.y
 
 
+@reading
 def after_clear(scene, update: bool = True) -> None:
     """Clear keys / Stop: every vessel lies at its placed spot again. ``update`` False: the caller updates the scene."""
     if not len(VM.settings(scene).ships):
@@ -1106,6 +1143,7 @@ def line_changed(scene) -> None:
 # =============================================================================
 
 
+@reading
 def notes(scene, sh) -> list[str]:
     """What ``sh`` does otherwise than its line asks (a turn too tight …), or why it does not sail."""
     tr, why = trip(scene, sh)
@@ -1125,6 +1163,7 @@ def _shown(ob) -> str:
     return str(ob.get(build.PROP_NAME, ob.name))
 
 
+@reading
 def cannot(scene) -> list[str]:
     """What cannot come along with a vessel that sails, by name: cables into the sea, hoses, cables and cylinders between
     a vessel and something else, a load that hangs on a crane of another vessel or ashore."""
@@ -1202,6 +1241,7 @@ def cannot(scene) -> list[str]:
     return out
 
 
+@reading
 def meets(scene, step: float = 0.5) -> list[str]:
     """Vessels that run into each other along their lines (their outlines, not the parts: the clash check does those)."""
     going = {sh.uid for sh in sailing(scene)}
@@ -1243,6 +1283,7 @@ def _overlap(ta, ha: Hull, tb, hb: Hull) -> np.ndarray:
     return hit
 
 
+@reading
 def problems(scene) -> list[str]:
     """Everything to say before Build (Build says it as well): each a sentence with the thing's name."""
     if not len(VM.settings(scene).ships) or not VM.effective(scene):
@@ -1257,6 +1298,7 @@ def problems(scene) -> list[str]:
     return out + cannot(scene) + meets(scene)
 
 
+@reading
 def web_left_out(scene) -> list[str]:
     """What the 3D page says beside Export… (``web3d.hooks``): the vessels lie still on it (0844b brings them)."""
     names = [sh.name for sh in sailing(scene)]
@@ -1270,6 +1312,7 @@ def web_left_out(scene) -> list[str]:
 WEB_LEFT = web_left_out
 
 
+@reading
 def page_modes(scene, modes: dict) -> dict:
     """``vessel_motion.modes`` for the 3D page: its one vessel is the scene's own, lying along x; what goes with another
     vessel stands still there."""

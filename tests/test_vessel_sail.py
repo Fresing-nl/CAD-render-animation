@@ -361,3 +361,49 @@ def test_the_scenes_own_vessel_sails_with_its_deck():
     assert (crane.matrix_world.translation - base[crane.name].translation).length > 25.0
     # Blender's own rig names are hers, so the rest of the app (lifts, the 3D page) asks the right vessel
     assert VM.rig("pivot") == crane.constraints[VM.CON].target
+
+
+# ---- the keys, the buttons ------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("seed", range(4))
+def test_thinned_keys_stay_within_the_tolerance(seed):
+    from fresing_render.core.thin_keys import thin
+    rng = np.random.default_rng(seed)
+    t = np.arange(600.0)
+    v = np.cumsum(rng.normal(0, 0.002, 600)) + np.sin(t / (9.0 + 20 * seed)) * 0.3
+    k = thin(t, v, 0.001)
+    assert k[0] == 0 and k[-1] == 599 and (np.diff(k) > 0).all()
+    assert np.abs(np.interp(t, t[k], v[k]) - v).max() <= 0.001 + 1e-12
+    slow = np.sin(t / 40.0) * 0.3
+    assert len(thin(t, slow, 0.001)) < 80
+    assert len(thin(t, np.full(600, 2.0), 0.001)) == 2 and len(thin(t, 3.0 * t, 0.001)) == 2
+    assert list(thin(t[:1], v[:1], 0.001)) == [0]
+
+
+def test_the_buttons():
+    _a, _b, VM, VS = mods()
+    sc = S.empty()
+    a, b = model(), model(S.CRANE, x=90.0)
+
+    def pick(*obs):
+        for o in list(bpy.context.selected_objects):
+            o.select_set(False)
+        bpy.context.view_layer.objects.active = obs[0] if obs else None
+        for o in obs:
+            o.select_set(True)
+    pick(a)
+    assert not bpy.ops.fresing.ship_add.poll()                              # no water
+    sea(sc)
+    pick()
+    assert bpy.ops.fresing.ship_add() == {"CANCELLED"} and not len(VS.ships(sc))
+    pick(parts(sc, a)[0])                                                   # a part stands for its model
+    assert bpy.ops.fresing.ship_add() == {"FINISHED"}
+    uid = VS.ships(sc)[0].uid
+    assert VS.assign(sc) and VS.assign(sc)[a.name] == uid and VS.assign(sc)[b.name] is None
+    pick(b)
+    assert bpy.ops.fresing.ship_goes_with(vessel=uid) == {"FINISHED"} and VS.assign(sc)[b.name] == uid
+    assert bpy.ops.fresing.ship_goes_with(vessel="ASHORE") == {"FINISHED"} and VS.assign(sc)[b.name] is None
+    assert bpy.ops.fresing.ship_goes_with(vessel="NONE") == {"FINISHED"} and not [t for t in sc.fresing.vessel.belongs
+                                                                                 if t.ship != uid]
+    assert bpy.ops.fresing.ship_remove() == {"FINISHED"} and not len(VS.ships(sc))
+    assert not bpy.ops.fresing.ship_remove.poll()

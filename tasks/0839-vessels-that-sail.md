@@ -92,6 +92,34 @@ slow wild lines, pictures far apart. The tester did not look again after the fix
 5. Times: 1 and 3 vessels, 11,000 and 25,000 parts: Build and frame change (the study: 3 vessels added no more than the scatter).
 6. A subagent tries to break it: undo in the middle, a deleted model, two ships on one line.
 
+### Report (23 Dec 2026)
+
+**What is there** (no panel yet: 0839e): a list of vessels per scene (`blender/vessel_sail.py`), each with its models, size read
+from its waterline, line, speed. Build keys one rig per vessel; everything on board hangs on it as before. Hand-over:
+`tasks/0839/SCENE-API.md`. Three buttons exist without a place in a panel (`ship_add`, `ship_remove`, `ship_goes_with`).
+
+1. **The list:** the scene's own vessel (the Vessel deck, or what moved before) can be one of them. What was not given to a vessel goes
+   along when it stands on one; else it stands still, or goes with the nearest when that is chosen. An empty list = as before (test).
+2. **Rigs:** x, y, height, roll, pitch, turn, thinned to 1 mm / 0.01°. Still and Level parts sail and turn with their own vessel.
+3. **Along:** parts, joints, props, lights given to her, hoses, cranes with a load on the hook, a riding camera; a standing camera watches
+   her pass. A riding camera and a swinging load are worked out again when the vessel is far from the camera and rides on fewer waves.
+4. **The rest of the app:** clash check, copy, model update, Save As, undo / redo (in the real Blender): work. **3D page:** the vessels
+   stand still there and no Film goes along – the export says so (0844b). **Said by name before Build:** a cable to the seabed, a
+   hose, cable or cylinder to something ashore, a load set down ashore, a lift by two cranes of which one stays, two vessels that
+   run into each other, "Ahead" of Vessel at work together with a line, a turn too tight.
+
+**Measured** (4-core web machine, no graphics card, other work running beside it: ± 20 %; the invented test models + two barges):
+
+| | Build | per frame |
+| --- | --- | --- |
+| 11,600 objects: today's vessel · with one joint step | 0.2 s · 1.2 – 3.1 s | 96 · 145 ms |
+| 11,600 objects: 1 · 3 vessels sail | 3.4 · 3.0 s | 100 · 94 ms |
+| 25,000 objects: today's vessel · with one joint step | 0.6 s · 2.3 – 4.8 s | 230 · 199 ms |
+| 25,000 objects: 1 · 3 vessels sail | 7 · 7 – 11 s | 248 · 268 ms |
+
+Three vessels cost no more per frame than the scatter. Of a 7.3 s Build with three, 4.7 s are Blender's own update, which every film with
+keys pays; the vessels add ~2 s.
+
 ---
 
 # 0839c – Nine kinds of vessel
