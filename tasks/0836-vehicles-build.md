@@ -97,7 +97,9 @@ of the lamp's mesh as the road. A camera cut by a timeline marker reaches the la
 
 **Pictures:** approved by the owner on 23 Dec 2026: `tasks/img/0836a_lamps.jpg` (day, dusk, night, work, reflectors, rain, mist, ship from the left / right / behind / in mist; plain boxes).
 
-**Runs:** lane run 51196325082 red (the tour stop stood after another chapter's stops: order 1810 → 285), lane run 51279421492 after merging main green (36 jobs, 13.4 min). Full run 23 Dec on b593f194 (main merged): still going when this was pushed
+**Runs:** lane run 51196325082 red (the tour stop stood after another chapter's stops: order 1810 → 285), lane run 51279421492 after merging main green (36 jobs, 13.4 min). Full run 51302187230 on b593f194 (main merged once more) green at the first try, 23 Dec: 179 jobs, 25.6 min. So three runs: one red for the stop's place, one after the merge, the one full run.
+
+**Model:** Opus · High, right for this task (light and render time took most of the work).
 **Model / effort:** Opus · High – right: light, two engines, exact flashing without scripts.
 
 ---
