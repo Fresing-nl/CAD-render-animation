@@ -1063,7 +1063,7 @@ def lifting_hooks(ctx):
     return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
 
 
-@line("lifting.in_hook", "Lifting plan: slings and links that hang in the hook", "next",
+@line("lifting.in_hook", "Lifting plan: slings and links that hang in the hook", "0.2.650",
       what="Task 0813: a 6 t box on four chains on the AT-40 (a master link with two links in the hook) and on two round "
            "slings (their own eyes round the hook), and on four chains on the CC-300 (both horns of its double hook): "
            "every leg from its link or eye to a shackle at the load, nothing cut by the hook's steel; a picture of the "

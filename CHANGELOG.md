@@ -5,6 +5,34 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.650 – 23 Dec 2026 – Calmer water round a ship, foam that fits a small boat (0804) · Slings and links that really hang in the hook (0813)
+
+### Calmer water round a ship, foam that fits a small boat (task 0804)
+
+- **Water close to a low camera** no longer shows a comb of fine parallel lines behind and beside a sailing ship. They
+  were the ship's own smallest waves, drawn steeper than water can stand. Her larger waves are as before; small pictures
+  have no such lines either.
+- **The white water round the hull** now fits the hull's length and beam: about 1 m round a 9 m boat at 20 knots (it was
+  9 m), and each boat in the scene has its own. Ships of about 120 m and more look as before.
+- **Bow: From the hull** (Weather & time) reads a small boat with outboard engines the right way round.
+
+### Slings and links that really hang in the hook (task 0813)
+
+- **8 Lifting plan > Rigging > Hang on the hook**: the load now hangs as it does on site. One leg or two soft slings lie
+  with their own eyes in the hook; chains, and three or four legs, hang from a steel link in the hook (four legs: two on
+  each of two links in it); on a double hook the legs are shared over both horns. Every leg ends in the bow of a shackle
+  whose pin goes through the lift point, also at the eyes of a spreader. In the usual sizes nothing runs through steel any more.
+- A link too small for the hook's steel is drawn in the next size that fits, and the box says that this hook needs a
+  longer link or a shackle. The box also says what hangs in the hook and how far under it the legs start.
+- **Changed numbers:** the length of the link now counts. The legs start under it, so the load hangs lower by that length
+  (an 8 t load on four chains on the AT-40: 0.37 m), and Above the load lifts the hook that much higher. Leg angles and forces are as
+  before on a single hook; on a double hook they change a little, because the horns are
+  apart (16 t on four chains on the CC-300: 27.0° and 4.49 t per leg, was 30.6° and 4.64 t).
+- **Multi-crane lift**: the slings and shackles of a lift with two or three cranes are drawn too, and go along on the 3D
+  page as plain lines. Press Propose again in a lift made before; when you change its slings
+  or leg lengths, the lift says so.
+- Close to the camera you see every chain link and strand; further away a light shape is drawn.
+
 ## 0.2.649 – 23 Dec 2026 – An older project keeps its background (0834f) · Your own vessels get a place in Locations (0839c) · Set up a vehicle: wheels, steering, suspension (0847a) · Quick look with progress and Cancel (0852c) · There and back, and shots that say what they are for (0852e) · Describe the looks knows more words (0852k)
 
 ### An older project keeps its background (task 0834f)

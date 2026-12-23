@@ -741,7 +741,7 @@
    ],
    "build": "build_lifting",
    "added": "0.2.156",
-   "changed": "0.2.627"
+   "changed": "0.2.650"
   },
   {
    "id": "crane_setup",
@@ -789,7 +789,7 @@
    "models": [],
    "build": "build_multi_lift",
    "added": "0.2.575",
-   "changed": "0.2.616"
+   "changed": "0.2.650"
   },
   {
    "id": "lifting_wrap_across",
@@ -3513,7 +3513,7 @@
    "see": "The pump skid hangs on the AT-40's hook on a 4-leg grade 8 chain set (4 m legs, a 4.75 t bow shackle in each padeye – found by their names). Its CoG is off the middle (pump and motor on one side), so it hangs tilted a few degrees with the CoG straight under the hook; 8 Lifting plan > Rigging lists each leg's angle and force – the legs nearest the CoG carry most – and the checks: sling legs (two legs carry, C3) and each shackle (C4). The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum. Go close to the hook: a master link hangs in it, round its steel, with two links that take two chains each; each chain ends in the bow of its shackle.",
    "where": "8 Lifting plan > Rigging",
    "since": "0.2.192",
-   "changed": "next",
+   "changed": "0.2.650",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -3639,7 +3639,7 @@
    "see": "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); the beam, the head and block sheaves, the drums and both hoist ropes in their falls are on the page – the falls get shorter as the hooks go up –, and a line for each sling to the beam; under it each crane's share of the load (a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
    "where": "5 Scene & Render > Web 3D model",
    "since": "0.2.575",
-   "changed": "next",
+   "changed": "0.2.650",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -8717,7 +8717,7 @@
   "lifting": {
    "fp": "ab60a9a27aa6d1f7",
    "added": "0.2.156",
-   "changed": "0.2.627",
+   "changed": "0.2.650",
    "models": [
     "test_loads.step"
    ],
@@ -8770,7 +8770,7 @@
     "lifting_rig": {
      "fp": "89749059b7638413",
      "since": "0.2.192",
-     "changed": "next"
+     "changed": "0.2.650"
     },
     "lifting_spreader": {
      "fp": "034d74728cce2e83",
@@ -8897,7 +8897,7 @@
   "multi_lift": {
    "fp": "5a5ab31c36ba5382",
    "added": "0.2.575",
-   "changed": "0.2.616",
+   "changed": "0.2.650",
    "models": [],
    "helpers": [
     "_check_multi_lift_film",
@@ -8911,7 +8911,7 @@
     "multi_lift_page": {
      "fp": "8fc1ff53ef3f9662",
      "since": "0.2.575",
-     "changed": "next"
+     "changed": "0.2.650"
     },
     "multi_lift_film": {
      "fp": "2e00e2a3c9cd27f9",

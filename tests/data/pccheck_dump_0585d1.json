@@ -5572,7 +5572,7 @@
   {
    "id": "lifting.in_hook",
    "title": "Lifting plan: slings and links that hang in the hook",
-   "since": "next",
+   "since": "0.2.650",
    "modes": [
     "full"
    ],

@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.627", order=580)
+          changed="0.2.650", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -502,7 +502,7 @@ stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum. Go close to the hook: a "
      "master link hangs in it, round its steel, with two links that take two chains each; each chain ends in the bow of "
      "its shackle.",
-     where="8 Lifting plan > Rigging", since="0.2.192", changed="next", check=_check_lifting_rig, setup=_lift_rig,
+     where="8 Lifting plan > Rigging", since="0.2.192", changed="0.2.650", check=_check_lifting_rig, setup=_lift_rig,
      models=ALL, order=790)
 
 stop("lifting_spreader", MOTION, "lifting", "Lifting: container on a frame",
