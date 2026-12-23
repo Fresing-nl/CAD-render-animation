@@ -23,7 +23,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0861a – The live ground, no Blender
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/zealous-newton-a6dn3l`
 **Area:** new `core/soil.py`, `tests/test_soil.py`, `tasks/0861/SOIL-API.md`
 
 From `soil.py` of the prototype, with its limits taken away:

@@ -857,7 +857,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860b; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860g | **A generator for workshops and yards: Outdoor pieces: surface in an outline, pads, quay edge, fence line** | worker | Opus · High | open – **can start** | tasks/0860-workshop-generator.md |
 | 0860h | **A generator for workshops and yards: Generated yards, quays and fields** | worker | Opus · Medium | open – after 0860a, 0860g; brief later (lead) | tasks/0860-workshop-generator.md |
-| 0861a | **Sand and soil that move: The live ground, no Blender** | worker | Opus · High | open – **can start** | tasks/0861-sand-that-moves.md |
+| 0861a | **Sand and soil that move: The live ground, no Blender** | worker | Opus · High | running (23 Dec, branch `claude/zealous-newton-a6dn3l`) | tasks/0861-sand-that-moves.md |
 | 0861b | **Sand and soil that move: In the app** | worker | Opus · High | open – after 0861a; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861c | **Sand and soil that move: The look: five kinds, crumbs, dust, wet, cloud** | worker | Opus · Medium | open – after 0861b; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
