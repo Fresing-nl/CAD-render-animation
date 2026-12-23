@@ -133,6 +133,6 @@ else:
     sc.frame_set(int(opt.get("frame", 40)))
     dg = bpy.context.evaluated_depsgraph_get()
     sc.render.filepath = out
-    t3 = time.time()
+    t3, c3 = time.time(), time.process_time()
     bpy.ops.render.render(write_still=True)
 print("RESULT", json.dumps(dict(**info, render_s=round(time.time() - t3, 1), cpu_s=round(time.process_time() - c3, 1))))
