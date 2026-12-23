@@ -844,7 +844,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level, bucket that lifts soil** | worker | Opus · High | open – after 0861d; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861f | **Sand and soil that move: The quick drawing trick for milling and coolant** | worker | Opus · High | open – after 0861b; brief later (lead) | tasks/0861-sand-that-moves.md |
-| 0862b | **Water that moves round things: The tick "Moves the water", in the app** | worker | Opus · High | open – **can start** (brief 23 Dec evening); a clip for his OK | tasks/0862-water-that-moves.md |
+| 0862b | **Water that moves round things: The tick "Moves the water", in the app** | worker | Opus · High | **running** (23 Dec evening, branch `claude/jolly-ride-zmcm7u`); a clip for his OK | tasks/0862-water-that-moves.md |
 | 0862c | **Water that moves round things: The look: foam, ripples, spray** | worker | Opus · Medium | open – after 0862b; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | worker | Opus · Medium | open – after 0862b, 0847c; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | open – after 0862b, 0839b; brief later (lead) | tasks/0862-water-that-moves.md |
