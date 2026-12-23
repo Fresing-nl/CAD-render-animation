@@ -9,18 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0852e · claude/amazing-knuth-fzzswo · eeb32e5879daad121683f03fc5b5feb33760f97f · run 51212734407 · queued 23 Dec 02:16
+
+## On the train
+
+train 0.2.647 · train/0.2.647 · b9bd46a933d2a44de281cc64f70f0bb0f1240789 · tasks 0737, 0852b, 0851a · started 23 Dec 02:30
 task 0737 · claude/lucid-keller-yu46rr · 989ea3e755f96ecd65adbc6f537a56b45b1ba6fc · run 51209560319 · queued 23 Dec 01:56
-task 0852c · claude/affectionate-pasteur-0g3kmk · 3913ec20631b5448e09bdb4a1e67b44ad7c3785b · run 51210190408 · queued 23 Dec 01:57
-task 0847a · claude/eager-goodall-x4mxwz · 719b1a7dd156ba5ba13a652957fa9b40b4d30878 · run 51211993511 · queued 23 Dec 02:02
 task 0852b · claude/youthful-planck-fev3oc · 15c2b42ed8c7bf0384c9cd92a246b9e03f1e2b30 · run 51210761729 · queued 23 Dec 02:05
 task 0851a · claude/modest-cannon-ujfpba · 9c958d4c99958591f0491e01b781e04b62e2db68 · run 51212171161 · queued 23 Dec 02:06
-task 0852e · claude/amazing-knuth-fzzswo · eeb32e5879daad121683f03fc5b5feb33760f97f · run 51212734407 · queued 23 Dec 02:16
 
 ## Left the train
 
-- 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
-- 22 Dec 11:55 train 0.2.627 landed on main: tasks 0657d, 0809 (6c904b6)
-- 22 Dec 12:14 train 0.2.628 landed on main: tasks 0811, 0810, 0807a (bdf22d9)
 - 22 Dec 14:11 train 0.2.629 landed on main: tasks 0797, 0814 (0794792)
 - 22 Dec 14:12 task 0791 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 22 Dec 14:40 task 0624d sent back: train 0.2.630 red in run 51067886419 (its logs could not be read: gh api repos/Fresing-nl/CAD-render-animation/actions/jobs/157690606809/logs: the response contains terminal escape sequences; pass --allow-escape-sequences to o) – fix, push, wait for green, queue again
@@ -48,3 +47,6 @@ task 0852e · claude/amazing-knuth-fzzswo · eeb32e5879daad121683f03fc5b5feb3376
 - 23 Dec 02:00 train 0.2.645 landed on main: tasks 0851d, 0805, 0833a, 0852a, 0840a (ad70e35)
 - 23 Dec 02:01 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
 - 23 Dec 02:29 train 0.2.646 landed on main: tasks 0842a, 0834a, 0532g, 0407, 0846a (53170eb)
+- 23 Dec 02:30 task 0852c sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
+- 23 Dec 02:30 task 0847a sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
+- 23 Dec 02:30 task 0852e waits for the next train: a conflict with task(s) 0737, 0852b, 0851a in tests/data/steps_0585g/dump.json.gz, which are not on main yet
