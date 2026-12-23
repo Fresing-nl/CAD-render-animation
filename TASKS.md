@@ -839,7 +839,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – after 0858d; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | open – after 0858a; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
-| 0859a | **A library of parts you can resize: The frame** | worker | Opus · High | open – **can start** | tasks/0859-parts-you-can-resize.md |
+| 0859a | **A library of parts you can resize: The frame** | worker | Opus · High | running (23 Dec, branch `claude/nice-babbage-pc4qre`) | tasks/0859-parts-you-can-resize.md |
 | 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
