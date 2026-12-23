@@ -674,6 +674,13 @@ fresing_render/            the Blender extension (Python package)
                            geo.py / sun.py (task 0801: a real place – ``read_place`` (a pasted link / typed coordinates → ok,
                            "ask" or a refusal, never a guess), ``Local`` = lat / lon ↔ the scene's metres (+y true north);
                            the sun for a date, clock time and place; tasks/0801/PLACE-API.md)
+                           mapdata.py + real_place.py (task 0863a: a real place from map data – ``mapdata.read`` = Overpass JSON /
+                           ``.osm`` → ``Thing``s, ``MapError`` in words; ``real_place.make(map, lat, lon, width, ground=, cover=)`` →
+                           ``Place``: the Outdoor tab's OWN data (terrain with road / water / building stamps, scatter, workshop),
+                           plus crossings, bridges, tunnels, ``left_out``, ``facts`` = where each number comes from; real_tables.py =
+                           the class tables, real_shapes.py = outlines and masks in NumPy, real_roads / _water / _houses.py = the
+                           parts; no network; samples: tools/make_test_places.py, any place's faults: tests/map_faults.py;
+                           hand-over note tasks/0863/PLACE-DATA.md)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
@@ -2817,6 +2824,11 @@ the release → Delete); the next run on `main` publishes it again.
   still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
   Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
   (`first_interval=0.2`), as ``ops_copy._open_place`` and "Add model from project" do.
+- **A file a brief calls "new" may exist already** (task 0863a: the brief named `core/place.py`, which is 2 Structure > Place;
+  writing the new module there replaced it, seen only in `git diff --stat` before the commit): `git ls-files` first.
+- **A terrain's stamps are asked tile by tile, never all for every tile** (task 0863a: a village's 300 building pads made opening
+  it 61 s, now 1.7 s, the same ground bit for bit). A new kind of stamp says in `areas()` where it works (small boxes along
+  a line, not one round it all) and `keep_near = True` when it keeps plants off only near those boxes.
 - **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
   missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
   refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
