@@ -41,6 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
+from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
 ROOT = "FR Surroundings"
@@ -61,7 +62,7 @@ ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
                     "line_white", "rail_steel", "water", "wall_panel", "wall_panel_out", "wall_dado", "roof",
-                    "door", "window", "skylight", "asphalt") + floor_looks.KEYS + outdoor_looks.KEYS
+                    "door", "window", "skylight", "asphalt") + floor_looks.KEYS + outdoor_looks.KEYS + showroom_looks.KEYS
 LOOK_VERSION = 2                   # task 0638: the REAL outdoor backgrounds' shapes; 2: task 0815
 WAVES_GROUP = "FR_env waves"
 PHOTO_DEFAULT_HEIGHT = 1.7
@@ -219,6 +220,8 @@ def _ground_sinks(scene, key: dict) -> list:
 def _layout_args(scene, s, kind: str, root) -> dict:
     """What ``core/surroundings.build`` needs beside the size: the look, and (in the frame of ``root``) what must stay
     free."""
+    if kind == "SHOWROOM":                       # task 0643: the stand's style, its things, the logo's shape
+        return showroom_looks.prepare(scene, root)
     if kind not in LOOKED or (kind != "GROUND" and not real_look(s)):
         return {}
     out = {"look": "REAL"}
@@ -249,10 +252,12 @@ def _settings_key(s, kind: str) -> dict:
     key = {"kind": kind, "v": MAT_VERSION}
     if kind in S.BUILT:
         key["detail"] = s.env_detail
-    if kind in S.INDOOR_KINDS:
+    if kind in S.INDOOR_KINDS and kind != "SHOWROOM":
         key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
     if kind == S.CRANE_HALL:                     # task 0639a: the workshop's floor lies there
         key["gap"] = round(float(s.floor_offset), 4)
+    if kind == "SHOWROOM":                       # task 0643: the style, the things, the brand kit as it is now
+        key["stand"] = showroom_looks.key_of(s.id_data)
     if kind in LOOKED and real_look(s):          # task 0638 (never in a plain one's key: an old project's stands)
         key["look"] = LOOK_VERSION
         key["detail"] = s.env_detail
@@ -444,6 +449,24 @@ def _swap_floor(scene, s, root, key: str) -> None:
     root["fr_key"] = key
 
 
+def outline_again(scene) -> bool:
+    """Task 0840b: what counts as the hull changed (a part floats by itself now, or no longer): the hull foam, the wake and
+    the spray are made for the new waterline. True: the sea was built again."""
+    s, root = scene.fresing, root_object()
+    if root is None or root.get("fr_kind") != "SEA" or wanted(s) != "SEA" or not _wants_outline(s) or WL not in root:
+        return False
+    sea_ob = next((ob for ob in _objects(scene) if ob.get(TAG) == "sea"), None)
+    if sea_ob is None:
+        return False
+    was = (np.asarray(root[WL], float), list(root.get(WL_N, [])))
+    _waterlines(scene, s, "SEA", root, float(sea_ob.location.z))
+    now = (np.asarray(root[WL], float), list(root.get(WL_N, [])))
+    if was[1] == now[1] and was[0].shape == now[0].shape and np.allclose(was[0], now[0], atol=1e-4):
+        return False
+    _rebuild_sea(scene, s, "SEA", root)
+    return True
+
+
 def _rebuild_sea(scene, s, kind: str, root) -> None:
     """The sea's objects (the water, hull foam, spray, seabed, cut-away) made again where they were."""
     objs = [ob for ob in _objects(scene) if ob.get(TAG) in SEA_ROLES]
@@ -598,6 +621,8 @@ def clear(scene, kind: str = "") -> None:
         if spray:
             bpy.data.batch_remove(spray)
     root = root_object()
+    if root is not None and root.get("fr_kind") == "SHOWROOM":
+        showroom_looks.drop()
     if root is not None:
         for k in ("fr_kind", "fr_key", "fr_models", "fr_far", "fr_misfit", BOW_KEY, "fr_env_pack"):
             if k in root:
@@ -742,6 +767,8 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
                     ob[outdoor_looks.HOLE] = ((x1 - x0) / 2, (y1 - y0) / 2, 0.0)
                     ob[outdoor_looks.HOLE + "_at"] = ((x0 + x1) / 2 - root.location.x, (y0 + y1) / 2 - root.location.y, 0.0)
                     ob[outdoor_looks.HOLE + "_tint"] = tint
+        if lay.stand is not None:                # task 0643: the brand, its people and plants, each side's rule
+            showroom_looks.finish(scene, lay, made, col, root)
         if pack:
             root["fr_env_pack"] = pack
         if lay.water_level is not None:
@@ -774,6 +801,8 @@ def _update_live(scene, s, root) -> None:
         if c is not None and getattr(c, "transparent_max_bounces", 999) < TRANSPARENT_STEPS:
             from . import render
             render._set(c, "transparent_max_bounces", TRANSPARENT_STEPS)
+    if root.get("fr_kind") == "SHOWROOM":
+        showroom_looks.update(scene, s, root)      # task 0643: the walls' planes, the exposure, the light
     far = float(root.get("fr_far", 0.0))
     if far > 0:
         fix_clip(scene, far)
@@ -1577,6 +1606,8 @@ def _make(key: str, mat, nt=None) -> None:
         shader = floor_looks.make(t, key)
     elif key in outdoor_looks.KEYS:               # task 0638: the ground, the ship's paint, the quay
         shader = outdoor_looks.make(t, key)
+    elif key in showroom_looks.KEYS:              # task 0643: the exhibition stand
+        shader = showroom_looks.make(t, key)
     elif key in ("floor_epoxy", "floor_epoxy_green"):
         base = _srgb(0.70, 0.71, 0.70) if key == "floor_epoxy" else _srgb(0.42, 0.52, 0.47)
         n = _noise(t, 0.6, 4.0, 0.6, _coords(t))
@@ -1685,6 +1716,8 @@ def _make(key: str, mat, nt=None) -> None:
     if key in outdoor_looks.KEYS:
         outdoor_looks.second_output(t)
     mat.use_backface_culling = one_sided
+    if key in showroom_looks.KEYS:
+        showroom_looks.second(mat, key)
     if emission:
         for owner in (mat, getattr(mat, "cycles", None)):
             if owner is not None and hasattr(owner, "emission_sampling"):
@@ -1703,7 +1736,8 @@ def material(key: str, of: str = "") -> bpy.types.Material:
                 return pack
     name = MAT_PREFIX + key
     mat = bpy.data.materials.get(name)
-    outdoor = outdoor_looks.VERSION if key in outdoor_looks.KEYS else 0
+    outdoor = (outdoor_looks.VERSION if key in outdoor_looks.KEYS
+               else showroom_looks.VERSION if key in showroom_looks.KEYS else 0)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION and mat.get("fr_out_v", 0) == outdoor:
         return mat
     if mat is None:
@@ -2760,6 +2794,7 @@ def _waterline_key(scene, s, kind: str, root, level: float) -> str:
             vals.append(None)
     try:
         still = sorted([m.uid, m.mode] for m in vessel_motion.settings(scene).still)
+        still += [["float", it.uid] for it in scene.fresing.floating.items if it.uid]         # task 0840b
     except Exception:
         still = []
     return json.dumps({"kind": kind, "level": round(float(level), 4), "frame": int(scene.frame_current),
@@ -2831,11 +2866,11 @@ def _waterlines(scene, s, kind: str, root, level: float) -> list:
 def _still_names(scene) -> set:
     """Objects that keep their place in the world while the vessel moves (vessel motion's Still marks, with
     everything under them in the CAD structure): they do not float."""
-    from . import vessel_motion
+    from . import floaters, vessel_motion
     try:
-        if not len(vessel_motion.settings(scene).still):
-            return set()
-        marks = {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
+        marks = floaters.names(scene)                  # task 0840b: what floats by itself has its own ring of foam
+        if len(vessel_motion.settings(scene).still):
+            marks |= {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
     except Exception:
         return set()
     return marks

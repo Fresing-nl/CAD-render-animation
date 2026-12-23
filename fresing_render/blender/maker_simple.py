@@ -242,8 +242,8 @@ def _length(ws: W.Workshop, wall) -> float:
 
 
 def hall_background_off(scene) -> bool:
-    """The one-click hall background (Factory, CNC, Assembly, Warehouse, Workshop with overhead crane) is replaced by the plain colour – the
-    workshop is the surroundings now. True when it was on."""
+    """The one-click hall background (Factory, CNC, Assembly, Warehouse, Workshop with overhead crane, the exhibition
+    stand) is replaced by the plain colour – the workshop is the surroundings now. True when it was on."""
     s = scene.fresing
     if s.background in S.INDOOR_KINDS:
         from . import bg_workshop

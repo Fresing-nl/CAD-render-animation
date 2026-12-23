@@ -448,7 +448,9 @@ def move(scene, objs, D: Matrix) -> str:
         bpy.context.view_layer.update()
     for ob in rest:
         if is_root(ob):
-            ob.matrix_basis = _pw(ob).inverted() @ D @ ob.matrix_world
+            from . import floaters                 # task 0840b: what floats is moved from its own place, not the wave's
+            here = floaters.own_world(ob) if floaters.floating(ob) else ob.matrix_world
+            ob.matrix_basis = _pw(ob).inverted() @ D @ here
         else:
             _move_one(ob, D)
     if follow or _elsewhere_children(scene, [o for o in rest if not is_root(o)]):
