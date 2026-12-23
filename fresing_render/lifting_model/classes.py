@@ -126,6 +126,7 @@ class Knuckle:
     knuckle_range: tuple = (-90.0, 0.0)
     wind_max: float = 12.5
     pad: float | None = None      # mm, a stabiliser pad's side (task 0533; None = the class rule, ``knuckle_pad``)
+    hook_falls: int = 1           # the rope hook's falls (task 0833e); the chart's largest loads hang on the fixed hook
     kind: str = "KB"
 
 
@@ -137,41 +138,43 @@ def _add(c):
     return c
 
 
+# The hoists (task 0833e, tasks/0833/REEVING.md): falls and line pull as real cranes of the size have them, so that the
+# rope carries what the hook's plate says. From about 30 falls on the block hangs on two ropes, each from its own winch.
 # Mobile: GVW AT-40 ~36 t (3 axles), AT-100 ~60 t (5), AT-250 ~72 t (6), AT-500 ~96 t (8)
 _add(Mobile("AT-40", 40.0, 3, 600.0, 2550.0, 4, 10800.0, 34000.0, 600.0, 800.0, 10.0, 20.0,
-            (6000.0, 4600.0, 3400.0), 7900.0, (0.0, 4.0, 8.0), 2900.0, 22.0, 6.0, 8.0, 0.45, 4, 4.5, 900.0))
+            (6000.0, 4600.0, 3400.0), 7900.0, (0.0, 4.0, 8.0), 2900.0, 22.0, 6.0, 8.0, 0.45, 10, 4.5, 900.0))
 _add(Mobile("AT-100", 100.0, 5, 690.0, 2750.0, 7, 12800.0, 60000.0, 850.0, 1150.0, 12.0, 25.0,
-            (7600.0, 5800.0, 4200.0), 8500.0, (0.0, 15.0, 30.0), 3700.0, 33.0, 10.0, 17.0, 1.0, 8, 6.5, 1400.0))
+            (7600.0, 5800.0, 4200.0), 8500.0, (0.0, 15.0, 30.0), 3700.0, 33.0, 10.0, 17.0, 1.0, 14, 8.5, 1400.0))
 _add(Mobile("AT-250", 250.0, 6, 690.0, 3000.0, 7, 15200.0, 70000.0, 1050.0, 1450.0, 14.0, 30.0,
-            (8800.0, 6600.0, 4800.0), 10800.0, (0.0, 40.0, 80.0), 4400.0, 40.0, 12.0, 20.0, 2.3, 12, 8.5, 2000.0))
+            (8800.0, 6600.0, 4800.0), 10800.0, (0.0, 40.0, 80.0), 4400.0, 40.0, 12.0, 20.0, 3.5, 26, 12.5, 2000.0))
 _add(Mobile("AT-500", 500.0, 8, 690.0, 3000.0, 8, 16500.0, 84000.0, 1250.0, 1700.0, 16.0, 30.0,
-            (10000.0, 7600.0, 5400.0), 11000.0, (0.0, 80.0, 165.0), 5100.0, 52.0, 16.0, 28.0, 4.5, 16, 10.0, 2600.0))
+            (10000.0, 7600.0, 5400.0), 11000.0, (0.0, 80.0, 165.0), 5100.0, 52.0, 16.0, 28.0, 9.0, 52, 12.5, 2600.0))
 
 # Crawler: base machine (no counterweight) CC-100 ~ 75 t, CC-300 ~ 160 t, CC-750 ~ 330 t, CC-1600 ~ 650 t
 _add(Crawler("CC-100", 100.0, 36000.0, (18, 24, 30, 36, 42, 48, 54, 60), 1500.0, pitch=200.0, teeth=12, run_links=28,
              shoe_w=800.0, gauge=4300.0, counterweights=(20.0, 38.0), cw_x=4600.0, mass_lower=36.0, mass_upper=26.0,
-             mass_boom=11.0, hook_mass=1.3, hook_falls=8, line_pull=8.0, block_h=1500.0))
+             mass_boom=11.0, hook_mass=1.3, hook_falls=10, line_pull=12.0, block_h=1500.0))
 _add(Crawler("CC-300", 300.0, 54000.0, (24, 30, 36, 42, 48, 54, 60, 72, 84), 2100.0, pitch=250.0, teeth=12,
              run_links=30, shoe_w=1000.0, gauge=5900.0, counterweights=(60.0, 100.0), cw_x=6200.0, mass_lower=78.0,
-             mass_upper=52.0, mass_boom=28.0, hook_mass=3.2, hook_falls=14, line_pull=12.0, block_h=2100.0))
+             mass_upper=52.0, mass_boom=28.0, hook_mass=4.5, hook_falls=22, line_pull=17.5, block_h=2100.0))
 _add(Crawler("CC-750", 750.0, 72000.0, (36, 48, 60, 72, 84, 96, 108, 120), 2800.0, jib_cad=42000.0,
              jib_lengths=(30, 42, 54), jib_boom=72.0, pitch=300.0, teeth=12, run_links=31, shoe_w=1200.0,
              gauge=7300.0, counterweights=(160.0, 240.0), cw_x=7800.0, mass_lower=165.0, mass_upper=110.0,
-             mass_boom=70.0, mass_jib=24.0, hook_mass=7.5, hook_falls=20, line_pull=17.0, block_h=2800.0))
+             mass_boom=70.0, mass_jib=24.0, hook_mass=14.0, hook_falls=52, line_pull=19.0, block_h=2800.0))
 _add(Crawler("CC-1600", 1600.0, 96000.0, (48, 60, 72, 84, 96, 108, 120, 132, 144), 3600.0, jib_cad=54000.0,
              jib_lengths=(42, 54, 66), jib_boom=96.0, pitch=350.0, teeth=12, run_links=32, shoe_w=1500.0,
              gauge=9100.0, counterweights=(360.0, 520.0), cw_x=9800.0, mass_lower=330.0, mass_upper=220.0,
-             mass_boom=150.0, mass_jib=48.0, hook_mass=15.0, hook_falls=28, line_pull=25.0, block_h=3400.0))
+             mass_boom=150.0, mass_jib=48.0, hook_mass=44.0, hook_falls=52, line_pull=40.0, block_h=3400.0))
 
 # Knuckle-boom: truck + crane; outreach with every extension out ~10.5 / 16 / 21 / 26 m
 _add(Knuckle("KB-20", 20.0, 2, 520.0, 2500.0, 3300.0, 2600.0, 3, 1550.0, 260.0, 340.0, (5200.0, 2600.0), 9.5,
-             0.7, 0.6, 0.9, 0.05, 450.0, 1.2, 8.0))
+             0.7, 0.6, 0.9, 0.05, 450.0, 1.2, 8.0, hook_falls=2))
 _add(Knuckle("KB-50", 50.0, 3, 540.0, 2550.0, 4300.0, 3400.0, 5, 1700.0, 340.0, 440.0, (6400.0, 3200.0), 15.0,
-             1.4, 1.3, 2.2, 0.1, 600.0, 2.0, 16.0))
+             1.4, 1.3, 2.2, 0.1, 600.0, 2.0, 16.0, hook_falls=2))
 _add(Knuckle("KB-100", 100.0, 4, 540.0, 2550.0, 5300.0, 4200.0, 6, 1950.0, 420.0, 540.0, (8600.0, 4300.0), 26.0,
-             2.6, 2.4, 4.2, 0.25, 750.0, 3.5, 30.0))
+             2.6, 2.4, 4.2, 0.25, 750.0, 3.5, 30.0, hook_falls=4))
 _add(Knuckle("KB-200", 200.0, 4, 560.0, 2550.0, 6300.0, 5000.0, 7, 2250.0, 520.0, 680.0, (10200.0, 5100.0), 32.0,
-             4.4, 4.2, 7.6, 0.4, 900.0, 5.0, 52.0))
+             4.4, 4.2, 7.6, 0.4, 900.0, 5.0, 52.0, hook_falls=4))
 
 
 def kind_of(name: str) -> str:
@@ -244,6 +247,75 @@ def fit_cylinder(pivot, barrel_pin, rod_pin, angles, axis=LUFF_AXIS, rod_r=100.0
         raise ValueError(f"no cylinder fits: {dmin:.0f} … {dmax:.0f} mm pin to pin (ratio {dmax / dmin:.2f})")
     return {"dmin": dmin, "dmax": dmax, "cad": float(np.linalg.norm(r - b)), "rod_len": rod_len,
             "barrel_len": barrel_len, "rod_r": rod_r, "barrel_r": barrel_r, "stroke": dmax - dmin}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The hoist rope's sizes (task 0833e)
+
+ROPE_SAFETY = 4.5             # a running rope's breaking force / the winch's line pull (EN 13000 / ISO 4308-1 M5)
+ROPE_KN_MM2 = 0.86            # kN of breaking force per mm² of d² (a compacted rotation-resistant rope)
+ONE_ROPE = 30                 # a block with more falls than this hangs on two ropes
+PITCH = 2.2                   # rope diameters from sheave to sheave
+DEAD = 3.0                    # rope diameters from the last sheave to the rope's fixed end
+
+
+def rope_d(line_pull: float) -> float:
+    """The hoist rope's diameter (mm, even) for a winch's line pull (t)."""
+    return 2.0 * math.ceil(math.sqrt(ROPE_SAFETY * float(line_pull) * 9.80665 / ROPE_KN_MM2) / 2.0)
+
+
+def ropes_of(falls: int) -> int:
+    """On how many ropes a block with that many falls hangs: two need a multiple of 4 (each rope ends on the head)."""
+    return 2 if int(falls) > ONE_ROPE and int(falls) % 4 == 0 else 1
+
+
+def rope_middle(sheave_r: float) -> float:
+    """The rope's middle round a sheave of that outside radius."""
+    return sheave_r - 1.2 * max(6.0, 0.06 * sheave_r)
+
+
+def head_sheave_r(c, largest: float) -> float:
+    """A head sheave's radius (mm): about 10 rope diameters, as real ones, at most ``largest`` (what the boom's head has
+    room for; a loader crane's stand on the boom's end: no such limit) and never less than half of it."""
+    d = rope_d(c.line_pull)
+    if c.kind == "KB":
+        return 10.0 * d
+    return min(largest, max(10.5 * d, 0.5 * largest))
+
+
+def heads_of(c) -> int:
+    """How many head sheaves ONE of the crane's ropes runs over."""
+    return 1 + (max(int(c.hook_falls), 1) // ropes_of(c.hook_falls) - 1) // 2
+
+
+def mobile_guyed(c) -> bool:
+    """A large mobile crane carries guy masts on its boom (``mobile_carrier.look``)."""
+    return c.rated > 350.0
+
+
+def stack_half(c) -> float:
+    """Half the width of the head's sheaves with the rope's fixed ends beside them (mm)."""
+    d, n, k = rope_d(c.line_pull), max(int(c.hook_falls), 1), ropes_of(c.hook_falls)
+    heads = k * (1 + (n // k - 1) // 2)
+    return (heads - 1) / 2 * PITCH * d + (DEAD * d if n % 2 == 0 else 0.0)
+
+
+def fall_line(R: float, a: float, deg: float) -> float:
+    """How far above the pin - sheave line (square to the boom, towards its upper side) the falls on the boom's side hang
+    ``a`` mm behind the head sheaves, the boom at ``deg``: they leave the sheaves at R behind the axle, plumb."""
+    t = math.radians(deg)
+    return (R - a * math.cos(t)) / math.sin(t)
+
+
+def steel_back(R: float, under: float, clear: float, luff_max: float) -> float:
+    """How far behind the head sheaves the boom's steel may begin when its underside lies ``under`` mm above the pin -
+    sheave line (negative: below it): so that the falls pass in front of it with ``clear`` mm between, at every boom
+    angle up to ``luff_max``."""
+    out = 0.0
+    for k in range(1, 41):
+        t = math.radians(min(luff_max, 89.0) * k / 40.0)
+        out = max(out, (R - (under - clear) * math.sin(t)) / math.cos(t))
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -352,6 +424,14 @@ def _outrigger_joints(J, part, lead, word, leg_part, leg_lead, leg_word, out_x, 
                         rides_on=f"{word} {fr}{side} 2", **({} if first else {"follows": leg_lead, "ratio": 1.0})))
 
 
+def foot_outline(c) -> np.ndarray:
+    """The rear end of a mobile crane's base section, side view: (along the boom, above the pin line) mm, closely spaced
+    points – what swings over the winch when the boom goes up."""
+    h = c.boom_h
+    pts = np.array([(0.05 * h, -0.19 * h), (-0.20 * h, 0.0), (-0.20 * h, 0.35 * h), (0.25 * h, h), (0.9 * h, h)])
+    return np.concatenate([np.linspace(a, b, 12) for a, b in zip(pts, pts[1:])])
+
+
 def mobile_layout(c: Mobile) -> Layout:
     L = Layout(c)
     p = L.pts
@@ -389,17 +469,26 @@ def mobile_layout(c: Mobile) -> Layout:
         raise ValueError(f"{c.name}: outrigger stroke {out_ext:.0f} mm")
     pad_z0 = 0.62 * c.wheel_r                          # pad underside above the ground, jacks up
     beam_z = deck - 420.0
-    p.update(deck=deck, cab_top=cab_top, xp=xp, zp=zp, turn_top=turn_top, stroke=s, sheave=sheave.tolist(),
-             sheave_r=rs, d0=d0, block_w=block_w, front=front, rear=rear, axles=axles, out_x=out_x, pad_in=pad_in,
+    # task 0833e: the boom's box lies with its underside on the line luff pin - head sheaves (its middle was on it): the
+    # falls pass in front of the steel however steep the boom stands. Every joint, the hook and the charts stay.
+    zb = zp + c.boom_h / 2
+    rh = head_sheave_r(c, rs)
+    d, R = rope_d(c.line_pull), rope_middle(rh)
+    p.update(deck=deck, cab_top=cab_top, xp=xp, zp=zp, zb=zb, turn_top=turn_top, stroke=s, sheave=sheave.tolist(),
+             sheave_r=rs, head_sheave_r=rh, head_r=R, d0=d0, block_w=block_w, front=front, rear=rear, axles=axles, out_x=out_x, pad_in=pad_in,
              out_ext=out_ext, pad_z0=pad_z0, beam_z=beam_z, beam_w=0.16 * c.width + 60.0)
-    # the boom: section k (1 = base) – outside size, its span along the boom (a = 0 at the luff pin)
-    a_front = c.L0 - rs - 250.0
+    # the boom: section k (1 = base) – outside size, its span along the boom (a = 0 at the luff pin); each mouth as far
+    # back as the falls at the steepest angle want it
+    q = c.wall + c.gap
     secs = []
-    for k in range(1, n + 1):
-        sh = 2 * (k - 1) * (c.wall + c.gap)
-        front_k = a_front + (k - 1) * 45.0
-        rear_k = -0.06 * c.L0 if k == 1 else 450.0 + (k - 2) * 25.0
-        secs.append({"k": k, "w": c.boom_w - sh, "h": c.boom_h - sh, "a0": rear_k, "a1": front_k})
+    back = 0.0
+    for k in range(n, 0, -1):
+        under = (k - 1) * q if k == n else (k - 2) * q if k > 1 else -22.0       # with its collar or stiffening ring
+        need = steel_back(R, under, d / 2 + 20.0, c.luff_max)
+        back = max(need, R + 1.6 * d + 12.0) + 30.0 if k == n else max(need, back + 45.0)
+        rear_k = -0.20 * c.boom_h if k == 1 else 290.0 + (k - 2) * 25.0
+        secs.insert(0, {"k": k, "w": c.boom_w - 2 * (k - 1) * q, "h": c.boom_h - 2 * (k - 1) * q, "a0": rear_k,
+                        "a1": c.L0 - back})
     p["sections"] = secs
     # the hoist winch behind the boom's foot, low on the superstructure; moved back where the base section's rear end
     # would swing into it while the boom luffs (task 0204: found by the clash check of a made crane's own motion)
@@ -408,19 +497,37 @@ def mobile_layout(c: Mobile) -> Layout:
     l_cw = 0.45 * c.cw_x + 600.0
     wx = (-c.cw_x + l_cw / 2 + xp) / 2
     wz = frame_top + wr + 60.0
-    sweep = math.hypot(-secs[0]["a0"], c.boom_h / 2) + wr + 80.0
-    if math.hypot(wx - xp, wz - zp) < sweep and zp - wz < sweep:
-        wx = min(wx, xp - math.sqrt(sweep ** 2 - (zp - wz) ** 2))
-    if wx - wr < -c.cw_x + l_cw / 2 + 40.0:
+    from .equipment import full_drum                   # (it reads this module)
+    ropes = ropes_of(c.hook_falls)
+    w_all = c.boom_w + 20.0
+    w_one = w_all if ropes == 1 else (w_all - 100.0) / 2       # two winches on one shaft: two flanges between them
+    full = full_drum(d, wr, w_one, c.hook_falls // ropes, zp + c.Lmax - d0 + 3000.0)
+    wz = max(wz, turn_top + 60.0 + full)               # the full drum lies in the frame's well
+    pin = np.array([xp, zp])
+    foot = foot_outline(c)
+    room = -c.cw_x + l_cw / 2 + 40.0
+
+    def free(x):
+        for t in np.radians(np.linspace(0.0, c.luff_max, 24)):
+            turned = pin + foot @ np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]])
+            if np.min(np.hypot(turned[:, 0] - x, turned[:, 1] - wz)) < full + 60.0:
+                return False
+        return True
+    while not free(wx):
+        wx -= 20.0
+        if wx - full < room:
+            break
+    if wx - wr < room or not free(wx):
         raise ValueError(f"{c.name}: no room for the hoist winch between the counterweight and the boom's foot")
     p["winch"] = (wx, wz, wr)
+    p.update(winch_full=full, winch_w=w_one, winch_side=0.0 if ropes == 1 else (w_one + 100.0) / 2)
     for sct in secs[1:]:
         over = sct["a1"] - sct["a0"] - s
         if over < 0.15 * (sct["a1"] - sct["a0"]):
             raise ValueError(f"{c.name}: section {sct['k']} keeps only {over:.0f} mm in the one below at full stroke")
     # the luff cylinder: barrel pin low on the superstructure, rod pin under the base section
     a_q = 0.40 * c.L0
-    rod_pin = np.array([xp + a_q, 0.0, zp - c.boom_h / 2 - 200.0])
+    rod_pin = np.array([xp + a_q, 0.0, zp - 200.0])
     barrel_pin = np.array([xp + 0.07 * c.L0, 0.0, turn_top + 600.0])
     rr = 0.07 * c.boom_w + 40.0
     fit = fit_cylinder((xp, 0, zp), barrel_pin, rod_pin, (0.0, c.luff_max), rod_r=rr, barrel_r=1.45 * rr)
@@ -446,6 +553,22 @@ def mobile_layout(c: Mobile) -> Layout:
                       beam_z, pad_in, out_ext, pad_z0)
     L.hook_point = (float(sheave[0]), 0.0, float(sheave[2] - d0))
     p["hmax"] = hmax
+    # the rope's rollers (task 0833e): at the base section's rear and mouth, over the boom's top and what lies on it, and
+    # on the head, from where the rope comes down in front of the tip section to the lead sheave
+    rg = 4.0 * d
+    top = zp + c.boom_h
+    up = 2.0 * rg + d + 25.0
+    if mobile_guyed(c):                                # (over the guy masts' winch)
+        up = max(up, 100.0 + 0.26 * c.boom_w + 0.5 * d + 45.0)
+    first = -(heads_of(c) - 1) / 2 * PITCH * d if ropes == 1 else 0.5 * PITCH * d
+    drop = zp + c.boom_h - (n - 1) * q + max(2.0 * q + d / 2 + 30.0, 1.2 * rg)       # the rope's height over the head
+    al = math.radians(8.0)
+    x_t = sheave[0] + (R - rg - (drop - rg - zp) * math.sin(al)) / math.cos(al)
+    p["rollers"] = [
+        {"name": "boom foot", "joint": "Luff", "at": (xp + 0.10 * c.boom_h, top + up - rg), "r": rg, "y": first},
+        {"name": "boom mouth", "joint": "Luff", "at": (xp + secs[0]["a1"] - 95.0, top + up - rg), "r": rg, "y": first},
+        {"name": "boom head", "joint": tip, "at": (x_t, drop - rg), "r": rg, "y": first}]
+    p["head_joint"] = tip
     # named poses (render-kit form: joints not named stay 0)
     tele_half = round(s / 2, 1)
     L.poses = [

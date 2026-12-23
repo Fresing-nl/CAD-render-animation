@@ -1087,16 +1087,22 @@ def reeving_efficiency(falls: int, sheaves: int | None = None, k: float = K_ROLL
 
 
 def hoist_line_pull(gross: float, falls: int, max_line_pull: float | None = None, sheaves: int | None = None,
-                    k: float = K_ROLLER, limits: Limits = DEFAULT_LIMITS) -> Result:
+                    k: float = K_ROLLER, limits: Limits = DEFAULT_LIMITS, ropes: int = 1) -> Result:
     """C10: line pull = gross / (falls × E) (kg as a pull; E: ``reeving_efficiency``), against the winch's maximum
-    line pull from the crane's file (kg); amber from the crane limit. No maximum entered -> not checked."""
-    e = reeving_efficiency(falls, sheaves, k)
+    line pull from the crane's file (kg); amber from the crane limit. No maximum entered -> not checked. ``ropes`` = 2
+    (task 0833e): the block hangs on two ropes, each from a winch of its own with half of the falls and half the load."""
+    ropes = 2 if int(ropes) == 2 and int(falls) % 2 == 0 else 1
+    each = int(falls) // ropes
+    e = reeving_efficiency(each, sheaves, k)
     pull = gross / (int(falls) * e)
-    inputs = dict(gross=gross, falls=int(falls), sheaves=int(falls) if sheaves is None else int(sheaves), k=k,
+    inputs = dict(gross=gross, falls=int(falls), sheaves=each if sheaves is None else int(sheaves), k=k,
                   max_line_pull=max_line_pull)
+    if ropes > 1:
+        inputs["ropes"] = ropes
     details = dict(efficiency=e, pull=pull, ideal=gross / int(falls), source=REEVING_SOURCE)
     formula = "line pull = gross / (falls × E), E = (K^N − 1) / (K^S·N·(K − 1))"
-    what = f"Gross {_t(gross)} on {int(falls)} falls (E {e * 100:.1f} %): line pull {_t(pull)}"
+    on = f"{int(falls)} falls" + (f" ({ropes} ropes, {each} each)" if ropes > 1 else "")
+    what = f"Gross {_t(gross)} on {on} (E {e * 100:.1f} %): line pull {_t(pull)}"
     if max_line_pull is None:
         return _result("C10", "Hoist line pull", formula, inputs, value=pull, details=details,
                        amber_at=limits.crane, what=what + ", no maximum line pull entered")

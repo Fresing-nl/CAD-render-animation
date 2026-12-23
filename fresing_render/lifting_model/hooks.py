@@ -70,6 +70,8 @@ class Spec:
     head_r: float = 0.0           # the head sheaves: the rope's middle, their pitch and number (the fixed point)
     head_pitch: float = 0.0
     heads: int = 0
+    dead: float = 0.0             # the rope's fixed end beside the last head sheave (0: one pitch)
+    ropes: int = 1                # two ropes: a fixed end on each side, ``sheaves`` and ``heads`` count both ropes'
 
 
 def kind_for(rated: float, falls: int) -> str:
@@ -82,10 +84,11 @@ def spec_of(c) -> Spec:
     from ..core import lifting_reeve as RV
     rv, hb = E.reeving(c), E.hook_blocks(c)[0]
     falls = int(hb["falls"])
-    heads, n, _dead = RV.sheaves_for(falls)
-    return Spec(kind_for(float(hb["wll"]), falls), float(hb["wll"]), int(n), float(rv["rope_d"]), float(rv["block_r"]),
-                float(rv["block_pitch"]), float(rv["block_above_hook"]), float(c.block_h), float(rv["head_r"]),
-                float(rv["head_pitch"]), int(heads))
+    ropes = int(rv["ropes"])
+    heads, n, _dead = RV.sheaves_for(falls // ropes)
+    return Spec(kind_for(float(hb["wll"]), falls), float(hb["wll"]), ropes * int(n), float(rv["rope_d"]),
+                float(rv["block_r"]), float(rv["block_pitch"]), float(rv["block_above_hook"]), float(c.block_h),
+                float(rv["head_r"]), float(rv["head_pitch"]), ropes * int(heads), float(rv["dead_end"]), ropes)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -459,20 +462,23 @@ def fixed_point(s: Spec, light: bool = False) -> list:
     if s.kind == "ball" or not s.heads:
         return []
     d = s.rope_d
-    y = (s.heads + 1) / 2 * s.head_pitch
+    away = (s.heads - 1) / 2 * s.head_pitch + (s.dead or s.head_pitch)
     up = 8.2 * d
-    if 0.86 * s.head_r < 4.9 * d + 3.0:                            # a thick rope on small sheaves: no room for a socket
-        r_ax = max(1.4 * d, 0.16 * s.head_r)                       # beside the axle – a plate the rope ends on
-        plate = D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, 0), 1.1 * d), y - 0.6 * d, y + 0.6 * d)
-        plate = g.cut(plate, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)))
-        return [(Part("ROPE ANCHOR PLATE", plate, K.BOOM_YELLOW), np.eye(4))]
-    M = g.T(-s.head_r, y, 0) @ g.Rot((0, 1, 0), 180.0)             # the rope comes from below
-    rows = [(p, M) for p, _m in socket(d, (0.0, -up), light, reach=0.1)]      # (a flat head: the last sheave runs beside it)
-    half = 1.45 * d
-    t = 0.7 * d
     r_ax = max(1.4 * d, 0.16 * s.head_r)
-    link = [D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, up), 1.6 * d), y0, y0 + t) for y0 in (y + half + 0.2 * d,)]
-    link = g.cut(link[0], g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)),
-                 g.cyl(0.72 * d + 0.3, 8 * d, (-s.head_r, y - 4 * d, up), (0, 1, 0)))
-    rows.append((Part("ROPE ANCHOR PLATE", link, K.BOOM_YELLOW), np.eye(4)))
+    rows = []
+    for side in (1, -1)[:s.ropes]:                                 # (two ropes: one end on each side)
+        y = side * away
+        if 0.86 * s.head_r < 4.9 * d + 3.0:                        # a thick rope on small sheaves: no room for a socket
+            plate = D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, 0), 1.1 * d), y - 0.6 * d, y + 0.6 * d)      # beside the
+            plate = g.cut(plate, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)))           # axle – a plate the rope ends on
+            rows.append((Part("ROPE ANCHOR PLATE", plate, K.BOOM_YELLOW), np.eye(4)))
+            continue
+        M = g.T(-s.head_r, y, 0) @ g.Rot((0, 1, 0), 180.0)         # the rope comes from below
+        rows += [(p, M) for p, _m in socket(d, (0.0, -up), light, reach=0.1)]      # (a flat head: the last sheave runs beside it)
+        t = 0.7 * d
+        y0 = y + side * 1.65 * d - (t if side < 0 else 0.0)
+        link = D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, up), 1.6 * d), y0, y0 + t)
+        link = g.cut(link, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)),
+                     g.cyl(0.72 * d + 0.3, 8 * d, (-s.head_r, y - 4 * d, up), (0, 1, 0)))
+        rows.append((Part("ROPE ANCHOR PLATE", link, K.BOOM_YELLOW), np.eye(4)))
     return rows

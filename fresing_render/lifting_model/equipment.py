@@ -11,13 +11,14 @@ The centres of gravity come from the maker's solids (``common.group_cogs``); eve
 
 from __future__ import annotations
 
-from functools import lru_cache
+import math
 
 from . import charts as K
 from . import classes as C
 
 FORMAT = "fresing-lifting-equipment"
 FORMAT_VERSION = "1.0"
+K_SHEAVE = round(1.0 / 0.98, 4)       # friction per sheave of the built-in and made cranes
 SOURCE = "invented sample – Fresing Render"
 NOTE = ("SAMPLE DATA – NOT FOR REAL LIFTS. An invented crane of this size class (Fresing Render, task 0191): the charts "
         "have a plausible shape only and belong to no real crane. Enter the chart of your real crane before you plan "
@@ -162,59 +163,61 @@ def footprint(name) -> dict:
 
 def hook_blocks(name) -> list:
     c = _cls(name)
-    if c.kind == "KB":
-        return [{"name": "main", "mass": c.hook_mass, "falls": 1, "wll": round(c.max_cap, 2)}]
-    wll = c.rated
-    return [{"name": "main", "mass": c.hook_mass, "falls": c.hook_falls, "sheaves": c.hook_falls // 2,
-             "wll": wll}]
+    most = c.max_cap if c.kind == "KB" else c.rated
+    # task 0833e: a plate never says more than the rope lifts (whole 100 kg, rounded down)
+    wll = round(min(most, math.floor(carries(c.line_pull, c.hook_falls) * 10.0 + 1e-6) / 10.0), 2)
+    out = [{"name": "main", "mass": c.hook_mass, "falls": c.hook_falls, "sheaves": c.hook_falls // 2, "wll": wll}]
+    if c.kind == "KB" and wll < most:                  # the largest loads hang on a hook fixed to the boom's end
+        out.append({"name": "fixed", "mass": C.fixed_hook_mass(c), "falls": 0, "sheaves": 0, "wll": round(most, 2)})
+    return out
 
 
-@lru_cache(maxsize=64)
 def full_drum(rope_d: float, r: float, w: float, falls: int, hoist: float) -> float:
-    """The flanges' radius of a hoist drum as the app draws it (``blender/lifting_rope._drum``) with all its rope on, mm."""
-    from ..core import lifting_reeve as RV
-    rv = RV.from_data({"rope_d": rope_d, "head_r": 100.0, "block_r": 100.0, "drum": {"r": r, "w": w}}, falls)
-    return 1000.0 * (float(RV.drum_table(rv, min(max(hoist / 1000.0, 1.0), 300.0)).outside.max()) + rv.rope_d)
+    """The flanges' radius of a hoist drum as the app draws it (``blender/lifting_rope._drum``) with all its rope on, mm, or
+    a few mm more: layer by layer until ``falls`` x ``hoist`` mm of rope and three dead turns lie on it."""
+    left = falls * min(max(hoist, 1000.0), 300000.0) + 6.0 * math.pi * (r + rope_d / 2)
+    turns = max(1.0, math.floor(w / rope_d) - 0.5)
+    out = r
+    while left > 0.0 and out < 20.0 * r:
+        left -= turns * 2 * math.pi * (out + rope_d / 2)
+        out += rope_d
+    return out + rope_d
 
 
 def reeving(name) -> dict:
     """Task 0232: the hoist rope's reeving (mm, the rig's units): the rope's middle round a head and a block sheave,
-    their pitch across the axle, the rope's diameter (from the winch's line pull: a running rope's breaking force
-    about 4.5 x the pull, 0.86 kN per mm² of d²), where the block's sheave axle sits above the hook point, and the
-    winch drum (centre in the CAD pose, barrel radius, width; it turns with the slew). The drum of a crawler and a
-    knuckle-boom crane is not in their model: the app draws it there."""
-    import math as _m
+    their pitch across the axle, the rope's diameter (from the winch's line pull: ``classes.rope_d``), where the block's
+    sheave axle sits above the hook point, and the winch drum (centre in the CAD pose, barrel radius, width between its
+    flanges, the joint it rides on). The drum of a crawler and a knuckle-boom crane is not in their model: the app draws it
+    there. Task 0833e: on how many ropes the block hangs, where the rope ends beside the sheaves, the rollers it runs over
+    on its way to the head (``rope_way``); the friction of real blocks (tasks/0833/REEVING.md)."""
+    from . import rope_way
     c = _cls(name)
     L = C.layout(c)
     p = L.pts
+    d = C.rope_d(c.line_pull)
+    head_r = p["head_r"]
+    block_r = min(head_r, 0.26 * c.block_h)
+    ropes = C.ropes_of(c.hook_falls)
+    wx, wz, wr = p["winch"]
+    drum = {"centre": [round(wx, 1), 0.0, round(wz, 1)], "r": round(wr, 1), "w": round(p["winch_w"], 1),
+            "joint": p.get("winch_joint", "Slew")}
+    if ropes > 1:
+        drum["y"] = round(p["winch_side"], 1)
+    way = rope_way.way(c, L, dict(drum, r=wr + d / 2), head_r)
+    if way:
+        drum["leave"] = way.pop("leave")
+    return {"units": "mm", "rope_d": d, "ropes": ropes, "head_r": round(head_r, 1), "block_r": round(block_r, 1),
+            "head_pitch": round(C.PITCH * d, 1), "block_pitch": round(C.PITCH * d, 1), "dead_end": round(C.DEAD * d, 1),
+            "block_above_hook": round(0.7564 * c.block_h, 1), "drum": drum, **way, "k": K_SHEAVE, "bearings": "roller",
+            "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"}
 
-    def middle(r):
-        return r - 1.2 * max(6.0, 0.06 * r)
-    rs = p["hook_sheave_r"] if c.kind == "CC" else p["sheave_r"]
-    d = 2.0 * _m.ceil(_m.sqrt(4.5 * float(c.line_pull) * 9.80665 / 0.86) / 2.0)
-    head_r = middle(rs)
-    block_r = min(0.85 * head_r, 0.26 * c.block_h)
-    if c.kind == "AT":
-        wx, wz, wr = p["winch"]
-        drum = {"centre": [round(wx, 1), 0.0, round(wz, 1)], "r": round(wr, 1), "w": round(c.boom_w + 20.0, 1)}
-    elif c.kind == "CC":
-        wr = 0.22 * c.boom_w
-        drum = {"centre": [round(p["xp"] - 1.3 * c.boom_w - wr, 1), 0.0, round(p["turn_top"] + wr + 300.0, 1)],
-                "r": round(wr, 1), "w": round(0.9 * c.boom_w, 1)}
-    else:
-        p1 = p["p1"]
-        drum = {"centre": [round(p1[0] - 500.0, 1), 0.0, round(p1[2] - 300.0, 1)], "r": 150.0, "w": 300.0}
-    drum["joint"] = "Slew"
-    out = {"units": "mm", "rope_d": d, "head_r": round(head_r, 1), "block_r": round(block_r, 1),
-            "head_pitch": round(3.0 * d, 1), "block_pitch": round(3.0 * d, 1),
-            "block_above_hook": round(0.7564 * c.block_h, 1), "drum": drum, "k": 1.04, "bearings": "roller",
-            "source": "sheave friction factor K = 1.04 (roller bearings), API RP 9B"}
-    if c.kind == "CC":                                     # much rope on a narrow drum: it stands higher, never far
-        flange = full_drum(out["rope_d"], drum["r"], drum["w"], c.hook_falls, L.joint("Hoist")["limits"][1])     # through the deck
-        x, y, z = drum["centre"]
-        if flange > z - p["turn_top"] + 60.0:
-            drum["centre"] = [x, y, round(p["turn_top"] + flange, 1)]
-    return out
+
+def carries(line_pull: float, falls: int) -> float:
+    """What the falls lift at the winch's largest line pull (t): falls x pull x the reeving's efficiency."""
+    from ..core import lifting_reeve as RV
+    ropes = C.ropes_of(falls)
+    return falls * line_pull * RV.efficiency(falls // ropes, K_SHEAVE)
 
 
 def data(name, cogs: dict, step: str | None = None, cls_word: str | None = None) -> dict:

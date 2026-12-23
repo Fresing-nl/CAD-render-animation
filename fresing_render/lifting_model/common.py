@@ -266,6 +266,29 @@ class _Seg:
         return self.centre + u * math.cos(t) + np.cross(n, u) * math.sin(t)
 
 
+def guide_rollers(asm: Asm, p: dict, joint: str, d: float, foot, spread: int = 1, light: bool = False, color=BOOM_YELLOW) -> None:
+    """The rope's guide rollers that ride on ``joint`` (``pts["rollers"]``, task 0833e), each between two cheeks: ``foot(q)``
+    gives the polygon (x, z) its cheeks stand on (they reach into the steel under them). ``spread``: how many ropes run
+    side by side over it."""
+    from . import details as D
+    for q in p.get("rollers") or []:
+        if q["joint"] != joint:
+            continue
+        x, z, r = q["at"][0], q["at"][1], q["r"]
+        ym = 0.0 if spread > 1 else q["y"]
+        half = (abs(q["y"]) if spread > 1 else 0.0) + 1.1 * d
+        core, rim = r - d / 2 - 0.3, r + 0.75 * d
+        prof = [(0, -half - 0.5 * d), (rim, -half - 0.5 * d), (rim, -half), (core, -half), (core, half), (rim, half), (rim, half + 0.5 * d), (0, half + 0.5 * d)]
+        t = max(10.0, 0.5 * d)
+        y1 = half + 0.5 * d + 4.0
+        pin = 0.28 * r
+        roller = g.cut(g.revolve(prof, (x, ym, z), (0, 1, 0)), g.cyl(pin + 0.5, 4 * half, (x, ym - 2 * half, z), (0, 1, 0)))
+        put(asm, Part("ROPE GUIDE ROLLER", roller, STEEL))
+        cheeks = [one(D.across(D.convex(D.ring(2.0 * pin, (x, z), 16) + list(foot(q))), y, y + t)) for y in (ym + y1, ym - y1 - t)]
+        axle = g.cyl(pin, 2 * (y1 + t) + 10.0, (x, ym - y1 - t - 5.0, z), (0, 1, 0))
+        put(asm, Part("ROPE GUIDE STAND", one(*cheeks, axle), color))
+
+
 class _Route:
     def __init__(self, segments):
         self.segments = segments
