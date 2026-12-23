@@ -193,6 +193,9 @@ def drops_tree():
     keep = n.both(keep, n("FunctionNodeBooleanMath", ok, view, operation="OR"))
     env = n.m("MULTIPLY", n.ramp(p["f"], 0.0, 0.06, 0.35, 1.0), n.ramp(p["f"], 1.0, 0.92, 0.3, 1.0))
     size = n.m("MULTIPLY", n.m("MULTIPLY", p["rad"], env), n.m("POWER", share, -0.42))
+    # a drop flying by the camera never becomes a white ball: at most ~5 pixels across at 1600 wide
+    cap = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": view, "False": n.m("MULTIPLY", dist, 0.0013), "True": 1.0})
+    size = n.m("MINIMUM", size, cap)
     geo = n("GeometryNodeDeleteGeometry", gi.outputs[0], n("FunctionNodeBooleanMath", keep, operation="NOT"))
     geo = n.store(geo, "velocity", p["vel"], "FLOAT_VECTOR")
     geo = n("GeometryNodeMeshToPoints", geo, None, pos, size)

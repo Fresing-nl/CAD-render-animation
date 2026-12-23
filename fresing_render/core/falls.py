@@ -562,9 +562,18 @@ def _rock_wall(st: Site, lip: Lip, run: float = 0.0):
     over = np.zeros_like(z)
     for i in range(len(xs)):
         over = np.where(H[i] >= low, xs[i], over)
-    x = np.maximum(x, np.minimum(over + 0.10, lip.x0 + run + st.length + 2.5 * st.step + 1.0)) - 1.6 * end * sstep(0, 0.2, drop)
+    x = np.maximum(x, np.minimum(over + 0.10, lip.x0 + run + st.length + 2.5 * st.step + 1.0))
     x = x + bank * (0.30 + 0.16 * rough) * np.minimum(top - z, st.height + 1.0) * (1 - 0.5 * end)          # the banks lean back …
     x = x * (1 - bank) + np.maximum.accumulate(x, 0) * bank                      # … and never hang over
+    # its two ends run into the hill: at each height as far back as the ground stands over it (a sheer cliff too)
+    xb = np.linspace(-back, xs[-1], 90)
+    H = st.ground(np.repeat(xb, na), np.tile(a, len(xb))).reshape(len(xb), na)
+    H = np.maximum.accumulate(H[::-1])[::-1]
+    into = np.full_like(z, -back)
+    for i in range(len(xb)):
+        into = np.where(H[i] >= z + 0.35, xb[i], into)
+    x = x + (np.minimum(np.maximum(into - 0.15, 0.2 - back), x) - x) * np.clip(end / 0.7, 0, 1)
+    V[:nb, :, 0] = -back + (np.arange(nb) / (nb - 1))[:, None] * (x[0] + back)
     V[nb:] = np.stack([x, np.broadcast_to(a, x.shape), z], -1)
     X, Y, Z = V[..., 0].copy(), V[..., 1].copy(), V[..., 2].copy()
     # blocks: joints in the rock, then a rough skin
@@ -583,7 +592,7 @@ def _rock_wall(st: Site, lip: Lip, run: float = 0.0):
     V[..., 0] += np.where(face > 0.5, np.maximum(d, -0.05), d) * face
     V[..., 2] += np.where(bank > 0.5, d, np.minimum(d, 0.04)) * 0.55 * (1 - face) * calm + 0.05 * d
     g = st.ground(V[..., 0].ravel(), V[..., 1].ravel()).reshape(V.shape[:2])                  # its two ends go into the ground
-    V[..., 2] += np.minimum(g - 0.35 - V[..., 2], 0.0) * end
+    V[..., 2] += np.minimum(g - 0.35 - V[..., 2], 0.0) * np.clip((end - 0.7) / 0.3, 0, 1)
     return V.reshape(-1, 3), _grid_faces(nb + nf, na)
 
 
