@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 import time
 
 from ..checks import (CRANE_A, DATA, F, line, Q, SEQUENCE, _boom_joint, _check, _ob, _per_frame, _queue_job,
@@ -808,6 +809,57 @@ def queue_video(ctx):
     return f"{len(frames)} frames, {os.path.getsize(job.output) // 1024} KB"
 
 
+@line("queue.video_whole", "A video is only called made when it can be played", "0.2.652",
+      what="Six small pictures become an MP4 that is read back whole. Made again while the first one is held open, as a "
+           "player does: both are whole. A picture cut off in the middle and a video cut off in the middle are found",
+      order=1755)
+def queue_video_whole(ctx):
+    import bpy
+
+    from ...blender import queue
+    from ...core import picture_file, video_file
+    top = os.path.join(ctx.work, "video whole é")
+    frames = os.path.join(top, "frames")
+    os.makedirs(frames, exist_ok=True)
+    for k in range(1, 7):
+        img = bpy.data.images.new("FR video whole", 128, 72)
+        img.generated_color = (k / 6.0, 0.3, 0.1, 1.0)
+        img.filepath_raw, img.file_format = os.path.join(frames, f"frame_{k:04d}.png"), "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+    film = os.path.join(top, "film.mp4")
+    first = queue.encode_mp4(frames, film, 128, 72, 24, last=6)
+    _check(first == film and video_file.check(film, 6, 24, (128, 72))["frames"] == 6, "the first video is not whole")
+    with open(film, "rb") as held:                       # (open in a player: Windows does not let it be replaced)
+        old = held.read()
+        second = queue.encode_mp4(frames, film, 128, 72, 24, last=6)
+        held.seek(0)
+        _check(held.read() == old, "a video that is open in a player was changed")
+    video_file.check(second, 6, 24, (128, 72))
+    if os.name == "nt":
+        video_file.check(film, 6, 24, (128, 72))
+        _check(second != film, "Windows: an open video was said to be replaced")
+    _check(not os.path.exists(os.path.join(frames, "_video")), "the video's working file was left behind")
+    with open(second, "rb") as f:
+        data = f.read()
+    cut = os.path.join(top, "cut.mp4")
+    with open(cut, "wb") as f:
+        f.write(data[:len(data) // 2])
+    try:
+        video_file.check(cut, 6, 24, (128, 72))
+    except picture_file.Broken:
+        pass
+    else:
+        raise RuntimeError("a video cut off in the middle was called whole")
+    paths = [os.path.join(frames, f"frame_{k:04d}.png") for k in range(1, 7)]
+    with open(paths[3], "rb") as f:
+        data = f.read()
+    with open(paths[3], "wb") as f:
+        f.write(data[:len(data) // 2])
+    _check(queue.broken_frames(paths, (128, 72)) == [paths[3]], "a picture cut off in the middle was not found")
+    return f"whole; made again while open: {os.path.basename(second)}"
+
+
 @line("video.labels", "Labels with lines on a picture and an MP4 with music", "0.2.27", requires=("import.crane",),
       what="A label points at a part of the crane in a picture; a short MP4 gets a picture card and music "
            "(a sound track as long as the video)", order=1760)
@@ -1030,7 +1082,8 @@ def queue_time_test(ctx):
 
 @line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.371", requires=("import.crane",),
       what="Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is "
-           "measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright "
+           "measured before it starts; Quick look records the 3D view as an MP4, with its seconds a picture in Solid and "
+           "in Material preview (task 0852c); 4:5 upright "
            "is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)", order=1810)
 def video_quick_look(ctx):
     import bpy
@@ -1066,13 +1119,27 @@ def video_quick_look(ctx):
     frames = sorted(f for f in os.listdir(folder) if f.startswith("frame_") and f.endswith(".png"))
     _check(len(frames) == 3, f"{len(frames)} frames rendered for a piece of 3")
     words = f"piece {len(frames)} frames in {took:.0f} s (said: {E.words(secs)})"
-    if bpy.app.background or not bpy.context.window_manager.windows:
-        return words + "; Quick look skipped: no window in this run"
-    info = quick_look.make(bpy.context, a)
+    # a run without a window draws too, once the graphics card is started; where there is none (a Windows test machine)
+    # that is not tried
+    if bpy.app.background and not ctx.has_gpu and not (sys.platform == "linux" and os.environ.get("DISPLAY")):
+        return words + "; Quick look skipped: no graphics card and no window in this run"
+    if bpy.app.background:
+        import gpu
+        try:
+            gpu.init()
+        except Exception as exc:  # noqa: BLE001 - said in the report
+            return words + f"; Quick look skipped: the 3D view cannot be drawn in this run ({exc})"
+    info = quick_look.make(bpy.context, a, "SOLID", background=True)
     ctx.metric("quick look", info["seconds"], "s")
+    ctx.metric("quick look Solid", info["each"], "s/frame")
     _check(os.path.getsize(info["path"]) > 1000, "Quick look wrote no video")
     _check(info["frames"] == 3, f"Quick look recorded {info['frames']} frames, not the piece's 3")
-    return words + f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s"
+    words += f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s ({info['each']:.3f} s a picture in Solid"
+    if ctx.has_gpu:                                              # by the processor: 2 s a picture, 6 s to start
+        mat = quick_look.make(bpy.context, a, "MATERIAL", background=True)
+        ctx.metric("quick look Material", mat["each"], "s/frame")
+        words += f", {mat['each']:.3f} s in Material preview"
+    return words + ")"
 
 
 @line("video.email_clip", "Short clip for e-mail, labels and logo before the video", "0.2.384", requires=("import.crane",),

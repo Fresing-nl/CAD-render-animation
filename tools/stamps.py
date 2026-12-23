@@ -603,6 +603,11 @@ def written_problems(root: str) -> list[str]:
 LOST = ("Put it back in – or, when it was taken out on purpose, run it again with --as-merged and say why in the report.")
 
 
+def _task_of(branch: str) -> str:
+    import ci_status
+    return ci_status.task_of_branch(branch)
+
+
 def land(args, root: str = ROOT) -> int:
     import merge_train
     import shared_lists
@@ -652,13 +657,16 @@ def land(args, root: str = ROOT) -> int:
             print("git merge failed:\n" + (r.stderr or r.stdout)[-800:])
             return 2
         clash = lists.add(shared_lists.bases(root, head, main_sha), head, main_sha)
+        gone = merge_train.settle_tasks(root, head, main_sha, "ours")         # task 0853: TASKS.md row by row
+        lists.settled += gone
+        clash += gone
         files = conflicts(root)
         if files:
             print("\n".join(lists.settled + [_conflict_message(files)]))
             return 4
         if clash:                          # git called it clean, a list did not: the merge is undone, a person makes it
             git("reset", "-q", "--hard", head, cwd=root)
-            print("Not landed – git merged these without a conflict, but both sides changed the same row:\n"
+            print("Not landed – git merged these without a conflict, but a row is lost or both sides changed it:\n"
                   + "\n".join(lists.settled) + "\nMerge origin/main yourself, settle the row, commit, then --land again.")
             return 4
         if r.returncode:
@@ -673,6 +681,7 @@ def land(args, root: str = ROOT) -> int:
     if git("rev-parse", "-q", "--verify", "HEAD^2", cwd=root, check=False).strip() == main_sha:
         recounted = merge_train.recount_merge(root)        # the counts of a merge git called clean (task 0584a)
     since_v = fork_version("HEAD", "origin/main", cwd=root)
+    titles = merge_train._titles(root, [args.task or _task_of(branch)])
     try:
         landed = stamp(root, version if version != "no version" else "", since_v=since_v, main_ref="origin/main",
                        today=amsterdam_today(), cwd=root, no_version=version == "no version")
@@ -681,6 +690,14 @@ def land(args, root: str = ROOT) -> int:
         print(f"Not landed:\n{exc}" + ("\n(The merge of main is committed on this branch, not pushed.)"
                                        if git("rev-parse", "HEAD^2", cwd=root, check=False).strip() == main_sha else ""))
         return 2
+    task = args.task or _task_of(branch)
+    if task:                               # task 0853: its one row under Done, with the number
+        try:
+            merge_train.landed_rows(root, [task], version if version != "no version" else "", titles)
+        except ValueError as exc:
+            git("checkout", "--", ".", cwd=root, check=False)
+            print(f"Not landed:\n{exc}")
+            return 2
     after = lists.write_again()
     lost = [] if after or as_merged else [x for x, _ in lists.problems()]
     after += lost + [LOST] * bool(lost)

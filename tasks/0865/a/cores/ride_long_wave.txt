@@ -1,0 +1,4 @@
+wave to    0 deg: heave off 0.003 of 1.0; deck's lean against the water's: off 0.0054 of 0.0105, correlation x 0.982 y nan
+wave to   57 deg: heave off 0.003 of 1.0; deck's lean against the water's: off 0.0044 of 0.0088, correlation x 0.972 y 0.984
+wave to  143 deg: heave off 0.003 of 1.0; deck's lean against the water's: off 0.0045 of 0.0084, correlation x 0.977 y 0.977
+wave to  229 deg: heave off 0.003 of 1.0; deck's lean against the water's: off 0.0043 of 0.0079, correlation x 0.977 y 0.983

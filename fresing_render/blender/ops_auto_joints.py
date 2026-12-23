@@ -149,7 +149,7 @@ class FRESING_OT_find_joints_tick(_Inside, bpy.types.Operator):
 
 
 class FRESING_OT_find_joints_tick_all(_Inside, bpy.types.Operator):
-    """Ticks every row, or takes all ticks off"""
+    """Ticks every row but those one of your own joints already moves part of, or takes all ticks off"""
 
     bl_idname = "fresing.find_joints_tick_all"
     bl_label = "All"
@@ -159,7 +159,8 @@ class FRESING_OT_find_joints_tick_all(_Inside, bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return "Ticks every row" if properties.on else "Takes the tick off every row"
+        return ("Ticks every row, but not one that a joint of yours already moves part of" if properties.on
+                else "Takes the tick off every row")
 
     def execute(self, context):
         auto_joints.tick_all(self.on)

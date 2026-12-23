@@ -78,6 +78,8 @@ KINDS = (
     Kind("lifting", "Lifting equipment", "Lifting equipment", "8 Lifting plan: cranes, slings, mats you made"),
     Kind("sea_presets", "Sea presets", "Sea presets",
          "5 Scene & Render > Background & surroundings > Sea: seas you saved (task 0402)"),
+    Kind("vessels", "Vessels", "Vessels",
+         "Vessels you saved: size, weight, speed, turning (task 0839c; the panel that uses them comes in a later update)"),
     Kind("surroundings", "Surroundings", "Surroundings",
          "Workshops and outdoor areas made in Fresing > Surroundings maker… (task 0619; saved there from a later "
          "update)"),
@@ -1076,14 +1078,30 @@ def free_name(folder: str, name: str) -> str:
 
 
 def copy_output(src: str, folder: str) -> str:
-    """Copy a finished output (a file, or a folder of frames) into ``folder``. Returns the copy's path."""
+    """Copy a finished output (a file, or a folder of frames) into ``folder``. Returns the copy's path. Whole or not at
+    all (task 0849): a copy that is refused half way is taken away again, and the error raised."""
     import shutil
-    os.makedirs(folder, exist_ok=True)
+
+    from . import picture_file
+    picture_file.make_folder(folder)
     dst = free_name(folder, os.path.basename(src.rstrip("\\/")))
-    if os.path.isdir(src):
-        shutil.copytree(src, dst)
-    else:
-        shutil.copy2(src, dst)
+    if not os.path.isdir(src):
+        dst = picture_file.put(src, dst)
+        try:
+            shutil.copystat(src, dst)
+        except OSError:                                   # (a share that keeps no dates)
+            pass
+        return dst
+    os.mkdir(dst)
+    try:
+        for at, _dirs, files in os.walk(src):
+            to = os.path.join(dst, os.path.relpath(at, src))
+            os.makedirs(to, exist_ok=True)
+            for f in files:
+                shutil.copyfile(os.path.join(at, f), os.path.join(to, f))
+    except BaseException:
+        shutil.rmtree(dst, ignore_errors=True)
+        raise
     return dst
 
 

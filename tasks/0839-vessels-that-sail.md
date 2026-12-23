@@ -82,7 +82,7 @@ slow wild lines, pictures far apart. The tester did not look again after the fix
 
 # 0839b – Several vessels in the scene
 
-**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** done (23 Dec 2026) · **Branch:** the session's
 **Area:** `blender/vessel_motion.py`, `ops_vessel_motion.py`, `props.py` (adds), `fields.json`, `reimport.py` (additive)
 
 1. A list of vessels: which models belong to each, its line, its kind. The project's own machine can be one of them; the rest stands still (quay, turbine) or belongs to the nearest ship when he says so.
@@ -92,11 +92,66 @@ slow wild lines, pictures far apart. The tester did not look again after the fix
 5. Times: 1 and 3 vessels, 11,000 and 25,000 parts: Build and frame change (the study: 3 vessels added no more than the scatter).
 6. A subagent tries to break it: undo in the middle, a deleted model, two ships on one line.
 
+### Report (23 Dec 2026)
+
+**What is there** (no panel yet: 0839e): a list of vessels per scene (`blender/vessel_sail.py`), each with its models, size read
+from its waterline, line, speed. Build keys one rig per vessel; everything on board hangs on it as before. Hand-over:
+`tasks/0839/SCENE-API.md`. Three buttons exist without a place in a panel (`ship_add`, `ship_remove`, `ship_goes_with`).
+
+1. **The list:** the scene's own vessel (the Vessel deck, or what moved before) can be one of them. What was not given to a vessel goes
+   along when it stands on one; else it stands still, or goes with the nearest when that is chosen. An empty list = as before (test).
+2. **Rigs:** x, y, height, roll, pitch, turn, thinned to 1 mm / 0.01°. Still and Level parts sail and turn with their own vessel.
+3. **Along:** parts, joints, props, lights given to her, hoses, cranes with a load on the hook, a riding camera; a standing camera watches
+   her pass. A riding camera and a swinging load are worked out again when the vessel is far from the camera and rides on fewer waves.
+4. **The rest of the app:** clash check, copy, model update, Save As, undo / redo (in the real Blender): work. **3D page:** the vessels
+   stand still there and no Film goes along – the export says so (0844b). **Said by name before Build:** a cable to the seabed, a
+   hose, cable or cylinder to something ashore, a load set down ashore, a lift by two cranes of which one stays, two vessels that
+   run into each other, "Ahead" of Vessel at work together with a line, a turn too tight.
+
+**Measured** (4-core web machine, no graphics card, other work running beside it: ± 20 %; the invented test models + two barges):
+
+| | Build | per frame |
+| --- | --- | --- |
+| 11,600 objects: today's vessel · with one joint step | 0.2 s · 1.2 – 3.1 s | 96 · 145 ms |
+| 11,600 objects: 1 · 3 vessels sail | 3.4 · 3.0 s | 100 · 94 ms |
+| 25,000 objects: today's vessel · with one joint step | 0.6 s · 2.3 – 4.8 s | 230 · 199 ms |
+| 25,000 objects: 1 · 3 vessels sail | 7 · 7 – 11 s | 248 · 268 ms |
+
+Three vessels cost no more per frame than the scatter. Of a 7.3 s Build with three, 4.7 s are Blender's own update, which every film with
+keys pays; the vessels add ~2 s.
+
+**The independent tester** (a subagent that did not write the code; `tests/test_vessel_sail_breakers.py`) wrote 16 checks: 14 failed, all
+fixed. The worst: Ctrl+Z after dragging a crane with a Still part onto a vessel stopped Blender (rig empties made after the undo step; now
+told to `live_made`). Then: a crane counted as "on deck" by the middle of its box, so with its boom over the side it stayed behind (now: what
+it stands on, without what joints move); a light hanging on a part moved twice; a new strength after Build sailed the line that was not built;
+a shorter scene end cut the way off; four changes after Build did not ask for Build; add + remove switched vessel motion off. What held:
+12 changes undone and redone in a built film, 24 odd lines, deleted models, loads between two vessels.
+
+**Tests.** Locally: own 55 (`test_vessel_sail*`), the tester's 16, undo in the real Blender, ~290 of the neighbours (vessel motion, lifts at sea,
+cables at sea, swinging loads, undo, web page). GitHub: one `[full run]` (51290936372): 176 of 177 jobs green at once; the real-app test `tourui` went over its
+600 s box twice (hub built in 545 s on an AMD EPYC 7763, 552 s on a Xeon 8573C; every check it reached passed) and that one job was run again.
+Not this change as far as measured: 16 tour sets built side by side took 102.5 s with it and 102.8 s without; on GitHub the
+slowdown is the same for every set, also those without a vessel.
+**For the lead: `tourui` has no room left on `main`.** Other tasks' runs of 22–23 Dec on an EPYC 7763 built the hub in 497–533 s, rising, and ended at
+567–598 s of the 600 (trains 0.2.647: 595, 0.2.648: 598); on an EPYC 9V45 it takes 276–326 s. The next tour sets make it red whatever the task: it
+needs a split (as `tour.make_1 … 6`), not a re-run. The limit was not touched here.
+
+**Model and effort.** Opus · High was right: the rigs, the order of the bake and undo needed it. One subagent (the tester), worth its cost: my own
+39 checks were green while it found the crash.
+
+**Left open**
+- The foam round the hulls stays behind when two vessels sail (0839d). The 3D page: vessels lie still (0844b).
+- A boat lying on another vessel's deck goes along only when it is no vessel of its own (said by name).
+- The ocean type switched and switched back after Build: Build is asked for although the film is the same.
+- `sync` with 3 vessels: 0.12 s at 11,600, 0.4 s at 25,000 objects, 0.3 s after a thing was moved (today's one vessel: 0.09 / 0.2 s).
+- `test_web3d_film_blender::test_the_page_shows_blenders_camera` fails on this web machine, also on the code before this task (camera 0.07° off,
+  1° before; 0.05° allowed).
+
 ---
 
 # 0839c – Nine kinds of vessel
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec) – merge train · **Branch:** `claude/amazing-hamilton-j09xjs`
 **Area:** new `core/vessel_kinds.py`, one `Kind` line in `core/locations.py`, `core/units.py`, tests
 
 1. RIB, crew transfer vessel, harbour tug, multicat, platform supply vessel, cable-layer, barge, jack-up, yacht: length, beam, draught, tonnes, speed, turning circle, stopping way, thrusters, roll time. **Only numbers**; the shapes are 0837c's.
@@ -105,6 +160,51 @@ slow wild lines, pictures far apart. The tester did not look again after the fix
 4. Read a hull's waterline by signed crossings of a ray (`tasks/0597/r1/`): right on the public ship within 2 cm.
 5. Own kinds: save, reuse, share in a set-up (Locations). Units: kW, seconds of period, degrees a minute, ship lengths.
 6. "From the model" fills what can be read and suggests the nearest kind; he confirms.
+
+### Report (23 Dec 2026)
+
+**What is there:** `core/vessel_kinds.py` (nine kinds; own kinds as `.frvessel` files; "from the model"), `core/hull_read.py` (a
+hull read from its mesh), fixed units kW / s / °/min / ship lengths in `core/units.py`. The app shows only a new row **Vessels** in
+Settings > Locations; the panel and its save button are 0839e's. Hand-over and all sources: `tasks/0839/KINDS-API.md`.
+
+| Kind | Length x beam m | Draught m (+ below) | t | GM m → roll s | Usual / top kn | Circle / crash stop, lengths |
+| --- | --- | --- | --- | --- | --- | --- |
+| RIB | 9 x 3 | 0.5 (+ 0.35) | 3.3 | 0.6 → 2.8 | 28 / 38 | 8 / 4 |
+| Crew transfer vessel | 26 x 10 | 1.4 | 106 | 11.5 → 3.0 | 22 / 26 | 5 / 4.5 |
+| Harbour tug | 32 x 12.5 | 4.4 (+ 1.2) | 890 | 2.4 → 6.7 | 10 / 13.5 | 2 / 2 |
+| Multicat | 27 x 12 | 2.4 (+ 0.6) | 545 | 3.5 → 6.0 | 8 / 10 | 2.5 / 2.5 |
+| Platform supply vessel | 85 x 19 | 6.2 | 7,100 | 2.0 → 11.0 | 12 / 14 | 3.5 / 3.5 |
+| Cable-layer | 130 x 28 | 7.0 | 19,000 | 3.5 → 12.3 | 10 / 13 | 3.5 / 4 |
+| Barge under tow | 91 x 27.4 | 3.2 | 7,200 | 15 → 7.5 | 6 / 8 | – |
+| Jack-up | 134 x 45 | 5.8 | 29,800 | 12 → 12.9 | 8 / 10 | 4 / 4 |
+| Yacht | 12 x 4 | 0.62 (+ 1.38 keel) | 9.4 | 1.1 → 3.1 | 6 / 8 | 3 / 2.5 |
+
+**The three faults are mended,** each held by a test: GM is stored and the roll period follows; the barge's tonnes fit her
+draught; the yacht's keel is apart from her hull. Weight and water agree within 0.5 % (limit 3 %), and a hull drawn to each
+kind's numbers floats at her draught within 3 %.
+
+**A fourth fault, also mended:** the study's RIB stopped from 30 kn in 1.2 lengths (1.1 g) and turned at 1.8 g; the crew
+transfer vessel, supply vessel and cable-layer spun faster on the spot than their thrusters can. Now turns stay under 0.25 g (RIB 0.6 g)
+and spin and side speed inside a rough sum of what the thrusters can push.
+
+**Measured** (4-core web machine, the public ship, 16,700 t): the lofted hull's waterline 0.3 cm from the one she was drawn for
+(limit 2 cm). Her real hull parts: 0.5 cm of water away from OpenCascade's own volumes; the study compared these with the
+loft, but the real hull has open thruster tunnels and lies 2.7 cm deeper than z = 0. Whole ship with house, crane and thrusters
+(34,000 triangles): 0.1 cm from the hull parts, in 0.15 s. She is taken for a cable-layer. All nine drawn hulls are recognised.
+
+**Published or estimated.** Size, weight, speed and power come from published ships (links in KINDS-API.md). Shipyards' pages
+could not be opened from here: their figures were read from search results, not from the pages. **Turning circle, stopping
+way, time to get going, spin, side speed, roll damping and GM (but the tug's) are my estimates** – nobody publishes them.
+
+**Left open / to know**
+- 0843a: JET and OUTBOARD are new thruster kinds that `core/vessel_work.py` does not have.
+- 0839b / e: give the motion `roll_setting`, not `roll_period` (KINDS-API says why).
+- Power stays in kW in Imperial (hp can be typed). A 14th row in Settings > Units would change every saved unit preset.
+- A model whose crane reaches farther across than the ship is long is read as lying the other way.
+- No tour stop, PC-check line or lesson: nothing to click yet; 0839e brings them.
+- No subagent tried to break it (Medium task; the hull reading is checked against OpenCascade): the second AI's review does.
+
+**Runs:** one full run (51281424727 – green the first time, 22 min, 177 jobs), no lane run. **Model:** Opus · Medium was right.
 
 ---
 

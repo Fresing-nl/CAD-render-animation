@@ -519,14 +519,15 @@ def draw_anim(layout, context) -> None:
     col = ui.split_props(layout)
     col.prop(a, "out_resolution", text="Size")
     col.prop(a, "out_format", text="Shape")
-    col.prop(a, "quality", text="Quality")
+    from . import quick_look                                 # task 0852c: where Fast preview is the slow one
+    quick_look.draw_quality(col, a)
     col.prop(a, "video", text="File")
     from . import ui_video                                   # task 0513: From – to, Quick look, the time first
     ui_video.draw_piece(layout, context, a)
     ui.gap(layout)
     ui_video.draw_quick_look(layout, context, a)
     ui.gap(layout)
-    op = layout.operator("fresing.queue_add", text="Time test (2 frames)", icon="SORTTIME")
+    op = layout.operator("fresing.queue_add", text=f"Time test: {a.name}", icon="SORTTIME")
     op.kind, op.name, op.start = "TEST", a.name, True
     op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
     op.kind, op.name, op.start = "ANIMATION", a.name, True

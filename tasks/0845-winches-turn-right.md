@@ -7,7 +7,7 @@
 | Part | Title | Starts |
 | --- | --- | --- |
 | **a** | Wheels turn right on a moving ship | done, waits for the merge train |
-| **b** | The whole winch turns, not only its wire | after a and 0532g (same file `paths.py`) |
+| **b** | The whole winch turns, not only its wire | done, waits for the merge train |
 
 **Both:** measure angles, do not trust the eye · a test that failed before · an animation built before says once that it should be built again, when its wheels were wrong · one green `[full run]`, `changes/<part>.md`, report, queued.
 
@@ -82,7 +82,7 @@ them the merge train's (51164446509, 51187509425): it needs a look. The second (
 
 # 0845b – The whole winch turns
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, waits for the merge train · **Branch:** `claude/peaceful-galileo-ewc0f8`
 **Area:** `blender/spool.py`, `ops_spool.py`, `paths.py` (`draw_cable`), tests, guide section Drums and carousels
 
 1. **A winch whose wire is a part of its own:** draw a route from that wire and drum, flanges and wire turn as one. The app finds the drum under the wire by the shared axis; when unsure it shows what it means to turn and asks.
@@ -90,3 +90,50 @@ them the merge train's (51164446509, 51187509425): it needs a look. The second (
 3. **Add drum afterwards** gives one angle, not two (85° and 70° today), and a wire off the underside turns the right way.
 4. When it fails, everything is as before: today it stops with a program error and leaves the winch without a joint. Repeat: `tasks/0830/c/repeat_add_drum.py`; the last case needs a finished project, make one.
 5. The note "its layers could not be set up … click the drum's barrel" names something that can be done: the barrel lies under the wire.
+
+## Report – 0845b (23 Dec 2026)
+
+**Result: a wire drawn from a winch turns drum, flanges, shaft and wire with one joint, and Add drum afterwards keeps that one
+joint.** Angles measured on the parts themselves, on the web machine (4 cores, Blender as a module). Not tried on Windows by hand.
+
+| Load up | Before | Now |
+| --- | --- | --- |
+| 0830c's workboat, 1.5 m, route only | the drum stands, only the wire turns | drum and wire 337.3° |
+| … then Add drum | two joints, drum and wire apart | drum and wire 321.4° (the layers' real radius) |
+| … wire off the underside | wrong way after Add drum | the same angles, the other way round: wound in |
+| Small hoist (`test_winch.step`), 0.2 m | the same faults | 44.9° drawn, 43.0° with layers; frame, motor, bearing 0.00° |
+| Small hoist, 1 m up and down, ship at 100 % | – | within 0.1° of the still ship, back to its start |
+
+**How it finds the drum** (`blender/winch.py`, new): the round parts on the clicked part's axis that touch it. Flange bolts inside
+the drum's outline go along; parts named like a frame, motor, bearing, gearbox … stand. Part names help, but a winch with only
+numbers for names works too. Tried also: Dutch names, a gear with its pinion, a guard round the drum, two drums on one shaft.
+
+**When unsure it asks:** a window "What turns with the drum?" with a tick for the app's guess (brake disc: yes; a housing or a
+second drum on the shaft: no). Later: Drums and carousels > What turns… Opened and answered once in the real app (Linux).
+
+- A drum with its own joint keeps it, the wire goes on it. Two joints the user made himself are left alone and named in a note.
+- **A failure** puts back joints, what they move and follow, the cable, the hidden coil and the built film (built again). Checked
+  with a forced fault at 4 places, with and without a film. A fault of the app now gives a sentence, details in the console.
+- **The program error of row 3:** its cause as I read the code: Add drum turned the reading round, which made and removed joints,
+  and went on with a joint from the old list. It is looked up again now. I could not make the exact message appear on the old
+  code: a finished project made here stopped there with another program error. The tester's own project was not available.
+- **The note** now says: hide the wire (right-click > Hide), press Add drum, click the barrel. Doing so works.
+- An animation built before with such a winch says once on opening what to do: press Add drum, build again.
+
+**Also repaired:** a wire clicked near where it leaves the drum was read as a bend beside the drum (fleet angle 90°); it now lies at
+least 15° on the drum. A click on a flange's flat side finds the drum's middle. The lay-line window's note is the same one.
+
+**Tests:** `tests/test_whole_winch_0845b.py` (48), new model `test_winch.step` (`tools/make_test_winch.py`). On the old code
+32 of the 34 I ran there failed; some of those fail because the old code has no such function, not by a wrong angle. PC check line
+`cables.whole_winch`, tour stop "What turns with the drum" in the spooling set, guide: Drums and carousels, Draw a cable route.
+One expectation in `test_add_drum_0768.py` changed: a click on the wire with a wrong axis now finds the drum instead of being refused.
+
+**Runs:** two `[full run]`s. The first was red by two faults in my own checks, not in the app: a PC check line printed a fault made
+on purpose, and four skipped tests where one is allowed. The second is green (177 jobs, 13.4 min).
+**Model and effort:** Opus · High was right (many ways a winch can be drawn).
+**No independent tester** was used: the brief did not ask for one; the second AI's review after the merge covers it.
+
+**Open:**
+- A wire that cannot be told from the drum by name or shape (one solid) turns as before: as one part.
+- The window shows at most 16 rows.
+- Two winch drums on one shaft with a clutch: tick them apart by hand.

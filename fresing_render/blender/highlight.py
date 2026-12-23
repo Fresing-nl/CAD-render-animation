@@ -180,7 +180,7 @@ def active() -> bool:
 def point(panel: str = "", button: str = "", text: str = "", prop: str = "", fold: str = "", parts=(),
           open_panels: bool = False) -> None:
     """From now on the side panel shows the target: the button (operator id; with ``text`` only the one with that
-    button text) or the setting (``prop``, the property's name) drawn by ``panel`` (a panel's class name) – inside
+    button text; one that ends in ":" fits any text that begins so) or the setting (``prop``, the property's name) drawn by ``panel`` (a panel's class name) – inside
     the fold ``fold`` (a ``ui.fold`` id) when given, which then opens by itself. ``parts``: names of objects to
     show in the 3D view (an assembly's parts come with it). While the target is in a folded section, that
     section's header is shown instead; ``open_panels`` lets the app open the section itself where it can."""
@@ -378,7 +378,8 @@ class _L:
         if t is None or _S["marked"]:
             return False
         if "idname" in what:
-            hit = bool(t["button"]) and what["idname"] == t["button"] and (not t["text"] or what["text"] == t["text"])
+            hit = bool(t["button"]) and what["idname"] == t["button"] and (not t["text"] or what["text"] == t["text"]
+                     or (t["text"].endswith(":") and str(what["text"]).startswith(t["text"])))
         else:
             from . import units_fields                  # task 0536d: a shown field stands for its stored setting
             hit = bool(t["prop"]) and not t["button"] and t["prop"] in (what["prop"],

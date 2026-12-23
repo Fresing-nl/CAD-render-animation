@@ -1282,9 +1282,20 @@ KELVIN = math.radians(19.47)               # half angle of a ship's wave pattern
 ARMS = 0.22                                # how white the Kelvin arms are (the turbulent wake: 1)
 
 
+HULL_FOAM_FULL = 49.0                      # m: sqrt(length x beam) of a hull with the full belt (120 x 20 m)
+HULL_FOAM_POWER = 0.75                     # how the belt shrinks with a smaller hull (by eye: ~1.3 m round a RIB at 20 kn)
+
+
+def hull_foam_share(length: float, beam: float) -> float:
+    """The share (0 … 1) of ``hull_foam_width`` a hull of this length and beam at the waterline (m) makes (task 0804):
+    1 from about 120 x 20 m, 0.15 for a 9 m boat – before, a boat of any size had a big ship's belt."""
+    size = math.sqrt(max(float(length), 0.0) * max(float(beam), 0.0))
+    return min((size / HULL_FOAM_FULL) ** HULL_FOAM_POWER, 1.0)
+
+
 def hull_foam_width(bft: float, speed_knots: float = 0.0) -> float:
-    """How far (m) foam reaches out from the hull at the waterline: a little in a calm sea, more in wind and at
-    speed."""
+    """How far (m) foam reaches out from a big ship's hull at the waterline: a little in a calm sea, more in wind and
+    at speed. A smaller hull: x ``hull_foam_share``."""
     return 0.6 + 0.55 * max(float(bft), 0.0) + 0.35 * max(float(speed_knots), 0.0)
 
 
