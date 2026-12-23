@@ -44,7 +44,10 @@ The sets follow the ground when you press **Build & play**: nothing is worked ou
 
 - The ground is read under the whole track. A hollow shorter than the track is bridged, as with a real one.
 - A set at the end of its tilt or stroke, or with nothing under it, is named after a Build with the frames in which it happens.
-- Changed something in the steps? Press **Set it up again**.
+- A track that cannot reach down – the edge of a trench, a hump under the middle – is said with how far it hangs.
+- The ground is read every 10 cm. On a rail or a post narrower than that a track can sink up to 4 cm.
+- Changed something in the steps, made the machine larger or smaller, or removed one of its joints? Press **Set it up again**. A Build
+  says so too.
 - Copy the machine and the copy is set up too; add its tracks again in Tracks and belts – tracks are not copied.
 - After a [model update](#update-model) the set-up stays; what is gone from the new model is named.
 - **Remove** (the minus beside the list) takes its joints off; the tracks run on their own again.

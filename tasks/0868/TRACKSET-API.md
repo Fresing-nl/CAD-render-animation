@@ -1,7 +1,7 @@
 # Machines on track sets – what other tasks may use (task 0868a)
 
 - **`core/track_ride.py`** (metres, radians, no Blender): `ride(Machine, xy, heading, ground, z0)` → `Ride`: `place` (n, 4, 4)
-  machine → world, `tilt`, `side`, `slide` (n, sets), `run` = per set (n, tracks) metres, `gap`, `ends`. Machine coordinates:
+  machine → world, `tilt`, `side`, `slide` (n, sets), `run` = per set (n, tracks) metres, `gap`, `off` (n, sets: how far a track hangs over the raw ground), `ends`. Machine coordinates:
   x forward, y left, z up, 0 at the tracks' underside, the origin = the point that follows the way.
   `Raster(cast)` reads the ground once per 10 cm: `cast(xy (m, 2), z (m,)) -> heights` (NaN = nothing).
 - **`core/track_sets.py`**: the machine's text (its docstring lists the fields), `check`, `machine(spec)` for `ride`, `words`.
