@@ -20,9 +20,9 @@ from ..core import moving_water as W
 from ..core.moving_water import EPS, F, G, Patch
 
 # What the pictures (textures) hold, per cell; one row and column more than cells, for the edges:
-#   s0 = depth, speed over the left edge, over the lower edge, what the border let in     st = ground, app's surface, ring
+#   s0 = depth, speed over the left edge, over the lower edge, what the border let in     st = ground, app's surface, lead
 #   tt = what stands on the ground before / after, closed share before / after            hd = the push that holds the river
-#   dr = the thin things' drag, their speed x, y, 1 where a thing stands                  bs = –, the app's own speeds
+#   dr = the thin things' drag, their speed x, y                                          bs = –, the app's own speeds
 #   q0 = water through the left / lower edge (after ``DEPTH``: the new depth in front of them)
 HEAD = """
 const float EPS = %r; const float G = %r; const float FULL = %r;
@@ -50,11 +50,11 @@ void main(){
   vec3 c=S(p); float qx=0.0,qy=0.0;
   if(p.y<N.y){
     if(p.x>0&&p.x<N.x) qx=c.g*face(p-ivec2(1,0),p,ivec2(1,0),c.g,0,N.x,p.x);
-    else if(open_>0) qx=c.g*S(p.x==0?p:p-ivec2(1,0)).r;
+    else if(open_>0){ ivec2 e=p.x==0?p:p-ivec2(1,0); qx=c.g*S(e).r*shut(e,e); }
   }
   if(p.x<N.x){
     if(p.y>0&&p.y<N.y) qy=c.b*face(p-ivec2(0,1),p,ivec2(0,1),c.b,0,N.y,p.y);
-    else if(open_>0) qy=c.b*S(p.y==0?p:p-ivec2(0,1)).r;
+    else if(open_>0){ ivec2 e=p.y==0?p:p-ivec2(0,1); qy=c.b*S(e).r*shut(e,e); }
   }
   imageStore(o,p,vec4(qx,qy,0,0));
 }"""
@@ -134,7 +134,7 @@ void main(){
   float f=0.0;
   if(open_>0){
     vec4 s=texelFetch(st,p,0); float w=min(dt*12.0,1.0), a=s.b*w; vec4 b=texelFetch(bs,p,0);
-    if(p.x<N.x&&p.y<N.y && texelFetch(dr,p,0).a==0.0){ f=max(a*(s.g-bed(p)-h),-h); h+=f; }
+    if(p.x<N.x&&p.y<N.y){ f=max(a*(max(s.g-bed(p),0.0)*less_(p)-h),-h); h+=f; }
     if(p.x>0&&p.x<N.x&&p.y<N.y) u+=max(a,texelFetch(st,p-ivec2(1,0),0).b*w)*(b.g-u);
     if(p.y>0&&p.y<N.y&&p.x<N.x) v+=max(a,texelFetch(st,p-ivec2(0,1),0).b*w)*(b.b-v);
   }
@@ -253,7 +253,7 @@ class CardPatch(Patch):
                                q=_blank(w, h), d=_blank(w, h), a=_blank(w, h), b=_blank(w, h), f2=_blank(w, h),
                                c2=_blank(w, h), of=None)
         if g["of"] is not self.s0:              # the ground changed: so did the surface the border leads back to
-            g["st"], g["of"] = _tex(self._pad(self.b_ref, self.s0, self.ring)), self.s0
+            g["st"], g["of"] = _tex(self._pad(self.b_ref, self.s0, self.lead)), self.s0
         return g
 
     def _go(self, s, dt, mx, out, out2=None, ints=(), floats=(), **smp):
@@ -277,19 +277,19 @@ class CardPatch(Patch):
         self.trouble = f"{type(e).__name__}: {e}"
         self._g = self._cur = None
 
-    def _run(self, R0, R1, A0, A1, thing_there, n, dt, drag):
+    def _run(self, R0, R1, A0, A1, n, dt, drag):
         if not self.trouble:
             try:
-                return self._run_card(R0, R1, A0, A1, thing_there, n, dt, drag)
+                return self._run_card(R0, R1, A0, A1, n, dt, drag)
             except Exception as e:              # noqa: BLE001 – whatever the driver says, the water goes on
                 self._off(e)
-        return super()._run(R0, R1, A0, A1, thing_there, n, dt, drag)
+        return super()._run(R0, R1, A0, A1, n, dt, drag)
 
-    def _run_card(self, R0, R1, A0, A1, thing_there, n, dt, drag):
+    def _run_card(self, R0, R1, A0, A1, n, dt, drag):
         g, sh = self._ready(), shaders()
         w, h = self.nx + 1, self.ny + 1
         tt = _tex(self._pad(R0, R1, A0, A1))
-        dr = _tex(self._pad(*(drag or (None, None, None)), thing_there.astype(F)))
+        dr = _tex(self._pad(*(drag or (None, None, None))))
         cur = _tex(self._pad(self.h, self.u, self.v))
         nxt = g["a"]
         for i in range(n):

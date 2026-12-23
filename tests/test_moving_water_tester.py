@@ -189,6 +189,21 @@ def test_an_open_boat_that_leans_stays_dry_while_its_rim_is_out_of_the_water(how
     assert lean > 0.1
 
 
+def test_an_open_boat_hit_by_a_wave_fills_once():
+    """Found by the tester, fixed by the author: it flipped between empty and full from one picture to the next."""
+    s = np.where(np.arange(160) < 40, 2.0, 1.0).astype(F) * np.ones((40, 1), F)
+    p = Patch(0, 0, 0.1, np.zeros((40, 160), F), s, manning=0.03, closed=True)
+    M = [(Thing(*tub(3, 1.4, -0.3, 0.3)), put(9, 2, 1.0))]
+    p.start(M)
+    p.awake, V = True, []
+    for _ in range(100):
+        p.frame(M, spray=False)
+        V.append(sum(float(d.T.sum()) * p.dx ** 2 for _, d in p.marks))
+    V = np.array(V)
+    assert V[0] == pytest.approx(1.26, rel=0.02) and V[-1] < 0.02               # full, and it stays full
+    assert np.abs(np.diff(V)).max() < 0.1 and np.diff(V).max() < 1e-6
+
+
 def test_an_open_pipe_that_leans_stays_open():
     """Water stands in it: it takes up its wall, not its inside."""
     p = stream(80, 60, 0.1, 1.5)
