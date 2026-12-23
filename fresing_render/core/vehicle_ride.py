@@ -269,9 +269,9 @@ def _expm(A: np.ndarray) -> np.ndarray:
     return out
 
 
-def run(body: Body, Q: np.ndarray, road: np.ndarray, dt: float, state=None) -> tuple:
+def run(body: Body, Q: np.ndarray, road: np.ndarray, dt: float, state=None, first=None) -> tuple:
     """The vehicle through the forces ``Q`` (T, n) with the ground ``road`` (T, wheels) under it, from ``state`` (default: at rest under
-    the first row). -> (states (T, 2n): q and its speeds, the state after the last row, tyre load (T, wheels), 1 = standing)."""
+    the forces ``first``, or the first row's). -> (states (T, 2n): q and its speeds, the state after the last row, tyre load (T, wheels), 1 = standing)."""
     n, T = body.n, len(Q)
     moves = np.gradient(road, dt, axis=0) if T > 1 else np.zeros_like(road)
     press = road * body.kt + moves * body.ct + body.still              # a tyre's load = press - state @ KT
@@ -279,7 +279,7 @@ def run(body: Body, Q: np.ndarray, road: np.ndarray, dt: float, state=None) -> t
     P, G = body.steps(dt)
     fine = body.steps(dt / 4)
     if state is None:
-        X = _at_rest(body, F[0], press[0], fine)
+        X = _at_rest(body, F[0] - Q[0] + (Q[0] if first is None else first), press[0], fine)
     else:
         X = np.array(state, float)
     # ---- the straight steps, a block at a time: X[k] = X0 @ P^k + the forces before k, each through the steps after it
@@ -506,7 +506,8 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
     first = None
     if state is not None and np.shape(state[1]) == (2 * body.n,) and _same_place(state[0], px[0], py[0], h[0], way.at):
         first = state[1]
-    q, X, load = run(body, Q, left, dt, first)
+    # (it stands or rolls along before the first picture: what it does from there on it does not lean for yet)
+    q, X, load = run(body, Q, left, dt, first, Q[0] - along[0] * body.pull[0])
     pick = np.arange(0, T, sub)
     q, load, end = q[pick], load[pick], 0
     states = q[-1:]
