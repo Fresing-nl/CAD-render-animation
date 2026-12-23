@@ -168,6 +168,7 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 - Not tested: a deck lying on the terrain, another step on a wheel's own travel joint during a drive.
 
 **Runs:** four full runs pushed. 1: cancelled by 2 a few minutes in (the tour's cameras did not show the vehicles stopping). 2: two red pieces of ~165: a list item used after its list changed in the new tour set (fixed), and the real-app test `startupdate`, stopped at its 10 minutes. 3: only `startupdate` red again: the outer limit was raised, the test's own 600 s was not (my miss) – it makes ~90 tour projects, 7.4 – 10.7 min on that evening's runners for every task; now 13 min inside, 14 outside. 4: with that and `main` merged, `startupdate` green; one piece red for a speed check of task 0860a (`test_workshop_gen::test_quick`: 0.083 s of the 0.2 s allowed, but the yardstick shrank the limit to 0.065 s on that runner; 3 of 3 green on the web machine), only that piece run again: green. **For the lead:** `startupdate` and `tourui` grow with every tour set and must be split.
+**Before queueing (24 Dec 00:55):** `main` (0867) changed `LONG_MIN` in `tools/ci_real_app.py` too: merge `main` once after the owner's OK, keep `"startupdate": 14` beside 0867's line (it dropped `tourui`), write the tour dump again, `[full run]`, then queue.
 
 **Model and effort:** Opus · High – right for the solver and the independent test.
 
