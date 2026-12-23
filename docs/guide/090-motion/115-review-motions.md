@@ -32,6 +32,14 @@ rides on it.
   at the whole film.
 - **A built film holds the model.** The card says so; press **Stop** at the top left and the motions can be moved again.
 - **−** on the card makes it one line, **×** closes it. The keys work while the mouse is over the 3D view.
+- **Save As under a new name** takes the marks along: the new project gets a review folder of its own, and from then on
+  each project keeps its own marks. When the folder cannot be copied (a read-only place, no room), **Review** says so
+  under its buttons until it is solved; **Copy them to this project** tries again.
+- **Notes that are not this project's** are never written into. Save a project where another one's review folder already
+  lies – of an earlier project with the same name, for example – and Review asks whose they are: **Yes, use them** or
+  **No, start new notes**. Nothing is deleted: a folder in the way gets "(old)" in its name.
+- **You renamed or moved the project outside the app?** Rename or move its "…_review" folder with it. Is it still beside
+  the project under its old name, press **Copy them to this project**.
 - **In the Client view** a visitor sees the list and the card and can run a test move. There is nothing to try, apply or mark.
 
 <a id="review-try"></a>
@@ -49,5 +57,32 @@ Something not right? Try it on the card, without changing the project yet.
 - Going to another motion or closing the card with a try open puts it back too, and says so.
 - While a try is open, the app's Save, Build & play and most other buttons wait and name the open try.
 - **Ctrl+Z** after Apply opens the try again; once more puts the old value back.
+- A tried value does not leave the project: what you save, or paste into another project, has the old value until you
+  press Apply. Another scene that shows the same parts waits for the try too, and says in which scene it is open.
 - One try at a time, on the motion whose card is open.
 
+<a id="review-proposed"></a>
+#### Proposed changes: accept or skip them
+
+A helper – an AI app you let work with the project, once that link is there – never changes anything by itself. What it
+wants to change waits for you under **Proposed**, below the list in **Review**, grouped by what was asked ("by Claude
+Desktop: …"). The test tour's stop *Proposed changes on cards* shows it with an example.
+
+<img src="img/review_proposed.png" alt="A proposed change on its card over the 3D view, with Accept, Skip and Accept all">
+
+1. Click a proposed change. Its parts light up and its **card** opens over the model.
+2. Read it: what would change, what stands **now**, and what the checks say. A new joint already says which parts it would
+   leave behind.
+3. Press **Accept** (or Enter). The app writes the value, reads it back and checks the motion. Or press **Skip**: the
+   project stays as it is.
+4. You saw the whole plan and it is right? **Accept all** takes the waiting cards of that request in their order. It stops
+   at a problem and opens that card.
+
+- **Ctrl+Z** takes one accepted card back, and the card waits again. A joint with its limits is one card and one step.
+- **Did you change the value yourself meanwhile?** The card says so and writes nothing. Press Accept again if you still
+  want its value.
+- While you try a value on a motion's card, Accept waits: Apply or Reset first.
+- What was accepted and skipped is kept beside the project, in its review folder. Save a new project once for that.
+- A card that cannot be done says why and changes nothing: a film you built stays built.
+- A helper's conversation is about one project. Open another project and the helper has to start a new one.
+- In the Client view nothing is proposed and nothing can be accepted.

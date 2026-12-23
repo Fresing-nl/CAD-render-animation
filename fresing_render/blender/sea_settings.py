@@ -81,6 +81,11 @@ def new_project(_filepath=None, *_args) -> int:
             continue
         with quiet():
             s.sea.type = NEW_TYPE
+            live, s.live_update = s.live_update, False      # (its update would work out the sky at every new project)
+            try:
+                s.sea_floor = True               # task 0805: a new project has the detailed ocean floor
+            finally:
+                s.live_update = live
         set_values(sc, T.type_values(NEW_TYPE))
         n += 1
     return n

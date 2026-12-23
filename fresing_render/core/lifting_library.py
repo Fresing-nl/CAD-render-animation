@@ -78,6 +78,7 @@ FIELDS = (
     "reeving",                   # task 0232: the hoist rope's falls over head and block sheaves, the winch drum (mm)
     "rigging",                   # task 0232: a sling set's, shackle's or spreader's own numbers (core/lifting_gear)
     "slings", "id", "version",   # task 0657a: a sling table (core/sling_standard)
+    "saved_by", "saved_on",      # task 0833c: who saved a sling table, and when
 )
 SAMPLE_STILL = ("These are still the sample's charts: the SAMPLE mark stays. Enter the chart of your real equipment "
                 "first.")
@@ -99,9 +100,35 @@ def _no_constants(name):
     raise ValueError(f"{name} is not a number")
 
 
+MAX_DIGITS = 40     # a whole number in an equipment file: longer is damage, and the sums with it would stop the app
+MAX_DEPTH = 64      # lists and objects inside each other (a real file has about 6)
+
+
+class _Damaged(ValueError):
+    """Valid JSON that no real equipment file holds (``str`` says what)."""
+
+
+def _json_int(text: str) -> int:
+    if len(text.lstrip("-")) > MAX_DIGITS:
+        raise _Damaged(f"it has a number of {len(text.lstrip('-'))} digits")
+    return int(text)
+
+
 def _load_json(path: str):
+    """The file's JSON; a ValueError for anything that cannot be read, numbers and nesting no real file has too."""
+    deep = "its lists are nested too deeply"
     with open(path, encoding="utf-8-sig") as fh:
-        return json.load(fh, parse_constant=_no_constants)
+        try:
+            data = json.load(fh, parse_constant=_no_constants, parse_int=_json_int)
+        except RecursionError:
+            raise _Damaged(deep) from None
+    level = [data]
+    for _ in range(MAX_DEPTH):
+        level = [v for x in level if isinstance(x, (dict, list))
+                 for v in (x.values() if isinstance(x, dict) else x)]
+        if not level:
+            return data
+    raise _Damaged(deep)
 
 
 def units_of(data: dict) -> tuple[str, str]:
@@ -493,13 +520,19 @@ def read_item(path: str, builtin: bool | None = None) -> Item:
         return item
     except ValueError as e:
         item = Item(data={}, folder=folder, path=js, builtin=builtin)
-        item.problems.append(f"The file cannot be read: it is not valid JSON ({e}).")
+        why = str(e) if isinstance(e, _Damaged) else f"it is not valid JSON ({e})"
+        item.problems.append(f"The file cannot be read: {why}.")
         return item
     except OSError as e:
         item = Item(data={}, folder=folder, path=js, builtin=builtin)
         item.problems.append(f"The file cannot be opened ({e.strerror or e}).")
         return item
-    item = from_data(data, builtin)
+    try:
+        item = from_data(data, builtin)
+    except Exception as e:  # noqa: BLE001 - task 0835a: one broken file never stops the others
+        item = Item(data={}, folder=folder, path=js, builtin=builtin)
+        item.problems.append(f"The file cannot be read ({type(e).__name__}: {e}).")
+        return item
     item.folder, item.path = folder, js
     stem = os.path.splitext(os.path.basename(js))[0]
     item.model = _find(folder, MODEL_EXTS, stem)

@@ -18,6 +18,7 @@ import time
 import bpy
 from bpy.app.handlers import persistent
 
+from .areas import set_regions
 from . import maker_plan
 
 MARK = "fr_maker"                # the window's screen carries it
@@ -184,6 +185,14 @@ def page_width() -> int:
     return int(round(PAGE_W * scale))
 
 
+def page_px(area) -> int:
+    """How wide the page should be in this window as it is now (task 0821, ``page_fit``): as it is while the view beside
+    it keeps its room (the user may have dragged it), else the page's own width or what the window leaves."""
+    now = next((r.width for r in area.regions if r.type == "TOOLS"), 0)
+    most = max(200, area.width - 320)
+    return now if 1 < now <= most else min(page_width(), most)
+
+
 def layout_step() -> bool:
     """One step of laying the window out; True when it is done."""
     from . import editors, ui_left
@@ -200,14 +209,14 @@ def layout_step() -> bool:
     ok = True
     tool_header = next((r for r in area.regions if r.type == "TOOL_HEADER"), None)
     if sp.show_region_header or (tool_header is not None and tool_header.height > 1):
-        sp.show_region_header = True            # the tool header can only be switched off while this is on
-        sp.show_region_tool_header = False
-        sp.show_region_header = False
+        set_regions(area, show_region_header=True)            # the tool header can only be switched off while this is on
+        set_regions(area, show_region_tool_header=False)
+        set_regions(area, show_region_header=False)
         ok = False
     for name, value in (("show_region_toolbar", True), ("show_region_ui", False), ("show_region_asset_shelf", False),
                         ("show_region_hud", False), ("lock_camera", False)):
         if getattr(sp, name, value) != value:
-            setattr(sp, name, value)
+            set_regions(area, **{name: value})
             ok = False
     _dress_view(sp)
     tools = next((r for r in area.regions if r.type == "TOOLS"), None)

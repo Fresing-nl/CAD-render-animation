@@ -7,9 +7,14 @@ Blender as a Python module the timer that took over from the modal operator – 
 ✕: render_complete with a "Cancelled" stats line) saves nothing, a finished one is saved and its speed kept.
 """
 
+import contextlib
+import errno
 import os
+import sys
 import subprocess
+import tempfile
 
+import numpy as np
 import pytest
 
 from fresing_render.core import render_time as rt
@@ -120,7 +125,7 @@ bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import ops_main, ops_render_view, render  # noqa: E402
+from fresing_render.blender import last_picture, ops_main, ops_render_view, quiet, render  # noqa: E402
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -248,3 +253,316 @@ def test_a_decal_picture_folder_says_pick_a_file_first(tmp_path):
     assert ops_decals.settings_problem(d).startswith("Pick a picture file first")
     d.picture = str(tmp_path / "gone.png")
     assert ops_decals.settings_problem(d).startswith("The picture file was not found")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0822: a finished picture is never lost without a word
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _finish(scene, **job):
+    """A render with everything a real one leaves: Blender's picture, the job, the end."""
+    bpy.context.view_layer.update()
+    final = _hand_over(scene)
+    ops_main._JOB.update(recipe=render.recipe(scene, scene.fresing), uid=scene.session_uid, **job)
+    bpy.ops.render.render(scene=scene.name)
+    ops_main._RENDER_STATE.clear()
+    ops_main._on_render_complete(scene)
+    return final
+
+
+def _pixels(path):
+    img = bpy.data.images.load(str(path), check_existing=False)
+    out = np.array(img.pixels[:])
+    bpy.data.images.remove(img)
+    return out
+
+
+@pytest.fixture()
+def refusing(tmp_path, monkeypatch):
+    """A folder that takes nothing (a file stands in its place: also for root), and a rescue folder."""
+    (tmp_path / "blocked").write_text("x")
+    monkeypatch.setattr(render, "rescue_dir", lambda: str(tmp_path / "Pictures" / "Fresing Render"))
+    return tmp_path / "blocked" / "sub"
+
+
+def test_a_folder_that_refuses_sends_it_to_pictures_and_says_so(crane, refusing, tmp_path):
+    crane.fresing.out_folder = str(refusing)
+    _finish(crane)
+    assert ops_main._poll_step() is None
+    path = last_picture.path(crane)
+    assert os.path.dirname(path) == str(tmp_path / "Pictures" / "Fresing Render") and os.path.isfile(path)
+    assert "did not take it" in last_picture.note(crane)
+    assert quiet.render_words(crane) == ("Saved: " + os.path.basename(path), "CHECKMARK", path)
+    assert not last_picture.can_save(crane)
+
+
+@pytest.mark.parametrize("file_type, background", [("PNG", "COLOR"), ("JPEG", "STUDIO"), ("PNG", "TRANSPARENT")])
+def test_save_picture_gives_the_normal_saves_picture(request, file_type, background):
+    """Each case in a process of its own: a text (the watermark) drawn again after ``read_factory_settings`` crashes
+    Blender now and then (task 0822: 1 in 3 runs; the app never resets Blender between two pictures)."""
+    if os.environ.get("FR_FRESH_PROCESS") != "1":
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        done = subprocess.run([sys.executable, "-m", "pytest", f"{os.path.abspath(__file__)}::{request.node.name}", "-q",
+                               "-x", "-p", "no:cacheprovider"], env=dict(os.environ, FR_FRESH_PROCESS="1"),
+                              capture_output=True, text=True, cwd=root, timeout=600)
+        assert done.returncode == 0 and "1 passed" in done.stdout, done.stdout[-4000:] + done.stderr[-1500:]
+        return
+    crane, refusing, tmp_path, monkeypatch = (request.getfixturevalue(n) for n in (
+        "crane", "refusing", "tmp_path", "monkeypatch"))
+    s = crane.fresing
+    kinds = {i.identifier for i in s.bl_rna.properties["background"].enum_items}
+    s.background = background if background in kinds else next(iter(kinds - {"COLOR", "TRANSPARENT"}))
+    s.background_color = (0.7, 0.1, 0.05)
+    s.out_file_type = file_type
+    s.wm_on = True                                           # the watermark comes along too
+    _finish(crane)
+    ops_main._poll_step()
+    normal = last_picture.path(crane)
+    assert normal
+    s.out_folder = str(refusing)
+    monkeypatch.setattr(render, "rescue_dir", lambda: str(refusing / "too"))
+    _finish(crane)
+    ops_main._poll_step()
+    text, icon, path = quiet.render_words(crane)
+    assert text.startswith("Not saved: ") and icon == "ERROR" and path == "" and last_picture.can_save(crane)
+    assert last_picture.note(crane).startswith("Not saved: ") and s.last_render == ""
+    s.out_file_type = "PNG" if file_type == "JPEG" else "JPEG"           # settings that moved on do not count
+    s.wm_on = False
+    s.background_color = (0.0, 1.0, 0.0)
+    assert bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=str(tmp_path / "by hand")) == {"FINISHED"}
+    by_hand = tmp_path / ("by hand.jpg" if file_type == "JPEG" else "by hand.png")
+    assert last_picture.path(crane) == str(by_hand) and not last_picture.can_save(crane)
+    a, b = _pixels(normal), _pixels(by_hand)
+    assert a.shape == b.shape and np.abs(a - b).max() < 0.02
+    assert not [f for f in os.listdir(tmp_path) if ".tmp" in f or ".fin" in f]
+
+
+def test_the_window_says_stopped_and_offers_what_there_is(crane, tmp_path):
+    _finish(crane)
+    ops_main._on_render_cancel(crane)
+    ops_main._poll_step()
+    assert quiet.render_words(crane)[0] == "Stopped – nothing saved" and last_picture.can_save(crane)
+
+
+def test_blenders_own_render_and_the_time_estimates_are_not_called_saved(crane):
+    _finish(crane)
+    ops_main._poll_step()
+    assert quiet.render_words(crane)[0].startswith("Saved: ")
+    bpy.ops.render.render(scene=crane.name)                              # Render > Blender > Render Image
+    assert quiet.render_words(crane)[0].startswith("Not saved") and last_picture.can_save(crane)
+    last_picture.tested(crane)                                           # what estimate.measure says after its renders
+    assert "test picture" in quiet.render_words(crane)[0] and not last_picture.can_save(crane)
+
+
+def test_the_words_do_not_hang_on_what_undo_takes_back(crane):
+    """Ctrl+Z after the render: last_render and the note go back to what the project had before it."""
+    _finish(crane)
+    ops_main._poll_step()
+    path = last_picture.path(crane)
+    crane.fresing.last_render = ""
+    crane["fr_render_note"] = "Rendering on CPU – working out the time left"
+    assert quiet.render_words(crane)[2] == path and last_picture.note(crane) == f"Saved {path}"
+    last_picture._on_load()                              # another session: a line from the middle of a render is stale
+    assert last_picture.note(crane) == ""
+
+
+def test_without_its_timer_the_next_mouse_move_saves(crane, monkeypatch):
+    final = _finish(crane, ui=True)
+    assert ops_main.running() and quiet.render_words(crane)[0] == "Saving the picture…"
+    assert not ops_main.look_after() and not os.path.exists(final)       # the timer gets its time first
+    ops_main._RENDER_STATE["t_end"] -= ops_main.LATE + 1
+    assert ops_main.look_after() and os.path.isfile(final) and not ops_main.running()
+    assert not ops_main.look_after()
+
+
+def test_the_window_starts_a_lost_timer_again(crane):
+    _finish(crane, ui=True)
+    ops_main.tend()
+    assert bpy.app.timers.is_registered(ops_main._poll)
+    bpy.app.timers.unregister(ops_main._poll)
+    ops_main._JOB.clear()
+    ops_main.tend()
+    assert not bpy.app.timers.is_registered(ops_main._poll)
+
+
+def test_a_render_whose_end_was_not_told_is_saved(crane):
+    """No render_complete seen, the job gone, Blender's last line says Finished: 0444 called that "Stopped"."""
+    final = _finish(crane)
+    ops_main._RENDER_STATE.clear()
+    ops_main._on_render_stats("Mem: 10M | Finished", None)
+    for _ in range(25):
+        if ops_main._poll_step() is None:
+            break
+    assert os.path.isfile(final) and last_picture.path(crane) == final
+
+
+def test_a_renamed_scene_is_still_saved(crane):
+    final = _finish(crane)
+    crane.name = "Another name"
+    ops_main._poll_step()
+    assert os.path.isfile(final)
+
+
+def test_show_in_folder_opens_the_right_folder_and_makes_none(crane, tmp_path, monkeypatch):
+    from fresing_render.blender import files
+    opened = []
+    monkeypatch.setattr(files, "show_in_folder", lambda p: opened.append(p) or "")
+    monkeypatch.setattr(files, "open_path", lambda p: opened.append(p) or "")
+    s = crane.fresing
+    assert bpy.ops.fresing.open_folder() == {"FINISHED"}
+    assert opened == [str(tmp_path)] and not os.path.exists(s.out_folder)     # nothing yet: where it will be
+    s.out_folder = ""
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "proj.blend"))
+    assert "for the customer" in last_picture.folders_line(crane) and "Renders" in last_picture.folders_line(crane)
+    s.quality = "final"
+    assert bpy.ops.fresing.open_folder() == {"FINISHED"}
+    assert sorted(p.name for p in tmp_path.iterdir() if p.is_dir() and p.name != "config") == []
+    s.quality = "draft"
+    final = _finish(crane)
+    ops_main._poll_step()
+    assert bpy.ops.fresing.open_folder() == {"FINISHED"} and opened[-1] == final
+
+
+def test_a_time_test_looks_like_one():
+    src = open(os.path.join(HERE, "..", "fresing_render", "blender", "ui_motion.py"), encoding="utf-8").read()
+    assert 'f"Time test · {text}"' in src and "press Render animation for the video" in src
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0835b: "saved" = it can be opened; no silent overwrite
+# ---------------------------------------------------------------------------------------------------------------------
+
+@contextlib.contextmanager
+def _files_end_at(size, *folders):
+    """Every file this program writes is cut off at ``size`` bytes without Blender saying a word – what a full disk does
+    (review 0829c) –, and the ``folders`` have no room left."""
+    resource = pytest.importorskip("resource")
+    old, free = resource.getrlimit(resource.RLIMIT_FSIZE), render.picture_file.free_space
+    full = [str(f) for f in folders]
+    render.picture_file.free_space = lambda p: 0 if any(str(p).startswith(f) for f in full) else free(p)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (size, old[1]))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, old)
+        render.picture_file.free_space = free
+
+
+def _noise(scene):
+    """A picture that does not pack small, in Blender's memory; the recipe to save it with."""
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 1
+    scene.cycles.use_denoising = False
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 160, 120, 100
+    if scene.camera is None:
+        scene.camera = bpy.data.objects.new("C", bpy.data.cameras.new("C"))
+        scene.collection.objects.link(scene.camera)
+    world = scene.world = bpy.data.worlds.new("Noise")
+    tree = world.node_tree
+    noise, at = tree.nodes.new("ShaderNodeTexWhiteNoise"), tree.nodes.new("ShaderNodeTexCoord")
+    tree.links.new(at.outputs["Generated"], noise.inputs["Vector"])
+    back = next(n for n in tree.nodes if n.type == "BACKGROUND")
+    tree.links.new(noise.outputs["Color"], back.inputs[0])
+    bpy.ops.render.render(scene=scene.name)
+    last_picture.COUNT[last_picture.uid(scene)] = 1
+
+
+def _rcp(scene, file_type="PNG", background="KEEP"):
+    scene.fresing.out_file_type = file_type
+    return dict(render.recipe(scene, scene.fresing), background=background, fin=None)
+
+
+@pytest.fixture()
+def noisy():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    _noise(bpy.context.scene)
+    return bpy.context.scene
+
+
+@pytest.mark.parametrize("file_type, background", [("PNG", "KEEP"), ("PNG", "COLOR"), ("JPEG", "KEEP"), ("JPEG", "COLOR")])
+def test_a_cut_off_file_is_never_called_saved(noisy, tmp_path, monkeypatch, file_type, background):
+    rcp = _rcp(noisy, file_type, background)
+    final = str(tmp_path / "out" / ("Front" + render.ending(rcp)))
+    monkeypatch.setattr(render, "rescue_dir", lambda: str(tmp_path / "Pictures"))
+    path, why = render.save_picture(noisy, rcp, final)
+    assert (path, why) == (final, "") and render.picture_file.check(path) == (160, 120)
+    old = open(final, "rb").read()
+    with _files_end_at(4096, tmp_path, tempfile.gettempdir()):
+        with pytest.raises(OSError) as exc:
+            render.write_picture(noisy, rcp, final, replace=True)
+        with pytest.raises(OSError):
+            render.save_picture(noisy, rcp, final)
+    assert last_picture.reason(exc.value) == "the disk is full"
+    assert open(final, "rb").read() == old and os.listdir(tmp_path / "out") == [os.path.basename(final)]
+    assert not os.path.isdir(tmp_path / "Pictures") or not os.listdir(tmp_path / "Pictures")
+    assert render.write_picture(noisy, rcp, final) != final          # and it is still in memory, whole
+
+
+def test_no_room_in_the_temporary_folder_is_no_reason_to_fail(noisy, tmp_path, monkeypatch):
+    def no_room(prefix="", dir=None):  # noqa: A002
+        if dir == tempfile.gettempdir():
+            raise OSError(errno.ENOSPC, "No space left on device")
+        os.mkdir(os.path.join(dir, "work"))
+        return os.path.join(dir, "work")
+    monkeypatch.setattr(render.tempfile, "mkdtemp", no_room)
+    final = str(tmp_path / "Front.png")
+    assert render.write_picture(noisy, _rcp(noisy), final) == final and os.listdir(tmp_path) == ["Front.png"]
+
+
+def test_without_any_temporary_folder_it_is_made_beside_the_target(noisy, tmp_path, monkeypatch):
+    def none():
+        raise FileNotFoundError(errno.ENOENT, "No usable temporary directory found")
+    monkeypatch.setattr(render.tempfile, "gettempdir", none)
+    final = str(tmp_path / "Front.png")
+    assert render.write_picture(noisy, _rcp(noisy), final) == final and os.listdir(tmp_path) == ["Front.png"]
+
+
+def test_a_full_folder_sends_it_to_pictures_with_plain_words(noisy, tmp_path, monkeypatch):
+    monkeypatch.setattr(render, "rescue_dir", lambda: str(tmp_path / "Pictures"))
+    real = render.picture_file.put
+
+    def put(made, final, replace=False):
+        if "full" in os.path.basename(os.path.dirname(final)):
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real(made, final, replace)
+    monkeypatch.setattr(render.picture_file, "put", put)
+    path, why = render.save_picture(noisy, _rcp(noisy), str(tmp_path / "full" / "Front.png"))
+    assert path == str(tmp_path / "Pictures" / "Front.png") and why == "the disk is full"
+
+
+def test_a_background_render_cut_off_is_not_saved_either(noisy, tmp_path):
+    s = noisy.fresing
+    s.use_gpu, s.background, s.out_file_type = False, "TRANSPARENT", "PNG"
+    s.out_format, s.out_custom_w, s.out_custom_h = "custom", 160, 120
+    final = tmp_path / "Front.png"
+    render.render_still(noisy, s, "draft", str(final), watermark=False)
+    old = final.read_bytes()
+    with _files_end_at(1024, tmp_path):
+        with pytest.raises(OSError) as exc:
+            render.render_still(noisy, s, "draft", str(final), watermark=False)
+    assert last_picture.reason(exc.value) == "the disk is full"
+    assert final.read_bytes() == old and os.listdir(tmp_path) == ["Front.png"]
+
+
+@pytest.mark.parametrize("typed", ["Front", "Front.png", "Front.jpg"])
+def test_save_picture_asks_before_it_replaces(noisy, tmp_path, typed):
+    old = tmp_path / "Front.png"
+    old.write_bytes(b"the customer's approved picture")
+    last_picture.ended(noisy, "unsaved", "Not saved: test", recipe=_rcp(noisy), final=str(tmp_path / "x.png"))
+    save = bpy.ops.fresing.save_picture
+    assert save("EXEC_DEFAULT", filepath=str(tmp_path / typed)) == {"CANCELLED"}       # (no window: nobody to ask)
+    assert old.read_bytes() == b"the customer's approved picture" and last_picture.can_save(noisy)
+    assert save("EXEC_DEFAULT", filepath=str(tmp_path / typed), over="KEEP") == {"FINISHED"}
+    assert last_picture.path(noisy) == str(tmp_path / "Front_002.png") and old.stat().st_size == 31
+    last_picture.ended(noisy, "unsaved", "Not saved: test", recipe=_rcp(noisy), final=str(tmp_path / "x.png"))
+    assert save("EXEC_DEFAULT", filepath=str(tmp_path / typed), over="REPLACE") == {"FINISHED"}
+    assert last_picture.path(noisy) == str(old) and render.picture_file.check(str(old)) == (160, 120)
+
+
+def test_the_file_window_shows_the_whole_name(noisy, tmp_path):
+    op = last_picture.FRESING_OT_save_picture
+    for typed, want in (("Front", "Front.png"), ("Front.jpg", "Front.png"), ("Front.v2", "Front.v2.png"),
+                        ("Front.PNG", "Front.png")):
+        assert op._named(str(tmp_path / typed), _rcp(noisy)) == str(tmp_path / want)
+    assert op._named(str(tmp_path) + os.sep, _rcp(noisy)) == ""

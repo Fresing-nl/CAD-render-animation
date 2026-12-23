@@ -293,11 +293,16 @@ joints, couplings, cylinders, mechanisms, its cable rollers –, then put that s
    and click **Use this set-up on…** in 2 Structure > Place.
 2. A window lists every sub-assembly in the project that is **the same**: the same parts, as many of each, in the same
    places inside it – wherever it stands and however it is turned. All are ticked; untick the ones that must stay as
-   they are. The window also names one of the same name that **is not the same** and the part that differs ("WINCH 5
-   – 'WINCH MOTOR' has another shape or size there"), and one that **already has a set-up** (left alone).
+   they are. The window also names one that **is not the same** and the part that differs ("WINCH 5 – 'WINCH MOTOR' has
+   another shape or size there"). A **mirrored** one is not the same either: a right-hand door next to a left-hand one
+   is named ("'LEAF LH' is mirrored there") – set that one up by hand. One that **already has a set-up** – a joint, a
+   cylinder, a mechanism, a hose, a cable, a drum, a way cover or a track on its parts – is named and left alone, so
+   pressing it twice puts nothing on twice.
 3. Click **Make**. Each one gets the source's **joints** (with their limits and couplings), **cylinders**,
    **mechanisms**, **way covers**, **hoses and drag chains** and the **cables read from CAD with their drums** – each
-   where it sits on its own parts. One **Ctrl+Z** takes it all away again.
+   where it sits on its own parts. One **Ctrl+Z** takes it all away again. With **many** copies (25 or more) the bottom
+   line of the window counts them ("120 of 499 – Esc stops"). **Esc** stops: the ones done keep their whole set-up, the
+   others are as they were, and one Ctrl+Z takes it away from those too.
 
 **Names:** a name with the source's name in it gets the other's ("WINCH 1 drum" → "WINCH 2 drum"), any other gets the
 other's in brackets: "Drum (WINCH 2)". When the copies all have the **same name** (a supplier's file calls each one
@@ -307,16 +312,67 @@ direction they spread most ("no. 1" nearest), copies on both sides of that line 
 outwards), and several rows on one side are **row 1** (nearest the line), **row 2** … – only the words that are needed.
 The window names the one you set up too ("… (this one)").
 
-**What reaches outside it:** a roller that turns with a cable (it follows the cable's joint) keeps following **the
-same** cable – a roller that stands turned round turns the right way all the same (its ratio changes sign). A roller
-that turns with a **turning** joint (a support roller under a carousel) gets the ratio **its own place** needs: one
-further out turns faster, as the carousel's surface moves faster there (the source's ratio stays where the radius is the
-same). When that cannot be worked out – the source's ratio is not that of a roller on the carousel, or the copy stands
-another way to it – the copy keeps the source's ratio and the message names it: **check its ratio**. A joint
+**What reaches outside it:** a joint that follows something outside – a roller that turns with a cable, a jaw that slides
+with the chuck's scroll – keeps following **the same** thing, and goes the way it must **where it stands**: all four jaws
+of a chuck go in together, a roller over the cable (the same one upside down) runs with it, one that stands turned round
+gets its ratio with the other sign. Then its **lowest and highest limit swap** too, so it stops at the same place of the
+cable. A roller that stands askew to the cable turns that much slower. When the place alone does not say which way – a
+clamp at a quarter turn from the one you set up, worked by the same cylinder; a support roller lifted above the
+turntable; a friction wheel nearer the middle, perhaps inside a ring –, the window **asks**: choose **Same way** or **Other way** behind its name. Leave it open and it goes as on
+the one you set up, and the message names it so you can check it: move what it follows and look.
+
+A roller that turns with a **turning** joint (a support roller under a carousel) gets the ratio **its own place** needs:
+one further out turns faster, as the carousel's surface moves faster there (the source's ratio stays where the radius is
+the same). When that cannot be worked out – the source's ratio is not that of a roller on the carousel, or the copy
+stands another way to it – the copy keeps the source's ratio and the message names it: **check its ratio**. A joint
 that sits on the deck sits on the deck. A joint, cylinder or hose that also moves or ends on parts outside it is not
 put on (the window says which). Labels, logos and welds stay on the one you set up.
 
 **Model updates** keep it: the joints sit on the other winches' own parts, as if you had made them by hand.
+
+<a id="pattern"></a>
+### Pattern… – copies in a row, a grid, a circle or along a line
+
+Three CNC mills side by side, ten cranes along a quay, pallets in a grid – and you can still change the number and the
+distance next week.
+
+<img class="wide" src="img/window_pattern.jpg" alt="Pattern of the test crane: the window and the outlines in the view, one copy left out">
+
+1. Select a machine, a sub-assembly or a part and choose **Pattern…** – in the right-click menu, in 2 Structure > Place
+   or in 2 Structure > **Patterns**. A small window opens and the view shows an **outline** for every copy.
+2. Choose what the copies are:
+   - **Light copies** show the original: its looks, the pose it is in, what is hidden. Move the original's joints – by
+     hand or in an animation – and all light copies move too. Each is **one object**, so a hundred cost almost nothing.
+     They cannot be posed or painted on their own.
+   - **Working copies** have their own parts, joints and looks, as [Copy and Paste](#copy-paste) makes them.
+
+   The window says how many objects each kind adds. When working copies would add more than about 5,000 objects it
+   starts on light copies.
+3. Choose **Row**, **Grid**, **Circle** or **Line** and type the numbers – or **drag the arrows** in the view: the one
+   at the first copy is the distance, the one with a box at the end the number. The distance is **Between middles**, the
+   **Free space** between the machines, or the **Total length** of the row. On a circle, **Turn with the circle** turns each copy
+   along.
+4. **Line:** **Draw** (click the points on the floor, Enter when done), **Pick an edge** (click a straight edge of a
+   part, for example a quay's), or **Road or curve** – one that is in the project. **Beside the line** moves the copies
+   to the left of it (minus: to the right).
+5. One must stay empty? **Leave out by clicking**, click its outline (it turns red), Enter. Click it again to have it
+   back.
+6. Press **Make**. One **Ctrl+Z** takes the whole pattern away.
+
+**Change it later:** 2 Structure > **Patterns** lists every pattern. **Change…** opens the same window with its numbers.
+Working copies stay the same copies: a pose, paint or place you gave one is kept. When fewer copies would take one with
+your own work away, the window says so and you tick **Remove copies with my work too** – nothing goes unasked.
+
+**One copy on its own:** click it, then (right-click or in Patterns) **Make this one a working copy**, **Take it out of
+the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put back** brings the left-out ones back.
+
+**Good to know:**
+
+- Move the original and the light copies move along; a model update of the original shows in them at once. Remove the
+  original and its light copies go too (the window says so); working copies stay.
+- Light copies are in every picture, video and render-queue job. They are **not** in the clash check, the web 3D model and
+  mesh exports, and they are not copied to another project. Those places say so: use working copies there.
+- **Each on the ground** puts every copy on the floor height; it does not follow hills yet.
 
 <a id="paste-across"></a>
 ### Paste in another project

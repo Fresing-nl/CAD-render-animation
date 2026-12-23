@@ -1302,6 +1302,8 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             if body:
                 col = split_props(body)
                 col.prop(s, "floor_offset", text="Floor lower by")
+                if bg == "QUAY" and s.env_look == "REAL":  # task 0815
+                    col.prop(s, "env_things", text="Things around")
                 if bg in env.BUILT or ground:
                     col.prop(s, "env_show_in_view", text="Show in the view")
                 body.operator("fresing.env_place", icon="IMPORT")
@@ -1341,6 +1343,9 @@ VIEW_ICONS = {"ISOMETRIC": "VIEW_ORTHO", "FRONT": "AXIS_FRONT", "SIDE": "AXIS_SI
               "LOW": "CON_CAMERASOLVER", "HIGH": "VIEW_CAMERA"}
 
 
+CAMERA_ROWS = 5          # task 0851a: the camera list's height; more cameras scroll
+
+
 class FRESING_UL_cameras(bpy.types.UIList):
     """Task 0767: the cameras of 5 Scene & Render > Camera – click one to look through it, double-click its name to
     rename it, X removes it."""
@@ -1376,10 +1381,14 @@ class FRESING_PT_camera(_Panel, bpy.types.Panel):
         cams = cameras.fr_cameras(scene)
         coll = bpy.data.collections.get(cameras.COLLECTION)
         if cams and coll is not None:                # task 0767: a list – click uses it, double-click renames it
+            # task 0851a: one height, so a new camera never moves the buttons away from the mouse
             layout.template_list("FRESING_UL_cameras", "", coll, "objects", s, "cameras_index",
-                                 rows=min(max(len(cams), 2), 8))
+                                 rows=CAMERA_ROWS, maxrows=CAMERA_ROWS)
         else:
-            hint(layout, context, "No camera yet: add one below")
+            box = layout.box().column(align=True)
+            hint(box, context, "No camera yet: add one below")
+            for _row in range(CAMERA_ROWS - 1):
+                box.label(text="")
         from . import shot_proposals                 # task 0784: three cameras by the app's shot rules
         shot_proposals.draw(layout, context)
 
@@ -1525,17 +1534,25 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
 
         gap(layout)                         # task 0278: Live preview is on the left panel only (top left)
         primary(layout, "fresing.render", "Render image", "RENDER_STILL")
-        if context.scene.get("fr_render_note"):          # task 0334: the render's message beside its button
-            hint(layout, context, context.scene["fr_render_note"])
+        from . import last_picture
+        note = last_picture.note(context.scene)          # task 0334: the render's message beside its button
+        if note:
+            if note.startswith("Not saved"):             # task 0822: a problem, and what helps
+                wrap(layout, context, note, icon="ERROR", alert=True)
+            else:
+                hint(layout, context, note)
+        if last_picture.can_save(context.scene):
+            layout.operator("fresing.save_picture", text="Save picture…", icon="FILE_TICK")
         from . import render_pace                         # task 0567: waiting for the graphics card to cool
         if render_pace.waiting_for_cool():
             layout.operator("fresing.render_wait_cancel", icon="CANCEL")
-        if s.last_render and os.path.exists(s.last_render):
+        last = last_picture.path(context.scene)
+        if last:
             box = layout.box()
-            box.label(text=os.path.basename(s.last_render), icon="CHECKMARK")
+            box.label(text=os.path.basename(last), icon="CHECKMARK")
             row = box.row(align=True)
-            row.operator("fresing.open_file", text="Open", icon="IMAGE").path = s.last_render
-            row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = s.last_render
+            row.operator("fresing.open_file", text="Open", icon="IMAGE").path = last
+            row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = last
 
         gap(layout)
         body = fold(layout, "fr_output_more", "Files & graphics card")
@@ -1547,7 +1564,8 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
             col = split_props(body)
             col.prop(s, "out_folder", text="Own folder")
             col.prop(s, "use_gpu", text="Graphics card")
-            hint(body, context, "Save to: the export places of Fresing Settings > Exports. An own folder wins over it.")
+            hint(body, context, "Save to: the export places of Fresing Settings > Exports. An own folder wins over it. "
+                                + last_picture.folders_line(context.scene))
             body.operator("fresing.open_folder", text="Show in folder", icon="FILE_FOLDER")
 
 

@@ -37,6 +37,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from .areas import set_regions
 from ..core import axis_radii
 from ..core import gear_points as GP
 from ..core import lifting_set as LS
@@ -87,6 +88,8 @@ def the_load(scene=None):
 def set_load(ld) -> None:
     W["load"] = load_key(ld)
     W["label_key"] = None
+    if has_set(ld):                                 # task 0833a: never the last load's numbers beside this one
+        GN.solve(graph(ld), ld)
 
 
 def graph(ld) -> LS.Graph:
@@ -581,15 +584,9 @@ def _label(d) -> str | None:
 def _load_input(load):
     if type(load).__name__ != "FRLiftLoad":
         return None
-    try:
-        kg, _src = lifting.load_mass(load.id_data, load)
-    except Exception:  # noqa: BLE001
-        kg = 0.0
-    angles = 30.0
-    put = _put(load)
-    if put and isinstance(put.get("angles"), dict):
-        angles = {k: float(v) for k, v in put["angles"].items()}
-    return (kg if kg > 0 else None), angles
+    from . import gear_rating as RT
+    got = RT.of(load, wait=True)                     # task 0833a: the mass with its contingency, the hang's own angles
+    return got.kg, got.angles
 
 
 def _on_change(load, g, what):
@@ -640,16 +637,30 @@ def _drop_put(ld) -> None:
         RG._delete_drawn(ld)
 
 
+OLD_PUT = ("Not checked: the load or the set has changed since Put on the load – press Put on the load again", "warn")
+
+
+def put_current(ld) -> bool:
+    """Was the set put on the load as both are now (task 0833a: mass, contingency, rule, set, points, pose)?"""
+    from . import gear_rating as RT
+    try:
+        return RT.same_stamp(_put(ld).get("made"), RT.stamp(RT.key(ld)))
+    except Exception:  # noqa: BLE001 – a load on its way out
+        return False
+
+
 def put_words(ld) -> list:
-    """[(words, 'warn' | 'bad' | 'ok')] of the last Put on the load."""
+    """[(words, 'warn' | 'bad' | 'ok')] of the last Put on the load – never those of another mass, set or pose."""
     p = _put(ld)
+    if p and not put_current(ld):
+        return [OLD_PUT]
     return [(w, s) for w, s in p.get("words", [])]
 
 
 def put_on(context, ld) -> object:
     """Put the set on the load: G1's ``place`` / ``place_spreader`` with the picked points, the load's mass and CoG; the
     gear drawn on the load at rest (shackles at ``Placed.snaps[…].frame``). Raises ValueError (plain words)."""
-    from ..core import lifting_snap as SN
+    from . import gear_rating as RT
     from . import lifting_rig as RG
     t0 = time.perf_counter()
     if ld.rig_state != "NONE":
@@ -673,29 +684,21 @@ def put_on(context, ld) -> object:
     if kg <= 0:
         raise ValueError(f"The load has no mass yet: enter it in {places.where('lifting_load')}.")
     lifting._update()
-    cog = np.asarray(lifting.cog_world(ld), float)
-    pts = [lift_point(ld.points[have[nid]], str(k)) for k, nid in enumerate(ids, 1)]
-    by_end = {nid: pt for nid, pt in zip(ids, pts)}
+    if lifting.cog_world(ld) is None:
+        raise ValueError(f"The load has no CoG: work it out again in {places.where('lifting_load')}.")
+    kg = RT.design_kg(ld)                               # task 0833a: with its contingency, as Hang on the hook
     spread = any(n.get("kind") == "spreader" for n in LS.flatten(g).nodes)
-    try:
-        if spread:
-            placed = SN.place_spreader(g, list(pts), kg, cog, lookup=look)
-        else:
-            named = SN.name_points(list(pts), cog)            # (names them A, B … by angle: the swap below)
-            placed = SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named), lookup=look,
-                              multi=RG.multi_of(ld))            # task 0689: as the plan's C3 row
-    except ValueError:
-        raise
-    except Exception as exc:  # noqa: BLE001 – G1 cannot solve this kind of set yet: said, never a traceback
-        raise ValueError("This set cannot be put on the load yet: a spreader with legs beside it is not solved by "
-                         f"this version ({type(exc).__name__}).") from None
+    placed = RT.place(ld, g, kg)
     _drop_put(ld)
     _draw(context.scene, ld, g, placed, spread)
-    if not spread:
-        for nid, L in zip([e for e in placed.ends], placed.lengths):
-            p = point_of(ld, nid)
-            if p is not None:
-                p.length = float(L)
+    for nid, L in zip([e for e in placed.ends], placed.lengths):
+        p = point_of(ld, nid)
+        if p is not None:
+            p.length = float(L)
+    k = RT.key(ld)
+    RT._keep(k, RT.from_placed(ld, g, placed, kg))      # task 0833a: the window and the list rate it from the same hang
+    inp = RT.of(ld)
+    placed.rating = inp.rate()
     words = []
     for w in placed.words:
         words.append((w, "bad" if any(x in w.lower() for x in ("over", "red", "too ", "does not", "cannot", "refus"))
@@ -707,14 +710,9 @@ def put_on(context, ld) -> object:
                       f"({places.where('lifting_rigging')}: 3 / 4 legs)", "ok"))
     angles = {leg: float(lg.angle) for leg, lg in leg_pairs(placed)}
     rating = float(placed.rating.rating or 0.0)
-    if not rating and getattr(placed.rating, "words", ""):
-        words.insert(0, (str(placed.rating.words), "bad"))
+    words[:0] = rating_words(inp, placed.rating, placed.hang.problems)
     put = {"words": words, "tilt": float(placed.tilt), "rating": rating, "angles": angles,
-           "slack": list(placed.slack()), "load": float(kg)}
-    if rating and kg / rating >= 1.0:
-        words.insert(0, (f"The set carries {UT.t(rating / 1000, 2)} – less than the load's {UT.t(kg / 1000, 2)}", "bad"))
-    elif rating and kg / rating >= 0.8:
-        words.insert(0, (f"The set is used {kg / rating * 100:.0f} % (amber from 80 %)", "warn"))
+           "slack": list(placed.slack()), "load": float(kg), "made": RT.stamp(k)}
     ld[PUT] = json.dumps(put)
     lifting._READ.clear()
     GN.solve(graph(ld), ld)
@@ -722,9 +720,32 @@ def put_on(context, ld) -> object:
     return placed
 
 
+def rating_words(inp, r, said=()) -> list:
+    """[(words, state)] Put on the load says of the set's rating (task 0833a: ``gear_rating``'s, the window's and the
+    list's number): over the load, amber from 80 %, not rated, and what is not checked. ``said``: red lines the caller
+    says itself."""
+    kg, rating = inp.kg or 0.0, float(r.rating or 0.0)
+    out = []
+    use = max([kg / rating] + [x.use for x in r.rows if x.use is not None]) if rating else None
+    load = UT.t(kg / 1000, 2) + (f" ({UT.t(inp.mass / 1000)} × {inp.contingency:g})" if inp.contingency > 1.0 + 1e-6
+                                 else "")
+    if use is None:
+        out.append((str(r.words), "bad"))
+    elif use >= 1.0 - 1e-9:
+        out.append((f"The set carries {UT.t(rating / 1000, 2)} – less than the load's {load}", "bad"))
+    elif use >= 0.8 - 1e-9:
+        out.append((f"The set is used {use * 100:.0f} % (amber from 80 %)", "warn"))
+    from . import gear_rating as RT
+    out += RT.beside(inp, r)
+    out += [(w, "bad") for w in inp.reds if w not in said]
+    if r.not_checked:
+        out.append((LS.not_checked_words(r.not_checked), "warn"))
+    return out
+
+
 class WrapPut:
     """What Put on the load did for slings round a part: ``lifting_wrap.put_on``'s result, objects, words, blocked
-    and ms, plus ``tilt`` (°) and ``rating.rating`` (kg: the weakest sling as rated in its hitch) – the two numbers the
+    and ms, plus ``tilt`` (°) and ``rating.rating`` (kg: the set's, as the window and the list say it) – the two numbers the
     Put on button says, as it says them for lift points."""
 
     def __init__(self, got: dict, tilt: float, rating: float):
@@ -758,8 +779,14 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     words = [(w, s) for w, s in got["words"]]
     if got["blocked"]:
         words.insert(0, ("Not put on: a red check below – change the set or the spot and press again", "bad"))
-    rating = min((float(p.rating.wll) for p in res.paths if p.rating and p.rating.wll), default=0.0)
-    kg, _src = lifting.load_mass(context.scene, ld)
+    from . import gear_rating as RT                 # task 0833a: the same hang rates the window and the list
+    kg = RT.design_kg(ld)
+    k = RT.key(ld)
+    RT._keep(k, RT.from_wrapped(ld, g, res, kg))
+    inp = RT.of(ld, g)
+    rated = inp.rate()
+    rating = float(rated.rating or 0.0)
+    words += [w for w in rating_words(inp, rated, [w for w, _s in words]) if w not in words]
     sp_words = spreader_words(g, getattr(res, "plan", None), kg)
     if sp_words:
         words.insert(0, sp_words)
@@ -768,6 +795,7 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     except (AttributeError, IndexError, TypeError, ValueError):
         tilt = 0.0
     ld[PUT] = json.dumps({"words": words, "tilt": tilt, "rating": rating, "load": float(kg), "wraps": True,
+                          "angles": inp.angles, "factors": inp.hitch or {}, "made": RT.stamp(k),
                           "objects": len(got["objects"]), "ms": float(got["ms"])})
     lifting._READ.clear()
     GN.rated(ld, res)                               # task 0690: each end's dot shows its sling's worst check (solves too)
@@ -856,10 +884,9 @@ def set_up_example(scene, part, name: str = "IBC", mass_t: float = 1.1):
 
 def state_of(ld) -> str:
     """'ok' / 'warn' / 'bad' of the last Put on the load ('' when not put on)."""
-    p = _put(ld)
-    if not p:
+    if not _put(ld):
         return ""
-    st = [s for _w, s in p.get("words", [])]
+    st = [s for _w, s in put_words(ld)]
     return "bad" if "bad" in st else "warn" if "warn" in st else "ok"
 
 
@@ -1096,7 +1123,7 @@ def _watch_close():
         W["side"] = []
         W["watching"] = False
         return None
-    W["side_tries"] += 1
+    W["side_tries"] = W.get("side_tries", 0) + 1        # (closed before this timer's first look: task 0821)
     from . import ui_left
     views = _main_views(bpy.context.window_manager.windows[0])
     for a, kept in zip(views, side):
@@ -1134,8 +1161,8 @@ def _layout_timer():
 
 
 def _split(win, area, direction, factor):
-    with bpy.context.temp_override(window=win, screen=win.screen, area=area):
-        bpy.ops.screen.area_split(direction=direction, factor=max(0.05, min(0.95, factor)))
+    from . import areas
+    areas.split(win, area, direction, max(0.05, min(0.95, factor)))
 
 
 def layout_step() -> bool:
@@ -1182,10 +1209,10 @@ def layout_step() -> bool:
     for a in (strip, words):
         sp = a.spaces.active
         if not sp.show_region_toolbar:
-            sp.show_region_toolbar = True
+            set_regions(a, show_region_toolbar=True)
             ok = False
         if sp.show_region_ui:
-            sp.show_region_ui = False
+            set_regions(a, show_region_ui=False)
         tools = next((r for r in a.regions if r.type == "TOOLS"), None)
         if tools is None or tools.width <= 1:
             ok = False
@@ -1202,7 +1229,7 @@ def _dress_view(view) -> None:
     for name, value in (("show_region_toolbar", False), ("show_region_ui", False), ("show_region_header", False),
                         ("show_gizmo", False)):
         if getattr(sp, name, value) != value:
-            setattr(sp, name, value)
+            set_regions(view, **{name: value})
     ov = sp.overlay
     if not ov.show_overlays:
         ov.show_overlays = True                   # (an add-on's drawing shows only with the overlays on)

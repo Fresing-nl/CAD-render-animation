@@ -525,6 +525,7 @@
 "machines.mechanism",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
 "motion.review",
 "motion.review_try",
 "panel.client_view",
@@ -632,6 +633,7 @@
 "looks.xray",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
 "motion.review",
 "motion.review_try",
 "panel.client_view",
@@ -856,6 +858,7 @@
 "make.instructions",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
 "motion.review",
 "motion.review_try",
 "panel.client_view",
@@ -890,6 +893,7 @@
 "structure.ground_drag",
 "structure.move",
 "structure.paste_across",
+"structure.pattern",
 "structure.place",
 "structure.remove",
 "structure.split_bodies",
@@ -2600,7 +2604,7 @@
 ],
 "lesson": "",
 "since": "0.2.601",
-"changed": "0.2.608",
+"changed": "0.2.642",
 "workspaces": [
 "cnc",
 "offshore",
@@ -2611,6 +2615,36 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Same set-up"
+},
+{
+"id": "structure.pattern",
+"title": "Pattern… – copies of a machine, sub-assembly or part in a row, a grid, a circle or along a line (right-click > Pattern…, 2 Structure > Patterns): light copies that follow the original or working copies with their own joints",
+"family": "import",
+"panel": "FRESING_PT_patterns",
+"fold": "",
+"button": "fresing.pattern",
+"text": "",
+"prop": "",
+"guide": "pattern",
+"tour": [
+"pattern"
+],
+"pccheck": [
+"place.pattern"
+],
+"lesson": "",
+"since": "0.2.639",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pattern"
 },
 {
 "id": "structure.split_bodies",
@@ -2630,7 +2664,7 @@
 ],
 "lesson": "",
 "since": "0.2.594",
-"changed": "",
+"changed": "0.2.644",
 "workspaces": [
 "cnc",
 "offshore",
@@ -2986,7 +3020,7 @@
 ],
 "lesson": "",
 "since": "0.2.614",
-"changed": "",
+"changed": "0.2.643",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4260,6 +4294,35 @@
 "short": "Tensioner grip"
 },
 {
+"id": "paths.second_end",
+"title": "The cable's second end: off the carousel, held on the quadrant, let go",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "",
+"button": "fresing.cable_end_off",
+"text": "",
+"prop": "",
+"guide": "second-end",
+"tour": [
+"second_end"
+],
+"pccheck": [
+"cables.second_end",
+"app.lesson_second_end"
+],
+"lesson": "second_end:2",
+"since": "0.2.646",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"swap the cable for a second one where its end leaves the carousel, bring that end through the line onto the quadrant and keep the cable's length and pull right on the way down"
+],
+"headline": false,
+"short": "Second end"
+},
+{
 "id": "paths.along",
 "title": "The bend and the pull along the whole cable: every station, the tightest first",
 "family": "offshore",
@@ -4479,7 +4542,7 @@
 "motion.moving_cable",
 "app.lesson_second_end"
 ],
-"lesson": "second_end:6",
+"lesson": "second_end:7",
 "since": "0.2.103",
 "changed": "0.2.353",
 "workspaces": [],
@@ -4555,11 +4618,12 @@
 "pccheck": [
 "scene.vessel_motion",
 "scene.vessel_on_type",
+"cables.wheels_at_sea",
 "app.lesson_ship_at_sea"
 ],
 "lesson": "ship_at_sea:3",
 "since": "0.2.65",
-"changed": "0.2.479",
+"changed": "0.2.643",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5305,11 +5369,35 @@
 ],
 "lesson": "",
 "since": "0.2.625",
-"changed": "",
+"changed": "0.2.641",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Real outdoors"
+},
+{
+"id": "scene.quay_things",
+"title": "Things around: how much stands on the real quay",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_scene_more",
+"button": "",
+"text": "",
+"prop": "env_things",
+"guide": "quay-things",
+"tour": [
+"outdoor_look"
+],
+"pccheck": [
+"scene.outdoor_look"
+],
+"lesson": "",
+"since": "0.2.641",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Things around"
 },
 {
 "id": "scene.light",
@@ -5494,7 +5582,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "0.2.625",
+"changed": "0.2.646",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6110,7 +6198,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.474",
-"changed": "",
+"changed": "0.2.638",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6700,6 +6788,33 @@
 "short": ""
 },
 {
+"id": "scene.ocean_floor",
+"title": "Detailed ocean floor",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "sea_floor",
+"guide": "ocean-floor",
+"tour": [
+"sea_floor"
+],
+"pccheck": [
+"scene.ocean_floor"
+],
+"lesson": "",
+"since": "0.2.645",
+"changed": "",
+"workspaces": [
+"offshore",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
 "id": "scene.weather",
 "title": "Weather & time",
 "family": "scene",
@@ -7077,11 +7192,33 @@
 ],
 "lesson": "basics_render:3",
 "since": "0.1.0",
-"changed": "0.2.306",
+"changed": "0.2.635",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.save_picture",
+"title": "Save picture…: a rendered picture that is in no file yet (the folder refused it, the render was stopped, or Blender's own render), with its logo, labels and background",
+"family": "scene",
+"panel": "FRESING_PT_output",
+"fold": "",
+"button": "fresing.save_picture",
+"text": "",
+"prop": "",
+"guide": "save-picture",
+"tour": [],
+"pccheck": [
+"render.saved"
+],
+"lesson": "",
+"since": "0.2.635",
+"changed": "0.2.642",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Save picture"
 },
 {
 "id": "web.for_customer",
@@ -7568,7 +7705,7 @@
 ],
 "lesson": "",
 "since": "0.2.627",
-"changed": "",
+"changed": "0.2.644",
 "workspaces": [
 "lifting"
 ],
@@ -8072,11 +8209,12 @@
 ],
 "pccheck": [
 "web3d.export",
-"web3d.small"
+"web3d.small",
+"web3d.look_size"
 ],
 "lesson": "",
 "since": "0.2.77",
-"changed": "0.2.296",
+"changed": "0.2.647",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -8109,6 +8247,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "web.sea_type",
+"title": "Web 3D model: the project's own ocean type on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_sea_detail",
+"guide": "web3d-sea",
+"tour": [
+"web3d_sea"
+],
+"pccheck": [
+"web3d.sea"
+],
+"lesson": "",
+"since": "0.2.646",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Sea on 3D page"
 },
 {
 "id": "web.marine_detail",
@@ -8442,6 +8604,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Page lift gear"
+},
+{
+"id": "web.workshop",
+"title": "Web 3D page: the workshop round the machine – its doors open with the slider and in the animation",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-workshop",
+"tour": [
+"doors_page"
+],
+"pccheck": [
+"web3d.workshop"
+],
+"lesson": "",
+"since": "0.2.640",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page workshop"
 },
 {
 "id": "web.exploded_views",
@@ -9107,6 +9293,40 @@
 ],
 "headline": false,
 "short": "Try a value"
+},
+{
+"id": "motion.proposals",
+"title": "Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.proposal_accept",
+"text": "",
+"prop": "",
+"guide": "review-proposed",
+"tour": [
+"proposals"
+],
+"pccheck": [
+"motion.proposals"
+],
+"lesson": "",
+"since": "0.2.636",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"read what was proposed, find the setting, type the value and check it"
+],
+"headline": false,
+"short": "Proposed changes"
 },
 {
 "id": "view.measure",
@@ -11522,7 +11742,7 @@
 },
 {
 "id": "help.app_layout",
-"title": "Started without the Fresing Render layout (a cube, Blender's splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; New project opens the Fresing start",
+"title": "Started without the Fresing Render layout (a cube, Blender's splash – after Blender's own crash box's Restart): right after a crash the app opens again by itself, else the left panel says so and Open Fresing Render starts it; New project opens the Fresing start",
 "family": "help",
 "panel": "FRESING_PT_app_layout",
 "fold": "",
@@ -11536,7 +11756,7 @@
 ],
 "lesson": "",
 "since": "0.2.442",
-"changed": "",
+"changed": "0.2.637",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

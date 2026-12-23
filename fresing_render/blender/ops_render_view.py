@@ -23,6 +23,7 @@ project). Shift-click, and a call without the window's values (scripts, the PC c
 
 from __future__ import annotations
 
+import os
 import time
 
 import bpy
@@ -32,7 +33,7 @@ from mathutils import Matrix, Vector
 
 from ..core import view_camera
 from ..core import view_render as _vr
-from . import ops_main, ops_setup, render
+from . import last_picture, ops_main, ops_setup, render
 
 TEMP_NAME = "FR view camera (temporary)"
 VIEW_MARK = "fr_view_camera"            # on the temporary camera object: a leftover is found and removed
@@ -72,16 +73,21 @@ def picture_size(scene) -> tuple:
     return max(1, r.resolution_x * r.resolution_percentage // 100), max(1, r.resolution_y * r.resolution_percentage // 100)
 
 
-def place_camera(cam_ob, space, rv3d, width: int, height: int) -> dict:
-    """Put ``cam_ob`` (a camera object) where the view's eye is, as wide as the view (the picture fitted round it)."""
+def place_camera(cam_ob, space, rv3d, width: int, height: int, keep: bool = False,
+                 rect=(-1.0, -1.0, 1.0, 1.0)) -> dict:
+    """Put ``cam_ob`` (a camera object) where the view's eye is, as wide as the view (the picture fitted round it).
+    ``keep`` (task 0851a): a camera that stays – set the way the app's other cameras are, holding the part ``rect``
+    of the view."""
     eye = rv3d.view_matrix.inverted()
     loc, rot, _scale = eye.decompose()
     persp = rv3d.is_perspective
-    spec = view_camera.fit([list(row) for row in rv3d.window_matrix], persp, width, height)
+    matrix = [list(row) for row in rv3d.window_matrix]
+    spec = (view_camera.keep(matrix, persp, width, height, rect) if keep
+            else view_camera.fit(matrix, persp, width, height))
     cam = cam_ob.data
-    cam.sensor_fit = "HORIZONTAL"
+    cam.sensor_fit = "AUTO" if keep else "HORIZONTAL"
     cam.sensor_width = view_camera.SENSOR
-    cam.shift_x = cam.shift_y = 0.0
+    cam.shift_x, cam.shift_y = spec.get("shift", (0.0, 0.0))
     if persp:
         cam.type = "PERSP"
         cam.lens = spec["lens"]
@@ -316,9 +322,11 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
         final, target, _device = self._prepare(scene, s, self._choice["quality"])
         t0 = time.time()
         scene.render.filepath = target
+        os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
         bpy.ops.render.render(write_still=True, scene=scene.name)
         render.finish_still(scene, s, target, final)
         s.last_render = final
+        last_picture.ended(scene, "saved", render.saved_note(final), path=final)
         self.report({"INFO"}, f"Saved {final} ({time.time() - t0:.1f} s)")
         return {"FINISHED"}
 

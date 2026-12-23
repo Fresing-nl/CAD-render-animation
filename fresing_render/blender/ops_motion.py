@@ -216,8 +216,9 @@ def over_panel(context, event) -> bool:
                and r.width > 1 and r.height > 1 and _inside(r, event) for r in area.regions)
 
 
-def _raycast(context, event):
-    """Ray-cast from the mouse into the scene. Returns (object, polygon, location, normal) or None."""
+def _raycast(context, event, copies: bool = False):
+    """Ray-cast from the mouse into the scene. Returns (object, polygon, location, normal) or None. ``copies`` (task
+    0798): a pattern's light copy is answered as its empty – else as nothing (it has no parts to work on)."""
     from bpy_extras import view3d_utils
     area = context.area
     if area is None or area.type != "VIEW_3D":
@@ -230,8 +231,9 @@ def _raycast(context, event):
     origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, coord)
     direction = view3d_utils.region_2d_to_vector_3d(region, rv3d, coord)
     depsgraph = context.evaluated_depsgraph_get()
-    hit, loc, normal, index, ob, _matrix = context.scene.ray_cast(depsgraph, origin, direction)
-    if not hit or ob is None:
+    from . import pattern
+    hit, loc, normal, index, ob, _matrix = pattern.cast(context.scene, depsgraph, origin, direction)
+    if not hit or ob is None or (ob.get(pattern.TAG) and not copies):
         return None
     ob = getattr(ob, "original", ob)
     return ob, index, loc, normal
@@ -1103,6 +1105,9 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
         kind = steps.get(nb.kind)
         if kind is not None and kind.duplicate is not None:     # task 0585g: what the copy must not share
             kind.duplicate(context, a, a.blocks[src], nb)
+        # task 0851a: last – another setting's update may work the length out again (an Assembly sequence's part
+        # time gave every kind of step 0 s)
+        nb.duration = a.blocks[src].duration
         a.blocks_index = len(a.blocks) - 1
         animation.resolve_times(a)
         return {"FINISHED"}
@@ -1170,7 +1175,8 @@ class FRESING_OT_anim_build(bpy.types.Operator):
 
 
 class FRESING_OT_anim_fit_camera(bpy.types.Operator):
-    """Zoom the start camera out so the model stays in view during the whole animation"""
+    """Zooms the film's camera out so the model stays in view during the whole animation: the camera you look through,
+    or the one its start scene or Camera steps start from (named under Video)"""
 
     bl_idname = "fresing.anim_fit_camera"
     bl_label = "Fit camera to the whole motion"
@@ -1185,7 +1191,7 @@ class FRESING_OT_anim_fit_camera(bpy.types.Operator):
         scene = context.scene
         a = _active_anim(context)
         info = animation.bake(scene, a)
-        cam = bpy.data.objects.get(scene.fresing.anim_restore_camera)
+        cam = bpy.data.objects.get(scene.fresing.anim_restore_camera)     # (task 0852b: the one picked last)
         if a.start_shot and a.start_shot in scene.fresing.shots and scene.fresing.shots[a.start_shot].camera:
             cam = scene.fresing.shots[a.start_shot].camera
         if cam is None or cam.type != "CAMERA":

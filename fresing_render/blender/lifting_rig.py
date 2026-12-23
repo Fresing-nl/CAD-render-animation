@@ -51,7 +51,7 @@ from ..core import lifting_library as LL
 from ..core import lifting_shapes as SH
 from ..core import lifting_wrap as CW
 from ..core import units_text as ut
-from . import build, lifting, logic
+from . import build, lifting, logic, swing
 from . import lifting_inhook as HK
 
 CON = "FR hang"
@@ -1339,6 +1339,7 @@ def rigging_height(scene, crane, load) -> tuple[float, str]:
     return est, "the legs' length (the hang cannot be worked out yet)"
 
 
+@swing.hangs_straight
 def hang(scene, crane, load) -> object:
     """Hang the load on the crane's hook (again): solve, put the empty on the hook, the constraints on the parts, the
     slings, shackles and spreader in the scene. Returns the Hang (its problems refuse: ValueError). Task 0490: refused
@@ -1414,6 +1415,7 @@ def _hang(scene, crane, load, h, used) -> object:
     return h
 
 
+@swing.hangs_straight
 def set_down(scene, load, crane=None, place: bool = True) -> str:
     """Take the load off the hook: first the hook goes down (or up) until the load's lowest point stands on the
     surface under it (task 0490: it was left where it hung, in the air or in the ground), then the empty stays in

@@ -23,6 +23,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import StringProperty
 
+from .areas import set_regions
 from ..core import find_in as F
 from . import build
 
@@ -202,7 +203,7 @@ def sidebar(context) -> None:
         return
     sp = area.spaces.active
     if not sp.show_region_ui:
-        sp.show_region_ui = True
+        set_regions(area, show_region_ui=True)
     for r in area.regions:
         if r.type == "UI":
             try:

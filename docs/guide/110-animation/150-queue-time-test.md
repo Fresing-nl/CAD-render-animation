@@ -5,6 +5,10 @@
    – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
    **Finishing** fold has the framing for the last two),
    **File** (**MP4 video**, plus the single frames; or **PNG frames only**) and **Quality**.
+   The line under them names the **camera** of the film. It is the one you look through: pick another in 5 Scene &
+   Render > Camera, also when the animation is built already, and the film uses that one. A film with a start scene or
+   Camera steps has its own: "The film uses Camera 1 (start scene)". To start a film with Camera steps from another
+   camera, stop the animation (the **X**), pick the camera, then Build & play.
 2. First check the motion with Quality **Fast preview (EEVEE)**: minutes instead of hours. Render the
    real video with **Preview** or **Final**.
 3. **Time test (2 frames)** renders the first frame and a typical one with these settings, then shows

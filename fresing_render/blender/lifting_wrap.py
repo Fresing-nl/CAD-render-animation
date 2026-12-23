@@ -811,9 +811,10 @@ def words(res) -> list:
 def put_on(scene, ld, hook=None) -> dict:
     """Put on the load for a set with round-part ends: solve, draw (the old wraps taken off first), the words.
     {"result", "objects" (the wraps), "spreader" (task 0655a: the spreader, top legs and link drawn above them), "words",
-    "blocked", "ms"}. Red checks (``blocked``) draw nothing. Raises ValueError."""
+    "blocked", "ms"}. Red checks (``blocked``) draw nothing. Raises ValueError. Task 0833a: with the load's contingency,
+    as Hang on the hook."""
     t0 = time.perf_counter()
-    res = solve(scene, ld, hook)
+    res = solve(scene, ld, hook, factor=round(float(ld.contingency), 6))
     take_off(ld)
     blocked = res.blocked
     obs = [] if blocked else draw(scene, ld, res)
@@ -854,6 +855,8 @@ def after_model_update(scene, by_uid) -> list:
     each wrap goes to its part's new object (the part's uid, task 0345); a changed or lost spot is said; a set that was
     put on is put on again (the owner's answer of 11 Dec: the spot is kept, the wrap is derived). Returns notes."""
     forget()
+    from . import gear_rating                    # task 0833a: another shape under the same name is worked out again
+    gear_rating.forget()
     notes = []
     kept = {o.as_pointer() for o in by_uid.values() if o is not None}
     for ld in lifting.plan(scene).loads:

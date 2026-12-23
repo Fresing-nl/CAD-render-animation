@@ -86,7 +86,8 @@ anyway**, or **Later** to close other programs or render tonight with the app cl
   starts with them). **Start now** starts them all at once and drops the set time – its tooltip and message say so.
   **Update now** is refused while a delayed start waits: cancel it, or update when the queue has finished.
 - Click a job to see its progress and messages; when it is done, **Open** plays or opens it and
-  **Show in folder** opens Explorer with the file selected.
+  **Show in folder** opens Explorer with the file selected. A row **Time test · …** made no video, only one test
+  picture: press **Render animation** for the video.
 - **−** removes the selected job, also a waiting one while the queue runs (the queue then leaves it out) and after
   **Stop now** (it does not come back).
   The brush removes all finished jobs.

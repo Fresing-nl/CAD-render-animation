@@ -80,14 +80,7 @@ def output_path(scene, choice: dict) -> str:
     folder = bpy.path.abspath(choice.get("folder") or "")
     if not folder:
         return path
-    os.makedirs(folder, exist_ok=True)
-    base, ext = os.path.splitext(os.path.basename(path))
-    out = os.path.join(folder, base + ext)
-    n = 2
-    while os.path.exists(out):
-        out = os.path.join(folder, f"{base}_{n:03d}{ext}")
-        n += 1
-    return out
+    return render.free_name(os.path.join(folder, os.path.basename(path)))      # (made when it is saved, task 0822)
 
 
 class Borrow:
