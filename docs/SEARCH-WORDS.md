@@ -61,6 +61,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | winch, reel, spool, hoist drum | #drums |
 | what turns with the drum, flange stands still, brake disc, only the wire turns | #drum-turns |
 | conveyor, crawler, caterpillar, sprocket | #tracks |
+| track shoe, grouser, track pad, rubber track, undercarriage, crawler track, replace a block with a track | #make-track |
+| trencher, digging boom, cutter chain, ditch, trenching, dredging ladder, bucket chain | #make-digging-chain |
 | tensioner, tensioners, caterpillar, squeeze, pads, grip, grips | #grip |
 | mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |

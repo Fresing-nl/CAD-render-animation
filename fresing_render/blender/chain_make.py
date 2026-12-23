@@ -24,7 +24,7 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, kdtree
 
 from ..core import chain_make as C, tracks as T, units_text as ut
 from ..core.words import plural
@@ -450,10 +450,18 @@ def _signature(scene, item) -> str:
         if j is None or j.frame is None:
             rows.append("-")
             continue
-        on = flex._movers(j.frame)
-        rows.append(",".join(sorted(f"{k.name}:{k.kind}:{k.follows}:{k.couple_ratio:.6g}:"
-                                    f"{(round(k.slide_min, 5), round(k.slide_max, 5)) if k.use_limits else ''}"
-                                    for k in scene.fresing.joints if k.motion is not None and k.motion.name in on)))
+        row, p = [], build.above(j.frame)                    # (asked at every redraw: only the empties above are looked at)
+        while p is not None:
+            kind = p.get(build.PROP_KIND)
+            if kind == "joint":
+                k = joints.find(scene, str(p.get("fr_joint", "")))
+                if k is not None:
+                    row.append(f"{k.name}:{k.kind}:{k.follows}:{k.couple_ratio:.6g}:"
+                               f"{(round(k.slide_min, 5), round(k.slide_max, 5)) if k.use_limits else ''}")
+            elif kind in build.JOINT_KINDS and kind != "joint_frame":
+                row.append(p.name)
+            p = build.above(p)
+        rows.append(",".join(row))
     return "|".join(rows)
 
 
@@ -1005,6 +1013,40 @@ def travel_now(scene, item) -> float:
     from . import tracks
     top, k, c, _why = tracks.speed_map(scene, item)
     return 0.0 if top is None else k * joints.get_value(top) + c
+
+
+def links_now(scene, item) -> int:
+    """How many links are drawn at the boom's length now."""
+    st = stations_now(item)
+    if st is None or len(st.total) < 2:
+        return int(item.links)
+    at = np.linspace(st.low, st.high, len(st.total))
+    return int(math.ceil(float(np.interp(boom_now(scene, item), at, st.total)) / st.pitch - C.SEAM))
+
+
+def off_formula(scene, item) -> float:
+    """How far (m, the worst of its points) what the view draws now is from ``core.chain_make.solid``: tests, the tour, the
+    PC check."""
+    m, st = solved(item)
+    v, _t, _k = C.solid(m, st, travel_now(scene, item), boom_now(scene, item))
+    F = place_now(item)
+    want = v @ F[:3, :3].T + F[:3, 3]
+    ev = item.run.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = ev.to_mesh()
+    try:
+        got = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", got)
+        M = _np(ev.matrix_world)
+        got = got.reshape(-1, 3).astype(float) @ M[:3, :3].T + M[:3, 3]
+    finally:
+        ev.to_mesh_clear()
+    if len(got) != len(want):
+        return float("inf")
+    kd = kdtree.KDTree(len(want))
+    for i, p in enumerate(want):
+        kd.insert(p, i)
+    kd.balance()
+    return max(kd.find(p)[2] for p in got[::11])
 
 
 def boom_text(scene, item) -> tuple:

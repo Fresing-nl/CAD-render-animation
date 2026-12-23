@@ -529,7 +529,9 @@
 "looks.light_look",
 "machines.ball_ends",
 "machines.cylinder",
+"machines.digging_chain",
 "machines.mechanism",
+"machines.track_make",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
@@ -863,8 +865,10 @@
 "machines.ball_ends",
 "machines.chains",
 "machines.cylinder",
+"machines.digging_chain",
 "machines.hoses",
 "machines.mechanism",
+"machines.track_make",
 "machines.tracks",
 "machines.vehicles",
 "machines.waycover",
@@ -4193,6 +4197,54 @@
 "lesson": "tensioner:3",
 "since": "0.2.87",
 "changed": "0.2.338",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
+"id": "machines.track_make",
+"title": "Make a track from two wheels or a plain block",
+"family": "machines",
+"panel": "FRESING_PT_tracks",
+"fold": "",
+"button": "fresing.track_make",
+"text": "",
+"prop": "",
+"guide": "make-track",
+"tour": [
+"track_make"
+],
+"pccheck": [
+"motion.made_chains"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
+"id": "machines.digging_chain",
+"title": "Make a digging chain round a boom",
+"family": "machines",
+"panel": "FRESING_PT_tracks",
+"fold": "",
+"button": "fresing.digging_chain_make",
+"text": "",
+"prop": "",
+"guide": "make-digging-chain",
+"tour": [
+"digging_chain_make"
+],
+"pccheck": [
+"motion.made_chains"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

@@ -781,6 +781,10 @@ fresing_render/            the Blender extension (Python package)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
+                           chain_make.py (task 0868b: tracks and digging chains made from two wheels or a plain block – ``Spec`` →
+                           ``solve`` / ``solve_block`` → ``Made`` (whole links, whole teeth), ``shapes`` = one mesh per kind of
+                           link, ``stations`` = the loop as a table over the boom's length, ``solid`` = the whole chain in plain
+                           Python (what the tests compare the drawing with), ``hull`` for the soil)
                            parts/ (task 0859a: the parts library, mm – a **kind** (beam, bolt, pipe, wheel, gears) = one file with a line
                            ``KINDS =``, found by name; ``__init__`` = the contract (``Field``, ``Kind.read / fix / parts / arrows / joints``),
                            ``shapes`` = ``Turn, Plate, Bend, bar, Copies`` → mesh with round faces known, ``step`` = the same as solids,
@@ -1382,6 +1386,12 @@ fresing_render/            the Blender extension (Python package)
                            its stops and the helpers only it uses, `order=` = the place in the tour (read without
                            Blender by `core/tour_files.py`); ops_tour.py (Help > Make / Open test tour project, Go, marks, Copy results);
                            ui_tour.py (the Test tour panel, only in a tour project, on top of the Fresing tab)
+    chain_make.py          task 0868b: **Make a track / Make a digging chain** – a ``FRTrack`` with ``make.on``: ONE object whose
+                           Geometry Nodes put the links on the loop from two numbers (metres run, the boom's slide joint:
+                           simple-expression drivers), no Python per frame; the settings draw it anew (``rebuild``; refused =
+                           as it was + ``make.problem``), ``read_again`` / ``refresh`` when the wheels' joints changed, the
+                           block it stands for hidden by an empty modifier, ``off_formula`` = drawn against core, ``hull_of``
+                           (tasks/0861/CHAIN-HULLS.md); ``set_up_test_model`` (test_chains.step from tools/make_test_chains.py)
     web3d.py               web 3D model (task 0099): the visible parts -> one .glb; each Principled input that is fed
                            by nodes is baked once per node signature as a 0.2 m tile (one bake object, one atlas; a
                            48 px look first drops inputs that are one number), decals on their own UVs; the bake scene

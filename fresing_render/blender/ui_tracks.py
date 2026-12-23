@@ -165,10 +165,11 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
         col = layout.column(align=True)
         grip = grip_text(scene, it)
         near = None if grip else tracks.own_speed_beside(scene, it)
-        row = col.row()
-        row.enabled = bool(grip or near)
-        row.label(text=grip or (f"Grips no cable: nearest {ut.mm(near[1], 0)} away" if near else "Grips no cable"),
-                  icon="AUTOMERGE_ON" if grip else "BLANK1")
+        if grip or near or not it.make.on:                    # (a made chain mostly has nothing to do with a cable)
+            row = col.row()
+            row.enabled = bool(grip or near)
+            row.label(text=grip or (f"Grips no cable: nearest {ut.mm(near[1], 0)} away" if near else "Grips no cable"),
+                      icon="AUTOMERGE_ON" if grip else "BLANK1")
         if it.make.on:
             _made(layout, context, it)
         else:
