@@ -115,6 +115,14 @@ AI's review after the merge is the independent check. Effort Medium was right.
 
 ---
 
+**Sent back by the train (23 Dec) and queued again.** `main` was merged (conflict in `props.py`: two neighbouring
+additions, both kept). The new second-end lesson (0532g) picks Open sea without a water level and so got the
+suggestion (1.5 m): the cable was 2 cm short and its length changed by 27.8 mm. The lesson now says water level 0
+before picking the sea (`lessons/second_end.py`), as it was made. **Note for later briefs:** a lesson, tour set or
+test that picks Open sea on a ship and counts on the level at the keel has to set `water_level` first.
+Runs: a second `[full run]` was red from that (and one hung piece in `test_gear_rating_0833a_app.py`, which did not
+recur), a third was green after one re-run of the "test tour – make" job (10-minute limit).
+
 # 0851d – Tracks say what was clicked
 
 **Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
