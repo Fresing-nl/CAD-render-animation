@@ -310,6 +310,14 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      branch"). **Before every new train it looks at `main`'s own run** (the newest commit of `main` that has one): red →
      its failed jobs are re-run once; still red → **no new train** (one line under "Left the train", `--queued` says "NO
      NEW TRAIN") until `main`'s run is green – the fix goes in by the claim path below.
+     **It tries again by itself (task 0835j):** `main` moved while it took the claim or landed → once more in the same
+     step; a step that still got nowhere (GitHub not reached, an error) starts the next one itself, at most 5 in a row.
+     **A piece GitHub stopped at its 15 minutes** is named (with the test it was in) and run once more; stopped again, the
+     tasks wait again in front, not halved (their next train stopped so too: then it halves). **The same test failed on
+     trains with no task in common** → the log says **"looks like main or the test, not the tasks"** and the tasks wait
+     again in front; failed with them again: trains with no task in common failed on it since the last landing =
+     **"NO NEW TRAIN"** until `main` has new code (the fix by the claim path) or a step by hand (below); else they are
+     judged as always. GitHub refused a train's branch three times in a row → the next try is an hour later, or by hand.
      **The lists every task writes again settle themselves (task 0792):** one list, `tools/shared_lists.py` `LISTS`, says
      which and how – the dumps of the tour, the PC check and the function list are **written again** from the merged
      code (their own `--write` commands, ~20 s side by side); guide questions, `docs/SEARCH-WORDS.md`, `fields.json`,
@@ -339,7 +347,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   permission to push to `main` (the "running" line and `--queue` push `tasks/` files there). **A step by hand** (tasks
   wait, nothing woke the train): github.com → the repository → Actions → "Merge train" → Run workflow → untick "Dry
   run" → Run workflow; or `gh api -X POST repos/Fresing-nl/CAD-render-animation/actions/workflows/merge-train.yml/dispatches
-  -f ref=main -F 'inputs[dry]=false'`. A step that has nothing to do changes nothing.
+  -f ref=main -F 'inputs[dry]=false'`. A step that has nothing to do changes nothing; one by hand also takes off a
+  "NO NEW TRAIN" set by a test that failed whatever tasks rode.
 
   **The claim path stays the fallback** – for the lead, for the fix of a red `main` while the train waits, and for a
   brief that says "claim path" in so many words. The train waits while a claim is held or a session waits in
@@ -1293,7 +1302,8 @@ tools/                     shared_lists.py (task 0792: the ONE list of the files
                            merge_train.py (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
                            `--step` run by .github/workflows/merge-train.yml with the GitHub App "Fresing merge train",
                            waiting list tasks/TRAIN.md; the way every task merges since task 0584e: `--queue`
-                           after the report push, `--queued` for the lead; it watches main's own run (M2)),
+                           after the report push, `--queued` for the lead; it watches main's own run (M2); task 0835j:
+                           lost races tried again, stopped pieces, ``judge`` = the tasks' fault or main's),
                            stamps.py (task 0584c: `stamp` = what the train writes; `--land` = the same after a claim
                            (the claim path, the fallback) – merge main, write every version number,
                            `"next"` stamps, tour sets' `changed=`, changes/ → CHANGELOG, one commit + push; `--check`,
@@ -2600,6 +2610,9 @@ the release → Delete); the next run on `main` publishes it again.
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
   (`push`, `workflow_run`); a timer is only a last net.
+- **GitHub's list of a run's jobs has only the last attempt** (task 0835j; `filter=latest` is its default): what an
+  earlier attempt did is under `runs/<id>/attempts/<n>/jobs`. And a job stopped at its time limit is "cancelled", not
+  "failure" – its log holds the threads' places of `tools/ci_shard.py`, which look like tracebacks and blame nobody.
 - **Never open a window in the same call that adds joints (or any list rows)** (task 0779): the side panel's buttons
   still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
   Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
