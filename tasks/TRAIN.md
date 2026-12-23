@@ -20,18 +20,8 @@ task 0834a · claude/busy-knuth-p2ejw5 · f3642c93d8e11ebe6274990025d83946657fd9
 task 0532g · claude/zen-rubin-zit66o · 98bba8d4c3f10a290a841a06967a65201b9ba1b5 · run 51204477902 · queued 23 Dec 01:35
 task 0407 · claude/optimistic-goodall-iwiqaz · 848a29527e1650b6d58d678eb22226aee3e61e17 · run 51203002490 · queued 23 Dec 01:37
 
-## On the train
-
-train 0.2.644 · train/0.2.644 · 99a9e4450b21a334ed15b153a68380e6009e67cb · tasks 0833c, 0835e, 0839a, 0832, 0834g · started 23 Dec 01:23
-task 0833c · claude/determined-fermat-ekp7yq · bc70052a0c833396c7454ba5bc8347f0509174c0 · run 51194541548 · queued 23 Dec 00:45
-task 0835e · claude/amazing-volta-9kwmdj · 9d98d4e013042966580e82c1eed433541fb2de58 · run 51194964814 · queued 23 Dec 00:47
-task 0839a · claude/kind-mayer-k0a9hz · c425ffbba7ab34d3e3a0e3954470609cf694c6c2 · run 51195346497 · no version · queued 23 Dec 00:49
-task 0832 · claude/fervent-ride-xln2u9 · 4f957f7747fc77c0a1e81b86352d7aa436bd6d11 · run 51195766107 · no version · queued 23 Dec 00:51
-task 0834g · claude/gallant-allen-ys9pj6 · 8436190d49700761c0202c71ffc4d7dcab4b5509 · run 51194209994 · queued 23 Dec 00:53
-
 ## Left the train
 
-- 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
 - 22 Dec 10:07 task 0797 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 22 Dec 10:07 task 0798 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 22 Dec 10:31 train 0.2.626 red in run 51018481613 (no test named in the logs), no single task named: the next train takes at most 2
@@ -61,3 +51,4 @@ task 0834g · claude/gallant-allen-ys9pj6 · 8436190d49700761c0202c71ffc4d7dcab4
 - 23 Dec 00:50 train 0.2.642 landed on main: tasks 0835c, 0835b, 0835a, 0803a, 0834d (f1689bd)
 - 23 Dec 01:22 train 0.2.643 landed on main: tasks 0820b, 0835j, 0835h, 0835g, 0838a, 0845a (fae7322)
 - 23 Dec 01:23 task 0813 sent back: a conflict with main in fresing_render/blender/lifting_rig.py – merge main into your branch, push, queue again
+- 23 Dec 01:41 train 0.2.644 landed on main: tasks 0833c, 0835e, 0839a, 0832, 0834g (6b81c4c)
