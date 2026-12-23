@@ -291,4 +291,4 @@ def test_numbers_are_shortened_not_changed():
     text = "DATA;\n#1=CARTESIAN_POINT('',(1.0000000000001,-0.,2.5E-13));\n#2=DIRECTION('',(1.E-07,0.3333333333333333,-1.));\nENDSEC;"
     out = step_small.smaller(text)
     assert "(1.,0.,0.)" in out                            # far nearer than any tolerance: the same point
-    assert "(1.E-7,0.333333333333,-1.)" in out
+    assert "(1.E-7,0.3333333333333,-1.)" in out

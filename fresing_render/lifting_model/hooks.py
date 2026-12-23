@@ -467,7 +467,7 @@ def fixed_point(s: Spec, light: bool = False) -> list:
         plate = g.cut(plate, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)))
         return [(Part("ROPE ANCHOR PLATE", plate, K.BOOM_YELLOW), np.eye(4))]
     M = g.T(-s.head_r, y, 0) @ g.Rot((0, 1, 0), 180.0)             # the rope comes from below
-    rows = [(p, M) for p, _m in socket(d, (0.0, -up), light, reach=0.3)]      # (a flat head: the last sheave runs beside it)
+    rows = [(p, M) for p, _m in socket(d, (0.0, -up), light, reach=0.1)]      # (a flat head: the last sheave runs beside it)
     half = 1.45 * d
     t = 0.7 * d
     r_ax = max(1.4 * d, 0.16 * s.head_r)
