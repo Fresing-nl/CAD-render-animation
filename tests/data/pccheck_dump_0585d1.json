@@ -1322,6 +1322,22 @@
    "code": "90b181ac7f00491d"
   },
   {
+   "id": "cables.whole_winch",
+   "title": "A wire drawn from a winch turns the whole drum, and Add drum keeps one angle",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A small hoist whose wound wire is a part of its own: the wire is drawn from it over a sheave to the load, and drum, flanges, shaft, bolts and wire turn the same angle when the load goes up, frame and motor stand still; Add drum afterwards keeps one joint and one angle, off the top and off the underside; a failure on purpose leaves the winch as it was (task 0845b)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_whole_winch",
+   "code": "76cdea99bb9b1092"
+  },
+  {
    "id": "motion.lay_window",
    "title": "Lay line window: the stations found, a forgotten tensioner marked, the cable made",
    "since": "0.2.624",
@@ -1864,6 +1880,24 @@
    "limit": 0.0,
    "fn": "proposals",
    "code": "fb00bef1cabdbc46"
+  },
+  {
+   "id": "motion.drive",
+   "title": "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "The tool trolley drives off the crane's pad and up a made-up hillside: 2 s at its stop, faster from a speed dot on, leaning with the slope, at the end of its path at the last frame; Stop puts it back where it stood; a point moved in the view's own way; rendered small (processor, draft): judge the trolley on the slope",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive",
+   "code": "3a40ba12b3f9f7ce"
   },
   {
    "id": "animation.user_keys",
@@ -3457,6 +3491,22 @@
    "limit": 0.0,
    "fn": "queue_video",
    "code": "6bcde8173b274267"
+  },
+  {
+   "id": "queue.video_whole",
+   "title": "A video is only called made when it can be played",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Six small pictures become an MP4 that is read back whole. Made again while the first one is held open, as a player does: both are whole. A picture cut off in the middle and a video cut off in the middle are found",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_video_whole",
+   "code": "0f211091d24a4677"
   },
   {
    "id": "video.labels",
@@ -6897,6 +6947,7 @@
   "WELDMENT",
   "WELDMENT_CAD",
   "WELDMENT_GAP",
+  "WINCH",
   "_Drop",
   "_TOUR_MAKE_WHAT",
   "_Wheel",
@@ -7006,6 +7057,7 @@
   "cables_lay_route",
   "cables_second_end",
   "cables_wheels_at_sea",
+  "cables_whole_winch",
   "camera_curve",
   "camera_path",
   "couplings_motor",
@@ -7131,6 +7183,7 @@
   "model_update_safe",
   "motion_doublearm",
   "motion_drawn",
+  "motion_drive",
   "motion_exploded_views",
   "motion_fade",
   "motion_flex",
@@ -7191,6 +7244,7 @@
   "queue_schemes",
   "queue_time_test",
   "queue_video",
+  "queue_video_whole",
   "queue_words",
   "render_cpu",
   "render_eevee",
@@ -7379,6 +7433,7 @@
    "cables.lay_line",
    "cables.wheels_at_sea",
    "cables.lay_route",
+   "cables.whole_winch",
    "motion.lay_window",
    "cables.grip",
    "cables.big_part",
@@ -7413,6 +7468,7 @@
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
+   "motion.drive",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7512,6 +7568,7 @@
    "render.saved",
    "render.eevee",
    "queue.video",
+   "queue.video_whole",
    "video.labels",
    "video.multi_lift",
    "queue.frame_shown",
@@ -7685,6 +7742,9 @@
     "import.mesh"
    ],
    "joints.rotate": [
+    "import.crane"
+   ],
+   "motion.drive": [
     "import.crane"
    ],
    "render.gpu": [
@@ -7907,6 +7967,7 @@
     "cables.lay_line",
     "cables.wheels_at_sea",
     "cables.lay_route",
+    "cables.whole_winch",
     "motion.lay_window",
     "cables.grip",
     "cables.big_part",
@@ -7941,6 +8002,7 @@
     "motion.lead_bars",
     "motion.review",
     "motion.proposals",
+    "motion.drive",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -8040,6 +8102,7 @@
     "render.saved",
     "render.eevee",
     "queue.video",
+    "queue.video_whole",
     "video.labels",
     "video.multi_lift",
     "queue.frame_shown",
@@ -8305,6 +8368,7 @@
     "tour.flex_kinds",
     "tour.chain_types",
     "tour.spool",
+    "tour.drum_turns",
     "tour.tracks",
     "tour.track_drive",
     "tour.vehicle_car",
@@ -8366,6 +8430,8 @@
     "tour.place",
     "tour.ground_lean",
     "tour.ground_upright",
+    "tour.drive",
+    "tour.drive_dots",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -8556,6 +8622,7 @@
    "cables.lay_line",
    "cables.wheels_at_sea",
    "cables.lay_route",
+   "cables.whole_winch",
    "motion.lay_window",
    "cables.grip",
    "cables.big_part",
@@ -8590,6 +8657,7 @@
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
+   "motion.drive",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -8689,6 +8757,7 @@
    "render.saved",
    "render.eevee",
    "queue.video",
+   "queue.video_whole",
    "video.labels",
    "video.multi_lift",
    "queue.frame_shown",

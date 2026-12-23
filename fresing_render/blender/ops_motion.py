@@ -1877,6 +1877,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 self.report({"ERROR"}, str(exc))
                 return {"CANCELLED"}
             others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
+            room = queue.room_words(scene, new)         # task 0849: a warning, never a block
             msg = "Rendering this job only, in the background"      # task 0559: never a path in the strip
             if queue.delay_pending():
                 msg = (f"Queue started with this job only. The other jobs still start at "
@@ -1885,8 +1886,10 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
             if took:
                 msg += f" – {took}"
+            if room:
+                msg += f". {room}"
             s.last_message = msg
-            self.report({"INFO"}, msg)
+            self.report({"WARNING"} if room else {"INFO"}, msg)
         return {"FINISHED"}
 
     def _already(self, context, job):
@@ -1990,6 +1993,10 @@ class FRESING_OT_queue_start(bpy.types.Operator):
         note = queue.describe_others(context.scene)
         if note:
             self.report({"WARNING"}, note)
+        room = queue.room_words(context.scene)       # task 0849: a warning, never a block
+        if room:
+            msg += f". {room}"
+            self.report({"WARNING"}, room)
         context.scene.fresing.last_message = msg
         return {"FINISHED"}
 
@@ -2078,8 +2085,11 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
         msg = f"Queue started now"
         if clock:                                    # B4 row 18: say that the plan goes
             msg = f"Queue started now – the start at {clock} is dropped"
+        room = queue.room_words(context.scene)       # task 0849
+        if room:
+            msg += f". {room}"
         context.scene.fresing.last_message = msg
-        self.report({"INFO"}, msg)
+        self.report({"WARNING"} if room else {"INFO"}, msg)
         return {"FINISHED"}
 
 

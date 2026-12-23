@@ -24,7 +24,7 @@ fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick',
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
    prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
    changed="0.2.551")     # task 0702: swapped in place
-fn(id="scene.showroom", order=1459, task_ws=('sales', 'quick', 'video'),
+fn(id="scene.showroom", order=1459, task_ws=('sales', 'quick', 'animator', 'video'),
    title="Exhibition stand: the machine on a stand in the company's colours, its logo on the wall", short="Exhibition stand",
    family="scene", panel="FRESING_PT_scene", prop="env_stand_style", guide="showroom", tour=("showroom",),
    pccheck=("scene.showroom",), since="next",

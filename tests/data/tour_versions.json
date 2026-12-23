@@ -86,6 +86,11 @@
    "changed": "0.2.303",
    "fp": "9b31f79d832c2166"
   },
+  "drive": {
+   "added": "0.2.652",
+   "changed": "",
+   "fp": "e928da73a5b67ec2"
+  },
   "drums": {
    "added": "0.2.603",
    "changed": "",
@@ -398,8 +403,8 @@
   },
   "spool": {
    "added": "0.2.85",
-   "changed": "0.2.321",
-   "fp": "ae68f21a0786548d"
+   "changed": "0.2.652",
+   "fp": "e666282e6f03578a"
   },
   "swivel": {
    "added": "0.2.138",

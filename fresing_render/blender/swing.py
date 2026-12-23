@@ -421,6 +421,26 @@ def after_clear(scene) -> None:
         del scene[MOTION_KEY]
 
 
+def again(scene, frames: int) -> None:
+    """The swing worked out once more in the same Build: a vessel moves otherwise now (task 0839b)."""
+    from . import machining
+    frs = [j.frame for j in scene.fresing.joints if j.frame is not None and WAS in j.frame]
+    if not frs:
+        return
+    for fr in frs:                      # (the pass through the frames must not see the first swing)
+        cb = _bag(fr)
+        for fc in machining._fcurves(fr):
+            if cb is not None and fc.data_path in PATHS:
+                cb.fcurves.remove(fc)
+    after_clear(scene)
+    bake(scene, frames)
+
+
+def _bag(ob):
+    from . import animation
+    return animation._channelbag(ob, "OBJECT") if ob.animation_data is not None and ob.animation_data.action else None
+
+
 def motion_changed(scene) -> None:
     """The vessel moves differently since the Build: a load on her crane still swings for the old motion. Its swing goes
     with the keys, so 6 Animation asks for Build & play."""

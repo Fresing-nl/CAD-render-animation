@@ -9,20 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0836a · claude/gifted-thompson-9ph15u · b593f1943e92a56fe8a6d80e365fd787ba9c55fd · run 51302187230 · queued 23 Dec 11:17
-task 0851b · claude/adoring-galileo-au1rgy · 7c230eaf6d263d9e84d123f1e00d047c1a9f54c6 · run 51302031985 · queued 23 Dec 11:22
 
 ## On the train
 
-train 0.2.652 · train/0.2.652 · af576ae5f48bedcd3976e0bedee3b67ceee8e65d · tasks 0845b, 0839b, 0846c, 0849 · started 23 Dec 11:17
-task 0845b · claude/peaceful-galileo-ewc0f8 · 8ac405d1104a3b0c0ed44e9773938a4f1f5a73d6 · run 51290428751 · queued 23 Dec 10:02
-task 0839b · claude/gracious-faraday-pg95no · 86b7029ac4a480b98fd13e194f7dd7584c977f8f · run 51290936372 · queued 23 Dec 10:33
-task 0846c · claude/laughing-cori-4jg5i1 · 2795e9368ea1170b94ef04fedda879414e16021e · run 51298203235 · queued 23 Dec 10:47
-task 0849 · claude/wizardly-ramanujan-4ikr32 · 9dab9b017b75ee26aa139767b590755dc0958ccc · run 51301984975 · queued 23 Dec 11:15
+train 0.2.653 · train/0.2.653 · 1648178f2c8763360be37bd09270858a9987694f · tasks 0836a, 0851b, 0629d · started 23 Dec 11:52
+task 0836a · claude/gifted-thompson-9ph15u · b593f1943e92a56fe8a6d80e365fd787ba9c55fd · run 51302187230 · queued 23 Dec 11:17
+task 0851b · claude/adoring-galileo-au1rgy · 7c230eaf6d263d9e84d123f1e00d047c1a9f54c6 · run 51302031985 · queued 23 Dec 11:22
+task 0629d · claude/cad-render-task-0629-x9uqew · eb1d7134fc30c53468447796ee236a55c4b97b5f · run 51307722697 · queued 23 Dec 11:34
 
 ## Left the train
 
-- 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
 - 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
 - 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
 - 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
@@ -52,3 +48,4 @@ task 0849 · claude/wizardly-ramanujan-4ikr32 · 9dab9b017b75ee26aa139767b590755
 - 23 Dec 10:57 train 0.2.651 (tasks 0639a, 0845b) red in run 51297712679 (tests/test_tour.py::test_every_stop_is_complete), no single task named: the next train takes at most 1
 - 23 Dec 11:16 train 0.2.651 landed on main: tasks 0639a (0d32ec3)
 - 23 Dec 11:17 task 0626a sent back: a conflict with main in fresing_render/blender/workshop_crane.py – merge main into your branch, push, queue again
+- 23 Dec 11:50 train 0.2.652 landed on main: tasks 0845b, 0839b, 0846c, 0849 (89a9288)

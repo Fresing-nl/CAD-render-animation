@@ -1,6 +1,6 @@
 # 0643 – Background: showroom / exhibition stand
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (23 Dec 2026) · **Branch:** `claude/sharp-franklin-tdvl1f`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, on the merge train (23 Dec 2026) · **Branch:** `claude/sharp-franklin-tdvl1f`
 **Started by:** lead, 22 Dec 2026 (study 0570, the owner's pick next = fabquay + showroom)
 **Area:** new `core/showroom.py` and `blender/showroom_looks.py`; one new kind in `core/surroundings.py` and `blender/surroundings.py`; tests
 **Not:** the brand kits themselves (`core/brand.py`: read only) · the halls and the quay · screens as such (0579)
@@ -73,5 +73,6 @@ removing the stand's own walls, counter, plants or logo box one by one, or its w
 **Open.** A machine that is a solid block and fills the picture leaves no place for a whole logo in the hero view (it is then
 whole or partly seen in the other views); the test mill and the crane show it whole.
 
-**Runs.** One `[full run]` (after merging `main` with task 0639a's background 11: conflicts in the kinds' lists settled by
-hand, the dumps by `merge_train.py --settle`). `tests/test_tour.py`'s bound of 260 stops was reached with this stop: now 500.
+**Runs.** Two `[full run]`s, each after merging `main` (0639a's background 11 settled by hand, the dumps by
+`merge_train.py --settle`). The first (51311771567) was red on one test of 179 jobs: the stand was not in the Animator workspace, which must
+have everything Video producer has; it is now.
