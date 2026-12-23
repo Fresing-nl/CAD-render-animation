@@ -79,6 +79,29 @@ class Way:
     plus: End = field(default_factory=End)
 
 
+def add(store, name: str, points, tris, M) -> tuple:
+    """Put a part's mesh in ``store`` -> (its name there, its place without scale). A part drawn mirrored or scaled gets a
+    mesh of its own in its real size."""
+    M = np.asarray(M, np.float64)
+    A = M[:3, :3]
+    if np.abs(A.T @ A - np.eye(3)).max() < 1e-5 and np.linalg.det(A) > 0:
+        store.add_arrays(name, np.asarray(points, np.float32).reshape(-1, 3), np.asarray(tris, np.int32).reshape(-1, 3))
+        return name, M
+    u, _s, vt = np.linalg.svd(A)
+    R = u @ vt
+    if np.linalg.det(R) < 0:
+        R = u @ np.diag([1.0, 1.0, -1.0]) @ vt
+    B = R.T @ A                                                  # what is left: the size, and a mirror
+    own = f"{name}\x1f{np.round(B, 5).tolist()}"
+    if own not in store.lo:
+        t = np.asarray(tris, np.int32).reshape(-1, 3)
+        store.add_arrays(own, (np.asarray(points, np.float64).reshape(-1, 3) @ B.T).astype(np.float32),
+                         t[:, ::-1].copy() if np.linalg.det(B) < 0 else t)
+    out = M.copy()
+    out[:3, :3] = R
+    return own, out
+
+
 def _frame(origin, direction) -> np.ndarray:
     """World -> the axis' frame (4 x 4)."""
     d = np.asarray(direction, np.float64)
@@ -92,14 +115,15 @@ def _frame(origin, direction) -> np.ndarray:
     return F
 
 
-def free_way(kind: str, origin, direction, moving: list, still: list, store, stop=None, tell=None) -> Way:
+def free_way(kind: str, origin, direction, moving: list, still: list, store, stop=None, tell=None, skip=()) -> Way:
     """``moving`` / ``still``: [(mesh name, world matrix 4 x 4, no scale)]; ``store``: the meshes by name
-    (``clash_pairs.MeshStore``; every name was added). ``tell(share)``: how far the work is, 0 … 1."""
+    (``clash_pairs.MeshStore``; every name was added). ``tell(share)``: how far the work is, 0 … 1. ``skip``:
+    pairs (index in ``moving``, index in ``still``) that may go through each other (a cutter and its workpiece)."""
     d = np.asarray(direction, np.float64)
     out = Way(kind)
     start: dict = {}
     for k, (name, sign) in enumerate((("minus", -1.0), ("plus", 1.0))):
-        one = _OneWay(kind, origin, d * sign, moving, still, store, stop, start)
+        one = _OneWay(kind, origin, d * sign, moving, still, store, stop, start, skip)
         setattr(out, name, one.run(lambda s, k=k: tell(0.5 * (k + s)) if tell else None))
     return out
 
@@ -427,8 +451,9 @@ def _depths(m, q: np.ndarray) -> np.ndarray:
 # ------------------------------------------------------------------------------------------------ one way
 
 class _OneWay:
-    def __init__(self, kind, origin, direction, moving, still, store, stop, start):
+    def __init__(self, kind, origin, direction, moving, still, store, stop, start, skip=()):
         self.kind, self.store, self.stop = kind, store, stop or (lambda: None)
+        self.skip = set(skip)
         self.F = _frame(origin, direction)
         self.names = ([n for n, _m in moving], [n for n, _m in still])
         self.M = [np.array([m for _n, m in side], np.float64).reshape(-1, 4, 4) for side in (moving, still)]
@@ -463,6 +488,9 @@ class _OneWay:
             J.append(j)
             self.stop()
         I, J = np.concatenate(I), np.concatenate(J)
+        if self.skip:
+            ok = np.array([k not in self.skip for k in zip(I.tolist(), J.tolist())], bool)
+            I, J = I[ok], J[ok]
         t0 = 0.0
         rim = 1.0 if kind == SLIDE else max(float(A.hi[:, 0].max()), MM)
         end = math.inf if kind == SLIDE else FULL

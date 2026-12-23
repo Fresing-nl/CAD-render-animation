@@ -168,7 +168,7 @@ class FRESING_OT_find_joints_tick_all(_Inside, bpy.types.Operator):
 
 
 class FRESING_OT_find_joints_show(_Inside, bpy.types.Operator):
-    """Shows in the 3D view which parts this row moves, and draws its arrow thicker. Click again to end it"""
+    """Shows in the 3D view which parts this row is about, and draws its arrow thicker. Click again to end it"""
 
     bl_idname = "fresing.find_joints_show"
     bl_label = "Show its parts"
@@ -176,7 +176,7 @@ class FRESING_OT_find_joints_show(_Inside, bpy.types.Operator):
     row: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
     def execute(self, context):
-        auto_joints.pick(context.scene, self.row)
+        (auto_joints.pick_loose if self.row.startswith("L") else auto_joints.pick)(context.scene, self.row)
         return {"FINISHED"}
 
 

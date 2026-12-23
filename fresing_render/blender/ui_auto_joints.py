@@ -7,7 +7,8 @@ from ..core import auto_joints as AJ
 from ..core import find_joints as F
 from ..core.words import plural
 from . import auto_joints as A
-from .ui import gap, hint, wrap
+from .ops_free_way import tick
+from .ui import fold, gap, hint, wrap
 
 KIND_ICONS = {AJ.SLIDE: "EMPTY_SINGLE_ARROW", AJ.TURN: "CON_ROTLIKE", AJ.CYLINDER: "MESH_CYLINDER",
               AJ.MECHANISM: "LINKED"}
@@ -46,7 +47,8 @@ def draw(layout, context) -> None:
         row = layout.row(align=True)
         row.label(text=A.text(), icon="VIEWZOOM")
         row.operator("fresing.find_joints_stop", icon="CANCEL")
-        hint(layout, context, "You can go on in the main window. The list comes here when it is done.")
+        hint(layout, context, "The joints are found. Stop shows the list with what is known so far." if A.measuring()
+             else "You can go on in the main window. The list comes here when it is done.")
         return
     wrap(layout, context, A.text() or "Press Look at the whole model", icon="ERROR" if A.state() == "failed" else "NONE",
          alert=A.state() == "failed")
@@ -61,6 +63,7 @@ def draw(layout, context) -> None:
         hint(layout, context, "Already in the project, not proposed again: " + ", ".join(names[:4])
              + (f" and {len(names) - 4} more" if len(names) > 4 else ""))
     if not rows:
+        _loose(layout, context)
         return
     gap(layout)
     row = layout.row(align=True)
@@ -92,7 +95,34 @@ def draw(layout, context) -> None:
         b = row.row(align=True)
         b.enabled = _PAGE[0] < pages - 1
         b.operator("fresing.find_joints_page", text="Next", icon="TRIA_RIGHT").back = False
+    _loose(layout, context)
+    gap(layout)
+    row = layout.row()
+    tick(row, "limits", "Set these ways as the limits")
+    sub = row.row()
+    sub.enabled = A.OPTIONS["limits"]
+    tick(sub, "leave", "Leave 5 mm")
     hint(layout, context, F.LIMITS_NOTE)
+
+
+def _loose(layout, context) -> None:
+    """What the finder could not place: the parts that touch nothing."""
+    rows = A.loose()
+    if not rows:
+        return
+    gap(layout)
+    body = fold(layout, "fr_find_loose", F.loose_title(rows), icon="QUESTION", closed=False)
+    if not body:
+        return
+    hint(body, context, F.LOOSE_NOTE)
+    for r in rows[:F.LOOSE_SHOWN]:
+        row = body.row(align=True)
+        row.alignment = "LEFT" if A.picked() != r.id else "EXPAND"
+        row.operator("fresing.find_joints_show", text=r.title(), icon="OBJECT_DATA", emboss=A.picked() == r.id,
+                     depress=A.picked() == r.id).row = r.id
+        hint(body, context, r.about(), inset=16)
+    if len(rows) > F.LOOSE_SHOWN:
+        hint(body, context, f"and {plural(len(rows) - F.LOOSE_SHOWN, 'more like these', 'more like these')}")
 
 
 def _width(context) -> float:
@@ -109,5 +139,8 @@ def _row(box, context, r, side: int = 0) -> None:
     show.operator("fresing.find_joints_show", text=r.title(), icon=KIND_ICONS.get(r.kind, "CON_ROTLIKE"),
                   emboss=A.picked() == r.id, depress=A.picked() == r.id).row = r.id
     hint(box, context, f"{r.about()} · {r.why}", inset=16 + side)
+    w = A.way(r.id)
+    if w is not None:
+        hint(box, context, f"Goes {w.text(A.gap())}", inset=16 + side)
     if r.doubts:
         wrap(box, context, f"Doubt: {r.doubts}", icon="ERROR", inset=16 + side)

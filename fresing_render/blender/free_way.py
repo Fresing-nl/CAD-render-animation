@@ -1,0 +1,248 @@
+"""The free way of a joint that exists (task 0852j): how far it goes each way until something touches, as its limits.
+
+4 Motion > Joints, in the joint's box under Limits: **Find the limits**. Everything the joint moves (its parts, what rides on
+them, the joints on top) goes along its axis against all other parts, from where the model stands now (``core/free_way``).
+The answer becomes the joint's Min and Max – with 5 mm left when that is ticked – and one line under the button says which
+parts meet.
+
+Left out, because the app moves them itself or they bend: cylinders, the links of mechanisms, parts of joints that follow
+this one, hoses, cables, drag chains, track parts (``gives``). A cutter may go into its workpiece.
+
+The reading takes a moment here; the work is done in a thread (it asks Blender nothing), so the window stays alive, with Stop.
+What was found last is session memory (``_S``), nothing of it is saved but the limits themselves.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import threading
+
+import bpy
+import numpy as np
+from bpy.app.handlers import persistent
+
+from ..core import free_way as FW
+from ..core import joint_ways as W
+from ..core.words import plural
+from . import build, joints, linkages, logic, own_chain
+
+_S: dict = {"job": None, "found": {}}           # "found": {(scene, joint): (Ways, the value it stood at, left out)}
+
+
+MOST = 400                                      # pairs of parts looked at for what a slide runs on
+
+
+class Stopped(Exception):
+    """Raised in the thread by Stop."""
+
+
+def gives(scene, j) -> list:
+    """The parts that do not stand in the way of ``j``: the app moves them itself, or they bend."""
+    from . import auto_joints, cylinders
+    names = auto_joints._left_out(scene)
+    out = [ob for ob in (scene.objects.get(n) for n in names) if ob is not None]
+    for c in scene.fresing.cylinders:
+        out += cylinders.members(c)
+    for m in scene.fresing.mechanisms:
+        out += linkages.members(m)
+    for f in joints.all_followers(scene, j):
+        out += joints.moved_objects(scene, f)
+    return own_chain.parts_below(out)
+
+
+class Reading:
+    """The joint and the parts as they stand now, ready for the thread. RuntimeError with the reason when there is
+    nothing to work out."""
+
+    def __init__(self, scene, j):
+        from . import clash
+        self.scene, self.joint = scene.name, j.name
+        self.kind = FW.TURN if j.kind == "ROTATE" else FW.SLIDE
+        self.at = joints.get_value(j)
+        parts = clash.objects(scene)
+        moving = {ob.name for ob in own_chain.parts_below(joints.moved_objects(scene, j))}
+        out = {ob.name for ob in gives(scene, j)}
+        name = {ob.name: str(ob.get(build.PROP_NAME) or ob.name) for ob in parts}
+        bends = {n: W.gives_way(n) for n in set(name.values())}
+        self.left = sum(1 for ob in parts if ob.name in out or bends[name[ob.name]])
+        parts = [ob for ob in parts if ob.name not in out and not bends[name[ob.name]]]
+        a, b = [ob for ob in parts if ob.name in moving], [ob for ob in parts if ob.name not in moving]
+        if not a:
+            raise RuntimeError("Nothing to look at: what this joint moves is moved by a cylinder, a mechanism or another joint")
+        from ..core.clash_pairs import MeshStore
+        self.store = MeshStore()
+        with logic.awake(scene):
+            o, d = joints.axis_world(j)
+            self.origin, self.direction = np.array(o, np.float64), np.array(d, np.float64)
+            read: dict = {}
+
+            def place(ob):
+                me = ob.data
+                if me.name not in read:
+                    read[me.name] = clash._mesh_arrays(me)
+                return FW.add(self.store, me.name, *read[me.name], np.array(ob.matrix_world, np.float64))
+            self.moving, self.still = [place(ob) for ob in a], [place(ob) for ob in b]
+        self.names = [name[ob.name] for ob in a], [name[ob.name] for ob in b]
+        self.guides = self._guides(a, b) if self.kind == FW.SLIDE else ([], [])
+        tools = set(clash.tools_of(scene))
+        blocks = clash.workpieces(scene)
+        self.skip = W.through(*self.names)
+        for x, y, turn in ((a, b, False), (b, a, True)):
+            ks = [k for k, ob in enumerate(y) if ob.name in blocks]
+            cs = [k for k, ob in enumerate(x) if ob.name in tools] if ks else []
+            self.skip |= {(k, c) if turn else (c, k) for c in cs for k in ks}
+
+    def _guides(self, a, b) -> tuple:
+        """What it may slide on: (parts, pairs) of the parts that lie against each other, for the thread."""
+        from ..core import auto_contacts as AC
+        from . import auto_joints
+        lo, hi = [], []
+        for ob in (*a, *b):
+            M = np.array(ob.matrix_world, np.float64)
+            box = np.array(ob.bound_box, np.float64) @ M[:3, :3].T + M[:3, 3]
+            lo.append(box.min(axis=0) * 1000.0)
+            hi.append(box.max(axis=0) * 1000.0)
+        pairs = [(i, k) for i, k in AC.near_pairs(np.array(lo), np.array(hi), AC.NEAR, range(len(a)))
+                 if i < len(a) <= k][:MOST]
+        parts, shapes = [None] * (len(a) + len(b)), {}
+        for i in {i for p in pairs for i in p}:
+            ob = (*a, *b)[i]
+            if ob.data.name not in shapes:
+                shapes[ob.data.name] = auto_joints.shape_of(ob.data)
+            parts[i] = AC.Part(ob.name, str(ob.get(build.PROP_NAME) or ob.name), shapes[ob.data.name],
+                               np.array(ob.matrix_world, np.float64))
+        return parts, pairs
+
+    def _on_guides(self, w):
+        from ..core import auto_contacts as AC
+        parts, pairs = self.guides
+        if not pairs:
+            return w
+        n = len(self.moving)
+        found_ = W.guiding(AC.contacts(parts, pairs=pairs), self.direction, set(range(n)), set(range(n, len(parts))))
+        return W.with_guides(w, parts, self.direction, found_)
+
+    def work(self, stop=None, tell=None) -> W.Ways:
+        w = FW.free_way(self.kind, self.origin, self.direction, self.moving, self.still, self.store, stop, tell, self.skip)
+        return self._on_guides(W.Ways(self.kind, W.side(w.minus, *self.names), W.side(w.plus, *self.names)))
+
+
+def check(scene, j) -> str:
+    """'' or why the button cannot be used on ``j``."""
+    if j is None or not joints.is_valid(j):
+        return "Pick a joint first"
+    if joints.is_motor(j):
+        return "A motor turns without end: it has no limits"
+    m = linkages.drives(scene, j)
+    if m is not None:
+        return f"It drives the mechanism '{m.name}': its limits are how far the links reach"
+    if j.follows:
+        return f"It follows '{j.follows}': find the limits of that joint"
+    return ""
+
+
+def find(scene, j) -> W.Ways:
+    """Work it out at once (a script, tests, the PC check). Nothing is changed. RuntimeError with the reason."""
+    why = check(scene, j)
+    if why:
+        raise RuntimeError(why)
+    r = Reading(scene, j)
+    w = r.work()
+    _S["found"][(scene.name, j.name)] = (w, r.at, r.left)
+    return w
+
+
+def apply(scene, j, leave: float = 0.0) -> str:
+    """Set what was found as ``j``'s limits (the undo step is the caller's). Returns the line for the status."""
+    w, at, _left = _S["found"][(scene.name, j.name)]
+    lim = w.limits(leave, at, joints.limits(j) if j.use_limits else None)
+    if lim is None:
+        return f"'{j.name}': {w.text()}. " + ("Its limits stay as they were" if j.use_limits else "It got no limits")
+    joints.set_limits(j, *lim)
+    return f"Limits of '{j.name}': {w.text(leave)}"
+
+
+def found(scene, j):
+    """(Ways, the value the joint stood at, how many parts were left out) of the last look at ``j``, or None."""
+    return _S["found"].get((scene.name, j.name))
+
+
+# ------------------------------------------------------------------------------------------------ the job
+
+def start(scene, j) -> None:
+    """Begin in a thread. RuntimeError with the reason."""
+    why = check(scene, j)
+    if why:
+        raise RuntimeError(why)
+    r = Reading(scene, j)
+    job = {"reading": r, "stop": False, "share": 0.0, "result": None, "error": ""}
+
+    def stop():
+        if job["stop"]:
+            raise Stopped
+
+    def work():
+        try:
+            job["result"] = r.work(stop, lambda x: job.update(share=x))
+        except Stopped:
+            pass
+        except Exception as exc:  # noqa: BLE001 - said in the panel
+            job["error"] = f"{type(exc).__name__}: {exc}"
+    job["thread"] = threading.Thread(target=work, daemon=True)
+    _S["job"] = job
+    job["thread"].start()
+
+
+def running(j=None) -> bool:
+    """A look is going on (at ``j``)."""
+    job = _S["job"]
+    return job is not None and (j is None or job["reading"].joint == j.name)
+
+
+def progress() -> float:
+    return float(_S["job"]["share"]) if _S["job"] is not None else 0.0
+
+
+def stop() -> None:
+    if _S["job"] is not None:
+        _S["job"]["stop"] = True
+
+
+def ready() -> bool:
+    return _S["job"] is None or not _S["job"]["thread"].is_alive()
+
+
+def take() -> tuple:
+    """The finished job: (joint name, '' or what went wrong; "stopped"). The answer is kept for ``apply``."""
+    job, _S["job"] = _S["job"], None
+    if job is None or job["stop"]:
+        return "", "stopped"
+    r = job["reading"]
+    if job["result"] is None:
+        return r.joint, job["error"] or "it gave no answer"
+    _S["found"][(r.scene, r.joint)] = (job["result"], r.at, r.left)
+    return r.joint, ""
+
+
+def left_words(n: int) -> str:
+    return f"{plural(n, 'part')} left out: cylinders, links, hoses, cables, covers and joints that follow it" if n else ""
+
+
+# ------------------------------------------------------------------------------------------------ register
+
+@persistent
+def _on_load(*_args) -> None:
+    stop()
+    _S["job"] = None
+    _S["found"].clear()
+
+
+def register() -> None:
+    if _on_load not in bpy.app.handlers.load_pre:
+        bpy.app.handlers.load_pre.append(_on_load)
+
+
+def unregister() -> None:
+    stop()
+    with contextlib.suppress(ValueError):
+        bpy.app.handlers.load_pre.remove(_on_load)

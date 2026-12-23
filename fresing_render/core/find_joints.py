@@ -24,7 +24,11 @@ ASK = "Find joints…"
 FUNCTION = "joints.find"                # the function list's id
 SHAPES_TOO = "the shapes say so too"      # core/auto_joints.py's words where names and shapes give the same joint
 TICKED, DOUBT, OFF = "ticked", "doubt", "off"       # a row's state: the arrow's and the row's colour
-LIMITS_NOTE = "Limits are not found: type each joint's Min and Max after Make"
+LIMITS_NOTE = ("Make sets how far each one goes as its Min and Max. It is read from the shapes as they stand: a cylinder's "
+               "stroke or a stop that is not drawn is not known")
+LOOSE_NOTE = ("They go with the part nearest to them. Wrong? After Make select the part and press Add or Remove in the "
+              "joint's Set-up")
+LOOSE_SHOWN = 8                         # so many of the parts that touch nothing are listed
 WORDS = {AJ.SLIDE: "Slide", AJ.TURN: "Turn", AJ.CYLINDER: "Cylinder", AJ.MECHANISM: "Mechanism"}
 MECH_WORDS = {AJ.SCISSOR: "scissor lift", AJ.FOURBAR: "four-bar linkage", AJ.SLIDER: "slider-crank",
               AJ.OTHER: "linkage"}
@@ -60,6 +64,32 @@ class Row:
         if self.rides_on:
             s += f", rides on {self.rides_on}"
         return s
+
+
+@dataclass
+class LooseRow:
+    """Parts that touch nothing, as a line of the window. ``near``: the part they were put with, ``gap`` m from them (nan:
+    not measured); ``moves``: that part moves with one of the proposals."""
+    id: str
+    parts: tuple
+    near: str
+    gap: float
+    moves: bool
+    name: str
+
+    def title(self) -> str:
+        return self.name + (f" (+ {len(self.parts) - 1} more)" if len(self.parts) > 1 else "")
+
+    def about(self) -> str:
+        off = "" if self.gap != self.gap else f", {max(self.gap * 1000, 0.1):.1f} mm away" if self.gap < 1 else \
+            f", {self.gap:.1f} m away"
+        return f"{'moves along with' if self.moves else 'stands still, next to'} {self.near}{off}"
+
+
+def loose_title(rows: list) -> str:
+    """"6 parts touch nothing"."""
+    n = sum(len(r.parts) for r in rows)
+    return f"{plural(n, 'part')} {'touches' if n == 1 else 'touch'} nothing"
 
 
 def shown(finding, skip=()) -> list:

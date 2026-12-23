@@ -350,6 +350,16 @@ def apply_limits(j, model_size: float = 10.0, clamp: bool = True) -> None:
         set_value(j, cur)
 
 
+def set_limits(j, lo: float, hi: float) -> None:
+    """The joint's lowest and highest value (rad / m) at once, switched on (task 0852j): one look at the slider instead of
+    one per field."""
+    if j.kind == "ROTATE":
+        _set_raw(j, use_limits=True, rot_min=lo, rot_max=hi)
+    else:
+        _set_raw(j, use_limits=True, slide_min=lo, slide_max=hi)
+    apply_limits(j, _model_size(j.id_data))
+
+
 # ---------------------------------------------------------------------------
 # couplings: one joint follows another
 # ---------------------------------------------------------------------------
