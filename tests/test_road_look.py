@@ -261,3 +261,21 @@ def test_the_ground_itself_shows_inside_the_green_islands():
 def test_no_country_no_open_ground():
     t, j, _s = made("GB", "roundabout")
     assert j.geo().look.open == []
+
+
+def test_the_ground_is_asked_once_per_thing():
+    """A shrub's leaves all stand on its one spot: the ground's height is worked out per thing, not per leaf (a drag of a
+    roundabout took a third longer)."""
+    th = L.Things()
+    tri = [(0, 1, 2)]
+    for k in range(3):
+        V = np.array([(k, 0.0, 0.0), (k + 1.0, 0.0, 0.0), (k, 1.0, 0.0)])
+        th.add(V, tri, (0.1, 0.2, 0.3), (10.0 * k, 5.0))
+    asked = []
+
+    def ground(x, y):
+        asked.append(len(x))
+        return x + y
+    z = th.on(ground)
+    assert asked == [3] and z.tolist() == [5.0] * 3 + [15.0] * 3 + [25.0] * 3
+    assert th.arrays()[3].tolist() == [[10.0 * k, 5.0] for k in range(3) for _ in range(3)]
