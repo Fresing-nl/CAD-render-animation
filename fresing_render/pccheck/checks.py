@@ -42,6 +42,7 @@ RING_LIFT = os.path.join(DATA, "test_ring_lift.step")   # task 0857f: a scissor 
 SWASHPLATE = os.path.join(DATA, "test_swashplate.step")  # … and a helicopter's swashplate
 BALL_ENDS = os.path.join(DATA, "test_ball_ends_a.step")  # task 0857a: a platform on ball cylinders, a steering
 SAME_PARTS = os.path.join(DATA, "test_same_parts.step")  # task 0769: 4 same winches (one odd), 6 same rollers
+FLOAT = os.path.join(DATA, "test_float.step")          # task 0840b: a buoy, a pallet, a crate on a davit, a steel block
 MILL = os.path.join(DATA, "test_mill.step")
 DECALS = os.path.join(DATA, "test_decals_a.step")
 WELDMENT = os.path.join(DATA, "test_weldment.step")
