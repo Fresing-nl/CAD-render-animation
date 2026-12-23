@@ -16,7 +16,7 @@ from ..core import lifting_gear as GR
 from ..core import lifting_hang as HG
 from ..core import lifting_hook as LH
 from ..core import lifting_shapes as SH
-from . import build, lifting
+from . import build, gear_looks, gear_lug, lifting
 
 _HOOK: dict = {}               # the block's meshes and their places -> the measured hook
 LINK_KG = 1.0e-3               # kg: a link's lower end as a body of the hang (the rigging's mass is counted on its own)
@@ -226,8 +226,9 @@ def piece(scene, name, parts, mats, F, coll, parent, load):
     of ``parent`` where it stands now; both detail levels in one mesh, the far one shown from far away."""
     from . import lifting_rig as RG
     from . import lifting_wrap, props_scale
-    used = sorted({SH_SLOT(s) for _lv, s, _m in parts})
-    me = lifting_wrap.mesh_of(name, [(lv, used.index(SH_SLOT(s)), m) for lv, s, m in parts])
+    parts = gear_looks.by_slot(parts, SH_SLOT)
+    used = sorted({s for _lv, s, _m in parts})
+    me = lifting_wrap.mesh_of(name, [(lv, used.index(s), m) for lv, s, m in parts])
     for s in used:
         me.materials.append(mats[s])
     ob = bpy.data.objects.new(name, me)
@@ -258,6 +259,13 @@ def both(fn) -> list:
     return [(lv, "steel", fn(lv)) for lv in (LH.NEAR, LH.FAR)]
 
 
+def shackle_mats() -> list:
+    """A material per slot of a shackle: the painted bow, the bright pin (slot "fittings"), the lug under it ("pads")."""
+    from . import lifting_rig as RG
+    m = RG._mat("shackle")
+    return [m, m, gear_looks.fitting(), RG._mat("spreader")]
+
+
 def leg_mats(material: str, colour: str) -> list:
     """A material per slot of a leg."""
     from . import lifting_rig as RG
@@ -270,8 +278,9 @@ def leg_mats(material: str, colour: str) -> list:
 
 
 def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_parent, legs_as, shackle_as, link_as,
-         material=None, colour=None, wire_link=None) -> list:
-    """The links in the hook, the legs and their shackles, for the legs that hang in it (``pins``: world, as hung)."""
+         material=None, colour=None, wire_link=None, lugs=None) -> list:
+    """The links in the hook, the legs and their shackles, for the legs that hang in it (``pins``: world, as hung).
+    ``lugs``: per leg the way out of the face its lug is welded on (world, as hung), None = the load has its own eye."""
     from . import lifting_rig as RG
     if material is None:
         material, _s, colour = legs_of(load)
@@ -283,9 +292,10 @@ def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_p
     mats = leg_mats(material, colour)
     for nm, parts in zip(names, legs):
         out.append(piece(scene, legs_as(nm), parts, mats, h.F, coll, hook_ob, load))
-    sm = [RG._mat("shackle")] * 4
-    for nm, s in zip(names, shs):
-        out.append(piece(scene, shackle_as(nm), both(s.mesh), sm, h.F, coll, pin_parent, load))
+    sm = shackle_mats()
+    for nm, s, n in zip(names, shs, lugs or [None] * len(shs)):
+        lug = [] if n is None else gear_lug.parts(s.size, gear_lug.place(s.pin_at, R.T @ n, s.axis, s.size))
+        out.append(piece(scene, shackle_as(nm), both(s.mesh) + lug, sm, h.F, coll, pin_parent, load))
     if links:
         lm = sm if h.plan.how == "hole" else [RG._mat("chain")] * 4
         out.append(piece(scene, link_as, links, lm, h.F, coll, hook_ob, load))
@@ -293,18 +303,20 @@ def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_p
 
 
 def draw_between(scene, load, a, b, sa, sb, ax_a, ax_b, size, material, colour, coll, hook_ob, pin_parent, leg_name,
-                 name_a, name_b) -> list:
-    """A leg between two lugs (a spreader's bottom padeye ``a``, the lift point ``b``; world), a shackle at each."""
+                 name_a, name_b, lug=None) -> list:
+    """A leg between two lugs (a spreader's bottom padeye ``a``, the lift point ``b``; world), a shackle at each. ``lug``:
+    as in ``draw``, for ``b``."""
     from . import lifting_rig as RG
     F = np.eye(4)
     F[:3, 3] = a
     a0, b0 = np.zeros(3), np.asarray(b, float) - np.asarray(a, float)
     A, B = LH.shackle_at(a0, b0, sa, ax_a), LH.shackle_at(b0, a0, sb, ax_b)
     parts = leg_parts(material, A.crown(), B.crown(), size)
-    sm = [RG._mat("shackle")] * 4
+    sm = shackle_mats()
     return [piece(scene, leg_name, parts, leg_mats(material, colour), F, coll, hook_ob, load),
             piece(scene, name_a, both(A.mesh), sm, F, coll, hook_ob, load),
-            piece(scene, name_b, both(B.mesh), sm, F, coll, pin_parent, load)]
+            piece(scene, name_b, both(B.mesh) + ([] if lug is None else gear_lug.parts(
+                B.size, gear_lug.place(B.pin_at, lug, B.axis, B.size))), sm, F, coll, pin_parent, load)]
 
 
 def lug_shackle(wll_t: float) -> tuple:

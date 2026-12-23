@@ -422,6 +422,10 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     M = np.eye(4) if M is None else np.asarray(M, float)
     Vs, Ts, lods, slots, nrm, att, attw = [], [], [], [], [], [], []
     off = 0
+    corners = any("corner" in m.attrs for _lv, _s, m in parts)
+    sling = any(SH.SLING_ATTR in m.attrs for _lv, _s, m in parts)
+    A = M[:3, :3]                                       # (across a stretched face the normal turns the other way)
+    C = np.stack([np.cross(A[1], A[2]), np.cross(A[2], A[0]), np.cross(A[0], A[1])])
     for lv, slot, m in parts:
         v = np.asarray(m.verts, float)
         Vs.append(v @ M[:3, :3].T + M[:3, 3])
@@ -430,11 +434,15 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
         lods.append(np.full(len(m.tris), lv, np.int32))
         slots.append(np.full(len(m.tris), slot, np.int32))
         n = m.attrs.get("normal")
-        n = SH.vertex_normals(m) if n is None else np.asarray(n, float)
-        nrm.append(n @ M[:3, :3].T)
-        z = np.zeros((len(v), 3))
-        att.append(np.asarray(m.attrs.get(SH.SLING_ATTR, z), float))
-        attw.append(np.asarray(m.attrs.get(SH.SLING_WIDTH, z), float))
+        if corners:                                     # task 0825a: a normal per corner (flat faces flat)
+            n = m.attrs["corner"] if "corner" in m.attrs else (SH.vertex_normals(m) if n is None else n)[m.tris.reshape(-1)]
+        elif n is None:
+            n = SH.vertex_normals(m)
+        nrm.append(np.asarray(n, float) @ C.T)
+        if sling:
+            z = np.zeros((len(v), 3))
+            att.append(np.asarray(m.attrs.get(SH.SLING_ATTR, z), float))
+            attw.append(np.asarray(m.attrs.get(SH.SLING_WIDTH, z), float))
     V, T = np.vstack(Vs), np.vstack(Ts)
     me = bpy.data.meshes.new(name)
     me.vertices.add(len(V))
@@ -450,8 +458,11 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     lod.data.foreach_set("value", np.concatenate(lods))
     nv = np.vstack(nrm)
     nv /= np.maximum(np.linalg.norm(nv, axis=1), 1e-12)[:, None]
-    for key, arr in (("custom_normal", nv), (SH.SLING_ATTR, np.vstack(att)), (SH.SLING_WIDTH, np.vstack(attw))):
-        a = me.attributes.new(key, "FLOAT_VECTOR", "POINT")
+    rows = [("custom_normal", nv, "CORNER" if corners else "POINT")]
+    if sling:
+        rows += [(SH.SLING_ATTR, np.vstack(att), "POINT"), (SH.SLING_WIDTH, np.vstack(attw), "POINT")]
+    for key, arr, domain in rows:
+        a = me.attributes.new(key, "FLOAT_VECTOR", domain)
         a.data.foreach_set("vector", np.ascontiguousarray(arr, np.float32).reshape(-1))
     return me
 
@@ -486,7 +497,7 @@ def in_hook(scene, ld, res, held, coll=None, hook_ob=None) -> dict:
     out: dict = {}
     links += _lie(rows, ends, bars, [held.plan] * len(rows), np.linalg.inv(to_hook), out)
     if links and hook_ob is not None:
-        mat = [RG._mat("shackle" if held.plan.how == "hole" else "chain")] * 4
+        mat = HK.shackle_mats() if held.plan.how == "hole" else [RG._mat("chain")] * 4
         HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.F, coll, hook_ob, ld)
     return out
 
@@ -506,7 +517,7 @@ def in_shackles(scene, ld, res, sp, S, lugs, coll, hook_ob) -> dict:
         top = M[:3, :3] @ np.asarray(path.data()["tops"][i]["point_rest"], float) + M[:3, 3]
         at.setdefault(min(range(len(eyes)), key=lambda e: float(np.linalg.norm(eyes[e] - top))), []).append(k)
     out: dict = {}
-    mat = [RG._mat("shackle")] * 4
+    mat = HK.shackle_mats()
     for e, ks in at.items():
         mine = [ends[k] for k in ks]
         path = rows[ks[0]][0]
@@ -656,19 +667,8 @@ def _plain(name: str, m, M, mat, part, scene, ld, info: dict):
     """One drawn piece of the spreader (an ``SH.Mesh`` in the load's rest frame), moved by ``M`` (rest → the part's own
     coordinates), parented to the part as the wraps are – it rides with the load."""
     from . import lifting_rig as RG
-    v = np.asarray(m.verts, float) @ M[:3, :3].T + M[:3, 3]
-    t = np.asarray(m.tris, np.int32)
-    me = bpy.data.meshes.new(name)
-    me.vertices.add(len(v))
-    me.vertices.foreach_set("co", np.ascontiguousarray(v, np.float32).ravel())
-    me.loops.add(len(t) * 3)
-    me.loops.foreach_set("vertex_index", t.ravel())
-    me.polygons.add(len(t))
-    me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
-    me.polygons.foreach_set("use_smooth", np.ones(len(t), bool))
-    me.update(calc_edges=True)
-    if mat is not None:
-        me.materials.append(mat)
+    from . import gear_looks
+    me = gear_looks.mesh(name, m, M, mat)
     ob = bpy.data.objects.new(name, me)
     (part.users_collection[0] if part.users_collection else scene.collection).objects.link(ob)
     ob.parent = part
@@ -768,7 +768,7 @@ def draw_spreader(scene, ld, res, parent=None) -> list:
     plan = getattr(res, "plan", None) or {}
     out = []
     for name, m, mat in got:
-        out.append(_plain(f"FR gear {ld.name} {name}", m, Mi, RG._mat(mat), part, scene, ld,
+        out.append(_plain(f"FR gear {ld.name} {name}", m, Mi, mat, part, scene, ld,
                           {"piece": name, "node": plan.get("node", "")}))
     return out
 
