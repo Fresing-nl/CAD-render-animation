@@ -9,20 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0837b · claude/happy-knuth-4pvngw · c4879aba90109059e613586b208cbc561eb43884 · run 51428787586 · queued 23 Dec 21:44
-
-## On the train
-
-train 0.2.657 · train/0.2.657 · 2ebf46839c0ae3137bff75c645ec8331079d36fa · tasks 0840b, 0643 · started 23 Dec 21:46
-task 0840b · claude/upbeat-pasteur-v49yjb · 723279009c52252638df3f77bde9a601fe0a418c · run 51430763749 · queued 23 Dec 21:42
-task 0643 · claude/sharp-franklin-tdvl1f · 318fdf7d6947f1f7b53360aa554c4915db8d3fc8 · run 51428415837 · queued 23 Dec 21:45
+task 0857b · claude/serene-lovelace-858flx · 99ec41b59f92267a17cb1484a54b2ff52b502f56 · run 51440095011 · queued 23 Dec 23:04
+task 0870a · claude/gifted-lovelace-v8uvd6 · 08afd9477888034f833cc0e652afaf4250f8d6a0 · run 51441953330 · no version · queued 23 Dec 23:06
+task 0846d · claude/hopeful-ritchie-1vqe8t · ed07568391d98452d6cb199cc0cb326bfde1a0b7 · run 51440057142 · queued 23 Dec 23:11
+task 0866a · claude/happy-hawking-ge0ool · dab3066f4ac5563bf837f88737599046b6512616 · run 51444254069 · queued 23 Dec 23:23
+task 0838b · claude/practical-wright-wan6gi · da28d35bb8fff85e2f294564a06139c2ae02be95 · run 51445699216 · queued 23 Dec 23:30
+task 0857f · claude/practical-curie-azigr6 · 83ea4f82bb33d9de88f2adb703d4954c7afd5528 · run 51444806506 · queued 23 Dec 23:34
+task 0863b · claude/fervent-mccarthy-r0v9rf · 0fd167be1f4450de5838dd8b64ffbffe213d3967 · run 51445754293 · no version · queued 23 Dec 23:46
 
 ## Left the train
 
-- 23 Dec 02:30 task 0852e waits for the next train: a conflict with task(s) 0737, 0852b, 0851a in tests/data/steps_0585g/dump.json.gz, which are not on main yet
-- 23 Dec 02:47 train 0.2.647 landed on main: tasks 0737, 0852b, 0851a (c987191)
-- 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
-- 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)
 - 23 Dec 09:33 train 0.2.648 landed on main: tasks 0835i (b6dafdc)
 - 23 Dec 10:02 train 0.2.649 landed on main: tasks 0852e, 0852k, 0847a, 0834f, 0839c, 0852c (883d9bd)
@@ -49,3 +45,7 @@ task 0643 · claude/sharp-franklin-tdvl1f · 318fdf7d6947f1f7b53360aa554c4915db8
 - 23 Dec 18:07 train 0.2.656 landed on main: tasks 0848 (6779535)
 - 23 Dec 21:45 train no version landed on main: tasks 0820a (fc886c4)
 - 23 Dec 21:46 task 0837b waits for the next train: a conflict with task(s) 0840b in fresing_render/blender/props.py, which are not on main yet
+- 23 Dec 22:01 train 0.2.657 landed on main: tasks 0840b, 0643 (1476bb8)
+- 23 Dec 22:02 task 0837b sent back: a conflict with main in fresing_render/blender/ops_main.py, fresing_render/blender/props.py, fresing_render/blender/queue.py – merge main into your branch, push, queue again
+- 23 Dec 22:42 task 0860g sent back: train no version (tasks 0860g) red in run 51438700401 (realapp:liftdrawing) – fix, push, wait for green, queue again
+- 23 Dec 23:41 train 0.2.658 landed on main: tasks 0835d, 0858a, 0860a (a47f8d8)

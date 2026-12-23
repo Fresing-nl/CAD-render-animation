@@ -7,7 +7,7 @@
 
 # 0869a – A deep, narrow trench (no Blender)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start**, beside 0861b (0861b does not write `core/soil.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** **running** (23 Dec), beside 0861b (0861b does not write `core/soil.py`) · **Branch:** the session's
 **Area:** `core/soil.py`, `tests/test_soil.py`, `tasks/0861/SOIL-API.md`
 
 0861a's sand slides to its slope. A slot 1 m wide and 8 m deep would become a crater about 25 m wide. A real chain trencher keeps the slot narrow: soil stays in it, stirred, or a box holds the walls; behind the machine it falls shut.
@@ -36,6 +36,6 @@ The picture that explains the machine: the earth cut open along the way it goes,
 3. What is under the ground (chain, guide, cables) is seen whole: the cut goes in front of it, never through it, unless asked.
 4. **Depth marks:** a scale in metres and one dimension line "to the cable", which follows the depth while it changes. Font and colours of the app's labels.
 5. Without live sand it works too: a still terrain and a slot of given size.
-6. Cycles and EEVEE, the queue and a saved scene give the same picture. Works on a beach with the sea beside it.
+6. Cycles and EEVEE, the queue and a saved scene give the same picture. **Works on a beach and under the sea** (owner, 23 Dec: the machine drives from the beach into the water): sea and ground cut open together along one plane, water above, layers below, no gap and no flicker where the water line crosses the cut.
 
 **Done when:** three stills and a clip of 5 s for the owner's OK (**"WAITING FOR YOU:"**), then `[full run]` · tour stop, guide.
