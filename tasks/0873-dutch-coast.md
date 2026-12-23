@@ -5,7 +5,7 @@
 
 | Part | What | Model · effort | Waits for |
 | --- | --- | --- | --- |
-| **a** | A typical beach from a few choices, in the app | Opus · Medium | **now** (ready by 2 Jan) |
+| **a** | A typical beach from a few choices, in the app | Opus · Medium | done (23 Dec) |
 | **b** | The real Dutch coast: land and sea bed as one ground, no Blender | Opus · High | **now**, beside a |
 
 The button for b comes with 0863c (the page "Real place"); fetching goes through 0863b's `place_fetch.py`, never a second file that reaches the network.
@@ -14,7 +14,7 @@ The button for b comes with 0863c (the page "Real place"); fetching goes through
 
 # 0873a – A typical beach
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** claude/blissful-galileo-iauq7y
 **Area:** new `core/coast.py`, `blender/maker_coast.py`, `ops_maker_coast.py`; one entry on the Outdoor tab; `props.py` (adds), `fields.json`; tests, tour, PC check, guide. **Not:** `blender/surroundings.py` (0838b, 0842b, 0864a), the ground's shader
 
 Read first: `core/terrain.py`, `core/water.shore`, `tasks/0842/SHORE-API.md`, 0800's grounds, 0818's plants (region Netherlands).
@@ -27,6 +27,54 @@ Read first: `core/terrain.py`, `core/water.shore`, `tasks/0842/SHORE-API.md`, 08
 7. Size up to 1 × 1 km; made within 10 s on the web machine.
 
 **Done when:** three beaches as pictures in the report, one with a machine half in the water, one seen from inland through the gap to the sea · tour stop, guide · one green `[full run]`, report, queued.
+
+**Report** (23 Dec 2026; Opus · Medium: right for this task; web machine, 4 cores, no graphics card)
+
+**Where:** Fresing > Surroundings maker…, Outdoor, 1 Ground area > **Beach…**. A window with the choices, then **Make beach**. After it:
+**Water level…**, and four buttons that put the machine **Behind the dunes**, on the **Dry beach**, at the **Water line**, **In the water**.
+
+| Half in the water (low dunes, middle tide) | From inland through the gap to the sea (high dunes, high tide) | Wide and flat, no dunes, low tide |
+| --- | --- | --- |
+| ![](img/0873a_in_the_sea.jpg) | ![](img/0873a_through_the_gap.jpg) | ![](img/0873a_flat_low_tide.jpg) |
+
+**What it is**
+- The Outdoor tab's own data and nothing else: terrain, paint, two plant layers, two tracks. Only the choices are kept besides, so the
+  window opens with them. "Beach: change it…" makes the ground **again**: strokes and paint go, the user's own plant layers stay.
+- **Point 6, the land behind** (added while the task ran): 50 – 300 m of nearly flat grass (within 0.4 m) with a farm track; the tick
+  "Gap for a machine of 20 m" = 24 m of flat sand straight behind the machine. The line from the field to 1 m of water is nowhere steeper
+  than 1 in 10 and, between the dunes, level across 20 m to 0.25 m.
+- The coast goes on to the left, the right and inland, only to look at.
+
+**Measured (web machine, test crane)**
+- Made in **5.5 s** (the choices as they stand, 288 x 608 m, 0.5 m between points) and **9.2 s** (the largest, 1024 x 1088 m, 1 m).
+- Sea at the level picked to 0.1 mm; the bed at the outer edge and the sea's own bed at the same depth, no step. The view and the
+  render draw the same sea object, so there is one water line.
+- The crane stands on the sand in 1.00 m of water, gap 0.0 mm. The test project is 2.2 MB.
+
+**Not as the brief asks, or open**
+- **The sources were not read at the source:** none of the pages could be opened from this machine. The numbers marked (s) in
+  `core/coast.py` were read in a search service's summary, those marked (g) are guesses (dune fronts, how high the bars are, the exact low
+  and high water, the land's height, the gap). Good for a picture and a ground to drive on, not to calculate with.
+- **The field lies above every water level you can pick** (3.4 m above mean sea level). Real land there is often lower, but the app's sea is
+  one level sheet and would show through a lower field.
+- **The detailed ocean floor (0805) does not join it:** it is drawn in the sea's cut-away only and stays hidden under the beach. The app says
+  so when the cut-away is on, the guide too.
+- From high up the grass on the dunes shows as smooth green patches: the ground's own look (its shader was not to be touched).
+- Nothing was looked at on a graphics card.
+
+**Tests:** `tests/test_coast.py` (32), `tests/test_maker_coast.py` (15), real app `maker_coast` (10 checks: the window draws every choice, one
+Ctrl+Z takes the whole beach away, redo brings it back). Tour stop "A beach with the sea in it", PC check `maker.beach`, guide "A typical
+beach". The terrain, water, plants, ground and guide tests ran again. Found on the way: the window's length fields could not be drawn at first
+while the test passed – the picture showed it, the test now checks it.
+`test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on the web machine on plain `main` too (3 of 3); not from this task.
+**GitHub runs:** two `[full run]` pushes; the second came minutes after the first and replaced it (the largest beach took 10.3 s, over the
+limit; now 9.2 s). The second is green (51453777905) with one job run again: `startupdate` did not finish within its 10 minutes.
+**For the lead:** that test builds every tour set changed since 0.2.150, so it grows with each release (350, 435, 475 s recorded; 584 s with all
+14 checks passed on the web machine, about 5 s of it the beach). It will stop trains now and then: let it start from a newer version, or cut
+it in two.
+
+**For the tasks after it:** `tasks/0873/BEACH-API.md`. **Second AI's review:** worth looking at the sea's level after the machine has moved
+(`maker_coast._level`) and at an undo across Make beach.
 
 ---
 
