@@ -103,8 +103,14 @@ def places(scene) -> list:
     if w is None:
         return []
     cs = choices(scene)
-    at = {id(f): cs[i] for i, f in F.match(cs, w.falls).items()}
+    at = {id(f): cs[i] for i, f in F.match(cs, w.falls, _ends(cs, MT.current(scene))).items()}
     return [Place(f, at.get(id(f)), F.propose(f), F.words(at.get(id(f)) or F.Choice(f.river, F.propose(f)), f)) for f in w.falls]
+
+
+def _ends(cs, t) -> dict:
+    """The first and last point of each river that has a choice (``core/falls.match``)."""
+    rivers = {c.river: t.stamp(c.river) for c in cs}
+    return {k: (tuple(r.points[0][:2]), tuple(r.points[-1][:2])) for k, r in rivers.items() if hasattr(r, "levels")}
 
 
 # ---------------------------------------------------------------------------------------------------- changes
@@ -133,10 +139,11 @@ def add(scene, fall, kind: str | None = None, **settings) -> F.Choice:
     if here is None:
         raise F.FallError("The river has no drop there any more")
     cs = choices(scene)
-    at = F.match(cs, w.falls)
+    t = MT.current(scene)
+    at = F.match(cs, w.falls, _ends(cs, t))
     cs = [c for i, c in enumerate(cs) if at.get(i) is not here]
     c = F.Choice(river=fall.river, kind=kind or F.propose(here), id=F.new_id(cs))
-    c = F.place(dataclasses.replace(c, **settings).check(), w.falls, here)
+    c = F.place(dataclasses.replace(c, **settings).check(), w.falls, here, _ends([c], t))
     _changed(scene, cs + [c])
     return c
 
@@ -189,7 +196,7 @@ def _made(choice, fall, river, falls, t, w) -> tuple:
     if got is None:
         t0 = time.perf_counter()
         m = F.build(site)
-        got = (*F.to_world(m, fall, river, t), m.cut, m.numbers)
+        got = (*F.to_world(m, fall, river, t), m.cuts or (m.cut,), m.numbers)
         STATS["built"] += 1
         TIMES["build"] = time.perf_counter() - t0
         while len(_MADE) >= _KEEP:
@@ -210,10 +217,14 @@ def _plan(scene, t, w) -> list:
         return last[1]
     cs = F.from_text(c.get(DATA))
     out = []
-    for i, fall in sorted(F.match(cs, w.falls).items()):
+    for i, fall in sorted(F.match(cs, w.falls, _ends(cs, t)).items()):
         river = t.stamp(fall.river)
-        if river is not None:
+        if river is None:
+            continue
+        try:
             out.append((cs[i], fall, *_made(cs[i], fall, river, w.falls, t, w)))
+        except Exception as e:                       # one that cannot be made never keeps the river from being drawn
+            print(f"Fresing Render: {cs[i].id} could not be made ({type(e).__name__}: {e}) - the river is drawn without it")
     _PLAN[tc] = (sig, out, w)
     return out
 
@@ -227,7 +238,7 @@ def cuts(scene, t, w, new) -> dict:
         river = t.stamp(fall.river)
         for bid in (fall.river, river.into):
             if bid:
-                out[bid] = out.get(bid, ()) + ((fall, tuple(made[3])),)
+                out[bid] = out.get(bid, ()) + tuple((fall, tuple(box)) for box in made[3])
     return out
 
 
@@ -236,8 +247,9 @@ def _follow(scene, t, w) -> None:
     cs = choices(scene)
     if not cs:
         return
-    at = F.match(cs, w.falls)
-    now = [F.place(c, w.falls, at[i]) if i in at else c for i, c in enumerate(cs) if t.stamp(c.river) is not None]
+    ends = _ends(cs, t)
+    at = F.match(cs, w.falls, ends)
+    now = [F.place(c, w.falls, at[i], ends) if i in at else c for i, c in enumerate(cs) if t.stamp(c.river) is not None]
     if now != cs:
         _put(scene, now)
 

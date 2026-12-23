@@ -45,7 +45,7 @@ def state():
         co = np.zeros(len(ob.data.vertices) * 3, np.float32)
         ob.data.vertices.foreach_get("co", co)
         out[key] = (hashlib.sha1(co.tobytes()).hexdigest()[:10], tuple(m.name for m in ob.data.materials))
-    out["choices"] = tuple((c.id, c.kind, c.seed, c.x) for c in MF.choices(sc()))
+    out["choices"] = tuple((c.id, c.kind, c.seed, c.row) for c in MF.choices(sc()))
     return out
 
 

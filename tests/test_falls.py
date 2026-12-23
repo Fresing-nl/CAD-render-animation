@@ -53,13 +53,13 @@ def valley(drops=((-6.0, 2.0), (14.0, 1.0)), points=None, width=5.0):
 # ------------------------------------------------------------------------------------------------ the choices
 
 def test_choices_there_and_back():
-    a = F.Choice("river 1", "weir", gate=0.5, seed=7, x=1.5, y=-2.0, k=1, of=2, id="fall 3").check()
+    a = F.Choice("river 1", "weir", gate=0.5, seed=7, row=((0.0, 0.0), (1.5, -2.0), (9.0, 1.0), (12.0, 0.0)), k=1, id="fall 3").check()
     b = F.Choice("river 2", id="fall 4").check()
     assert F.from_text(F.to_text([a, b])) == [a, b]
 
 
 @pytest.mark.parametrize("text", [None, "", "{", "[1, 2]", '{"a": 1}', '[{"kind": "weir"}]', '[{"river": "r", "kind": "geyser"}]',
-                                  '[{"river": "r", "water": "much"}]', '[{"river": "r", "x": NaN}]'])
+                                  '[{"river": "r", "water": "much"}]', '[{"river": "r", "row": [[NaN, 0], [1, 1], [2, 2]]}]'])
 def test_damaged_choices_are_left_out(text):
     assert F.from_text(text) == []
 
@@ -264,3 +264,100 @@ def test_in_the_world_the_fall_stands_in_its_river():
     assert np.abs(V[edge, 2] - z[edge]).max() < 0.03                               # it ends on the river's own surface
     assert points["drops"]["V"][:, 2].max() <= f.top + 0.02
     assert np.isfinite(water["fr_c"]).all() and set(water) >= {"fr_depth", "fr_flow"}
+
+
+# --------------------------------------------------------------------------- what the independent tester found (0850a)
+
+def _made(at, river, lake=None, kind="waterfall", i=0):
+    t = T.Terrain.new(80.0, 56.0, 0.5)
+    X, Y = t.grid(t._all())
+    t.base += at(X, Y).astype(np.float32)
+    t._changed(t._all())
+    if lake is not None:
+        W.add_body(t, lake)
+    river = river if isinstance(river, W.River) else river(t)
+    W.add_body(t, river)
+    w = W.sync(t)
+    f = w.falls[i]
+    others = [g for g in w.falls if g is not f]
+    m = F.build(F.site_of(F.Choice("river 1", kind, detail="simple"), f, river, t, others, river.meets is not None))
+    return t, river, f, m, F.to_world(m, f, river, t)
+
+
+@pytest.mark.parametrize("kind", F.KINDS)
+def test_a_fall_into_a_lake_leaves_no_hole_in_it(kind):
+    _t, _r, f, m, (_s, wa, _p) = _made(lambda X, Y: np.where((X < 0) | (X > 34) | (abs(Y) > 24), 4.0, 0.0),
+                                       W.River(id="river 1", points=((-34.0, 0.0), (2.0, 0.0)), levels=(3.2, 3.1), width=5.0, depth=0.8),
+                                       W.Lake(id="lake 1", seed=(15.0, 0.0), level=1.0), kind)
+    assert wa["V"][:, 0].max() == pytest.approx(f.x + m.cut[1], abs=0.01)
+
+
+@pytest.mark.parametrize("kind", F.KINDS)
+def test_down_a_long_slope_the_water_lies_on_the_river(kind):
+    t, r, f, m, (solids, wa, _p) = _made(lambda X, Y: 8.0 - np.clip(X + 12, 0, 24) * 0.4,
+                                         lambda t: W.fit_river(t, ((-36.0, 0.0), (-14.0, 0.0), (-12.0, 0.0), (12.0, 0.0), (36.0, 0.0)),
+                                                               width=5.0, depth=0.8, rid="river 1"), kind=kind)
+    assert f.length > 20 and F.kind_drawn(F.Choice("river 1", kind), f.height, f.length) == "rapid" and F.propose(f) == "rapid"
+    assert kind == "rapid" or "slope" in F.words(F.Choice("river 1", kind), f)[0]
+    V = wa["V"].astype(float)
+    x = V[:, 0] - f.x
+    z = r._sn(V[:, 0], V[:, 1])[3]
+    ends = (x < m.cut[0] + 0.02) | (x > m.cut[1] - 0.02)
+    assert ends.sum() > 40 and np.abs(V[ends, 2] - z[ends]).max() < 0.02
+    mid = np.abs(V[:, 1]) < 2.0
+    assert np.abs(V[mid, 2] - z[mid]).max() < 0.6                              # white water, never a wall of it
+
+
+def test_on_a_steep_river_both_ends_meet_it():
+    _t, r, f, m, (_s, wa, _p) = _made(lambda X, Y: np.where(X < 0, 4.0, 2.0) - X * 0.12,
+                                      W.River(id="river 1", points=((-30.0, 0.0), (0.0, 0.0), (0.0, 0.0), (30.0, 0.0)),
+                                              levels=(6.8, 3.2, 1.2, -2.4), width=5.0, depth=0.8), kind="rapid")
+    V = wa["V"].astype(float)
+    x = V[:, 0] - f.x
+    ends = (x < m.cut[0] + 0.02) | (x > m.cut[1] - 0.02)
+    assert np.abs(V[ends, 2] - r._sn(V[ends, 0], V[ends, 1])[3]).max() < 0.02
+
+
+@pytest.mark.parametrize("gate", [-1.0, 0.0, 0.7])
+def test_a_weirs_water_is_as_wide_as_its_hole(gate):
+    m = F.build(site("weir", gate=gate))
+    assert np.abs(m.water["slope"]["V"][:, 1]).max() == pytest.approx(m.cut[2], abs=1e-3)
+
+
+@pytest.mark.parametrize("kind", F.KINDS)
+def test_nothing_floats_beyond_the_terrain(kind):
+    t, _r, _f, _m, (solids, wa, points) = _made(lambda X, Y: np.where(X < 38, 4.0, 2.0),
+                                                W.River(id="river 1", points=((0.0, 25.0), (38.0, 25.0), (38.0, 25.0), (39.9, 25.0)),
+                                                        levels=(3.2, 3.1, 1.1, 1.0), width=5.0, depth=0.8), kind=kind)
+    for m in [*solids.values(), *points.values()] + ([wa] if wa else []):
+        assert F.on_terrain(t, m["V"][:, 0], m["V"][:, 1]).all()
+
+
+def test_a_drop_that_is_gone_never_hands_its_fall_to_a_neighbour():
+    at = [W.Fall("r", 10.0 + x, x, 0.0, 2, 0, 2, 5.0, 0.5, 0) for x in (-25.5, -6.0, 14.0, 30.0)]
+    a, b, c, d = at
+    top = F.place(F.Choice("r", id="fall 1"), [b, c], b)
+    assert F.match([top], [c]) == {}                                          # 20 m on: another drop
+    assert F.match([top], [b, c]) == {0: b}
+    low = F.place(F.Choice("r", "weir", id="fall 2"), [b, c], c)
+    low = F.place(low, [c], F.match([low], [c])[0])                              # the upper one is taken out
+    assert F.match([top, low], [c, d]) == {1: c}                              # a new one below: the weir stays
+    assert F.match([top], [a, b]) == {0: b}                                   # one gone, one new, still two
+
+
+def test_a_river_moved_as_a_whole_takes_its_falls_along():
+    fs = [W.Fall("r", 10.0 + x, x, 0.0, 2, 0, 2, 5.0, 0.5, 0) for x in (-6.0, 14.0)]
+    ends = {"r": ((-30.0, 0.0), (30.0, 0.0))}
+    cs = [F.place(F.Choice("r", id=f"fall {i}"), fs, f, ends) for i, f in enumerate(fs)]
+    moved = [dataclasses.replace(f, x=f.x + 20.0) for f in fs]                  # the first now stands where the second was
+    assert F.match(cs, moved, {"r": ((-10.0, 0.0), (50.0, 0.0))}) == {0: moved[0], 1: moved[1]}
+
+
+def test_a_text_nested_without_end_is_no_choice():
+    assert F.from_text("[" * 100000) == []
+
+
+def test_drops_close_together_keep_out_of_each_others_water():
+    for kind in F.KINDS:
+        m = F.build(site(kind, 1.5, down=2.0))
+        assert m.cut[1] <= max(0.6 * 2.0, 2.0 * 0.6 + 1.0)

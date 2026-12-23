@@ -1,7 +1,8 @@
 """Task 0850a's pictures: ``pictures.py <view> <WxH> <samples> <out> [key=value …]`` with ~/venv/bin/python.
 
 Views: ``fall`` ``foot`` ``weir`` (the study's own site, light and cameras: ``tasks/0631e/round2``), ``high`` (a fall of
-6 m, 8 m wide), ``rapid`` (0.5 m), ``gate`` (a wide weir with a gate), ``wide`` (10 m high, 30 m wide). Keys: ``detail=full|simple``, ``without=1`` (the
+6 m, 8 m wide), ``rapid`` (0.5 m), ``gate`` (a wide weir with a gate), ``wide`` (10 m high, 30 m wide),
+``slope`` (3 m down over 12 m). Keys: ``detail=full|simple``, ``without=1`` (the
 rocks stay, the falling water is left out: what the times are compared with), ``engine=CYCLES|BLENDER_EEVEE``,
 ``frame=40``, ``frames=1-100`` (a clip, PNGs in the folder <out>), ``grass=0``, ``blur=0``,
 ``part=x0,y0,x1,y1`` (a piece of it at full size). Prints one RESULT line."""
@@ -26,10 +27,11 @@ view, size, spp, out = sys.argv[1:5]
 opt = dict(a.split("=", 1) for a in sys.argv[5:])
 size = tuple(int(v) for v in size.split("x"))
 SITES = {"high": dict(drop=6.0, width=8.0, depth=0.9), "rapid": dict(drop=0.5, width=5.0, depth=0.6),
-         "gate": dict(drop=1.8, width=14.0, depth=1.2), "wide": dict(drop=10.0, width=30.0, depth=1.5)}
+         "gate": dict(drop=1.8, width=14.0, depth=1.2), "wide": dict(drop=10.0, width=30.0, depth=1.5),
+         "slope": dict(drop=3.0, width=5.0, depth=0.7, run=12.0)}
 
 
-def own_site(drop, width, depth):
+def own_site(drop, width, depth, run=0.0):
     """The study's valley with one drop of another height at the same place."""
     from fresing_render.blender import workspaces
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -41,13 +43,15 @@ def own_site(drop, width, depth):
     X, Y = t.grid(t._all())
     at, foot, bank = P1.FALL_AT, 0.0, 0.9
     z = np.where(X < at, foot + drop + bank - 0.01 * (X - at), foot + bank - 0.01 * (X - at))
+    if run:
+        z = foot + bank - 0.01 * (X - at) + drop * (1 - np.clip((X - at) / run, 0, 1))
     z = z + 0.10 * np.maximum(np.abs(Y) - width / 2, 0) + 0.004 * np.maximum(np.abs(Y) - width / 2, 0) ** 2
     t.base += (z + 0.08 * np.random.default_rng(3).standard_normal(z.shape)).astype(np.float32)
     t._changed(t._all())
     for k in range(9):
         t.paint_dab(5, at + 0.6, -(4 + width) + (1 + width / 4) * k, 3.0, amount=1.0)
     MT.update(sc)
-    MW.add(sc, W.River(id="river 1", points=((-38.0, 0.0), (at, 0.0), (at, 0.0), (38.0, 0.0)),
+    MW.add(sc, W.River(id="river 1", points=((-38.0, 0.0), (at, 0.0), (at + run, 0.0), (38.0, 0.0)),
                        levels=(foot + drop + 0.35, foot + drop, foot, foot - 0.4), width=width, depth=depth))
     L.X0, L.TOP, L.FOOT, L.WX, P1.WEIR_DOWN = at + 0.75, foot + drop, foot, 999.0, -99.0
     return sc, t
@@ -64,7 +68,7 @@ for fn, li in ((MF.cuts, MW.CUTS), (MF.draw, MW.AFTER_REFRESH)):
         li.append(fn)
 t1 = time.time()
 falls = MW.water(sc).falls
-kinds = {"high": ("waterfall",), "rapid": ("rapid",), "gate": ("weir",), "wide": ("waterfall",)}.get(view, ("waterfall", "weir"))
+kinds = {"high": ("waterfall",), "rapid": ("rapid",), "gate": ("weir",), "wide": ("waterfall",), "slope": ("rapid",)}.get(view, ("waterfall", "weir"))
 for f, kind in zip(falls, kinds):
     set_up = dict(detail=opt.get("detail", "full"))
     if view == "gate":
@@ -94,6 +98,7 @@ if own:
     w, d = SITES[view]["width"], SITES[view]["drop"]
     eye = {"high": ((L.X0 + 15.5, -5.2, 3.2), (L.X0 + 0.8, 0.1, 2.9), 30.0), "rapid": ((L.X0 + 6.2, -2.7, 1.55), (L.X0 + 0.6, 0.0, 0.1), 32.0),
            "gate": ((L.X0 + 13.5, -6.0, 3.6), (L.X0 + 0.5, -0.2, 0.6), 30.0),
+           "slope": ((L.X0 + 21.0, -6.0, 3.4), (L.X0 + 6.0, 0.0, 1.2), 30.0),
            "wide": ((L.X0 + 34.0, -12.0, 6.5), (L.X0 + 1.0, 0.0, 4.2), 28.0)}[view]
     P1.camera(sc, *eye)
     sc.camera.data.clip_start = 0.05

@@ -21,7 +21,7 @@ node trees and materials in `blender/maker_falls_look.py`. Nothing here pushes a
 
 | Name | Values | For the page |
 | --- | --- | --- |
-| `kind` | `waterfall`, `weir`, `rapid` | A waterfall on a drop below 0.8 m is drawn as a rapid (`words` says so) |
+| `kind` | `waterfall`, `weir`, `rapid` | A waterfall on a drop below 0.8 m is drawn as a rapid (`words` says so); so is anything on a long slope (steep reach longer than 1.6 m and than half its height) |
 | `water` | 0.3 … 2 (1) | How much water |
 | `detail` | `full`, `simple` | Detailed / Simple |
 | `stones` | 0 … 2 (1) | Stones in the lip, at the foot, on the banks |
@@ -29,7 +29,7 @@ node trees and materials in `blender/maker_falls_look.py`. Nothing here pushes a
 | `gate` | −1 (none), 0 (shut) … 1 (open) | Weir only |
 | `seed` | whole number | Shuffle = `MF.shuffle` |
 
-`id`, `river`, `x`, `y`, `k`, `of` are kept by the app: never set them.
+`id`, `river`, `row`, `k` are kept by the app: never set them.
 
 ## What happens by itself
 
@@ -37,7 +37,7 @@ node trees and materials in `blender/maker_falls_look.py`. Nothing here pushes a
   typed or dragged, a brush stroke beside it – nothing to call. A fall is worked out again only when something it is made
   from changed.
 - A level dragged until nothing drops: the fall is gone, its choice waits (`choices` has it, `places` does not) and comes
-  back with the drop. A river taken away takes its choices along.
+  back with the drop – it never jumps to a neighbouring drop. A river taken away takes its choices along.
 - Saved: only the choices, one text on the collection "FR falls". Drops, rocks and water are worked out again after an open.
 - Played from the scene's time: no bake, any frame, backwards, in the render queue.
 

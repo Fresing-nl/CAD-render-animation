@@ -33,6 +33,7 @@ WIDTH = (1.0, 30.0)      # m: … and rivers this wide; outside, the nearest is 
 NEAR = 4.0               # a choice finds its place again within this many river widths (at least 15 m)
 VERSION = 1              # raise it when a shape changes: every fall is worked out again
 STEEP = 0.9              # a high weir's slope: 1 up to this many along (a low one 1 : 1.5)
+SLOPE = 30.0             # m: at most this much of a long slope is drawn as white water
 BAY = 6.0                # m: a wide weir with a gate gets a pier at least this often
 
 
@@ -44,8 +45,9 @@ class FallError(ValueError):
 
 @dataclass
 class Choice:
-    """What the user picked for one place. ``river`` + ``x``, ``y`` (world, m), ``k`` of ``of`` (which of the river's
-    drops it was) find the place again; the rest is what it looks like."""
+    """What the user picked for one place. ``river`` + ``row`` (the river's first point, each of its drops, its last point,
+    when the fall was last seen: world x, y in m) + ``k`` (which of those drops it is) find the place again; the rest is
+    what it looks like."""
     river: str
     kind: str = "waterfall"
     water: float = 1.0         # how much water: 0.3 … 2 x the river's own
@@ -54,10 +56,8 @@ class Choice:
     mist: float = 1.0          # 0 … 2
     gate: float = -1.0         # a weir's gate: -1 none, 0 shut … 1 open
     seed: int = 1              # the same number, the same rocks
-    x: float = 0.0
-    y: float = 0.0
     k: int = 0
-    of: int = 1
+    row: tuple = ()
     id: str = "fall 1"
 
     def check(self) -> "Choice":
@@ -78,11 +78,11 @@ class Choice:
             self.gate = -1.0
         try:
             self.seed = int(self.seed) % 100000
-            self.x, self.y = float(self.x), float(self.y)
-            self.k, self.of = int(self.k), int(self.of)
+            self.k = int(self.k)
+            self.row = tuple((float(x), float(y)) for x, y in self.row)
         except (TypeError, ValueError, OverflowError):
             raise FallError("This fall's place is damaged") from None
-        if not (math.isfinite(self.x) and math.isfinite(self.y)):
+        if not all(math.isfinite(v) for q in self.row for v in q) or self.row and not 0 <= self.k < len(self.row) - 2:
             raise FallError("This fall's place is damaged")
         self.river, self.id = str(self.river), str(self.id)
         return self
@@ -100,7 +100,7 @@ def from_text(text) -> list:
     """The choices back; a damaged or unknown row is left out (a river without its fall still opens)."""
     try:
         rows = json.loads(text or "[]")
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         return []
     names = {f.name for f in dataclasses.fields(Choice)}
     out = []
@@ -122,43 +122,75 @@ def new_id(choices) -> str:
 
 def propose(fall) -> str:
     """The kind the app proposes for a place (it never adds one by itself)."""
-    return "rapid" if fall.height < LOW else "waterfall"
+    return "rapid" if fall.height < LOW or is_slope(fall.height, fall.length) else "waterfall"
 
 
-def kind_drawn(choice, height: float) -> str:
-    """A waterfall lower than ``LOW`` is drawn as a rapid."""
-    return "rapid" if choice.kind == "waterfall" and height < LOW else choice.kind
+def is_slope(height: float, length: float) -> bool:
+    """The river runs down a slope here, not over a step."""
+    return length > max(1.6, 0.5 * height)
 
 
-def match(choices, falls) -> dict:
-    """{index of a choice: its ``water.Fall`` now}. A choice whose place is gone (its level dragged away) has none: it
-    waits and comes back with the place. Per river: as many drops as when it was last seen → the same one along the
-    river; else the nearest one, in order, at most ``NEAR`` widths away."""
-    out = {}
-    for river in dict.fromkeys(c.river for c in choices):
-        fs = sorted((f for f in falls if f.river == river), key=lambda f: f.s)
-        left = {i for i, c in enumerate(choices) if c.river == river}
-        free = set(range(len(fs)))
-        for i in sorted(left):
-            c = choices[i]
-            if c.of == len(fs) and c.k in free:
-                out[i] = fs[c.k]
-                free.discard(c.k)
-        left -= set(out)
-        pairs = sorted((math.hypot(fs[k].x - choices[i].x, fs[k].y - choices[i].y), i, k) for i in left for k in free)
-        for d, i, k in pairs:
-            if i in out or k not in free or d > max(NEAR * fs[k].width, 15.0):
-                continue
-            out[i] = fs[k]
-            free.discard(k)
+def kind_drawn(choice, height: float, length: float = 0.0) -> str:
+    """A waterfall lower than ``LOW`` is drawn as a rapid, and so is all that lies on a long slope."""
+    return "rapid" if choice.kind == "waterfall" and height < LOW or is_slope(height, length) else choice.kind
+
+
+def _same(old, new, near: float) -> dict:
+    """{index in ``old``: index in ``new``}: the same drops along a river, never crossing. Each pair costs its distance,
+    each drop left alone half of ``near`` – so a drop that is gone does not hand its fall to its neighbour."""
+    n, m = len(old), len(new)
+    cost = np.zeros((n + 1, m + 1))
+    cost[:, 0], cost[0, :] = np.arange(n + 1) * near / 2, np.arange(m + 1) * near / 2
+    for i in range(n):
+        for j in range(m):
+            cost[i + 1, j + 1] = min(cost[i, j] + math.dist(old[i], new[j]), cost[i, j + 1] + near / 2, cost[i + 1, j] + near / 2)
+    out, i, j = {}, n, m
+    while i and j:
+        if cost[i, j] == cost[i - 1, j - 1] + math.dist(old[i - 1], new[j - 1]):
+            i, j = i - 1, j - 1
+            out[i] = j
+        elif cost[i, j] == cost[i - 1, j] + near / 2:
+            i -= 1
+        else:
+            j -= 1
     return out
 
 
-def place(choice, falls, fall) -> Choice:
+def match(choices, falls, ends=None) -> dict:
+    """{index of a choice: its ``water.Fall`` now}. A choice whose place is gone (its level dragged away) has none: it
+    waits and comes back with the place. ``ends`` = {river id: (its first point, its last)}: a river moved as a whole
+    takes its falls along, however far."""
+    want = []
+    for i, c in enumerate(choices):
+        fs = sorted((f for f in falls if f.river == c.river), key=lambda f: f.s)
+        if not fs or not c.row:
+            continue
+        new, old = [(f.x, f.y) for f in fs], list(c.row[1:-1])
+        near = max(NEAR * fs[0].width, 15.0)
+        e = (ends or {}).get(c.river)
+        if e is not None:
+            by = [(q[0] - p[0], q[1] - p[1]) for p, q in zip((c.row[0], c.row[-1]), e)]
+            if math.dist(*by) < 0.05:
+                old = [(x + by[0][0], y + by[0][1]) for x, y in old]
+        same = _same(old, new, near)
+        if not same and len(old) == len(new):                  # each of them moved far, none came or went
+            same = {k: k for k in range(len(new))}
+        if c.k in same:
+            want.append((math.dist(old[c.k], new[same[c.k]]), i, fs[same[c.k]]))
+    out, taken = {}, set()
+    for _d, i, f in sorted(want, key=lambda w: w[:2]):
+        if id(f) not in taken:
+            taken.add(id(f))
+            out[i] = f
+    return out
+
+
+def place(choice, falls, fall, ends=None) -> Choice:
     """The choice with its place as it is now."""
     fs = sorted((f for f in falls if f.river == fall.river), key=lambda f: f.s)
-    return dataclasses.replace(choice, x=round(float(fall.x), 3), y=round(float(fall.y), 3),
-                               k=next(i for i, f in enumerate(fs) if f is fall), of=len(fs))
+    e = (ends or {}).get(fall.river, ((fs[0].x, fs[0].y), (fs[-1].x, fs[-1].y)))
+    row = tuple((round(float(x), 3), round(float(y), 3)) for x, y in (e[0], *((f.x, f.y) for f in fs), e[1]))
+    return dataclasses.replace(choice, row=row, k=next(i for i, f in enumerate(fs) if f is fall))
 
 
 def words(choice, fall) -> list:
@@ -166,6 +198,9 @@ def words(choice, fall) -> list:
     out = []
     if choice.kind == "waterfall" and fall.height < LOW:
         out.append(f"The water drops only {fall.height:.1f} m here: drawn as a rapid")
+    elif choice.kind != "rapid" and is_slope(fall.height, fall.length):
+        out.append(f"The river runs down a slope of {fall.length:.0f} m here, not over a step: drawn as a rapid. For a "
+                   f"{choice.kind}, put two of the river's points close together")
     if fall.height > HEIGHT[1]:
         out.append(f"The water drops {fall.height:.1f} m: a fall looks right up to {HEIGHT[1]:.0f} m")
     if fall.width > WIDTH[1]:
@@ -281,12 +316,16 @@ class Site:
     mist: float = 1.0
     gate: float = -1.0
     seed: int = 1
+    reach: tuple = (0.0, 0.0)  # m: the steep reach's start and end along the river …
+    level: object = None       # … and the river's surface there, ``level(x)`` over the lower water (a slope's own)
+    inside: object = None      # ``inside(x, y)``: on the terrain (None: everywhere)
 
     def __post_init__(self):
         self.height = float(min(max(self.height, 0.15), HEIGHT[1] * 2))
         self.width = float(min(max(self.width, 0.5), WIDTH[1] * 2))
         self.hw = self.width / 2
         self.simple = self.detail == "simple"
+        self.slope = self.kind == "rapid" and self.level is not None and is_slope(self.height, self.length)
         self.open = 1.0 if self.gate < 0 or self.kind != "weir" else float(self.gate)
         self.flow = self.water * max(self.open, 0.0)
         # flow per metre of width: the parabola's mean depth x the speed
@@ -304,7 +343,9 @@ class Made:
     water: dict = field(default_factory=dict)
     points: dict = field(default_factory=dict)
     cut: tuple = (0.0, 0.0, 0.0)
+    cuts: tuple = ()           # the same in pieces, when a part of it is narrower (() = ``cut`` alone)
     numbers: dict = field(default_factory=dict)
+    level: object = None       # a slope: the river's surface along x that the water was made on
 
 
 # ------------------------------------------------------------------------------------------------------ stones
@@ -371,8 +412,10 @@ class Stone:
     part: str          # "lip", "foot", "bank"
 
 
-def _stone_mesh(stones, simple: bool):
+def _stone_mesh(stones, simple: bool, inside=None):
     Vs, Fs, off = [], [], 0
+    if inside is not None:                                    # none floats beside the terrain
+        stones = [s for s in stones if bool(inside(s.x, s.y))]
     for s in stones:
         V, F = _boulder(s.shape, 4 if s.r > (0.5 if simple else 0.32) else 3)
         c, d = math.cos(s.turn), math.sin(s.turn)
@@ -873,11 +916,11 @@ def _waterfall(st: Site, rng, out: Made):
     land_x = lip.v0 * st.fall_time
     stones = _fall_stones(st, lip, rng, land_x)
     V, F = _rock_wall(st, lip)
-    SV, SF = _stone_mesh(stones, st.simple)
+    SV, SF = _stone_mesh(stones, st.simple, st.inside)
     half = st.hw + _bank_run(st)
     top = Top(st, np.concatenate([V, SV]), x0 - 1.0, x0 + land_x * 2.2 + 3.0, half)
     out.solids["rock"] = _rock(st, x0, V, F, SV, SF, land_x)
-    up = min(1.6, max(0.35 * st.up, 0.3))
+    up = min(max(1.6, 0.3 - st.reach[0]), max(0.35 * st.up, 0.3))
     # how many drops: about the same over each square metre of falling water, larger ones on a large fall
     area = st.width * st.height ** 0.75
     n = int(np.clip(30000 * area / 8.4 / st.big ** 1.7, 9000, 330000) * 6.5 * (0.30 if st.simple else 1.0) * min(st.flow, 1.3) ** 0.5)
@@ -887,7 +930,7 @@ def _waterfall(st: Site, rng, out: Made):
     ok = land["hit"]
     ex, ey = land["e"][ok, 0], land["e"][ok, 1]
     lw = st.hw + 0.9
-    pool_end = min(x0 + land_x + 3.6 + 3.6 * math.sqrt(st.height), max(st.down * 0.75, x0 + land_x + 0.8))
+    pool_end = min(x0 + land_x + 3.6 + 3.6 * math.sqrt(st.height), max(st.down * 0.6, x0 + 0.6))
     x, y = _pool_grid(st, max(x0 - 0.45, 0.05), pool_end, lw, x0 + land_x * 1.4 + 1.2)
     length = 0.9 + 0.5 * st.height ** 0.9
     boil = _boil(st, x, y, ex, ey, np.ones(len(ex)), 0.40 * st.big, length)
@@ -907,6 +950,7 @@ def _waterfall(st: Site, rng, out: Made):
     out.points["mist"] = _mist(st, ex, ey, rng, _puffs(st, 34), min(st.big, 2.0) * (1.25 if st.simple else 1.0) * (0.85 + 0.075 * st.height),
                                0.8 + 0.55 * st.height ** 0.5)
     out.cut = (-up, pool_end, lw)
+    out.cuts = ((-up, 0.0, st.hw), (0.0, pool_end, lw))
     out.numbers.update(lip=x0, lands=land_x, pool=pool_end, on_rock=float(land["rock"].mean()), stones=len(stones))
 
 
@@ -946,16 +990,17 @@ def _rock(st: Site, x0, V, F, SV, SF, reach: float):
 # ------------------------------------------------------------------------------------------------------ the slope
 
 def _slide(st: Site, rng, out: Made, prof, x_top: float, x_toe: float, share, stones, bumps=None, walls: float = 0.0,
-           up: float = 1.6):
+           up: float = 1.6, free: float = 0.0):
     """The water of a weir or a rapid: one surface from the river above, down the slope and out over the water below –
     no edge between them. ``prof(x)`` = (its height, its speed) along the middle; ``share(y)`` 0 … about 1.5 = how much
-    runs there. Returns (x, y, how much it boils there)."""
+    runs there; ``walls`` = the side walls' thickness, which end at x = ``free``; the patch starts ``up`` before 0.
+    Returns (x, y, how much it boils there)."""
     run = x_toe - x_top
     half = st.hw + (walls or 0.9)
     jump = 0.7 + 1.1 * math.sqrt(st.height)                           # the roller at the toe
-    end = min(x_toe + jump + 3.2 + 3.0 * math.sqrt(st.height), max(st.down * 0.75, x_toe + jump * 0.5 + 0.5))
+    end = min(x_toe + jump + 3.2 + 3.0 * math.sqrt(st.height), max(st.down * 0.6, x_toe + 0.5))
     k = 1.5 if st.simple else 1.0
-    k *= max(1.0, (half * (up + run + jump) / 11.0) ** 0.42)
+    k *= max(1.0, (half * (up + x_toe + jump) / 11.0) ** 0.42)
     x = _spacing(-up, end, 0.034 * k, 0.11 * k, x_toe + jump)
     y = np.linspace(-half, half, int(np.clip(2 * half / (0.034 * k), 40, 420)))
     z, v = prof(x)
@@ -963,7 +1008,7 @@ def _slide(st: Site, rng, out: Made, prof, x_top: float, x_toe: float, share, st
     tau -= np.interp(x_top, x, tau)
     X, Y = np.meshgrid(x, y, indexing="ij")
     q = np.clip(share(y), 0, 1.6)[None, :]
-    s = np.clip((x - x_top) / max(run, 0.1), 0, 1)[:, None]
+    s = np.clip((x - x_top) / max(min(run, 5.0) if st.slope else run, 0.1), 0, 1)[:, None]
     wob = 0.30 * perlin(Y * 1.3, X * 0.5, st.seed * 1.7, 71) + 0.24 * perlin(Y * 5.0, X * 0.8, st.seed, 72)
     on = sstep(0.05, 0.75, s * (0.8 + 0.4 * q) + wob * sstep(0.0, 0.3, s))                 # whiter on the way down, never on a line
     past = np.maximum(X - x_toe, 0.0)
@@ -973,7 +1018,12 @@ def _slide(st: Site, rng, out: Made, prof, x_top: float, x_toe: float, share, st
     b = b * np.clip(0.45 + 0.65 * q, 0, 1.15) * min(1.0, 0.55 + 0.45 * st.flow)
     if st.kind == "rapid":                                                      # slower water: green tongues between the white
         b = b * np.clip(0.62 + 0.22 * min(st.height, 1.5) + 1.1 * wob + 0.5 * perlin(X * 1.1, Y * 2.4, st.seed * 0.7, 73), 0.12, 1.1)
-    fade = _fade(x, y, x_toe, end, half + (0.6 if walls else 0.0))
+        if st.slope:                                                            # a long run of water breathes: greener places
+            b = b * np.clip(0.80 + 0.9 * perlin(X * 0.45, Y * 0.8, st.seed * 1.1, 74), 0.35, 1.05)
+    fade = _fade(x, y, x_toe, end, half)
+    if walls:                                                                   # between the walls it is white to its sides
+        k = sstep(free - 0.3, free + 1.2, x)[:, None]
+        fade = fade * k + _fade(x, y, x_toe, end, half + 0.6) * (1 - k)
     fade = fade * sstep(-up, -up + 0.5 * min(up, 1.2), x)[:, None]
     b = np.maximum(b, 0.8 * _ring(stones, X, Y) * np.clip(b * 2.0, 0, 1)) * fade
     lift = roll * 0.10 * math.sqrt(st.height) * q
@@ -1033,8 +1083,23 @@ def _slide(st: Site, rng, out: Made, prof, x_top: float, x_toe: float, share, st
 
 # ------------------------------------------------------------------------------------------------------ the rapid
 
+def _bumps(st: Site, stones, x0: float, x1: float):
+    """How the running water heaves over the bed and round the stones: fn(X, Y) → m."""
+    def bumps(X, Y):
+        z = 0.10 * min(st.height, 1.5) * (perlin(X * 1.6, Y * 1.4, st.seed * 2.3, 81) + 0.4 * perlin(X * 3.6, Y * 3.0, st.seed * 2.3, 82)) \
+            * sstep(x0 - 0.4, x0 + 0.3, X) * sstep(x1 + 1.6, x1, X)
+        for s in stones:                                               # it heaps up in front of a stone, a dip behind
+            d = (Y - s.y) / (0.9 * s.r)
+            z = z + 0.35 * s.r * np.exp(-d * d) * (np.exp(-((X - s.x + 1.05 * s.r) / (0.55 * s.r)) ** 2)
+                                                 - 0.7 * np.exp(-((X - s.x - 1.2 * s.r) / (0.8 * s.r)) ** 2))
+        return z
+    return bumps
+
+
 def _rapid(st: Site, rng, out: Made):
     """A low drop: water running down over broken rock and between stones."""
+    if st.slope:
+        return _long_rapid(st, rng, out)
     x0 = 0.0
     run = max(2.6 * st.height, min(st.length, 6.0), 1.2)
     lip = Lip(st, x0, [])
@@ -1049,9 +1114,8 @@ def _rapid(st: Site, rng, out: Made):
         stones.append(Stone(float(x), float(a), float(z) + r * float(rng.uniform(-0.25, 0.15)), r, float(rng.uniform(0.6, 0.85)),
                             float(rng.uniform(0, 6.28)), int(rng.integers(0, 9)), "foot"))
     V, F = _rock_wall(st, lip, run)
-    SV, SF = _stone_mesh(stones, st.simple)
+    SV, SF = _stone_mesh(stones, st.simple, st.inside)
     out.solids["rock"] = _rock(st, x0, V, F, SV, SF, run)
-    ph = st.seed * 2.3
     steps = max(int(round(st.height / 0.35)), 1)
 
     def prof(x):
@@ -1063,16 +1127,48 @@ def _rapid(st: Site, rng, out: Made):
         return z, v
     small = [s for s in stones if s.part == "foot"]
 
-    def bumps(X, Y):
-        z = 0.10 * min(st.height, 1.5) * (perlin(X * 1.6, Y * 1.4, ph, 81) + 0.4 * perlin(X * 3.6, Y * 3.0, ph, 82)) \
-            * sstep(-0.4, 0.3, X) * sstep(run + 1.6, run, X)
-        for s in small:                                               # it heaps up in front of a stone, a dip behind
-            d = (Y - s.y) / (0.9 * s.r)
-            z = z + 0.35 * s.r * np.exp(-d * d) * (np.exp(-((X - s.x + 1.05 * s.r) / (0.55 * s.r)) ** 2)
-                                                 - 0.7 * np.exp(-((X - s.x - 1.2 * s.r) / (0.8 * s.r)) ** 2))
-        return z
+    bumps = _bumps(st, small, x0, x0 + run)
     _slide(st, rng, out, prof, x0, x0 + run, lambda a: np.clip(lip.share(a) * 0.5 + 0.55, 0, 1.4), small, bumps,
            up=min(1.4, max(0.35 * st.up, 0.3)))
+    out.numbers.update(stones=len(stones), lip=x0)
+
+
+def _long_rapid(st: Site, rng, out: Made):
+    """The river running down a slope: white water on its own surface between stones, at most ``SLOPE`` m of it round
+    the steepest place. The ground is the river's own bed: no rock face."""
+    x0, x1 = max(st.reach[0], -SLOPE / 2), min(st.reach[1], SLOPE / 2, max(0.6 * st.down, 1.0))
+    run = x1 - x0
+    lip = Lip(st, x0, [])
+    drop = float(st.level(np.array([x0]))[0] - st.level(np.array([x1]))[0])
+    stones = []
+    for i in range(int(round(st.width * run * 0.40 / st.big ** 1.5 * st.stones))):
+        r = float(np.clip(rng.lognormal(-1.1, 0.4) * min(st.big, 1.5), 0.12, 0.9)) * min(1.0, 0.4 + st.width / 6)
+        x, a = x0 + rng.uniform(0.0, 1.05) * run, rng.uniform(-1.05, 1.05) * st.hw
+        z = float(st.level(np.array([x]))[0])
+        stones.append(Stone(float(x), float(a), z + r * float(rng.uniform(-0.25, 0.20)), r, float(rng.uniform(0.6, 0.85)),
+                            float(rng.uniform(0, 6.28)), int(rng.integers(0, 9)), "foot"))
+    small = list(stones)
+    for i in range(int(round((6 + 1.4 * run) * st.stones))):
+        side = -1 if i % 2 else 1
+        x, y = x0 + rng.uniform(-0.03, 1.1) * run, side * (st.hw + 0.05 + abs(rng.normal(0, 0.5)))
+        r = float(np.clip(rng.lognormal(-1.2, 0.5) * min(st.big, 1.7), 0.10, 1.0))
+        g = float(st.ground(np.array([x]), np.array([y]))[0])
+        stones.append(Stone(float(x), float(y), g + 0.12 * r, r, float(rng.uniform(0.55, 0.8)), float(rng.uniform(0, 6.28)),
+                            int(rng.integers(0, 9)), "bank"))
+    SV, SF = _stone_mesh(stones, st.simple, st.inside)
+    if len(SV):
+        wet = sstep(0.34, 0.08, SV[:, 2] - st.level(SV[:, 0]))
+        out.solids["rock"] = {"V": SV.astype(np.float32), "F": SF.astype(np.int32), "fr_wet": wet.astype(np.float32)}
+
+    def prof(x):
+        z = st.level(x)
+        d = np.maximum(-np.gradient(z, x), 0.0) if len(x) > 1 else np.full(len(x), drop / max(run, 0.1))
+        slow = float(np.clip(st.speed * 0.8, 0.35, 1.2))
+        v = np.clip(np.sqrt(slow ** 2 + 2 * G * 0.35 * np.minimum(d * 3.0, st.height)), slow, 7.0)
+        return z, np.where(x > x1, np.maximum(v * np.exp(-(x - x1) / 1.2), slow), v)
+    bumps = _bumps(st, small, x0, x1)
+    _slide(st, rng, out, prof, x0, x1, lambda a: np.clip(lip.share(a) * 0.5 + 0.55, 0, 1.4), small, bumps,
+           up=min(1.4, max(0.35 * (st.up + st.reach[0]), 0.3)) - x0)
     out.numbers.update(stones=len(stones), lip=x0)
 
 
@@ -1187,20 +1283,18 @@ def _weir(st: Site, rng, out: Made):
         stones.append(Stone(float(x_dn + rng.uniform(-0.2, 2.0) + r), float(rng.choice((-1, 1)) * (hw + rng.normal(0.15, 0.35))),
                             -0.12 + 0.1 * r, r, 0.7, float(rng.uniform(0, 6.28)), int(rng.integers(0, 9)), "foot"))
     if stones:
-        SV, SF = _stone_mesh(stones, st.simple)
+        SV, SF = _stone_mesh(stones, st.simple, st.inside)
         out.solids["rock"] = {"V": SV.astype(np.float32), "F": SF.astype(np.int32), "fr_wet": sstep(0.34, 0.10, SV[:, 2]).astype(np.float32)}
     out.numbers.update(crest=crest, head=head, toe=toe, piers=len(piers), lip=0.0)
-    up = min(2.6, max(0.4 * st.up, 0.4))
+    up = min(max(2.6, 0.3 - st.reach[0]), max(0.4 * st.up, 0.4))
     if st.flow <= 0.02:                                    # shut: the river stands against the gate, still water below
-        out.cut = (0.05, 0.06, 0.0)
         out.cut = (0.0, toe, hw + tw)
         x = np.linspace(run + top_at - 0.05, toe, 12)
-        y = np.linspace(-hw, hw, 40)
+        y = np.linspace(-hw - tw, hw + tw, 40)
         X, Y = np.meshgrid(x, y, indexing="ij")
         out.water["slope"] = _surface(X, Y, np.zeros(X.shape, np.float32), Y, X, RATE, 0 * X, (0 * X, 1.0), 0.0, 0.0, 9.0)
         out.points = {"drops": None, "splash": None, "mist": None}
         return
-    lip = Lip(st, top_at, piers)
     v0 = st.q / max(head * 0.62, 0.05)
 
     def prof(x):
@@ -1221,16 +1315,14 @@ def _weir(st: Site, rng, out: Made):
         for c, h in piers:
             w = w * sstep(h * 0.95, h * 1.3, np.abs(a - c))
         return w
-    _slide(st, rng, out, prof, top_at, top_at + run, share, stones, walls=0.001, up=up)
-    out.cut = (-up, out.cut[1], hw + tw)
-    del lip
+    _slide(st, rng, out, prof, top_at, top_at + run, share, stones, walls=tw, up=up, free=x_dn)
 
 
 # ------------------------------------------------------------------------------------------------------ all of it
 
 def build(st: Site) -> Made:
     """Everything of one fall in its own frame."""
-    out = Made()
+    out = Made(level=st.level if st.slope else None)
     rng = np.random.default_rng(st.seed * 977 + 13)
     {"waterfall": _waterfall, "weir": _weir, "rapid": _rapid}[st.kind](st, rng, out)
     out.points = {k: v for k, v in out.points.items() if v is not None and len(v["V"])}
@@ -1247,11 +1339,26 @@ def site_of(choice: Choice, fall, river, t, others=(), lake: bool = False) -> Si
     def ground(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         return t._bilinear(h, fall.x + x * c - y * s, fall.y + x * s + y * c) - fall.bottom
+    from . import water as W
+    L, lv = W._arc(river._P()), np.asarray(river.water_levels(), float)
+    above, below = np.flatnonzero((L <= fall.s + 1e-6) & (lv >= fall.top - 1e-6)), np.flatnonzero((L >= fall.s - 1e-6) & (lv <= fall.bottom + 1e-6))
+    reach = (float(L[above[-1]] - fall.s) if len(above) else 0.0, float(L[below[0]] - fall.s) if len(below) else 0.0)
+
+    def inside(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        return on_terrain(t, fall.x + x * c - y * s, fall.y + x * s + y * c)
     up = min([fall.s - f.s - f.length for f in others if f.s < fall.s] + [fall.s, 8.0])
     down = min([f.s - fall.s - f.length for f in others if f.s > fall.s] + [river.length() - fall.s if not lake else 60.0, 60.0])
-    return Site(kind=kind_drawn(choice, fall.height), height=fall.height, width=river.width, depth=river.depth, ground=ground,
+    return Site(kind=kind_drawn(choice, fall.height, fall.length), height=fall.height, width=river.width, depth=river.depth, ground=ground,
                 speed=reach_speed(river, fall), length=fall.length, up=max(up, 0.5), down=max(down, 1.5), step=t.step, lake=lake,
-                water=choice.water, detail=choice.detail, stones=choice.stones, mist=choice.mist, gate=choice.gate, seed=choice.seed)
+                water=choice.water, detail=choice.detail, stones=choice.stones, mist=choice.mist, gate=choice.gate, seed=choice.seed,
+                reach=reach, level=lambda x: np.interp(np.asarray(x, float) + fall.s, L, lv) - fall.bottom, inside=inside)
+
+
+def on_terrain(t, x, y):
+    """Which world points lie on the terrain's area."""
+    x0, y0, x1, y1 = t.win_rect(t.whole())
+    return (x >= x0 - 1e-6) & (x <= x1 + 1e-6) & (y >= y0 - 1e-6) & (y <= y1 + 1e-6)
 
 
 def reach_speed(river, fall) -> float:
@@ -1291,11 +1398,31 @@ def to_world(made: Made, fall, river, t):
 
     def put(V):
         return np.stack([fall.x + V[:, 0] * c - V[:, 1] * s, fall.y + V[:, 0] * s + V[:, 1] * c, fall.bottom + V[:, 2]], 1).astype(np.float32)
-    solids = {k: {**m, "V": put(m["V"])} for k, m in made.solids.items()}
+    level, slope = made.level, made.level is not None
+    x_lo, y_lo, x_hi, y_hi = t.win_rect(t.whole())
+    solids = {}
+    for k, m in made.solids.items():
+        V, F = put(m["V"]), m["F"]
+        on = on_terrain(t, V[:, 0], V[:, 1])
+        if not on.all():                                              # cut off at the terrain's edge, as the ground is
+            V[:, 0], V[:, 1] = np.clip(V[:, 0], x_lo, x_hi), np.clip(V[:, 1], y_lo, y_hi)
+            F = F[on[F].any(1)]
+            if not len(F):
+                continue
+        solids[k] = {**m, "V": V, "F": F}
     points = {}
     for k, m in made.points.items():
         v = m["fr_v"]
         points[k] = {**m, "V": put(m["V"]), "fr_v": np.stack([v[:, 0] * c - v[:, 1] * s, v[:, 0] * s + v[:, 1] * c, v[:, 2]], 1).astype(np.float32)}
+        P = points[k]["V"]
+        ok = on_terrain(t, P[:, 0], P[:, 1])
+        if slope:
+            d, _a, _b, z = river._sn(P[:, 0].astype(float), P[:, 1].astype(float))
+            P[:, 2] += (z - fall.bottom - level(m["V"][:, 0])).astype(np.float32)
+            ok &= d < river.width / 2 + 0.2
+        if not ok.all():
+            points[k] = {n: a[ok] for n, a in points[k].items()}
+    points = {k: m for k, m in points.items() if len(m["V"])}
     parts, off = [], 0
     reach = max(abs(made.cut[0]), abs(made.cut[1])) + 2 * river.width + 5.0
     mid = _middle(river, fall, reach)
@@ -1309,7 +1436,10 @@ def to_world(made: Made, fall, river, t):
         x = m["V"][:, 0]
         pool = m["fr_h"][:, 2] > 8.5
         down = sstep(lip + 0.3, lip + 2.5, x) if name in ("pool", "slope") else np.zeros(len(x))
-        V[:, 2] += (np.clip(z - fall.bottom, -1.5, 0.0) * down + np.clip(z - fall.top, 0.0, 1.5) * (x < 0)).astype(np.float32)
+        if slope:                                                     # it lies on the river's own surface, bends and all
+            V[:, 2] += (z - fall.bottom - level(x)).astype(np.float32)
+        else:
+            V[:, 2] += (np.minimum(z - fall.bottom, 0.0) * down + np.maximum(z - fall.top, 0.0) * (x < 0)).astype(np.float32)
         C = m["fr_c"].copy()
         if pool.any():
             _d, sm, nm = W._seg_dist(X[pool], Y[pool], mid, closed=False)
@@ -1324,8 +1454,13 @@ def to_world(made: Made, fall, river, t):
             C[pool, 0] += bend * (nm * scale - C[pool, 0])
         h = t._bilinear(t.h, X, Y).astype(float)
         F = m["F"]
-        ok = (V[:, 2] > h - 0.30) & (d < river.width / 2 + 1.2) | (m["fr_h"][:, 2] < 5.0)
+        near = d < river.width / 2 + 1.2
+        if river.meets is not None:                                   # in its lake or pond: as far as the hole goes
+            near |= (x > 0) & ((z <= float(river.meets) + 0.02) | (abs(fall.bottom - float(river.meets)) < 0.05))
+        ok = (V[:, 2] > h - 0.30) & near | (m["fr_h"][:, 2] < 5.0) & (not slope)
+        ok &= on_terrain(t, X, Y)
         F = F[ok[F].any(1)]
+        V[:, 0], V[:, 1] = np.clip(V[:, 0], x_lo, x_hi), np.clip(V[:, 1], y_lo, y_hi)
         depth = np.where(m["fr_h"][:, 2] < 5.0, np.maximum(V[:, 2] - h, 0.5), np.maximum(V[:, 2] - h, 0.0))
         parts.append((V, F + off, C, m["fr_w"], m["fr_h"], depth.astype(np.float32), np.stack([along, across], 1).astype(np.float32)))
         off += len(V)

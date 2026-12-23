@@ -295,3 +295,21 @@ def test_undo_redo_in_a_real_blender(tmp_path):
                         "--", REPO, str(tmp_path)], capture_output=True, text=True, timeout=400)
     text = r.stdout + r.stderr
     assert r.returncode == 0 and "DONE 0" in text, text[-4000:]
+
+
+def test_a_level_dragged_away_and_back_keeps_the_fall_at_its_own_drop():
+    sc, t = site()
+    river = MW().bodies(sc)[0]
+    P, L = river.points, list(river.levels)
+    MF().add(sc, MF().places(sc)[0].fall, detail="simple")
+    MW().move(sc, "river 1", points=P, levels=(L[0], 1.2, *L[2:]))
+    assert all(p.choice is None for p in MF().places(sc))
+    MW().move(sc, "river 1", points=P, levels=L)
+    assert [p.choice is not None for p in MF().places(sc)] == [True, False]
+
+
+def test_a_fall_that_cannot_be_made_leaves_the_river(monkeypatch):
+    sc, t = site()
+    monkeypatch.setattr(MF().F, "build", lambda st: (_ for _ in ()).throw(RuntimeError("no")))
+    MF().add(sc, MF().places(sc)[0].fall, seed=4711)
+    assert len(MW().objects(sc)) == 1 and not MF().objects(sc)
