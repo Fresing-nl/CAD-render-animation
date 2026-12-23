@@ -68,6 +68,12 @@ Blender's own encoder (12–60 fps, up to 4K, with and without sound) accepted b
 **GitHub runs:** one `[full run]` (51282981390). Its real-app piece `tourui` did not finish in its 10 minutes (all its checks passed
 until then; the known slow piece) and was run once more.
 
+**Sent back once by the merge train** (23 Dec 10:03): task 0852c had rebuilt the Quick look as a job with progress and Cancel.
+Its version stays; its finished file now goes through the same checked save (`picture_file.put`; a film open in a player: the new one is
+`…_002.mp4`, was `…_2.mp4`), and a full disk is said in plain words. The real-app test of the Quick look is green on the merged code. A second `[full run]`
+(51301984975) for the merge, as the changed code was not only documents; its piece r48 (PC check Heavy + cylinder) was stopped at 15 minutes
+before any test ran (Ubuntu's package server did not answer) and was run once more.
+
 **Open points**
 
 - Not tried on Windows with a disk that is really full, nor with a film over 4 GB (only read in the code).
