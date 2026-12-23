@@ -423,3 +423,57 @@ def test_a_cloud_that_is_no_number_does_not_stay_in_the_water():
     except ValueError:
         return                                                                 # refused in words, as the ground is
     assert np.isfinite(p.cloud).all()
+
+
+# ---- second round: holds that run full, open pipes that lean --------------------------------------------------------
+
+def beside(m, x, y=0.0):
+    return m[0] + np.array([x, y, 0.0]), m[1]
+
+
+def in_water(p):
+    return float(p.Tw.sum()) * p.dx ** 2
+
+
+def test_a_ship_with_a_small_wet_pocket_still_floats():
+    """A 0.3 m pocket on her stern lies with its edge under water; her own hold has its rim 1 m above it."""
+    p = stream(160, 80, 0.1, 1.5)
+    t = Thing(*both(tub(10, 3, -.5, 1.), beside(tub(.3, .3, -.5, -.1), 5.15)))
+    p.start([(t, put(8, 4))])
+    assert in_water(p) == pytest.approx(15, rel=0.05)
+
+
+def test_two_boats_in_one_mesh_and_only_one_of_them_full():
+    p = stream(160, 60, 0.1, 1.5)
+    t = Thing(*both(tub(3, 1.4, -.4, .5), beside(tub(3, 1.4, -.4, -.1), 0, 3)))
+    p.start([(t, put(8, 1.5))])
+    assert in_water(p) == pytest.approx(1.68, rel=0.05)
+
+
+@pytest.mark.parametrize("ro, ri, long", [(0.3, 0.25, 8), (0.6, 0.45, 4), (0.6, 0.45, 8)])
+def test_an_open_pipe_stays_open_at_every_lean(ro, ri, long):
+    p = stream(140, 60, 0.1, 1.5)
+    t = Thing(*casing(ro, ri, -long / 2, long / 2))
+    for a in np.arange(0, 0.5, 0.02):
+        true = math.pi * (ro * ro - ri * ri) * 1.5 / math.cos(a)
+        assert taken(p, t, put(7, 3, 0, 0, a)) < 1.2 * true, f"lean {a:.2f}"
+
+
+def test_a_wave_at_a_pile_does_not_fill_a_boat_far_behind_it():
+    p = stream(200, 60, 0.1, 0.8, 2.5)
+    b = Thing(*tub(3, 1.4, -.3, .3))
+    M = [(b, put(15, 3)), (Thing(*block(1, 1.5, -9, 3)), put(4, 3))]
+    p.start(M)
+    for _ in range(24):
+        p.frame(M, spray=False)
+    assert not any(v for (who, _n), v in p.full.items() if who is b)
+
+
+def test_a_boat_that_was_away_comes_back_empty():
+    p = stream(80, 60, 0.1, 1.5)
+    t = Thing(*tub(4, 2, -.4, .5))
+    p.start([(t, put(4, 3))])
+    a = in_water(p)
+    for M in [put(4, 3, -1)] * 30 + [None] * 2 + [put(4, 3)]:
+        p.frame([(t, M)], spray=False)
+    assert in_water(p) == pytest.approx(a, rel=0.05)
