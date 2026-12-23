@@ -789,7 +789,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
 | 0845b | **The whole winch turns, not only its wire** (0830c rows 2, 3) | worker | Opus · High | running (23 Dec, branch claude/peaceful-galileo-ewc0f8) | tasks/0845-winches-turn-right.md |
 | 0846b | **How each kind drives: car, truck, rear steer, crab, tracked, trailer** (V2) | worker | Opus · Medium | open – can start | tasks/0846-the-drive-tool.md |
-| 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | open – can start; shares `drive_view.py` with 0839e | tasks/0846-the-drive-tool.md |
+| 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | running (23 Dec); makes `drive_view.py` (0839e uses it); branch `claude/laughing-cori-4jg5i1` | tasks/0846-the-drive-tool.md |
 | 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846b, c | tasks/0846-the-drive-tool.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
