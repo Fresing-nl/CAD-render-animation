@@ -125,6 +125,11 @@ A 97-picture film of the crane in one go: 15.1 → 12.4 s. As the clicked job, S
 - A PC with built-in graphics starts on Solid but gets no "Slow here" (never measured there).
 - No Claude reviewer was used (the second AI reviews after the merge).
 
+**Sent back by the train, 23 Dec (conflict with `main`), merged and queued again**
+- With 0852b: Quick look goes through the camera you see, also one picked after the Build. When another camera is picked while it draws, it stops and says so: never a film through two cameras (new test in `tests/test_quick_look_job.py`, 12 now).
+- Real-app test on the merged code: 33 of 33. The times above were measured before the merge.
+- One more full run, 51278592573: red once on `tourui` only ("did not finish within 10 minutes", no check failed), that job run again. **For the lead:** `tourui` is planned at 8.9 min of its 10, and its job took 500 – 680 s in several other runs that day: split it, or it will stop other tasks too.
+
 Opus · Medium was right.
 
 ---
