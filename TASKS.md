@@ -796,7 +796,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – **can start** (brief 23 Dec, together with 0738; answer 5: ★) | tasks/0852-a-film-to-send.md |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
-| 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | open – **can start** (brief 23 Dec evening) | tasks/0854-ready-camera-moves.md |
+| 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | **running** (23 Dec) · `claude/elegant-hopper-n9brl7` | tasks/0854-ready-camera-moves.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – after 0854b; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | open – **can start** | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
@@ -806,7 +806,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0856b | **Put things on the time line, pose to pose: The list, Add at the playhead, Add here ▸** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
 | 0856c | **Put things on the time line, pose to pose: Keys on the bars** | worker | Opus · High | open – **can start** (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
 | 0856d | **Put things on the time line, pose to pose: Drag from the list with the ghost bar** | worker | Opus · High | open – after 0856b, 0856c; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
-| 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | open – **can start** (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
+| 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | running (23 Dec, branch `claude/gracious-cerf-kczixn`) | tasks/0856-pose-to-pose-time-line.md |
 | 0856f | **Put things on the time line, pose to pose: More rows** | worker | Sonnet · Medium | open – after 0856d; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856g | **Put things on the time line, pose to pose: More kinds: saved scene, visibility, labels, picture cards, music** | worker | Opus · Medium | open – after 0856b (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
 | 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | running (23 Dec, branch `claude/serene-lovelace-858flx`) | tasks/0857-more-joints-and-mechanisms.md |
@@ -869,7 +869,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0866e | **Vessel kinds: legs, skegs, save and load, small boats** (0865a findings 9, 10, 14) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening); before 0839e, 0843a | tasks/0866-fixes-from-review-0865a.md |
 | 0866f | **Floating things: a ship's waves in a current** (0865a finding 8) | worker | Opus · Medium | open – after 0840b (same file `core/floaters.py`) | tasks/0866-fixes-from-review-0865a.md |
 | 0866g | **Small ones: a missing wheel, the second end's lesson, "Vessel goes on by itself"** (0865a findings 11 – 13) | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
-| 0867 | **Two tests that turn other tasks' runs red** – `tourui` split, the clock test, two slow files | worker | Sonnet · Medium | open – **can start** (early: many full runs come) | tasks/0867-two-tests-that-stop-others.md |
+| 0867 | **Two tests that turn other tasks' runs red** – `tourui` split, the clock test, two slow files | worker | Sonnet · Medium | running (23 Dec) | tasks/0867-two-tests-that-stop-others.md |
 
 ## Done
 
