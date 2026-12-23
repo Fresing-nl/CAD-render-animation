@@ -162,6 +162,16 @@ welcome test ("About opens in a window of its own").
 
 ---
 
+## Design (0859f, 23 Dec 2026)
+
+- `core/parts/drives.py` motor, worm and in-line gearbox, coupling, shaft, rack; `bearings.py` loose and housed; `hydraulics.py` the
+  cylinder; `chains.py` chain, toothed belt, V-belts. A kind with a shaft end or a bore says so with **`ports(s)`** → `Port` (at, along,
+  up, dia, length, gives, joint): a shaft in a bore = the two frames in one place. That is all putting together needs.
+- `chains.py` lays its links on `core/tracks.Loop` built from the teeth, the centre distance found by halving from a whole number of
+  links; so what is drawn is what `blender/tracks.py` runs. `apart` = every link a part of its own (needed to run).
+- `blender/parts_drives.py`: `put` (one on the other's shaft: placed, sized, held, coupled), `run` / `stop` (a chain by `tracks.add`),
+  `cylinder` (→ `blender/cylinders.py`), `change` (other settings for one that runs or is such a cylinder). Nothing new is saved.
+
 # 0859g – Controls and handling (brief 23 Dec, lead)
 
 **Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
