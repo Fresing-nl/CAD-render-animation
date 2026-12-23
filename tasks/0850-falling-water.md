@@ -45,6 +45,53 @@
 
 **Pictures for the owner's OK before queueing** (`tasks/0850/`): fall 2 m and 6 m, foot close by, weir, a rapid, way 1 of the study beside each; **a 4-second clip** of fall and weir. Then `[full run]`, report, queue with `--no-version`. `FALLS-API.md` for b.
 
+## Report 0850a (23 Dec 2026)
+
+**Chat / date:** Claude Code on the web, Opus · High, 22 – 23 Dec 2026. The effort was right: new geometry, and the tester found faults that all of the
+author's tests had passed.
+
+**What changed**
+
+- `core/falls.py` (no Blender): works out rock, water surfaces and the start of every drop for a waterfall, a weir or a rapid from the river's own drop
+  (`water.Fall`), the terrain and a few choices. `blender/maker_falls.py`: puts them in the scene and follows the river. `blender/maker_falls_look.py`: the nodes
+  that play the drops, foam and mist from the scene's time, and the materials. `maker_water.py`: three hooks and the hole in the river's own mesh.
+- **The even rain is gone:** thick torn ropes, thin places and holes that wander; the foot heaves and boils, splashes off the stones, foam rafts drift down the
+  river. The weir and its foam are one surface without a line between them.
+- Stones in the lip and at the foot, dark wet rock, concrete weir with side walls, a gate and piers (one per 6 m). Same number = same rocks.
+- Only the choices are saved (one short text). No bake, no file.
+- **A long slope is a rapid:** where the river runs down a slope instead of over a step (longer than 1.6 m and than half its height), white water is drawn on the
+  river's own surface, whatever kind was picked, and `words` says how to get a real step.
+- Hand-over for 0850b: `0850/FALLS-API.md`. No button, no version, no tour, no guide.
+
+**Tested and measured** (web machine, 4 cores, no graphics card; Cycles, 1600 x 900, 32 samples, frame 40)
+
+(render times: follow when the last renders are done)
+
+- Ready: 2 m x 5 m fall and 1 m weir together 2.6 s in the scene (Simple 1.4 s); 6 m x 8 m 3.9 – 5.2 s (the higher while other renders ran);
+  the largest, 10 m x 30 m, about 6 s – **over the 5 s goal** from about 5 m x 30 m up.
+- EEVEE (drawn by the processor, 640 x 360): nothing black, the water is not thin. Its speed is for the owner's PC.
+- Undo and redo in the real Blender after every step, a level dragged until the fall is gone and back, save and open: all right (`tests/falls_undo_child.py`),
+  plus random runs of 45 steps each: 9 by the tester on the first version, 2 more on the mended one, no fault.
+- New tests: `test_falls.py` 83, `test_maker_falls.py` 14.
+
+**Where it stops looking right:** 0.3 – 6 m high looks right close by and from afar. At 10 m x 30 m it is right from some 30 m away; the foot is a little
+quiet for that height. Below 0.8 m it is always a rapid. Above 10 m or 30 m the app says so in words.
+
+**The independent tester** (a subagent that did not write the code) found eight things; mended, each with a test: a hole of 45 – 60 m² in a lake below a fall; a fall
+that jumped to the neighbouring drop when its own was dragged away; a wall of water on a long slope; an open slot beside a weir in a bend; the lower end
+standing above a steep river; rocks floating beyond the terrain's edge; a damaged text that raised an error. Its small ones: the corner at a bend is closed;
+two drops 1 – 2 m apart still show a water edge up to 23 cm high (was 75). Not changed: moving the river's first point works the falls out again
+(the ripples count from there).
+
+**Runs on GitHub:** (follows)
+
+**Also mended:** `tests/water_undo_child.py` asked for the river to be drawn three times after an undo; it failed on `main` too.
+
+**Open points**
+- Plants are not kept off the rocks: a plant layer may put a tuft on a stone (0850b or the plants lane).
+- Cycles logs "closures exceeded" – the river alone does it too – and leaves the unbroken water sharp in motion blur (its mesh tears differently each moment). The
+  drops do blur.
+
 ---
 
 # 0850b – In the Water step
