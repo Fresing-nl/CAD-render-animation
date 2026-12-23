@@ -23,9 +23,10 @@ Read first: `core/terrain.py`, `core/water.shore`, `tasks/0842/SHORE-API.md`, 08
 3. Painted and planted by itself: dry sand, wet sand, shells, marram grass on the dunes; a beach entrance with a hard track so that a machine can come down.
 4. The app's sea lies in it at the chosen level. The 3D view and a render show the same water line. The ground goes on under water without a seam; the detailed ocean floor (0805) joins it, or says that it does not.
 5. **A machine can stand anywhere on it, also under water:** heights are asked the same way above and below the water line (0868a, 0861b, 0874 ask them).
-6. Size up to 1 × 1 km; made within 10 s on the web machine.
+6. **The land behind it** (owner, 23 Dec: the cables are also laid inland): behind the dunes 50 – 300 m of nearly flat ground, grass or a field, with a farm track; **a gap through the dunes** wide enough for a machine of 20 m, on by a tick, its slope gentle. One ground from the sea bed to the field, so that one line can be driven along it (0879).
+7. Size up to 1 × 1 km; made within 10 s on the web machine.
 
-**Done when:** three beaches as pictures in the report, one with a machine half in the water · tour stop, guide · one green `[full run]`, report, queued.
+**Done when:** three beaches as pictures in the report, one with a machine half in the water, one seen from inland through the gap to the sea · tour stop, guide · one green `[full run]`, report, queued.
 
 ---
 
