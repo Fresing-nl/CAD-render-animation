@@ -174,8 +174,8 @@ kept = f.state(); f.restore(kept)                             # "go back 5 s": k
 - **Trailers** move in steps of 5 cm of way along the leader's arc. Past its largest angle at the hitch a trailer jams (it does not go
   through) and is then dragged sideways: `folds`, a note. `lost` = steering cannot straighten it any more while reversing.
   `tightest(model, trailers)`, `standing(model, trailers, bend)` = the steady bend. Semi-trailers need a vehicle with a fifth wheel ("Tractor unit").
-- **Known:** now and then (about 1 random drive in 1,000) a take cannot be changed afterwards: its smoothed path turns straight back and
-  `plan` refuses it in words. Untouched it plays as driven. 0846d: show the sentence, keep the recording.
+- **Known:** of some 4,600 drives with keys pressed at random two ran 0.4 m wide of what was driven once changed (a hard bend straight
+  after a stop); a note says so. Untouched, every take plays as driven.
 - Hooks a model of your own may have (all optional): `cruise`, `bend_speed(bend)`, `controls_at(u, v, r, bend)` → {row name: values}.
 
 ## Where the numbers come from

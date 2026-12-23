@@ -515,3 +515,14 @@ def test_wheels_that_would_jump_are_turned_over_steadily_and_nothing_else_change
     out = C._steadied(jump, t, 0.5)
     assert np.abs(np.diff(out)).max() <= 0.5 / 25.0 + 1e-12 and out[0] == 0.0 and out[-1] == pytest.approx(1.0)
     assert out[np.argmin(np.abs(t - 4.0))] == pytest.approx(0.5, abs=0.03) and np.abs(out[t < 1.9]).max() < 1e-12
+
+
+@pytest.mark.parametrize("kind,preset,seed", [("crane", "Crane, three axles (road)", 10507), ("crane", "Crane, eight axles (road)", 11133),
+                                              ("crane", "Crane, five axles", 30393)])
+def test_a_few_centimetres_to_and_fro_make_no_path_that_turns_straight_back(kind, preset, seed):
+    """Too little for a piece of its own: the smoothed path was refused ("turns straight back") or ended pointing the other way."""
+    m, rows = any_drive(kind, preset, seed)
+    d, _report = F.fit(rows, m)
+    e = P.plan(replace(d, pieces=[replace(p, samples=None) for p in d.pieces]), m, 25.0)
+    near = min(np.hypot(e.x[-1] - rows[-1, 1], e.y[-1] - rows[-1, 2]), 9.0)
+    assert near < 0.15 and abs(e.t[-1] - rows[-1, 0]) < 6.0       # 9 mm in 16 s may go a little quicker
