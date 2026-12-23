@@ -373,7 +373,9 @@ class FRESING_OT_save_as(bpy.types.Operator):
         except RuntimeError as exc:
             self.report({"ERROR"}, f"Could not save {path}: {exc}")
             return {"CANCELLED"}
-        self.report({"INFO"}, f"Saved as {os.path.basename(path)}")
+        from . import review_things
+        why = review_things.after_save_as()          # task 0835h: the review notes come along; when not, it is said
+        self.report({"WARNING"} if why else {"INFO"}, f"Saved as {os.path.basename(path)}" + (f". {why}" if why else ""))
         return {"FINISHED"}
 
 

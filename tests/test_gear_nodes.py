@@ -342,7 +342,9 @@ def test_dots_and_use_from_the_load():
         gn.set_graph(sc, gear_sets.c_0478_b())
         gn.solve(gn.graph(sc), sc)
         hook = gn.graph(sc).starts()[0]              # with one: its own use of its own WLL, not the set's
-        assert gn.STATE["res"][hook["id"]][1] == pytest.approx(3000.0 / (hook["wll"] * 1000.0))
+        own = sum(LS.numbers(n).mass for n in gn.graph(sc).nodes if n["kind"] in LS.HEAVY)
+        assert own > 100.0                           # task 0833a: the hoist's own mass hangs on the hook too
+        assert gn.STATE["res"][hook["id"]][1] == pytest.approx((3000.0 + own) / (hook["wll"] * 1000.0))
     finally:
         gn.LOAD_INPUT.clear()
     gn.solve(gn.graph(sc), sc)

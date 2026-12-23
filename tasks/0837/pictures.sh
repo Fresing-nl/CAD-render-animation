@@ -15,5 +15,5 @@ b() { "$py" "$here/tasks/0837/ships.py" --out "$W" --size 1200x675 --quality dra
  'd4:DECK:60,30,1.0,32,0.5:{"scheme":"BLACK","length":155,"house_at":"AFT","helideck":true,"crane_n":"TWO","funnels":"SLIM"}' \
  'q1:QUAY:42,16,1.1,32,0.5:{"scheme":"SKY_BLUE","length":95,"helideck":true}' \
  'q2:QUAY:-120,14,1.0,32,0.4:{"scheme":"RED_CREAM","house_at":"AFT","crane_n":"ONE","boats":"FREEFALL","edge":"BULWARK"}'; }
-${2:-a}; [ $# -lt 2 ] && b
+case "${2:-all}" in a) a;; b) b;; *) a; b;; esac
 exit 0

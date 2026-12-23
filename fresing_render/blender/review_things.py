@@ -30,8 +30,9 @@ Where each kind keeps its id (one custom property; nothing else of the project c
 
 The review folder: ``folder()`` = ``<project>_review`` beside the open ``.blend``; ``store(scene)`` = its
 ``core/review_store.Store`` as this PC's writer (``who()``, kept in ``<config>/fresing_review.json``); the project's
-only stamp is ``fr_review`` = the folder's project id (``state`` says when a renamed or moved project's review notes
-are not beside it). The Client view reads nothing from it (task 0776: not yet).
+only stamp is ``fr_review`` = the folder's project id. Task 0835h: ``store`` hands out this project's own folder only
+(``state`` says whose the folder beside it is and what can be done, ``solve`` does it), and Save As under a new name
+copies the notes along under an id of their own. The Client view reads nothing from it (task 0776: not yet).
 """
 
 from __future__ import annotations
@@ -469,7 +470,11 @@ def _local_scenes():
 
 
 @persistent
-def _before_save(*_args):
+def _before_save(*args):
+    try:
+        _save_begins(*args)
+    except Exception as exc:  # noqa: BLE001 - never stop a save
+        print(f"Fresing Render: the review notes' id not written: {exc}")
     if not may_write():
         return
     try:
@@ -481,6 +486,23 @@ def _before_save(*_args):
             scene_copies(scenes)
     except Exception as exc:  # noqa: BLE001 - never stop a save
         print(f"Fresing Render: review ids not given: {exc}")
+
+
+def _after(failed: bool) -> None:
+    try:
+        _save_ends(failed)
+    except Exception as exc:  # noqa: BLE001 - never stop a save
+        print(f"Fresing Render: the review notes were not taken along: {exc}")
+
+
+@persistent
+def _after_save(*_args):
+    _after(False)
+
+
+@persistent
+def _after_failed_save(*_args):
+    _after(True)
 
 
 LIST_KINDS = tuple(k for k in ("cylinder", "mechanism", "lead", "lead_row", "step") + tuple(LISTS)
@@ -605,6 +627,7 @@ def _after_undo(*_args):
         return
     try:
         restore()
+        _stamp()
     except Exception as exc:  # noqa: BLE001 - never stop an undo
         print(f"Fresing Render: review ids not put back after undo: {exc}")
     finally:
@@ -614,9 +637,28 @@ def _after_undo(*_args):
 @persistent
 def _on_load(*_args):
     REMEMBER.clear()
+    _SAVES.clear()
+    _LEFT.update(src="", why="")
+    _MINE.update(path="", id="", seen=False)
+    try:
+        _know_again()
+    except Exception as exc:  # noqa: BLE001 - never stop a project from opening
+        print(f"Fresing Render: whose review notes these are could not be read: {exc}")
 
 
-_HANDLERS = (("save_pre", _before_save), ("undo_pre", _before_undo), ("redo_pre", _before_undo),
+def _know_again() -> None:
+    """A project just opened: a folder made for exactly this file (a mark, then closed without a save; Save As, then
+    closed) is its own, whatever id the file carries. Remembered only: the scene gets it at the next save or mark."""
+    f = folder()
+    if not f or not S.Store(f, who()).exists():
+        return
+    h = S.Store(f, who()).head()
+    if not h.get("broken") and _is_own(h, project_id()):
+        _MINE.update(path=_norm(bpy.data.filepath), id=h["project"], seen=True)
+
+
+_HANDLERS = (("save_pre", _before_save), ("save_post", _after_save), ("save_post_fail", _after_failed_save),
+             ("undo_pre", _before_undo), ("redo_pre", _before_undo),
              ("undo_post", _after_undo), ("redo_post", _after_undo), ("load_post", _on_load))
 
 
@@ -672,52 +714,291 @@ def folder(path: str | None = None) -> str:
     return S.folder_of(bpy.path.abspath(path)) if path else ""
 
 
-def project_id(scene=None) -> str:
-    for sc in ([scene] if scene is not None else _local_scenes()):
+# Whose folder it is (task 0835h). The project's id is a stamp on its scene, but the scene in memory and the file on the
+# disk part ways: a folder made by a mark is not in the file until the next save, Save As gives the copy a new id after
+# the file was written, and an undo loads a scene from before the stamp. So the id of the OPEN project is remembered
+# here (``_MINE``), put back on the scene after an undo and before every save, and known again at an opening by the
+# file itself (``core/review_store.same_file``).
+_MINE: dict = {"path": "", "id": "", "seen": False}   # seen: the folder beside was found to be its own this session
+_LEFT: dict = {"src": "", "why": ""}                 # Save As could not take the notes along: from where, why
+_SAVES: list = []                                    # the saves in progress: (the file open before, the file written)
+
+TAKE, ASIDE, BRING, NEW = "TAKE", "ASIDE", "BRING", "NEW"
+
+
+def _norm(path: str) -> str:
+    return os.path.normcase(os.path.abspath(bpy.path.abspath(path))) if path else ""
+
+
+def _stamped(scenes) -> str:
+    for sc in scenes:
         v = sc.get(STAMP)
         if isinstance(v, str) and v:
             return v
     return ""
 
 
+def project_id(scene=None) -> str:
+    """The open project's id ('' = it has no review notes yet) – one for all its scenes."""
+    here = _norm(bpy.data.filepath)
+    if here and _MINE["id"] and _MINE["path"] == here:
+        return _MINE["id"]
+    return (_stamped([scene]) if scene is not None else "") or _stamped(_local_scenes())
+
+
+def _be(pid: str, scene=None, seen: bool = True) -> None:
+    """The open project is ``pid`` from now on: remembered, and stamped on its scenes when it may be written."""
+    _MINE.update(path=_norm(bpy.data.filepath), id=pid, seen=seen)
+    _LEFT.update(src="", why="")
+    _stamp(scene)
+
+
+def _stamp(scene=None) -> None:
+    pid = _MINE["id"]
+    if not pid or _MINE["path"] != _norm(bpy.data.filepath) or not may_write():
+        return
+    scenes = _local_scenes()
+    held = [sc for sc in scenes if STAMP in sc]
+    for sc in held or ([scene] if scene is not None else scenes[:1]):
+        if sc.get(STAMP) != pid:
+            sc[STAMP] = pid
+
+
+def _is_own(h: dict, pid: str) -> bool:
+    """Is the folder with the head ``h`` the open project's (its id ``pid``)? By the id; for a file written before it
+    got its id (a mark, then closed; Save As) also by what the folder noted of it: the file's size and time, or the id
+    it was copied from. A project known in this session goes by its id alone."""
+    if pid and h["project"] == pid:
+        return True
+    if _MINE["id"] and _MINE["path"] == _norm(bpy.data.filepath):
+        return False
+    return bool(pid) and h.get("from") == pid or S.same_file(h.get("file"), bpy.path.abspath(bpy.data.filepath))
+
+
+def _in_the_way(f: str) -> bool:
+    """Something lies under the folder's name that is not a normal folder: a file, a link."""
+    return os.path.lexists(f) and (S._is_link(f) or not os.path.isdir(f))
+
+
+def _source(f: str, pid: str) -> str:
+    """Where this project's own notes lie when they are not beside it ('' = not found)."""
+    src = _LEFT["src"]
+    if src and S.Store(src, who()).exists():
+        return src
+    return S.find_beside(f, pid) if pid else ""
+
+
 def state(scene=None) -> dict:
-    """{"folder", "exists", "says"}: where the project's review folder is, and – in words – when it is not there
-    (never saved; its review notes not beside it after a rename or a move; its own file unreadable)."""
+    """{"folder", "exists", "kind", "says", "choices"}: whose the review folder beside the project is.
+
+    ``kind``: "own"; "none" (no notes yet: the first mark makes the folder); "missing" (the project has notes, they are
+    not beside it); "unknown" (a folder is there and this project never had one: made for a deleted project of the same
+    name?); "other" (another project's); "broken" (its own file cannot be read); "unsaved". ``says``: the one line that
+    stays until it is solved ('' = fine); ``choices``: [(action for ``solve``, its button)]."""
     f = folder()
+    out = {"folder": f, "exists": False, "kind": "unsaved", "says": "", "choices": []}
     if not f:
-        return {"folder": "", "exists": False, "says": "Save the project first: its review folder lies beside it"}
+        out["says"] = "Save the project first: its review folder lies beside it"
+        return out
     pid = project_id(scene)
+    seen = _MINE["seen"] and _MINE["path"] == _norm(bpy.data.filepath)
+    name = os.path.basename(f)
     st = S.Store(f, who())
-    if not st.exists():
-        says = ""
+    if _in_the_way(f):
+        src = _source(f, pid)
+        out.update(kind="other", says=f"The review notes cannot be kept: \"{name}\" beside the project is not a normal "
+                                      "folder (a file, or a link to another place)",
+                   choices=[(ASIDE, "Rename it, copy the notes here" if src else "Rename it, start new notes")])
+        return out
+    if not st.exists() and not st.has_lines():
+        out["kind"] = "missing" if pid else "none"
         if pid:
-            says = (f"This project's review notes are not beside it (it was renamed or moved): put its folder "
-                    f"\"…_review\" back beside it as \"{os.path.basename(f)}\"")
-        return {"folder": f, "exists": False, "says": says}
+            src = _source(f, pid)
+            why = f": {_LEFT['why']}" if _LEFT["why"] else " (it was renamed or moved)"
+            out["says"] = (f"This project's review notes are not beside it{why}. " +
+                           (f"They lie in \"{os.path.basename(src)}\"" if src else
+                            f"Put its folder \"…_review\" back beside it as \"{name}\""))
+            out["choices"] = ([(BRING, "Copy them to this project")] if src else []) + [(NEW, "Start new notes")]
+        return out
+    out["exists"] = True
     h = st.head()
     if h.get("broken"):
-        return {"folder": f, "exists": True, "says": h["says"]}
-    if pid and h["project"] != pid:
-        return {"folder": f, "exists": True, "says": f"The folder \"{os.path.basename(f)}\" holds another project's "
-                                                     "review notes – this project's are not beside it"}
-    return {"folder": f, "exists": True, "says": ""}
+        out.update(kind="broken", says=h["says"], choices=[(TAKE, "They are this project's notes"),
+                                                           (ASIDE, "Start new notes")])
+        if seen:
+            out["kind"], out["choices"] = "own", []
+        return out
+    if _is_own(h, pid):
+        out["kind"] = "own"
+        return out
+    if pid:
+        src = _source(f, pid)
+        out.update(kind="other", says=f"The folder \"{name}\" holds another project's review notes – this project's are "
+                                      "not beside it",
+                   choices=[(ASIDE, "Bring this project's notes here" if src else "Start new notes"),
+                            (TAKE, "Use the notes that are here")])
+        return out
+    out.update(kind="unknown", says=f"There are review notes here already (\"{name}\"), and this project does not know "
+                                    "them: they may be of an earlier project with the same name. Are they this "
+                                    "project's?",
+               choices=[(TAKE, "Yes, use them"), (ASIDE, "No, start new notes")])
+    return out
 
 
 def store(scene=None, make: bool = True) -> S.Store:
-    """The review folder as this PC's writer; ``make``: made when it is not there (and the project stamped with its
-    id, when the project may be written). Raises ``core/review_store.Refused`` with the reason in words."""
+    """The review folder as this PC's writer – the ONE door to it: a folder that is not this project's own is never
+    handed out (task 0835h). ``make``: made when the project has none yet (and the project stamped with its id, when
+    it may be written). Raises ``core/review_store.Refused`` with the reason in words."""
     scene = _scene_of(scene)
-    f = folder()
-    if not f:
-        raise S.Refused("Save the project first: its review folder lies beside it")
-    st = S.Store(f, who(), project_id(scene))
-    if make and not st.exists():
-        st.make()
-    if st.exists():
+    d = state(scene)
+    f, kind = d["folder"], d["kind"]
+    if kind == "own":
+        st = S.Store(f, who(), project_id(scene))
         h = st.head()
-        if not h.get("broken") and not project_id(scene) and may_write():
-            scene[STAMP] = h["project"]
-    return st
+        if not h.get("broken"):
+            if not (_MINE["seen"] and _MINE["id"] == h["project"] and _MINE["path"] == _norm(bpy.data.filepath)):
+                _be(h["project"], scene)
+            else:
+                _stamp(scene)
+        return st
+    if kind == "none":
+        st = S.Store(f, who())
+        if make:
+            _be(st.make(S.fingerprint(bpy.path.abspath(bpy.data.filepath)))["project"], scene)
+        return st
+    if kind == "broken" and not make:
+        return S.Store(f, who(), project_id(scene))         # its lists still open; nothing is written there
+    raise S.Refused(d["says"])
+
+
+def solve(scene, action: str) -> str:
+    """One of ``state``'s choices. Nothing is ever deleted: a folder in the way gets another name. Returns what was
+    done, in words; ``Refused`` when it cannot be."""
+    scene = _scene_of(scene)
+    d = state(scene)
+    if action not in [a for a, _w in d["choices"]]:
+        raise S.Refused("The review notes changed meanwhile: look again")
+    if not may_write():
+        raise S.Refused("This project is open to look at only")
+    f, pid = d["folder"], project_id(scene)
+    st = S.Store(f, who())
+    file = S.fingerprint(bpy.path.abspath(bpy.data.filepath))
+    if action == TAKE:
+        if d["kind"] == "broken":
+            if os.path.lexists(st.head_file):
+                try:
+                    os.replace(st.head_file, st.head_file + ".unreadable")
+                except OSError as exc:
+                    raise S.Refused(f"Not changed: the folder cannot be written ({exc.strerror or exc})") from exc
+            st = S.Store(f, who(), pid)
+            _be(st.make(file)["project"], scene)
+        else:
+            _be(st.head()["project"], scene)
+            st.note_file(file)
+        return "These are this project's review notes now"
+    src = _source(f, pid) if action in (BRING, ASIDE) else ""
+    said = ""
+    if action == ASIDE or action == BRING and _holds_something(f):
+        said = f" – the other folder is called \"{os.path.basename(S.put_aside(f))}\" now"
+    if src:
+        new = S.new_project_id()
+        try:
+            S.copy_to(src, f, who(), new, file, pid)
+        except S.Refused as exc:
+            _LEFT.update(src=src, why=str(exc))
+            raise
+        _be(new, scene)
+        return "This project has its own copy of its review notes now" + said
+    _be(S.Store(f, who()).make(file)["project"], scene)
+    return "New review notes started" + said
+
+
+def _holds_something(f: str) -> bool:
+    try:
+        return bool(os.listdir(f))
+    except OSError:
+        return False
+
+
+def _save_begins(*args) -> None:
+    """Before a file is written: the project's id into it, and which file this save writes."""
+    target = args[0] if args and isinstance(args[0], str) else ""
+    _SAVES.append((bpy.data.filepath, target))
+    _stamp()
+
+
+def _save_ends(failed: bool = False) -> None:
+    """After the file was written. Save As (the open project is another file now – never a copy written beside, a backup
+    or the queue's): its review folder is copied along under an id of its own; the first project keeps its notes."""
+    if not _SAVES:
+        return
+    old, target = _SAVES.pop()
+    here = bpy.data.filepath
+    if failed or not target or _norm(here) != _norm(target):
+        return
+    was = _norm(old)
+    if was == _norm(target):                               # an ordinary save: the file carries its id now
+        if _MINE["id"] and _MINE["path"] == was and may_write():
+            st = S.Store(folder(), who())
+            if st.exists() and st.head().get("project") == _MINE["id"]:
+                st.settled()
+        return
+    trust = folder(old) if old and _MINE["seen"] and _MINE["path"] == was else ""
+    pid = _MINE["id"] if _MINE["id"] and _MINE["path"] == was else _stamped(_local_scenes())
+    _MINE.update(path=_norm(here), id=pid, seen=False)
+    left = dict(_LEFT)
+    _LEFT.update(src="", why="")
+    try:
+        _take_along(old, pid, left["src"], trust)
+    finally:
+        from . import review_marks
+        review_marks.changed()
+
+
+def _take_along(old: str, pid: str, left: str, trust: str = "") -> None:
+    """``trust``: the first project's folder, seen to be its own in this session – taken also when its own file cannot
+    be read by now."""
+    if not pid:
+        return
+    f = folder()
+    st = S.Store(f, who())
+    src = _first_own((folder(old) if old else "", left), pid, trust)
+    twin = False
+    if st.exists() or st.has_lines() or _in_the_way(f):
+        if src and S.same_place(src, f):        # the same file on the disk by another way to it (a mapped drive, a link)
+            return
+        twin = st.exists() and not _in_the_way(f) and st.head().get("project") == pid
+        if not twin or not src:
+            # another's: ``state`` says so. Its own, and no other: saved back from a recovered copy, fine
+            _LEFT.update(src="" if twin else src)
+            return
+    src = src or S.find_beside(f, pid)
+    if not src:
+        return
+    new = S.new_project_id()
+    try:
+        if twin or _holds_something(f):         # a copy made by hand, with the same id: the project saved over it
+            S.put_aside(f)                      # brings its newer notes; that copy's stay beside
+        S.copy_to(src, f, who(), new, S.fingerprint(bpy.path.abspath(bpy.data.filepath)), pid)
+    except S.Refused as exc:
+        _LEFT.update(src=src, why=str(exc))
+        return
+    _be(new)
+
+
+def _first_own(folders, pid: str, trust: str = "") -> str:
+    for p in folders:
+        if p and S.Store(p, who()).exists():
+            h = S.Store(p, who()).head()
+            if h.get("project") == pid or h.get("broken") and p == trust:
+                return p
+    return ""
+
+
+def after_save_as() -> str:
+    """What Save As says about the review notes ('' = nothing to say)."""
+    d = state()
+    return d["says"] if d["kind"] in ("missing", "unknown", "other", "broken") else ""
 
 
 def travel_item(scene):

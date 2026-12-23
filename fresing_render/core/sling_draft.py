@@ -12,12 +12,22 @@ draws it; every rule lives here so it is tested without Blender (``tests/test_sl
   rows, ``warnings`` = what is allowed but worth a look (an EN step in another colour);
 * ``save`` writes the library item (``lifting_library.write_item``) **with the version raised** (a table that was read
   from a file or saved before; a new one starts at 1), the same ``id`` – and says so in words when the folder cannot be
-  written to (``locations.writable``: tried for real, as 0272 does).
+  written to (``locations.writable``: tried for real, as 0272 does);
+* task 0833c: ``save`` looks at what is in the folder first. Anything there that is not the table as it was opened – another
+  table, a spreader, a version somebody else saved meanwhile – raises ``Conflict`` with the question in words; saving again
+  with ``over=`` that conflict replaces it, and only it. A changed **name** makes a separate table: an ``id`` of its own,
+  version 1, the old file untouched. ``dirty`` = there are changes that no file has.
 """
 
 from __future__ import annotations
 
 import copy
+import hashlib
+import os
+import re
+import time
+import uuid
+from dataclasses import dataclass
 
 from . import lifting_library as LL
 from . import locations as L
@@ -29,6 +39,108 @@ AUTO = -1                       # the Stripes field's "one per tonne" (a row's `
 
 class DraftError(ValueError):
     """A refusal, in plain words."""
+
+
+class Conflict(DraftError):
+    """Something else is where the table would go: the question in words, and what was there when it was asked."""
+
+    def __init__(self, words: str, there: "There"):
+        super().__init__(words)
+        self.there = there
+
+
+@dataclass
+class There:
+    """What a table's folder holds now."""
+    mark: str                       # changes with the place and with what the file holds
+    path: str = ""
+    kind: str = ""                  # "" = nothing the app can read
+    name: str = ""
+    std: SS.Standard | None = None  # a sling table that reads
+    when: str = ""                  # " , saved by anna, 22 Dec 2026 14:05"
+
+
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _when(t) -> str:
+    return f"{t.tm_mday} {_MONTHS[t.tm_mon - 1]} {t.tm_year} {t.tm_hour:02d}:{t.tm_min:02d}"
+
+
+def _saved_words(std: SS.Standard | None, path: str) -> str:
+    """' – saved by anna, 22 Dec 2026 14:05': the name if the file says it, the time from the file or its date on disk."""
+    by, on = (std.saved_by, std.saved_on) if std is not None else ("", "")
+    try:
+        on = _when(time.strptime(on[:16], "%Y-%m-%dT%H:%M"))
+    except ValueError:
+        try:
+            on = _when(time.localtime(os.path.getmtime(path)))
+        except (OSError, ValueError, OverflowError):
+            on = ""
+    bits = ([f"by {by}"] if by else []) + ([on] if on else [])
+    return " – saved " + ", ".join(bits) if bits else ""
+
+
+def look_at(folder: str, name: str) -> There | None:
+    """What lies where a table of that name would be saved (None: nothing). Capitals do not count, as on Windows."""
+    want = LL.folder_name(name).casefold()
+    try:
+        hit = sorted(n for n in os.listdir(folder) if n.casefold() == want)
+    except FileNotFoundError:
+        return None
+    if not hit:
+        return None
+    sub = os.path.join(folder, next((n for n in hit if n == LL.folder_name(name)), hit[0]))
+    if os.path.isdir(sub) and not os.listdir(sub):
+        return None
+    try:
+        item = LL.read_item(sub, builtin=False)
+        path, kind = item.path, item.kind
+    except Exception:  # noqa: BLE001 – a file nothing can read is still somebody's file
+        item, path, kind = None, "", ""
+    raw = b""
+    if path:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    std = None
+    if item is not None and kind == SS.KIND and not item.problems:
+        try:
+            std = SS.read(item.data, "", path)
+        except SS.StandardError:
+            pass
+    return There(hashlib.sha256(os.path.normcase(sub).encode("utf-8", "replace") + b"\0" + raw).hexdigest(), path, kind,
+                 item.name if kind else hit[0], std, _saved_words(std, path or sub))
+
+
+def names_in(folder: str) -> set:
+    """The names taken in a folder ('' or one that cannot be read: none)."""
+    try:
+        return set(os.listdir(folder)) if folder else set()
+    except OSError:
+        return set()
+
+
+def free_name(name: str, taken) -> str:
+    """The name itself when nothing has it, else "My slings 2", "My slings 3" …"""
+    used = set()
+    for t in taken:
+        try:
+            used.add(LL.folder_name(t).casefold())
+        except LL.LibraryError:
+            pass
+    name = str(name).strip()
+    m = re.fullmatch(r"(.*\S)\s+(\d{1,3})", name)
+    counted = m is not None and LL.folder_name(m.group(1)).casefold() in used      # "My slings 2", not "Yoke 12"
+    base, k = (m.group(1), int(m.group(2))) if counted else (name, 1)
+    while LL.folder_name(name).casefold() in used:
+        k += 1
+        name = f"{base} {k}"
+    return name
+
+
+def _clean(v) -> float:
+    """A typed number without the tail 32 bits give it (the window's 32.1 arrives as 32.099998474121094)."""
+    return float(f"{float(v):.6g}")
 
 
 def _copy_std(std: SS.Standard) -> SS.Standard:
@@ -66,7 +178,31 @@ class Draft:
         self.kind = KINDS[0]
         self.sel = 0
         self._text: dict = {}                    # kind -> the lengths text as typed (when it did not read)
-        self.original = std.version
+        self.opened_name = std.name              # the name it was opened or last saved under
+        self.opened_path = std.path
+        self.seen = None if fresh else self.std.to_data()    # what its file held then
+        self._start = self._now()
+
+    def _now(self) -> dict:
+        """All that can be typed, as plain data (to see whether anything was changed)."""
+        return {"name": self.std.name, "text": dict(self._text),
+                "slings": {k: ([r.to_data() for r in self.std.rows.get(k, ())], list(self.std.lengths.get(k, ())))
+                           for k in KINDS}}
+
+    @property
+    def dirty(self) -> bool:
+        """Are there changes no file has?"""
+        return self._now() != self._start
+
+    @property
+    def separate(self) -> bool:
+        """Was it given another name than the table it was opened from: a table of its own when saved."""
+        if self.fresh:
+            return False
+        try:
+            return LL.folder_name(self.std.name).casefold() != LL.folder_name(self.opened_name).casefold()
+        except LL.LibraryError:                  # no name (yet)
+            return False
 
     # --- what is there -------------------------------------------------------------------------------------------
 
@@ -117,13 +253,13 @@ class Draft:
         if r is None:
             return
         if name == "wll":
-            r.wll = float(value)
+            r.wll = _clean(value)
             self.rows().sort(key=lambda x: x.wll)
             self.sel = next(i for i, x in enumerate(self.rows()) if x is r)
         elif name == "colour":
             r.colour = str(value).strip()
         elif name in ("width", "thickness", "eye"):
-            setattr(r, name, float(value))
+            setattr(r, name, _clean(value))
         elif name == "stripes":
             r.stripes = None if int(value) < 0 else int(value)
         elif name == "label":
@@ -199,7 +335,7 @@ class Draft:
         k = kind or self.kind
         bad = set()
         for i, r in enumerate(self.rows(k)):
-            one = {"slings": {k: {"rows": [r.to_data()], "lengths": []}}}
+            one = {"units": {"mass": "t", "length": "m"}, "slings": {k: {"rows": [r.to_data()], "lengths": []}}}
             if SS.problems(one):
                 bad.add(i)
         wlls = [round(r.wll, 6) for r in self.rows(k)]
@@ -215,32 +351,96 @@ class Draft:
     # --- saving ------------------------------------------------------------------------------------------------------
 
     def next_version(self) -> int:
+        if self.separate:
+            return 1
         return self.std.version if self.fresh else self.std.version + 1
 
-    def save(self, folder: str) -> str:
-        """Write the table into a Lifting equipment folder with its version raised; its path. Refused in words:
-        a table with problems, no folder, a folder that cannot be written to."""
+    def _question(self, t: There, same: bool, elsewhere: bool) -> str:
+        if same and not elsewhere:
+            return (f"'{t.name}' was changed in the folder since you opened it: version {t.std.version} is there now"
+                    f"{t.when}. Replace it with yours?")
+        if same:
+            return f"'{t.name}' is in that folder already: version {t.std.version}{t.when}. Replace it with yours?"
+        if t.kind == SS.KIND:
+            return f"Another sling table called '{t.name}' is in that folder already{t.when}. Replace it?"
+        if t.kind:
+            return (f"'{t.name}' in that folder is other lifting equipment ({t.kind.replace('_', ' ')}){t.when}. "
+                    "Replace it with this table?")
+        return f"'{t.name}' is in that folder already, and it cannot be read{t.when}. Replace it?"
+
+    def save(self, folder: str, over: Conflict | None = None, by: str = "") -> str:
+        """Write the table into a Lifting equipment folder with its version raised; its path. Refused in words
+        (``DraftError``): a table with problems, no folder, a folder that is gone or cannot be written to. Something else
+        there already: ``Conflict`` with the question; ``over=`` that conflict is the user's Replace. ``by`` = who saves
+        (written into the file, so the next question can name them)."""
         p = self.problems()
         if p:
             raise DraftError("Not saved: " + " ".join(p))
         if not folder:
             raise DraftError("No folder to save into: add a Lifting equipment folder in Fresing Settings > Locations.")
+        if not os.path.isdir(folder):
+            raise DraftError(f"Not saved: {folder} is not there now (a share that is not connected, or a folder that was "
+                             "moved). Pick another folder under Save to.")
         if not L.writable(folder):
             raise DraftError(f"Not saved: {folder} cannot be written to (it is read-only). Pick another folder under "
                              "Save to – your own one is always possible.")
-        version = self.next_version()
         try:
-            w = LL.write_item(self.data(version), folder, builtin_folder=None)
+            return self._write(folder, over, by)
         except LL.LibraryError as exc:
             raise DraftError(str(exc)) from None
-        self.std.version = version
+        except OSError as exc:
+            raise DraftError(f"Not saved: {folder} did not take the file ({exc.strerror or exc}). Your changes are still "
+                             "here: try again, or pick another folder under Save to.") from None
+
+    def _write(self, folder: str, over: Conflict | None, by: str) -> str:
+        sid = uuid.uuid4().hex if self.separate else self.std.id
+        version = self.next_version()
+        t = look_at(folder, self.std.name)
+        if t is not None:
+            same = t.std is not None and SS.same_table(t.std, sid)
+            elsewhere = bool(self.opened_path) and not L.same_path(t.path, self.opened_path)
+            if not (same and not elsewhere and t.std.to_data() == self.seen):
+                if over is None or over.there.mark != t.mark:
+                    raise Conflict(self._question(t, same, elsewhere), t)
+            if same:
+                version = max(version, t.std.version + 1)
+        data = {**self.data(version), "id": sid}
+        if by:
+            data["saved_by"] = str(by)[:60]
+        data["saved_on"] = time.strftime("%Y-%m-%dT%H:%M")
+        w = LL.write_item(data, folder, builtin_folder=None)
+        self.std.id, self.std.version, self.std.path = sid, version, w.path
         self.fresh = False
-        self.std.path = w.path
+        self.opened_name, self.opened_path = self.std.name, w.path
+        self.seen = SS.read(data).to_data()
+        self._start = self._now()
         return w.path
+
+    def save_beside(self, folder: str, taken=(), by: str = "") -> str:
+        """Save under the next free name ("My slings 2") as a table of its own; the path. When it is refused the name
+        stays as it was."""
+        was = self.std.name
+        try:
+            self.std.name = free_name(was, set(taken) | names_in(folder))
+            return self.save(folder, by=by)
+        except LL.LibraryError as exc:
+            raise DraftError(str(exc)) from None
+        except DraftError:
+            self.std.name = was
+            raise
 
 
 def from_standard(std: SS.Standard) -> Draft:
-    """A draft of a table read from a file (its first save raises the version)."""
+    """A draft of a table read from a file (its first save raises the version). The file is read again when it is there:
+    somebody may have saved it since the library was read."""
+    if std.path and os.path.isfile(std.path):
+        try:
+            it = LL.read_item(std.path, builtin=False)
+            now = SS.read(it.data, std.level, std.path)
+            if not it.problems and SS.same_table(now, std.id):
+                std = now
+        except Exception:  # noqa: BLE001 – not readable now: as the library had it (a save then asks)
+            pass
     return Draft(std, fresh=False)
 
 

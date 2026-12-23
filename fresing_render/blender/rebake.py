@@ -113,8 +113,7 @@ def _needed(scene, want: dict) -> dict:
             (want["flex"] or vessel_motion.moved_since(scene, flex.MOTION_KEY, seabed=False)):
         out["flex"] = True
     if "paths" in want and paths._baked(scene) and \
-            any(it.enabled and it.b_kind == "SEA" for it in scene.fresing.cables) and \
-            (want["paths"] or paths.sea_moved(scene)):
+            paths.needs_motion(scene, want["paths"]):
         out["paths"] = True
     return out
 
@@ -281,9 +280,9 @@ def cameras(scene, places: dict | None = None) -> list[str]:
 
 
 def _paths_objects(scene) -> tuple[list, bool]:
-    from . import paths, paths_swivel
+    from . import paths, paths_rollers, paths_swivel
     _notes, _its, _can, animated, obs = paths._plan(scene)
-    return list(obs) + list(paths_swivel.objects(scene)), bool(animated)
+    return list(obs) + paths_swivel.objects(scene) + paths_rollers.objects(scene), bool(animated)
 
 
 TRIES = 3                                # the job starts over when what it reads was deleted meanwhile (0192)

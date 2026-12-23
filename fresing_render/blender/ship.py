@@ -361,7 +361,9 @@ def draw(layout, col, context, s) -> None:
     """The row Ship in Background & surroundings and its fold (only where the real ship is)."""
     from . import units_fields as UF
     from .ops_scene import draw_start_scene
-    from .ui import fold, hint
+    from .ui import _client_locked, fold, hint
+    if _client_locked(context):                           # a customer looks at the ship, he does not repaint her
+        return
     p = s.ship
     row = col.row(align=True)
     row.prop(p, "scheme", text="Ship")

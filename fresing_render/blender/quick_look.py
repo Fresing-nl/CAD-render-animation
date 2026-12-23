@@ -73,7 +73,8 @@ def make(context, a) -> dict:
     win, area, region, space = found
     s = scene.fresing
     built = False
-    if s.anim_baked != a.name or animation.is_stale(scene):     # the film's keys first, as Build & play makes them
+    # the film's keys first, as Build & play makes them; also when another camera than the film's is active (task 0852b)
+    if s.anim_baked != a.name or animation.is_stale(scene) or not animation.shows_film_camera(scene, a):
         info = animation.bake(scene, a)
         built = True
         frames = info["frames"]

@@ -57,24 +57,37 @@ def test_a_new_page_and_model_carry_the_number(tmp_path):
     assert st["v"] == outputs.PAGE_FORMAT
     doc, _ = web3d.read_glb(env.page_glb(page))
     assert doc["asset"]["extras"] == {outputs.GLB_KEY: outputs.PAGE_FORMAT}
-    assert outputs.page_state(st, doc) == (outputs.SAME, "")
+    assert outputs.page_state(st, doc) == (outputs.OLDER, "")          # (task 0407: this app reads 2 as well)
+
+
+def test_a_page_with_an_ocean_type_is_format_2():
+    """Task 0407: only a page with the project's own ocean type raises its number; the page's code in it reads it."""
+    from fresing_render.core import sea_types, web3d_sea
+    ch = dict(env.default_choice(), sea=True, sea_state="TYPE")
+    sea = dict(web3d_sea.block(sea_types.type_spec("NORTH_SEA"), 40.0), level=0.0, origin=[0.0, 0.0], moving=True)
+    st = env.settings(ch, [-1, -1, 0], [1, 1, 1], sea=sea)
+    assert st["v"] == outputs.PAGE_FORMAT_SEA == outputs.PAGE_READS == 2
+    assert outputs.page_state(st, {"asset": {"extras": {outputs.GLB_KEY: 1}}}) == (outputs.SAME, "")
+    assert "READS = 2;" in env.page_script(st)
+    assert "READS = 2;" not in env.page_script(env.settings(ch, [-1, -1, 0], [1, 1, 1]))
 
 
 def test_page_data_older_same_newer_in_python():
     doc = {"asset": {"extras": {outputs.GLB_KEY: 1}}}
-    assert outputs.page_state({"v": 1}, doc) == (outputs.SAME, "")
-    assert outputs.page_state({}, {"asset": {}}) == (outputs.SAME, "")             # an old page: no numbers at all
+    assert outputs.page_state({"v": 1}, doc) == (outputs.OLDER, "")
+    assert outputs.page_state({"v": 2}, doc) == (outputs.SAME, "")
+    assert outputs.page_state({}, {"asset": {}}) == (outputs.OLDER, "")            # an old page: no numbers at all
     j, text = outputs.page_state({"v": 1}, {"asset": {"extras": {outputs.GLB_KEY: 99}}})   # the model is newer
     assert (j, text) == (outputs.NEWER, outputs.newer())
     assert outputs.page_state({"v": 99}, doc)[0] == outputs.NEWER
     assert outputs.page_state({"v": "x"}, doc)[0] == outputs.BAD
-    # "older" cannot be written while the page reads 1 – judge() with a higher reader says it
     assert outputs.judge(outputs.page_format({"v": 1}, doc), reads=2) == outputs.OLDER
 
 
 def test_the_page_script_says_the_same_words():
     js = open(web3d.WEB_DIR + "/fr_page.js", encoding="utf-8").read()
-    assert "var READS = %d;" % outputs.PAGE_READS in js
+    assert "var READS = %d;" % outputs.PAGE_FORMAT in js
+    assert "  READS = %d; " % outputs.PAGE_READS in js            # (a line only a page with an ocean type carries)
     assert outputs.newer().replace("–", "\\u2013") in js
 
 
@@ -91,11 +104,11 @@ def _state(tmp_path, name, **kw):
 
 def test_page_in_the_browser_same_older_newer(tmp_path):
     same = _state(tmp_path, "same.html")
-    assert same["state"].startswith("ready") and same["player"]["formatState"] == "same"
+    assert same["state"].startswith("ready") and same["player"]["formatState"] in ("same", "older")
     assert same["player"]["newer"] == ""
     old = _state(tmp_path, "old.html", bare=True)             # a page without any number is format 1
     assert old["state"].startswith("ready") and old["player"]["format"] == 1 and old["player"]["newer"] == ""
-    for kw in ({"v": 2}, {"model_format": 3}):
+    for kw in ({"v": 3}, {"model_format": 3}):
         new = _state(tmp_path, "new_%s.html" % list(kw)[0], **kw)
         assert new["state"].startswith("ready"), new          # it still shows what it can
         assert new["player"]["formatState"] == "newer"

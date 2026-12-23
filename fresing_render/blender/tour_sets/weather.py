@@ -279,7 +279,7 @@ stop("outdoor_look", LOOK, "weather", "A quay in use, a vessel moored",
      where="5 Scene & Render > Background & surroundings > Look", shot="Clear day", check=_check_outdoor_look,
      since="0.2.625", changed="0.2.641", order=195)
 
-stop("ship_setup", LOOK, "weather", "Another ship: her paint and set-up",
+stop("ship_setup", LOOK, "weather", "The ship: her paint and set-up",
      "The crane at sea on a green ship with a cream house: the Olvandris, 90 m, the house aft, a closed bulwark, a folding deck "
      "crane, raked funnels and a helideck over the bow; wear, rust and draught marks as on any colour. In Background & "
      "surroundings the row Ship shows her paint scheme; the button beside it (Random) gives another ship, and the fold "

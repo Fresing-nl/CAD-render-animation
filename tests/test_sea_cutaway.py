@@ -504,8 +504,9 @@ def test_render_seabed_in_the_box_and_the_sea_outside_unchanged(scene, tmp_path)
     mid_plain = plain_down[24:40, 36:60].mean(axis=(0, 1))
     mid_cut = cut_down[24:40, 36:60].mean(axis=(0, 1))
     assert mid_plain[2] > mid_plain[0]                  # the sea: blue-green
-    assert mid_cut[0] > mid_cut[2] * 1.3                # sand: warm
-    assert mid_cut.sum() > 2.0 * mid_plain.sum()        # in the sun, through no water
+    assert mid_cut[0] > mid_cut[2]                      # sand: warm …
+    assert mid_cut[0] / mid_cut[2] < 1.6                # … but in the light that reaches it (task 0805: it glowed)
+    assert mid_cut.sum() > 2.0 * mid_plain.sum()        # seen through no water
 
 
 def test_render_clarity_fades_what_is_behind_a_wall(scene, tmp_path):

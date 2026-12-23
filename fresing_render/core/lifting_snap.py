@@ -500,8 +500,8 @@ def place_spreader(graph, points, mass: float, cog, hook=None, height: float | N
         d = (lookup or LS.default_lookup)(sp["ref"]) or {}
         r = dict(d.get("rigging") or {})
         nd = {**r, **{k: v for k, v in sp.items() if k not in ("ref",)}}
-        if "mass" not in nd and d.get("mass") is not None:
-            nd["mass"] = float(d["mass"])
+        if "mass" not in nd:                         # (task 0833a: a library item's mass is in t, a node's in kg)
+            nd["mass"] = LS.numbers(sp, lookup).mass
     bottom = [np.asarray(b, float) for b in LS.spreader_bottom(sp, lookup)]
     top = [np.asarray(t, float) for t in (nd.get("top") or [[0.0, 0.0, float(nd.get("height", 0.3)) / 2]])]
     sp_cog = np.asarray(nd.get("cog") or [0.0, 0.0, 0.0], float)
@@ -543,6 +543,9 @@ def place_spreader(graph, points, mass: float, cog, hook=None, height: float | N
     # bottom padeyes to points: both sorted by angle round the CoG
     ang = lambda q: math.atan2(float(q[1] - c[1]), float(q[0] - c[0]))     # noqa: E731
     order = sorted(range(len(b_world)), key=lambda i: ang(b_world[i]))
+    if len(order) == len(pts):                           # task 0833a: a beam lies on the ±180° seam – no crossed drops
+        far = lambda o: sum(float(np.linalg.norm((b_world[i] - p.centre)[:2])) for i, p in zip(o, pts))   # noqa: E731
+        order = min((order[k:] + order[:k] for k in range(len(order))), key=lambda o: round(far(o), 6))
     point_of_port = {port: pts[i] for i, port in enumerate(order)}
     where = {e: point_of_port[port_of[e]] for e in ends}
     shackles, words, notes, snaps, derate = {}, [], [], {}, {}

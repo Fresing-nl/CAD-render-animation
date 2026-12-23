@@ -1624,7 +1624,7 @@ def _looks_of(src, p) -> dict:
             mats[pm.name] = {"raw": _raw(pm), "blend_mat": pm.blend_mat}
     schemes = []
     for sch in ss.schemes:
-        looks = [{"group": lk.group, "material": lk.material, "color": tuple(lk.color), "key": lk.key}
+        looks = [{"group": lk.group, "material": lk.material, "color": lk.color, "key": lk.key}
                  for lk in sch.looks if lk.group in names]
         if looks:
             schemes.append({"name": sch.name, "queue_on": bool(sch.queue_on), "looks": looks})

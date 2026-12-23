@@ -289,3 +289,21 @@ def test_an_older_project_is_not_repainted(made):
     s.ship.scheme = "GREEN"
     assert any("fr_ship_hull" in ob for ob in objs(made).values())
     assert all(m.get("fr_out_v", 3) == 3 for ob in objs(made).values() for m in ob.data.materials if m)
+
+
+def test_the_client_view_does_not_offer_the_ship(made, monkeypatch):
+    """A customer looks at the ship, he does not repaint her: neither the row nor its fold is drawn while the view is locked."""
+    from fresing_render.blender import lock, ship
+    from fresing_render.core import functions as F
+
+    class Boom:
+        def __getattr__(self, name):
+            raise AssertionError(f"drawn in the Client view: {name}")
+
+    s = fresh(made)
+    assert not F.FUNCTIONS["scene.ship"].shown_in("client") and F.FUNCTIONS["scene.ship"].shown_in("offshore")
+    import bpy
+    with pytest.raises(AssertionError, match="drawn"):
+        ship.draw(Boom(), Boom(), bpy.context, s)
+    monkeypatch.setattr(lock, "ON", [True])
+    ship.draw(Boom(), Boom(), bpy.context, s)

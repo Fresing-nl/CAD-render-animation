@@ -90,6 +90,7 @@ changes: T1 at 0.0 s · T2 at 12.4 s"), as the time line's marks can hide in its
    built, the keys set the joints: a joint's value in 4 Motion shows where the keys put it, and a value you drag
    there is gone at the next frame – unless you key it ([Your own keys with I](#hand-keys)). Stop animation to move a
    joint by hand without keys.
-7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture. In a workshop it says
+7. **Fit camera to the whole motion** zooms the film's camera out so nothing leaves the picture: the camera you
+   look through, or the one its start scene or Camera steps start from (named in the **Video** box). In a workshop it says
    so when the camera ends above the roof or inside or behind a wall (the picture would show the roof, not the machine).
 

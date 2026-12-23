@@ -29,6 +29,28 @@ a – d have files of their own and run side by side. **Each:** a test that fail
 
 **Not:** the film moves of study 0675 (waits for the owner's picks), Propose three shots.
 
+## Report – 0851a (22 Dec, Sonnet · Medium)
+
+1. **Where I look now.** Cause (from reading the code; the testers' own clicks could not be replayed): after every new
+   camera the app leaves the view looking *through* it; zooming there moves no camera, so the button copied the last
+   (whole-model) camera. It also took the first 3D view, and an upright picture cut off the sides. Now: the main view,
+   placed by *Render this view*'s code; looking through a camera, what of its picture is on screen. Checked in the real
+   Blender window (Linux, xvfb) in nine cases – 16:9, square, upright, without perspective, camera view zoomed and
+   panned: the view's edges land inside the picture, touching on one axis.
+2. **A later Camera step is Cut to.** Saved steps unchanged.
+3. **Copied step 0 s:** every step kind with its own length. Cause: copying the hidden *seq_part_time* recalculated the
+   length. Reproduced by script, fixed, tested over all kinds.
+4. **Names:** not the biggest part and not a name a camera has; else the next smaller thing in the middle. When there is
+   none, the first name stays.
+5. **Camera list:** always five rows (more scroll).
+
+Tests: in `tests/test_render_view.py` and `tests/test_fewer_clicks_0767.py`. Guide text (170-camera, animation) and
+`panel_5_camera.png` updated. No new function, so no new PC-check line or tour stop.
+
+Runs: four full runs. 1 red from my change (the new camera also switched the view when the tour build added one; fixed,
+the review test caught it) and from the restart test (`crashstart`); 2 red on `crashstart` only, also on a re-run of the
+job; main then had task 0832's fix for it, merged in, green. Sonnet · Medium was right. No subagents.
+
 ---
 
 # 0851b – One Time test, one length
@@ -67,3 +89,22 @@ Today a boat put on the open sea stands ON the water, and no word about it. **Ow
 2. While picking, the hover text says beforehand what a click would take: "Link: 22 like it", or "Not a link".
 3. **A missed pad** (row 14): the track is not made silently with 0 pads. Before Enter: "No pad yet: click one, or Enter for a track without pads."
 4. **A track beside a cable that takes a speed of its own** says why ("Grips no cable: nearest one 85 mm away") and offers *Follow this cable*.
+
+---
+
+## Report – 0851d (tracks say what was clicked)
+
+**23 Dec 2026 · Sonnet · Medium (right) · branch claude/dazzling-edison-03211j · web machine, no graphics card.**
+
+**Changed**
+- A click that is no link names the part and why ("'BASE FRAME' is no link: only one part like it. Click one link of the chain."), stays on that step, wheels stay picked. Also for too few copies that hinge together and an open chain. A call from a script gets the same sentence.
+- While picking a link the text says "Link: 22 like it · NAME" or "Not a link – …". A click on a chain link in the pad step is refused (it used to be dropped without a word: one way to end with 0 pads).
+- Until a pad is clicked: "No pad yet: click one, or press Enter for a track without pads."; the result says "(no pads)".
+- A track with a speed of its own and a cable within 2 m: the panel says "Grips no cable: nearest N mm away" and shows **Follow this cable** (sets Follows); the result says the same.
+
+**Tested:** three new tests in `tests/test_tracks.py`, red on the old code; the track and grip tests 106 pass; the real app with simulated clicks on the test tensioner (wrong part, good link, Enter without pads) and the panel with the new button. One full run, green (16 min).
+
+**Row 13:** the testers' own click was not repeated; a click on a one-off part with two holes gave their sentence on the old code. **Row 14:** not repeated with a mouse as they did it; covered as above.
+
+**Open:** no PC-check or tour line added (words and one button on an existing function). The distance is from the pads' faces to the cable's surface at the pose shown.
+

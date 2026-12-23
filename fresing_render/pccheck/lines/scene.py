@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 
-from ..checks import (CRANE_A, DATA, line, MILL, PATHS, WAYCOVER, _boom_joint, _check, _cpu_still, _ob, _per_frame,
+from ..checks import (CRANE_A, DATA, line, MILL, PATHS, SEA_CABLE, WAYCOVER, _boom_joint, _check, _cpu_still, _ob, _per_frame,
                       _queue_job, _small_output, _update)  # noqa: F401
 
 
@@ -591,6 +591,44 @@ def scene_sea_ground(ctx):
     _check(shut[h // 2 - 6:h // 2 + 6, w // 2 - 6:w // 2 + 6].sum() < red[h // 2 - 6:h // 2 + 6, w // 2 - 6:w // 2 + 6].sum()
            // 2 + 1, "with the ground off the pile below the seabed is still seen")
     return f"rendered in {info['seconds']} s"
+
+
+@line("scene.ocean_floor", "The detailed ocean floor under a cable", "0.2.645",
+      what="The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies "
+           "on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
+           "picture, no glowing sand, and how much longer it takes (task 0805)", order=1175)
+def scene_ocean_floor(ctx):
+    from ...blender import ocean_floor, paths, paths_sea
+    from ...blender import tour
+    from ...core.ocean_floor import FLOORS
+    from ..runner import read_pixels
+    scene = ctx.fresh(SEA_CABLE)
+    s = scene.fresing
+    s.out_format, s.out_custom_w, s.out_custom_h = "custom", 960, 540          # (a draft of it: half of this)
+    s.background, s.env_detail, s.sea_state = "SEA", "SIMPLE", "CALM"
+    s.water_level, s.sea_depth, s.sea_clarity = 2.0, 15.0, 15.0
+    made = paths_sea.set_up_test_model(scene)
+    s.sea_cut_auto = s.sea_cutaway = True
+    from ...blender import cameras
+    cam = cameras.add_camera(scene, "ISO")
+    cam.matrix_world = paths_sea.view_matrix(scene, paths.find(scene, made["cable"]))
+    cam.data.lens = 30.0
+    scene.camera = cam
+    plain = _cpu_still(ctx, scene, "ocean_floor_off", "The plain sand (switch off)", model_check=False)
+    s.sea_floor = True
+    check = next(st for st in tour.STOPS if st.id == "sea_floor")
+    for kind in FLOORS:
+        s.sea_floor_kind = kind
+        bed = next(o for o in scene.objects if o.name.startswith("FR Sea: seabed"))
+        _check(bed.data.materials[0].name.startswith(ocean_floor.ground_material(kind).name), f"{kind}: not its ground")
+    check.setup(scene)
+    said = check.check(scene)
+    info = _cpu_still(ctx, scene, "ocean_floor", "Stones and boulders on the detailed ocean floor (processor, draft)",
+                      model_check=False)
+    a, b = (read_pixels(os.path.join(ctx.work, f"{k}.png"))[..., :3] for k in ("ocean_floor_off", "ocean_floor"))
+    _check(float(abs(a - b).mean()) > 0.005, "the detailed floor looks like the plain sand")
+    ctx.metric("ocean_floor_s", info["seconds"], "s")
+    return f"{said}; rendered in {info['seconds']} s (plain sand {plain['seconds']} s)"
 
 
 @line("house.bake", "House from House Planner: import, bake, export", "0.2.92",
@@ -3330,7 +3368,8 @@ def screens_ready_line(ctx):
            "and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits "
            "on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the "
            "cable, one Ctrl+Z takes it away. Task 0787: six support rollers all called SUPPORT.ASM under a carousel, "
-           "at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio", order=2005)
+           "at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio. Task 0835c: the turned "
+           "roller's lowest and highest limit swap, and a second look lists nothing twice", order=2005)
 def place_use_setup_on(ctx):
     from mathutils import Vector
 
@@ -3338,6 +3377,8 @@ def place_use_setup_on(ctx):
     from ..checks import SAME_PARTS
     scene = ctx.fresh(SAME_PARTS)
     st = same_setup.set_up_test_model(scene)
+    own = joints.find(scene, st["roller_joint"])
+    own.use_limits, own.rot_min, own.rot_max = True, -1.0, 4.0
     f = same_setup.find(scene, st["winch"])
     ctx.metric("find the same winches", f["seconds"], "s")
     _check([d["label"] for d in f["same"]] == ["WINCH 2", "WINCH 3", "WINCH 4"],
@@ -3364,6 +3405,11 @@ def place_use_setup_on(ctx):
         spin.append((j.frame.matrix_world.to_3x3() @ Vector((0, 0, 1))) * j.couple_ratio)
         _check(j.follows == cable.name, f"{j.name} does not turn with the deck cable")
     _check(all((v - spin[0]).length < 1e-3 for v in spin), "a roller turns the other way round with the cable")
+    lim = {k: tuple(round(v, 3) for v in (joints.find(scene, f"Roller (ROLLER {k})").rot_min,
+                                          joints.find(scene, f"Roller (ROLLER {k})").rot_max)) for k in (3, 4)}
+    _check(lim == {3: (-1.0, 4.0), 4: (-4.0, 1.0)}, f"limits of ROLLER 3 and the turned ROLLER 4: {lim}")
+    again = same_setup.find(scene, st["roller"])
+    _check(not again["same"] and len(again["busy"]) == 5, f"a second look still lists {len(again['same'])} rollers")
     fs = same_setup.find(scene, st["support"])
     rs = same_setup.apply(scene, st["support"], [d["name"] for d in fs["same"]])
     names = sorted(j.name for j in scene.fresing.joints if j.follows == st["carousel"] and j.name != st["support_joint"])

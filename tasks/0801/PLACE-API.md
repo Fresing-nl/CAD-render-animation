@@ -26,10 +26,12 @@ on its meridian; 10 km east of it +y is turned 0.11° clockwise at 52° N (`Loca
   ways round: show `message` and let the user pick one of `choices`. `parse_place` takes the latitude first without
   asking; it is only for text a program wrote in that order.
 - **R9's Copy bar should write letters** ("53.5373 N 9.9180 E"), then the app never has to ask.
-- Read: links of OpenStreetMap, Google Maps (the pin before the view), Bing, Apple, `geo:`; decimal degrees, degrees
-  and minutes, degrees-minutes-seconds with N S E W; `lat … lon …`; decimal commas when they are clear.
+- Read: links of OpenStreetMap, Google Maps, Bing, Apple, `geo:` – a pin or a searched place before the view (task
+  0834g); decimal degrees, degrees and minutes, degrees-minutes-seconds with N S E W (Z = Dutch south), also in
+  brackets or with a "/" between; `lat … lon …`; decimal commas when they are clear.
 - Refused, in plain words: short links (they hold no numbers), names, "53,53", 60 minutes and more, numbers off the
-  earth, a first number that can only be a longitude, "O" (east in German, west in French).
+  earth, a first number that can only be a longitude.
+- Asked as well as two bare numbers: the letter "O" (east in German, west in French).
 - ValueError: a centre off the earth; an area without a size or reaching a pole.
 - `flat` is the quick formula, kept only to show its error (12 m at 10 km). Do not place anything with it.
 

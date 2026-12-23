@@ -14,6 +14,9 @@ the cable bends at there (``inf`` = straight, ``0`` = a kink) and its height; th
   heavy cable keeps ``T - w g z`` the same along it (w = its weight per metre where it is: in air above the water, in
   water below; the catenary's own ``top = H + w g h`` is that rule). So between two grips the pull follows the
   height alone; at each grip it steps (task 0532c: the back tension on the carousel side, the drop shared evenly).
+* **once the second end is off its carousel** (task 0532g, :func:`pulls_of_end`): a station the end has passed is ``past``
+  – no bend, no pull –, and the line starts at the end itself: 0 kN there while it is free, what the quadrant holds once
+  it is held.
 
 Units: m, kN, kg/m. Arrays: (F,) per station, F = the moments (1 for the pose shown).
 """
@@ -67,12 +70,21 @@ class Station:
     checked: bool = True               # its bend is checked against the MBR (task 0376 row D: not a CAD rope's own
     #                                    sheave when the MBR is the kind's rule)
     held: object = None                # GRIP: (F,) kN this grip holds back (from :func:`pulls`)
+    past: object = None                # (F,) bool: the cable's second end has gone past it (task 0532g); None: never
     limit: float = 0.0                 # m: its own smallest bend (task 0768: a wire rope's drum, D/d 18); 0 = the MBR
     extra: dict = field(default_factory=dict)
 
     def arr(self, name: str, F: int) -> np.ndarray:
         v = np.asarray(getattr(self, name), dtype=float)
         return np.broadcast_to(v, (F,)).astype(float) if v.ndim == 0 else v.astype(float)
+
+
+def set_past(st: Station, past) -> None:
+    """The cable's second end has gone past ``st`` at the moments ``past`` (F,): it bends nothing there any more."""
+    past = np.asarray(past, dtype=bool)
+    if past.any():
+        st.past = past
+        st.radius = np.where(past, INF, st.arr("radius", len(past)))
 
 
 def label(st: Station) -> str:
@@ -228,6 +240,43 @@ def pulls(stations: list, top, z_top, w_air: float, w_water: float, waterline: f
         for i in range(g + 1, nxt + 1):
             out[i] = level + climb(stations[g].arr("z", F), stations[i].arr("z", F))
         level = out[nxt].copy()
+    return out
+
+
+def pulls_of_end(stations: list, free, z_end, top, z_top, w_air: float, w_water: float, waterline: float = 0.0,
+                 back: float | None = None) -> list:
+    """:func:`pulls` for a cable whose second end comes off its spool (task 0532g). A station that is ``past`` pulls
+    nothing (NaN; its grip holds nothing) and shares nothing. At the moments ``free`` (F,) bool the cable starts at
+    its own end, ``z_end`` (F,) high, with no pull at all: the grips still on it hold everything, from 0 kN and not from
+    the ``back`` tension of the carousel. With no grip left on it the stations keep the sea's pull – what something would
+    have to hold there. Moments that are neither get exactly what :func:`pulls` gives."""
+    free = np.asarray(free, dtype=bool)
+    F = len(free)
+    gone = np.stack([np.zeros(F, bool) if st.past is None else np.asarray(st.past, bool) for st in stations], axis=1)
+    top, z_top, z_end = (np.broadcast_to(np.asarray(v, float), (F,)) for v in (top, z_top, z_end))
+    out = [np.full(F, np.nan) for _ in stations]
+    held = [np.full(F, np.nan) for _ in stations]
+    came = [np.full(F, np.nan) for _ in stations]
+    grips = [i for i, st in enumerate(stations) if st.kind == GRIP]
+    # (moments with the same grips on the cable are worked out together)
+    key = np.concatenate([free[:, None], gone[:, grips]], axis=1)
+    for row in np.unique(key, axis=0):
+        idx = np.flatnonzero((key == row).all(axis=1))
+        on = [i for i, st in enumerate(stations) if st.kind != GRIP or not gone[idx[0], i]]
+        part = [Station(stations[i].name, stations[i].kind, z=stations[i].arr("z", F)[idx],
+                        extra={"pull": np.broadcast_to(np.asarray(stations[i].extra["pull"], float), (F,))[idx]}
+                        if stations[i].extra.get("pull") is not None else {}) for i in on]
+        loose = bool(row[0])
+        got = pulls(part, top[idx], z_top[idx], w_air, w_water, waterline,
+                    back=back if not loose or back is None else 0.0, z_start=z_end[idx] if loose else None)
+        for i, st, p in zip(on, part, got):
+            out[i][idx] = p
+            if st.held is not None:
+                held[i][idx], came[i][idx] = st.held, st.extra["pull_in"]
+    for i, st in enumerate(stations):
+        out[i][gone[:, i]] = np.nan
+        if st.kind == GRIP:
+            st.held, st.extra["pull_in"] = held[i], came[i]
     return out
 
 

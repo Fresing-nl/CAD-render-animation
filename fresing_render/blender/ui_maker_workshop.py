@@ -647,6 +647,7 @@ def draw_cranes(col, context, scene, ws) -> None:
     sub.use_property_split = False
     sub.ui_units_x = 5
     sub.prop(mk, "crane_bay", text="Bay")
+    s.row(align=True).prop(mk, "crane_along", expand=True)
     row = s.row(align=True)
     row.prop(mk, "crane_control", expand=True)
     sub = row.row(align=True)
