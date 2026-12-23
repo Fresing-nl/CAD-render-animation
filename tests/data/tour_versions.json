@@ -86,6 +86,11 @@
    "changed": "0.2.303",
    "fp": "9b31f79d832c2166"
   },
+  "drive": {
+   "added": "0.2.652",
+   "changed": "",
+   "fp": "e928da73a5b67ec2"
+  },
   "drums": {
    "added": "0.2.603",
    "changed": "",
@@ -165,6 +170,11 @@
    "added": "0.2.603",
    "changed": "",
    "fp": "d21f7faa2a41a95b"
+  },
+  "lamps": {
+   "added": "0.2.653",
+   "changed": "",
+   "fp": "dbee1754a612d5c9"
   },
   "lay": {
    "added": "0.2.523",
@@ -346,6 +356,11 @@
    "changed": "0.2.370",
    "fp": "a09ce2cb18646d98"
   },
+  "road_junctions": {
+   "added": "0.2.653",
+   "changed": "",
+   "fp": "dcd1c147968bcdba"
+  },
   "rotary4": {
    "added": "0.2.52",
    "changed": "0.2.361",
@@ -398,8 +413,8 @@
   },
   "spool": {
    "added": "0.2.85",
-   "changed": "0.2.321",
-   "fp": "ae68f21a0786548d"
+   "changed": "0.2.652",
+   "fp": "e666282e6f03578a"
   },
   "swivel": {
    "added": "0.2.138",

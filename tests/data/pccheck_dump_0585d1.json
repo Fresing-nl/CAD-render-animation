@@ -1322,6 +1322,22 @@
    "code": "90b181ac7f00491d"
   },
   {
+   "id": "cables.whole_winch",
+   "title": "A wire drawn from a winch turns the whole drum, and Add drum keeps one angle",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A small hoist whose wound wire is a part of its own: the wire is drawn from it over a sheave to the load, and drum, flanges, shaft, bolts and wire turn the same angle when the load goes up, frame and motor stand still; Add drum afterwards keeps one joint and one angle, off the top and off the underside; a failure on purpose leaves the winch as it was (task 0845b)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_whole_winch",
+   "code": "76cdea99bb9b1092"
+  },
+  {
    "id": "motion.lay_window",
    "title": "Lay line window: the stations found, a forgotten tensioner marked, the cable made",
    "since": "0.2.624",
@@ -1864,6 +1880,24 @@
    "limit": 0.0,
    "fn": "proposals",
    "code": "fb00bef1cabdbc46"
+  },
+  {
+   "id": "motion.drive",
+   "title": "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "The tool trolley drives off the crane's pad and up a made-up hillside: 2 s at its stop, faster from a speed dot on, leaning with the slope, at the end of its path at the last frame; Stop puts it back where it stood; a point moved in the view's own way; rendered small (processor, draft): judge the trolley on the slope",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive",
+   "code": "3a40ba12b3f9f7ce"
   },
   {
    "id": "animation.user_keys",
@@ -3457,6 +3491,22 @@
    "limit": 0.0,
    "fn": "queue_video",
    "code": "6bcde8173b274267"
+  },
+  {
+   "id": "queue.video_whole",
+   "title": "A video is only called made when it can be played",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Six small pictures become an MP4 that is read back whole. Made again while the first one is held open, as a player does: both are whole. A picture cut off in the middle and a video cut off in the middle are found",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_video_whole",
+   "code": "0f211091d24a4677"
   },
   {
    "id": "video.labels",
@@ -5417,13 +5467,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), a road that would cross the street refused in words with nothing changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
+   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), an end just over the street refused in words with nothing changed (no room for a crossing), a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "roads_edit_line",
-   "code": "6b9e171bbd133d47"
+   "code": "c560b1d1d3b4dfdc"
   },
   {
    "id": "app.switch",
@@ -5504,6 +5554,22 @@
    "limit": 0.0,
    "fn": "screens_shape_line",
    "code": "7588432e7fd075f4"
+  },
+  {
+   "id": "scene.road_junctions",
+   "title": "Outdoor > Roads: two roads that cross, and a roundabout",
+   "since": "0.2.653",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain, as in the Netherlands: a street drawn over a street makes a crossing (four arms, red cycle paths, green corner islands, zebras), a third one over it is made a roundabout (flower bed, lorry strip, cycle path round it, signs). Every other country's look and back. No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the crossing on the left and the roundabout on the right: red cycle paths, white zebras, light kerbs round every corner and island, no green showing through the road",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_junctions_line",
+   "code": "d7ccf5d7addb0e04"
   },
   {
    "id": "scene.screens_ready",
@@ -5616,6 +5682,22 @@
    "limit": 0.0,
    "fn": "lifting_in_hook",
    "code": "e01dc9e267655322"
+  },
+  {
+   "id": "scene.vehicle_lamps",
+   "title": "Vehicle lamps",
+   "since": "0.2.653",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A truck, its trailer and a van (boxes) at night: headlamps light the road, stop lamps come on with Braking, indicators flash, a side light at sea is gone from the other side; Few, Normal and All; rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicle_lamps",
+   "code": "6aae4dcd9dd6f804"
   },
   {
    "id": "heavy.scene",
@@ -6897,6 +6979,7 @@
   "WELDMENT",
   "WELDMENT_CAD",
   "WELDMENT_GAP",
+  "WINCH",
   "_Drop",
   "_TOUR_MAKE_WHAT",
   "_Wheel",
@@ -7006,6 +7089,7 @@
   "cables_lay_route",
   "cables_second_end",
   "cables_wheels_at_sea",
+  "cables_whole_winch",
   "camera_curve",
   "camera_path",
   "couplings_motor",
@@ -7131,6 +7215,7 @@
   "model_update_safe",
   "motion_doublearm",
   "motion_drawn",
+  "motion_drive",
   "motion_exploded_views",
   "motion_fade",
   "motion_flex",
@@ -7191,6 +7276,7 @@
   "queue_schemes",
   "queue_time_test",
   "queue_video",
+  "queue_video_whole",
   "queue_words",
   "render_cpu",
   "render_eevee",
@@ -7199,6 +7285,7 @@
   "render_saved",
   "render_stop",
   "review",
+  "road_junctions_line",
   "roads_edit_line",
   "roads_line",
   "rules_switch",
@@ -7225,6 +7312,7 @@
   "scene_shots",
   "scene_shots_film",
   "scene_turntable",
+  "scene_vehicle_lamps",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -7379,6 +7467,7 @@
    "cables.lay_line",
    "cables.wheels_at_sea",
    "cables.lay_route",
+   "cables.whole_winch",
    "motion.lay_window",
    "cables.grip",
    "cables.big_part",
@@ -7413,6 +7502,7 @@
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
+   "motion.drive",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7512,6 +7602,7 @@
    "render.saved",
    "render.eevee",
    "queue.video",
+   "queue.video_whole",
    "video.labels",
    "video.multi_lift",
    "queue.frame_shown",
@@ -7634,13 +7725,15 @@
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
+   "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.in_hook"
+   "lifting.in_hook",
+   "scene.vehicle_lamps"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7685,6 +7778,9 @@
     "import.mesh"
    ],
    "joints.rotate": [
+    "import.crane"
+   ],
+   "motion.drive": [
     "import.crane"
    ],
    "render.gpu": [
@@ -7907,6 +8003,7 @@
     "cables.lay_line",
     "cables.wheels_at_sea",
     "cables.lay_route",
+    "cables.whole_winch",
     "motion.lay_window",
     "cables.grip",
     "cables.big_part",
@@ -7941,6 +8038,7 @@
     "motion.lead_bars",
     "motion.review",
     "motion.proposals",
+    "motion.drive",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -8040,6 +8138,7 @@
     "render.saved",
     "render.eevee",
     "queue.video",
+    "queue.video_whole",
     "video.labels",
     "video.multi_lift",
     "queue.frame_shown",
@@ -8162,13 +8261,15 @@
     "scene.screen_step",
     "scene.screens_pause",
     "scene.screens_shape",
+    "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
     "lifting.hooks",
-    "lifting.in_hook"
+    "lifting.in_hook",
+    "scene.vehicle_lamps"
    ],
    "heavy": [
     "heavy.scene",
@@ -8242,6 +8343,7 @@
     "tour.wx_mist",
     "tour.wx_hail",
     "tour.wx_heat",
+    "tour.vehicle_lamps",
     "tour.props",
     "tour.maker_plan",
     "tour.maker_workshop",
@@ -8250,6 +8352,7 @@
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.road_junctions",
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
@@ -8304,6 +8407,7 @@
     "tour.flex_kinds",
     "tour.chain_types",
     "tour.spool",
+    "tour.drum_turns",
     "tour.tracks",
     "tour.track_drive",
     "tour.vehicle_car",
@@ -8365,6 +8469,8 @@
     "tour.place",
     "tour.ground_lean",
     "tour.ground_upright",
+    "tour.drive",
+    "tour.drive_dots",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -8555,6 +8661,7 @@
    "cables.lay_line",
    "cables.wheels_at_sea",
    "cables.lay_route",
+   "cables.whole_winch",
    "motion.lay_window",
    "cables.grip",
    "cables.big_part",
@@ -8589,6 +8696,7 @@
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
+   "motion.drive",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -8688,6 +8796,7 @@
    "render.saved",
    "render.eevee",
    "queue.video",
+   "queue.video_whole",
    "video.labels",
    "video.multi_lift",
    "queue.frame_shown",
@@ -8810,13 +8919,15 @@
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
+   "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.in_hook"
+   "lifting.in_hook",
+   "scene.vehicle_lamps"
   ]
  }
 }

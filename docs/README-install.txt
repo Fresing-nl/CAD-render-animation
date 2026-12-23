@@ -115,8 +115,8 @@ big blue one, and the header of a closed section shows its state (parts, joints,
                   show or hide a subassembly, run a motor (12 rpm for 5 s = 1 turn).
                   "Build & play" plays it in the view (Space).
                   "Render animation" makes an MP4 (and the single frames) in the queue.
-                  "Time test (2 frames)" renders two frames first and shows how long the whole
-                  animation will take (and the test frame, to check the look).
+                  "Time test:" and the film's name renders two frames first and shows how long
+                  the whole animation will take (and the test frame, to check the look).
                   Quality "Fast preview (EEVEE)" is minutes instead of hours, to check motion.
 7 Render queue    Images and animations rendered by a second Blender in the background:
                   keep working, or close the app and let it run overnight.

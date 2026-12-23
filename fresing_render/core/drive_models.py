@@ -62,7 +62,7 @@ class Glide(Model):
     """Keys: Up / Down = go (pedal), Left / Right = steer; Space brakes. Backwards when it stands and Down is held on."""
 
     kind = "glide"
-    name = "Gliding thing"
+    name = "Without wheels"
 
     def __init__(self, top: float = 3.0, back: float = 1.0, radius: float = 1.0, acc: float = 1.0, dec: float = 2.0,
                  lock_time: float = 0.6, length: float = 2.0):
@@ -102,6 +102,6 @@ class Glide(Model):
                      {"bend": bend, "stood": stood, "reverse": back})
 
 
-register("glide", lambda preset="": Glide(), "Gliding thing")
+register("glide", lambda preset="": Glide(), "Without wheels")
 
 from . import drive_car  # noqa: E402,F401  (registers car, truck, forklift, crane, tracked; it needs the functions above)

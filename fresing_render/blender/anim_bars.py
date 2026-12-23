@@ -50,7 +50,7 @@ def ink(g=None) -> dict:
 # a sign per kind, drawn in the bar before its name (a draw handler cannot draw Blender's own icons)
 KIND_SIGN = {"JOINT": "↻", "MOTOR": "⟳", "CYLINDER": "⇔", "MECHANISM": "⇕", "POSE": "◆", "CAMERA": "◉",
              "SHOW": "●", "HIDE": "○", "FADE_OUT": "◐", "FADE_IN": "◑", "GCODE": "≡", "SEQUENCE": "✣",
-             "WEATHER": "☁", "CAD": "↺", "VESSEL": "≈", "LEAD": "▸"}
+             "WEATHER": "☁", "CAD": "↺", "VESSEL": "≈", "LEAD": "▸", "DRIVE": "➔"}
 
 GREY = (0.52, 0.52, 0.52, 0.50)
 HINT = "Drag the time line's top edge up to see all {n} steps"

@@ -250,6 +250,9 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
         elif any(n in j_in for n in secs):
             left.append(f"Way cover '{w.name}': its axis or some sections are outside the copy: not copied")
     out["_covers"] = covers
+    for it in getattr(s, "drives", ()):          # task 0846c
+        if it.thing is not None and it.thing.name in names:
+            left.append(f"Drive '{it.name}' is not copied: the copy stands still – draw it a path of its own")
     flex = []
     for i, it in enumerate(s.flex):
         parts = [it.part] if (it.kind == "HOSE" or it.made_links) else _refs(it.links)

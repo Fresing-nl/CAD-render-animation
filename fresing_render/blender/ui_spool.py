@@ -108,6 +108,9 @@ class FRESING_PT_spools(_Panel, bpy.types.Panel):
             return
         wrap(layout, context, f"Cable: '{sp.cable}'", icon="CURVE_PATH")
         wrap(layout, context, f"Turns with joint '{sp.joint}' (follows the cable by table)", icon="LINKED")
+        if sp.kind == "DRUM":                   # (task 0845b: barrel, flanges, shaft, wire – and what the user says)
+            op = layout.operator("fresing.drum_turns", text="What turns…", icon="DRIVER_ROTATIONAL_DIFFERENCE")
+            op.joint, op.everything = sp.joint, True
         gap(layout)
         col = split_props(layout)
         UF.prop(col, sp, "wound", text="On it at start")

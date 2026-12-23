@@ -532,11 +532,16 @@ fresing_render/            the Blender extension (Python package)
                            vessel_motion.py ``ride`` / ``ride_trip`` (task 0839a: the same hull met by the waves along a track –
                            still = today's sums, straight = the encounter frequency –, her way before the film worked out,
                            far away only the waves drawn there; hand-over note tasks/0839/TRACK-API.md),
+                           thin_keys.py (task 0839b: ``thin(t, v, tol)`` = the few keys that keep a curve within tol),
                            weld_pool.py (task 0368: helper processes for the welds – the finder's contacts / measures
                            and the beads + heat zones as jobs, the master works jobs too, a failing or hanging helper
                            hands its jobs back; started as liquid_pool's; FRESING_WELD_HELPERS=<n>),
                            look_words.py (task 0785: the words table – RAL codes, colour, material and part words EN / NL /
                            DE -> which parts, which look; what is not certain is reported)
+                           lamps.py (task 0836a: lamps that work – ``KINDS`` = colour, arc, beam, function and the rule
+                           each follows (UN R48, R65, COLREG, read at the source), ``STATES`` / ``SEA_STATES`` = a level
+                           per function, flashing as a formula of the time, ``real_lights`` = which lamps light the
+                           ground, ``places`` = where R48 does not allow one, ``shape``; note tasks/0836/LAMPS-API.md)
                            finishes.py (task 0274: the 23 finishes of study 0270 – knurls, spun / faced ends, honed
                            bores, cross-hatch, fabric, grille, tread / perforated / expanded plate, scraped ways, blasted,
                            hammertone, wrinkle, anti-skid, VDI, leather, spangle, as-cast: settings, metal bases, kinds,
@@ -802,6 +807,11 @@ fresing_render/            the Blender extension (Python package)
                            ``materials.assign`` when the mesh's ``signature`` changed); the far fade reads the scene's
                            ``fr_pixel_angle`` (Attribute node, View Layer) kept up by ``cameras.update_pixel_angle``
                            (render_init / depsgraph / load handlers); a group's settings ``fin_size/angle/amount/base/kind``
+    lamps.py lamps_bench.py  task 0836a: a lamp's state = the object property ``fr_lamp_<function>`` (read by the
+                           materials, also from an instance), real lights + beams in mist by simple-expression drivers,
+                           the distance from the empty "FR lamp eye"; ``after_weather`` keeps the beams in front of the
+                           fog (pass ``fr_lamp_air``); lamps_bench.py = truck, trailer, van, ship of plain boxes
+                           (``set_up_test`` = tour stop, PC check)
     toolmarks.py           the node group "FR tool marks" (shader nodes only: reads the attributes, draws the marks as a
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``
@@ -883,6 +893,13 @@ fresing_render/            the Blender extension (Python package)
                            shapes; `maker_roads_view` = editing with no button first (hover, drag, X, right click: `point_under` is
                            asked by the app's own X and right-click menu too); a ribbon keeps what it was written from on itself
                            (`fr_road_key`), so undo brings it back and nothing is written while a page draws
+                           **Crossings and roundabouts (task 0629d):** ``core/road_junctions.py`` = one stamp each (order 35, after
+                           the roads): its roads are those with a point exactly on its middle, its surface is ONE plane that every
+                           road blends into (``Road.nodes``) = no step at a seam, its outline exact arcs (``Geo.field``), its ribbon
+                           ``mesh``; every change goes through ``roads._change`` (settings written, the ground worked out once,
+                           refused = as it was), ``roads.state`` / ``restore``; the page's functions in ops_maker_roads.py
+                           ``core/road_look.py`` = how a junction looks per country (``COUNTRIES``: one row of values each; the
+                           page's Country row, ``J.dress``): cycle paths, zebras, islands, lorry strip, signs, lamps, flowers
     maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
     ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
     ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
@@ -1034,6 +1051,11 @@ fresing_render/            the Blender extension (Python package)
                            ``joints.axis_from_hit``), ``start``/``on_event``/``prompt``/``pick``/``end`` for a click
                            picker's modal; two draw handlers (POST_VIEW face + axis, POST_PIXEL text), nothing in
                            bpy.data; used by ops_motion (Add joint / Set axis), ops_cylinders, ops_doublearm
+    vessel_sail.py         several vessels, each on its line (task 0839b; tasks/0839/SCENE-API.md): the list ``scene.fresing.vessel.ships``
+                           (empty = vessel_motion's one vessel, untouched), who goes along (``assign``: given, else what she
+                           carries), a rig per vessel – sines before Build, thinned keys after (``bake``, ``refine`` = far from the
+                           camera only the waves drawn there) –, ``problems`` = what cannot follow, said before Build; ask
+                           ``vessel_motion.rig_of(ob)`` which rig moves an object, never ``rig("pivot")`` alone
     vessel_motion.py       vessel motion at sea (task 0085): a rig of empties ("FR Vessel", "FR Vessel pivot") whose
                            channels are a driver giving the time in seconds + built-in sine modifiers (no Python, any
                            fps); model roots, deck objects and props get a Child Of "FR vessel motion" (set_inverse_pending
@@ -1067,6 +1089,12 @@ fresing_render/            the Blender extension (Python package)
                            = (cos φ, sin φ, length along the cable) and the object's ``fr_cable_pay`` (metres paid out
                            + 2.0, a simple-expression driver on the cable joint) and ``fr_cable_look``; ``pattern`` =
                            the same formula in plain Python for the tests
+    winch.py ops_winch.py  task 0845b: which parts turn with a drum – ``look`` = the round parts on the clicked part's axis
+                           that touch (sure / unsure with a guess / still, by shape, place and name), ``take`` = they go on ONE
+                           joint (the drum's own is kept, the cable's gives way), ``Undo``; the window "What turns with the
+                           drum?" (``fresing.drum_turns``, asked from a timer); ``say_old`` = an older Build's split winch said
+                           once; ``spool.add`` puts everything back when it fails (``spool._Before``); test_winch.step from
+                           tools/make_test_winch.py
     spool.py               drums and carousels (task 0080): a cable of paths.py starts on a spool (``a_kind`` SPOOL); the
                            spool's joint and its layer followers (level wind ACROSS, loading arm ARM, guide swivel ALONG)
                            follow the cable joint "by table" (``joints.set_table``); the rope on it is an object of its
@@ -1120,6 +1148,13 @@ fresing_render/            the Blender extension (Python package)
                            (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
                            Task 0852e: each shot has a purpose (``Shot.purpose``); the close one is judged with the machine open (``Motion``
                            = the moments of the film, ``_closest``); ``to_film`` = Use these in the film (``shot_rules.cuts``)
+    drive.py drive_view.py drive_dots.py ops_drive.py ui_drive.py  task 0846c: things that go along a path over the ground
+                           (``scene.fresing.drives``; 4 Motion > Drive along a path; the step kind ``steps/drive.py``): ``drive.py`` =
+                           the thing (its feet's middle follows the path), the ground walked along the way (``Underfoot``), the
+                           plan → a key per frame at Build, its own place kept in ``FRDrive.home`` for Stop, hooks for kinds of
+                           vehicles; ``drive_view.py`` = lines and dots in the view with no button first, for ANY lane (a
+                           ``Source``: hover, press-drag, wheel, X, right click, one undo step per edit); ``drive_dots.py`` = the
+                           drives' ``Source``. Hand-over note tasks/0846/APP-API.md
     ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
                            part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
                            per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before
@@ -2748,7 +2783,8 @@ the release → Delete); the next run on `main` publishes it again.
 - **A cable drawn in the app stands in the world; the wheels it runs over ride on the ship** (task 0845a). No joint lies
   between them, so `flex._movers` gave both the same empty answer and Build took them as one body: wheels were "touched" in
   60 – 67 % of the frames and turned that much too little. Whoever compares two places while a vessel moves asks
-  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A test at sea runs at least 10 s: in the first
+  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A machine that drives along a path carries its parts the
+  same way, with no joint in between: `ride` names it too while an animation is built (task 0846c). A test at sea runs at least 10 s: in the first
   5 s the ship hardly moves and the old code passed. And a cable's reading may start at either end: the payout happens at
   its first point, so a wire drawn from a winch is read from the click (`read_cad(starts=)`).
 - **The 3D view's drawing, picture by picture** (task 0852c): `render.opengl` called once per frame starts EEVEE anew each

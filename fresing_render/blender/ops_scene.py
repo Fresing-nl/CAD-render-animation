@@ -215,13 +215,12 @@ LOCKED_PRODUCT = ("There is no product video in this project yet: it is made in 
 
 class FRESING_OT_output_time_test(bpy.types.Operator):
     """Renders 2 frames of this video with the quality and size it will have (only this job starts, other waiting jobs
-    stay waiting), then shows how long the whole video will take. Makes the video's animation first, as its Make
-    button does"""
+    stay waiting), then shows how long the whole video will take. The turntable's animation is made first; the product
+    video is tested as it is"""
 
     bl_idname = "fresing.output_time_test"
-    fr_client_view = ("renders 2 frames – in the Client view the Product video is tested as it is, never made "
-                      "(task 0698)")
-    bl_label = "Time test (2 frames)"
+    fr_client_view = ("renders 2 frames – the Product video is tested as it is, never made (tasks 0698, 0851b)")
+    bl_label = "Time test"
     bl_options = {"REGISTER", "UNDO"}
 
     output: EnumProperty(items=[("TURNTABLE", "Turntable video", ""), ("PRODUCT", "Product video", "")],
@@ -230,8 +229,8 @@ class FRESING_OT_output_time_test(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.output == "PRODUCT":
-            return ("Renders 2 frames of the product video with its quality and size, then shows how long the whole "
-                    "video will take. The video is made first if it is not there; steps you changed are kept")
+            return ("Renders 2 frames of the product video as it is, with its quality and size, then shows how long "
+                    "the whole video will take. Your active animation stays the same")
         return ("Renders 2 frames of the turntable video with the length, quality and size set here, then shows how "
                 "long the whole video will take. The turntable is made first, as Make turntable video does")
 
@@ -241,23 +240,21 @@ class FRESING_OT_output_time_test(bpy.types.Operator):
         return SF.machine_count(context.scene) > 0
 
     def execute(self, context):
-        from . import product_video, queue
+        from . import product_video
         scene = context.scene
         if self.output == "PRODUCT":
-            from . import workspaces
             a = product_video.find_animation(scene)
-            if workspaces.locked(scene):          # task 0698 (0667 #9): the Client view makes nothing in the project
-                if a is None:
-                    self.report({"WARNING"}, LOCKED_PRODUCT)
-                    return {"CANCELLED"}
-            elif a is None or not product_video.changed(scene):     # steps the user changed stay
-                a = product_video.make(scene)["animation"]
+            if a is None:                                  # task 0851b: never made or changed by a Time test
+                from . import workspaces
+                self.report({"WARNING"}, LOCKED_PRODUCT if workspaces.locked(scene) else
+                            "Make a product video first: the button above")
+                return {"CANCELLED"}
         else:
             if turntable.is_turntable_running(scene):
                 self.report({"WARNING"}, "A turntable video is in the queue: wait for it, or remove it in "
                                          "7 Render queue")
                 return {"CANCELLED"}
-            a = turntable.make(scene)["animation"]
+            a = turntable.make(scene)["animation"]        # (keeps the animation picked in 6 Animation picked)
         return bpy.ops.fresing.queue_add("INVOKE_DEFAULT", kind="TEST", name=a.name, start=True)
 
 
