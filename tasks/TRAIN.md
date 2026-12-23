@@ -18,7 +18,7 @@ task 0852e · claude/amazing-knuth-fzzswo · eeb32e5879daad121683f03fc5b5feb3376
 
 ## On the train
 
-train 0.2.646 · train/0.2.646 · 6e4e2ef55077d1839a833a192141576bf9f34397 · tasks 0842a, 0834a, 0532g, 0407, 0846a · started 23 Dec 02:01
+train 0.2.646 · train/0.2.646 · 6e4e2ef55077d1839a833a192141576bf9f34397 · tasks 0842a, 0834a, 0532g, 0407, 0846a · started 23 Dec 02:01 · re-runs 1
 task 0842a · claude/tender-mayer-go85w7 · 0efef0c237461ff8166fba39e304826dcabc33e3 · run 51202405222 · no version · queued 23 Dec 01:21
 task 0834a · claude/busy-knuth-p2ejw5 · f3642c93d8e11ebe6274990025d83946657fd93b · run 51197269305 · queued 23 Dec 01:21
 task 0532g · claude/zen-rubin-zit66o · 98bba8d4c3f10a290a841a06967a65201b9ba1b5 · run 51204477902 · queued 23 Dec 01:35
