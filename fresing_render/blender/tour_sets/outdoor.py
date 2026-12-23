@@ -12,7 +12,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.631", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.654", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side. Task 0628b: the plants
@@ -109,7 +109,7 @@ stop("outdoor_edges", LOOK, "outdoor", "Where two grounds meet",
      "single blades, also in the sand, belong to the painted grass plants). Render "
      "image shows it best: the tufts and stones near the camera are made when a render starts. To try it: Fresing > "
      "Surroundings maker…, Outdoor, 3 Ground: click Mud and drag across the border – the new edge is ragged too.",
-     where="Fresing > Surroundings maker… (Outdoor > 3 Ground)", since="next", check=_check_edges, order=296.2)
+     where="Fresing > Surroundings maker… (Outdoor > 3 Ground)", since="0.2.654", check=_check_edges, order=296.2)
 
 
 def _check_photo(scene):

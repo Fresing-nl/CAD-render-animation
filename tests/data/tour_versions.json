@@ -313,8 +313,8 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.631",
-   "fp": "4b20b9ded2d45c39"
+   "changed": "0.2.654",
+   "fp": "295a07473e38e677"
   },
   "outdoor_buildings": {
    "added": "0.2.626",

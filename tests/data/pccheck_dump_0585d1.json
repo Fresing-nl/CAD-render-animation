@@ -2222,7 +2222,7 @@
   {
    "id": "scene.sea_floats",
    "title": "Surroundings: a ship floats",
-   "since": "next",
+   "since": "0.2.654",
    "modes": [
     "full"
    ],
@@ -5414,7 +5414,7 @@
   {
    "id": "maker.ground_edges",
    "title": "Surroundings maker: painted grounds run into each other",
-   "since": "next",
+   "since": "0.2.654",
    "modes": [
     "full"
    ],

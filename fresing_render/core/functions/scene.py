@@ -139,7 +139,7 @@ fn(id="scene.terrain_photo", order=1506.5, title="Photo grounds: a ground swatch
    manual_estimate=("use", 900, "set up a photo texture on the ground at its real size, without seams or a grid"))   # task 0632
 fn(id="scene.terrain_paint", order=1507, title="Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_slot", guide="terrain-paint",
-   tour=("outdoor_edges",), pccheck=("maker.ground_edges",), since="0.2.474", changed="next", short="Paint the ground",
+   tour=("outdoor_edges",), pccheck=("maker.ground_edges",), since="0.2.474", changed="0.2.654", short="Paint the ground",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
 fn(id="scene.terrain_map", order=1508, title="The ground as a map: ground kinds in colour, hill shading, height lines",
    family="scene", panel="FRESING_PT_maker_window", prop="view", guide="terrain-map", since="0.2.474",

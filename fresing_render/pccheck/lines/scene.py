@@ -262,7 +262,7 @@ def scene_sea(ctx):
     return f"rendered in {info['seconds']} s"
 
 
-@line("scene.sea_floats", "Surroundings: a ship floats", "next",
+@line("scene.sea_floats", "Surroundings: a ship floats", "0.2.654",
       what="The open sea picked for a test workboat: Water level suggested as a third of the hull's height; the crane "
            "stays at 0", order=1125)
 def scene_sea_floats(ctx):
@@ -2741,7 +2741,7 @@ def maker_without_model(ctx):
     return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"
 
 
-@line("maker.ground_edges", "Surroundings maker: painted grounds run into each other", "next",
+@line("maker.ground_edges", "Surroundings maker: painted grounds run into each other", "0.2.654",
       what="Fresing > Surroundings maker…, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock "
            "and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the "
            "paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the "

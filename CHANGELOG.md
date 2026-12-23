@@ -5,6 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.654 – 23 Dec 2026 – Painted grounds that run into each other (0800) · A ship floats (0851c)
+
+### Painted grounds that run into each other (task 0800)
+
+- **Surroundings maker > Outdoor > Ground**: where two painted grounds meet, the border now looks real. Sand lies between
+  the lumps of the mud and is blown over the asphalt in streaks, mud fills the cracks of the rock, grass ends in tufts with
+  loose stones between them. You paint as before; there is nothing to set.
+- **All eight grounds** have new looks, sharp from 1 m away and without a repeating pattern from a crane. Near the camera
+  the picture shows real tufts of grass, stones and lumps of soil; they are made when a render starts, not while you work.
+- A project with a painted ground looks different the next time you open it. What you painted stays exactly as it was.
+- **Photo grounds** meet in the same way. They look a little darker and stronger than before: dry ground has no shine any more.
+- **Asphalt and concrete** keep the edge you painted, except where sand, gravel, mud or snow lies beside them.
+- **The plain (solid) view** shows the borders without stair steps.
+- **Rain and snow** on the ground no longer stop along straight lines; the grass and the stones get wet and snowy too.
+- **Render time**: 3 – 39 % less than before for four of six tried pairs of grounds, between about a third less and 12 % more
+  for the other two (4-core test machine, without a graphics card).
+
+### A ship floats (task 0851c)
+
+- Pick the open sea for a model that is a ship: Water level is now set to a third of the hull's height, and the line under it says so. Type the real draught over it.
+- A machine, a crane or a frame stays where it was, and a level you typed is never changed. Ctrl+Z takes the sea and the level back together.
+
 ## 0.2.653 – 23 Dec 2026 – Crossings and roundabouts, as in your country (0629d) · Lamps that work (0836a) · One Time test, one length (0851b)
 
 ### Crossings and roundabouts, as in your country (task 0629d)
