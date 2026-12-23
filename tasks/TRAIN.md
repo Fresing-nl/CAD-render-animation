@@ -15,7 +15,7 @@ task 0800 · claude/serene-wozniak-zvdq5s · aad94e8943061068bad10905bc65d24d9b6
 
 ## On the train
 
-train 0.2.653 · train/0.2.653 · 1648178f2c8763360be37bd09270858a9987694f · tasks 0836a, 0851b, 0629d · started 23 Dec 11:52
+train 0.2.653 · train/0.2.653 · 1648178f2c8763360be37bd09270858a9987694f · tasks 0836a, 0851b, 0629d · started 23 Dec 11:52 · re-runs 1
 task 0836a · claude/gifted-thompson-9ph15u · b593f1943e92a56fe8a6d80e365fd787ba9c55fd · run 51302187230 · queued 23 Dec 11:17
 task 0851b · claude/adoring-galileo-au1rgy · 7c230eaf6d263d9e84d123f1e00d047c1a9f54c6 · run 51302031985 · queued 23 Dec 11:22
 task 0629d · claude/cad-render-task-0629-x9uqew · eb1d7134fc30c53468447796ee236a55c4b97b5f · run 51307722697 · queued 23 Dec 11:34
