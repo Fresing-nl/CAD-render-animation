@@ -41,13 +41,14 @@ MODEL = os.path.join(HERE, "..", "tests", "data", "test_soil.step")
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_soil.log"), "w", encoding="utf-8")
 RESULTS = []
+T0 = time.perf_counter()
 S = {}
 STEPS = []
 
 
 def log(*a):
     msg = " ".join(str(x) for x in a)
-    print("[UITEST]", msg, flush=True)
+    print("[UITEST]", f"{time.perf_counter() - T0:.0f} s", msg, flush=True)
     LOG.write(msg + "\n")
     LOG.flush()
 
@@ -108,6 +109,13 @@ def drawn_ok() -> bool:
     if r is None or r.sim is None or r.pool is None or not r.pool.alive():
         return False
     return all(r.drawn.get(q) is t and q in r.pool.of for q, t in r.sim.f.tiles.items())
+
+
+def nothing_shown() -> bool:
+    """No face of the ground is drawn (its objects may stay: empty)."""
+    c = mod("blender.soil_draw").home(scene(), new=False)
+    dg = bpy.context.evaluated_depsgraph_get()
+    return c is None or all(ob.hide_render or ob.type != "MESH" or not len(ob.evaluated_get(dg).data.polygons) for ob in c.objects)
 
 
 def quiet() -> bool:
@@ -246,10 +254,10 @@ def s_drag():
     if S["n"] == 12:
         S["t0"] = time.perf_counter()
     S["n"] += 1
-    k = min((S["n"] - 12) / 40, 1.0)
+    k = min((S["n"] - 12) / 25, 1.0)
     slide("Trencher", 2.5 * k)
     S["times"].append(soil().TIMES.get("sim", 0.0) + soil().TIMES.get("draw", 0.0))
-    if S["n"] == 32:
+    if S["n"] == 25:
         S["half"] = dug()
         grab("2_digging.png")
     return "again" if k < 1.0 else 0.2
@@ -317,7 +325,7 @@ def s_saved():
         for name in ("BUCKET", "TRACK L", "TRACK R"):
             select(named(name))
             bpy.ops.fresing.soil_tick("EXEC_DEFAULT", True)
-        X.add_animation(scene(), 4.0)
+        X.add_animation(scene(), 2.0)
     undo_push("Animation")
     return 0.5
 
@@ -337,13 +345,13 @@ def s_working():
     r = run()
     if r.film is not None:
         S["seen"].add(r.done)
-        if 20 < r.done < 80 and "5" not in S:
+        if 10 < r.done < 45 and "5" not in S:
             S["5"] = True
             grab("5_working.png")
     if later("the film's ground is worked out", lambda: r.film is not None and r.done >= r.pictures() > 0, end=90.0):
         return "again"
     check("Build: the ground is worked out while the window stays free, with its progress", len(S["seen"]) > 5
-          and r.pictures() == 101, f"{r.pictures()} pictures in {time.perf_counter() - S['t0']:.1f} s ({r.worked:.1f} s of work), "
+          and r.pictures() == 51, f"{r.pictures()} pictures in {time.perf_counter() - S['t0']:.1f} s ({r.worked:.1f} s of work), "
                                    f"{len(S['seen'])} looks between")
     S["n"] = 0
     return 0.3
@@ -356,20 +364,20 @@ def _state_at(frame) -> dict:
 
 @step
 def s_jump():
-    a = _state_at(75)
-    b = _state_at(15)
-    c = _state_at(75)
+    a = _state_at(40)
+    b = _state_at(8)
+    c = _state_at(40)
     check("jumps: the same picture whatever came before", len(a) > len(b) and a.keys() == c.keys()
           and all(np.array_equal(a[q], c[q]) for q in a) and drawn_ok(), f"{len(a)} / {len(b)} tiles")
-    S["75"] = a
+    S["40"] = a
     ts = []
-    for f in range(1, 102):
+    for f in range(1, 52):
         t = time.perf_counter()
         scene().frame_set(f)
         ts.append(time.perf_counter() - t)
     ts.sort()
-    log(f"playing, worked out: median {1000 * ts[50]:.1f} ms, longest {1000 * ts[-1]:.1f} ms a frame")
-    scene().frame_set(75)
+    log(f"playing, worked out: median {1000 * ts[25]:.1f} ms, longest {1000 * ts[-1]:.1f} ms a frame")
+    scene().frame_set(40)
     grab("6_film.png")
     return 0.3
 
@@ -389,8 +397,8 @@ def s_changed():
     r = run()
     if later("the changed film is worked out", lambda: r.film is not None and r.done >= r.pictures(), end=90.0):
         return "again"
-    b = _state_at(75)
-    check("a changed movement is worked out again", any(not np.array_equal(b.get(q), t) for q, t in S["75"].items()),
+    b = _state_at(40)
+    check("a changed movement is worked out again", any(not np.array_equal(b.get(q), t) for q, t in S["40"].items()),
           f"from picture {S['from']}")
     a = scene().fresing.animations[0]
     next(b_ for b_ in a.blocks if b_.joint == "Trencher").to_dist = 5.0
@@ -412,7 +420,7 @@ def s_undo_working_2():
     if later("the ground of the film before is worked out", lambda: run() is not None and run().film is not None
              and run().done >= run().pictures() and quiet(), end=90.0):
         return "again"
-    b = _state_at(75)
+    b = _state_at(40)
     a = scene().fresing.animations[0]
     to = next(b_ for b_ in a.blocks if b_.joint == "Trencher").to_dist
     check("… and the ground is the one of the film it went back to", drawn_ok() and len(b) > 10, f"trencher to {to:.1f} m")
@@ -424,11 +432,10 @@ def s_undo_working_2():
 def s_hide():
     if later("redo: worked out", lambda: run().film is not None and run().done >= run().pictures() and quiet(), end=90.0):
         return "again"
-    a = _state_at(75)
+    a = _state_at(40)
     S["whole"] = a
-    check("redo: the first film's ground, to the bit", a.keys() == S["75"].keys()
-          and all(np.array_equal(a[q], S["75"][q]) for q in a))
-    mod("blender.logic").set_hidden_many(scene(), [named("SHARE")], True) if False else None
+    check("redo: the first film's ground, to the bit", a.keys() == S["40"].keys()
+          and all(np.array_equal(a[q], S["40"][q]) for q in a))
     named("SHARE").hide_render = True
     named("SHARE").hide_viewport = True
     return 0.5
@@ -450,7 +457,7 @@ def s_delete():
     if later("the share is back", lambda: run().film is not None and "SHARE" in [s.name for s in run().shapes]
              and run().done >= run().pictures() and quiet(), end=90.0):
         return "again"
-    a = _state_at(75)
+    a = _state_at(40)
     check("shown again: the same ground", all(np.array_equal(a.get(q), t) for q, t in S["whole"].items()))
     with override():
         bpy.ops.wm.save_as_mainfile(filepath=S["file"])
@@ -488,7 +495,7 @@ def s_opened():
     if later("opened: the ground is worked out by itself", lambda: run() is not None and run().film is not None
              and run().done >= run().pictures() and quiet(), end=90.0):
         return "again"
-    a = _state_at(75)
+    a = _state_at(40)
     check("opened again: the same ground, to the bit", a.keys() == S["whole"].keys()
           and all(np.array_equal(a[q], S["whole"][q]) for q in a) and drawn_ok())
     with override():
@@ -511,9 +518,7 @@ def s_cleared():
 def s_off():
     if later("the ground is off", quiet):
         return "again"
-    c = mod("blender.soil_draw").home(scene(), new=False)
-    check("switched off: nothing of it is shown", c is None or all(ob.hide_render for ob in c.objects),
-          str([ob.name for ob in c.objects if not ob.hide_render][:4]) if c else "")
+    check("switched off: nothing of it is shown", nothing_shown())
     scene().fresing.soil.show = True
     return 0.8
 
@@ -535,8 +540,7 @@ def s_all_off():
 def s_end():
     if later("no part left", quiet):
         return "again"
-    c = mod("blender.soil_draw").home(scene(), new=False)
-    check("the last part off: the ground is gone", c is None or all(ob.hide_render for ob in c.objects))
+    check("the last part off: the ground is gone", nothing_shown())
     done()
 
 

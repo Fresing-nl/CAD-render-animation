@@ -294,5 +294,8 @@
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
  ["turn the headlights on", ["vehicle-lamps"]],
- ["how many lamps light the ground", ["vehicle-lamps"]]
+ ["how many lamps light the ground", ["vehicle-lamps"]],
+ ["let an excavator dig in the sand", ["live-ground"]],
+ ["make a trench behind the plough", ["live-ground"]],
+ ["how do I choose wet sand or clay", ["live-ground-soil"]]
 ]

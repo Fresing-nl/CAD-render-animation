@@ -399,7 +399,7 @@ class Run:
         if key == self.key and self.sim is not None and same_t:
             self.shapes = good
             return False
-        keep = self.sim.f if (self.key is not None and self.key[0] == ground and same_t and not self.filming(scene)
+        keep = self.sim.f if (self.key is not None and self.key[0] == ground and same_t and not self.filming(scene, good)
                               and self.sim is not None) else None
         self.shapes, self.key, self.kind, self.level = good, key, kind, level
         c = cell
@@ -516,9 +516,9 @@ class Run:
         ride = _ride(scene)
         return self.places(scene, None, None if ride is None else _np(ride.matrix_world)[:2, 3])
 
-    def filming(self, scene) -> bool:
+    def filming(self, scene, shs=None) -> bool:
         """A built animation moves a ticked part: the ground follows its pictures."""
-        return bool(scene.fresing.anim_baked) and _keyed([sh.top for sh in self.shapes])
+        return bool(scene.fresing.anim_baked) and _keyed([sh.top for sh in (self.shapes if shs is None else shs)])
 
     # ---- live --------------------------------------------------------------------------------------------------------
     def live(self, scene, budget: float) -> bool:
@@ -1132,6 +1132,14 @@ def _before_undo(_scene=None, _dummy=None):
 
 def _after_undo(scene) -> None:
     _STATE["undone"] = 0.0
+    try:
+        _again_after_undo(scene)
+    except ReferenceError:                                   # (it holds something the undo took: all of it anew)
+        _RUNS.pop(scene.name, None)
+        schedule()
+
+
+def _again_after_undo(scene) -> None:
     run = _RUNS.get(scene.name)
     if run is None and not wanted(scene):
         return
@@ -1313,12 +1321,27 @@ def sync_for_render(scene) -> None:
     if bpy.app.background and run.key is None:
         prepare(scene)
         return
+    run.stale = True                                         # (a floor or a hall may have been made for this render)
     with live_made.updating():
         for _i in range(2000):
             if not sync(scene, None):
                 break
             if run.film is not None and run.film.k == run.picture_of(scene) and run.drawn:
                 break
+
+
+def after_world(scene) -> None:
+    """The end of ``world.apply``: a floor, a hall or a sea may have been made anew – it makes room for the bed at once."""
+    run = _RUNS.get(scene.name)
+    if run is None or not wanted(scene):
+        return
+    changed(scene)
+    if run.bed is not None and run.bed.rect is not None and run.sim is not None:
+        try:
+            with live_made.updating():
+                run.make_room(scene)
+        except ReferenceError:
+            run.key = None
 
 
 def carry_over(scene, ob_old, ob_new) -> None:

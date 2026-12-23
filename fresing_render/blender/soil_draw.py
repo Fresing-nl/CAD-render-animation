@@ -269,8 +269,17 @@ def _cut_nodes(b) -> None:
     cut = b.new("GeometryNodeMeshBoolean")
     cut.operation, cut.solver = "DIFFERENCE", "FLOAT"
     b.links.new(gi.outputs["Geometry"], cut.inputs[0])
-    b.links.new(put.outputs[0], cut.inputs[1])
-    b.links.new(cut.outputs[0], b.new("NodeGroupOutput").inputs[0])
+    mark = b.new("GeometryNodeStoreNamedAttribute")
+    mark.data_type, mark.domain = "BOOLEAN", "FACE"
+    mark.inputs["Name"].default_value, mark.inputs["Value"].default_value = "fr_box", True
+    b.links.new(put.outputs[0], mark.inputs["Geometry"])
+    b.links.new(mark.outputs[0], cut.inputs[1])
+    # an open sheet (a floor) has no inside: the box's own faces come along, on one side of it or the other – they go
+    gone = b.new("GeometryNodeDeleteGeometry")
+    gone.domain = "FACE"
+    b.links.new(cut.outputs[0], gone.inputs["Geometry"])
+    b.links.new(_named(b, "fr_box", "BOOLEAN"), gone.inputs["Selection"])
+    b.links.new(gone.outputs[0], b.new("NodeGroupOutput").inputs[0])
 
 
 def _trim_nodes(b) -> None:
@@ -879,6 +888,16 @@ def _floors(scene) -> list:
     return [ob for ob in out if ob is not None and ob.type == "MESH" and scene.objects.get(ob.name) == ob]
 
 
+def _stands(ob) -> np.ndarray:
+    """Where a floor lies, from the numbers stored: one made a moment ago has no ``matrix_world`` yet, and a seabed that
+    slides (a constraint) is asked for where it lies before it slides – as the bed on it."""
+    M = np.eye(4)
+    while ob is not None:
+        M = np.array(ob.matrix_parent_inverse) @ np.array(ob.matrix_basis) @ M
+        ob = ob.parent
+    return M
+
+
 def make_room(scene, rect, level: float) -> int:
     """The floors under the bed lose what lies inside ``rect`` (x0, x1, y0, y1; None: they are whole again). How many do.
     The box is written in each floor's own coordinates: a seabed that slides (its bed along with it) is not cut anew."""
@@ -887,13 +906,10 @@ def make_room(scene, rect, level: float) -> int:
     n = 0
     for ob in _floors(scene):
         m = ob.modifiers.get(CUT)
-        M = np.array(ob.matrix_world)
+        M = _stands(ob)
         fine = any(k.type == "NODES" and k.name != CUT for k in ob.modifiers)
         hit = False
         if rect is not None:
-            slides = [c for c in ob.constraints if c.type == "COPY_LOCATION" and c.target is not None]
-            for c in slides:                                    # (where it lies before it slides, as the bed)
-                M[:2, 3] -= np.array(c.target.matrix_world)[:2, 3]
             b = np.array([tuple(q) for q in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
             lo, hi = b.min(0), b.max(0)
             hit = (lo[0] < rect[1] and hi[0] > rect[0] and lo[1] < rect[3] and hi[1] > rect[2]

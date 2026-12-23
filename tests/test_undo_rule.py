@@ -72,6 +72,8 @@ EXCEPTIONS: dict[str, str] = {
                     "id is stamped, and an undo keeps that on purpose (review_things._after_undo, task 0835h)",
     "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
                            "Ctrl+Z takes them back one by one (task 0780)",
+    "soil_smooth": "The live ground's drawing starts smooth again: what was dug by hand is never stored, no choice of the project "
+                   "changes (task 0861b)",
     "presence":
         "Task 0822: saves a finished picture whose timer did not come; the scene that puts the logo on it is made and "
         "removed before it ends, nothing of the model changes",

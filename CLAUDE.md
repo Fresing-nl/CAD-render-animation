@@ -1217,6 +1217,13 @@ fresing_render/            the Blender extension (Python package)
                            vehicles; ``drive_view.py`` = lines and dots in the view with no button first, for ANY lane (a
                            ``Source``: hover, press-drag, wheel, X, right click, one undo step per edit); ``drive_dots.py`` = the
                            drives' ``Source``. Hand-over note tasks/0846/APP-API.md
+    soil.py soil_draw.py ops_soil.py ui_soil.py soil_example.py  task 0861b: **live ground** (``scene.fresing.soil``: choices only,
+                           4 Motion > Live ground; the solver is core/soil.py) – ``soil.py`` = one ``Run`` per scene: the ticked parts
+                           as rigid shapes from stored numbers, where they are in every picture (from the joints' keys, else a pass),
+                           pictures worked out ahead in a timer, undo / save / terrain hooks, ``height_at``; ``soil_draw.py`` = a pool
+                           of tile objects with ONE mesh, a float picture each (nothing made per frame), the hole in the terrain,
+                           the bed, floors that make room; ``soil_example.py`` = the trencher + excavator of test_soil.step
+                           (tools/make_test_soil.py) for tour, PC check, tests. Hand-over note tasks/0861/APP-API.md
     ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
                            part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
                            per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before

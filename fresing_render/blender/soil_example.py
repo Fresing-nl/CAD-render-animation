@@ -87,3 +87,20 @@ def set_up_test(scene, seconds: float = 8.0) -> dict:
     add_parts(scene)
     a = add_animation(scene, seconds)
     return {"joints": names, "animation": a.name}
+
+
+def result(scene) -> dict:
+    """What the ground looks like at the frame shown: how deep the trench is (m), how high the heaps, how much soil was dug
+    out (m3), how much was lost (0), how many tiles are drawn."""
+    from . import soil
+    run = soil.run_of(scene, new=False)
+    if run is None or run.sim is None:
+        raise RuntimeError("the ground was not made" + (": " + "; ".join(run.said) if run is not None and run.said else ""))
+    f = run.sim.f
+    low = high = out = 0.0
+    for q, t in f.tiles.items():
+        d = t[0] - f.undug(*q)[0]
+        low, high = min(low, float(d.min())), max(high, float(d.max()))
+        out += float(-d[d < 0].sum()) * f.cell ** 2
+    return {"deep": -low, "high": high, "out": out, "lost": abs(float(run.sim.amount())), "tiles": len(run.pool.of),
+            "pictures": run.pictures(), "done": run.done, "worked": run.worked}

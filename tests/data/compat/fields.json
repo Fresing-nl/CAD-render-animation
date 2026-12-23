@@ -10821,6 +10821,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.soil": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRSoilSettings",
+   "type": "POINTER"
+  },
   "FRSceneSettings.spools": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -12045,6 +12051,126 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRSoilPart.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSoilPart.part": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRSoilPart.press": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilPart.takes": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilPart.takes_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilSettings.detail": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "COARSE": 3,
+    "FINE": 1,
+    "MEDIUM": 2,
+    "ROUGH": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilSettings.falls": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.falls_time": {
+   "default": 60.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.hard": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.hard_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSoilSettings.kind": {
+   "default": "DRY",
+   "file": "blender/props.py",
+   "items": {
+    "CLAY": 2,
+    "DRY": 0,
+    "GRAVEL": 3,
+    "MUD": 4,
+    "WET": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilSettings.level": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSoilSettings.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSoilSettings.parts": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRSoilPart",
+   "type": "COLLECTION"
+  },
+  "FRSoilSettings.parts_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRSoilSettings.place": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "BED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSoilSettings.show": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRSpool.a_bot": {
    "default": 0.0,
@@ -14616,6 +14742,12 @@
    ],
    "kind": "derived"
   },
+  "fr_at": {
+   "files": [
+    "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_atc": {
    "files": [
     "blender/doublearm.py",
@@ -15509,6 +15641,7 @@
    "files": [
     "blender/decals.py",
     "blender/ground_drag.py",
+    "blender/soil.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -15789,6 +15922,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -16402,6 +16536,7 @@
     "blender/logic.py",
     "blender/pattern.py",
     "blender/review_proposals.py",
+    "blender/soil.py",
     "blender/tree.py",
     "blender/ui.py"
    ],
@@ -16666,6 +16801,12 @@
   "fr_how_screens": {
    "files": [
     "blender/ui_screens.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_soil": {
+   "files": [
+    "blender/ui_soil.py"
    ],
    "kind": "name"
   },
@@ -18843,11 +18984,23 @@
    ],
    "kind": "derived"
   },
+  "fr_soil": {
+   "files": [
+    "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_soil_depth": {
    "files": [
     "blender/surroundings.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_outlines": {
+   "files": [
+    "blender/soil_draw.py"
    ],
    "kind": "derived"
   },
@@ -19558,6 +19711,12 @@
    ],
    "kind": "choice"
   },
+  "fr_uv": {
+   "files": [
+    "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_v": {
    "files": [
     "blender/lamps.py",
@@ -19570,7 +19729,8 @@
   "fr_value": {
    "files": [
     "blender/joints.py",
-    "blender/machining.py"
+    "blender/machining.py",
+    "blender/soil.py"
    ],
    "kind": "derived"
   },
@@ -20232,7 +20392,8 @@
    "files": [
     "blender/cameras.py",
     "blender/ground_drag.py",
-    "blender/maker_workshop.py"
+    "blender/maker_workshop.py",
+    "blender/soil_draw.py"
    ],
    "kind": "derived"
   },

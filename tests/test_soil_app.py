@@ -465,6 +465,19 @@ def test_a_floor_makes_room(sc):
         k = r.bed.size
         mid = [ob.matrix_world @ p.center for p in me.polygons]
         assert me.polygons and not any(a * k + .1 < m.x < b * k - .1 and c * k + .1 < m.y < d * k - .1 for m in mid)
+    sc.fresing.background = "SKY"                                             # another ground made after it (as a render does)
+    world.apply(sc, sc.fresing)
+    dg = bpy.context.evaluated_depsgraph_get()
+    new = [ob for ob in soil_draw._floors(sc) if ob.modifiers.get(soil_draw.CUT) is not None]
+    assert new
+    x, y = (a + b) / 2 * k, (c + d) / 2 * k
+    for ob in (o for o in new if not o.hide_viewport):                       # nothing of it lies over the bed's middle
+        def under(px, py):
+            got = ob.evaluated_get(dg).ray_cast(ob.matrix_world.inverted() @ Vector((px, py, 50.0)), Vector((0.0, 0.0, -1.0)))
+            return got[0] and (ob.matrix_world @ got[1]).z > r.level - 1.0
+        assert not any(under(a * k + u, c * k + v) for u in (0.1, 3.0, (b - a) * k - 0.1) for v in (0.1, 3.0, (d - c) * k - 0.1))
+        if ob.name.endswith("floor"):                                         # and all of it is there round the bed
+            assert all(under(a * k + u, c * k + v) for u in (-0.1, (b - a) * k + 0.1) for v in (-0.1, 3.0, (d - c) * k + 0.1))
     sc.fresing.soil.show = False
     soil.refresh(sc)
     assert not any(ob.modifiers.get(soil_draw.CUT) for ob in soil_draw._floors(sc))
