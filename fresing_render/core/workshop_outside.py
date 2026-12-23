@@ -5,7 +5,8 @@ door, its wall and its building; an older version keeps the keys):
 
 * ``canopy``  – ``"none"``, ``"flat"`` (a steel canopy on tie rods) or ``"glass"``: over a door that leads outdoors;
 * ``dock``    – ``"none"``, ``"ramp"`` or ``"yard"``: a loading dock at a roller or sectional door – a leveller plate in
-  the floor, two rubber bumpers, a shelter with curtains, wheel guides, and in the place of the door's apron the truck's side:
+  the floor, two rubber bumpers, a shelter with curtains, wheel guides, and in the place of the door's apron the
+  truck's side:
   ``"ramp"`` = a sunk ramp between two walls, 1.20 m deep at the building and level with the ground 12 m out;
   ``"yard"`` = a yard 1.20 m under the floor along the whole wall. Docks closer than 2.5 m share one ramp. The ground is
   lowered by the building's terrain stamp – without a terrain the ground is flat and hides the ramp;
@@ -283,7 +284,7 @@ def _canopy(P: Place) -> W.Part:
         zt = z + 0.115
         part.auto((P.p(-half, 0.01, zt + fall), P.p(-half, deep, zt), P.p(half, deep, zt), P.p(half, 0.01, zt + fall))
                   [::-1], "glass")
-        for b, z1 in ((deep - 0.03, z + 0.085), (0.02, z + 0.085 + fall)):      # a rail along its front edge and at the wall
+        for b, z1 in ((deep - 0.03, z + 0.085), (0.02, z + 0.085 + fall)):     # a rail along its front and at the wall
             part.beam(P.p(-half, b, z1), P.p(half, b, z1), 0.05, 0.05, "steel")
         z_rod = z + 0.10
     else:
@@ -292,7 +293,7 @@ def _canopy(P: Place) -> W.Part:
     if up > 0.25:
         for a in arms:
             part.beam(P.p(a, 0.02, z_rod + up), P.p(a, 0.8 * deep, z_rod), 0.025, 0.025, "steel", ends=False)
-            _box(part, P, a - 0.05, a + 0.05, 0.0, 0.015, z_rod + up - 0.10, z_rod + up + 0.08, "steel")   # its wall plate
+            _box(part, P, a - 0.05, a + 0.05, 0.0, 0.015, z_rod + up - 0.10, z_rod + up + 0.08, "steel")   # wall plate
     return part.lift(P.level)
 
 

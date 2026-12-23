@@ -448,8 +448,8 @@ def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "") -> No
 
 
 def _stand(P: _Placed, p, z1: float, m: str = "") -> None:
-    """Note a railing's post at the point p (up to z1) – one that stands in the same place already grows instead: two posts
-    in one place show black in a picture. ``_put_posts`` draws them."""
+    """Note a railing's post at the point p (up to z1) – one that stands in the same place already grows instead: two
+    posts in one place show black in a picture. ``_put_posts`` draws them."""
     for q in P.posts:
         if math.hypot(q[0] - p[0], q[1] - p[1]) < 0.03 and p[2] < q[3] + 0.05 and z1 > q[2] - 0.05:
             q[2], q[3] = min(q[2], p[2]), max(q[3], z1)

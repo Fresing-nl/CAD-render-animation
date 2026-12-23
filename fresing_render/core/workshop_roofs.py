@@ -576,15 +576,15 @@ def gutters(T, sh, trim, Q: list, reach: list, spans: list) -> None:
             if size is not None:
                 # an open channel down between the slopes: its floor where they are as far apart as it is wide
                 b = size[0] / 2
-                ex, ey = (0.02 * (e1[i] - e0[i]) / max((k1 - k0) * L, 1e-6) for i in (0, 1))       # … 2 cm past the edge
+                ex, ey = (0.02 * (e1[i] - e0[i]) / max((k1 - k0) * L, 1e-6) for i in (0, 1))   # 2 cm past the edge
                 e0_, e1_ = (e0[0] - ex, e0[1] - ey), (e1[0] + ex, e1[1] + ey)
                 z = max(fr.under(v - b), fr.under(v + b)) + fr.th + 0.004
                 deep = max(z - zv - fr.th, 0.012)
                 trim.beam((*e0_, z - deep / 2), (*e1_, z - deep / 2), size[0], deep, "gutter")
                 for sg in (-1.0, 1.0):
                     ox, oy = fr.vx * sg * (b - 0.01), fr.vy * sg * (b - 0.01)
-                    trim.beam((e0_[0] + ox, e0_[1] + oy, z + size[1] / 2), (e1_[0] + ox, e1_[1] + oy, z + size[1] / 2), 0.02,
-                              size[1], "gutter")
+                    zl = z + size[1] / 2
+                    trim.beam((e0_[0] + ox, e0_[1] + oy, zl), (e1_[0] + ox, e1_[1] + oy, zl), 0.02, size[1], "gutter")
             for e in (e0, e1):                                # its water goes down outside, at a hopper head
                 i = _edge_at(sh, Q, spans, e)
                 if i is not None and _outer(T, sh, i):
