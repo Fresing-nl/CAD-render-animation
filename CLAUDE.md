@@ -2647,3 +2647,9 @@ the release → Delete); the next run on `main` publishes it again.
 - **The status bar is no area of the screen either** (task 0822): words appended to it stayed after the render ended;
   `screen.show_statusbar = …` does not draw it again. Keep `context.area` from its own draw and tag that
   (`ops_main._BARS`), only while its window is open. And `render_complete` handlers run on the render's own thread.
+- **A cable drawn in the app stands in the world; the wheels it runs over ride on the ship** (task 0845a). No joint lies
+  between them, so `flex._movers` gave both the same empty answer and Build took them as one body: wheels were "touched" in
+  60 – 67 % of the frames and turned that much too little. Whoever compares two places while a vessel moves asks
+  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A test at sea runs at least 10 s: in the first
+  5 s the ship hardly moves and the old code passed. And a cable's reading may start at either end: the payout happens at
+  its first point, so a wire drawn from a winch is read from the click (`read_cad(starts=)`).

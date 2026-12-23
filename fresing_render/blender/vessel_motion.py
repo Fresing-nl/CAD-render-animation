@@ -597,6 +597,21 @@ def moved(ob) -> Matrix:
     return M
 
 
+def ride(ob) -> tuple:
+    """(the object nearest above ``ob`` – or itself – that the vessel or a lift moves, the names of everything that
+    moves it so) – (None, ()) for a thing that stands in the world, as a cable or hose drawn in the app does: it has no
+    parent. Two things with the same names keep their places to each other however the ship moves; with others they do
+    not, though no joint lies between them (task 0845a). Asked by structure: also inside ``at_rest``."""
+    near, names = None, []
+    while ob is not None:
+        for con in reversed(ob.constraints):
+            if con.type == "CHILD_OF" and con.target is not None and con.name in ORDER:
+                near = near or ob
+                names.append(con.target.name)
+        ob = ob.parent
+    return near, tuple(names)
+
+
 def surface_mode(scene, ob) -> str:
     """How the thing a load is set down on moves: "" with the vessel (also bare ground: the level the crane stands on),
     "STILL" / "LEVEL" else (task 0817)."""
