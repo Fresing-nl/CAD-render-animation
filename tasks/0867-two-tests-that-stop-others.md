@@ -53,6 +53,11 @@ call `tour.build_all`, which the button calls too).
 - Hover test: passed 30 times beside four busy processes; fails (23 ms) when the preview is made slow on purpose.
 - `test_review_motions.py` alone on the web machine: 117 tests in 10.5 min (recorded on GitHub: 333 s).
 
+**Runs: three.** The full run above; a lane run for the recorded times (green); then `--queue` refused, because it takes
+only a full or catch-up run as its newest, so `main` was merged in (one conflict: 0840b had raised the `tourui` box in
+`ci_real_app.LONG_MIN`; the split needs none) and full run 51450043626 ran: green, no re-run, 56 min waiting for
+runners.
+
 **Open points**
 
 - **Slow place in the app (not mended):** setting a value of a lifting load rates its whole set again at once
