@@ -78,6 +78,8 @@ KINDS = (
     Kind("lifting", "Lifting equipment", "Lifting equipment", "8 Lifting plan: cranes, slings, mats you made"),
     Kind("sea_presets", "Sea presets", "Sea presets",
          "5 Scene & Render > Background & surroundings > Sea: seas you saved (task 0402)"),
+    Kind("vessels", "Vessels", "Vessels",
+         "Vessels you saved: size, weight, speed, turning (task 0839c; the panel that uses them comes in a later update)"),
     Kind("surroundings", "Surroundings", "Surroundings",
          "Workshops and outdoor areas made in Fresing > Surroundings maker… (task 0619; saved there from a later "
          "update)"),
