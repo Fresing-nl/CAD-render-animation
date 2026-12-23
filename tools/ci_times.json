@@ -1024,6 +1024,9 @@
   "tests/test_wake_independent.py": 6.7,
   "tests/test_split_bodies_back.py": 14.4,
   "tests/test_ball_ends.py": 12.3,
+  "tests/test_loop_choice.py": 0.5,
+  "tests/test_loops_app.py": 110.0,
+  "tests/test_loops_independent.py": 60.0,
   "tests/test_ball_ends_independent.py": 47.4,
   "tests/test_nasty_maps.py": 11.5,
   "tests/test_soil.py": 103.2
@@ -6280,6 +6283,15 @@
   ],
   "tests/test_split_bodies_back.py": [
    14.4
+  ],
+  "tests/test_loop_choice.py": [
+   0.5
+  ],
+  "tests/test_loops_app.py": [
+   110.0
+  ],
+  "tests/test_loops_independent.py": [
+   60.0
   ],
   "tests/test_ball_ends.py": [
    12.3

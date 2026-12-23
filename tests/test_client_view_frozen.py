@@ -49,7 +49,7 @@ FROZEN_ALLOWED = [
     "fresing.key_render", "fresing.lead_back_to_start", "fresing.lead_keep_open", "fresing.lead_play",
     "fresing.lead_play_to_stop", "fresing.lead_test", "fresing.left_fold", "fresing.lesson_mode", "fresing.lesson_more", "fresing.lesson_stop",
     "fresing.lifting_ground",    # task 0660: the header button for the drawing on the ground
-    "fresing.light_look", "fresing.look_use", "fresing.loop_show", "fresing.open_app_folder", "fresing.open_app_layout", "fresing.open_file",
+    "fresing.light_look", "fresing.look_use", "fresing.open_app_folder", "fresing.open_app_layout", "fresing.open_file",
     "fresing.open_folder", "fresing.open_read_only", "fresing.output_time_test", "fresing.part_show_clear",
     "fresing.part_zoom", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_crumb",
     "fresing.pick_from_list",                                       # task 0553c: a row tells Measure the part

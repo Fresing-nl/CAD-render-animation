@@ -231,7 +231,6 @@ class FRESING_OT_loop_show(bpy.types.Operator):
     bl_idname = "fresing.loop_show"
     bl_label = "Show ring"
     bl_options = {"INTERNAL"}
-    fr_client_view = "opens a fold of the side panel, changes nothing in the project"
 
     def execute(self, context):
         from . import panels

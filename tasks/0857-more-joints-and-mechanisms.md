@@ -168,3 +168,6 @@ Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
 
 **An independent tester** (a subagent that did not write it) builds five mechanisms the brief does not name and edits them at random.
 **Done when:** the study's swashplate and a scissor with links run through all of the above on test models · one green `[full run]`, `changes/0857f.md`, report with what 0857g needs, queued.
+
+## Design 0857f (as built)
+`core/loop_choice.py` (no Blender: which ties are one ring, which joints are worked out, the keys of a film) · `blender/loops.py` (ties and marks in the project, live, Build, copy, model update) · `ops_loops.py`, `ui_loops.py` (4 Motion > Closed rings) · `loops_examples.py` (the two test models set up) · hooks of a few lines where joints are set or keyed. Calls and stored fields: **`tasks/0857/LOOPS-APP.md`**.

@@ -323,6 +323,39 @@ def test_the_page_moves_it_and_says_what_is_only_near(swash, tmp_path):
     assert "Pitch link 1" in out["lead_rings"] and "the closed ring of" in out["text"]
 
 
+def test_the_film_on_the_page_is_the_apps_film(swash, tmp_path):
+    """Every part's place in the file, as a viewer plays it, against the built film – every third frame."""
+    import numpy as np
+    import test_web3d_moving as W
+    from fresing_render.core import web3d as core
+    info = animation.bake(swash, film(swash, ("MOTOR", "Rotor", 0, .8, 40), ("JOINT", "Tilt X", 0, .5, math.radians(6)),
+                                      ("JOINT", "Height", .3, .5, .03)))
+    job, out, doc, binary = W.export(swash, tmp_path, animation=True)
+    assert out["animated"]
+    chan: dict = {}
+    for c in doc["animations"][0]["channels"]:
+        smp = doc["animations"][0]["samplers"][c["sampler"]]
+        chan.setdefault(c["target"]["node"], {})[c["target"]["path"]] = (
+            core.accessor_array(doc, binary, smp["input"]), core.accessor_array(doc, binary, smp["output"]))
+    fps, off, moved = swash.render.fps / swash.render.fps_base, 0.0, 0
+    for f in range(1, info["frames"] + 1, 3):
+        swash.frame_set(f)
+        for ob, node in job._nodes:
+            nd, ch, m = doc["nodes"][node], chan.get(node, {}), np.eye(4)
+            if "matrix" in nd:
+                m = np.array(nd["matrix"]).reshape(4, 4).T
+            else:
+                t = (f - 1) / fps
+                m[:3, 3] = W._sample(*ch["translation"], t) if "translation" in ch else nd.get("translation", [0, 0, 0])
+                q = W._sample(*ch["rotation"], t, rot=True) if "rotation" in ch else nd.get("rotation", [0, 0, 0, 1])
+                m[:3, :3] = core.quat_to_matrix(np.asarray(q))[:3, :3]
+            box = np.c_[np.array(ob.bound_box), np.ones(8)]
+            off = max(off, float(np.abs(box @ m.T - box @ np.array(ob.matrix_world).T).max()))
+            moved += bool(ch)
+    print(f"film on the page: {off * 1000:.4f} mm")
+    assert moved and off < 2e-4, f"{off * 1000:.3f} mm"          # (the page leaves out keys that change less than 0.1 mm)
+
+
 # ------------------------------------------------------------------------------------------------------ changes around it
 
 def test_a_model_update_says_what_moved_and_closes_the_ring_again(lift):
