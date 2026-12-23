@@ -56,7 +56,7 @@ def test_every_picture_keeps_the_rules_and_ends_on_the_path(name):
     assert np.allclose(f.points(0), f.x0)                                            # the start is the start
     gap = np.where(f.aimed[:, None], f.goal - f.points(f.pictures - 1), 0.0)
     assert np.sqrt((gap ** 2).sum(axis=1)).max() < 1e-9                              # 5: on the path, exactly
-    assert not [w for w in f.words() if "In the end" in w or "tight" in w], f.words()
+    assert not [w for w in f.words() if "In the end" in w or "loses the cable" in w], f.words()
 
 
 def test_the_end_is_the_path_as_paths_draws_it():
@@ -146,7 +146,7 @@ def test_a_cable_with_both_ends_fixed_is_pulled_tight_not_longer():
     d["over"] = None
     f = scenes.make(d).run()
     keeps_the_rules(f)
-    assert any("pulls the cable tight" in w for w in f.words())
+    assert any("pulled tight" in w for w in f.words())
     assert np.allclose(f.points(149)[[0, 1, -2, -1]], f.x0[[0, 1, -2, -1]], atol=1e-3)
 
 
@@ -168,8 +168,13 @@ def test_a_way_through_the_quadrant_is_said():
 
 @pytest.mark.parametrize("change, words", [
     (dict(lifts=[]), "Nothing lifts"),
+    (dict(ends=("fixed",)), "two ends"),
+    (dict(ends=("Fixed", "tied")), "either lying or fixed"),
+    (dict(radius=None), "is not a number"),
+    (dict(min_radius=float("nan")), "is not a number"),
+    (dict(over_at=99.0), "has no metre 99.00"),
     (dict(start=np.zeros((1, 3))), "no line"),
-    (dict(start=np.full((4, 3), np.nan)), "no line"),
+    (dict(start=np.full((4, 3), np.nan)), "point without a place"),
     (dict(radius=0.0), "thickness"),
     (dict(over=np.zeros((1, 3))), "no line"),
 ])
@@ -202,6 +207,68 @@ def test_moved_and_turned_it_is_the_same_film():
              lifts=[cl.Lift(go(lf.way), lf.take, lf.let_go) for lf in d["lifts"]],
              supports=[cl.Support(sup.body, M @ (np.eye(4) if sup.matrix is None else sup.matrix), sup.name) for sup in d["supports"]])
     assert np.abs(scenes.make(e).all() - go(a)).max() < 0.004
+
+
+# -- after the independent test (23 Dec 2026) -----------------------------------------------------------------------------
+
+def test_the_last_bit_settles_while_the_hook_goes_away():
+    """A film too short to get there in time: what is left goes down with the hook's going away, never in one picture."""
+    d = scenes.standard(r=0.02, pictures=60, take=3, let_go=40)
+    f = scenes.make(d).run()
+    assert not any("In the last picture" in w for w in f.words())
+    go = np.sqrt(((f.points(41) - f.points(40)) ** 2).sum(axis=1)).max()
+    assert go <= 1.5 * f.go[41] + HAIR and np.abs(f.points(59) - f.goal)[f.aimed].max() < 1e-9
+
+
+def test_settling_goes_at_the_pace_of_the_hook():
+    f = scenes.make(scenes.standard(pictures=60, take=3, let_go=40))
+    f.work(39)
+    f._land = lambda st: (setattr(f, "_settles", True), setattr(st, "x", f.goal + [0.0, 0.0, 0.015]))
+    x = f.all()
+    go = np.sqrt(((x[41:] - x[40:-1]) ** 2).sum(axis=2)).max(axis=1)
+    assert (go <= 1.5 * f.go[41:] + 1e-9).all() and np.abs(x[-1] - f.goal).max() < 1e-9
+
+
+def test_a_place_far_from_the_top_is_told_where_to_hold_it():
+    d = scenes.standard(pictures=60, take=3, let_go=55)
+    line, over, lf = d["start"], d["over"].points, d["lifts"][0]
+    a, b = (cl._along(p, cl.metres(p), cl.metres(p)[-1] / 2 - 8.0) for p in (line, over))
+    w = np.repeat(a[None], 60, 0)
+    w[3:56], w[55:] = cl.way(a, b, 5.0, 53), b
+    f = scenes.make(dict(d, lifts=[cl.Lift(w, lf.take, lf.let_go)]))
+    assert any("climbs over it by itself" in n for n in f.notes)
+    assert not any("climbs" in n for n in scenes.make(d).notes)
+
+
+def test_a_hook_that_takes_the_cable_from_afar_is_said():
+    d = scenes.standard(pictures=60, take=3, let_go=55)
+    way = d["lifts"][0].way.copy()
+    way[:4, 1] -= 1.0
+    f = scenes.make(dict(d, lifts=[cl.Lift(way, 3, 55)])).run()
+    assert any("takes the cable from 1.00 m away at picture 3" in n for n in f.notes)
+
+
+def test_a_cable_that_starts_inside_something_is_said():
+    d = scenes.standard()
+    d["supports"].append(cl.Support(cl.Box((-6.0, -0.5, 0.0), (-5.0, 0.5, 2.0)), name="Crate"))
+    assert any("inside Crate at the start" in n for n in scenes.make(d).notes)
+
+
+def test_the_film_cannot_be_changed_from_outside():
+    f = scenes.make(scenes.standard(pictures=60, take=3, let_go=55))
+    with pytest.raises(ValueError):
+        f.points(0)[0] = 0.0
+
+
+def test_a_tail_beyond_the_path_lies_straight_on():
+    d = scenes.standard(pictures=100, take=5, let_go=90)
+    p = d["over"].points
+    p = cl._along(p, cl.metres(p), np.arange(0.0, cl.metres(p)[-1], 0.05))
+    keep = np.abs(p[:, 0]) < 9.0
+    f = scenes.make(dict(d, over=p[keep])).run()
+    end = f.points(99)
+    assert f.aimed.all() and np.abs(end[:, 1] - 5.0).max() < 1e-9 and f.over_metres[0] > 1.0
+    keeps_the_rules(f)
 
 
 # -- shapes ------------------------------------------------------------------------------------------------------------

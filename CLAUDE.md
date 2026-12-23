@@ -778,6 +778,11 @@ fresing_render/            the Blender extension (Python package)
                            (STATE / PLAY / MARK, track, what it covers), ``drop`` / ``move`` / ``remove`` → ``Plan`` in Build's
                            whole frames, ``settle`` = which "Starts" / "Lasts" rules give way; hand-over note
                            tasks/0856/KEYS-API.md)
+                           cable_lift.py (task 0870c: a thick cable lifted from a rack and laid over a quadrant – ``Film(line, radius,
+                           supports, lifts, over=path)`` → ``points(k)`` / ``work(k, budget)``: keeps its length, never faster than
+                           1.4 x the hook, ends exactly on ``paths.py``'s path; ``Support`` (box, ``Drum``, ``groove``, ``Rope`` =
+                           another cable, ``Ground``, a mesh), ``Lift``, ``way``; ``words()`` = what cannot be; hand-over note
+                           tasks/0870/LIFT-API.md)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)

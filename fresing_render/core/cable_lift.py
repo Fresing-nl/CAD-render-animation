@@ -22,7 +22,7 @@ with every piece's length kept, solved by Newton on places and pulls together. W
 * **the funnel** (with ``over``): every node may be no farther from its place on the quadrant's path than it can still go
   before the last lift lets go. Far from the end that says nothing; at the end the cable lies exactly on that path. Sideways
   the part for the quadrant stays with the hook sooner, before the hook's last stretch (``LAST``): it drops into the
-  groove between the rims.
+  groove between the rims, from above. What still lags in the hook's last metre is brought along (``_catch_up``).
 
 The start's bends stay in the cable while it lies and leave it as it moves (``FORGET``): it does not spring straight.
 The length wins over everything: when lifting points are farther apart than the cable between them, the cable stays as
@@ -42,29 +42,34 @@ from .flex_avoid import Ball, Body, Box  # noqa: F401  (Ball and Box: supports t
 
 PACE = 1.4               # a node goes at most this many times what the fastest lifting point goes in a step
 SOONER = 0.6             # the funnel: a node nears its last place at this share of the hook's pace (more where it must)
-LAST = 6.0               # … the hook's last stretch, in cable diameters (at least the quadrant's height; at most 0.3 of its way)
-GIVE = 0.35              # … before it the cable for the quadrant is at most this far beside the hook's own way, per metre still to go
+LAST = 6.0               # … the hook's last stretch, in cable diameters (at least the quadrant's height, at most 0.3 of all)
+GIVE = 0.35              # … before it the cable for the quadrant is at most this far beside the hook's way, per metre to go
+ABOVE = 0.6              # the funnel's middle over the quadrant stands this much of the hook's last stretch above the groove
 CLOSING = 0.15           # a lifting point beside the cable's metre (or its last place) is brought onto it at this pace
 STEP = 0.10              # m: a lifting point goes at most this far in one step (a picture may have several)
 FORGET = 1.0             # m: a moved cable loses its drawn bends over about this much of its own way
 DRAG = 1.0               # weight per metre and metre moved: what a hanging cable feels (settles which way it moves)
 MU = 0.6                 # friction of a support that does not say
-SOLID = 2e4              # what a support pushes back with, weights of a metre of cable per metre, at every place that touches
+SOLID = 2e4              # what a support pushes back with, weights of a metre of cable per metre, wherever it touches
 HARD = 2e3               # … and the pace and the funnel, at every node: a support wins over both
 STICK = 1e3              # … and how firmly friction holds before it slides
 SKIN = 5e-4              # m: a support's push sets in over this depth
-PULL = 40.0              # … but never with more than this at a node: they may hurry the cable, not force it
+PULL = 30.0              # … but never with more than this at a node: they may hurry the cable, not force it
 GUIDE = 10.0             # … and this is what guides it sideways into the groove
 HOOK = 2e5               # what holds a lifting point …
-CRANE = 500.0            # … with at most this
+CRANE = 200.0            # … with at most this
 HOLD = 1e7               # … and a fixed end
 MOST = 360               # nodes at most
-_ITS = 14                # Newton steps at most
+_ITS = 20                # Newton steps at most
 _MEND = 12               # … and this many more when a step that found no rest left a piece longer or shorter than
 STRAIN = 4e-4            # … this share of itself: then the lengths come first, the hook, the pace and the funnel last
 _DONE = 3e-5             # m: … or until nothing moves more than this
 _EPS = 1e-12             # a trace of give in every length (keeps two held neighbours solvable)
+SETTLE = 1.0             # m: over this last bit of the hook's way a cable that lags by more than LAG is brought along
+LAG = 0.002
 OFF = 0.02               # m: a lifting point farther from the cable than this is said
+NEAR = 0.25              # m: … and one that takes or lets go farther than this from the cable's place
+DEEP = 0.01              # m: … and a cable deeper than this in a support
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -261,6 +266,36 @@ def metres(points) -> np.ndarray:
     return np.concatenate([[0.0], np.cumsum(np.sqrt(((p[1:] - p[:-1]) ** 2).sum(axis=1)))])
 
 
+def _at(s, digits) -> str:
+    """A metre along the cable, without its unit ("at metre 9.7")."""
+    return ut.m(s, digits).removesuffix(" m")
+
+
+def _number(value, what) -> float:
+    try:
+        x = float(value)
+    except (TypeError, ValueError):
+        x = math.nan
+    if not math.isfinite(x):
+        raise ValueError(f"{what} is not a number")
+    return x
+
+
+def _line(points, what) -> np.ndarray:
+    """(n, 3) floats, or a sentence."""
+    try:
+        p = np.asarray(points, dtype=float)
+    except (TypeError, ValueError):
+        p = None
+    if p is not None and p.size == 0:
+        return np.zeros((0, 3))
+    if p is None or p.ndim != 2 or p.shape[1] != 3:
+        raise ValueError(f"{what} needs three numbers (x, y, z) for every point")
+    if not np.isfinite(p).all():
+        raise ValueError(f"{what} has a point without a place")
+    return p
+
+
 def _along(points, s, at) -> np.ndarray:
     return np.stack([np.interp(at, s, points[:, k]) for k in range(3)], axis=-1)
 
@@ -333,7 +368,7 @@ class _State:
     b: np.ndarray            # (n, 3) the drawn bend still in the cable
     lam: np.ndarray          # (n - 1,) the pull (only a start for the next step)
     on: np.ndarray           # (n - 1,) bool: the piece lies on something
-    v: np.ndarray            # (n, 3) how far it went per metre of hook in the step before (where the next one starts looking)
+    v: np.ndarray            # (n, 3) how far it went per metre of hook in the step before (the next one starts from there)
 
 
 class Film:
@@ -354,20 +389,27 @@ class Film:
     def __init__(self, start, radius: float, supports, lifts, *, stiff: float | None = None, min_radius: float = 0.0,
                  ends=("lying", "lying"), over=None, over_at: float | None = None, turn: bool | None = None,
                  most: int = MOST):
-        line = np.asarray(start, dtype=float).reshape(-1, 3)
-        if len(line) < 2 or not np.isfinite(line).all():
+        line = _line(start, "The cable's line to start from")
+        if len(line) < 2:
             raise ValueError("The cable has no line to start from")
         keep = np.concatenate([[True], np.sqrt(((line[1:] - line[:-1]) ** 2).sum(axis=1)) > 1e-7])
         line = line[keep]
-        self.radius = float(radius)
-        if not (self.radius > 0.0 and math.isfinite(self.radius)) or len(line) < 2:
+        self.radius = _number(radius, "The cable's thickness")
+        if self.radius <= 0.0 or len(line) < 2:
             raise ValueError("The cable needs a thickness and a length")
         sl = metres(line)
         self.length = float(sl[-1])
-        self.stiff = 40.0 * self.radius if stiff is None else max(float(stiff), 4.0 * self.radius)
-        self.min_radius = max(float(min_radius), 0.0)
+        self.stiff = 40.0 * self.radius if stiff is None else max(_number(stiff, "The cable's stiffness"), 4.0 * self.radius)
+        self.min_radius = max(_number(min_radius, "The smallest bend radius"), 0.0)
         self.supports = list(supports)
-        self.lifts = [Lift(np.asarray(lf.way, dtype=float).reshape(-1, 3), int(lf.take), int(lf.let_go), lf.at, lf.name)
+        for sup in self.supports:
+            if _number(sup.friction, f"The friction of {sup.name or 'a support'}") < 0.0:
+                raise ValueError(f"The friction of {sup.name or 'a support'} cannot be less than nothing")
+            m = sup.matrix
+            if m is not None and not (np.shape(m) == (4, 4) and np.isfinite(np.asarray(m, float)).all()):
+                raise ValueError(f"The place of {sup.name or 'a support'} is not known")
+        self.lifts = [Lift(_line(lf.way, f"The way of {lf.name or 'a lifting point'}"), int(lf.take), int(lf.let_go), lf.at,
+                           lf.name)
                       for lf in lifts]
         if not self.lifts:
             raise ValueError("Nothing lifts the cable: give at least one lifting point")
@@ -375,26 +417,31 @@ class Film:
         self.notes: list[str] = []
         for i, lf in enumerate(self.lifts):
             lf.name = lf.name or (f"Lifting point {i + 1}" if len(self.lifts) > 1 else "The lifting point")
-            if len(lf.way) != self.pictures or not np.isfinite(lf.way).all():
+            if len(lf.way) != self.pictures:
                 raise ValueError(f"{lf.name}: its way needs a place at every picture of the film")
             if not 0 <= lf.take <= lf.let_go < self.pictures:
                 raise ValueError(f"{lf.name}: it takes the cable at picture {lf.take} and lets go at {lf.let_go}: that "
                                  f"does not lie in a film of {self.pictures} pictures")
             if lf.at is None:
                 lf.at = _nearest(line, sl, lf.way[lf.take])
-            elif not -1e-6 <= lf.at <= self.length + 1e-6:
-                raise ValueError(f"{lf.name}: the cable has no metre {ut.m(lf.at, 2)}, it is {ut.m(self.length, 2)} long")
+            elif not -0.01 <= _number(lf.at, f"{lf.name}: the metre it takes") <= 1.001 * self.length + 0.01:
+                raise ValueError(f"{lf.name}: the cable has no metre {_at(lf.at, 2)}, it is {ut.m(self.length, 2)} long")
             lf.at = float(np.clip(lf.at, 0.0, self.length))
+        ends = tuple(str(e).lower() for e in ends)
+        if len(ends) != 2 or not set(ends) <= {"lying", "fixed"}:
+            raise ValueError("The cable has two ends, and each of them is either lying or fixed")
         self.fixed = tuple(e == "fixed" for e in ends)
         self._travel()
         path = self._path(over)
         self._nodes(line, sl, path, most)
-        self._aim(path, over_at, turn)
         self._setup()
+        self._aim(path, over_at, turn)
         self._funnel()
         zero = _State(self.x0.copy(), np.zeros((self.n - 1, self.S, 3)), self._curve(self.x0), np.zeros(self.n - 1),
                       np.zeros(self.n - 1, dtype=bool), np.zeros((self.n, 3)))
-        self._done = [zero.x]
+        self._done, self._settles = [], False
+        self._keep(zero.x)
+        self._worst = (0.0, 0, 0, 0)                               # deepest in a support: (m, which, piece, picture)
         self._state = zero
         self._gone = [np.zeros(3) for _ in self.lifts]             # what is left of each lifting point's offset
         self._first_words()
@@ -422,9 +469,9 @@ class Film:
             if not getattr(over, "ok", True):
                 raise ValueError(over.problem or "The path over the quadrant cannot be")
             over = over.points
-        p = np.asarray(over, dtype=float).reshape(-1, 3)
+        p = _line(over, "The path over the quadrant")
         p = p[np.concatenate([[True], np.sqrt(((p[1:] - p[:-1]) ** 2).sum(axis=1)) > 1e-7])] if len(p) > 1 else p
-        if len(p) < 2 or not np.isfinite(p).all():
+        if len(p) < 2:
             raise ValueError("The path over the quadrant has no line")
         return p
 
@@ -462,7 +509,13 @@ class Film:
             return
         lead = self.lifts[0]
         sp = metres(path)
-        where = _nearest(path, sp, lead.way[lead.let_go]) if over_at is None else float(over_at)
+        if over_at is None:
+            where = _nearest(path, sp, lead.way[lead.let_go])
+        else:
+            where = _number(over_at, "The metre of the path over the quadrant")
+            if not -0.01 <= where <= 1.001 * sp[-1] + 0.01:
+                raise ValueError(f"The path over the quadrant has no metre {_at(where, 2)}, it is {ut.m(sp[-1], 2)} long")
+            where = float(np.clip(where, 0.0, sp[-1]))
         tries = []
         for back in ((False, True) if turn is None else (bool(turn),)):
             at = where + (self.s - lead.at) * (-1.0 if back else 1.0)
@@ -471,10 +524,35 @@ class Film:
             ok = np.isfinite(y[:, 0])
             away = np.sqrt(((y - self.x0)[ok] ** 2).sum(axis=1)).max() if ok.any() else np.inf
             tries.append((away, back, y, ok))
+        # (the way round that leaves much more of the cable beside the path is the wrong one, however near it is)
+        most = max(int(t[3].sum()) for t in tries)
+        tries = [t for t in tries if t[3].sum() > 0.7 * most]
         away, self.turned, self.goal, self.aimed = min(tries, key=lambda t: t[0])
         i, j = np.flatnonzero(self.aimed)[[0, -1]]
         self.over_metres = float(self.s[i]), float(self.s[j])     # the stretch of the cable that lies on the path
         self.path_short = sp[-1] - float(self.s[j] - self.s[i])
+        # what sticks out goes on straight, as far as there is something to lie on (a tail that came to lie at an angle
+        # would pull the path's end aside)
+        at = where + (self.s - lead.at) * (-1.0 if self.turned else 1.0)
+        far = np.sqrt(((path[[0, -1]] - path[[1, -2]]) ** 2).sum(axis=1))
+        for end, out in (((path[0], (path[0] - path[1]) / far[0]), -at),
+                         ((path[-1], (path[-1] - path[-2]) / far[1]), at - sp[-1])):
+            on = np.flatnonzero(out > 1e-6)
+            on = on[np.argsort(out[on], kind="stable")]
+            if len(on) and j > i:
+                q = end[0] + out[on][:, None] * end[1]
+                gap = np.min([self._ask(k, q)[0] for k in range(len(self.supports))] + [np.full(len(q), np.inf)], axis=0)
+                fits = (np.abs(gap - self.radius) < 0.3 * self.radius) & (
+                    np.sqrt(((q - self.x0[on]) ** 2).sum(axis=1)) < 0.95 * PACE * self.left[0])
+                few = len(on) if fits.all() else int(np.argmin(fits))
+                self.goal[on[:few]], self.aimed[on[:few]] = q[:few], True
+
+    def _lays(self, lf) -> bool:
+        """This lifting point lays its metre down in its last place (another one hands it over on the way)."""
+        if self.goal is None or not self.aimed[lf.node]:
+            return False
+        gap = self.goal[lf.node] - lf.way[lf.let_go]
+        return lf.let_go == self.last or float(np.sqrt(gap @ gap)) < NEAR
 
     def _funnel(self):
         """How the cable comes to its last place: ``slope`` (n,) = the share of the hook's pace a node needs, ``across``
@@ -484,9 +562,13 @@ class Film:
             return
         near = np.zeros(self.n, dtype=bool)
         y = np.nan_to_num(self.goal)
+        # the quadrant is where the path bends round what it lies on (not the deck, not what stands or lies beside it)
+        bend = self._curve(y)
+        bend[~self.aimed] = 0.0
+        bend[1:-1][~(self.aimed[2:] & self.aimed[:-2])] = 0.0
         for i, sup in enumerate(self.supports):
-            if not isinstance(sup.body, Ground):
-                near |= self.aimed & (self._ask(i, y, 5.0 * self.radius)[0] < 5.0 * self.radius)
+            d, u = self._ask(i, y, 1.5 * self.radius)
+            near |= self.aimed & (d < 1.5 * self.radius) & (-(bend * u).sum(axis=1) > 0.02)
         total = float(self.left[0])
         self.need = np.where(self.aimed, np.sqrt(((y - self.x0) ** 2).sum(axis=1)), 0.0) / max(total, 1e-9)
         # a lifting point goes its own way: the cable round it must be allowed as far from its place as the hook is
@@ -496,7 +578,8 @@ class Film:
             if self.aimed[lf.node]:
                 k = np.arange(lf.take, lf.let_go + 1)
                 k = k[self.left[k] > 1e-6]
-                away = np.sqrt(((lf.way[k] - lf.way[lf.let_go]) ** 2).sum(axis=1))
+                to = lf.way[lf.let_go] if self._lays(lf) else y[lf.node]
+                away = np.sqrt(((lf.way[k] - to) ** 2).sum(axis=1))
                 most = max(most, float((away / self.left[k]).max(initial=0.0)))
         self.slope = 1.08 * np.maximum(self.need, most)
         tall = float(np.ptp(y[near][:, 2])) if near.any() else 0.0
@@ -509,6 +592,16 @@ class Film:
         k = max(int(np.searchsorted(-self.left, -last)), lead.take)
         down = lead.way[min(k, lead.let_go)] - lead.way[lead.let_go]
         down = down if float(down @ down) > 1e-12 else np.array([0.0, 0.0, 1.0])
+        # the top of the quadrant, and how far from it the nearest point is held that is laid down
+        self.crown = None
+        on = np.flatnonzero(near & (np.abs(bend).sum(axis=1) > 0.0))
+        if len(on):
+            top = int(on[y[on][:, 2].argmax()])
+            top = int(round(float(np.mean(on[y[on][:, 2] > y[top, 2] - 0.002]))))
+            far = min((abs(float(self.s[top] - self.s[lf.node])) for lf in self.lifts if self._lays(lf)), default=0.0)
+            if far > max(self.stiff, 1.5 * tall, 2.0):
+                self.crown = top, far
+        self.last_way, self.above = last, self.with_hook[:, None] * down / np.sqrt(down @ down)
         way = np.gradient(y, axis=0)
         a = np.cross(way, down / np.sqrt(down @ down))
         size = np.sqrt((a * a).sum(axis=1))
@@ -526,26 +619,38 @@ class Film:
                 if d[k] > room + 0.005:
                     self.notes.append(f"{la.name} and {lb.name} go {ut.m(d[k], 2)} apart at picture {k0 + k}, the cable "
                                       f"between them is {ut.m(room, 2)} long: keep them closer together")
+        for i, d in enumerate(self._probe(self.x0)):
+            if d > DEEP:
+                self.notes.append(f"The cable lies {ut.mm(d)} inside {self._name(i)} at the start: "
+                                  "it is pushed out of it as soon as it moves")
         for i, sup in enumerate(self.supports):
             for lf in self.lifts:
                 p = lf.way[lf.take:lf.let_go + 1]
                 deep = np.maximum(self.radius - self._ask(i, p, self.radius)[0], 0.0)
-                allowed = max(deep[0], deep[-1]) + 0.1 * self.radius
+                allowed = min(max(deep[0], deep[-1]), 0.4 * self.radius) + 0.1 * self.radius
                 if deep.max() > allowed:
-                    self.notes.append(f"{lf.name} carries the cable {ut.mm(deep.max())} into {sup.name or 'a support'} at picture "
-                                      f"{lf.take + int(deep.argmax())}: lift it higher before it goes over")
+                    self.notes.append(f"{lf.name} carries the cable {ut.mm(deep.max())} into {self._name(i)} at picture "
+                                      f"{lf.take + int(deep.argmax())}: lift it higher there")
         if self.goal is None:
             return
         far = int(np.where(self.aimed, self.need, 0.0).argmax())
-        if self.need[far] > 0.95 * PACE:
+        if self.left[0] < 1e-6:
+            self.pace = PACE
+            self.notes.append("No lifting point moves while it holds the cable: it cannot get to the quadrant")
+        elif self.need[far] > 0.95 * PACE:
             self.pace = 1.15 * float(self.need[far])
-            self.notes.append(f"Metre {ut.m(self.s[far], 1)} of the cable has {ut.m(self.need[far] * self.left[0], 1)} to go "
+            self.notes.append(f"Metre {_at(self.s[far], 1)} of the cable has {ut.m(self.need[far] * self.left[0], 1)} to go "
                               f"to its place over the quadrant and the hook goes only {ut.m(self.left[0], 1)}: the cable "
                               "goes faster than the hook. Lift higher, or lay the cable closer")
+        if self.crown:
+            top, d = self.crown
+            self.notes.append(f"The cable is held {ut.m(d, 1)} from the place that comes to lie on top of the "
+                              f"quadrant, so it climbs over it by itself: "
+                              f"take it at metre {_at(self.s[top], 1)}, or at two places beside that")
         for lf in self.lifts:
             y = self.goal[lf.node]
             d = float(np.sqrt(((y - lf.way[lf.let_go]) ** 2).sum()))
-            if np.isfinite(d) and d > 0.25:
+            if self._lays(lf) and d > NEAR:
                 self.notes.append(f"{lf.name} lets go {ut.m(d, 2)} from where its metre of the cable lies over the "
                                   "quadrant; it is brought there on the way")
         for i, word in ((0, "start"), (self.n - 1, "end")):
@@ -563,7 +668,7 @@ class Film:
         p = line[np.isfinite(line[:, 0])]
         if len(p) < 2:
             return [0.0] * len(self.supports)
-        t = (np.arange(self.S) + 0.5) / self.S
+        t = (np.arange(self.S + 1)) / self.S
         p = self._smooth(p, t).reshape(-1, 3)
         return [max(0.0, float((self.radius - self._ask(i, p)[0]).max(initial=0.0))) for i in range(len(self.supports))]
 
@@ -573,11 +678,12 @@ class Film:
 
     @staticmethod
     def _smooth(x, t):
-        """The smooth curve through the nodes at shares ``t`` of every piece: (n - 1, S, 3)."""
+        """The smooth curve through the nodes at shares ``t`` ((S,), or (n - 1, S)) of every piece: (n - 1, S, 3)."""
+        t = np.atleast_2d(t)[..., None]
         d2 = np.zeros_like(x)
         d2[1:-1] = x[2:] - 2.0 * x[1:-1] + x[:-2]
-        bump = -0.25 * (d2[1:] + d2[:-1])[:, None, :] * (t * (1.0 - t))[None, :, None]
-        return x[:-1, None, :] * (1.0 - t)[None, :, None] + x[1:, None, :] * t[None, :, None] + bump
+        bump = -0.25 * (d2[1:] + d2[:-1])[:, None, :] * (t * (1.0 - t))
+        return x[:-1, None, :] * (1.0 - t) + x[1:, None, :] * t + bump
 
     def _setup(self):
         n, h = self.n, self.h
@@ -589,7 +695,9 @@ class Film:
         self.lump = np.zeros(n)
         self.lump[:-1] += 0.5 * h
         self.lump[1:] += 0.5 * h
-        self.t = (np.arange(self.S) + 0.5) / self.S
+        self.t = np.repeat((np.arange(self.S)[None] + 0.5) / self.S, n - 1, axis=0)       # where every piece is felt
+        self.t[0] = np.arange(self.S) / self.S                    # … and at the cable's very ends
+        self.t[-1] = (np.arange(self.S) + 1.0) / self.S
         self._places = []
         for sup in self.supports:
             m = None if sup.matrix is None else np.asarray(sup.matrix, dtype=float).reshape(4, 4)
@@ -666,15 +774,31 @@ class Film:
         out = list(self.notes)
         worst = min(((*self.bend(k), k) for k in range(self.pictures)), key=lambda t: t[0])
         if self.min_radius > 0.0 and worst[0] < 0.98 * self.min_radius:
-            out.append(f"The cable bends to a radius of {ut.m(worst[0], 2)} at metre {ut.m(worst[1], 1)}, picture {worst[2]}: the "
-                       f"smallest allowed is {ut.m(self.min_radius, 2)}")
+            out.append(f"The cable bends to a radius of {ut.m(worst[0], 2)} at metre {_at(worst[1], 1)}, picture {worst[2]}: "
+                       f"the smallest allowed is {ut.m(self.min_radius, 2)}")
+        deep, i, j, k = self._worst
+        if deep > DEEP:
+            out.append(f"The cable is pressed {ut.mm(deep)} into {self._name(i)} at metre {_at(self.s[j], 1)}, picture {k}")
         for i, lf in enumerate(self.lifts):
             d = [self.off(k)[i] or 0.0 for k in range(lf.take, lf.let_go + 1)]
             j = int(np.argmax(d))
             if d[j] > OFF:
-                out.append(f"{lf.name} pulls the cable tight: at picture {lf.take + j} the cable stays {ut.mm(d[j])} behind it. "
-                           "Give the cable more length, or let its ends lie loose")
+                out.append(f"{lf.name} loses the cable: at picture {lf.take + j} it stays {ut.mm(d[j])} behind. "
+                           + self._why(i, lf.take + j))
         return out
+
+    def _name(self, i) -> str:
+        return self.supports[i].name or "a support"
+
+    def _why(self, i, k) -> str:
+        """Why the cable does not follow lifting point ``i`` at picture ``k``."""
+        a, b = self.points(k)[self.lifts[i].node], self._held(i, k)
+        line = a + np.linspace(0.0, 1.0, max(int(np.sqrt(((b - a) ** 2).sum()) / 0.005), 2))[:, None] * (b - a)
+        for j in range(len(self.supports)):
+            if float(self._ask(j, line, self.radius)[0].min()) < 0.5 * self.radius:
+                name = self._name(j)
+                return f"{name[:1].upper()}{name[1:]} is in its way: let the lifting point go round it or over it"
+        return "The cable is pulled tight there, or something holds it: give it more length, or lift it higher"
 
     def _held(self, i, k):
         """Where lifting point i wants the cable at picture k (its way + what is left of its offset)."""
@@ -684,12 +808,19 @@ class Film:
         st, go = self._state, float(self.go[k])
         if not hasattr(self, "_holds"):
             self._holds = {}
+        if any(k == lf.take + 1 for lf in self.lifts):
+            self._takes(st, k)
         done_with = self.goal is not None and k > self.last
+        if done_with and self._settles:
+            gap = np.where(self.aimed[:, None], np.nan_to_num(self.goal) - st.x, 0.0)
+            worst = float(np.sqrt((gap ** 2).sum(axis=1)).max())
+            st.x = st.x + gap * min(PACE * go / max(worst, 1e-12), 1.0)
+            self._settles = PACE * go < worst
         if go <= 0.0 or done_with:
             self._holds[k] = self._holds.get(k - 1, [lf.way[k] for lf in self.lifts])
             if self.goal is not None and k == self.last:
                 self._land(st)
-            self._done.append(st.x)
+            self._keep(st.x)
             return
         parts = max(int(math.ceil(go / STEP - 1e-9)), 1)
         for j in range(1, parts + 1):
@@ -705,20 +836,34 @@ class Film:
                 if k == lf.take + 1 and j == 1:
                     self._gone[i] = st.x[lf.node] - before
                 aim = np.zeros(3)
-                if self.goal is not None and self.aimed[lf.node]:
+                lays = self._lays(lf)
+                if lays:
                     aim = self.goal[lf.node] - lf.way[lf.let_go]
                 gap = aim - self._gone[i]
                 d, can = float(np.sqrt(gap @ gap)), CLOSING * go / parts
-                if self.goal is not None and self.aimed[lf.node] and left < d / CLOSING:
+                if lays and left < d / CLOSING:
                     can = max(can, d * go / parts / (left + go / parts))     # … in time for the end
                 self._gone[i] = aim if d <= can else self._gone[i] + gap * (can / d)
                 pins.append((lf.node, here + self._gone[i]))
             st = self._step(st, pins, go / parts, left)
+            if self._deep[0] > self._worst[0]:
+                self._worst = (*self._deep, k)
         self._holds[k] = [lf.way[k] + self._gone[i] for i, lf in enumerate(self.lifts)]
         self._state = st
         if self.goal is not None and k == self.last:
             self._land(st)
-        self._done.append(st.x)
+        self._keep(st.x)
+
+    def _takes(self, st, k):
+        for lf in self.lifts:
+            d = float(np.sqrt(((st.x[lf.node] - lf.way[lf.take]) ** 2).sum()))
+            if k == lf.take + 1 and d > NEAR:
+                self.notes.append(f"{lf.name} takes the cable from {ut.m(d, 2)} away at picture {lf.take}: they are brought "
+                                  "together on the way. Let it go to the cable first")
+
+    def _keep(self, x):
+        x.flags.writeable = False                                 # (the next picture starts from it)
+        self._done.append(x)
 
     def _land(self, st):
         """The last hundredth: what lies on the path lies exactly on it."""
@@ -728,8 +873,14 @@ class Film:
             j = int((gap ** 2).sum(axis=1).argmax())
             self.notes.append(f"In the end the cable lies {ut.mm(worst)} from the path over the quadrant at metre "
                               f"{ut.m(self.s[j], 1)}: something held it on the way. Lift it higher, hold it at two places "
-                              "wide apart, or give it more length")
+                              "wide apart, or give it more length or more pictures")
             return
+        if worst > 1.5 * float(self.go[self.last]) + 0.0015:
+            if PACE * float(self.go[self.last + 1:].sum()) > worst:
+                self._settles = True                             # it goes down while the hook goes away
+                return
+            self.notes.append(f"In the last picture the cable is put {ut.mm(worst)} into its place: give the lift "
+                              "more pictures")
         st.x = st.x + gap
 
     # -- one step -----------------------------------------------------------------------------------------------------
@@ -740,9 +891,9 @@ class Film:
         cap = self.pace * go
         # the planes of the supports, from where every place of the cable was
         at0 = self._smooth(x0, t)
-        bump = at0 - (x0[:-1, None, :] * (1.0 - t)[None, :, None] + x0[1:, None, :] * t[None, :, None])
+        bump = at0 - (x0[:-1, None, :] * (1.0 - t[..., None]) + x0[1:, None, :] * t[..., None])
         flat = at0.reshape(-1, 3)
-        idx, nor, lim, mus = [], [], [], []
+        idx, nor, lim, mus, who = [], [], [], [], []
         for i, sup in enumerate(self.supports):
             d, u = self._ask(i, flat, r + 1.2 * cap)
             near = np.flatnonzero(d < r + 1.1 * cap)
@@ -751,13 +902,15 @@ class Film:
                 nor.append(u[near])
                 lim.append((u[near] * flat[near]).sum(axis=1) - d[near] + r)       # n . place >= lim
                 mus.append(np.full(len(near), sup.friction))
+                who.append(np.full(len(near), i))
         some = bool(idx)
         if some:
             idx = np.concatenate(idx)
             order = np.argsort(idx, kind="stable")
             idx, nor = idx[order], np.concatenate(nor)[order]
             lim, mus = np.concatenate(lim)[order], np.concatenate(mus)[order]
-            seg, ts = idx // S, t[idx % S]
+            who = np.concatenate(who)[order]
+            seg, ts = idx // S, t.reshape(-1)[idx]
             lim = lim - (nor * bump.reshape(-1, 3)[idx]).sum(axis=1)               # … for the chord's place
             w = np.stack([1.0 - ts, ts])
             base = (w[0][:, None] * x0[seg] + w[1][:, None] * x0[seg + 1])
@@ -770,11 +923,14 @@ class Film:
         aim = None
         if self.goal is not None:
             aim, y, room = self.aimed, np.nan_to_num(self.goal), self.slope * left
+            # what is for the quadrant comes from where the hook comes from, over the rims
+            rise = ABOVE * left * min(max(2.0 - 2.0 * left / max(self.last_way, 1e-9), 0.0), 1.0)
+            over, room = y + rise * self.above, room - rise * self.with_hook
             shift = np.zeros(n)                                  # sideways: with the hook, not yet over the groove
             pinned = {i: p - y[i] for i, p in pins if aim[i]}
-            marks = sorted({lf.node for lf in self.lifts if aim[lf.node]})
+            marks = sorted(pinned)
             if marks:
-                hook = np.array([pinned.get(i, np.zeros(3)) for i in marks])
+                hook = np.array([pinned[i] for i in marks])
                 shift = self.with_hook * (_along(hook, self.s[marks], self.s) * self.across).sum(axis=1)
             beside = GIVE * np.maximum(left - self.early, 0.0) + 0.3 * r
             off = np.sqrt(((x0 - y) ** 2).sum(axis=1))           # (the last bit, for what is all but there: exactly)
@@ -851,6 +1007,7 @@ class Film:
                     push = np.minimum(HARD * gap, GUIDE * self.with_hook[wide])
                     g[wide] += (np.sign(side[wide]) * push)[:, None] * a
                     D[wide] += (push / gap)[:, None, None] * (a[:, :, None] * a[:, None, :])
+                v = x - over
                 vn = np.sqrt((v * v).sum(axis=1))
                 out = np.flatnonzero(aim & (vn > room))
                 if len(out):
@@ -900,10 +1057,20 @@ class Film:
                 break
         if mend is not None and np.sqrt(((x - x0) ** 2).sum(axis=1).max()) > 1.06 * cap:
             x = x0                                               # no way to go this step without a jump: it waits
+        if aim is not None and left < SETTLE:
+            def sinks(at):                                       # how deep the cable is in what it touches
+                if not some:
+                    return 0.0
+                return float((lim - (nor * (w[0][:, None] * at[seg] + w[1][:, None] * at[seg + 1])).sum(axis=1)).max())
+            x = self._catch_up(x0, x, y, over, room, rest, cap, left, sinks)
+        self._deep = (0.0, 0, 0)
         new = _State(x, np.zeros_like(st.e), st.b, lam, np.zeros(n - 1, dtype=bool), (x - x0) / max(go, 1e-3))
         if some:
             p = w[0][:, None] * x[seg] + w[1][:, None] * x[seg + 1]
-            push = self._push(lim - (nor * p).sum(axis=1))[0]
+            deep = lim - (nor * p).sum(axis=1)
+            j = int(deep.argmax())
+            self._deep = float(deep[j]), int(who[j]), int(seg[j])
+            push = self._push(deep)[0]
             q = p - base + e
             q = q - nor * (nor * q).sum(axis=1)[:, None]
             keep = self._rub(q, mus * push) / STICK
@@ -913,6 +1080,58 @@ class Film:
         gone = np.sqrt(((x - x0) ** 2).sum(axis=1))
         new.b = st.b * np.exp(-gone / FORGET)[:, None]
         return new
+
+    def _catch_up(self, x0, x, y, over, room, rest, cap, left, sinks):
+        """In the hook's last stretch: a cable that lags a little is brought along bit by bit, all of it alike, as long
+        as it goes no deeper into anything; one that goes at full pace already closes in on its place as a whole."""
+        aim = self.aimed
+        v = np.where(aim[:, None], x - over, 0.0)
+        size = np.sqrt((v * v).sum(axis=1))
+        late = float((size - room)[aim].max())
+        if not LAG < late < 10.0 * OFF:
+            return x
+        v = v / float(size.max())
+        deepest = max(sinks(x), 0.004)
+        for part in (0.6, 0.3, 0.1, 0.03, None):
+            if part is not None:
+                new = x - v * min(late, part * cap)
+            elif left > 0.15:
+                break
+            else:
+                u = np.where(aim[:, None], x0 - y, 0.0)
+                new = x0 - u * min(cap / max(float(np.sqrt((u * u).sum(axis=1)).max()), 1e-12), 1.0)
+            new = self._as_long(new, rest)
+            if np.sqrt(((new - x0) ** 2).sum(axis=1).max()) < 1.05 * cap and sinks(new) <= deepest:
+                return new
+        return x
+
+    def _as_long(self, x, rest):
+        """The nearest places to ``x`` with every piece as long as it should be (a fixed end stays)."""
+        n = self.n
+        free = np.ones(n)
+        free[:2], free[-2:] = 0.0 if self.fixed[0] else 1.0, 0.0 if self.fixed[1] else 1.0
+        i, M = np.arange(n - 1), (n + 6) // 8
+        for _ in range(4):
+            d = x[1:] - x[:-1]
+            ln = np.sqrt((d * d).sum(axis=1))
+            d /= ln[:, None]
+            short = rest - ln
+            if np.abs(short).max() < 1e-6:
+                break
+            A, B, q = np.zeros((M, 8, 8)), np.zeros((M - 1, 8, 8)), np.zeros(8 * M)
+            A[:, np.arange(8), np.arange(8)] = 1.0
+            A[i // 8, i % 8, i % 8] = free[1:] + free[:-1] + 1e-9
+            c, j = -free[1:-1] * (d[1:] * d[:-1]).sum(axis=1), i[:-1]
+            same = j % 8 < 7
+            A[j[same] // 8, j[same] % 8, j[same] % 8 + 1] = A[j[same] // 8, j[same] % 8 + 1, j[same] % 8] = c[same]
+            B[j[~same] // 8, 7, 0] = c[~same]
+            q[:n - 1] = short
+            pull = _chain_solve(A, B, q.reshape(M, 8)).reshape(-1)[:n - 1, None] * d
+            step = np.zeros_like(x)
+            step[1:] += pull
+            step[:-1] -= pull
+            x = x + free[:, None] * step
+        return x
 
     @staticmethod
     def _paced(x0, x, cap):
