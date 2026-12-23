@@ -88,7 +88,7 @@ class Page:
             return np.array(nd["matrix"], np.float64).reshape(4, 4).T
         m = np.eye(4)
         q = MV._sample(*ch["rotation"], t, rot=True) if "rotation" in ch else np.array(nd.get("rotation", [0, 0, 0, 1]))
-        m[:3, :3] = core.quat_to_matrix(q)[:3, :3]
+        m[:3, :3] = core.quat_to_matrix(q)[:3, :3] @ np.diag(nd.get("scale", [1.0, 1.0, 1.0]))
         m[:3, 3] = MV._sample(*ch["translation"], t) if "translation" in ch else nd.get("translation", [0, 0, 0])
         return m
 
@@ -127,6 +127,16 @@ class Page:
         return np.concatenate([core.accessor_array(self.doc, self.binary, p["attributes"]["POSITION"]).astype(np.float64)
                                for p in self.doc["meshes"][nd["mesh"]]["primitives"]]) * scale + off
 
+    def shape(self, ob, ts, on=True) -> np.ndarray:
+        """The points in the world of a chain drawn as one mesh."""
+        M, spec = self.place(ob, 0.0), self.extras(ob).get("fr_ride")
+        p = put(M, self.mesh(ob))
+        if spec is not None:
+            G = len(spec["rg"])
+            w = K.along(p, np.array(spec["line"]).reshape(-1, 3), np.array(spec["lw"]).reshape(-1, G))
+            p = K.ride(p, w, E4, self.moves(spec, ts, spec["t"], on))
+        return put(self.ship(ob, ts, on), p)
+
     def rigid(self, ob, ts, t, on=True) -> np.ndarray:
         """The place of a part that moves as one piece."""
         M, ride = self.place(ob, t), self.extras(ob).get("fr_ride")
@@ -163,14 +173,14 @@ def end(ob, at):
 
 
 def spots(line, holds) -> list:
-    """[(what holds it, the points of the app's line there)] now."""
+    """[(what holds it, the points of the app's line there, which end of the line it is or None)] now."""
     out = []
     for h in holds:
         if h[0] == "end":
-            out.append((h[1], line[[0 if h[2] == 0 else -1]]))
+            out.append((h[1], line[[0 if h[2] == 0 else -1]], 0 if h[2] == 0 else -1))
         elif h[0] == "bed":
             q = line[line[:, 2] < h[2] + 0.003]
-            out.append((None, q)) if len(q) else None
+            out.append((None, q, None)) if len(q) else None
         else:
             W = np.array(logic.world(h[1]), np.float64)
             c, a = put(W, h[2]), W[:3, :3] @ h[3]
@@ -178,7 +188,7 @@ def spots(line, holds) -> list:
             d = line - c
             r = np.linalg.norm(d - (d @ a)[:, None] * a, axis=1)
             q = line[(np.abs(r - h[4]) < 0.01 * h[4] + 0.002) & (np.abs(d @ a) < max(h[4], 0.1))]
-            out.append((h[1], q)) if len(q) else None
+            out.append((h[1], q, None)) if len(q) else None
     return out
 
 
@@ -199,18 +209,18 @@ def seen(sc, page: Page, ob, holds, f, later=0.0, on=True, moving=True) -> float
     """The largest error (m) on what holds the line at frame ``f``, the sea ``later`` seconds on."""
     frame(sc, f)
     line = app_line(ob)
-    got = [(page.stands_for(c), q) for c, q in spots(line, holds)]
-    got = [(c, q, None if c is None else np.linalg.inv(np.array(logic.world(c), np.float64))) for c, q in got]
+    got = [(page.stands_for(c), q, k) for c, q, k in spots(line, holds)]
+    got = [(c, q, k, None if c is None else np.linalg.inv(np.array(logic.world(c), np.float64))) for c, q, k in got]
     assert got, f"the app's line lies on nothing at frame {f}"
     fps = sc.render.fps / sc.render.fps_base
     t = (f - sc.frame_start) / fps if moving else 0.0
     ts = page.start + t + later
     centre, skin = page.line(ob, ts, t, on)
     worst = 0.0
-    for c, q, inv in got:
+    for c, q, k, inv in got:
         want = q if c is None else put(page.ship(c, ts, on) @ page.place(c, t) @ inv, q)
         if centre is not None:
-            d = beside(centre, want)
+            d = beside(centre, want) if k is None else np.linalg.norm(centre[[k]] - want, axis=1)     # (an end: its point)
         else:                                       # a still hose is its mesh: its skin lies one radius off its middle
             r = T.find_rings(MV.evaluated(ob))[2]
             d = np.abs(np.linalg.norm(want[:, None] - skin, axis=2).min(1) - r)

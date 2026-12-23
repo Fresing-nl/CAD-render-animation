@@ -171,6 +171,8 @@ class Ride:
         self.sinks = 0.0                    # frames what was let go takes to lie on the seabed (Settles in)
         self.base = ""                      # the page's group of its node
         self.groups: list = []              # the other groups its points go with (weights in the file)
+        self.flex = ""                      # a hose's or chain's name in the list
+        self.shape = None                   # SHAPE between groups: what its node says to the page (``loose``)
         self.share = 0.5                    # RIGID: how far along the line it sits (0 = end A)
         self.cable = None                   # RIGID on a cable: that cable's Ride
         self.middle = None                  # … the middle of its own mesh
@@ -306,7 +308,9 @@ class Rides:
     def _flex(self, it, drawn) -> None:
         from . import flex
         sc = self.scene
-        links = [r.obj for r in it.links if r.obj is not None and r.obj.name in drawn.items] if it.kind == "CHAIN" else []
+        # (a link's share is its place in the whole chain, also when others of it are hidden)
+        row = [r.obj for r in it.links if r.obj is not None] if it.kind == "CHAIN" else []
+        links = [ob for ob in row if ob.name in drawn.items]
         mine = links or ([it.part] if it.part is not None and it.part.name in drawn.items else [])
         ends = [ob if ob is not None and flex._alive(sc, ob) else None for ob in (it.a_part, it.b_part)]
         if not mine:
@@ -321,10 +325,11 @@ class Rides:
             if not c.via and c.part is not None and flex._alive(sc, c.part):
                 one.touches.insert(0, Touch(self._carrier(one, c.part), c.part, point=np.array(c.point, float)))
         one.settle(self.vessel is not None)
-        for k, ob in enumerate(mine):
+        for ob in mine:
             r = Ride(ob.name, True, None)
+            r.flex = it.name
             r.carriers, r.touches, r.base, r.groups = one.carriers, one.touches, one.base, one.groups
-            r.share = k / max(len(mine) - 1, 1)
+            r.share = row.index(ob) / max(len(row) - 1, 1) if links else 0.5
             self.items[r.name] = r
 
     # -- the sums at one moment
@@ -410,22 +415,47 @@ class Rides:
         return out.reshape(-1, 3)
 
     def loose(self, ob, co: np.ndarray, dg) -> np.ndarray:
-        """The points of any other shape (a chain the app draws as one mesh): each by how near the two ends are."""
+        """The points of any other shape (a chain the app draws as one mesh): each by the spot of the chain's line of pins it
+        is at – the first link is its bracket's, the last link the other's, from one to the other along the links."""
         r = self.items[ob.name]
         N = np.array(ob.evaluated_get(dg).matrix_world, np.float64)
         T = self.truth(r) @ N
         X = co @ T[:3, :3].T + T[:3, 3]
-        w = np.zeros((len(X), len(r.carriers)))
+        M = self._moves(r)
+        line, lw = self._pins(r)
+        w = K.along(X, line, lw)
+
+        def go(p, by):
+            return np.einsum("ne,eij,nj->ni", by, M[:, :3, :3], p) + np.einsum("ne,ei->ni", by, M[:, :3, 3])
+        if r.groups:                        # the page moves it on: the line and its shares go along (web/fr_ride.js)
+            sc = self.scene
+            t = (self._frame - sc.frame_start) * sc.render.fps_base / sc.render.fps if self.animated else 0.0
+            r.shape = {"rg": list(r.groups), "rb": r.base, "t": round(t, 6),
+                       "line": [round(float(v), 5) for v in go(line, lw).ravel()],
+                       "lw": [round(float(v), 5) for v in self.shares(r, lw).ravel()]}
+        back = np.linalg.inv(N)
+        return go(X, w) @ back[:3, :3].T + back[:3, 3]
+
+    def _pins(self, r: Ride) -> tuple:
+        """(the line of a chain's pins in the world as the app has it, (pins, carriers) weights)."""
+        from . import flex
         ends = [t for t in r.touches if t.at is not None]
+        it = next((x for x in self.scene.fresing.flex if x.name == r.flex), None)
+        line = flex.pins_now(self.scene, it) if it is not None and it.kind == "CHAIN" else np.zeros((0, 3))
+        if len(line) < 2 and it is not None and len(ends) > 1:                # (no pins: straight from end to end)
+            line = np.array([(added(t.ob, kept=self._kept) @ _world(t.ob) @ np.array([*p, 1.0]))[:3]
+                             for t, p in ((ends[0], it.a_point), (ends[-1], it.b_point))])
+        if len(line) < 2:
+            line = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+        n = len(line)
+        w = np.zeros((n, len(r.carriers)))
         if len(r.carriers) == 1 or len(ends) < 2:
-            w[:, 0] = 1.0
+            w[:, ends[0].e if ends else 0] = 1.0
         else:
-            d = [np.linalg.norm(X - (added(t.ob, kept=self._kept) @ _world(t.ob))[:3, 3], axis=1) for t in ends[:2]]
-            u = d[0] / np.maximum(d[0] + d[1], 1e-12)
+            u = np.clip((np.arange(n) - 1.0) / max(n - 3.0, 1.0), 0.0, 1.0) if n > 3 else np.arange(n) / (n - 1.0)
             w[:, ends[0].e] += 1.0 - u
-            w[:, ends[1].e] += u
-        M = np.linalg.inv(N) @ self._moves(r)
-        return np.einsum("ne,eij,nj->ni", w, M[:, :3, :3], X) + np.einsum("ne,ei->ni", w, M[:, :3, 3])
+            w[:, ends[-1].e] += u
+        return line, w
 
     # -- parts that move as one piece (chain links, what is fitted on a cable)
     def _now(self, r: Ride) -> tuple:

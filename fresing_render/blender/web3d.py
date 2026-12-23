@@ -1967,6 +1967,9 @@ class Job:
             ride = self._rides.items.get(ob.name) if self._rides is not None else None
             if ride is not None and ride.groups and self._drawn.kind(ob) == web3d_drawn.RIGID:      # task 0866a
                 self._ride_nodes[ob.name] = (ride.groups, ride.base, ride.last[None])
+            elif ride is not None and ride.shape is not None:            # (a chain drawn as one mesh: point by point)
+                node.setdefault("extras", {})["fr_ride"] = ride.shape
+                self._rode = True
             if card:                           # task 0135: the part's card in the page
                 node.setdefault("extras", {})["fr_card"] = card
             if is_decal:                       # task 0135: the page's tools look through a sticker to its part

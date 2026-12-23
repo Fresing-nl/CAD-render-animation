@@ -69,7 +69,7 @@ def test_a_lay_cable_with_its_sea_end(tmp_path, built):
         it = paths.find(sc, made["cable"])
         holds = R.cable_holds(sc, it, f, True)
         got = R.seen(sc, page, it.part, holds, f, later, on, moving=built)
-        assert sum(c is None for c, _q in R.spots(R.app_line(it.part), holds)) == 1        # it does lie on the seabed
+        assert sum(c is None for c, _q, _k in R.spots(R.app_line(it.part), holds)) == 1        # it does lie on the seabed
         return got
 
     def pose(project):

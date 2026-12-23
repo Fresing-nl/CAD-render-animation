@@ -1548,6 +1548,7 @@
     var all = [];                                                                              // [ride]
     top.traverse(function (o) { if (o.userData && o.userData.fr_ride) all.push(o); });         // [ride]
     return Promise.all(all.map(function (o) {                                                  // [ride]
+      if (o.userData.fr_ride.line) { window.FRRide.shape(T, o, o.userData.fr_ride); return null; }           // [ride]
       var spec = o.userData.fr_ride, keys = ['times', 'rw'].filter(function (k) { return spec[k] != null; });  // [ride]
       return Promise.all(keys.map(function (k) { return gltf.parser.getDependency('accessor', spec[k]); }))    // [ride]
         .then(function (got) {                                                                 // [ride]

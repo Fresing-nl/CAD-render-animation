@@ -103,36 +103,62 @@ def test_a_drag_chain(tmp_path, built):
     check("drag chains from CAD, built" if built else "drag chains from CAD, not built", got)
 
 
-def test_a_drag_chain_drawn_in_the_app(tmp_path):
-    """Its links are one mesh the page keeps still: where the export has it (not built, one moment)."""
+@pytest.mark.parametrize("moving", ["on the ship", "stands still"])
+def test_a_drag_chain_drawn_in_the_app(tmp_path, moving):
+    """Its links are one mesh of one moment (the frame shown): both ends lie in their brackets at any moment of the sea."""
     sc = FD.load(str(tmp_path), os.path.join(DATA, "test_flex_chains_a.step"))
-    flex_links = [o for o in build.iter_parts(sc) if build.logical_parent(o) == FD.named(sc, "CHAIN X.ASM")]
-    for name, asm, d in (("X", "X.ASM", (1, 0, 0)),):
-        o = FD.named(sc, asm)
-        joints.create(sc, "SLIDE", [o], o.matrix_world.translation.copy(), Vector(d), name=name)
-    logic.exclude(flex_links, True)
+    slide = FD.named(sc, "X.ASM")
+    joints.create(sc, "SLIDE", [slide], slide.matrix_world.translation.copy(), Vector((1, 0, 0)), name="X")
+    logic.exclude([o for o in build.iter_parts(sc) if build.logical_parent(o) == FD.named(sc, "CHAIN X.ASM")], True)
     R.update()
     a = FD.click(sc, (-0.07, -1, 0.661), (0, 1, 0), "CHAIN BRACKET X FIXED")
     b = FD.click(sc, (-0.01, -1, 0.83), (0, 1, 0), "CHAIN BRACKET X MOVING")
-    item, _n = flex.draw_chain(sc, a, b)
-    name = item.name
+    name = flex.draw_chain(sc, a, b)[0].name
+    if moving == "stands still":
+        rough(sc)
+        VM.add_marks(sc, [flex.find(sc, name).b_part], "STILL")
 
     def error(page, f, later, on):
-        it = flex.find(sc, name)
-        R.frame(sc, f)
-        on_ob = page.stands_for(it.a_part)
-        ts = page.start + later
-        want = R.put(page.ship(on_ob, ts, on) @ page.place(on_ob, 0.0) @ np.linalg.inv(np.array(logic.world(on_ob), float)),
-                     R.put(np.array(it.part.matrix_world, float), MV.evaluated(it.part)))
-        have = R.put(page.ship(it.part, ts, on) @ page.place(it.part, 0.0), page.mesh(it.part))
         from mathutils.kdtree import KDTree
+        R.frame(sc, f)
+        it, ts, worst = flex.find(sc, name), page.start + later, 0.0
+        have = page.shape(it.part, ts, on)
         kd = KDTree(len(have))
         for i, v in enumerate(have):
             kd.insert(v, i)
         kd.balance()
-        return max(kd.find(v)[2] for v in want[::7])
+        app = R.put(np.array(it.part.matrix_world, float), MV.evaluated(it.part))
+        for part, at in ((it.a_part, it.a_point), (it.b_part, it.b_point)):
+            W = np.array(logic.world(part), float)
+            near = app[np.linalg.norm(app - R.put(W, at), axis=1) < 0.03]
+            assert len(near) > 20
+            M = page.ship(part, ts, on) @ page.place(part, 0.0) @ np.linalg.inv(W)
+            worst = max(worst, max(kd.find(v)[2] for v in R.put(M, near)))
+        return worst
     got = R.table(sc, tmp_path, error, (77,), False, still=setter(sc, False))
-    check("drag chain drawn in the app", got)
+    check("drag chain drawn in the app, its bracket " + moving, got)
+    if moving != "stands still":
+        assert not got["pages"][0].st.get("ride")
+        return
+    # and in the page itself, in a browser: the same points as the twin's
+    from test_web_player import _browser_works, probe
+    page = got["pages"][0]
+    if MV.NODE is None or not _browser_works(tmp_path):
+        return
+    ob = flex.find(sc, name).part
+    js = ("(() => { const o = frPage.nodes[%d], r = []; o.updateWorldMatrix(true, true); o.traverse(c => { if (!c.isMesh) return;"
+          " const p = c.geometry.attributes.position, e = c.matrixWorld.elements; for (let i = 0; i < p.count; i += 7) {"
+          " const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = [0,1,2].map(k => e[k]*x + e[4+k]*y + e[8+k]*z + e[12+k]);"
+          " r.push([w[0], -w[2], w[1]]); } }); return r; })()" % page.nodes[ob.name])
+    steps = [{"eval": "frPage.paused = true, frPage.setTime(7.3), 0"}, {"wait": 400}, {"eval": js},
+             {"eval": "frPage.setItem('vessel', false), 0"}, {"wait": 400}, {"eval": js}]
+    seen = probe(page.html, steps, query="soft=0")
+    assert seen["ok"], seen
+    for have, on in ((seen["out"][2], True), (seen["out"][5], False)):
+        want = page.shape(ob, page.start + 7.3, on)[::7]
+        assert len(have) > 50 and len(have) >= len(want) - 5
+        d = np.linalg.norm(np.array(have)[:len(want)] - want[:len(have)], axis=1)
+        assert d[:50].max() < 1e-3, (on, d[:50].max())
 
 
 # ---- between two that move apart ------------------------------------------------------------------------------------

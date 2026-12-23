@@ -63,6 +63,21 @@ def spread(s: np.ndarray, held: list, carriers: int) -> np.ndarray:
     return w
 
 
+def along(points: np.ndarray, line: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """(points, …): the weights ``w`` of the line's own points at the spot of the line nearest to each point (``fr_ride.js``
+    ``along``): how much of a chain drawn as one mesh goes with what."""
+    p, line = np.asarray(points, np.float64), np.asarray(line, np.float64)
+    a, d = line[:-1], line[1:] - line[:-1]
+    best, seg, at = np.full(len(p), np.inf), np.zeros(len(p), int), np.zeros(len(p))
+    for k in range(len(a)):
+        v = p - a[k]
+        u = np.clip((v @ d[k]) / max(float(d[k] @ d[k]), 1e-18), 0.0, 1.0)
+        far = ((v - u[:, None] * d[k]) ** 2).sum(axis=1)
+        near = far < best
+        best[near], seg[near], at[near] = far[near], k, u[near]
+    return w[seg] * (1.0 - at)[:, None] + w[seg + 1] * at[:, None]
+
+
 def into_sea(w: np.ndarray, z: np.ndarray, last: int, bed: float, water: float, ground: int) -> np.ndarray:
     """A cable into the sea: past the last wheel (point ``last``) it goes over to the seabed by its height – at the last
     wheel or the water, whichever is lower, still with the ship, on the seabed all the ground's."""

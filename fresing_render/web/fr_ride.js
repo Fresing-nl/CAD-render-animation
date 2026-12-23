@@ -42,8 +42,8 @@
   };
 
   function now(spec, node) {                 // the groups' moves in the node's own coordinates, and what they hang from
-    var c = R.clock;
-    var D = R.matrices(c.M, c.vessel, c.on, c.ts, c.ta, spec.rb || '', spec.rg);
+    var c = R.clock, ta = spec.t != null ? c.ta - c.t + spec.t : c.ta;       // (t: a shape of one moment)
+    var D = R.matrices(c.M, c.vessel, c.on, c.ts, ta, spec.rb || '', spec.rg);
     if (!node) return D;
     var back = inv(node);
     return D.map(function (d) { return mul(mul(back, d), node); });
@@ -106,9 +106,71 @@
     R.nodes.push({ holder: holder, spec: spec, times: a.times || null, w: a.rw || null });
   };
 
+  // how much of each point (n of them in ``p``) goes with each of G groups: the shares ``lw`` of the points of ``line`` at the
+  // spot of the line nearest to it (core/web3d_ride.py ``along``)
+  R.along = function (p, n, line, lw, G) {
+    var out = new Float32Array(n * G), m = line.length / 3, i, k, g;
+    for (i = 0; i < n; i++) {
+      var best = Infinity, seg = 0, at = 0;
+      for (k = 0; k + 1 < m; k++) {
+        var a = k * 3, dx = line[a + 3] - line[a], dy = line[a + 4] - line[a + 1], dz = line[a + 5] - line[a + 2];
+        var x = p[i * 3] - line[a], y = p[i * 3 + 1] - line[a + 1], z = p[i * 3 + 2] - line[a + 2];
+        var u = Math.min(Math.max((x * dx + y * dy + z * dz) / Math.max(dx * dx + dy * dy + dz * dz, 1e-18), 0), 1);
+        x -= u * dx; y -= u * dy; z -= u * dz;
+        var far = x * x + y * y + z * z;
+        if (far < best) { best = far; seg = k; at = u; }
+      }
+      for (g = 0; g < G; g++) out[i * G + g] = lw[seg * G + g] * (1 - at) + lw[(seg + 1) * G + g] * at;
+    }
+    return out;
+  };
+
+  // a chain drawn as one mesh: every point of it moved by its share (its shape is the one of the moment ``spec.t``)
+  R.shape = function (T, o, spec) {
+    o.userData.fr_tube = {};                 // (never drawn together with the still parts: fr_merge.js)
+    var G = spec.rg.length;
+    o.updateMatrix();
+    o.traverse(function (c) {
+      if (!c.isMesh) return;
+      var L = new T.Matrix4(), x = c, src = c.geometry.attributes.position, n = src.count, i, v = new T.Vector3();
+      for (;;) { x.updateMatrix(); L.premultiply(x.matrix); if (x === o) break; x = x.parent; }
+      var own = new Float32Array(n * 3), out = new Float32Array(n * 3);      // as the file has them, in the node's parent
+      for (i = 0; i < n; i++) {
+        v.set(src.getX(i), src.getY(i), src.getZ(i)).applyMatrix4(L);
+        own[i * 3] = v.x; own[i * 3 + 1] = v.y; own[i * 3 + 2] = v.z;
+      }
+      var geo = c.geometry.clone();
+      geo.setAttribute('position', new T.BufferAttribute(out, 3));
+      c.geometry = geo;
+      c.frustumCulled = false;
+      R.nodes.push({ spec: spec, own: own, out: out, geo: geo, n: n, w: R.along(own, n, spec.line, spec.lw, G),
+                     back: L.clone().invert().elements, key: '' });
+    });
+  };
+
+  function reshape(s) {
+    var D = now(s.spec, null), key = D.join(','), G = D.length, i, g, c;
+    if (key === s.key) return;
+    s.key = key;
+    for (i = 0; i < s.n; i++) {
+      var x = s.own[i * 3], y = s.own[i * 3 + 1], z = s.own[i * 3 + 2], o = [0, 0, 0], left = 1, b = s.back;
+      for (g = 0; g < G; g++) {
+        var u = s.w[i * G + g], m = D[g];
+        left -= u;
+        for (c = 0; c < 3; c++) o[c] += u * (m[c] * x + m[4 + c] * y + m[8 + c] * z + m[12 + c]);
+      }
+      x = o[0] + left * x; y = o[1] + left * y; z = o[2] + left * z;
+      for (c = 0; c < 3; c++) s.out[i * 3 + c] = b[c] * x + b[4 + c] * y + b[8 + c] * z + b[12 + c];
+    }
+    s.geo.attributes.position.needsUpdate = true;
+    s.geo.computeBoundingSphere();
+    s.geo.boundingBox = null;
+  }
+
   R.update = function () {
     if (!R.clock) return;
     R.nodes.forEach(function (n) {
+      if (n.own) { reshape(n); return; }
       var D = now(n.spec, null), G = D.length, o = new Array(16).fill(0), left = 1, i, g, s;
       var sk = n.times ? root.FRTubes.seek(n.times, R.clock.t) : null;
       for (g = 0; g < G; g++) {
