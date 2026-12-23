@@ -514,10 +514,12 @@ def test_no_two_railing_posts_stand_in_one_place():
                         and a[2] < b[3] and b[2] < a[3]], kind
 
 
-def test_a_saw_tooths_edge_follows_its_level_overhang():
-    """With its own gutters the edge closes the wedge between the level overhang and the first tooth."""
+@pytest.mark.parametrize("gutters", ["standard", "hoppers", "none"])
+def test_a_saw_tooths_edge_follows_its_level_overhang(gutters):
+    """No wedge is open between the level overhang and the first tooth – on older saw-tooth roofs too (the owner's
+    choice, 23 Dec 2026)."""
     ws = W.rectangle(40.0, 20.0, 7.0, "sawtooth", 22.0)
-    ws.rooms[0].gutters = "hoppers"
+    ws.rooms[0].gutters = gutters
     fr = W._Topo(ws).shapes[0].frame
     for f in _faces(W.parts(ws, "full")["roof r1"], "roof_edge"):
         (ax, ay, az), (bx, by, bz) = f[0], f[1]

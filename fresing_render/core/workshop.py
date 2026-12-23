@@ -2530,9 +2530,7 @@ def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list
     ux, uy, vx, vy = fr.ux, fr.uy, fr.vx, fr.vy
     rise = fr.tw - fr.gw
     cuts = [-math.inf, fr.vmin] + list(fr.breaks) + [fr.vmax, math.inf]    # the overhangs beyond are level
-    # task 0820a: the edge bends where the level overhang starts too – with its own gutters only: task 0624's edge runs
-    # straight there and leaves a wedge open, and an older workshop stays as it was
-    bends = list(fr.breaks) + ([fr.vmin, fr.vmax] if room.gutters == "hoppers" else [])
+    bends = list(fr.breaks) + [fr.vmin, fr.vmax]     # the edge bends where the level overhang starts too (task 0820a)
     for c0, c1 in zip(cuts[:-1], cuts[1:]):
         level = not (math.isfinite(c0) and math.isfinite(c1))
         mid = (max(c0, fr.vmin) + min(c1, fr.vmax)) / 2
