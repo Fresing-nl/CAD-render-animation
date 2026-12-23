@@ -523,6 +523,8 @@ It is for that machine only: another machine in the same colours stays new, and 
 and **Rust**. A new colour or material on a worn machine is worn too, and a model update keeps it. **New** gives the exact
 look from before. Dirt stays on a part when the machine moves. Chipped edges show in Cycles pictures, not in the Material
 preview. The web 3D model gives every worn part one duller, browner tone, without spots and streaks.
+A close shot of a worn machine takes up to about 1.5 times as long to render; other machines with the same looks take
+longer too while a worn one is in the project.
 
 <a id="rule-sets"></a>
 ### Rule sets
