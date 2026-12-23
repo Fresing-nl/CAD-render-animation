@@ -537,6 +537,10 @@ fresing_render/            the Blender extension (Python package)
                            hands its jobs back; started as liquid_pool's; FRESING_WELD_HELPERS=<n>),
                            look_words.py (task 0785: the words table – RAL codes, colour, material and part words EN / NL /
                            DE -> which parts, which look; what is not certain is reported)
+                           lamps.py (task 0836a: lamps that work – ``KINDS`` = colour, arc, beam, function and the rule
+                           each follows (UN R48, R65, COLREG, read at the source), ``STATES`` / ``SEA_STATES`` = a level
+                           per function, flashing as a formula of the time, ``real_lights`` = which lamps light the
+                           ground, ``places`` = where R48 does not allow one, ``shape``; note tasks/0836/LAMPS-API.md)
                            finishes.py (task 0274: the 23 finishes of study 0270 – knurls, spun / faced ends, honed
                            bores, cross-hatch, fabric, grille, tread / perforated / expanded plate, scraped ways, blasted,
                            hammertone, wrinkle, anti-skid, VDI, leather, spangle, as-cast: settings, metal bases, kinds,
@@ -798,6 +802,11 @@ fresing_render/            the Blender extension (Python package)
                            ``materials.assign`` when the mesh's ``signature`` changed); the far fade reads the scene's
                            ``fr_pixel_angle`` (Attribute node, View Layer) kept up by ``cameras.update_pixel_angle``
                            (render_init / depsgraph / load handlers); a group's settings ``fin_size/angle/amount/base/kind``
+    lamps.py lamps_bench.py  task 0836a: a lamp's state = the object property ``fr_lamp_<function>`` (read by the
+                           materials, also from an instance), real lights + beams in mist by simple-expression drivers,
+                           the distance from the empty "FR lamp eye"; ``after_weather`` keeps the beams in front of the
+                           fog (pass ``fr_lamp_air``); lamps_bench.py = truck, trailer, van, ship of plain boxes
+                           (``set_up_test`` = tour stop, PC check)
     toolmarks.py           the node group "FR tool marks" (shader nodes only: reads the attributes, draws the marks as a
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``

@@ -4895,6 +4895,12 @@ class FRWeb3D(bpy.types.PropertyGroup):
 # ---------------------------------------------------------------------------
 
 @_one_rebake
+def _lamp_lights_changed(self, context):
+    """Task 0836a: the real lights of the lamps made anew."""
+    from . import lamps
+    lamps.refresh(self.id_data)
+
+
 def _weather_changed(self, context):
     """A weather setting changed: the scene's weather channels, sky, lamps, looks and rain/snow follow."""
     if context is None or context.scene is None or self.get("_busy"):
@@ -8476,6 +8482,18 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     bounds_valid: BoolProperty(default=False)
     bounds_min: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))
     bounds_max: FloatVectorProperty(size=3, default=(1.0, 1.0, 1.0))
+    # ---- lamps that work (task 0836a) ----
+    lamp_lights: EnumProperty(
+        name="Vehicle lamps", default="NORMAL", update=_lamp_lights_changed,
+        description="How many lamps of vehicles, ships and machines throw real light on the ground and on what stands "
+                    "near. Every lamp glows whatever you pick; more real light takes longer to render and gives more "
+                    "grain",
+        items=[("FEW", "Few", "Only headlamps, work lights and beacons near the camera (60 m) light the scene: for "
+                              "many vehicles in one picture", 1),
+               ("NORMAL", "Normal", "Headlamps, work lights and beacons to 150 m; indicators, stop and reversing "
+                                    "lamps close by", 2),
+               ("ALL", "All", "Every lamp lights the scene, also the small ones and at any distance: for a close "
+                              "picture of one vehicle", 3)])
 
 
 REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)

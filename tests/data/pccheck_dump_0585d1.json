@@ -5586,6 +5586,22 @@
    "code": "e01dc9e267655322"
   },
   {
+   "id": "scene.vehicle_lamps",
+   "title": "Vehicle lamps",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A truck, its trailer and a van (boxes) at night: headlamps light the road, stop lamps come on with Braking, indicators flash, a side light at sea is gone from the other side; Few, Normal and All; rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicle_lamps",
+   "code": "6aae4dcd9dd6f804"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -7173,6 +7189,7 @@
   "scene_shots",
   "scene_shots_film",
   "scene_turntable",
+  "scene_vehicle_lamps",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -7586,7 +7603,8 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.in_hook"
+   "lifting.in_hook",
+   "scene.vehicle_lamps"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8108,7 +8126,8 @@
     "lifting.sling_table",
     "looks.words",
     "lifting.hooks",
-    "lifting.in_hook"
+    "lifting.in_hook",
+    "scene.vehicle_lamps"
    ],
    "heavy": [
     "heavy.scene",
@@ -8181,6 +8200,7 @@
     "tour.wx_mist",
     "tour.wx_hail",
     "tour.wx_heat",
+    "tour.vehicle_lamps",
     "tour.props",
     "tour.maker_plan",
     "tour.maker_workshop",
@@ -8752,7 +8772,8 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.in_hook"
+   "lifting.in_hook",
+   "scene.vehicle_lamps"
   ]
  }
 }
