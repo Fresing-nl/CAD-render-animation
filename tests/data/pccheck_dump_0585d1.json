@@ -2122,6 +2122,22 @@
    "code": "7ca736a410cc6d7c"
   },
   {
+   "id": "scene.sea_floats",
+   "title": "Surroundings: a ship floats",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The open sea picked for a test workboat: Water level suggested as a third of the hull's height; the crane stays at 0",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_sea_floats",
+   "code": "ce818d8b990eeef7"
+  },
+  {
    "id": "scene.sea_spec",
    "title": "Sea: 64-wave sea matches its Hs / Tp; ms a frame",
    "since": "0.2.332",
@@ -7018,6 +7034,7 @@
   "scene_sales",
   "scene_sea",
   "scene_sea_detail",
+  "scene_sea_floats",
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
@@ -7224,6 +7241,7 @@
    "motion.fade",
    "motion.hover",
    "scene.sea",
+   "scene.sea_floats",
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.sea_detail",
@@ -7737,6 +7755,7 @@
     "motion.fade",
     "motion.hover",
     "scene.sea",
+    "scene.sea_floats",
     "scene.sea_spec",
     "scene.ocean_types",
     "scene.sea_detail",
@@ -8366,6 +8385,7 @@
    "motion.fade",
    "motion.hover",
    "scene.sea",
+   "scene.sea_floats",
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.sea_detail",

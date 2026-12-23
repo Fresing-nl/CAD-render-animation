@@ -5286,6 +5286,7 @@
 ],
 "pccheck": [
 "scene.sea",
+"scene.sea_floats",
 "scene.hall",
 "scene.sea_spec"
 ],

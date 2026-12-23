@@ -10671,10 +10671,22 @@
    "of": "FRVisSet",
    "type": "COLLECTION"
   },
+  "FRSceneSettings.water_keel": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "stamp",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.water_level": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.water_suggested": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "stamp",
    "type": "FLOAT"
   },
   "FRSceneSettings.waycovers": {
@@ -15914,6 +15926,7 @@
    "files": [
     "blender/assets_scene.py",
     "blender/build.py",
+    "blender/draught.py",
     "blender/fade.py",
     "blender/ground_drag.py",
     "blender/lock.py",
@@ -17205,6 +17218,7 @@
    "files": [
     "blender/maker_doors.py",
     "blender/maker_looks_openings.py",
+    "blender/web3d_doors.py",
     "core/workshop_doors.py"
    ],
    "kind": "derived"

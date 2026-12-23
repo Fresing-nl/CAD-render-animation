@@ -294,6 +294,7 @@ def _sea_water_changed(self, context):
 KEEP_LOOK = [False]          # a saved scene or an old project's own background is put back: its look stays as it is
 
 
+@_one_rebake
 def _background_changed(self, context):
     """Task 0638: the first background picked in a project gives the outdoor ones their real look. A project saved
     before has none stored: it keeps the plain shapes until a background is picked in it (a new project, a click)."""
@@ -305,6 +306,9 @@ def _background_changed(self, context):
             self.env_look = "REAL"
         finally:
             self.live_update = live
+    if not KEEP_LOOK[0]:
+        from . import draught               # task 0851c: a hull gets a water level suggested on its first sea
+        draught.background_picked(self)
     _world_changed(self, context)
 
 
@@ -7856,6 +7860,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
+    water_suggested: FloatProperty(default=0.0, options={"HIDDEN"})   # task 0851c: the level the app put in (0 = none)
+    water_keel: FloatProperty(default=0.0, options={"HIDDEN"})        # … and how much of it lies under the keel
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "

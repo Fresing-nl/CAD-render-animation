@@ -20,7 +20,7 @@ fn(id="scene.render_view", order=140, task_ws=('animator', 'welding', 'builder',
 fn(id="looks.light_look", order=1440, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light look", family="scene", panel="FRESING_PT_scene", button="fresing.light_look",
    text="Product studio", guide="light-look", tour=("looks",), pccheck=("scene.looks",), lesson="crane:2", since="0.2.17", changed="0.2.372")
 fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
-   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
+   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.sea_floats", "scene.hall", "scene.sea_spec"), since="0.2.12")
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
    prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
    changed="0.2.551")     # task 0702: swapped in place
