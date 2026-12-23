@@ -2,7 +2,7 @@
 
     ~/venv/bin/python tasks/0859/f/make_sheet.py <out dir> [kind id …] [--quick] [--one]     (--one: only the usual, close)
 
-Two or three programs at a time: give each its own kinds. ImageMagick puts the pictures together."""
+``--train``: a motor, a gearbox and a running chain put together. Two or three programs at a time: give each its own kinds. ImageMagick puts the pictures together."""
 import math
 import os
 import subprocess
@@ -91,11 +91,39 @@ def put(sc, kind, text):
     return root, k.text(s), sum(len(o.data.polygons) for o in root.children_recursive if o.type == "MESH")
 
 
+def train(out, size):
+    """Put together by ``blender/parts_drives``: motor, gearbox, a running chain, its second sprocket on a shaft in two bearings."""
+    from fresing_render.blender import parts_drives as D
+    sc = scene_new()
+    motor = parts.make(sc, "motor", {"h": 112, "core": "M"}, at=(0, 0, 0.02))
+    box = parts.make(sc, "gearbox_line", {"a": 132, "i": 10})
+    D.put(sc, box, motor)
+    chain = parts.make(sc, "chain", {"size": "10B", "z1": 19, "z2": 38, "centre": 420, "bore2": 40})
+    D.put(sc, chain, box)
+    D.run(sc, chain)
+    shaft = parts.make(sc, "shaft", {"d": 40, "length": 420})
+    D.put(sc, shaft, chain, "start", "bore 2")
+    for text in ("start", "end"):
+        b = parts.make(sc, "bearing_housed", {"d": 40})
+        D.put(sc, b, shaft, "", text)
+    bpy.context.view_layer.update()
+    p = surroundings.add_prop(sc, "PERSON")
+    p.matrix_world = Matrix.Translation((-0.35, 0.75, 0)) @ Matrix.Rotation(math.radians(25), 4, "Z")
+    c = Vector((0.45, 0, 0.13))
+    for i, (d, lens) in enumerate((((0.95, -1.1, 0.6), 58), ((2.0, -3.0, 1.2), 40))):
+        shoot(sc, c + Vector(d), c + Vector((0, 0, 0.6 * i)), lens, f"{out}/_t{i}.png", size)
+    subprocess.run(["convert", f"{out}/_t0.png", f"{out}/_t1.png", "+append", "-quality", "86", f"{out}/drive-train.jpg"], check=True)
+    for i in (0, 1):
+        os.remove(f"{out}/_t{i}.png")
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     out = os.path.abspath(args[0])
     os.makedirs(out, exist_ok=True)
     size = (420, 315) if "--quick" in sys.argv else (640, 480)
+    if "--train" in sys.argv:
+        return train(out, size)
     for kind in args[1:] or SIZES:
         made = []
         for i, text in enumerate(SIZES[kind]):

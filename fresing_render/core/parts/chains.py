@@ -102,17 +102,20 @@ def tangent(loop, c):
 
 # ---- what the three share ---------------------------------------------------------------------------------------------
 
-def wheel_body(outline, turns, width, root, bore, hub, side, webbed=True, sides=None):
-    """A wheel's body about z, its teeth ``width`` wide about z = 0: a hub to ``side`` (+1 / -1), holes where there is room."""
+KEY_UP = 90                                                              # the keys stand square to the line between the shafts: that line lies level
+
+
+def wheel_body(outline, turns, width, root, bore, hub, turned):
+    """A sprocket about z, its teeth ``width`` wide about z = 0, turned by that many degrees: a hub on top, holes where there is room."""
     hole = keyed_bore(bore)
     h = width / 2
     out = max(1.1 * bore, 1.0 * width, 0.6 * hub)
     n = 6
     mid = 0.5 * (hub + 0.94 * root)
     rh = min(0.30 * (0.94 * root - hub), 0.40 * mid)
-    holes = [(mid * math.cos(q), mid * math.sin(q), rh) for q in (np.arange(n) + 0.5) * 2 * math.pi / n] if webbed and rh > 0.09 * root else []
-    z0, z1 = sorted((-side * (h - 0.02 * width), side * (h + out)))
-    return [Plate(outline, -h, h, holes=holes, inner=[circle(0.97 * hub)], turns=turns, sides=sides), Plate(circle(hub), z0, z1, inner=[hole])], out
+    holes = [(mid * math.cos(q), mid * math.sin(q), rh) for q in (np.arange(n) + 0.5) * 2 * math.pi / n] if rh > 0.09 * root else []
+    return [Plate(outline, -h, h, holes=holes, inner=[circle(0.97 * hub)], turns=turns, m=R("z", turned)),
+            Plate(circle(hub), -(h - 0.02 * width), h + out, inner=[hole], m=R("z", KEY_UP))]
 
 
 def hub_for(bore):
@@ -206,13 +209,9 @@ class TwoWheels(Kind):
         for i, x in enumerate((0.0, s["centre"])):
             lo, hi = self.faces(s, i)
             j = f"{self.wheel.lower()} {i + 1}"
-            up = self.key_up(s, i)
-            out += [Port(f"bore {i + 1}", j, (x, 0, lo), (0, 0, 1), s[f"bore{i + 1}"], up, False, hi - lo),
-                    Port(f"bore {i + 1} back", j, (x, 0, hi), (0, 0, -1), s[f"bore{i + 1}"], up, False, hi - lo)]
+            out += [Port(f"bore {i + 1}", j, (x, 0, lo), (0, 0, 1), s[f"bore{i + 1}"], (0, 1, 0), False, hi - lo),
+                    Port(f"bore {i + 1} back", j, (x, 0, hi), (0, 0, -1), s[f"bore{i + 1}"], (0, 1, 0), False, hi - lo)]
         return out
-
-    def key_up(self, s, i):
-        return (1, 0, 0)
 
     def hint(self):
         return "Type the size, the teeth and about how far apart: " + self.tries[0]
@@ -339,11 +338,6 @@ class ChainDrive(TwoWheels):
         bore = s[f"bore{i + 1}"]
         return -b / 2, b / 2 + max(1.1 * bore, b, 0.6 * self.hub(s, i))
 
-    def key_up(self, s, i):
-        loop = self.loop(s)
-        a = math.radians(seat(loop, i, first_pin(loop)))
-        return (math.cos(a), math.sin(a), 0)
-
     @staticmethod
     def link(size, outer):
         """A link between two hinges, the first at the origin, the second at x = pitch; z across the chain. The inner one has the
@@ -374,8 +368,8 @@ class ChainDrive(TwoWheels):
         for i, z in enumerate((s["z1"], s["z2"])):
             tooth_, _ra = sprocket(p, d1, z)
             root = p / 2 / math.sin(math.pi / z) - 0.505 * d1
-            body, _ln = wheel_body(tooth_, z, bf, root, s[f"bore{i + 1}"], self.hub(s, i), 1)
-            out[f"Sprocket {i + 1}"] = {"Sprocket": ("wheel", [Copies(body, [T(s["centre"] * i) @ R("z", seat(loop, i, c0))])])}
+            body = wheel_body(tooth_, z, bf, root, s[f"bore{i + 1}"], self.hub(s, i), seat(loop, i, c0))
+            out[f"Sprocket {i + 1}"] = {"Sprocket": ("wheel", [Copies(body, [T(s["centre"] * i)])])}
         at = self.frames(s)
         if s["apart"]:
             out["Chain"] = {f"Link {k + 1}": ("chain", [Copies(self.link(s["size"], k % 2), [m])]) for k, m in enumerate(at)}
@@ -537,11 +531,6 @@ class ToothBelt(TwoWheels):
         h, t = self.hub(s, i), HTD[s["size"]][12]
         return -b / 2 - t, b / 2 + max(0.5 * bore, 0.35 * h, 2 * t)
 
-    def key_up(self, s, i):
-        loop = self.loop(s)
-        a = math.radians(seat(loop, i, first_pin(loop)))
-        return (math.cos(a), math.sin(a), 0)
-
     @staticmethod
     def gap(size, z):
         """One gap of a pulley and the tooth after it, the gap on +x."""
@@ -583,13 +572,14 @@ class ToothBelt(TwoWheels):
             mid = 0.5 * (hub + 0.92 * root)
             rh = min(0.30 * (0.92 * root - hub), 0.40 * mid)
             holes = [(mid * math.cos(q), mid * math.sin(q), rh) for q in (np.arange(6) + 0.5) * math.pi / 3] if rh > 0.09 * root else []
-            body = [Plate(teeth_, -b / 2, b / 2, holes=holes, inner=[circle(0.97 * hub)], turns=z), Plate(circle(hub), lo + 0.02 * tf, hi, inner=[keyed_bore(bore)])]
+            body = [Plate(teeth_, -b / 2, b / 2, holes=holes, inner=[circle(0.97 * hub)], turns=z, m=R("z", seat(loop, i, c0))),
+                    Plate(circle(hub), lo + 0.02 * tf, hi, inner=[keyed_bore(bore)], m=R("z", KEY_UP))]
             if z == min(s["z1"], s["z2"]):                               # the small one keeps the belt on: a flange on each side
                 e = 0.4 * tf
                 for g in (-1, 1):
                     m = T(0, 0, g * b / 2) @ (np.eye(4) if g > 0 else R("x", 180))
                     body.append(Turn(poly((root - 0.1 * x[6], 0.01), (ro, 0.01), (ro + x[11], e), (ro + x[11], e + 0.6 * tf), (ro, tf), (root - 0.1 * x[6], tf)), m=m))
-            out[f"Pulley {i + 1}"] = {"Pulley": ("wheel", [Copies(body, [T(s["centre"] * i) @ R("z", seat(loop, i, c0))])])}
+            out[f"Pulley {i + 1}"] = {"Pulley": ("wheel", [Copies(body, [T(s["centre"] * i)])])}
         at = c0 + np.arange(n) * p
         if not s["apart"]:
             r1, r2 = (q.radius for q in loop.wheels)
@@ -788,7 +778,7 @@ class VBelt(TwoWheels):
             z = (k - (n - 1) / 2) * e
             pts += [(ro, z - bd / 2 - ha * t, c), (rr, z - bd / 2 + hf * t, c), (rr, z + bd / 2 - hf * t, c), (ro, z + bd / 2 + ha * t, c)]
         pts += [(ro, b / 2, c), (inner, b / 2)]
-        out = [Turn(poly(*pts)), Plate(circle(hub), lo, hi, inner=[keyed_bore(bore)])]
+        out = [Turn(poly(*pts)), Plate(circle(hub), lo, hi, inner=[keyed_bore(bore)], m=R("z", KEY_UP))]
         if not solid:
             tw, mid = 0.22 * b + 1, 0.5 * (hub + ri)
             rh = min(0.30 * (ri - hub), 0.45 * mid)

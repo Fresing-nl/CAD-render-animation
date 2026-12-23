@@ -80,6 +80,23 @@ def test_motor_gearbox_chain_couple_by_themselves(scene):
     assert np.abs(np.array(d[0]) - np.array(d[1])).max() < 1e-4
 
 
+def test_turned_round_the_shaft_the_key_stays_in_its_slot(scene):
+    """``angle``: the second shaft goes where the user wants it, the bore still sits on the key; level when nothing is said."""
+    box = parts.make(scene, "gearbox_line", {"a": 100, "i": 10})
+    for angle in (0, 35, -120):
+        chain = parts.make(scene, "chain")
+        D.put(scene, chain, box, angle=angle)
+        ends = [chain.matrix_world @ D.frame(D._port(chain, n)) for n in ("bore 1", "bore 2")]
+        line = (ends[1].translation - ends[0].translation).normalized()
+        assert abs(line.z) == pytest.approx(abs(math.sin(math.radians(angle))), abs=1e-5)
+        out = parts.objects(box)["Output shaft"].matrix_world @ D.frame(D._port(box, "output"))
+        wheel = parts.objects(chain)["Sprocket 1"].matrix_world @ D.frame(D._port(chain, "bore 1"))
+        update()
+        assert out.col[0].xyz.normalized().dot(wheel.col[0].xyz.normalized()) > 1 - 1e-5
+        D.remove(scene, chain)
+    assert D.track_of(scene, box) is None
+
+
 def test_two_shafts_get_a_coupling(scene):
     motor = parts.make(scene, "motor", {"h": 90, "core": "L"})
     box = parts.make(scene, "gearbox_worm")
