@@ -158,7 +158,8 @@ turned; a bend radius of 1000 froze the view for 20 s; mirrored things drove bac
 **Checks:** new `tests/test_drive_app.py`, `test_drive_break.py`, `test_drive_edit.py`, real app `ui_test_drive.py` (24 checks), tour set
 "Drive along a path" (2 stops, 0 clashes), PC-check line `motion.drive`, guide section with two pictures.
 
-**Runs on GitHub:** two full runs (the second green: 51291479438, 13.6 min). The first was red in 6 of 170 pieces: the usage tracker
+**Runs on GitHub:** two full runs (the second green: 51291479438, 13.6 min), and one more after `main` with 0847a was merged by hand (the
+two panels sit side by side). There the tour reached its 261st stop: the fixed ceiling of 260 in `tests/test_tour.py` is now 320. The first was red in 6 of 170 pieces: the usage tracker
 counted the watcher under the mouse as clicks (a real fault, fixed), the 1000 radius took 2.4 s there (now 0.5 s here), and four list
 rules (guide file name, tour title length, last step number). **Model:** Opus · High was right (saved projects, a new kind of step, the shared view code).
 
