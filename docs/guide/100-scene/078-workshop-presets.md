@@ -19,7 +19,10 @@ changed on the **More** page afterwards.
   it round their machine without using the Surroundings maker. It is saved as it stands (doors, cranes, lamps) and can
   not be changed there.
 - **Use a saved workshop** ▾ – **Replace it** takes the place of the workshop you have; **Add to it** puts the picked
-  one to the right of it.
+  one to the right of it: against it when the two can share that wall, else 2 m further, and past a yard that lies
+  there. Its other buildings, yards and the slabs in front of its doors come along, and every door in a shared wall
+  stays where it was, opening to the same side.
+- A file that is damaged is not brought in: the page says so in red, and your workshop stays as it is.
 
 A saved workshop – and the workshop of another project – is also listed in **Add model from project…**
 ([2 Structure](#structure)). Where the folders are: [Fresing Settings > Locations](#locations).

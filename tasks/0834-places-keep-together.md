@@ -70,6 +70,36 @@
 2. A shared wall keeps each opening at its own side, also hinge side and swing; the four ready-made halls against all four walls, turned and mirrored.
 3. A damaged `.frsurr`: one plain sentence, nothing half added (1,500 copies with one bit changed: no Python error).
 
+### Report 0834d
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · effort low instead of the Medium in the brief (that is what
+the session stood at); it was enough. No subagents. Branch `claude/sleepy-dijkstra-89lhyp`.
+
+**What changed** (`core/workshop_presets.py`; one full stop in a tooltip in `blender/ops_maker_presets.py`):
+1. **Yards (B4):** `placed` moves and turns a yard's corners and its sloping plane, so every corner keeps its height;
+   `merge` brings the yards in with ids of their own. Aprons and other buildings follow by themselves (tested).
+   `beside` (Add to it) now also looks at yards: a hall never lands on the other's yard – it then goes 2 m right of it –,
+   and two halls whose floors are not level share no wall.
+2. **Doors in a shared wall (B5):** an opening keeps its place in the hall when the wall there runs the other way, and
+   its leaf's side (`Opening.flip`; hinge side and swing are seen from that side). This holds for the doors of the hall
+   that was there too: a higher hall added behind the wall used to turn them.
+3. **Damaged `.frsurr` (B15):** whatever the zip reader raises becomes one plain sentence; a file whose floor plan is
+   gone is refused as damaged; a damaged picture or snapping lines never raise.
+
+**Tested and measured** (4-core web machine, Blender 5.2.3 as a module):
+- `tests/test_workshop_presets_0834d.py`, 15 tests, ~6 s: all 15 fail on `main` as it was, pass now. Four ready-made
+  halls x 4 sides x 4 turns x mirrored or not x leaf on either side x 3 pairs of eaves (768 merges): every opening at its
+  place and side. 1,500 copies with one bit changed: no Python error; each read whole or refused.
+- The review's own scripts (`repeat_workshop.py`, `s1`, `s5`, `s7`, `s16`) repeated: yards 2 of 2, doors at −2 / −7 m,
+  0 tracebacks of 1,500 (138 before).
+- Not tried by hand in the app's window. Guide and What's new updated. One `[full run]`, green at the first try (14.7 min).
+
+**Open points:**
+- For 0834c (`maker_presets.py`): `use` stores where the workshop came from before it builds it; a build that stopped
+  half-way would leave that note. A saved hall's floor level and its yards' heights come in as saved, on any ground.
+- A curved and a straight wall between the same two corners still count as one wall when workshops are added.
+- `top_picture` (the picture in the list) shows no yards.
+
 # 0834e – Roof steel, decks and loose walls
 
 **Who:** worker · **Model:** Opus · effort High (geometry) · **Branch:** the session's · **Findings:** B7, B8, B9, B14, B21 · **Waits:** 0820a merged (same files)
@@ -111,3 +141,29 @@ Copy every node setting: Value, Colour, curves, ramps, muted nodes, node groups.
 **Area:** `core/workshop_site.py`, `core/roads.py`, `core/site_move.py`, tests, guide
 
 A new building or yard beside or over a road leaves the ground at least 3 mm under it, or the problem list says where they meet and what to do. Junctions of 0629d too. Time for adding a building with 10 roads before and after.
+
+---
+
+## Report 0834g – Map links and height files (22 Dec 2026)
+
+**What changed** (`core/geo.py`, `core/geotiff.py`; no button uses either yet):
+- A link with a view and a pin gives the pin: Google (8 forms in the test), Apple (5), Bing (4), OpenStreetMap (5).
+- Now read: DMS in a link's `q=` / place path, `/search/lat,+lng`, "53.5373 N, 9,9180 E", brackets, "/", Z = south,
+  "-33 S". "O" (was refused) is now **asked** (east or west).
+- Heights: the vertical system (key 4096) is read. 16 EPSG systems in feet are refused, depth systems too; a system the
+  app does not know raises `HeightUnitUnknown`, answered with `Request(..., metres=True)`. List: EPSG v12.029 from
+  PROJ 9.8.1 (pyproj).
+- −9999: a file that does not say its mark for "nothing here" is read from its full picture only (its smaller copies hold
+  blends), so such a file's very large area is refused with "Take a smaller area". −9999.x counts as −9999.
+
+**Measured** (web machine): the review's `s2` files: the −7,732 m pit is now −0.38 m at worst (the same as without
+smaller copies); feet files by vertical system are refused. New tests fail on the old code (15 links, 12 heights).
+
+**Not checked / open:**
+- The makers' own link descriptions could not be opened (hosts blocked); the forms rest on web-search summaries, the
+  review's list and existing tests. No link was tried against the live sites.
+- Feet are refused, not converted: converting would let US files be read (a follow-up if wanted).
+- "52,37,4,89" and "53 32 14 9 55 5" stay refused.
+
+**Model:** Sonnet · Medium – right. No subagent for review (pure functions, tests); one to read web pages.
+**Runs:** one `[full run]` (51194209994); one job re-run: `tourui` over its 600 s box, the known slow test, not this change.

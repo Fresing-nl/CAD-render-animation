@@ -9,26 +9,20 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0820b · claude/optimistic-hawking-172ocz · 5c90bf3e6c5f0278e16eb8ce12e9cb1b07536d65 · run 51186471655 · queued 23 Dec 00:15
-task 0835j · claude/relaxed-ritchie-o2k7ge · 741947fd320c88f07c1b5116fa8a8fc16005012a · run 51192412418 · no version · queued 23 Dec 00:19
-task 0835h · claude/friendly-bardeen-gz2606 · fb3574acff5f9a4c899e679ea0be8d985f387af1 · run 51193319238 · queued 23 Dec 00:29
-task 0835g · claude/trusting-galileo-3n9h0k · 6ebadcad6aeffdbe1df834c8d18d29b81ed798bf · run 51194177516 · queued 23 Dec 00:33
-
-## On the train
-
-train 0.2.642 · train/0.2.642 · 13c2c9bc424384b734c6d05eb708c0e4454cd4b8 · tasks 0835c, 0835b, 0835a, 0803a, 0834d · started 23 Dec 00:11
-task 0835c · claude/relaxed-mayer-ixdc8n · 595d1da2bd0681f2886e740d952b918132e81fac · run 51184066823 · queued 22 Dec 23:42
-task 0835b · claude/vigilant-ride-6zbivu · 688a521f7596864392b08c5e382068353242acd4 · run 51181297922 · queued 22 Dec 23:47
-task 0835a · claude/determined-cray-u4rr74 · 1abee784b1b0e9612750ce7c528b65f1912d4a9b · run 51187436689 · queued 22 Dec 23:48
-task 0803a · claude/fervent-ramanujan-7cj1qv · f7955b8d60c15a4899fef977deafb30488e6812f · run 51181488206 · no version · queued 22 Dec 23:49
-task 0834d · claude/sleepy-dijkstra-89lhyp · 775ff9878cd6e694477d981fc8454cef2257e045 · run 51191244085 · queued 23 Dec 00:08
+task 0835i · claude/loving-heisenberg-aqrylf · 1478cf46939825f1e3b5f16cf4afb442eae166f3 · run 51197486934 · queued 23 Dec 00:58
+task 0851d · claude/dazzling-edison-03211j · bdb07059caca9bcfaf8a9c42d8d9e00f3b3a124f · run 51200319396 · queued 23 Dec 00:59
+task 0805 · claude/sweet-brown-s71x0m · 78910f62d57f9ca01df90e24421e739eee2475b1 · run 51198193134 · queued 23 Dec 00:59
+task 0833a · claude/quirky-gauss-s7s2bc · 33ff41550d902c1bf88d80027f3eec50e9d41418 · run 51196513959 · queued 23 Dec 01:01
+task 0852a · claude/gracious-mccarthy-8v7htt · 686a81ca080e9808ae019db9670c4a9515baa6ac · run 51202948598 · queued 23 Dec 01:13
+task 0840a · claude/clever-turing-yxjhh0 · 1a8a709a3d13b2093d8cd9aeb4da3c0fb23266b1 · run 51202488008 · no version · queued 23 Dec 01:19
+task 0842a · claude/tender-mayer-go85w7 · 0efef0c237461ff8166fba39e304826dcabc33e3 · run 51202405222 · no version · queued 23 Dec 01:21
+task 0834a · claude/busy-knuth-p2ejw5 · f3642c93d8e11ebe6274990025d83946657fd93b · run 51197269305 · queued 23 Dec 01:21
+task 0532g · claude/zen-rubin-zit66o · 98bba8d4c3f10a290a841a06967a65201b9ba1b5 · run 51204477902 · queued 23 Dec 01:35
+task 0407 · claude/optimistic-goodall-iwiqaz · 848a29527e1650b6d58d678eb22226aee3e61e17 · run 51203002490 · queued 23 Dec 01:37
+task 0851c · claude/modest-knuth-hap0o2 · 2adfe2a13d5d228f77185bce55c69dd72cfad4ce · run 51204247421 · queued 23 Dec 01:42
 
 ## Left the train
 
-- 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
-- 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
-- 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
-- 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
 - 22 Dec 10:07 task 0797 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 22 Dec 10:07 task 0798 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 22 Dec 10:31 train 0.2.626 red in run 51018481613 (no test named in the logs), no single task named: the next train takes at most 2
@@ -55,3 +49,7 @@ task 0834d · claude/sleepy-dijkstra-89lhyp · 775ff9878cd6e694477d981fc8454cef2
 - 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
 - 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
 - 22 Dec 23:58 train 0.2.641 landed on main: tasks 0815 (75dd3f4)
+- 23 Dec 00:50 train 0.2.642 landed on main: tasks 0835c, 0835b, 0835a, 0803a, 0834d (f1689bd)
+- 23 Dec 01:22 train 0.2.643 landed on main: tasks 0820b, 0835j, 0835h, 0835g, 0838a, 0845a (fae7322)
+- 23 Dec 01:23 task 0813 sent back: a conflict with main in fresing_render/blender/lifting_rig.py – merge main into your branch, push, queue again
+- 23 Dec 01:41 train 0.2.644 landed on main: tasks 0833c, 0835e, 0839a, 0832, 0834g (6b81c4c)

@@ -20,6 +20,7 @@ The file::
 
     {"format": "fresing-lifting-equipment", "format_version": "1.1", "kind": "sling_standard",
      "name": "Example Lifting Ltd slings", "id": "8b1c…", "version": 3, "source": "…",
+     "units": {"mass": "t", "length": "m"}, "saved_by": "anna", "saved_on": "2026-12-22T14:05",
      "slings": {
        "round_sling": {"rows": [{"wll": 1, "colour": "violet", "width": 45, "thickness": 6},
                                 {"wll": 3.2, "colour": "#1E88E5", "width": 62, "thickness": 8, "default": true}, …],
@@ -28,10 +29,14 @@ The file::
                                   "stripes": 2}, …],
                        "lengths": [1, 2, 3, 4]}}}
 
-WLL straight in t, widths / thickness / eye in mm, lengths in m. A colour is an EN 1492 name (``NAMES``) or
+WLL straight in the file's mass unit (t, kg or lb), lengths in its length unit (m, mm or ft) – ``read`` turns them into
+t and m; a table that does not say its units, or whose WLL cannot be right for the sling's own size (500 "t" on a strap
+of 40 x 6 mm), is refused (task 0833c). Widths / thickness / eye are always mm. The app writes t and m. A colour is an EN 1492 name (``NAMES``) or
 "#RRGGBB" (screen values, as the material library's colour texts). ``default`` (owner's Q4, at most one row per kind):
 the size a new sling from the strip gets; without one, 2 t or the row nearest it (``default_row``). ``id`` stays the
-same through a table's versions; ``version`` is raised at every save.
+same through a table's versions; ``version`` is raised at every save. A table saved under another name is another table
+with an ``id`` of its own; two names on one ``id`` (files made before task 0833c, or a copied item) are told apart by the
+name (``same_table``, ``key_of``).
 
 **One kind per block** (``slings`` = kind -> block): today ``round_sling`` and ``web_sling``. The owner wants chains and
 wire ropes too (Q7, task 0657e): they will be two more kinds of block (``chain``, ``wire_rope``) with their own columns
@@ -63,6 +68,11 @@ MAX_ROWS = 40
 MAX_LENGTHS = 40
 MAX_STRIPES = 20
 LATER = ("chain", "wire_rope")   # task 0657e
+#: MPa on a textile sling's loaded section at its WLL (EN 1492's are 18 – 55): above, no fibre there is could carry it at a
+#: sling's safety factor 7 (the strongest, 3500 MPa / 7 = 500, with room for a size half typed); below, the WLL is next to
+#: nothing for the sling. A WLL in the wrong one of t / kg is a factor 1000 off and falls outside
+STRESS = (0.5, 1000.0)
+_MASS_TEXT = re.compile(r"(?:\bwll\b\s*:?\s*)?(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(tonnes|tonne|tons|ton|t|kg|lbs|lb)\b", re.I)
 
 
 class StandardError(ValueError):
@@ -104,13 +114,19 @@ class Standard:
     level: str = ""                                # company / department / mine ("" = built-in)
     path: str = ""
     warnings: list = field(default_factory=list)
+    saved_by: str = ""                             # who saved the file and when, if it says so (task 0833c)
+    saved_on: str = ""
 
     @property
     def builtin(self) -> bool:
         return self.id == BUILTIN_ID
 
     def row(self, kind: str, wll_t: float) -> Row | None:
-        return next((r for r in self.rows.get(kind, ()) if abs(r.wll - float(wll_t)) < 1e-6), None)
+        """The row of a WLL. A WLL written with six figures ("9.61616" for 21,200 lb = 9.616158 t) or kept in 32 bits finds
+        its row too: the nearest within that rounding."""
+        w = float(wll_t)
+        near = [r for r in self.rows.get(kind, ()) if abs(r.wll - w) <= max(1e-6, 6e-6 * abs(w))]
+        return min(near, key=lambda r: abs(r.wll - w), default=None)
 
     def default_row(self, kind: str) -> Row | None:
         """The row a new sling of this kind gets (owner's Q4): the one marked ``default``, else 2 t, else the row
@@ -216,7 +232,62 @@ def en_colour(wll_t) -> str:
 # reading a file
 
 def _num(x) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    try:
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    except OverflowError:                            # a whole number of 400 figures
+        return False
+
+
+NO_UNITS = ("The table does not say its units: it needs \"units\": {\"mass\": \"t\", \"length\": \"m\"} "
+            "(t, kg or lb; m, mm or ft).")
+
+
+def units(data: dict) -> tuple:
+    """(mass unit, length unit) the table's WLLs and lengths are in. Never guessed: ``StandardError`` when the file does
+    not say them, or names one the app does not know."""
+    from . import lifting
+    from . import lifting_library as LL
+    u = data.get("units")
+    if isinstance(u, dict):
+        said = u.get("mass") is not None and u.get("length") is not None
+    elif isinstance(u, (list, tuple, str)):
+        parts = [p for p in (re.split(r"[\s,;/]+", u) if isinstance(u, str) else u) if isinstance(p, str)]
+        said = any(p in lifting.MASS_UNITS for p in parts) and any(p in lifting.LENGTH_UNITS for p in parts)
+    else:
+        said = False
+    if not said:
+        raise StandardError(NO_UNITS)
+    try:
+        return LL.units_of(data)
+    except LL.LibraryError as exc:
+        raise StandardError(str(exc)) from None
+    except TypeError:
+        raise StandardError(NO_UNITS) from None
+
+
+def _tonnes(x, unit: str) -> float:
+    from . import lifting
+    return float(x) if unit == "t" else round(float(x) * lifting.MASS_UNITS[unit] / 1000.0, 6)
+
+
+def _metres(x, unit: str) -> float:
+    from . import lifting
+    return float(x) if unit == "m" else round(float(x) * lifting.LENGTH_UNITS[unit], 6)
+
+
+def _wrong_size(kind: str, wll, unit: str, width, thickness) -> str:
+    """'' or why a WLL cannot be right for a sling of that size (``STRESS``): most often the wrong unit."""
+    strands = 2 if kind == "round_sling" else 1          # a round sling carries on both strands
+    mpa = _tonnes(wll, unit) * 9806.65 / (strands * float(width) * float(thickness))
+    if STRESS[0] <= mpa <= STRESS[1]:
+        return ""
+    big = mpa > STRESS[1]
+    if unit == "t":
+        ask = " – is it in kg?" if big else ""
+    else:
+        ask = "" if big else " – is it in t?"
+    return (f"{wll:g} {unit} cannot be right for a sling of {width:g} × {thickness:g} mm{ask} Check the WLL, its unit and "
+            "the size.").replace("mm Check", "mm. Check")
 
 
 def problems(data) -> list:
@@ -227,6 +298,10 @@ def problems(data) -> list:
     s = data.get("slings")
     if not isinstance(s, dict) or not s:
         return ["A sling table needs 'slings': a list per kind (round_sling, web_sling)."]
+    try:
+        mass, length = units(data)
+    except StandardError as exc:
+        return [str(exc)]
     if "version" in data and not (whole(data["version"]) and data["version"] >= 1):
         p.append("'version' must be a whole number of 1 or more.")
     if "id" in data and not (isinstance(data["id"], str) and 0 < len(data["id"].strip()) <= 100):
@@ -254,17 +329,22 @@ def problems(data) -> list:
                 p.append(f"{where}: not a row.")
                 continue
             w = r.get("wll")
-            if not (_num(w) and 0 < w <= 1000):
-                p.append(f"{where}: 'wll' must be a number above 0 (t, straight).")
-            elif round(float(w), 6) in seen:
-                p.append(f"{where}: {w:g} t is in the table twice.")
+            good = _num(w) and 0 < _tonnes(w, mass) <= 1000
+            if not good:
+                p.append(f"{where}: 'wll' must be a number above 0 ({mass}, straight), at most 1000 t.")
+            elif round(_tonnes(w, mass), 6) in seen:
+                p.append(f"{where}: {w:g} {mass} is in the table twice.")
             else:
-                seen.add(round(float(w), 6))
+                seen.add(round(_tonnes(w, mass), 6))
             if not is_colour(r.get("colour")):
                 p.append(f"{where}: 'colour' must be an EN 1492 name (violet, green …) or #RRGGBB.")
             for key, lo, hi in (("width", 5, 1000), ("thickness", 1, 100)):
                 if not (_num(r.get(key)) and lo <= r[key] <= hi):
                     p.append(f"{where}: '{key}' must be a number from {lo} to {hi} mm.")
+                    good = False
+            wrong = _wrong_size(k, w, mass, r["width"], r["thickness"]) if good else ""
+            if wrong:
+                p.append(f"{where}: {wrong}")
             if "eye" in r and not (_num(r["eye"]) and 0 <= r["eye"] <= 5000):
                 p.append(f"{where}: 'eye' must be a number from 0 to 5000 mm.")
             if "stripes" in r and not (whole(r["stripes"]) and 0 <= r["stripes"] <= MAX_STRIPES):
@@ -278,8 +358,10 @@ def problems(data) -> list:
         if defaults > 1:
             p.append(f"{title}: only one row can be the default (the size a new sling gets).")
         L = block.get("lengths", [])
-        if not isinstance(L, list) or len(L) > MAX_LENGTHS or not all(_num(x) and 0.2 <= x <= 100 for x in L):
-            p.append(f"{title}: 'lengths' must be a list of lengths from 0.2 to 100 m.")
+        if not isinstance(L, list) or len(L) > MAX_LENGTHS or \
+                not all(_num(x) and 0.2 <= _metres(x, length) <= 100 for x in L):
+            p.append(f"{title}: 'lengths' must be a list of lengths from 0.2 to 100 m"
+                     + (f" (the file's are in {length})." if length != "m" else "."))
     return p
 
 
@@ -293,6 +375,10 @@ def warnings_of(std: Standard) -> list:
             if exact and _dist(r.colour, en) > 0.25:
                 w.append(f"{TITLES[k]} {r.wll:g} t is {r.colour}: under EN 1492 it would be {en} – make sure "
                          "everyone on site knows your code.")
+            said = _label_wll(r.label)
+            if said is not None and abs(said - r.wll) > 0.02 * r.wll:
+                w.append(f"{TITLES[k]} {r.wll:g} t is labelled '{r.label}': the Size list shows its own WLL, "
+                         f"{r.wll:g} t.")
         for a, b in zip(rows, rows[1:]):
             if _dist(a.colour, b.colour) < 0.08:
                 w.append(f"{TITLES[k]}s {a.wll:g} t and {b.wll:g} t look the same colour.")
@@ -309,16 +395,19 @@ def read(data, level: str = "", path: str = "") -> Standard:
     p = problems(data)
     if p:
         raise StandardError(p[0])
+    mass, length = units(data)
     rows, lengths = {}, {}
     for k, block in data["slings"].items():
-        rows[k] = sorted((Row(float(r["wll"]), r["colour"].strip(), float(r["width"]), float(r["thickness"]),
+        rows[k] = sorted((Row(_tonnes(r["wll"], mass), r["colour"].strip(), float(r["width"]), float(r["thickness"]),
                               float(r.get("eye", 0.0)), r.get("stripes"), str(r.get("label", "")),
                               r.get("default") is True)
                           for r in block["rows"]), key=lambda r: r.wll)
-        lengths[k] = sorted(float(x) for x in block.get("lengths", []))
+        lengths[k] = sorted(_metres(x, length) for x in block.get("lengths", []))
     sid = str(data.get("id") or "") or "name:" + str(data.get("name", ""))
     std = Standard(sid, str(data.get("name", "")), int(data.get("version", 1)), rows, lengths,
                    str(data.get("source", "")), level, path)
+    std.saved_by, std.saved_on = (data[k].strip()[:60] if isinstance(data.get(k), str) else ""
+                                  for k in ("saved_by", "saved_on"))
     std.warnings = warnings_of(std)
     return std
 
@@ -333,22 +422,50 @@ def new(name: str, from_std: Standard | None = None) -> Standard:
 # ---------------------------------------------------------------------------------------------------------------------
 # which table is in use
 
+def _same_name(a: str, b: str) -> bool:
+    return str(a).strip().casefold() == str(b).strip().casefold()
+
+
+def same_table(std: Standard, sid: str, name: str = "") -> bool:
+    """Is this the table with that id – and that name, when one is given: a table saved under another name before task
+    0833c kept the old one's id, and is another table all the same."""
+    return std.id == sid and (not name or _same_name(std.name, name))
+
+
+def key_of(std: Standard, standards) -> str:
+    """What says which table is meant (the setting, a menu line): its id; "id|name" when another name has that id too."""
+    twice = any(isinstance(s, Standard) and s.id == std.id and not _same_name(s.name, std.name) for s in standards)
+    return f"{std.id}|{std.name}" if twice else std.id
+
+
+def find(standards, key: str) -> Standard | None:
+    """The newest version of the table ``key_of`` names, or None. An id two tables share: the first in the list."""
+    good = [s for s in standards if isinstance(s, Standard)]
+    hit = [s for s in good if s.id == key] or [s for s in good if _same_name(f"{s.id}|{s.name}", key)]
+    return _newest(hit[0], good) if hit else None
+
+
+def _newest(std: Standard, standards) -> Standard:
+    return max((s for s in standards if same_table(s, std.id, std.name)), key=lambda s: s.version)
+
+
 def choose(standards, chosen: str = "") -> Standard:
-    """The table in use: the one the user chose (Settings, by id), else the first Company one, then Department, then
-    Mine; else the built-in. Tables that cannot be read are never here (the library leaves them out with their
+    """The table in use: the one the user chose (Settings, by ``key_of``), else the first Company one in the list's order,
+    then Department, then Mine; else the built-in. How often a table was saved never decides between two tables, only
+    between two versions of one. Tables that cannot be read are never here (the library leaves them out with their
     reason)."""
     good = [s for s in standards if isinstance(s, Standard)]
     if chosen == BUILTIN_ID:
         return the_builtin()
     if chosen:
-        hit = [s for s in good if s.id == chosen]
-        if hit:
-            return max(hit, key=lambda s: s.version)
+        hit = find(good, chosen)
+        if hit is not None:
+            return hit
     for lv in LEVEL_ORDER:
         hit = [s for s in good if s.level == lv]
         if hit:
-            return max(hit, key=lambda s: s.version)
-    return max(good, key=lambda s: s.version) if good else the_builtin()
+            return _newest(hit[0], hit)
+    return _newest(good[0], good) if good else the_builtin()
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -410,7 +527,8 @@ def newer(node: dict, standards) -> Standard | None:
     s = (node or {}).get("std")
     if not isinstance(s, dict) or not s.get("id"):
         return None
-    hit = [x for x in standards if isinstance(x, Standard) and x.id == s["id"] and x.version > int(s.get("version", 0))]
+    hit = [x for x in standards if isinstance(x, Standard) and same_table(x, s["id"], s.get("name") or "")
+           and x.version > int(s.get("version", 0))]
     if not hit:
         return None
     best = max(hit, key=lambda x: x.version)
@@ -422,6 +540,22 @@ def newer(node: dict, standards) -> Standard | None:
                                                                        "version": best.version}} else best
 
 
+def _label_wll(label: str) -> float | None:
+    """The WLL a row's label names, in t ('5 t blue' -> 5.0), or None."""
+    m = _MASS_TEXT.search(label or "")
+    if m is None:
+        return None
+    u = m.group(2).lower()
+    return _tonnes(m.group(1).replace(",", "."), "kg" if u == "kg" else "lb" if u.startswith("lb") else "t")
+
+
+def row_words(r: Row) -> str:
+    """'2 t · green': a row's own WLL, then its label (or colour) with any WLL in it left out – a row is never shown
+    with another WLL than its own."""
+    label = re.sub(r"\s+", " ", _MASS_TEXT.sub(" ", r.label)).strip(" ·,;:-–/()")
+    return f"{r.wll:g} t · {label or r.colour}"
+
+
 def size_choices(kind: str, std: Standard) -> list:
     """[(wll, "2 t · green · 50 mm")] for the Size row."""
-    return [(r.wll, f"{r.wll:g} t · {r.label or r.colour} · {r.width:g} mm") for r in std.rows.get(kind, ())]
+    return [(r.wll, f"{row_words(r)} · {r.width:g} mm") for r in std.rows.get(kind, ())]

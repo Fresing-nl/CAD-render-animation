@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.641"
+__version__ = "0.2.644"
 
 _modules = []
 
@@ -297,6 +297,8 @@ def register():
     review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_review
     ops_review.register()                    # task 0779: the review's list, card, keys and handlers
+    from .blender import helper
+    helper.register()                        # task 0835h: a helper's conversation ends with its project
     from .blender import review_proposals
     review_proposals.register()              # task 0780: a helper's cards follow undo, saving and loading
     from .blender import ops_setup_crane
@@ -436,6 +438,8 @@ def unregister():
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
     from .blender import ops_review
+    from .blender import helper
+    helper.unregister()                      # task 0835h
     from .blender import review_proposals
     review_proposals.unregister()            # task 0780
     ops_review.unregister()                  # task 0779

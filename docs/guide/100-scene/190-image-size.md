@@ -29,11 +29,15 @@ has rendered a picture), with **Draft first look** for a quick half-size picture
 <a id="save-picture"></a>
 **Was it saved?** The top row of the picture's window and the line under **Render image** say the same:
 
-- **Saving the picture…** – it is being written; a big picture takes a few seconds.
-- **Saved: …** – with **Open** and **Show in folder**. When its own folder did not take the picture (no rights, a drive
-  that is gone) it goes to `Pictures\Fresing Render`, and the line says so.
+- **Saving the picture…** – it is being written and read back; a big picture takes a few seconds.
+- **Saved: …** – with **Open** and **Show in folder**. It says so only when the whole file is there. When its own folder
+  did not take the picture (the disk is full, no permission, a drive or share that is gone) it goes to
+  `Pictures\Fresing Render`, and the line says so with the reason.
 - **Not saved: …** – with the reason, and **Save picture…**: pick a folder and a name. The picture gets the logo,
-  labels and background a normal save gives it. It is there until the next render or until you close the project.
+  labels and background a normal save gives it. When a picture of that name is there already the app asks: **Keep
+  both** (the new one gets the next number, `Front_002.png`) or **Replace it**. A picture that is open in another program
+  cannot be replaced: both are kept, and the line says so. The rendered picture is there until the next render or
+  until you close the project.
 - After Blender's own render (Render > Blender) nothing is saved by itself; **Save picture…** is there too.
 
 **Files & graphics card** (the fold): **File** PNG (sharp; transparency possible) or JPEG (small

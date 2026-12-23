@@ -350,7 +350,8 @@ def test_held_crash_after_the_fast_forward_before_the_state_write(repo):
 
 
 def test_held_main_moves_between_the_read_and_the_fast_forward(repo):
-    """A session queues just before the fast-forward: it is refused, nothing written, the next step lands."""
+    """A session queues just before the fast-forward: it is refused, nothing is lost, and the same step lands on main as
+    it is then (task 0835j; before it the train waited for whatever woke the next step)."""
     env = FaithfulEnv(repo)
     three_tasks(repo)
     queue_all(env, "0601")
@@ -361,21 +362,23 @@ def test_held_main_moves_between_the_read_and_the_fast_forward(repo):
     env.give_run(c, "task/0603-x")
     real_ff = env.push_main_ff
 
+    asked = []
+
     def ff_after_a_queue(sha):
-        session_queues(repo, "0603", env.runs)
+        asked.append(sha)
+        if len(asked) == 1:
+            session_queues(repo, "0603", env.runs)
         return real_ff(sha)
     env.push_main_ff = ff_after_a_queue
     out = []
-    assert mt.step(env, log=out.append) == 0 and "refused" in out[-1]
-    env.push_main_ff = real_ff
-    env.fetch_main()
-    assert not env.is_ancestor(t["sha"], "origin/main")
-    assert mt.step(env, log=out.append) == 0 and "landed" in out[-1], out
+    assert mt.step(env, log=out.append) == 0 and "refused" in out[-2] and "landed" in out[-1], out
+    assert len(asked) == 2 and env.is_ancestor(t["sha"], env.fetch_main())
     st = train(env)
     assert [e["task"] for e in st["waiting"]] == ["0603"] and st["train"] is None
 
 
-def test_held_start_refused_when_a_session_queues_during_the_build(repo):
+def test_held_a_session_queues_during_the_build_and_the_train_leaves_all_the_same(repo):
+    """Task 0835j: a queue line that beat the claim's push no longer ends the step red; both lines are kept."""
     env = FaithfulEnv(repo)
     three_tasks(repo)
     queue_all(env, "0601")
@@ -383,18 +386,21 @@ def test_held_start_refused_when_a_session_queues_during_the_build(repo):
     env.give_run(c, "task/0603-x")
     real_build = mt.build
 
+    built = []
+
     def build_while_a_session_queues(*a, **k):
+        built.append(1)
         session_queues(repo, "0603", env.runs)
         return real_build(*a, **k)
     mt.build = build_while_a_session_queues
     try:
-        assert mt.step(env, log=silent) == 1
+        assert mt.step(env, log=silent) == 0
     finally:
         mt.build = real_build
     env.fetch_main()
     st = train(env)
-    assert st["train"] is None and [e["task"] for e in st["waiting"]] == ["0601", "0603"]
-    assert cs.read_claim(main_file(env, cs.MERGING)) is None
+    assert st["train"]["tasks"] == ["0601"] and [e["task"] for e in st["waiting"]] == ["0603"] and built == [1]
+    assert cs.read_claim(main_file(env, cs.MERGING))["branch"] == st["train"]["branch"]
 
 
 def test_held_queue_written_during_a_land_is_kept(repo):
