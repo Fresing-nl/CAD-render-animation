@@ -21,7 +21,7 @@ import bpy
 
 from ..core import water as W
 
-VERSION = 2                     # raise it when a tree or a material here changes
+VERSION = 3                     # raise it when a tree or a material here changes
 DROPS, MIST, WATER = "FR falls drops", "FR falls mist", "FR falls water"
 MATS = {"rock": "FR falls rock", "concrete": "FR falls concrete", "steel": "FR falls steel", "drops": "FR falls spray",
         "mist": "FR falls mist"}
@@ -195,8 +195,8 @@ def drops_tree():
     keep = n.both(keep, n("FunctionNodeBooleanMath", ok, view, operation="OR"))
     env = n.m("MULTIPLY", n.ramp(p["f"], 0.0, 0.06, 0.35, 1.0), n.ramp(p["f"], 1.0, 0.92, 0.3, 1.0))
     size = n.m("MULTIPLY", n.m("MULTIPLY", p["rad"], env), n.m("POWER", share, -0.42))
-    # a drop flying by the camera never becomes a white ball: at most ~5 pixels across at 1600 wide
-    cap = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": view, "False": n.m("MULTIPLY", dist, 0.0013), "True": 1.0})
+    # a drop flying by the camera never becomes a white ball: at most ~3 pixels across at 1600 wide
+    cap = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": view, "False": n.m("MULTIPLY", dist, 0.0009), "True": 1.0})
     size = n.m("MINIMUM", size, cap)
     geo = n("GeometryNodeDeleteGeometry", gi.outputs[0], n("FunctionNodeBooleanMath", keep, operation="NOT"))
     geo = n.store(geo, "velocity", p["vel"], "FLOAT_VECTOR")
@@ -243,13 +243,15 @@ def water_tree():
     falling = n.less(age, 8.5)
     gate = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": falling, "False": 0.75, "True": gate})
     # threads drawn out along the way down
-    thread = n.noise(n.vec(n.m("MULTIPLY", c1, 3.4), n.m("MULTIPLY", along, 0.9), n.m("MULTIPLY", t, 0.25)), 1.0, 3.0, 0.6, dist=0.25)
+    thread = n.noise(n.vec(n.m("MULTIPLY", c1, 3.4), n.m("MULTIPLY", along, 0.55), n.m("MULTIPLY", t, 0.25)), 1.0, 3.0, 0.6, dist=0.25)
     strand = n.noise(n.vec(n.m("MULTIPLY", c1, 13.0), n.m("MULTIPLY", along, 1.7), n.m("MULTIPLY", t, 0.4)), 1.0, 3.0, 0.65)
+    # broad tongues of whiter and greener water, carried down
+    broad = n.noise(n.vec(n.m("MULTIPLY", c1, 1.1), n.m("MULTIPLY", along, 0.30), n.m("MULTIPLY", t, 0.2)), 1.0, 2.0, 0.55, dist=0.6)
     # the boil: lumps that come up, spread and go, carried along slowly
     place = n.vec(n.m("MULTIPLY", c1, 1.9), n.m("MULTIPLY", along, 0.33), 0.0)
     lump = n.noise(place, 1.0, 2.0, 0.5, w=n.m("MULTIPLY", t, 0.95))
     small = n.noise(place, 4.2, 3.0, 0.6, w=n.m("MULTIPLY", t, 1.7))
-    up = n.m("ADD", n.m("MULTIPLY", n.m("SUBTRACT", lump, 0.42), 1.9), n.m("MULTIPLY", n.m("SUBTRACT", small, 0.5), 0.75))
+    up = n.m("ADD", n.m("MULTIPLY", n.m("SUBTRACT", lump, 0.42), 1.9), n.m("MULTIPLY", n.m("SUBTRACT", small, 0.5), 1.1))
     off = n.vec(0.0, 0.0, n.m("MULTIPLY", up, heave))
     puff = n.m("MULTIPLY", rope, n.m("ADD", n.m("SUBTRACT", n.m("MULTIPLY", thread, 1.3), 0.65), n.m("MULTIPLY", n.m("SUBTRACT", gate, 0.5), 0.4)))
     puff = n.m("ADD", puff, n.m("MULTIPLY", rope, n.m("MULTIPLY", n.m("SUBTRACT", strand, 0.5), 0.75)))
@@ -260,6 +262,7 @@ def water_tree():
     whole = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": n.less(0.004, tear), "False": 1.0, "True": whole})
     foam = n.m("ADD", white, n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", lump, 0.5), 0.9), n.m("MINIMUM", white, 0.6)))
     foam = n.m("ADD", foam, n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", thread, 0.5), 0.9), n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0)))
+    foam = n.m("ADD", foam, n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", broad, 0.52), 2.0), n.m("MULTIPLY", n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0), n.m("MINIMUM", white, 1.0))))
     geo = n.store(gi.outputs[0], "fr_p", n.vec(c1, along, n.m("MULTIPLY", t, 0.35)), "FLOAT_VECTOR")
     geo = n.store(geo, "fr_a", n.vec(whole, foam, n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0)), "FLOAT_VECTOR")
     geo = n("GeometryNodeDeleteGeometry", geo, n.less(n.xyz(n.at("fr_a"))[0], -0.30))         # wholly torn away
@@ -360,7 +363,9 @@ def drops():
     if n is None:
         return m
     c = (0.90, 0.905, 0.91, 1)
-    s = n("ShaderNodeMixShader", 0.42, n("ShaderNodeBsdfDiffuse", c), n("ShaderNodeBsdfTranslucent", c))
+    # lit like the foam under it, not like a ball: no dark side, so no dark dots over white water
+    up = n.v("NORMALIZE", n.v("ADD", n.scale(n.node("ShaderNodeNewGeometry").outputs["Normal"], 0.45), (0.0, 0.0, 0.8)))
+    s = n("ShaderNodeMixShader", 0.42, n("ShaderNodeBsdfDiffuse", c, ins={"Normal": up}), n("ShaderNodeBsdfTranslucent", c, ins={"Normal": up}))
     n.put(out.inputs[0], s)
     m.diffuse_color = c
     return m
@@ -374,7 +379,7 @@ def mist():
     uv, rnd = n.attr("fr_card", vector=True), n.attr("fr_rnd")
     tex = n.noise(n.v("ADD", uv, n.vec(n.m("MULTIPLY", rnd, 91.0), n.m("MULTIPLY", rnd, 37.0), n.m("MULTIPLY", n.attr("fr_fade"), 0.6))), 1.3, 3, 0.6)
     a = n.m("MULTIPLY", n.ramp(n.v("LENGTH", uv), 1.0, 0.05), n.ramp(tex, 0.34, 0.74))
-    a = n.m("MULTIPLY", n.m("MULTIPLY", a, n.attr("fr_fade")), 0.34)
+    a = n.m("MULTIPLY", n.m("MULTIPLY", a, n.attr("fr_fade")), 0.46)
     c = (0.95, 0.96, 0.97, 1)
     s = n("ShaderNodeMixShader", 0.5, n("ShaderNodeBsdfDiffuse", c), n("ShaderNodeBsdfTranslucent", c))
     n.put(out.inputs[0], n("ShaderNodeMixShader", a, n("ShaderNodeBsdfTransparent"), s))
@@ -430,7 +435,11 @@ def water(river_mat, key: str, name: str, simple: bool = False):
         cover = n.m("ADD", n.m("MULTIPLY", foam, 1.15), n.m("MULTIPLY", n.m("SUBTRACT", clot, 0.55), 2.4))
         cover = n.m("SUBTRACT", cover, n.m("MULTIPLY", n.ramp(foam, 0.75, 0.25), n.mad(n.ramp(cell, 0.03, 0.30), 0.36, 0.06)))
         cover = n.m("ADD", cover, n.m("MULTIPLY", n.m("SUBTRACT", fine, 0.5), 0.55))
-        pool = side(own, cover, n.m("ADD", n.m("MULTIPLY", n.noise(flat, 7.0, few(4.0), 0.6), 0.05), n.m("MULTIPLY", fine, 0.022)),
+        # churned water is no mirror: small chop on it as far as the fall stirs it, then the river's own
+        chop = n("ShaderNodeBump", ins={"Height": n.noise(flat, 5.0, few(5.0), 0.62), "Distance": 1.0, "Strength": 0.32})
+        chop = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.028, 0.056, 0.047, 1), "Roughness": 0.16, "IOR": 1.333, "Normal": chop})
+        stirred = n("ShaderNodeMixShader", n.ramp(foam, 0.0, 0.16), own, chop)
+        pool = side(stirred, cover, n.m("ADD", n.m("MULTIPLY", n.noise(flat, 7.0, few(4.0), 0.6), 0.05), n.m("MULTIPLY", fine, 0.022)),
                     n.ramp(n.m("ADD", n.m("MULTIPLY", clot, 0.6), n.m("MULTIPLY", fine, 0.4)), 0.38, 0.60), 0.12)
 
         # on the way down: threads

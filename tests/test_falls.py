@@ -371,3 +371,36 @@ def test_no_spray_over_dry_ground(kind):
     assert np.abs(p[:, 1]).max() < 4.0 + 0.9 and p[:, 2].min() > -0.35
     out = np.abs(p[:, 1]) > 4.0 + 0.5
     assert out.mean() < 0.005
+
+
+def test_the_table_for_many_drops_is_the_lip_itself():
+    st = site("waterfall", 2.0, 30.0, seed=5)
+    lip = F.Lip(st, 0.3, [(-4.0, 0.4), (3.0, 0.3)])
+    a = np.linspace(-14.9, 14.9, 60000).astype(np.float32)
+    for name in ("z", "x", "share", "speeds"):
+        fast = np.asarray(getattr(lip, name)(a))
+        slow = np.concatenate([np.asarray(getattr(lip, name)(b)) for b in np.split(a, 6)], -1)
+        off = np.abs(fast - slow)                              # only the sideways speed jumps, right at a stone's edge
+        assert (off > 0.005).mean() < (0.002 if name == "speeds" else 1e-9), name
+
+
+def test_the_lip_stones_are_part_of_the_ledge():
+    """Set in the rock, wider than they stand up: no balls on a shelf; none hangs over the edge with water under it."""
+    for seed in range(6):
+        st = site("waterfall", 2.0, 8.0, seed=seed)
+        lip = F.Lip(st, 0.3, F._splits(st, np.random.default_rng(seed)))
+        stones = [s for s in F._fall_stones(st, lip, np.random.default_rng(seed), 1.0) if s.part == "lip"]
+        assert len(stones) >= 2 * len(lip.splits) > 0
+        for s in stones:
+            V, _ = F._stone_mesh([s], False)
+            rock = float(lip.z(np.array([s.y]))[0])
+            assert V[:, 2].min() < rock - 0.02                 # stands in the rock
+            if s.long > 1:
+                up = V[:, 2].max() - (rock + lip.thick)
+                assert np.ptp(V[:, 1]) > 1.3 * up
+
+
+def test_haze_stays_at_the_foot():
+    m = F.build(site("waterfall", 6.0, 8.0, seed=1)).points["mist"]
+    fast = m["fr_k"][:, 1] < 1.3
+    assert fast.sum() > 100 and m["V"][fast, 2].max() < 6.0
