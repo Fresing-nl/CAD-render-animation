@@ -114,7 +114,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0804 – Two faults in today's sea
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0805, 0815 (same file) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start**; lands before 0838b · **Branch:** the session's
 **Area:** `core/sea.py` (`hull_foam_width`, `_strength`), the sea's mesh and shading in `blender/surroundings.py`, tests
 
 1. **Fine parallel lines in the water near a low camera.** Repeat: `tasks/0597/wake/render_final.py --moire`, `trials/moire_full_*.jpg`. Known: the same with 24 and 96 samples, at Low and Medium; about 8 pixels apart; they run to the camera's foot. Suspect: the sea mesh's own lines in the shading. **Prove the cause first** (other cell sizes, smooth or flat, bump off, one wave), then mend it at Low, Medium and High.
@@ -126,7 +126,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0838b – The sea draws the new wake
 
-**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** open – waits: 0838a, 0805, 0815 · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** open – **can start**; lands after 0804 · **Branch:** the session's
 **Area:** new `blender/wake.py`; one hook in `surroundings.py` (`_wake_shader` / `_water_shader`), `blender/vessel_work.py` (`water_nodes`, `drift_nodes`: the Kelvin and trail part), the slider in `ui_vessel_motion.py` > Vessel at work, `props.py` (adds at the end), `fields.json`, PC check line, functions entry
 
 1. The material reads 0838a's map or its closed form; one new keyed number (the way sailed), beside today's speed channel.

@@ -15,7 +15,7 @@
 | **h** | Clashes are seen before the render | A row 1 | Opus · Medium | his answer 1 · after 0851b, c |
 | **i** | Cards that read, one font | A rows 6, 11 | Sonnet · Medium | his answer 3 |
 | **j** | Find joints says what it left out; the free way | A rows 7, 8 | Opus · High | after 0835i |
-| **k** | More words for looks | A row 10 | Sonnet · Medium | after 0835g |
+| **k** | More words for looks | A row 10 | Sonnet · Medium | **now** (brief at the end) |
 | **l** | The clearance check sees the ship | B rows 1, 13 | Opus · Medium | his answer 4 · after a |
 | **m** | The lift starts on the ground and ends level | B rows 2, 5, 6 | Opus · High | his answer 6 · after 0813, 0656a |
 | **n** | The quay and the ship on the 3D page | B rows 3, 10 | Opus · Medium | his answer 5 · after 0407; together with 0738 |
@@ -166,3 +166,19 @@
 1. **★ The card picks a light or dark ground by itself** so that logo and text read: judged from the logo's own pixels where it is not see-through. A colour he chose stays; when logo or text would not read on it, a line says so beside the colour.
 2. **One font:** without a brand font the preview takes the app's font and the film Blender's typewriter letters. Both take the app's.
 3. Pictures: a dark, a light and a two-coloured logo, preview beside film.
+
+---
+
+# 0852k – More words for looks
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (0835g is merged) · **Branch:** the session's
+**Area:** `core/look_words.py`, its tests, the guide's word list. **Not:** the import window, `auto_joints.py`
+
+1. **Repeat row 10 of report 0830a first** on its 42 part names, with today's code: 0835g (whole names, "not" words) came after that report and may have mended a part. The report says per sentence: before 0835g, now, after this task.
+2. "rails" is not only a hand-rail: LINEAR RAIL and DOOR RAIL are rails too. "door rail" paints the rail and not the doors; "sliding door" the door and not its rail.
+3. "steel" and "bare steel" mean a material: unpainted steel. "steel" beside a colour stays the colour's part ("steel frame red").
+4. "cabinet" also finds an ENCLOSURE when no part is called a cabinet, and the preview says so in a line.
+5. "spindle" paints the part called SPINDLE. Whether its housing and motor go along is said in the preview, never silent.
+6. The same words in Dutch and German where they exist (rail / Schiene, blank staal / blanker Stahl, kast / Schrank, spil / Spindel).
+7. 20 sentences with what they must and must not paint, beside 0835g's 60; all 60 stay green. A word that is not certain is reported, never guessed.
+8. One green `[full run]`, `changes/0852k.md`, report, queued.

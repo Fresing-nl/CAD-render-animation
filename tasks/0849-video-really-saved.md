@@ -1,6 +1,6 @@
 # 0849 – A video is only "made" when it can be played
 
-**Who:** worker · **Status:** open – waits: 0835b merged (its `core/picture_file.py`) · **Branch:** the session's
+**Who:** worker · **Status:** open – **can start** (0835b is merged: its `core/picture_file.py`) · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026, from 0835b's report, item 4 · **Model:** Opus · effort Medium
 **Area:** `blender/queue.py`, `queue_store.py`, the 3D page's saving, tests, guide "Was it saved?"
 
