@@ -3867,7 +3867,7 @@
    "group": "Motion",
    "set": "lifting_make",
    "title": "Looks: a machine worn out",
-   "see": "The same crane from closer: worn out. Its paint is faded, the wheels and low parts are dusty, there is rust on the exhaust, the outriggers, the racks and in corners, the glass is dirty and the hoist rope greasy. On the deck and along the side it carries its gear: slings and shackles, mats, chests, cones, jerrycans. Click New, Slightly worn or Worn out under Condition: only this crane changes.",
+   "see": "The same crane from closer: worn out. Its paint is faded, the wheels and low parts are dirty, bright slide marks run along the boom and outrigger beams, there is rust on the exhaust, the outrigger feet, the frame and the racks, and the hoist rope is greasy. On the deck and along the side it carries its gear: slings and shackles, mats, chests, cones, jerrycans. Click New, Slightly worn or Worn out under Condition: only this crane changes.",
    "where": "8 Lifting plan > Equipment > Condition (any machine: 3 Looks > Condition)",
    "since": "next",
    "changed": "",
@@ -8826,7 +8826,7 @@
    }
   },
   "crane_setup": {
-   "fp": "9ae72783f1620e05",
+   "fp": "6fb31b245d9c4718",
    "added": "0.2.161",
    "changed": "0.2.628",
    "models": [
@@ -8845,7 +8845,7 @@
    }
   },
   "lifting_make": {
-   "fp": "cef3828f3f8d0455",
+   "fp": "f43adf7277f3dfb2",
    "added": "0.2.159",
    "changed": "0.2.628",
    "models": [
@@ -8863,7 +8863,7 @@
      "changed": "0.2.369"
     },
     "condition": {
-     "fp": "d64af9857c0ee157",
+     "fp": "729eb804ecd8bb2c",
      "since": "next",
      "changed": ""
     }

@@ -5602,6 +5602,22 @@
    "code": "73cc209af19324d1"
   },
   {
+   "id": "lifting.crawlers",
+   "title": "Lifting plan: a crawler crane up close",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant bar still between its ropes; it drives 1 m with its shoes standing still on the ground; a picture of its upper works from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_crawlers",
+   "code": "b0c536dbe5e4c7c5"
+  },
+  {
    "id": "looks.condition",
    "title": "New, Slightly worn, Worn out: a whole machine",
    "since": "next",
@@ -5615,7 +5631,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "looks_condition",
-   "code": "05afe85da735e115"
+   "code": "24a8d03773af325d"
+  },
+  {
+   "id": "lifting.truck_cranes",
+   "title": "Lifting plan: the knuckle-boom cranes on a truck up close",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807d: the KB-20 and the KB-200 placed from the library, set up: a truck with cab, glass, mirrors, tanks, mudguards, a bed with sides and tyres, a crane with hoses, extension cylinders and control levers; every pad on the ground, both cylinders' rods still in their barrels with the boom up, a picture from the side",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_truck_cranes",
+   "code": "64723ed13d0a3054"
   },
   {
    "id": "heavy.scene",
@@ -7034,6 +7066,7 @@
   "libraries_keep",
   "libraries_start",
   "libraries_travel_check",
+  "lifting_crawlers",
   "lifting_gear_fold",
   "lifting_gear_window",
   "lifting_ground",
@@ -7054,6 +7087,7 @@
   "lifting_reeve",
   "lifting_setup",
   "lifting_sling_table",
+  "lifting_truck_cranes",
   "lifting_user_tests",
   "lifting_wrap",
   "lifting_wrap_across",
@@ -7622,7 +7656,9 @@
    "lifting.hooks",
    "lifting.in_hook",
    "lifting.mobile_look",
-   "looks.condition"
+   "lifting.crawlers",
+   "looks.condition",
+   "lifting.truck_cranes"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8146,7 +8182,9 @@
     "lifting.hooks",
     "lifting.in_hook",
     "lifting.mobile_look",
-    "looks.condition"
+    "lifting.crawlers",
+    "looks.condition",
+    "lifting.truck_cranes"
    ],
    "heavy": [
     "heavy.scene",
@@ -8793,7 +8831,9 @@
    "lifting.hooks",
    "lifting.in_hook",
    "lifting.mobile_look",
-   "looks.condition"
+   "lifting.crawlers",
+   "looks.condition",
+   "lifting.truck_cranes"
   ]
  }
 }

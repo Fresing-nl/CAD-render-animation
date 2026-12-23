@@ -7419,7 +7419,9 @@
 "pccheck": [
 "lifting.place",
 "lifting.hooks",
-"lifting.mobile_look"
+"lifting.mobile_look",
+"lifting.crawlers",
+"lifting.truck_cranes"
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
