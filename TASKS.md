@@ -746,17 +746,24 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | running (23 Dec, branch `claude/elegant-clarke-qki2yq`) | tasks/0835-app-and-motion-fixes.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – after 0857f (same file `review_motions.py`) | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835d, f (i is done) | tasks/0835-app-and-motion-fixes.md |
-| 0836b | **The vehicle kit: one vehicle from its choices** – set-ups that fit, paint schemes, random from a number | worker | Opus · High | running (23 Dec, branch `claude/gracious-archimedes-jgjw35`); 0836a is in; last run red 11:40; **pictures for the owner's OK**, then merge `main`, `[full run]`, queue | tasks/0836-vehicles-build.md |
-| 0836c | **Trucks: one European cab family, many set-ups** | worker | Opus · High | open – after 0836b | tasks/0836-vehicles-build.md |
-| 0836d | **Trailers for trucks and cars** | worker | Opus · Medium | open – after 0836b | tasks/0836-vehicles-build.md |
-| 0836e | **Vans, pickups, SUVs, cars** | worker | Opus · High | open – after 0836b | tasks/0836-vehicles-build.md |
-| 0836f | **Machines on wheels** (forklift, reach stacker, loader …) | worker | Opus · High | open – after 0836b and 0826's list | tasks/0836-vehicles-build.md |
-| 0836g | **Vehicles in the app: choose, random, change afterwards, many at once** | worker | Opus · Medium | open – beside 0836c, lands after it | tasks/0836-vehicles-build.md |
-| 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836c – g | tasks/0836-vehicles-build.md |
+| 0836b | **The vehicle kit: one vehicle from its choices** – set-ups that fit, paint schemes, random from a number | worker | Opus · High | running (23 Dec, branch `claude/gracious-archimedes-jgjw35`); **owner 23 Dec: the principle is OK**, its van and truck are drafts; small addition (designs), then merge `main`, `[full run]`, queue | tasks/0836-vehicles-build.md |
+| 0836c1 | **Truck cabs and tractors, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | open – after 0836b (**first**) | tasks/0836-vehicles-build.md |
+| 0836c2 | **Truck bodies: two or three designs each** | worker | Opus · High | open – after 0836c1 | tasks/0836-vehicles-build.md |
+| 0836d1 | **Semi-trailers: two designs per kind** | worker | Opus · Medium | open – after 0836b | tasks/0836-vehicles-build.md |
+| 0836d2 | **Drawbar trailers, and trailers behind cars and vans** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
+| 0836e1 | **Vans, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | open – after 0836b (**first**) | tasks/0836-vehicles-build.md |
+| 0836e2 | **Pickups and SUVs: four designs each** | worker | Opus · High | open – after 0836e1 | tasks/0836-vehicles-build.md |
+| 0836e3 | **Cars: eight designs** | worker | Opus · High | open – after 0836e1 | tasks/0836-vehicles-build.md |
+| 0836f1 | **Forklifts and telehandlers: seven designs** | worker | Opus · Medium | open – after 0836b | tasks/0836-vehicles-build.md |
+| 0836f2 | **Port machines: reach stacker, terminal tractor, empty-container handler** | worker | Opus · Medium | open – after 0836f1 | tasks/0836-vehicles-build.md |
+| 0836f3 | **Building site: wheel loader, excavators, dumper, aerial platform** | worker | Opus · High | open – after 0836f1 | tasks/0836-vehicles-build.md |
+| 0836f4 | **Heavy transport: self-propelled modular trailers** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
+| 0836g | **Vehicles in the app: choose, random, change afterwards, many at once** | worker | Opus · Medium | open – after 0836b; lands after 0836c1 or 0836e1; every design as a picture | tasks/0836-vehicles-build.md |
+| 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836g and the types so far | tasks/0836-vehicles-build.md |
 | 0837a | **Lights on the app's own ships** (owner 22 Dec) – navigation lights by the rules, deck floodlights, lit windows | worker | Opus · Medium | open – after 0838b (same file `blender/surroundings.py`) | tasks/0837-ships-lights-and-paint.md |
 | 0837b | **Paint and set-ups of the work vessel** (owner 22 Dec) | worker | Opus · Medium | **merge again**: built, full run green 12:10 (23 Dec); the train sent it back (`outdoor_looks.py`): merge `main`, `[full run]`, queue (branch `claude/happy-knuth-4pvngw`) | tasks/0837-ships-lights-and-paint.md |
 | 0837c | **More ships and boats, drawn from real ones** (owner 22 Dec) | worker | Opus · High | open – after 0837b; numbers from 0839c (done: `tasks/0839/KINDS-API.md`); the lead splits it | tasks/0837-ships-lights-and-paint.md |
-| 0838b | **The sea draws the new wake** – white, turquoise, calm lane, waves along the curve, slider Trail; pictures for his OK | worker | Opus · High | built, lane run green 23 Dec; **pictures wait for the owner's OK**, then `[full run]`, queue (branch `claude/practical-wright-wan6gi`) | tasks/0838-wake-round-2.md |
+| 0838b | **The sea draws the new wake** – white, turquoise, calm lane, waves along the curve, slider Trail; pictures for his OK | worker | Opus · High | **owner's OK 23 Dec**; `[full run]` pushed 22:46, then queue (branch `claude/practical-wright-wan6gi`) | tasks/0838-wake-round-2.md |
 | 0838c | **Propeller churn, thruster wash when holding place, current** – pictures for his OK | worker | Opus · Medium | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
@@ -780,7 +787,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – after 0847c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c (0846b done) | tasks/0847-vehicles-on-their-wheels.md |
 | 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0847-vehicles-on-their-wheels.md |
-| 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | built; **pictures and clips wait for the owner's OK**, then `[full run]`, queue (branch `claude/elegant-hypatia-8rd6o6`) | tasks/0850-falling-water.md |
+| 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | running, third round (**owner 23 Dec: river and fall must fit each other, by itself**); then his OK, `[full run]`, queue (branch `claude/elegant-hypatia-8rd6o6`) | tasks/0850-falling-water.md |
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | open – after 0835d, 0870b (same file `paths.py`; brief 23 Dec evening) | tasks/0851-from-file-to-film-fixes.md |
