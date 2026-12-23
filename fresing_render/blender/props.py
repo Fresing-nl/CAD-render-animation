@@ -1725,6 +1725,50 @@ class FRDrive(bpy.types.PropertyGroup):
                                          "than 0 is to the left")
 
 
+def _moving_water_changed(self, context):
+    """Task 0862b: another fineness, reach or amount of foam – the water is looked at again a moment later."""
+    from . import moving_water
+    scene = self.id_data
+    if isinstance(scene, bpy.types.Scene):
+        moving_water.soon(scene)
+
+
+_MW_CELLS = _raw_value("cells", 0, after=_moving_water_changed, kind=int)
+_MW_DOWN = _raw_value("down", 0, after=_moving_water_changed, kind=int)
+_MW_FOAM = _raw_value("foam", 1.0, 0.0, 2.0, _moving_water_changed)
+
+
+class FRMovingWaterPart(bpy.types.PropertyGroup):
+    """Task 0862b: a part, sub-assembly or prop with the tick "Moves the water"."""
+    part: PointerProperty(type=bpy.types.Object)
+
+
+class FRMovingWater(bpy.types.PropertyGroup):
+    """Task 0862b: water that moves round things (``blender/moving_water.py``): the user's choices; the water itself is
+    worked out again."""
+    parts: CollectionProperty(type=FRMovingWaterPart)
+    cells: EnumProperty(name="Fineness", default="AUTO", get=_MW_CELLS[0], set=_MW_CELLS[1],
+                        items=[("AUTO", "By itself", "5 cm on a graphics card, 10 cm on the processor, coarser for a very "
+                                                     "large piece of water", 0),
+                               ("CM10", "10 cm", "Quick, for large parts and long ways", 1),
+                               ("CM5", "5 cm", "Finer waves and foam. Takes about five times as long as 10 cm", 2),
+                               ("CM2", "2.5 cm", "For a close-up of a small part. Takes very long over a large piece of water",
+                                3)],
+                        description="How fine the moving water is worked out: the size of its cells")
+    down: EnumProperty(name="Downstream", default="AUTO", get=_MW_DOWN[0], set=_MW_DOWN[1],
+                       items=[("AUTO", "By itself", "About 8 m behind a small part, more behind a wide one", 0),
+                              ("M5", "5 m", "A short piece behind the part: quick", 1),
+                              ("M10", "10 m", "10 m of river behind the part", 2),
+                              ("M20", "20 m", "A long wake. Takes longer to work out", 3)],
+                       description="How far behind a part the river still moves differently. Further on it flows as before. "
+                                   "In a pond or lake it changes nothing")
+    foam: FloatProperty(name="Foam", default=1.0, min=0.0, max=2.0, subtype="FACTOR", precision=2, get=_MW_FOAM[0],
+                        set=_MW_FOAM[1],
+                        description="How much white water and how many drops there are where the water breaks: 0 is none, 1 as "
+                                    "it comes, 2 is twice as much")
+    laid: StringProperty()                   # where the windows lay and what worked them out: a render takes the same
+
+
 def _anim_block_timing(self, context):
     """Task 0422 (0456 row 4): a step's start, length or motion changed – the built animation is out of date."""
     from . import animation
@@ -8559,6 +8603,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     drives_index: IntProperty(name="Drive", default=0, **_row_shows("drives", "drives_index"),
                               description="Click a drive to see its path in the view and its settings below. Double-click to "
                                           "rename")
+    moving_water: PointerProperty(type=FRMovingWater)                     # task 0862b
     # lead motions (task 0309): the short list of the machine's functions, one slider each
     lead_motions: CollectionProperty(type=FRLeadMotion)
     lead_index: IntProperty(name="Lead motion", default=0, **_row_shows("lead", "lead_index"),
@@ -8866,7 +8911,7 @@ _uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
 
 
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
-           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
+           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRMovingWaterPart, FRMovingWater, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,

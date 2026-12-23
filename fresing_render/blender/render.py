@@ -405,6 +405,8 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     section.sync_for_render(scene)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
+    from . import moving_water                       # task 0862b: the water at this frame worked out to the end
+    moving_water.sync(scene)
     from . import cameras
     cameras.update_blur(scene.camera, scene)   # the camera may have been moved by hand since
     from ..core import customer as outputs
