@@ -1,4 +1,5 @@
-"""Lifting plans (task 0182, Lifting lane L1): the checks C1–C10 (C10: task 0232), the load chart and the words – plain Python.
+"""Lifting plans (task 0182, Lifting lane L1): the checks C1–C10 (C10: task 0232), a ship's
+C11–C16 (task 0858a; the numbers they need: ``core/lifting_ship.py``), the load chart and the words – plain Python.
 
 Study 0180 section 3 has the formulas and the worked cases the tests use; section 8 the words. No Blender, no NumPy:
 every later Lifting task (equipment library, cranes, rigging, the lift path, the printed plan) calls these.
@@ -156,6 +157,14 @@ LEAVES_OUT = {
     "C8": "The current DNV-ST-N001 edition's values (to be checked), dynamic analysis.",
     "C9": "Hinge and gripper structure, pile ovalisation, dynamics.",
     "C10": "The rope's own weight, acceleration, the drum's layers and fleet angle; the rope's strength and wear.",
+    # a crane on a moving ship (task 0858a)
+    "C11": "How the maker's chart was made: the lean, dynamic factor and hook speed it allows for must fit this lift.",
+    "C12": "Wind on the load, the ship drifting or a boat beside her moving off, the ship leaning under the crane's own "
+           "load; the swing is an estimate for small angles, in air, with an assumed damping of 2 %.",
+    "C13": "Whether the winch reaches its rope speed with this load and on this layer of the drum; heat and rope wear.",
+    "C14": "The rope's stretch, the load in water, a fault of the compensation.",
+    "C15": "The water surface (splash zone), the rope's own stretch while the load hangs, a jammed or snagged load.",
+    "C16": "Swinging in water; a rope that is hauled in while the load swings; tag lines.",
 }
 
 
@@ -233,8 +242,9 @@ def _plain(x):
 
 
 def _result(check, title, formula, inputs, value=None, limit=None, use=None, amber_at=0.0, parts=(),
-            floor=OK, details=None, notes=None, what="") -> Result:
-    """Build a Result; its status is the worst of its own use, its parts and ``floor``.
+            floor=OK, details=None, notes=None, what="", judged=False) -> Result:
+    """Build a Result; its status is the worst of its own use, its parts and ``floor``. ``judged``: a check that has no use
+    (yes or no): ``floor`` alone is its status.
 
     A Result with parts and no use of its own takes its parts' statuses (and their largest use)."""
     parts = list(parts)
@@ -243,7 +253,7 @@ def _result(check, title, formula, inputs, value=None, limit=None, use=None, amb
         use = max(uses) if uses else None
         statuses = [p.status for p in parts]
     else:
-        statuses = [status_of(use, amber_at)] + [p.status for p in parts]
+        statuses = ([] if judged and use is None else [status_of(use, amber_at)]) + [p.status for p in parts]
     status = worst_status(statuses + [floor])
     r = Result(check=check, title=title, formula=formula, inputs=dict(inputs), value=value, limit=limit, use=use,
                amber_at=amber_at, status=status, words=STATUS_WORDS[status], details=dict(details or {}),
@@ -1105,3 +1115,254 @@ def hoist_line_pull(gross: float, falls: int, max_line_pull: float | None = None
     return _result("C10", "Hoist line pull", formula, inputs, value=pull, limit=max_line_pull,
                    use=pull / max_line_pull, amber_at=limits.crane, details=details,
                    what=what + f" on a winch of {_t(max_line_pull)}")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# C11 – C16 – a crane on a ship that moves (task 0858a, study 0616). ``core/lifting_ship.py`` works out the numbers from the
+# ship's motion and calls these; each row is told what is missing and is then never green: a missing input gives
+# "not checked", a number over its limit is red all the same.
+#
+# HSE HSG221 (2007, read at the source 23 Dec 2026), Technical guidance on lifting equipment offshore: paragraphs 25 and
+# 79 – charts for sea-state lifting have reduced capacities "appropriate to dynamic factors for the prevailing sea
+# state" (so C11 puts no factor on top of such a chart); 23 – hook speed and the falls it allows for a sea state, the rope
+# within the crane's off-lead and side-lead; 189 – wave following / constant tension.
+
+SWING_MARGIN = 0.25   # C16: a swing period this near (share) to one of the ship's periods counts as in step (the app's own)
+
+
+def _given(name: str, value, least: float = 0.0, above: bool = False):
+    """``value`` as a float, None when it is not entered; a sentence when it is no number or too small."""
+    if value is None:
+        return None
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        v = math.nan
+    if isinstance(value, bool) or not math.isfinite(v) or v < least or (above and v <= least):
+        raise ValueError(f"{name} must be a number {'above' if above else 'of at least'} {least:g}.")
+    return v
+
+
+def _missing(what: str, missing) -> str:
+    return what + (f" (not entered: {', '.join(missing)})" if missing else "")
+
+
+def _floor(missing, notes) -> str:
+    """The least a row's status can be: something missing, or a reason in ``notes`` why the row cannot judge."""
+    return NOT_CHECKED if missing or notes else OK
+
+
+def chart_at_sea(load: float, radius: float, charts, hs: float | None, rigging: float = 0.0, hook_block: float = 0.0,
+                 factor: float | None = None, daf: float | None = None, arm: float | None = None,
+                 boom: float | None = None, why=(), limits: Limits = DEFAULT_LIMITS, **config) -> Result:
+    """C11: the crane use on the chart's column for this wave height (the next higher ``hs``).
+
+    A chart with wave heights already holds the ship's motion (HSG221 paragraph 25): its use has **no** factor on top.
+    Without such a chart the row is never green: it shows the use on the still-water chart with the larger of the
+    worked-out ``factor`` (C15) and the ``daf`` typed, at the lever ``arm`` of the leaning crane."""
+    load, radius = _given("The load", load), _given("The radius", radius)
+    rigging, hook_block = _given("The rigging", rigging), _given("The hook block", hook_block)
+    hs, daf = _given("The wave height", hs), _given("The dynamic factor", daf, 1.0)
+    factor, arm = _given("The weight for a moment", factor, 1.0), _given("The lever arm", arm)
+    title, notes, blind = "Chart at this wave height", [], list(why)
+    formula = "gross load / the chart's capacity for this wave height at the next longer radius"
+    inputs = dict(load=load, radius=radius, hs=hs, rigging=rigging, hook_block=hook_block, factor=factor, daf=daf,
+                  arm=arm, boom=boom, config=dict(config))
+    fits = [c for c in charts or () if all(_same_value(c.config.get(k), v) for k, v in config.items())]
+    for_sea = [c for c in fits if _finite(c.config.get("hs"))]
+    missing = ([] if hs is not None else ["the wave height"]) + ([] if fits else ["a chart for this set-up"])
+    if missing:
+        return _result("C11", title, formula, inputs, floor=NOT_CHECKED, notes=blind,
+                       what=_missing(f"{_t(load)} at {ut.dist(radius, 2)}", missing))
+    if for_sea:
+        chart, found = pick_chart(for_sea, boom=boom, hs=hs, **config)
+        many = chart is None and found.startswith("Several")
+        if chart is None:
+            return _result("C11", title, formula, inputs, floor=NOT_CHECKED if many else RED, notes=blind,
+                           details=dict(reason=found), what=f"{_t(load)} at {ut.dist(radius, 2)}: {found.rstrip('.')}")
+        at, applied = radius, 1.0
+        notes.append("The chart is for a wave height: the ship's motion is in it and is not counted again.")
+        if hs <= EPS and factor is not None and factor > 1.005:
+            blind.append("The wave height entered is 0, but the ship moves.")
+    else:
+        chart, found = pick_chart(fits, boom=boom, **config)
+        if chart is None:
+            many = found.startswith("Several")
+            return _result("C11", title, formula, inputs, floor=NOT_CHECKED if many else RED, notes=blind,
+                           details=dict(reason=found), what=f"{_t(load)} at {ut.dist(radius, 2)}: {found.rstrip('.')}")
+        at, applied = max(radius, arm or 0.0), max(factor or 1.0, daf or 1.0)
+        formula = "gross load × factor / the still-water chart's capacity at the leaning crane's lever arm"
+        blind.append("The crane has no chart for a wave height: its chart for still water does not hold on a ship that "
+                     "moves.")
+    r = crane_use(load, at, chart, rigging, hook_block, daf=applied, limits=limits)
+    gross, cap = r.details["gross"], r.details["capacity"]
+    details = dict(r.details, hs_column=chart.config.get("hs"), chart=_chart_label(chart), found=found, radius=at)
+    what = f"Gross load {_t(gross)} at {ut.dist(at, 2)}"
+    what += f" in waves of {ut.dist(hs, 1)}" if for_sea else f" with a factor of {applied:.2f}"
+    if cap is None:
+        return _result("C11", title, formula, inputs, value=gross, details=details, notes=notes + r.notes + blind, floor=RED,
+                       what=f"{what}: no capacity – {r.details['reason']}")
+    return _result("C11", title, formula, inputs, value=gross, limit=cap, use=gross / cap, amber_at=limits.crane,
+                   details=details, notes=notes + r.notes + blind, floor=_floor((), blind),
+                   what=f"{what}: chart {_t(cap)} ({r.details['reason']})")
+
+
+def rope_lean(off: float | None, side: float | None, off_limit: float | None = None, side_limit: float | None = None,
+              rope: float | None = None, why=(), limits: Limits = DEFAULT_LIMITS) -> Result:
+    """C12: the largest lean of the rope in the crane's own frame, in the boom's plane (off-lead) and across it
+    (side-lead), degrees, against the crane's own limits. ``rope`` None = the angles are without the load's swing."""
+    off, side = _given("The off-lead", off), _given("The side-lead", side)
+    off_limit = _given("The off-lead limit", off_limit, above=True)
+    side_limit = _given("The side-lead limit", side_limit, above=True)
+    rope = _given("The rope's length", rope, above=True)
+    formula = "largest angle between the rope and the crane's upright, in and across the boom's plane / the crane's limit"
+    parts = []
+    for name, v, lim in (("Off-lead", off, off_limit), ("Side-lead", side, side_limit)):
+        gone = ([f"the {name.lower()}"] if v is None else []) + ([f"the crane's {name.lower()} limit"] if lim is None else [])
+        use = v / lim if not gone else None
+        parts.append(_result("C12", name, "angle / limit", dict(angle=v, limit=lim), value=v, limit=lim, use=use,
+                             amber_at=limits.crane, floor=_floor(gone, ()),
+                             what=_missing(f"{name} {ut.deg(v, 1) if v is not None else '–'}"
+                                           + (f" of {ut.deg(lim, 1)}" if lim is not None else ""), gone)))
+    missing = [] if rope is not None else ["the rope's length, so the load's swing is not in it"]
+    seen = [v for v in (off, side) if v is not None]
+    return _result("C12", "Off-lead and side-lead", formula,
+                   dict(off=off, side=side, off_limit=off_limit, side_limit=side_limit, rope=rope),
+                   value=max(seen) if seen else None, parts=parts, floor=_floor(missing, why), notes=list(why),
+                   what=_missing("; ".join(p.message.split(" – ")[0] for p in parts), missing))
+
+
+def winch_speed(speed: float | None, accel: float | None, falls: int | None = None, rope_speed: float | None = None,
+                rope_accel: float | None = None, hoisting: float = 0.0, why=(), limits: Limits = DEFAULT_LIMITS) -> Result:
+    """C13: what following the motion **asks** of the winch – hook speed (+ ``hoisting``, the hook's own speed up or
+    down meanwhile) and acceleration, both × falls – against its rope speed and acceleration. The asked numbers, not what
+    the winch reaches: a winch at its limit runs at 100 % whatever is asked of it."""
+    speed, accel = _given("The speed asked", speed), _given("The acceleration asked", accel)
+    falls = _given("The number of falls", falls, 1.0)
+    if falls is not None and falls != int(falls):
+        raise ValueError("The number of falls must be a whole number.")
+    rope_speed = _given("The winch's rope speed", rope_speed, above=True)
+    rope_accel = _given("The winch's rope acceleration", rope_accel, above=True)
+    hoisting = _given("The hoisting speed", hoisting) or 0.0
+    formula = "(speed asked at the hook + hoisting) × falls / rope speed; acceleration asked × falls / rope acceleration"
+    n = falls or 1.0
+    parts = []
+    for name, v, lim, lab, unit in (("Rope speed", None if speed is None else (speed + hoisting) * n, rope_speed,
+                                     "the winch's rope speed", ut.speed),
+                                    ("Rope acceleration", None if accel is None else accel * n, rope_accel,
+                                     "the winch's rope acceleration", lambda x, d: f"{ut.dist(x, d)}/s²")):
+        gone = (["the ship's motion"] if v is None else []) + ([lab] if lim is None else []) + (
+            ["the falls"] if falls is None else [])
+        parts.append(_result("C13", name, "asked / the winch's own", dict(asked=v, limit=lim, falls=falls), value=v,
+                             limit=lim, use=v / lim if v is not None and lim is not None else None,
+                             amber_at=limits.crane, floor=_floor(gone, ()),
+                             what=_missing(f"{name} asked {unit(v, 2) if v is not None else '–'}"
+                                           + (f" of {unit(lim, 2)}" if lim is not None else ""), gone)))
+    return _result("C13", "Winch speed", formula,
+                   dict(speed=speed, accel=accel, falls=falls, rope_speed=rope_speed, rope_accel=rope_accel, hoisting=hoisting),
+                   value=parts[0].value, limit=rope_speed, parts=parts, floor=_floor((), why), notes=list(why),
+                   what="; ".join(p.message.split(" – ")[0] for p in parts))
+
+
+def left_at_hook(left: float | None, allowed: float | None = None, tip: float | None = None, travel: float | None = None,
+                 stroke: float | None = None, at_end: float = 0.0, passive: bool = False, load: float | None = None,
+                 load_range=None, missing=(), why=(), limits: Limits = DEFAULT_LIMITS) -> Result:
+    """C14: how far the hook still moves up and down (± m, worked out for the chosen winch mode) against what this lift
+    allows (typed). ``tip``: the boom tip's own ± for comparison. ``passive``: a passive unit is in the line – its travel
+    must stay inside its ``stroke`` (at an end stop it is solid: red) and the ``load`` inside its ``load_range`` (kg)."""
+    left, tip = _given("What is left at the hook", left), _given("The tip's motion", tip)
+    allowed = _given("The motion allowed at the hook", allowed, above=True)
+    gone = list(missing) + ([] if allowed is not None else ["the motion this lift allows at the hook"])
+    parts = [_result("C14", "Hook motion", "left / allowed", dict(left=left, allowed=allowed), value=left, limit=allowed,
+                     use=left / allowed if left is not None and allowed is not None else None, amber_at=limits.crane,
+                     floor=_floor(gone, ["-"] if left is None else ()),
+                     what=_missing(f"The hook still moves ±{ut.dist(left, 2)}" if left is not None else
+                                   "The hook's motion is not worked out", gone))]
+    if passive:
+        stroke, travel = _given("The unit's stroke", stroke, above=True), _given("The unit's travel", travel)
+        hit = at_end > 0.0
+        lost = [] if stroke is not None else ["the passive unit's stroke"]
+        parts.append(_result("C14", "Passive unit's stroke", "travel / half the stroke", dict(travel=travel, stroke=stroke),
+                             value=travel, limit=None if stroke is None else stroke / 2,
+                             use=None if stroke is None or travel is None else travel / (stroke / 2),
+                             amber_at=limits.crane, floor=RED if hit else _floor(lost, ["-"] if travel is None else ()),
+                             what=_missing("The passive unit runs onto its end stops" if hit else
+                                           f"The passive unit travels ±{ut.dist(travel, 2)}" if travel is not None else
+                                           "The passive unit's travel is not worked out", lost)))
+        load = _given("The load", load)
+        ends = tuple(load_range or (None, None))
+        lo, hi = (_given("The passive unit's load range", v) for v in ends)
+        if lo is not None and hi is not None and hi <= lo:
+            raise ValueError("The passive unit's load range must run from a smaller to a larger load.")
+        lost = ([] if load is not None else ["the load"]) + ([] if None not in (lo, hi) else ["the passive unit's load range"])
+        out = load is not None and ((hi is not None and load > hi + EPS) or (lo is not None and load < lo - EPS))
+        parts.append(_result("C14", "Passive unit's load", "load inside the unit's range", dict(load=load, range=[lo, hi]),
+                             value=load, limit=hi, floor=RED if out else _floor(lost, ()), judged=True,
+                             what=_missing(f"{_t(load) if load is not None else 'A load'} on a passive unit for "
+                                           + (f"{_t(lo)} to {_t(hi)}" if None not in (lo, hi) else "–"), lost)))
+    notes = list(why)
+    worse = left is not None and tip is not None and left > tip * (1 + 1e-6) + 1e-6
+    if worse:
+        notes.append(f"The hook moves more than with the compensation off (±{ut.dist(tip, 2)}).")
+    return _result("C14", "Left at the hook", "largest motion of the hook about its middle / the motion allowed",
+                   dict(left=left, allowed=allowed, tip=tip, travel=travel, stroke=stroke, at_end=at_end, load=load,
+                        load_range=list(load_range) if load_range else None),
+                   value=left, limit=allowed, parts=parts, notes=notes,
+                   floor=worst_status([_floor((), why), AMBER if worse else OK]),
+                   what="; ".join(p.message.split(" – ")[0] for p in parts))
+
+
+def moment_weight(factor: float | None, daf: float | None = None, hs_rated: bool = False, missing=(), why=(),
+                  limits: Limits = DEFAULT_LIMITS) -> Result:
+    """C15: the load's extra weight for a moment, worked out from the motion (1 = none), against the dynamic factor the
+    rigging is planned with (C8's, typed): use = (factor − 1) / (DAF − 1), the share of the DAF's allowance it takes."""
+    factor, daf = _given("The weight for a moment", factor, 1.0), _given("The dynamic factor", daf, 1.0)
+    gone = list(missing) + ([] if daf is not None else ["the dynamic factor (DAF) of the rigging"])
+    use = None
+    floor = _floor(gone, why)
+    if factor is not None and daf is not None:
+        more, room = factor - 1.0, daf - 1.0
+        if room > EPS:
+            use = more / room
+        elif more > EPS:
+            floor = RED
+        else:
+            use = 0.0
+    notes = ["For the slings and shackles: the crane's chart for this wave height holds the motion already."] if hs_rated else []
+    return _result("C15", "Weight for a moment", "(worked-out factor − 1) / (DAF − 1)", dict(factor=factor, daf=daf),
+                   value=factor, limit=daf, use=use, amber_at=limits.rigging, notes=notes + list(why),
+                   floor=worst_status([floor, NOT_CHECKED if factor is None else OK]),
+                   what=_missing(f"The load weighs × {factor:.2f} for a moment" + (f", planned with × {daf:.2f}" if daf else "")
+                                 if factor is not None else "The load's extra weight is not worked out", gone))
+
+
+def swing_in_step(rope, periods, margin: float = SWING_MARGIN, why=()) -> Result:
+    """C16: the load's own swing period T = 2π·√(L / g) against the periods the ship moves with (``periods``: {name:
+    seconds}, only the motions there are). ``rope``: m from the tip to the load's centre of gravity, or (shortest,
+    longest) over the lift. In step with one of them, or between two of them, warns (amber): the swing builds up."""
+    formula = "T = 2π · √(rope length / g) against the ship's own periods"
+    ends = None if rope is None else tuple(rope) if isinstance(rope, (tuple, list)) else (rope, rope)
+    if ends is not None:
+        ends = tuple(sorted(_given("The rope's length", v, above=True) for v in ends))
+    known = {k: _given(f"The period of the {k}", v, above=True) for k, v in (periods or {}).items()}
+    inputs = dict(rope=ends, periods=known, margin=margin)
+    if ends is None or periods is None:
+        gone = (["the rope's length"] if ends is None else []) + (["the ship's motion"] if periods is None else [])
+        return _result("C16", "Swing", formula, inputs, floor=NOT_CHECKED, notes=list(why),
+                       what=_missing("The load's swing", gone))
+    lo, hi = (2 * math.pi * math.sqrt(v / G) for v in ends)
+    swing = f"The load swings every {lo:.1f} s" if hi - lo < 0.05 else f"The load swings every {lo:.1f} to {hi:.1f} s"
+    if not known:
+        return _result("C16", "Swing", formula, inputs, value=hi, details=dict(swing=(lo, hi), in_step=False),
+                       floor=_floor((), why), notes=list(why), judged=True, what=f"{swing}; nothing moves the crane")
+    band = (min(known.values()) * (1 - margin), max(known.values()) * (1 + margin))
+    step = hi >= band[0] - EPS and lo <= band[1] + EPS
+    ropes = tuple(G * (b / (2 * math.pi)) ** 2 for b in band)
+    ship = ", ".join(f"{k} {v:.1f} s" for k, v in known.items())
+    what = f"{swing}, the ship moves with {ship}"
+    notes = list(why)
+    if step:
+        notes.append(f"In step with the ship: the swing builds up. Ropes from {ut.dist(ropes[0], 0)} to "
+                     f"{ut.dist(ropes[1], 0)} do that here – tag lines, another rope length or a calmer sea.")
+    return _result("C16", "Swing", formula, inputs, value=hi, details=dict(swing=(lo, hi), band=band, ropes=ropes, in_step=step),
+                   floor=AMBER if step else _floor((), why), notes=notes, judged=True, what=what)
