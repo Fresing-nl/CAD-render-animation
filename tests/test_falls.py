@@ -404,3 +404,24 @@ def test_haze_stays_at_the_foot():
     m = F.build(site("waterfall", 6.0, 8.0, seed=1)).points["mist"]
     fast = m["fr_k"][:, 1] < 1.3
     assert fast.sum() > 100 and m["V"][fast, 2].max() < 6.0
+
+
+def test_no_stone_hangs_out_over_its_bank():
+    """A boulder beside the water lies in the ground on its low side too (one hung over the sand)."""
+    for kind, height in (("waterfall", 2.0), ("rapid", 0.5), ("waterfall", 6.0)):
+        st = site(kind, height, 5.0, seed=2)
+        lip = F.Lip(st, 0.3, [])
+        stones = [s for s in F._fall_stones(st, lip, np.random.default_rng(3), 1.0) if s.part == "bank"]
+        assert len(stones) >= 10
+        t = np.linspace(0, 2 * math.pi, 9)
+        for s in stones:
+            low = st.ground(s.x + 0.8 * s.r * np.cos(t), s.y + 0.8 * s.r * np.sin(t)).min()
+            assert s.z <= max(low, -0.5) + 0.2 * s.r * s.squash + 1e-6          # its widest part at the ground
+
+
+def test_the_splash_is_mostly_fine_with_a_few_big_drops():
+    """Drops of one size looked like sprinkles: the sizes spread over 4 x and more, half of them under 2.5 mm."""
+    r = F.build(site(seed=4)).points["splash"]["fr_r"][:, 0]
+    assert np.median(r) < 0.0025
+    assert np.percentile(r, 98) > 2.5 * np.median(r)
+    assert np.percentile(r, 98) > 4 * np.percentile(r, 10)

@@ -624,6 +624,17 @@ def _rock_wall(st: Site, lip: Lip, run: float = 0.0):
     return V.reshape(-1, 3), _grid_faces(nb + nf, na)
 
 
+def _seat(st: Site, stones) -> list:
+    """Stones on a bank lie in the ground on their low side too: none hangs out over a slope."""
+    t = np.linspace(0, 2 * math.pi, 9)[:8]
+    for s in stones:
+        if s.part == "bank":
+            q = 0.8 * s.r
+            low = float(st.ground(s.x + q * np.cos(t), s.y + q * np.sin(t)).min())
+            s.z = min(s.z, max(low, -0.5) + 0.15 * s.r * s.squash)       # its widest part at the ground: no undercut
+    return stones
+
+
 def _fall_stones(st: Site, lip: Lip, rng, reach: float, run: float = 0.0) -> list:
     """Stones in the lip, where the water lands, and along both banks."""
     out = []
@@ -667,7 +678,7 @@ def _fall_stones(st: Site, lip: Lip, rng, reach: float, run: float = 0.0) -> lis
         y = side * (st.hw + rng.uniform(0.9, 1.6) * max(r, 0.4) + 0.25)
         g = float(st.ground(np.array([x]), np.array([y]))[0])
         out.append(Stone(float(x), float(y), g + 0.15 * r, r, 0.85, float(rng.uniform(0, 6.28)), int(rng.integers(0, 9)), "bank"))
-    return out
+    return _seat(st, out)
 
 
 class Top:
@@ -793,8 +804,10 @@ def _splash(st: Site, top: Top, land: dict, rng, n: int):
     f = np.where(rock, 0.42, 0.30) * rng.lognormal(-0.25, 0.50, n) * (2.0 / max(st.height, 1.0)) ** 0.25
     v = out * (sp * np.clip(f, 0.03, 0.8))[:, None]
     v[:, 2] = np.where(rock, v[:, 2], np.abs(v[:, 2]))
+    fine = np.clip(rng.lognormal(math.log(0.0017), 0.62, n), 0.0006, 0.0075)      # most of it fine, a few big ones
     p = e + nn * 0.02
-    r = np.clip(rng.lognormal(math.log(0.0029), 0.42, n), 0.0013, 0.0070) * st.big ** 0.7 * (1.45 if st.simple else 1.0)
+    v *= np.clip((fine / 0.0024) ** 0.5, 0.45, 1.25)[:, None]              # the air stops the fine ones close to the foot
+    r = fine * st.big ** 0.7 * (1.45 if st.simple else 1.0)
     life, _e, _r, _h = _throw(top, p, v, -0.01, 0.55 + 0.35 * st.fall_time, 24, skip=0.04)
     t0 = land["t0"][i] + land["life"][i]
     return _points(p, v, t0, life, r, land["a"][i], land["life"][i], rng.uniform(0, 1, n), rng)
@@ -818,7 +831,7 @@ def _stone_spray(st: Site, stones, boil, rng, n: int, surf=None):
     up = np.abs(rng.normal(0, 1, n)) * 1.05 * min(st.big, 1.5) + 0.35
     v = np.stack([np.cos(th) * 0.40 + rng.normal(0.25, 0.35, n), np.sin(th) * 0.5 + rng.normal(0, 0.35, n), up], 1)
     life = np.clip(2 * up / G + 0.02, 0.05, 0.9)
-    r = np.clip(rng.lognormal(math.log(0.0034), 0.45, n), 0.0015, 0.0095) * (1.45 if st.simple else 1.0)
+    r = np.clip(rng.lognormal(math.log(0.0021), 0.62, n), 0.0007, 0.0090) * (1.45 if st.simple else 1.0)
     return _points(p, v, rng.uniform(0, 50, n), life, r, S[:, 1], 0.4, rng.uniform(0, 1, n), rng)
 
 
@@ -832,7 +845,7 @@ def _fizz(st: Site, x0, x1, half, boil, rng, n: int):
     c = len(px)
     up = np.abs(rng.normal(0, 1, c)) * 0.62 * min(st.big, 1.5) + 0.2
     v = np.stack([rng.normal(0.35, 0.3, c), rng.normal(0, 0.3, c), up], 1)
-    r = np.clip(rng.lognormal(math.log(0.0027), 0.40, c), 0.0012, 0.0060) * (1.45 if st.simple else 1.0)
+    r = np.clip(rng.lognormal(math.log(0.0017), 0.58, c), 0.0006, 0.0060) * (1.45 if st.simple else 1.0)
     p = np.stack([px, py, 0.06 * np.clip(boil(px, py), 0, 1)], 1)
     return _points(p, v, rng.uniform(0, 50, c), np.clip(2 * up / G + 0.03, 0.05, 0.6), r, py, 0.4, rng.uniform(0, 1, c), rng)
 
@@ -991,7 +1004,7 @@ def _waterfall(st: Site, rng, out: Made):
     n = int(np.clip(30000 * area / 8.4 / st.big ** 1.7, 9000, 330000) * 6.5 * (0.30 if st.simple else 1.0) * min(st.flow, 1.3) ** 0.5)
     n = min(n, 450000)
     drops, land = _fall_drops(st, lip, top, rng, n)
-    spl = _splash(st, top, land, rng, int(n * 0.60))
+    spl = _splash(st, top, land, rng, int(n * 0.85))
     ok = land["hit"]
     ex, ey = land["e"][ok, 0], land["e"][ok, 1]
     lw = st.hw + 0.9
@@ -1178,8 +1191,9 @@ def _rapid(st: Site, rng, out: Made):
         r = float(np.clip(rng.lognormal(-1.25, 0.35) * min(st.big, 1.5), 0.12, 0.8)) * min(1.0, 0.4 + st.width / 6)
         x = x0 + rng.uniform(-0.1, 1.0) * run
         a = rng.uniform(-0.95, 0.95) * st.hw
-        z = st.height * (1 - np.clip((x - x0) / run, 0, 1))
-        stones.append(Stone(float(x), float(a), float(z) + r * float(rng.uniform(-0.25, 0.15)), r, float(rng.uniform(0.6, 0.85)),
+        z, low = (st.height * (1 - np.clip((x + d - x0) / run, 0, 1)) for d in (0.0, 0.8 * r))
+        z = min(float(z) + r * float(rng.uniform(-0.25, 0.15)), float(low) + 0.12 * r)                  # in the water on its low side too
+        stones.append(Stone(float(x), float(a), z, r, float(rng.uniform(0.6, 0.85)),
                             float(rng.uniform(0, 6.28)), int(rng.integers(0, 9)), "foot"))
     V, F = _rock_wall(st, lip, run)
     SV, SF = _stone_mesh(stones, st.simple, st.inside)
@@ -1223,6 +1237,7 @@ def _long_rapid(st: Site, rng, out: Made):
         g = float(st.ground(np.array([x]), np.array([y]))[0])
         stones.append(Stone(float(x), float(y), g + 0.12 * r, r, float(rng.uniform(0.55, 0.8)), float(rng.uniform(0, 6.28)),
                             int(rng.integers(0, 9)), "bank"))
+    _seat(st, stones)
     SV, SF = _stone_mesh(stones, st.simple, st.inside)
     if len(SV):
         wet = sstep(0.34, 0.08, SV[:, 2] - st.level(SV[:, 0]))

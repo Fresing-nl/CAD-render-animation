@@ -396,7 +396,7 @@ def water(river_mat, key: str, name: str, simple: bool = False):
 
     Two halves, the pool and the falling water, mixed by ``rope``: a mix that is wholly one side never works out the
     other, so no spot pays for both patterns. Shadows and light thrown about see a plain surface with the same holes
-    and tone. ``simple`` = fewer octaves in every pattern."""
+    and tone. ``simple`` = fewer octaves in every pattern, one pattern to lean the light, the plain surface in mirrors too."""
     m = river_mat.copy()
     m.name = name
     for k in [k for k in m.keys() if k.startswith("fr_")]:
@@ -439,14 +439,15 @@ def water(river_mat, key: str, name: str, simple: bool = False):
         chop = n("ShaderNodeBump", ins={"Height": n.noise(flat, 5.0, few(5.0), 0.62), "Distance": 1.0, "Strength": 0.32})
         chop = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.028, 0.056, 0.047, 1), "Roughness": 0.16, "IOR": 1.333, "Normal": chop})
         stirred = n("ShaderNodeMixShader", n.ramp(foam, 0.0, 0.16), own, chop)
-        pool = side(stirred, cover, n.m("ADD", n.m("MULTIPLY", n.noise(flat, 7.0, few(4.0), 0.6), 0.05), n.m("MULTIPLY", fine, 0.022)),
+        lean = n.m("MULTIPLY", n.noise(flat, 7.0, few(4.0), 0.6), 0.05)
+        pool = side(stirred, cover, lean if simple else n.m("ADD", lean, n.m("MULTIPLY", fine, 0.022)),
                     n.ramp(n.m("ADD", n.m("MULTIPLY", clot, 0.6), n.m("MULTIPLY", fine, 0.4)), 0.38, 0.60), 0.12)
 
         # on the way down: threads
         run = n.noise(n.vec(n.m("MULTIPLY", x, 15.0), n.m("MULTIPLY", y, 1.6), w), 1.0, few(3.0), 0.65)
         hair = n.noise(n.vec(n.m("MULTIPLY", x, 60.0), n.m("MULTIPLY", y, 5.0), w), 1.0, few(2.0), 0.6)
         down = side(None, n.m("ADD", foam, n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.5)),
-                    n.m("ADD", n.m("MULTIPLY", run, 0.07), n.m("MULTIPLY", hair, 0.028)),
+                    n.m("MULTIPLY", run, 0.07) if simple else n.m("ADD", n.m("MULTIPLY", run, 0.07), n.m("MULTIPLY", hair, 0.028)),
                     n.ramp(n.m("ADD", n.m("MULTIPLY", run, 0.55), n.m("MULTIPLY", hair, 0.45)), 0.36, 0.60), 0.42)
         torn = n.m("ADD", n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.2), n.m("MULTIPLY", n.m("SUBTRACT", hair, 0.5), 1.1))
         clear = n("ShaderNodeBsdfTransparent")
@@ -454,7 +455,8 @@ def water(river_mat, key: str, name: str, simple: bool = False):
         s = n("ShaderNodeMixShader", rope, pool, down)
 
         lp = n.node("ShaderNodeLightPath")
-        far = n.m("MAXIMUM", lp.outputs["Is Shadow Ray"], lp.outputs["Is Diffuse Ray"])
+        far = (n.m("SUBTRACT", 1.0, lp.outputs["Is Camera Ray"]) if simple                      # Simple: mirrored too
+               else n.m("MAXIMUM", lp.outputs["Is Shadow Ray"], lp.outputs["Is Diffuse Ray"]))
         dull = n("ShaderNodeBsdfDiffuse", n.mix(n.ramp(foam, 0.15, 0.75), (0.05, 0.09, 0.09, 1), (0.72, 0.75, 0.75, 1)))
         dull = n("ShaderNodeMixShader", n.ramp(whole, 0.08, 0.34), clear, dull)
         n.put(out.inputs["Surface"], n("ShaderNodeMixShader", far, s, dull))
