@@ -10,14 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train no version · train/no-version-23-Dec-0837 · e48f40edc5b5c5d04a627a3f98b70a5d2e7b4c07 · tasks 0818a · started 23 Dec 08:37
-task 0818a · claude/determined-johnson-1qa911 · 58e13e41dc4f9ca21b2b1b026a743a035bd6d8d4 · run 51194599420 · no version · queued 23 Dec 08:36
-
 ## Left the train
 
-- 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
 - 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
 - 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
@@ -47,3 +41,4 @@ task 0818a · claude/determined-johnson-1qa911 · 58e13e41dc4f9ca21b2b1b026a743a
 - 23 Dec 02:47 train 0.2.647 landed on main: tasks 0737, 0852b, 0851a (c987191)
 - 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
+- 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)
