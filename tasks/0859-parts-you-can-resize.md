@@ -147,7 +147,7 @@ welcome test ("About opens in a window of its own").
 
 # 0859f – Motors, bearings, gears, chains, cylinders, with their motion (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** the session's
 **Area:** new `core/parts/drives.py`, new `core/parts/chains.py`, new `blender/parts_drives.py` for what needs the scene, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 1. Electric motor (IEC 60072-1: size or kW, foot or flange), gearbox (worm and in line), bearing loose and housed, coupling, shaft with key, hydraulic cylinder (ISO 6020-2) with its ends as pins or balls.
@@ -171,6 +171,47 @@ welcome test ("About opens in a window of its own").
   links; so what is drawn is what `blender/tracks.py` runs. `apart` = every link a part of its own (needed to run).
 - `blender/parts_drives.py`: `put` (one on the other's shaft: placed, sized, held, coupled), `run` / `stop` (a chain by `tracks.add`),
   `cylinder` (→ `blender/cylinders.py`), `change` (other settings for one that runs or is such a cylinder). Nothing new is saved.
+
+## Report (0859f, 23 Dec 2026)
+
+**What there is now.** Twelve kinds in the set "Drives": electric motor (frame 63 … 315 by size or kW; foot, flange, both), worm gearbox, in-line
+gearbox (with a motor flange or a shaft of its own), jaw coupling, shaft with keys, rack with its gear, ball bearing, bearing in a housing
+(pillow, square, oval), hydraulic cylinder (pins, balls or a flange), chain with two sprockets, toothed belt and V-belts with two pulleys.
+The gear pair is 0859a's. `blender/parts_drives.py` puts them together; for the panel: **`tasks/0859/DRIVES-API.md`**. Pictures of every kind
+small, usual, large and beside a person: `tasks/0859/f/`; `drive-train.jpg` is a whole train put together by `put`.
+
+- **Put on a shaft:** placed key on key, the bore takes the shaft's size (a sprocket gets the teeth it needs, a gearbox the flange of the motor), two
+  shafts get a coupling, and the turning couples by itself: one slider moves motor → gearbox → chain → second shaft. What sits on a part goes along
+  when that part gets another size.
+- **Chain and belts:** a whole number of links (chains: even; belts: lengths that exist), the centre distance worked out from it and said. They run by
+  the app's own tracks. V-belts are drawn standing still, their pulleys turn.
+- **Cylinder:** becomes the app's own cylinder between two parts of a machine, whatever pose the machine is in.
+
+**Measured (web machine, 4 cores).** Clash check over a full turn: 0 rows for a gear pair, a chain, a toothed belt, a bearing; the rack over a tenth
+of a turn too. Independent: 300 random drives, worst cut 0.053 mm (chains) and 0.012 mm (belts) – the size of the wheels' facets –, nothing can slip.
+Triangles at the usual size 1,160 (shaft) … 19,516 (chain). `check --step` right for all twelve.
+
+**The independent tester** (a subagent that did not write it) found 14 faults, 3 bad: a cylinder made in another pose than the file's was 291 mm off its
+pin; a refused circle was left half done; what sat on a part stayed behind when it grew. All are repaired; its 59 checks are
+`tests/test_parts_drives_independent.py`.
+
+**Left open / to know**
+- **Bevel gears: not made.** The contract's shapes have no tooth that gets smaller along its length; that needs a new piece in `shapes.py` + `step.py`.
+- **A 3 mm toothed belt on a pulley of 40 teeth or more cannot run** (rarely an 8 mm one near 96): `core/tracks.py` takes three pins within 0.2 mm for a
+  straight run. `D.run` says so. The cure is one line there, not mine to change: `STRAIGHT` → `min(STRAIGHT, 0.02 * p)`.
+- **0859b:** use `parts_drives.change` in place of `parts.change`, and `D.run` for "Make it turn" of a chain; else a chain stands still while its
+  sprockets turn.
+- Two files more than the brief named (`bearings.py`, `hydraulics.py`): one file would have been 1,450 lines.
+- Sizes come from one transcription of one handbook and four smaller MIT sources, no maker's sheet was opened; what has no source is listed in
+  `tasks/0859/f/SOURCES.md`. Chains 40B and 48B are left out (no tooth width found).
+- Not tried: Windows, the real app's window (there is no button yet), undo, copies of a whole train, a model update under one.
+
+**Runs:** two full ones. The first was red: `tests/test_parts.py` sends every kind out as STEP and in again and took every part for round (keys, screw heads
+and a name plate are not): one line of that test put right; I had not run that file with the new kinds before pushing. In the second, two
+pieces outside this task failed on slow runners (`tests/test_soil.py` 26.2 ms against 25; the real-app test `startupdate` at its 10-minute limit); both
+green when only those were run again (run 51458088182).
+
+**Work:** Opus · High, right for it. One subagent (the tester); its findings were repaired by the session. No version: nothing to see in the app before 0859b.
 
 # 0859g – Controls and handling (brief 23 Dec, lead)
 
