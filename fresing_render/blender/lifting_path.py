@@ -318,6 +318,8 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     lifting.check_joints(scene, crane)
     if animation.has_keys(scene):                  # the pick is the pose before Build, not a built frame
         animation.clear_keys(scene)
+    from . import lifting_hook_choice as HC
+    other = HC.follow(scene, crane, load)                  # task 0833e: before the way is worked out
     world = hook_target(scene, crane, load, L.set_down)
     rig = lifting.rig_of(crane)
     data = lifting.item_at(lifting.path_of(crane)).data
@@ -325,6 +327,8 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     pr = P.propose(rig, data, lifting.values(scene, crane), lifting.to_model(crane, world),
                    L.path_clearance * 1000.0, lifting.charts_of(crane), lifting.setup(scene, crane), load_kg=m,
                    hook_block_kg=lifting.hook_block_kg(crane), boom_m=lifting.boom_kept(crane))
+    if other:
+        pr.notes.append(f"{other}.")
     if not pr.ok:
         L.message = f"Lift path: {pr.reason}"
         return pr

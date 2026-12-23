@@ -168,7 +168,8 @@ def hook_blocks(name) -> list:
     wll = round(min(most, math.floor(carries(c.line_pull, c.hook_falls) * 10.0 + 1e-6) / 10.0), 2)
     out = [{"name": "main", "mass": c.hook_mass, "falls": c.hook_falls, "sheaves": c.hook_falls // 2, "wll": wll}]
     if c.kind == "KB" and wll < most:                  # the largest loads hang on a hook fixed to the boom's end
-        out.append({"name": "fixed", "mass": C.fixed_hook_mass(c), "falls": 0, "sheaves": 0, "wll": round(most, 2)})
+        out.append({"name": "fixed", "mass": C.fixed_hook_mass(c), "falls": 0, "sheaves": 0, "wll": round(most, 2),
+                    "assembly": "FIXED HOOK.ASM", "hoist": round(c.block_h - C.layout(c).pts["d0"], 1)})
     return out
 
 

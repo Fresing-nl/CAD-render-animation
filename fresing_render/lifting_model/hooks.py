@@ -352,6 +352,56 @@ def block(s: Spec, light: bool = False) -> list:
     return rows
 
 
+def tip_sizes(c, s: Spec) -> tuple:
+    """The loader crane's boom head (task 0833e): (half the room between its cheeks, their thickness, the sheaves' axle radius,
+    the thickness of the straps of the hook without rope, which hangs on the axle's ends) (mm)."""
+    from . import classes as C
+    e = C.extension_sizes(c)
+    t = max(12.0, 0.035 * c.boom_w)
+    gi = max((s.heads - 1) / 2 * s.head_pitch + s.dead + 2.5 * s.rope_d + 6.0, c.boom_w / 2 - e["d"][-1] - 14.0)
+    return gi, t, max(1.4 * s.rope_d, 0.16 * s.head_r), max(10.0, 0.025 * s.height)
+
+
+def fixed_hook_size(s: Spec) -> float:
+    """The seat of the hook without rope: its nut stays clear under the tip's sheaves."""
+    return min(0.23 * s.height, (s.height - s.head_r - 2.5 * s.rope_d) / 2.8)
+
+
+def fixed_hook(c, light: bool = False, word: str = "FIXED HOOK") -> list:
+    """The loader crane's hook without rope (task 0833e): two straps on the ends of the boom tip's axle, a crosshead and the
+    forged hook, whose seat is where the rope's hook stands when it is right up. (Part, 4 x 4) rows in the hook point's
+    frame."""
+    s = spec_of(c)
+    gi, t, r_ax, ts = tip_sizes(c, s)
+    top = s.height                                      # the axle over the hook point
+    y0 = gi + t + 2.0
+    a = fixed_hook_size(s)
+    shank, hh, zc = 0.25 * a, 0.30 * a, 2.02 * a
+    over = zc + hh + 0.36 * a
+    eye = np.eye(4)
+    tk = max(4.0, 0.5 * ts)
+    tr = 0.24 * a
+    beam = g.prism(D.round_rect(3.3 * shank, 2 * (y0 - 1.5), 0.5 * shank), 2 * hh, g.T(0, 0, zc - hh))
+    cross = g.cut(K.one(beam, _pin(tr, y0 + ts, tk, zc)), g.cyl(1.02 * shank + 0.5, 4 * hh, (0, 0, zc - 2 * hh)))
+    rows = [(Part(f"{word} CROSSHEAD", cross, K.STEEL), eye),
+            (Part(word, single_hook(a, over, light), K.STEEL), eye),
+            (Part(f"{word} NUT", nut(shank, zc + hh + 0.5, over - 0.06 * a, light), K.STEEL), eye),
+            (Part(f"{word} LATCH", latch(a, light), K.STEEL), eye)]
+    ro, rl = 2.1 * r_ax, 1.75 * tr
+    outline = D.hull((0, 0), ro, (0, zc - top), rl)
+    for y in (-y0 - ts, y0):
+        strap = g.cut(D.across(outline, y, y + ts, (0, 0, top)), g.cyl(r_ax + 0.4, 4 * ts, (0, y - ts, top), (0, 1, 0)),
+                      g.cyl(tr + 0.3, 4 * ts, (0, y - ts, zc), (0, 1, 0)))
+        rows.append((Part(f"{word} STRAP", strap, PAINT), eye))
+    kp = Part(f"{word} KEEPER PLATE", _keeper(tr, tk, light), K.STEEL)
+    rows += [(kp, _frame(zc, y0 + ts)), (kp, TURN @ _frame(zc, y0 + ts))]
+    zp = 0.5 * (zc + 2.2 * tr + top - ro)
+    pw = 1.7 * min(ro, rl)
+    for p in D.load_plate(load_words(float(c.max_cap)), pw, 0.5 * pw, max(1.2, 0.08 * ts), light, word):
+        rows += [(p, _frame(zp, y0 + ts)), (p, TURN @ _frame(zp, y0 + ts))]
+    return rows
+
+
 def cheek_stripes(outline, z: Sizes, low: float, t: float, free):
     """The black stripes on a cheek plate (outline round the axle, the crosshead ``low`` under it): bands at 45 degrees
     held by a thin border, clear of the pins, bolts and the load plate."""

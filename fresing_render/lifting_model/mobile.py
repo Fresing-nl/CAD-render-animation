@@ -36,4 +36,5 @@ def build(c: C.Mobile, light: bool = False):
     K.hook_tree(tip, p["sheave"], rs, p["d0"], c.block_h, max(7.0, 0.035 * rs), H.spec_of(c), swings=1, light=light,
                 fixed_end=True)
     mobile_upper.cylinder(root, L, light)
+    K.seat(root)
     return root, L

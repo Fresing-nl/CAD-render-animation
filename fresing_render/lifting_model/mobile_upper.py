@@ -458,7 +458,7 @@ def _on_base(a: Asm, c, L, B: Boom, lk: Look, e: dict, rpin, light: bool) -> Non
     ph = min(0.34 * h, 420.0)
     text = H.load_words(c.rated)
     pw = min(ph * (0.40 + 0.80 * D.text_width(text, 1.0)), 0.25 * c.L0)
-    at = 0.62 * c.L0 if not lk.jib else 0.86 * c.L0 - pw / 2 - 750.0
+    at = 0.62 * c.L0 if not lk.jib else min(0.86 * c.L0 - 750.0, B.secs[0]["a1"] - 750.0) - pw / 2
     zs = zp + 0.14 * h
     for q in D.load_plate(text, pw, ph, 2.0, light, "BOOM"):
         q = Part(q.name, g.xform(q.shape, outside(0.0, 0.0, 0.0, 1.0)), q.color)
@@ -581,7 +581,7 @@ def head(a: Asm, c, L, B: Boom, light: bool) -> None:
     rs = p["head_sheave_r"]
     w, h, _r = B.size(c.sections)
     d = s.rope_d
-    end = (s.heads - 1) / 2 * s.head_pitch + s.dead + 2.5 * d + 8.0                     # the fixed end with its link
+    end = (s.heads - 1) / 2 * s.head_pitch + s.dead + 3.0 * d + 8.0                     # the fixed end with its link
     tp = max(20.0, 0.055 * rs, 0.022 * c.boom_w)
     gi = max(end, w / 2 - tp)                                     # a slim stack: the cheeks go on along the tip's sides
     xb = B.xp + B.secs[-1]["a1"]

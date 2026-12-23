@@ -27,6 +27,7 @@ from ..demo_model.geom import Asm, Part
 from . import classes as C
 from . import common as K
 from . import details as D
+from . import equipment as E
 from . import hooks as H
 from . import truck as TR
 from . import truck_gear as GEAR
@@ -659,12 +660,10 @@ class Extensions:
         c, o2, uo, no, tip = B.c, B.o2, B.uo, B.no, B.tip
         s = H.spec_of(c)
         d = s.rope_d
-        gi = max((s.heads - 1) / 2 * s.head_pitch + s.dead + 2.5 * d + 6.0, w / 2 - 14.0)
-        t = max(12.0, 0.035 * B.c.boom_w)
+        gi, t, r_ax, ts = H.tip_sizes(c, s)
         low = self.d[c.extensions]                      # the last section's underside over the line to the sheaves
         plate = K.solid_box(o2, uo, no, a1, a1 + 16.0, 2 * (gi + t), h)
         back = c.outer_len - a1
-        r_ax = max(1.4 * d, 0.16 * s.head_r)
         ro = max(0.62 * rs, 2.3 * r_ax)
         # in the plane (no, uo) from the sheaves' axle
         far = rs + 8.0 + 0.6 * d
@@ -678,7 +677,7 @@ class Extensions:
         bar = K.pin_across(tip + tie[0] * no + tie[1] * uo, 0.55 * d, gi + 2.0)
         shape = g.cut(K.one(plate, *cheeks, bar), K.pin_across(tip, r_ax + 0.5, 2 * gi + 4 * t))
         out = [Part("BOOM TIP", K.largest(shape), K.BOOM_YELLOW)]
-        out.append(Part("TIP SHEAVE PIN", K.pin_across(tip, r_ax, gi + t + 8.0), K.STEEL))
+        out.append(Part("TIP SHEAVE PIN", K.pin_across(tip, r_ax, gi + t + 2.0 + ts + 8.0), K.STEEL))   # its ends carry the fixed hook
         M = g.Frame(tip, (1, 0, 0), (0, 1, 0))
         for k in range(s.heads):
             y = (k - (s.heads - 1) / 2) * s.head_pitch
@@ -752,7 +751,7 @@ def _hoses(col: Asm, mb: Asm, ob: Asm, B: Boom, cr: float, drop: float) -> None:
             continue
         y_o = y_k + wa + 1.0
         K.put(ob, _swivel("HOSE SWIVEL", p2, s, y_o, r, wa))
-        front = c.outer_len - 300.0 - 80.0
+        front = c.outer_len - B.p["ext_back"][0] - 80.0
         a_in2 = max(1.05 * h, 2.4 * pin_r + 7 * d)
         if front - a_in2 < 300.0:
             continue
@@ -767,6 +766,26 @@ def _hoses(col: Asm, mb: Asm, ob: Asm, B: Boom, cr: float, drop: float) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+
+def _fixed_hook(tr: Asm, c: C.Knuckle, t, light: bool) -> None:
+    """STOWED FIXED HOOK.ASM on its side on the bed: what is seen while the rope's hook is in use (the app shows this one or
+    the one on the boom's end: ``blender/lifting_hook_choice``)."""
+    s = H.spec_of(c)
+    gi, tk, r_ax, ts = H.tip_sizes(c, s)
+    half = gi + tk + 2.0 + ts + max(4.0, 0.5 * ts) * 1.8 + 1.0
+    zf = t.deck + 104.0
+    x, y = (t.free if t.free else (t.bed_x0 + 200.0, 0.0))
+    x += 0.9 * H.fixed_hook_size(s)
+    M = g.T(x, y, zf + half + 1.0) @ np.array([[0, 0, 1.0, 0], [-1.0, 0, 0, 0], [0, -1.0, 0, 0], [0, 0, 0, 1.0]])
+    fx = Asm("STOWED FIXED HOOK.ASM")
+    K.put(tr, fx, M)
+    for p, m in H.fixed_hook(c, light, "STOWED HOOK"):
+        K.put(fx, p, m)
+    w = 1.6 * s.head_r                                  # on two timbers: under the bowl and under the straps
+    a = H.fixed_hook_size(s)
+    for at, up in ((-0.30 * a, half - 0.32 * a), (0.76 * s.height, half - gi - tk - 2.0 - ts)):
+        K.put(tr, Part("HOOK TIMBER", g.box(0.0, 0.0, 0.0, 60.0, w, up), GEAR.WOOD), g.T(x + at - 30.0, y - w / 2, zf + 0.5))
+
 
 def build(c: C.Knuckle, light: bool = False):
     """The crane's tree and its layout. ``light``: the same crane with few triangles."""
@@ -787,6 +806,8 @@ def build(c: C.Knuckle, light: bool = False):
              base_half=0.275 * W, bed_x0=max(p["out_x"][0] + 600.0, base_r + 60.0), pad_top=p["pad_z0"] + 0.12 * pad_r, pad_r=pad_r,
              light=light, moment=c.moment)
     TR.truck(tr, t)
+    if len(E.hook_blocks(c)) > 1:                      # the hook without rope lies on the bed until it is hung on
+        _fixed_hook(tr, c, t, light)
     _base(tr, c, p, cr, light)
     _stabilisers(root, c, p, light)
     col = _column(root, c, L, cyl, cr, light)
@@ -800,4 +821,12 @@ def build(c: C.Knuckle, light: bool = False):
         bar, rod = _cylinder(cy["barrel"][0], cy["rod"][0], cy["barrel_pin"]["point"], cy["rod_pin"]["point"], cy["fit"], out, light)
         K.put(root, bar)
         K.put(root, rod)
+    if len(E.hook_blocks(c)) > 1:                      # … and hung on the ends of the tip's axle, plumb beside the falls
+        s = H.spec_of(c)
+        swing = next(n for n, *_r in g.walk(root) if isinstance(n, Asm) and n.name == "HOOK SWING 2.ASM")
+        fx = Asm("FIXED HOOK.ASM")
+        K.put(swing, fx)
+        for q, m in D.upright([(q, g.T(p["tip"][0], 0.0, p["tip"][2] - s.height) @ m) for q, m in H.fixed_hook(c, light)]):
+            K.put(fx, q, m)
+    K.seat(root)
     return root, L

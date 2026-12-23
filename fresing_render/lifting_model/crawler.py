@@ -688,7 +688,7 @@ def _sheaves(asm: Asm, name: str, axle, r: dict, n: int, yg: float, tp: float, r
 
 def _head_gap(spec, pitch: float, d: float) -> float:
     """Half the room between a head's cheek plates: the sheaves, and the rope's fixed end beside them."""
-    return (spec.heads - 1) / 2 * pitch + spec.dead + 2.6 * d if spec.heads else 0.0
+    return (spec.heads - 1) / 2 * pitch + spec.dead + 3.2 * d if spec.heads else 0.0
 
 
 def _guide_beam(F, x: float, W: float, off: float):
@@ -819,6 +819,7 @@ def build(c: C.Crawler, light: bool = False):
             if isinstance(node, Part) and id(node) not in done:
                 done.add(id(node))
                 node.shape = X.sound(node.shape)
+    K.seat(root)
     return root, L
 
 

@@ -289,6 +289,32 @@ def guide_rollers(asm: Asm, p: dict, joint: str, d: float, foot, spread: int = 1
         put(asm, Part("ROPE GUIDE STAND", one(*cheeks, axle), color))
 
 
+def seat(root: Asm) -> None:
+    """What stands on a boom (the rope's rollers, a loader crane's winch) ends at the steel it stands on: its feet are drawn
+    a little into it and cut off there (task 0833e)."""
+    order = ("ROPE GUIDE BEAM", "ROPE GUIDE STAND", "WINCH STAND")
+    rows = [(n, W, g.xform(n.shape, W)) for n, _u, W, *_r in g.walk(root) if isinstance(n, Part) and n.name != "HOIST ROPE"]
+    boxes = [_bounds(s) for _n, _W, s in rows]
+    for i in sorted((i for i, r in enumerate(rows) if r[0].name in order), key=lambda i: order.index(rows[i][0].name)):
+        n, W, s = rows[i]
+        mine = boxes[i]
+        near = [rows[k][2] for k in range(len(rows)) if k != i and np.all(np.minimum(mine[1], boxes[k][1]) - np.maximum(mine[0], boxes[k][0]) > 0.1)
+                and not (rows[k][0].name in order and order.index(rows[k][0].name) >= order.index(n.name)) and "ROLLER" not in rows[k][0].name]
+        if near:
+            s = largest(g.cut(s, *near))
+            n.shape = g.xform(s, np.linalg.inv(W))
+            rows[i] = (n, W, s)
+
+
+def _bounds(shape) -> tuple:
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    b = Bnd_Box()
+    BRepBndLib.Add_s(shape, b, False)
+    lo, hi = b.CornerMin(), b.CornerMax()
+    return np.array([lo.X(), lo.Y(), lo.Z()]), np.array([hi.X(), hi.Y(), hi.Z()])
+
+
 class _Route:
     def __init__(self, segments):
         self.segments = segments

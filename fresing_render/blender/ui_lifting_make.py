@@ -309,6 +309,10 @@ def draw_fold_extra(body, m, fold_name: str) -> None:
     if fold_name == "Masses":
         lines(body, P.mass_words(m.kind, values_of(m)), icon="INFO", grey=True)
         body.operator("fresing.lifting_make_masses", text="Masses from the class rule", icon="FILE_REFRESH")
+    elif fold_name == "Hoist & hook":                  # task 0833e: what the falls lift, and the plate
+        words = P.rope_words(m.kind, values_of(m))
+        if words:
+            lines(body, words, icon="INFO", grey=True)
     elif fold_name == "Counterweight":
         tail = P.tail_swing(m.kind, values_of(m))
         if tail is not None:

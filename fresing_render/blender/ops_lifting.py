@@ -816,6 +816,8 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
         from . import lifting_rig
         scene = context.scene
         ld = lifting.active_load(scene)
+        from . import lifting_hook_choice as HC
+        other = HC.follow(scene, lifting.active_crane(scene), ld)      # task 0833e: the hook this load needs, then its height
         p = lifting.above_load(scene, ld, rigging=True)
         if p is None:
             lifting.say(scene, "The load has no parts.", "hook", warn=True)
@@ -825,6 +827,7 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
         extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})."
                  if ld.points or lifting_rig.has_wraps(ld)
                  else f"Clearance {ut.m(ld.clearance, 2)} over the load's top – {how}.")
+        extra += f" {other}." if other else ""
         return _hook(self, context, tuple(p), "hook", extra)
 
 
