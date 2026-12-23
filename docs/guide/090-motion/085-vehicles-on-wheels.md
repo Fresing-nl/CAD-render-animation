@@ -53,12 +53,14 @@ brakes, it leans out of a bend, and it comes to rest after it stops. **On a driv
 
 <img class="wide" src="img/view_vehicle_ride.jpg" alt="The test car drives up a ramp onto a deck of planks: every wheel on the wood, its nose up">
 
+<img class="panel" src="img/panel_vehicle.png" alt="Vehicles on their wheels: the test truck in the list, Forward, Steer and the four wheels under Try it, and Load, Soft – Firm and Lean under On a drive">
+
 - **Load**: from empty to full. A loaded vehicle stands lower, swings slower and leans more.
 - **Soft – Firm**: its springs. The middle is a usual vehicle of its kind; the panel says which kind it took, for example "Rides as a truck".
 - **Lean**: how far it leans and dips. 1 is as a real one, 0 not at all, 2 twice as much.
 
 Press **Build & play** again after a change. Build says it when a wheel leaves the ground: over a crest taken too fast the vehicle flies, as a real one
-does – drive slower there. **On the ground** in Drive along a path must say **Leans with it**; upright or at a kept height it goes
+does – drive slower there. It names a step or a hole that is too steep to drive over too. **On the ground** in Drive along a path must say **Leans with it**; upright or at a kept height it goes
 without its springs.
 
 **In poses and animations.** The wheels, the steering and the suspension are ordinary joints, named after the vehicle ("Test car Steer"). Use them in

@@ -327,3 +327,59 @@ def test_a_kilometre_in_time():
     assert steady.scaled(t, y) < 11.0, (t, y)
     g = one.r.gap
     assert -15.0 < np.percentile(g, 5) and np.percentile(g, 95) < 15.0 and np.abs(g).max() < 70.0
+
+
+# ------------------------------------------------------------------------------ what the independent tester broke (task 0847c)
+
+@pytest.mark.parametrize("load, lean", ((0.0, 1.0), (1.0, 1.0), (1.0, 3.0)))
+def test_it_never_tips_over_on_flat_ground(load, lean):
+    long = vehicle((0, -16.0), 1.0, 0.5, V.RIGID, 0.12, 0.3, twin=(1,))
+    cart = vehicle((0, -1.6), 0.5, 0.25, V.NONE)
+    for spec in (CAR, TRUCK, long, cart):
+        feel = R.Feel(load, 0.5, lean)
+        brakes = R.solve(spec, way(lambda t: max(12.0 - 9.0 * max(t - 1.0, 0.0), 0.0), 3.0), VG.Flat(lambda x, y: 0.0 * x), feel)
+        bends = R.solve(spec, way(10.0, 3.0, bend=lambda t: 0.06 * min(t, 1.0)), VG.Flat(lambda x, y: 0.0 * x), feel)
+        most = 8.0 + 4.0 * lean                                        # (three times as real leans further, and stays up)
+        assert np.degrees(np.abs(brakes.pitch).max()) < most and np.degrees(np.abs(bends.roll).max()) < most
+        assert np.degrees(abs(brakes.pitch[-1])) < 2.0
+
+
+def test_a_box_or_a_hole_in_the_way_does_not_throw_it():
+    flat = lambda x, y: 0.0 * np.asarray(x, float)                     # noqa: E731
+    for spec in (CAR, TRUCK):
+        for h, most in ((0.7, 0.8), (-0.5, 0.9), (-3.0, 0.9)):
+            fn = lambda x, y, h=h: np.where((np.abs(x - 6.0) < 0.5) & (y > (0.3 if h > 0 else -9.0)), h, 0.0)      # noqa: E731
+            r = R.solve(spec, way(1.5, 8.0, fn=flat), VG.Flat(fn))
+            assert r.place[:, 2, 3].max() < most and np.degrees(np.abs(r.pitch).max()) < 20.0
+            if spec is CAR or h > 0:                                   # (a truck's wheel spans most of the hole)
+                assert "too steep to drive over" in r.notes[0] and " m: lead the path round" in r.notes[0]
+            assert np.abs(r.pitch[-1]) < 1e-3
+
+
+def test_a_load_does_not_press_the_tyres_into_the_ground_and_falls_as_fast():
+    for spec in (CAR, TRUCK, vehicle((0, -1.6), 0.5, 0.25, V.NONE)):
+        ground = VG.Flat(lambda x, y: 0.0 * x)
+        w = way(2.0, 1.0)
+        assert np.abs(R.planted(spec, R.solve(spec, w, ground, R.Feel(1.0)), ground, w)).max() < 1e-3
+    hill = lambda x, y: 2.0 * np.exp(-((np.asarray(x, float) - 60.0) / 9.0) ** 2)      # noqa: E731
+    w = way(14.0, 8.0, fps=100.0, fn=hill)
+    r = R.solve(TRUCK, w, VG.Flat(hill), R.Feel(1.0))
+    n = len(w.x)
+    z = (r.place[:n] @ [R.Body(TRUCK, R.Feel(1.0)).mid, 0.0, 0.0, 1.0])[:, 2]
+    up = np.nonzero(r.air[:, :n].all(0))[0][4:-4]
+    assert len(up) > 5 and np.abs(np.gradient(np.gradient(z, 0.01), 0.01)[up] + 9.81).max() < 0.8
+
+
+def test_standing_beside_a_hole_with_every_setting_at_its_end():
+    fn = lambda x, y: 0.4 * x - 0.3 * y - 0.4 * (np.hypot(x, y - 0.8) < 0.8)             # noqa: E731
+    r = R.solve(TRUCK, way(0.0, 3.0, fn=fn), VG.Flat(fn), R.Feel(1.0, 0.0, 3.0))
+    assert np.ptp(r.place, axis=0).max() < 1e-3
+
+
+def test_what_cannot_stand_by_itself_is_said():
+    one = {**CAR, "axles": CAR["axles"][:1]}
+    assert R.why_not(one) == "has one axle only" and R.why_not(CAR) == "" == R.why_not(TRUCK)
+    with pytest.raises(ValueError, match="one axle"):
+        R.Body(one)
+    for bad in ("ride", 7, None, [1]):
+        assert R.class_of({**CAR, "ride": bad}) == "CAR"

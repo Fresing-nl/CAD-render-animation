@@ -80,6 +80,11 @@ def words(rig) -> str:
 
 def vehicle_of(scene, ob):
     """The one vehicle on its wheels that the thing ``ob`` is or carries, or None."""
+    hits = vehicles_of(scene, ob)
+    return hits[0] if len(hits) == 1 else None
+
+
+def vehicles_of(scene, ob) -> list:
     hits = []
     for rig in VR.rigs(scene):
         p = rig.top if VR.is_made(rig) else None
@@ -87,7 +92,7 @@ def vehicle_of(scene, ob):
             p = p.parent
         if p is not None:
             hits.append(rig)
-    return hits[0] if len(hits) == 1 else None
+    return hits
 
 
 def limits(js: dict) -> dict:
@@ -141,11 +146,19 @@ def ride(k, b, item, ob, track, f0: int) -> None:
     """The hook of a drive (``drive.BAKE_HOOKS``)."""
     from . import animation, vessel_motion
     scene = k.scene
-    rig = vehicle_of(scene, ob)
-    if rig is None or item.ride != "LEAN" or not len(track):
+    rigs = vehicles_of(scene, ob)
+    if not rigs or item.ride != "LEAN" or not len(track):
         return
     t0 = time.perf_counter()
     label = animation.block_label(b)
+    rig = rigs[0]
+    if len(rigs) > 1:
+        k.warnings.append(f"'{label}': {len(rigs)} vehicles go along in one: they drive without their springs. Give each a path of "
+                          "its own")
+        return
+    if R.why_not(VR.spec(rig)):
+        k.warnings.append(f"'{label}': '{rig.name}' {R.why_not(VR.spec(rig))}: it drives without its springs")
+        return
     n = len(track)
     last = f0 + n - 1
     keys = k.okeys[ob.name]

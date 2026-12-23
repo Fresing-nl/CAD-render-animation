@@ -232,6 +232,24 @@ def test_a_turned_machine_and_delta_transform():
     assert off(before, everything(scene)) < 1e-6
 
 
+def test_two_vehicles_in_one_thing_are_said():
+    from fresing_render.core import vehicle_ride as core
+    scene, root, rig = fresh()
+    floor()
+    a, _b = drives(scene, root, [(0, 0), (8, 0)])
+    RD.LAST.clear()
+    was, RD.vehicles_of = RD.vehicles_of, lambda _s, _o: [rig, rig]
+    try:
+        assert "2 vehicles go along in one" in " ".join(animation.bake(scene, a)["warnings"]) and not RD.LAST
+    finally:
+        RD.vehicles_of = was
+    why, core.why_not = core.why_not, lambda _spec: "has one axle only"
+    try:
+        assert "has one axle only: it drives without its springs" in " ".join(animation.bake(scene, a)["warnings"])
+    finally:
+        core.why_not = why
+
+
 def test_a_scaled_vehicle_says_so_and_drives():
     scene, root, rig = fresh()
     floor()
