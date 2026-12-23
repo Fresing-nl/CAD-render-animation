@@ -1,0 +1,4 @@
+one frame STRAIGHT u v through water 5.29 -0.0 foam 30 m behind her [0.606] ride 0.21
+two frames STRAIGHT u v through water 5.29 -0.0 foam 30 m behind her [0.606] ride 0.22
+1 fps MAP u v through water -0.7 -0.72 foam 30 m behind her [0.] ride -0.54
+last 20 s, standing STRAIGHT u v through water -0.7 -0.72 foam 30 m behind her [0.] ride -0.65

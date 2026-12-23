@@ -6,7 +6,7 @@ side panel, what the + sets on a new step. ``animation.py``, ``ui_motion.py``, `
 this registry instead of a chain of ``kind ==`` lines.
 
 **A new step kind is one new file** ``steps/<kind>.py`` with a line ``KINDS = (Kind(...),)`` and the next free number
-(the last is ``XVIEW`` = 16; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
+(the last is ``DRIVE`` = 18; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
 freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py``.
 
 - Found by name, like ``blender/registry.py``: every ``steps/*.py`` not starting with ``_`` whose text has a line
@@ -17,6 +17,8 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
 
   ``label(b) -> str``                    the step's name in the list when it has no Label of its own
   ``instant(b) -> bool``                 no length (Show, Hide, a camera cut); default ``Kind.instant_always``
+  ``prepare(scene, anim, b, warnings)``  Build, before the steps are timed: works out a length that is not its own Lasts row
+                                         (task 0846c: a drive's plan) and keeps what ``bake`` needs
   ``bake(k, b, f0, f1)``                 its keys; ``k`` = ``animation.Bake`` (the Build's state and shared moves)
   ``draw(context, box, col, scene, a, b)``  its rows in the step box (``col`` = the first split column)
   ``draw_motion(col, b)``                the rows under "Lasts" (default: Motion = the easing)
@@ -58,6 +60,7 @@ class Kind:
     own_limits_line: bool = False       # says a joint stopped at its limit on its own row (Move joint)
     label_of: Optional[Callable] = None
     instant: Optional[Callable] = None
+    prepare: Optional[Callable] = None
     bake: Optional[Callable] = None
     draw: Optional[Callable] = None
     draw_motion: Optional[Callable] = None

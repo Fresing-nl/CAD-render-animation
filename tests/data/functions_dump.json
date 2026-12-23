@@ -243,6 +243,7 @@
 "animation.piece",
 "animation.product_video",
 "animation.quick_look",
+"animation.there_and_back",
 "animation.watermark",
 "help.about",
 "help.allow_online",
@@ -324,6 +325,7 @@
 "scene.screens_window",
 "scene.shapes",
 "scene.shots",
+"scene.shots_film",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -422,6 +424,7 @@
 "scene.light",
 "scene.shapes",
 "scene.shots",
+"scene.shots_film",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -468,6 +471,7 @@
 "animation.ready_made",
 "animation.screen_step",
 "animation.sequence",
+"animation.there_and_back",
 "animation.trails",
 "animation.vessel_step",
 "animation.watermark",
@@ -523,7 +527,10 @@
 "looks.light_look",
 "machines.cylinder",
 "machines.mechanism",
+"machines.vehicles",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -563,6 +570,7 @@
 "scene.sea_mist",
 "scene.shapes",
 "scene.shots",
+"scene.shots_film",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -853,10 +861,13 @@
 "machines.hoses",
 "machines.mechanism",
 "machines.tracks",
+"machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -932,6 +943,7 @@
 "animation.ready_made",
 "animation.screen_step",
 "animation.sequence",
+"animation.there_and_back",
 "animation.trails",
 "animation.vessel_step",
 "animation.watermark",
@@ -975,6 +987,8 @@
 "learn.window",
 "looks.light_look",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -1008,6 +1022,7 @@
 "scene.sea_mist",
 "scene.shapes",
 "scene.shots",
+"scene.shots_film",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -3327,7 +3342,7 @@
 ],
 "lesson": "crane:3",
 "since": "0.2.623",
-"changed": "",
+"changed": "0.2.648",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4126,6 +4141,31 @@
 "short": ""
 },
 {
+"id": "machines.vehicles",
+"title": "Set up a vehicle: wheels, steering, suspension",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_setup",
+"text": "",
+"prop": "",
+"guide": "vehicles-on-wheels",
+"tour": [
+"vehicle_car",
+"vehicle_truck"
+],
+"pccheck": [
+"motion.vehicles"
+],
+"lesson": "",
+"since": "0.2.649",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicles"
+},
+{
 "id": "machines.track_drive",
 "title": "A track that follows a joint (a motor, a cable)",
 "family": "machines",
@@ -4595,11 +4635,35 @@
 ],
 "lesson": "drums:5",
 "since": "0.2.85",
-"changed": "0.2.607",
+"changed": "0.2.652",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Drums"
+},
+{
+"id": "offshore.drum_turns",
+"title": "What turns with the drum",
+"family": "offshore",
+"panel": "FRESING_PT_spools",
+"fold": "",
+"button": "fresing.drum_turns",
+"text": "",
+"prop": "",
+"guide": "drum-turns",
+"tour": [
+"drum_turns"
+],
+"pccheck": [
+"cables.whole_winch"
+],
+"lesson": "",
+"since": "0.2.652",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "What turns"
 },
 {
 "id": "offshore.vessel_motion",
@@ -5351,6 +5415,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.bg_workshop_crane",
+"title": "Background: a workshop with an overhead crane round the machine, in one click",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "background",
+"guide": "bg-workshop-crane",
+"tour": [
+"bg_workshop"
+],
+"pccheck": [
+"scene.bg_workshop"
+],
+"lesson": "",
+"since": "0.2.651",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+7200,
+"model a workshop with an overhead crane round the machine"
+],
+"headline": false,
+"short": "Crane workshop"
 },
 {
 "id": "scene.outdoor_look",
@@ -7127,7 +7219,7 @@
 ],
 "lesson": "",
 "since": "0.2.615",
-"changed": "",
+"changed": "0.2.649",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -7136,6 +7228,34 @@
 ],
 "headline": false,
 "short": "Three shots"
+},
+{
+"id": "scene.shots_film",
+"title": "Use the proposed shots in the film",
+"family": "scene",
+"panel": "FRESING_PT_camera",
+"fold": "",
+"button": "fresing.shots_to_film",
+"text": "",
+"prop": "",
+"guide": "shots-in-film",
+"tour": [
+"shots_in_film"
+],
+"pccheck": [
+"scene.shots_film"
+],
+"lesson": "",
+"since": "0.2.649",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+180,
+"add the camera cuts one by one and find the moments for them"
+],
+"headline": false,
+"short": "Shots in film"
 },
 {
 "id": "scene.blur",
@@ -7541,11 +7661,12 @@
 ],
 "pccheck": [
 "lifting.hang",
-"lifting.ground"
+"lifting.ground",
+"lifting.in_hook"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.354",
+"changed": "0.2.650",
 "workspaces": [
 "lifting"
 ],
@@ -9353,6 +9474,59 @@
 "short": "Proposed changes"
 },
 {
+"id": "motion.drive",
+"title": "Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_draw",
+"text": "",
+"prop": "",
+"guide": "drive-path",
+"tour": [
+"drive",
+"drive_dots"
+],
+"pccheck": [
+"motion.drive"
+],
+"lesson": "",
+"since": "0.2.652",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+300,
+"key the machine's place and heading by hand along the way, and its height on every slope"
+],
+"headline": true,
+"short": "Drive a path"
+},
+{
+"id": "motion.drive_step",
+"title": "The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_add_step",
+"text": "",
+"prop": "",
+"guide": "drive-step",
+"tour": [
+"drive"
+],
+"pccheck": [
+"motion.drive"
+],
+"lesson": "",
+"since": "0.2.652",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive step"
+},
+{
 "id": "view.measure",
 "title": "Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
 "family": "scene",
@@ -9485,6 +9659,40 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Lead motion step"
+},
+{
+"id": "animation.there_and_back",
+"title": "And back again: the film's lead motions back in one click",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.lead_and_back",
+"text": "",
+"prop": "",
+"guide": "there-and-back",
+"tour": [
+"there_and_back"
+],
+"pccheck": [
+"motion.there_and_back"
+],
+"lesson": "",
+"since": "0.2.649",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"add every step again the other way round and type its percentages"
+],
+"headline": false,
+"short": "And back again"
 },
 {
 "id": "animation.finishing",
@@ -9815,12 +10023,13 @@
 ],
 "pccheck": [
 "queue.video",
+"queue.video_whole",
 "queue.eevee",
 "queue.words"
 ],
 "lesson": "film:12",
 "since": "0.2.0",
-"changed": "0.2.322",
+"changed": "0.2.652",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9850,7 +10059,7 @@
 },
 {
 "id": "animation.quick_look",
-"title": "Quick look: the 3D view's drawing of the film as an MP4 in seconds",
+"title": "Quick look: the 3D view's drawing of the film as an MP4, with Cancel",
 "family": "animation",
 "panel": "FRESING_PT_make_anim",
 "fold": "",
@@ -9866,7 +10075,7 @@
 ],
 "lesson": "",
 "since": "0.2.371",
-"changed": "",
+"changed": "0.2.649",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

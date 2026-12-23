@@ -61,7 +61,7 @@ ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
                     "line_white", "rail_steel", "water", "wall_panel", "wall_panel_out", "wall_dado", "roof",
-                    "door", "window", "skylight") + floor_looks.KEYS + outdoor_looks.KEYS
+                    "door", "window", "skylight", "asphalt") + floor_looks.KEYS + outdoor_looks.KEYS
 LOOK_VERSION = 2                   # task 0638: the REAL outdoor backgrounds' shapes; 2: task 0815
 WAVES_GROUP = "FR_env waves"
 PHOTO_DEFAULT_HEIGHT = 1.7
@@ -184,8 +184,10 @@ def refresh_ground(scene, _ids=None) -> bool:
     return True
 
 
-def _workshop_after(scene, _ws, _names) -> None:
+def _workshop_after(scene, ws, _names) -> None:
+    from . import bg_workshop
     refresh_ground(scene)
+    bg_workshop.after(scene, ws)                    # task 0639a: what the crane hall's background adds follows it
 
 
 def register() -> None:
@@ -195,6 +197,9 @@ def register() -> None:
                       (maker_workshop.AFTER, _workshop_after)):
         if fn not in hooks:
             hooks.append(fn)
+    from . import bg_workshop, maker_looks
+    if bg_workshop.dressed not in maker_looks.DRESSED:      # task 0639a
+        maker_looks.DRESSED.append(bg_workshop.dressed)
 
 
 def unregister() -> None:
@@ -203,6 +208,9 @@ def unregister() -> None:
                       (maker_workshop.AFTER, _workshop_after)):
         while fn in hooks:
             hooks.remove(fn)
+    from . import bg_workshop, maker_looks
+    while bg_workshop.dressed in maker_looks.DRESSED:
+        maker_looks.DRESSED.remove(bg_workshop.dressed)
 
 
 def _ground_sinks(scene, key: dict) -> list:
@@ -244,8 +252,10 @@ def _settings_key(s, kind: str) -> dict:
     key = {"kind": kind, "v": MAT_VERSION}
     if kind in S.BUILT:
         key["detail"] = s.env_detail
-    if kind in S.HALL_KINDS:
+    if kind in S.INDOOR_KINDS:
         key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
+    if kind == S.CRANE_HALL:                     # task 0639a: the workshop's floor lies there
+        key["gap"] = round(float(s.floor_offset), 4)
     if kind in LOOKED and real_look(s):          # task 0638 (never in a plain one's key: an old project's stands)
         key["look"] = LOOK_VERSION
         key["detail"] = s.env_detail
@@ -259,6 +269,8 @@ def _settings_key(s, kind: str) -> dict:
             hole = _hole_key(s.id_data)
             if hole:
                 key["hole"] = hole
+                if abs(s.floor_offset) > 1e-6:   # task 0834f: the hole's rim is measured from the floor's height
+                    key["gap"] = round(float(s.floor_offset), 4)
         if kind == "GROUND" and _sinks(s.id_data):
             key["sinks"] = _sinks(s.id_data)
     if kind in S.SEA_KINDS:
@@ -283,6 +295,7 @@ def _settings_key(s, kind: str) -> dict:
                 key["spray"] = [round(sw[0], 2), round(sw[1][0], 3), round(sw[1][1], 3)]
         if _max_speed(s) > 0:                     # task 0154: the hull foam's reach (the speed itself: a channel)
             key["speed"] = round(_max_speed(s), 2)
+            key["belt"] = 2                       # task 0804: the hull foam by the hull's size, no fine lines
         work = _work().sea_key(s.id_data)        # task 0154: the vessel sails / its thrusters run somewhere
         cur = {k: work.pop(k) for k in ("cur", "trail") if k in work}     # task 0403: the current turns the wake –
         if work:                                                          # only the water's material (in place)
@@ -320,8 +333,15 @@ def _work():
 
 
 def _models_key(scene) -> list:
+    """The project's models – without the workshop's own doors and cranes (task 0639a): a change in the Surroundings
+    maker is no new model."""
     from . import build
-    return [[r.name, r.get("fr_stats", "")] for r in build.model_roots(scene)]
+    return [[r.name, r.get("fr_stats", "")] for r in build.model_roots(scene) if not _of_the_workshop(r)]
+
+
+def _of_the_workshop(root) -> bool:
+    from . import maker_workshop
+    return any(t in root for t in maker_workshop.NOT_MACHINE)
 
 
 def root_object():
@@ -386,7 +406,7 @@ def ensure(scene, s, replace: bool = False) -> None:
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
 
 
-SEA_ONLY_KEYS = ("sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
+SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
                  "fine", "fade", "wcur", "bed")
 SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways")
 
@@ -568,8 +588,12 @@ def misfit(scene) -> bool:
     return bool(root is not None and root.get("fr_kind") and root.get("fr_misfit"))
 
 
-def clear(scene) -> None:
-    """Remove the surroundings (props stay)."""
+def clear(scene, kind: str = "") -> None:
+    """Remove the surroundings (props stay). ``kind``: the one that comes next (task 0639a: the crane hall stands when
+    it is only made again)."""
+    if kind != S.CRANE_HALL and (root_object() or {}).get("fr_kind") == S.CRANE_HALL:
+        from . import bg_workshop
+        bg_workshop.leave(scene)
     objs = [ob for ob in bpy.data.objects if ob.get(TAG) and ob.get(TAG) != "root"]
     meshes = {ob.data for ob in objs if ob.type == "MESH" and ob.data is not None}
     if objs:
@@ -660,11 +684,12 @@ def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _is_crane(root) -> bool:
-    return root is not None and bool(root.get("fr_lifting"))
+    """A lifting plan's crane – or (task 0639a) the workshop's own crane or doors: none is the machine."""
+    return root is not None and (bool(root.get("fr_lifting")) or _of_the_workshop(root))
 
 
 def _build(scene, s, kind: str, key: str, models: str) -> None:
-    clear(scene)
+    clear(scene, kind)
     outline = None
     with _vessel().at_rest(scene):                  # task 0085: measured where it stands on a still sea
         mn, mx = _model_box(scene)
@@ -673,7 +698,7 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         root["fr_min"] = [float(v) for v in mn]
         root["fr_max"] = [float(v) for v in mx]
         root.location = (float(mn[0] + mx[0]) / 2, float(mn[1] + mx[1]) / 2, float(mn[2]) - s.floor_offset)
-        if kind != "PHOTO":
+        if kind not in ("PHOTO", S.CRANE_HALL):
             lay = S.build(kind, tuple(float(v) for v in size), s.env_detail, s.water_level, floor=s.env_floor,
                           **_layout_args(scene, s, kind, root))
             if lay.water_level is not None and _wants_outline(s):
@@ -682,6 +707,9 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
     col = _collection(scene)
     if kind == "PHOTO":
         far = _build_photo(scene, s, root, col, size)
+    elif kind == S.CRANE_HALL:                      # task 0639a: a workshop of the Surroundings maker, its crane, …
+        from . import bg_workshop
+        far = bg_workshop.build(scene, s, root, col, mn, mx)
     else:
         centre = (0.0, 0.0, s.floor_offset + float(size[2]) / 2)
         radius = float(np.linalg.norm(size)) / 2
@@ -756,7 +784,7 @@ def _update_live(scene, s, root) -> None:
             root.location.z = z
     if root.get("fr_kind") == "PHOTO":
         _photo_update(s)
-    if root.get("fr_kind") in S.HALL_KINDS:
+    if root.get("fr_kind") in S.INDOOR_KINDS:
         # a view ray may pass many cut-away beams and see-through walls: each is a step through
         # something transparent, and Cycles shows black when it runs out of them (default 8)
         c = getattr(scene, "cycles", None)
@@ -862,6 +890,8 @@ def _show_in_view(scene, s) -> None:
     for ob in _objects(scene):
         if ob.hide_viewport != hide:
             ob.hide_viewport = hide
+    from . import bg_workshop
+    bg_workshop.show(scene, not hide)               # task 0639a: and the hall that goes with it
 
 
 # =============================================================================
@@ -1000,8 +1030,12 @@ class _Mesh:
             self.mats.append(mat)
             self.smooth.append(bool(sh.smooth))
 
-    def to_mesh(self, name: str) -> bpy.types.Mesh:
-        me = bpy.data.meshes.new(name)
+    def to_mesh(self, name: str, me=None) -> bpy.types.Mesh:
+        """A new mesh, or (task 0639a) ``me`` written again in place."""
+        if me is None:
+            me = bpy.data.meshes.new(name)
+        else:
+            me.clear_geometry()
         verts = np.concatenate(self.verts) if self.verts else np.zeros((0, 3))
         me.vertices.add(len(verts))
         me.vertices.foreach_set("co", verts.astype(np.float32).ravel())
@@ -1025,7 +1059,7 @@ class _Mesh:
         me.loops.add(len(loops))
         me.loops.foreach_set("vertex_index", loops)
         me.polygons.add(len(sizes))
-        starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)
+        starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)[:len(sizes)]      # (0639a: or empty)
         me.polygons.foreach_set("loop_start", starts)
         me.polygons.foreach_set("material_index", np.array(self.mats, dtype=np.int32))
         me.update(calc_edges=True)
@@ -1059,6 +1093,19 @@ def _shapes_object(name, role, shapes, col, parent, of: str = "") -> bpy.types.O
     for k in keys:
         me.materials.append(material(k, of=of))
     return _new_object(name, me, role, col, parent)
+
+
+def _rewrite_shapes(ob, shapes) -> None:
+    """Task 0639a: other shapes in the same object and mesh (a new object costs a relations rebuild)."""
+    me = ob.data
+    index = {m.get("fr_env"): i for i, m in enumerate(me.materials) if m is not None}
+    for k in sorted({sh.mat for sh in shapes} - set(index)):
+        index[k] = len(me.materials)
+        me.materials.append(material(k))
+    m = _Mesh()
+    for sh in shapes:
+        m.shape(sh, index[sh.mat])
+    m.to_mesh(me.name, me)
 
 
 def _copy_objects(prefix: str, lay, col, parent) -> list:
@@ -1647,6 +1694,9 @@ def _make(key: str, mat, nt=None) -> None:
             "wrap": ("#D8DCDF", 0.2), "bin_blue": ("RAL 5015", 0.35), "bench_top": ("#B08A5E", 0.5),
             "primer": ("RAL 3009", 0.6), "deckhouse": ("RAL 9010", 0.4), "lamp_head": ("RAL 7037", 0.45),
             "container_frame": ("RAL 7021", 0.5), "barrier_frame": ("RAL 1023", 0.4),
+            # task 0639a: plain paint; 0639b gives these their looks
+            "weld_curtain": ("#8A2A12", 0.7), "steel_plate": ("#55585A", 0.5), "steel_bar": ("#4A4C4E", 0.45),
+            "bottle_grey": ("RAL 7037", 0.4), "bottle_red": ("RAL 3000", 0.4), "asphalt": ("#2F3030", 0.9),
         }
         colour, rough = colours.get(key, ("RAL 7035", 0.5))
         shader = _paint(t, _ral(colour), rough)
@@ -2599,7 +2649,9 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     name = (f"{MAT_PREFIX}water {label}{f' b{bft:.1f} d{toward:.0f}' if state == 'WIND' and not spec_key else ''}"
             f"{' foam' if foam else ''}{' moving' if moving else ''}{' weather' if weather else ''}"
             f"{' wake' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
-            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
+            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}"
+            f"{' k2' if work and work.get('ahead') else ''}"      # task 0804: the ship's waves without the fine lines
+            f"{' cut' if cut else ''}"
             f"{' fine ' + fine['key'] if fine else ''}"
             f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}")
     mat = bpy.data.materials.get(name)
@@ -3000,7 +3052,9 @@ def _hull_foam_rings(outlines, width: float, bow_sign: float = -1.0) -> tuple:
 
 def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0) -> tuple:
     """(points, quads, ``fr_d``, ``fr_u``) of the hull foam strip (``_hull_foam_mesh``)."""
-    ring = _resample(outline, 1.0)
+    length, beam = (float(v) for v in np.ptp(outline, axis=0))
+    width = width * sea_core.hull_foam_share(length, beam)          # task 0804: each hull's own size (the shader only
+    ring = _resample(outline, min(1.0, max(length, beam) / 40.0))   # reads the share of the reach, the same for all)
     n = len(ring)
     nxt, prv = np.roll(ring, -1, axis=0), np.roll(ring, 1, axis=0)
     tang = nxt - prv
@@ -3411,6 +3465,22 @@ def _build_spray(s, col, root, sea_ob, own, bft_sea, toward, outline, near, deta
 # ---- the sea itself ----------------------------------------------------------
 
 
+def _shoulders(outline: np.ndarray, at_max: bool) -> float:
+    """The mean width of a (convex) waterline from 10 to 35 % of its length in from one end (task 0804)."""
+    x, y = outline[:, 0], outline[:, 1]
+    lo, hi = float(x.min()), float(x.max())
+    share = np.linspace(0.10, 0.35, 26)
+    at = hi - share * (hi - lo) if at_max else lo + share * (hi - lo)
+    x2, y2 = np.roll(x, -1), np.roll(y, -1)
+    out = []
+    for v in at:
+        cross = (x - v) * (x2 - v) <= 0.0
+        cross &= x != x2
+        ys = y[cross] + (v - x[cross]) / (x2[cross] - x[cross]) * (y2[cross] - y[cross])
+        out.append(float(np.ptp(ys)) if len(ys) else 0.0)
+    return float(np.mean(out))
+
+
 def _end_width(outline: np.ndarray, at_max: bool, reach: float = 3.0) -> float:
     """How wide the waterline is near one end (within ``reach`` m of its lowest or highest x)."""
     xs = outline[:, 0]
@@ -3421,6 +3491,7 @@ def _end_width(outline: np.ndarray, at_max: bool, reach: float = 3.0) -> float:
     return float(near[:, 1].max() - near[:, 1].min())
 
 
+SHOULDER = 1.04                     # this much wider in from one end: that end is the stern
 BOW_KEY = "fr_bow_az"               # on the surroundings' root: the bow's azimuth read from the hull at the sea's build
 
 
@@ -3452,7 +3523,8 @@ def _need_bow(s) -> bool:
 def stern_side(s, outline) -> int:
     """+1: the stern is the waterline's end at the highest x (the wake trails to +x, the bow at -x – as before task
     0082); -1: the stern is at the lowest x. Weather & time > Bow: +x / -x as set; From the hull: the wider end is the
-    stern (a bow narrows), a hull about as wide at both ends keeps +1."""
+    stern (a bow narrows). Ends about as wide – task 0804: a small boat, whose outboards make the stern's end narrow
+    too – are told apart by the fuller shoulder further in (``_shoulders``); a hull alike there too keeps +1."""
     bow = getattr(getattr(s, "weather", None), "bow", "AUTO")
     if bow == "POS_X":
         return -1
@@ -3461,7 +3533,9 @@ def stern_side(s, outline) -> int:
     lo, hi = _end_width(outline, False), _end_width(outline, True)
     if lo > 1.15 * hi:
         return -1
-    return 1
+    if hi > 1.15 * lo:
+        return 1
+    return -1 if _shoulders(outline, False) > SHOULDER * _shoulders(outline, True) else 1
 
 
 def _foam_rings(scene, s, kind: str, root, level: float, outline) -> list:

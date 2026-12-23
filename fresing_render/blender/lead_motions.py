@@ -811,6 +811,29 @@ def show_every_function(scene, anim) -> int:
     return len(plan)
 
 
+def and_back(scene, anim) -> list:
+    """"And back again" (task 0852e): the steps that take this film's lead motions back to where it found them, added
+    after its movements (``core.there_and_back``). Each starts From where it is, so nothing jumps; they are ordinary
+    steps: a later change of the way out does not change them. Returns the new steps' labels ([] = all are back)."""
+    from . import animation
+    way, busy, lib = [], [], lib_of(scene)
+    for b in sorted((x for x in anim.blocks if x.enabled), key=lambda x: x.start):
+        lm = find(scene, b.lead) if b.kind == "LEAD" else None
+        if lm is not None and usable(scene, lm, lib):
+            p0 = float(b.lead_from)
+            if b.lead_use_from:
+                p0 = step_start(scene, lm, b, *places_before(scene, anim, b))[0]
+            way.append((lm.name, p0, step_to(scene, b, lm)[0], float(b.start), float(b.duration), b.easing))
+        elif b.kind in animation.MOTION_KINDS or b.kind == "MOTOR":
+            busy.append((float(b.start), float(animation.block_end(b))))
+    labels = []
+    for name, to, start, seconds, easing in core.there_and_back(way, busy):
+        b = add_step(scene, anim, find(scene, name), 0.0, to, start=start, seconds=seconds, use_from=True)
+        b.easing = easing
+        labels.append(animation.block_label(b))
+    return labels
+
+
 def step_label(b) -> str:
     a = "where it is" if b.lead_use_from else f"{b.lead_from:.0f} %"
     to = b.lead_stop if b.lead_stop else f"{b.lead_to:.0f} %"

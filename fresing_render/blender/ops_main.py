@@ -1287,8 +1287,9 @@ def _poll_step():
                 f"\"{os.path.basename(os.path.dirname(_JOB['final']))}\" did not take it ({refused})")
     s.last_render = final
     from . import locations
-    if locations.copy_also(scene, final):                # task 0272: "Also save a copy to"
-        note += " (and a copy to " + locations.also_name() + ")"
+    also, _failed = locations.also_words(scene, [final])  # task 0272: "Also save a copy to"
+    if also:
+        note += f" ({also})" if _failed else " (and a copy to " + locations.also_name() + ")"
     render_note(scene, note)
     last_picture.ended(scene, "saved", note, path=final)
     last_picture.log(f"saved in {time.time() - t0:.1f} s, "

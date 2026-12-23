@@ -1,5 +1,7 @@
 # 0808 – Study: joints and mechanisms the app cannot do yet, up to a helicopter's swashplate
 
+**PICKED by the owner, 23 Dec 2026: all ★ → 0857.**
+
 **Who:** worker · **Status:** done – findings (22 Dec 2026), pick page `tasks/0808_page/index.html` · **Branch:** claude/quirky-goldberg-kvvgsn
 **Started by:** lead, 22 Dec 2026 (owner, same day) · **Model:** Opus · effort High (it designs a new solver)
 **Area:** findings only: this file's report, `tasks/0808/`, `tasks/0808_page/`, this TASKS.md row; pushes to `main` `[skip ci]`.

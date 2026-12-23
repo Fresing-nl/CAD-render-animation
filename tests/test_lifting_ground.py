@@ -83,8 +83,8 @@ def test_the_skid_above_the_load_then_hung_hangs_the_clearance_above_the_ground(
     assert abs(RG.ground_gap(sc, ld)["gap"]) <= RG.GROUND_TOL          # it stands on the floor
     old = BL.above_load(sc, ld)                                        # the old point: top + clearance only
     assert BL.hook_to(sc, c, old, ld).ok
-    with pytest.raises(ValueError, match=r"would hang 0\.\d\d m into the ground: hoist the hook up"):
-        RG.hang(sc, c, ld)                                             # B7 row 1: was hung 0.3 m in the ground
+    with pytest.raises(ValueError, match=r"would hang 1\.\d\d m into the ground: hoist the hook up"):
+        RG.hang(sc, c, ld)                                             # B7 row 1 (task 0813: the links count too: 0.28 m lower)
     assert ld.rig_state == "NONE"
     h_rig, how = RG.rigging_height(sc, c, ld)
     assert 1.5 < h_rig < 4.0 and how == "the rigging as it hangs"
@@ -175,7 +175,7 @@ def test_a_box_on_a_raised_surface_hangs_above_it_and_is_set_down_on_it():
     # the hook too low: into the bed – refused, naming it
     a = BL.hook_to(sc, c, BL.above_load(sc, ld), ld)
     assert a.ok, a.reason
-    ld.leg_length = 2.5
+    ld.leg_length = 2.0                    # (task 0813: under the links)
     with pytest.raises(ValueError, match="into Truck bed|into the part Truck bed"):
         RG.hang(sc, c, ld)
     ld.leg_length = 1.5

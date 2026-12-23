@@ -34,6 +34,9 @@ project is exactly as before (no rig, no constraints, no swell in the sea).
 set of hull gains, roll damping that grows with the roll, natural periods by the hull's size). No swell is added to
 such a sea, no table scales it; the heading is the sea's own "Waves from" (one direction). Custom (Calm / Rough /
 From the wind) moves exactly as before: the tables, the added swell, the rig key byte for byte.
+
+**Several vessels, sailing** (task 0839b): with vessels in ``settings(scene).ships`` the module ``vessel_sail`` says what
+moves with which vessel and keeps a rig for each; an empty list is the one vessel of this module, as before.
 """
 
 from __future__ import annotations
@@ -184,9 +187,26 @@ def hull(scene) -> dict | None:
             "model_middle": ((mn.x + mx.x) / 2, (mn.y + mx.y) / 2)}
 
 
+def _fleet():
+    from . import vessel_sail
+    return vessel_sail
+
+
+def _own_hull(scene):
+    """The scene's own vessel of a list of vessels (``vessel_sail.Hull``, task 0839b), or None."""
+    if not len(settings(scene).ships):
+        return None
+    f = _fleet()
+    sh = f.own(scene)
+    return f.hull(scene, sh) if sh is not None else None
+
+
 def size(scene) -> tuple[float, float]:
     """Length and beam the motion uses (read from the deck or the model, or the user's own)."""
     v = settings(scene)
+    mine = _own_hull(scene)
+    if mine is not None:
+        return mine.length, mine.beam
     if not v.auto_size:
         low = core.SPEC_MIN if spec(scene.fresing) is not None else (core.MIN_LENGTH, core.MIN_BEAM)
         return max(v.length, low[0]), max(v.beam, low[1])
@@ -202,6 +222,9 @@ def pivot(scene) -> Vector | None:
     h = hull(scene)
     if h is None:
         return None
+    mine = _own_hull(scene)
+    if mine is not None:
+        return Vector(mine.pivot)
     x, y = h["middle"] if scene.fresing.background == "DECK" else h["model_middle"]
     return Vector((x, y, h["water"]))
 
@@ -213,7 +236,9 @@ def core_settings(scene) -> core.Settings | None:
     s = scene.fresing
     v = s.vessel
     length, beam = size(scene)
-    centre = (h["middle"][0] - h["sea_xy"][0], h["middle"][1] - h["sea_xy"][1])
+    mine = _own_hull(scene)
+    middle = h["middle"] if mine is None else mine.mid
+    centre = (middle[0] - h["sea_xy"][0], middle[1] - h["sea_xy"][1])
     from ..core import sea as sea_core
     return core.Settings(state=s.sea_state, heading=v.heading, strength=v.strength / 100.0, length=length, beam=beam,
                          roll_period=v.roll_period, centre=centre, bft=_bft(s), bow_az=_bow(s),
@@ -284,7 +309,8 @@ def at_rest(scene):
 def _collection(scene) -> bpy.types.Collection:
     col = bpy.data.collections.get(COLLECTION)
     if col is None:
-        col = bpy.data.collections.new(COLLECTION)
+        from . import live_made
+        col = live_made.made("collections", bpy.data.collections.new(COLLECTION))
     if col.name not in scene.collection.children:
         scene.collection.children.link(col)
     return col
@@ -298,7 +324,8 @@ def rig(role: str = "pivot"):
 def _empty(scene, role: str, parent=None) -> bpy.types.Object:
     ob = rig(role)
     if ob is None:
-        ob = bpy.data.objects.new(NAMES[role], None)
+        from . import live_made
+        ob = live_made.made("objects", bpy.data.objects.new(NAMES[role], None))
         ob[TAG] = role
     col = _collection(scene)
     if ob.name not in col.objects:
@@ -406,6 +433,10 @@ def remove(scene=None) -> None:
     """Take vessel motion out of the project completely (constraints, rig, collection)."""
     for ob, con in list(_constraints(scene)):
         ob.constraints.remove(con)
+    top = rig("vessel")
+    if scene is not None and top is not None and top.get("fr_ship_keyed"):
+        _fleet().line_changed(scene)               # (she sails in the built film no more)
+    _fleet().remove_rigs(scene)
     for role in ("still_pivot", "level_pivot", "pivot", "still", "level", "unheave", "vessel"):
         ob = rig(role)
         if ob is not None:
@@ -536,7 +567,10 @@ def _nearest_crane(scene, ob):
 
 def _layout(scene, owners: dict) -> tuple[dict, dict]:
     """({object name: (object, [(constraint name, rig role)] in their order)}, {object name: mode} of the marks and of
-    everything a lift moves) – the one place that says what moves with the vessel, and how."""
+    everything a lift moves) – the one place that says what moves with the vessel, and how (with several vessels:
+    ``vessel_sail.layout``)."""
+    if len(settings(scene).ships):
+        return _fleet().layout(scene, owners)
     from . import lifting
     base = {ob.name: ob for ob in followers(scene)}
     hung, free = _in_lifts(scene)
@@ -601,15 +635,32 @@ def ride(ob) -> tuple:
     """(the object nearest above ``ob`` – or itself – that the vessel or a lift moves, the names of everything that
     moves it so) – (None, ()) for a thing that stands in the world, as a cable or hose drawn in the app does: it has no
     parent. Two things with the same names keep their places to each other however the ship moves; with others they do
-    not, though no joint lies between them (task 0845a). Asked by structure: also inside ``at_rest``."""
+    not, though no joint lies between them (task 0845a). Asked by structure: also inside ``at_rest``. A machine a built
+    animation drives along its path carries its parts in the same way (task 0846c)."""
+    from . import drive
+    driven = drive.driven_names()
     near, names = None, []
     while ob is not None:
+        if ob.name in driven:
+            near = near or ob
+            names.append("drive:" + ob.name)
         for con in reversed(ob.constraints):
             if con.type == "CHILD_OF" and con.target is not None and con.name in ORDER:
                 near = near or ob
                 names.append(con.target.name)
         ob = ob.parent
     return near, tuple(names)
+
+
+def rig_of(ob):
+    """The empty whose place is the motion of the vessel ``ob`` goes along with (task 0839b: each vessel has its own),
+    None for what stands still. Asked by structure: also inside ``at_rest``."""
+    while ob is not None:
+        con = ob.constraints.get(CON)
+        if con is not None and con.type == "CHILD_OF" and con.target is not None:
+            return con.target
+        ob = ob.parent
+    return None
 
 
 def surface_mode(scene, ob) -> str:
@@ -711,6 +762,18 @@ def _sync(scene) -> bool:
         if had:
             remove(scene)
         return had
+    if len(settings(scene).ships):                    # task 0839b: several vessels, each with its rig
+        done = _fleet().sync(scene, _still_owners(scene, marked(scene)))
+        _STATE["sig"][scene.name] = _signature(scene)
+        if done and not _fleet().QUIET[0]:
+            try:
+                bpy.context.view_layer.update()
+            except Exception:
+                pass
+        return done
+    v = rig("vessel")
+    if v is not None and ("fr_ships" in v or v.get("fr_ship_rig") is not None):    # the list is empty again
+        remove(scene)
     st = core_settings(scene)
     p = pivot(scene)
     if st is None or p is None:
@@ -803,7 +866,10 @@ def motion_key(scene, seabed: bool = True) -> str:
             speed = paths_sea.bed_key(scene)
         except Exception:
             speed = 0.0
-    return json.dumps([str(v.get("fr_key", "")) if v is not None else "", speed])
+    text = str(v.get("fr_key", "")) if v is not None else ""
+    if v is not None and len(settings(scene).ships):
+        text = _fleet().motion_text(v)
+    return json.dumps([text, speed])
 
 
 def remember(scene, prop: str, seabed: bool = True) -> None:
@@ -845,6 +911,7 @@ def after_model_update(scene, mapping: dict) -> list[str]:
             still.remove(i)
         else:
             m.uid = new
+    notes += _fleet().after_model_update(scene, mapping)
     sync(scene)
     return notes
 
@@ -858,17 +925,28 @@ def _signature(scene) -> tuple:
     return (s.model_count, len(col.objects) if col is not None else 0, len(s.vessel.still),
             tuple((ld.name, ld.rig_state, len(ld.parts)) for ld in pl.loads), len(pl.cranes),
             tuple((it.uid, it.made) for it in pl.multi_lifts),
-            tuple((j.name, len(j.members)) for j in s.joints) if len(s.vessel.still) else ())
+            tuple((j.name, len(j.members)) for j in s.joints) if len(s.vessel.still) else (),
+            _fleet().signature(scene))
 
 
 def _resync():
     try:
         scene = bpy.context.scene
         if scene is not None and hasattr(scene, "fresing"):
-            sync(scene)
+            from . import live_made
+            if live_made.undoing():
+                return 0.05
+            with live_made.updating():          # (task 0839b: it comes after the last undo step – what it makes is told)
+                sync(scene)
     except Exception as exc:
         print("Fresing Render: vessel motion update failed:", exc)
     return None
+
+
+def _after_undo(scene) -> None:
+    """The empties a live update had made were taken out before the undo (``live_made``): made again where needed."""
+    if effective(scene) and scene == bpy.context.scene:
+        sync(scene)
 
 
 @persistent
@@ -885,6 +963,10 @@ def _on_depsgraph(scene, _depsgraph=None):
         return
     if bpy.app.background:
         _resync()
+    elif len(settings(scene).ships):         # (a vessel or a prop is dragged: once it rests, not at every mouse move)
+        if bpy.app.timers.is_registered(_resync):
+            bpy.app.timers.unregister(_resync)
+        bpy.app.timers.register(_resync, first_interval=0.3)
     elif not bpy.app.timers.is_registered(_resync):
         bpy.app.timers.register(_resync, first_interval=0.0)
 
@@ -892,6 +974,7 @@ def _on_depsgraph(scene, _depsgraph=None):
 @persistent
 def _on_load(_dummy=None):
     _STATE["sig"].clear()
+    _fleet().forget()
     try:                                     # a rig of an older version is built again once (task 0121)
         scene = bpy.context.scene
         if scene is not None and hasattr(scene, "fresing") and rig("vessel") is not None:
@@ -905,6 +988,8 @@ def register():
                     (bpy.app.handlers.load_post, _on_load)):
         if fn not in lst:
             lst.append(fn)
+    from . import live_made
+    live_made.draw_again_after_undo(_after_undo)
 
 
 def unregister():
@@ -971,6 +1056,8 @@ def to_rest(scene, world_point: Vector) -> Vector:
     piv = rig("pivot")
     if piv is None:
         return Vector(world_point)
+    if len(settings(scene).ships):
+        return _fleet().to_rest(scene, world_point)
     return piv.matrix_world.inverted() @ Vector(world_point)
 
 

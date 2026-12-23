@@ -26,7 +26,8 @@ you see it move. (A hose that hangs and bends is the other panel: **Hoses and dr
 
 1. In 4 Motion > **Cables and paths**, press **Draw cable route**.
 2. Click where the cable **starts**: a winch drum or a carousel (the cable starts wrapped on it, from where you click),
-   or a point on a part.
+   or a point on a part. Is the wire on the drum a part of its own, click that wire: [the whole drum turns with
+   it](#drum-turns), flanges and shaft too.
 3. Click each **sheave, roller or chute** it runs over, in order, on the side the cable passes (click the groove or
    the barrel; the flat end of a roller or sheave counts as that roller, on the side you click). Click the same part
    again and the cable passes on its other side. A **tensioner** (a part named like one, its tracks not added yet):

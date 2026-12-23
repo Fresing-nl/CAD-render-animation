@@ -28,7 +28,7 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 
 # 0818a – The base: ways of growing, regions, variety, the missing far version (no button)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (22 Dec) · **Branch:** claude/determined-johnson-1qa911
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (23 Dec, queued for the merge train) · **Branch:** claude/determined-johnson-1qa911
 **Area:** new `core/plant_regions.py`, new package `core/plant_sets/` (one file per set), `core/plant_shapes.py`, `core/scatter.py` (additive), the shape and colour part of `blender/maker_scatter.py`, a maker for the region file in `tools/`, tests
 **Not:** the Outdoor tab (0629c runs there; 0818d) · far woods as one surface (0819) · ground (0800)
 
@@ -42,11 +42,11 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 8. Season: leave a place in the numbers for autumn and bare trees. Build nothing for it.
 9. `tasks/0818/PLANT-API.md`: how to add a kind, what it may cost, with a picture.
 
-**Done when:** [ ] one test kind per way of growing, pictures near / light / far / view beside each other, owner's OK · [ ] 40 places on earth with the region they should get, as a test (ports and coasts among them) · [ ] the grid file, its maker and its credit · [ ] costs of rule 3 and 4 in a table · [ ] no leaf loose in the air (0814's test for every new way) · [ ] an independent subagent tried odd numbers, poles, the date line and open sea · [ ] the usual end, no version
+**Done when:** [x] one test kind per way of growing, pictures near / light / far / view beside each other, owner's OK · [x] 40 places on earth with the region they should get, as a test (ports and coasts among them) · [x] the grid file, its maker and its credit · [x] costs of rule 3 and 4 in a table · [x] no leaf loose in the air (0814's test for every new way) · [x] an independent subagent tried odd numbers, poles, the date line and open sea · [x] the usual end, no version
 
 # 0818b – Set 1: cold and temperate lands
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0818a · **Area:** `core/plant_sets/cold.py`, `temperate.py`, their tests and pictures
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec, with 0818a on its branch) · **Area:** `core/plant_sets/cold.py`, `temperate.py`, their tests and pictures
 
 | Region | At least |
 | --- | --- |
@@ -59,7 +59,7 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 
 # 0818c – Set 2: warm, dry and tropical lands
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0818a; beside 0818b · **Area:** `core/plant_sets/dry.py`, `tropic.py`, their tests and pictures
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start once 0818a is on `main` · **Area:** `core/plant_sets/dry.py`, `tropic.py`, their tests and pictures
 
 | Region | At least |
 | --- | --- |
@@ -75,7 +75,7 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 
 # 0818d – In the app: Region
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: 0818b, 0818c and 0629c · **Area:** `ops_maker_scatter.py`, the Plants step in `ui_maker_outdoor.py`, `core/functions/scene.py`, tour set, PC check, guide
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: 0818c (0629c is done) · **Area:** `ops_maker_scatter.py`, the Plants step in `ui_maker_outdoor.py`, `core/functions/scene.py`, tour set, PC check, guide
 
 One row **Region** above the plant layers: a list with a small picture each, and **From a place…** (a map link or coordinates, through `core/geo.read_place`). The region changes the look of all layers at once, Ctrl+Z takes it back, painted places stay. Under More: the kinds with their share. One new saved choice (`fields.json`). Tour stop, PC-check line, function entry, guide section with a picture per region. 0636's R5 calls the same function.
 
@@ -83,4 +83,90 @@ One row **Region** above the plant layers: a list with a small picture each, and
 
 ## Report – 0818a (each part adds its own section below)
 
-_Not started._
+**What there is now** (no button yet: 0818d). Hand-over note: `tasks/0818/PLANT-API.md`; facts + links: `LOOK.md`; which
+ecoregion gives which region: `REGIONS.md`; pictures: `ways.jpg`, `regions.jpg`.
+
+- **13 ways of growing** (`core/plant_ways.py`), each with a test kind: palm, umbrella, column, hanging, tiers, thick trunk,
+  bamboo, several stems, stilt roots, cactus, rosette, dead tree, tall dry grass. A new kind = one row in a set file.
+- **15 regions** from latitude / longitude without network (`core/plant_regions.py`; grid 0.84 MB, 847 ecoregions, 0.05°, made
+  by `tools/make_plant_regions.py`; Ecoregions2017 © Resolve, CC BY 4.0, in the notices). The test holds 58 places. What a map
+  says (OSM, WorldCover) goes before the region.
+- **Variety:** a plant's shape, turn, size, width, age and mirror come from its place alone; no plant shares its shape with one
+  beside it (1,000 trees: 0); in a thin wood a neighbour further off may have the same shape, at most 1 % also the same
+  turn and size.
+- **Far version** (≤ 1,500 triangles) and the switch by size in the picture. Rendered at the switch: as full 0.96 – 1.12 x, as
+  bright 0.89 – 1.18 x the light one.
+- Heights per point from outside (`maker_scatter.HEIGHTS`); a taller tree keeps its crown off pads and roads.
+- An older project keeps every plant's place and its Dutch plants until a region is picked (golden test: places the same).
+- Seasons: places kept free in the rows, nothing built.
+
+**Measured** (4-core web machine, processor time, best of 3, old = 0814's code; alternating runs):
+
+| | old | new | |
+| --- | --- | --- | --- |
+| Forest of 1,446 trees, 960 x 540 | 13.6 s | 13.3 s | 0.97 x |
+| Forest of 3,754 trees | 12.8 s | 12.9 s | 1.01 x (single runs scatter by 15 %) |
+| 0628's test area | 14.3 s | 13.6 s | 0.95 x |
+| Camera move in the 3D view (1,446 trees), the plants' own share, median of 3 runs | 1.8 ms | 1.1 ms | |
+| Peak memory, 1,446 trees | 1.11 GB | 1.23 GB | the far shapes |
+| Making the test area's layers the first time | 3.6 s | 7.3 s | the shapes of the far version and more variants |
+
+Not measured: a graphics card (only on the owner's PC); the Heavy line `heavy.plants` ran green on GitHub, its time was not compared.
+
+**The independent tester** (one subagent, did not write the code) found 13 faults and 25 wrong regions; fixed with tests: palms
+at the Bohai Sea, Lake Victoria counted as sea, crowns over a pad when heights are given, a saved project showing the wrong
+plants after a mix changes, same shapes in a slanting row, numbers that crashed a way of growing. Left as they are:
+Khartoum = savanna, Ushuaia = tundra, Bogotá and Quito = rainforest, Xiamen = East Asia (doubtful, `REGIONS.md`); Berbera
+and Namibe = savanna (their ecoregion runs far inland).
+
+**Left open:** 0814's spruce (147,533 near / 69,911 light), birch and pine (light) stay above the new limits, as merged · the
+rainforest has no plants of its own yet (0818c) · where a region has no bushes or grass of its own the Dutch ones show (0818b, c).
+
+**Owner's OK:** 23 Dec 2026, to the pictures of 0818a and 0818b together.
+
+**GitHub runs:** three full runs for 0818a: the first red (four new saved fields not marked in `fields.json`: my omission), the
+second red (one skipped test too many in a group: a test of mine), the third green. **Subagents:** one, the independent
+tester above. **Model and effort:** Opus · High fitted (new geometry and a map of the world).
+
+## Report – 0818b (done in 0818a's session and on its branch, after the owner's answer to 0818a's pictures)
+
+The owner on 0818a's two pictures (22 Dec): "Improve and make more trees types for environments like norway and netherlands and
+more." So set 1 was built before queueing. Pictures: `tasks/0818/kinds_b.jpg` (the kinds, two shapes each, with a person),
+`regions_b_eye.jpg` and `regions_b_crane.jpg` (each region at eye height and from a crane); facts + links: `LOOK.md`; cost per
+kind: `PLANT-API.md` section 3.
+
+- **51 new kinds** (4 shapes each, grasses 6) in `core/plant_sets/cold.py` (16) and `temperate.py` (35): Norway – spruce, narrow
+  spruce, larch, tall Scots pine, silver and mountain birch, aspen, rowan, juniper, bilberry, heather, dwarf birch, downy willow,
+  dwarf pine, cushions, sedge; the Netherlands – beech, old oak, lime, maples, ash, elm, horse chestnut, plane, Lombardy poplar,
+  white and pollard willow, cherry, Douglas fir, fir, hazel, elder, bramble; coast – wind-bent pine, wind-shorn oak, sea
+  buckthorn, gorse, marram, reed; Mediterranean and Japan / China / Korea as the brief lists.
+- **Better trees:** three new ways of growing (conifers with rings of branches, pollards, shrubs) and dense crowns without holes
+  (`form="full"`). In these regions none of 0814's oak, birch, spruce and pine is used any more.
+- Wood, road, yard, shore and wet ground each have their own mix; wind-bent trees all lean the same way.
+- 0814's shapes are untouched: a project without a region looks as before.
+
+**Measured** (4-core web machine, processor time; the same scene, Dutch set of 0814 → region "temperate"; two runs side by side):
+
+| | 0814's set | new plants | |
+| --- | --- | --- | --- |
+| 0628's test area, 960 x 540, best of 3 | 14.9 s | 14.4 s | 0.97 x |
+| Forest of 1,446 trees, best of 2 | 14.7 s | 15.9 s | 1.08 x |
+| Camera move in the 3D view, 1,446 trees | 1.2 – 1.3 ms | 1.0 – 1.3 ms | median of 60, two runs; Norway 1.6 ms, one run |
+| Peak memory, test area | 1.04 GB | 1.60 GB | more kinds at once |
+| Making the plants the first time a region is picked | 5.6 s | 15.5 s | Norway 12.3 s; one run each |
+
+Every kind rendered near, light and far at the size of the switch: as full 0.80 – 1.25 x, as bright 0.82 – 1.22 x (test).
+
+**Left open:** the first pick of a region takes about 10 s more (0818d: show progress) and more memory · the owner's graphics card
+is not measured · no independent tester for 0818b (rows on 0818a's tested base; the cost, loose-leaf, far and switch
+tests run over every kind) · the source facts come from search results, not every page read in full · the shares of the kinds
+are a judgement · warm, dry and tropical lands: 0818c.
+
+**Done when, for 0818b** (the list under 0818c is for both sets): every kind has a source for its numbers, mostly read in search
+results (above) · 4 shapes per tree · pictures per region at eye height and from a crane · owner's OK 23 Dec · cost per kind in
+`PLANT-API.md` · 0818c's half stays open.
+
+**GitHub runs:** one full run for the new kinds (51172318204, green, 168 jobs, 13.9 min) and one after `main` was merged in (290
+commits, one conflict: `CLAUDE.md`, both sides' lines kept): 51194599420, green at the first attempt, 168 jobs, 35 min (GitHub was busy). It ran full, not as a catch-up.
+**Subagents:** none. **Model and effort:** done at Opus · High in 0818a's session; Medium should do for 0818c, as the ways of
+growing are there now.

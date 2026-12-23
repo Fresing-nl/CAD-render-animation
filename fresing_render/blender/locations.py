@@ -697,16 +697,32 @@ def also_dir(scene) -> str:
 
 
 def copy_also(scene, out: str) -> str:
-    """Copy a finished output to the "also" place. Returns the copy ('' = none); a failure is printed, never
-    raised – the output itself is saved."""
+    """Copy a finished output to the "also" place. Returns the copy ('' = none); a failure is never raised – the output
+    itself is saved –, ``also_words`` says it."""
+    return _copy_also(scene, out)[0]
+
+
+def _copy_also(scene, out: str) -> tuple[str, str]:
+    """(the copy, '' or why there is none)."""
+    from ..core import picture_file
     d = also_dir(scene)
     if not d or not out or not os.path.exists(out):
-        return ""
+        return "", ""
     try:
-        return L.copy_output(out, d)
-    except OSError as exc:
+        return L.copy_output(out, d), ""
+    except (OSError, picture_file.Broken) as exc:
         print("Fresing Render: the copy to", d, "failed:", exc)
-        return ""
+        return "", picture_file.words(exc)
+
+
+def also_words(scene, outs) -> tuple[str, bool]:
+    """Copy the outputs to the "also" place and say it (task 0849): ("a copy went to Server", False) / ("the copy to
+    Server failed: the disk is full", True) / ('', False) when it is off."""
+    done = [_copy_also(scene, out) for out in outs if out]
+    why = next((w for _c, w in done if w), "")
+    if why:
+        return f"the copy to {also_name()} failed: {why}", True
+    return (f"a copy went to {also_name()}", False) if any(c for c, _w in done) else ("", False)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

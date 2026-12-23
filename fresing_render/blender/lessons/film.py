@@ -376,7 +376,8 @@ FILM = lesson(Lesson(
         Step("animation.camera_path", "Step 3: cut to the front – after",
              f"Add step > Camera, Cut to, To camera {_view_name(FRONT)}. Starts: After above – the cut comes when the "
              "flight ends.",
-             more="Cut to jumps to a camera in one frame; Move to glides there.",
+             more="Cut to jumps to a camera in one frame; Move to glides there. Propose three shots, then Use these in "
+                  "the film (5 Scene & Render > Camera) makes such cuts for you.",
              do=_cut, done=_cut_done, why=_cut_why,
              point={"panel": "FRESING_PT_animation", "button": "fresing.block_add"}),
         Step("animation.starts_with", "Step 4: the boom comes down – with the cut",

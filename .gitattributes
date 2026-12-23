@@ -12,3 +12,4 @@ tests/data/tour_set_seconds.json merge=frcounts
 tests/data/compat/fields.json merge=frcounts
 tools/ci_times.json merge=frcounts
 tools/ci_layout_times.json merge=frcounts
+TASKS.md merge=frcounts

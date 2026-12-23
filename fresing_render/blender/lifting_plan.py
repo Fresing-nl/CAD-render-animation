@@ -708,10 +708,8 @@ def write_pdf(scene, path: str | None = None, paper: str | None = None, with_pic
     data = LS.sheet_pdf(inf, st, paper)
     path = path or pdf_path(scene)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    tmp = path + ".part"
-    with open(tmp, "wb") as fh:
-        fh.write(data)
-    os.replace(tmp, path)
+    from ..core.picture_file import write_whole
+    write_whole(path, data)
     return {"path": path, "pages": data.count(b"/Type /Page "), "steps": len(st), "n_steps": _count(st), "picture": pic is not None,
             "seconds": round(time.perf_counter() - t0, 3), "bytes": len(data)}
 

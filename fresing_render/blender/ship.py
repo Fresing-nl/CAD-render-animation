@@ -1,5 +1,5 @@
 """The app's own work vessel in a project (task 0837b): how she is painted and set up – ``scene.fresing.ship``
-(``props.FRShip``) – and the panel's row and fold in Background & surroundings (Vessel deck, Harbour quay, Look Real).
+(``props.FRShipLook``) – and the panel's row and fold in Background & surroundings (Vessel deck, Harbour quay, Look Real).
 
     current(s)              the settings as a ``core/ship_setup.Setup``
     apply(scene, st, …)     a whole set-up at once: one change, not one per setting (a scheme, Random, a saved scene)

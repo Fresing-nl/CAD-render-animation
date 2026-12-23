@@ -5,6 +5,155 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.652 – 23 Dec 2026 – Several vessels, each on its own line – the groundwork (0839b) · The whole winch turns, not only its wire (0845b) · Drive along a path (0846c) · A video is only "made" when it can be played (task 0849) (0849)
+
+### Several vessels, each on its own line – the groundwork (task 0839b)
+
+- **Groundwork, no buttons yet:** a scene can hold several vessels, each with its own models, size and line. At Build & play each sails along its line on the waves it meets, and everything on board goes along: parts, joints, cranes and their loads, hoses, props and riding cameras. The panel to draw the lines comes in a later update.
+- What cannot follow a vessel that sails – a cable down to the seabed, a hose to something ashore – is named before Build.
+- A project with one vessel, or none, looks and moves as before.
+
+### The whole winch turns, not only its wire (task 0845b)
+
+- **4 Motion > Cables and paths > Draw cable route** from a winch whose wire is a part of its own: drum, flanges, shaft
+  and wire now turn as one. The frame, the motor and the bearings stand still. Before, only the wire turned.
+- When the app is not sure of a part (a brake disc, a coupling), it asks: **What turns with the drum?** Tick what turns,
+  press OK. Later: **Drums and carousels > What turns…**
+- **Add drum** afterwards keeps one joint and one angle, also for a wire that comes off the underside. When it does not
+  work out, the winch, its joint and your animation stay as they were.
+- An animation built before, where only the wire turned, says so once when you open the project: press **Add drum**, click the drum, build again.
+
+### Drive along a path (task 0846c)
+
+- **4 Motion > Drive along a path**: select a machine, a vehicle or a prop, press **Draw a path…** and click along the ground.
+  It goes along that path, up and down with the ground, brakes for bends and speeds up again.
+- **Change the path in the view, no button first:** press on a point and drag it, press on the line for a new point, **X**
+  takes a dot away. A right click gives a stop or a speed dot; the mouse wheel over a dot changes how fast or how long. Every
+  change is one Ctrl+Z.
+- The box beside the mouse says how far a place is, when it comes there and how fast it goes. Where the path bends tighter
+  than the thing can turn, an orange line shows where it really goes.
+- **Drives as**: a car, a truck, a forklift, a crane on wheels (it can crab) or a tracked machine steers with its own turning
+  circle; anything else goes along the bends you draw. The wheels themselves do not turn yet.
+- **Add to animation** gives a **Drive** step, as long as the drive takes. When two steps move the same thing at the same
+  time, Build says which two.
+
+### A video is only "made" when it can be played (task 0849) (task 0849)
+
+- **7 Render queue:** a video is made beside its place, opened again (length, pictures, sound) and only then put in place.
+  Before, a full disk could give a film that no player opens, and the job said it was made. The older video stays until
+  the new one is good; one that is open in a player stays, and the new one gets the next number.
+- Every frame is checked after it is saved. A frame that was cut off is rendered again when the job goes on, also in jobs
+  you started before this version.
+- **Room on the disk** is looked at before a long render: "about 3 GB needed, 1.2 GB free". A warning; it never stops you.
+- When the disk gets full in the middle, the job stops and says so. It keeps the frames it has; make room, click **Start
+  queue**, and it goes on.
+- **Web 3D model:** when the copy (**Also save a copy to**) did not get there, the window says so.
+- PDF sheets and lists (parts list, lifting plan, welds …): a full disk or a file that is open in Excel no longer spoils the
+  older file, and the message says why.
+
+## 0.2.651 – 23 Dec 2026 – Background: a workshop with an overhead crane (task 0639a)
+
+- **5 Scene & Render → Background & surroundings → Background → Workshop with overhead crane**: one click makes a
+  workshop round your machine, sized to it: an overhead crane that lifts and moves, welding bays, a steel rack, plates,
+  gas bottles, workbenches and an open end door to the yard. The machine does not move; the floor comes to its feet.
+- The crane is ready to use: top bar, **Lead motions → Lift and move** takes its hook from the open door to over the
+  machine.
+- It is a normal workshop of the **Surroundings maker**: change its walls, doors, looks or crane there and it stays
+  yours. Unchanged, it goes when you pick another background. A workshop you already have is kept and gets a crane
+  if it has none.
+- The one-click halls no longer measure a workshop's crane and doors as part of your machine.
+
+## 0.2.650 – 23 Dec 2026 – Calmer water round a ship, foam that fits a small boat (0804) · Slings and links that really hang in the hook (0813)
+
+### Calmer water round a ship, foam that fits a small boat (task 0804)
+
+- **Water close to a low camera** no longer shows a comb of fine parallel lines behind and beside a sailing ship. They
+  were the ship's own smallest waves, drawn steeper than water can stand. Her larger waves are as before; small pictures
+  have no such lines either.
+- **The white water round the hull** now fits the hull's length and beam: about 1 m round a 9 m boat at 20 knots (it was
+  9 m), and each boat in the scene has its own. Ships of about 120 m and more look as before.
+- **Bow: From the hull** (Weather & time) reads a small boat with outboard engines the right way round.
+
+### Slings and links that really hang in the hook (task 0813)
+
+- **8 Lifting plan > Rigging > Hang on the hook**: the load now hangs as it does on site. One leg or two soft slings lie
+  with their own eyes in the hook; chains, and three or four legs, hang from a steel link in the hook (four legs: two on
+  each of two links in it); on a double hook the legs are shared over both horns. Every leg ends in the bow of a shackle
+  whose pin goes through the lift point, also at the eyes of a spreader. In the usual sizes nothing runs through steel any more.
+- A link too small for the hook's steel is drawn in the next size that fits, and the box says that this hook needs a
+  longer link or a shackle. The box also says what hangs in the hook and how far under it the legs start.
+- **Changed numbers:** the length of the link now counts. The legs start under it, so the load hangs lower by that length
+  (an 8 t load on four chains on the AT-40: 0.37 m), and Above the load lifts the hook that much higher. Leg angles and forces are as
+  before on a single hook; on a double hook they change a little, because the horns are
+  apart (16 t on four chains on the CC-300: 27.0° and 4.49 t per leg, was 30.6° and 4.64 t).
+- **Multi-crane lift**: the slings and shackles of a lift with two or three cranes are drawn too, and go along on the 3D
+  page as plain lines. Press Propose again in a lift made before; when you change its slings
+  or leg lengths, the lift says so.
+- Close to the camera you see every chain link and strand; further away a light shape is drawn.
+
+## 0.2.649 – 23 Dec 2026 – An older project keeps its background (0834f) · Your own vessels get a place in Locations (0839c) · Set up a vehicle: wheels, steering, suspension (0847a) · Quick look with progress and Cancel (0852c) · There and back, and shots that say what they are for (0852e) · Describe the looks knows more words (0852k)
+
+### An older project keeps its background (task 0834f)
+
+- A visit to the **Client view** and back no longer changes an older project from the plain look to the real one, and a background tried there is not kept.
+- A brochure picture, a proposed shot's light, a house bake and a light look that keeps the sky leave the Look as it is. In a project where you have not picked a background yet, press **Real** under the background if you want the real places there.
+- **Floor lower by** with a terrain under the sky: no more step round the terrain.
+
+### Your own vessels get a place in Locations (task 0839c)
+
+- **Fresing > Settings… > Locations** has a new row **Vessels**: folders for vessels you save (size, weight, speed,
+  turning). A company's set-up file can bring them too.
+- Nine kinds of vessel – RIB, crew transfer vessel, harbour tug, multicat, platform supply vessel, cable-layer, barge,
+  jack-up and yacht – are ready as numbers. You will pick them in the panel for sailing vessels, which comes in a later
+  update.
+
+### Set up a vehicle: wheels, steering, suspension (task 0847a)
+
+- **Set up a vehicle…** (4 Motion > Vehicles on their wheels, and in the Set-up window): click any part of a car, truck or trailer. The app finds its wheels, which axles steer and the suspension; you look at five short steps and press **Set it up**.
+- **Wheels**: ticked wheels roll. Untick what is no wheel, or click a wheel's parts and press **Add clicked as a wheel**. Any number of axles, twin tyres count as one wheel.
+- **Suspension** per axle: None, Up and down, or read from your model: double wishbone, strut, trailing arm, rigid axle. A kind that does not fit says why.
+- **Steering**: every front wheel gets its own angle, so no steered wheel slides in a curve. The steering wheel and the rack move along.
+- **Try it**: drag **Forward** and **Steer**, and move each wheel up and down. **Back to start** puts everything back.
+- They are normal joints: poses, lead motions, animation steps, the clash check and the 3D page know them. A copy of the vehicle and a model update keep the set-up.
+- Springs ride along but do not get shorter yet. Driving along a path comes next.
+
+### Quick look with progress and Cancel (task 0852c)
+
+- **Quick look** (Make > Animation) no longer lets the app stand still: the row says "Quick look 120 of 526, about
+  2 min left", and **Cancel** or **Esc** stops it. No half film is written then, the last one stays, and your 3D view is
+  as before.
+- **Two buttons under it pick what it draws:** Solid or Material preview; the button's name says which. On a PC without
+  a graphics card it starts with Solid, which is 6 to 8 times quicker there.
+- **Longer than about 2 minutes?** It says so after the first pictures and offers to start again in Solid, with the time.
+- **Fast preview (EEVEE)** says so where it is slower than Draft: on a PC without a graphics card.
+
+### There and back, and shots that say what they are for (task 0852e)
+
+- **And back again** (Lead motions on the top bar, or a Lead motion step): one click adds the way back to your film –
+  the same steps the other way round, the last one out first, each from where it is. Nothing jumps.
+- **Propose three shots** now says what each shot is for: the whole machine; from the side, how far it goes; close, what
+  moves. The close one is chosen with the machine open, from the side where the moving part is seen best.
+- **Use these in the film** (under the camera list) cuts between those shots: the whole machine first, close while that
+  part moves, then from the side. The cuts are ordinary Camera steps. A film that has Camera steps already asks first.
+
+### Describe the looks knows more words (task 0852k)
+
+- "Bare steel" (blank staal, blanker Stahl) and "steel" give unpainted steel; beside a colour ("steel frame red") the
+  colour still counts.
+- "Rails" now means every rail, also linear rails and a door rail.
+- "Cabinet" takes the enclosure when no part is called a cabinet, and the list says so.
+- "Spindle" paints the part called SPINDLE; the list says that its housing and motor are left.
+- "Doors" and "sliding door" leave the door rail alone.
+
+## 0.2.648 – 23 Dec 2026 – Find joints… the same wherever the model stands (task 0835i)
+
+- **4 Motion > Joints > Find joints…** finds the same joints wherever your model stands and however it is turned. Before,
+  a machine a few metres from the middle, or turned, could give other parts and fewer or more rows.
+- Move or turn the model while the window is open: the joints are made where the arrows show. When the parts themselves
+  changed meanwhile (a model update), nothing is made and the app asks you to click **Look again**.
+- Already a joint of your own on part of a movement? The row names it ("'Mine' already moves part of it") and is not
+  ticked, also not with **All**: made as well, the two would add up.
+
 ## 0.2.647 – 23 Dec 2026 – The 3D page shows wood, bricks and sheets at their real size (0737) · Cameras and film steps (0851a) · The film uses the camera you see (0852b)
 
 ### The 3D page shows wood, bricks and sheets at their real size (task 0737)
