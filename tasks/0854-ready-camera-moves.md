@@ -100,7 +100,7 @@ Today "Make it a curve" on a whole turn is 2.4 % out of round: 5.7 m on the 130 
 
 # 0854b – The step "Ready-made move" (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/elegant-hopper-n9brl7`
 **Area:** new `blender/steps/camera_move.py` (the next free number), `props.py` (adds at the end of `FRAnimBlock`), the Camera step's box in `ui_motion.py`, `fields.json`, tests, tour, PC check, guide. **Not:** `core/camera_moves.py` beyond a fault found (0854e owns it next), the + menu and the right-click (0854c), `core/camera_path.py` (0854d)
 
 Read `tasks/0854/MOVES-API.md` first: the moves, the pace, the ground, the notes are all there.
@@ -115,3 +115,58 @@ Read `tasks/0854/MOVES-API.md` first: the moves, the pace, the ground, the notes
 9. A Loop has no picture twice at its seam; the last frame of the film gets its key (the note says how).
 
 **Done when:** every move with every option on the test crane and on a ship of 130 m: the subject in the picture, the camera out of the ground, checked on the built keys · a tour stop with three moves in a row · one green `[full run]`, `changes/0854b.md`, report with what 0854c and e need, queued.
+
+## Report 0854b (23 Dec 2026)
+
+**What changed:** a new step in 6 Animation, **Ready-made move** (+ menu, or **Ready-made** on top of a Camera step's box): ten
+moves by name, each with only the options it has. New `blender/camera_moves.py`, `blender/steps/camera_move.py`,
+`blender/ops_camera_moves.py`; the hand-over note for 0854c, d and e is `tasks/0854/STEP-API.md`.
+
+**What it does**
+- The step keeps the choices only; each Build works the move out for the machine as it is then.
+- An option on a built film writes the camera's keys and nothing else. The keys are the same as a Build's (tested).
+- Length by the pace rule; a typed length stays, whatever changes – until another Pace is picked (my choice: else there is
+  no way back to the rule). A new length needs a Build, as with every step.
+- The ground: floor or quay, water, hills. Over hills the whole way is raised above them.
+- Round a part: the camera goes along when the part moves. A part that is gone after a model update: said in red, and the
+  whole machine is shown.
+- When the film moves the machine, the move fits the machine at 5 moments of the step, not only at its start.
+- "Move to" has **In an arc**, off everywhere.
+- Shape and Framing of the video: Build frames the camera for 1:1, 4:5 and 9:16 itself in a film with such a step. A film
+  without one is as before.
+
+**Tested** (4-core web machine, no graphics card)
+
+| | Result |
+| --- | --- |
+| Every move x every option on the test crane, and on an invented ship made 130 m long, lying in the sea; on the built keys | in the picture, above the floor / water: all. Slide with Straight ahead lets the machine pass by on purpose (its middle stays in) |
+| The same round or to a part (crane; Orbit, Loop, Push in, Pull out) | all |
+| One option changed, stress model (11,228 parts), 6.6 s film | 22 – 24 ms (asked: 50); 501 frames 22 – 31 ms |
+| First option after an undo or opening the project, stress model | 0.3 s; 2.4 – 2.7 s when the film moves the machine (its frames are read once) |
+| Loop | no picture twice at the seam, with and without Hold at end; the last frame has its key |
+| 9:16, 1:1, 4:5 with Extend and Crop | the render queue and Quick look give the same picture (9:16 looked at, both Framings) |
+| 3D page's film | took the still picture's shape; now the video's (fixed, tested) |
+| Sharp spot, a camera without perspective, a project without a camera, time line, copy of a step | tested |
+| Product video | its own tests pass; it does not make ready-made moves itself |
+
+New: `tests/test_camera_move_step.py`, tour stop "Three ready-made camera moves", PC-check line `camera.moves`,
+guide section, function entry.
+
+**Not done / open**
+- Picture tiles, the right-click (0854c); shake, focus pull (0854e); "Make it a curve" for a ready-made move (0854d).
+- **For 0854e:** "In an arc" between a camera straight above and one at the end of a long machine lets the machine grow out
+  of the picture half way (test crane: 1.5 x the picture, the straight line 4.4 x). It is in `core/camera_moves.swing`, so I
+  left it; numbers in STEP-API.md.
+- No lesson step: like the camera curve's stop, this one is on the crane set without one. The lead may want it in a lesson.
+- A move round a part may pass through other parts; the row says so. In a workshop or house it names a wall in the way.
+- Not seen on a graphics card or in a long real film: the owner's PC.
+- Independent tester: none (nothing here changes saved data that exists); the second AI's review follows the merge.
+
+**GitHub:** the first `[full run]` (51440083974) had one red test, `test_screen_step.py`: it counts the step kinds and still
+expected 18 as the last number (my miss: it names none of the files I changed). The second, run
+51446765187, is green; one job in it ran twice: real app r42, the lifting plan drawing's time per step (`ui_test_lift_drawing.py`,
+a time measured on a slow runner, nothing of this task; green the second time and in the first run). Two pushes
+before it were stopped within a minute: my row in `tools/colour_inventory.py` stood twice where a task on `main` had put
+one too. Checking `git merge-tree HEAD origin/main` before the full run shows that in a second.
+
+**Model and effort:** Opus · High – right (several shared modules, the film's shape in four outputs).
