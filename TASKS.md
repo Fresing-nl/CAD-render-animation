@@ -809,8 +809,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – **can start** (brief 23 Dec, together with 0738; answer 5: ★) | tasks/0852-a-film-to-send.md |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
-| 0854a | **Ready-made camera moves: The moves, no Blender** | worker | Opus · High | running | tasks/0854-ready-camera-moves.md |
-| 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | open – after 0854a; brief later (lead) | tasks/0854-ready-camera-moves.md |
+| 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | open – 0854a done; brief later (lead); `tasks/0854/MOVES-API.md` | tasks/0854-ready-camera-moves.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – after 0854b; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | open – **can start** | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
@@ -888,6 +887,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0854a | **Ready-made camera moves: the moves, no Blender** – Orbit, Loop, Push in, Pull out, Crane up / down, Hero, Slide, Top-down worked out from a few choices, the size and the ground; the machine stays in the picture on 0.2, 8 and 130 m in every picture shape, or it is said in words; "Move to" as an arc; nothing to see yet, 0854b brings the step; tasks/0854/MOVES-API.md, tasks/0854-ready-camera-moves.md | train (no version) |
 | 0834f | **An older project keeps its background** – a visit to the Client view, a house bake, a brochure picture or a proposed shot's light no longer turns it Real; "Floor lower by" leaves no step round a terrain (`tasks/0834-places-keep-together.md`) | train |
 | 0839c | **Nine kinds of vessel, as numbers** – RIB, crew transfer vessel, tug, multicat, supply vessel, cable-layer, barge, jack-up, yacht: weight = the water she pushes away (within 0.5 %), roll stability stored, keel apart from the hull; a hull's waterline read from its mesh (public ship within 0.5 cm); own vessels in Locations; turning, stopping and side speed are estimates, nobody publishes them; the panel comes with 0839e; tasks/0839/KINDS-API.md, tasks/0839-vessels-that-sail.md | train |
 | 0852c | **Quick look with progress and Cancel** – "Quick look 120 of 526, about 2 min left", Cancel, Esc; longer than 2 min it says so and offers Solid; Solid by itself without a graphics card, the look is picked beside the button; cancelled = the older film stays; "Fast preview" says when it is slow here; graphics card not measured (PC check line "Quick look"); tasks/0852-a-film-to-send.md | train |
