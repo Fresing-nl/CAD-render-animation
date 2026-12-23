@@ -348,13 +348,13 @@
   },
   "sea_cable": {
    "added": "0.2.91",
-   "changed": "0.2.588",
-   "fp": "4e66103493f1c885"
+   "changed": "0.2.645",
+   "fp": "15b8fec863e62160"
   },
   "second_end": {
    "added": "0.2.621",
-   "changed": "",
-   "fp": "2d4f5d45b3c3b287"
+   "changed": "0.2.646",
+   "fp": "8add035bf84473f7"
   },
   "sequence": {
    "added": "0.2.79",
@@ -423,8 +423,8 @@
   },
   "vessel": {
    "added": "0.2.65",
-   "changed": "0.2.566",
-   "fp": "7103aa3783170c63"
+   "changed": "0.2.646",
+   "fp": "b8b034fc63e9174f"
   },
   "vessel_work": {
    "added": "0.2.127",

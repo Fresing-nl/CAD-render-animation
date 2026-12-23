@@ -20,6 +20,9 @@ fn(id="web.export", order=1990, task_ws=('sales', 'animator', 'video', 'houses')
 fn(id="web.surroundings", order=2000, task_ws=('sales', 'houses'), title="Web 3D model with surroundings", family="web", panel="FRESING_PT_web3d",
    prop="env_mode", guide="web3d-surroundings", tour=("web3d_env",), pccheck=("web3d.surroundings",),
    since="0.2.86", changed="0.2.556")
+fn(id="web.sea_type", order=2005, short="Sea on 3D page", title="Web 3D model: the project's own ocean type on the page", family="web",
+   panel="FRESING_PT_web3d", prop="env_sea_detail", guide="web3d-sea", tour=("web3d_sea",), pccheck=("web3d.sea",),
+   since="0.2.646")
 fn(id="web.marine_detail", order=2010, title="Web 3D model: Marine detail Normal / Fine", family="web", panel="FRESING_PT_web3d",
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", order=2020, task_ws=('sales', 'houses'), title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
