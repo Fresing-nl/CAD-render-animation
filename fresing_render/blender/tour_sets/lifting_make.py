@@ -12,7 +12,7 @@ from ..tour import (  # noqa: F401
 
 
 @tour_set("lifting_make", "Lifting plan, crane from numbers", "test_loads.step", added="0.2.159",
-          changed="0.2.628", order=600)
+          changed="0.2.656", order=600)
 def build_lifting_make(b: Build):
     """Task 0204 / 0231: Make a crane… – the AT-100's numbers with 5 sections and a 50 m boom, made into a library next
     to the tour, placed on mats beside the yard's container and set up; its boom stands out, slewed over the yard (pose 'Working' + slew 90°) and
@@ -107,5 +107,5 @@ stop("condition", MOTION, "lifting_make", "Looks: a machine worn out",
      "run along the boom and outrigger beams, there is rust on the exhaust, the outrigger feet, the frame and the racks, and the hoist rope is greasy. On the deck and along the "
      "side it carries its gear: slings and shackles, mats, chests, cones, jerrycans. Click New, Slightly worn or Worn out "
      "under Condition: only this crane changes.",
-     where="8 Lifting plan > Equipment > Condition (any machine: 3 Looks > Condition)", since="next",
+     where="8 Lifting plan > Equipment > Condition (any machine: 3 Looks > Condition)", since="0.2.656",
      check=_check_condition, models=ALL, order=865)

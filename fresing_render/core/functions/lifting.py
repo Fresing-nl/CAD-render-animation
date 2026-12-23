@@ -19,7 +19,7 @@ fn(id="lifting.first_use", order=1720, title="Lifting plan: the planning-aid lin
    workspaces=_LIFT)
 fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane from the lifting library", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
-   pccheck=("lifting.place", "lifting.hooks", "lifting.mobile_look", "lifting.crawlers", "lifting.truck_cranes"), lesson="ws_lifting:2", since="0.2.156", changed="next",
+   pccheck=("lifting.place", "lifting.hooks", "lifting.mobile_look", "lifting.crawlers", "lifting.truck_cranes"), lesson="ws_lifting:2", since="0.2.156", changed="0.2.656",
    workspaces=_LIFT)     # task 0687: much quicker beside a big model; 0807a: real hooks; 0807b: mobile cranes; 0807c: crawler cranes in detail; 0807d: the knuckle-boom cranes made again
 fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",

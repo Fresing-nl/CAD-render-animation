@@ -1132,7 +1132,7 @@ def lifting_in_hook(ctx):
     return "; ".join(said)
 
 
-@line("lifting.mobile_look", "Lifting plan: the mobile cranes up close", "next",
+@line("lifting.mobile_look", "Lifting plan: the mobile cranes up close", "0.2.656",
       what="Task 0807b: the AT-40 and the AT-500 placed side by side: each complete (cabs with glass, bumper, outriggers with "
            "their pads on the ground, a sheave in the boom head for every loop of rope, the rope's fixed end beside them), "
            "different as real ones are (the AT-500 with eight axles, stacked counterweight plates and guy masts on its "
@@ -1182,7 +1182,7 @@ def lifting_mobile_look(ctx):
     return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
 
 
-@line("lifting.truck_cranes", "Lifting plan: the knuckle-boom cranes on a truck up close", "next",
+@line("lifting.truck_cranes", "Lifting plan: the knuckle-boom cranes on a truck up close", "0.2.656",
       what="Task 0807d: the KB-20 and the KB-200 placed from the library, set up: a truck with cab, glass, mirrors, tanks, "
            "mudguards, a bed with sides and tyres, a crane with hoses, extension cylinders and control levers; every pad on "
            "the ground, both cylinders' rods still in their barrels with the boom up, a picture from the side", order=2632)
@@ -1345,7 +1345,7 @@ def lifting_sling_table(ctx):
         lifting.library(force=True)
 
 
-@line("lifting.crawlers", "Lifting plan: a crawler crane up close", "next",
+@line("lifting.crawlers", "Lifting plan: a crawler crane up close", "0.2.656",
       what="Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' "
            "shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant "
            "bar still between its ropes; it drives 1 m with its shoes standing still on the ground; a picture of its upper "

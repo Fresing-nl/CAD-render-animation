@@ -35,7 +35,7 @@ fn(id="looks.rust", order=570, task_ws=('welding',), title="Rust: a slider per g
 fn(id="looks.condition", order=575, task_ws=('sales', 'quick'), short="Condition",
    title="New, Slightly worn, Worn out: a whole machine with faded paint, dust and rust where it starts", family="looks",
    panel="FRESING_PT_looks", button="fresing.condition", guide="condition", tour=("condition",),
-   pccheck=("looks.condition",), since="next")
+   pccheck=("looks.condition",), since="0.2.656")
 # task 0273: the material picker (a window of pictures), this project's materials, own / department / company materials
 fn(id="looks.picker", order=580, task_ws=('essentials', 'sales', 'quick', 'welding', 'builder'), short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",

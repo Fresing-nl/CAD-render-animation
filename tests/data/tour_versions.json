@@ -68,8 +68,8 @@
   },
   "crane_setup": {
    "added": "0.2.161",
-   "changed": "0.2.628",
-   "fp": "9ae72783f1620e05"
+   "changed": "0.2.656",
+   "fp": "6fb31b245d9c4718"
   },
   "cutaway": {
    "added": "0.2.64",
@@ -208,8 +208,8 @@
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.628",
-   "fp": "0031cf14a872d431"
+   "changed": "0.2.656",
+   "fp": "f43adf7277f3dfb2"
   },
   "lifting_wrap": {
    "added": "0.2.500",
@@ -303,8 +303,8 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "0.2.650",
-   "fp": "5a5ab31c36ba5382"
+   "changed": "0.2.656",
+   "fp": "d04b61daac1af47f"
   },
   "multi_window": {
    "added": "0.2.591",

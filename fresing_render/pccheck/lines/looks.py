@@ -926,7 +926,7 @@ def looks_words(ctx):
     return f"{res['parts']} parts got their look"
 
 
-@line("looks.condition", "New, Slightly worn, Worn out: a whole machine", "next",
+@line("looks.condition", "New, Slightly worn, Worn out: a whole machine", "0.2.656",
       what="The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, "
            "a chrome rod not at all; a small picture is rendered; New gives back every look exactly", order=2630)
 def looks_condition(ctx):

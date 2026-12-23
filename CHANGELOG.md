@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.656 – 23 Dec 2026 – The cranes made again (task 0848)
+
+- **8 Lifting plan > Equipment**: all 12 cranes – mobile AT-40 to AT-500, crawler CC-100 to CC-1600, knuckle-boom KB-20 to KB-200 – are drawn again and hold up in a close shot: cabs with seats behind the glass, wheels with tread, winches, steps, hoses at every hinge, a boom head with a sheave for every loop of rope, tracks with rollers and shoes, a lattice boom of pinned sections with its pendants.
+- **The sizes look different**, as real ones do: a narrow cab on the AT-40, a folding jib on the AT-100 and AT-250, stacked counterweight and guy masts on the AT-500, a walkway on the boom of the big crawlers, two to four axles under the knuckle-boom cranes.
+- **They carry their gear along**: slings, shackles, timber and mats, storage chests, tool lockers, cones, wheel chocks, fire extinguishers, lamps, a wind meter – as heavy as the crane.
+- **New · Slightly worn · Worn out** (**Condition**): one click makes a whole machine look its age. Slide marks along the boom, tracks rubbed bright through the mud, rust where it really starts – feet, pins, counterweight, frame, exhaust – with streaks below, a greasy hoist rope whose rust travels with it. In 8 Lifting plan > Equipment for a crane, in 3 Looks for any machine, also your own. Other machines in the same colours stay new, and New gives back the exact look.
+- **The hoist rope is steel again** (it was plain white), and the hoist drum is drawn at each crane's own size (it was the same drum on every crane).
+- **Make a crane…** gives the same detail in your own sizes. Mobile cranes you make from now on get a slightly different sample load chart, because the boom head and what hangs on the boom now weigh more; type your real chart as before.
+- **"Round sling" and "Web sling"** parts now sort into groups of their own with the woven sling looks.
+- **Clash check**: quicker with detailed machines – a film of two cranes lifting one beam takes less than half the time, with the same clashes found.
+- The download stays small: the 12 cranes take 13 MB instead of 66 MB.
+- Load charts, reach, joints and masses of the 12 cranes are the same as before. A crane already in a project stays as it is: **Remove** it and place it again for the new one.
+
 ## 0.2.655 – 23 Dec 2026 – Ball ends for cylinders and rods (task 0857a)
 
 - **4 Motion > Cylinders**: a cylinder can have a **ball at both ends** instead of pins. Then it points any way – under a

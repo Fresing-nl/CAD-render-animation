@@ -2948,7 +2948,7 @@
 "looks.condition"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.656",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -7646,7 +7646,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "next",
+"changed": "0.2.656",
 "workspaces": [
 "lifting"
 ],

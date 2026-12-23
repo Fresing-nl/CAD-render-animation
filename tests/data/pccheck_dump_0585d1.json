@@ -5718,7 +5718,7 @@
   {
    "id": "lifting.mobile_look",
    "title": "Lifting plan: the mobile cranes up close",
-   "since": "next",
+   "since": "0.2.656",
    "modes": [
     "full"
    ],
@@ -5734,7 +5734,7 @@
   {
    "id": "lifting.crawlers",
    "title": "Lifting plan: a crawler crane up close",
-   "since": "next",
+   "since": "0.2.656",
    "modes": [
     "full"
    ],
@@ -5750,7 +5750,7 @@
   {
    "id": "looks.condition",
    "title": "New, Slightly worn, Worn out: a whole machine",
-   "since": "next",
+   "since": "0.2.656",
    "modes": [
     "full"
    ],
@@ -5782,7 +5782,7 @@
   {
    "id": "lifting.truck_cranes",
    "title": "Lifting plan: the knuckle-boom cranes on a truck up close",
-   "since": "next",
+   "since": "0.2.656",
    "modes": [
     "full"
    ],
