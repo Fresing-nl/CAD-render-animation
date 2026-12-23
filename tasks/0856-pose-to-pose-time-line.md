@@ -116,7 +116,7 @@ Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the ow
 
 # 0856e – Real speed, "Machine", "From the state before" (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/gracious-cerf-kczixn`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/gracious-cerf-kczixn`
 **Area:** `props.py` (adds: a speed on `FRJoint`; one item at the END of `EASE_ITEMS`, `start_rule` and `length_rule`), `core/step_times.py`, `animation.py`, the step's box and the joint's row in `ui_motion.py`, `fields.json`, tests, tour, PC check, guide. **Not:** the coupling box (0857b), the bars' drawing (0856c)
 
 1. **A speed per joint** (°/s or m/min, in the user's units), empty = unknown. Ready values to pick from, marked as usual values: boom, slew, hoist, axis, door. Cylinders and lead motions work theirs out from their joints.
@@ -128,6 +128,53 @@ Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the ow
 7. The lift plan's speeds and the Checks (0778) read the same field where they already ask for a speed; no second place.
 
 **Done when:** crane numbers by hand (boom 0.5 rad at 20 °/s = 1.43 s plus its ramps) · an older project's keys unchanged · one green `[full run]`, `changes/0856e.md`, report, queued.
+
+### Report 0856e (23 Dec 2026)
+
+**What there is now**
+- **Real speed** per joint (4 Motion > Joints; °/s or m/min in the user's units, 0 = not known) with a small list of usual
+  values, marked as such: boom 2, slew 4, rotary axis 150, hinged door 30 °/s; hoist 18, machine axis 30, sliding door
+  12 m/min.
+- **Lasts: At real speed** – the slowest joint sets the length, the others arrive with it. Worked out for Move joint, Go to
+  pose, Back to CAD, Move cylinder, Lift height and Lead motion; a joint that follows another one counts with its own
+  speed. A new pose or speed changes the length at once (not only at the next Build) and the steps that follow move along.
+- **Faster than real** – the line under the step: "At real speed: 1.69 s (Boom)", or with an amber mark "Faster than real:
+  Boom needs 1.69 s". Also for Run motor. Never refused; no line while no speed is known.
+- **Motion: Machine** – ramp up, steady, ramp down, exact at both ends; the ramp is 15 % of the step's **time** until its
+  seconds are typed. Joints, poses, cameras (move, path), cylinders, lifts, lead motions and their rows, fades, exploded
+  views, sequences, motors, weather, vessel at work; on the 3D page too.
+- **Starts: From state before** (the brief's "From the state before" was cut off in the panel). The step begins where the
+  last related one before it ended (0856a's `related` / `covers` decide); **its length stays its own**, so its end moves
+  along. Two steps with the same start count in the list's order, as Build takes them.
+- **Lifting plan > Propose** takes the crane's real speeds where given; without any it gives the same plan as before.
+- New for b and c: `tasks/0856/KEYS-API.md`, "Real speed" (`real_speed.too_fast` for the bars).
+
+**Checked by hand** – boom 0.5 rad at 20 °/s: 1.43 s steady, 1.69 s with ramps of 15 %, 1.73 s with ramps of 0.3 s, 2.25 s
+Smooth. In the built keys the fastest moment is the real speed within 5 % for a pose, a cylinder and a scissor lift (the
+last two are no straight line of the angle), within 3 % for the boom alone.
+
+**Older projects** – every keyed curve of the 16 tour sets with every kind of step is the same as on `main` (the frozen step
+dump: only the two new, unset fields and the new tour film differ). 60,000 random lists without the new rules: the same times.
+
+**Tested** (4-core web machine): `tests/test_real_speed.py` (34), the lifting plan on every built-in crane (12), 65 test files of
+the area, the real-app tests "steps" and "lesson"; PC-check line, tour stop, the crane lesson's 16th step, guide with pictures.
+**Measured** (same machine, 40 steps): the line under a step 0.4 ms a redraw, 1.1 ms when something changed, nothing without a
+speed.
+
+**Not as in the brief / open**
+- The review's Checks (0778) ask for no speed anywhere today, so nothing reads the field there yet.
+- Run motor, a G-code program and an Assembly sequence have their own speed or length: "At real speed" keeps the motor's
+  typed time.
+- Parts moved by hand in a pose have no speed; they arrive with the joints.
+- Older apps do not know the three new choices (before the baseline, no upgrade step needed).
+- No independent tester (usage): the second AI's review after the merge should try "From state before" with exploded views
+  and the lifting plan with slow cranes.
+- "Start here after an update" builds nearly every tour model and has little time left under its limit: worth splitting (CI lane).
+- Nothing was tried on the owner's PC.
+
+**Model:** Opus · effort High – right for the rules and the curves. **Runs on GitHub:** one green full run (51447674092) after one red (51440320645: the PC check still counted 15 steps
+in the crane lesson; "Start here after an update" passed its 10-minute limit – it normally takes ~8, the tour builds were no
+slower than on `main`, and it was green the next time in 8.9 min for the piece) and two stopped early by a newer push.
 
 ---
 
