@@ -445,7 +445,10 @@ def _draw_joints(context, layout, s):
                     row.prop(j, "slide_min", text="")
                     row.prop(j, "slide_max", text="")
         row = box.row(align=True)                    # task 0856e: how fast the real machine moves it (0 = not known)
-        UF.prop(row, j, "real_turn" if j.kind == "ROTATE" else "real_slide", "Real speed")
+        if j.kind == "ROTATE":
+            UF.prop(row, j, "real_turn", "Real speed")
+        else:
+            UF.prop(row, j, "real_slide", "Real speed")
         row.menu("FRESING_MT_usual_speed", text="", icon="DOWNARROW_HLT")
         if j.kind == "ROTATE":
             box.prop(j, "is_motor")

@@ -156,7 +156,7 @@ last two are no straight line of the angle), within 3 % for the boom alone.
 **Older projects** – every keyed curve of the 16 tour sets with every kind of step is the same as on `main` (the frozen step
 dump: only the two new, unset fields and the new tour film differ). 60,000 random lists without the new rules: the same times.
 
-**Tested** (4-core web machine): `tests/test_real_speed.py` (34), the lifting plan on every built-in crane (12), 65 test files of
+**Tested** (4-core web machine): `tests/test_real_speed.py` (34), the lifting plan on every built-in crane (12), 59 test files of
 the area, the real-app tests "steps" and "lesson"; PC-check line, tour stop, the crane lesson's 16th step, guide with pictures.
 **Measured** (same machine, 40 steps): the line under a step 0.4 ms a redraw, 1.1 ms when something changed, nothing without a
 speed.
@@ -172,7 +172,9 @@ speed.
 - "Start here after an update" builds nearly every tour model and has little time left under its limit: worth splitting (CI lane).
 - Nothing was tried on the owner's PC.
 
-**Model:** Opus · effort High – right for the rules and the curves. **Runs on GitHub:** one green full run (51447674092) after one red (51440320645: the PC check still counted 15 steps
+**Model:** Opus · effort High – right for the rules and the curves. **Runs on GitHub:** two green full runs (the first, 51447674092, left one
+tooltip the checker could not trace: only the documentation check looks at that – run `tools/tooltip_report.py --strict` before
+the `[full run]`; I had, and read past it) after one red (51440320645: the PC check still counted 15 steps
 in the crane lesson; "Start here after an update" passed its 10-minute limit – it normally takes ~8, the tour builds were no
 slower than on `main`, and it was green the next time in 8.9 min for the piece) and two stopped early by a newer push.
 
