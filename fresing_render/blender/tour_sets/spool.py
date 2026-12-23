@@ -10,7 +10,7 @@ import math
 from ..tour import Build, MOTION, SPOOL_ANIM, _camera, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("spool", "Drum and carousel spooling", "test_spool.step", added="0.2.85", changed="0.2.321", order=200)
+@tour_set("spool", "Drum and carousel spooling", "test_spool.step", added="0.2.85", changed="0.2.652", order=200)
 def build_spool(b: Build):
     from .. import spool
     sc = b.scene
@@ -123,3 +123,25 @@ stop("spool", MOTION, "spool", "Drum and carousel spooling",
      "into another; the wire eases off the drum towards its sheave without a kink.",
      where="4 Motion > Drums and carousels", animation=SPOOL_ANIM, play=True, since="0.2.85", check=_check_spool,
      auto="clip", changed="0.2.321", order=650)
+
+
+def _check_drum_turns(scene):
+    """Task 0845b: the drum's one joint turns its barrel, flanges and shaft; the winch's frame stands still, and the
+    window lists it without a tick."""
+    from .. import build, joints, spool, winch
+    sp = spool.find(scene, "Drum")
+    _check(sp is not None, "the drum is missing")
+    now = {o.get(build.PROP_NAME) for o in winch.turns_with(scene, joints.find(scene, sp.joint))}
+    _check(sp.part.get(build.PROP_NAME) in now, f"the drum itself does not turn with '{sp.joint}'")
+    still = [n for n in now if winch.STILL.search(n)]
+    _check(not still, f"{still} turn with the drum")
+    rows = winch.question(scene, sp.joint, True)
+    _check(all(on == (n in now) for n, _obs, on in rows), "a tick in the window does not say what turns")
+    return f"{', '.join(sorted(now))} turn with '{sp.joint}'; {len(rows)} other parts listed"
+
+
+stop("drum_turns", MOTION, "spool", "What turns with the drum",
+     "One joint turns the whole drum. Choose the drum in the list and press What turns…: a window lists the parts near "
+     "it, ticked when they turn. The winch's frame has no tick: it stands still. Close the window without OK.",
+     where="4 Motion > Drums and carousels > What turns…", shot="Tour: spooling", since="0.2.652", check=_check_drum_turns,
+     order=655)

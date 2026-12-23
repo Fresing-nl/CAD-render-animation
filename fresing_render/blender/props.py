@@ -739,6 +739,11 @@ def _renamer(kind: str):
                         b.lead = new
             from . import lead_motions               # task 0572b: rows that run it follow too
             lead_motions.child_renamed(context.scene, old, new)
+        elif kind == "drive":                        # task 0846c: Drive steps find theirs by its name
+            for a in s.animations:
+                for b in a.blocks:
+                    if b.kind == "DRIVE" and b.drive == old:
+                        b.drive = new
         elif kind == "xview":                        # task 0480f: steps, scenes and the turntable name a view
             for a in s.animations:
                 for b in a.blocks:
@@ -1619,6 +1624,84 @@ class FRLeadMotion(bpy.types.PropertyGroup):
 
 
 
+def _drive_changed(self, context):
+    """Task 0846c: a drive's own number changed – its steps get their new length, a built animation is out of date."""
+    from . import drive
+    if context is not None and context.scene is not None:
+        drive.changed(context.scene, self)
+
+
+def _drive_speed_get(self):
+    from . import drive
+    return float(self.get("speed", 1.5)) / drive.unit_of(self)[0]
+
+
+def _drive_speed_set(self, value):
+    from . import drive
+    self["speed"] = min(max(float(value) * drive.unit_of(self)[0], 0.01), 100.0)
+    _drive_changed(self, bpy.context)
+
+
+def _drive_dot(what):
+    """(get, set) of the picked dot's value; a value the drive refuses is said on the panel and not taken."""
+    def get(self):
+        from . import drive
+        v = drive.value_of(self, what)
+        return v / drive.unit_of(self)[0] if what == "speed" else v
+
+    def set_(self, value):
+        from . import drive
+        drive.SAID[0] = ""
+        try:
+            drive.set_value(bpy.context.scene, self, what, value * drive.unit_of(self)[0] if what == "speed" else value)
+        except ValueError as exc:
+            drive.SAID[0] = str(exc)
+    return get, set_
+
+
+_DR_SPEED = _raw_value("speed", 1.5, 0.01, 100.0, _drive_changed)
+_DR_RADIUS = _raw_value("radius", 1.0, 0.05, 1000.0, _drive_changed)
+_DR_RIDE = _raw_value("ride", 0, after=_drive_changed, kind=int)
+_DOT_WAIT, _DOT_SPEED, _DOT_ANGLE = (_drive_dot(w) for w in ("wait", "speed", "angle"))
+
+
+class FRDrive(bpy.types.PropertyGroup):
+    """Task 0846c: a thing and the path it drives along (``blender/drive.py``)."""
+    name: StringProperty(name="Name", default="Drive", update=_renamer("drive"),
+                         description="The drive's name, as the Drive step shows it. Double-click to rename")
+    thing: PointerProperty(type=bpy.types.Object)
+    data: StringProperty()                   # the path, its pieces and dots (core/drive.to_data as JSON): the user's work
+    speed: FloatProperty(name="Speed", default=1.5, min=0.01, max=100.0, get=_DR_SPEED[0], set=_DR_SPEED[1])     # m/s
+    speed_shown: FloatProperty(name="Speed", min=0.0, soft_max=100.0, step=50, precision=1,
+                               get=_drive_speed_get, set=_drive_speed_set,
+                               description="How fast it drives where the path has no speed dot. It speeds up and brakes by "
+                                           "itself, and slows down for bends")
+    radius: FloatProperty(name="Bend radius", default=1.0, min=0.05, soft_max=50.0, max=1000.0, step=10, precision=2,
+                          get=_DR_RADIUS[0], set=_DR_RADIUS[1],
+                          description="The radius of the tightest bend it can drive. Where the path bends tighter it runs "
+                                      "wide: the orange line shows where it really goes")
+    ride: EnumProperty(name="On the ground", default="LEAN", get=_DR_RIDE[0], set=_DR_RIDE[1],
+                       items=[("LEAN", "Leans with it", "It goes up and down with the ground and leans with it", 0),
+                              ("UPRIGHT", "Stays upright", "It goes up and down with the ground and stays straight up", 1),
+                              ("LEVEL", "Keeps its height", "It stays at the height it stands at now, whatever is under it: "
+                                                            "a load that hangs, a thing that flies", 2)],
+                       description="How it follows the ground under its path")
+    front: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))       # its front in its own coordinates (0 = not chosen)
+    measured: StringProperty()               # its feet and size (JSON, worked out again: drive.measure)
+    home: StringProperty()                   # while an animation is built: its own place before it (JSON, 16 numbers)
+    dot_wait: FloatProperty(name="Stands here", min=0.0, soft_max=60.0, step=50, precision=1, get=_DOT_WAIT[0],
+                            set=_DOT_WAIT[1],
+                            description="How long it stands still at the picked point, in seconds. 0 at a point on the way: "
+                                        "it stops and goes on at once")
+    dot_speed: FloatProperty(name="Speed here", min=0.0, soft_max=100.0, step=50, precision=1, get=_DOT_SPEED[0],
+                             set=_DOT_SPEED[1],
+                             description="How fast it goes at the picked speed dot. Between two dots the speed changes evenly")
+    dot_angle: FloatProperty(name="Turned", soft_min=-180.0, soft_max=180.0, step=500, precision=0, get=_DOT_ANGLE[0],
+                             set=_DOT_ANGLE[1],
+                             description="How far its nose is turned from the way it goes at the picked dot, in degrees: more "
+                                         "than 0 is to the left")
+
+
 def _anim_block_timing(self, context):
     """Task 0422 (0456 row 4): a step's start, length or motion changed – the built animation is out of date."""
     from . import animation
@@ -2193,6 +2276,8 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                                   get=_typed_dur_get, set=_typed_dur_set,
                                   description="How long this step takes, in seconds. Type a time to make it last that "
                                               "long: Lasts changes to Own time by itself")
+    drive: StringProperty(name="Drive", update=_anim_block_timing,
+                          description="Which drive of 4 Motion > Drive along a path this step plays")
 
 
 def _piece_switched(self, context):
@@ -4353,6 +4438,26 @@ def _vessel_work_changed(self, context):
             print("Fresing Render: seabed update failed:", exc)
 
 
+@_one_rebake
+def _ship_changed(self, context):
+    """A vessel's size, bow or what goes along changed (task 0839b): its rig follows."""
+    if context is None or context.scene is None:
+        return
+    from . import vessel_motion
+    try:
+        vessel_motion.changed(context.scene)
+    except Exception as exc:                 # never break the UI over a preview update
+        print("Fresing Render: the vessels could not follow:", exc)
+
+
+def _ship_line_changed(self, context):
+    """A vessel's line or speed changed (task 0839b): it is sailed at the next Build & play."""
+    if context is None or context.scene is None:
+        return
+    from . import vessel_sail
+    vessel_sail.line_changed(context.scene)
+
+
 def _vessel_trail_changed(self, context):
     """Vessel at work > More > Trail from current (task 0403): only the sea's wake is built again."""
     if context is None or context.scene is None:
@@ -4448,6 +4553,96 @@ class FRVesselStill(bpy.types.PropertyGroup):
                                   "vessel")])
 
 
+class FRShipPoint(bpy.types.PropertyGroup):
+    """A point of a vessel's line (task 0839b), on the water."""
+    at: FloatVectorProperty(name="Place", size=2, unit="LENGTH", default=(0.0, 0.0), update=_ship_line_changed,
+                            description="Where the point lies on the water, in the scene's own x and y")
+    use_speed: BoolProperty(name="Own speed", default=False, update=_ship_line_changed,
+                            description="On: the vessel passes this point at the speed below. Off: whatever the points "
+                                        "before and after it give")
+    speed: FloatProperty(name="Speed", default=8.0, min=0.0, soft_max=30.0, max=80.0, precision=1,
+                         update=_ship_line_changed,
+                         description="Speed over the ground at this point (knots). Used when 'Own speed' is on")
+    stop: BoolProperty(name="Stop here", default=False, update=_ship_line_changed,
+                       description="The vessel slows down, comes to a standstill at this point and then goes on")
+    stop_time: FloatProperty(name="Lies still for", default=10.0, min=0.0, soft_max=120.0, precision=1, unit="TIME_ABSOLUTE",
+                             update=_ship_line_changed,
+                             description="How long the vessel lies still at this point before it goes on (seconds)")
+    astern: BoolProperty(name="Astern from here", default=False, update=_ship_line_changed,
+                         description="From this point on the vessel goes stern first, until a point where this is off")
+
+
+class FRShip(bpy.types.PropertyGroup):
+    """One vessel of the scene (task 0839b, ``blender/vessel_sail.py``): what it is and the line it sails."""
+    uid: StringProperty()                    # its own id: what belongs to it says this (never shown)
+    name: StringProperty(name="Name", default="Vessel", description="The vessel's name in the list")
+    own: BoolProperty()                      # the scene's own vessel: the Vessel deck and the pivot picked belong to it
+    kind: StringProperty(name="Kind", default="", update=_ship_changed,
+                         description="What kind of vessel this is. Empty: worked out from its size")
+    auto_size: BoolProperty(
+        name="Size from the model", default=True, update=_ship_changed,
+        description="On: length and beam are measured where the hull meets the water. Off: type them in")
+    length: FloatProperty(
+        name="Length", default=80.0, min=2.0, soft_max=300.0, unit="LENGTH", precision=1, update=_ship_changed,
+        description="Length of this vessel, bow to stern. Used when 'Size from the model' is off")
+    beam: FloatProperty(
+        name="Beam", default=18.0, min=0.5, soft_max=60.0, unit="LENGTH", precision=1, update=_ship_changed,
+        description="Width of this vessel. Used when 'Size from the model' is off")
+    roll_period: FloatProperty(
+        name="Roll period", default=11.0, min=5.0, max=25.0, precision=1, update=_ship_changed,
+        description="Seconds a work vessel of 28 m beam takes to roll from one side to the other and back; a narrower "
+                    "vessel rolls quicker by itself")
+    bow_turn: FloatProperty(
+        name="Turn the bow", default=0.0, min=-math.pi, max=math.pi, subtype="ANGLE", precision=0, update=_ship_changed,
+        description="The bow is taken as the narrower end of the hull. 180° when it is the other end; any other angle "
+                    "turns it by that much, anticlockwise seen from above")
+    turn_radius: FloatProperty(
+        name="Turning radius", default=0.0, min=0.0, soft_max=1000.0, unit="LENGTH", precision=0,
+        update=_ship_line_changed,
+        description="The tightest turn this vessel sails. 0: a usual one for its length")
+    top_speed: FloatProperty(
+        name="Top speed", default=0.0, min=0.0, soft_max=40.0, max=120.0, precision=1, update=_ship_line_changed,
+        description="The fastest this vessel goes through the water (knots). 0: no limit")
+    spin: FloatProperty(
+        name="Turns on the spot", default=0.0, min=0.0, soft_max=0.1, max=1.0, subtype="ANGLE", precision=1,
+        update=_ship_line_changed,
+        description="How far its thrusters turn it in one second while it lies still. 0: no thrusters")
+    sails: BoolProperty(
+        name="Sails along its line", default=True, update=_ship_line_changed,
+        description="On: Build & play lets this vessel sail along its line. Off: it stays where it lies")
+    points: CollectionProperty(type=FRShipPoint)
+    points_index: IntProperty(name="Point row", default=0, description="The points of this vessel's line")
+    speed: FloatProperty(
+        name="Speed", default=8.0, min=0.1, soft_max=30.0, max=80.0, precision=1, update=_ship_line_changed,
+        description="Speed over the ground along the line (knots), where no point has its own")
+    wait: FloatProperty(
+        name="Starts after", default=0.0, min=0.0, soft_max=60.0, precision=1, unit="TIME_ABSOLUTE", update=_ship_line_changed,
+        description="Seconds of the animation before this vessel starts along its line")
+    begins: EnumProperty(
+        name="Begins", default="STANDING", update=_ship_line_changed,
+        description="What the vessel does before its first point",
+        items=[("STANDING", "Lying still", "It lies still at its first point, then gets going"),
+               ("SAILING", "Sailing", "It is already sailing when it comes to its first point")])
+    ends: EnumProperty(
+        name="Ends", default="STANDING", update=_ship_line_changed,
+        description="What the vessel does at its last point",
+        items=[("STANDING", "Lying still", "It slows down and lies still at its last point"),
+               ("SAILING", "Sailing on", "It sails straight on past its last point")])
+    # measured where the hull meets the water, in the coordinates of its first model (worked out, never typed)
+    m_root: StringProperty()                 # the part id of that model
+    m_mid: FloatVectorProperty(size=3)       # the hull's middle at the water
+    m_bow: FloatVectorProperty(size=3)       # the direction of its bow
+    m_length: FloatProperty()
+    m_beam: FloatProperty()
+
+
+class FRShipThing(bpy.types.PropertyGroup):
+    """The user's own choice which vessel a model goes along with (task 0839b)."""
+    uid: StringProperty()                    # part id of the model's root (stays right through a model update)
+    label: StringProperty()                  # its name
+    ship: StringProperty()                   # the vessel's uid, or "ASHORE": it stands still
+
+
 class FRVessel(bpy.types.PropertyGroup):
     """5 Scene & Render > Vessel motion (task 0085): the model and the deck move with the sea."""
     enabled: BoolProperty(
@@ -4489,6 +4684,14 @@ class FRVessel(bpy.types.PropertyGroup):
                                description="The point the vessel turns about (picked in the view)")
     still: CollectionProperty(type=FRVesselStill)
     still_index: IntProperty(name="Still part row", default=0, **_row_shows("still", "still_index"), description="Subassemblies that keep their place while the vessel moves")
+    ships: CollectionProperty(type=FRShip)       # task 0839b: empty = one vessel that lies where it is, as before
+    ships_index: IntProperty(name="Vessel row", default=0, description="The vessels of this scene")
+    belongs: CollectionProperty(type=FRShipThing)
+    others: EnumProperty(
+        name="Everything else", default="STILL", update=_ship_changed,
+        description="What a model or prop does that stands on no vessel and was given to none",
+        items=[("STILL", "Stands still", "It stays where it is: a quay, a turbine, a buoy"),
+               ("NEAREST", "Goes with the nearest vessel", "It moves with the vessel it is nearest to")])
 
 
 _TP_TOOL_ITEMS = []                      # kept: Blender needs the strings of dynamic items to stay alive
@@ -8251,6 +8454,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     poses: CollectionProperty(type=FRPose)
     poses_index: IntProperty(name="Pose row", default=0,
         description="Which row of the pose list is selected")
+    # drives (task 0846c): things that go along a path over the ground
+    drives: CollectionProperty(type=FRDrive)
+    drives_index: IntProperty(name="Drive", default=0, **_row_shows("drives", "drives_index"),
+                              description="Click a drive to see its path in the view and its settings below. Double-click to "
+                                          "rename")
     # lead motions (task 0309): the short list of the machine's functions, one slider each
     lead_motions: CollectionProperty(type=FRLeadMotion)
     lead_index: IntProperty(name="Lead motion", default=0, **_row_shows("lead", "lead_index"),
@@ -8508,10 +8716,15 @@ _uf.twin(FRCable, "sea_depth", "distance", as_="sea_depth_m", name="Water depth"
 _uf.twin(FRCable, "sea_laid", "distance", as_="sea_laid_m", name="On the seabed")
 _uf.twin(FRCable, "mbr", "distance", as_="mbr_m", name="Smallest bend", precision=2)
 _uf.twins(FRCable, "distance", None, "a_free", "b_free")
+_uf.twins(FRDrive, "distance", "m", "radius")
 _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")
 _uf.twin(FRSpool, "wound", "distance", "m")
 _uf.twins(FRVessel, "distance", None, "length", "beam")
+_uf.twins(FRShip, "distance", None, "length", "beam", "turn_radius")
+_uf.twin(FRShip, "speed", "sea_speed", "knots")
+_uf.twin(FRShip, "top_speed", "sea_speed", "knots")
+_uf.twin(FRShipPoint, "speed", "sea_speed", "knots")
 _uf.twins(FRLiftPoint, "distance", None, "length")
 _uf.twins(FRLiftLoad, "distance", None, "clearance", "leg_length", "top_length")
 _uf.twin(FRLiftLoad, "mass_t", "mass", "t")
@@ -8552,10 +8765,10 @@ _uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
 
 
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
-           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
+           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
-           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
+           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,

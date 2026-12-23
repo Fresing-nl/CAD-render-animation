@@ -40,6 +40,14 @@ has rendered a picture), with **Draft first look** for a quick half-size picture
   until you close the project.
 - After Blender's own render (Render > Blender) nothing is saved by itself; **Save picture…** is there too.
 
+**Videos, lists and sheets too.** A video from the queue is made beside its place, opened again and checked – its length,
+the number of pictures, the sound – and only then put in place. An older one of that name stays until then; one that is
+open in a player stays, and the new one gets the next number (`film_002.mp4`). See [the render queue](#queue) for a
+disk that gets full. PDF sheets, parts lists and other lists are written beside their place first as well: when the disk
+is full or the file is open in another program (Excel), the message says so and the older file is as it was. **Also save a
+copy to** (Fresing Settings > Exports): when a copy did not get there, the picture's line, the video's job and the Web 3D
+model's line say "the copy to … failed" with the reason; the file itself is saved.
+
 **Files & graphics card** (the fold): **File** PNG (sharp; transparency possible) or JPEG (small
 files); **Folder** (empty: "Renders" next to the saved project, or Pictures\Fresing Render while the
 project is not saved yet); **Graphics card** (on: render on the graphics card; off: on the processor);

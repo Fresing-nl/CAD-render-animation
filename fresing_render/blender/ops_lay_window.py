@@ -619,6 +619,8 @@ class FRESING_OT_lay_make(_ListButton, bpy.types.Operator):
         else:
             _say(context, self, text)
         _redraw()
+        if new:
+            paths.ask_what_turns(context, item)
         return {"FINISHED"}
 
 

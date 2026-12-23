@@ -1534,8 +1534,7 @@ def _wind(scene, name: str, row: dict) -> list:
     try:
         sp = spool.add(scene, kind, part, name, coil=coil)
     except Exception as exc:                        # noqa: BLE001 - the cable stays; the drum turns with it as a wheel
-        return [f"'{name_of(row['part'])}' turns with the cable; its layers could not be set up ({exc}): add it in 4 Motion "
-                "> Drums and carousels"]
+        return [spool.no_layers(scene, row["part"], exc)]
     notes = list(paths._spool_followers(scene, sp, name))
     paths._rebuild(scene, paths.find(scene, name))
     return notes
