@@ -320,7 +320,8 @@ def _walk(scene) -> tuple:
                 up = up.parent
         m = [round(x, 5) or 0.0 for row in ob.matrix_basis for x in row]     # turned or scaled in place counts too
         rows.append((None if mesh else ob, ob.name.encode() + b"\0"
-                     + _ROW(*m, ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if mesh else -1)))
+                     + _ROW(*m, ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if mesh else -1)
+                     + (ob.data.name.split(".")[0].encode() if mesh and "fr_part_key" in ob else b"")))      # (its shape: 0859a)
     COUNT["walk"] += 1
     data = b"".join(row for empty, row in rows if empty is None or empty in carry)
     return hashlib.blake2b(data, digest_size=16).hexdigest(), tuple(kinds)
