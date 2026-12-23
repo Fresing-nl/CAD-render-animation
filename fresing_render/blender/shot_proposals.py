@@ -853,7 +853,7 @@ class FRESING_OT_shot_light(bpy.types.Operator):
     bl_options = {"UNDO", "INTERNAL"}
 
     def execute(self, context):
-        from . import world
+        from . import props, world
         scene = context.scene
         s = scene.fresing
         hit = shot_of(scene.camera)
@@ -864,8 +864,9 @@ class FRESING_OT_shot_light(bpy.types.Operator):
         live = s.live_update
         s.live_update = False                    # one rebuild, not one per setting
         try:
-            for k, v in values.items():
-                setattr(s, k, v)
+            with props.keep_look():              # task 0834f: a proposal never changes the outdoor Look
+                for k, v in values.items():
+                    setattr(s, k, v)
         finally:
             s.live_update = live
         world.apply(scene, s)
