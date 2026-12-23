@@ -124,6 +124,44 @@ def test_every_piece_moves_with_the_deck_once(what, step):
     assert VM.rig("vessel") is None and VM.rig("still_pivot") is None
 
 
+def test_a_two_crane_lift_proposed_on_a_leaning_deck_hangs_in_the_same_shackles(step):
+    """Task 0813: Propose while the ship leans: every sling and shackle stands on the deck as in the still lift, the pins
+    through the spreader's eyes (red before: a shackle over an upright leg turned by the lean's rounding, 62 and 95
+    degrees off)."""
+    BL, _RG, _VM = mods()
+    from fresing_render.blender import lifting_multi as ML, lifting_multi_gear as MG
+    from fresing_render.core import lifting_multi as MM_
+    sc, _ld, slider = L.two_cranes()
+    it = BL.plan(sc).multi_lifts[0]
+
+    def gear() -> dict:
+        update()
+        return {o.name: np.array(o.matrix_world) for o in MG.objects(it) if o[MG.KEY] in ("shackle", "link", "pin")}
+    L.set_slider(sc, slider, 45.0)
+    still = gear()
+    assert len(still) > 8
+    L.set_slider(sc, slider, 0.0)
+    sea_on(sc)
+    lean = {}
+    for f in range(1, 121, 8):
+        sc.frame_set(f)
+        update()
+        lean[f] = float(np.hypot(*ship(sc)[2, :2]))
+    sc.frame_set(max(lean, key=lean.get))
+    update()
+    assert max(lean.values()) > 0.015
+    lift = ML.core_lift(sc, it, with_motions=False)
+    pr = ML.propose(sc, it, MM_.tandem_poses(lift, lift_by=1.0, travel=(0.0, 1.0), set_down=0.5))
+    assert not pr.problems, pr.problems
+    L.set_slider(sc, it.master, 45.0)
+    now, V = gear(), ship(sc)
+    assert set(now) == set(still)
+    for n, W in still.items():
+        D = np.linalg.inv(V) @ now[n]
+        assert np.linalg.norm(D[:3, 3] - W[:3, 3]) < 1e-3, n
+        assert np.abs(D[:3, :3] - W[:3, :3]).max() < 0.01, n
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # the whole course: on deck, hung, lifted, down again
 

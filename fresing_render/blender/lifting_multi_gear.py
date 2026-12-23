@@ -99,16 +99,16 @@ def _path_gear(g, path, load) -> tuple:
 
 
 def _gear(scene, it, load, lift) -> tuple:
-    """(per hold, per link) the gear of its leg."""
+    """(per hold, per link) the gear of its leg, the spreaders' nodes and the way their padeyes' holes run (at rest)."""
     from . import lifting_multi_sets as S
     from . import lifting_rig as RG
     if S.uses_set(scene, it):
         p = S.parts(scene, it, load)
         g = S._set(load)
         return ([_path_gear(g, w, load) for w in p.hold_paths], [_path_gear(g, w, load) for w in p.link_paths],
-                p.nodes)
+                p.nodes, [np.asarray(M, float)[:3, 1] for M in p.rest])
     one = (*HK.legs_of(load), HK.shackle_size(RG.shackle_of(load)))
-    return [one] * len(lift.holds), [one] * len(lift.links), []
+    return [one] * len(lift.holds), [one] * len(lift.links), [], []
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -120,10 +120,10 @@ def before(scene, it, lift, load) -> dict | None:
     from . import lifting_multi as ML
     from . import lifting_rig as RG
     try:
-        holds, links, nodes = _gear(scene, it, load, lift)
+        holds, links, nodes, eyes = _gear(scene, it, load, lift)
     except (ValueError, ML.MM.LiftError):
         return None
-    out = {"holds": holds, "links": links, "nodes": nodes, "cranes": {}, "axes": {}}
+    out = {"holds": holds, "links": links, "nodes": nodes, "eyes": [None, *eyes], "cranes": {}, "axes": {}}
     for c in lift.cranes:
         mine = [i for i, h in enumerate(lift.holds) if h.crane == c.key]
         crane = ML._crane(scene, c.key)
@@ -138,8 +138,8 @@ def before(scene, it, lift, load) -> dict | None:
         W = np.array(ob.matrix_world)
         out["cranes"][c.key] = {"held": h, "motion": ob, "F": np.linalg.inv(W) @ h.F, "az": _azimuth(c, c_now(scene, c)),
                                 "holds": mine}
-    emp = ML._hang_empty_of_load(load)
-    Ri = np.array(emp.matrix_world.inverted())[:3, :3] if emp is not None else np.eye(3)
+    inv = ML._rest_inv(load)                             # a moving ship's lean off too (task 0817)
+    Ri = np.array(inv)[:3, :3] if inv is not None else np.eye(3)
     for p in load.points:
         a = HK.hole_axis(p)
         out["axes"][p.name] = None if a is None else Ri @ a
@@ -260,7 +260,7 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
         under = c.hook(start[c.key]) + np.array([0.0, 0.0, h.plan.drop])       # the hook point at the start
         pins = [R.T @ (np.asarray(lift.holds[i].point, float) - under) for i in mine]
         sizes = [lug[lift.holds[i].body] if lift.holds[i].body in lug else got["holds"][i][3] for i in mine]
-        axes = [got["axes"].get(lift.holds[i].name) if not lift.holds[i].body else None for i in mine]
+        axes = [got["eyes"][hd.body] if hd.body else got["axes"].get(hd.name) for hd in (lift.holds[i] for i in mine)]
         axes = [None if x is None else R.T @ x for x in axes]
         links, bars = LH.upper(h.hook, h.plan, pins)
         if links:
@@ -281,8 +281,8 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
     for i, ln in enumerate(lift.links):                 # from a spreader's bottom padeye down
         (ba, pa), (bb, pb) = ln.top, ln.bottom
         mat, size, colour, own = got["links"][i]
-        A = LH.shackle_at(pa, pb, lug.get(ba, own), None)
-        B = LH.shackle_at(pb, pa, lug.get(bb, own), got["axes"].get(ln.name) if not bb else None)
+        A = LH.shackle_at(pa, pb, lug.get(ba, own), got["eyes"][ba])
+        B = LH.shackle_at(pb, pa, lug.get(bb, own), got["eyes"][bb] if bb else got["axes"].get(ln.name))
         parts = HK.leg_parts(mat, A.crown(), B.crown(), size)
         ea, eb = T.hang_empty(scene, it, ba), T.hang_empty(scene, it, bb)
         word = f"{name}{ln.name or i + 1}"
