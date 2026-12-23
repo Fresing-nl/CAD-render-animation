@@ -851,7 +851,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0863b | **A real place from map data: Fetching** | worker | Opus · High | running – `claude/fervent-mccarthy-r0v9rf` | tasks/0863-a-real-place.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | open – after 0863a, 0863b, 0629d; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863d | **A real place from map data: The far land** | worker | Opus · High | open – after 0863c, 0819; brief later (lead) | tasks/0863-a-real-place.md |
-| 0863e | **A real place from map data: The real sun for a place and a date** | worker | Opus · Medium | open – **can start** | tasks/0863-a-real-place.md |
+| 0863e | **A real place from map data: The real sun for a place and a date** | worker | Opus · Medium | running – `claude/quirky-meitner-ixrqe1` | tasks/0863-a-real-place.md |
 | 0863f | **A real place from map data: The Netherlands in detail** | worker | Opus · High | open – after 0863c, 0873b (which takes the coast); brief later (lead) | tasks/0863-a-real-place.md |
 | 0863g | **A real place from map data: The map page in the browser** | worker | Sonnet · Medium | open – after after the new website is decided; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863h | **A real place from map data: Real weather for a day** | worker | Opus · Medium | open – after 0863b; brief later (lead) | tasks/0863-a-real-place.md |
