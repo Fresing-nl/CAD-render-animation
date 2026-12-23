@@ -50,7 +50,8 @@ def ink(g=None) -> dict:
 # a sign per kind, drawn in the bar before its name (a draw handler cannot draw Blender's own icons)
 KIND_SIGN = {"JOINT": "↻", "MOTOR": "⟳", "CYLINDER": "⇔", "MECHANISM": "⇕", "POSE": "◆", "CAMERA": "◉",
              "SHOW": "●", "HIDE": "○", "FADE_OUT": "◐", "FADE_IN": "◑", "GCODE": "≡", "SEQUENCE": "✣",
-             "WEATHER": "☁", "CAD": "↺", "VESSEL": "≈", "LEAD": "▸", "DRIVE": "➔"}
+             "WEATHER": "☁", "CAD": "↺", "VESSEL": "≈", "LEAD": "▸", "DRIVE": "➔",
+             "CAMERA_MOVE": "◉"}
 
 GREY = (0.52, 0.52, 0.52, 0.50)
 HINT = "Drag the time line's top edge up to see all {n} steps"
@@ -379,7 +380,7 @@ class Scrub:
     step's start), or "frame" (the plain frame inside the step: not built, or built before the steps changed)."""
 
     def __init__(self, scene, a, index: int):
-        from . import animation, joints
+        from . import animation, joints, steps
         from ..core import hand_keys as HK
         self.scene = scene
         b = a.blocks[index]
@@ -396,7 +397,7 @@ class Scrub:
         sid = animation._step_id(b)
         wins = (animation._json_of(scene, HK.STEP_WINDOWS).get(a.name) or {})
         mine = {uid for uid, w in wins.items() if any(x[0] == sid for x in w)}
-        if not sid or not mine and b.kind != "CAMERA":
+        if not sid or not mine and not steps.camera_mode(b):
             return                                       # this step moves no joint Build recorded: the plain frame
         by_uid = {uid: j for uid, j in animation._joint_ids(scene).values()}
         scene.frame_set(self.first)
@@ -407,7 +408,7 @@ class Scrub:
             if j is None or j.motion is None:
                 continue
             self.holds.append((j.name, joints.get_value(j)))
-        if b.kind != "CAMERA":
+        if not steps.camera_mode(b):
             cam = bpy.data.objects.get(animation.ANIM_CAMERA)
             if cam is not None and cam.animation_data is not None and cam.animation_data.action is not None:
                 self.camera = (cam.name, cam.matrix_world.copy())

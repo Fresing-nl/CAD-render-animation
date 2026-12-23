@@ -746,6 +746,8 @@ def apply_shape_fit(scene, mode: str, shape: str) -> None:
     if cam is None or cam.type != "CAMERA" or shape == "presentation":
         return
     d = cam.data
+    if d.get("fr_shaped") == mode:            # task 0854b: Build framed a film with a ready-made move for it already
+        return
     if mode == brand.FIT_CROP:
         d.sensor_fit = "VERTICAL"
         d.sensor_height = d.sensor_width * brand.CROP_ASPECT

@@ -262,6 +262,8 @@ def _step(scene, it, i):
         return _lead(scene, lm, 0) if lm is not None else []
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return _by_uid(scene, [it.target_uid])
+    if k == "CAMERA_MOVE":                        # task 0854b: the part it goes round or towards
+        return _by_uid(scene, [it.aim_uid]) if it.aim_uid else []
     if k == "DRIVE":                              # task 0846c
         dr = s.drives.get(it.drive)
         return _drive(scene, dr, 0) if dr is not None else []
@@ -950,6 +952,8 @@ def _step_holds(scene, b, P: _Part, cache: dict) -> bool:
         return bool(P.joint_how(cache[b.lead]))
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return bool(b.target_uid) and b.target_uid in P.uids
+    if k == "CAMERA_MOVE":                        # task 0854b
+        return bool(b.aim_uid) and b.aim_uid in P.uids
     if k == "DRIVE":                              # task 0846c
         dr = s.drives.get(b.drive)
         return dr is not None and P.holds(dr.thing)

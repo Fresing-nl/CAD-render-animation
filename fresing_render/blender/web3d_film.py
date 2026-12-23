@@ -54,13 +54,15 @@ def picture_aspect(scene) -> float:
 
 
 def cut_frames(scene) -> list[int]:
-    """Scene frames where the video cuts (a Cut step: the camera is the new one from that frame on)."""
-    from . import animation
+    """Scene frames where the video cuts (a Cut step, a ready-made move that does not blend in: the camera is the new
+    one from that frame on)."""
+    from . import animation, steps
     anim = built_animation(scene)
     if anim is None:
         return []
     return sorted({animation.frame_of(anim, b.start) for b in anim.blocks
-                   if b.enabled and b.kind == "CAMERA" and b.camera_mode == "CUT"})
+                   if b.enabled and (steps.camera_mode(b) == "CUT" or
+                                     steps.camera_mode(b) == "READY" and round(b.cam_blend * int(anim.fps)) < 1)})
 
 
 def _logo_url(path: str) -> str:
