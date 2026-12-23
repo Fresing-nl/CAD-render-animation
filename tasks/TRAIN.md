@@ -9,8 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
-task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243a4c6 · run 51315796593 · no version · queued 23 Dec 12:42
 task 0861a · claude/zealous-newton-a6dn3l · 98952932efc3cac406be01010073fb9ce52d99a6 · run 51320664444 · no version · queued 23 Dec 12:44
 task 0862a · claude/great-pascal-b1f2cj · 2b9a08f59e18767ba263dfd0ddcb827c64ed307b · run 51316094842 · no version · queued 23 Dec 12:47
 task 0840b · claude/upbeat-pasteur-v49yjb · 32d4e4aa8e6898696c1fd7b328873c0087795060 · run 51322460030 · queued 23 Dec 12:52
@@ -19,7 +17,9 @@ task 0863a · claude/eloquent-feynman-ppkhlj · 14262a1c65782d8053abd8e51bd4e522
 
 ## On the train
 
-next train: at most 2 tasks (a red train named no task)
+train no version · train/no-version-23-Dec-1324 · 6bd043e7c87aadbc8e28add682299a9a40de7b4e · tasks 0820a, 0859a · started 23 Dec 13:24
+task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
+task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243a4c6 · run 51315796593 · no version · queued 23 Dec 12:42
 
 ## Left the train
 
