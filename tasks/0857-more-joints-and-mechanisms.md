@@ -37,6 +37,21 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 **An independent tester** tries to break it: ends on one line, ends that meet, a platform turned upside down, ship motion on.
 
+## Report (0857a)
+
+**What there is now**
+- 4 Motion > Cylinders: a click on a ball (or its socket) at both ends makes a cylinder with **ball ends**, a pin or a hole a cylinder on pins as before. One of each, or a small piece of a ball: a menu asks. **Add rod**: one click on a tie rod, its two balls and the parts they sit in are found by themselves. No switch in the panel: "Pins again" with two balls turns a cylinder on pins into one with balls, and back.
+- **The rule of the way up:** the rod turns the shortest way from how it was drawn, seen from the part of its first end (for a rod: the end on the part that stands still). It never spins about its own line.
+- **Too long / too short** with the name and the mm: list, row, after Build animation (24 moments of the film, with the frame) and Review.
+- How: two DAMPED_TRACK constraints instead of today's LOCKED_TRACK; no Python while playing. One alone was 0.005 mm off at 3 m, the second takes that rounding away; a third adds nothing.
+- Works: telescopic stages, drive mode (one joint below the end; under two tilts it says why not), lead motions, copy, Use this set-up on…, model update (a moved ball is said in mm), clash check (tour animation: 0 clashes), save and reopen, crane sheet, queue (nothing of it runs in Python).
+- **3D page:** the animation and the film are exact. The sliders put each joint's own motion on top of the other's: a cylinder moved by two joints was 1.3 mm off at 3° + 3°, 5.3 at 6° + 6°, 21 at 12° + 12° (page's sum worked out, test model). The line under Export… names such cylinders.
+
+**Measured** (4-core web machine, test model, balls fitted from the parts' own points)
+- 60 random poses, tilts ±12° both ways, steering ±25°: worst 0.0013 mm (cylinders 0.0009 / 0.0013 / 0.0008, drag link 0.0009, tie rod 0.0008). **So "within 0.001 mm" is met to 32-bit rounding, not strictly**: Blender's stored places alone are 0.0011 off in the CAD pose once the parts are set up. About 0.004 mm at 40 m from the origin.
+
+@@TESTER@@
+
 ---
 
 # 0857b – Follow by a curve, two leaders, stops

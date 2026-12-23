@@ -452,3 +452,44 @@ def test_use_this_set_up_on_other_units(made, tmp_path):
     for c in sc.fresing.cylinders:
         d = c.pin.matrix_world.translation - c.frame.matrix_world.translation
         assert c.barrel_empty.matrix_world.to_3x3().col[0].angle(d) < 2e-6
+
+
+# ------------------------------------------------------------------------------------- lead motions, the web 3D page
+
+def test_a_slider_moves_them_and_the_page_says_what_is_only_near(scene, tmp_path):
+    from fresing_render.blender import lead_motions, web3d
+    from fresing_render.core import lead_motions as lm
+    lead_motions.add(scene, "Tilt", [lm.Row("Tilt sideways", 0.0, math.radians(12)),
+                                     lm.Row("Tilt forward", 0.0, math.radians(12))])
+    lead_motions.add(scene, "Steering", [lm.Row("Steer", 0.0, math.radians(22))])
+    for name in ("Tilt", "Steering"):
+        lead_motions.apply(scene, scene.fresing.lead_motions[name], 100.0, refresh=True)
+    update()
+    assert max(errors(scene).values()) < ON
+    for name in ("Tilt", "Steering"):
+        lead_motions.apply(scene, scene.fresing.lead_motions[name], 0.0, refresh=True)
+    assert cylinders.tops_above(scene, cylinders.find(scene, "Tie rod")) == ["Steer"]
+    assert cylinders.tops_above(scene, cylinders.find(scene, "Cylinder 1")) == ["Tilt sideways", "Tilt forward"] or \
+        sorted(cylinders.tops_above(scene, cylinders.find(scene, "Cylinder 1"))) == ["Tilt forward", "Tilt sideways"]
+    out = web3d.export(scene, str(tmp_path / "balls.glb"), size=256, animation=False, lead_motions=True, light="LIVE")
+    assert sorted(out["lead_near"]) == ["Cylinder 1", "Cylinder 2", "Cylinder 3"]
+    assert "'Cylinder 1'" in out["text"] and "Tie rod" not in out["text"]
+
+
+def test_the_move_cylinder_step_asks_for_one_joint(scene):
+    """Under a platform with two tilts no single joint can follow the stroke: Build says so, nothing breaks."""
+    a = scene.fresing.animations.add()
+    a.name = "Film"
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    b = a.blocks.add()
+    b.kind, b.cylinder, b.duration, b.to_stroke = "CYLINDER", "Cylinder 1", 1.0, 0.3
+    info = animation.bake(scene, a)
+    assert any("Cylinder 1" in w for w in info["warnings"]), info["warnings"]
+    assert max(errors(scene).values()) < ON
+
+
+def test_a_crane_sheet_keeps_balls_and_rods(scene):
+    from fresing_render.blender import lifting_rig_out
+    out = lifting_rig_out.cylinders_out(scene, build.model_roots(scene)[0], [])
+    kinds = {c["name"]: (c.get("ends"), c.get("one_part")) for c in out}
+    assert kinds["Cylinder 1"] == ("BALLS", None) and kinds["Tie rod"] == ("BALLS", True)
