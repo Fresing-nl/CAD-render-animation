@@ -633,6 +633,11 @@ fresing_render/            the Blender extension (Python package)
                            Set-up (beams, jacks), C5 / C6 from the file's masses + CoGs (`Supports`), backward stability
                            above the chart's counterweight, C2–C4 from the hang –; `search` = keys + grid + golden
                            section → each check's worst moment, `every` = frame by frame; `propose` = the lift's steps)
+                           lifting_ship.py (task 0858a: a crane on a ship's deck, NumPy, no Blender – ``Deck`` = how a point on her moves
+                           (``still`` / ``sailing`` / ``fixed``), ``active`` / ``passive`` = the winch and the gas-spring unit worked
+                           out in time (never assumed to keep up), ``swing_lead``, ``Slewing`` = range + no-go areas over 360°;
+                           ``work_out(lift)`` → ``Numbers``, ``rows(lift, …)`` → the rows C11–C16 of ``lifting.py``; a missing
+                           input is "not checked"; hand-over note tasks/0858/SHIP-API.md)
                            lifting_pictures.py (task 0544: the gear pictures – `key_of` = the settings that change a
                            picture, `parts_of` = the shapes + colours (steel greys; only a round sling has its EN 1492-2
                            colour), the view and lights, `raster` = a NumPy drawer for a Blender without graphics,
