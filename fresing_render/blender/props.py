@@ -891,6 +891,8 @@ def _joint_renamed(self, context):
 
 def _joint_limits_changed(self, context):
     from . import joints
+    if self.follows and self.hold_at_limits:            # task 0857b: they are part of how it follows
+        joints.typed(context.scene, self)
     joints.apply_limits(self, joints._model_size(context.scene))
 
 
@@ -938,7 +940,7 @@ def _joint_follows_changed(self, context):
 
 def _joint_coupling_changed(self, context):
     from . import joints
-    joints.write_coupling(context.scene, self)
+    joints.typed(context.scene, self)
 
 
 def _joint_second_changed(self, context):
@@ -988,15 +990,15 @@ def _curve_point_changed(self, context):
     from . import joints
     j = context.scene.fresing.joints
     if (own := next((x for x in j if any(p == self for p in x.curve)), None)) is not None:
-        joints.write_coupling(context.scene, own)
+        joints.typed(context.scene, own)
 
 
 class FRCurvePoint(bpy.types.PropertyGroup):
     """A point of the curve a joint follows another by (task 0857b), as the user reads it: degrees or mm."""
-    x: FloatProperty(name="Leader at", precision=2, step=100, update=_curve_point_changed,
+    x: FloatProperty(name="Leader at", precision=2, step=100, min=-1e7, max=1e7, update=_curve_point_changed,
                      description="Where the joint it follows stands at this point: degrees for one that turns, mm for "
                                  "one that slides")
-    y: FloatProperty(name="This joint at", precision=2, step=100, update=_curve_point_changed,
+    y: FloatProperty(name="This joint at", precision=2, step=100, min=-1e7, max=1e7, update=_curve_point_changed,
                      description="Where this joint is then: degrees when it turns, mm when it slides")
 
 

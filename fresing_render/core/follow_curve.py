@@ -35,6 +35,8 @@ MOST_PIECES = 256           # between two points at most (a 1 m rise: 0.012 mm b
 MOST_KEYS = 20000           # a curve longer than this is refused
 MOST_ROUNDS = 360           # rounds unrolled to fit two repeats together
 MOST_POINTS = 400
+NARROW = 0.001              # degrees / mm: no piece shorter than this is cut from a snap (Blender's keys are 32-bit)
+BIGGEST = 1e7               # degrees / mm: a point further out than this is a slip of the hand
 CLOSE = 1e-4                # degrees / mm: two points nearer than this are one place
 
 
@@ -107,6 +109,14 @@ class Fn:
         ys = (self.ys[None, :-1] + i * self.rise).reshape(-1)
         end = first + n - 1
         return np.append(xs, self.xs[-1] + end * self.span), np.append(ys, self.ys[-1] + end * self.rise)
+
+    def begun(self, share: float) -> "Fn":
+        """The same repeating curve, its round begun ``share`` (0 … 1) of a round later."""
+        a = float(self.xs[0]) + share * self.span
+        xs, ys = self.rounds(0, 2)
+        on = (xs > a) & (xs < a + self.span)
+        y = float(np.interp(a, xs, ys))
+        return Fn(np.concatenate([[a], xs[on], [a + self.span]]), np.concatenate([[y], ys[on], [y + self.rise]]), True)
 
     def range_over(self, lo: float, hi: float) -> tuple:
         """(lowest, highest) value while x goes from ``lo`` to ``hi``."""
@@ -203,9 +213,9 @@ def through(f: Fn, g: Fn) -> Fn:
             return Fn(*_tidy_round(xs, g(np.interp(xs, fx, fy))), True)
         if any(abs(s) > 1e-12 for s in g.slopes()):
             raise TooMuch("A curve that goes on every turn cannot drive a drum's table")
-        a = (g.xs[0] - f.ys[0]) / f.rise                # beyond these rounds g stands still
-        b = (g.xs[-1] - f.ys[0]) / f.rise
-        a, b = math.floor(min(a, b)) - 2, math.ceil(max(a, b)) + 2
+        # beyond these rounds g stands still (a round may swing far past the one after it: by its lowest and highest)
+        at = [(x - y) / f.rise for x in (g.xs[0], g.xs[-1]) for y in (float(f.ys.min()), float(f.ys.max()))]
+        a, b = math.floor(min(at)) - 2, math.ceil(max(at)) + 2
         fx, fy = f.rounds(a, b - a)
         xs = np.unique(np.concatenate([fx, _cuts(fx, fy, g)]))
         return _ended(xs, g(np.interp(xs, fx, fy)))
@@ -374,6 +384,7 @@ def smooth(points, repeat: bool = False, turn: float = 360.0, tol: float = 0.0) 
     h, d = np.diff(xs), np.diff(ys)
     bend = np.maximum(np.abs(6.0 * d / h - 4.0 * m[:-1] - 2.0 * m[1:]), np.abs(-6.0 * d / h + 2.0 * m[:-1] + 4.0 * m[1:]))
     n = np.clip(np.ceil(np.sqrt(bend * h / (8.0 * tol)) - 1e-6), 1, MOST_PIECES).astype(int)
+    n = np.maximum(np.minimum(n, np.floor(h / NARROW).astype(int)), 1)
     out_x, out_y = [], []
     for i in range(len(h)):
         t = np.arange(n[i]) / n[i]
@@ -511,6 +522,21 @@ class Value:
         return k if k and _same(tuple(sorted((n, v / k) for n, v in self.ks.items())), inner) else None
 
     def channels(self) -> list:
+        """One or two ``Part``s that add up to this value, as Blender draws them best: a repeat that goes on (a Geneva
+        wheel) is a curve that comes back + an even slope. ``TooMuch`` when it takes more than two."""
+        if len(self.curves) != 1 or not self.curves[0][1].repeat:
+            return self.merged()
+        inner, f = self.curves[0]
+        k = f.rise / f.span
+        ks = dict(self.ks)
+        for n, v in inner:
+            ks[n] = ks.get(n, 0.0) + k * v
+        ks = {n: v for n, v in ks.items() if abs(v) > 1e-12 * max(abs(k), abs(self.ks.get(n, 0.0)), 1e-300)}
+        if not ks:
+            return [Part(dict(inner), 0.0, f.sloped(-k).then(1.0, self.c))]
+        return [Part(dict(inner), 0.0, f.sloped(-k)), Part(ks, self.c)]
+
+    def merged(self) -> list:
         """One or two ``Part``s that add up to this value; ``TooMuch`` when it takes more."""
         if not self.curves:
             return [Part(dict(self.ks), self.c)]

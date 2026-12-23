@@ -2845,6 +2845,11 @@ the release → Delete); the next run on `main` publishes it again.
   still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
   Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
   (`first_interval=0.2`), as ``ops_copy._open_place`` and "Add model from project" do.
+- **Blender's Cycles modifier with "Repeat with Offset" is now and then a whole round wrong exactly at its seam** (task 0857b,
+  found by the independent tester: a Geneva wheel stood 90° off for one frame at 10, 26, 50 turns of a 60 rpm motor): draw a
+  repeat that goes on as a curve that comes back ("Repeat") + an even slope somewhere else (a second channel). A generator
+  after a Cycles modifier reads the wrapped place, not the real one. And an F-curve takes a place within 1e-4 of a key for the
+  key: a driver that reads metres sticks to a key within 0.1 mm – read it x 1000 (``joints._part_driver``).
 - **A file a brief calls "new" may exist already** (task 0863a: the brief named `core/place.py`, which is 2 Structure > Place;
   writing the new module there replaced it, seen only in `git diff --stat` before the commit): `git ls-files` first.
 - **A terrain's stamps are asked tile by tile, never all for every tile** (task 0863a: a village's 300 building pads made opening

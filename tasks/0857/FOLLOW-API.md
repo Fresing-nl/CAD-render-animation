@@ -21,6 +21,10 @@ none of these.
 before (with a `ratio=` it drops the three). `more_of(j)` / `put_more(j, more)` = the three as plain data (copies, model
 update, undo of a refused change).
 
+A number typed in the panel (`typed(scene, j)`, called by the fields' updates) that `j` or a joint behind it cannot take
+goes back to the last one that worked (`j["_good_follow"]`), with the reason in `_follow_error`. A leader that is removed or
+becomes another type can leave a joint with too much at once: `refresh_couplings` then lets it go and says so.
+
 ## Ask – never `j.follows` or `chain_affine` alone
 
 | Call | Gives |
@@ -37,8 +41,10 @@ update, undo of a refused change).
 ## Drivers
 
 At most two per motion (its value channel + the delta channel), each one simple expression that reads only top joints; the
-curve is the driver's own F-curve (straight keys so close together that they stay within ~1 µm of the smooth curve, whose
-slopes – Steffen's – never overshoot), a repeat its Cycles modifier. More than that is refused
+curve is the driver's own F-curve, read x 1000 or more (Blender takes a place within 1e-4 of a key for the key) (straight keys so close together that they stay within ~1 µm of the smooth curve, whose
+slopes – Steffen's – never overshoot), a repeat its Cycles modifier. A repeat
+that goes on (a Geneva wheel) is a curve that comes back + an even slope in the second channel: Blender's "repeat with offset"
+was now and then a whole round wrong at whole turns (`Value.channels`; `merged` = the same as one curve, to read). More than that is refused
 (`follow_curve.TooMuch`): two curves added up at most, no curve of a curve with two leaders. A mechanism or cylinder drives as
 before behind such a joint.
 

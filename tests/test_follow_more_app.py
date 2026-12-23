@@ -293,3 +293,21 @@ def test_poses_and_a_built_motor(scene):
     assert scene.frame_end > 90
     animation.clear_keys(scene)
     check(scene, "Valve", 0.002)
+
+
+def test_a_refused_number_goes_back_also_after_a_rename(scene):
+    """A ratio typed on the gear that the valve behind it cannot take: the last one that worked comes back, with words."""
+    for i, (n, k) in enumerate((("Shaft", "ROTATE"), ("Wheel", "ROTATE"), ("Gear", "ROTATE"), ("Valve", "SLIDE"))):
+        make(scene, n, k, i)
+    joints.set_motor(scene, J(scene, "Shaft"), True)
+    joints.set_follows(scene, J(scene, "Wheel"), "Shaft")
+    joints.set_curve(scene, J(scene, "Wheel"), FC.shape("GENEVA", 1.0), True)
+    joints.set_follows(scene, J(scene, "Gear"), "Wheel", ratio=1.0)
+    joints.set_follows(scene, J(scene, "Valve"), "Gear")
+    joints.set_curve(scene, J(scene, "Valve"), FC.shape("VALVE", 8.0), True)
+    J(scene, "Wheel").name = "Star"
+    J(scene, "Gear").couple_ratio = 0.7311
+    j = J(scene, "Gear")
+    assert j.couple_ratio == 1.0 and "'Valve' follows 'Gear'" in j["_follow_error"]
+    j.couple_ratio = 2.0
+    assert J(scene, "Gear").couple_ratio == 2.0 and not J(scene, "Gear")["_follow_error"]
