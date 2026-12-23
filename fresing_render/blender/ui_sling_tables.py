@@ -3,18 +3,20 @@
 Top to bottom, as the app's layout rules say: the table's name and where it came from, Open / Start from EN 1492, the
 kind (round / web slings), the list of rows (a refused row marked), the picked row's fields, the lengths, what is
 refused (red) and what is only worth a look (grey), then Save to + Save and a line that always stands there for the
-last answer (the panel stays still).
+last answer (the panel stays still). A question (task 0833c) puts its answers in Save's own row.
 """
 
 from __future__ import annotations
 
+import textwrap
+
 from ..core import sling_standard as SS
 from . import ops_sling_tables as OT
+from . import ui
 
 
 def row_text(r) -> str:
-    colour = r.label or r.colour
-    bits = [f"{r.wll:g} t", colour, f"{r.width:g} × {r.thickness:g} mm"]
+    bits = [SS.row_words(r).replace(" · ", "  ·  ", 1), f"{r.width:g} × {r.thickness:g} mm"]
     if r.eye:
         bits.append(f"eye {r.eye:g}")
     if r.stripes is not None:
@@ -29,7 +31,8 @@ def draw(op, context) -> None:
     top.prop(op, "name")
     top.menu("FRESING_MT_sling_open", text="Open…", icon="FILE_FOLDER")
     top.operator("fresing.sling_table_new", icon="DUPLICATE")
-    src = ("A new table – not saved yet" if d.fresh else
+    was = f"'{d.opened_name}' stays as it is"
+    src = (f"A table of its own when saved – {was}" if d.separate else "A new table – not saved yet" if d.fresh else
            f"Version {d.std.version}" + (f" · {d.std.path}" if d.std.path else "") + " · saving makes it version "
            f"{d.next_version()}")
     lay.label(text=src)
@@ -82,10 +85,19 @@ def draw(op, context) -> None:
     lay.separator()
     save = lay.row(align=True)
     save.prop(op, "save_to", text="Save to")
-    big = lay.row()
+    ask = OT._S["ask"]
+    big = lay.row(align=ask is not None)
     big.scale_y = 1.3
-    big.enabled = not probs
-    big.operator("fresing.sling_table_save", icon="FILE_TICK")
-    msg = lay.row()
-    msg.alert = bool(OT._S["message"]) and OT._S["message"].startswith(("Not saved", "No folder", "A table", "Pick"))
-    msg.label(text=OT._S["message"] or " ")
+    if ask is None:
+        big.enabled = not probs
+        big.operator("fresing.sling_table_save", icon="FILE_TICK")
+    else:
+        names = {k: n for k, n, _t in OT.ANSWERS}
+        for k in OT.QUESTIONS[ask["kind"]]:
+            big.operator("fresing.sling_table_answer", text=names[k]).answer = k
+    lines = (textwrap.wrap(OT._S["message"], ui._chars_per_line(context, 22), max_lines=2, placeholder=" …")
+             + ["", ""])[:2]                          # always two lines: the page stays still
+    msg = lay.column(align=True)
+    msg.alert = OT._S["bad"]
+    for t in lines:
+        msg.label(text=t or " ")

@@ -122,18 +122,44 @@ def serve(folder: str, version: str):
     return srv, srv.server_address[1]
 
 
-def start_xvfb():
-    for n in range(91, 120):
-        if os.path.exists(f"/tmp/.X11-unix/X{n}") or os.path.exists(f"/tmp/.X{n}-lock"):
+def display_there(n: int) -> bool:
+    """A screen :n answers: its socket file, or its nameless ("abstract") socket. In WSL2 the folder /tmp/.X11-unix is
+    read-only, so there an Xvfb runs without the file (task 0770: every number was tried for 5 s and given up)."""
+    if os.path.exists(f"/tmp/.X11-unix/X{n}"):
+        return True
+    try:
+        with open("/proc/net/unix", encoding="utf-8", errors="replace") as fh:
+            return any(ln.rstrip().endswith(f"@/tmp/.X11-unix/X{n}") for ln in fh)
+    except OSError:
+        return False
+
+
+def start_xvfb(screen: str = "1800x1400x24"):
+    """(process, ":n") of an Xvfb of our own. Another program may take the same number in the same moment: then ours
+    ends by itself and the next number is tried."""
+    for n in range(91, 220):
+        if display_there(n) or os.path.exists(f"/tmp/.X{n}-lock"):
             continue
-        proc = subprocess.Popen(["Xvfb", f":{n}", "-screen", "0", "1800x1400x24", "-nolisten", "tcp"],
+        proc = subprocess.Popen(["Xvfb", f":{n}", "-screen", "0", screen, "-nolisten", "tcp"],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         for _ in range(50):
-            if os.path.exists(f"/tmp/.X11-unix/X{n}"):
-                return proc, f":{n}"
             time.sleep(0.1)
+            if proc.poll() is not None:
+                break
+            if display_there(n) and _lock_pid(n) == proc.pid:
+                return proc, f":{n}"
         proc.kill()
+        proc.wait()
     raise RuntimeError("no free display for Xvfb")
+
+
+def _lock_pid(n: int) -> int:
+    """The program that holds display :n (its lock file), 0 when unknown."""
+    try:
+        with open(f"/tmp/.X{n}-lock", encoding="ascii") as fh:
+            return int(fh.read())
+    except (OSError, ValueError):
+        return 0
 
 
 def wait_for(path, seconds):

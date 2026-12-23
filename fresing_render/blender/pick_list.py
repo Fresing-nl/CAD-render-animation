@@ -111,9 +111,10 @@ def along_ray(scene, depsgraph, origin, direction, limit: int = core.MAX_BEHIND 
 
 def _along_ray_slow(scene, depsgraph, o, d, limit) -> list:
     """Blender's whole-scene ray, stepped past each hit (a part is met at its front and back faces)."""
+    from . import pattern                      # task 0798: a light copy is no part (looked through)
     out, seen = [], set()
     for _k in range(64):
-        hit, loc, _n, _i, ob, _m = scene.ray_cast(depsgraph, o, d)
+        hit, loc, _n, _i, ob, _m = pattern.cast(scene, depsgraph, o, d)
         if not hit or ob is None:
             break
         ob = getattr(ob, "original", ob)

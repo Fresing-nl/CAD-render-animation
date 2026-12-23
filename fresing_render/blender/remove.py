@@ -112,6 +112,13 @@ def plan(scene, objs) -> dict:
         out["loses"].append(f"'{cn}' is a lifting crane: its rope, drum, joints, poses and its entry in 8 Lifting plan "
                             f"go with it")
 
+    from . import pattern                    # task 0798: light copies show the original: they go with it
+    for pt in pattern.patterns(scene):
+        if pt.source is not None and pt.source.name in names:
+            t = pattern.tally(pt)
+            if t[pattern.LIGHT]:
+                out["loses"].append(f"Pattern '{pt.name}': its {plural(t[pattern.LIGHT], 'light copy', 'light copies')} "
+                                    f"{'goes' if t[pattern.LIGHT] == 1 else 'go'} with the original")
     # joints
     j_gone, loses = [], out["loses"]
     for j in s.joints:

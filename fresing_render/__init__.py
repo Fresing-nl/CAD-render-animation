@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.637"
+__version__ = "0.2.647"
 
 _modules = []
 
@@ -227,6 +227,9 @@ def register():
     part_show.register()                     # task 0476a: Esc, a render or another project ends a row's picture
     from .blender import copy as copy_paste
     copy_paste.register()                    # task 0293: a new or opened project forgets what was copied
+    from .blender import pattern, ui_pattern
+    pattern.register()                       # task 0798: light copies follow their original when it is moved
+    ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
     from .blender import flex
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
@@ -272,6 +275,8 @@ def register():
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
+    from .blender import ocean_floor
+    ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
@@ -294,6 +299,8 @@ def register():
     review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_review
     ops_review.register()                    # task 0779: the review's list, card, keys and handlers
+    from .blender import helper
+    helper.register()                        # task 0835h: a helper's conversation ends with its project
     from .blender import review_proposals
     review_proposals.register()              # task 0780: a helper's cards follow undo, saving and loading
     from .blender import ops_setup_crane
@@ -433,6 +440,8 @@ def unregister():
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
     from .blender import ops_review
+    from .blender import helper
+    helper.unregister()                      # task 0835h
     from .blender import review_proposals
     review_proposals.unregister()            # task 0780
     ops_review.unregister()                  # task 0779
@@ -440,6 +449,8 @@ def unregister():
     review_motions.unregister()              # task 0778
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import ocean_floor
+    ocean_floor.unregister()
     maker_scatter.unregister()
     maker_map.unregister()
     maker_terrain.unregister()
@@ -481,6 +492,9 @@ def unregister():
     web3d.unregister()
     from .blender import copy as copy_paste
     copy_paste.unregister()
+    from .blender import pattern, ui_pattern
+    ui_pattern.unregister()
+    pattern.unregister()
     linkages.unregister()
     from .blender import sea_detail
     sea_detail.unregister()

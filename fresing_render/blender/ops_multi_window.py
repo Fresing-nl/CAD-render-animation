@@ -401,7 +401,9 @@ class FRESING_OT_multi_window_check(bpy.types.Operator):
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
         words = list(ck.problems) + list(ck.notes)
-        MW.say(words[0] if words else f"Checked: {plural(len(ck.events), 'event')}.", bool(ck.problems))
+        from . import gear_rating                   # task 0833a: what the check leaves out is said with it
+        MW.say(words[0] if words else f"Checked: {plural(len(ck.events), 'event')}. {gear_rating.SEVERAL_PLAN}",
+               bool(ck.problems))
         return {"FINISHED"}
 
 

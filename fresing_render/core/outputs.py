@@ -5,7 +5,8 @@ number and one plain line). No Blender here. The rules are written down for the 
 * **The 3D page** (one HTML file, also its data file = the glTF model inside it): the page's settings block has
   ``"v"`` = ``PAGE_FORMAT`` (it has had ``"v": 1`` since the first page) and the model's ``asset.extras`` has
   ``"fresing_format"`` = the same number. A page or model without a number is format 1 (everything written before
-  this task). ``PAGE_READS`` = the highest number this app's page code and ``fr_page.js`` read.
+  this task). A page with the project's own ocean type (task 0407) says ``PAGE_FORMAT_SEA`` = 2 in its settings: a
+  reader of 1 finds no waves in it; every other page stays 1. ``PAGE_READS`` = the highest number this app's page code and ``fr_page.js`` read.
 * **The House round trip:** both packages carry the House format's own ``version`` ("1.0", FORMAT.md section 2 of
   github.com/Fresing-nl/house-scene-format) – the number of that format, not of this app; the bake also says which app
   version made it (``generator``). ``core/house_scene.check_version`` applies it (another major version refused, a
@@ -20,7 +21,8 @@ number = read as it is; a newer number = read what can be read and say ``newer()
 from __future__ import annotations
 
 PAGE_FORMAT = 1                 # the 3D page's format (settings "v", the model's asset.extras "fresing_format")
-PAGE_READS = 1                  # the highest page format this app's page code reads
+PAGE_FORMAT_SEA = 2             # … of a page that draws the project's own ocean type (task 0407: ``sea.rows``)
+PAGE_READS = 2                  # the highest page format this app's page code reads
 GLB_KEY = "fresing_format"      # asset.extras key in the page's glTF model
 
 OLDER, SAME, NEWER, BAD = "older", "same", "newer", "bad"

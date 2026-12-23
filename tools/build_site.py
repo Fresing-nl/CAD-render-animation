@@ -640,6 +640,9 @@ def build(out: str = DEFAULT_OUT, version: str = "", size: int = 0, guide: bool 
         os.makedirs(os.path.join(out, "vendor"))
         for f in vendor_files(media):
             shutil.copy2(os.path.join(web3d.WEB_DIR, f), os.path.join(out, "vendor", f))
+            if f == web3d_env.PAGE_FILE:            # task 0736: without the lines only a page with a workshop needs
+                with open(os.path.join(out, "vendor", f), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(web3d_env._read(f))
     with open(os.path.join(out, ".nojekyll"), "w"):
         pass
     if guide:

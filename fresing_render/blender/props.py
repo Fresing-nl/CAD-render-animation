@@ -10,6 +10,7 @@ from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProp
                        IntProperty, PointerProperty, StringProperty)
 
 from ..core import materials_lib, places, presets
+from ..core.ocean_floor import FLOORS as _FLOORS_SEA
 from ..core import rules as R
 from ..core import studio
 from ..core import surroundings as env
@@ -987,6 +988,16 @@ class FRJoint(bpy.types.PropertyGroup):
                ("jack", "Jack", "Lowers an outrigger jack or stabiliser leg (+ = down)"),
                ("track", "Track", "A crawler track's wheel"),
                ("travel", "Travel", "Drives the whole crane along the ground")])
+    # task 0803a: the load on this hoist swings, worked out at Build (blender/swing.py); None = as before
+    swing: EnumProperty(name="Load swings", default="NONE",
+                        description="How much the load on this hook swings when the crane starts, stops or turns. "
+                                    "Worked out when you press Build", items=[
+                            ("NONE", "None", "The load always hangs straight"),
+                            ("CALM", "Calm", "A good crane driver: a small swing that soon dies out"),
+                            ("LIVELY", "Lively", "A clear swing that goes on for a while")])
+    swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
+                             description="How far above the joint's start the rope comes off its sheave: the point "
+                                         "the load swings about")
 
 
 class FRPoseJoint(bpy.types.PropertyGroup):
@@ -3624,6 +3635,11 @@ class FRCableContact(bpy.types.PropertyGroup):
         description="The rotate joint of the swivel this sheave sits on (a sheave head that turns about a post). The "
                     "app turns it so the cable leaving the sheave stays in the sheave's plane, live and at Build & "
                     "play. Empty: the sheave keeps the turn its joints give it")
+    # ---- task 0532g: it holds the cable's second end (blender/second_end.py) ----
+    holds_at: FloatProperty(default=-1.0)                  # m paid out from which on it does (-1: it does not) …
+    holds_point: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))    # … at this place (carrier coordinates)
+    holds_pull: FloatProperty(default=0.0)                 # m: the hanging cable's catenary parameter then (its pull at
+    #                                                        the seabed), kept while the end goes down
 
 
 def _sea_end_changed(self, context):
@@ -3924,6 +3940,13 @@ class FRCable(bpy.types.PropertyGroup):
         name="Show where", default=True, update=_tightest_shown,
         description="Shows a ring round the cable where it bends tightest, red when that is tighter than its smallest "
                     "bend. Only while the fold 'Along the cable' is open")
+    # ---- task 0532g: its second end comes off the drum or carousel (blender/second_end.py) ----
+    a_off_at: FloatProperty(default=-1.0)                  # metres paid out when it comes off (-1: never)
+    lower_ahead: BoolProperty(
+        name="Vessel goes on by itself", default=True, update=_cable_changed,
+        description="On: while the held end goes down, the app moves the vessel on just as far as it takes to keep the "
+                    "cable's pull at the seabed as it was – no pile, no cable too short. Off: you do it with a step for "
+                    "the cable speed")
 
 
 # ---------------------------------------------------------------------------
@@ -4784,7 +4807,12 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Sea state", default="CALM",
         description="How rough the sea on the page is. Starts as the project's",
         items=[("CALM", "Calm", "A gentle swell and small ripples"),
-               ("ROUGH", "Rough", "Higher waves, more ripples and white caps")])
+               ("ROUGH", "Rough", "Higher waves, more ripples and white caps"),
+               ("TYPE", "As in the project", "The project's own ocean type: its waves, colours and white caps")])
+    env_sea_detail: BoolProperty(
+        name="Fine waves", default=True,
+        description="Adds the short waves between the big ones to the page (about 1 MB), loaded after the page opens "
+                    "and only on bigger screens. Untick it for a smaller page; phones always show plain ripples")
     env_vessel: BoolProperty(
         name="Vessel motion", default=False,
         description="The model (and the vessel deck) heave, pitch and roll on the page with the app's numbers, in "
@@ -5823,6 +5851,102 @@ class FRViewRender(bpy.types.PropertyGroup):
                            description="The folder the picture goes to. Empty: where the Picture's pictures go")
 
 
+def pattern_props(update=None) -> dict:
+    """Task 0798: the settings of a pattern (core/pattern.py DEFAULTS), the same for the stored pattern and for the
+    values of its window (``ops_pattern``; ``update`` there). New items of a choice go at the end."""
+    kw = {"update": update} if update is not None else {}
+    return {
+        "layout": EnumProperty(name="Layout", default="ROW", items=[
+            ("ROW", "Row", "Copies in one straight row", 0),
+            ("GRID", "Grid", "Rows beside each other", 1),
+            ("CIRCLE", "Circle", "Copies round a centre; the original stands on the circle", 2),
+            ("LINE", "Line", "Copies along a line you draw, an edge, a road or a curve", 3)],
+            description="How the copies stand", **kw),
+        "count": IntProperty(name="Number", default=5, min=1, soft_max=100, max=100000,
+                             description="How many there are in all, the original counted (along a line: how many copies "
+                                         "are put on it)", **kw),
+        "count2": IntProperty(name="Rows", default=3, min=1, soft_max=100, max=100000,
+                              description="How many rows the grid has, the original's row counted", **kw),
+        "measure": EnumProperty(name="Measured", default="MIDDLES", items=[
+            ("MIDDLES", "Between middles", "The distance from the middle of one to the middle of the next", 0),
+            ("GAP", "Free space", "The free space between one machine and the next", 1),
+            ("TOTAL", "Total length", "The whole row from the outside of the first to the outside of the last; the "
+                                      "machines are spread evenly over it", 2)],
+            description="What the typed distance means", **kw),
+        "dist": FloatProperty(name="Distance", default=5.0, soft_min=-100.0, soft_max=100.0, precision=3,
+                              subtype="DISTANCE", unit="LENGTH",
+                              description="How far apart, as Measured says. A minus puts the copies on the other side",
+                              **kw),
+        "dist2": FloatProperty(name="Between rows", default=5.0, soft_min=-100.0, soft_max=100.0, precision=3,
+                               subtype="DISTANCE", unit="LENGTH",
+                               description="How far the rows of the grid are apart, as Measured says. A minus puts them "
+                                           "on the other side", **kw),
+        "axis": EnumProperty(name="Along", default="X", items=[
+            ("X", "X", "Along the world's X", 0), ("Y", "Y", "Along the world's Y", 1),
+            ("Z", "Up", "On top of each other", 2)], description="Which way the row goes", **kw),
+        "angle": FloatProperty(name="Turn the row", default=0.0, subtype="ANGLE", unit="ROTATION", precision=1,
+                               description="Turns the direction of the row or grid about the vertical (circle: on which "
+                                           "side of the original its middle lies). The machines keep their own "
+                                           "direction", **kw),
+        "radius": FloatProperty(name="Radius", default=10.0, min=0.0, soft_max=200.0, precision=3, subtype="DISTANCE",
+                                unit="LENGTH", description="From the middle of the circle to the middle of a machine",
+                                **kw),
+        "sweep": FloatProperty(name="Part of the circle", default=6.283185307179586, min=-6.283185307179586,
+                               max=6.283185307179586, subtype="ANGLE", unit="ROTATION", precision=1,
+                               description="360° is the whole circle. Less: from the original to the last copy", **kw),
+        "turn_with": BoolProperty(name="Turn with it", default=True,
+                                  description="Each copy turns along with the circle or line. Off: all look the same way "
+                                              "as the original", **kw),
+        "turn": FloatProperty(name="Turn each", default=0.0, subtype="ANGLE", unit="ROTATION", precision=1,
+                              description="Turns every copy on its place by this much more (a machine's own front is "
+                                          "along its X)", **kw),
+        "offset": FloatProperty(name="Beside the line", default=0.0, soft_min=-50.0, soft_max=50.0, precision=3,
+                                subtype="DISTANCE", unit="LENGTH",
+                                description="How far beside the line they stand: to its left, a minus to its right", **kw),
+        "line": StringProperty(name="Line", default="", options={"HIDDEN"},
+                               description="The points of the line the copies stand on (world, metres)"),
+        "line_from": StringProperty(name="Line from", default="", options={"HIDDEN"},
+                                    description="Where the line came from: drawn, an edge, a road or a curve"),
+        "on_ground": BoolProperty(name="Each on the ground", default=False,
+                                  description="Every copy stands on the floor with its lowest point, whatever the height "
+                                              "of the original or the line", **kw),
+    }
+
+
+_PATTERN_KINDS = [("LIGHT", "Light copy", "Shows the original; no parts or joints of its own", 0),
+                  ("WORKING", "Working copy", "A copy with its own parts and joints", 1)]
+
+
+class FRPatternCopy(bpy.types.PropertyGroup):
+    """Task 0798: one place of a pattern and what stands there."""
+    key: StringProperty(name="Place", description="Which place of the pattern this is")
+    kind: EnumProperty(name="Kind", default="LIGHT", items=_PATTERN_KINDS + [
+        ("OUT", "Left out", "Nothing stands here", 2)], description="What stands on this place")
+    ob: PointerProperty(name="Copy", type=bpy.types.Object, description="The copy itself")
+    uid: StringProperty(name="Copy's ID", description="The part ID of a working copy's model")
+    place: FloatVectorProperty(name="Given place", size=16, description="Where the pattern put it")
+    work: StringProperty(name="As made", description="What a working copy looked like when the pattern made it")
+
+
+class FRPattern(bpy.types.PropertyGroup):
+    """Task 0798: copies of one original in a row, grid, circle or along a line (``pattern.py``)."""
+    key: StringProperty(name="Key", description="The pattern's own key")
+    source: PointerProperty(name="Original", type=bpy.types.Object, description="What the copies are copies of")
+    uid: StringProperty(name="Original's ID", description="The part ID of the original")
+    coll: PointerProperty(name="Shown by light copies", type=bpy.types.Collection,
+                          description="The original's objects, for its light copies")
+    kind: EnumProperty(name="Kind", default="LIGHT", items=_PATTERN_KINDS,
+                       description="What new places of this pattern get")
+    foot: FloatVectorProperty(name="Foot", size=3, description="The middle of the original's box at its lowest point, "
+                                                               "from where it stands at rest")
+    size: FloatVectorProperty(name="Size", size=3, description="The original's box")
+    rest: FloatVectorProperty(name="Rest place", size=16, description="Where the original stood when the copies were laid")
+    copies: CollectionProperty(type=FRPatternCopy)
+
+
+FRPattern.__annotations__.update(pattern_props())
+
+
 class FRPlaceSettings(bpy.types.PropertyGroup):
     space: EnumProperty(name="Measured", default="WORLD", items=[
         ("WORLD", "World", "Positions and turns in the world's X / Y / Z (Z up)"),
@@ -6282,6 +6406,17 @@ def _kc_bay_get(self):
 
 def _kc_bay_put(self, value):
     _kc().set_runway(self.id_data, bay=int(value))
+
+
+def _kc_along_get(self):                 # task 0834a: the runway along the room, or across it
+    try:
+        return 1 if _kc().runway_value(self.id_data, "along", "") == "cross" else 0
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _kc_along_put(self, value):
+    _kc().set_along(self.id_data, "cross" if value else "")
 
 
 def _kc_rail_auto_get(self):
@@ -7232,6 +7367,12 @@ class FRMaker(bpy.types.PropertyGroup):
         items=[("AUTO", "Auto", "The room's columns when it has them, else brackets on its walls", 0),
                ("COLUMNS", "Columns", "The runway lies on the room's columns", 1),
                ("WALLS", "Walls", "Brackets on the room's walls carry the runway", 2)])
+    crane_along: EnumProperty(
+        name="Runs", get=_kc_along_get, set=_kc_along_put,
+        description="Which way the runway runs. Across the hall its beams hang on the other two walls: use it when "
+                    "they would cross a big door",
+        items=[("ALONG", "Along the hall", "The beams run along the hall's long side (its ridge)", 0),
+               ("ACROSS", "Across", "The beams run across the hall, on the walls at its two ends", 1)])
     crane_bay: IntProperty(
         name="Bay", min=0, max=50, get=_kc_bay_get, set=_kc_bay_put,
         description="Which bay of the room's column grid the runway runs in, counted from the first row "
@@ -7739,6 +7880,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("REAL", "Real", "A real place: a gravel pad, grass and fields to the horizon; a ship with a bow and a "
                                 "house; a used quay with a vessel alongside. It leaves a terrain of the Outdoor tab "
                                 "free", 1)])
+    env_things: IntProperty(
+        name="Things on the quay", default=60, min=0, max=100, subtype="PERCENTAGE", update=_world_changed,
+        description="How much stands on the real quay: vehicles, pallets, a fence with a gate, light poles. They keep "
+                    "clear of the machine and of the camera's side. 0 leaves only the quay, the ship and the sheds")
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",
@@ -7756,6 +7901,27 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
+    sea_floor: BoolProperty(
+        name="Detailed ocean floor", default=False, update=_world_changed,
+        description="Draws the seabed in the cut-away as a real one: sand waves, coarser patches, hollows, shells, "
+                    "stones and seaweed, clear under the cable and round the piles. Off: the plain sand of older "
+                    "projects, the fastest to render")
+    sea_floor_kind: EnumProperty(
+        name="Ocean floor", default="SAND", update=_world_changed,
+        description="What the seabed is made of. Pick what lies at the site; the cable and the piles stay clear",
+        items=[(f.key, f.title, f.what) for f in _FLOORS_SEA.values()])
+    sea_floor_much: FloatProperty(
+        name="How much lies on it", default=0.5, min=0.0, max=1.0, subtype="FACTOR", update=_world_changed,
+        description="How many stones, shells and plants lie on the ocean floor. Halfway is usual for this floor, 0 is "
+                    "bare ground")
+    sea_floor_left: BoolProperty(
+        name="Things people left behind", default=False, update=_world_changed,
+        description="Puts old anchors, a piece of rope or chain, a tyre and a lobster pot here and there on the "
+                    "ocean floor")
+    sea_floor_shuffle: IntProperty(
+        name="Shuffle", default=0, min=0, max=99, update=_world_changed,
+        description="Lays the same ocean floor out in another way: other patches, stones and plants in other places. "
+                    "The same number always gives the same floor")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "
@@ -8107,6 +8273,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     waycovers_index: IntProperty(name="Way cover row", default=0, **_row_shows("waycovers", "waycovers_index"),
         description="Which row of the way cover list is selected")
     place: PointerProperty(type=FRPlaceSettings)         # task 0292: 2 Structure > Place
+    patterns: CollectionProperty(type=FRPattern)         # task 0798: 2 Structure > Patterns
+    pattern_index: IntProperty(name="Pattern row", default=0, min=0, description="Which pattern is picked")
     view_render: PointerProperty(type=FRViewRender)      # task 0467: Render this view's last choice
     # ---- clash check (task 0065) ----
     clash: PointerProperty(type=FRClash)
@@ -8243,6 +8411,7 @@ _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width"
 _uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b
 _uf.twins(FRMaker, "distance", None, "road_width", "road_kerb_h", "road_walk", "road_height")   # task 0629c
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
+_uf.twins(FRPattern, "distance", None, "dist", "dist2", "radius", "offset")
 _uf.twin(FRPlaceSettings, "ground_height", "distance")
 _uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
 _uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial
@@ -8274,7 +8443,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRViewRender,
             FRExplodedPart, FRExplodedView, FRInstructions,
             FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,
-           FRPlaceSettings, FRSceneSettings)
+           FRPatternCopy, FRPattern, FRPlaceSettings, FRSceneSettings)
 
 
 def register():

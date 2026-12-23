@@ -488,6 +488,21 @@ def _let_go() -> None:
             pass
 
 
+def hand_over() -> None:
+    """Task 0832: this window is about to close and another takes the open project over (the restart after a crash):
+    take the "in use" file away now, not when Blender has finished closing."""
+    path = _STATE.get("path", "")
+    _let_go()
+    _STATE["handed"] = path
+
+
+def take_back() -> None:
+    """The other window did not start: the project is this window's again."""
+    path = _STATE.pop("handed", "")
+    if path:
+        _take(path)
+
+
 def _at_exit():
     _let_go()
 

@@ -15,7 +15,7 @@ from ..tour import (  # noqa: F401
 VESSEL_PROPS = ("PERSON", "IBC")          # beside the 8 m test crane on the deck
 
 
-@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.566", order=470)
+@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.646", order=470)
 def build_vessel(b: Build):
     from mathutils import Vector
 
@@ -57,6 +57,7 @@ def build_vessel(b: Build):
     w.env_rain = True
     w.env_clouds = "SOME"
     _shot(b, "@web3d_env")
+    _shot(b, "@web3d_sea")                      # task 0407: the same place; Go puts the storm under it
 
 
 def _check_vessel(scene):
@@ -151,7 +152,11 @@ def _check_web3d_env(scene):
     with open(out["html"], encoding="utf-8") as fh:
         st = env.page_settings(fh.read())
     _check(st["sea"] and st["vessel"] and st["haze"] and st["rain"], "the page lacks the sea, the motion, haze or rain")
-    _check(st["sea"]["state"] == scene.fresing.sea_state, "the page's sea is not the project's")
+    if ch["sea_state"] == "TYPE":                                # task 0407: the project's own ocean type
+        _check(len(st["sea"].get("rows") or []) == 64, "the page's sea is not the project's ocean type")
+        _check(bool(st["sea"].get("detail")), "the page has no short waves")
+    else:
+        _check(st["sea"]["state"] == scene.fresing.sea_state, "the page's sea is not the project's")
     return f"{out['text']}; on the page: {out.get('env_items', '')} (Open page in the panel)"
 
 
@@ -162,4 +167,24 @@ stop("web3d_env", OUT, "vessel", "Web 3D model with surroundings",
      "under a sky with some clouds; the deck rolls gently with the waves, it rains lightly and the horizon is hazy; "
      "the sun's shadows move with the boom. Drag to turn, scroll to zoom. The fold Surroundings on the page shows "
      "what was picked.", where="5 Scene & Render > Web 3D model > Surroundings on the page", since="0.2.86",
-     check=_check_web3d_env, changed="0.2.370", order=1480)
+     check=_check_web3d_env, changed="0.2.370", setup=_custom_sea, order=1480)
+
+
+def _storm_page(scene):
+    """Task 0407: a storm under the crane, on the page as in the app."""
+    from .. import sea_settings, web3d_env
+    sea_settings.apply_type(scene, "STORM")
+    _update()
+    web3d_env.fill_from_project(scene)
+    scene.fresing.web3d.env_sea_detail = True
+
+
+stop("web3d_sea", OUT, "vessel", "Your own sea on the 3D page",
+     "The sea is the Storm type now. Go saves the crane on the deck as a web 3D model again (about 20 s). Press Open "
+     "page in 5 Scene & Render > Web 3D model: the page's sea is the storm of your project – high waves with sharp "
+     "crests, its dark water and white caps on the steep ones, and the deck rolls and heaves as in the app. Seen "
+     "close by, short waves run over the big ones (they appear about a second after the page); it still rains, now with "
+     "spray at the bow. In Surroundings on "
+     "the page the sea says Project's; Fine waves is the tick for the short ones.",
+     where="5 Scene & Render > Web 3D model > Surroundings on the page", since="0.2.646", check=_check_web3d_env,
+     setup=_storm_page, order=1485)

@@ -65,6 +65,11 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
+            "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
+    "copy_key": "It presses Copy: see there (task 0835h)",
+    "review_notes": "It settles which folder beside the project holds the review notes; of the project only the folder's "
+                    "id is stamped, and an undo keeps that on purpose (review_things._after_undo, task 0835h)",
     "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
                            "Ctrl+Z takes them back one by one (task 0780)",
     "presence":
@@ -109,6 +114,12 @@ EXCEPTIONS: dict[str, str] = {
         "Opens a new project (read_homefile, from a timer): Blender starts a new undo history for it",
     "lesson_restart":
         "Opens the lesson's project anew (read_homefile): Blender starts a new undo history for it",
+    "pattern_leave_out":
+        "A click picker of the Pattern window (task 0798): only the window's own values change, nothing of the project",
+    "pattern_line":
+        "A click picker of the Pattern window (task 0798): only the window's own values change, nothing of the project",
+    "pattern_line_from":
+        "Only the Pattern window's own values change (task 0798); reading the roads may refresh the derived terrain tiles",
     "library_add_own":
         "Reads the picked file's kinds: its link is made for a moment and removed again in the same call: the project is left as its last undo step says",
     "library_add_own_kind":

@@ -356,24 +356,25 @@ def _marks(f) -> object:
     return b.mul(b.mul(lines, dark), b.m("MULTIPLY_ADD", f["n_fine"], 0.5, 0.5))
 
 
-def _stains(f) -> tuple:
-    """(how much a stain covers, 1 where it is still wet)."""
+def _stains(f, more: float = 1.0) -> tuple:
+    """(how much a stain covers, 1 where it is still wet). ``more`` (task 0820b): so many times as many stains."""
     b = f["b"]
     pn = f["pn"]
     warped = b.vec("ADD", pn, b.vec("SCALE", b.vec("SUBTRACT", f["warp"], (0.5, 0.5, 0.5)), scale=0.6))
     warped = b.vec("ADD", warped, b.vec("SCALE", b.vec("SUBTRACT", f["warp_fine"], (0.5, 0.5, 0.5)), scale=0.07))
     d, (r, g, bl) = b.cells(warped, 0.55)
-    has = b.m("LESS_THAN", r, b.mul(f["D"], 0.5))
-    rad = b.m("MULTIPLY_ADD", b.mul(g, g), 0.32, 0.06)
+    has = b.m("LESS_THAN", r, b.mul(f["D"], 0.5) if more == 1.0 else b.m("MINIMUM", b.mul(f["D"], 0.5 * more), 0.75))
+    rad = b.m("MULTIPLY_ADD", b.mul(g, g), 0.32 if more == 1.0 else 0.62, 0.06 if more == 1.0 else 0.12)
     q = b.m("DIVIDE", d, rad)
     blob = b.mul(b.step(q, 0.2, 1.0, 1.0, 0.0), has)             # darkest in its middle, soft to its edge
-    cover = b.mul(blob, b.m("MULTIPLY_ADD", bl, 0.5, 0.25))
+    cover = b.mul(blob, b.m("MULTIPLY_ADD", bl, 0.5, 0.25 if more == 1.0 else 0.42))
     wet = b.mul(b.step(q, 0.2, 0.7, 1.0, 0.0), b.mul(has, b.m("GREATER_THAN", bl, 0.7)))
     return cover, wet
 
 
-def _patches(f) -> tuple:
-    """Repaired rectangles: (1 inside one, 1 on its edge, a random number of the patch)."""
+def _patches(f, more: float = 1.0) -> tuple:
+    """Repaired rectangles: (1 inside one, 1 on its edge, a random number of the patch). ``more`` (task 0820b): so many
+    times as many."""
     b = f["b"]
     g = b.vec("MULTIPLY", f["pn"], (1.0 / 4.5, 1.0 / 3.2, 1.0))
     cell = b.vec("FLOOR", g)
@@ -382,7 +383,7 @@ def _patches(f) -> tuple:
     r, ga, bb = b.xyz(wn.outputs["Color"])
     fx, fy, _ = b.xyz(b.vec("ABSOLUTE", b.vec("SUBTRACT", b.vec("FRACTION", g), (0.5, 0.5, 0.0))))
     hx_, hy_ = b.m("MULTIPLY_ADD", ga, 0.26, 0.16), b.m("MULTIPLY_ADD", bb, 0.26, 0.16)
-    is_patch = b.m("GREATER_THAN", r, 0.9)
+    is_patch = b.m("GREATER_THAN", r, 0.9 if more == 1.0 else 1.0 - 0.1 * more)
     inside = b.mul(b.mul(b.m("LESS_THAN", fx, hx_), b.m("LESS_THAN", fy, hy_)), is_patch)
     inner = b.mul(b.m("LESS_THAN", fx, b.sub(hx_, 0.012 / 4.5)), b.m("LESS_THAN", fy, b.sub(hy_, 0.012 / 3.2)))
     edge = b.mul(inside, b.sub(1.0, inner))
@@ -416,7 +417,8 @@ def _joints(f, chipped: float = 1.0, width: float = 0.004) -> tuple:
 
 
 def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0,
-               layout=None, pitch: float = W.PITCH, vec=None, fast: bool = True, wear_map=None, dirt: float = 1.0):
+               layout=None, pitch: float = W.PITCH, vec=None, fast: bool = True, wear_map=None, dirt: float = 1.0,
+               stains: float = 1.0, patches: float = 1.0, clouds: float = 1.0):
     """The nodes of a used workshop floor; returns its shader socket.
 
     ``base``: the coating's colour, or the concrete's (linear r, g, b). ``coating``: True = epoxy / floor paint over
@@ -428,14 +430,16 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
     ``fast``: the whole look only for the rays that show the floor (see the top of this file).
     Task 0621e: ``wear_map`` = where a maker workshop's traffic, dust and stains are instead of ``layout`` – the name of
     its picture (``map_nodes``) or a dict of sockets / numbers (``traffic dust spill across``, as ``map_nodes``);
-    ``dirt`` scales the tyre marks, stains and cracks (a new floor has few: 0.2 … 1). Without them: the halls' nodes."""
+    ``dirt`` scales the tyre marks, stains and cracks (a new floor has few: 0.2 … 1). Without them: the halls' nodes.
+    Task 0820b: ``stains`` / ``patches`` = so many times as many of them, and
+    plainer to see; ``clouds`` = how much darker a bare floor's cloudy patches are (1 = as before, the same nodes)."""
     f = fields(t, wear, traffic, seed, layout, pitch, vec, wear_map)
     b = f["b"]
     n_mid, n_fine, Tn = f["n_mid"], f["n_fine"], f["Tn"]
-    patch, patch_edge, patch_rnd = _patches(f)
+    patch, patch_edge, patch_rnd = _patches(f, patches)
     joint, crack, _ = _joints(f, 0.25 if coating else 1.0, **({"width": MAP_JOINT} if "along" in f else {}))
     marks = _marks(f) if "along" not in f else _map_marks(f)
-    stain, wet = _stains(f)
+    stain, wet = _stains(f, stains)
     if dirt != 1.0:                                             # task 0621e: a new floor
         marks, stain, wet, crack = (b.mul(v, dirt) for v in (marks, stain, wet, crack))
     grit = b.noise(f["pn"], 240.0, 0.0)
@@ -471,13 +475,15 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
         plain = tuple(0.8 * c + 0.2 * 0.4 for c in base)
     else:
         cloud = b.m("MULTIPLY_ADD", f["n_big"], 0.55, b.mul(n_mid, 0.45))
-        col = b.mix(b.step(cloud, 0.35, 0.65, smooth=False), _scaled(base, 0.80), _scaled(base, 1.03))
+        col = b.mix(b.step(cloud, 0.35, 0.65, smooth=False), _scaled(base, 0.80 if clouds == 1.0 else max(1.0 - 0.2 * clouds, 0.3)),
+                    _scaled(base, 1.03))
         polish = b.step(b.m("MULTIPLY_ADD", patch, -0.3, b.add(b.mul(Tn, wear), b.m("MULTIPLY_ADD", n_mid, 0.25, -0.125))),
                         0.30, 0.85)                                 # the lanes: darker, burnished by the tyres
         col = b.mix(b.mul(polish, 0.6), col, tuple(0.72 * c for c in base))
         speck = b.step(grit, 0.62, 0.72)                            # the aggregate shows where the skin is worn
         col = b.mix(b.mul(speck, b.m("MULTIPLY_ADD", polish, 0.4, 0.12)), col, _scaled(base, 0.45))
-        col = b.mix(b.mul(patch, 0.75), col, b.mix(patch_rnd, _scaled(base, 1.02), _scaled(base, 1.16)))
+        fresh = (1.02, 1.16) if patches == 1.0 else (0.62, 1.38)     # task 0820b: other cement, other years
+        col = b.mix(b.mul(patch, 0.75), col, b.mix(patch_rnd, _scaled(base, fresh[0]), _scaled(base, fresh[1])))
         col = b.mix(patch_edge, col, (0.10, 0.10, 0.10))
         rough = b.lerp(b.mul(polish, 0.85), b.m("MULTIPLY_ADD", n_fine, -0.12, 0.86), 0.36)
         rough = b.add(rough, b.mul(scratch, 0.08))

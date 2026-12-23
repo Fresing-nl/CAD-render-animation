@@ -112,7 +112,7 @@ def test_renaming_a_camera_in_its_list_follows_everywhere(tmp_path):
 # 2. new animation steps
 # ---------------------------------------------------------------------------
 
-def test_new_camera_steps_open_with_a_cut_then_fly_on(tmp_path):
+def test_new_camera_steps_cut_from_camera_to_camera(tmp_path):
     sc = _fresh(tmp_path, CRANE)
     c1 = cameras.add_camera(sc, "FRONT", name="Camera A")
     c2 = cameras.add_camera(sc, "SIDE", name="Camera B")
@@ -124,12 +124,12 @@ def test_new_camera_steps_open_with_a_cut_then_fly_on(tmp_path):
     assert first.camera_mode == "CUT" and first.camera == c1
     assert bpy.ops.fresing.block_add(kind="CAMERA") == {"FINISHED"}
     second = a.blocks[-1]
-    assert second.camera_mode == "MOVE"
+    assert second.camera_mode == "CUT"          # task 0851a
     order = [c for c in cameras.fr_cameras(sc) if not c.get("fr_anim_camera")]
     assert second.camera == order[(order.index(c1) + 1) % len(order)]
     sc.camera = c2                         # looked through another camera: the next step goes there
     assert bpy.ops.fresing.block_add(kind="CAMERA") == {"FINISHED"}
-    assert a.blocks[-1].camera_mode == "MOVE" and (second.camera == c2 or a.blocks[-1].camera == c2)
+    assert a.blocks[-1].camera_mode == "CUT" and (second.camera == c2 or a.blocks[-1].camera == c2)
 
 
 def test_a_typed_time_switches_the_rule(tmp_path):

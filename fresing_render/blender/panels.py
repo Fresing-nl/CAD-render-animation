@@ -807,6 +807,10 @@ def install(classes) -> None:
             continue
         cls._fr_installed = True
         cls.poll = _make_op_poll(cls, getattr(cls, "poll", None))
+    from . import pattern
+    for cls in classes:                                # task 0798: light copies kept right after what changes a model
+        if isinstance(cls, type) and issubclass(cls, bpy.types.Operator):
+            pattern.wrap(cls)
     from . import usage
     for cls in classes:                                # task 0181: every fresing.* button counts its clicks
         if isinstance(cls, type) and issubclass(cls, bpy.types.Operator):
