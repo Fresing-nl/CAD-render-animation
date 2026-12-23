@@ -69,7 +69,7 @@ leaves **stand upright**, however deep, in every soil. Made for 0.3 – 3 m wide
 | --- | --- | --- |
 | Holds the walls (digs a slot) | `Tool(slot=Slot(…))` | the digging part only: chain and boom, or a box. `press` and `takes` do not count for it |
 | Slot width | `width` m | None = the part's own width |
-| Falls shut within | `within` m | metres the part goes on, **not seconds**: a machine that stands leaves the slot as it is |
+| Falls shut within | `within` m | metres the part goes on, **not seconds**: a machine that stands, or lifts the boom on the spot, leaves the slot as it is. Going back counts too |
 | Stays open behind it for | `hold` m | a cable guide or box behind the boom; its length goes here |
 | How much falls shut | `shuts` 0 … 1 | 1 = shut, a shallow dip and loose soil; 0 = stays open; None = as the soil does (clay 0, the others 1) |
 | Soil that comes up | `up` 0 … 1 | default 10 %, like a chain trencher in sand. What a slot that stays open has no room for comes up as well: share up = 1 − shuts · (1 − up) |
@@ -78,7 +78,13 @@ leaves **stand upright**, however deep, in every soil. Made for 0.3 – 3 m wide
 
 - **The dip** is what came up, less the extra room of the loose soil: 0.4 m on 8 m of dry sand at 10 %. At 40 % it is 2 – 3 m deep
   and slides to the soil's slope: a wide hollow. That is right, the soil is gone.
-- **Part out of the ground** (pulled up, hidden, jumped away): the rest falls shut at 0.5 m/s of its metres.
+- **Part out of the ground** (pulled up, hidden, jumped away): what it left falls shut at 0.5 m/s of its metres, also while
+  the part digs somewhere else. (`within` + `hold` of a million metres never end: refuse such numbers in the panel.)
+- **Nearly shut** (what would stay open is less than the slot's width and a fifth of its depth) counts as shut: it falls in.
+- A part with **legs apart** (a boom and a heel) digs only where its legs are; thinner than a cell counts as one cell.
+- **A blade that pushes soil into an open slot fills it**: what came in from outside runs level in it. A heap higher than 0.1 m
+  right at the edge runs in by itself, so where two open slots cross, each one's heaps spill into the other.
+- `Slot(…)` refuses what is not a number, and a negative `within` or `hold`, in words (`ValueError`).
 - **Depth** is the part's own: lower the boom's joint and the slot gets deeper. Nothing to set.
 - **A cable guide in the slot is no tool**: ticked as an ordinary tool it would shovel the soil out. Give its length to `hold`,
   or give it a `Slot` of its own.
@@ -102,8 +108,8 @@ drawn point of each cell by that, and every wall is straight and upright. 0861b:
 | `slot`, `open` | a slot was dug here; its walls still stand |
 | `wall` | m to the slot's wall within 1.5 cells of it, + inside, − outside: the wall to the centimetre between two cells |
 
-Cost, one picture (4-core web machine, scaled): 8 m deep and 1 m wide in dry sand 4 – 5 ms, with two crawlers 6 – 8; 0.3 m wide and 10 m
-deep 6 – 13. **200 m of slot**: 7 – 13 ms from the first metre to the last; the ground 5 MB, kept states up to 150 MB.
+Cost, one picture (4-core web machine, scaled): 8 m deep and 1 m wide in dry sand 4 – 6 ms, with two crawlers 7 – 10, clay 6 – 9; 0.3 m wide and 10 m
+deep 7 – 10, in clay 15 – 20 (the dearest). **200 m of slot**: 7 – 13 ms from the first metre to the last; the ground 5 MB, kept states up to 150 MB.
 
 **What 0861b needs to offer it:** a tick "Holds the walls (digs a slot)" under "Moves the ground" · the seven settings above
 (simple: how much falls shut, within, soil that comes up, where to; more: width, stays open behind it) · `soil.across` from

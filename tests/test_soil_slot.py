@@ -253,7 +253,8 @@ def test_across_its_own_slot():
         rest(s)
         p = s.f.profile(np.array([5.05, 5.05, 5.05, 2.0]), np.array([-3.0, 0.05, 3.0, 0.05]))
         assert p.slot.all() and np.allclose(p.bottom, -4, atol=0.05)
-        assert (p.top > -1.2).all() if kind == "Dry sand" else (p.top < -3.9).all()
+        # (in clay both stay open, but where they cross each one's heaps spill into the other)
+        assert (p.top > -1.2).all() if kind == "Dry sand" else (p.top < -2).all() and p.top[1] < -3.9 and p.open.all()
         assert abs(s.amount()) < 1e-3 * moved(s.f)
 
 
@@ -397,3 +398,160 @@ def test_200_m_of_slot_in_time_and_memory():
     assert steady.scaled(float(np.median(took)), yard) < 0.025
     assert fi.memory_mb() + ground / 1e6 < 200
     assert s.f.profile(np.array([80.0]), np.array([60.0])).bottom[0] == pytest.approx(-8, abs=0.05)
+
+
+# ---- what the independent tester found (each failed before) -------------------------------------------------------------
+
+
+def total(sim):
+    return sum(float(np.abs(t[0] - sim.f.undug(*k)).sum()) for k, t in sim.f.tiles.items()) * sim.f.cell ** 2
+
+
+def test_mud_beside_a_slot_keeps_its_numbers():
+    """A slot that only cuts through a heap has no depth: that gave cells without a height in mud."""
+    s = digger("Mud", soil.Slot(within=2), depth=5, lean=1)
+    go(s, 6)
+    for k in range(80):
+        s.step([at(0.1 * k, 1.5, max(0, 4 - 0.1 * k))], 0.04)
+    assert all(np.isfinite(t[0]).all() and np.isfinite(t[1]).all() for t in s.f.tiles.values())
+    assert abs(s.amount()) < 1e-3 * total(s)
+
+
+@pytest.mark.parametrize("kind,depth", [("Dry sand", 0.8), ("Dry sand", 4.0), ("Clay", 0.8)])
+def test_soil_a_blade_pushes_into_an_open_slot_runs_level(kind, depth):
+    c = 0.1
+    lean = depth * 0.5
+    s = soil.Sim(soil.Field(kind, cell=c), [soil.Tool(*boom(depth, 0.6, lean), cell=c, slot=soil.Slot(within=60, heaps="away")),
+                                            soil.Tool(*box(0.3, 3, 1.5), cell=c)])
+    for k in range(120):
+        s.step([at(max(0, 0.1 * (k - 20)), 0, max(0, 6 - 0.3 * k)), None], 0.04)
+    x = np.arange(-1.45, 1.5, 0.1)
+    before = s.f.at(x * 0 + 5.05, x)
+    for k in range(110):
+        s.step([s.tools[0].last, at(5, -6 + k * 0.05, -0.3, math.pi / 2)], 0.04)
+    for _k in range(200):
+        s.step([s.tools[0].last, None], 0.04)
+    after = s.f.at(x * 0 + 5.05, x)
+    inside = np.abs(x) < 0.3
+    assert after[inside].mean() > before[inside].mean() + 0.1           # it came in
+    steep = 1.2 * math.tan(math.radians(s.f.soil.slope)) * c + 0.03
+    assert np.abs(np.diff(after[inside])).max() < steep                 # … and lies as its soil lies
+    assert abs(s.amount()) < 1e-3 * total(s)
+
+
+@pytest.mark.parametrize("thick,width,step", [(0.02, 0.3, 0.06), (0.05, 1.0, 0.1), (0.05, 1.0, 0.2), (0.08, 1.0, 0.083)])
+@pytest.mark.parametrize("yaw", [0.0, 0.6])
+def test_a_part_thinner_than_a_cell_leaves_nothing_standing(thick, width, step, yaw):
+    sl = soil.Slot(within=50)
+    v, t = box(thick, width, 6, (0, 0, -4))
+    c = soil.cell_for([(v, False, sl)])
+    s = soil.Sim(soil.Field("Dry sand", cell=c), [soil.Tool(v, t, cell=c, slot=sl)])
+    go(s, 3, step=step, yaw=yaw, down=10)
+    q = np.arange(0.3, 2.7, c / 2)
+    assert (s.f.at(q * math.cos(yaw), q * math.sin(yaw)) < -3).all()
+
+
+@pytest.mark.parametrize("shuts", [0.915, 0.92, 0.925, 0.93, 0.94])
+def test_nearly_shut_is_shut_or_open_all_along(shuts):
+    s = digger("Dry sand", soil.Slot(within=2, shuts=shuts), depth=8, lean=1)
+    go(s, 7, step=0.15)
+    x, y = np.meshgrid(np.arange(1, 4, s.f.cell) + 0.02, np.arange(-0.4, 0.45, s.f.cell))
+    assert s.f.profile(x, y).open.mean() in (0.0, 1.0)
+
+
+def test_a_part_that_jumped_leaves_a_slot_that_shuts_in_time():
+    s = digger("Dry sand", soil.Slot(within=6), depth=6, lean=1)
+    go(s, 8)
+    x = np.arange(1.0, 7)
+    a = s.f.at(x, x * 0 + 0.05)
+    s.step([at(60)], 0.04)
+    b = s.f.at(x, x * 0 + 0.05)
+    assert np.abs(b - a).max() < 0.1                                    # not at one stroke
+    for _k in range(int((6 + 3) / soil.AWAY / 0.1)):                    # … though the part stands still at its new place
+        s.step([at(60)], 0.1)
+    assert s.f.at(x, x * 0 + 0.05).min() > -0.8
+    assert s.f.at([60.0 - 0.9], [0.05])[0] < -4 and abs(s.amount()) < 1e-3 * total(s)
+
+
+def test_up_and_down_on_the_spot_shuts_nothing():
+    s = digger("Dry sand", soil.Slot(within=4), depth=6, lean=1)
+    go(s, 8)
+    x = np.arange(1.0, 6)
+    a = s.f.at(x, x * 0 + 0.05)
+    for k in range(41):
+        s.step([at(8, 0, 2 * math.sin(math.pi * k / 40))], 0.04)
+    for k in range(200):
+        s.step([at(8, 0, 0.001 * (k % 2))], 0.04)
+    assert np.array_equal(a, s.f.at(x, x * 0 + 0.05))
+
+
+@pytest.mark.parametrize("wrong", [dict(up=math.nan), dict(shuts=math.nan), dict(within=math.nan), dict(within=-1),
+                                   dict(hold=math.nan), dict(hold=-2), dict(within=math.inf)])
+def test_settings_that_are_no_numbers_are_refused_in_words(wrong):
+    with pytest.raises(ValueError, match="slot"):
+        soil.Slot(**wrong)
+
+
+def test_the_ground_between_two_legs_stays():
+    a, b = boom(6, 1, 1), box(0.4, 1, 7, (6, 0, -6))
+    v, t = np.concatenate([a[0], b[0]]), np.concatenate([a[1], b[1] + len(a[0])])
+    s = soil.Sim(soil.Field("Dry sand", cell=0.1), [soil.Tool(v, t, cell=0.1, slot=soil.Slot())])
+    for k in range(21):
+        s.step([at(0, 0, 8 - 0.4 * k)], 0.04)
+    x = np.arange(1.55, 5.6, 0.1)
+    assert np.abs(s.f.at(x, x * 0 + 0.05)).max() < 1e-6
+    assert s.f.at([6.0], [0.05])[0] == pytest.approx(-6, abs=0.01)
+
+
+def test_the_walls_across_a_slot_that_is_shut_are_known():
+    """There the old slot's walls were taken for the new one's."""
+    s = digger("Dry sand", soil.Slot(within=2), depth=4, width=1.0, lean=1)
+    c = s.f.cell
+    go(s, 9, start=(-4.0, 0.0))
+    for _k in range(150):
+        s.step([None], 0.1)                                             # the first one is shut
+    go(s, 6, yaw=1.2, start=(-6 * math.cos(1.2) + 0.8, -6 * math.sin(1.2)))
+    x, y = np.meshgrid((np.arange(-60, 60) + 0.5) * c, (np.arange(-60, 60) + 0.5) * c)
+    p = s.f.profile(x, y)
+    k = p.open
+    edge = k & ~(np.roll(k, 1, 0) & np.roll(k, -1, 0) & np.roll(k, 1, 1) & np.roll(k, -1, 1))
+    edge[0] = edge[-1] = edge[:, 0] = edge[:, -1] = False
+    across = -(x - 0.8) * math.sin(1.2) + y * math.cos(1.2)
+    on = edge & (np.abs(y) < 0.5) & (np.abs(across) > 0.3)
+    assert on.sum() > 5 and np.isfinite(p.wall[on]).all()
+    assert np.abs(p.wall[on] - (0.5 - np.abs(across[on]))).max() < 0.01
+
+
+def test_a_leaning_part_heaps_no_higher_than_an_upright_one_needs():
+    s = digger("Clay", depth=5, lean=1)
+    r, q = np.eye(4), 0.5
+    r[1:3, 1:3] = [[math.cos(q), -math.sin(q)], [math.sin(q), math.cos(q)]]
+    for k in range(90):
+        s.step([at(0.1 * max(0, k - 20), 0, max(0, 6 - 0.3 * k)) @ r], 0.04)
+    assert max(t[3] for t in s.f.tiles.values()) < 3.2 and abs(s.amount()) < 1e-3 * total(s)
+
+
+@pytest.mark.parametrize("kind", ["Dry sand", "Clay"])
+def test_a_jump_gives_the_same_with_a_blade_that_fills_the_slot(kind):
+    c, gone = 0.1, [None, None]
+    path = [[at(0, 0, 4 - 0.4 * k), None] for k in range(11)] + [[at(0.1 * k), None] for k in range(50)]
+    path += [[at(4.9), at(2.5, -3 + 0.1 * k, -0.3, math.pi / 2)] for k in range(25)] + [gone] * 15
+
+    def film(**kw):
+        return soil.Film(soil.Sim(soil.Field(kind, cell=c), [soil.Tool(*boom(3, 0.6, 1), cell=c, slot=soil.Slot(within=3, up=0.3)),
+                                                             soil.Tool(*box(0.3, 3, 1.5), cell=c)]), path, **kw)
+
+    def state(f):
+        f = f.sim.f
+        return ({k: t[0].tobytes() + t[1].tobytes() for k, t in f.tiles.items()},
+                {k: b"".join(a.tobytes() for a in t) for k, t in f.slots.items()})
+
+    a, b = film(), film(every=7)
+    seen = {}
+    for k in range(len(path)):
+        a.work(k)
+        seen[k] = state(a) if k in (30, 66, 80, 100) else None
+    assert any(t[5].any() for t in a.sim.f.slots.values()) or kind == "Dry sand"
+    for k in (80, 30, 100, 66):
+        b.work(k)
+        assert state(b) == seen[k]
