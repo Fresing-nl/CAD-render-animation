@@ -3,7 +3,7 @@ length follows from the parts (``sequence.prepare`` before the loop)."""
 
 from __future__ import annotations
 
-from . import Kind
+from . import PLAY, Kind, OnTimeLine
 from ._common import take_target, target_row
 
 
@@ -95,7 +95,23 @@ def picked(context, b) -> None:
     sequence.count(context.scene, b)
 
 
+def _track(scene, b) -> tuple:
+    return ("parts", b.target_uid) if b.target_uid else ()
+
+
+def _check(scene, b) -> str:
+    return "" if b.target_uid else "pick a subassembly first"
+
+
+def _read(scene, b, before) -> None:
+    from .. import sequence
+    sequence.count(scene, b)
+
+
+TIME_LINE = OnTimeLine(PLAY, _track, check=_check, read=_read)
+
 KINDS = (Kind("SEQUENCE", 11, "Assembly sequence", "Takes a subassembly apart part by part (or puts it together): the "
               "parts fly out one after another, fasteners first", "MOD_EXPLODE", add_label="Assembly sequence",
               motion=True, target=True, length="PARTS", label_of=label, bake=bake, draw=draw, add=add,
+              time_line=TIME_LINE,
               duplicate=duplicate, picked=picked),)

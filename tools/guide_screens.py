@@ -89,12 +89,15 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       imported and one moment baked, task 0114).
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open).
+  drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
       (panel_second_end; as "panels", on test_lay.step, task 0532g).
   sea   the sea cable test model through the cut-away: the cable from the horn down to the seabed, the CPS set on it
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
+  vehicle  the test car on its wheels: steered, a wheel up, a wheel down (view_vehicle.jpg, task 0847a; as "render"). Its
+      Set-up window's picture (setup_vehicle_wheels.png) is ``car_2.png`` of tools/ui_test_vehicle.py.
   ocean_floor   the same model close to the touch-down on the detailed ocean floor (view_ocean_floor.jpg, task 0805).
   tracks   the tensioner of the tracks test model after 0.42 m of cable with the top track lifted 0.08 m
       (view_tracks.jpg; Cycles on the processor, as "render").
@@ -1474,7 +1477,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel"):
+              "second_end_panel", "drive_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1492,7 +1495,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"),
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE,
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
@@ -1684,6 +1687,21 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_weld_cad_setup)
         _grab("panel_3_welds_cad", [("FRESING_PT_welds", False, True)])
+
+    elif MODE == "drive_panel":
+        # task 0846c: 4 Motion > Drive along a path, the trolley's path with its speed dot picked
+        def _drive_setup():
+            sc = bpy.context.scene
+            dr = mod("blender.drive")
+            with override():
+                item, _a, _b = dr.set_up_test(sc)
+            i = next(i for i, p in enumerate(dr.read(item).pieces) if p.speed_keys is not None)
+            dr.pick(item, ("speed", i, 0))
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.0
+        step(_drive_setup)
+        _grab("panel_drive", [("FRESING_PT_drive", False, True)])
 
     elif MODE == "tracks_panel":
         # task 0079: 4 Motion > Tracks and belts on the tracks test model, "Bottom track" chosen
@@ -3035,6 +3053,33 @@ def render_spools(full: bool = False):
     log("saved", os.path.basename(out), f"{os.path.getsize(out) // 1024} KB")
 
 
+def render_vehicle():
+    """Task 0847a: the invented test car set up, its front wheels steered, one wheel up and one down."""
+    import addon_utils
+    import numpy as np
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_car.step"), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    joints, cams, build, VR = mod("blender.joints"), mod("blender.cameras"), mod("blender.build"), mod("blender.vehicle_rig")
+    rig = mod("blender.ops_vehicle_rig").example(sc, build.model_roots(sc)[0])
+    for key, v in (("steer", 0.45), ("1L.travel", 0.06), ("1R.travel", -0.06)):
+        joints.set_value(VR.joint(sc, rig, key), v)
+    bpy.context.view_layer.update()
+    s.background, s.floor = "SKY", "VISIBLE"
+    s.floor_use_own_color, s.floor_color = True, (0.42, 0.42, 0.4)
+    s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 1100, 620, False, SCRATCH
+    pts = [(np.array(o.matrix_world) @ np.array([list(c) + [1.0] for c in o.bound_box]).T).T[:, :3]
+           for o in sc.objects if o.type == "MESH" and o.visible_get() and o.get(build.PROP_UID)]
+    sc.camera = cams.add_camera(sc, os.environ.get("VEHICLE_VIEW", "ISO"), 50.0, name="Guide vehicle",
+                                points=np.concatenate(pts))
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    out = os.path.join(OUT, "view_vehicle.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", out], check=True)
+    log("saved view_vehicle", f"{os.path.getsize(out) // 1024} KB")
+
+
 def render_tracks():
     """Task 0079: the tensioner of the tracks test model after 0.42 m of cable, the top track lifted 0.08 m."""
     import addon_utils
@@ -3126,6 +3171,12 @@ def render_sea(floor=False):
 if MODE in ("sea", "ocean_floor"):
     try:
         render_sea(floor=MODE == "ocean_floor")
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "vehicle":
+    try:
+        render_vehicle()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

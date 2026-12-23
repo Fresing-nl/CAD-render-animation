@@ -175,6 +175,9 @@ def after_world(scene) -> None:
         sky.apply(scene, st, where)
         look.apply(scene, True)
         fx.apply(scene, st, where)
+        if scene.get("fr_lamps_here"):
+            from . import lamps
+            lamps.after_weather(scene)
     finally:
         _STATE["busy"] = False
 

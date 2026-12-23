@@ -254,7 +254,8 @@ def _channelbag(id_block, id_type: str):
         if act is not None and id_block.get(USER_ACTION) is None:   # someone's own keys: kept aside, put back
             id_block[USER_ACTION] = act            # at Clear keys (an ID property holds it: it is never lost)
             id_block[USER_SLOT] = ad.action_slot.identifier if ad.action_slot is not None else ""
-        act = bpy.data.actions.new(f"FR {id_block.name}")
+        from . import live_made
+        act = live_made.made("actions", bpy.data.actions.new(f"FR {id_block.name}"))
         act[TAG] = True
         ad.action = act
     slot = ad.action_slot
@@ -1898,6 +1899,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     tc_person.after_clear(scene)                   # the operator back where it stood (task 0156)
     from . import vessel_work
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
+    from . import vessel_sail
+    vessel_sail.after_clear(scene, update)         # vessels lie where they were put again (task 0839b)
     if was_baked:
         for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
             if kind.cleared is not None:
@@ -2342,6 +2345,8 @@ def _joints_only(scene, anim, light: bool) -> bool:
     if any(b.kind != "JOINT" for b in anim.blocks if b.enabled):
         return False
     s = scene.fresing
+    if len(s.vessel.ships):                              # (task 0839b: a vessel's keys read where things stand)
+        return False
     if any(j.swing != "NONE" for j in s.joints):         # (task 0803a: a swinging load reads where it hangs)
         return False
     return not any(len(c) for c in (s.mechanisms, s.cables, s.spools, s.flex, s.trails, s.tracks))
@@ -2365,7 +2370,8 @@ class Bake:
     ``seq_home``), the keys collected so far (``jkeys`` joints, ``okeys`` parts, ``vkeys`` visibility, ``fkeys`` /
     ``fxray`` fades, ``jumps``), the joints' busy frames (``busy_until``, ``jwin``, ``jsid``, ``cur_step``), the lists
     keyed after the loop (``cam_blocks``, ``wx_blocks``, ``vw_blocks``, ``lead_pos``), ``last_key`` (a program that ran
-    longer), ``warnings``, and the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
+    longer), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
+    the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
     ``place_now``, ``differs``, ``merge`` (= ``_merge``)."""
 
     def __init__(self, **kw):
@@ -2430,6 +2436,10 @@ def _bake(scene, anim) -> dict:
     resolve_times(anim)                                  # task 0480b: the steps' times from their rules …
     atc_blocks = gcode.prepare(scene, anim, warnings)    # G-code steps: their length from the program
     sequence.prepare(scene, anim)                        # Assembly sequence steps: their length from the parts
+    for b in anim.blocks:                                # task 0846c: a kind that works its own length out (a drive)
+        own = steps.get(b.kind)
+        if b.enabled and own is not None and own.prepare is not None:
+            own.prepare(scene, anim, b, warnings)
     resolve_times(anim)                                  # … again, now that programs and sequences have a length
     sequence.tidy_trails(scene)
     fps = fps_of(anim)
@@ -2521,7 +2531,7 @@ def _bake(scene, anim) -> dict:
              jwin=jwin, jsid=jsid, cur_step=cur_step, seq_home=seq_home, jumps=jumps, merge=_merge,
              joint_move=joint_move, object_move=object_move, free_joint=free_joint, place_now=place_now,
              differs=differs, cam_blocks=cam_blocks, wx_blocks=wx_blocks, vw_blocks=vw_blocks, lead_pos=lead_pos,
-             last_key=last_key)
+             last_key=last_key, driven={})
     for b in sorted(blocks + atc_blocks, key=lambda b: b.start):
         f0, f1 = frame_of(anim, b.start), frame_of(anim, b.start + b.duration)
         cur_step[0] = _step_id(b)
@@ -2640,6 +2650,10 @@ def _bake(scene, anim) -> dict:
     for n, ((sig, fsig), obs) in enumerate(shared.items()):
         _shared_visibility(obs, [(f, v, "CONSTANT", "AUTO") for f, v in sig] if sig else None, n, fsig)
 
+    # ---- vessels that sail (task 0839b): before everything that reads where things are -----------------------------
+    from . import vessel_sail
+    warnings += vessel_sail.bake(scene)
+
     # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
     from . import swing
     warnings += swing.bake(scene, f_end)
@@ -2687,10 +2701,16 @@ def _bake(scene, anim) -> dict:
             if cam.data.dof.use_dof and marker is None:
                 _write(dcb, "dof.focus_distance", 0, [(f, st.focus, "LINEAR", "AUTO") for f, _l, _r, st in rows])
             scene.camera = cam
+    refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
+    if refined:                                    # … and what was worked out on them before, again
+        swing.again(scene, f_end)
 
     for b in blocks:
         scene.timeline_markers.new("▸ " + block_label(b), frame=frame_of(anim, b.start))
     s.anim_baked = anim.name
+    if refined:
+        from . import rebake
+        rebake.cameras(scene)
     for kind in steps.all():                       # task 0579d: kinds keyed once from all their steps (Screen)
         if kind.after is not None:
             kind.after(scene, anim, [b for b in blocks if b.kind == kind.id], warnings)

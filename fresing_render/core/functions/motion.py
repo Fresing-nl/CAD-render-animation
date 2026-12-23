@@ -14,7 +14,7 @@ from . import _WORK, fn
 # ----- 4 Motion: joints, poses -----
 fn(id="joints.find", short="Find joints", order=735, task_ws=('animator', 'builder'), title="Find joints: the app looks for what "
    "can move", family="motion", panel="FRESING_PT_joints", button="fresing.find_joints", text="Find joints…",
-   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="0.2.623")     # task 0754
+   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="0.2.623", changed="0.2.648")     # task 0754
 fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
    pccheck=("joints.rotate",), lesson="crane:4", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value
@@ -107,3 +107,13 @@ fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'
    family="motion", panel="FRESING_PT_review", button="fresing.proposal_accept", guide="review-proposed",
    tour=("proposals",), pccheck=("motion.proposals",), since="0.2.636", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "read what was proposed, find the setting, type the value and check it"))
+# task 0846c: anything drives along a path over the ground
+fn(id="motion.drive", order=2328, task_ws=('animator', 'builder', 'video'), short="Drive a path", headline=True,
+   title="Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",
+   family="motion", panel="FRESING_PT_drive", button="fresing.drive_draw", guide="drive-path",
+   tour=("drive", "drive_dots"), pccheck=("motion.drive",), since="0.2.652",
+   manual_estimate=("use", 300, "key the machine's place and heading by hand along the way, and its height on every slope"))
+fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'), short="Drive step",
+   title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
+   pccheck=("motion.drive",), since="0.2.652")

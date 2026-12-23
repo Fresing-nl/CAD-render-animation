@@ -173,10 +173,8 @@ def _data(scene, it, views: bool) -> S.Data:
 
 def _write(path: str, data_: bytes) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    tmp = path + ".part"
-    with open(tmp, "wb") as fh:
-        fh.write(data_)
-    os.replace(tmp, path)
+    from ..core.picture_file import write_whole
+    write_whole(path, data_)
 
 
 def write_pdf(scene, it, paper: str | None = None, folder: str | None = None) -> dict:

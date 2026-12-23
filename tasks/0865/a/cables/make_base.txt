@@ -1,0 +1,18 @@
+Fresing Render: reading test_lay.step (draft)
+Info: Imported test_lay.step
+The workboat with its lay line 0.0
+The second end comes off 0.1
+A quadrant the cable reaches later 0.2
+Hold the end 0.3
+The quadrant goes down 0.3
+Let go 0.4
+It lies down on the seabed 0.4
+Warning: Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)
+Warning: Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)
+Build {'FINISHED'} 1.8 s
+joints [('Arm slew', 'ROTATE'), ('Cable Lay cable', 'SLIDE'), ('Carousel turn', 'ROTATE'), ('GUIDE SHEAVE rotate', 'ROTATE'), ('CABLE ROLLER rotate', 'ROTATE'), ('CABLE ROLLER rotate 2', 'ROTATE'), ('CABLE ROLLER rotate 3', 'ROTATE'), ('CABLE ROLLER rotate 4', 'ROTATE'), ('DECK ROLLER rotate', 'ROTATE'), ('DECK ROLLER rotate 2', 'ROTATE'), ('Quadrant across', 'SLIDE'), ('Quadrant aft', 'SLIDE'), ('Quadrant up', 'SLIDE'), ('Quadrant tip', 'ROTATE')]
+cable Lay cable off 5.0 let go 511 note 
+  wheels [('GUIDE SHEAVE', 'SHEAVE', -1.0, 'GUIDE SHEAVE rotate'), ('CABLE ROLLER', 'SHEAVE', -1.0, 'CABLE ROLLER rotate'), ('CABLE ROLLER', 'ROLLER', -1.0, 'CABLE ROLLER rotate 2'), ('CABLE ROLLER', 'ROLLER', -1.0, 'CABLE ROLLER rotate 3'), ('CABLE ROLLER', 'ROLLER', -1.0, 'CABLE ROLLER rotate 4'), ('DECK ROLLER', 'ROLLER', -1.0, 'DECK ROLLER rotate'), ('DECK ROLLER', 'ROLLER', -1.0, 'DECK ROLLER rotate 2'), ('STERN CHUTE', 'CHUTE', -1.0, ''), ('QUADRANT', 'CHUTE', 27.9, '')]
+blocks [('The lay goes on', 'JOINT', 0.0, 11.16), ('The quadrant out of its saddle', 'JOINT', 0.0, 1.0), ('… goes aft', 'JOINT', 0.9, 2.1), ('… and under the cable', 'JOINT', 2.6, 1.8), ('… over to the lay line', 'JOINT', 4.0, 1.5), ('It takes the cable', 'JOINT', 5.5, 3.0), ('It comes back empty', 'JOINT', 21.4, 4.6), ('The quadrant goes down', 'JOINT', 12.0, 8.0)]
+frames 1 651 25
+Info: Saved as "base.blend"
