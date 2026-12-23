@@ -689,6 +689,9 @@ fresing_render/            the Blender extension (Python package)
                            depth, round islands and breakwaters by Fresnel's knife edge), breaking, white water, run-up, the
                            fade into the open sea; ``Maps.height`` = what the scene must draw, ``save`` / ``load`` = the cache
                            file, ``key`` = its name; hand-over note tasks/0842/SHORE-API.md)
+                           area_pieces.py + area_shapes.py (task 0860g: outdoor pieces as terrain stamps with an id – paved ``surface``
+                           with its fall and kerb, ``ground_pad``, ``quay``, ``fence`` –; ``add / change / move / remove``, ``read / write``
+                           = plain dicts, ``sync`` = the meshes that changed; hand-over note tasks/0860/AREA-API.md)
                            soil.py (task 0861a: the live ground that moving parts cut, push and heap, no Blender – ``Field`` (soil, cell,
                            hard ground, "falls in again") in tiles that come as a tool goes, never changed in place, ``Tool``
                            (any mesh; ``press``, ``takes``), ``Sim.step(places, dt)``, ``amount()`` = the soil's books (0),
