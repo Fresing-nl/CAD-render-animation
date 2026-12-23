@@ -460,12 +460,17 @@ def fixed_point(s: Spec, light: bool = False) -> list:
     d = s.rope_d
     y = (s.heads + 1) / 2 * s.head_pitch
     up = 8.2 * d
+    if 0.86 * s.head_r < 4.9 * d + 3.0:                            # a thick rope on small sheaves: no room for a socket
+        r_ax = max(1.4 * d, 0.16 * s.head_r)                       # beside the axle – a plate the rope ends on
+        plate = D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, 0), 1.1 * d), y - 0.6 * d, y + 0.6 * d)
+        plate = g.cut(plate, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)))
+        return [(Part("ROPE ANCHOR PLATE", plate, K.BOOM_YELLOW), np.eye(4))]
     M = g.T(-s.head_r, y, 0) @ g.Rot((0, 1, 0), 180.0)             # the rope comes from below
     rows = [(p, M) for p, _m in socket(d, (0.0, -up), light)]
     half = 1.45 * d
     t = 0.7 * d
     r_ax = max(1.4 * d, 0.16 * s.head_r)
-    link = [D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, up), 1.6 * d), y0, y0 + t) for y0 in (y - half - 0.2 * d - t,)]
+    link = [D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, up), 1.6 * d), y0, y0 + t) for y0 in (y + half + 0.2 * d,)]
     link = g.cut(link[0], g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)),
                  g.cyl(0.72 * d + 0.3, 8 * d, (-s.head_r, y - 4 * d, up), (0, 1, 0)))
     rows.append((Part("ROPE ANCHOR PLATE", link, K.BOOM_YELLOW), np.eye(4)))

@@ -769,6 +769,17 @@ def sits_on_nothing(scene, j, sw: dict) -> list:
     return out
 
 
+def _own_model(scene, j, geo: Geo, moved: np.ndarray) -> np.ndarray:
+    """The ``moved`` parts that belong to the joint's own model(s) (task 0807b): a load of another model hanging on the
+    hook was never drawn beside the crane – with only the slew back at 0 it swings through the driver's cab."""
+    def top(ob):
+        while ob.parent is not None:
+            ob = ob.parent
+        return ob.name
+    roots = {top(o) for o in _app()[4].moved_objects(scene, j)}
+    return np.array([i for i in moved if top(geo.parts[int(i)]) in roots], dtype=np.int64)
+
+
 def check_left_behind(scene, j, sw: dict, asks: list | None = None) -> dict:
     """0593's rule on the test move: a part that stands (no motion moves it, the app does not draw it) within 150 mm
     of the moved parts in the pose the film starts from (the reference) that is more than 3 x + 100 mm away at the far
@@ -790,18 +801,20 @@ def check_left_behind(scene, j, sw: dict, asks: list | None = None) -> dict:
     # (value 0) where a part TOUCHES the moved parts (a slider left at its far end must not hide a wheel left behind;
     # in CAD many parts are packed close – a tyre beside a folded outrigger – so there only touching counts)
     cad = next((k for k, v in enumerate(vals) if abs(v) < 1e-9), None)
-    bases = [(sw["m_ref"], C.NEAR)]
+    bases = [(sw["m_ref"], C.NEAR, moved)]
     if cad is not None and abs(vals[cad] - sw["ref"]) > 1e-9:
-        bases.append((sw["mats"][cad], TOUCH))
-    for base, near_d in bases:
+        bases.append((sw["mats"][cad], TOUCH, _own_model(scene, j, geo, moved)))
+    for base, near_d, by in bases:                  # by: the moved parts that count as neighbours in that pose
+        if not len(by):
+            continue
         # the far moment = where the moved parts are furthest from that pose (a full turn ends where it started)
         shift = [float(np.abs(sw["mats"][k][moved, :3, 3] - base[moved, :3, 3]).max()) for k in range(len(vals))]
         far = max(ins or [0], key=lambda k: shift[k])
         far_all = int(np.argmax(shift))
-        mlo, mhi = geo.boxes(base, moved)
+        mlo, mhi = geo.boxes(base, by)
         slo, shi = geo.boxes(base, still) if len(still) else (np.zeros((0, 3)), np.zeros((0, 3)))
         near = still[_near_any(slo, shi, mlo, mhi, near_d)] if len(still) else still
-        g0 = _gaps(geo, base, moved, near)
+        g0 = _gaps(geo, base, by, near)
         close = np.array([c for c in near if g0.get(int(c), math.inf) < near_d], dtype=np.int64)
         for k in ([far] if ins else []) + ([far_all] if far_all != far or not ins else []):
             if not len(close):

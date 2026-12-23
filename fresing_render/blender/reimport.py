@@ -1601,6 +1601,7 @@ def _carry_over(context, st) -> dict:
         if col is not scene.collection and col.name not in scene.collection.children:
             scene.collection.children.link(col)
     new_root.matrix_basis = root_basis
+    kept_condition = str(old_root.get("fr_condition", "") or "")      # task 0807b: New / Slightly worn / Worn out
     kept_root = copy_mod.carry_root(root_was, new_root)     # task 0293: a copy keeps its group and name
     build.set_mat(new_root, build.PROP_REST_BASIS, root_rest)
     tree = logic.Tree(scene)
@@ -1763,6 +1764,9 @@ def _carry_over(context, st) -> dict:
                                                      getattr(st, "cache_dir", ""))     # task 0340: before the sort
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, new_root, picks)
+    if kept_condition:                           # task 0807b: a worn machine stays worn, its new parts too
+        from . import condition
+        condition.set_machine(scene, new_root, kept_condition)
     welds_left = 0
     if import_settings.settings(new_root) is not None and not import_settings.welds_on(new_root):
         welds_left = import_settings.leave_out_welds(scene, new_root,          # (renamed since: no ".001")

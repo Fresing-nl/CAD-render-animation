@@ -1132,6 +1132,56 @@ def lifting_in_hook(ctx):
     return "; ".join(said)
 
 
+@line("lifting.mobile_look", "Lifting plan: the mobile cranes up close", "next",
+      what="Task 0807b: the AT-40 and the AT-500 placed side by side: each complete (cabs with glass, bumper, outriggers with "
+           "their pads on the ground, a sheave in the boom head for every loop of rope, the rope's fixed end beside them), "
+           "different as real ones are (the AT-500 with eight axles, stacked counterweight plates and guy masts on its "
+           "boom), the hook under the boom head; a picture of the AT-500's boom head and cabs", order=2627)
+def lifting_mobile_look(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import build, cameras, lifting, logic, render
+    from ...lifting_model import classes as C
+    from ...lifting_model import hooks as H
+    scene = ctx.fresh(LOADS)
+    counts, seen = {}, {}
+    for k, name in enumerate(("AT-40", "AT-500")):
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, 40.0 + 14.0 * k, 0.0), 0.0)
+        lifting.apply_pose(scene, c, "Set up")
+        bpy.context.view_layer.update()
+        by = {}
+        for o in logic.descendants(c.root):
+            if o.type == "MESH":
+                by.setdefault(str(o.get(build.PROP_NAME, "")), []).append(o)
+        for n in ("CARRIER CAB", "CARRIER CAB WINDOW", "FRONT BUMPER", "CRANE CAB", "BOOM HEAD", "ROPE ANCHOR PLATE", "MIRROR"):
+            _check(n in by, f"{name}: no '{n}'")
+        heads = H.spec_of(C.CLASSES[name]).heads
+        _check(len(by["HEAD SHEAVE"]) >= heads, f"{name}: {len(by['HEAD SHEAVE'])} sheaves in the head, {heads} needed")
+        low = [min(float((o.matrix_world @ v.co).z) for v in o.data.vertices)
+               for n, obs in by.items() if n.startswith("JACK PAD") for o in obs]
+        _check(len(low) == 4 and max(abs(z) for z in low) < 0.01, f"{name}: the pads stand at {[round(z, 3) for z in low]} m")
+        seen[name] = {n: len(obs) for n, obs in by.items()}
+        counts[name] = sum(len(o.data.polygons) for obs in by.values() for o in obs)
+    small, big = seen["AT-40"], seen["AT-500"]
+    _check(big["TYRE"] == 16 and small["TYRE"] == 6, f"{small['TYRE']} and {big['TYRE']} tyres")
+    _check(big["COUNTERWEIGHT"] > 5 * small["COUNTERWEIGHT"] and "BOOM GUY MAST" in big and "BOOM GUY MAST" not in small,
+           "the AT-500 looks like the AT-40")
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 40.0, "PC check mobile crane")
+    pos, target = Vector((24.0, 44.0, 3.2)), Vector((9.0, 54.0, 3.0))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_mobile_look.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_mobile_look", "The front of the AT-500: a white cab with two rows of seats, bumper with "
+                "lamps, wheels with tread, the boom above it with its sheaves in the head and striped outrigger legs")
+    return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
+
+
 @line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "
       "model and checked with its own WLL", "0.2.471",
       what="Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept "

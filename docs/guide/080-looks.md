@@ -498,6 +498,29 @@ It is the same rust as the marine streaks and the welds: welds on the group's pa
 bare steel weld and its heat zone rust first). Rust in corners and at worn edges shows in Cycles; in the
 web 3D model the rust patches of bare steel keep their colour, the corners and edges do not.
 
+<a id="condition"></a>
+### New, Slightly worn, Worn out
+
+<img src="img/condition.jpg" alt="The same sample crane new, slightly worn and worn out">
+
+A row **Condition** in **3 Looks**, and in **8 Lifting plan > Equipment** for the crane picked there, makes a whole machine
+look its age:
+
+1. Click a part of the machine (with one machine in the project that is not needed).
+2. Click **New**, **Slightly worn** or **Worn out**.
+
+- **Slightly worn**: duller paint, chipped edges, dust on the wheels and the low parts, a first touch of rust.
+- **Worn out**: faded paint, dirt on the lower half, bare and rusty edges, rust in corners and seams with streaks below.
+- **Rust comes first where it does on a real machine**: exhaust, outrigger pads, shackles and chains, then frame, axles,
+  steps, wheel rims, bolts, pins and the hook. A cab rusts late; glass, tyres, wood and an oiled cylinder rod never. The app
+  goes by the part names.
+- **The hoist rope** of a crane gets old, dark grease with a little rust between its wires.
+
+It is for that machine only: another machine in the same colours stays new, and the material groups keep their own **Wear**
+and **Rust**. A new colour or material on a worn machine is worn too, and a model update keeps it. **New** gives the exact
+look from before. Chipped edges and rust in corners show in Cycles pictures, not in the Material preview; the web 3D model
+shows the machine as new.
+
 <a id="rule-sets"></a>
 ### Rule sets
 

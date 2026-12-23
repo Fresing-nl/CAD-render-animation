@@ -309,8 +309,11 @@ def hook_tree(parent: Asm, sheave_c, sheave_r: float, d0: float, block_h: float,
         inner = Asm("HOOK SWING 2.ASM")
         put(swing, inner)
     put(inner, rope)
-    for p, M in fixed:
-        put(inner, p, M)
+    if fixed:                             # one sub-assembly: the set-up window knows a hook's swing by its few children
+        fe = Asm("ROPE FIXED END.ASM")
+        put(inner, fe)
+        for p, M in fixed:
+            put(fe, p, M)
     hb = Asm("HOOK BLOCK.ASM")
     put(inner, hb)
     for p, M in rows:
@@ -405,12 +408,21 @@ def outrigger_set(root: Asm, kit: Kit, prefix: str, xs, side_x: float, pad_in: f
 
 HOLLOW = ("CAB", "BONNET")     # parts drawn as solid blocks that are mostly air: their volume counts at HOLLOW_SHARE
 HOLLOW_SHARE = 0.15
+# what a crane carries along (``stowed.py``, task 0807b): no share in its centre of gravity, so a crane made in the app keeps
+# its sample chart whatever hangs on its frame
+STOWED = ("STOWAGE FRAME", "WEBBING LOOP", "WIRE SLING", "BOW SHACKLE", "WOODEN MAT", "WOODEN BEARER", "LASHING STRAP", "MAT HOLDER",
+          "OUTRIGGER MAT", "STORAGE CHEST", "STORAGE CHEST LID", "CHEST LATCH", "CHEST GRIP", "TRAFFIC CONE", "TRAFFIC CONE SLEEVE",
+          "JERRYCAN", "JERRYCAN HOLDER", "FIRE EXTINGUISHER", "EXTINGUISHER HEAD", "EXTINGUISHER BRACKET", "AIR TANK", "AIR TANK STRAP",
+          "BATTERY BOX", "BATTERY BOX CATCH", "ADDITIVE TANK", "ADDITIVE TANK CAP", "WHEEL CHOCK", "CHOCK HOLDER", "AIR HORN", "AERIAL",
+          "CABLE REEL", "HEAD MAST", "WARNING LIGHT", "WIND METER")
 
 
 def _weight(name: str) -> float:
     """How much of a part's volume counts for its group's centre of gravity: a cab or a bonnet drawn as a solid block
     is mostly air (task 0349: AT-40's solid cab put its carrier's centre of gravity 4.2 m forward of the slew axis,
-    past the front outriggers)."""
+    past the front outriggers); what it carries along (``STOWED``) not at all."""
+    if name in STOWED:
+        return 0.0
     return HOLLOW_SHARE if any(w in name.upper().split() for w in HOLLOW) else 1.0
 
 
@@ -451,7 +463,7 @@ def count_parts(root: Asm) -> int:
 
 def write_step(root: Asm, path: str) -> None:
     """The STEP file, without the faces' 2D parameter curves (OpenCascade's reader makes them again; the file is half
-    the size)."""
+    the size) and with equal points, directions and lines written once (``step_compact``, task 0807b: a third less)."""
     from OCP.Interface import Interface_Static
     from OCP.STEPControl import STEPControl_Controller
     STEPControl_Controller.Init_s()          # sets the defaults once; the setting below must come after it
@@ -462,3 +474,5 @@ def write_step(root: Asm, path: str) -> None:
         g.write_step(root, path)
     finally:
         Interface_Static.SetIVal_s("write.surfacecurve.mode", was)
+    from . import step_compact
+    step_compact.compact_file(path)

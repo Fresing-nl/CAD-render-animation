@@ -5586,6 +5586,38 @@
    "code": "e01dc9e267655322"
   },
   {
+   "id": "lifting.mobile_look",
+   "title": "Lifting plan: the mobile cranes up close",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807b: the AT-40 and the AT-500 placed side by side: each complete (cabs with glass, bumper, outriggers with their pads on the ground, a sheave in the boom head for every loop of rope, the rope's fixed end beside them), different as real ones are (the AT-500 with eight axles, stacked counterweight plates and guy masts on its boom), the hook under the boom head; a picture of the AT-500's boom head and cabs",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_mobile_look",
+   "code": "73cc209af19324d1"
+  },
+  {
+   "id": "looks.condition",
+   "title": "New, Slightly worn, Worn out: a whole machine",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, a chrome rod not at all; a small picture is rendered; New gives back every look exactly",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_condition",
+   "code": "05afe85da735e115"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -7010,6 +7042,7 @@
   "lifting_hooks",
   "lifting_in_hook",
   "lifting_make",
+  "lifting_mobile_look",
   "lifting_multi_sheet",
   "lifting_multi_slider",
   "lifting_multi_window",
@@ -7029,6 +7062,7 @@
   "line",
   "look_modes",
   "looks_adjust",
+  "looks_condition",
   "looks_cutaway",
   "looks_finishes",
   "looks_marine",
@@ -7586,7 +7620,9 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.in_hook"
+   "lifting.in_hook",
+   "lifting.mobile_look",
+   "looks.condition"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8108,7 +8144,9 @@
     "lifting.sling_table",
     "looks.words",
     "lifting.hooks",
-    "lifting.in_hook"
+    "lifting.in_hook",
+    "lifting.mobile_look",
+    "looks.condition"
    ],
    "heavy": [
     "heavy.scene",
@@ -8287,6 +8325,7 @@
     "tour.lifting_plan",
     "tour.crane_setup",
     "tour.lifting_make",
+    "tour.condition",
     "tour.clash",
     "tour.sequence",
     "tour.exploded_stack",
@@ -8752,7 +8791,9 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.in_hook"
+   "lifting.in_hook",
+   "lifting.mobile_look",
+   "looks.condition"
   ]
  }
 }

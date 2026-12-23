@@ -44,7 +44,7 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0807b – Mobile cranes (AT-40, 100, 250, 500)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/funny-franklin-8vno1q` · **Area:** `lifting_model/mobile.py`, `data/lifting/AT-*`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done – waits for the owner's OK on the pictures, then the merge train · **Branch:** `claude/funny-franklin-8vno1q` · **Area:** `lifting_model/mobile.py`, `data/lifting/AT-*`
 Carrier with frame, both cabs, engine house, mudguards and decks; steered axles; outriggers with cylinders and pads; boom with a rounded lower side, wear pads and a real head with sheaves; counterweight in slabs; luffing cylinder; winch. The four sizes must differ as real ones do: today AT-100 and AT-500 look alike.
 
 # 0807c – Crawler cranes (CC-100, 300, 750, 1600)
@@ -136,3 +136,111 @@ the yard's container when the boom goes in – so it did before, the old plain b
 lifting and maker test projects passed their size limits → 2.0 and 1.7 MB in `tests/test_compat_projects.py`; (4) the tour's time box, 101.3 s
 of 101.26 s: `main` had already put it right (0772, 0655e). A second one was started before I had read all four (my mistake,
 stopped by the next push). The third, after one merge of `main`, is green (run 50961603548, commit cdc6053). After the owner's OK `main` was merged twice more. The next full run was green after the test-tour job alone ran again (it built every project in 576 of its 600 s; on the same processor 495 s with this task, 504 s without it). 0638's real quay and these hooks together make the test project `lifting.blend` 2.37 MB: its limit is 2.6 MB now.
+
+## Report – 0807b
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · High (right for this: shapes that must stay clear of each other at
+every size and in every pose).
+
+**State when handed to task 0848 (22 Dec 2026, owner's word: not queued by this session; 0848 lands 0807b, c, d together).**
+- The last full run (51183451176, commit 472379c) is green, but it is from **before the last change**: the wire slings. The owner asked
+  what "the circles hanging with the lifting equipment" were and said they did not look good. They are now twisted rope with two
+  eyes and pressed ferrules over a peg (`stowed.wire_sling`), sized to the crane as before.
+- **After that change only these ran, here:** `tests/test_condition.py` (8), the gear and wire-sling tests of
+  `tests/test_lifting_mobile_look.py` (4), and an overlap check of the wire slings on the AT-40 against all they meet (none).
+  An overlap check of the whole AT-100, 250 and 500 found none, but before the slings' last correction. **Not run again:** the rest
+  of that file, the light level, the other crane tests, tour, clash check, PC check, a full run. 0848 runs them.
+- **The owner's OK to the pictures: 23 Dec 2026** ("ok", after the new wire slings).
+- Crane files with this branch alone: 39.80 MB of the test's 40.0. The wire slings add about 0.13 MB a crane.
+- The branch does not have today's `main`; `tests/data/tour_dump_0585d3.json` conflicts (a dump: `merge_train.py --settle`).
+- For 0848's one Condition: here it is `core/condition.py` (words, amounts) + `blender/condition.py` (node group "FR condition"),
+  per part `fr_used` / `fr_used_rope`, on the machine's top object `fr_condition`.
+- The STEP sizes, triangles and times in the table below are from before the wire slings; the AT-40 has 303,310 triangles now (283,950).
+
+**What changed:**
+- **The four mobile cranes** (and every mobile crane made with "Make a crane") are drawn again. Carrier: frame, driver's cab with
+  seats behind glass, engine house with grilles, side boxes, steps, mudguards, axles with struts, tyres with tread, outriggers
+  with striped legs and dished pads, boom rest. Upper part: kit cab, winch, counterweight in plates, luffing cylinder with
+  gland and eyes, boom folded from plate with a rounded lower side, collars and slide pads, a real head with a sheave per loop
+  of rope; **the rope's fixed end is on** (0807a's open point).
+- **The sizes differ:** narrow cab, 3 axles (AT-40); folding jib along the boom (AT-100, AT-250); second row of seats from the
+  AT-250; 8 axles, stacked counterweight and guy masts on the boom (AT-500).
+- New `lifting_model/mobile_carrier.py`, `mobile_upper.py`, `step_compact.py` (writes the same shapes in about two thirds of
+  the bytes). Charts, joints, poses, masses: the four equipment files are byte for byte the same.
+- PC-check line `lifting.mobile_look`, a paragraph in the guide, `changes/0807b.md`.
+- **Added on the owner's word (22 Dec, after the first pictures):**
+  - **Gear a real crane carries** (`lifting_model/stowed.py`): slings, shackles, wire slings, outrigger mats, wood, chest, cones,
+    jerrycans, chocks, extinguisher, tanks, horns, aerials, mast with wind meter and warning light. **Its size follows the rated
+    load** (`duty(rated)`): small shackles and light slings on 40 t, 85 t shackles in a rack of their own and thick orange slings on
+    500 t. Its weight is not counted (the masses stay as they were).
+  - **Condition: New · Slightly worn · Worn out** for any machine (3 Looks; for a crane also in 8 Lifting > Equipment):
+    faded paint, dust from the ground up, chipped edges, rust where it starts (pins, stands, pads, exhaust, hook block, under
+    plates; none on glass, chrome rods, tyres, plastic), a dark greasy hoist rope with a little rust. One node group "FR condition",
+    numbers per part (`core/condition.py`, `blender/condition.py`); a new part, a moved crane and a model update keep it.
+    Tour stop `condition`, PC-check line `looks.condition`, guide section, `tests/test_condition.py`.
+  - Found on the way: **the hoist rope was plain white** in renders (its look sat on a slot the drawn rope does not use): fixed.
+- Fixed on the way, in other lanes' files: **Set up a crane** lost the slew axis when a crane has many round parts
+  (`setup_crane.axis_candidates`); **Review** said "Left behind" of the driver's seat because a beam on the hook was counted
+  as drawn beside the crane (`review_motions`); the live drawing and rows read the scene once per look (`lifting_zones`,
+  about 0.54 → 0.32 ms per drag step, AT-40, web machine); the **two-crane tour sets** had West's cab standing inside East (12 m apart, both
+  facing one way; hidden until the cabs had parts) – now back to back.
+
+**Pictures** (`tasks/0807/b/`, before beside now, quay at eye height): `whole_`, `head_`, `cab_`, `hook_` for each of the four
+cranes; `four_sizes`, `four_fronts` = the four beside each other. These were made before the gear. With gear and condition:
+`condition_AT-100` (new, slightly worn, worn out), `gear_AT-40_AT-500`, `gear_sizes`, `worn_close`.
+
+**Measured** (4-core web machine, no graphics card, nothing else running, picture quality Normal; draw = Cycles on the
+processor, 960 px, 16 samples; one measurement each, they swing a few seconds; before = 0807a's cranes):
+
+| Crane | STEP KB | Parts | Triangles placed | Place first / again s | Draw s |
+| --- | --- | --- | --- | --- | --- |
+| AT-40 | 1,750 → 4,529 | 81 → 263 | 65,662 → 283,950 | 3.6 / 1.0 → 8.0 / 1.5 | 14 → 15 |
+| AT-100 | 1,905 → 5,361 | 94 → 408 | 84,264 → 449,765 | 4.0 / 1.4 → 8.5 / 3.1 | 16 → 15 |
+| AT-250 | 2,268 → 5,778 | 101 → 452 | 102,450 → 513,488 | 4.8 / 2.2 → 8.9 / 2.9 | 15 → 14 |
+| AT-500 | 2,353 → 5,926 | 112 → 379 | 123,194 → 587,788 | 7.7 / 4.4 → 10.9 / 4.5 | 21 → 14 |
+
+- **All 12 files: 24.7 → 38.6 MB** (target about 40, limit 45). `step_compact` takes the other eight from 16.4 to about 11 MB when they
+  are written again (0807c, d).
+- **The clash check on a mobile crane takes about twice as long** (one core, with the build: AT-40 26 → 50 s, AT-500 46 → 98 s; the gear adds next to nothing):
+  every boom section is compared with every other, and a rounded section has more corners.
+- **A worn machine draws slower** (AT-100, 960 px, 16 samples, processor): whole crane 7.8 → 11.2 s, a shot filled by the crane
+  11.9 → 23.7 s; slightly worn the same as worn out. The dirt in corners, the chipped edges and the bumps each cost a part of it.
+- The maintenance test project "lifting" grew from 2.4 to 5.1 MB when made with the gear's first shapes; its limit is 5.6 MB now.
+
+**Tested:** `tests/test_lifting_mobile_look.py` (34: grounded wheels and pads, nothing hangs in the air, ropes free through the
+head, light level under 30 % of the triangles …); all lifting, crane, set-up, web 3D and tour tests that touch the cranes;
+`tools/model_overlaps.py`: no part inside another on the four, now with the rope's fixed end against the head too.
+**Independent tester** (a subagent that did not write the code): 60 cranes, movement on 15, the compact files on 12 classes
+and 22 nasty inputs (nothing damaged). It found loose parts (folding jib's head, bumper, mudguards, axles, dashboard, lamp),
+ropes through the head's plate, the fixed end touching on awkward cranes and a missing boom rest on 12 of 60: all fixed.
+
+**Open points / follow-up tasks:**
+- The winch drum the app draws ignores the crane file: `core/lifting_reeve.from_data` reads `drum_r` / `drum_w`, the files say
+  `drum: {r, w}`, so it is always 300 / 800 mm; its flanges stand 40 mm into the AT-40's winch stands.
+- The head's sheaves sit on the boom's middle line, so at a steep boom the rear falls run through the boom; with the hook
+  pulled right up the block cuts into it (not one of the crane's own poses). Both older; needs another layout of the head.
+- Older too: at luff 0 the luffing rod touches the boom base (11 – 20 mm); on absurd made sizes the luffing cylinder cuts a
+  very wide boom (up to ~110 mm), a very long counterweight radius reaches the driver's cab, and a rope socket pin touches a
+  sheave (9.8 mm, one crane).
+- Made cranes: the boom's centre of gravity lies 0.3 – 0.4 m further out, so their SAMPLE chart changes a little (AT-100's
+  numbers: 147 of 2,106, at most 8 %). The library's cranes keep their charts.
+- The light version is made and tested, nothing in the app picks it yet (as 0807a).
+- A web 3D model shows a worn machine as new (its looks are baked on flat tiles); Material preview shows no chipped edges.
+- 0807c, d: their cranes take Condition by themselves; use `stowed.py` with `duty(rated)` for the gear they carry (KIT-API).
+- **For the lead – a flaky test of 0821:** `ui_test_crash_start.py` ("after a crash") was red here, on train 0.2.638 and on
+  `claude/focused-fermi-5rn3oq` on 22 Dec: 10 s after the start `app_layout.STATE["auto"]` is still "" (not looked yet). Not looked
+  into further: it may be the test's wait, or `_look` really not running, and then the app would not open again by itself.
+- **For 0807c, d:** a `common` of two shapes that share a face comes back empty without an error (`mobile_carrier.trim`); flat folds
+  instead of arcs on booms (clash check); keep `HOOK SWING.ASM` at three children or fewer; a sphere as large as the pipe it closes
+  gives faces without triangles; CC-1600's JIB FOOT is not a valid solid in today's file.
+- The run is at 172 jobs (rule: 178): several tests on `main` had no recorded time. Times were recorded from the green jobs of a
+  red full run, only for tests without a time and the crane tests.
+
+**GitHub runs:** three lane runs while building (two red: the slew axis, size limits, two timing faults in the multi-crane
+window's own test; the third green). First `[full run]` 51096389509 red in four pieces: the two cranes standing in each other;
+the live rows over their 5 % (more parts to read: made quicker, limit unchanged); a piece over 15 minutes because its tests had
+no recorded time (in it, not reached on GitHub but found here: the "Left behind" false alarm); the Lifting gear window 10.29 s
+against 10 (no crane in it, a slow runner; not changed). Second `[full run]` 51111557521 (commit e466c48): all green.
+After the owner's additions: 51180054282 red in one piece (the test tour's real-app test over its 10 minutes; 5 – 11 minutes on other
+branches). The gear was made much lighter after it (AT-40 374,000 → 284,000 triangles): 51183451176 (commit 472379c) all green after its one red
+piece (`ui_test_crash_start.py`, below) was run again.

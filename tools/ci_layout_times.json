@@ -1053,12 +1053,12 @@
   "tests/test_air.py::test_queue_render_blows_the_part_clean": 50.1,
   "tests/test_auto_joints.py::test_stress_model_steady": 184.0,
   "tests/test_auto_joints_score.py::test_stress_small_no_wrong_joint": 20.5,
-  "tests/test_builtin_models_clean.py::test_the_app_finds_nothing_in_the_model_itself_in_the_at40": 34.1,
+  "tests/test_builtin_models_clean.py::test_the_app_finds_nothing_in_the_model_itself_in_the_at40": 40.2,
   "tests/test_cable_sea_side_0408_independent.py::test_a_spline_with_0_1_mm_noise_reads[0]": 21.9,
   "tests/test_chips.py::test_queue_render_shows_chips": 146.0,
   "tests/test_clash.py::test_double_arm_held_tools_are_skipped_and_reported_when_left_behind": 120.0,
-  "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.25]": 27.4,
-  "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.6]": 50.1,
+  "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.25]": 104.7,
+  "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.6]": 107.3,
   "tests/test_compat_projects.py::test_the_project_made_now_opens_the_same": 70.4,
   "tests/test_coolant_liquid.py::test_a_part_hidden_after_the_bake_gives_a_new_bake_that_is_shown": 39.6,
   "tests/test_coolant_liquid.py::test_the_charts_come_from_the_machine": 20.9,
@@ -1085,44 +1085,57 @@
   "tests/test_lessons.py::test_view_show_me_and_build_it_yourself_make_the_same_project[lay]": 28.5,
   "tests/test_lessons.py::test_view_show_me_and_build_it_yourself_make_the_same_project[ship_at_sea]": 60.7,
   "tests/test_lessons_basics.py::test_view_show_me_and_build_it_yourself_make_the_same_project[basics_render]": 29.9,
-  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-1600]": 24.6,
-  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-750]": 24.1,
-  "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[AT-100]": 32.3,
-  "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[KB-20]": 29.1,
-  "tests/test_lifting_drawing_independent.py::test_app_6_drawings_of_each_step": 24.1,
-  "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[0]": 51.8,
-  "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[4]": 31.0,
-  "tests/test_lifting_make_app_at_b.py::test_made_at_crane_in_the_app[3]": 52.3,
-  "tests/test_lifting_make_app_at_c.py::test_made_at_crane_in_the_app[2]": 59.3,
-  "tests/test_lifting_make_app_at_d.py::test_made_at_crane_in_the_app[1]": 71.2,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[AT-100]": 24.0,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[AT-250]": 27.6,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[AT-500]": 29.8,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-1600]": 29.0,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-300]": 21.7,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-750]": 28.3,
+  "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[AT-100]": 88.7,
+  "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[KB-20]": 29.4,
+  "tests/test_lifting_drawing_independent.py::test_app_6_drawings_of_each_step": 170.9,
+  "tests/test_lifting_make.py::test_random_sets_are_made[AT]": 66.9,
+  "tests/test_lifting_make.py::test_random_sets_are_made[CC]": 20.2,
+  "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[0]": 141.0,
+  "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[4]": 40.9,
+  "tests/test_lifting_make_app_at_b.py::test_made_at_crane_in_the_app[1]": 21.7,
+  "tests/test_lifting_make_app_at_b.py::test_made_at_crane_in_the_app[3]": 104.9,
+  "tests/test_lifting_make_app_at_c.py::test_made_at_crane_in_the_app[2]": 128.2,
+  "tests/test_lifting_make_app_at_d.py::test_made_at_crane_in_the_app[1]": 91.9,
   "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[0]": 74.8,
   "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[4]": 79.7,
   "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[3]": 90.1,
-  "tests/test_lifting_make_app_cc_c.py::test_made_cc_crane_in_the_app[2]": 62.6,
+  "tests/test_lifting_make_app_cc_c.py::test_made_cc_crane_in_the_app[2]": 54.9,
   "tests/test_lifting_make_app_cc_d.py::test_made_cc_crane_in_the_app[1]": 60.1,
   "tests/test_lifting_make_app_kb_a.py::test_made_kb_crane_in_the_app[0]": 51.0,
   "tests/test_lifting_make_app_kb_a.py::test_made_kb_crane_in_the_app[4]": 56.2,
-  "tests/test_lifting_make_app_kb_b.py::test_made_kb_crane_in_the_app[3]": 60.9,
+  "tests/test_lifting_make_app_kb_b.py::test_made_kb_crane_in_the_app[3]": 61.4,
   "tests/test_lifting_make_app_kb_c.py::test_made_kb_crane_in_the_app[2]": 61.1,
   "tests/test_lifting_make_app_kb_d.py::test_made_kb_crane_in_the_app[1]": 62.1,
   "tests/test_lifting_multi_0688.py::test_a_real_model_update_with_the_slider_at_50": 34.7,
-  "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-100]": 37.6,
-  "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-250]": 40.9,
-  "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-500]": 44.0,
-  "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-100]": 66.2,
-  "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-300]": 64.2,
+  "tests/test_lifting_multi_sheet_app.py::test_the_set_is_written_for_a_load_in_a_multi_crane_lift": 22.7,
+  "tests/test_lifting_plan_app.py::test_the_outputs_in_the_projects_units_0536k": 21.8,
+  "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-100]": 140.0,
+  "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-250]": 154.3,
+  "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-40]": 61.8,
+  "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-500]": 123.1,
+  "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-100]": 69.6,
+  "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-300]": 68.1,
   "tests/test_lifting_pose_clash_cc_b.py::test_every_own_pose_is_clean[CC-750]": 159.4,
   "tests/test_lifting_pose_clash_cc_c.py::test_every_own_pose_is_clean[CC-1600]": 166.9,
   "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-100]": 58.5,
   "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-200]": 68.5,
   "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-20]": 36.5,
   "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-50]": 50.1,
+  "tests/test_lifting_reach_independent.py::test_further_out_and_closer_amounts_match_the_reach[KB-50]": 21.3,
   "tests/test_lifting_rigging.py::test_the_rope_runs_in_its_falls_and_a_hook_move_is_quick[CC-1600-28-14-14]": 54.3,
+  "tests/test_lifting_zones_app.py::test_clearance_to_a_wall_beside_the_hook_block": 21.9,
   "tests/test_lightbake.py::test_export_with_baked_light_is_valid_gltf": 23.5,
   "tests/test_lightbake_break.py::test_a_grating_with_many_charts_does_not_stop_the_bake": 50.4,
   "tests/test_lightbake_break.py::test_cancel_at_every_step_leaves_nothing_behind": 25.1,
   "tests/test_liquid.py::test_bookkeeping_is_exact_over_a_long_run": 28.6,
   "tests/test_liquid_pool.py::test_the_same_liquid_with_0_1_2_and_4_helpers": 22.7,
+  "tests/test_list_items_rule.py::test_no_list_item_is_used_after_its_list_changed": 33.5,
   "tests/test_machining.py::test_queue_render_shows_the_cut": 132.4,
   "tests/test_machining.py::test_queued_still_shows_the_cut_look": 54.3,
   "tests/test_make_test_sea.py::test_the_maker_checks_itself": 22.4,
@@ -1135,7 +1148,7 @@
   "tests/test_render_kit.py::test_kit_end_to_end_small_press": 168.0,
   "tests/test_render_kit.py::test_kit_end_to_end_small_thor": 184.0,
   "tests/test_sea_s3_independent.py::test_the_wake_current_in_the_vessel_frame_and_trail_from": 22.3,
-  "tests/test_setup_crane.py::test_check_finds_a_clash_and_its_step": 143.4,
+  "tests/test_setup_crane.py::test_check_finds_a_clash_and_its_step": 127.8,
   "tests/test_site_projects.py::test_project_builds_with_no_clash[ceb_press]": 38.0,
   "tests/test_site_projects.py::test_project_builds_with_no_clash[thor]": 64.9,
   "tests/test_site_projects.py::test_thor_loop_has_no_clash[0]": 219.9,
@@ -1159,35 +1172,41 @@
   "tests/test_toolpath.py::test_cut_never_into_the_part": 86.5,
   "tests/test_toolpath.py::test_step_and_program": 20.1,
   "tests/test_tour.py::test_automatic_run_renders_a_picture_per_stop": 126.8,
+  "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[lifting_make]": 20.7,
   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid4]": 67.7,
   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid5]": 25.0,
-  "tests/test_tour.py::test_the_tour_builds_every_project[0]": 78.4,
+  "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid_slot]": 22.2,
+  "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[toolpath]": 22.0,
+  "tests/test_tour.py::test_the_tour_builds_every_project[0]": 107.9,
   "tests/test_tour.py::test_the_tour_builds_every_project[1]": 100.4,
-  "tests/test_tour.py::test_the_tour_builds_every_project[2]": 71.4,
-  "tests/test_tour.py::test_the_tour_builds_every_project[3]": 90.2,
+  "tests/test_tour.py::test_the_tour_builds_every_project[2]": 104.8,
+  "tests/test_tour.py::test_the_tour_builds_every_project[3]": 93.8,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": 102.3,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[doublearm]": 60.5,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[linkage]": 32.5,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid4]": 33.3,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[lifting]": 26.9,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid5]": 20.7,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": 40.3,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[toolpath]": 81.6,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[second_end]": 38.1,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[toolpath]": 66.2,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": 63.9,
-  "tests/test_tour_lifting.py::test_lifting_stops_pass_in_any_order": 95.8,
-  "tests/test_tour_lifting.py::test_the_sets_build_on_the_yard": 24.6,
+  "tests/test_tour_lifting.py::test_lifting_stops_pass_in_any_order": 91.7,
+  "tests/test_tour_lifting.py::test_the_sets_build_on_the_yard": 35.6,
   "tests/test_video.py::test_a_queued_animation_with_every_option_makes_the_whole_video": 141.7,
   "tests/test_video_labels.py::test_a_queued_animation_gets_labels_a_picture_and_music": 169.0,
   "tests/test_web3d_0718.py::test_a_workshop_with_doors_exports": 59.0,
   "tests/test_web3d_bake_safe.py::test_light_bake_keeps_the_live_handlers_away_from_the_copy": 33.8,
   "tests/test_web3d_keys_blender.py::test_the_page_is_read_every_time": 38.1,
+  "tests/test_web3d_lifting.py::test_every_piece_is_on_the_page_once_with_its_name[two_cranes]": 27.7,
   "tests/test_web3d_light_calib_blender.py::test_the_page_uses_the_new_light": 23.0,
   "tests/test_web3d_moving.py::test_page_draws_the_moving_cables": 25.4,
   "tests/test_web3d_moving_break.py::test_spool_rope_keeps_its_first_ring_every_frame": 39.4,
   "tests/test_web3d_own_bake.py::test_copies_share_one_marine_bake": 37.5,
   "tests/test_web3d_own_bake.py::test_fine_marine_detail_on_a_tower": 206.3,
   "tests/test_web3d_read_page.py::test_a_real_browser_reads_a_good_page_at_once_and_a_stuck_page_as_loading": 27.7,
+  "tests/test_web3d_rope.py::test_each_crane_has_its_rope_and_it_is_small": 23.2,
   "tests/test_workshop_0624_independent.py::test_junk_in_a_mezzanine_never_crashes": 21.1,
-  "tests/test_workshop_crane_blender.py::test_a_radio_crane_with_its_remote_does_not_clash": 75.9,
-  "tests/test_workshop_crane_blender.py::test_the_animation_plays_it_and_the_crane_does_not_clash_with_itself": 93.3,
+  "tests/test_workshop_crane_blender.py::test_a_radio_crane_with_its_remote_does_not_clash": 84.7,
+  "tests/test_workshop_crane_blender.py::test_the_animation_plays_it_and_the_crane_does_not_clash_with_itself": 102.0,
   "tests/test_workshop_independent.py::test_changes_names_every_part_that_differs[full]": 29.7,
   "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": 31.3
  },
@@ -6270,7 +6289,8 @@
     20.5
    ],
    "tests/test_builtin_models_clean.py::test_the_app_finds_nothing_in_the_model_itself_in_the_at40": [
-    34.1
+    34.1,
+    40.2
    ],
    "tests/test_cable_sea_side_0408_independent.py::test_a_spline_with_0_1_mm_noise_reads[0]": [
     21.9
@@ -6286,12 +6306,13 @@
     120.0
    ],
    "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.25]": [
-    27.4
+    27.4,
+    104.7
    ],
    "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.6]": [
-    50.1,
     23.5,
-    49.6
+    49.6,
+    107.3
    ],
    "tests/test_compat_projects.py::test_the_project_made_now_opens_the_same": [
     41.4,
@@ -6407,62 +6428,85 @@
     29.9,
     23.7
    ],
+   "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[AT-100]": [
+    24.0
+   ],
+   "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[AT-250]": [
+    27.6
+   ],
+   "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[AT-500]": [
+    29.8
+   ],
    "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-1600]": [
-    23.7,
     23.3,
-    24.6
+    24.6,
+    29.0
+   ],
+   "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-300]": [
+    21.7
    ],
    "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-750]": [
-    23.1,
     22.6,
-    24.1
+    24.1,
+    28.3
    ],
    "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[AT-100]": [
-    28.3,
     30.4,
-    32.3
+    32.3,
+    88.7
    ],
    "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[KB-20]": [
-    25.8,
     28.1,
-    29.1
+    29.1,
+    29.4
    ],
    "tests/test_lifting_drawing_independent.py::test_app_6_drawings_of_each_step": [
     23.7,
-    24.1
+    24.1,
+    170.9
+   ],
+   "tests/test_lifting_make.py::test_random_sets_are_made[AT]": [
+    66.9
+   ],
+   "tests/test_lifting_make.py::test_random_sets_are_made[CC]": [
+    20.2
    ],
    "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[0]": [
-    37.2,
     30.1,
-    51.8
+    51.8,
+    141.0
    ],
    "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[4]": [
-    31.0
+    31.0,
+    40.9
+   ],
+   "tests/test_lifting_make_app_at_b.py::test_made_at_crane_in_the_app[1]": [
+    21.7
    ],
    "tests/test_lifting_make_app_at_b.py::test_made_at_crane_in_the_app[3]": [
-    35.1,
     29.5,
-    52.3
+    52.3,
+    104.9
    ],
    "tests/test_lifting_make_app_at_c.py::test_made_at_crane_in_the_app[2]": [
-    43.0,
     59.2,
-    59.3
+    59.3,
+    128.2
    ],
    "tests/test_lifting_make_app_at_d.py::test_made_at_crane_in_the_app[1]": [
-    44.3,
     71.2,
-    52.3
+    52.3,
+    91.9
    ],
    "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[0]": [
-    65.4,
     74.1,
-    74.8
+    74.8,
+    44.8
    ],
    "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[4]": [
-    69.3,
     78.2,
-    79.7
+    79.7,
+    49.9
    ],
    "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[3]": [
     90.1,
@@ -6470,104 +6514,119 @@
     84.4
    ],
    "tests/test_lifting_make_app_cc_c.py::test_made_cc_crane_in_the_app[2]": [
-    62.6,
     41.3,
-    50.7
+    50.7,
+    54.9
    ],
    "tests/test_lifting_make_app_cc_d.py::test_made_cc_crane_in_the_app[1]": [
-    44.8,
     35.0,
-    60.1
+    60.1,
+    44.6
    ],
    "tests/test_lifting_make_app_kb_a.py::test_made_kb_crane_in_the_app[0]": [
-    27.0,
     33.9,
-    51.0
+    51.0,
+    29.2
    ],
    "tests/test_lifting_make_app_kb_a.py::test_made_kb_crane_in_the_app[4]": [
-    27.0,
     36.6,
-    56.2
+    56.2,
+    31.9
    ],
    "tests/test_lifting_make_app_kb_b.py::test_made_kb_crane_in_the_app[3]": [
-    60.9,
     55.8,
-    56.3
+    56.3,
+    61.4
    ],
    "tests/test_lifting_make_app_kb_c.py::test_made_kb_crane_in_the_app[2]": [
-    38.0,
     42.4,
-    61.1
+    61.1,
+    44.8
    ],
    "tests/test_lifting_make_app_kb_d.py::test_made_kb_crane_in_the_app[1]": [
-    50.1,
     56.6,
-    62.1
+    62.1,
+    41.7
    ],
    "tests/test_lifting_multi_0688.py::test_a_real_model_update_with_the_slider_at_50": [
-    22.7,
     26.8,
-    34.7
+    34.7,
+    29.7
+   ],
+   "tests/test_lifting_multi_sheet_app.py::test_the_set_is_written_for_a_load_in_a_multi_crane_lift": [
+    22.7
+   ],
+   "tests/test_lifting_plan_app.py::test_the_outputs_in_the_projects_units_0536k": [
+    21.8
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-100]": [
-    36.4,
     37.6,
-    21.9
+    21.9,
+    140.0
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-250]": [
-    39.6,
     40.9,
-    24.2
+    24.2,
+    154.3
+   ],
+   "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-40]": [
+    61.8
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-500]": [
-    42.5,
     44.0,
-    25.8
+    25.8,
+    123.1
    ],
    "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-100]": [
-    30.3,
     66.2,
-    57.4
+    57.4,
+    69.6
    ],
    "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-300]": [
-    28.7,
     64.2,
-    55.5
+    55.5,
+    68.1
    ],
    "tests/test_lifting_pose_clash_cc_b.py::test_every_own_pose_is_clean[CC-750]": [
-    132.4,
     159.4,
-    108.3
+    108.3,
+    108.7
    ],
    "tests/test_lifting_pose_clash_cc_c.py::test_every_own_pose_is_clean[CC-1600]": [
-    114.7,
     125.2,
-    166.9
+    166.9,
+    152.2
    ],
    "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-100]": [
-    33.7,
     58.5,
-    52.1
+    52.1,
+    33.1
    ],
    "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-200]": [
-    39.5,
     68.5,
-    60.8
+    60.8,
+    38.4
    ],
    "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-20]": [
-    21.8,
     36.5,
-    33.2
+    33.2,
+    21.2
    ],
    "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-50]": [
-    28.8,
     50.1,
-    44.9
+    44.9,
+    28.7
+   ],
+   "tests/test_lifting_reach_independent.py::test_further_out_and_closer_amounts_match_the_reach[KB-50]": [
+    21.3
    ],
    "tests/test_lifting_rigging.py::test_the_rope_runs_in_its_falls_and_a_hook_move_is_quick[CC-1600-28-14-14]": [
-    53.6,
     35.2,
-    54.3
+    54.3,
+    47.9
+   ],
+   "tests/test_lifting_zones_app.py::test_clearance_to_a_wall_beside_the_hook_block": [
+    21.9
    ],
    "tests/test_lightbake.py::test_export_with_baked_light_is_valid_gltf": [
     21.3,
@@ -6590,6 +6649,9 @@
    "tests/test_liquid_pool.py::test_the_same_liquid_with_0_1_2_and_4_helpers": [
     22.7,
     20.2
+   ],
+   "tests/test_list_items_rule.py::test_no_list_item_is_used_after_its_list_changed": [
+    33.5
    ],
    "tests/test_machining.py::test_queue_render_shows_the_cut": [
     109.3,
@@ -6647,9 +6709,9 @@
     22.2
    ],
    "tests/test_setup_crane.py::test_check_finds_a_clash_and_its_step": [
-    143.4,
     112.1,
-    127.8
+    127.8,
+    124.4
    ],
    "tests/test_site_projects.py::test_project_builds_with_no_clash[ceb_press]": [
     30.1,
@@ -6759,82 +6821,92 @@
     20.1
    ],
    "tests/test_tour.py::test_automatic_run_renders_a_picture_per_stop": [
-    95.9,
     104.2,
-    126.8
+    126.8,
+    107.8
+   ],
+   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[lifting_make]": [
+    20.7
    ],
    "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid4]": [
-    47.6,
     67.7,
-    37.4
+    37.4,
+    36.0
    ],
    "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid5]": [
     25.0,
-    21.6
+    21.6,
+    21.4
+   ],
+   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid_slot]": [
+    22.2
+   ],
+   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[toolpath]": [
+    22.0
    ],
    "tests/test_tour.py::test_the_tour_builds_every_project[0]": [
-    62.6,
     78.4,
-    72.7
+    72.7,
+    107.9
    ],
    "tests/test_tour.py::test_the_tour_builds_every_project[1]": [
-    67.7,
     100.4,
-    99.2
+    99.2,
+    91.9
    ],
    "tests/test_tour.py::test_the_tour_builds_every_project[2]": [
-    61.6,
     71.4,
-    66.2
+    66.2,
+    104.8
    ],
    "tests/test_tour.py::test_the_tour_builds_every_project[3]": [
-    76.9,
     90.1,
-    90.2
+    90.2,
+    93.8
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": [
-    101.4,
     102.3,
-    76.1
+    76.1,
+    79.8
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[doublearm]": [
-    28.5,
     60.5,
-    42.8
+    42.8,
+    44.6
    ],
-   "tests/test_tour_clash.py::test_tour_set_has_no_clash[linkage]": [
-    22.5,
-    32.5,
-    22.7
+   "tests/test_tour_clash.py::test_tour_set_has_no_clash[lifting]": [
+    26.9
    ],
-   "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid4]": [
-    33.3,
-    24.9
+   "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid5]": [
+    20.7
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": [
-    39.7,
     40.3,
-    30.0
+    30.0,
+    31.5
+   ],
+   "tests/test_tour_clash.py::test_tour_set_has_no_clash[second_end]": [
+    38.1
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[toolpath]": [
-    81.6,
     63.7,
-    44.8
+    44.8,
+    66.2
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": [
-    35.6,
     63.9,
-    51.2
+    51.2,
+    57.8
    ],
    "tests/test_tour_lifting.py::test_lifting_stops_pass_in_any_order": [
-    95.8,
     73.9,
-    91.7
+    91.7,
+    80.0
    ],
    "tests/test_tour_lifting.py::test_the_sets_build_on_the_yard": [
-    24.6,
     20.4,
-    24.1
+    24.1,
+    35.6
    ],
    "tests/test_video.py::test_a_queued_animation_with_every_option_makes_the_whole_video": [
     98.6,
@@ -6860,6 +6932,9 @@
     28.1,
     38.1,
     27.5
+   ],
+   "tests/test_web3d_lifting.py::test_every_piece_is_on_the_page_once_with_its_name[two_cranes]": [
+    27.7
    ],
    "tests/test_web3d_light_calib_blender.py::test_the_page_uses_the_new_light": [
     23.0
@@ -6887,18 +6962,21 @@
    "tests/test_web3d_read_page.py::test_a_real_browser_reads_a_good_page_at_once_and_a_stuck_page_as_loading": [
     27.7
    ],
+   "tests/test_web3d_rope.py::test_each_crane_has_its_rope_and_it_is_small": [
+    23.2
+   ],
    "tests/test_workshop_0624_independent.py::test_junk_in_a_mezzanine_never_crashes": [
     21.1
    ],
    "tests/test_workshop_crane_blender.py::test_a_radio_crane_with_its_remote_does_not_clash": [
-    75.6,
     75.9,
-    46.2
+    46.2,
+    84.7
    ],
    "tests/test_workshop_crane_blender.py::test_the_animation_plays_it_and_the_crane_does_not_clash_with_itself": [
-    92.0,
     93.3,
-    56.8
+    56.8,
+    102.0
    ],
    "tests/test_workshop_independent.py::test_changes_names_every_part_that_differs[full]": [
     29.7,

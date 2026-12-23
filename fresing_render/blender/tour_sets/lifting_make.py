@@ -35,6 +35,34 @@ def build_lifting_make(b: Build):
     _update()
     _camera(b, LIFT_VIEW, "Tour lifting make", lens=35.0, points=_lifting_points(sc, "20 FT CONTAINER.ASM"))
     _shot(b, "@lifting_make")
+    from .. import condition                   # task 0807b: the crane looks its age (both stops show it)
+    condition.set_machine(sc, c.root, "WORN")
+    carrier = [o for o in condition.parts_of(sc, c.root) if o.matrix_world.translation.z < 2.6 and "OUTRIGGER" in o.name]
+    _camera(b, "ISO", "Tour condition", lens=50.0, points=_carrier_points(carrier))
+    _shot(b, "@condition")
+
+
+def _carrier_points(obs):
+    """Box corners of these parts (world, m)."""
+    import numpy as np
+    from mathutils import Vector
+    return np.array([tuple(o.matrix_world @ Vector(k)) for o in obs for k in o.bound_box])
+
+
+def _check_condition(scene):
+    from ...core import condition as CO
+    from .. import condition, lifting
+    c = lifting.plan(scene).cranes[0]
+    if condition.level_of(c.root) != "WORN":
+        raise ValueError(f"the crane is {condition.level_of(c.root)}, not worn out")
+    obs = condition.parts_of(scene, c.root)
+    if not all(condition.is_worn(o) for o in obs):
+        raise ValueError("parts of the crane still look new")
+    rust = {o.name.split(".")[0]: o[CO.PROP][1] for o in obs}
+    most = max(rust.values())
+    if not any("EXHAUST" in n and v == most for n, v in rust.items()):
+        raise ValueError("the exhaust is not among the rustiest parts")
+    return f"{len(obs)} parts worn out, rust 0 … {most:.2f}"
 
 
 def _check_lifting_make(scene):
@@ -73,3 +101,11 @@ stop("lifting_make", MOTION, "lifting_make", "Lifting: a crane from numbers",
      "Equipment offers Save an empty chart (CSV for Excel)….",
      where="8 Lifting plan > Equipment > Make a crane…", since="0.2.159", changed="0.2.369",
      check=_check_lifting_make, models=ALL, order=860)
+
+stop("condition", MOTION, "lifting_make", "Looks: a machine worn out",
+     "The same crane from closer: worn out. Its paint is faded, the wheels and low parts are dusty, there is rust on the "
+     "exhaust, the outriggers, the racks and in corners, the glass is dirty and the hoist rope greasy. On the deck and along the "
+     "side it carries its gear: slings and shackles, mats, chests, cones, jerrycans. Click New, Slightly worn or Worn out "
+     "under Condition: only this crane changes.",
+     where="8 Lifting plan > Equipment > Condition (any machine: 3 Looks > Condition)", since="next",
+     check=_check_condition, models=ALL, order=865)

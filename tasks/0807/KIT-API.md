@@ -103,3 +103,10 @@ The winch is the heaviest (every turn of rope is drawn, three layers): use the l
 The 12 cranes with the new hooks are 25 MB together: about 15 MB is left for 0807b – d (the owner's pick: about 40).
 
 Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`. Tests: `tests/test_lifting_hooks.py`.
+
+**Gear a crane carries (0807b, `lifting_model/stowed.py`):** `duty(rated)` = what a crane of that rated load carries (slings, shackles,
+wire); `sling_frame`, `shackle_rack` (heavy gear), `wooden_mats`, `outrigger_mats`, `wire_sling`, chest, cones, chocks, extinguisher, tanks, horns, aerials,
+`head_mast`. Always size it with `duty`: no light slings on a big crane. `_bar` draws a round bar with ten flats: a true torus costs
+nine times the triangles. A new kind of gear adds its name to `common.STOWED` (its weight is not counted).
+**Condition** (New / Slightly worn / Worn out) works on every crane by the parts' names: `core/condition.py` `RUST` says how much each rusts;
+a new part name that should rust more, or not at all, gets its word there.

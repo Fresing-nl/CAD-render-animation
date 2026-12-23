@@ -10,6 +10,7 @@ at their place in the tour."""
 
 from __future__ import annotations
 
+import math
 import os
 import time
 
@@ -22,7 +23,8 @@ PAGE_PCT = 50.0                 # the slider's place in the stop (the beam half 
 
 
 def set_up_beam(scene, limit_by: str = "Test tour"):
-    """Two AT-100s at (∓6, −10) in 'Set up', the 12 t beam on two lift points 4 m either side of its middle (5 m
+    """Two AT-100s at (∓6, −10), back to back (an AT-100's cab end is 12 m long: both facing one way, West's driver's
+    cab stood inside East), in 'Set up', the 12 t beam on two lift points 4 m either side of its middle (5 m
     legs), the lift 'Beam in tandem' (tandem limit 75 %, plumb 2°, entered by ``limit_by``), each crane holding one
     point, proposed. Returns (load, lift item, Propose's result, its seconds); ValueError with the plain reason."""
     import bpy
@@ -33,7 +35,7 @@ def set_up_beam(scene, limit_by: str = "Test tour"):
     from ...core import lifting_multi as MM
     lifting.forget()
     lib = os.path.join(DATA, "lifting", "AT-100")
-    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), 0.0, "West")
+    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), math.pi, "West")
     c2 = lifting.place(bpy.context, lib, (6.0, -10.0, 0.0), 0.0, "East")
     for c in (c1, c2):
         lifting.apply_pose(scene, c, "Set up")

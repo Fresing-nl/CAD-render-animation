@@ -595,6 +595,8 @@ def place_at(crane, location, heading: float) -> None:
     deck (setting the world matrix counted the vessel's move twice: 0.34 m into the deck, 0209 row 11)."""
     _put_root(crane.root, location, heading)
     _update()
+    from . import condition                        # task 0807b: the dust on a worn crane starts at the ground it is on
+    condition.moved(bpy.context.scene, crane.root)
     try:
         from . import paths
         paths.refresh(bpy.context.scene, force=True)
@@ -817,6 +819,8 @@ def remove(scene, crane) -> dict:
     col = bpy.data.collections.get(flex.COLLECTION)     # made by the hoist rope / tracks; made again when needed
     if col is not None and not col.all_objects and not col.children:
         bpy.data.collections.remove(col)
+    from . import condition
+    condition.tidy()                               # task 0807b: a worn crane's look out of materials others use
     L = plan(scene)
     idx = next(i for i, c in enumerate(L.cranes) if c.name == name)
     L.cranes.remove(idx)
