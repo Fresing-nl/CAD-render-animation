@@ -813,7 +813,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – can start once 0857a is merged; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | open – after 0857d; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857g | **Joints and mechanisms the app cannot do yet: Swashplate** | worker | Opus · Medium | open – after 0857f; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0858a | **Cranes on a ship's deck: The sums** | worker | Opus · High | open – **can start** | tasks/0858-cranes-on-ships.md |
+| 0858a | **Cranes on a ship's deck: The sums** | worker | Opus · High | running (23 Dec, branch `claude/blissful-goodall-ox4oku`) | tasks/0858-cranes-on-ships.md |
 | 0858b | **Cranes on a ship's deck: Kinds and set-up** | worker | Opus · High | open – after 0858a, 0813; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | open – after 0858b; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858d | **Cranes on a ship's deck: Riding the ship, winch modes** | worker | Opus · High | open – after 0858b; brief later (lead) | tasks/0858-cranes-on-ships.md |
