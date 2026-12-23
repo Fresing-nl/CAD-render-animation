@@ -1723,7 +1723,7 @@
    "id": "real_sun",
    "group": "Look",
    "set": "weather",
-   "title": "The real sun for a place and a date",
+   "title": "Real sun for a place and date",
    "see": "The quay in Rotterdam's harbour on 21 June 2027, the clock running from 14:00 to 23:30 in seven seconds: the sun sinks into the north-west, the light turns orange, dusk comes and the floodlights go on. In the side panel, under the ticked Real sun for this place, you read where the sun stands, sunrise and sunset, and the clock there (summer time by itself). On the ground beside the crane lies an arrow with an N: press on the N and drag – the sun turns along; Ctrl+Z puts it back.",
    "where": "5 Scene & Render > Background & surroundings > Real sun for this place",
    "since": "next",
@@ -8963,7 +8963,7 @@
    }
   },
   "weather": {
-   "fp": "cfad39ff00c89307",
+   "fp": "94ba4722b941af5d",
    "added": "0.2.88",
    "changed": "0.2.641",
    "models": [
@@ -9040,7 +9040,7 @@
      "changed": "0.2.330"
     },
     "real_sun": {
-     "fp": "c0ef1db72ff8fd1d",
+     "fp": "5c1c4aefd30ea1f3",
      "since": "next",
      "changed": ""
     }

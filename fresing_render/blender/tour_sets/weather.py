@@ -321,7 +321,7 @@ stop("wx_heat", LOOK, "weather", "Hot and calm",
      "with heat shimmer.", where="5 Scene & Render > Weather & time > Presets (Hot and calm); Heat",
      since="0.2.228", changed="0.2.330", check=_check_preset("HOT_CALM", _heat_on), order=280)
 
-stop("real_sun", LOOK, "weather", "The real sun for a place and a date",
+stop("real_sun", LOOK, "weather", "Real sun for a place and date",
      "The quay in Rotterdam's harbour on 21 June 2027, the clock running from 14:00 to 23:30 in seven seconds: the sun "
      "sinks into the north-west, the light turns orange, dusk comes and the floodlights go on. In the side panel, under the "
      "ticked Real sun for this place, you read where the sun stands, sunrise and sunset, and the clock there (summer time by "
