@@ -29,7 +29,7 @@ from fresing_render.core import web3d_rope as rope  # noqa: E402
 
 registered = A.registered
 ROPE_M = 1e-3                    # the rope within 1 mm of Blender's
-BYTES = 5000                     # a crane's rope in the page
+BYTES = 7000                     # a crane's rope in the page (14 falls since task 0833e)
 PLACES = [10.0, 30.0, 50.0, 75.0, 100.0]
 
 

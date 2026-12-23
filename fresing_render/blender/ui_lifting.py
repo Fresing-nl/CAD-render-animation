@@ -280,13 +280,16 @@ def _draw_crane(layout, context, scene, c):
     gap(layout)
     from . import lifting_rope
     from . import lifting_hook_choice as HC
-    if HC.fixed_block(c) is not None:                  # task 0833e: a loader crane's two hooks
+    old = lifting.old_rope(c)
+    if HC.fixed_block(c) is not None and not old:                  # task 0833e: a loader crane's two hooks
         layout.label(text=HC.words(c), icon="PINNED")
         layout.row(align=True).prop(c, "hook_choice", expand=True)
     if lifting_rope.is_reeved(c):
-        n = lifting_rope.ropes_of(lifting.item_at(lifting.path_of(c)).data) if not lifting.old_rope(c) else 1
+        n = lifting_rope.ropes_of(lifting.item_at(lifting.path_of(c)).data) if not old else 1
         layout.label(text=f"Hoist rope: {plural(c.falls, 'fall')}{' on two ropes' if n > 1 else ''}, reeved",
                      icon="CON_FOLLOWPATH")
+        if old:
+            wrap(layout, context, old + ".", icon="INFO")
     else:
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
