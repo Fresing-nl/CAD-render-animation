@@ -117,6 +117,9 @@ and checked by itself.
 wet band, Build, Stop, delete, Ctrl+Z all the way back and redo, twice). A model update keeps a part floating; on a moving
 ship a thing lets go of the deck.
 
+**With the sailing vessels (0839b):** Build works a ship far from the camera out once more after the camera; a pallet let go from
+her deck then jumped 0.5 m. `floaters.again` works it out again too (`test_let_go_off_a_ship_that_sails_far_from_the_camera`).
+
 **Measured** (web machine, 4 cores, no graphics card)
 - Film of 10 s with container, buoy and pallet: worked out in 1.9 s, 41 kB (Beaufort 2) and 54 kB (Beaufort 5).
 - 100 things: put in the water 0.9 s, one step of the time line 0.13 s before a Build and 0.07 s after it; a 10 s film 17 s, 23,828 keys,
@@ -134,7 +137,7 @@ ship a thing lets go of the deck.
 **Runs:** 4 full runs: 1 red (Find in, a stop's group, the guide's contents, a time-out elsewhere), 2 red (a stored list), 3 red
 (the tour test's 10 minutes, again when run again), 4 green with its
 longer box; then `main` merged (two test lists settled by hand) and run once more
-(51311655397: still going when this was written).
+(red: the tour's cap of 260 stops, raised on `main` meanwhile), then `main` with the sailing vessels (0839b) merged.
 **Model:** Opus · Medium – right.
 
 ---
