@@ -522,7 +522,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0629 | **Surroundings O3: roads** (0311 M3) | worker | Opus · High | split into **0629a – 0629e** (brief 14 Dec, `tasks/0629-roads.md`; owner's answers ★) | tasks/0629-roads.md |
 | 0629a | **Roads O3 P0: the road core** (pure Python, `core/path_c2.py` + `core/roads.py`, `ROADS-API.md`) – `tasks/0629-roads.md` | worker | Opus · High | done (15 Dec, no version) – six kinds, `drive="right"`, `Stamp.areas()`; a 1 km road: add 0.46 s, drag 0.50 s (web machine, 4 cores); 124 tests incl. 87 from the independent tester; `tasks/0629/ROADS-API.md` | tasks/0629-roads.md |
 | 0629b | **Roads O3 P1: roads in Blender** (ribbons, markings, kerbs, holes in the ground) – `tasks/0629-roads.md` | worker | Opus · High | done (15 Dec, 0.2.570) | tasks/0629-roads.md |
-| 0629e | **Roads O3 P4: the motorway with full interchanges** – slip roads, bridges, flyovers (owner 14 Dec: now; findings first) – `tasks/0629-roads.md` | worker | Opus · High | open – **after 0629d is merged** (brief 14 Dec – Lead's review) | tasks/0629-roads.md |
+| 0629e | **Roads O3 P4: the motorway with full interchanges** – slip roads, bridges, flyovers (owner 14 Dec: now; findings first) – `tasks/0629-roads.md` | worker | Opus · High | open – **can start** (0629d is in); stops early: the owner picks the first interchange shapes | tasks/0629-roads.md |
 | 0630 | **Surroundings O4: buildings outdoors** = the workshop's shell on the terrain (0311 M4) | worker | Opus · Medium | split into **0630a – 0630b** (brief 14 Dec, `tasks/0630-buildings-outdoors.md`; owner's answers ★) | tasks/0630-buildings-outdoors.md |
 | 0631 | **Surroundings O5: water** – pond, lake, river, the shore from the drawn sea (0311 M5) | worker | Opus · High | split into **0631a – 0631e** (brief 14 Dec, `tasks/0631-water.md`; owner's answers ★) | tasks/0631-water.md |
 | 0631a | **Water O5 P0: the core** – pond, lake, river stamps, the flood, river levels, `shore()` (`WATER-API.md`) – `tasks/0631-water.md` | worker | Opus · High | done (15 Dec, no version – merged to main) | tasks/0631-water.md |
@@ -712,7 +712,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0803b | **Swinging loads: placed cranes, own cranes, the lifting plan** – the row, Calm for new cranes | worker | Opus · Medium | open – after 0656a (same files; 0803a is done) | tasks/0803-loads-that-swing.md |
 | 0803c | **Swinging loads: the workshop's cranes and your own hoist joints** – the rope leans too; clip for the owner | worker | Opus · Medium | open – after 0626a (0803a is done); beside 0626b, 0831a | tasks/0803-loads-that-swing.md |
 | 0806 | **Study: birds, fish and other animals** (owner 22 Dec) – which ones where, how they move, whose models, four clips, "Add life" in one button; pick page in the owner's form; findings only | worker | Opus · Medium | done – findings (22 Dec; pick page `tasks/0806_page/index.html`) | tasks/0806-study-animals.md |
-| 0807e | **Cranes made again: the ship's deck crane, the test crane, guide and list pictures** | worker | Opus · Medium | open – can start | tasks/0807-crane-models-upgrade.md |
+| 0807e | **Cranes made again: the ship's deck crane, the test crane, guide and list pictures** | worker | Opus · Medium | open – after 0833e (crane models and pictures made again there) | tasks/0807-crane-models-upgrade.md |
 | 0808 | **Study: joints and mechanisms the app cannot do yet** (owner 22 Dec: "complex mechanisms like helicopter rotor swashplate") – ball, universal, screw and flat joints, cams, differentials, 3D loops with several inputs; prototypes: a swashplate and a platform on six cylinders; findings + pick page | worker | Opus · High | **picked 23 Dec: all ★ → 0857** · **done – findings (pick page `tasks/0808_page/`, 6 choices)** (22 Dec: a swashplate and a gangway on six cylinders that stays still at sea both work as prototypes and play in a plain Blender without scripts; rods keep their length within 0.001 mm (gangway 0.003); the gangway needs only cylinders with ball ends, the swashplate a small loop solver, 0.8 ms a frame, no outside library; ball, screw, planetary, cam and two-cylinder frames work today with tricks nobody would find; ★ small joints first, then platforms, then the swashplate; 8 build tasks J1 – J8, J1 / J2 / J4 can run side by side) | tasks/0808-study-joints-and-mechanisms.md |
 | 0818c | **Trees of the world, set 2: warm, dry and tropical lands** – seven regions, pictures for his OK | worker | Opus · Medium | open – can start | tasks/0818-trees-of-the-world.md |
 | 0818d | **Trees of the world in the app** – one row Region, From a place…, tour, PC check, guide | worker | Sonnet · Medium | open – after 0818c | tasks/0818-trees-of-the-world.md |
@@ -736,15 +736,15 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0831a | **Small workshop cranes: shapes and joints** (owner 22 Dec: "they can get very small and be in small spaces") – light crane under the ceiling or on its own frame, single track, gantry on castors, chain hoist, lighter jibs; research `tasks/0831/SMALL-CRANES.md`; pictures for his OK | worker | Opus · High | open – after 0626a and 0834b | tasks/0831-small-workshop-cranes.md |
 | 0831b | **Small workshop cranes: in the Workshop tab, by the room's size** – today nothing fits under 6.5 m wide or 3.95 m high | worker | Opus · Medium | open – after 0831a, 0626b and 0834a, b | tasks/0831-small-workshop-cranes.md |
 | 0833b | **A shackle pulled sideways, in the plan's own row** (0829a row C) | worker | Opus · Medium | open – **can start** (0813 merged) | tasks/0833-lifting-says-the-same-everywhere.md |
-| 0833d | **Lifting at sea: say what is left out; the path check follows the ship** (0829a row E) | worker | Opus · Medium | open – **can start** (0813, 0833a merged) | tasks/0833-lifting-says-the-same-everywhere.md |
-| 0833e | **Ropes that can carry what the hook's plate says** (0829a row I; **owner 22 Dec: more ropes**) – falls as on real cranes, a loader crane's heaviest loads on its fixed hook; pictures for his OK | worker | Opus · High | open – can start | tasks/0833-lifting-says-the-same-everywhere.md |
+| 0833d | **Lifting at sea: say what is left out; the path check follows the ship** (0829a row E) | worker | Opus · Medium | open – after 0858a (same file `core/lifting.py`; 0813, 0833a merged) | tasks/0833-lifting-says-the-same-everywhere.md |
+| 0833e | **Ropes that can carry what the hook's plate says** (0829a row I; **owner 22 Dec: more ropes**) – falls as on real cranes, a loader crane's heaviest loads on its fixed hook; pictures for his OK | worker | Opus · High | running (23 Dec, branch `claude/fervent-euler-91j62s`) | tasks/0833-lifting-says-the-same-everywhere.md |
 | 0834b | **Lift and move follows the hall** (0829a row G) – before 0831a, 0803c | worker | Opus · Medium | open – after 0626a | tasks/0834-places-keep-together.md |
-| 0834c | **Machine, building and ground keep one height; a move takes the hoses along** (0829b F1) | worker | Opus · High | open – can start | tasks/0834-places-keep-together.md |
+| 0834c | **Machine, building and ground keep one height; a move takes the hoses along** (0829b F1) | worker | Opus · High | running – 23 Dec, `claude/magical-ritchie-rkn0od` | tasks/0834-places-keep-together.md |
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | open – can start (0820a merged) | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – can start | tasks/0834-places-keep-together.md |
-| 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
-| 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | open – can start | tasks/0835-app-and-motion-fixes.md |
-| 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – can start | tasks/0835-app-and-motion-fixes.md |
+| 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629e (same file `core/roads.py`) | tasks/0834-places-keep-together.md |
+| 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | running (23 Dec, branch `claude/elegant-clarke-qki2yq`) | tasks/0835-app-and-motion-fixes.md |
+| 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – after 0857f (same file `review_motions.py`) | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835d, f (i is done) | tasks/0835-app-and-motion-fixes.md |
 | 0836b | **The vehicle kit: one vehicle from its choices** – set-ups that fit, paint schemes, random from a number | worker | Opus · High | running (23 Dec, branch `claude/gracious-archimedes-jgjw35`); 0836a is in; last run red 11:40; **pictures for the owner's OK**, then merge `main`, `[full run]`, queue | tasks/0836-vehicles-build.md |
 | 0836c | **Trucks: one European cab family, many set-ups** | worker | Opus · High | open – after 0836b | tasks/0836-vehicles-build.md |
@@ -753,7 +753,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836f | **Machines on wheels** (forklift, reach stacker, loader …) | worker | Opus · High | open – after 0836b and 0826's list | tasks/0836-vehicles-build.md |
 | 0836g | **Vehicles in the app: choose, random, change afterwards, many at once** | worker | Opus · Medium | open – beside 0836c, lands after it | tasks/0836-vehicles-build.md |
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836c – g | tasks/0836-vehicles-build.md |
-| 0837a | **Lights on the app's own ships** (owner 22 Dec) – navigation lights by the rules, deck floodlights, lit windows | worker | Opus · Medium | open – can start | tasks/0837-ships-lights-and-paint.md |
+| 0837a | **Lights on the app's own ships** (owner 22 Dec) – navigation lights by the rules, deck floodlights, lit windows | worker | Opus · Medium | open – after 0838b (same file `blender/surroundings.py`) | tasks/0837-ships-lights-and-paint.md |
 | 0837b | **Paint and set-ups of the work vessel** (owner 22 Dec) | worker | Opus · Medium | **merge again**: built, full run green 12:10 (23 Dec); the train sent it back (`outdoor_looks.py`): merge `main`, `[full run]`, queue (branch `claude/happy-knuth-4pvngw`) | tasks/0837-ships-lights-and-paint.md |
 | 0837c | **More ships and boats, drawn from real ones** (owner 22 Dec) | worker | Opus · High | open – after 0837b; numbers from 0839c (done: `tasks/0839/KINDS-API.md`); the lead splits it | tasks/0837-ships-lights-and-paint.md |
 | 0838b | **The sea draws the new wake** – white, turquoise, calm lane, waves along the curve, slider Trail; pictures for his OK | worker | Opus · High | built, lane run green 23 Dec; **pictures wait for the owner's OK**, then `[full run]`, queue (branch `claude/practical-wright-wan6gi`) | tasks/0838-wake-round-2.md |
@@ -767,52 +767,53 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | built, now with six looks under water; **the owner picks / says OK to the looks** (`tasks/0841/looks.jpg` on the branch), then merge `main`, `[full run]`, queue (branch `claude/fervent-tesla-1gfute`) | tasks/0841-camera-under-water.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0838b (0646 picked, all ★; 0805, 0842a done) | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
-| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – can start (0839a, c, 0846a done; `tasks/0839/KINDS-API.md`) | tasks/0843-driving-a-vessel.md |
+| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – after 0866e (vessel kinds put right; 0839a, c, 0846a done; `tasks/0839/KINDS-API.md`) | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0838b | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
-| 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – can start (0846b done) | tasks/0846-the-drive-tool.md |
+| 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | running (23 Dec) | tasks/0846-the-drive-tool.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
-| 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – can start | tasks/0847-vehicles-on-their-wheels.md |
-| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – can start | tasks/0847-vehicles-on-their-wheels.md |
+| 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – after 0833e (same file `lifting_model/classes.py`) | tasks/0847-vehicles-on-their-wheels.md |
+| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – **can start**; beside 0847g; clip for his OK | tasks/0847-vehicles-on-their-wheels.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – after 0847c, 0800, 0629d | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – after 0847c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c (0846b done) | tasks/0847-vehicles-on-their-wheels.md |
+| 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0847-vehicles-on-their-wheels.md |
 | 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | built; **pictures and clips wait for the owner's OK**, then `[full run]`, queue (branch `claude/elegant-hypatia-8rd6o6`) | tasks/0850-falling-water.md |
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
-| 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | brief later (lead) – after 0845b | tasks/0851-from-file-to-film-fixes.md |
+| 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | open – after 0835d (same file `paths.py`; brief 23 Dec evening) | tasks/0851-from-file-to-film-fixes.md |
 | 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
-| 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | open – after 0849, 0851b (answer 2: ★) | tasks/0852-a-film-to-send.md |
-| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after 0851b (answer 1: ★) | tasks/0852-a-film-to-send.md |
+| 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | open – **can start** (0849, 0851b are in; answer 2: ★) | tasks/0852-a-film-to-send.md |
+| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after 0852g (same file `estimate.py`; answer 1: ★) | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | open – **can start** (answer 3: ★) | tasks/0852-a-film-to-send.md |
-| 0852j | **A film to send: Find joints says what it left out; the free way** | worker | Opus · High | open – **can start** (brief 23 Dec) | tasks/0852-a-film-to-send.md |
+| 0852j | **A film to send: Find joints says what it left out; the free way** | worker | Opus · High | **running** (23 Dec) · `claude/intelligent-mendel-alexgr` | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | open – **can start** (0813 merged; brief 23 Dec; answer 4: ★) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – **can start** (brief 23 Dec, together with 0738; answer 5: ★) | tasks/0852-a-film-to-send.md |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
-| 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | open – 0854a done; brief later (lead); `tasks/0854/MOVES-API.md` | tasks/0854-ready-camera-moves.md |
+| 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | **running** (23 Dec) · `claude/elegant-hopper-n9brl7` | tasks/0854-ready-camera-moves.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – after 0854b; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | open – **can start** | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
 | 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
-| 0856b | **Put things on the time line, pose to pose: The list, Add at the playhead, Add here ▸** | worker | Opus · Medium | open – can start (0856a done, note `tasks/0856/KEYS-API.md`); brief first (lead) | tasks/0856-pose-to-pose-time-line.md |
-| 0856c | **Put things on the time line, pose to pose: Keys on the bars** | worker | Opus · High | open – can start (0856a done, note `tasks/0856/KEYS-API.md`); brief first (lead) | tasks/0856-pose-to-pose-time-line.md |
+| 0856b | **Put things on the time line, pose to pose: The list, Add at the playhead, Add here ▸** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
+| 0856c | **Put things on the time line, pose to pose: Keys on the bars** | worker | Opus · High | running (23 Dec) | tasks/0856-pose-to-pose-time-line.md |
 | 0856d | **Put things on the time line, pose to pose: Drag from the list with the ghost bar** | worker | Opus · High | open – after 0856b, 0856c; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
-| 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | open – can start (0856a done, note `tasks/0856/KEYS-API.md`); brief first (lead) | tasks/0856-pose-to-pose-time-line.md |
+| 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | running (23 Dec, branch `claude/gracious-cerf-kczixn`) | tasks/0856-pose-to-pose-time-line.md |
 | 0856f | **Put things on the time line, pose to pose: More rows** | worker | Sonnet · Medium | open – after 0856d; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
-| 0856g | **Put things on the time line, pose to pose: More kinds: saved scene, visibility, labels, picture cards, music** | worker | Opus · Medium | open – can start (0856a done, note `tasks/0856/KEYS-API.md`); brief first (lead) | tasks/0856-pose-to-pose-time-line.md |
-| 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
+| 0856g | **Put things on the time line, pose to pose: More kinds: saved scene, visibility, labels, picture cards, music** | worker | Opus · Medium | open – after 0856b (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
+| 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | running (23 Dec, branch `claude/serene-lovelace-858flx`) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857c | **Joints and mechanisms the app cannot do yet: Ready joints in one click** | worker | Opus · Medium | open – after 0857b; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – can start once 0857a is merged; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | open – after 0857d; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
+| 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0857-more-joints-and-mechanisms.md |
+| 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | running (23 Dec, branch `claude/practical-curie-azigr6`) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857g | **Joints and mechanisms the app cannot do yet: Swashplate** | worker | Opus · Medium | open – after 0857f; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0858a | **Cranes on a ship's deck: The sums** | worker | Opus · High | open – **can start** | tasks/0858-cranes-on-ships.md |
+| 0858a | **Cranes on a ship's deck: The sums** | worker | Opus · High | running (23 Dec, branch `claude/blissful-goodall-ox4oku`) | tasks/0858-cranes-on-ships.md |
 | 0858b | **Cranes on a ship's deck: Kinds and set-up** | worker | Opus · High | open – after 0858a, 0813; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | open – after 0858b; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858d | **Cranes on a ship's deck: Riding the ship, winch modes** | worker | Opus · High | open – after 0858b; brief later (lead) | tasks/0858-cranes-on-ships.md |
@@ -820,35 +821,35 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – after 0858d; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | open – after 0858a; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
-| 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859f | **A library of parts you can resize: Motors, bearings, gears, chains, cylinders, with their motion** | worker | Opus · High | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
+| 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859f | **A library of parts you can resize: Motors, bearings, gears, chains, cylinders, with their motion** | worker | Opus · High | **running** (23 Dec) – branch `claude/nice-feynman-s3ckyv` | tasks/0859-parts-you-can-resize.md |
+| 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | open – after 0859b; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | open – after 0859b and the sets so far; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0860a | **A generator for workshops and yards: The generator, no Blender** | worker | Opus · High | open – **can start** | tasks/0860-workshop-generator.md |
+| 0860a | **A generator for workshops and yards: The generator, no Blender** | worker | Opus · High | running (23 Dec 2026, `claude/sharp-turing-kdx9g1`) | tasks/0860-workshop-generator.md |
 | 0860b | **A generator for workshops and yards: Generate… in the Workshop tab** | worker | Opus · Medium | open – after 0860a, 0639a; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860c | **A generator for workshops and yards: Small fittings outside: vents, door lamps, bollards, sign** | worker | Opus · Medium | open – after 0860a, 0820a; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860d | **A generator for workshops and yards: Things inside** | worker | Opus · Medium | open – after 0860a; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860e | **A generator for workshops and yards: Cranes, mezzanines and doors in it** | worker | Sonnet · Medium | open – after 0860a, 0626a; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860b; brief later (lead) | tasks/0860-workshop-generator.md |
-| 0860g | **A generator for workshops and yards: Outdoor pieces: surface in an outline, pads, quay edge, fence line** | worker | Opus · High | open – **can start** | tasks/0860-workshop-generator.md |
+| 0860g | **A generator for workshops and yards: Outdoor pieces: surface in an outline, pads, quay edge, fence line** | worker | Opus · High | running (23 Dec, `claude/exciting-cerf-of74uv`) | tasks/0860-workshop-generator.md |
 | 0860h | **A generator for workshops and yards: Generated yards, quays and fields** | worker | Opus · Medium | open – after 0860a, 0860g; brief later (lead) | tasks/0860-workshop-generator.md |
-| 0861b | **Sand and soil that move: In the app** | worker | Opus · High | open – can start once 0861a has landed; brief later (lead; the numbers and hand-over note: tasks/0861/SOIL-API.md) | tasks/0861-sand-that-moves.md |
+| 0861b | **Sand and soil that move: In the app** | worker | Opus · High | open – **can start** (brief 23 Dec evening); a clip for his OK | tasks/0861-sand-that-moves.md |
 | 0861c | **Sand and soil that move: The look: five kinds, crumbs, dust, wet, cloud** | worker | Opus · Medium | open – after 0861b; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level, bucket that lifts soil** | worker | Opus · High | open – after 0861d; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861f | **Sand and soil that move: The quick drawing trick for milling and coolant** | worker | Opus · High | open – after 0861b; brief later (lead) | tasks/0861-sand-that-moves.md |
-| 0862b | **Water that moves round things: The tick "Moves the water", in the app** | worker | Opus · High | open – 0862a is done; brief later (lead) | tasks/0862-water-that-moves.md |
+| 0862b | **Water that moves round things: The tick "Moves the water", in the app** | worker | Opus · High | open – **can start** (brief 23 Dec evening); a clip for his OK | tasks/0862-water-that-moves.md |
 | 0862c | **Water that moves round things: The look: foam, ripples, spray** | worker | Opus · Medium | open – after 0862b; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | worker | Opus · Medium | open – after 0862b, 0847c; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | open – after 0862b, 0839b; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | worker | Opus · Medium | open – after 0862b, 0850a; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
-| 0863b | **A real place from map data: Fetching** | worker | Opus · High | open – 0863a is done; brief later (lead) | tasks/0863-a-real-place.md |
+| 0863b | **A real place from map data: Fetching** | worker | Opus · High | running – `claude/fervent-mccarthy-r0v9rf` | tasks/0863-a-real-place.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | open – after 0863a, 0863b, 0629d; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863d | **A real place from map data: The far land** | worker | Opus · High | open – after 0863c, 0819; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863e | **A real place from map data: The real sun for a place and a date** | worker | Opus · Medium | open – **can start** | tasks/0863-a-real-place.md |
@@ -860,6 +861,14 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0864c | **The water at the edge: Clear shallow water and the light net** | worker | Opus · High | open – after 0864b, 0841; brief later (lead) | tasks/0864-water-at-the-edge.md |
 | 0865a | **Independent review of 22 and 23 December: cables, sea, ships, driving** (findings only) | worker | Opus · Medium | **done – findings** (23 Dec: 14 findings, 7 fix rows A – G; worst: wires and hoses drawn in the app are 0.2 – 7 m off on the 3D page of a moving ship; a driven vehicle floats 8 – 22 cm once a background is picked; 0845b, 0839b, 0846c, 0838b, 0840b were not merged yet) | tasks/0865-review-of-22-and-23-december.md |
 | 0865b | **Independent review of 22 and 23 December: lifting, places, film** (findings only) | worker | Opus · Medium | open – **can start** | tasks/0865-review-of-22-and-23-december.md |
+| 0866a | **Drawn wires, cables and hoses in their place on the 3D page of a moving ship** (0865a: 0.2 – 7 m off); Steer with wheel travel | worker | Opus · High | running (23 Dec, claude/happy-hawking-ge0ool); before 0844a | tasks/0866-fixes-from-review-0865a.md |
+| 0866b | **The ground stays under the wheels, the quay stays where it is** (0865a finding 2) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
+| 0866c | **The ocean floor makes room again** when a part or the vessel moves (0865a findings 4, 5) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
+| 0866d | **Saved scenes keep the sea and its floor** (0865a finding 3), templates too | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
+| 0866e | **Vessel kinds: legs, skegs, save and load, small boats** (0865a findings 9, 10, 14) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening); before 0839e, 0843a | tasks/0866-fixes-from-review-0865a.md |
+| 0866f | **Floating things: a ship's waves in a current** (0865a finding 8) | worker | Opus · Medium | open – after 0840b (same file `core/floaters.py`) | tasks/0866-fixes-from-review-0865a.md |
+| 0866g | **Small ones: a missing wheel, the second end's lesson, "Vessel goes on by itself"** (0865a findings 11 – 13) | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
+| 0867 | **Two tests that turn other tasks' runs red** – `tourui` split, the clock test, two slow files | worker | Sonnet · Medium | running (23 Dec) | tasks/0867-two-tests-that-stop-others.md |
 
 ## Done
 

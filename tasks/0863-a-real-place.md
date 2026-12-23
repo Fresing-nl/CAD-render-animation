@@ -82,3 +82,24 @@ Read first: `tasks/0801/PLACE-API.md`, `tasks/0802/HEIGHT-API.md`, and what the 
 **Area:** new `blender/place_sun.py`, one row in Background & surroundings, `props.py` (adds), tests, guide. The sums are there: `core/geo.py`, `core/sun.py`
 
 Tick **Real sun for this place**: paste a map link or type coordinates, a date and a clock time → the sun's height, side, colour and strength. A north arrow in the 3D view that can be turned. Summer time by itself. The sun below the horizon: dusk, then night, said in words. The time can run along a film (from 14:00 to 18:00). Off = today's sun, also in older projects. Nothing reaches the network.
+
+---
+
+# 0863b – Fetching (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/fervent-mccarthy-r0v9rf` (network and Windows)
+**Area:** new `blender/place_fetch.py` (**the only new file that may reach the network**), new `core/place_store.py`, `core/locations.py` (kind "Places", at the end), `docs/COMPANY-USE.md`, tests. **Not:** the Outdoor tab (0863c), the satellite photo (0863d), Dutch data (0863f), weather (0863h)
+
+Study 0636 section 2 has the table of what is sent to whom; 0801, 0802 and 0863a give the readers. No button yet: `--no-version`; 0863c brings the page.
+1. **Three things for one square:** the map (Overpass), heights and land cover (only the bytes `geotiff.Request.needs` asks for). Each server's rules of use **read at the source today** and kept: its limits, the app's name and version in the request, no two big requests at once.
+2. **Nothing is sent before a yes.** The first time a plain table says what goes where; the yes is kept per user. Blender's online switch counts. **The company's set-up file:** `real_place` = off / ask / on, and own server addresses.
+3. **Never sent:** the project, names, the model, an account. **A test proves** that no other new file imports a network module, and that every address asked is in the table.
+4. In the background with progress and **Cancel at any moment**; time-outs; a busy server is asked again later as its answer says, at most three times; every failure in one sentence with what to do. Half an answer is never kept as a whole one.
+5. **The folder `<project>_place/`:** `place.json` (square, each source with date and credit), the answers as they came, `CREDITS.txt` with openstreetmap.org/copyright. Works offline afterwards; the same square is not asked again. Saved under another name, moved or sent away: the folder goes along or is named.
+6. **"From files…":** an `.osm` export and a GeoTIFF instead, through the same readers.
+7. Windows' proxy setting; a proxy with a Windows log-in is said to be not tried.
+8. A size line before the yes: MB and seconds, a warning from 4 km², never a block.
+
+**No test reaches the network:** a small server inside the test plays every answer, also slow, broken, too large, refused and cut off. The real servers cannot be reached from the web machine: the report gives the owner **five numbered steps** to try one public square on his PC.
+**An independent reader** (a subagent that did not write it) checks the network and the Windows side.
+**Done when:** a square from the test server becomes a `Place` through 0863a's `make` · the folder opens on a machine without a network · one green `[full run]`, hand-over note `tasks/0863/FETCH-API.md`, report, queued.
