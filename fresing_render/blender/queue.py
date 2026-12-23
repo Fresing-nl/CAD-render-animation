@@ -2023,6 +2023,9 @@ def busy_job(scene) -> str:
         from . import ops_ground_drag
         if ops_ground_drag.RUNNING["op"] is not None:                        # task 0797: a thing is held by the mouse
             return "Drag over the ground"
+        from . import drive_view
+        if drive_view.STATE["hold"] is not None or drive_view.STATE["tool"] is not None:     # task 0846c
+            return "Path in the view"
     except Exception:                                # noqa: BLE001
         pass
     for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),

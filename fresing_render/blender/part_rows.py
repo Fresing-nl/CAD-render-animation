@@ -353,6 +353,11 @@ def _thruster(scene, it, i) -> dict:
     return _joint(scene, it.joint)
 
 
+def _drive(scene, it, i) -> list:
+    from . import drive
+    return _objs(drive.thing_of(scene, it))
+
+
 def _part(scene, it, i) -> list:
     return _objs(it.part)
 
@@ -418,6 +423,7 @@ ROWS = (
     Row("wheels", "FRTrack", "wheels", "wheels_index", "cables", _wheel),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
+    Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
     Row("cuts", "FRSceneSettings", "cuts", "cuts_index", "cuts", _cut),
     Row("cranes", "FRLifting", "cranes", "crane_index", "lifting", _crane,
         lambda it, i: it.item_name or f"Crane {i + 1}"),
@@ -851,6 +857,10 @@ def _list_rows(scene, P: _Part):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):
                 found.append(([("waycovers", i), ("sections", k)], f"{_label(wc, i)}{_SEP}{_label(sec, k)}"))
+    # drives (task 0846c)
+    for i, dr in each(s.drives):
+        if P.holds(dr.thing):
+            hit([("drives", i)], dr, i)
     # cut-aways
     for i, cut in each(s.cuts):
         if any((t.kind == "GROUP" and t.name in P.groups) or (t.kind != "GROUP" and P.holds(t.obj))

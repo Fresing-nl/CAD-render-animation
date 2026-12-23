@@ -171,6 +171,9 @@ def plan(scene, objs) -> dict:
         refs += [getattr(p_, "obj", None) for p_ in getattr(w, "parts", ())]
         if any(o is not None and o.name in names for o in refs):
             loses.append(f"Way cover '{w.name}' loses some of its parts")
+    for it in getattr(s, "drives", ()):          # task 0846c
+        if it.thing is not None and it.thing.name in names:
+            loses.append(f"Drive '{it.name}' has nothing to move any more (its path stays: pick another thing for it)")
     cuts = []
     for i, cut in enumerate(getattr(s, "cuts", ())):
         tu = [t.uid for t in cut.targets if t.uid]
