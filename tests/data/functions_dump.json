@@ -515,6 +515,7 @@
 "import.step",
 "joints.couplings",
 "joints.find",
+"joints.follow_curve",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -844,6 +845,7 @@
 "joints.cad_position",
 "joints.couplings",
 "joints.find",
+"joints.follow_curve",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -3544,6 +3546,34 @@
 "short": "Couplings"
 },
 {
+"id": "joints.follow_curve",
+"title": "Follow by a curve (cam, Geneva wheel), follow two joints, stop at a limit",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.joint_by",
+"text": "",
+"prop": "",
+"guide": "follow-curve",
+"tour": [
+"cams"
+],
+"pccheck": [
+"joints.follow_curve"
+],
+"lesson": "",
+"since": "0.2.659",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1200,
+"a driver with a formula per cam, keys for every turn, and none that stops at a limit"
+],
+"headline": false,
+"short": "Follow a curve"
+},
+{
 "id": "joints.move",
 "title": "Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
 "family": "motion",
@@ -4800,11 +4830,35 @@
 ],
 "lesson": "ship_at_sea:4",
 "since": "0.2.127",
-"changed": "",
+"changed": "0.2.659",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "offshore.wake_trail",
+"title": "The trail behind the vessel",
+"family": "offshore",
+"panel": "FRESING_PT_vessel_work",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "trail",
+"guide": "vessel-work-trail",
+"tour": [
+"vessel_work"
+],
+"pccheck": [
+"scene.wake"
+],
+"lesson": "",
+"since": "0.2.659",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Trail"
 },
 {
 "id": "offshore.float",

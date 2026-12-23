@@ -2564,7 +2564,7 @@ def _bake(scene, anim) -> dict:
     # A follower is a straight-line function of the joint at the top of its chain, so its extremes
     # are at that joint's keys (the motion between two keys never turns back).
     for f in s.joints:
-        if not f.follows or not f.use_limits:
+        if not f.follows or not f.use_limits or joints.has_more(scene, f):      # (these: ``_past_limits`` below)
             continue
         top = joints.driver_of(scene, f)
         if top is None or top.name not in jstate:
@@ -2600,6 +2600,7 @@ def _bake(scene, anim) -> dict:
         scene[JUMPS] = json.dumps({str(f): sorted(n) for f, n in sorted(jumps.items())})
     elif JUMPS in scene:
         del scene[JUMPS]
+    warnings += _past_limits(scene, jkeys, f_end)
     warnings += _mechanism_keys(scene, jkeys, f_end)
     for name, keys in okeys.items():
         ob = by_name.get(name)
@@ -2819,9 +2820,27 @@ def fit_timeline(scene) -> None:
     bpy.app.timers.register(run, first_interval=0.05)
 
 
+def _past_limits(scene, jkeys: dict, f_end: int) -> list[str]:
+    """Followers by a curve or of two joints that go past their limits somewhere in the film (task 0857b): a curve
+    turns back between two keys, so every frame is worked out. One that stops at its limits never does."""
+    import numpy as np
+    out = []
+    for f in scene.fresing.joints:
+        if not f.follows or not f.use_limits or joints.holds(f) or not joints.has_more(scene, f) \
+                or not any(t.name in jkeys for t in joints.tops(scene, f)):
+            continue
+        v = joints.played(scene, f, np.arange(1, f_end + 1))
+        if v is not None and any(joints.outside_limits(f, float(x)) for x in (v.min(), v.max())):
+            out.append(f"'{f.name}' follows {joints.leader_words(f)} and goes beyond its own limits (check its curve or "
+                       "ratio, tick Stops at its limits, or change the limits)")
+    return out
+
+
 def _mechanism_keys(scene, jkeys: dict, f_end: int) -> list[str]:
     """Mechanisms (task 0014): every link gets its place on every frame its drive joint moves (the solver walks
     along the frames, so it never jumps to another assembly mode). Returns warnings."""
+    import numpy as np
+
     from ..core import linkages as K
     from . import linkages
     warnings = []
@@ -2829,22 +2848,17 @@ def _mechanism_keys(scene, jkeys: dict, f_end: int) -> list[str]:
         if not linkages.is_valid(m):
             continue
         j = linkages.input_joint(scene, m)
-        top, k, c = joints.chain_affine(scene, j)
-        if top is None or top.name not in jkeys or top.motion is None:
+        if not any(t.name in jkeys for t in joints.tops(scene, j)):
             continue                                   # its drive joint does not move: the links stay put
-        fc = None
-        ad = top.motion.animation_data
-        if ad is not None and ad.action is not None:
-            cb = _channelbag(top.motion, "OBJECT")
-            fc = cb.fcurves.find(f'["{joints.VALUE}"]', index=0)
-        if fc is None:
+        vs = joints.played(scene, j, np.arange(1, f_end + 1))
+        if vs is None:
             continue
         _lk, _h, sign = linkages.linkage_of(m)
         sol = linkages.solver(m).copy()
         rows = []
         stuck = ""
         for f in range(1, f_end + 1):
-            v = sign * (k * fc.evaluate(f) + c)
+            v = sign * float(vs[f - 1])
             try:
                 sol.solve(v)
             except K.Unreachable as exc:

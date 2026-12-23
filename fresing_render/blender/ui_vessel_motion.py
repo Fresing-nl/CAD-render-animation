@@ -177,6 +177,7 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
         col = split_props(layout)
         if vw.mode == "AHEAD":
             UF.prop(col, s.weather, "vessel_speed", text="Speed")
+            col.prop(vw, "trail", text="Trail", slider=True)
         elif vw.mode in ("DP", "TURN"):
             col.row(align=True).prop(vw, "side", text="Bow to" if vw.mode == "TURN" else "Push to", expand=True)
             col.prop(vw, "thrust", text="Thrust", slider=True)

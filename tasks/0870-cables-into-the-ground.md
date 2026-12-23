@@ -15,7 +15,7 @@ A machine drives over land. Cables lie on the ground before it, come up over the
 
 # 0870a – The laid cable (no Blender)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (24 Dec) · **Branch:** `claude/gifted-lovelace-v8uvd6`
 **Area:** new `core/land_lay.py`, `tests/test_land_lay.py`, `tasks/0870/LAY-API.md`
 
 1. **Input:** the ground before the machine, the machine's place per picture, the path over the machine as `core/paths.py` gives it, the guide's mouth and the depth per picture. **Output:** the whole cable per picture, points and metres along it.
@@ -28,6 +28,41 @@ A machine drives over land. Cables lie on the ground before it, come up over the
 
 **An independent tester:** depth 0 to 8 m within 12 m of way, a bend with five cables, a guide narrower than the cables, a machine that drives backwards over its own cable.
 **Done when:** the checks are tests · 5 cables, 1,500 pictures under 15 s (web machine) · LAY-API for b.
+
+### Report (0870a)
+
+**What there is.** `core/land_lay.py`: `lay(machine's places, cables, guide, ground, depth)` works out the whole film at once:
+the cable on the ground, up over the wheels, down the guide, on the slot's bottom. For 0870b: `tasks/0870/LAY-API.md`; drawings
+of the numbers: `tasks/0870/lay_sheet.png`. Nothing to see in the app yet, no version. It looks right, it is no calculation of
+forces.
+
+**Measured** (4-core web machine; invented machine; tests in `tests/test_land_lay.py`, 46, and `tests/test_land_lay_break.py`, 33):
+
+| Asked | Measured |
+| --- | --- |
+| a mark lies still, 5 mm over 200 m | under 0.001 mm, before and behind the machine (depth 2 m, nothing drawn in) |
+| 5 cables, 1,500 pictures, under 15 s | 2.5 s to work out, 4.8 s with every picture's cable put together |
+| depth 0 to 8 m within 12 m of way, five cables | in one piece, none through another; 10.9 m drawn in, said; at the slot's sharp corner it lies 0.24 m above the bottom and bends to 1.0 m in the guide (2.0 m allowed), said |
+| five cables in a bend | none through another. 20 m bend: over 2 m; 10 – 14 m bend: the outer ones 1.8 m (2.0 m allowed); 6 m bend: the guide is dragged sideways and they bend to 0.34 m just behind it. All said |
+| wheels turn by the cable | within 5 cm on wavy ground (the test's limit) |
+| stop, 5 m back, on again | same place, one line |
+
+**Independent tester** (one subagent, did not write it): six real faults, all fixed, its tests kept: a closed round trip took
+the wrong stretch of cable (up to 128 m drawn in); a swing of 1 mrad while the machine stood bent the laid cable; a 5 m bend
+flipped the cable under its wheel for three pictures; back further than was laid drew cable that does not exist; back round a
+bend made a kink; wheels slipped up to 0.58 m on uneven ground. 21 kinds of wrong input gave a program error, now a sentence.
+Looking further with its measures I also changed: the ground line after "back and on another way" had a kink; a swing on the
+spot laid cable sideways.
+
+**Left open** (in LAY-API too):
+- Back and on along a way that parts by tens of metres: there is one line on the ground, so the cable is picked up from far
+  aside. It is said; give that cable a line of its own.
+- The cable's end can bend tighter than allowed while it is dragged up over the machine (0.5 m instead of 2 m); said.
+- `lay` looks at about ten pictures for cables that go through each other, `gaps(1)` at all of them.
+- On a steep way down the cable's arc dips a little below the slot's bottom ahead of the guide's mouth: for 0870b's guide step
+  with live ground, 0869a / b.
+
+**Runs:** one lane run and one full run on GitHub, both green (the full one: 172 jobs, 39 min, most of it waiting for machines). **Model:** Opus · High: right (new geometry).
 
 ---
 
