@@ -1,7 +1,10 @@
 # Task 0584d: the merge train. Sessions only queue (python3 tools/merge_train.py --queue) and end their turn; this job
 # takes the waiting tasks (tasks/TRAIN.md on main), merges up to 6 onto main with the counts driver, writes ONE version
 # for them, pushes train/<version>, and fast-forwards main when that run is green (main's run is then a reuse run and
-# publishes the release). A red train: failed jobs re-run once, then the tasks the failing tests name go back.
+# publishes the release). A red train: failed jobs re-run once, then the tasks the failing tests name go back – unless
+# the same test failed on a train with other tasks (task 0835j: main or the test, the tasks wait again in front).
+# Nothing wakes a step that lost the race for main or could not reach GitHub: it starts the next one itself (this
+# workflow by hand, input "again" = how often in a row, at most 5).
 #
 # The key: the GitHub App "Fresing merge train" (the owner's; this repository only; Contents, Actions and Workflows
 # read and write). Its App ID is the repository VARIABLE TRAIN_APP_ID, its private key the repository SECRET
@@ -38,6 +41,10 @@ on:
         description: "Tasks per train at most"
         type: string
         default: "6"
+      again:
+        description: "Leave at 0 (the train's own count when it starts its next step itself)"
+        type: string
+        default: "0"
 
 concurrency:
   group: merge-train                   # one step at a time; a waiting step is never cancelled by a running one
@@ -106,12 +113,14 @@ jobs:
           K: ${{ inputs.k || '6' }}
           BUILDS: ${{ steps.builds.outputs.yes }}
           TRIGGER: ${{ github.event_name }}
+          TRAIN_AGAIN: ${{ inputs.again || '0' }}     # task 0835j: a step that got nowhere starts the next one itself
         run: |
           git config user.name "${{ steps.app.outputs.app-slug }}[bot]"
           git config user.email "${{ steps.app.outputs.app-slug }}[bot]@users.noreply.github.com"
           set -o pipefail
           args=(--step --k "$K" --trailer "Merge train run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}")
           if [ -z "$BUILDS" ]; then args+=(--no-start); fi
+          if [ "$TRIGGER" = workflow_dispatch ] && [ "$TRAIN_AGAIN" = 0 ]; then args+=(--by-hand); fi
           if [ -n "$DRY" ]; then args+=(--dry); [ -n "$BRANCHES" ] && args+=(--branches "$BRANCHES"); fi
           echo "### Merge train ($TRIGGER${DRY:+, dry run})" >> "$GITHUB_STEP_SUMMARY"
           python3 tools/merge_train.py "${args[@]}" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

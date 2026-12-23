@@ -874,6 +874,49 @@ def cables_lay_line(ctx):
             f"layer {sp.layer} of the carousel, {worst * 1000:.2f} mm off a station at most")
 
 
+@line("cables.wheels_at_sea", "A lay line's wheels turn the same on a moving ship as on a still one", "0.2.643",
+      what="The lay-line test model set up as in 'cables.lay_line' and built twice, without and with 'Move with the sea' "
+           "at 100 %: at every frame each roller, the guide sheave and the carousel stand at the same angle, within 0.1° "
+           "(before task 0845a the rollers turned up to 445° too little)", order=681)
+def cables_wheels_at_sea(ctx):
+    import numpy as np
+
+    from ...blender import animation, build, joints, paths, vessel_motion
+    scene = ctx.fresh(LAY_LINE)
+    made = paths.set_up_lay_line(scene)
+    s = scene.fresing
+    s.env_detail, s.background = "SIMPLE", "SEA"
+    anim = s.animations[made["animation"]]
+    root = build.model_root_of(paths.find(scene, made["cable"]).contacts[0].part)
+    got, moved = [], []
+    for strength in (0.0, 100.0):
+        animation.clear_keys(scene)
+        s.vessel.enabled = strength > 0.0
+        s.vessel.strength = strength or 100.0
+        vessel_motion.sync(scene)
+        t0 = time.time()
+        animation.bake(scene, anim)
+        if strength:
+            ctx.metric("build the lay on a moving ship", time.time() - t0, "s")
+        turns, heights = {}, []
+        for f in range(scene.frame_start, scene.frame_end + 1):
+            scene.frame_set(f)
+            for j in s.joints:
+                if j.kind == "ROTATE":
+                    turns.setdefault(j.name, []).append(joints.get_value(j))
+            heights.append(root.matrix_world.translation.z)
+        got.append({n: np.degrees(v) for n, v in turns.items()})
+        moved.append(float(np.ptp(heights)))
+    _check(moved[0] < 1e-6 and moved[1] > 0.03, f"the ship moved {moved[0]:.3f} m without and {moved[1]:.3f} m with it")
+    most = max(float(np.ptp(v)) for v in got[0].values())
+    _check(most > 1000.0, f"the rollers turn only {most:.0f}° for 2 m of cable")
+    off = {n: float(np.abs(got[1][n] - v).max()) for n, v in got[0].items()}
+    worst = max(off, key=off.get)
+    _check(off[worst] < 0.1, f"'{worst}' is {off[worst]:.1f}° off on the moving ship (0.1° allowed)")
+    return f"{len(off)} wheels and joints, up to {most:.0f}° of turning: at most {off[worst]:.3f}° apart, " \
+           f"the ship moving {moved[1]:.2f} m"
+
+
 @line("cables.lay_route", "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
       "0.2.552",
       what="The lay-line test model: one click on each tensioner's frame takes its two cable rollers in the cable's "
@@ -1166,6 +1209,44 @@ def cables_along(ctx):
     _check(low == ["'GUIDE SHEAVE'", "'CABLE ROLLER'"], f"with a Min. bend of 1.0 m: {low}")
     return (f"{len(rows)} stations; tightest R {v['bend']:.2f} m at '{v['bendat']}'; pull start {v['start']:.2f}, "
             f"chute top {v['chute']:.2f}, hang-off {hang['pull']:.2f}, touch-down {tdp['pull']:.2f} kN")
+
+
+@line("cables.second_end", "One cable to its second end: off the carousel, over the quadrant, down and let go", "0.2.646",
+      what="The workboat with its lay line: after 5 m paid out the cable's second end comes off the carousel, which then "
+           "stands still; it runs through the line, the quadrant comes up under the cable, holds the end at 27.9 m paid "
+           "out, takes it down 20 m of water and lets it go; it settles in 3 s. One cable all the way: a path at every "
+           "frame, its length the same from the off on, the end on one spot of the quadrant, no jump, and the app moves "
+           "the vessel on by itself so nothing piles up or is pulled straight (task 0532g)", order=688)
+def cables_second_end(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lesson, paths, paths_sea, second_end
+    from ...blender.lessons import second_end as L
+    from ...blender.tour_sets import second_end as T
+    scene = ctx.fresh(LAY_LINE)
+    lesson.run(scene, "second_end")
+    t0 = time.time()
+    _check(bpy.ops.fresing.anim_build() == {"FINISHED"}, "Build & play stopped")
+    ctx.metric("build the 26 s film of the second end", time.time() - t0, "s")
+    item = L.cable(scene)
+    _check("short" not in item.problem and "piles" not in item.problem and "no path" not in item.problem,
+           f"the cable's warning: '{item.problem}'")
+    note = T._check_second_end(scene)
+    before = None
+    for f in range(L.LET_GO_FRAME - 3, scene.frame_end + 1, 1):         # the let go and the settling: no jump of the end
+        scene.frame_set(f)
+        at = np.array(paths.shape_now(scene, L.cable(scene)), dtype=float)[0]
+        _check(before is None or float(np.linalg.norm(at - before)) < 0.15, f"the end jumps at frame {f}")
+        before = at
+    _check(paths_sea.numbers(scene, L.cable(scene)).get("top") is None, "a cable lying on the seabed still shows a pull")
+    try:
+        second_end.comes_off(scene, L.cable(scene), 1.0e6)
+    except paths.PathError as e:
+        _check("wound" in str(e), f"too many metres: '{e}'")
+    else:
+        raise RuntimeError("more metres than there are on the carousel were taken")
+    return note
 
 
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",

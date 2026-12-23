@@ -14,9 +14,12 @@ using it under its new name. × removes it.
 2. Click a view: **Isometric** (the technical view without perspective: parallel edges stay parallel),
    **Front**, **Side**, **Top**, **3/4 hero, low** (low from the front right: the machine looks big)
    or **3/4 hero, high**. **More** has Iso front-right, Iso front-left, Iso back-right and Back.
-3. Or turn the view until it looks right and click **Where I look now**. Its name says what it looks at: the
-   unit of the model in the middle of the view, after a number – "Camera 3 – Crane". (Before 0767 it was called
-   "My view".)
+3. Or turn the view until it looks right and click **Where I look now**. The camera keeps exactly your view,
+   also with **Whole model** picked: what stood at the edges of the view stands in the picture (a picture of
+   another shape than the view shows a little more above and below, or at the sides). While you look through a
+   camera, zoomed in, it keeps what you see of that camera's picture. Its name says what it looks at: the
+   unit of the model in the middle of the view, after a number – "Camera 3 – Crane". The biggest part, and a
+   name another camera has already, give way to the next smaller thing in the middle.
 
 The new camera becomes the active one and the view looks through it.
 

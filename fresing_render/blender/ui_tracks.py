@@ -124,9 +124,11 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
                  alert=level in ("WARN", "ERROR"))
         col = layout.column(align=True)
         grip = grip_text(scene, it)
+        near = None if grip else tracks.own_speed_beside(scene, it)
         row = col.row()
-        row.enabled = bool(grip)
-        row.label(text=grip or "Grips no cable", icon="AUTOMERGE_ON" if grip else "BLANK1")
+        row.enabled = bool(grip or near)
+        row.label(text=grip or (f"Grips no cable: nearest {ut.mm(near[1], 0)} away" if near else "Grips no cable"),
+                  icon="AUTOMERGE_ON" if grip else "BLANK1")
         col.label(text=f"{plural(it.links, 'link')} of {ut.mm(it.pitch, 0)}")
         if it.parts > it.links:
             col.label(text=f"{plural(it.parts - it.links, 'pad or plate', 'pads and plates')} ride on them")
@@ -147,6 +149,8 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
             else:
                 row.prop(it, "drive_radius", text="Radius")
                 row.operator("fresing.track_drive_radius", text="From wheel")
+        if near:
+            layout.operator("fresing.track_follow_cable", icon="AUTOMERGE_ON")
         layout.prop(it, "reverse", text="Runs the other way")
         lead = tracks.lead_name(it)
         if lead and joints.find(scene, lead) is not None:

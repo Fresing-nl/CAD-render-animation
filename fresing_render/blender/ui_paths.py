@@ -12,7 +12,7 @@ from . import units_fields as UF
 from ..core import offshore_units as U
 from ..core import units_text as ut
 from ..core.words import plural
-from . import joints, ops_drawn, ops_paths, paths
+from . import joints, ops_drawn, ops_paths, paths, second_end
 from .ops_flex import _name
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, hint, list_rows, split_props,
                  steps, where, wrap)
@@ -282,10 +282,44 @@ def _end_row(layout, context, cb, end: str) -> None:
     if getattr(cb, key + "_kind") == "FIXED" and not getattr(cb, key + "_free_end"):
         op = row.operator("fresing.cable_end", text="", icon="X")
         op.end, op.free = end, True
-    if not (end == "A" and cb.a_kind == "SPOOL") and paths.let_go_frame(cb, key) < 0:
+    on_drum = end == "A" and cb.a_kind == "SPOOL" and second_end.holder_index(cb) < 0     # (task 0532g)
+    if not on_drum and paths.let_go_frame(cb, key) < 0:
         op = row.operator("fresing.cable_let_go", text="", icon="UNLINKED")
         op.which, op.hold = end, False
     _let_go_row(layout, context, cb, key, "The start" if end == "A" else "The end")
+
+
+def _second_end_row(layout, context, cb) -> None:
+    """Task 0532g: a cable off a drum or carousel into the sea: after how many metres its second end comes off."""
+    typed = cb.a_off_at >= 0.0
+    if second_end.metres_wound(context.scene, cb) <= 0.0 or not (typed or cb.b_kind == "SEA"):
+        return
+    row = layout.split(factor=0.66, align=True)             # (the words whole at the default panel width)
+    row.label(text="The end comes off after" if typed else "Second end: stays on board")
+    row = row.row(align=True)
+    op = row.operator("fresing.cable_end_off", text=ut.m(cb.a_off_at, 1) if typed else "Set…")
+    op.stays = False
+    if typed:
+        row.operator("fresing.cable_end_off", text="", icon="X").stays = True
+
+
+def _hold_rows(box, context, cb, index: int) -> None:
+    """Task 0532g, in the chosen wheel's box: hold the second end on it; once it does, from where, how far the vessel
+    has gone on since, and the tick for that (the same rows in every pose: the panel stays still)."""
+    if cb.a_off_at < 0.0 or cb.a_kind != "SPOOL":
+        return
+    if second_end.holder_index(cb) != index:
+        wheels = paths._wheel_indices(cb)
+        if wheels and wheels[-1] == index:
+            box.operator("fresing.cable_hold_end", text="Hold the end here", icon="PINNED").release = False
+        return
+    scene = context.scene
+    row = box.row(align=True)
+    row.label(text=f"Holds the end from {ut.m(cb.contacts[index].holds_at, 1)}", icon="PINNED")
+    row.operator("fresing.cable_hold_end", text="", icon="X").release = True
+    on = ut.m(second_end.ahead(scene, cb), 1) if second_end.state(scene, cb) == "HELD" else "–"
+    box.label(text=f"Vessel goes on: {on}")
+    box.prop(cb, "lower_ahead")
 
 
 def grip_lines(scene, cb, ct) -> dict:
@@ -368,8 +402,9 @@ def _contact_details(layout, context, cb, index: int) -> None:
         gap = ct.note.startswith(GAP_NOTE) or (ct.note.startswith(paths.SHARED) and "ONE groove" not in ct.note)
         wrap(box, context, ct.note[:1].upper() + ct.note[1:], icon="INFO" if gap else "ERROR", inset=12,
              alert=not gap)
-    if ct.kind in paths.SHAPING:                # (task 0082)
-        if ct.let_go_frame >= 0:
+    if ct.kind in paths.SHAPING:
+        _hold_rows(box, context, cb, index)     # (task 0532g)
+        if ct.let_go_frame >= 0:                # (task 0082)
             _let_go_row(box, context, cb, str(index), "It")
         else:
             op = box.operator("fresing.cable_let_go", text="Let go here", icon="UNLINKED")
@@ -700,11 +735,14 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         row.operator("fresing.cable_contact_add", text="Add", icon="ADD")
         row.operator("fresing.cable_contact_remove", text="Remove", icon="REMOVE")
         row.operator("fresing.cable_contact_flip", text="Flip side")
+        if cb.a_off_at >= 0.0 and cb.a_kind == "SPOOL":     # (task 0532g: the quadrant)
+            layout.operator("fresing.cable_wheel_later", text="Add a wheel it reaches later", icon="ADD")
         _item, index = ops_paths.chosen_contact(context)
         if index >= 0:
             _contact_details(layout, context, cb, index)
         gap(layout)
         _end_row(layout, context, cb, "A")
+        _second_end_row(layout, context, cb)
         _end_row(layout, context, cb, "B")
 
         # -- into the sea, things on the cable (task 0081)

@@ -65,6 +65,11 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
+            "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
+    "copy_key": "It presses Copy: see there (task 0835h)",
+    "review_notes": "It settles which folder beside the project holds the review notes; of the project only the folder's "
+                    "id is stamped, and an undo keeps that on purpose (review_things._after_undo, task 0835h)",
     "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
                            "Ctrl+Z takes them back one by one (task 0780)",
     "presence":
