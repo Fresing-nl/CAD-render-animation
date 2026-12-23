@@ -2530,6 +2530,9 @@ def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list
     ux, uy, vx, vy = fr.ux, fr.uy, fr.vx, fr.vy
     rise = fr.tw - fr.gw
     cuts = [-math.inf, fr.vmin] + list(fr.breaks) + [fr.vmax, math.inf]    # the overhangs beyond are level
+    # task 0820a: the edge bends where the level overhang starts too – with its own gutters only: task 0624's edge runs
+    # straight there and leaves a wedge open, and an older workshop stays as it was
+    bends = list(fr.breaks) + ([fr.vmin, fr.vmax] if room.gutters == "hoppers" else [])
     for c0, c1 in zip(cuts[:-1], cuts[1:]):
         level = not (math.isfinite(c0) and math.isfinite(c1))
         mid = (max(c0, fr.vmin) + min(c1, fr.vmax)) / 2
@@ -2558,7 +2561,7 @@ def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list
         if L < EPS:
             continue
         va, vb = p[0] * vx + p[1] * vy, q[0] * vx + q[1] * vy
-        ks = [0.0, 1.0] + [(b - va) / (vb - va) for b in fr.breaks if (va - b) * (vb - b) < -1e-12]
+        ks = [0.0, 1.0] + [(b - va) / (vb - va) for b in bends if (va - b) * (vb - b) < -1e-12]
         ks.sort()
         for k0, k1 in zip(ks[:-1], ks[1:]):
             a = (p[0] + (q[0] - p[0]) * k0, p[1] + (q[1] - p[1]) * k0)
@@ -2680,7 +2683,16 @@ def _build_columns(T: _Topo, sh: _Shape, pts: list) -> Part:
     part = Part(f"columns {sh.r.id}", "frame")
     sec = _section(sh.r.column_section, sh.r.eaves)
     fr = sh.frame
+    low = None
+    if sh.r.steel in ("timber", "concrete") and sh.r.roof != "open":      # task 0820a: these beams lie on the columns
+        from . import workshop_steel as _steel
+        low = _steel.seat(T, sh, sec[0])
     for x, y, top in pts:
+        if low is not None:
+            top = min(top, max(low(x, y), 0.5))
+            if sh.r.steel == "concrete":
+                part.box((x, y), (fr.ux, fr.uy), max(sec[1], 0.40), sec[0], 0.0, top, "concrete", bottom=None)
+                continue
         _h_column(part, x, y, top, sec, (fr.ux, fr.uy), True)
     return part
 

@@ -440,6 +440,105 @@ def test_what_each_kind_costs(capsys):
         print()
         for label, tris, ms in rows:
             print(f"  {label:34s} {tris:6d} triangles {ms:6.1f} ms")
-    top = {"roof": (900, 15.0), "beam": (9000, 60.0), "mezz": (4500, 40.0), "dock": (400, 10.0), "cano": (200, 10.0)}
+    top = {"roof": (900, 15.0), "beam": (9000, 60.0), "mezz": (4500, 40.0), "dock": (600, 10.0), "cano": (200, 10.0)}
     for label, tris, ms in rows:
         assert tris <= top[label[:4]][0] and ms <= top[label[:4]][1], (label, tris, ms)
+
+
+# ---------------------------------------------------------------------------------------------- the closer look (23 Dec)
+
+def _faces(part, kind=None):
+    i = 0
+    for n, k in zip(part.N, part.K):
+        if kind is None or k == kind:
+            yield part.V[i:i + n]
+        i += n
+
+
+@pytest.mark.parametrize("steel", ["timber", "concrete"])
+@pytest.mark.parametrize("roof,pitch", [("pitched", 10.0), ("flat", 0.0), ("barrel", 30.0), ("hipped", 20.0)])
+def test_columns_end_under_timber_and_concrete_beams(steel, roof, pitch):
+    """A column never runs up through the beam it carries, and leaves no gap under it."""
+    ws = W.rectangle(40.0, 20.0, 7.0, roof, pitch)
+    ws.rooms[0].steel = steel
+    T = W._Topo(ws)
+    sh = T.shapes[0]
+    parts = W.parts(ws, "full")
+    tops = {}
+    for f in _faces(parts["columns r1"]):
+        for x, y, z in f:
+            tops[round(x / 2.0), y > 10] = max(tops.get((round(x / 2.0), y > 10), 0.0), z)
+    low = ST.seat(T, sh, 0.3)
+    for x, y, _z in W._column_points(T, sh):
+        got, want = tops[round(x / 2.0), y > 10], low(x, y)
+        assert got == pytest.approx(want, abs=0.05) and got < sh.frame.under_at(x, y) - ST.PURLIN[1] - 0.1
+    if steel == "concrete":
+        assert set(parts["columns r1"].K) == {"concrete"}
+
+
+def test_a_spiral_stairs_landing_is_closed_on_both_sides():
+    ws = W.rectangle(40.0, 20.0, 7.0, "pitched", 8.0)
+    d = MZ.along_wall(ws, "r1", "back", 5.0, 3.2)
+    d["length"], d["x"] = 14.0, 16.0
+    for side in ("left", "right"):
+        d["stairs"] = [{"edge": "front", "at": 0.0, "width": 1.0, "run": "out", "kind": "spiral", "side": side}]
+        ws.mezzanines = [d]
+        P = MZ._Placed(W._Topo(ws), MZ.Mezz(d))
+        land = MZ.spiral(P, P.m.stairs[0])["land"]
+        rails = [f for f in _faces(W.parts(ws, "full")["mezzanine m1" if "id" not in d else f"mezzanine {d['id']}"],
+                                   "handrail")]
+        for a, b in ((land[1], land[2]), (land[3], land[0])):       # from the deck to the post's side, and the outer side
+            x, y, _z = P.p((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            at = [f for f in rails if min(p[0] for p in f) - 0.03 <= x <= max(p[0] for p in f) + 0.03
+                  and min(p[1] for p in f) - 0.03 <= y <= max(p[1] for p in f) + 0.03
+                  and max(p[2] for p in f) > 3.2 + 1.0]
+            assert at, side
+
+
+def test_no_two_railing_posts_stand_in_one_place():
+    ws = W.rectangle(40.0, 20.0, 7.0, "pitched", 8.0)
+    d = MZ.along_wall(ws, "r1", "back", 5.0, 3.2)
+    for kind in ("quarter", "spiral", "ladder"):
+        d["stairs"] = [{"edge": "front", "at": 0.0, "width": 1.0, "run": "out", "kind": kind, "side": "right"}]
+        ws.mezzanines = [d]
+        T = W._Topo(ws)
+        P = MZ._Placed(T, MZ.Mezz(d))
+        seen = []
+        MZ._put_posts, kept = (lambda part, P: seen.extend(P.posts)), MZ._put_posts
+        try:
+            MZ._build(T, P, True)
+        finally:
+            MZ._put_posts = kept
+        for i, a in enumerate(seen):
+            assert not [b for b in seen[:i] if abs(a[0] - b[0]) + abs(a[1] - b[1]) < 0.03
+                        and a[2] < b[3] and b[2] < a[3]], kind
+
+
+def test_a_saw_tooths_edge_follows_its_level_overhang():
+    """With its own gutters the edge closes the wedge between the level overhang and the first tooth."""
+    ws = W.rectangle(40.0, 20.0, 7.0, "sawtooth", 22.0)
+    ws.rooms[0].gutters = "hoppers"
+    fr = W._Topo(ws).shapes[0].frame
+    for f in _faces(W.parts(ws, "full")["roof r1"], "roof_edge"):
+        (ax, ay, az), (bx, by, bz) = f[0], f[1]
+        for k in (0.25, 0.5, 0.75):
+            z = fr.under_at(ax + (bx - ax) * k, ay + (by - ay) * k)
+            assert az + (bz - az) * k == pytest.approx(z, abs=1e-6)
+
+
+def test_windows_keep_clear_of_a_canopy():
+    ws = W.rectangle(40.0, 20.0, 8.0, "pitched", 8.0, doors=False)
+    o = ws.add_opening("wAB", 6.0, "double")
+    o.more["canopy"] = "glass"
+    new = O.along(ws, "wAB", "front", height=5.5)
+    w = next(q for q in ws.openings if q.id == new)
+    assert w.at - w.width / 2 >= 6.0 + O._canopy_half(O.place(W._Topo(ws), o))
+
+
+@pytest.mark.parametrize("kind", ["ramp", "yard"])
+def test_wheel_guides_lie_on_the_docks_ground(kind):
+    ws = W.rectangle(40.0, 20.0, 8.0, "pitched", 8.0, doors=False)
+    ws.add_opening("wAB", 9.0, "sectional", width=3.0, height=3.2).more["dock"] = kind
+    drop = (lambda y: -1.2 + 1.05 * y / 12.0) if kind == "ramp" else (lambda y: -1.2 - 0.01 * y)
+    low = [(-y, z) for f in _faces(W.parts(ws, "full")["dock o1"], "handrail") for _x, y, z in f if z < -0.4]
+    assert low and all(-0.03 < z - drop(y) < 0.18 for y, z in low)

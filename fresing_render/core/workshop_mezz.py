@@ -71,7 +71,7 @@ BAR_STEP, ROD_STEP, BARS_MOST = 0.0343, 0.10, 600      # a grating's bars and cr
 SPIRAL_POST = 0.07             # its post's radius
 SPIRAL_GOING = 0.24            # a spiral tread's going at two thirds of its radius
 LADDER = (0.45, 0.28, 0.20)    # a ladder: clear width, rungs apart, its rungs from the deck's edge
-CAGE = (3.0, 2.4, 0.70, 1.2)   # a cage from this height of ladder on; it starts this high; its depth; hoops apart
+CAGE = (3.0, 2.4, 0.70, 0.9)   # a cage from this height of ladder on; it starts this high; its depth; hoops apart
 WALKWAY_DEEP = 2.5             # brackets carry a deck at most this deep
 RISE_MAX = 0.19                # a riser at most (a choice inside the step rule: ~37°)
 STEP_RULE = 0.63               # 2 x riser + going (EN ISO 14122-3: 0.60 … 0.66)
@@ -180,7 +180,7 @@ class _Placed:
         # task 0820a: where a post stands already – only for its own kinds: an older mezzanine keeps its double corner posts
         new = m.deck_kind != "plate" or m.rail_kind != "tubes" or m.support != "columns" or \
             any(st["kind"] != "straight" for st in m.stairs)
-        self.posts = set() if new else None
+        self.posts = [] if new else None
 
     def p(self, a: float, b: float, z: float = 0.0) -> tuple:
         """The point a along u and b along v from the middle (z up)."""
@@ -423,10 +423,9 @@ def stair_high(P: _Placed, st: dict) -> list:
     return pts if st["kind"] == "ladder" else pts[:2] + pts[4:]
 
 
-def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "", once: bool = False) -> None:
+def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "") -> None:
     """A guard rail along level floor-frame points (a, b) on a deck at z0: posts, top and knee rail, toe plate – or
-    (task 0820a, the mezzanine's ``rail_kind``) glass panes or wire mesh in the place of the knee rail. ``once``: one post at a
-    corner between two runs (two in one place, as task 0624 has them, show black in a picture)."""
+    (task 0820a, the mezzanine's ``rail_kind``) glass panes or wire mesh in the place of the knee rail."""
     kind, posts = P.m.rail_kind, getattr(P, "posts", None)
     hr, kr, toe = RAIL
     for (a0, b0), (a1, b1) in zip(pts[:-1], pts[1:]):
@@ -434,20 +433,35 @@ def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "", once:
         if L < 0.05:
             continue
         n = max(1, int(math.ceil(L / POST_STEP)))
-        for i in range(1 if once and (a0, b0) != tuple(pts[0]) else 0, n + 1):
+        for i in range(n + 1):
             k = i / n
             p = P.p(a0 + (a1 - a0) * k, b0 + (b1 - b0) * k, z0)
             if posts is not None:
-                spot = tuple(round(c, 2) for c in p)
-                if spot in posts:
-                    continue
-                posts.add(spot)
+                _stand(P, p, p[2] + hr, m)
+                continue
             part.beam(p, (p[0], p[1], z0 + hr), 0.05, 0.05, "handrail", (1.0, 0.0, 0.0), m)
         if kind != "tubes":
             _infill(part, P, kind, (a0, b0), (a1, b1), n, z0 + toe + 0.05, z0 + hr - 0.08, m)
         for zz, wd, ht in ((z0 + hr - 0.02, 0.045, 0.045), (z0 + kr, 0.035, 0.035))[:2 if kind == "tubes" else 1]:
             part.beam(P.p(a0, b0, zz), P.p(a1, b1, zz), wd, ht, "handrail", (0.0, 0.0, 1.0), m)
         part.beam(P.p(a0, b0, z0 + toe / 2), P.p(a1, b1, z0 + toe / 2), 0.01, toe, "handrail", (0.0, 0.0, 1.0), m)
+
+
+def _stand(P: _Placed, p, z1: float, m: str = "") -> None:
+    """Note a railing's post at the point p (up to z1) – one that stands in the same place already grows instead: two posts
+    in one place show black in a picture. ``_put_posts`` draws them."""
+    for q in P.posts:
+        if math.hypot(q[0] - p[0], q[1] - p[1]) < 0.03 and p[2] < q[3] + 0.05 and z1 > q[2] - 0.05:
+            q[2], q[3] = min(q[2], p[2]), max(q[3], z1)
+            return
+    P.posts.append([p[0], p[1], p[2], z1, m])
+
+
+def _put_posts(part: W.Part, P: _Placed) -> None:
+    for x, y, z0, z1, m in P.posts or ():
+        part.beam((x, y, z0), (x, y, z1), 0.05, 0.05, "handrail", (1.0, 0.0, 0.0), m)
+    if P.posts:
+        P.posts = []
 
 
 def _infill(part: W.Part, P: _Placed, kind: str, p, q, n: int, z0: float, z1: float, m: str) -> None:
@@ -533,13 +547,25 @@ def _leg(part: W.Part, P: _Placed, leg: tuple, w: float, rise: float, full: bool
         p0 = P.p(ta + sa * w * k, tb + sb * w * k, top - 0.1)
         p1 = P.p(ta + ra * run + sa * w * k, tb + rb * run + sb * w * k, low)
         part.beam(p0, p1, 0.012, 0.22, "steel", (0.0, 0.0, 1.0), sm)
-        if full:
-            part.beam((p0[0], p0[1], top + HAND), (p1[0], p1[1], foot + rise + HAND), 0.045, 0.045, "handrail")
-            for q, zq in ((p0, top), (p1, foot + rise)):
-                part.beam((q[0], q[1], zq), (q[0], q[1], zq + HAND), 0.045, 0.045, "handrail", (1.0, 0.0, 0.0))
+        if full:                                           # a handrail, a knee rail, and posts under them
+            z0, z1 = top, foot + rise                      # the line over the nosings
+            for up, wd in ((HAND, 0.045), (HAND / 2, 0.035)):
+                part.beam((p0[0], p0[1], z0 + up), (p1[0], p1[1], z1 + up), wd, wd, "handrail")
+            n = max(1, int(math.ceil(run / POST_STEP)))
+            for i in range(1, n):
+                x, y, z = (a + (b - a) * i / n for a, b in ((p0[0], p1[0]), (p0[1], p1[1]), (z0, z1)))
+                part.beam((x, y, z), (x, y, z + HAND), 0.035, 0.035, "handrail", (1.0, 0.0, 0.0), ends=False)
+            _stand(P, (p0[0], p0[1], top), top + HAND)
+            _stand(P, (p1[0], p1[1], foot if foot > 0.01 else z1), z1 + HAND)
 
 
-def _plate(part: W.Part, P: _Placed, pts: list, top: float) -> None:
+def _plate(part: W.Part, P: _Placed, pts: list, top: float, frame: str | None = None) -> None:
+    """A small landing's plate; ``frame`` (a steel material, "" = the standard) puts a frame of flat steel under it."""
+    if frame is not None:
+        ca, cb = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+        ring = [(a - math.copysign(0.03, a - ca), b - math.copysign(0.03, b - cb)) for a, b in pts]
+        for p, q in zip(ring, ring[1:] + ring[:1]):
+            part.beam(P.p(*p, top - 0.12), P.p(*q, top - 0.12), 0.05, 0.16, "steel", (0.0, 0.0, 1.0), frame)
     pts = [P.p(a, b)[:2] for a, b in pts]
     part.prism(pts if W._area(pts) > 0 else pts[::-1], top - 0.04, top, "tread", "tread", "tread")
 
@@ -550,7 +576,7 @@ def _quarter(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
     for leg in legs:
         _leg(part, P, leg, w, s["rise"], full, sm)
     z = legs[1][3]
-    _plate(part, P, land, z)
+    _plate(part, P, land, z, sm)
     (ra, rb), (sa, sb), (da, db) = legs[0][1], legs[0][2], legs[1][1]
     ma, mb = sum(p[0] for p in land) / 4, sum(p[1] for p in land) / 4
     for i in (-1, 1):                                      # its posts
@@ -562,7 +588,7 @@ def _quarter(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
     if full:                                               # its two open sides
         h = w / 2
         _rail_run(part, P, [(ma + ra * h * i + da * h * k, mb + rb * h * i + db * h * k)
-                            for i, k in ((-1, -1), (1, -1), (1, 1))], z, once=True)
+                            for i, k in ((-1, -1), (1, -1), (1, 1))], z)
 
 
 def _spiral(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
@@ -573,13 +599,16 @@ def _spiral(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
     at = lambda ang, r, z=0.0: P.p(ca + math.cos(ang) * r, cb + math.sin(ang) * r, z)      # noqa: E731
     x, y, _z = P.p(ca, cb)
     part.tube((x, y, 0.0), (x, y, deck + RAIL[0]), SPIRAL_POST, "steel", 10, sm)
-    _plate(part, P, q["land"], deck)
+    _plate(part, P, q["land"], deck, sm)
     a, b = q["land"][1]                                    # the landing's post at its outer corner
     ia, ib = q["land"][0]
     x, y, _z = P.p(a + (ia - a) * 0.05, b + (ib - b) * 0.05)
     part.box((x, y), P.u, 0.08, 0.08, 0.0, deck - 0.04, "steel", sm, bottom=None)
     if full:
         _rail_run(part, P, [q["land"][1], q["land"][2]], deck)
+        (pa, pb), (qa, qb) = q["land"][0], q["land"][3]    # … and from the deck's railing to the middle post
+        k = SPIRAL_POST * 0.5 / R
+        _rail_run(part, P, [(qa, qb), (pa + (qa - pa) * k, pb + (qb - pb) * k)], deck)
     hand = []
     for j in range(1, n):
         a0, a1 = q["start"] + q["step"] * (j - 1), q["start"] + q["step"] * j
@@ -594,7 +623,8 @@ def _spiral(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
     if full:
         hand = [(q["start"], deck + HAND)] + hand
         for (a0, z0), (a1, z1) in zip(hand[:-1], hand[1:]):
-            part.beam(at(a0, R - 0.03, z0), at(a1, R - 0.03, z1), 0.045, 0.045, "handrail", ends=False)
+            for dz, wd in ((0.0, 0.045), (HAND / 2, 0.03)):
+                part.beam(at(a0, R - 0.03, z0 - dz), at(a1, R - 0.03, z1 - dz), wd, wd, "handrail", ends=False)
 
 
 def _ladder(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
@@ -618,6 +648,10 @@ def _ladder(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
     half = wide / 2 + 0.05                                 # a plate from the deck to the ladder
     _plate(part, P, [(ma + ea * k + na * t, mb + eb * k + nb * t)
                      for k, t in ((-half, 0.0), (half, 0.0), (half, off - 0.03), (-half, off - 0.03))], deck)
+    if full:                                               # the deck's railing closes up to the ladder's sides
+        for k in (-1, 1):
+            for z in (deck + RAIL[0] - 0.02, deck + RAIL[1]):
+                part.beam(at(k * half, 0.0, z), at(k * (wide / 2 + 0.02), off, z), 0.035, 0.035, "handrail")
     need, low, deep, apart = CAGE
     if deck < need or not full:
         return
@@ -629,7 +663,7 @@ def _ladder(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
         z = low + (top - low) * i / m
         for p, q in zip(ring[:-1], ring[1:]):
             part.beam(at(*p, z), at(*q, z), 0.008, 0.05, "handrail", (0.0, 0.0, 1.0), ends=False)
-    for i in (1, 3, 5, 7, 9):
+    for i in range(1, 10):
         part.beam(at(*ring[i], low), at(*ring[i], top), 0.03, 0.008, "handrail", out, ends=False)
 
 
@@ -637,6 +671,8 @@ def _build(T, P: _Placed, full: bool) -> W.Part:
     m = P.m
     part = W.Part(f"mezzanine {m.id}", "frame")
     sm, dm = m.steel_material, m.deck_material
+    if P.posts:
+        P.posts = []
     bd = beam_depth(m)
     top, under = m.deck, m.deck - m.thick
     corners = [P.p(a, b)[:2] for a, b in ((-P.hl, -P.hd), (P.hl, -P.hd), (P.hl, P.hd), (-P.hl, P.hd))]
@@ -652,12 +688,13 @@ def _build(T, P: _Placed, full: bool) -> W.Part:
         if m.deck_kind == "concrete":                   # the slab's edge, the beam under it
             part.wallrect(a, b, under, top, 0.0, L, "concrete", dm)
             part.wallrect(a, b, under - bd, under, 0.0, L, "steel", sm)
-            continue
-        part.wallrect(a, b, under - bd, top, 0.0, L, "steel", sm)
-        if m.deck_kind == "grating" and full:           # seen through the deck: the plate's inside, 1 cm further in
+        else:
+            part.wallrect(a, b, under - bd, top, 0.0, L, "steel", sm)
+        if P.posts is not None and full:                # its inside, 1 cm further in (task 0624's own shows black there)
             ia, ib = ([P.p(math.copysign(P.hl - 0.01, x), math.copysign(P.hd - 0.01, y))[:2] for x, y in
                        ((-1, -1), (1, -1), (1, 1), (-1, 1))][k] for k in (i, (i + 1) % 4))
-            part.wallrect(ib, ia, under - bd, top - 0.001, 0.0, L - 0.02, "steel", sm)
+            part.wallrect(ib, ia, under - bd, top - 0.001 if m.deck_kind == "grating" else under, 0.0, L - 0.02,
+                          "steel", sm)
     if full:                                            # joists across, between the edge beams
         n = max(1, int(math.ceil(m.length / JOIST_STEP)))
         for i in range(1, n):
@@ -730,6 +767,7 @@ def _build(T, P: _Placed, full: bool) -> W.Part:
                 pts = [(a0 + (a1 - a0) * c0 / L, b0 + (b1 - b0) * c0 / L), (a0 + (a1 - a0) * c1 / L,
                                                                              b0 + (b1 - b0) * c1 / L)]
                 _rail_run(part, P, pts, top)
+    _put_posts(part, P)
     return part
 
 

@@ -34,7 +34,7 @@ ARC_STEP = 5.0                  # a round roof's flat pieces: about this many de
 RIDGE_AT = {"third": 1.0 / 3.0, "quarter": 0.25}
 STRIP = (0.28, 1.2, 8.0)        # a raised strip's width: this share of the span, at least, at most (m)
 STRIP_HIGH = (0.30, 0.5, 2.4)   # … and its windows' height: this share of its width, at least, at most
-VALLEY = (0.30, 0.12)           # a valley gutter's width and height
+VALLEY = (0.36, 0.05)           # a valley gutter's width, and how high its two lips stand
 HOPPER = (0.30, 0.22, 0.28)     # a hopper head: along the wall, out from it, high
 PIPE_STEP = 15.0                # downpipes at most this far apart
 FAR = 1.0e4
@@ -574,8 +574,17 @@ def gutters(T, sh, trim, Q: list, reach: list, spans: list) -> None:
             e1 = (pa[0] + (pb[0] - pa[0]) * k1, pa[1] + (pb[1] - pa[1]) * k1)
             zv = fr.under(v)
             if size is not None:
-                z = zv + fr.th + size[1] / 2 - 0.01
-                trim.beam((*e0, z), (*e1, z), size[0], size[1], "gutter")
+                # an open channel down between the slopes: its floor where they are as far apart as it is wide
+                b = size[0] / 2
+                ex, ey = (0.02 * (e1[i] - e0[i]) / max((k1 - k0) * L, 1e-6) for i in (0, 1))       # … 2 cm past the edge
+                e0_, e1_ = (e0[0] - ex, e0[1] - ey), (e1[0] + ex, e1[1] + ey)
+                z = max(fr.under(v - b), fr.under(v + b)) + fr.th + 0.004
+                deep = max(z - zv - fr.th, 0.012)
+                trim.beam((*e0_, z - deep / 2), (*e1_, z - deep / 2), size[0], deep, "gutter")
+                for sg in (-1.0, 1.0):
+                    ox, oy = fr.vx * sg * (b - 0.01), fr.vy * sg * (b - 0.01)
+                    trim.beam((e0_[0] + ox, e0_[1] + oy, z + size[1] / 2), (e1_[0] + ox, e1_[1] + oy, z + size[1] / 2), 0.02,
+                              size[1], "gutter")
             for e in (e0, e1):                                # its water goes down outside, at a hopper head
                 i = _edge_at(sh, Q, spans, e)
                 if i is not None and _outer(T, sh, i):

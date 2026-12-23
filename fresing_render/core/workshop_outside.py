@@ -5,7 +5,7 @@ door, its wall and its building; an older version keeps the keys):
 
 * ``canopy``  – ``"none"``, ``"flat"`` (a steel canopy on tie rods) or ``"glass"``: over a door that leads outdoors;
 * ``dock``    – ``"none"``, ``"ramp"`` or ``"yard"``: a loading dock at a roller or sectional door – a leveller plate in
-  the floor, two rubber bumpers, a shelter with curtains, and in the place of the door's apron the truck's side of it:
+  the floor, two rubber bumpers, a shelter with curtains, wheel guides, and in the place of the door's apron the truck's side:
   ``"ramp"`` = a sunk ramp between two walls, 1.20 m deep at the building and level with the ground 12 m out;
   ``"yard"`` = a yard 1.20 m under the floor along the whole wall. Docks closer than 2.5 m share one ramp. The ground is
   lowered by the building's terrain stamp – without a terrain the ground is flat and hides the ramp;
@@ -53,6 +53,7 @@ BACK = 1.0                      # the ground is lowered this far in under the fl
 SHELTER = (0.60, 0.55, 0.50, 0.60, 0.90)    # out from the wall, wider each side, higher, curtain width, head curtain
 PLATE = (2.0, 2.5)              # a leveller's plate
 BUMPER = (0.25, 0.10, 0.45)
+GUIDE = (1.38, 0.8, 3.2, 3.8)   # wheel guides: from the middle, where they start, where they flare, where they end
 STEPS_WIDE = 1.0
 STEPS_LEAST = 0.30              # under this rise a door needs no steps
 LAND = 1.2
@@ -282,6 +283,8 @@ def _canopy(P: Place) -> W.Part:
         zt = z + 0.115
         part.auto((P.p(-half, 0.01, zt + fall), P.p(-half, deep, zt), P.p(half, deep, zt), P.p(half, 0.01, zt + fall))
                   [::-1], "glass")
+        for b, z1 in ((deep - 0.03, z + 0.085), (0.02, z + 0.085 + fall)):      # a rail along its front edge and at the wall
+            part.beam(P.p(-half, b, z1), P.p(half, b, z1), 0.05, 0.05, "steel")
         z_rod = z + 0.10
     else:
         _box(part, P, -half, half, 0.0, deep, z, z + CANOPY_THICK, "steel")
@@ -289,6 +292,7 @@ def _canopy(P: Place) -> W.Part:
     if up > 0.25:
         for a in arms:
             part.beam(P.p(a, 0.02, z_rod + up), P.p(a, 0.8 * deep, z_rod), 0.025, 0.025, "steel", ends=False)
+            _box(part, P, a - 0.05, a + 0.05, 0.0, 0.015, z_rod + up - 0.10, z_rod + up + 0.08, "steel")   # its wall plate
     return part.lift(P.level)
 
 
@@ -339,8 +343,17 @@ def _dock(T, P: Place) -> W.Part:
         _box(part, P, lo, hi, 0.0, out, 0.0, z1, "rubber")
         lo, hi = sorted((sg * A, sg * (A - curtain)))
         _box(part, P, lo, hi, out, out + 0.01, 0.0, z1 - head, "rubber")
+        lo, hi = sorted((sg * (A - curtain + 0.05), sg * (A - curtain + 0.17)))              # the driver's yellow stripe
+        _box(part, P, lo, hi, out + 0.01, out + 0.014, 0.05, z1 - head - 0.05, "handrail")
     _box(part, P, -A, A, 0.0, out, z1 - 0.04, z1, "rubber")
     _box(part, P, -A, A, out, out + 0.01, z1 - head, z1, "rubber")
+    truck = min(GUIDE[0], half + RAMP_SIDE - 0.35)            # wheel guides on the ground, their ends flared
+    slope = -0.01 if in_yard(T, P.o.wall) else (DOCK - 0.15) / RAMP
+    gz = lambda y: -DOCK + slope * y + 0.07                                              # noqa: E731
+    for sg in (-1.0, 1.0):
+        b0, b1, b2 = GUIDE[1:]
+        part.tube(P.p(sg * truck, b0, gz(b0)), P.p(sg * truck, b1, gz(b1)), 0.07, "handrail", 8)
+        part.tube(P.p(sg * truck, b1, gz(b1)), P.p(sg * (truck + 0.22), b2, gz(b2)), 0.07, "handrail", 8)
     for kind, ps, (a0, a1) in bays(T, {P.o.wall}):
         if ps[0].o.id != P.o.id:
             continue
@@ -379,7 +392,8 @@ def _left(P: Place) -> float:
 def _steps(T, P: Place, full: bool = True) -> W.Part:
     part = W.Part(f"steps {P.o.id}", "openings")
     h, (a0, a1), top, down, side, s = _steps_plan(T, P)
-    MZ._plate(part, P, [(a0, 0.0), (a1, 0.0), (a1, LAND), (a0, LAND)], h)
+    P.posts = []
+    MZ._plate(part, P, [(a0, 0.0), (a1, 0.0), (a1, LAND), (a0, LAND)], h, "" if h > 0.35 else None)
     for a in (a0 + 0.05, a1 - 0.05):
         for b in (0.05, LAND - 0.05):
             x, y, _z = P.p(a, b)
@@ -391,10 +405,11 @@ def _steps(T, P: Place, full: bool = True) -> W.Part:
             pts = [(a, 0.05), (a, LAND - e)]
             if abs(a) - w > 0.10:
                 pts.append((sg * w, LAND - e))
-            MZ._rail_run(part, P, pts, h, once=True)
+            MZ._rail_run(part, P, pts, h)
     else:
         a_in, a_out = (a1 - e, a0 + e) if down[0] < 0 else (a0 + e, a1 - e)
-        MZ._rail_run(part, P, [(a_in, 0.05), (a_in, LAND - e), (a_out, LAND - e)], h, once=True)
+        MZ._rail_run(part, P, [(a_in, 0.05), (a_in, LAND - e), (a_out, LAND - e)], h)
+    MZ._put_posts(part, P)
     return part.lift(P.level + max(P.o.sill, 0.0) - rise(T, P.o))
 
 
@@ -666,6 +681,16 @@ def _lids(ws, T) -> list:
 # windows along a wall, a low annex
 # ----------------------------------------------------------------------------------------------------------------------
 
+def _canopies_at(T, wid: str, z0: float, z1: float) -> list:
+    """The stretches of a wall where a canopy and its rods stand between the heights z0 and z1."""
+    out = []
+    for o in T.openings:
+        P = _wants(T, o, "canopy") if o.wall == wid and isinstance(o.more, dict) and o.more else None
+        if P is not None and canopy_at(P) < z1 and canopy_at(P) + 0.45 * CANOPY.get(o.kind, 1.2) + 0.2 > z0:
+            out.append((o.at - _canopy_half(P) - 0.1, o.at + _canopy_half(P) + 0.1))
+    return out
+
+
 def along(ws, wid: str, style: str = "band", height: float | None = None, sill: float | None = None) -> str:
     """A window strip (``"band"``) or a glass front (``"front"``) in the longest free stretch of a wall; its id."""
     if style not in STYLES[1:]:
@@ -686,6 +711,7 @@ def along(ws, wid: str, style: str = "band", height: float | None = None, sill: 
     margin = 0.4
     cuts = sorted((o.at - o.width / 2 - margin, o.at + o.width / 2 + margin) for o in ws.openings if o.wall == wid
                   and o.sill < lo + ht and o.sill + o.height > lo)
+    cuts = sorted(cuts + _canopies_at(T, wid, lo, lo + ht))
     a, best = max(la, ra) + margin, (0.0, 0.0)
     for c0, c1 in cuts + [(min(lb, rb) - margin, math.inf)]:
         if c0 - a > best[1] - best[0]:

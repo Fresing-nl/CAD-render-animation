@@ -92,11 +92,11 @@ SCENES["grating"] = (lambda: mezz({"deck_kind": "grating"}, {"kind": "spiral"}),
 for n in ("dock", "yard", "front", "annex"):
     SCENES[f"outside_{n}"] = (lambda n=n: outside(n), "side_" + n)
 #           eye, aim, lens
-VIEWS = {"out": ((-20, -24, 14), (15, 6, 3.5), 28), "in": ((2.0, 2.0, 1.7), (24, 13, 5.6), 18),
-         "corner": ((-8, -9, 4.5), (3.5, 1.5, 5.0), 26), "mezz": ((3.0, 3.5, 2.6), (15, 15, 2.2), 22),
-         "walk": ((9, 5, 2.2), (2.5, 19, 2.8), 20), "under": ((6.0, 9.0, 1.7), (13, 17, 3.0), 20),
-         "side_dock": ((-2, -19, 6.0), (14, 1, 1.0), 26), "side_yard": ((36, -17, 5.0), (18, 1, 1.2), 24),
-         "side_front": ((-12, -18, 5.0), (13, 2, 3.2), 24), "side_annex": ((-17, -20, 7.0), (12, 3, 3.0), 26)}
+VIEWS = {"out": ((-20, -24, 14), (15, 6, 3.5), 28), "in": ((2.5, 5.0, 2.2), (24, 12, 6.2), 18),
+         "corner": ((-8, -9, 4.5), (3.5, 1.5, 5.0), 26), "mezz": ((7.0, 8.0, 4.4), (12.6, 14.5, 2.3), 26),
+         "walk": ((8.0, 12.0, 1.9), (2.5, 19.5, 3.1), 20), "under": ((6.0, 9.0, 1.7), (13, 17, 3.0), 20),
+         "side_dock": ((2.0, -12, 4.2), (13, 0, 1.2), 26), "side_yard": ((33, -11, 3.2), (20, 0, 1.4), 24),
+         "side_front": ((-3, -12, 3.2), (12, 0, 3.2), 24), "side_annex": ((-9, -15, 6.0), (7, 2, 3.0), 26)}
 
 
 def ground(sc, ws):
@@ -151,6 +151,8 @@ for name, (make, view) in SCENES.items():
     if only and not any(name.startswith(o) for o in only):
         continue
     ws = make()
+    for r in ws.rooms:                                    # coloured steel: white on white shows no shape
+        r.more["looks"] = {"steel": "RAL 5010", "column": "RAL 5010", "frame": "RAL 5010"}
     for p in W.check(ws):
         print("  says:", name, p.text)
     MW.forget()

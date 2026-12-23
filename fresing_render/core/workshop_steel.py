@@ -333,7 +333,9 @@ def _lattice(part: W.Part, R: _Room, u: float, a: float, b: float, bay: tuple) -
     def bar(v0, z0, v1, z1):                               # at a window's upper edge: 6 cm in, not through the glass
         v0 += lids.get(round(v0, 6), 0.0)
         v1 += lids.get(round(v1, 6), 0.0)
-        part.beam(R.at(u, v0, z0), R.at(u, v1, z1), ww, wd, R.made, side, ends=False)
+        up = ch / 2 if z1 > z0 else -ch / 2               # its open ends lie inside the chords, seen by nobody
+        w = ww if v0 == v1 else 0.85 * ww                  # a diagonal thinner than a post: no two faces in one place
+        part.beam(R.at(u, v0, z0 - up), R.at(u, v1, z1 + up), w, wd, R.made, side, ends=False)
     for i, v in enumerate(pts):
         post = R.kind != "truss_w" or i in (0, len(pts) - 1)
         if post and top(v) - low(v) > 0.05:
@@ -518,6 +520,17 @@ def check(ws, T) -> list:
                                                   f"walks under them. Make the room higher or take {other}.",
                                      ("room", R.r.id), {"low": (low, "distance")}))
     return out
+
+
+def seat(T, sh, wide: float):
+    """(x, y) -> the height a column ``wide`` across the room reaches under the room's roof beams (task 0820a)."""
+    R = _Room(T, sh)
+    fr = sh.frame
+
+    def low(x, y):
+        u, v = x * fr.ux + y * fr.uy, x * fr.vx + y * fr.vy
+        return max(R.low(u, min(max(v + k * wide / 2, R.v0), R.v1)) for k in (-1.0, 0.0, 1.0))
+    return low
 
 
 def ceiling_at(T, sh, v: float, u: float | None = None) -> float | None:
