@@ -438,6 +438,7 @@ ROWS = (
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
     Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
+    Row("soil", "FRSoilSettings", "parts", "parts_index", "single", _part),       # task 0861b
     Row("cuts", "FRSceneSettings", "cuts", "cuts_index", "cuts", _cut),
     Row("cranes", "FRLifting", "cranes", "crane_index", "lifting", _crane,
         lambda it, i: it.item_name or f"Crane {i + 1}"),
@@ -907,7 +908,7 @@ def _list_rows(scene, P: _Part):
             hit([("thrusters", i)], th, i)
     # labels, trail lines, milling bits, CNC tools, pockets, coolant nozzles
     for key, coll, attr in (("callouts", s.callouts, "part"), ("trails", s.trails, "part"),
-                            ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
+                            ("soil", s.soil.parts, "part"), ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
                             ("pockets", s.cnc.pockets, "obj"), ("nozzles", s.coolant.nozzles, "obj")):
         for i, it in each(coll):
             if P.holds(getattr(it, attr, None)):

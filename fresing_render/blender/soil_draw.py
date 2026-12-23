@@ -50,9 +50,10 @@ COLOURS = {                        # firm, loose (linear), roughness, grain per 
 
 # ---------------------------------------------------------------------------------------------------- the material
 
-def material(kind: str):
-    """The plain earth of a soil (task 0861c makes the real looks): loose soil lighter, wide patches, fine grain."""
-    name = f"FR live ground – {kind.lower()}"
+def material(kind: str, dug: bool = False):
+    """The plain earth of a soil (task 0861c makes the real looks): loose soil lighter, wide patches, fine grain. ``dug``:
+    the same look, only darker in the solid view, so a trench shows there."""
+    name = f"FR live ground – {kind.lower()}{' (dug)' if dug else ''}"
     m = bpy.data.materials.get(name)
     if m is not None and m.library is None and m.get(TAG) == VERSION:
         return m
@@ -60,7 +61,7 @@ def material(kind: str):
         m = live_made.made("materials", bpy.data.materials.new(name))
     m[TAG] = VERSION
     firm, loose, rough, grain, bump = COLOURS[kind]
-    m.diffuse_color = (*(0.5 * (a + b) for a, b in zip(firm, loose)), 1.0)
+    m.diffuse_color = (*((0.33 if dug else 0.5) * (a + b) for a, b in zip(firm, loose)), 1.0)
     m.use_nodes = True
     m.node_tree.nodes.clear()
     b = GL.Nodes(m.node_tree)
@@ -227,6 +228,12 @@ def _tile_nodes(look: bool):
             whole = b.new("FunctionNodeFloatToInt")
             b.links.new(index.outputs[0], whole.inputs[0])
             b.links.new(whole.outputs[0], slot.inputs["Material Index"])
+            geo = slot.outputs[0]
+        else:
+            slot = b.new("GeometryNodeSetMaterialIndex")
+            b.links.new(geo, slot.inputs["Geometry"])
+            b.put(slot.inputs["Selection"], b.math("GREATER_THAN", _named(b, "fr_soil"), 0.01))
+            slot.inputs["Material Index"].default_value = 1
             geo = slot.outputs[0]
         b.links.new(geo, b.new("NodeGroupOutput").inputs[0])
     return build
@@ -437,8 +444,8 @@ class Pool:
         self.materials(kind, mats)
 
     def materials(self, kind: str, mats) -> None:
-        """Slot 0 the soil, then the terrain's (what is not dug keeps its look)."""
-        want = [material(kind), *mats]
+        """Slot 0 the soil, then the terrain's (what is not dug keeps its look); on a bed slot 1 = where it is dug."""
+        want = [material(kind), *(mats if self.look else (material(kind, True),))]
         me = self.mesh
         while len(me.materials) > len(want):
             me.materials.pop()
@@ -910,6 +917,28 @@ def bed_rect(scene):
     v = v.reshape(-1, 3)
     lo, hi = v.min(0) + bed.location[:], v.max(0) + bed.location[:]
     return float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
+
+
+# ---------------------------------------------------------------------------------------------------- the solid view
+
+OUTLINES = "fr_soil_outlines"      # on a screen: this module switched its object outlines off
+
+
+def outlines(scene, hidden: bool) -> None:
+    """The solid view draws a line round every object, so round every tile too: off while the ground is shown, on again
+    after it. Once per window: who switches them on again keeps them."""
+    wm = bpy.context.window_manager
+    for w in wm.windows if wm is not None and not bpy.app.background else ():
+        sc = w.screen
+        if w.scene != scene or bool(sc.get(OUTLINES)) == hidden:
+            continue
+        for a in sc.areas:
+            if a.type == "VIEW_3D" and a.spaces.active.shading.type == "SOLID" and a.spaces.active.shading.show_object_outline == hidden:
+                a.spaces.active.shading.show_object_outline = not hidden
+        if hidden:
+            sc[OUTLINES] = True
+        else:
+            del sc[OUTLINES]
 
 
 # ---------------------------------------------------------------------------------------------------- saving, quiet

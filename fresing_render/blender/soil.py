@@ -30,7 +30,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import soil as C
-from ..core.words import plural
+from ..core import units
 from . import build, live_made
 from . import soil_draw as D
 
@@ -40,7 +40,7 @@ CELLS = {"FINE": 0.025, "MEDIUM": 0.05, "COARSE": 0.10, "ROUGH": 0.25}
 STANDS = {"WHEEL", "TRACK", "TYRE", "TIRE", "SKID", "RUNNER", "WIEL", "RUPS", "BAND", "RAD", "REIFEN", "KETTE", "KUFE", "SLEDE"}
 BUDGET = 0.020                     # s of work per tick (and per picture while playing) before the view gets its turn
 SETTLE_DT = 0.04                   # s of soil time per tick while it comes to rest
-REST = 75                          # … for at most this many ticks: what still creeps then is under a millimetre
+REST = 40                          # … for at most this many ticks: what still creeps then is a millimetre or two
 HOP = 1.0                          # m: a drag's longer steps are cut into pieces this long
 LIFT = 0.003                       # m: a bed lies this much over its level, so a floor at the same height never flickers
 SINK = 0.02                        # m: what presses stands this deep in a bed when its height is measured (so it leaves a mark)
@@ -50,7 +50,7 @@ MEMORY_MB = 500
 HISTORY = 60
 
 _RUNS: dict = {}                   # scene name -> Run
-_STATE = {"tick": False, "rendering": False, "guard": 0, "wrote": 0.0, "blank": []}
+_STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0}
 TIMES: dict = {}                   # the last measurements (s), for the PC check and the tests
 
 
@@ -657,7 +657,9 @@ class Run:
         for q in extra:
             if q not in drawn or drawn[q] is not None or q in gone:
                 todo.add(q)
-        for q in [q for q in drawn if q not in want]:
+        todo &= want
+        away = [q for q in drawn if q not in want]
+        for q in away:
             del drawn[q]
             self.pool.drop(q)
         new = [q for q in todo if q not in self.pool.of]
@@ -679,9 +681,9 @@ class Run:
                 drawn[q] = tiles.get(q)
                 n += 1
         show = self.holes if self.holes is not None else self.bed
-        if todo or gone:
+        if todo or away:
             show.show(self.pool.of)
-        if n:
+        if n or away:
             _STATE["wrote"] = time.perf_counter()
         TIMES["draw"], TIMES["tiles"] = time.perf_counter() - t0, n
         return n
@@ -742,16 +744,24 @@ class Run:
             from . import ocean_floor
             ocean_floor.refresh_ways(scene)
 
-    def words(self) -> str:
-        """The line in the panel."""
-        if self.said and self.sim is None:
-            return self.said[0]
-        if self.film is not None:
-            n = self.pictures()
-            if self.done < n:
-                return f"The ground is worked out: picture {self.done} of {n}"
-            return f"Worked out: {plural(n, 'picture')}"
-        return "Dug by hand: until the project is closed"
+    def far(self) -> str:
+        """Why nothing is dug, when nothing is: no part comes down to the ground. "" when one does."""
+        if self.sim is None or self.sim.f.tiles or (self.film is not None and self.done < self.pictures()):
+            return ""
+        path = self.film.path if self.film is not None else [self.last_places] if self.last_places is not None else []
+        t, h, best = self.look.t if self.look is not None else None, self.shift(), None
+        for n, sh in enumerate(self.shapes):
+            for p in path[::5]:
+                if p[n] is None:
+                    continue
+                w = sh.verts @ p[n][:3, :3].T + p[n][:3, 3]
+                k = int(w[:, 2].argmin())
+                z = float(w[k, 2]) - (float(t.height(w[k, 0] - h, w[k, 1] - h)) if t is not None else self.level)
+                if best is None or z < best[0]:
+                    best = (z, sh.name)
+        if best is None or best[0] <= 0.0:
+            return ""
+        return f"Nothing is dug: the lowest part, {best[1]}, stays {units.show(best[0], "distance", stored="m")} above the ground"
 
 
 def _ring(q) -> list:
@@ -902,7 +912,7 @@ def sync(scene, budget=None) -> bool:
         return True
     run.draw(scene)
     if run.done < run.pictures() and not _playing():
-        run.work(run.done, budget)                            # ahead of the picture shown (then back to it: kept states)
+        run.work(run.pictures() - 1, None if budget is None else 2 * budget)       # ahead of the picture shown (then back to it: kept states)
         run.film.work(k)
         return True
     if run.done >= run.pictures() and run.film_rect is not None and len(run.film.marks):
@@ -929,6 +939,13 @@ def schedule(delay: float = 0.0) -> None:
         bpy.app.timers.register(_tick, first_interval=delay)
 
 
+def _waits() -> bool:
+    """No live update now: a render, an undo that is not yet drawn again (``_after_undo``), a pass through the frames."""
+    if _STATE["undone"] and time.perf_counter() - _STATE["undone"] > 2.0:
+        _STATE["undone"] = 0.0                               # (an undo that never sent its end)
+    return bool(_STATE["rendering"] or _STATE["guard"] or _STATE["undone"] or live_made.undoing())
+
+
 def _shown_scenes() -> list:
     wm = bpy.context.window_manager
     return list(dict.fromkeys(w.scene for w in wm.windows)) if wm is not None else []
@@ -936,21 +953,31 @@ def _shown_scenes() -> list:
 
 def _tick():
     """The one timer: works a little, lets the view draw, goes on; quiet when nothing is left."""
-    if _STATE["rendering"] or live_made.undoing() or _STATE["guard"]:
+    if _waits():
         return 0.2
     more = False
+    wrote = _STATE["wrote"]
+    from . import editors
+    if editors.busy():                                       # (a view's settings are left alone until it was drawn)
+        return 0.2
     for scene in _shown_scenes():
         if not hasattr(scene, "fresing") or (not wanted(scene) and scene.name not in _RUNS):
             continue
         try:
             with live_made.updating():
                 more |= bool(sync(scene, BUDGET))
+            run = _RUNS.get(scene.name)
+            D.outlines(scene, run is not None and run.sim is not None)
         except ReferenceError:
             _RUNS.pop(scene.name, None)
             more = True
         except Exception as exc:                             # never break the app over the ground
             _fault(scene, exc)
+    if _STATE["wrote"] != wrote or not more:
         redraw()
+    elif time.perf_counter() - _STATE["said"] > 0.3:         # working ahead: only the panel's progress is drawn
+        _STATE["said"] = time.perf_counter()
+        redraw(("UI", "TOOLS"))
     if more:
         return 0.0 if not _playing() else 0.05
     _quiet_later()
@@ -971,19 +998,24 @@ def _quiet_later() -> None:
 
 
 def _quiet():
-    if _STATE["rendering"] or live_made.undoing() or bpy.app.timers.is_registered(_tick) or _playing():
+    if _waits() or bpy.app.timers.is_registered(_tick) or _playing():
         return PACK_AFTER
     if time.perf_counter() - _STATE["wrote"] < PACK_AFTER:
         return PACK_AFTER
     return 0.05 if D.settle() else None
 
 
-def redraw() -> None:
+def redraw(regions=()) -> None:
+    """The 3D views (or only these regions of them)."""
     wm = bpy.context.window_manager
     for w in wm.windows if wm is not None else ():
         for a in w.screen.areas:
-            if a.type == "VIEW_3D":
+            if a.type == "VIEW_3D" and not regions:
                 a.tag_redraw()
+            elif a.type == "VIEW_3D":
+                for r in a.regions:
+                    if r.type in regions:
+                        r.tag_redraw()
 
 
 def changed(scene) -> None:
@@ -1009,7 +1041,7 @@ def refresh(scene) -> None:
 @persistent
 def _on_frame(scene, _dg=None):
     run = _RUNS.get(scene.name) if scene is not None else None
-    if run is None or run.film is None or _STATE["guard"] or live_made.undoing():
+    if run is None or run.film is None or _STATE["guard"] or _STATE["undone"] or live_made.undoing():
         return
     if _off_main_thread() and not scene.render.use_lock_interface and not bpy.app.background:
         return                                               # a render in the window that may read these pictures meanwhile
@@ -1031,7 +1063,7 @@ def _on_frame(scene, _dg=None):
 
 @persistent
 def _on_update(scene, dg=None):
-    if scene is None or _STATE["guard"] or _STATE["rendering"] or live_made.undoing() or bpy.app.background:
+    if scene is None or bpy.app.background or _waits():
         return
     run = _RUNS.get(scene.name)
     if run is None or not wanted(scene):
@@ -1054,14 +1086,21 @@ def _on_update(scene, dg=None):
 @persistent
 def _on_load(_dummy=None):
     _RUNS.clear()
-    _STATE.update(rendering=False, guard=0, blank=[])
+    _STATE.update(rendering=False, guard=0, blank=[], undone=0.0)
     if bpy.app.background:
         return
     if any(wanted(sc) for sc in bpy.data.scenes):
         schedule(0.5)
 
 
+@persistent
+def _before_undo(_scene=None, _dummy=None):
+    if not bpy.app.background and _RUNS:
+        _STATE["undone"] = time.perf_counter()
+
+
 def _after_undo(scene) -> None:
+    _STATE["undone"] = 0.0
     run = _RUNS.get(scene.name)
     if run is None and not wanted(scene):
         return
@@ -1280,7 +1319,7 @@ def height_at(scene, x, y):
 
 HANDLERS = (("frame_change_pre", _on_frame), ("depsgraph_update_post", _on_update), ("load_post", _on_load),
             ("render_init", _on_render_init), ("render_complete", _on_render_done), ("render_cancel", _on_render_done),
-            ("save_pre", _save_pre), ("save_post", _save_post))
+            ("undo_pre", _before_undo), ("redo_pre", _before_undo), ("save_pre", _save_pre), ("save_post", _save_post))
 
 
 def register():
@@ -1306,4 +1345,4 @@ def unregister():
         if bpy.app.timers.is_registered(timer):
             bpy.app.timers.unregister(timer)
     _RUNS.clear()
-    _STATE.update(rendering=False, guard=0, blank=[])
+    _STATE.update(rendering=False, guard=0, blank=[], undone=0.0)

@@ -13,6 +13,25 @@ def pickable(scene, ob) -> bool:
     return ob is not None and (ob.type == "MESH" or ob.get(build.PROP_KIND) in build.MODEL_KINDS) and not ob.get(soil.D.TAG)
 
 
+def picked(context) -> list:
+    """What the user means by the selection. A click selects the part's whole sub-assembly at the level the user picks with,
+    with the clicked part active (``pick.py``): that one part. More than one thing selected: each of them, whole."""
+    scene, ob = context.scene, context.object
+    obs = [o for o in context.selected_objects if pickable(scene, o)]
+    names = {o.name for o in obs}
+
+    def top(o):
+        got, up = o, build.above(o)
+        while up is not None:
+            got = up if up.name in names else got
+            up = build.above(up)
+        return got
+    tops = list({t.name: t for t in map(top, obs)}.values())
+    if len(tops) == 1 and ob is not None and ob.name in names and pickable(scene, ob):
+        return [ob]
+    return tops
+
+
 def tick(scene, obs, press: bool = False, on: bool = True) -> int:
     """These parts move the ground (or no longer do). Returns how many changed."""
     s = soil.settings(scene)
@@ -37,21 +56,21 @@ def tick(scene, obs, press: bool = False, on: bool = True) -> int:
 
 
 class FRESING_OT_soil_tick(bpy.types.Operator):
-    """The selected parts move the ground: they cut and push the soil wherever they go. Click a part in the view first; click this again to take them off"""
+    """The part you clicked moves the ground: it cuts and pushes the soil wherever it goes. Shift+click more parts to tick them all; click this again to take them off"""
     bl_idname = "fresing.soil_tick"
     bl_label = "Moves the ground"
     bl_options = {"UNDO", "INTERNAL"}
 
     @classmethod
     def poll(cls, context):
-        if any(pickable(context.scene, ob) for ob in context.selected_objects):
+        if picked(context):
             return True
         cls.poll_message_set("Click a part in the view first")
         return False
 
     def execute(self, context):
         scene = context.scene
-        obs = [ob for ob in context.selected_objects if pickable(scene, ob)]
+        obs = picked(context)
         off = all(soil.row_of(scene, ob) is not None for ob in obs)
         if off:
             n = tick(scene, obs, on=False)
