@@ -62,7 +62,8 @@ def _check_hand(scene):
 
 stop("soil", MOTION, "soil", "Live ground: a trencher and an excavator dig",
      "Press Build & play. The share goes down and is pulled along: it leaves an open trench with the soil heaped up beside it, "
-     "the skids leave their marks. Behind it the excavator's bucket takes a scoop and lets it go. A bar in the panel counts "
+     "the skids leave their marks. Behind it the excavator's bucket digs a hole and heaps the soil up in front of it (it does "
+     "not lift soil along yet). A bar in the panel counts "
      "the pictures that are worked out; then the film jumps to any moment at once.",
      where=places.where("FRESING_PT_soil"), animation="Dig and trench", play=True, since="next", check=_check_film, order=989)
 

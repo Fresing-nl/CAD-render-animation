@@ -1,7 +1,7 @@
 <a id="live-ground"></a>
 ### Live ground: parts that dig
 
-Tick a part, and it moves the ground: a share cuts a trench, a bucket takes a scoop, tracks leave their marks. The soil heaps
+Tick a part, and it moves the ground: a share cuts a trench, a bucket digs a hole, tracks leave their marks. The soil heaps
 up beside it and slides back where it stands too steep. It works while you drag a part, and in the film.
 
 **It looks right, but it is no calculation.** Never read a depth, a force or the safety of a trench from it.
@@ -40,6 +40,8 @@ A floor or a hall makes room for the bed. Set **Where** to **A bed of its own** 
   name says so (wheel, track, skid …).
 - **Takes soil away**: for a dredge head. The soil in its way is gone; **How much** says how much of it.
 - With neither, the part cuts and pushes.
+
+A bucket pushes the soil out of its hole and heaps it up in front. It does not lift the soil along yet.
 
 <a id="live-ground-soil"></a>
 **The soil**

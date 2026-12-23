@@ -4459,7 +4459,7 @@
    "group": "Motion",
    "set": "soil",
    "title": "Live ground: a trencher and an excavator dig",
-   "see": "Press Build & play. The share goes down and is pulled along: it leaves an open trench with the soil heaped up beside it, the skids leave their marks. Behind it the excavator's bucket takes a scoop and lets it go. A bar in the panel counts the pictures that are worked out; then the film jumps to any moment at once.",
+   "see": "Press Build & play. The share goes down and is pulled along: it leaves an open trench with the soil heaped up beside it, the skids leave their marks. Behind it the excavator's bucket digs a hole and heaps the soil up in front of it (it does not lift soil along yet). A bar in the panel counts the pictures that are worked out; then the film jumps to any moment at once.",
    "where": "4 Motion > Live ground",
    "since": "next",
    "changed": "",
@@ -9409,7 +9409,7 @@
    }
   },
   "soil": {
-   "fp": "38025d91c625787c",
+   "fp": "d3bf26c30ccf59b8",
    "added": "next",
    "changed": "",
    "models": [
@@ -9418,7 +9418,7 @@
    "helpers": [],
    "stops": {
     "soil": {
-     "fp": "346e939126681f5f",
+     "fp": "2589821ceccdf1a9",
      "since": "next",
      "changed": ""
     },
