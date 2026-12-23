@@ -46,6 +46,7 @@ Slew: 0 = the boom points to the stern, 90 = to starboard, 180 = to the bow.
 - `hoisting` (m/s of the hook, up or down alike, never below 0) takes its part of the rope speed: the rest follows the motion;
   nothing left = the hook goes with the tip (`n.held` is None then).
 - An unknown number is `None`, never a default: `winch.missing()` / `unit.missing()` name it, the rows say "not checked".
+- `rope` = the distance from the tip to the load's centre of gravity: the long side when the load stands beside the tip.
 - Assumed, said in the code: 2 % swing damping, 15 % for a passive unit without its maker's number, the way a winch catches up.
 - For 0858g: `gas_spring`, `gas_period`, `gas_volume`, `transmissibility`; a unit's period holds with the gas charged for the load.
 
@@ -58,10 +59,10 @@ Slew: 0 = the boom points to the stern, 90 = to starboard, 180 = to the bow.
 | C13 Winch speed | what is **asked** × falls (+ `hoisting`) against rope speed and acceleration; compensation off / passive: "not checked" | speed, acceleration, falls |
 | C14 Left at the hook | ± m left against `allowed`; passive: stroke (end stop = red), load range | `allowed`, the winch's or unit's numbers |
 | C15 Weight for a moment | (factor − 1) / (DAF − 1); the factor is never less than the tip's own motion gives; lifting off a moving deck adds the jerk | `daf`; with `against`: `stiffness` |
-| C16 Swing | the rope's swing period against the ship's: within 25 % of them or between them = amber | `rope` and / or `ropes=(shortest, longest)` |
+| C16 Swing | the rope's swing period against the ship's: within 25 % of them or between them = amber; also amber where the swing itself, worked out for every length in the range (`worst_swing`), grows 2.5 times beyond what it does out of step (from 1° on) | `rope` and / or `ropes=(shortest, longest)` |
 
 - A number over its limit is red also when something else is missing: without the winch's data `n.factor` is the tip's own ("at least").
-- `load`, `rigging`, `hook_block`, `tip`, `foot` must be there: without them a sentence (ValueError), no rows. Everything else may be None.
+- `load`, `rigging`, `hook_block`, `tip`, `foot` must be there: without them a sentence (ValueError), no rows. Everything else may be None (`winch`, `unit`, `charts`, `config` too; `hoisting` is a number, 0 = none).
 - `rows(deck, lift, n)` refuses numbers of another ship or lift. Limits, charts, `hs`, `daf` and `allowed` may change without new numbers.
 - `hs` must be the wave height of the sea the `Deck` was made with: the core cannot see that they differ (only `hs` = 0 on a ship
   that moves is caught).

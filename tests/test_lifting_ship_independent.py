@@ -498,9 +498,9 @@ def test_a32_area_round():
 
 
 def test_a33_the_ships_periods():
-    """A sine's energy lies at its period (within the resolution of 600 s: 11² / 600 = 0.2 s), below 1 mm is no motion."""
+    """A sine's energy lies at its period (within three steps of 11² / 600 = 0.2 s), below 1 mm is no motion."""
     d = K.still(motion(heave=[(0.0009, 5.0, 0.0)], roll=[(3.0, 11.0, 0.0)]))
-    assert list(d.periods) == ["roll"] and d.periods["roll"] == pytest.approx((11.0, 11.0), abs=0.2)
+    assert list(d.periods) == ["roll"] and d.periods["roll"] == pytest.approx((11.0, 11.0), abs=0.6)
 
 
 # =====================================================================================================================
@@ -767,3 +767,170 @@ def test_f17_area_round_nothing_is_a_sentence():
     """FAULT (small). No corners: "cannot reshape array of size 0 into shape (0)"."""
     with pytest.raises(ValueError, match="Boat"):
         K.area_round("Boat", (0.0, 0.0), [])
+
+
+# =====================================================================================================================
+# Round 2 · the changed parts only
+# =====================================================================================================================
+
+def roll_deck(deg, seconds=600.0, lead=600.0, dt=0.05):
+    """A ship that only rolls: ``deg(t)`` in degrees, t = 0 where the stretch begins. Plain rotation about x by hand."""
+    t = np.arange(round((lead + seconds) / dt) + 1) * dt
+    r = np.radians(deg(t - lead))
+    R = np.zeros((len(t), 3, 3))
+    R[:, 0, 0], R[:, 1, 1], R[:, 2, 2] = 1.0, np.cos(r), np.cos(r)
+    R[:, 1, 2], R[:, 2, 1] = -np.sin(r), np.sin(r)
+    return K.Deck(t, np.zeros((len(t), 3)), R, round(lead / dt))
+
+
+def wave(T, t):
+    return np.sin(PI2 / T * t)
+
+
+def seas(t, a, b, at=510.0, over=40.0):
+    """Roll ``a`` degrees at 6 s, then ``b`` degrees at 11 s, faded over 40 s round ``at`` (no jump in speed)."""
+    k = 0.5 - 0.5 * np.cos(math.pi * np.clip((t - at) / over + 0.5, 0.0, 1.0))
+    return a * (1 - k) * wave(6, t) + b * k * wave(11, t)
+
+
+def test_r2_01_numbers_of_a_deck_that_is_gone():
+    """FAULT. ``made_of`` keeps ``id(deck)`` only. Python gives a freed object's address to the next one, so the calm sea's
+    numbers were taken for the rough sea's ship. The app makes a new Deck per sea state: exactly this order."""
+    l = a_lift(mode=K.OFF, allowed=5.0)
+    taken = 0
+    for _ in range(12):
+        calm = K.still(motion(heave=[(0.05, 8.0, 0.0)]), seconds=600, lead=600, dt=0.1)
+        n = K.work_out(calm, l)
+        del calm
+        rough = K.still(motion(heave=[(2.5, 7.0, 0.0)], roll=[(5.0, 11.0, 0.0)]), seconds=600, lead=600, dt=0.1)
+        try:
+            K.rows(rough, l, n)
+            taken += 1
+        except ValueError:
+            pass
+        del rough
+    assert taken == 0
+
+
+def test_r2_02_a_small_swell_in_step_is_not_hidden_by_a_big_roll():
+    """FAULT. Roll 2° at 14 s + 0.4° at 5 s: the second holds 0.16 / 4.16 = 3.8 % of the energy, so it is left out. A rope of
+    g (5 / 2π)² = 6.2 m swings in step with it: resonance multiplies by up to 1 / 2ζ = 25, a non-resonant part by ~1.
+    Energy says nothing about what the swing does with it: C16 is green, and the rope leans 30°."""
+    d = K.still(motion(roll=[(2.0, 14.0, 0.0), (0.4, 5.0, 1.0)]))
+    l = a_lift(rope=g * (5 / PI2) ** 2)
+    n = K.work_out(d, l)
+    assert n.off_lead > 20.0
+    assert K.rows(d, l, n)[5].status == "amber"
+
+
+def test_r2_03_a_sea_that_changes_at_the_end_of_the_stretch():
+    """FAULT. The Hann window weighs the ends of the stretch with almost nothing. Roll 1° at 6 s, the last ~90 s 3° at 11 s
+    (more than half of all the energy: 9 · 90 / (510 + 810) = 61 %): deck.periods says 6 s only."""
+    d = roll_deck(lambda t: seas(t, 1.0, 3.0))
+    assert max(d.periods["roll"]) > 10.0
+
+
+def test_r2_04_six_green_rows_with_resonance_on_the_way():
+    """FAULT, what r2_03 leads to. The rope is 80 m now and passes 25 – 80 m over the lift; 30 m swings in 11 s, the period
+    of the roll in the last 90 s. C12 only sees the 80 m: C16 is the one row that can warn, and it is green too."""
+    d = roll_deck(lambda t: seas(t, 1.0, 3.0))
+    assert K.work_out(d, a_lift(rope=30.0)).off_lead > 20.0
+    got = {r.check: r.status for r in K.rows(d, a_lift(ropes=(25.0, 80.0)))}
+    assert set(got.values()) != {"ok"} and got["C16"] == "amber"
+
+
+def test_r2_05_everything_else_may_be_none(deck):
+    """FAULT. SHIP-API: "Everything else may be None". winch, unit and config None: AttributeError / TypeError."""
+    for name in ("winch", "unit", "config"):
+        for mode in (K.ACTIVE, K.PASSIVE):
+            try:
+                K.rows(deck, a_lift(**{"mode": mode, name: None}))
+            except ValueError:
+                pass
+
+
+def test_r2_06_rows_with_numbers_checks_the_masses_in_words(deck):
+    """FAULT (small). ``load`` set to None after ``work_out``: float(None) comes before the check of ``made_of``."""
+    l = a_lift()
+    n = K.work_out(deck, l)
+    l.load = None
+    with pytest.raises(ValueError):
+        K.rows(deck, l, n)
+
+
+@pytest.mark.parametrize("key", ["arm", "load", "limits", "moving", "why", "factor"])
+def test_r2_07_a_chart_key_with_the_name_of_an_argument(deck, key):
+    """FAULT (small). ``config`` is spread into ``chart_at_sea``'s own arguments: a chart set-up called "arm" (a real word
+    for a crane's arm) ends in "got multiple values for keyword argument"."""
+    charts = [L.Chart([10.0, 20.0], [20000.0, 12000.0], {"hs": 2.5, key: 5})]
+    try:
+        K.rows(deck, a_lift(charts=charts, config={key: 5}))
+    except ValueError:
+        pass
+
+
+def test_r2_08_the_rope_is_the_long_side(deck):
+    """FAULT (small, on the unsafe side). ``rope`` = metres from the tip to the load's centre of gravity: the long side of
+    the triangle. 28.2 m beside a rope of 80 m leans asin(28.2 / 80) = 20.64°, over a limit of 20°; atan gives 19.4°."""
+    flat = K.still(motion(), seconds=600, lead=600, dt=0.1)
+    n = K.work_out(flat, a_lift(against=K.fixed(flat), at=(4.0, 18.0 + 28.2, 0.0), stiffness=1e5))
+    assert n.off_lead == pytest.approx(math.degrees(math.asin(28.2 / 80.0)), abs=0.05)
+
+
+def test_r2_09_hoisting_takes_its_part_by_hand(deck):
+    """Winch 3 m/s of rope on 2 falls, hoisting 0.5 m/s of hook = 1 m/s of rope: 1 m/s of hook is left to follow with.
+    C13 asks (v + 0.5) · 2 / 3. Against a winch of 2 m/s that does not hoist the hook does the same."""
+    a = K.work_out(deck, a_lift(winch=K.Winch(3.0, 3.0, 0.05, 2), hoisting=0.5))
+    b = K.work_out(deck, a_lift(winch=K.Winch(2.0, 3.0, 0.05, 2)))
+    assert a.left == pytest.approx(b.left, rel=1e-12)
+    r = K.rows(deck, a_lift(winch=K.Winch(3.0, 3.0, 0.05, 2), hoisting=0.5), a)[2]
+    assert r.use == pytest.approx((a.asked_speed + 0.5) * 2 / 3, rel=1e-6)
+
+
+@pytest.mark.parametrize("hoisting", [3.0, 3.0 - 1e-10, 5.0, 100.0])
+def test_r2_10_nothing_left_to_follow_with(deck, boat, hoisting):
+    """All rope speed goes into hoisting: the hook goes with the tip – all of its movement, never green."""
+    for more in (dict(), dict(against=boat, at=(4.0, 18.0, 0.0), stiffness=1e5, mode=K.TENSION)):
+        l = a_lift(hoisting=hoisting, **more)
+        n = K.work_out(deck, l)
+        s = n.series["asked"]
+        assert n.held is None and n.left == pytest.approx(max(abs(s - s.mean())), rel=0.05)
+        assert [r.status for r in K.rows(deck, l, n)][2:4] == ["red", "red"]
+
+
+def test_r2_11_at_not_given_is_never_green(deck, boat):
+    """Where the load stands is not known: lean, winch, what is left and the weight wait for it, in every mode."""
+    for mode in K.MODES:
+        got = status(deck, mode=mode, against=boat, at=None, stiffness=1e5, allowed=50.0)
+        assert "ok" not in (got["C12"], got["C13"], got["C14"], got["C15"]), mode
+
+
+def test_r2_12_one_set_up_only(deck):
+    """Two duties on one boom, each with other columns: none picked = not checked; picked = that duty's own next column."""
+    chart = lambda cap, **c: L.Chart([10.0, 20.0], [cap * 1.3, cap], c)
+    charts = [chart(12000.0, boom=30.0, duty="deck", hs=2.0), chart(5200.0, boom=30.0, duty="subsea", hs=3.0)]
+    assert status(deck, charts=charts, boom=25.0)["C11"] == "not_checked"
+    use = {d: K.rows(deck, a_lift(charts=charts, boom=25.0, config=dict(duty=d)))[0].use for d in ("deck", "subsea")}
+    assert use == dict(deck=pytest.approx(5 / 12), subsea=pytest.approx(5 / 5.2))
+
+
+def test_r2_13_the_least_factor(deck):
+    """No unit data: the factor is the tip's own 1 + a / g ("at least"), never green; red once it is over the DAF."""
+    l = a_lift(mode=K.PASSIVE, unit=K.Unit())
+    n = K.work_out(deck, l)
+    assert n.factor == pytest.approx(1 + n.accel / g, rel=1e-9) and n.missing
+    assert status(deck, mode=K.PASSIVE, unit=K.Unit())["C15"] == "not_checked"
+    assert status(deck, mode=K.PASSIVE, unit=K.Unit(), daf=1.0 + 0.5 * n.accel / g)["C15"] == "red"
+
+
+def test_r2_14_slewing_more_than_a_turn_and_frozen():
+    """350° → 10° + 720° is all round; a list changed afterwards changes nothing; an area of a whole turn blocks all."""
+    areas = [K.Area("House", 150.0, 210.0)]
+    s = K.Slewing(areas=areas)
+    areas.append(K.Area("Mast", 0.0, 20.0))
+    assert s.blocked(10.0) == [] and s.blocked(180.0) == ["House"]
+    with pytest.raises(Exception):
+        s.areas = ()
+    for a, b in ((350.0, 730.0), (-200.0, 200.0), (0.0, 360.0)):
+        assert not any(K.Slewing(a, b).blocked(x) for x in range(-720, 721, 7))
+        assert all(K.Slewing(areas=[K.Area("All", a, b)]).blocked(x) for x in range(-720, 721, 7))

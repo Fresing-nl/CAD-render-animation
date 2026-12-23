@@ -162,9 +162,10 @@ ENERGY_LEFT_OUT = 0.05      # share of a motion's energy left out at either end 
 
 def energy_periods(v, dt: float) -> tuple[float, float]:
     """(shortest, longest) period in ``v`` (one value every ``dt`` s): 90 % of its energy lies between them. One mean period
-    would hide a swell under the wind sea – and a swell is what a long rope swings with."""
+    would hide a swell under the wind sea – and a swell is what a long rope swings with. (Every moment counts alike: a window
+    would hide what happens near an end of the stretch.) What is left out here can still set a load swinging: ``worst_swing``."""
     v = np.asarray(v, float) - np.mean(v)
-    e = np.abs(np.fft.rfft(v * np.hanning(len(v)))[1:]) ** 2
+    e = np.abs(np.fft.rfft(v)[1:]) ** 2
     f = np.fft.rfftfreq(len(v), dt)[1:]
     share = np.cumsum(e) / e.sum()
     last = len(f) - 1
@@ -455,6 +456,38 @@ def swing(tip_xy, dt: float, rope: float, damping: float = SWING_DAMPING) -> np.
     return np.stack([_oscillator(-acc[:, k], dt, T, damping, 0.0, 0.0)[0] for k in range(p.shape[1])], -1)
 
 
+GROWS = 2.5                 # a swing this many times the lean it has out of step counts as in step (the app's own choice; for one
+#                             sine that is a swing period within about a quarter of it, as ``lifting.SWING_MARGIN``)
+SEEN = 1.0                  # degrees: a smaller swing warns nobody
+
+
+def worst_swing(tip_xy, dt: float, start: int, shortest: float, longest: float, damping: float = SWING_DAMPING) -> dict:
+    """The rope length between two at which the load swings most beyond what it does out of step: {"rope" m, "lean" degrees,
+    "grows" times}. ``swing`` for a row of lengths 3 % of a period apart (a swing in step is 4 % wide: 2 ζ), all at once with
+    a Fourier transform. Out of step a load on a short rope leans by tip acceleration / g, on a long one by tip travel / rope:
+    the smaller of the two is the measure. Lengths that swing less than ``SEEN`` count only when none swings more."""
+    p, every = np.asarray(tip_xy, float), max(1, int(COARSEST / dt + 1e-6))
+    acc, h = rates(p, dt)[1], dt * every
+    q, k0 = acc[start:], -(-start // every)
+    peak = lambda v: float(np.hypot(*np.moveaxis(v, -1, 0)).max())
+    push, travel = peak(q), peak(p[start:] - p[start:].mean(0))
+    a = acc[::every]
+    n = len(a) + math.ceil(1200.0 / h)                     # (room for the swing to die out: nothing comes round again)
+    A, w = np.fft.rfft(a, n, axis=0), 2 * math.pi * np.fft.rfftfreq(n, h)[:, None]
+    steps = max(1, math.ceil(math.log(longest / shortest) / 2 / 0.03))
+    best = None
+    for L_ in np.geomspace(shortest, longest, steps + 1 if longest > shortest else 1):
+        w0 = math.sqrt(G / L_)
+        s = np.fft.irfft(-A / (w0 * w0 - w * w + 2j * damping * w0 * w), n, axis=0)[k0:len(a)]
+        lean = peak(s) / L_
+        grows = lean / max(min(push / G, travel / L_), 1e-12)
+        found = dict(rope=float(L_), lean=math.degrees(lean), grows=float(grows))
+        key = (found["lean"] >= SEEN, grows)
+        if best is None or key > best[0]:
+            best = (key, found)
+    return best[1]
+
+
 def swing_lead(rope: float, damping: float = SWING_DAMPING) -> float:
     """How long (s) a swing needs to have built up to 95 %: 3 / (ζ ω). Ropes over 100 m swing slower than any wave: they
     count as 100 m."""
@@ -519,7 +552,7 @@ class Slewing:
         if (self.first is None) != (self.last is None):
             raise ValueError("The slew range needs both its angles.")
         put = object.__setattr__                           # (frozen: an area added later would block nothing)
-        put(self, "areas", tuple(self.areas))
+        put(self, "areas", tuple(self.areas or ()))
         put(self, "_range", None if self.first is None else _arc("The slew range", self.first, self.last))
         put(self, "_areas", [(a.name, *_arc(a.name or "A no-go area", a.first, a.last)) for a in self.areas])
 
@@ -576,7 +609,10 @@ def _until(a: float, b: float, first: float, width: float, open_ends: bool = Fal
 def area_round(name: str, foot, corners, margin: float = 0.0) -> Area:
     """The smallest area that holds everything at ``corners`` ((x, y) in the ship's frame) seen from a crane at ``foot``,
     ``margin`` degrees wider on both sides (the load's width). A crane that stands among them has none: a sentence."""
-    q, at = np.asarray(corners, float), np.asarray(foot, float)
+    try:
+        q, at = np.asarray(corners, float), np.asarray(foot, float)
+    except (TypeError, ValueError):
+        q = at = np.zeros(0)
     if q.size == 0 or q.ndim < 2 or q.shape[-1] < 2 or at.ndim != 1 or len(at) < 2 or not (
             np.isfinite(q).all() and np.isfinite(at).all()):
         raise ValueError(f"{name}: it needs its corners and the crane's place, x and y each.")
@@ -656,10 +692,26 @@ class Numbers:
 
 
 def _made_of(deck: Deck, lift: Lift) -> tuple:
-    """What the numbers are made from; a limit, a chart or the DAF may change without working them out again."""
+    """What the numbers are made from (the ships first: themselves, not their addresses, which Python gives to the next
+    one); a limit, a chart or the DAF may change without working them out again."""
     at = None if lift.at is None else tuple(np.ravel(lift.at).tolist())
-    return (id(deck), id(lift.against), tuple(np.ravel(lift.tip).tolist()), tuple(np.ravel(lift.foot).tolist()), at, lift.load,
+    return (deck, lift.against, tuple(np.ravel(lift.tip).tolist()), tuple(np.ravel(lift.foot).tolist()), at, lift.load,
             lift.rigging, lift.hook_block, lift.rope, lift.mode, lift.winch, lift.unit, lift.hoisting, lift.stiffness)
+
+
+def _same(a: tuple, b: tuple) -> bool:
+    return len(a) == len(b) and a[0] is b[0] and a[1] is b[1] and a[2:] == b[2:]
+
+
+def _filled(lift: Lift) -> Lift:
+    """None for a whole winch, unit, list of charts or configuration = nothing of it entered."""
+    return replace(lift, winch=lift.winch or Winch(), unit=lift.unit or Unit(), charts=list(lift.charts or ()),
+                   config=dict(lift.config or {}))
+
+
+def _hanging(beside, rope) -> np.ndarray:
+    """(n, 3): a rope of length ``rope`` whose end is ``beside`` (n, 2) the point under the tip: it is the long side."""
+    return np.c_[beside, -np.sqrt(np.maximum(float(rope) ** 2 - (beside ** 2).sum(1), 0.0))]
 
 
 def _nowhere(lift: Lift) -> list[str]:
@@ -671,6 +723,7 @@ def _nowhere(lift: Lift) -> list[str]:
 
 def work_out(deck: Deck, lift: Lift) -> Numbers:
     """The numbers of one moment of a lift from a ship's motion."""
+    lift = _filled(lift)
     if lift.mode not in MODES:
         raise ValueError(f"Unknown winch mode {lift.mode!r}: use one of {', '.join(MODES)}.")
     dt, q = deck.dt, slice(deck.start, None)
@@ -741,10 +794,13 @@ def work_out(deck: Deck, lift: Lift) -> Numbers:
         need = swing_lead(lift.rope)
         if deck.moves and deck.lead < need - 1.0:
             swing_why.append(f"The swing needs {need:.0f} s before the stretch to build up, there are {deck.lead:.0f}.")
-        ropes.append(np.c_[s, np.full(len(s), -float(lift.rope))])
+        ropes.append(_hanging(s, lift.rope))
         series["swing"] = s[q]
         if target is not None:
-            ropes.append(np.c_[target[:, :2] - P[:, :2], np.full(len(s), -float(lift.rope))])
+            beside = target[:, :2] - P[:, :2]
+            ropes.append(_hanging(beside, lift.rope))
+            if np.hypot(*beside[q].T).max() >= float(lift.rope):
+                swing_why.append("The rope is too short to reach the place where the load stands.")
     else:
         ropes.append(down)
     leads = [lead_angles(deck.into(r)[q], slew) for r in ropes]
@@ -777,17 +833,18 @@ def work_out(deck: Deck, lift: Lift) -> Numbers:
 
 def rows(deck: Deck, lift: Lift, numbers: Numbers | None = None, limits: L.Limits = L.DEFAULT_LIMITS) -> list[L.Result]:
     """The six rows C11 – C16 of a crane on a ship, in that order. ``numbers``: from ``work_out``, when it is there already."""
+    lift = _filled(lift)
     n = work_out(deck, lift) if numbers is None else numbers
-    load, rigging, block = float(lift.load), float(lift.rigging), float(lift.hook_block)
-    if n.made_of != _made_of(deck, lift):
+    if not _same(n.made_of, _made_of(deck, lift)):
         raise ValueError("These numbers belong to another ship or lift: work them out again.")
+    load, rigging, block = float(lift.load), float(lift.rigging), float(lift.hook_block)
     if {"hs", "boom"} & set(lift.config):
         raise ValueError("The wave height and the boom length have their own places: not in the chart's configuration.")
     follows = lift.mode in (ACTIVE, TENSION)
     nowhere = _nowhere(lift)
     aim = [f"Not entered: {', '.join(nowhere)}."] if nowhere else []
     first = L.chart_at_sea(load, n.radius, lift.charts, lift.hs, rigging, block, factor=n.factor,
-                           daf=lift.daf, arm=n.arm, boom=lift.boom, moving=bool(deck.periods), limits=limits, **lift.config)
+                           daf=lift.daf, arm=n.arm, boom=lift.boom, moving=bool(deck.periods), limits=limits, config=lift.config)
     lean = L.rope_lean(n.off_lead, n.side_lead, lift.off_limit, lift.side_limit, lift.rope, why=n.why + n.swing_why + aim,
                        limits=limits)
     if follows:
@@ -803,7 +860,7 @@ def rows(deck: Deck, lift: Lift, numbers: Numbers | None = None, limits: L.Limit
                           travel=n.travel, stroke=u.stroke, at_end=n.at_limit if lift.mode == PASSIVE else 0.0,
                           passive=lift.mode == PASSIVE, load=load + rigging + block,
                           load_range=(u.load_min, u.load_max), missing=lost, why=n.why + n.unit_why, limits=limits)
-    hs_chart = any(L._finite(c.config.get("hs")) for c in lift.charts or ())
+    hs_chart = any(L._finite(c.config.get("hs")) for c in lift.charts)
     weight_why = n.why + n.unit_why
     if lift.mode == PASSIVE and n.at_limit > 0:
         weight_why = weight_why + ["The passive unit runs onto its end stops: the jerk of that is not worked out."]
@@ -815,4 +872,14 @@ def rows(deck: Deck, lift: Lift, numbers: Numbers | None = None, limits: L.Limit
             raise ValueError("The ropes over the lift need two lengths: the shortest and the longest.")
         if lift.rope is not None and None not in span:
             span = span + (lift.rope,)
-    return [first, lean, speed, left, weight, L.swing_in_step(span, deck.periods, why=n.why)]
+    lengths = [] if span is None or None in np.atleast_1d(span) else [
+        _number("The rope's length", v, above=True) for v in (span if isinstance(span, tuple) else (span,))]
+    grown, late = None, []
+    if lengths and deck.periods:
+        grown = worst_swing(deck.place(lift.tip)[:, :2], deck.dt, deck.start, min(lengths), max(lengths))
+        need = swing_lead(max(lengths))
+        if deck.lead < need - 1.0:
+            late = [f"The swing needs {need:.0f} s before the stretch to build up, there are {deck.lead:.0f}."]
+    return [first, lean, speed, left, weight,
+            L.swing_in_step(span, deck.periods, why=n.why + late, worst=grown if grown and grown["grows"] >= GROWS
+                            and grown["lean"] >= SEEN else None)]
