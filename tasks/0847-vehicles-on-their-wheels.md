@@ -159,7 +159,7 @@ one-axle vehicle that stopped with an error, two vehicles in one thing that lost
 **Tests:** `test_vehicle_ride.py` (49: the sums), `test_vehicle_ride_app.py` (10: Blender's keys against the sums, Stop, Build twice, two drives in a row, settings),
 tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_ride`.
 
-**Clip:** `tasks/0847/ride_clip.mp4` (still being rendered), made by `tasks/0847/make_ride_clip.py`. The wheels' rolling in it is keyed by that script: in the app that is **0847g**.
+**Clip:** `tasks/0847/ride_clip.mp4` (16 s), made by `tasks/0847/make_ride_clip.py`. The wheels' rolling in it is keyed by that script: in the app that is **0847g**.
 
 **Left open**
 - Until 0847g is in, the wheels go up and down on a drive but do not turn. It only has to key Steer and the rolls; `ride.rolled` has the metres (RIG-API section 4).
