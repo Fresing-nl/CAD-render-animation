@@ -292,8 +292,9 @@ def test_the_question_makes_nothing_until_it_is_answered(scene):
 def test_the_rods_ends_are_found_by_themselves(scene):
     for name, on in (("DRAG LINK", {"PITMAN", "KNUCKLE.L"}), ("TIE ROD", {"KNUCKLE.L", "KNUCKLE.R"})):
         cylinders.remove(scene, cylinders.find(scene, name.capitalize()))
-        ob, ends = ball_pick.rod_ends(scene, N(scene, name))
-        assert ob is not None, ends
+        objs, ends = ball_pick.rod_ends(scene, N(scene, name))
+        assert objs is not None, ends
+        assert [o.get(build.PROP_NAME) for o in objs] == [f"{name}.ASM"]                    # with its nut, all of it
         assert {o.get(build.PROP_NAME) for _c, _r, o in ends} == on
     got, why = ball_pick.rod_ends(scene, N(scene, "KINGPIN.L"))
     assert got is None and "KINGPIN.L" in why
@@ -441,8 +442,8 @@ def test_use_this_set_up_on_other_units(made, tmp_path):
     top = next(o for o in sc.objects if o.get(build.PROP_INSTANCE) == "UNIT 1")
     kids = {o.get(build.PROP_NAME): o for o in top.children_recursive}
     joints.create(sc, "SLIDE", [kids["LEVER"]], Vector((0.3, 0.08, 0.2)), Vector((0, 1, 0)), name="Lever")
-    ob, ends = ball_pick.rod_ends(sc, kids["ROD"])
-    cylinders.create_rod(sc, [ob], *[(c, on) for c, _r, on in ends])
+    objs, ends = ball_pick.rod_ends(sc, kids["ROD"])
+    cylinders.create_rod(sc, objs, *[(c, on) for c, _r, on in ends])
     found = same_setup.find(sc, top)
     r = same_setup.apply(sc, top, [d["name"] for d in found["same"]])
     assert r["cylinders"] == 2 and len(sc.fresing.cylinders) == 3 and all(c.one_part for c in sc.fresing.cylinders)

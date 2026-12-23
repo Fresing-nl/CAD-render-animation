@@ -55,20 +55,24 @@ On two pins a cylinder swings one way only. With a **ball at both ends** it poin
 sideways *and* forwards, on a gangway, between two parts that both move.
 
 - **A cylinder with ball ends:** pick its barrel and rod as above, press **Add cylinder** and click a **ball** (or the
-  socket it sits in) at both ends. Two balls: ball ends. Two pins: pins. **One of each, or a rounded shape that may not
-  be a ball**: a small menu asks which you mean.
+  socket it sits in) at both ends. Two balls: ball ends. Two pins: pins. **One of each, or a round shape with
+  no socket round it** (a round pin head, a domed cap): a small menu asks which you mean.
 - **A rod of one part** (a tie rod, a drag link, a stabiliser): press **Add rod** and click the rod. Its two balls and the
-  parts they sit in are found by themselves. A rod drawn with its lock nuts or ball studs as a subassembly goes along
-  as a whole. A rod has no stroke: it only follows.
+  parts they sit in are found by themselves. What sits on the rod itself (its lock nuts, screwed-on
+  ends) goes along and is named in the message; other parts of the same subassembly stay. A rod has no stroke: it only follows.
 
 **Which way up:** the rod turns the shortest way from how it was drawn, seen from the part its first end sits on. So it
 never spins about its own line, and a label on the barrel stays on top. More than about 170° from how it was drawn there
 is no shortest way any more; the app warns.
 
 **Too long or too short** is always said, with the name and by how many millimetres: in the list and under it while you
-move the joints, after **Build animation** (with the frame) and in **Review**. The rod then stays on its first ball and
+move the joints, after **Build animation** (the worst moment, with its frame: it looks at the starts, middles
+and ends of the steps) and in **Review**. The rod then stays on its first ball and
 points at the other one; it is never stretched. For a steering, the second wheel must turn by the linkage's own table, not
 one to one – see [Couplings](#couplings).
+
+**After a model update** the ends move to where the new file draws the balls. A ball that is gone, or that no longer lies
+in its socket, is named in the report.
 
 **On the web 3D page** the animation and the film are exact. With **sliders**, a cylinder whose end is moved by two
 different joints fits while one of them moves; with both moved it can be some millimetres to centimetres off. The line

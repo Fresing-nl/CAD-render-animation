@@ -243,7 +243,7 @@ def click_end(res) -> dict:
     pointer is kept across events (task 0681)."""
     ob, index, loc, normal = res
     origin, direction, desc = joints.axis_from_hit(ob, index, loc, normal)
-    end = ball_pick.at(ob, index, loc)
+    end = ball_pick.mated(bpy.context.scene, ob, ball_pick.at(ob, index, loc))
     return {"part": ob.name, "desc": desc, "kind": end.kind, "words": end.words,
             "PINS": joints._local_axis(ob, origin, direction),
             "BALLS": joints._local_axis(ob, end.point, direction)}
@@ -471,7 +471,7 @@ class FRESING_OT_cylinder_rod_add(bpy.types.Operator):
             if got is None:
                 _say(context, self, reason, "WARNING")
                 return {"CANCELLED"}
-            return self._make(context, [got], [(c, on) for c, _r, on in ends])
+            return self._make(context, got, [(c, on) for c, _r, on in ends], res[0])
         end = click_end(res)
         if self._first is None:
             self._first = end
@@ -487,12 +487,16 @@ class FRESING_OT_cylinder_rod_add(bpy.types.Operator):
         return self._make(context, [rod], [(p, None if cylinders._inside(ref, [rod]) else ref)
                                            for p, ref in zip(pts, refs)])
 
-    def _make(self, context, objs, ends):
+    def _make(self, context, objs, ends, clicked=None):
         try:
             c, notes = cylinders.create_rod(context.scene, objs, *ends)
         except RuntimeError as exc:
             _say(context, self, str(exc), "ERROR")
             return {"CANCELLED"}
+        more = [cylinders.label(p) for p in ball_pick.parts_of(objs) if clicked is not None and p != clicked]
+        if more:                                     # never without a word: what goes along
+            names = ", ".join(f"'{n}'" for n in more[:3]) + (f" and {plural(len(more) - 3, 'more part')}" if len(more) > 3 else "")
+            notes.insert(0, f"{names} on it {'goes' if len(more) == 1 else 'go'} along (change it under Set-up)")
         _say(context, self, f"Rod '{c.name}' added: its ends sit in '{cylinders.label(c.frame.parent)}' and "
                             f"'{cylinders.label(c.pin.parent)}'" + (". " + " ".join(notes) if notes else ""))
         _redraw(context)
@@ -566,9 +570,14 @@ def repin_local(scene, c, pin_b, pin_r, ends: str = "PINS"):
     one_part = bool(c.one_part)
     name, mode, idx = c.name, c.mode, scene.fresing.cylinders_index
     lengths = (c.closed_length, c.full_stroke, c.measured)
+    again = not one_part and "BALLS" in (ends, c.ends)        # task 0857a: other ends, another length and stroke …
     parts = (cylinders.barrel_objs(c), cylinders.rod_objs(c), cylinders.stage_objs(c))
     with own_chain.cad_pose(scene, cylinders.pose_objs(c)):           # task 0488a: its own chains only
         spec = cylinders.to_spec(cylinders.find(scene, name))
+        if again:                                             # … unless the user typed the numbers
+            c = cylinders.find(scene, name)
+            cylinders.estimate(scene, c)
+            again = abs(c.closed_length - lengths[0]) + abs(c.full_stroke - lengths[1]) < 1e-5
     cylinders.remove(scene, cylinders.find(scene, name))
     s = scene.fresing
     try:
@@ -580,7 +589,7 @@ def repin_local(scene, c, pin_b, pin_r, ends: str = "PINS"):
         s.cylinders.move(len(s.cylinders) - 1, idx)
         s.cylinders_index = idx
         raise RuntimeError(f"{exc} {'The rod keeps its old ends' if one_part else 'The cylinder keeps its old pins'}") from exc
-    if not one_part:                                                 # (a rod of one part: its own length, just read)
+    if not one_part and not again:                                   # (a rod of one part: its own length, just read)
         c["closed_length"], c["full_stroke"], c["measured"] = lengths
     cylinders._carry_id(scene, c, spec.get("id"))                   # task 0776: the same cylinder, new pins
     s.cylinders.move(len(s.cylinders) - 1, idx)

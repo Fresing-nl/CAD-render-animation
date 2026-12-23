@@ -51,7 +51,10 @@ def _faces(me, only: int = -1) -> list:
 
 def _own(me) -> list:
     """The balls of a mesh, in its own coordinates (kept: the hover asks at every mouse move)."""
-    sig = (len(me.vertices), len(me.polygons), len(me.get("fr_axis_faces", ())))
+    # (the axes' numbers too: a model update writes a changed part into the same mesh, often with the same counts)
+    axes = me.get("fr_axes")
+    sig = (len(me.vertices), len(me.polygons), len(me.get("fr_axis_faces", ())),
+           hash(np.asarray(axes, float).tobytes()) if axes is not None else 0)
     got = _KEPT.get(me.session_uid)
     if got is None or got[0] != sig:
         if len(_KEPT) > KEEP:
@@ -132,9 +135,9 @@ class Shown:
             c = np.array([tuple(v) for v in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
             self.lo[i], self.hi[i] = c.min(0), c.max(0)
 
-    def at(self, point, exclude, reach: float = 1e-4) -> list:
+    def at(self, point, exclude, reach: float = 1e-4, movers: bool = False) -> list:
         """The parts whose box holds ``point``, the biggest first; none in ``exclude`` or on a cylinder's own barrel or
-        rod (those move themselves)."""
+        rod (those move themselves; ``movers``: these too)."""
         from . import cylinders
         p = np.asarray(point, float)
         hit = np.nonzero(np.all((p >= self.lo - reach) & (p <= self.hi + reach), axis=1))[0]
@@ -142,7 +145,7 @@ class Shown:
         out = []
         for i in sorted(hit, key=lambda i: (-size[i], self.obs[i].name)):
             ob = self.obs[i]
-            mover = cylinders._mover_above(ob)
+            mover = None if movers else cylinders._mover_above(ob)
             if not cylinders._inside(ob, exclude) and (mover is None or mover.get(build.PROP_KIND) == "joint"):
                 out.append(ob)
         return out
@@ -171,31 +174,94 @@ def sits_in(scene, point, radius: float, exclude, shown: Shown | None = None):
     return None
 
 
+def mated(scene, ob, end: End) -> End:
+    """A clicked ball is one for certain only when another part has a ball face of the same middle and size there: its
+    socket, or the ball in the socket that was clicked. A round pin head, a domed end and a button knob are balls to
+    the eye too, but hold nothing: UNSURE (it asks)."""
+    if end.kind != "BALL":
+        return end
+    p = np.array(end.point)
+    if any(B.partner(p, end.radius, of_part(o)) >= 0 for o in Shown(scene).at(p, [ob], movers=True)):
+        return end
+    return end._replace(kind="UNSURE", words=f"{end.words} with no socket round it")
+
+
+def _along(ob, ends, own) -> bool:
+    """Whether the part ``ob`` belongs to the rod between ``ends``: it holds one of its balls (``own``), or it sits round
+    the rod's line between them (a nut, a sleeve, a label) – not beside it, not past its ends, and not round a ball (a
+    keeper or liner belongs to the socket)."""
+    if ob.name in own:
+        return True
+    (p, r, _a), (q, r2, _b) = ends
+    r, d = max(r, r2), q - p
+    L = float(np.linalg.norm(d))
+    x, y, z = (np.array(v) for v in B.frame(p, q))
+    M = logic.world(ob)
+
+    def fits(pts) -> bool:
+        c = (pts - p) @ np.column_stack((x, y, z))
+        lo, hi = c.min(0), c.max(0)
+        mid = (lo + hi) / 2.0
+        return bool(np.hypot(mid[1], mid[2]) < 0.75 * r and max(hi[1] - lo[1], hi[2] - lo[2]) < 8 * r
+                    and r < mid[0] < L - r and lo[0] > -2 * r and hi[0] < L + 2 * r)
+    A = np.array(M)
+    box = np.array([tuple(v) for v in ob.bound_box]) @ A[:3, :3].T + A[:3, 3]
+    c = ((box.min(0) + box.max(0)) / 2.0 - p) @ np.column_stack((x, y, z))
+    if np.hypot(c[1], c[2]) > 8 * r or not -L < c[0] < 2 * L:                 # far away: its points need not be read
+        return False
+    co = np.empty(3 * len(ob.data.vertices), np.float32)
+    ob.data.vertices.foreach_get("co", co)
+    return len(co) > 0 and fits(co.reshape(-1, 3).astype(float) @ A[:3, :3].T + A[:3, 3])
+
+
+def _tops(ob, good: set) -> list:
+    """The biggest nodes at or below ``ob`` whose parts are all in ``good`` (names)."""
+    parts = [d.name for d in parts_of([ob])]
+    if not parts or not good.intersection(parts):
+        return []
+    if good.issuperset(parts):
+        return [ob]
+    return [t for k in logic.cached_tree().children(ob) for t in _tops(k, good)]
+
+
 def rod_ends(scene, ob) -> tuple:
-    """A rod of one part under the mouse: (what moves as the rod, its two ends [(centre, radius, the part it sits
-    in)]), or (None, why not). What moves is the part, or the biggest sub-assembly round it with the same two ends (the
-    rod with its nuts), never one that holds a part it sits in."""
+    """A rod of one part under the mouse: (what moves as the rod – a list, the one that was clicked first –, its two ends
+    [(centre, radius, the part it sits in)]), or (None, why not). What moves is the part and what sits round its line in
+    the same sub-assembly (its nuts, its screwed-on ends): the whole sub-assembly when that is all it holds, never its
+    neighbours."""
     x, seen, best = ob, 0, None
     shown = Shown(scene)
     name = ob.get(build.PROP_NAME, ob.name)
     while x is not None and build.logical_parent(x) is not None:
-        found = []
-        for b in of_objs([x]):
-            if not b.sure or any(np.linalg.norm(b.centre - c) < B.SAME for c, _r, _o in found):
-                continue
-            o = sits_in(scene, b.centre, b.radius, [x], shown)
-            if o is not None:
-                found.append((b.centre, b.radius, o))
+        found, own = [], set()
+        parts = parts_of([x])
+        for part in parts:
+            for b in of_part(part):
+                if not b.sure:
+                    continue
+                if any(np.linalg.norm(b.centre - c) < B.SAME for c, _r, _o in found):
+                    own.add(part.name)
+                    continue
+                o = sits_in(scene, b.centre, b.radius, [x], shown)
+                if o is not None:
+                    found.append((b.centre, b.radius, o))
+                    own.add(part.name)
         seen = max(seen, len(found))
-        if len(found) == 2:
-            best = x, sorted(found, key=lambda e: tuple(round(float(v), 5) for v in e[0]))
+        if len(found) == 2 and float(np.linalg.norm(found[1][0] - found[0][0])) > 1e-3:
+            ends = sorted(found, key=lambda e: tuple(round(float(v), 5) for v in e[0]))
+            good = {p.name for p in parts if _along(p, ends, own)}
+            if ob.name in good or good.issuperset(p.name for p in parts_of([ob])):
+                best = _tops(x, good), ends
+            if len(good) < len(parts):
+                break
         elif best is not None:
             break
         elif len(found) > 2:
             return None, f"'{name}' has {len(found)} balls that sit in other parts"
         x = build.logical_parent(x)
     if best is not None:
-        return best
+        mine = {ob.name} | {p.name for p in parts_of([ob])}
+        return sorted(best[0], key=lambda t: not mine.intersection(p.name for p in parts_of([t]))), best[1]
     return None, (f"No ball of '{name}' sits in another part" if not seen else
                   f"Only one ball of '{name}' sits in another part")
 
@@ -294,10 +360,10 @@ def set_up_test_model(scene, exact: bool = True) -> dict:
                                      stages=[N("CYL.3.STAGE")] if k == 3 else (), ends="BALLS")
         made[c.name] = c.name
     for name in ("DRAG LINK", "TIE ROD"):
-        ob, ends = rod_ends(scene, N(name))
-        if ob is None:
+        objs, ends = rod_ends(scene, N(name))
+        if objs is None:
             raise RuntimeError(ends)
-        cylinders.create_rod(scene, [ob], *[(c, on) for c, _r, on in ends], name=name.capitalize())
+        cylinders.create_rod(scene, objs, *[(c, on) for c, _r, on in ends], name=name.capitalize())
     return made
 
 

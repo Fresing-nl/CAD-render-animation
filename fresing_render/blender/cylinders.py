@@ -158,23 +158,37 @@ def reach_problem(c, stroke: float, at: str = "") -> str:
     return B.reach_words(c.name, reach_over(c, stroke), c.one_part, at)
 
 
-MOMENTS = 24                  # after a Build: so many moments of the film are looked at
+MOMENTS, MOST = 24, 96         # after a Build: moments of the film looked at – evenly spread, and at most with the steps'
 
 
-def after_build(scene, frames: int) -> list[str]:
+def _moments(anim, frames: int) -> list[int]:
+    """The frames a Build looks at: evenly spread, and every step's start, end and three between (a short move in a long
+    film falls between the even ones). Past ``MOST`` the steps' own are thinned out evenly."""
+    from . import animation
+    n = min(MOMENTS, frames)
+    even = {1 + round(i * (frames - 1) / max(1, n - 1)) for i in range(n)}
+    own = {f for b in (anim.blocks if anim is not None else ()) if b.enabled and not animation.is_instant(b)
+           for f in (animation.frame_of(anim, b.start + b.duration * k / 4.0) for k in range(5))
+           if 1 <= f <= frames} - even
+    own, room = sorted(own), MOST - len(even)
+    if len(own) > room:
+        own = [own[round(i * (len(own) - 1) / (room - 1))] for i in range(room)]
+    return sorted(even | set(own))
+
+
+def after_build(scene, anim, frames: int) -> list[str]:
     """What a Build says about ball ends: a rod too long or too short somewhere in the film, and one turned nearly right
-    round, with the name, how much and at which frame. ``MOMENTS`` frames, evenly spread; nothing at all is read in a
-    project without ball ends."""
+    round, with the name, how much and at which frame (the worst of ``_moments``). Nothing at all is read in a project
+    without ball ends."""
     names = [c.name for c in scene.fresing.cylinders if c.ends == "BALLS" and is_valid(c)]
     if not names or frames < 1:
         return []
     from . import clash
     here = (scene.frame_current, scene.frame_subframe)
-    n = min(MOMENTS, frames)
     worst, turn = {}, {}
     with clash._Guard():
         try:
-            for f in sorted({1 + round(i * (frames - 1) / max(1, n - 1)) for i in range(n)}):
+            for f in _moments(anim, frames):
                 scene.frame_set(f)
                 for name in names:
                     c = find(scene, name)
@@ -209,6 +223,16 @@ def _mover_above(ob):
     while p is not None and p.name not in seen:
         seen.add(p.name)
         if p.get(build.PROP_KIND) in MOVERS:
+            return p
+        p = p.parent
+    return None
+
+
+def _moved_by_above(ob):
+    """``_mover_above`` with a mechanism's links too (task 0857a: an end on a four-bar's coupler)."""
+    p = ob
+    while p is not None:
+        if p.get(build.PROP_KIND) in (*MOVERS, *build.LINKAGE_KINDS):
             return p
         p = p.parent
     return None
@@ -856,6 +880,9 @@ def create_local(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages
                                    "the part the rod is fixed to (not the rod's own eye)")
             if balls:
                 _check_circle(scene, parts, (ob,))
+            if balls and _inside(ob, parts):
+                raise RuntimeError(f"An end cannot sit on '{label(ob)}': that is part of the "
+                                   f"{'rod' if one_part else 'cylinder'} itself, or rides on it")
             if _inside(ob, parts):
                 raise RuntimeError(f"The {role}'s pin cannot sit on '{label(ob)}': that is part of the cylinder")
             return ob
@@ -865,12 +892,13 @@ def create_local(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages
         if balls:
             _check_circle(scene, parts, (bc, rc))
             fw, pw = _ball_frames(pb, pr)
+            names = f"'{label(rc)}'" + (f" or '{label(bc)}'" if label(bc) != label(rc) else "")
             name = unique_name(scene, name or (label(barrel[0]) if one_part else default_name(barrel, rod)))
             c = _build(scene, name, barrel, rod, stages, fw, pw, bc, rc, ends="BALLS", one_part=one_part)
             estimate(scene, c)
-            if _mover_above(rc) is _mover_above(bc):
-                notes.append(f"Nothing moves it yet: add a joint for '{label(rc)}' or '{label(bc)}', the "
-                             f"{'rod' if one_part else 'cylinder'} then follows it")
+            if _moved_by_above(rc) is _moved_by_above(bc):
+                notes.append(f"Nothing moves it yet: add a joint for {names}, the {'rod' if one_part else 'cylinder'} "
+                             "then follows it")
             return c, notes
         angle = math.degrees(C.angle_between_lines(nb, nr))
         if angle > math.degrees(C.PARALLEL_TOL):
@@ -967,6 +995,7 @@ def to_spec(c, root=None) -> dict:
     ``joints.spec_key``). Call in the CAD pose."""
     def uids(objs):
         return [joints.spec_key(ob, root) for ob in objs]
+    held = [False, False]                     # task 0857a: the part each end sits in has a ball (its socket) there
     on_ball = [-1.0, -1.0]                    # task 0857a: how far each end is from the ball it was found on (m; -1 none)
     if c.ends == "BALLS":
         for i, (e, objs) in enumerate(((c.frame, barrel_objs(c)), (c.pin, barrel_objs(c) if c.one_part else rod_objs(c)))):
@@ -974,9 +1003,11 @@ def to_spec(c, root=None) -> dict:
             k = B.nearest(p, found, B.SAME)
             if k >= 0:
                 on_ball[i] = float((Vector(tuple(found[k].centre)) - Vector(p)).length)
+            held[i] = B.nearest(p, ball_pick.of_objs([e.parent]), B.SAME) >= 0
     return {
         "name": c.name, "mode": c.mode, "closed": c.closed_length, "full": c.full_stroke,
         "measured": bool(c.measured), "ends": c.ends, "one_part": bool(c.one_part), "on_ball": on_ball,
+        "held": held,
         "barrel": uids(barrel_objs(c)), "rod": uids(rod_objs(c)), "stages": uids(stage_objs(c)),
         "barrel_carrier": joints.spec_key(c.frame.parent, root),
         "rod_carrier": joints.spec_key(c.pin.parent, root),
@@ -1039,20 +1070,36 @@ def before_model_update(scene, root=None) -> list[dict]:
     return specs
 
 
-def _new_ball(p: Vector, was: float, objs, length: float, name: str, end: str, notes: list) -> Vector:
+def _new_ball(p: Vector, was: float, objs, on, held: bool, length: float, name: str, notes: list) -> Vector:
     """A model update: the ball of ``objs`` that was at ``p`` in the old revision (``was`` m beside it; < 0: that end was
-    no ball of its own), where the new one draws it."""
-    if was < 0:
-        return p
-    found = ball_pick.of_objs(objs)
-    k = B.nearest(tuple(p), found, 0.25 * length)
-    if k < 0:
-        return p
-    q = Vector(tuple(found[k].centre))
-    if (q - p).length <= was + 1e-5:
-        return p
-    notes.append(f"'{name}': its ball in '{end}' moved {B.mm((q - p).length)} in the new revision: it turns about "
-                 "the new place")
+    no ball of its own) and sat in ``on`` (``held``: in a socket), where the new one draws it. Whatever does not fit any
+    more is said."""
+    end = label(on)
+    socks = ball_pick.of_objs([on])
+    q = p
+    if was >= 0:
+        found = ball_pick.of_objs(objs)
+        k = B.nearest(tuple(p), found, 0.25 * length)
+        if k < 0:                                         # further away: the one that sits in the same part
+            far = [b for b in found if b.sure and B.partner(b.centre, b.radius, socks) >= 0]
+            k = B.nearest(tuple(p), far, math.inf)
+            found = far if k >= 0 else found
+        if k < 0:
+            notes.append(f"'{name}': no ball found at its end in '{end}' in the new revision: it turns about the old "
+                         "place. Check it, or click its ends again (4 Motion > Cylinders > Set-up)")
+            return p
+        new = Vector(tuple(found[k].centre))
+        if (new - p).length > was + 1e-5:
+            notes.append(f"'{name}': its ball in '{end}' moved {B.mm((new - p).length)} in the new revision: it turns "
+                         "about the new place")
+            q = new
+    if held:
+        k = B.nearest(tuple(q), socks, math.inf)
+        off = float((Vector(tuple(socks[k].centre)) - q).length) if k >= 0 else math.inf
+        if off > B.SAME:
+            notes.append(f"'{name}': its ball does not sit in '{end}' any more in the new revision ("
+                         + (f"{B.mm(off)} beside its socket" if k >= 0 else "no socket found there") + "). Check the "
+                         "model, or click its ends again (4 Motion > Cylinders > Set-up)")
     return q
 
 
@@ -1102,8 +1149,9 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, new_revision: boo
                     pb, pr = fw.translation.copy(), pw.translation.copy()
                     if new_revision:
                         L, was = (pr - pb).length, sp.get("on_ball") or (-1.0, -1.0)
-                        pb = _new_ball(pb, was[0], barrel, L, sp["name"], label(bc), notes)
-                        pr = _new_ball(pr, was[1], barrel if one_part else rod, L, sp["name"], label(rc), notes)
+                        held = sp.get("held") or (False, False)
+                        pb = _new_ball(pb, was[0], barrel, bc, held[0], L, sp["name"], notes)
+                        pr = _new_ball(pr, was[1], barrel if one_part else rod, rc, held[1], L, sp["name"], notes)
                     _check_circle(scene, barrel + rod + stages, (bc, rc))
                     fw, pw = _ball_frames(pb, pr)
                 else:
