@@ -3477,6 +3477,22 @@
    "code": "6bcde8173b274267"
   },
   {
+   "id": "queue.video_whole",
+   "title": "A video is only called made when it can be played",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Six small pictures become an MP4 that is read back whole. Made again while the first one is held open, as a player does: both are whole. A picture cut off in the middle and a video cut off in the middle are found",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_video_whole",
+   "code": "0f211091d24a4677"
+  },
+  {
    "id": "video.labels",
    "title": "Labels with lines on a picture and an MP4 with music",
    "since": "0.2.27",
@@ -7212,6 +7228,7 @@
   "queue_schemes",
   "queue_time_test",
   "queue_video",
+  "queue_video_whole",
   "queue_words",
   "render_cpu",
   "render_eevee",
@@ -7533,6 +7550,7 @@
    "render.saved",
    "render.eevee",
    "queue.video",
+   "queue.video_whole",
    "video.labels",
    "video.multi_lift",
    "queue.frame_shown",
@@ -8065,6 +8083,7 @@
     "render.saved",
     "render.eevee",
     "queue.video",
+    "queue.video_whole",
     "video.labels",
     "video.multi_lift",
     "queue.frame_shown",
@@ -8717,6 +8736,7 @@
    "render.saved",
    "render.eevee",
    "queue.video",
+   "queue.video_whole",
    "video.labels",
    "video.multi_lift",
    "queue.frame_shown",

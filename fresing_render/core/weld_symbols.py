@@ -248,6 +248,4 @@ def to_csv(welds: list, sep: str | None = None) -> str:
 
 def write_csv(path: str, welds: list, sep: str | None = None) -> str:
     from . import csv_out
-    with open(path, "w", encoding="utf-8-sig", newline="") as f:
-        f.write(to_csv(welds, sep if sep is not None else csv_out.separator()))
-    return path
+    return csv_out.save(path, to_csv(welds, sep if sep is not None else csv_out.separator()))

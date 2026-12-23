@@ -35,6 +35,7 @@ import mathutils
 import numpy as np
 
 from ..core import web3d as core
+from ..core.picture_file import write_whole
 from ..core import web3d_keys as keys_core
 from ..core import web3d_tubes as tubes_core
 from . import build, decals
@@ -2482,10 +2483,7 @@ class Job:
         """Writes ``<name>.glb`` (and ``<name>.html``) next to each other; returns the numbers."""
         data = self.gltf.glb()
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        tmp = self.path + ".part"
-        with open(tmp, "wb") as fh:
-            fh.write(data)
-        os.replace(tmp, self.path)
+        write_whole(self.path, data)                   # task 0849: whole or not at all
         page = self.page_path or os.path.splitext(self.path)[0] + ".html"
         extra = 0
         if self.page:
@@ -2533,9 +2531,7 @@ class Job:
                                    env_pictures=sum(len(b) for _m, b in pictures.values()))
             self.result["views"] = len(st["views"])
             os.makedirs(os.path.dirname(page), exist_ok=True)
-            with open(page + ".part", "w", encoding="utf-8") as fh:
-                fh.write(text)
-            os.replace(page + ".part", page)
+            write_whole(page, text.replace("\n", os.linesep).encode("utf-8"))
             from ..core import customer as outputs   # task 0516 (S2): one file; a big page also as a .zip
             page_bytes = os.path.getsize(page)
             zipped = os.path.splitext(page)[0] + ".zip"

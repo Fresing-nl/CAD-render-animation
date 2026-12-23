@@ -37,6 +37,14 @@ again empty.
 (about five times the project's saved file, as measured): when the PC has less free, it asks first – **Start
 anyway**, or **Later** to close other programs or render tonight with the app closed.
 
+**Room on the disk.** Before a long render the app looks at the room where the video goes: "The videos may not fit on D: –
+about 3 GB needed, 1.2 GB free". It is an estimate and never stops you: the queue starts all the same. When the disk
+does get full, the job stops and says so – "Stopped: the disk is full (D:)". The frames made so far are kept: make room,
+click **Start queue**, and it goes on where it stopped. Every frame is opened again after it is saved, and a job that goes
+on looks at the frames that are there: one that is cut off is rendered again, also in a job started before this version. A
+video that did not come out whole is never called made; the job says **Failed** with the reason, and **Start queue** makes
+it again from the frames.
+
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one

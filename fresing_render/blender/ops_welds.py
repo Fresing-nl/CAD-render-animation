@@ -16,6 +16,7 @@ import numpy as np
 from bpy.props import BoolProperty, EnumProperty, FloatVectorProperty, StringProperty
 from mathutils import Vector
 
+from ..core import picture_file
 from ..core.words import plural
 from . import build, hover, welds
 from ..core import units_text as ut
@@ -605,8 +606,8 @@ class FRESING_OT_weld_list_csv(bpy.types.Operator):
         path = self.filepath or weld_symbols.default_csv_path(context.scene)
         try:
             path = weld_symbols.export_csv(context.scene, bpy.path.abspath(path))
-        except OSError as exc:
-            self.report({"ERROR"}, f"The weld list could not be written: {exc}")
+        except (OSError, picture_file.Broken) as exc:
+            self.report({"ERROR"}, picture_file.refused(exc, "The weld list"))
             return {"CANCELLED"}
         self.report({"INFO"}, f"Weld list written: {path}")
         return {"FINISHED"}
