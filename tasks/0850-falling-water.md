@@ -88,7 +88,7 @@ author's tests had passed.
 
 - Ready: 2 m x 5 m fall and 1 m weir together 2.6 – 3.5 s in the scene (Simple 1.9 – 3.3 s); 6 m x 8 m 3.0 s; the largest, 10 m x 30 m, 5.3 s – **just over the
   5 s goal**.
-- EEVEE (drawn by the processor, 640 x 360): nothing black, the water is not thin. Its speed is for the owner's PC.
+- EEVEE (drawn by the processor, 960 x 540, `fall_eevee.jpg`): nothing black, the water is not thin. Its speed is for the owner's PC.
 - Undo and redo in the real Blender after every step, a level dragged until the fall is gone and back, save and open: all right (`tests/falls_undo_child.py`),
   plus random runs of 45 steps each: 9 by the tester on the first version, 2 more on the mended one, no fault.
 - New tests: `test_falls.py` 88, `test_maker_falls.py` 15.
@@ -101,7 +101,7 @@ standing above a steep river; rocks floating beyond the terrain's edge; a damage
 two drops 1 – 2 m apart still show a water edge up to 23 cm high (was 75). Not changed: moving the river's first point works the falls out again
 (the ripples count from there).
 
-**Runs on GitHub:** lane runs only so far (7 finished: 6 green, the newest on the final app code; 1 red – the widest 10 m fall had more drops than its test allows, now at most 450,000; 1 cancelled by a newer push). No `[full run]` yet: after the owner's OK.
+**Runs on GitHub:** lane runs only so far (8 finished: 7 green, the newest on the final app code; 1 red – the widest 10 m fall had more drops than its test allows, now at most 450,000; 1 cancelled by a newer push). No `[full run]` yet: after the owner's OK.
 
 **Also mended:** `tests/water_undo_child.py` asked for the river to be drawn three times after an undo; it failed on `main` too.
 
