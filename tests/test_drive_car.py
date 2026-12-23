@@ -462,3 +462,56 @@ def test_each_says_what_it_can_in_the_users_units():
             assert "on the spot, once round in 60 s" == dict(C.facts(drive_models.make("tracked")))["Turning circle"]
     for k, p in ALL:
         assert len(C.facts(drive_models.make(k, p))) >= 3
+
+
+# =====================================================================================================================
+# any drive at all
+# =====================================================================================================================
+
+def any_drive(kind, preset, seed):
+    """Keys pressed at random, among them standing, creeping, turning on the spot and steering while it stands."""
+    m, rng = drive_models.make(kind, preset), np.random.default_rng(seed)
+    seconds, keys = float(rng.uniform(10.0, 30.0)), []
+    for key in ("UP", "DOWN", "LEFT", "RIGHT", "Q", "E", "A", "D", "SPACE"):
+        for _ in range(rng.integers(0, 4)):
+            a = rng.uniform(0.0, seconds)
+            keys += M.hold(key, a, min(a + rng.exponential(3.0), seconds))
+    return m, D.play(m, keys, seconds, ticks=M.ticks(seconds, seed))
+
+
+# seeds that broke 0846b's first version beside a few others: wheels turned over 20° … 80° from one picture to the next, a crawler that
+# ran its tracks at twelve times their speed where it crept
+@pytest.mark.parametrize("kind,preset,seeds", [
+    ("forklift", "Forklift", (13, 96, 249, 315)), ("car", "Car", (159, 249, 1)), ("crane", "Crane, five axles", (1, 2, 3, 4)),
+    ("truck", "Truck, four axles", (1, 2, 3, 4)), ("tracked", "Crawler crane", (77, 442, 628)), ("tracked", "Excavator", (119, 834))])
+def test_the_smoothed_form_of_any_drive_can_be_shown(kind, preset, seeds):
+    for seed in seeds:
+        m, rows = any_drive(kind, preset, seed)
+        d, _report = F.fit(rows, m)
+        e = P.plan(replace(d, pieces=[replace(p, samples=None) for p in d.pieces]), m, 25.0)
+        if kind == "tracked":
+            assert max(np.abs(np.diff(w)).max(initial=0.0) for w in C.track_ways(m, e)) * 25.0 < 1.4 * m.spec.top, seed
+            continue
+        w = C.wheels(m, e)
+        assert np.isfinite(w.roll).all() and np.abs(np.diff(w.steer, axis=0)).max(initial=0.0) < math.radians(12.0), seed
+        for i, (_n, a, _y) in enumerate(m.chassis.stations()):
+            assert np.abs(w.steer[:, i]).max() <= a.steer + 1e-9
+
+
+def test_a_curve_that_takes_two_points_as_one_does_not_stop_the_smoothing():
+    xy = np.column_stack([np.linspace(0.0, 4.0, 60), 0.2 * np.linspace(0.0, 4.0, 60) ** 2])
+    K, along = F.path_points(xy, tol=0.02)
+    for step in (0.05, 0.011):                                    # laid out otherwise than the smoothing did
+        cv = D.Curve(xy[K], step=step)
+        s = along(cv, 0.05)
+        assert len(s) == 60 and s[0] == 0.0 and abs(s[-1] - cv.length) < 1e-6 and (np.diff(s) >= 0.0).all()
+
+
+def test_wheels_that_would_jump_are_turned_over_steadily_and_nothing_else_changes():
+    t = np.arange(200) / 25.0
+    calm = 0.1 * np.sin(t)
+    assert C._steadied(calm, t, 0.2) is calm
+    jump = np.where(t < 4.0, 0.0, 1.0)
+    out = C._steadied(jump, t, 0.5)
+    assert np.abs(np.diff(out)).max() <= 0.5 / 25.0 + 1e-12 and out[0] == 0.0 and out[-1] == pytest.approx(1.0)
+    assert out[np.argmin(np.abs(t - 4.0))] == pytest.approx(0.5, abs=0.03) and np.abs(out[t < 1.9]).max() < 1e-12

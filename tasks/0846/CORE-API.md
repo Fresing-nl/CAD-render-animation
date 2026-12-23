@@ -163,7 +163,8 @@ kept = f.state(); f.restore(kept)                             # "go back 5 s": k
 - **`track` is the track of `model.reference`**, the middle of that line (a car: its rear axle), not of the vehicle's origin. A top object
   whose origin is the front axle stands at `x − cos(h) · model.line`, `y − sin(h) · model.line`.
 - **A wheel stands the way its own middle moves, and rolls the metres it goes that way.** While the vehicle stands, the wheels are
-  turned over steadily from how it came to how it leaves; a stop too short for that gives a note. Two or three axles that do not
+  turned over steadily from how it came to how it leaves; a stop too short for that gives a note. On a changed path a sudden change
+  of the bend is spread a little, and no wheel is drawn past its end: there it slides instead, and a note says so. Two or three axles that do not
   steer are dragged sideways a little in a bend: that is what they really do.
 - **Keys:** throttle; brake, and held 0.35 s after it stands: backwards. The stop key never reverses. Key and stick steer no harder than
   the kind's calm sideways pull at that speed; a steering wheel is a position (`ratio`) and only the tyres' grip (0.7 g) limits it.
@@ -173,6 +174,8 @@ kept = f.state(); f.restore(kept)                             # "go back 5 s": k
 - **Trailers** move in steps of 5 cm of way along the leader's arc. Past its largest angle at the hitch a trailer jams (it does not go
   through) and is then dragged sideways: `folds`, a note. `lost` = steering cannot straighten it any more while reversing.
   `tightest(model, trailers)`, `standing(model, trailers, bend)` = the steady bend. Semi-trailers need a vehicle with a fifth wheel ("Tractor unit").
+- **Known:** now and then (about 1 random drive in 1,000) a take cannot be changed afterwards: its smoothed path turns straight back and
+  `plan` refuses it in words. Untouched it plays as driven. 0846d: show the sentence, keep the recording.
 - Hooks a model of your own may have (all optional): `cruise`, `bend_speed(bend)`, `controls_at(u, v, r, bend)` → {row name: values}.
 
 ## Where the numbers come from

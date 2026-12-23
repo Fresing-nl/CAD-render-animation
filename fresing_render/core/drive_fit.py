@@ -170,6 +170,8 @@ def path_points(xy, d0=None, d1=None, tol=0.05, r_min=0.0, gap=1.0, course=None)
     def along(cv, step):
         per = np.maximum(2, np.ceil(h / step)).astype(int)
         td = np.concatenate([[0.0]] + [tau[i] + h[i] * np.arange(1, m + 1) / m for i, m in enumerate(per)])
+        if len(td) != len(cv.grid):                           # points a hair apart, that the curve took as one
+            return np.maximum.accumulate(np.interp(w, [0.0, max(td[-1], 1e-9)], [0.0, cv.length]))
         return np.maximum.accumulate(np.interp(w, td, cv.grid))
     return K, along
 

@@ -32,6 +32,7 @@ GRIP = 0.7                        # share of its weight a tyre holds sideways: w
 REVERSE_AFTER = 0.35              # s: standing this long with the brake held, it goes the other way
 STEEPEST = math.radians(85.0)     # a wheel never steers further than this
 CRUISE = 30.0 / 3.6               # m/s where a drawn path has no speed: a yard, not a motorway
+EVEN = 1.0                        # m of way over which a crabbing vehicle's turning is read
 STANDS = 0.05                     # m/s: below this a wheel's own way does not say how it stands
 
 
@@ -394,6 +395,18 @@ def _held(val: np.ndarray, moves: np.ndarray, t: np.ndarray) -> np.ndarray:
     return np.interp(t, t[moves], val[moves]) if moves.any() else np.zeros(len(val))
 
 
+def _steadied(val: np.ndarray, t: np.ndarray, rate: float) -> np.ndarray:
+    """``val`` changing no faster than ``rate`` a second: where it does not, it stays as it is; a sudden change (a smoothed path that
+    bends sharply over a hand's width) is spread evenly before and after. The middle of its lower and upper envelope: a step
+    alone goes at half that rate."""
+    if len(val) < 2 or rate <= 0.0 or (np.abs(np.diff(val)) <= rate * np.diff(t) + 1e-12).all():
+        return val
+    up, down = val + rate * t, val - rate * t
+    low = np.maximum(np.maximum.accumulate(up) - rate * t, np.maximum.accumulate(down[::-1])[::-1] + rate * t)
+    high = np.minimum(np.minimum.accumulate(down) + rate * t, np.minimum.accumulate(up[::-1])[::-1] - rate * t)
+    return 0.5 * (low + high)
+
+
 def _way(track, x: float, y: float, line: float) -> tuple:
     """What a point of the vehicle does between the frames: (dx, dy, its heading half-way, the chord -> arc factor)."""
     c, s = np.cos(track.heading), np.sin(track.heading)
@@ -406,7 +419,8 @@ def _way(track, x: float, y: float, line: float) -> tuple:
 def wheels(model, track) -> Wheels:
     """Every wheel of ``model`` (a ``Wheeled``, or a trailer's ``Unit``) along a ``Track`` of its own turning point. A wheel's angle is
     the direction its own middle moves in, its rolling the metres it goes that way; so none slides, but for the axles of a
-    group that does not steer: those are dragged sideways a little in a bend, as they really are."""
+    group that does not steer: those are dragged sideways a little in a bend, as they really are. No wheel is turned over much
+    faster than it can be: a sudden change is spread a little."""
     ch = model.chassis
     st, line, n = ch.stations(), ch.line, len(track)
     at = np.array([(a.x, y) for _n, a, y in st])
@@ -421,8 +435,18 @@ def wheels(model, track) -> Wheels:
         moves = speed > 0.5 * speed.max()
     sign = np.where(track.u < 0.0, -1.0, 1.0)
     safe = np.where(moves, sign * speed, 1.0)
-    bend = _held(np.where(moves, track.r / safe, 0.0), moves, track.t)
+    turn = track.r
+    if np.abs(track.v).max() > 1e-3 and n > 2:                    # crabbing, a planned ``r`` is smoothed over half its length: as it really turns
+        way = np.r_[0.0, np.cumsum(np.hypot(np.diff(track.x), np.diff(track.y)))] + 1e-9 * np.arange(n)
+        a, b = np.maximum(way - 0.5 * EVEN, 0.0), np.minimum(way + 0.5 * EVEN, way[-1])
+        turn = speed * (np.interp(b, way, track.heading) - np.interp(a, way, track.heading)) / np.maximum(b - a, 1e-9)
+    bend = _held(np.where(moves, turn / safe, 0.0), moves, track.t)
     crab = _held(np.where(moves, np.arctan2(sign * track.v, sign * track.u), 0.0), moves, track.t)
+    if getattr(model, "rate", 0.0) and n > 1:
+        notes += _turned_standing(model, track, bend, crab, moves)
+        bend = _steadied(bend, track.t, 2.5 * model.rate)
+        if model.crab_max:
+            crab = _steadied(crab, track.t, 2.5 * model.crab_max / model.spec.crab_time)
     steer, way = np.zeros((n, len(st))), np.zeros((n, len(st)))
     cc, sc = np.cos(crab), np.sin(crab)
     worst = None
@@ -433,6 +457,7 @@ def wheels(model, track) -> Wheels:
             over = abs(steer[k, i]) - a.steer
             if over > max(math.radians(1.0), 0.05 * a.steer) and (worst is None or over > worst[0]):
                 worst = (over, abs(steer[k, i]), a.steer, k)
+            steer[:, i] = np.clip(steer[:, i], -a.steer, a.steer) # it cannot go further: there it slides
         if n > 1:
             dx, dy, h, arc = _way(track, a.x, y, line)
             h = h + 0.5 * (steer[1:, i] + steer[:-1, i])
@@ -440,8 +465,6 @@ def wheels(model, track) -> Wheels:
     if worst is not None:
         notes.append(f"At {track.t[worst[3]]:.1f} s a wheel would have to stand at {math.degrees(worst[1]):.0f}°, its end is at "
                      f"{math.degrees(worst[2]):.0f}°: make the bend wider or the crab angle smaller there.")
-    if getattr(model, "rate", 0.0) and n > 1:
-        notes += _turned_standing(model, track, bend, crab, moves)
     return Wheels(names, at, r, steer, way / r, way, bend, crab, notes)
 
 
