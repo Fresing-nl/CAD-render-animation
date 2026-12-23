@@ -322,10 +322,10 @@ def test_painted_ground_shows_in_the_solid_view():
     MT().update(sc)
     tile = next(ob for ob in MT().tiles(sc) if tuple(ob[MT().TAG]) == (0, 0))
     me = tile.data
-    assert len(me.materials) == T.SLOTS
+    assert len(me.materials) == MT().MATS             # mixed 0-7, one ground alone 8-15 (task 0800)
     idx = np.empty(len(me.polygons), np.int32)
     me.polygons.foreach_get("material_index", idx)
-    assert (idx == 4).any() and (idx == 0).any()
+    assert (idx == 4 + T.SLOTS).any() and (idx == T.SLOTS).any() and (idx < T.SLOTS).any()
     concrete = me.materials[4]
     assert tuple(concrete.diffuse_color)[:3] != tuple(me.materials[0].diffuse_color)[:3]
     from fresing_render.blender import ground_looks
@@ -379,4 +379,4 @@ def test_a_terrain_made_before_gets_no_new_material_on_a_read_only_on_a_change()
     assert MT().current(sc) is not None
     assert len(bpy.data.materials) == n and all(len(ob.data.materials) == 1 for ob in MT().tiles(sc))
     assert MT().set_kind(sc, 2, "snow")
-    assert all(len(ob.data.materials) == T.SLOTS for ob in MT().tiles(sc))
+    assert all(len(ob.data.materials) == MT().MATS for ob in MT().tiles(sc))

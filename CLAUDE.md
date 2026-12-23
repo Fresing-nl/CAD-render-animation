@@ -880,6 +880,16 @@ fresing_render/            the Blender extension (Python package)
                            core/plant_ways.py (16 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
                            core/plant_sets/<set>.py (found by name); versions switch by size in the picture; how to add a
                            kind: tasks/0818/PLANT-API.md; look: tools/plant_sheet.py; the grid: tools/make_plant_regions.py
+    ground_looks.py        task 0800: the terrain's grounds and how they meet. core/ground_looks.py = the rules without Blender:
+    ground_pieces.py       a ground stands at ``base + rise x order`` (its picture's alpha), the highest shows; ``levels`` = the
+    ground_view.py         painted share, spread and frayed (made ground keeps its painted edge but beside loose ground), worked
+                           out once per terrain point (``fr_tz0/1``, ``fr_tt``, ``fr_tv``: derived; the paint is never changed).
+                           The shader takes ONE ground per sample by a toss; no Principled BSDF in it (Cycles counts the parts of
+                           all eight: 64 is the limit). ground_pieces.py (+ core/) = tufts, short grass, stones, clods and true
+                           relief near the camera as Geometry Nodes, made just before the app's renders (``ready``), taken out before a
+                           save and an undo (``plain``). ground_view.py = the solid view's border. The pictures in data/ground/
+                           (< 15 MB) come from tools/make_ground_tiles.py – numbers, no photos; they are never packed into a
+                           project, only into a copy that leaves the PC (``ground_looks.taken_along``)
     maker_terrain_overlay.py  task 0732: when a terrain stroke is written – ``Writing``: at every mouse point, or (a write
                            with its scene update takes 60 ms or more: ~11,000 parts and up) when the mouse rests 0.25 s and at
                            the end, with ``Skin`` drawn over the maker's view until then (numbers only, nothing in bpy.data); an
@@ -2743,6 +2753,14 @@ the release → Delete); the next run on `main` publishes it again.
   machine's parts only: a prop reads as "nothing" – use ``hover.ray`` when anything may be under the mouse. A drawing
   handler never reads a modal operator's ``self`` (Blender frees it on an error, an undo, another project – "StructRNA …
   has been removed" at every redraw): keep the state in a plain Python object. ``self.name`` of an operator is read-only.
+- **Look at a changed ground on the test sites of others too** (task 0800): six pairs of grounds were looked at for five
+  rounds on one site; the tour's terrain showed a black spot at once. Two grounds' borders, each pushed by its own noise,
+  can both draw back at one point and leave nothing there: `core/ground_looks.levels` lifts them alike. And a Principled
+  BSDF inside eight mixed shaders came past Cycles' 64 closures although only one of them is used at a time.
+- **Never make objects or node trees in a `render_init` handler** (task 0800): Blender 5.2.3 has not taken them in yet when
+  its render reads the scene, and stops (segfault; only in a render started by Blender itself on the main thread, so in a
+  background run: `tests/test_compat_projects.py`). Make them before the render is started, as `section.sync_for_render`'s
+  callers do.
 - **GitHub's `schedule` is no clock** (task 0584e): the merge train's `cron: "4,19,34,49 * * * *"` (every 15 min) ran 26
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events

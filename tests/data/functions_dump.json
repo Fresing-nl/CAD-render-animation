@@ -6350,11 +6350,15 @@
 "text": "",
 "prop": "",
 "guide": "terrain-paint",
-"tour": [],
-"pccheck": [],
+"tour": [
+"outdoor_edges"
+],
+"pccheck": [
+"maker.ground_edges"
+],
 "lesson": "",
 "since": "0.2.474",
-"changed": "0.2.537",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

@@ -30,6 +30,13 @@ def build_outdoor(b: Build):
                     (cx + 30.0, cy - 30.0, 6.0)])
     cameras.add_camera(b.scene, "HIGH", 35.0, "Tour terrain", points=pts)
     _shot(b, "@outdoor_terrain")
+    # task 0800: where the sand meets the grass, from a person's eye
+    cam = cameras.add_camera(b.scene, "HIGH", 28.0, "Tour ground edges", points=pts)
+    eye, at = (Vector((x, y, float(t.height(np.array([x]), np.array([y]))[0])))
+               for x, y in ((cx - 32.0, cy - 6.0), (cx - 29.5, cy - 11.0)))
+    eye.z += 1.6
+    cam.matrix_world = Matrix.LocRotScale(eye, (at - eye).to_track_quat("-Z", "Y"), None)
+    _shot(b, "@outdoor_edges")
     # task 0629b: the T-junction south of the crane, from above its corner
     p = maker_roads._rel(t, ((-22.0, -38.0), (22.0, -38.0), (-22.0, -14.0), (22.0, -14.0)))
     z = float(np.mean(t.height_fine(np.array([q[0] for q in p]), np.array([q[1] for q in p]))))
@@ -71,6 +78,38 @@ stop("outdoor_terrain", LOOK, "outdoor", "The ground round the crane",
      "Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground "
      "kinds in colour with height lines.", where="Fresing > Surroundings maker… (Outdoor)",
      since="0.2.474", changed="0.2.570", check=_check_outdoor, order=296)
+
+
+def _check_edges(scene):
+    """Every point of the terrain has a ground that stands there, the border is wider than the paint, the paint is as painted."""
+    import numpy as np
+
+    from .. import ground_looks, maker_terrain
+    least, wide = 1.0, 0
+    for ob in maker_terrain.tiles(scene):
+        me = ob.data
+        lv = []
+        for name in ground_looks.LEVELS:
+            v = np.empty(len(me.vertices) * 4, np.float32)
+            me.attributes[name].data.foreach_get("color", v)
+            lv.append(v.reshape(-1, 4))
+        lv = np.concatenate(lv, 1)
+        least = min(least, float(lv.max(axis=1).min()))
+        wide += int(((lv > -2.0).sum(axis=1) > 1).sum())
+    if least < -1.0:
+        raise RuntimeError("a point of the terrain has no ground at all: it would be black")
+    if not wide:
+        raise RuntimeError("no two grounds run into each other")
+    return f"{wide:,} points where two grounds or more meet; none without a ground"
+
+
+stop("outdoor_edges", LOOK, "outdoor", "Where two grounds meet",
+     "From a person's height at the rim of the sand patch: the grass ends in tufts of different size with real blades "
+     "near the camera, the sand runs in between and thins out; no straight line, no stair steps, no black spot (the tall "
+     "single blades, also in the sand, belong to the painted grass plants). Render "
+     "image shows it best: the tufts and stones near the camera are made when a render starts. To try it: Fresing > "
+     "Surroundings maker…, Outdoor, 3 Ground: click Mud and drag across the border – the new edge is ragged too.",
+     where="Fresing > Surroundings maker… (Outdoor > 3 Ground)", since="next", check=_check_edges, order=296.2)
 
 
 def _check_photo(scene):
