@@ -150,12 +150,14 @@ def test_what_it_stands_on_in_words():
 
 def test_the_building_the_machine_stands_in_keeps_the_ground_under_its_floor():
     """The machine's pad is level with the hall's floor: under the floor the ground lies ``STEP_DOWN`` lower (no two
-    faces in one plane), outside it the pad is as it was."""
+    faces in one plane), outside it the pad is as it was. Task 0834c: also when the machine has left the hall (its old
+    pad came up through the floor), and a machine beside the hall on that pad keeps its ground."""
     ws, t = _site(), _ground()
     t.add_stamp(T.Pad(rect=(8.0, 5.0, 18.0, 15.0), z=0.0, id="pad"))
     hall = _b(ws, "Hall")
-    S.sync(t, ws)
     assert float(t.height(13.0, 10.0)) == pytest.approx(0.0, abs=1e-6)
+    S.sync(t, ws)
+    assert float(t.height(13.0, 10.0)) == pytest.approx(-S.STEP_DOWN, abs=1e-6)
     S.sync(t, ws, machine={hall.id})
     assert float(t.height(13.0, 10.0)) == pytest.approx(-S.STEP_DOWN, abs=1e-6)
     assert S.sync(t, ws, machine={hall.id}) == {"added": [], "moved": [], "removed": []}
