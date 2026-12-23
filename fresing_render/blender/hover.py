@@ -314,7 +314,21 @@ def box_index(scene, depsgraph, build_now: bool = False):
 
 
 def ray(scene, depsgraph, origin, direction):
-    """``scene.ray_cast`` with the same answer, through the boxes when they are up to date."""
+    """``scene.ray_cast`` with the same answer, through the boxes when they are up to date. The foam and the wet band of a
+    thing that floats are looked through (task 0840b)."""
+    return through_wet(lambda o: _ray(scene, depsgraph, o, direction), origin, direction)
+
+
+def through_wet(cast_from, origin, direction):
+    res = cast_from(origin)
+    for _k in range(6):
+        if not res[0] or res[4] is None or not res[4].get("fr_float"):
+            break
+        res = cast_from(Vector(res[1]) + Vector(direction).normalized() * 1e-4)
+    return res
+
+
+def _ray(scene, depsgraph, origin, direction):
     idx = box_index(scene, depsgraph)
     if idx is not None:
         res = idx.ray(depsgraph, origin, direction)
