@@ -749,6 +749,11 @@ fresing_render/            the Blender extension (Python package)
                            unedited piece keeps its recording and is played by its own clock), ``Planner`` = one row per
                            frame in steps that can be stopped, "exact" / "piloted" / ``towed``, ``redrive`` = a stretch
                            again; a kind of vehicle = a ``Model`` + ``drive_models.register``)
+                           moving_water.py + moving_water_things.py (task 0862a: water that moves round things in the app's rivers and
+                           ponds – ``lay`` = a ``Patch`` of shallow water whose border lies on the river's own mesh, asleep = the
+                           river; ``Thing`` = a mesh, how much of every cell it takes up; ``picture`` = height, foam, cloud, spray;
+                           ``Film`` = the same film from the same input, jumps, a memory limit; its twin on the graphics card
+                           blender/moving_water_gpu.py – change both; hand-over note tasks/0862/WATER-API.md)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
@@ -1026,6 +1031,9 @@ fresing_render/            the Blender extension (Python package)
     decals.py              logos, text and stickers on parts (task 0024): settings on the part's mesh (every copy)
                            or object (one copy), a decal object per copy (child of the part, hidden with it by
                            MAX drivers), packed pictures, model update + templates; ops_decals.py, ui_decals.py
+    moving_water_gpu.py    task 0862a: the graphics card's twin of core/moving_water.py – ``CardPatch`` (Blender's own compute
+                           shaders, no CUDA), ``patch_class()`` = the card's or the processor's; any fault on the card goes
+                           on with the processor from where the water stood (``trouble`` says why); not tried on a real card
     liquid.py ops_liquid.py  coolant liquid on the machine (task 0346, solver core/liquid.py): two charts made by rays –
                            "table" riding with the workpiece's mover (riding parts + the cut block, the block's top read
                            again from the milling timeline where the tools went, ``_Cut``; changes kept in ``Beds``) and
