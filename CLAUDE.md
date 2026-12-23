@@ -1074,6 +1074,13 @@ fresing_render/            the Blender extension (Python package)
                            motion: ``motion_points``), ``propose`` / ``replace``, Three others / More / Less, the light row;
                            what is a proposal is session memory only (``MADE``), the taste is the user's
                            (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
+    drive.py drive_view.py drive_dots.py ops_drive.py ui_drive.py  task 0846c: things that go along a path over the ground
+                           (``scene.fresing.drives``; 4 Motion > Drive along a path; the step kind ``steps/drive.py``): ``drive.py`` =
+                           the thing (its feet's middle follows the path), the ground walked along the way (``Underfoot``), the
+                           plan → a key per frame at Build, its own place kept in ``FRDrive.home`` for Stop, hooks for kinds of
+                           vehicles; ``drive_view.py`` = lines and dots in the view with no button first, for ANY lane (a
+                           ``Source``: hover, press-drag, wheel, X, right click, one undo step per edit); ``drive_dots.py`` = the
+                           drives' ``Source``. Hand-over note tasks/0846/APP-API.md
     ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
                            part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
                            per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before

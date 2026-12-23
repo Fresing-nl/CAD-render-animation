@@ -271,7 +271,7 @@
  ["accept what the ai proposes", ["review-proposed"]],
  ["lower the cable end with the quadrant", ["second-end", "learn-second-end"]],
  ["the second end comes off the carousel", ["second-end", "learn-second-end"]],
- ["let a truck drive along a road", ["drive-path"]],
+ ["let a truck drive along a path", ["drive-path"]],
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]]
 ]

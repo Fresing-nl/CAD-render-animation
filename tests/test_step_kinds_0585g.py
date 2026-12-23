@@ -56,10 +56,10 @@ def test_block_kinds_and_the_plus_menu_come_from_the_registry():
 def test_the_flags_say_what_the_old_lists_said():
     steps = _registry()
     assert set(steps.ids(motion=True)) == {"JOINT", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "POSE", "SEQUENCE",
-                                           "CAD", "XVIEW"}
+                                           "CAD", "XVIEW", "DRIVE"}
     assert set(steps.ids(picks_joint=True)) == {"JOINT", "MOTOR"}
     assert set(steps.ids(instant_always=True)) == {"SHOW", "HIDE", "SCREEN"}
-    assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE"}
+    assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE", "DRIVE"}
     assert {k.id: k.new_duration for k in steps.all() if k.new_duration != 2.0} == {
         "SHOW": 0.0, "HIDE": 0.0, "SCREEN": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0}
     assert all(k.label_of and k.draw and (k.bake or k.after) for k in steps.all())    # SCREEN keys once, in after (0579d)
@@ -85,7 +85,7 @@ def test_every_kind_file_is_found_and_imports_only_the_registry_at_its_top():
     app module at its top could come back to a half-loaded ``props``."""
     steps = _registry()
     files = steps.found()
-    assert len(files) == 16 and "_common" not in files          # 15 of 0585g + screen (0579d)
+    assert len(files) == 17 and "_common" not in files          # 15 of 0585g + screen (0579d)
     for name in files + ["_common"]:
         with open(os.path.join(STEPS, name + ".py"), encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
