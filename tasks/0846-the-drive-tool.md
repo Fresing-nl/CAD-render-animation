@@ -214,7 +214,7 @@ The tour reached its 261st stop: the fixed ceiling of 260 in `tests/test_tour.py
 
 # 0846d – Drive it yourself (V4)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0846c (0846b done) · **Area:** new `blender/drive_live.py`, `ops_drive_live.py`, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Area:** new `blender/drive_live.py`, `ops_drive_live.py`, tour, PC check, guide
 
 1. **Drive…**: arrow keys, a chase view from behind or from above, Space stops, Shift is slow, Backspace goes back 5 s, Enter keeps, Esc throws away. The keys are shown on the screen.
 2. Only the top object moves while driving; it stays quick with 25,000 parts (measured: pictures a second).
@@ -223,11 +223,53 @@ The tour reached its 261st stop: the fixed ceiling of 260 in `tests/test_tour.py
 5. Lead motions can be moved while the vehicle drives (boom, forks): what is possible, or why not.
 6. **For the owner's PC:** a test-tour stop with five short things to try, and a PC-check line that drives with made keys.
 
+## Report 0846d (23 Dec 2026)
+
+**What it does.** 4 Motion > Drive along a path > **Drive it yourself…**: the arrow keys drive the machine, the view goes with it
+(C: from above; the wheel nearer, the middle button looks round). Space stops, Shift is slow, Backspace takes 5 s back, Enter
+keeps, Esc throws away. Speed, time and way stand top left, the keys at the bottom, the pressed ones lit. Afterwards the machine,
+the view and the selection are as they were; Enter is one Ctrl+Z.
+
+**Takes.** A list under the drive: Drawn path, Take 1, Take 2 …; the one clicked plays. **Drive again from here…** (right click on the
+line, or the picked dot) starts at that place and speed and becomes a take of its own. The panel, and the box beside the mouse over
+a driven stretch, say that an edit turns that stretch into the smooth path.
+
+**Lead motions while it drives: possible.** 1 … 9 picks one, R / F moves it; Build keys its joints at the same moments. Limits: only
+lead motions whose joints are all on the driven machine, one at a time, nine at most.
+
+**Quick with 25,000 parts.** Moving the real machine costs Blender 0.23 s per step, whatever is drawn. So above 300 parts, or in a file
+of more than 3,000 objects, the machine is taken out of sight and a **stand-in** is drawn: its biggest parts, at most 300,000
+triangles, one plain colour each. Measured with the invented 25,000-part ship on the 4-core web machine (no graphics card):
+
+| | real machine | stand-in |
+|---|---|---|
+| one step of the drive | 227 ms | 0.3 ms |
+| Blender's own work for one picture (64 px) | 532 ms (turning the view) | 37 ms |
+| pictures a second in the window, drawn by the processor | – | 1.8 |
+
+The 1.8 is this machine filling a big window without a graphics card: with **no** parts shown at all it needs 385 ms a picture too. The
+pictures a second on the owner's PC are **not measured**; from the 37 ms about 25 or more are expected. Starting takes 3 – 5 s with
+that ship. While a boom moves on such a machine each step costs the ~0.2 s again: slower, and the guide says so.
+
+**Tested.** `tests/test_drive_take.py` (7), `tests/test_drive_live.py` (14: plays within 4 mm of the drive, all kinds, ramp, takes, a stretch
+again, the boom, save / undo / load, the stand-in), `tools/ui_test_drive_live.py` (27 checks with simulated keys in the real app),
+the tour stop, the PC-check line. The author's random test (not in the suite): 796 drives with random keys, uneven pictures,
+340 stretches driven again: no fault. **Not tested:** a real graphics card, real hands. No subagent was used (the brief asks for none).
+
+**For the owner's PC:** test tour > "Drive it yourself: five things"; PC check > "Drive it yourself: made keys …".
+
+**Left open.** Wheels do not turn while driving (they do nothing in the film either until 0847b joins them). The joints of a machine
+too big to move for real are shown moved, but hoses and cables on it are not drawn on the stand-in. No free place for a second
+lead motion at the same time.
+
+**Model:** Opus · High – right: the 25,000-part answer needed several measurements. **Runs:** 2 full runs – the first was red
+for one thing, the tour stop's title was 5 characters too long for the panel; no lane runs.
+
 ---
 
 # 0846e – Game controller (V8)
 
-**Who:** worker · **Model:** Opus · effort High (Windows-only code) · **Status:** open – waits: 0846d · **Area:** new `core/gamepad.py`, one page section in Fresing Settings, PC check
+**Who:** worker · **Model:** Opus · effort High (Windows-only code) · **Status:** open – can start · **Area:** new `core/gamepad.py`, one page section in Fresing Settings, PC check
 
 1. Xbox-type controllers through XInput, read in the drive's timer. Pulled out while driving: axes to 0, the keyboard goes on. Two controllers: the one that is touched.
 2. **Built as one device among others** (DRIVE-API 18): the settings page lists devices, shows their axes moving live, and which axis does what. Nothing in it says "Xbox" where a wheel could stand.
