@@ -48,7 +48,7 @@ A machine drives over land. Cables lie on the ground before it, come up over the
 
 # 0870c – A cable lifted from a rack onto a quadrant (no Blender)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start**, beside 0870a · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/friendly-volta-gzj5hz`
 **Area:** new `core/cable_lift.py`, `tests/test_cable_lift.py`, `tasks/0870/LIFT-API.md`
 
 A cable lies over a storage rack. A crane takes it at one or more points, carries it over, and lays it in the groove of a quadrant.

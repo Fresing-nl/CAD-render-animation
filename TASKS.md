@@ -877,7 +877,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0869b | **A look into the ground** – the earth cut open, layers, depth marks; pictures for his OK | worker | Opus · High | open – after 0861b, 0869a (**ready by 2 Jan**) | tasks/0869-deep-trench-and-ground-cut.md |
 | 0870a | **The laid cable, no Blender** – lies still in the world while the machine drives under it; 1 – 8 cables in one guide | worker | Opus · High | running (branch `claude/gifted-lovelace-v8uvd6`, 23 Dec) | tasks/0870-cables-into-the-ground.md |
 | 0870b | **Cables from the ground, into the ground, in the app** | worker | Opus · High | open – after 0870a, 0835d; before 0851e (same file `paths.py`; **ready by 2 Jan**) | tasks/0870-cables-into-the-ground.md |
-| 0870c | **A cable lifted from a rack onto a quadrant, no Blender** | worker | Opus · High | open – **can start** (**first: ready by 2 Jan**) | tasks/0870-cables-into-the-ground.md |
+| 0870c | **A cable lifted from a rack onto a quadrant, no Blender** | worker | Opus · High | running (23 Dec, claude/friendly-volta-gzj5hz; **ready by 2 Jan**) | tasks/0870-cables-into-the-ground.md |
 | 0870d | **Lift a cable over, in the app** – a step; clip for his OK | worker | Opus · High | open – after 0870b, 0870c (**ready by 2 Jan**) | tasks/0870-cables-into-the-ground.md |
 | 0871 | **A scale model for the 3D printer** – File > Model for 3D printing… | worker | Opus · High | open – **can start** (**first: ready by 2 Jan**) | tasks/0871-model-for-3d-printing.md |
 | 0872 | Private practice project (owner 23 Dec) – brief and report in the private repository, not here | worker | Opus · High | open – part a **can start** (private); part b after 0868 – 0871 | private |
