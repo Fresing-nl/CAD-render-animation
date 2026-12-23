@@ -469,7 +469,7 @@ the internet. for example the netherlands and other contires").
 **Measured** (web machine, 4 cores): moving a junction with two roads 0.6 – 1.0 s a step on 256 m ground, so its light outline
 follows the mouse and the ground follows when the mouse rests. Set-up of the test place 2.0 s.
 
-**Runs:** 2 lane runs (the 2nd red: the PC-check line had an order number its readers cannot read, fixed) and one `[full run]` (51107792364), green at the first attempt: 13 min, 170 jobs. Round 2: a second `[full run]`, because the look changed after the owner's answer (51177583350, 17 min, 170 jobs: one red piece, r56, the lock popup's real-app test `move`, 26/27 – not this task's code; green when that job ran again). Round 3: a lane run (green) and a third `[full run]`, because the look changed again after the owner's second answer (51307722697, still going when this was written).
+**Runs:** 2 lane runs (the 2nd red: the PC-check line had an order number its readers cannot read, fixed) and one `[full run]` (51107792364), green at the first attempt: 13 min, 170 jobs. Round 2: a second `[full run]`, because the look changed after the owner's answer (51177583350, 17 min, 170 jobs: one red piece, r56, the lock popup's real-app test `move`, 26/27 – not this task's code; green when that job ran again). Round 3: a lane run (green) and a third `[full run]`, because the look changed again after the owner's second answer (51307722697), green at the first attempt: 15 min, 170 jobs.
 
 **Model · effort:** Opus · High – right (new geometry; the tester's faults were in the rare cases).
 
