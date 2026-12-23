@@ -12,8 +12,9 @@ Per cell: ``S`` the soil's height (the tool left out), ``L`` how much of its top
 was taken away and what wheels pressed together: it stays 0 whatever the tools do.
 
 **One step** (``Sim.step``): 1 every tool goes a short way and cuts what it passes through; what was there is thrown out
-over the tool's nearest side; 2 walls of firm soil that stand too high break; 3 neighbours, and cells a few cells apart (so
-that a big heap moves as quickly as a small one), give each other what is too steep; 4 the trench falls in again.
+over the tool's nearest side, where it runs off at once (so that a big heap is no steeper than a small one); 2 walls of
+firm soil that stand too high break; 3 cells next to and two from each other give each other what is too steep; 4 the
+trench falls in again.
 
 **The same film from the same input:** no clock, no random numbers, tiles are never changed in place (a kept state is a
 copy of a small dict), and ``Film`` works every frame out from the first one in the same steps.
@@ -36,12 +37,12 @@ FLAT = (ZERO, ZERO, ZERO, 0.0)
 
 HZ = 50.0                    # slides a second
 PASSES = (2, 1)              # a slide: between cells two apart, then between neighbours
-EASE = 0.95                  # slides start a little over the slope and end a little under this share of it: about the slope
+EASE = 0.95                  # of the slope: slides end a little over what they aim at, so about at the slope
 MANY = 12                    # with more tiles awake, those away from the tools slide every second time
 HOP = 3.0                    # cells a tool goes between two throws
 SMALL = 1e-5                 # m: nothing smaller counts
 CREEP = 0.0016               # of a cell: less than this in one go does not slide (so that it ends)
-STILL = 0.01                 # of a cell (mud, which goes on creeping: half): a tile where nothing moves more than this in one slide has come to rest
+STILL = 0.01                 # of a cell: a tile where nothing moves more in one slide is at rest (mud, which creeps: half)
 SLACK = 0.04                 # share by which a slope may be too steep before it slides
 REACH = 36                   # cells round a cut in which what is thrown up runs off at once …
 SETTLE = ((13, 7, 3), (11, 5, 2), (16, 9, 4))      # … between cells so far apart: in turn, so that no pattern is left
@@ -61,11 +62,11 @@ class Soil:
     dust: float           # 0 … 1
 
 
-SOILS = {s.name: s for s in (
+SOILS = {s.name: s for s in (                 # in this order: 0 … 4 where a number is kept (0795)
     Soil("Dry sand", 33.0, 34.0, 0.0, 1.10, 0.45, 1.0, 0.0, 1.0),
     Soil("Wet sand", 38.0, 80.0, 0.45, 1.18, 0.60, 0.8, 0.04, 0.0),
-    Soil("Gravel", 38.0, 42.0, 0.0, 1.12, 0.25, 1.0, 0.03, 0.25),
     Soil("Clay", 45.0, 88.0, 1.60, 1.25, 0.35, 0.45, 0.12, 0.0),
+    Soil("Gravel", 38.0, 42.0, 0.0, 1.12, 0.25, 1.0, 0.03, 0.25),
     Soil("Mud", 6.0, 8.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0),
 )}
 
@@ -86,7 +87,7 @@ def smooth_noise(i, j, size, seed=0):
             + (noise(x0, y0 + 1, seed) * (1 - u) + noise(x0 + 1, y0 + 1, seed) * u) * v)
 
 
-# ---- the ground -------------------------------------------------------------------------------------------------------------
+# ---- the ground ------------------------------------------------------------------------------------------------------
 
 
 class Field:
@@ -220,7 +221,7 @@ class Field:
         return v * self.cell ** 2
 
 
-# ---- the tools --------------------------------------------------------------------------------------------------------------
+# ---- the tools -------------------------------------------------------------------------------------------------------
 
 
 def _rays(v, t, n, s, eps):
@@ -281,8 +282,8 @@ def _edges(v, t, n, s, eps):
 
 class Tool:
     """A body that moves the ground: a triangle mesh in metres in its own axes (a scale worked in). ``press``: a wheel, a
-    track or a skid that packs part of what is under it. ``takes``: how much of the soil in its way it takes away (0 … 1:
-    a dredge head, a suction pipe)."""
+    track or a skid that packs part of what is under it. ``takes``: how much of the soil in its way it takes away
+    (0 … 1: a dredge head, a suction pipe)."""
 
     def __init__(self, verts, tris, press=False, takes=0.0, cell=CELLS[0], name="The part"):
         v = np.asarray(verts, np.float64).reshape(-1, 3)
@@ -337,7 +338,7 @@ def between(A, B, t):
     return M
 
 
-# ---- small helpers on windows (…, ny, nx) -------------------------------------------------------------------------------------
+# ---- small helpers on windows (…, ny, nx) ----------------------------------------------------------------------------
 
 
 def _grow(a, how, times=1):
@@ -667,7 +668,7 @@ class Sim:
                     self._crumble(i1, j1, S, add, go, 1.0)
         ch = (S != S0) | (L != L0)
         if ch.any():
-            self._moved(f.write(i1, j1, S, L, ch), None)
+            self._moved(f.write(i1, j1, S, L, ch))
 
     def _throw(self, E, body, go, r, press):
         """The soil ``E`` (loose, m) in the tool's way goes out over its nearest side, more of it ahead, and lies down
@@ -779,7 +780,7 @@ class Sim:
         return whole, at
 
     # ---- sliding -------------------------------------------------------------------------------------------------------
-    def _moved(self, keys, near):
+    def _moved(self, keys, near=None):
         """These tiles changed: awake, and so are the neighbours the change comes near to."""
         for n, (tx, ty) in enumerate(keys):
             for dy in (-1, 0, 1):
@@ -1115,7 +1116,7 @@ class Sim:
         return np.stack([x, y, z, b[:, 7] * np.clip((CRUMB_LIFE - age) / 0.8, 0, 1)], 1).astype(F)
 
 
-# ---- a film -----------------------------------------------------------------------------------------------------------------
+# ---- a film ----------------------------------------------------------------------------------------------------------
 
 
 class Film:

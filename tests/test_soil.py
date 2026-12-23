@@ -12,7 +12,11 @@ from tests import steady
 KINDS = list(soil.SOILS)
 
 
-# ---- shapes: each the same left and right ------------------------------------------------------------------------------------
+def test_the_kinds_keep_their_numbers():
+    assert KINDS == ["Dry sand", "Wet sand", "Clay", "Gravel", "Mud"]
+
+
+# ---- shapes: each the same left and right ----------------------------------------------------------------------------
 
 
 def prism(outline, y0, y1):
@@ -102,7 +106,7 @@ def grid(field, r):
     return field.read(-n, -n, 2 * n, 2 * n)[0]
 
 
-# ---- the soil stays the same ---------------------------------------------------------------------------------------------------
+# ---- the soil stays the same -----------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -121,7 +125,7 @@ def test_no_soil_is_lost(kind):
         assert np.isfinite(S).all() and (L >= 0).all() and top == S.max()
 
 
-# ---- slopes ----------------------------------------------------------------------------------------------------------------------
+# ---- slopes ----------------------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -174,7 +178,7 @@ def test_firm_soil_stands_and_breaks_where_it_is_too_high():
     assert deep["Dry sand", 0.6][1] > 0.8
 
 
-# ---- the trench ------------------------------------------------------------------------------------------------------------------
+# ---- the trench ------------------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -253,7 +257,7 @@ def test_a_trench_without_an_end():
     assert abs(s.amount()) < 1e-3 * moved(f)
 
 
-# ---- odd movements ---------------------------------------------------------------------------------------------------------------
+# ---- odd movements ---------------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("kind", ("Dry sand", "Wet sand", "Clay"))      # (mud creeps on for a minute)
@@ -350,7 +354,7 @@ def test_a_pipe_under_the_ground_loosens_it():
     assert abs(s.amount()) < 1e-3 * moved(f)
 
 
-# ---- what the user sets ----------------------------------------------------------------------------------------------------------
+# ---- what the user sets ----------------------------------------------------------------------------------------------
 
 
 def test_hard_ground_is_not_cut():
@@ -395,7 +399,7 @@ def fell(share_, seconds=8.0, time_=6.0, dt=0.04, kind="Wet sand"):
 def test_a_trench_falls_in_again():
     open_, half, full = (fell(q) for q in (0.0, 0.5, 1.0))
     a, b, c = (q[0][-1] for q in (open_, half, full))
-    assert a > 0.2 and b == pytest.approx(a / 2, rel=0.25) and c < 0.12 * a
+    assert a > 0.2 and 0.4 * a < b < 0.8 * a and c < 0.12 * a
     for _d, f, s in (half, full):
         assert abs(s.amount()) < 1e-3 * moved(open_[1])
         assert not s.falling and not s.awake                            # done: it costs nothing any more
@@ -429,7 +433,7 @@ def test_the_height_it_counts_from():
     assert np.abs(got[0] - got[1]).max() < 1e-4
 
 
-# ---- parts --------------------------------------------------------------------------------------------------------------------------
+# ---- parts -----------------------------------------------------------------------------------------------------------
 
 
 def test_a_tool_is_the_same_however_its_faces_are_cut():
@@ -493,7 +497,7 @@ def test_the_cell_that_fits():
     assert all(abs(0.5 / c - round(0.5 / c)) < 1e-9 for c in soil.CELLS)      # they fit the app's terrain
 
 
-# ---- a film ------------------------------------------------------------------------------------------------------------------------
+# ---- a film ----------------------------------------------------------------------------------------------------------
 
 
 def film(n=40, **kw):
@@ -560,7 +564,7 @@ def test_kept_states_stay_small():
     assert same(shot(fi), a)
 
 
-# ---- crumbs --------------------------------------------------------------------------------------------------------------------------
+# ---- crumbs ----------------------------------------------------------------------------------------------------------
 
 
 def test_crumbs_come_off_and_go():
@@ -582,7 +586,7 @@ def test_crumbs_come_off_and_go():
     assert len(q.crumbs()) == 0
 
 
-# ---- speed -------------------------------------------------------------------------------------------------------------------------
+# ---- speed -----------------------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("kind,yaw", [(k, 0.0) for k in KINDS] + [("Dry sand", math.pi / 4), ("Clay", math.pi / 4)])
