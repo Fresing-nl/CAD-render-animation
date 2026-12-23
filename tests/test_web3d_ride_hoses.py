@@ -3,14 +3,13 @@ read from CAD, before and after Build, between two parts of one ship, from a shi
 two vessels. Before, a drawn hose's ends lay 213 – 455 mm beside their fittings. The limit is 2 mm."""
 
 import json
-import math
 import os
 
 import numpy as np
 import pytest
 
 bpy = pytest.importorskip("bpy")
-from mathutils import Matrix, Vector  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 import ride_page as R  # noqa: E402
 import test_flex_drawn as FD  # noqa: E402

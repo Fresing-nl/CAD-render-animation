@@ -42,14 +42,20 @@ def rebuilt(sc, background="SEA"):
     return still
 
 
-def test_a_hoist_wire(tmp_path, hoist_step):
+@pytest.mark.parametrize("load", ["on the ship", "stands still"])
+def test_a_hoist_wire(tmp_path, hoist_step, load):
+    """From the winch over two sheaves to a load on the ship, and to one that stands still (on the quay)."""
     sc = H.hoist(tmp_path, hoist_step)
+    if load == "stands still":
+        rough(sc)
+        VM.add_marks(sc, [H.named(sc, "LOAD")], "STILL")
 
     def error(page, f, later, on):
         it = paths.find(sc, "Hoist")
         return R.seen(sc, page, it.part, R.cable_holds(sc, it, f), f, later, on)
     got = R.table(sc, tmp_path, error, (1, 60, 126, 200), still=rebuilt(sc))
-    check("hoist wire", got)
+    check("hoist wire, the load " + load, got)
+    assert bool(got["pages"][0].st.get("ride")) == (load == "stands still")
 
 
 @pytest.mark.parametrize("built", [True, False])

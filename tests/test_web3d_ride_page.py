@@ -4,7 +4,6 @@ lead motion's slider moved and in the Film. node runs the script's sums everywhe
 there is one. And a page without such a thing is the page it was."""
 
 import json
-import math
 import os
 import subprocess
 
