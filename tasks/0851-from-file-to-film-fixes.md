@@ -62,6 +62,35 @@ job; main then had task 0832's fix for it, merged in, green. Sonnet · Medium wa
 2. **One length everywhere** (row 18): Finishing said 23.0 s, Video 20.0 s, the estimate 501 of 576 frames, because the title card counted in one place only. One function gives the film's length and frames, cards included; every line that shows them asks it.
 3. **A lesson's renders do not wait in his queue** (row 21, "2 waiting" in a new project): find out what leaves them there. A lesson that ends or is left takes its own jobs out; his own jobs are never touched. If that needs `queue.py`, say so in the report and leave it.
 
+## Report – 0851b (23 Dec 2026)
+
+**What changed**
+- **One length (row 18):** `video.film_length` (seconds, frames, card frames) counts the title and end card (MP4 only).
+  The 6 Animation header and list, the Video box, Finishing, the Product video's line and the "built" messages ask it.
+  The Time test result reads "for 576 frames (501 to render)": the cards take no render time.
+- **Time test buttons (row 6):** they name their film ("Time test: Hoist film"). The product video's is only there once
+  there is a product video, tests it as it is and never makes one. The turntable's still makes its turntable first and
+  keeps the active film (it did already).
+- **Lesson renders (row 21):** every lesson's queue step added its job to the PC's one queue and nothing took it out
+  (found by reading; the cable lessons add one each). Stopping a lesson or opening another project now takes out the
+  jobs its queue steps added that have not rendered. Other jobs stay. `queue.py` is not touched.
+- The lesson highlight accepts a button text that ends in ":" as "begins with" (the Time test's text now varies).
+
+**Tested** (web machine and GitHub, not clicked by hand in the app): four new tests in `test_output_time_test.py` /
+`test_lessons.py` fail on the old code and pass now; the PC check's lesson lines read the queue before Stop.
+
+**Left open**
+- Closing the app while a lesson runs leaves its jobs in the queue.
+- A saved lesson project opened again shows the queue step as not done (its job was taken out).
+- `queue.py`'s own words (the row's progress "frame 3 of 501", the stored Time test message) count rendered frames.
+
+**Runs:** three `[full run]`: the first red for my change (PC check reads the queue after Stop, `fr_lesson_jobs` not
+marked, the step dump of the panel); the second green after one re-run of real-app `crashstart` (known flaky); the
+third green, needed because `main` had since changed core files (no catch-up possible).
+Sent back by the train once (step dump, 23 Dec): merged `main` again, step dump written again by `--settle`, fourth
+`[full run]` green after one re-run of real-app `tourui` (past its 10-minute limit).
+**Model:** Sonnet · Medium as given; right. No subagents.
+
 ---
 
 # 0851c – The ship floats

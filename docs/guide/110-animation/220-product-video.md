@@ -35,9 +35,9 @@ count). Without such cameras the app picks the spots itself: a type plate or ano
 round each joint (a boom at its hinge), each seen from the side that shows most of it. A part the project has nothing
 for is left out (no joints: no motions; no subassembly: no take-apart); the line under the button says what.
 
-**Time test (2 frames)** under the button renders two frames of the product video with its quality and size and says
+Once a product video is there, **Time test: Product video** under the button renders two frames of it with its quality and size and says
 how long the whole film will take (progress, **Stop**, the result and "Changed – test again" as in the
-[Video box](#queue-time-test)). It makes the video first if it is not there; steps you changed are kept.
+[Video box](#queue-time-test)). It tests the video as it is: nothing is made or changed, and your active animation stays the same.
 
 Every step is an ordinary step: change it, add one, switch one off. Press **Make a product video** again to make it
 anew; the app asks first if you changed its steps. Then **Build & play**, or **Add to queue** in 7 Render queue as for
