@@ -169,6 +169,17 @@ def _fcurves(idb):
     return out
 
 
+def middle(pts) -> list | None:
+    """What a curve does between its ends, in numbers rounding noise hardly moves: lowest, highest and mean value, mean
+    frame, and a hash of the keys' interpolations (task 0853: up and down again has the same ends however high it goes)."""
+    if not pts:
+        return None
+    values = [p[1] for p in pts]
+    words = hashlib.sha1(json.dumps([p[2:] for p in pts]).encode()).hexdigest()[:8]
+    return [round(min(values), 5), round(max(values), 5), round(sum(values) / len(pts), 5),
+            round(sum(p[0] for p in pts) / len(pts), 4), words]
+
+
 def _keys(bpy) -> dict:
     out = {}
     colls = ("objects", "cameras", "scenes", "materials", "worlds", "lights", "meshes", "node_groups", "curves")
@@ -179,7 +190,8 @@ def _keys(bpy) -> dict:
                 h = hashlib.sha1(json.dumps(pts).encode()).hexdigest()[:16]
                 out[f"{coll}:{idb.name}:{fc.data_path}:{fc.array_index}"] = [len(pts), h,
                                                                              list(pts[0]) if pts else None,
-                                                                             list(pts[-1]) if pts else None]
+                                                                             list(pts[-1]) if pts else None,
+                                                                             middle(pts)]
     return dict(sorted(out.items()))
 
 
@@ -284,10 +296,15 @@ def near(a, b, tol=1e-4) -> bool:
 
 
 def same_key(a, b) -> bool:
-    """Two entries of a keyed curve [count, hash, first, last] alike but for rounding: the hash is taken over values
-    rounded to 5 decimals, so one on a rounding boundary flips it on another processor (task 0704)."""
-    return a == b or (isinstance(a, list) and isinstance(b, list) and len(a) == len(b) == 4 and a[0] == b[0]
-                      and near(a[2], b[2]) and near(a[3], b[3]))
+    """Two entries of a keyed curve [count, hash, first, last, ``middle``] alike but for rounding: the hash is taken
+    over values rounded to 5 decimals, so one on a rounding boundary flips it on another processor (task 0704). An entry
+    from before task 0853 has no middle: then only the ends can be compared."""
+    if a == b:
+        return True
+    if not (isinstance(a, list) and isinstance(b, list) and len(a) >= 4 and len(b) >= 4):
+        return False
+    return a[:2] == b[:2] or (a[0] == b[0] and near(a[2], b[2]) and near(a[3], b[3])
+                              and (len(a) == 4 or len(b) == 4 or near(a[4], b[4])))
 
 
 def keep_rounding(new: dict, old: dict) -> list[str]:
@@ -299,8 +316,9 @@ def keep_rounding(new: dict, old: dict) -> list[str]:
             was = old.get("sets", {}).get(s, {}).get(n, {}).get("build", {}).get("keys", {})
             for k, v in keys.items():
                 if k in was and v != was[k] and same_key(v, was[k]):
-                    keys[k] = was[k]
-                    out.append(f"{s} / {n}: {k}")
+                    if v[:4] != was[k][:4]:
+                        out.append(f"{s} / {n}: {k}")
+                    keys[k] = was[k] if len(was[k]) > 4 else [*was[k], *v[4:]]
     return out
 
 

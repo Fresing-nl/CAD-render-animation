@@ -52,7 +52,7 @@ class Shared:
     merge: object = None         # rows: (base, ours, theirs) texts -> text; raises Conflict
     ordered: str = ""            # records whose order counts (order= in the code): the start of their names
     open: object = None          # rows: (base, ours, theirs) texts -> the records of a real conflict ``records`` do not show
-    same: object = None          # (field, one value, another; ``_GONE`` = none) -> alike? (None = exactly equal)
+    same: object = None          # (field, one value, another; ``_GONE`` / ``NEW`` = none) -> alike? (None = exactly equal)
 
 
 # -------------------------------------------------------------------------------- what each file lists
@@ -134,11 +134,11 @@ def step_records(text: str) -> dict:
 
 
 def _same_step(k: str, a, b) -> bool:
+    if a is NEW:                                           # a setting the app has since got: neither dump had it
+        return k.startswith("setting ")
     if k.startswith("curve ") and _GONE not in (a, b):
         from steps_dump_0585g import same_key
         return same_key(a, b)
-    if k.startswith("setting ") and a is _GONE:           # a field the app has since got: the dumps never had it
-        return True
     return _eq(a, b)
 
 
@@ -240,6 +240,7 @@ def words_open(base: str, ours: str, theirs: str) -> set:
 # -------------------------------------------------------------------------------- merging the rows
 
 _GONE = object()
+NEW = object()                   # ``Shared.same``'s first value: a field no side ever had
 
 
 def merge3(base, ours, theirs, both, name: str = ""):
@@ -494,11 +495,12 @@ def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False,
                 raise Conflict(f"both sides changed {name}")
             else:
                 row[k] = EITHER
-        out[name] = {k: v for k, v in row.items() if v is not _GONE}
+        out[name] = row                                              # ``_GONE`` stays: a side took that field out
     return out
 
 
 def _rows_eq(a: dict, b: dict, alike=lambda k, a, b: _eq(a, b)) -> bool:
+    a, b = ({k: v for k, v in d.items() if v is not _GONE} for d in (a, b))
     return a.keys() == b.keys() and all(not isinstance(b[k], (tuple, _Either)) and alike(k, a[k], b[k]) for k in a)
 
 
@@ -533,7 +535,7 @@ def compare(want: dict, have: dict, same=None) -> list[str]:
             continue
         for k in sorted(set(row) | set(have[n])):
             w, h = row.get(k, _GONE), have[n].get(k, _GONE)
-            if w is EITHER:
+            if w is EITHER or w is _GONE and h is _GONE:
                 continue
             if k.endswith("~"):                    # the rows of a drawn box
                 out += _drawn_problems(n, k, w, h)
@@ -548,7 +550,7 @@ def compare(want: dict, have: dict, same=None) -> list[str]:
                 got = {json.dumps(x, sort_keys=True) for x in h} if isinstance(h, list) else set()
                 if got != set(w[1]):
                     out.append(f"{n}: {k} lost or gained {', '.join(sorted(got ^ set(w[1]))[:5])}")
-            elif not alike(k, w, h):
+            elif not alike(k, NEW if same and k not in row else w, h):
                 out.append(f"{n}: {k} is not what the side that changed it has" if same is None else
                            f"{n}: {k} came out as {_short(h)}, not {_short(w)} as before the merge")
     return out

@@ -478,6 +478,8 @@ def settle_tasks(cwd: str, ours: str, theirs: str, task_side: str = "theirs", pe
         return []                                                 # no such file on one side: git's / _settle_docs' work
     try:
         b = tasks_base(cwd, ours, theirs)
+        for text in (o, t):
+            task_list.parse(text)                                 # not UTF-8: said, never a list without rows
         if o == t or b in (o, t):
             return []
         if person and task_list.PATH not in _unmerged(cwd):
@@ -515,8 +517,11 @@ def landed_rows(cwd: str, tasks, version: str, titles: dict | None = None) -> bo
     path = os.path.join(cwd, task_list.PATH)
     if not os.path.exists(path):
         return False
-    with open(path, encoding="utf-8", newline="") as fh:
-        old = fh.read()
+    try:
+        with open(path, encoding="utf-8", newline="") as fh:
+            old = fh.read()
+    except UnicodeDecodeError:
+        raise TrainError(f"{task_list.PATH} is not UTF-8 text – save it as UTF-8", list(tasks)[:1]) from None
     new = task_list.landed(old, tasks, version, stamps._read(cwd, stamps.CHANGELOG), titles)
     if new != old:
         with open(path, "w", encoding="utf-8", newline="") as fh:
@@ -1789,6 +1794,8 @@ def _land_once(env, state, t, main_sha, now, log) -> int:
             if left:
                 return _send_all_back(env, t, now, f"main moved and conflicts with the train in "
                                       f"{', '.join(left[:3])}", log)
+            if landed_rows(wt, t["tasks"], t["version"]):     # main has a row of them again
+                git("commit", "-q", "-a", "--amend", "--no-edit", cwd=wt)
             head = git("rev-parse", "HEAD", cwd=wt).stdout.strip()
         ok, err = env.push_branch(head, t["branch"])
         if not ok:

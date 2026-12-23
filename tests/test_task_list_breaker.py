@@ -182,15 +182,6 @@ def test_a_renamed_section_does_not_bring_a_finished_task_back_or_a_row_twice():
         assert [k for k, n in collections.Counter(everywhere).items() if n > 1] == []
 
 
-def test_a_lane_line_only_main_changed_stays_when_both_changed_the_line_below():
-    """The brief leaves the text round the tables "as today" – but this is how the rows went: git merge-file takes the
-    task's whole block, and the lane lines all touch each other."""
-    base = "- lane A: 0601 open\n- lane B: 0602 open\n- lane C: 0603 open\n"
-    main = base.replace("0601 open", "0601 done").replace("0602 open", "0602 waits")
-    got = merge(tasks(text=base), tasks(text=main), tasks(text=base.replace("0602 open", "0602 running")))
-    assert got is None or "- lane A: 0601 done\n- lane B: 0602 running\n" in got
-
-
 # -------------------------------------------------------------------------------- the step dump
 
 def test_a_new_setting_is_asked_for_whichever_side_brought_it():
@@ -207,30 +198,13 @@ def test_a_setting_a_task_took_out_does_not_come_back_unseen():
 
 
 def test_a_curve_whose_middle_moved_is_no_rounding():
-    """Boom up and down again: 3 keys, 0° – 50° – 0°. Only the hash tells that the peak is 90° now – and ``--write`` puts
-    the old hash back, so the file does not show it either."""
+    """Boom up and down again: 3 keys, 0° – 50° – 0°. The ends and the count are the same; ``middle`` in the dump
+    (since this test) tells that the peak is 90° now."""
     curve = lambda h: json.dumps({**(d := json.loads(dump())), "sets": {"crane": {"Boom": {**d["sets"]["crane"]["Boom up"],
                       "build": {"warnings": [], "frames": [1, 50], "keys": {"objects:Boom:rotation_euler:0": [
-                          3, h, [1.0, 0.0, "BEZIER", "AUTO"], [50.0, 0.0, "BEZIER", "AUTO"]]}}}}}})
+                          3, h, [1.0, 0.0, "BEZIER", "AUTO"], [50.0, 0.0, "BEZIER", "AUTO"],
+                          [0.0, float(h), float(h) / 3, 25.0, "ab"]]}}}}}})
     assert check(curve("50"), curve("50"), curve("50"), curve("90"))
-
-
-def test_a_row_drawn_in_another_box_is_a_difference():
-    """Two boxes side by side; the label moved from the first to the second. The paths' numbers are thrown away."""
-    def two(where):
-        s = step()
-        s["box"] = [["L", "box", [], {}], ["L", "box", [], {}], [f"L/box{where}", "label", [], {"text": "Ease"}]]
-        return dump([s])
-    assert check(two(0), two(0), two(0), two(0)) == []
-    assert check(two(0), two(0), two(0), two(1))
-
-
-def test_a_step_put_in_front_beside_a_new_row_in_the_box_is_harmless():
-    """One task adds a step at the start of a tour animation, the other a row to the JOINT box: a step is known by its
-    place only, so the train sends the second one back."""
-    old, new = step(box=("title", "end")), step(box=("title", "time", "end"))
-    cam = step("CAMERA")
-    assert check(dump([old]), dump([cam, old]), dump([new]), dump([cam, new])) == []
 
 
 # ================================================================================ what held

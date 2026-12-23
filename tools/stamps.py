@@ -692,7 +692,12 @@ def land(args, root: str = ROOT) -> int:
         return 2
     task = args.task or _task_of(branch)
     if task:                               # task 0853: its one row under Done, with the number
-        merge_train.landed_rows(root, [task], version if version != "no version" else "", titles)
+        try:
+            merge_train.landed_rows(root, [task], version if version != "no version" else "", titles)
+        except ValueError as exc:
+            git("checkout", "--", ".", cwd=root, check=False)
+            print(f"Not landed:\n{exc}")
+            return 2
     after = lists.write_again()
     lost = [] if after or as_merged else [x for x, _ in lists.problems()]
     after += lost + [LOST] * bool(lost)
