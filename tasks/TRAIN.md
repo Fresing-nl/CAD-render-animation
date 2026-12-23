@@ -9,17 +9,20 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0840b · claude/upbeat-pasteur-v49yjb · 32d4e4aa8e6898696c1fd7b328873c0087795060 · run 51322460030 · queued 23 Dec 12:52
+task 0643 · claude/sharp-franklin-tdvl1f · a12a646b8866e4dff6e14882d70866202f3fe7f6 · run 51321516261 · queued 23 Dec 13:34
+
+## On the train
+
+train 0.2.655 · train/0.2.655 · e9ae4be9c9d68884f8d2da4e2cb2ce3faa354e7d · tasks 0859a, 0861a, 0862a, 0857a, 0863a · started 23 Dec 14:22
 task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243a4c6 · run 51315796593 · no version · queued 23 Dec 12:42
 task 0861a · claude/zealous-newton-a6dn3l · 98952932efc3cac406be01010073fb9ce52d99a6 · run 51320664444 · no version · queued 23 Dec 12:44
 task 0862a · claude/great-pascal-b1f2cj · 2b9a08f59e18767ba263dfd0ddcb827c64ed307b · run 51316094842 · no version · queued 23 Dec 12:47
-task 0840b · claude/upbeat-pasteur-v49yjb · 32d4e4aa8e6898696c1fd7b328873c0087795060 · run 51322460030 · queued 23 Dec 12:52
 task 0857a · claude/affectionate-hawking-d3uy8r · 2f71530bd51a31cde9044fe42379da3bb60f1b7c · run 51314589160 · queued 23 Dec 12:58
 task 0863a · claude/eloquent-feynman-ppkhlj · 14262a1c65782d8053abd8e51bd4e5227a561c4c · run 51327561726 · no version · queued 23 Dec 13:03
-task 0643 · claude/sharp-franklin-tdvl1f · a12a646b8866e4dff6e14882d70866202f3fe7f6 · run 51321516261 · queued 23 Dec 13:34
 
 ## Left the train
 
-- 23 Dec 01:41 train 0.2.644 landed on main: tasks 0833c, 0835e, 0839a, 0832, 0834g (6b81c4c)
 - 23 Dec 01:42 task 0835i sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 23 Dec 02:00 train 0.2.645 landed on main: tasks 0851d, 0805, 0833a, 0852a, 0840a (ad70e35)
 - 23 Dec 02:01 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
@@ -49,3 +52,4 @@ task 0643 · claude/sharp-franklin-tdvl1f · a12a646b8866e4dff6e14882d70866202f3
 - 23 Dec 13:21 train no version (tasks 0820a, 0859a, 0861a, 0862a) red in run 51326269976 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 2
 - 23 Dec 13:48 train no version (tasks 0820a, 0859a) red in run 51331969898 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 1
 - 23 Dec 14:21 task 0820a sent back: train no version (tasks 0820a) red in run 51336806651 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before) – fix, push, wait for green, queue again
+- 23 Dec 14:22 task 0840b waits for the next train: a conflict with task(s) 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
