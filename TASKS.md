@@ -770,8 +770,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0839b | **Sailing vessels: several in the scene, each on its line** | worker | Opus · High | running (23 Dec, branch `claude/gracious-faraday-pg95no`) | tasks/0839-vessels-that-sail.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0839b, 0838b | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
-| 0840b | **Let it float: in the app** – pictures and a clip for his OK | worker | Opus · Medium | running (23 Dec, branch `claude/upbeat-pasteur-v49yjb`) – built; pictures and clip wait for his OK | tasks/0840-things-that-float.md |
-| 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – after 0840b (sailing ships: 0839b) | tasks/0840-things-that-float.md |
+| 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – **can start** (sailing ships: after 0839b) | tasks/0840-things-that-float.md |
 | 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | built; **pictures wait for the owner's OK**; then `main` with 0805's floor merged in, `[full run]`, queue (branch `claude/fervent-tesla-1gfute`) | tasks/0841-camera-under-water.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0838b (0646 picked, all ★; 0805, 0842a done) | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
@@ -779,7 +778,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0838b | tasks/0844-sea-on-the-web-page.md |
-| 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
+| 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
 | 0845b | **The whole winch turns, not only its wire** (0830c rows 2, 3) | worker | Opus · High | running (23 Dec, branch claude/peaceful-galileo-ewc0f8) | tasks/0845-winches-turn-right.md |
 | 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | running (23 Dec); makes `drive_view.py` (0839e uses it); branch `claude/laughing-cori-4jg5i1` | tasks/0846-the-drive-tool.md |
 | 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846c (0846b done) | tasks/0846-the-drive-tool.md |
@@ -887,6 +886,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0840b | **Let it float: in the app** – right-click a part, sub-assembly or prop > Let it float: it lies in the water as deep as its weight makes it, Build & play makes it bob, lean and drift, Let go later drops it from a crane; foam ring and wet band; 3 things 1.9 s and 54 kB for a 10 s film, 100 things 17 s and 1.7 MB (web machine); things still pass through each other (0840c); for the lead: the tour test needs splitting; tasks/0840-things-that-float.md | train |
 | 0834f | **An older project keeps its background** – a visit to the Client view, a house bake, a brochure picture or a proposed shot's light no longer turns it Real; "Floor lower by" leaves no step round a terrain (`tasks/0834-places-keep-together.md`) | 0.2.649 |
 | 0839c | **Nine kinds of vessel, as numbers** – RIB, crew transfer vessel, tug, multicat, supply vessel, cable-layer, barge, jack-up, yacht: weight = the water she pushes away (within 0.5 %), roll stability stored, keel apart from the hull; a hull's waterline read from its mesh (public ship within 0.5 cm); own vessels in Locations; turning, stopping and side speed are estimates, nobody publishes them; the panel comes with 0839e; tasks/0839/KINDS-API.md, tasks/0839-vessels-that-sail.md | 0.2.649 |
 | 0852c | **Quick look with progress and Cancel** – "Quick look 120 of 526, about 2 min left", Cancel, Esc; longer than 2 min it says so and offers Solid; Solid by itself without a graphics card, the look is picked beside the button; cancelled = the older film stays; "Fast preview" says when it is slow here; graphics card not measured (PC check line "Quick look"); tasks/0852-a-film-to-send.md | 0.2.649 |

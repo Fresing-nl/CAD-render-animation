@@ -84,7 +84,7 @@ and checked by itself.
 
 # 0840b – This part floats
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running – built, waits for the owner's OK on the pictures (23 Dec) (read `tasks/0840/FLOAT-API.md`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec) (read `tasks/0840/FLOAT-API.md`) · **Branch:** the session's
 **Area:** new `blender/floaters.py`, `ops_floaters.py`, `ui_floaters.py` (5 Scene & Render, beside Vessel motion), `props.py` (adds), functions, tour, PC check with a Heavy line (100 bodies), guide
 
 1. Right-click a part, sub-assembly or prop > **Let it float**. The weight comes from its material and size, or he types it; the panel says how deep it will lie, or that it sinks.
@@ -94,7 +94,9 @@ and checked by itself.
 5. A small ring of foam and a wet band, cheap, off for more than 20 bodies.
 6. **Pictures and a 10 s clip for the owner's OK:** container, buoy, pallet, at Beaufort 2 and 5.
 
-## Report 0840b (draft – waits for the owner's OK)
+## Report 0840b (23 Dec 2026)
+
+**Pictures and clip:** the owner's OK on 23 Dec (container, buoy, pallet at Beaufort 2 and 5; a crate let go from a davit).
 
 **What there is now**
 - Right-click a part, a sub-assembly or a prop > **Let it float**, or 5 Scene & Render > **Let it float** (list, how deep it lies
@@ -130,14 +132,16 @@ ship a thing lets go of the deck.
 - `test_gear_rating_0833a_app.py` has no recorded time and took a piece past 15 minutes once.
 
 **Runs:** 4 full runs: 1 red (Find in, a stop's group, the guide's contents, a time-out elsewhere), 2 red (a stored list), 3 red
-(the tour test's 10 minutes, again when run again), 4 with its longer box.
+(the tour test's 10 minutes, again when run again), 4 green with its
+longer box; then `main` merged (two test lists settled by hand) and run once more
+(51311655397: still going when this was written).
 **Model:** Opus · Medium – right.
 
 ---
 
 # 0840c – Hits and a passing ship's waves
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0840b (sailing ships: 0839b) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0840b done; the part with sailing ships waits for 0839b) · **Branch:** the session's
 **Area:** new `core/floater_hits.py`, `blender/floaters.py`
 
 Ship against body, body against body, against a pile or quay wall. Momentum is kept; nothing sinks into a hull (at most 2 cm); a body squeezed between ship and quay does not fly off. The passing ship's own waves rock it (the study: a tug 25 m off at 10 knots, 7.5°). A clip for the owner's OK.
