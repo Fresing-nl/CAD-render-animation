@@ -22,8 +22,9 @@ pitch link with its blade is a group of one). A group is closed by Newton's meth
 **It never jumps to another way of assembling.** The way to the values asked for is walked in steps, and a step counts only
 when (1) Newton's second correction is much smaller than its first, (2) the group's matrix has changed by less than
 ``CHANGE`` of itself (a function whose slope changes by less than itself takes every value only once, so there is one
-answer within the step, and it is the one that continues the motion), and (3) the group is not closer than ``DEAD`` to a dead
-point, where two ways of assembling meet. Otherwise the step is halved. When no step is small enough the walk ends there,
+answer within the step, and it is the one that continues the motion), (3) the group is not closer than ``DEAD`` to a dead
+point, where two ways of assembling meet, and (4) nothing in the group has moved by more than ``STRIDE`` of its distance to that
+dead point: the matrices at both ends look alike when a step goes right over one. Otherwise the step is halved. When no step is small enough the walk ends there,
 and what is in the way is said in words (``_refuse``): a rod that is too short or too long and by how much, a worked-out
 joint at its limit, or a dead point."""
 
@@ -39,14 +40,16 @@ SLIDE_STEP = 0.05                 # ... and of a given slide or length, as a sha
 MIN_STEP = 1e-4                   # a step this share of the largest one still fails: the end of the way (0.001 degree)
 DEAD = 0.02                       # the sine of the angle at which a tie still holds: 1.1 degrees before a dead point
 CHANGE = 0.6                      # how much a group's matrix may change in one step (1 = two answers become possible)
+STRIDE = 0.5                      # how far a step may go, as a share of the distance to the nearest dead point
 SHRINK = 0.3                      # Newton's second correction against its first
 TOL, TOL_MAX = 1e-11, 1e-9        # closed: this share of the size, never more than this many metres
+FARTHEST = 5000                   # steps in one go: 139 turns; asked for more, it is said
 SEEN = 1e-6                       # metres: a gap smaller than this is no gap (0.001 mm)
 _FIT = "\0fit"                    # the hidden given value that closes a drawing which does not quite close: 1 -> 0
 
 
 class SetupError(ValueError):
-    """The joints and ties do not make a mechanism. ``why``: "names", "loose", "too much", "dead" or "open";
+    """The joints and ties do not make a mechanism. ``why``: "names", "loose", "too much", "dead", "open" or "far";
     ``names``: the joints or ties it is about."""
 
     def __init__(self, text, why="names", names=()):
@@ -186,12 +189,22 @@ def _turned(M, d, o, v):
             w[2] - n6 * x - n7 * y - n8 * z), w
 
 
+def _number(x, what):
+    try:
+        x = float(x)
+    except (TypeError, ValueError, OverflowError):
+        x = math.nan
+    if math.isnan(x):
+        raise SetupError(f"{what} is not a number")
+    return x
+
+
 def _numbers(p, what):
     try:
         q = tuple(float(c) for c in p)
     except (TypeError, ValueError):
         q = ()
-    if len(q) != 3 or not all(math.isfinite(c) for c in q):
+    if len(q) != 3 or not all(abs(c) < 1e12 for c in q):
         raise SetupError(f"{what} is not a point: {p!r}")
     return q
 
@@ -253,7 +266,12 @@ class _Group:
     ties: list
     put: list                     # the joints whose place hangs on this group and that its ties need, in order
     before: list                  # the joints to place before it (they hang on given joints and earlier groups only)
+    turns: list                   # per value: does it turn?
+    size: float                   # how big it is: its ties and the axes of its values
+    tol: float                    # metres: closed
     scale: list                   # what a correction is measured against: 1 for a turn, the size for a slide
+    moves: list                   # (name, does it turn): every other value that changes one of its ties
+    rod: float                    # its shortest rod
 
 
 @dataclass
@@ -287,8 +305,9 @@ class Loops:
         self.free = [n for n in self.order if self.joints[n].free] + \
             [t.name for t in ties if isinstance(t, Rod) and t.reach == "free"]
         self._limits = {n: (o.lo, o.hi) for n in self.free for o in [self.joints.get(n) or self._rods[n]]
-                        if o.lo > -math.inf or o.hi < math.inf}
+                        if o.lo != -math.inf or o.hi != math.inf}
         for n, (lo, hi) in self._limits.items():
+            lo, hi = self._limits[n] = _number(lo, f"A limit of '{n}'"), _number(hi, f"A limit of '{n}'")
             if not lo <= 0.0 <= hi:
                 raise SetupError(f"'{n}' is outside its limits as drawn", "open", [n])
         self._groups()
@@ -341,15 +360,14 @@ class Loops:
             far[j.free] = max(far[j.free], math.sqrt(_dot(o, o)))
         # How big it is: the ties and the axes of what they work out (a ring closed by one pin has only its axes).
         self.size = max(float(np.linalg.norm(hi - lo)), far[True]) or far[False] or 1.0
-        far = max(self.size, far[False])
-        self._tol = max(min(TOL * self.size, TOL_MAX), 2e-15 * far)
+        self._far = max(self.size, far[False])
         self._ties = []
         for t, pa, pb in raw:
             pa, pb = _sub(pa, mid), _sub(pb, mid)
             e = _sub(pa, pb)
             if isinstance(t, Rod):
                 drawn = math.sqrt(_dot(e, e))
-                L = drawn if t.length is None else float(t.length)
+                L = drawn if t.length is None else _number(t.length, f"The length of '{t.name}'")
                 if t.reach not in ("fixed", "given", "free"):
                     raise SetupError(f"'{t.name}': reach is fixed, given or free, not '{t.reach}'", names=[t.name])
                 if not (math.isfinite(L) and L > 1e-9 * self.size and drawn > 1e-9 * self.size):
@@ -414,9 +432,8 @@ class Loops:
         self._group, placed, done = [], set(), set()
         settled = set(self.order) - set(self.free)
 
-        def hangs(of=None):                                    # the joints that can be placed now (``of``: only these)
-            out = [n for n in self.order if n not in placed and all(m in settled for m in self._chain[n])
-                   and (of is None or n in of)]
+        def hangs(of):                                         # those of these joints that can be placed now
+            out = [n for n in self.order if n in of and n not in placed and all(m in settled for m in self._chain[n])]
             placed.update(out)
             return out
 
@@ -427,9 +444,10 @@ class Loops:
             done.update(ties)
             free = [n for n in self.free if tie_of[n] in ties]
             ties = [self._ties[j] for j in ties]
-            before = hangs()
+            its = {n for t in ties for p in (t.a, t.b) for n in self._chain[p]}
+            before = hangs(its)
             settled |= set(free)
-            put = hangs({n for t in ties for p in (t.a, t.b) for n in self._chain[p]})
+            put = hangs(its)
             for t in ties:
                 a, b = self._chain[t.a], self._chain[t.b]
                 for c, n in enumerate(free):
@@ -437,12 +455,26 @@ class Loops:
                         t.own_col = c
                     elif (n in a) != (n in b):
                         t.cols.append((c, n, self.joints[n].kind == "slide", 1.0 if n in a else -1.0))
-            turns = {n for n in free if n in self.joints and self.joints[n].kind == "turn"}
-            self._group.append(_Group(free, ties, put, before, [1.0 if n in turns else self.size for n in free]))
-        self._after = hangs()
-        # The joints that no tie looks at move alone: they never hold up a jump.
-        used = {n for t in self._ties for n in set(self._chain[t.a]) ^ set(self._chain[t.b])} | {t.own for t in self._ties}
-        self._used = [n for n in self.given if n in used]
+            turns = {n for n in free if self._turns(n)}
+            pts = np.array([p for t in ties for p in (t.pa, t.pb)] + [self._o[n] for n in free if n in turns])
+            size = float(np.linalg.norm(pts.max(0) - pts.min(0))) or self.size
+            moves = {n for t in ties for n in set(self._chain[t.a]) ^ set(self._chain[t.b])} | {t.own for t in ties if t.own}
+            self._group.append(_Group(
+                free, ties, put, before, [n in turns for n in free], size,
+                max(min(TOL * size, TOL_MAX), 2e-15 * self._far), [1.0 if n in turns else size for n in free],
+                [(n, self._turns(n)) for n in self.given + self.free if n in moves and n not in free],
+                min([t.length for t in ties if t.E is None], default=math.inf)))
+        # A joint that carries both ends of every tie, or none, changes nothing: the solver leaves it at 0 (a ship may sail
+        # any way), and it never holds up a jump. The others: how far a value may go in one step.
+        self._stride = {}
+        for g in self._group:
+            for n, turn in g.moves:
+                self._stride[n] = TURN_STEP if turn else min(self._stride.get(n, math.inf), SLIDE_STEP * g.size)
+        self._used = [n for n in self.given if n in self._stride]
+        self._moving = {n for g in self._group for n in g.free} | set(self._stride)
+
+    def _turns(self, n):
+        return n in self.joints and self.joints[n].kind == "turn"
 
     def _drawn(self):
         """The CAD pose, closed. A drawing that does not quite close (a ball 0.02 mm beside its socket, a rod of another length)
@@ -461,7 +493,7 @@ class Loops:
             now.good.append(good)
         self.open_as_drawn = {t.name: math.sqrt(sum(x * x for x in t.gap)) for t in self._ties}
         gap = max(self.open_as_drawn.values(), default=0.0)
-        if gap <= self._tol:
+        if gap <= min((g.tol for g in self._group), default=0.0):
             now.v[_FIT] = 0.0
             return now
         end, share, _why = self._walk(now, {_FIT: 0.0})
@@ -504,8 +536,10 @@ class Loops:
         return next(t.length for t in self._ties if t.name == n)
 
     # -- places and equations ------------------------------------------------------------------------------------------
-    def _put(self, P, n, v):
-        """Place the joint n: P[n] = where what hangs on it is; ``P[n, 0]`` = its axis now (a point, a direction)."""
+    def _put(self, P, n, v, all_of_them=False):
+        """Place the joint n at its value in v: P[n] = where what hangs on it is; ``P[n, 0]`` = its axis now (a point, a
+        direction). A joint that changes no tie stays at 0 for the solver (``all_of_them``: not)."""
+        v = v[n] if all_of_them or n in self._moving else 0.0
         j = self.joints[n]
         M = P[j.on]
         d, o = self._d[n], self._o[n]
@@ -520,12 +554,12 @@ class Loops:
     def _places(self, v):
         P = {"": STILL}
         for n in self.order:
-            self._put(P, n, v[n])
+            self._put(P, n, v)
         return P
 
-    def _system(self, g, v, P):
+    def _system(self, g, v, P, real=False):
         """(how far each tie of the group is open, how that changes with each of its values, how far a value moves the ties'
-        ends: its lever)."""
+        ends: its lever). A rod is open by (d² - L²) / 2L, smooth also where its ends meet; ``real``: by d - L."""
         n = len(g.free)
         r, A, arm, seen, fit = [], [], [0.0] * n, [0] * n, v[_FIT]
         for t in g.ties:
@@ -537,8 +571,9 @@ class Loops:
                 if L < 1e-9 * self.size:
                     L = 1e-9 * self.size
                 ee = _dot(e, e)
-                r.append((ee - L * L) / (2.0 * L))             # (a plain square: smooth, also where the ends meet)
-                E = ((e[0] / L, e[1] / L, e[2] / L),)
+                k = max(math.sqrt(ee), 1e-9 * self.size) if real else L
+                r.append(k - L if real else (ee - L * L) / (2.0 * L))
+                E = ((e[0] / k, e[1] / k, e[2] / k),)
             else:
                 E = [_dir(Mb, u) for u in t.E]
                 r += [_dot(u, e) - fit * x for u, x in zip(E, t.gap)]
@@ -552,7 +587,7 @@ class Loops:
                 for row, u in zip(rows, E):
                     row[c] = side * _dot(u, m)
             if t.own_col >= 0:
-                rows[0][t.own_col] = -(ee + L * L) / (2.0 * L * L)
+                rows[0][t.own_col] = -1.0 if real else -(ee + L * L) / (2.0 * L * L)
                 arm[t.own_col] += 1.0
                 seen[t.own_col] += 1
             A += rows
@@ -584,11 +619,11 @@ class Loops:
         out = _Now(new, P, [], [], [], [])
         for k, g in enumerate(self._group):
             for n in g.before:
-                self._put(P, n, new[n])
+                self._put(P, n, new)
             for n in g.free:
                 new[n] = now.v[n]
             for n in g.put:
-                self._put(P, n, new[n])
+                self._put(P, n, new)
             one = len(g.free) == 1
             r, A, arm = self._system(g, new, P)
             first = 0.0
@@ -609,9 +644,9 @@ class Loops:
                 for n, x in zip(g.free, dx):
                     new[n] += x
                 for n in g.put:
-                    self._put(P, n, new[n])
+                    self._put(P, n, new)
                 r, A, arm = self._system(g, new, P)
-                if (abs(r[0]) if one else float(np.abs(r).max())) < self._tol:
+                if (abs(r[0]) if one else float(np.abs(r).max())) < g.tol:
                     break
             else:
                 return k, "dead"
@@ -629,6 +664,15 @@ class Loops:
                 change = math.sqrt(float(D @ D))
             if change > CHANGE:
                 return k, "dead"
+            # What the ends cannot tell: the way between them. A slide turns a rod, or a lever, by its share of the length.
+            short = g.rod
+            for c, turn in enumerate(g.turns):
+                if turn:
+                    short = min(short, arm if one else arm[c])
+            most = STRIDE * min(good, now.good[k])
+            for n, turn in (*g.moves, *zip(g.free, g.turns)):
+                if abs(new[n] - now.v[n]) > (most if turn else most * short):
+                    return k, "dead"
             if limits:
                 for n in g.free:
                     if n in self._limits:
@@ -639,8 +683,6 @@ class Loops:
             out.inv.append(inv)
             out.arm.append(arm)
             out.good.append(good)
-        for n in self._after:
-            self._put(P, n, new[n])
         return out
 
     def _walk(self, now, want, limits=True):
@@ -652,13 +694,12 @@ class Loops:
         for n, _a, x, _b in way:
             if n == _FIT:
                 far = max(far, abs(x) * max(self.open_as_drawn.values()) / (0.2 * SLIDE_STEP * self.size))
-            else:
-                turn = n in self.joints and self.joints[n].kind == "turn"
-                far = max(far, abs(x) / (TURN_STEP if turn else SLIDE_STEP * self.size))
+            elif n in self._stride:
+                far = max(far, abs(x) / self._stride[n])
         if not way:
             return now, 1.0, None
         most = 1.0 / max(1.0, far)
-        least = MIN_STEP / max(1.0, far) if far > MIN_STEP else 1.0
+        least = MIN_STEP * most
         at, h, why = 0.0, most, None
         while at < 1.0:
             to = at + h
@@ -685,9 +726,9 @@ class Loops:
                 raise SetupError(f"There is no joint called '{n}'", names=[n])
             if n in self.free:
                 raise SetupError(f"'{n}' is worked out: move another joint", names=[n])
-            x = float(x)
-            if not math.isfinite(x):
-                raise SetupError(f"'{n}' is asked to go to {x}", names=[n])
+            x = _number(x, f"The value of '{n}'")
+            if math.isinf(x):
+                raise SetupError(f"The value of '{n}' is endless", names=[n])
             if n in self._rods and self._rods_length(n) + x <= 1e-9 * self.size:
                 raise SetupError(f"'{n}' would have no length left", names=[n])
             out[n] = x
@@ -696,8 +737,15 @@ class Loops:
     def solve(self, want: dict) -> dict:
         """Take the named given values from where they are now straight to ``want``; the rest follows. -> every value.
         ``Unreachable``: it stands at the last good place on the way (``values``)."""
-        self._now = self._go(self._now, self._asked(want))
+        want = self._asked(want)
+        for n, x in want.items():
+            self._too_far(n, self._now.v[n], x)
+        self._now = self._go(self._now, want)
         return self.values()
+
+    def _too_far(self, n, a, b):
+        if n in self._stride and abs(b - a) > FARTHEST * self._stride[n]:
+            raise SetupError(f"'{n}' is asked to go too far in one go: from {a:g} to {b:g}", "far", [n])
 
     def _go(self, now, want):
         end, share, why = self._walk(now, want)
@@ -717,10 +765,16 @@ class Loops:
         if set(values) != set(self._start.v) - {_FIT}:
             raise SetupError("These are not the values of this mechanism",
                              names=sorted(set(values) ^ (set(self._start.v) - {_FIT})))
-        v = {n: float(x) for n, x in values.items()}
+        v = {n: _number(x, f"The value of '{n}'") for n, x in values.items()}
         v[_FIT] = 0.0
-        if all(math.isfinite(x) for x in v.values()):
-            P = self._places(v)
+        tie, off, sane = "", 0.0, all(abs(x) < 1e12 for x in v.values())
+        P = self._places(v) if sane else None
+        for g in self._group if sane else ():                  # (a project may have rounded them to 32 bits)
+            for t in g.ties:
+                x = self._open(t, v, P)[1]
+                if x > max(off, 1e-4 * g.size):
+                    tie, off = t.name, x
+        if sane and not tie:
             here = _Now(v, P, [], [], [], [])
             for g in self._group:
                 _r, A, arm = self._system(g, v, P)
@@ -736,7 +790,8 @@ class Loops:
                 if not isinstance(got, tuple):
                     self._now = got
                     return self.values()
-        raise Unreachable("The saved place does not fit this machine any more", "open", "", 0.0, 0.0, self.values())
+        raise Unreachable("The saved place does not fit this machine any more" + (
+            f": '{tie}' is {millimetres(off)} off" if tie else ""), "open", tie, off, 0.0, self.values())
 
     # -- words -------------------------------------------------------------------------------------------------------------
     def _refuse(self, now, end, want, share, why):
@@ -776,6 +831,8 @@ class Loops:
                     key=lambda n: min(abs(end.v[n] - x) for x in self._limits[n]))
             return Unreachable(f"'{n}' is at its limit: {stops}", "limit", n, 0.0, share, values)
         tie, joint = self._culprits(g, end)
+        if joint == tie:
+            return Unreachable(f"'{tie}' would have no length left: {stops}", "dead", tie, 0.0, share, values)
         return Unreachable(f"'{tie}' comes to a dead point, where '{joint}' could go either way: {stops}", "dead", tie, 0.0,
                            share, values)
 
@@ -811,7 +868,7 @@ class Loops:
         """Least squares (damped) on one group; changes ``v``. -> does it close?"""
         lam = 1e-3
         P = self._places(v)
-        r, A, arm = (np.atleast_1d(np.asarray(x, float)) for x in self._system(g, v, P))
+        r, A, arm = (np.atleast_1d(np.asarray(x, float)) for x in self._system(g, v, P, True))
         for _ in range(60):
             S = A.reshape(len(r), -1) / np.maximum(arm, 1e-9 * min(1.0, self.size))
             grad = S.T @ r
@@ -822,12 +879,12 @@ class Loops:
             for n, x, s in zip(g.free, dx, g.scale):
                 w[n] += float(min(max(x, -0.5 * s), 0.5 * s))
             P = self._places(w)
-            r2, A2, arm2 = (np.atleast_1d(np.asarray(x, float)) for x in self._system(g, w, P))
+            r2, A2, arm2 = (np.atleast_1d(np.asarray(x, float)) for x in self._system(g, w, P, True))
             if r2 @ r2 < r @ r:
                 gain = float(r @ r - r2 @ r2)
                 v.update(w)
                 r, A, arm, lam = r2, A2, arm2, max(lam / 5.0, 1e-9)
-                if gain < 1e-9 * float(r @ r) or float(r @ r) < self._tol ** 2:
+                if gain < 1e-9 * float(r @ r) or float(r @ r) < g.tol ** 2:
                     break
             else:
                 lam *= 8.0
@@ -855,9 +912,11 @@ class Loops:
 
     def places(self) -> dict:
         """{joint: (R 3 x 3, t)}: a point drawn at x on what hangs on that joint is now at R x + t."""
-        mid, out = np.array(self._mid), {}
+        mid, out, P = np.array(self._mid), {}, {"": STILL}
         for n in ["", *self.order]:
-            M = self._now.P[n]
+            if n:
+                self._put(P, n, self._now.v, True)
+            M = P[n]
             R = np.array(M[:9]).reshape(3, 3)
             out[n] = (R, np.array(M[9:]) + mid - R @ mid)
         return out
@@ -867,8 +926,8 @@ class Loops:
         return {t.name: self._open(t, self._now.v, self._now.P)[1] for t in self._ties}
 
     def margin(self) -> float:
-        """How far the nearest dead point is: 1 = every tie holds square on, ``DEAD`` = it stops here."""
-        return min(self._now.good, default=1.0)
+        """How far the nearest dead point is: 1 = every tie holds square on, 0.02 - 0.05 = it stops here."""
+        return min((x * math.sqrt(len(g.free)) for x, g in zip(self._now.good, self._group)), default=1.0)
 
     def film(self, given: dict) -> "Film":
         """The mechanism over an animation: {given name: its value on every frame, or one number}; the rest as drawn."""
@@ -893,7 +952,10 @@ class Film:
         self.loops, self.stops = loops, []
         rows = {}
         for n, x in given.items():
-            x = np.asarray(x, float)
+            try:
+                x = np.asarray(x, float)
+            except (TypeError, ValueError):
+                raise SetupError(f"The values of '{n}' are not numbers", names=[n]) from None
             if x.ndim > 1:
                 raise SetupError(f"'{n}' needs one value a frame", names=[n])
             rows[n] = x
@@ -907,6 +969,10 @@ class Film:
                 loops._asked({n: y})
         self._want = {n: np.broadcast_to(x, (self.frames,)).tolist() for n, x in rows.items()}
         self._done = []
+        for n, x in self._want.items():                        # (the first frame is walked to from the drawing)
+            if x and n in loops._stride:
+                k = int(np.abs(np.diff(x, prepend=0.0)).argmax())
+                loops._too_far(n, x[k - 1] if k else 0.0, x[k])
 
     def _frame(self, k):
         if not 0 <= k < self.frames:
@@ -941,18 +1007,24 @@ class Film:
         i = len(self._done) - 1
         left = f"the {k - i} frames before frame {k} must be worked out first"
         now = self._done[i]
-        here = [now.v[n] for n in self.loops._used if n in self._want]
-        way = np.array([self._want[n][i:k + 1] for n in self.loops._used if n in self._want]).reshape(len(here), -1)
-        if len(here) and np.abs(way[:, 0] - here).max() > 0.0:
+        names = [n for n in self.loops._used if n in self._want]
+        here = [now.v[n] for n in names]
+        way = np.array([self._want[n][i:k + 1] for n in names]).reshape(len(names), k - i + 1)
+        if names and np.abs(way[:, 0] - here).max() > 0.0:
             raise MustWalk(f"Frame {i} is out of reach: {left}", k - i)
         way = way - way[:, :1]
-        if len(here) > 1:
+        if len(names) > 1:
             long = way[:, int((way * way).sum(0).argmax())]
             n = float(np.linalg.norm(long))
             if n > 0.0:
                 off = way - np.outer(long / n, (long / n) @ way)
                 if np.abs(off).max() > 1e-12 * n:
                     raise MustWalk(f"More than one joint moves: {left}", k - i)
+        try:
+            for n in names:
+                self.loops._too_far(n, now.v[n], self._want[n][k])
+        except SetupError:
+            raise MustWalk(f"It is far to go: {left}", k - i) from None
         end, share, _why = self.loops._walk(now, self._frame(k))
         if share < 1.0:
             raise MustWalk(f"The straight way is blocked: {left}", k - i)

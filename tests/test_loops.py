@@ -318,7 +318,8 @@ def test_set_up_mistakes_in_words():
 
 def test_asking_for_nonsense():
     lp = fourbar()
-    for want, words in (({"Rocker": 1.0}, "worked out"), ({"Nobody": 1.0}, "no joint called"), ({"Crank": math.nan}, "nan")):
+    for want, words in (({"Rocker": 1.0}, "worked out"), ({"Nobody": 1.0}, "no joint called"), ({"Crank": math.nan}, "not a number"),
+                        ({"Crank": None}, "not a number"), ({"Crank": math.inf}, "endless"), ({"Crank": 1e6}, "too far in one go")):
         with pytest.raises(SetupError, match=words):
             lp.solve(want)
         with pytest.raises(SetupError, match=words):
