@@ -17,7 +17,7 @@ task 0861a · claude/zealous-newton-a6dn3l · 98952932efc3cac406be01010073fb9ce5
 
 ## On the train
 
-train 0.2.654 · train/0.2.654 · 7efe15612e68b520b54f55238dfdc6d977437796 · tasks 0851c, 0857d, 0800, 0854a, 0856a · started 23 Dec 12:26
+train 0.2.654 · train/0.2.654 · 7efe15612e68b520b54f55238dfdc6d977437796 · tasks 0851c, 0857d, 0800, 0854a, 0856a · started 23 Dec 12:26 · re-runs 1
 task 0851c · claude/modest-knuth-hap0o2 · 017224aa8d8d5d474a51265aa65cf84c820fc925 · run 51309732794 · queued 23 Dec 12:03
 task 0857d · claude/amazing-keller-pcksj0 · 29ae5ae04d1cb1ecc8d3b49b71995896d9ef5a17 · run 51312369483 · no version · queued 23 Dec 12:05
 task 0800 · claude/serene-wozniak-zvdq5s · aad94e8943061068bad10905bc65d24d9b6e23ab · run 51312224936 · queued 23 Dec 12:10
