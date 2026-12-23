@@ -1192,9 +1192,25 @@ def _start_was(item):
     return (_cad(slots[a].carrier, {}) @ np.r_[np.array(item.a_point, dtype=float), 1.0])[:3]
 
 
+def last_touched(contacts, first: bool = False):
+    """What a free end stays with (task 0835d): the last wheel or chute the cable bends round, else – it only lies on
+    rollers – the last of those (``first``: the first, for the cable's start); None: it touches nothing."""
+    for kinds in (SHAPING, ("ROLLER", "GRIP")):
+        some = [c for c in contacts if c.kind in kinds and c.carrier is not None]
+        if some:
+            return some[0 if first else -1]
+    return None
+
+
+def _free_with(item, first: bool):
+    """The object a free end of ``item`` goes with: ``last_touched``'s carrier, else the part's place in the tree."""
+    c = last_touched(item.contacts, first)
+    return c.carrier if c is not None else flex._stay_part(item.part)
+
+
 def _ends(scene, item, part, geo: dict, keep_user: bool) -> None:
     """The two ends: on its first / last wheel (a drum), on the part it touches, or a free end that stays with
-    the nearest bend's carrier."""
+    the last thing the cable touches (its nearest bend, else its nearest roller: ``last_touched``)."""
     radius = 0.5 * geo["diameter"]
     near, memo = geo["near"], geo["memo"]
     wheels = [d for d in geo["rows"] if d["kind"] in SHAPING]
@@ -1216,7 +1232,8 @@ def _ends(scene, item, part, geo: dict, keep_user: bool) -> None:
                 ob, _dist = near.touching(point[None], radius + 0.002, but=but)
             kind, free = "FIXED", ob is None
             if ob is None:
-                ob = wheels[k]["carrier"] if wheels else flex._stay_part(part)
+                rollers = [d for d in geo["rows"] if d["kind"] in ("ROLLER", "GRIP")]       # (task 0835d)
+                ob = (wheels or rollers)[k]["carrier"] if wheels or rollers else flex._stay_part(part)
         with _quiet(item):
             setattr(item, key + "_kind", kind)
             setattr(item, key + "_part", ob)
@@ -4840,15 +4857,16 @@ def _fit_wheel(scene, item, row: dict, hit_dir, memo: dict):
 
 
 def _reseat_ends(scene, item, memo: dict) -> None:
-    """An end that starts on its first wheel, or a free end, stays with the wheel that is first (last) now."""
+    """An end that starts on its first wheel, or a free end, stays with the wheel (else the roller) that is first (last)
+    now."""
     wheels = _wheels(item)
-    for key, k in (("a", 0), ("b", -1)):
+    for key in ("a", "b"):
         kind, free = getattr(item, key + "_kind"), getattr(item, key + "_free_end")
         ob = getattr(item, key + "_part")
         if kind == "WHEEL" and not wheels:
-            want, kind = flex._stay_part(item.part), "FIXED"
+            want, kind = _free_with(item, key == "a"), "FIXED"
         elif kind == "WHEEL" or free:
-            want = wheels[k].carrier if wheels else flex._stay_part(item.part)
+            want = _free_with(item, key == "a")
         else:
             continue
         if want == ob and kind == getattr(item, key + "_kind"):
@@ -5036,14 +5054,13 @@ def set_reaches_later(scene, item, index: int, on: bool) -> str:
 
 def set_end(scene, item, end: str, ob=None) -> None:
     """End "A" (the start) or "B" stays with the part ``ob`` from now on, where it is now; None: a free end again
-    (it stays with the nearest bend). Raises PathError."""
+    (it stays with the last thing the cable touches: ``last_touched``). Raises PathError."""
     key = end.lower()
     if key not in ("a", "b"):
         raise PathError("Pick end A or end B.")
     if not _usable(scene, item):
         raise PathError("This cable is switched off: tick it in the list first." if (item.part is not None
                         and not item.enabled) else "This cable has no path yet: use 'From CAD cable' first.")
-    wheels = _wheels(item)
     if ob is not None and (ob.get(build.PROP_KIND) not in build.MODEL_KINDS or ob == item.part):
         raise PathError(f"'{_part_name(ob)}' is not a part of the model the end can sit on.")
     iname = index_of(scene, item)
@@ -5057,7 +5074,7 @@ def set_end(scene, item, end: str, ob=None) -> None:
         it = _cable(scene, iname)
         target = ob
         if target is None:
-            target = wheels[0 if key == "a" else -1].carrier if wheels else flex._stay_part(it.part)
+            target = _free_with(it, key == "a")
         with _quiet(it):
             setattr(it, key + "_kind", "FIXED")
             setattr(it, key + "_part", target)

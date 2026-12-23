@@ -175,7 +175,8 @@ def end_text(item, end: str) -> tuple[str, bool]:
     if getattr(item, key + "_kind") == "WHEEL" and near:
         return f"{word}: lies on {near}", False
     if getattr(item, key + "_free_end"):
-        return f"{word}: free" + (f", stays with {near}" if near else ""), False
+        on = paths.last_touched(item.contacts, key == "a")
+        return f"{word}: free" + (f", stays with {on.name}" if on is not None else ""), False
     if part is None:
         return f"{word}: no part", True
     return f"{word} on: {_name(part)}", False
