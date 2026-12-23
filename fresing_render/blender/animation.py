@@ -1783,13 +1783,16 @@ def timing_changed(scene, b) -> None:
         scene[STALE] = True
 
 
-def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool = True) -> None:
+def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool = True, film=None) -> None:
     """Remove every key made by 'Build animation' and put the model back as it was. Keys changed and curves added by
     hand are kept for the next Build of the same animation (0380 row 2); ``forget`` (Stop animation) lets them go.
     Task 0498: only the objects in the Build's record are looked at and put back (see ``BUILT``); ``update`` False
-    (Build: it updates the scene itself a moment later) leaves the scene update to the caller."""
+    (Build: it updates the scene itself a moment later) leaves the scene update to the caller. ``film`` = the
+    animation a Build makes next (None: none, the built one decides what happens to the camera, ``_start_camera``)."""
     s = scene.fresing
     was_baked = bool(s.anim_baked)
+    # (task 0852b: asked now, while the scene still knows what was built)
+    cam = _start_camera(scene, film if film is not None else s.animations.get(s.anim_baked))
     rec = _record(scene)
     got = built_objects(scene, rec) if rec else None
     if got is not None and rec.get("n") != object_count(scene):
@@ -1869,9 +1872,10 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
                     joints.set_value(j, values[j.name], use_limits=False)
             joints.apply_free_moves(scene, deltas, reset_others=True)
             states.apply_visibility_data(scene, s.anim_restore_visibility)
-        cam = bpy.data.objects.get(s.anim_restore_camera)
         if cam is not None:
             scene.camera = cam
+    if LEFT_CAMERA in scene:
+        del scene[LEFT_CAMERA]
     from . import fade, gcode, trails
     if got is not None:                            # faded parts look as without the animation (task 0073)
         faded = set(rec.get("fade", ()))
@@ -1948,6 +1952,113 @@ def _drop_action(id_block) -> None:
         if sl.identifier == slot:
             ad.action_slot = sl
             break
+
+
+# ---------------------------------------------------------------------------
+# which camera the film uses (task 0852b)
+# ---------------------------------------------------------------------------
+#
+# Build notes the camera it leaves the scene with (``LEFT_CAMERA``). Another camera active later is the user's own
+# choice: a film without a Camera step uses it at the next Build. The camera the film itself made active (its moving
+# camera, its start scene's) is no choice, so building twice never drifts to the last shot's camera.
+
+LEFT_CAMERA = "fr_anim_left_camera"    # on the scene while built: the camera Build left active (the Object)
+
+
+def _camera_ok(ob) -> bool:
+    return ob is not None and ob.type == "CAMERA"
+
+
+def _shot_camera(scene, a):
+    """The camera of the animation's start scene, or None."""
+    shot = scene.fresing.shots.get(a.start_shot) if a is not None and a.start_shot else None
+    cam = shot.camera if shot is not None else None
+    return cam if cam is not None and cam.name in scene.objects else None
+
+
+def _camera_steps(a, by_time: bool = True) -> list:
+    """The Camera steps that are switched on, in the order they start (or as they stand in the list)."""
+    out = [b for b in a.blocks if b.enabled and b.kind == "CAMERA"] if a is not None else []
+    return sorted(out, key=lambda b: b.start) if by_time else out
+
+
+def chosen_camera(scene):
+    """The camera the user made active since the last Build, or None. A project built before task 0852b has no note:
+    none, until he picks one (``after_load``)."""
+    cam = scene.camera
+    if not scene.fresing.anim_baked or LEFT_CAMERA not in scene or not _camera_ok(cam) or cam.get("fr_anim_camera"):
+        return None
+    return None if scene.get(LEFT_CAMERA) == cam else cam
+
+
+def _start_camera(scene, a):
+    """The camera that comes back when the built animation comes off, before ``a`` is built: the user's own choice
+    since the Build – but a film whose Camera steps start from it keeps the camera it started from."""
+    mine = chosen_camera(scene)
+    if mine is not None and (not _camera_steps(a) or _shot_camera(scene, a) is not None):
+        return mine
+    return bpy.data.objects.get(scene.fresing.anim_restore_camera)
+
+
+def camera_picked(scene, ob) -> None:
+    """The user picked ``ob`` himself, also when it was active already: from now on it is his choice."""
+    s = scene.fresing
+    if s.anim_baked and scene.get(LEFT_CAMERA) == ob and s.anim_restore_camera != ob.name:
+        scene[LEFT_CAMERA] = bpy.data.objects.get(s.anim_restore_camera)
+
+
+def after_load(scene) -> None:
+    """A project built before task 0852b: the camera active now is taken for the one Build left, so its film stays as
+    it was until the user picks a camera."""
+    if scene.fresing.anim_baked and LEFT_CAMERA not in scene and scene.camera is not None:
+        scene[LEFT_CAMERA] = scene.camera
+
+
+def film_camera(scene, a):
+    """(camera, why) the animation starts from when it is built now. ``why``: "" = the active one, "start scene",
+    "Camera steps", or "last Build" (an older project's, see ``after_load``)."""
+    s = scene.fresing
+    cam, steps_ = _shot_camera(scene, a), _camera_steps(a)
+    why = "start scene" if cam is not None else ""
+    if cam is None:
+        cam = scene.camera
+        if s.anim_baked and s.anim_restore_saved:
+            cam = _start_camera(scene, a) or cam
+        if not _camera_ok(cam) and steps_:             # as Build: the first step's camera
+            cam = next((b.camera for b in steps_ if b.camera is not None), None)
+    if steps_ and steps_[0].camera_mode == "CUT" and _camera_ok(steps_[0].camera) and frame_of(a, steps_[0].start) <= 1:
+        return steps_[0].camera, "Camera steps"
+    if not why and steps_:
+        why = "Camera steps"
+    elif not why and cam != scene.camera:
+        why = "last Build"
+    return cam, why
+
+
+def shows_film_camera(scene, a) -> bool:
+    """Is the scene's camera the one the film ``a`` has (built with Camera steps: its moving camera)?"""
+    cam = scene.camera
+    if cam is None:
+        return False
+    if _camera_steps(a) and scene.fresing.anim_baked == a.name:
+        return bool(cam.get("fr_anim_camera"))
+    return cam == film_camera(scene, a)[0]
+
+
+def camera_words(scene, a, room: int = 0) -> str:
+    """The camera row of the Video settings: "Camera: Camera 1", or, while another one is active, "The film uses
+    Camera 1 (start scene)". ``room`` (letters) shortens a long camera name, never the reason."""
+    cam, why = film_camera(scene, a)
+    if cam is None:
+        return "No camera yet: add one first"
+    if shows_film_camera(scene, a):
+        head, tail = "Camera: ", ""
+    else:
+        head = "The film starts from " if why == "Camera steps" else "The film uses "
+        tail = f" ({why})" if why else ""
+    name = cam.name
+    left = max(8, room - len(head) - len(tail)) if room else len(name)
+    return head + (name if len(name) <= left else name[:left - 1].rstrip() + "…") + tail
 
 
 # ---------------------------------------------------------------------------
@@ -2038,9 +2149,9 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
 def _cameras_of(scene, anim) -> list:
     """The start camera and every camera a Move to / Cut step goes to."""
     out = [scene.camera] if scene.camera is not None and scene.camera.type == "CAMERA" else []
-    for b in anim.blocks:
+    for b in _camera_steps(anim, by_time=False):
         cam = b.ride_camera if b.camera_mode == "RIDE" else b.camera if b.camera_mode in ("CUT", "MOVE") else None
-        if b.enabled and b.kind == "CAMERA" and cam is not None and cam.type == "CAMERA" and cam not in out:
+        if cam is not None and cam.type == "CAMERA" and cam not in out:
             out.append(cam)
     return out
 
@@ -2276,7 +2387,7 @@ def _bake(scene, anim) -> dict:
     xviews.reset(scene)                  # task 0480f: a view shown in the window is no free move – a step or the start
     #                                      scene plays it (0480c open point 4)
     was = s.anim_baked
-    clear_keys(scene, update=False)      # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
+    clear_keys(scene, update=False, film=anim)      # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
     if CLEAN in scene:                   # (the scene is updated below, after the start scene)
         del scene[CLEAN]                 # this Build tags objects again
     warnings: list[str] = []
@@ -2629,6 +2740,8 @@ def _bake(scene, anim) -> dict:
         bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
     #                                       fits, as after the update a Build does before its steps)
     scene.frame_set(1)
+    if scene.camera is not None:
+        scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice
     fit_timeline(scene)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}
 

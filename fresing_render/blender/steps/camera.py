@@ -95,18 +95,17 @@ def draw_motion(col, b) -> None:
 
 
 def add(context, a, b) -> None:
-    """Task 0767 (0757 point 8): the first camera step of an animation cuts to the camera you look through (a film
-    opens on a view); a later one flies on to the next camera – the one you look through when the step above did not
-    use it yet, else the next one in the camera list."""
+    """Task 0767 (0757 point 8), 0851a: every new camera step cuts. The first one to the camera you look through (a
+    film opens on a view); a later one to the next camera – the one you look through when the step above did not use
+    it yet, else the next one in the camera list. **Move to** is a click away."""
     scene = context.scene
     above = [x for x in a.blocks if x != b and x.kind == "CAMERA"]
     cams = _cameras(scene)
     now = scene.camera if scene.camera is not None and scene.camera in cams else None
+    b.camera_mode = "CUT"
     if not above:
-        b.camera_mode = "CUT"
         b.camera = now
         return
-    b.camera_mode = "MOVE"
     last = next((x.camera for x in reversed(above) if x.camera_mode in ("CUT", "MOVE") and x.camera is not None),
                 None)
     if now is not None and now != last:

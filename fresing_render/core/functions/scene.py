@@ -147,7 +147,7 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
 fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-cranes",
-   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.625", short="Workshop cranes",
+   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.646", short="Workshop cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
 fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",
@@ -221,6 +221,9 @@ fn(id="scene.sea_fine", short="Fine sea", order=1540, title="The fine sea: real 
    tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", changed="0.2.551", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
+   workspaces=("offshore", "education"))
+fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="scene", panel="FRESING_PT_scene",
+   prop="sea_floor", guide="ocean-floor", tour=("sea_floor",), pccheck=("scene.ocean_floor",), since="0.2.645",
    workspaces=("offshore", "education"))
 fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'houses'), title="Weather & time", family="scene", panel="FRESING_PT_weather", prop="enabled",
    guide="weather", tour=("weather",),

@@ -142,3 +142,19 @@ def test_the_session_that_crashed_is_passed_on(tmp_path):
     core.put_session(path, before)
     assert core.last_session_of(core.load_state(path)) == {"project": "/p/Kraan.blend", "ended": False, "pid": 12}
     assert core.load_state(path)["handled"] == ["a"]
+
+
+def test_the_start_that_only_opens_the_app_again_lets_the_project_go(tmp_path, monkeypatch):
+    """Task 0832: the next app is started before this one has closed – it must not find the project "in use"."""
+    from fresing_render.blender import backups, project_lock as L
+    blend = str(tmp_path / "Kraan é.blend")
+    monkeypatch.setitem(L._STATE, "path", blend)
+    L.write(blend)
+    assert os.path.exists(L.lock_path(blend))
+    backups.pass_on_session()
+    assert not os.path.exists(L.lock_path(blend))
+    taken = []
+    monkeypatch.setattr(L, "_take", taken.append)          # (a background run takes no lock of its own)
+    backups.keep_session()                                 # the app did not start: the project is this window's again
+    backups.keep_session()
+    assert taken == [blend]

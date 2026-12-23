@@ -251,8 +251,11 @@ def test_a_set_under_sb10_is_picked_put_on_drawn_and_taken_off(tmp_path, model, 
     names = sorted(o.name.removeprefix(f"FR gear {ld.name} ") for o in put.spreader)
     assert names == ["Link", "Spreader", "Top leg 1", "Top leg 2"] and LWB.drawn_spreader(ld) == put.spreader
     assert 0.0 <= put.tilt < 1.0 and put.rating.rating > 0
-    assert GW.state_of(ld) == "ok", GW.put_words(ld)
-    assert not [w for w, _s in GW.put_words(ld) if "spreader" in w.lower()]       # 0.85 t of 10 t: nothing to say
+    # 0.85 t of 10 t: nothing to say of its WLL – but the slings it hangs by are no items of the set: the plan's top-leg row
+    # says "not checked", and so does the window (task 0833a)
+    said = [x for x in GW.put_words(ld) if "spreader" in x[0].lower()]
+    assert said == [("Not checked: the spreader's own top slings have no WLL", "warn")], GW.put_words(ld)
+    assert GW.state_of(ld) == "warn" and GN.STATE["summary_state"] == ""             # no tick
     # the spreader's node shows its use (load + slings of its 10 t), the ends their sling's checks
     sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
     st, use = GN.STATE["res"][sp]

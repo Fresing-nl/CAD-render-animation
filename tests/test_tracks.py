@@ -426,3 +426,70 @@ def test_remove_puts_the_parts_back(made):
     assert all(joints.find(sc, n) is None for n in made_joints)
     assert [i.name for i in tracks.items(sc)] == ["Bottom track", "Top track"]
     assert all(joints.find(sc, w.joint) is not None for w in tracks.find(sc, "Bottom track").wheels)
+
+
+# -- task 0851d: what was clicked (these take tracks off and add them again: keep them last) --------------------------
+
+def _bottom(*names):
+    sc = _sc()
+    base = "TEST.TRACKS#1/BOTTOM TRACK.ASM#1/"
+    want = [base + n if "/" not in n else n for n in names]
+    return [next(o for o in sc.objects if o.get(build.PROP_UID) == u) for u in want]
+
+
+WHEELS = ("DRIVE SPROCKET#1", "SUPPORT ROLLER#1", "SUPPORT ROLLER#2", "IDLER SPROCKET#1")
+
+
+def _no_tracks():
+    sc = _sc()
+    while len(sc.fresing.tracks):
+        tracks.remove(sc, 0)
+    update()
+
+
+def test_a_click_beside_the_chain_names_the_part(made):
+    _no_tracks()
+    frame, = _bottom("TEST.TRACKS#1/BASE FRAME#1")
+    with pytest.raises(tracks.TrackError) as exc:
+        tracks.add(_sc(), _bottom(*WHEELS), frame)
+    assert str(exc.value) == ("'BASE FRAME' is no link: only one part like it. Click one link of the chain.")
+    assert not len(_sc().fresing.tracks)
+
+
+def test_the_picker_says_beforehand_what_a_click_takes(made):
+    from fresing_render.blender import ops_tracks
+    _no_tracks()
+    frame, = _bottom("TEST.TRACKS#1/BASE FRAME#1")
+    link, pad = _bottom("TRACK CHAIN LINK#2", "TRACK PAD#2")
+
+    class Pick:                       # the picker's own methods on the state a running one has
+        _link = ops_tracks.FRESING_OT_track_add._link
+        _note = ops_tracks.FRESING_OT_track_add._note
+        _refuse = ops_tracks.FRESING_OT_track_add._refuse
+        _prompt = ops_tracks.FRESING_OT_track_add._prompt
+    p = Pick()
+    p._phase, p._chain, p._riders, p._found, p._links = "LINK", "", [], {}, set()
+    p._wheels = [o.name for o in _bottom(*WHEELS)]
+    assert p._note(link, "TRACK CHAIN LINK").startswith("Link: 22 like it") and p._refuse(link) == ""
+    assert p._refuse(frame) == "Not a link – only one part like it"
+    assert p._link(frame)[2].startswith("'BASE FRAME' is no link: only one part like it.")
+    p._phase, p._links = "RIDERS", set(p._link(link)[0])
+    assert p._prompt() == "No pad yet: click one, or press Enter for a track without pads."
+    assert "link of the chain" in p._refuse(link) and p._refuse(pad) == ""
+
+
+def test_a_track_with_its_own_speed_beside_a_cable_offers_it(made, monkeypatch):
+    sc = _sc()
+    _no_tracks()
+    monkeypatch.setattr(tracks, "NEAR_CABLE", 0.0)          # (a cable the default speed did not take)
+    link, = _bottom("TRACK CHAIN LINK#2")
+    it = tracks.add(sc, _bottom(*WHEELS), link)
+    update()
+    cable = paths.find(sc, tracks.TEST_CABLE)
+    assert it.made_joint and it.notes.startswith("Grips no cable: nearest one, ")
+    near, gap = tracks.own_speed_beside(sc, it)
+    assert near.name == cable.name and gap < 0.1
+    sc.fresing.tracks_index = 0
+    assert bpy.ops.fresing.track_follow_cable() == {"FINISHED"}
+    it = tracks.items(sc)[0]
+    assert it.drive == cable.joint and tracks.own_speed_beside(sc, it) is None

@@ -15,7 +15,7 @@
 
 # 0833a – The gear window and the sheet's list say what the plan says
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (22 Dec) · **Branch:** claude/quirky-gauss-s7s2bc
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (22 Dec) · **Branch:** claude/quirky-gauss-s7s2bc
 **Findings:** 1, 2, 3, 4 (window and list), 5 · rows A and B
 **Area:** `blender/gear_nodes.py`, `gear_window.py`, `lifting_plan.py`, `lifting.py` (`load_changed` only), `core/lifting_gear_list.py`, `core/lifting_set.py`, tests, guide
 **Not:** `lifting_rig.py`, `core/lifting_hang.py`, `lifting_path.py` (0813, then b and d) · `ops_gear.py` (c) · how gear looks (0825)
@@ -32,10 +32,72 @@
 7. The same holds in words for: a piece without a WLL (today skipped unsaid), slings and shackles in a lift with several cranes (today never rated, unsaid): one plain line "not checked".
 
 **Done when:**
-- [ ] a test compares window, list and plan on at least 200 random sets with contingency, wraps, spreaders and side pull: the window and the list are never greener than the plan or the hand rules (`tasks/0829/a/ratings/hand_vs_rate.py`, with spreader mass, baskets and side pull added)
-- [ ] findings 1 – 5 repeated: the numbers above
-- [ ] a Claude subagent that did not write it tries to find a green tick that a hand calculation calls red
-- [ ] a drag in the window stays as quick as before (say both times)
+- [x] a test compares window, list and plan on at least 200 random sets with contingency, wraps, spreaders and side pull: the window and the list are never greener than the plan or the hand rules (`tasks/0829/a/ratings/hand_vs_rate.py`, with spreader mass, baskets and side pull added)
+- [x] findings 1 – 5 repeated: the numbers above
+- [x] a Claude subagent that did not write it tries to find a green tick that a hand calculation calls red
+- [ ] a drag in the window stays as quick as before (say both times) – **not to the letter:** 3.6 ms a step before, 5.1 ms now
+
+
+## Report (0833a)
+
+**What changed.** One place, the new `blender/gear_rating.py` (`of(load)`), gathers what a set is rated with: mass × contingency,
+each sling's angle and pull (at rest as Put on works it out; hung also the hang on the hook, the harder of the two), the hitch
+round a part, a shackle's side share, the 3 / 4-leg rule, a spreader's own top slings. The window, the sheet's gear list and Put
+on all ask it. `core/lifting_set.rate` counts the own mass of spreaders and hoists for everything above them. A result is kept
+under everything it was made from; a drawing asks whether that is still so and shows no number and no tick when it is not.
+
+**The findings again** (web machine)
+
+| Finding | Before (window / list / plan) | Now |
+| --- | --- | --- |
+| 1 · 6 t × 1.3 on two 5 t slings | 86 / 86 / 111 % | 111 / 111 / 111 % |
+| 2 · pipe 1.15 t in one basket, 0.75 t sling | 77 % + tick / 110 / 110 % | 110 / 110 / 110 % |
+| 3 · 4.9 t under one 5 t leg, SB-10 / SB-25 / LF-20 / SB-50 | 98 % each | 105 / 120 / 126 / 150 % |
+| 4 · 3.6 t, shackles pulled sideways | 6.65 t + tick | 3.33 t, 108 %, red (window and list; the plan's row is part b) |
+| 5 · 3 t put on, then 12 t typed | "load 3 t" + tick | red at once, also with the window closed |
+
+**Against the hand.** 1,200 random sets with spreader mass, hoists, hitches and side pull (`tests/gear_hand_0833a.py`, hand rules
+written apart from the app): 567 were rated better than by hand before, none now (`tasks/0833/before.py`). 240 random loads in
+Blender: list = window, never greener than the plan's rows or the forces of the plan's own hang.
+
+**Drag in the window** (a number of a node, 4 legs, per mouse step, `tasks/0833/drag.py`): before 3.6 ms, now 5.1 ms (median of three runs each on the web machine) – so **about 1.5 ms slower**, still well inside a screen frame. The angles are worked out once the
+mouse rests: 10 – 80 ms for most sets, 0.1 – 0.3 s with a spreader, up to 2 s for a few lopsided ones (that solver is not new;
+Put on has always taken as long).
+
+**The independent tester** (a Claude subagent) found 9 more green ticks that a hand calculation calls red, all repeated by it;
+all 9 are fixed and are tests now: the CoG moved while the load hangs · a library spreader's 1.4 t read as 1.4 kg by Put on
+(`core/lifting_snap.py`, outside my list: this line and the beam's order of points) · Leg lengths typed in Rigging · legs flatter on the hook · their shackles · the
+hook's own WLL · a removed load's old tick · two slings in one leg with the CoG off centre · the CoG beside the middle of 3 or 4
+legs. 
+
+Its second round on the fixed code found more, all fixed and tests now: typed leg lengths under a spreader (76 % and a tick, by hand
+130 %) and the shackles there · 4 slings round a part with the CoG off centre (76 %, by hand 107 %) · slings above a tilted frame (94 %,
+by hand 102 %) · **a beam straight over its two points read "stands 90°, not rated"** – wrong red on the commonest beam lift, older than
+this task. It found no wrong red on 26 ordinary sets. The fixes of the second round were checked by my tests and its scripts, not
+by a third round.
+
+**What the window says that the plan does not**
+- With 3 or 4 legs the window keeps the plan's number and adds a line, in amber or red, when the CoG beside the middle can put more on
+  one leg (by statics).
+- The window rates with the sling tables' steps, the plan with real forces: the window can be redder (103 % beside 78 % for two
+  chokes with steep legs), never greener.
+
+**Open – for the lead**
+1. **The plan's C3 row takes the CoG in the middle** (`lifting_hang.design_force`, not mine): 4.2 t on four 3 t slings with the CoG
+   halfway to a corner reads 78 % in the plan, by hand 107 %. Equalised legs the same. For 0833b or d; `lifting_set.most_shares` has the
+   statics ready.
+2. The plan's stamp (`lifting_rig._key`) does not hold the CoG: moved while the load hangs, the plan's rows stay old without "out of
+   date".
+3. Slings above rings with legs of their own (0824's open point): no tick any more, "Not checked: the angle of …" – the angle itself
+   still has to come from `lifting_snap.place`.
+4. Slings and shackles of a multi-crane lift are still not rated – the sheets and Check now say so.
+5. The 3D page shows no rating of the gear, so there was nothing to change there.
+
+**Runs:** one `[full run]` (51196513959), green the first time: 165 jobs, 38 min (GitHub was short of runners). Locally the lifting and gear
+tests (4,234; one real failure in my new words, fixed; two speed checks failed beside a left-over process of mine and passed on a quiet
+machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
+
+**Model:** Opus · High was right. One subagent (the independent tester).
 
 ---
 
@@ -54,7 +116,7 @@
 
 # 0833c – Sling tables: units, and no lost work
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** claude/determined-fermat-ekp7yq
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (merge train) · **Branch:** claude/determined-fermat-ekp7yq
 **Findings:** 6, 15, 16, 17, 18, 20, 21 and the row label of 22 · row D
 **Area:** `core/sling_standard.py`, `core/sling_draft.py`, `blender/ops_sling_tables.py`, `ui_sling_tables.py`, `ops_gear.py` (the Size list), tests, guide
 **Not:** `core/lifting_set.py`, `gear_window.py` (a) · new table kinds (0657e)
@@ -69,6 +131,32 @@
 8. A row's label shows its own WLL (22).
 
 **Done when:** each finding repeated as a test; a folder that is read-only, on a share, or gone gives a sentence; old tables open the same.
+
+## Report 0833c
+
+**What changed**
+- **Units (6):** a table is read as t, kg or lb and m, mm or ft; the app shows and saves t and m. Refused in a sentence: no unit, an unknown one, or a load that gives less than 0.5 MPa or more than 1000 MPa in the sling's own section (the built-in EN 1492 slings: 18 – 55 MPa).
+- **Save (15, 16):** the file is read again first. Another table or other gear of that name, or your table saved by somebody after you opened it → Replace · Save under another name · Cancel, with when and by whom. New tables get a free name. The version is always the highest of both plus one.
+- **A changed name (17)** makes a table with its own identity; it is not offered as a newer version. Two tables an older app saved with one identity and two names are kept apart too.
+- **Automatic (18)** takes the first in the list; **sizes (20)** come from the list as exact numbers, a typed one finds its row to 6 figures; **a row (22)** shows its own load, and a label that names another load gives a warning.
+- **Unsaved edits (21):** Open… and Start from EN 1492 ask; closing the window keeps the changes until the app quits. A redraw writes nothing (the try-out file is written only when the window opens or a button is pressed).
+- A folder that is gone, read-only or refuses the write: a sentence, and the table stays in the window.
+- Guide section, function entry, `changes/0833c.md`.
+
+**Tested** – on the 4-core web machine: each finding as a test (`tests/test_sling_tables_0833c.py`, two more files extended); the review's own scripts (`tasks/0829/a/page_sea_tables/`) stop at their first repaired fault, because they rely on it; the later faults are proven by the new tests, not by those scripts. The real app: 16 checks (2 new: the question, Cancel), its picture looked at. Old tables: every earlier sling test passes unchanged. "On a share" was tested as a folder that refuses the write and one that goes away, not on a real network share and not on Windows by hand.
+
+**Runs:** one `[full run]`, green the first time ([51194541548](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51194541548), 34 min, 175 jobs, much of it waiting for runners). No lane run.
+
+**Outside the named area:** `core/lifting_library.py` (two field names, `saved_by` and `saved_on`, so that they are no "unknown field") and `blender/sling_tables.py` (the "newer table" offer).
+
+**Open**
+- `saved_by` is the Windows user name, as in the project lock; it stands in the table's file, which a company shares.
+- A table that says "t" but holds kg is caught (1000 x); kg and lb mixed up (2.2 x) cannot be.
+- Replace over an item of own gear leaves that item's model file in the folder.
+- Two people who press Save in the same second: the later one still wins (no lock on a share).
+- Finding 19 (one broken file stops the whole library, `core/lifting_library.py`) is not in this part.
+
+**Model:** Opus · effort Medium – right. No subagent.
 
 ---
 

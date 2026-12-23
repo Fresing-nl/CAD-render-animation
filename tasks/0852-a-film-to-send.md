@@ -15,7 +15,7 @@
 | **h** | Clashes are seen before the render | A row 1 | Opus · Medium | his answer 1 · after 0851b, c |
 | **i** | Cards that read, one font | A rows 6, 11 | Sonnet · Medium | his answer 3 |
 | **j** | Find joints says what it left out; the free way | A rows 7, 8 | Opus · High | after 0835i |
-| **k** | More words for looks | A row 10 | Sonnet · Medium | after 0835g |
+| **k** | More words for looks | A row 10 | Sonnet · Medium | **now** (brief at the end) |
 | **l** | The clearance check sees the ship | B rows 1, 13 | Opus · Medium | his answer 4 · after a |
 | **m** | The lift starts on the ground and ends level | B rows 2, 5, 6 | Opus · High | his answer 6 · after 0813, 0656a |
 | **n** | The quay and the ship on the 3D page | B rows 3, 10 | Opus · Medium | his answer 5 · after 0407; together with 0738 |
@@ -38,11 +38,26 @@
 4. Test it for real: check, save, open in a **second** Blender with another `PYTHONHASHSEED`, no line; then move a container, line.
 5. Look for other `hash()` results that are saved (`grep`), and list them in the report.
 
+## Report (0852a, 23 Dec 2026)
+
+**Fixed.** A lift project opened again no longer says "Changed since the check".
+
+- **Fault repeated first:** check, save, open in a second program with another `PYTHONHASHSEED`: "changed" (the new test failed before the fix).
+- **Cause, as read:** `lifting_zones._walk` ended in Python's `hash()`, saved in the project. Now a `blake2b` digest over the same numbers (-0.0 counts as 0.0).
+- **Cameras, lights, empties:** left out, unless a mesh hangs below (a model's root still counts). A moved obstacle, model root or load part still shows the line (tested).
+- **Projects saved before:** the line once, then not again after a new check.
+- **Test:** `tests/test_lifting_check_reopen.py` (two seeds, each a second program; the app's *Add camera*; Quay surroundings). In the Blender Python module, not the Blender program.
+- **Cost of the walk** (web machine, 12,189 made-up objects, not the stress model): 196 ms before, 180 ms after.
+- **Other `hash()` results:** none saved. `xviews.py`, `estimate.py`, `review_motions.py`, `review_things.py`, `lifting_plan.py`, `ground_drag.py`, `machining.py`, `round_parts.py` and `maker_plan.py` compare them within one run only.
+- **Left open (read in the code, not tried):** the fingerprint also holds the crane file's date (`lifting._key`), so an app update that rewrites the built-in crane files would show the line once after each update. Not in this task's files.
+- **Runs:** one `[full run]` (51202948598), green. `test_drag_is_no_slower_with_the_plan` is over its limit on the web machine with old and new code alike (old 2 of 3 runs, new 1 of 3); green on GitHub.
+- **Model and effort:** Sonnet, the right choice for this.
+
 ---
 
 # 0852b – The film uses the camera you see
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** **running** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec 2026) · **Branch:** the session's
 **Area:** `blender/animation.py` (the start camera), `FRESING_OT_anim_fit_camera` in `ops_motion.py`, the words at the Video settings, tests. **Beside it:** 0851a has the camera list and `block_duplicate`; do not touch those
 
 1. **The fault:** the animation is built, he adds a camera and looks through it, the list says "Active: Camera 2", and the film comes from the old one: Build puts back `anim_restore_camera`. *Fit camera to the whole motion* fits the old one too. Both testers rendered the wrong camera.
@@ -51,6 +66,18 @@
 4. A film with Camera steps or a start scene stays as it is. When another camera is active, one line says it: "The film uses Camera 1 (start scene)".
 5. The render queue's own Blender builds again: it must give the same camera. Projects saved before give the same film as before until he picks a camera.
 6. Read CLAUDE.md section 8 on "Building an animation again puts back the camera" and correct it.
+
+**Report (23 Dec 2026)**
+
+- **Now:** a camera made active after a Build is the film's: Build & play, Render animation, Quick look, the time test and *Fit camera to the whole motion* use it. Build notes the camera it leaves active (`animation.LEFT_CAMERA`, a derived scene key); any other active camera later is the user's choice, the film's own cut or ride camera never is, so building twice does not drift.
+- **Unchanged:** a film with Camera steps keeps the camera it started from, one with a start scene the scene's. The Video box has a line that is always there: "Camera: Camera 2", or "The film uses Camera 1 (start scene)". A project built before gives the same film until a camera is picked (noted at load).
+- **Quick look** builds first when the built film has another camera than the one picked.
+- **Files near other parts:** one line each in `cameras.look_through` and `ops_main` Make active (0851a: list and `block_duplicate` not touched), one condition in `quick_look.make` (0852c), one row in `ui_motion.py`'s Video box (0851b).
+- **Tests:** `tests/test_film_camera_0852b.py` (12; all fail without the change, some only because the new functions are missing); the PC-check line `video.quick_look` checks a camera picked after a Build. The recorded step boxes (`steps_0585g/dump.json.gz`) were written again: the only difference is the new line, every build and key is the same. CLAUDE.md section 8, guide and one guide picture follow.
+- **GitHub:** 2 full runs. The first was red on three frozen lists that had to follow (load steps, Camera-step count, step boxes): my local tests had left them out. In the second only `crashstart` failed – its probe closed Blender before the app had looked, which 0832 mended on `main` tonight; that job alone was run again and is green.
+- **Not tried:** a real render from the render queue (its set-up on a saved and reopened project is tested), Windows by hand, a graphics card. No test-tour stop was added: the PC-check line covers it.
+- **Open:** a film with Camera steps cannot be told to start from another camera by picking one; the line says which one it uses.
+- Opus · Medium was right. No subagents; no independent breaker, the second AI's review comes after the merge.
 
 ---
 
@@ -139,3 +166,19 @@
 1. **★ The card picks a light or dark ground by itself** so that logo and text read: judged from the logo's own pixels where it is not see-through. A colour he chose stays; when logo or text would not read on it, a line says so beside the colour.
 2. **One font:** without a brand font the preview takes the app's font and the film Blender's typewriter letters. Both take the app's.
 3. Pictures: a dark, a light and a two-coloured logo, preview beside film.
+
+---
+
+# 0852k – More words for looks
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (0835g is merged) · **Branch:** the session's
+**Area:** `core/look_words.py`, its tests, the guide's word list. **Not:** the import window, `auto_joints.py`
+
+1. **Repeat row 10 of report 0830a first** on its 42 part names, with today's code: 0835g (whole names, "not" words) came after that report and may have mended a part. The report says per sentence: before 0835g, now, after this task.
+2. "rails" is not only a hand-rail: LINEAR RAIL and DOOR RAIL are rails too. "door rail" paints the rail and not the doors; "sliding door" the door and not its rail.
+3. "steel" and "bare steel" mean a material: unpainted steel. "steel" beside a colour stays the colour's part ("steel frame red").
+4. "cabinet" also finds an ENCLOSURE when no part is called a cabinet, and the preview says so in a line.
+5. "spindle" paints the part called SPINDLE. Whether its housing and motor go along is said in the preview, never silent.
+6. The same words in Dutch and German where they exist (rail / Schiene, blank staal / blanker Stahl, kast / Schrank, spil / Spindel).
+7. 20 sentences with what they must and must not paint, beside 0835g's 60; all 60 stay green. A word that is not certain is reported, never guessed.
+8. One green `[full run]`, `changes/0852k.md`, report, queued.

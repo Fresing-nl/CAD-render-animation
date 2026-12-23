@@ -26,6 +26,7 @@
  ["camera", ["camera"]],
  ["video", ["animation", "product-video"]],
  ["sea waves", ["ocean-types", "surroundings"]],
+ ["boulders and mud on the sea floor", ["ocean-floor"]],
  ["update", ["updates"]],
  ["wire rope drum", ["drums", "learn-drums"]],
  ["joint", ["motion", "move-joints"]],
@@ -79,6 +80,7 @@
  ["materail picker", ["material-picker"]],
  ["e-mail clip", ["email-clip"]],
  ["web page 3d model", ["web3d"]],
+ ["storm sea on the web page", ["web3d-sea", "web3d-surroundings"]],
  ["section view", ["slice"]],
  ["boat rolling", ["vessel-motion"]],
  ["cable leaning in the current", ["sea-current"]],
@@ -131,6 +133,7 @@
  ["open the garage door in the animation", ["maker-doors"]],
  ["place the machine in the workshop", ["workshop-machine"]],
  ["add an overhead crane to my workshop", ["maker-cranes"]],
+ ["the crane runway goes across the door", ["maker-cranes"]],
  ["crane runway rail height", ["maker-cranes", "overhead-crane"]],
  ["where is this part used", ["find-in"]],
  ["step sheets for the fitter", ["assembly-instructions"]],
@@ -266,6 +269,8 @@
  ["my picture was not saved", ["save-picture"]],
  ["the output folder is empty", ["save-picture", "renders-folder"]],
  ["accept what the ai proposes", ["review-proposed"]],
+ ["lower the cable end with the quadrant", ["second-end", "learn-second-end"]],
+ ["the second end comes off the carousel", ["second-end", "learn-second-end"]],
  ["put a car on its wheels", ["vehicles-on-wheels"]],
  ["set up the suspension of a truck", ["vehicles-on-wheels"]]
 ]
