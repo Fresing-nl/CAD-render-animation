@@ -1,6 +1,6 @@
 # 0643 – Background: showroom / exhibition stand
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0805 and 0815 merged (both change `blender/surroundings.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0805, 0815 merged) · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (study 0570, the owner's pick next = fabquay + showroom)
 **Area:** new `core/showroom.py` and `blender/showroom_looks.py`; one new kind in `core/surroundings.py` and `blender/surroundings.py`; tests
 **Not:** the brand kits themselves (`core/brand.py`: read only) · the halls and the quay · screens as such (0579)

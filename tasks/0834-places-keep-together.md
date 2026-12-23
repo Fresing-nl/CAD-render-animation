@@ -154,7 +154,7 @@ the session stood at); it was enough. No subagents. Branch `claude/sleepy-dijkst
 
 # 0834f – An older project keeps its background
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** B6, B18 and the suspected places (`house_bake`, `shot_proposals`, `sales`, `asset_use`) · **Waits:** 0805 and 0815 merged (`surroundings.py`)
+**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** B6, B18 and the suspected places (`house_bake`, `shot_proposals`, `sales`, `asset_use`) · **Can start** (0805, 0815 merged)
 **Area:** `blender/lock.py` (`_put_look`), `blender/props.py` (`_background_changed`), `blender/surroundings.py` (`_hole_key`), the suspected places if proven, tests
 
 1. Only a click of the user on a background sets "Real". Putting a look back, a bake, a proposal or a sales picture never does: save, visit the Client view, leave, compare every background field.

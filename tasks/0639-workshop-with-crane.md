@@ -21,7 +21,7 @@
 
 # 0639a – Plan and build
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0805, 0815 (same file `blender/surroundings.py`), 0820b (`maker_looks.py`) and 0834a (fix row F of review 0829a) (the runway stands across the roller doors) merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0805, 0815, 0820b, 0834a merged) · **Branch:** the session's
 **Area:** new `core/bg_workshop.py`, new `blender/bg_workshop.py`; additive in `core/surroundings.py`, `blender/surroundings.py`, `blender/maker_looks.py`, `blender/maker_simple.py`
 **Not:** `workshop_runway.py`, `maker_cranes.py`, `core/workshop.py` beyond calling them · looks of the contents and the doll's house (b) · panel rows and guide (c)
 
