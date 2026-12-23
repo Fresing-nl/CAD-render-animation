@@ -925,6 +925,13 @@ fresing_render/            the Blender extension (Python package)
                            core/plant_ways.py (16 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
                            core/plant_sets/<set>.py (found by name); versions switch by size in the picture; how to add a
                            kind: tasks/0818/PLANT-API.md; look: tools/plant_sheet.py; the grid: tools/make_plant_regions.py
+    maker_scatter_view.py  task 0819: big woods (``core/scatter_cells.is_big``: 60,000 plants on 500 m; nothing to set) – far plants
+                           become fewer and wider (cover, height, colours kept: no edge). Renders: the layers' own "FR scatter" with
+                           ``Big`` on; unseen plants stay, thinned more (shadows). 3D view: the layers hide, one object per square of
+                           ground ("FR woods 3,4") makes ONE mesh of its plants for one eye; ``tick`` works out the most wrong
+                           squares as the eye moves. All of it is Blender runtime data (never saved). A drawing from a camera calls
+                           ``settle_camera`` first (a background run has no squares before). core/scatter_cells.py = the rules in
+                           NumPy: ``rank``, ``distances``, ``shown``, ``crown`` (8 triangles), ``due``; the node groups work the same out
     ground_looks.py        task 0800: the terrain's grounds and how they meet. core/ground_looks.py = the rules without Blender:
     ground_pieces.py       a ground stands at ``base + rise x order`` (its picture's alpha), the highest shows; ``levels`` = the
     ground_view.py         painted share, spread and frayed (made ground keeps its painted edge but beside loose ground), worked

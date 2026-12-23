@@ -202,7 +202,7 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
-   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.629", short="Plants and rocks",
+   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="next", short="Plants and rocks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
 fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers, the Plants brush, density, size, shuffle, dots on the map",

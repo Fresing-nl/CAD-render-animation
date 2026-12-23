@@ -6347,7 +6347,23 @@
    "not_shown": "The 3D view's real frame rate on your screen (the check runs without a window: the Solid picture and a camera move's work stand in for it), grass (it is made near the camera only)",
    "limit": 0.0,
    "fn": "heavy_plants",
-   "code": "a81d9d492a400107"
+   "code": "5490b97ad66b1fe0"
+  },
+  {
+   "id": "heavy.big_woods",
+   "title": "Big woods: a million plants on 2.6 x 2.6 km, walked through and rendered",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "A terrain of 2.6 x 2.6 km overgrown with trees, conifers and bushes (about a million plants; scaled down 0.7 x 0.7 km with about 70,000). How long the plants take, how long the 3D view's squares of far woods take to be made, the work of a walk of 10 x 5 m through the wood, a brush stroke, the Solid view's picture (with a graphics card), and a picture from high up with the wood to the horizon (graphics card, draft)",
+   "expected": 150,
+   "shows": "Whether far trees stay cheap on this PC: a picture and its memory hardly depend on how far the wood goes on, and walking works out a few squares at a time",
+   "not_shown": "The 3D view's real frame rate on your screen (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_big_woods",
+   "code": "53bc9a10c23ea2d4"
   },
   {
    "id": "heavy.welds",
@@ -7875,6 +7891,7 @@
    "heavy.terrain",
    "heavy.roads",
    "heavy.plants",
+   "heavy.big_woods",
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.move_building",
@@ -8417,6 +8434,7 @@
     "heavy.terrain",
     "heavy.roads",
     "heavy.plants",
+    "heavy.big_woods",
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.move_building",

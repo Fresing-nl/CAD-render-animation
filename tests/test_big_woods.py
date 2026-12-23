@@ -291,3 +291,18 @@ def test_a_small_site_has_none_of_it(site):
     for ob in MS().layer_objects(sc).values():
         assert not MS().get_input(ob.modifiers[MS().MOD], "Big") and "fr_gone" not in ob.data.attributes
         assert not MS().get_input(ob.modifiers[MS().MOD], "Hide in view")
+
+
+def test_a_render_in_the_background_makes_no_squares_until_quick_look(site):
+    """Without a window the layers draw nothing in the view (memory), and Quick look's drawing gets its squares."""
+    sc = site["scene"]
+    cam = _camera(sc, (0.0, -200.0, 20.0))
+    old = V().big
+    V().big = lambda scene: True                                            # (``FORCE`` would stand for a window too)
+    try:
+        assert V().sync(sc) and not V().squares(sc) and not len(_copies(sc, site["ids"][0])[0])
+        assert V().settle_camera(sc, 1280) == len(V().squares(sc)) > 50
+        eyes = {tuple(V()._sock(ob.modifiers[V().MOD], "Eye").value) for ob in V().squares(sc).values()}
+        assert eyes == {tuple(cam.location)} and _faces(sc) > 1000
+    finally:
+        V().big = old

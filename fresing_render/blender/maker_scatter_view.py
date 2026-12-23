@@ -42,6 +42,7 @@ TAG_SHAPES = "fr_woods_shapes"      # on the two collections of shapes: what the
 GROUP = "FR woods"
 GROUP_VERSION = 1
 MOD = "FR woods"
+THIN = "thin"                       # in a tile's points (``core/scatter``): (made for, begin and gone of each plant)
 BUDGET = 0.025                      # s of work at a time while the eye moves
 REST, BUSY = 0.20, 0.05             # s between two looks at the eye: nothing to do / squares waiting
 EYE_WIDE = 1600.0                   # points: a wider view (a 4K screen) does not ask for more plants
@@ -369,18 +370,29 @@ def clear(scene) -> int:
     return len(obs)
 
 
+def _radius(scene, sc: S.Scatter, ly: S.Layer):
+    """The crowns' radius (m) of each of a layer's shapes."""
+    return np.array([_crown(*s)[1] for s in next(rows for at, rows in _slots(sc, scene) if at.id == ly.id)])
+
+
+def _thin(radius, ly: S.Layer, p: dict) -> tuple:
+    return C.distances(2.0 * radius[p["var"]] * np.abs(p["wide"] * p["scale"]),
+                       C.rank(p["x"], p["y"], S.KINDS[ly.kind].cell, ly.seed))
+
+
 def thin(scene, sc: S.Scatter, ly: S.Layer, p: dict) -> tuple:
     """(begin, gone) of a layer's plants (what "FR scatter" thins them out by)."""
-    rows = next(rows for at, rows in _slots(sc, scene) if at.id == ly.id)
-    radius = np.array([_crown(*s)[1] for s in rows])
-    k = S.KINDS[ly.kind]
-    return C.distances(2.0 * radius[p["var"]] * np.abs(p["wide"] * p["scale"]), C.rank(p["x"], p["y"], k.cell, ly.seed))
+    return _thin(_radius(scene, sc, ly), ly, p)
 
 
 def thin_all(scene, sc: S.Scatter, ly: S.Layer, tiles) -> tuple:
-    """The same for all of a layer's tiles, tile by tile (small in memory)."""
-    rows = [np.array(thin(scene, sc, ly, p), np.float32) for p in tiles]
-    return tuple(np.concatenate(rows, 1)) if rows else (np.zeros(0), np.zeros(0))
+    """The same for all of a layer's tiles. Kept with a tile's points (``THIN``): a stroke changes a tile or two."""
+    radius = _radius(scene, sc, ly)
+    key = (radius.tobytes(), ly.kind, ly.seed)
+    for p in tiles:
+        if p.get(THIN, (None,))[0] != key:
+            p[THIN] = (key, np.array(_thin(radius, ly, p), np.float32))
+    return tuple(np.concatenate([p[THIN][1] for p in tiles], 1)) if tiles else (np.zeros(0), np.zeros(0))
 
 
 def _switch(scene, on: bool, hidden: bool) -> None:
@@ -506,7 +518,7 @@ def follow(scene) -> bool:
         k += 1
     t0 = time.perf_counter()
     bpy.context.view_layer.update()
-    _COST["s"] = min(max(0.7 * _COST["s"] + 0.3 * (time.perf_counter() - t0) / max(plants, 1), 5e-8), 1e-5)
+    _COST["s"] = min(max(0.7 * _COST["s"] + 0.3 * (time.perf_counter() - t0) / max(plants, 1), 5e-8), 2e-6)
     return k < len(rows)
 
 
@@ -555,6 +567,7 @@ def _again(scene) -> None:
     _AFTER["undo"] = True
     if MS.collection(scene) is not None and MS.live(scene) is not None:
         sync(scene)
+        settle(scene)                   # (Blender works every square out again now anyway: at once for the eye as it is)
 
 
 @persistent

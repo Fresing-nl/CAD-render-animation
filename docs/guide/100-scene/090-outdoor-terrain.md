@@ -130,6 +130,13 @@ out from about 15 m and is gone beyond about 45 m, so a far meadow is the ground
 renders the full plants. A plant layer may also scatter one of your own props from the asset picker; the travel check
 lists it like any other picked item.
 
+**Big woods stay quick by themselves.** On a site wider than 500 m with more than about 60,000 plants, a tree that is only a
+few picture points wide far away is no longer drawn one by one: a few stand for many, each a little wider, so the wood
+keeps its height, its colours and its speckle up to the horizon – in the 3D view and in pictures. Walk closer and every
+tree is back in its own place; while you walk the 3D view follows a few squares of ground at a time. There is nothing to
+set, nothing of it is stored in the project, and a smaller site is drawn as before. To see every plant whole in the 3D
+view all the same, tick **Full plants in the view**.
+
 **What grows:** three broadleaf trees (oak, birch, alder), two conifers (spruce and Scots pine), three bushes
 (hawthorn, dogwood, grey willow) and tufts of grass, each in several shapes. Every leaf sits on a twig, light shines
 through the leaves, and each plant has its own shade of green with a dry leaf here and there; grass stands higher in
