@@ -1,0 +1,12 @@
+build 8.0 s ["Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)", "Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)"]
+sig ways after Build: [[4, [155.33, 2.12]]]
+frames 1 651 let go 511 quadrant parts ['QUADRANT PIN', 'QUADRANT']
+frame 1: seabed z -22.00, lowest quadrant 3.54, cable points on the bed 530, nearest thing to the cable 1.19 m, through the cable {}; things standing in the quadrant (size m) {}
+frame 150: seabed z -22.00, lowest quadrant -4.77, cable points on the bed 530, nearest thing to the cable 1.20 m, through the cable {}; things standing in the quadrant (size m) {}
+frame 300: seabed z -22.00, lowest quadrant 0.23, cable points on the bed 119, nearest thing to the cable 1.16 m, through the cable {}; things standing in the quadrant (size m) {}
+frame 400: seabed z -22.00, lowest quadrant -9.37, cable points on the bed 139, nearest thing to the cable 1.13 m, through the cable {}; things standing in the quadrant (size m) {}
+frame 450: seabed z -22.00, lowest quadrant -16.68, cable points on the bed 175, nearest thing to the cable 1.10 m, through the cable {}; things standing in the quadrant (size m) {}
+frame 480: seabed z -22.00, lowest quadrant -19.21, cable points on the bed 202, nearest thing to the cable 1.11 m, through the cable {}; things standing in the quadrant (size m) {}
+frame 506: seabed z -22.00, lowest quadrant -19.61, cable points on the bed 208, nearest thing to the cable 1.11 m, through the cable {}; things standing in the quadrant (size m) {}
+frame 571: seabed z -22.00, lowest quadrant -15.53, cable points on the bed 878, nearest thing to the cable 0.25 m, through the cable {}; things standing in the quadrant (size m) {}
+frame 651: seabed z -22.00, lowest quadrant -2.73, cable points on the bed 878, nearest thing to the cable 0.00 m, through the cable {'rock': 1}; things standing in the quadrant (size m) {}

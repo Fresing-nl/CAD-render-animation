@@ -682,6 +682,10 @@ fresing_render/            the Blender extension (Python package)
                            workshop_draw.py (task 0620a: the Workshop tab's rules without Blender – ``Chain`` = Draw
                            walls' clicks → walls (snaps, close, T-joints, side), ``pick`` = what a click picks,
                            ``doors_from_layer`` = door lines along / across a wall on a door layer → openings)
+                           bg_workshop.py (task 0639a: the background "Workshop with overhead crane" worked out round a
+                           machine – ``plan(lo, hi, choices)`` → an ordinary workshop dict with a runway crane, ``RULES`` =
+                           one rule set per ``size``; ``contents`` / ``yard`` = what only the background adds, for any room;
+                           the record ``ws.more["background"]`` holds the settings as made: ``touched`` = the user changed it)
                            workshop_doors.py (task 0622a: doors that open without Blender – ``door_of`` = an opening's
                            choices in its ``more`` (hand, style, swing, hood), ``frame`` = the door's frame in its wall,
                            ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
@@ -842,6 +846,11 @@ fresing_render/            the Blender extension (Python package)
                            `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623),
                            `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`); task 0624a: `add_/set_/remove_mezzanine`, `_stair`, `_marking` (no button
                            yet; a walkway change remakes the floor's wear map, `maker_looks_floors.walkways`)
+    bg_workshop.py         task 0639a: that background in the scene – ONE hall, the maker's own; the background's root
+                           carries the hall's id (``fr_bg_hall``): ``leave`` takes an unchanged hall away with its crane, doors
+                           and Lift and move, a changed or used one stays; ``after`` (the maker changed something: contents
+                           follow in place), ``dressed`` = the camera's side cut away: the group "FR hall cut-away" at the
+                           end of each look, on only for objects with ``fr_hall_c`` / ``fr_hall_r``
     maker_scatter.py       task 0628b: plants on the terrain (core/scatter.py's layers) – the collection "FR plants" (its
     ops_maker_scatter.py   JSON in `fr_scatter`), one point object per layer (tag `fr_scatter_layer`, points written only
                            for the layers whose tiles changed: `maker_terrain.AFTER_UPDATE` → `on_tiles`), the "FR

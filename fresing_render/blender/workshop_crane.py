@@ -331,6 +331,12 @@ def _under(ob, owner) -> None:
 
 
 def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
+    from . import props
+    with props.held_looks():         # task 0639a: a new crane's paint groups reach the parts in one walk (beside
+        return _sync_parts(scene, root, c, was)      # 11,000 parts 3.5 s → 0.8 s: every value set walked them all)
+
+
+def _sync_parts(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
     """Make the crane's objects agree with ``c``: meshes written again, pieces that came made, pieces that went
     removed. Returns ``objects(root)``."""
     from . import clash, logic
@@ -578,23 +584,22 @@ def _unrig(scene, root):
 
 
 def remove(scene, root) -> None:
-    """Take a crane out of the project: its joints (the top of the stack first), its objects and its collection."""
-    have = objects(root)
-    for key in ("hook", "trolley", "bridge"):
-        ob = have.get(key)
-        j = joints.joint_of_object(scene, ob) if ob is not None else None
-        if j is not None:
-            joints.remove(scene, j)
+    """Take a crane out of the project: its joints, its objects and its collection. Task 0639a: together – a joint and
+    an object at a time took 10 s beside 11,000 parts (each updated the whole project)."""
     from . import clash
+    have = objects(root)
     cols = list(root.users_collection)
+    obs = [ob for col in cols for ob in col.objects]
+    own = [joints.joint_of_object(scene, have[k]) for k in ("hook", "trolley", "bridge") if have.get(k) is not None]
+    joints.remove_many(scene, [j.name for j in own if j is not None], gone=obs)
+    obs = [ob for col in cols for ob in col.objects]             # (the joints' own empties are gone)
+    for ob in obs:
+        if clash.NO_CLASH in ob:
+            clash.leave_out(ob, False)
+    meshes = {ob.data for ob in obs if ob.type == "MESH" and ob.data is not None}
+    bpy.data.batch_remove(obs)
+    bpy.data.batch_remove([me for me in meshes if me.users == 0])
     for col in cols:
-        for ob in list(col.objects):
-            if clash.NO_CLASH in ob:
-                clash.leave_out(ob, False)
-            me = ob.data if ob.type == "MESH" else None
-            bpy.data.objects.remove(ob, do_unlink=True)
-            if me is not None and me.users == 0:
-                bpy.data.meshes.remove(me)
         if not col.objects and not col.children:
             bpy.data.collections.remove(col)
     _tidy_plates()

@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.651 – 23 Dec 2026 – Background: a workshop with an overhead crane (task 0639a)
+
+- **5 Scene & Render → Background & surroundings → Background → Workshop with overhead crane**: one click makes a
+  workshop round your machine, sized to it: an overhead crane that lifts and moves, welding bays, a steel rack, plates,
+  gas bottles, workbenches and an open end door to the yard. The machine does not move; the floor comes to its feet.
+- The crane is ready to use: top bar, **Lead motions → Lift and move** takes its hook from the open door to over the
+  machine.
+- It is a normal workshop of the **Surroundings maker**: change its walls, doors, looks or crane there and it stays
+  yours. Unchanged, it goes when you pick another background. A workshop you already have is kept and gets a crane
+  if it has none.
+- The one-click halls no longer measure a workshop's crane and doors as part of your machine.
+
 ## 0.2.650 – 23 Dec 2026 – Calmer water round a ship, foam that fits a small boat (0804) · Slings and links that really hang in the hook (0813)
 
 ### Calmer water round a ship, foam that fits a small boat (task 0804)

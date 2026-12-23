@@ -16,6 +16,11 @@
    "changed": "0.2.349",
    "fp": "b576886cebf9a215"
   },
+  "bg_workshop": {
+   "added": "0.2.651",
+   "changed": "",
+   "fp": "5b1f70a7a463017e"
+  },
   "bodies": {
    "added": "0.2.594",
    "changed": "",

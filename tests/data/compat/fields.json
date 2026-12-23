@@ -9334,7 +9334,8 @@
     "SEA": 4,
     "SKY": 2,
     "TRANSPARENT": 3,
-    "WAREHOUSE": 10
+    "WAREHOUSE": 10,
+    "WORKSHOP_CRANE": 11
    },
    "kind": "choice",
    "type": "ENUM"
@@ -14287,6 +14288,24 @@
    ],
    "kind": "derived"
   },
+  "fr_bg_hall": {
+   "files": [
+    "blender/bg_workshop.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_bg_line": {
+   "files": [
+    "blender/bg_workshop.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bg_shapes": {
+   "files": [
+    "blender/bg_workshop.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bias": {
    "files": [
     "blender/joints.py"
@@ -14887,6 +14906,7 @@
   },
   "fr_cut_c": {
    "files": [
+    "blender/bg_workshop.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -14905,6 +14925,7 @@
   },
   "fr_cut_r": {
    "files": [
+    "blender/bg_workshop.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -15781,6 +15802,18 @@
    ],
    "kind": "choice"
   },
+  "fr_hall_c": {
+   "files": [
+    "blender/bg_workshop.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hall_r": {
+   "files": [
+    "blender/bg_workshop.py"
+   ],
+   "kind": "derived"
+  },
   "fr_has_texture": {
    "files": [
     "blender/mesh_import.py",
@@ -15805,6 +15838,7 @@
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/pattern.py",
+    "blender/review_proposals.py",
     "blender/tree.py",
     "blender/ui.py"
    ],
@@ -16134,6 +16168,7 @@
   },
   "fr_id": {
    "files": [
+    "blender/bodies.py",
     "blender/copy.py",
     "blender/cylinders.py",
     "blender/lead_motions.py",
@@ -16268,6 +16303,7 @@
   "fr_kind": {
    "files": [
     "blender/assets_scene.py",
+    "blender/bg_workshop.py",
     "blender/build.py",
     "blender/draught.py",
     "blender/fade.py",
@@ -16667,6 +16703,7 @@
   },
   "fr_max": {
    "files": [
+    "blender/bg_workshop.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
     "blender/vessel_work.py",
@@ -16762,6 +16799,7 @@
   },
   "fr_min": {
    "files": [
+    "blender/bg_workshop.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
     "blender/vessel_work.py",
@@ -18827,7 +18865,8 @@
   },
   "fr_waterline_z": {
    "files": [
-    "blender/marine_looks.py"
+    "blender/marine_looks.py",
+    "blender/review_proposals.py"
    ],
    "kind": "derived"
   },
@@ -19289,9 +19328,11 @@
   },
   "fr_ws_key": {
    "files": [
+    "blender/bg_workshop.py",
     "blender/maker_looks.py",
     "blender/maker_workshop.py",
     "blender/ui_maker_looks.py",
+    "blender/web3d_size.py",
     "pccheck/lines/scene.py"
    ],
    "kind": "derived"

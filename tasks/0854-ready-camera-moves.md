@@ -20,7 +20,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0854a – The moves, no Blender
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/ecstatic-franklin-6hc7un`
 **Area:** new `core/camera_moves.py`, new `tests/test_camera_moves.py`, `tasks/0854/MOVES-API.md`. **Not:** any file in `blender/`
 
 1. From `tasks/0675/moves.py`: Orbit (model or part; eye, middle, high; close, normal, roomy), Loop, Push in and Pull out, Crane up and down, Hero, Slide, Top-down; the ground rule (floor, quay, water); the pace rule; the shake as a small turn.

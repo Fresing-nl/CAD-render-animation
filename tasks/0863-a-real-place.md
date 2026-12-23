@@ -25,7 +25,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0863a – From map to pieces
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/eloquent-feynman-ppkhlj`
 **Area:** new `core/mapdata.py`, new `core/place.py`, made-up sample answers in `tests/data/place/`, tests, `tasks/0863/PLACE-DATA.md`. **Not:** `blender/`, the network
 
 Read first: `tasks/0801/PLACE-API.md`, `tasks/0802/HEIGHT-API.md`, and what the Outdoor tab saves for terrain, paint, plants, roads, water, buildings and yards.

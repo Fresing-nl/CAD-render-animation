@@ -60,7 +60,7 @@ A road, quay, yard or building site fills with European vehicles that look real 
 
 # 0836b – The vehicle kit: one vehicle from its choices
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0826 picked 23 Dec, all ★); **lands after 0836a**, whose names for lamps are fixed (`tasks/0836/LAMPS-API.md`)
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/gracious-archimedes-jgjw35`; **lands after 0836a**, whose names for lamps are fixed (`tasks/0836/LAMPS-API.md`)
 **Area:** new `core/vehicles/` (`__init__.py`, `kit.py`, `spec.py`, `paint.py`), new `blender/vehicles.py`, tests, `tasks/0836/VEHICLE-API.md`
 
 1. **A vehicle is one small text of choices** (kind, cab, axles, body, trailer, load, paint, dirt, lamps, doors, number), saved in the project; the shapes are made from it and shared between equal vehicles. An older vehicle keeps its shape when a kind is improved.

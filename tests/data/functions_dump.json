@@ -5387,6 +5387,34 @@
 "short": ""
 },
 {
+"id": "scene.bg_workshop_crane",
+"title": "Background: a workshop with an overhead crane round the machine, in one click",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "background",
+"guide": "bg-workshop-crane",
+"tour": [
+"bg_workshop"
+],
+"pccheck": [
+"scene.bg_workshop"
+],
+"lesson": "",
+"since": "0.2.651",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+7200,
+"model a workshop with an overhead crane round the machine"
+],
+"headline": false,
+"short": "Crane workshop"
+},
+{
 "id": "scene.outdoor_look",
 "title": "Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
 "family": "scene",

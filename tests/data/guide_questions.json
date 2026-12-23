@@ -133,6 +133,8 @@
  ["open the garage door in the animation", ["maker-doors"]],
  ["place the machine in the workshop", ["workshop-machine"]],
  ["add an overhead crane to my workshop", ["maker-cranes"]],
+ ["background workshop with overhead crane", ["bg-workshop-crane"]],
+ ["welding bays and steel rack round my machine", ["bg-workshop-crane"]],
  ["the crane runway goes across the door", ["maker-cranes"]],
  ["crane runway rail height", ["maker-cranes", "overhead-crane"]],
  ["where is this part used", ["find-in"]],
