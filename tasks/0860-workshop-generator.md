@@ -25,7 +25,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0860a – The generator, no Blender
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/sharp-turing-kdx9g1`
 **Area:** new `core/workshop_gen.py`, new `core/workshop_kinds.py`, tests, `tasks/0860/GEN-API.md`. **Not:** `core/workshop.py` beyond calling it, any file in `blender/`
 
 1. Kind, size, detail and a number → 0618's ordinary `Workshop`. Same number, same workshop, on every PC and in every later version; an improved rule gets a new version and old numbers keep the old one (golden tests).
@@ -60,6 +60,8 @@ algorithm, frozen for ever once it is out).
   a crane, wider doors or offices where there is no room (`tasks/0860/numbers.txt`, `numbers-wishes.txt`); every one has its sentence.
 - **Time:** 0.3 – 4 ms for a workshop, the largest warehouse (300 x 120 m, with its racking) 0.054 s of the 0.2 s allowed.
 - The same number gives the same workshop: recorded for 90 numbers per kind (`tests/data/workshop_gen_golden.json`).
+- **GitHub:** one `[full run]`, green the first time (run 51437635880, 170 jobs, 14.7 min). The generator's 72 tests also pass on
+  this branch put together with `main` of 23 Dec, 0820a's new hall shapes included (web machine): the recorded workshops stay the same.
 
 **The independent tester** (a subagent that did not write the code) drew 105 plans with their outside views, wrote its own checks and
 tried to break Again: 20 findings. **Fixed, each with a test or in the builder's check:** small workshops without a window; the
@@ -74,7 +76,7 @@ lost; "changed" named looks or things that were not touched; stops on damaged da
 - A machine shop with a crane is 8.4 m high on average (5.8 m without): the crane runs over the doors.
 - Far to a people's door in the largest halls (up to about 50 m from the middle); no windows or doors in the far end wall.
 - `workshop_presets.placed` / `merge` and `maker_site.move` do not move the loose things (GEN-API.md): 0860d.
-- 0820a's hall shapes and 0626a are not on `main` yet: they join as version 2.
+- 0820a's hall shapes reached `main` while this was tested, 0626a has not: neither is in the generator, they join as version 2.
 - `compat`: nothing new in `props.py`, no `fr_` key; the generator's record sits inside the workshop's own settings.
 
 ---
