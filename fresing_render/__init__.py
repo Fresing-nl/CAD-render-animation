@@ -177,6 +177,8 @@ def register():
     drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import place_sun
+    place_sun.register()                     # task 0863e: the north arrow is one of them
     from .blender import xview_trails
     xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
@@ -546,6 +548,8 @@ def unregister():
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
     from .blender import drive, drive_dots, drive_view
+    from .blender import place_sun
+    place_sun.unregister()                   # task 0863e
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
     drive.unregister()

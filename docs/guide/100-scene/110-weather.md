@@ -44,6 +44,8 @@ tick the weathers in its window (Clear day, Sunrise, Grey sea and Night shift ar
 or hall background the plain sky is used). Your project keeps its own weather. The jobs are called "Queue weather
 Storm" and so on; Start queue (or Start later) renders them.
 
+**For the sun of a real place on a real date** use [Real sun for this place](#real-sun): it takes over the clock and north here.
+
 **Time**: the clock (sun time: 12:00 is when the sun stands highest – no time zone or summer time needed). It sets
 the sun's height and direction and the sky's colour: sunrise, day, golden hour, dusk, night. **North** turns the
 sun's path (and the wind) around the machine: 90 means north is behind the machine, so the noon sun comes from the

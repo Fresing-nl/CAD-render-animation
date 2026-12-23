@@ -296,5 +296,9 @@
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
  ["turn the headlights on", ["vehicle-lamps"]],
- ["how many lamps light the ground", ["vehicle-lamps"]]
+ ["how many lamps light the ground", ["vehicle-lamps"]],
+ ["where does the sun stand at a real place", ["real-sun"]],
+ ["paste a google maps link", ["real-sun"]],
+ ["turn the north arrow", ["real-sun"]],
+ ["shadows on a certain date and time", ["real-sun"]]
 ]

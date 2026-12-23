@@ -5383,6 +5383,44 @@ class FRSea(bpy.types.PropertyGroup):
                                              "fine seas are made (task 0404): only the name, never the pictures")
 
 
+# ---- the real sun for a place and a date (task 0863e, blender/place_sun.py) ----
+
+from ..core import place_sun as _place_sun
+
+
+@_one_rebake
+def _real_sun_changed(self, context):
+    """The tick, the date or the clock changed: the sun, the sky and the night follow."""
+    if not self.get("_busy"):
+        from . import place_sun
+        place_sun.changed(self.id_data)
+
+
+@_one_rebake
+def _real_north_changed(self, context):
+    if not self.get("_busy"):
+        from . import place_sun
+        place_sun.north_changed(self.id_data)
+
+
+@_one_rebake
+def _real_place_changed(self, context):
+    if not self.get("_busy"):
+        from . import place_sun
+        place_sun.typed(self.id_data)
+
+
+def _real_clock(key: str):
+    """The clock time ``key`` as text ("14:30"): shown and typed, nothing of its own is stored."""
+    def get(self):
+        return weather_core.clock(getattr(self, key))
+
+    def put(self, text):
+        from . import place_sun
+        place_sun.typed_clock(self, key, text)
+    return {"get": get, "set": put}
+
+
 class FRWeather(bpy.types.PropertyGroup):
     """5 Scene & Render > Weather & time (task 0109). Off: the scene looks exactly as it did before."""
     enabled: BoolProperty(
@@ -5510,6 +5548,61 @@ class FRWeather(bpy.types.PropertyGroup):
         description="Which way the vessel's bow points: the wake trails behind the stern, the bow throws up the "
                     "spray, the wind 'from the bow' and the swell of vessel motion turn with it. From the hull reads "
                     "it from the waterline")
+    # ---- the real sun for a place and a date (task 0863e) ----
+    real_sun: BoolProperty(
+        name="Real sun for this place", default=False, update=_real_sun_changed,
+        description="Puts the sun where it really stands at a place, a date and a clock time: its height, its side, its "
+                    "colour and strength, dusk and night. Paste a map link below. It is worked out on this PC: nothing "
+                    "is sent. Off: the sun of before")
+    real_place: StringProperty(
+        name="Place", default="", update=_real_place_changed,
+        description="Paste a link from OpenStreetMap, Google Maps, Bing Maps or Apple Maps, or type the coordinates as "
+                    "53.5373 N 9.9180 E. Only the coordinates are kept, not the link; nothing is looked up online")
+    real_known: BoolProperty(name="Place known", default=False, options={"HIDDEN"},
+                             description="A place was given for the real sun")
+    real_lat: FloatProperty(name="Place, latitude", default=0.0, min=-90.0, max=90.0, precision=5, options={"HIDDEN"},
+                            description="The place's latitude, degrees north")
+    real_lon: FloatProperty(name="Place, longitude", default=0.0, min=-180.0, max=180.0, precision=5, options={"HIDDEN"},
+                            description="The place's longitude, degrees east")
+    real_day: IntProperty(name="Day", default=21, min=1, max=31, update=_real_sun_changed,
+                          description="Day of the month. A day the month does not have counts as its last one")
+    real_month: EnumProperty(name="Month", default="6", update=_real_sun_changed,
+                             description="Month: in summer the sun rises earlier and stands higher",
+                             items=[(str(i), m, m, i) for i, m in enumerate(_place_sun.MONTHS, start=1)])
+    real_year: IntProperty(name="Year", default=2027, min=_place_sun.YEARS[0], max=_place_sun.YEARS[1],
+                           update=_real_sun_changed,
+                           description="Year. It hardly moves the sun, but summer time begins and ends on other days")
+    real_hour: FloatProperty(name="Time", default=12.0, min=0.0, max=24.0, step=25, precision=2, update=_real_sun_changed,
+                             description="Drag: the clock at the place goes on and the sun moves")
+    real_clock: StringProperty(name="Clock time", **_real_clock("real_hour"),
+                               description="What the clock shows at the place, as 14:30. Summer time is counted by itself")
+    real_zone: EnumProperty(
+        name="Clock", default="CET", update=_real_sun_changed,
+        description="Which clock is used at the place. The app proposes it when you give a place; pick another when it is "
+                    "wrong. Summer time goes by the date",
+        items=[(k, z[1], z[4], z[0]) for k, z in _place_sun.ZONES.items()])
+    real_offset: FloatProperty(name="Hours ahead of UTC", default=0.0, min=-12.0, max=14.0, step=50, precision=2,
+                               update=_real_sun_changed,
+                               description="How many hours the clock at the place is ahead of UTC on that date, summer time "
+                                           "included: Dubai 4, India 5.5, Brazil -3")
+    real_north: FloatProperty(
+        name="North", default=90.0, min=-360.0, max=360.0, precision=0, update=_real_north_changed,
+        description="Which way north is in the scene (degrees around the machine: 90 = behind it, 0 = to the right). Or "
+                    "drag the N of the north arrow in the 3D view. The wind's compass turns along")
+    real_arrow: BoolProperty(name="North arrow", default=True,
+                             description="Shows an arrow to the north on the ground beside the machine, in the view only. "
+                                         "Press on it and drag to turn north")
+    real_film: BoolProperty(name="Time runs in the film", default=False, update=_real_sun_changed,
+                            description="Build lets the clock run evenly over the whole animation, from the time above to "
+                                        "the time under this: the shadows move, the evening falls")
+    real_to_hour: FloatProperty(name="Until", default=18.0, min=0.0, max=24.0, step=25, precision=2,
+                                update=_real_sun_changed,
+                                description="Drag: the clock time at the end of the film")
+    real_to_clock: StringProperty(name="Until", **_real_clock("real_to_hour"),
+                                  description="The clock time at the end of the film, as 18:00. Not later than the start: "
+                                              "the next day")
+    real_took_on: BoolProperty(name="Weather by the real sun", default=False, options={"HIDDEN"},
+                               description="The real sun switched Weather & time on: its tick switches it off again")
 
 
 class FRHouse(bpy.types.PropertyGroup):

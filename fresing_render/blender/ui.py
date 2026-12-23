@@ -1265,6 +1265,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             if words:
                 hint(layout, context, words)
 
+        from . import ui_place_sun                          # task 0863e: the real sun for a place and a date
+        ui_place_sun.draw(layout, context)
+
         # -- light
         gap(layout)
         layout.label(text="Light", icon="LIGHT_SUN")

@@ -674,6 +674,9 @@ fresing_render/            the Blender extension (Python package)
                            geo.py / sun.py (task 0801: a real place – ``read_place`` (a pasted link / typed coordinates → ok,
                            "ask" or a refusal, never a guess), ``Local`` = lat / lon ↔ the scene's metres (+y true north);
                            the sun for a date, clock time and place; tasks/0801/PLACE-API.md)
+                           place_sun.py (task 0863e: the real sun by the clock there – ``RealSun`` (place, date, zone: UTC moment, height
+                           and side of the sun at an hour), ``zone_for`` = the clock a place most likely has, ``Run`` = the clock along
+                           a film, ``read_clock``, the words; on geo.py + sun.py, no network)
                            mapdata.py + real_place.py (task 0863a: a real place from map data – ``mapdata.read`` = Overpass JSON /
                            ``.osm`` → ``Thing``s, ``MapError`` in words; ``real_place.make(map, lat, lon, width, ground=, cover=)`` →
                            ``Place``: the Outdoor tab's OWN data (terrain with road / water / building stamps, scatter, workshop),
@@ -852,6 +855,10 @@ fresing_render/            the Blender extension (Python package)
                            materials worn parts use (``wire``, from ``materials.build_nodes``; a part without the numbers looks as before),
                            places as the machine was drawn (nothing runs per frame), the drawn hoist rope by its metres; raise ``VERSION`` when
                            the nodes change; ``web3d.py`` bakes the look under it (``before``) and tones each part (``web_tone``)
+    place_sun.py           task 0863e: **Real sun for this place** (Background & surroundings; ``scene.fresing.weather.real_…``) – Weather &
+                           time's sky lit by ``core/place_sun.RealSun`` (``weather.state().real``): ask ``weather.sun_of(state)`` /
+                           the ``fr_wx_*`` channels, never ``w.hour``; ``set_place(scene, lat, lon)`` for 0863c; the north arrow = a
+                           ``drive_view`` Source; unticked = the weather and sun of before
     ops_looks_words.py     task 0785: "Describe the looks" in 3 Looks and in the import settings window (preview, Apply,
                            the last words in <config>/fresing_look_words.json)
     finishes.py            task 0274: the finishes' shader nodes (``apply`` from ``materials.build_nodes`` for a library

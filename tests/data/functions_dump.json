@@ -7130,6 +7130,34 @@
 "short": ""
 },
 {
+"id": "scene.real_sun",
+"title": "The real sun for a place and a date",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "real_sun",
+"guide": "real-sun",
+"tour": [
+"real_sun"
+],
+"pccheck": [
+"weather.real_sun"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Real sun"
+},
+{
 "id": "scene.weather",
 "title": "Weather & time",
 "family": "scene",
