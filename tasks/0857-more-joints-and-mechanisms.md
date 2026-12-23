@@ -154,7 +154,7 @@ Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
 
 # 0857f – Loops in the app (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/practical-curie-azigr6`
 **Area:** new `blender/loops.py`, new `ops_loops.py`; hooks of a few lines in `animation.py` (Build), `states.py` (poses), `lead_motions.py` (`refresh_all`), `reimport.py`, `review_motions.py`; `props.py` (`FRLoop`), `fields.json`, tests, tour, PC check, guide. **Not:** `core/loops.py` beyond a fault found, `joints.py` (0857b)
 
 `tasks/0857/LOOPS-API.md` and study 0808 section 4. Parts that hold each other in a ring move as one: scissor with links, steering, a delta robot; the swashplate gets its own set-up in 0857g.
