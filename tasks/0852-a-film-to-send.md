@@ -42,7 +42,7 @@
 
 # 0852b – The film uses the camera you see
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** **running** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec 2026) · **Branch:** the session's
 **Area:** `blender/animation.py` (the start camera), `FRESING_OT_anim_fit_camera` in `ops_motion.py`, the words at the Video settings, tests. **Beside it:** 0851a has the camera list and `block_duplicate`; do not touch those
 
 1. **The fault:** the animation is built, he adds a camera and looks through it, the list says "Active: Camera 2", and the film comes from the old one: Build puts back `anim_restore_camera`. *Fit camera to the whole motion* fits the old one too. Both testers rendered the wrong camera.
@@ -51,6 +51,18 @@
 4. A film with Camera steps or a start scene stays as it is. When another camera is active, one line says it: "The film uses Camera 1 (start scene)".
 5. The render queue's own Blender builds again: it must give the same camera. Projects saved before give the same film as before until he picks a camera.
 6. Read CLAUDE.md section 8 on "Building an animation again puts back the camera" and correct it.
+
+**Report (23 Dec 2026)**
+
+- **Now:** a camera made active after a Build is the film's: Build & play, Render animation, Quick look, the time test and *Fit camera to the whole motion* use it. Build notes the camera it leaves active (`animation.LEFT_CAMERA`, a derived scene key); any other active camera later is the user's choice, the film's own cut or ride camera never is, so building twice does not drift.
+- **Unchanged:** a film with Camera steps keeps the camera it started from, one with a start scene the scene's. The Video box has a line that is always there: "Camera: Camera 2", or "The film uses Camera 1 (start scene)". A project built before gives the same film until a camera is picked (noted at load).
+- **Quick look** builds first when the built film has another camera than the one picked.
+- **Files near other parts:** one line each in `cameras.look_through` and `ops_main` Make active (0851a: list and `block_duplicate` not touched), one condition in `quick_look.make` (0852c), one row in `ui_motion.py`'s Video box (0851b).
+- **Tests:** `tests/test_film_camera_0852b.py` (12; all fail without the change, some only because the new functions are missing); the PC-check line `video.quick_look` checks a camera picked after a Build. The recorded step boxes (`steps_0585g/dump.json.gz`) were written again: the only difference is the new line, every build and key is the same. CLAUDE.md section 8, guide and one guide picture follow.
+- **GitHub:** 2 full runs. The first was red on three frozen lists that had to follow (load steps, Camera-step count, step boxes): my local tests had left them out. In the second only `crashstart` failed – its probe closed Blender before the app had looked, which 0832 mended on `main` tonight; that job alone was run again and is green.
+- **Not tried:** a real render from the render queue (its set-up on a saved and reopened project is tested), Windows by hand, a graphics card. No test-tour stop was added: the PC-check line covers it.
+- **Open:** a film with Camera steps cannot be told to start from another camera by picking one; the line says which one it uses.
+- Opus · Medium was right. No subagents; no independent breaker, the second AI's review comes after the merge.
 
 ---
 
