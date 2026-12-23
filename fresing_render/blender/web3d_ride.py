@@ -168,6 +168,7 @@ class Ride:
         self.carriers: list = []            # (a chain's links share theirs)
         self.touches: list = []
         self.bed = None                     # (seabed z, waterline z, the ground's number): a cable into the sea
+        self.sinks = 0.0                    # frames what was let go takes to lie on the seabed (Settles in)
         self.base = ""                      # the page's group of its node
         self.groups: list = []              # the other groups its points go with (weights in the file)
         self.share = 0.5                    # RIGID: how far along the line it sits (0 = end A)
@@ -283,6 +284,7 @@ class Rides:
             water, bed = surroundings.waterline(sc), surroundings.seabed_z(sc)
             if water is not None:
                 bed = water + paths_sea.bottom_z(sc, it)
+            r.sinks = float(getattr(it, "sea_settle", 0.0)) * sc.render.fps / sc.render.fps_base
             if water is not None and bed is not None:
                 r.bed = (float(bed), float(water), self._ground(r))
         for t in late:
@@ -304,7 +306,7 @@ class Rides:
     def _flex(self, it, drawn) -> None:
         from . import flex
         sc = self.scene
-        links = [r.ob for r in it.links if r.ob is not None and r.ob.name in drawn.items] if it.kind == "CHAIN" else []
+        links = [r.obj for r in it.links if r.obj is not None and r.obj.name in drawn.items] if it.kind == "CHAIN" else []
         mine = links or ([it.part] if it.part is not None and it.part.name in drawn.items else [])
         ends = [ob if ob is not None and flex._alive(sc, ob) else None for ob in (it.a_part, it.b_part)]
         if not mine:
@@ -358,10 +360,22 @@ class Rides:
         n = len(X)
         if len(r.carriers) == 1:
             return np.ones((n, 1))
+        # what has just been let go sinks: it goes over from the ship to the ground while it does, not at one frame
+        gone = [self._frame - t.until for t in r.touches if t.until >= 0 and t.ground >= 0 and self._frame >= t.until]
+        if gone and r.sinks > 0.0 and min(gone) < r.sinks:
+            u = min(gone) / r.sinks
+            u = u * u * (3.0 - 2.0 * u)
+            return (1.0 - u) * self._shared(r, X, min(gone)) + u * self._shared(r, X, -1)
+        return self._shared(r, X, -1)
+
+    def _shared(self, r: Ride, X: np.ndarray, newest: int) -> np.ndarray:
+        """``_weights`` with what was let go lying on the ground; ``newest``: … but what was let go that many frames ago."""
+        n = len(X)
         s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))])
         held = []                           # (from, to, carrier) in points of the line
         for t in r.touches:
-            e = t.e if t.until < 0 or t.ground < 0 or self._frame < t.until else t.ground
+            still = t.until < 0 or t.ground < 0 or self._frame < t.until or self._frame - t.until == newest
+            e = t.e if still else t.ground
             if t.at is not None:
                 k = 0 if t.at == 0 else n - 1
                 held.append((k, k, e))
