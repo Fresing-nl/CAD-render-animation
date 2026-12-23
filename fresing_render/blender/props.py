@@ -4183,7 +4183,7 @@ def _ship_scene(self, context):
     return self.id_data, self.id_data.fresing
 
 
-def _ship_changed(self, context):
+def _ship_look_changed(self, context):
     _ship.changed(*_ship_scene(self, context))
 
 
@@ -4208,7 +4208,7 @@ def _ship_colour(key: str):
 
 def _ship_choice(key: str, name: str, tip: str):
     items = [(i, label, t, "NONE", n) for i, n, label, t in _ship_core.CHOICES[key]]
-    return EnumProperty(name=name, description=tip, items=items, default=items[0][0], update=_ship_changed)
+    return EnumProperty(name=name, description=tip, items=items, default=items[0][0], update=_ship_look_changed)
 
 
 class FRShipLook(bpy.types.PropertyGroup):
@@ -4228,23 +4228,23 @@ class FRShipLook(bpy.types.PropertyGroup):
     logo: BoolProperty(name="Logo on her side", default=False, update=_ship_logo_changed,
                        description="Puts the brand kit's logo on both sides of the hull and on the funnels. The picture is kept in "
                                    "the project. Nothing to tick when the brand kit has no logo")
-    ship_name: StringProperty(name="Name", default=_ship_core.NAME, maxlen=40, update=_ship_changed,
+    ship_name: StringProperty(name="Name", default=_ship_core.NAME, maxlen=40, update=_ship_look_changed,
                               description="Her name on the bow and the stern, in capitals (18 letters at most). The names that come "
                                           "with the app are invented. Empty: no name")
-    port: StringProperty(name="Home port", default=_ship_core.PORT, maxlen=40, update=_ship_changed,
+    port: StringProperty(name="Home port", default=_ship_core.PORT, maxlen=40, update=_ship_look_changed,
                          description="The town under her name on the stern. Empty: none")
-    own_length: BoolProperty(name="Own length", default=False, update=_ship_changed,
+    own_length: BoolProperty(name="Own length", default=False, update=_ship_look_changed,
                              description="Off: the ship is as long as the machine on her deck or the quay needs. On: as long as you "
                                          "set it, but never shorter than the machine needs")
     length: FloatProperty(name="Length", default=80.0, min=_ship_core.LENGTH_MIN, max=_ship_core.LENGTH_MAX, step=100,
-                          precision=0, update=_ship_changed,
+                          precision=0, update=_ship_look_changed,
                           description="Her length over all, 40 to 160 m. Her width follows from it")
     house_at: _ship_choice("house_at", "House", "Where the house with the bridge stands")
-    helideck: BoolProperty(name="Helideck", default=False, update=_ship_changed,
+    helideck: BoolProperty(name="Helideck", default=False, update=_ship_look_changed,
                            description="A helicopter deck on legs over the bow or the house. Needs a ship of 60 m or more")
     crane_n: _ship_choice("crane_n", "Deck cranes", "The ship's own folding cranes at the side of the working deck")
     edge: _ship_choice("edge", "Deck's edge", "What closes the working deck at the sides")
-    cargo_rail: BoolProperty(name="Cargo rail", default=False, update=_ship_changed,
+    cargo_rail: BoolProperty(name="Cargo rail", default=False, update=_ship_look_changed,
                              description="A heavy rail of steel tubes inside the deck's edge that keeps the cargo off the side")
     boats: _ship_choice("boats", "Lifeboats", "The boats the ship carries for her crew")
     funnels: _ship_choice("funnels", "Funnels", "The shape of the funnels")
