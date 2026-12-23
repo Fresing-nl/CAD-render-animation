@@ -252,6 +252,8 @@ def _settings_key(s, kind: str) -> dict:
             hole = _hole_key(s.id_data)
             if hole:
                 key["hole"] = hole
+                if abs(s.floor_offset) > 1e-6:   # task 0834f: the hole's rim is measured from the floor's height
+                    key["gap"] = round(float(s.floor_offset), 4)
         if kind == "GROUND" and _sinks(s.id_data):
             key["sinks"] = _sinks(s.id_data)
     if kind in S.SEA_KINDS:
