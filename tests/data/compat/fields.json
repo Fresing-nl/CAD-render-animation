@@ -5055,6 +5055,98 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRFloater.key": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRFloater.line": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRFloater.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRFloater.obj": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRFloater.release": {
+   "default": 5.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRFloater.start": {
+   "default": "WATER",
+   "file": "blender/props.py",
+   "items": {
+    "RELEASE": 1,
+    "WATER": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRFloater.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRFloater.watertight": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRFloater.weight": {
+   "default": 1000.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRFloater.weight_mode": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "TYPED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRFloating.index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRFloating.items": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRFloater",
+   "type": "COLLECTION"
+  },
+  "FRFloating.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRFloating.wet": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRFoundPart.count": {
    "default": 0,
    "file": "blender/props.py",
@@ -9549,6 +9641,7 @@
     "HDRI": 1,
     "QUAY": 6,
     "SEA": 4,
+    "SHOWROOM": 12,
     "SKY": 2,
     "TRANSPARENT": 3,
     "WAREHOUSE": 10,
@@ -9825,6 +9918,29 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRSceneSettings.env_stand_kit": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.env_stand_style": {
+   "default": "WHITE",
+   "file": "blender/props.py",
+   "items": {
+    "DARK": 1,
+    "WHITE": 0,
+    "WOOD": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.env_stand_things": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.env_things": {
    "default": 60,
    "file": "blender/props.py",
@@ -9936,6 +10052,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.floating": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRFloating",
+   "type": "POINTER"
   },
   "FRSceneSettings.floor": {
    "default": "SHADOW",
@@ -14450,6 +14572,12 @@
    ],
    "kind": "derived"
   },
+  "fr_amount": {
+   "files": [
+    "blender/float_wet.py"
+   ],
+   "kind": "derived"
+  },
   "fr_anim": {
    "files": [
     "blender/animation.py",
@@ -14853,7 +14981,8 @@
   "fr_box": {
    "files": [
     "blender/asset_use.py",
-    "blender/props_place.py"
+    "blender/props_place.py",
+    "blender/showroom_looks.py"
    ],
    "kind": "derived",
    "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
@@ -14868,6 +14997,18 @@
   "fr_c0": {
    "files": [
     "blender/tracks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_c1": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_c2": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -15500,6 +15641,7 @@
   },
   "fr_d": {
    "files": [
+    "blender/float_wet.py",
     "blender/machining.py",
     "blender/surroundings.py"
    ],
@@ -15636,6 +15778,7 @@
     "blender/people.py",
     "blender/props_scale.py",
     "blender/sea_view_cut.py",
+    "blender/showroom_looks.py",
     "blender/surroundings.py",
     "blender/tagged.py",
     "blender/tour_sets/vessel.py",
@@ -15666,6 +15809,12 @@
     "blender/ui_flex.py"
    ],
    "kind": "choice"
+  },
+  "fr_exp": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_export": {
    "files": [
@@ -15934,6 +16083,51 @@
   "fr_flex_shapes": {
    "files": [
     "blender/flex.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_float": {
+   "files": [
+    "blender/float_wet.py",
+    "blender/floaters.py",
+    "blender/hover.py",
+    "pccheck/heavy.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_float_cost": {
+   "files": [
+    "blender/floaters.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_float_gone": {
+   "files": [
+    "blender/floaters.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_float_key": {
+   "files": [
+    "blender/floaters.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_float_ob": {
+   "files": [
+    "blender/floaters.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_float_of": {
+   "files": [
+    "blender/floaters.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_float_sig": {
+   "files": [
+    "blender/float_wet.py"
    ],
    "kind": "derived"
   },
@@ -16366,6 +16560,12 @@
    ],
    "kind": "choice"
   },
+  "fr_h": {
+   "files": [
+    "blender/float_wet.py"
+   ],
+   "kind": "derived"
+  },
   "fr_hall_c": {
    "files": [
     "blender/bg_workshop.py"
@@ -16592,6 +16792,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_floaters": {
+   "files": [
+    "blender/ui_floaters.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_lifting": {
    "files": [
     "blender/ui_lifting.py"
@@ -16775,6 +16981,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ink": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_inner": {
    "files": [
     "blender/surroundings.py"
@@ -16856,6 +17068,12 @@
    ],
    "kind": "derived"
   },
+  "fr_k": {
+   "files": [
+    "blender/float_wet.py"
+   ],
+   "kind": "derived"
+  },
   "fr_key": {
    "files": [
     "blender/assets_scene.py",
@@ -16887,6 +17105,7 @@
     "blender/sea_detail.py",
     "blender/surroundings.py",
     "blender/tour_sets/productvideo.py",
+    "blender/tour_sets/stand.py",
     "blender/tour_sets/welds.py",
     "blender/ui_flex.py",
     "blender/vessel_motion.py",
@@ -17277,9 +17496,16 @@
   "fr_lod": {
    "files": [
     "blender/assets_scene.py",
+    "blender/floaters.py",
     "blender/props_scale.py",
     "pccheck/assets_test_pack.py",
     "pccheck/lines/lifting.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_logo": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -17782,6 +18008,12 @@
    ],
    "kind": "derived"
   },
+  "fr_p": {
+   "files": [
+    "blender/float_wet.py"
+   ],
+   "kind": "derived"
+  },
   "fr_pack_src": {
    "files": [
     "blender/assets_scene.py",
@@ -17970,6 +18202,12 @@
    ],
    "kind": "derived"
   },
+  "fr_plane": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_product_video": {
    "files": [
     "blender/product_video.py",
@@ -17987,16 +18225,19 @@
   },
   "fr_prop": {
    "files": [
+    "blender/floaters.py",
     "blender/ground_drag.py",
     "blender/lifting_zones.py",
     "blender/props.py",
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/ui_floaters.py"
    ],
    "kind": "derived"
   },
   "fr_prop_mat": {
    "files": [
-    "blender/props_scale.py"
+    "blender/props_scale.py",
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -18081,6 +18322,7 @@
   },
   "fr_reach": {
    "files": [
+    "blender/showroom_looks.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -18694,6 +18936,13 @@
    ],
    "kind": "derived"
   },
+  "fr_seen": {
+   "files": [
+    "blender/showroom_looks.py",
+    "blender/tour_sets/stand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_seq_preview": {
    "files": [
     "blender/sequence.py"
@@ -18791,6 +19040,18 @@
    "files": [
     "blender/finishes.py",
     "pccheck/lines/looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_side": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_side_of": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -18963,6 +19224,24 @@
   "fr_src_material": {
    "files": [
     "blender/welds.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_stand_kit": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_stand_lamp": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_stand_plant": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -19162,6 +19441,7 @@
   },
   "fr_time": {
    "files": [
+    "blender/float_wet.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -19597,8 +19877,10 @@
    "files": [
     "blender/condition.py",
     "blender/fade.py",
+    "blender/float_wet.py",
     "blender/maker_scatter.py",
-    "blender/props_scale.py"
+    "blender/props_scale.py",
+    "blender/showroom_looks.py"
    ],
    "kind": "stamp"
   },
