@@ -825,7 +825,12 @@ fresing_render/            the Blender extension (Python package)
                            prop as a layer's source; task 0814: the shapes are grown by core/plant_shapes.py
                            (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
                            `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
-                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants
+                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants; task 0818a: a **region** of the
+                           world (`set_region`) gives every plant layer its plants (core/plant_regions.py: `region_at(lat,
+                           lon)` from data/plant_regions.npz, no network; `mix`, `pick` = what a map says), grown by
+                           core/plant_ways.py (16 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
+                           core/plant_sets/<set>.py (found by name); versions switch by size in the picture; how to add a
+                           kind: tasks/0818/PLANT-API.md; look: tools/plant_sheet.py; the grid: tools/make_plant_regions.py
     maker_terrain_overlay.py  task 0732: when a terrain stroke is written – ``Writing``: at every mouse point, or (a write
                            with its scene update takes 60 ms or more: ~11,000 parts and up) when the mouse rests 0.25 s and at
                            the end, with ``Skin`` drawn over the maker's view until then (numbers only, nothing in bpy.data); an

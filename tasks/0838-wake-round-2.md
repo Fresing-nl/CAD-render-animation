@@ -126,7 +126,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0838b – The sea draws the new wake
 
-**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** open – **can start**; lands after 0804 · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** running (23 Dec); lands after 0804 · **Branch:** `claude/practical-wright-wan6gi`
 **Area:** new `blender/wake.py`; one hook in `surroundings.py` (`_wake_shader` / `_water_shader`), `blender/vessel_work.py` (`water_nodes`, `drift_nodes`: the Kelvin and trail part), the slider in `ui_vessel_motion.py` > Vessel at work, `props.py` (adds at the end), `fields.json`, PC check line, functions entry
 
 1. The material reads 0838a's map or its closed form; one new keyed number (the way sailed), beside today's speed channel.

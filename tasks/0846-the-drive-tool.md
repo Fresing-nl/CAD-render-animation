@@ -96,7 +96,7 @@ came from `main` moving during the merge.
 
 # 0846b – How each kind drives (V2)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0846a · **Area:** new `core/drive_car.py`, `core/drive_trailer.py`, tests. No version
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0846a merged) · **Area:** new `core/drive_car.py`, `core/drive_trailer.py`, tests. No version
 
 1. Car, truck, rear steer (forklift), steering on several axles and crab steering, tracked (skid steer, spin). Each says its turning circle, steering rate, speeds, braking and reversing.
 2. **Axles as a list** (place, steered by how much, driven), so a three-axle truck and an eight-axle crane are data, not code. The inner wheel turns more than the outer; every wheel's own angle comes out.
@@ -108,7 +108,7 @@ came from `main` moving during the merge.
 
 # 0846c – Paths in the app and the "Drive" step (V3)
 
-**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – waits: 0846a · **Area:** new `blender/drive.py`, `ops_drive.py`, `ui_drive.py`, `drive_view.py`, `blender/steps/drive.py`; additive: `props.py`, functions, places, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – **can start** (0846a merged) · **Area:** new `blender/drive.py`, `ops_drive.py`, `ui_drive.py`, `drive_view.py`, `blender/steps/drive.py`; additive: `props.py`, functions, places, tour, PC check, guide
 
 1. **Draw a path…**: click points on the ground, Enter. Then press a point and drag it, no button first; click the line = a new point; X deletes. As roads do (0629c).
 2. Speed and heading as dots **on** the line: drag along, wheel = value. Stop with a waiting time.

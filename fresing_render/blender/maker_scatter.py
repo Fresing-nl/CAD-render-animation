@@ -19,7 +19,12 @@ shapes on the points:
 * **in the 3D view** every point shows the kind's **view shape** (at most 40 triangles: 100k trees still draw), unless
   "Full plants in the view" (``Full in view``) shows render's shapes there; "Cull in view" culls the view to the scene
   camera too. Both are inputs of every layer's modifier (``view_settings`` / ``set_view``): saved with the project.
-* **Sources:** an app-made kind = three collections (detailed, light, view) of shape objects in the excluded
+* **Which version** (0818a): by the plant's size in the picture – its distance, its height (``fr_tall``), the lens and how
+  many points wide the picture is (``Picture``, kept by ``update_picture``): detailed, light, far (≤ 1,500 triangles).
+* **Regions** (0818a): with a region picked (``set_region``) a layer shows the plants of its mix
+  (``core/plant_regions.mix``) – collections of their own (``mix_sources``), made on first use; each point's own width,
+  mirror image, lean and age (``fr_wide``, ``fr_up``, ``fr_age``) make few shapes look like many.
+* **Sources:** an app-made kind = four collections (detailed, light, view, far) of shape objects in the excluded
   collection "FR scatter sources" (made once per file, ``fr_scatter_shapes`` = ``SHAPES_VERSION``); a **picker prop**
   (0508's Props tab) = its own "FR lib …" collection (``asset_use.prop_collection``) instanced **as it is** – its
   ``fr_lib`` stamp stays on what renders, so the travel check (0512) lists it; its view shape is the kind's view shape
@@ -47,6 +52,8 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 
+from ..core import plant_regions as R
+from ..core import plant_sets
 from ..core import plant_shapes as P
 from ..core import scatter as S
 from . import maker_terrain
@@ -56,7 +63,7 @@ COLL_TAG = "fr_scatter"            # on the collection: the layers (``Scatter.to
 TAG = "fr_scatter_layer"           # on a layer's object: the layer id
 SOURCES = "FR scatter sources"
 SHAPES_TAG = "fr_scatter_shapes"   # on the sources' collection: the shapes' version (made again when older)
-SHAPES_VERSION = 2                 # 2 = task 0814: real plants, more shapes
+SHAPES_VERSION = 3                 # 2 = task 0814: real plants, more shapes; 3 = 0818a: the far version, 4 shapes a plant
 LEAF_ATTR = "fr_leaf"              # on an app-made shape's faces: a leaf's own number 0 … 1 (its shade)
 SHAPE_KEY = "fr_scatter_shape"   # on an app-made shape mesh: "kind:LOD:variant" (emptied on save, made again)
 GROUP = "FR scatter"
@@ -64,7 +71,9 @@ GRASS_GROUP = "FR grass"
 GRASS_CLUMPS = "FR grass clumps"
 MOD = "FR scatter"
 GRASS_MOD = "FR grass"
-LODS = ("DETAILED", "LIGHT", "VIEW")
+MIX_TAG = "fr_scatter_mix"         # on a collection of a region's shapes: which plants, which version (kept unique by it)
+HEIGHTS: list = []                 # functions scene -> None or heights(x, y) in m (NaN: not known): a canopy height map
+LODS = P.LODS                      # detailed, light, view, far
 RING = 30.0                        # m round the camera kept in renders (shadows, reflections)
 FAR = 2000.0                       # m: nothing beyond
 GRASS_DENSITY = 40.0               # clumps per m² where the paint is 1 on full grass
@@ -93,8 +102,9 @@ MATS = {"bark": ("bark", (0.085, 0.066, 0.048), (0.19, 0.165, 0.13)),
         "rock": ("rock", (0.35, 0.33, 0.30), (0.35, 0.33, 0.30)),
         "grass_blade": ("grass", (0.076, 0.177, 0.022), (0.155, 0.270, 0.041))}
 DRY_LEAF = (0.21, 0.115, 0.040)
+DEAD_LEAF = (0.150, 0.112, 0.074)      # a whole dead frond or leaf (its number is below 0): grey-brown
 DRY_BLADE = (0.36, 0.28, 0.125)
-MAT_VERSION = 2                    # raise when the plants' nodes change: a file's older ones are made again
+MAT_VERSION = 3                    # raise when the plants' nodes change: a file's older ones are made again
 
 
 # ---------------------------------------------------------------------------------------------- finding things
@@ -172,6 +182,7 @@ def _live(scene):
         print(f"Fresing Render: the plants could not be read ({e})")
         return None, False
     _REFUSED.pop(key, None)
+    sc.heights = next((h for h in (fn(scene) for fn in list(HEIGHTS)) if h is not None), None)
     t0 = time.perf_counter()
     for ly in sc.layers:
         if ly.channel not in t.channels:            # a terrain made again: the layers keep, their painting is gone
@@ -263,16 +274,24 @@ def _leaf_nodes(T, bsdf, out, what: str, dark, pale) -> None:
     col = _mix_colour(T, u, dark, pale)
     hsv = T.n("ShaderNodeHueSaturation", {"Hue": _between(T, p1, 0.492, 0.520), "Saturation": _between(T, p2, 0.92, 1.10),
                                           "Value": _between(T, p2, 0.72, 1.28), "Color": col})
+    if what != "grass":                                     # the old ones darker and duller than the young
+        age = _attribute(T, "fr_age", "INSTANCER")
+        T.L.new(T.math("SUBTRACT", hsv.inputs["Value"].links[0].from_socket, T.math("MULTIPLY", T.math(
+            "SUBTRACT", age, 0.5), 0.22)), hsv.inputs["Value"])
+        T.L.new(T.math("SUBTRACT", hsv.inputs["Saturation"].links[0].from_socket, T.math("MULTIPLY", T.math(
+            "SUBTRACT", age, 0.5), 0.14)), hsv.inputs["Saturation"])
     col = hsv.outputs[0]
     if what == "grass":
         spot = _attribute(T, "fr_dry", "INSTANCER")          # dry patches in the field
         dry = T.math("LESS_THAN", u, T.math("MULTIPLY", _between(T, spot, 0.2, 2.4), P.DRY_GRASS))
         col = _mix_colour(T, dry, col, DRY_BLADE)
-    elif what == "leaf":
+    elif what in ("leaf", "silver"):
         col = _mix_colour(T, T.math("LESS_THAN", u, P.DRY), col, DRY_LEAF)
+        col = _mix_colour(T, T.math("LESS_THAN", u, 0.0), col, DEAD_LEAF)
     back = T.n("ShaderNodeNewGeometry").outputs["Backfacing"]
-    if what == "leaf":
-        under = T.n("ShaderNodeHueSaturation", {"Hue": 0.5, "Saturation": 0.80, "Value": 1.30, "Color": col}).outputs[0]
+    if what in ("leaf", "silver"):                          # (an olive's underside is nearly white)
+        sat, val = (0.80, 1.30) if what == "leaf" else (0.40, 2.30)
+        under = T.n("ShaderNodeHueSaturation", {"Hue": 0.5, "Saturation": sat, "Value": val, "Color": col}).outputs[0]
         T.L.new(_mix_colour(T, back, col, under), bsdf.inputs["Base Color"])
         T.L.new(_between(T, back, 0.42, 0.75), bsdf.inputs["Roughness"])
     else:
@@ -291,12 +310,13 @@ def _leaf_nodes(T, bsdf, out, what: str, dark, pale) -> None:
 
 
 def _bark_nodes(T, bsdf, what: str, dark, pale) -> None:
-    """Bark in the plant's own coordinates: upright furrows, or a birch's white with dark bands and a dark foot."""
+    """Bark in the plant's own coordinates: upright furrows, a birch's white with dark bands and a dark foot, or a
+    palm's and a bamboo's rings."""
     at = T.n("ShaderNodeTexCoord").outputs["Object"]
-    stretch = (9.0, 9.0, 1.6) if what == "bark" else (2.2, 2.2, 11.0)
+    stretch = {"bark": (9.0, 9.0, 1.6), "birch": (2.2, 2.2, 11.0), "ring": (1.3, 1.3, 9.0)}[what]
     v = T.n("ShaderNodeVectorMath", {0: at, 1: stretch}, operation="MULTIPLY").outputs[0]
     n = T.n("ShaderNodeTexNoise", {"Vector": v, "Scale": 1.6, "Detail": 3.0, "Roughness": 0.65}).outputs[0]
-    if what == "bark":
+    if what != "birch":
         ramp = T.n("ShaderNodeMapRange", {"Value": n, "From Min": 0.32, "From Max": 0.70}).outputs[0]
         T.L.new(_mix_colour(T, ramp, dark, pale), bsdf.inputs["Base Color"])
     else:
@@ -308,13 +328,29 @@ def _bark_nodes(T, bsdf, what: str, dark, pale) -> None:
     bsdf.inputs["Roughness"].default_value = 0.9
 
 
+def _skin_nodes(T, bsdf, dark, pale) -> None:
+    """A cactus, an agave: a waxy skin, paler on its ribs (each face's own number), each plant a little different."""
+    p1, p2 = _own_numbers(T)
+    col = _mix_colour(T, _attribute(T, LEAF_ATTR, "GEOMETRY"), dark, pale)
+    col = T.n("ShaderNodeHueSaturation", {"Hue": _between(T, p1, 0.490, 0.515), "Saturation": _between(T, p2, 0.85, 1.1),
+                                          "Value": _between(T, p2, 0.82, 1.18), "Color": col}).outputs[0]
+    T.L.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.50
+    bsdf.inputs["Specular IOR Level"].default_value = 0.35
+
+
+def _colours(name: str) -> tuple:
+    """(what, dark, pale) of a material: 0814's own, else a set's."""
+    return MATS.get(name) or plant_sets.mats().get(name) or ("rock", (0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
+
+
 def _material(name: str):
     m = bpy.data.materials.get("FR plant " + name)
     if m is not None and m.get("fr_version") == MAT_VERSION:
         return m
     if m is None:
         m = bpy.data.materials.new("FR plant " + name)
-    what, c, c2 = MATS.get(name, ("rock", (0.5, 0.5, 0.5), (0.5, 0.5, 0.5)))
+    what, c, c2 = _colours(name)
     m["fr_version"] = MAT_VERSION
     shown = c if what in ("rock", "birch") else tuple(1.35 * (a + b) / 2 for a, b in zip(c, c2))    # the Solid view
     m.diffuse_color = (*shown, 1.0)
@@ -328,8 +364,10 @@ def _material(name: str):
     if what == "rock":
         bsdf.inputs["Base Color"].default_value = (*c, 1.0)
         bsdf.inputs["Roughness"].default_value = 0.85
-    elif what in ("bark", "birch"):
+    elif what in ("bark", "birch", "ring"):
         _bark_nodes(T, bsdf, what, c, c2)
+    elif what == "skin":
+        _skin_nodes(T, bsdf, c, c2)
     else:
         _leaf_nodes(T, bsdf, out, what, c, c2)
     return m
@@ -353,7 +391,7 @@ def _fill(me, buf: P.MeshBuf) -> None:
             me.materials.append(m)
     a = me.attributes.get("material_index") or me.attributes.new("material_index", "INT", "FACE")
     a.data.foreach_set("value", idx.astype(np.int32))
-    if any(MATS[n][0] in ("leaf", "needle", "grass") for n in names if n in MATS):
+    if any(_colours(n)[0] in ("leaf", "silver", "needle", "grass", "skin") for n in names):
         a = me.attributes.get(LEAF_ATTR) or me.attributes.new(LEAF_ATTR, "FLOAT", "FACE")
         a.data.foreach_set("value", u.astype(np.float32))
     sharp = me.attributes.get("sharp_face")                  # smooth all over
@@ -375,7 +413,7 @@ _BUFS: dict = {}                    # (kind, variant, lod) -> MeshBuf, made once
 def _buf(kind: str, variant: int, lod: str) -> P.MeshBuf:
     key = (kind, int(variant), lod)
     if key not in _BUFS:
-        _BUFS[key] = P.shape(kind, int(variant), lod)
+        _BUFS[key] = plant_sets.shape(kind, int(variant), lod)
     return _BUFS[key]
 
 
@@ -392,7 +430,7 @@ def fill_shapes() -> int:
             continue
         try:
             kind, lod, v = str(me[SHAPE_KEY]).split(":")
-            if kind in S.KINDS and lod in LODS:
+            if (kind in S.KINDS or kind in plant_sets.plants()) and lod in LODS:
                 _fill(me, _buf(kind, int(v), lod))
                 done += 1
         except (ValueError, TypeError):
@@ -421,6 +459,12 @@ def _source_name(kind: str, lod: str) -> str:
     return f"FR {kind} {lod.lower()}"
 
 
+def _new_shape(name: str, kind: str, v: int, lod: str, key: str):
+    me = mesh_from(f"{kind} {lod.lower()} {v}", _buf(kind, v, lod))
+    me[SHAPE_KEY] = key
+    return bpy.data.objects.new(name, me)
+
+
 def _put_shapes(col, kind: str, lod: str, name: str) -> None:
     """Every shape of a kind in one version as objects of ``col`` (those missing are made; older files have fewer)."""
     have = {str(ob.data.get(SHAPE_KEY, "")): ob for ob in col.objects if ob.data is not None}
@@ -428,13 +472,80 @@ def _put_shapes(col, kind: str, lod: str, name: str) -> None:
         key = f"{kind}:{lod}:{v}"
         if key in have:
             continue
-        me = mesh_from(f"{kind} {lod.lower()} {v}", _buf(kind, v, lod))
-        me[SHAPE_KEY] = key
-        col.objects.link(bpy.data.objects.new(f"{name} {v:02d}", me))
+        col.objects.link(_new_shape(f"{name} {v:02d}", kind, v, lod, key))
+
+
+GRASS_SLOTS = 12                   # clumps in a region's grass: each plant has its share of them
+
+
+def _slots(mix: R.Mix) -> list:
+    """[(plant id, shape number)] in the order the points (or the grass) number them."""
+    if not S.KINDS[mix.kind].dense:
+        return list(mix.shapes)
+    return [(p.id, v % p.shapes) for p, s in zip(mix.plants, mix.shares) for v in range(max(int(round(s * GRASS_SLOTS)), 1))]
+
+
+def _mix_tag(lod: str, slots) -> str:
+    return f"{lod}|" + ",".join(f"{p}:{v}" for p, v in slots)
+
+
+def mix_sources(scene, mix: R.Mix, lods=LODS) -> tuple:
+    """The collections of a region's plants, one per version: the shapes in the order the points number them. Layers that
+    show the same plants share them, two mixes with the same plant share its meshes."""
+    root = _sources_root(scene)
+    slots = _slots(mix)
+    out = []
+    if any(not len(me.vertices) for me in _shape_meshes()):
+        fill_shapes()
+    have = {me[SHAPE_KEY]: me for me in _shape_meshes()}
+    for lod in lods:
+        tag = _mix_tag(lod, slots)
+        col = next((c for c in root.children if c.get(MIX_TAG) == tag and len(c.objects) == len(slots)), None)
+        if col is None:
+            name = f"FR {mix.kind} {'+'.join(p.id for p in mix.plants)}"[:48] + f" {lod.lower()}"
+            col = bpy.data.collections.new(name)
+            col[MIX_TAG] = tag
+            root.children.link(col)
+            for n, (pid, v) in enumerate(slots):
+                key = f"{pid}:{lod}:{v}"
+                if key in have:
+                    ob = bpy.data.objects.new(f"{name} {n:03d}", have[key])
+                else:
+                    ob = _new_shape(f"{name} {n:03d}", pid, v, lod, key)
+                    have[key] = ob.data
+                col.objects.link(ob)
+        out.append(col)
+    return tuple(out)
+
+
+def _drop_unused() -> int:
+    """The shapes no layer of this file shows any more taken out (another region was picked)."""
+    root = next((c for c in bpy.data.collections if c.get(SHAPES_TAG) is not None and c.library is None), None)
+    if root is None:
+        return 0
+    used = set()
+    for sc in bpy.data.scenes:
+        for ob in layer_objects(sc).values():
+            for mod in ob.modifiers:
+                if mod.type == "NODES" and mod.node_group is not None:
+                    used |= {get_input(mod, n) for n in ("Detailed", "Light", "View", "Far shapes", "Clumps")}
+    gone = 0
+    for col in list(root.children):
+        if col in used or col.get("fr_scatter_view_of") is not None:
+            continue
+        meshes = {ob.data for ob in col.objects}
+        for ob in list(col.objects):
+            bpy.data.objects.remove(ob)
+        bpy.data.collections.remove(col)
+        for me in meshes:
+            if me is not None and me.users == 0:
+                bpy.data.meshes.remove(me)
+        gone += 1
+    return gone
 
 
 def kind_sources(scene, kind: str) -> tuple:
-    """(detailed, light, view) collections of an app-made kind – made once per file."""
+    """(detailed, light, view, far) collections of an app-made kind's own shapes – made once per file."""
     root = _sources_root(scene)
     out = []
     for lod in LODS:
@@ -445,6 +556,7 @@ def kind_sources(scene, kind: str) -> tuple:
         if col is None:
             col = bpy.data.collections.new(name)
             root.children.link(col)
+        if len(col.objects) < S.KINDS[kind].variants:       # (a file from before a kind got more shapes)
             _put_shapes(col, kind, lod, name)
         out.append(col)
     return tuple(out)
@@ -480,10 +592,8 @@ def renew_shapes() -> int:
     for sc in bpy.data.scenes:
         obs = layer_objects(sc)
         for ly in layers(sc):
-            mod = obs[ly.id].modifiers.get(MOD) if ly.id in obs else None
-            if mod is not None and not get_input(mod, "Whole collection", False):
-                set_input(mod, "LOD", float(S.KINDS[ly.kind].lod))
-                set_input(mod, "Reach", float(_reach(ly.kind)))
+            if ly.id in obs and obs[ly.id].modifiers.get(MOD) is not None:
+                _set_sources(sc, obs[ly.id], ly, source_collection(sc, ly.id), live(sc))
     root[SHAPES_TAG] = SHAPES_VERSION
     return done
 
@@ -602,7 +712,8 @@ def _rebuild(name: str):
     return ng
 
 
-GROUP_VERSION = 2
+GROUP_VERSION = 3
+PICTURE = 1280.0                   # points: the picture's width ``Kind.lod`` and ``Kind.far`` are meant for
 LENS_35 = 2 * 35.0 / 36.0          # the projection's x scale of a 35 mm lens: what ``Kind.lod`` is meant for
 VIEW_LOD = 0.35                    # "Full plants in the view": the detailed version that share of the distance
 
@@ -616,7 +727,8 @@ def node_group():
     ng["fr_version"] = GROUP_VERSION
     for name, kind, default in (("Geometry", "NodeSocketGeometry", None),
                                 ("Detailed", "NodeSocketCollection", None), ("Light", "NodeSocketCollection", None),
-                                ("View", "NodeSocketCollection", None),
+                                ("View", "NodeSocketCollection", None), ("Far shapes", "NodeSocketCollection", None),
+                                ("Far LOD", "NodeSocketFloat", 1e9), ("Picture", "NodeSocketFloat", PICTURE),
                                 ("Whole collection", "NodeSocketBool", False),
                                 ("LOD", "NodeSocketFloat", 70.0), ("Reach", "NodeSocketFloat", 6.0),
                                 ("Ring", "NodeSocketFloat", RING), ("Far", "NodeSocketFloat", FAR),
@@ -631,7 +743,10 @@ def node_group():
     cam = T.camera(pos)
     dist, has = cam[5], cam[6]
     scale = T.attr("fr_scale", "FLOAT")
-    seen = T.seen(cam, T.math("MULTIPLY", G["Reach"], scale))
+    wide = T.math("MULTIPLY", scale, T.attr("fr_wide", "FLOAT"))            # below 0: mirrored
+    size = T.out(T.n("ShaderNodeCombineXYZ", {"X": wide, "Y": T.math("ABSOLUTE", wide), "Z": scale}))
+    tall = T.attr("fr_tall", "FLOAT")
+    seen = T.seen(cam, T.math("MULTIPLY", G["Reach"], tall))
     near = T.math("LESS_THAN", dist, G["Ring"])
     within = T.math("LESS_THAN", dist, G["Far"])
     view = T.out(T.n("GeometryNodeIsViewport"))
@@ -646,18 +761,24 @@ def node_group():
     al = T.out(T.n("FunctionNodeAlignRotationToVector", {"Vector": up}, axis="Z"))
     spin = T.out(T.n("FunctionNodeAxisAngleToRotation", {"Axis": (0.0, 0.0, 1.0), "Angle": yaw}))
     rot = T.out(T.n("FunctionNodeRotateRotation", {"Rotation": al, "Rotate By": spin}, rotation_space="LOCAL"))
-    # near = by its size in the picture (a long lens brings it nearer); each plant switches at a distance of its own
-    zoomed = T.math("DIVIDE", T.math("MULTIPLY", dist, LENS_35), T.math("MAXIMUM", T.math("ABSOLUTE", cam[3]), 0.1))
+    # near, light or far = by its size in the picture: its own height, the lens (a long one brings it nearer) and how many
+    # points wide the picture is; each plant switches at a distance of its own
+    zoomed = T.math("DIVIDE", T.math("MULTIPLY", dist, LENS_35 * PICTURE), T.math("MULTIPLY", T.math(
+        "MULTIPLY", T.math("MAXIMUM", T.math("ABSOLUTE", cam[3]), 0.1), T.math("MAXIMUM", G["Picture"], 16.0)),
+        T.math("MAXIMUM", tall, 0.01)))
     own = T.math("ADD", 0.85, T.math("MULTIPLY", T.math("FRACT", T.math("MULTIPLY", yaw, 11.3)), 0.3))
-    limit = T.math("MULTIPLY", G["LOD"], T.math("MULTIPLY", own, T.math("SUBTRACT", 1.0, T.math(
-        "MULTIPLY", view, 1.0 - VIEW_LOD))))
-    lod_near = T.boolean("OR", T.math("LESS_THAN", zoomed, limit), T.boolean("NOT", has))
+    own = T.math("MULTIPLY", own, T.math("SUBTRACT", 1.0, T.math("MULTIPLY", view, 1.0 - VIEW_LOD)))
+    lod_near = T.boolean("OR", T.math("LESS_THAN", zoomed, T.math("MULTIPLY", G["LOD"], own)), T.boolean("NOT", has))
+    lod_far = T.boolean("AND", T.math("GREATER_THAN", zoomed, T.math("MULTIPLY", G["Far LOD"], own)),
+                        T.boolean("NOT", lod_near))
     simple = T.boolean("AND", view, T.boolean("NOT", G["Full in view"]))   # the view: the view shape
     detailed = T.boolean("AND", lod_near, T.boolean("NOT", simple))
-    light = T.boolean("AND", T.boolean("NOT", lod_near), T.boolean("NOT", simple))
+    light = T.boolean("AND", T.boolean("NOT", T.boolean("OR", lod_near, lod_far)), T.boolean("NOT", simple))
+    small = T.boolean("AND", lod_far, T.boolean("NOT", simple))
     pick = T.boolean("NOT", G["Whole collection"])
     join = T.n("GeometryNodeJoinGeometry")
-    for coll, sel, whole in ((G["Detailed"], detailed, pick), (G["Light"], light, pick), (G["View"], simple, True)):
+    for coll, sel, whole in ((G["Detailed"], detailed, pick), (G["Light"], light, pick), (G["Far shapes"], small, pick),
+                             (G["View"], simple, True)):
         if whole is True:                        # the view shapes are always picked by variant (a prop's too)
             sep = True
         else:
@@ -666,9 +787,13 @@ def node_group():
                  transform_space="ORIGINAL")
         iop = T.n("GeometryNodeInstanceOnPoints", {"Points": pts, "Selection": sel, "Instance": ci.outputs[0],
                                                    "Pick Instance": sep, "Instance Index": var, "Rotation": rot,
-                                                   "Scale": scale})
-        T.L.new(iop.outputs[0], join.inputs[0])
-    T.L.new(join.outputs[0], out.inputs[0])
+                                                   "Scale": size})
+        if whole is True:
+            shown = T.n("GeometryNodeSwitch", {"Switch": simple, "True": iop.outputs[0]}, input_type="GEOMETRY")
+        else:
+            T.L.new(iop.outputs[0], join.inputs[0])
+    T.L.new(join.outputs[0], shown.inputs["False"])          # only the side that is shown is worked out
+    T.L.new(shown.outputs[0], out.inputs[0])
     return ng
 
 
@@ -685,7 +810,8 @@ def grass_group():
                                 ("W1", "NodeSocketColor", (0, 0, 0, 0)), ("Thin from", "NodeSocketFloat", THIN_FROM),
                                 ("Thin to", "NodeSocketFloat", THIN_TO), ("Seed", "NodeSocketInt", 1),
                                 ("Tile", "NodeSocketFloat", 32.0), ("Size min", "NodeSocketFloat", 0.7),
-                                ("Size max", "NodeSocketFloat", 1.3)):
+                                ("Size max", "NodeSocketFloat", 1.3),
+                                ("Shapes", "NodeSocketInt", S.KINDS["grass"].variants)):
         _sock(ng, name, "INPUT", kind, default)
     _sock(ng, "Geometry", "OUTPUT", "NodeSocketGeometry")
     T = _Tree(ng)
@@ -755,8 +881,9 @@ def grass_group():
     rot = T.out(T.n("FunctionNodeAxisAngleToRotation", {"Axis": (0.0, 0.0, 1.0), "Angle": yaw}))
     cc = T.n("GeometryNodeCollectionInfo", {"Collection": G["Clumps"], "Separate Children": True,
                                             "Reset Children": True}, transform_space="ORIGINAL")
+    last = T.out(T.n("FunctionNodeIntegerMath", {0: G["Shapes"], 1: 1}, operation="SUBTRACT"))
     iop = T.n("GeometryNodeInstanceOnPoints", {"Points": kept, "Instance": cc.outputs[0], "Pick Instance": True,
-                                               "Instance Index": rand(0, S.KINDS["grass"].variants - 1, 11, "INT"), "Rotation": rot,
+                                               "Rotation": rot, "Instance Index": rand(0, last, 11, "INT"),
                                                "Scale": T.math("MULTIPLY", rand(G["Size min"], G["Size max"], 5), tall)})
     T.L.new(iop.outputs[0], out.inputs[0])
     return ng
@@ -801,6 +928,9 @@ def _write_mesh(me, p: dict) -> int:
         me.attributes["position"].data.foreach_set("vector", co.ravel())
         for name, kind, val, key in (("fr_yaw", "FLOAT", p["yaw"], "value"),
                                      ("fr_scale", "FLOAT", p["scale"], "value"),
+                                     ("fr_wide", "FLOAT", p["wide"], "value"),
+                                     ("fr_age", "FLOAT", p["age"], "value"),
+                                     ("fr_tall", "FLOAT", p["tall"], "value"),
                                      ("fr_var", "INT", p["var"], "value"),
                                      ("fr_up", "FLOAT_VECTOR", np.stack([p["nx"], p["ny"], p["nz"]], 1), "vector")):
             a = me.attributes.get(name)
@@ -901,36 +1031,89 @@ def _ensure_collection(scene):
     return coll
 
 
-def _grass_weights(t) -> tuple:
+def _grass_weights(t, mix: R.Mix | None = None) -> tuple:
     k = S.KINDS["grass"]
-    w = [float(k.grows.get(s.kind, 0.0)) for s in t.slots]
+    also: dict = {}
+    for p in mix.plants if mix is not None else ():
+        for g, v in p.ground.items():
+            also[g] = max(also.get(g, 0.0), v)
+    w = [max(float(k.grows.get(s.kind, 0.0)), float(also.get(s.kind, 0.0))) for s in t.slots]
     return tuple(w[:4]), tuple(w[4:8])
 
 
-def _reach(kind: str, prop_size=None) -> float:
-    """m round a point (at scale 1) its thing can reach – the culling margin."""
+def _reach(kind: str, prop_size=None, mix: R.Mix | None = None) -> float:
+    """m round a point its thing can reach when it is as tall as the kind (``fr_tall`` = 1) – the culling margin."""
     k = S.KINDS[kind]
     if prop_size is not None:
         return max(float(v) for v in prop_size)
+    if mix is not None:
+        return max(max(p.spread * (1.0 + k.slim) + 0.5, p.height * 1.3) * k.height / p.height for p in mix.plants)
     return max(k.reach + 0.5, k.height * 1.3)
 
 
-def _set_sources(scene, ob, ly: S.Layer, source_collection=None) -> None:
-    """The layer's modifier inputs for its source (an app-made kind or a picker prop's collection) and its kind."""
+def picture_width(scene) -> float:
+    """How many points wide the scene's pictures are."""
+    r = scene.render
+    return float(max(r.resolution_x * r.resolution_percentage / 100.0, 16.0))
+
+
+def _set_sources(scene, ob, ly: S.Layer, source_collection=None, sc: S.Scatter | None = None) -> None:
+    """The layer's modifier inputs for its source (its region's plants, an app-made kind's own or a picker prop's
+    collection) and its kind."""
     k = S.KINDS[ly.kind]
-    mod = ob.modifiers.get(MOD)
     if k.dense:
+        _set_grass(scene, ob, ly, sc)
         return
+    mod = ob.modifiers.get(MOD)
+    mix, far = None, float(k.far)
     if source_collection is None:
-        det, lig, view = kind_sources(scene, ly.kind)
+        mix = sc.mix_of(ly) if sc is not None else None
+        det, lig, view, small = mix_sources(scene, mix) if mix is not None else kind_sources(scene, ly.kind)
         whole, size = False, None
     else:
-        det = lig = source_collection
+        det = lig = small = source_collection
         view = _prop_view(scene, source_collection, ly.kind)
-        whole, size = True, source_collection.get("fr_size")
-    for name, v in (("Detailed", det), ("Light", lig), ("View", view), ("Whole collection", whole),
-                    ("LOD", float(k.lod)), ("Reach", float(_reach(ly.kind, size)))):
+        whole, size, far = True, source_collection.get("fr_size"), 1e9
+    for name, v in (("Detailed", det), ("Light", lig), ("View", view), ("Far shapes", small), ("Whole collection", whole),
+                    ("LOD", float(k.lod)), ("Far LOD", far), ("Picture", picture_width(scene)),
+                    ("Reach", float(_reach(ly.kind, size, mix)))):
         set_input(mod, name, v)
+
+
+def _set_grass(scene, ob, ly: S.Layer, sc: S.Scatter | None) -> None:
+    """A grass layer's modifier inputs."""
+    t = maker_terrain.current(scene)
+    mod = ob.modifiers.get(GRASS_MOD)
+    if t is None or mod is None:
+        return
+    mix = sc.mix_of(ly) if sc is not None else None
+    clumps = grass_clumps(scene) if mix is None else mix_sources(scene, mix, ("DETAILED",))[0]
+    w0, w1 = _grass_weights(t, mix)
+    lo, hi = ly.sizes
+    bare = sc is not None and sc.bare(ly)
+    for name, v in (("Terrain", maker_terrain.collection(scene)), ("Clumps", clumps), ("Shapes", len(clumps.objects)),
+                    ("Channel", "fr_tc_" + ly.channel), ("Density", 0.0 if bare else GRASS_DENSITY * ly.density),
+                    ("W0", (*w0,)), ("W1", (*w1,)), ("Seed", int(ly.seed) % 2 ** 31),
+                    ("Tile", float(maker_terrain.T.TILE * t.step)), ("Size min", float(lo)), ("Size max", float(hi))):
+        set_input(mod, name, v)
+
+
+@persistent
+def update_picture(scene, *_args) -> None:
+    """The picture's width told to the layers (the switch between the versions goes by the size in the picture)."""
+    if not isinstance(scene, bpy.types.Scene) or collection(scene) is None:
+        return
+    wide = picture_width(scene)
+    for ob in layer_objects(scene).values():
+        mod = ob.modifiers.get(MOD)
+        if mod is not None and mod.node_group is not None and get_input(mod, "Picture", wide) != wide:
+            set_input(mod, "Picture", wide)
+
+
+@persistent
+def _scene_changed(scene, depsgraph=None) -> None:
+    if depsgraph is None or depsgraph.id_type_updated("SCENE"):
+        update_picture(scene)
 
 
 def source_collection(scene, lid: str):
@@ -942,7 +1125,7 @@ def source_collection(scene, lid: str):
     return get_input(mod, "Detailed")
 
 
-def _new_object(scene, coll, ly: S.Layer, source_collection=None):
+def _new_object(scene, coll, ly: S.Layer, source_collection=None, sc: S.Scatter | None = None):
     me = bpy.data.meshes.new(f"FR plants {ly.name}"[:63])
     ob = bpy.data.objects.new(f"FR plants {ly.name}"[:63], me)
     ob[TAG] = ly.id
@@ -950,24 +1133,16 @@ def _new_object(scene, coll, ly: S.Layer, source_collection=None):
     coll.objects.link(ob)
     k = S.KINDS[ly.kind]
     if k.dense:
-        t = maker_terrain.current(scene)
         mod = ob.modifiers.new(GRASS_MOD, "NODES")
         mod.node_group = grass_group()
-        w0, w1 = _grass_weights(t)
-        lo, hi = ly.sizes
-        for name, v in (("Terrain", maker_terrain.collection(scene)), ("Clumps", grass_clumps(scene)),
-                        ("Channel", "fr_tc_" + ly.channel), ("Density", GRASS_DENSITY * ly.density),
-                        ("W0", (*w0,)), ("W1", (*w1,)), ("Seed", int(ly.seed) % 2 ** 31),
-                        ("Tile", float(maker_terrain.T.TILE * t.step)), ("Size min", float(lo)),
-                        ("Size max", float(hi))):
-            set_input(mod, name, v)
+        _set_grass(scene, ob, ly, sc)
     else:
         mod = ob.modifiers.new(MOD, "NODES")
         mod.node_group = node_group()
         view = view_settings(scene)
         set_input(mod, "Cull in view", view["cull_in_view"])
         set_input(mod, "Full in view", view["full_in_view"])
-        _set_sources(scene, ob, ly, source_collection)
+        _set_sources(scene, ob, ly, source_collection, sc)
     return ob
 
 
@@ -1006,7 +1181,7 @@ def add_layer(scene, kind: str, source_collection=None, **settings) -> S.Layer:
     _put_meta(scene, sc)
     maker_terrain._put_meta(maker_terrain.collection(scene), t)    # the terrain's settings name the new channel:
     #                                                                an undo's read-back keeps its painting
-    _new_object(scene, coll, ly, source_collection)
+    _new_object(scene, coll, ly, source_collection, sc)
     write(scene, ly.id)
     maker_terrain.update(scene)                     # the tiles gain the channel's attribute (grass reads it)
     return ly
@@ -1036,6 +1211,7 @@ def remove_layer(scene, lid: str) -> bool:
         if me is not None and me.users == 0:
             bpy.data.meshes.remove(me)
     maker_terrain.update(scene)
+    _drop_unused()
     return True
 
 
@@ -1058,16 +1234,42 @@ def change_layer(scene, lid: str, **settings) -> bool:
     if ob is not None:
         if ob.name != f"FR plants {ly.name}"[:63]:
             ob.name = ob.data.name = f"FR plants {ly.name}"[:63]
-        if S.KINDS[ly.kind].dense:
-            mod = ob.modifiers.get(GRASS_MOD)
-            lo, hi = ly.sizes
-            for name, v in (("Density", GRASS_DENSITY * ly.density), ("Seed", int(ly.seed) % 2 ** 31),
-                            ("Size min", float(lo)), ("Size max", float(hi))):
-                set_input(mod, name, v)
-        else:
-            _set_sources(scene, ob, ly, src if not ly.source.startswith("kind:") else None)
+        _set_sources(scene, ob, ly, src if not ly.source.startswith("kind:") else None, sc)
+        if not S.KINDS[ly.kind].dense:
             write(scene, lid)
+        if {"place", "mix", "kind"} & set(settings):
+            _drop_unused()
     return moved
+
+
+def region(scene) -> str:
+    """The scene's region (``core/plant_regions.REGIONS``; "" = none picked)."""
+    sc = live(scene)
+    return sc.region if sc is not None else ""
+
+
+def set_region(scene, name: str) -> bool:
+    """Another region of the earth ("" = none: the plants as they were before there were regions): every layer keeps where
+    it was painted and its plants' places, the plants become the region's. Refused in words when there is no such region
+    or no plants yet. True when something changed."""
+    if name and name not in R.REGIONS:
+        raise S.ScatterError(f"There is no region '{name}'")
+    if collection(scene) is None and maker_terrain.current(scene) is not None:
+        _ensure_collection(scene)                   # picked before the first layer: the layers to come take it
+    sc = live(scene)
+    if sc is None:
+        raise S.ScatterError(problem(scene) or "The plants need the ground: make the terrain first")
+    if sc.region == name:
+        return False
+    sc.set_region(maker_terrain.current(scene), name)
+    _put_meta(scene, sc)
+    obs = layer_objects(scene)
+    for ly in sc.layers:
+        if ly.id in obs:
+            _set_sources(scene, obs[ly.id], ly, source_collection(scene, ly.id), sc)
+            write(scene, ly.id)
+    _drop_unused()
+    return True
 
 
 def paint(scene, lid: str, x: float, y: float, radius: float, value: float = 1.0, erase: bool = False) -> int:
@@ -1135,7 +1337,7 @@ def grey_hook(a, scene, target: str, it, mat, idb) -> bool:
             a._temp.append((bpy.data.meshes, me))
             a._temp.append((bpy.data.objects, box))
         for ob, mod in users:
-            was = {n: get_input(mod, n) for n in ("Detailed", "Light", "View")}
+            was = {n: get_input(mod, n) for n in ("Detailed", "Light", "View", "Far shapes")}
             for n in was:
                 set_input(mod, n, stand)
             a._undo.append(lambda m=mod, w=was: [set_input(m, n, v) for n, v in w.items()])
@@ -1228,6 +1430,21 @@ def load_pre(*_args) -> None:
     _PENDING.clear()
 
 
+def _check_sources(scene, sc: S.Scatter) -> None:
+    """A region's mix may have changed since the project was saved (a newer app with more plants): its layers get the
+    shapes their points now number."""
+    obs = layer_objects(scene)
+    for ly in sc.layers:
+        mix = sc.mix_of(ly)
+        if mix is None or ly.id not in obs:
+            continue
+        mod = obs[ly.id].modifiers.get(GRASS_MOD if S.KINDS[ly.kind].dense else MOD)
+        col = get_input(mod, "Clumps" if S.KINDS[ly.kind].dense else "Detailed") if mod is not None else None
+        if col is None or col.get(MIX_TAG) != _mix_tag("DETAILED", _slots(mix)):
+            _set_sources(scene, obs[ly.id], ly, None, sc)
+    _drop_unused()
+
+
 @persistent
 def load_post(*_args) -> None:
     """Every scene's plants worked out and written (the terrain's own ``load_post`` ran first and called the hook –
@@ -1239,6 +1456,8 @@ def load_post(*_args) -> None:
         s = live(sc)
         if s is not None:
             _write_all(sc, _stale(sc, s))
+            _check_sources(sc, s)
+        update_picture(sc)
     TIMES["load_post"] = time.perf_counter() - t0
 
 
@@ -1251,7 +1470,8 @@ def undo_post(*_args) -> None:
 redo_post = undo_post
 
 _HANDLERS = (("save_pre", save_pre), ("save_post", save_post), ("load_pre", load_pre), ("load_post", load_post),
-             ("undo_post", undo_post), ("redo_post", redo_post))
+             ("undo_post", undo_post), ("redo_post", redo_post),
+             ("render_init", update_picture), ("depsgraph_update_post", _scene_changed))
 
 
 def register():

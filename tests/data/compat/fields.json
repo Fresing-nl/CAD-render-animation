@@ -13762,6 +13762,12 @@
    ],
    "kind": "stamp"
   },
+  "fr_age": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_air": {
    "files": [
     "blender/air.py"
@@ -17481,6 +17487,12 @@
    ],
    "kind": "name"
   },
+  "fr_scatter_mix": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_scatter_shape": {
    "files": [
     "blender/maker_scatter.py"
@@ -18002,6 +18014,12 @@
   "fr_table": {
    "files": [
     "blender/joints.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tall": {
+   "files": [
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
@@ -18870,6 +18888,12 @@
     "blender/coolant.py",
     "blender/ground_looks.py",
     "blender/maker_water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wide": {
+   "files": [
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
