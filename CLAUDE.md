@@ -290,7 +290,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   1. **Build** with lane runs; when the task is done, push once with **`[full run]`** (`"next"` stamps,
      `changes/<task>.md`, no version) and wait for green (`ci_status.py --wait`).
   2. **Report push, to your own branch** (`tasks/` and `TASKS.md` only): the report filled in, the row under Done, its
-     version column "train" (the CHANGELOG heading names the task). `main` shows it when the train lands it – so "Done"
+     version column "train" (the train puts the number there when it lands). `main` shows it when the train lands it – so "Done"
      on `main` always means merged.
   3. **Queue:** `python3 tools/merge_train.py --queue --task NNNN` (a task that raises no version adds `--no-version`;
      it is refused with a `"next"`, a `changes/` file or a changed tour set). It needs the green run of the branch's
@@ -320,13 +320,19 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      judged as always. GitHub refused a train's branch three times in a row → the next try is an hour later, or by hand.
      **The lists every task writes again settle themselves (task 0792):** one list, `tools/shared_lists.py` `LISTS`, says
      which and how – the dumps of the tour, the PC check and the function list are **written again** from the merged
-     code (their own `--write` commands, ~20 s side by side); guide questions, `docs/SEARCH-WORDS.md`, `fields.json`,
+     code (their own `--write` commands, side by side), and since task 0853 the step dump
+     `tests/data/steps_0585g/dump.json.gz` too (~1 min): what neither side changed must come out as before, else the train
+     stops and names set, step and field; guide questions, `docs/SEARCH-WORDS.md`, `fields.json`,
      the recorded times (`ci_times.json`, `ci_layout_times.json`, `tests/data/tour_set_seconds.json`) are merged **row by
      row**, both sides' rows kept. Before the push every stop, line, function, question and row either side brought must
-     be there: a lost one stops the train and names its task. `stamps.py --land` does the same. **What a worker still
-     settles by hand:** code, guide text, one question or one row that both sides changed differently, the name lists of
-     `tests/test_client_view_frozen.py`, and the step dump `tests/data/steps_0585g/dump.json.gz`
-     (`tools/steps_dump_0585g.py`). In a merge of your own that git stopped: settle those first, `git add` them, then
+     be there: a lost one stops the train and names its task. `stamps.py --land` does the same.
+     **`TASKS.md` is merged row by row (task 0853, `tools/task_list.py`):** a row = its number in its table; what one side
+     changed counts cell by cell, both the same cell → the riding task's words; a row goes only when one side took it out.
+     A landed task has ONE row, under Done, and the train writes its version there in place of "train" ("no
+     version" when the train has none) – never fill or move it by hand. **What a worker still
+     settles by hand:** code, guide text, one question or one row that both sides changed differently (not `TASKS.md`'s),
+     and the name lists of `tests/test_client_view_frozen.py`. A change to a step kind's box, label or keys still writes the
+     dump on its own branch: `~/venv/bin/python tools/steps_dump_0585g.py --write` (~40 s). In a merge of your own that git stopped: settle those first, `git add` them, then
      **`python3 tools/merge_train.py --settle`** does the lists; then commit. (No Blender module on the machine: the
      tour's and PC check's dumps stay as git left them, and it says so.) `--settle`, `--land` and `--queue` also compare
      every merge of `main` on the branch: a row of either side that is gone stops them; **taken out on purpose** (two
@@ -1372,6 +1378,8 @@ changes/                   task 0584c: the What's new text of tasks not yet land
 tools/                     shared_lists.py (task 0792: the ONE list of the files every task writes again – ``LISTS``: written
                            again by a command, or merged row by row – and "nothing lost": ``expected_records`` / ``compare``,
                            ``Expected`` = one merge or a train's; used by merge_train.py, stamps.py --land, ci_precheck.py),
+                           task_list.py (task 0853: `TASKS.md` read as tables of rows – ``merge``, ``lost``, ``landed`` = a
+                           landed task's one row under Done with its version),
                            merge_train.py (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
                            `--step` run by .github/workflows/merge-train.yml with the GitHub App "Fresing merge train",
                            waiting list tasks/TRAIN.md; the way every task merges since task 0584e: `--queue`
