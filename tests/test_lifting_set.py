@@ -313,9 +313,10 @@ def test_a_frame_hung_by_two_legs_is_a_set():
     assert [k["in"] for k in ins] == [0, 1] and all(g.kind(k["from"]) == "chain" for k in ins)
     r = LS.rate(g, angles=30, load=3000)
     ml = next(n["id"] for n in g.nodes if n["kind"] == "master_link")
-    assert r.rating == pytest.approx(1.4 * 3150)                  # the two legs above it rated as one 2-leg sling
+    # the two legs above it rated as one 2-leg sling: 1.4 × 3150 = 4410 kg, 350 kg of it the frame itself (task 0833a)
+    assert r.rating == pytest.approx(1.4 * 3150 - 350)
     assert r.row(sp).need == pytest.approx(r.rating)              # the frame carries everything below it
-    assert r.row(ml).need == pytest.approx(r.rating)
+    assert r.row(ml).need == pytest.approx(r.rating + 350)        # the link above it the frame too
     drop = next(k["to"] for k in g.outs(sp))
     assert r.row(drop).need == pytest.approx(r.rating / 2)        # 4 drops on a rigid load: two carry
     assert len(LS.ends_of(g)) == 4

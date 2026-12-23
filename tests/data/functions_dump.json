@@ -2604,7 +2604,7 @@
 ],
 "lesson": "",
 "since": "0.2.601",
-"changed": "0.2.608",
+"changed": "0.2.642",
 "workspaces": [
 "cnc",
 "offshore",
@@ -2664,7 +2664,7 @@
 ],
 "lesson": "",
 "since": "0.2.594",
-"changed": "",
+"changed": "0.2.644",
 "workspaces": [
 "cnc",
 "offshore",
@@ -3020,7 +3020,7 @@
 ],
 "lesson": "",
 "since": "0.2.614",
-"changed": "",
+"changed": "0.2.643",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4294,6 +4294,35 @@
 "short": "Tensioner grip"
 },
 {
+"id": "paths.second_end",
+"title": "The cable's second end: off the carousel, held on the quadrant, let go",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "",
+"button": "fresing.cable_end_off",
+"text": "",
+"prop": "",
+"guide": "second-end",
+"tour": [
+"second_end"
+],
+"pccheck": [
+"cables.second_end",
+"app.lesson_second_end"
+],
+"lesson": "second_end:2",
+"since": "0.2.646",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"swap the cable for a second one where its end leaves the carousel, bring that end through the line onto the quadrant and keep the cable's length and pull right on the way down"
+],
+"headline": false,
+"short": "Second end"
+},
+{
 "id": "paths.along",
 "title": "The bend and the pull along the whole cable: every station, the tightest first",
 "family": "offshore",
@@ -4513,7 +4542,7 @@
 "motion.moving_cable",
 "app.lesson_second_end"
 ],
-"lesson": "second_end:6",
+"lesson": "second_end:7",
 "since": "0.2.103",
 "changed": "0.2.353",
 "workspaces": [],
@@ -4589,11 +4618,12 @@
 "pccheck": [
 "scene.vessel_motion",
 "scene.vessel_on_type",
+"cables.wheels_at_sea",
 "app.lesson_ship_at_sea"
 ],
 "lesson": "ship_at_sea:3",
 "since": "0.2.65",
-"changed": "0.2.479",
+"changed": "0.2.643",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5552,7 +5582,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "0.2.625",
+"changed": "0.2.646",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6758,6 +6788,33 @@
 "short": ""
 },
 {
+"id": "scene.ocean_floor",
+"title": "Detailed ocean floor",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "sea_floor",
+"guide": "ocean-floor",
+"tour": [
+"sea_floor"
+],
+"pccheck": [
+"scene.ocean_floor"
+],
+"lesson": "",
+"since": "0.2.645",
+"changed": "",
+"workspaces": [
+"offshore",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
 "id": "scene.weather",
 "title": "Weather & time",
 "family": "scene",
@@ -7157,7 +7214,7 @@
 ],
 "lesson": "",
 "since": "0.2.635",
-"changed": "",
+"changed": "0.2.642",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -7647,7 +7704,7 @@
 ],
 "lesson": "",
 "since": "0.2.627",
-"changed": "",
+"changed": "0.2.644",
 "workspaces": [
 "lifting"
 ],
@@ -8151,11 +8208,12 @@
 ],
 "pccheck": [
 "web3d.export",
-"web3d.small"
+"web3d.small",
+"web3d.look_size"
 ],
 "lesson": "",
 "since": "0.2.77",
-"changed": "0.2.296",
+"changed": "0.2.647",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -8188,6 +8246,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "web.sea_type",
+"title": "Web 3D model: the project's own ocean type on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_sea_detail",
+"guide": "web3d-sea",
+"tour": [
+"web3d_sea"
+],
+"pccheck": [
+"web3d.sea"
+],
+"lesson": "",
+"since": "0.2.646",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Sea on 3D page"
 },
 {
 "id": "web.marine_detail",
