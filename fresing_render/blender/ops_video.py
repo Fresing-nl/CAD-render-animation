@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import time
+
 import bpy
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
 from ..core import brand
-from . import video
+from . import longjob, video
 
 
 class FRESING_OT_brand_save(bpy.types.Operator):
@@ -113,10 +115,13 @@ def _active_anim(context):
     return animation.active(context.scene)
 
 
+QUICK_TICK = 0.25                      # s of pictures between two redraws of the panel (one picture may take longer)
+
+
 class FRESING_OT_make_quick_look(bpy.types.Operator):
-    """Records the 3D view's own drawing of this animation through its camera as an MP4 in the Renders folder, in
-    seconds: a quick look at the motion before the real render. It looks as the 3D view looks (no real light); with
-    'Only a piece' on, only that piece"""
+    """Records the 3D view's own drawing of this animation through its camera as an MP4 in the Renders folder: a quick
+    look at the motion before the real render, without real light. It says how far it is and how long it takes; Cancel
+    or Esc stops it. With 'Only a piece' on, only that piece"""
     bl_idname = "fresing.make_quick_look"
     bl_label = "Quick look"
     # task 0683 (0670 C2): Quick look builds the film first when it is not built (new actions, keys) – its own undo
@@ -125,32 +130,240 @@ class FRESING_OT_make_quick_look(bpy.types.Operator):
 
     name: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
+    _timer = None
+    _window = None
+    _job = None
+    _gen = None
+
     @classmethod
     def poll(cls, context):
+        from . import quick_look
         if _active_anim(context) is None:
             cls.poll_message_set("Make an animation first in 6 Animation")
             return False
+        if quick_look.RUN["job"] is not None:
+            cls.poll_message_set("A Quick look runs already: wait for it, or Cancel it first")
+            return False
         return True
+
+    def _start(self, context):
+        """The job, or None (the reason is said)."""
+        from . import queue, quick_look
+        s = context.scene.fresing
+        a = s.animations.get(self.name) if self.name else _active_anim(context)
+        busy = queue.busy_job(context.scene)
+        try:
+            if a is None:
+                raise RuntimeError("Make an animation first in 6 Animation")
+            if busy:
+                raise RuntimeError(f"The {busy} is running: start the Quick look when it is done (or Cancel it first)")
+            return quick_look.Job(context, a)
+        except RuntimeError as exc:
+            self._say(context, str(exc), "WARNING")
+            return None
+
+    def _say(self, context, msg: str, level: str = "INFO") -> None:
+        context.scene.fresing.last_message = msg
+        self.report({level}, msg)
+
+    def _done(self, context, info: dict) -> set:
+        from ..core import quick_look as Q
+        context.scene.fresing.last_quick_look = info["path"]
+        self._say(context, f"Quick look saved in {info['seconds']:.0f} s ({info['frames']} frames in "
+                           f"{Q.LOOKS[info['look']]}" + (", built first" if info["built"] else "") + f"): {info['path']}")
+        return {"FINISHED"}
+
+    def execute(self, context):
+        """In one go: scripts and tests."""
+        job = self._start(context)
+        if job is None:
+            return {"CANCELLED"}
+        try:
+            for _ in job.steps():
+                pass
+        except RuntimeError as exc:
+            self._say(context, str(exc), "WARNING")
+            return {"FINISHED"} if job.built else {"CANCELLED"}
+        return self._done(context, job.result)
+
+    def invoke(self, context, event):
+        """A click: a job in steps (task 0852c; before it the app stood still, 21 minutes once)."""
+        from . import quick_look
+        if bpy.app.background or context.window is None:
+            return self.execute(context)
+        self._job = self._start(context)
+        if self._job is None:
+            return {"CANCELLED"}
+        self._gen = self._job.steps()
+        quick_look.RUN["job"] = self._job
+        wm = context.window_manager
+        self._window = context.window
+        self._timer = wm.event_timer_add(0.01, window=context.window)
+        wm.modal_handler_add(self)
+        for win in wm.windows:                       # Esc and Ctrl+Z in the other windows (Make, the main one)
+            if win != context.window and win.screen is not None:
+                with context.temp_override(window=win, screen=win.screen):
+                    bpy.ops.fresing.quick_look_keys("INVOKE_DEFAULT")
+        _redraw_all(context)
+        return {"RUNNING_MODAL"}
+
+    def _stop(self, context) -> None:
+        from . import quick_look
+        try:
+            self._gen.close()                        # puts the frame and the views back, takes the pictures away
+        finally:
+            quick_look.RUN["job"] = None
+            if self._timer is not None:
+                context.window_manager.event_timer_remove(self._timer)
+                self._timer = None
+            for ws in bpy.data.workspaces:
+                ws.status_text_set(None)
+            _redraw_all(context)
+
+    def modal(self, context, event):
+        job = self._job
+        if longjob.swallow_undo(self, context, event, "Quick look"):
+            return {"RUNNING_MODAL"}
+        if job.cancel or (event.type == "ESC" and event.value == "PRESS"):
+            self._stop(context)
+            self._say(context, "Quick look cancelled: no file was written"
+                      + (". The film stays built" if job.built else ""))
+            return {"FINISHED"} if job.built else {"CANCELLED"}
+        if event.type != "TIMER":
+            return {"PASS_THROUGH"}
+        t0 = time.perf_counter()
+        try:
+            while time.perf_counter() - t0 < QUICK_TICK and not job.cancel:
+                was = job.text
+                next(self._gen)
+                if not job.text.startswith("Quick look ") and job.text != was:
+                    break                            # a long piece comes next: its words are drawn first
+        except StopIteration:
+            self._stop(context)
+            return self._done(context, job.result)
+        except Exception as exc:  # noqa: BLE001 - said in words, never a panel that stays "running"
+            self._stop(context)
+            if not isinstance(exc, RuntimeError):
+                import traceback
+                traceback.print_exc()
+            self._say(context, str(exc) if isinstance(exc, RuntimeError) else f"Quick look stopped: {exc}", "WARNING")
+            return {"FINISHED"} if job.built and not job.gone else {"CANCELLED"}
+        if context.workspace is not None:
+            context.workspace.status_text_set(job.text + "  ·  Esc stops it")
+        _redraw_all(context)
+        return {"RUNNING_MODAL"}
+
+    def cancel(self, context):
+        """Blender ends the job (another project is opened, the window it was started in is closed)."""
+        try:
+            self._stop(context)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+class FRESING_OT_quick_look_keys(bpy.types.Operator):
+    """Esc stops the Quick look from this window too, and Ctrl+Z waits until it is done"""
+    bl_idname = "fresing.quick_look_keys"
+    bl_label = "Quick look keys"
+    bl_options = {"INTERNAL"}
+
+    def invoke(self, context, event):
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def modal(self, context, event):
+        from . import quick_look
+        job = quick_look.RUN["job"]
+        if job is None:
+            return {"CANCELLED", "PASS_THROUGH"}
+        if longjob.swallow_undo(self, context, event, "Quick look"):
+            return {"RUNNING_MODAL"}
+        if event.type == "ESC" and event.value == "PRESS":
+            job.cancel = True
+            return {"RUNNING_MODAL"}
+        return {"PASS_THROUGH"}
+
+
+class FRESING_OT_quick_look_cancel(bpy.types.Operator):
+    """Stops the Quick look. No file is written, the last one stays; the 3D view and the frame are as before"""
+    bl_idname = "fresing.quick_look_cancel"
+    bl_label = "Cancel"
+    bl_options = {"INTERNAL"}
 
     def execute(self, context):
         from . import quick_look
-        s = context.scene.fresing
-        a = s.animations.get(self.name) if self.name else _active_anim(context)
-        if a is None:
-            self.report({"WARNING"}, "Make an animation first in 6 Animation")
-            return {"CANCELLED"}
-        try:
-            info = quick_look.make(context, a)
-        except RuntimeError as exc:
-            s.last_message = str(exc)
-            self.report({"WARNING"}, str(exc))
-            return {"CANCELLED"}
-        s.last_quick_look = info["path"]
-        msg = (f"Quick look saved in {info['seconds']:.0f} s ({info['frames']} frames"
-               + (", built first" if info["built"] else "") + f"): {info['path']}")
-        s.last_message = msg
-        self.report({"INFO"}, msg)
+        if quick_look.RUN["job"] is not None:
+            quick_look.RUN["job"].cancel = True
         return {"FINISHED"}
+
+
+class FRESING_OT_quick_look_solid(bpy.types.Operator):
+    """Starts this Quick look again in Solid, which is drawn much quicker: the motion, the camera and the timing are
+    the same, without the materials. The button keeps Solid until you pick the other look or close the app"""
+    bl_idname = "fresing.quick_look_solid"
+    bl_label = "Start again in Solid"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        from . import quick_look
+        job = quick_look.RUN["job"]
+        if job is None or job.look == "SOLID":
+            return {"CANCELLED"}
+        job.to_solid = True
+        quick_look.pick_look("SOLID")
+        return {"FINISHED"}
+
+
+class FRESING_OT_quick_look_look(bpy.types.Operator):
+    """What the Quick look draws"""
+    bl_idname = "fresing.quick_look_look"
+    bl_label = "Look of the Quick look"
+    bl_options = {"INTERNAL"}
+
+    look: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.look == "SOLID":
+            return ("Quick look draws the plain shapes in their colours: the quickest, and enough for the motion, the "
+                    "camera and the timing. Without a graphics card this is picked by itself")
+        return ("Quick look draws the materials with a simple light: closer to the real render. Quick with a graphics "
+                "card; without one about 6 to 8 times slower than Solid")
+
+    def execute(self, context):
+        from ..core import quick_look as Q
+        from . import quick_look
+        if self.look not in Q.LOOKS:
+            return {"CANCELLED"}
+        quick_look.pick_look(self.look)
+        _redraw_all(context)
+        return {"FINISHED"}
+
+
+class FRESING_OT_eevee_slow(bpy.types.Operator):
+    """Fast preview (EEVEE) is not fast on this PC: it has no graphics card, so the processor draws it, slower than
+    Draft (measured on a test machine: 22 to 31 s a picture against 14 s). Click to pick Draft"""
+    bl_idname = "fresing.eevee_slow"
+    bl_label = "Pick Draft"
+    bl_options = {"UNDO", "INTERNAL"}
+
+    def execute(self, context):
+        a = _active_anim(context)
+        if a is None:
+            return {"CANCELLED"}
+        a.quality = "draft"
+        self.report({"INFO"}, "Quality is Draft now")
+        return {"FINISHED"}
+
+
+def _redraw_all(context) -> None:
+    """The panels of every window (the progress is shown in the Make window and in the side panel); never the 3D
+    drawing itself, which moves with the frame anyway."""
+    for win in context.window_manager.windows:
+        for area in win.screen.areas if win.screen else ():
+            for region in area.regions:
+                if area.type != "VIEW_3D" or region.type != "WINDOW":
+                    region.tag_redraw()
 
 
 class FRESING_OT_make_estimate_start(bpy.types.Operator):
@@ -311,5 +524,6 @@ class FRESING_OT_email_clip(bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_brand_save, FRESING_OT_brand_load, FRESING_OT_brand_delete, FRESING_MT_brand_kits,
-           FRESING_OT_make_quick_look, FRESING_OT_make_estimate_start, FRESING_OT_make_estimate_cancel,
+           FRESING_OT_make_quick_look, FRESING_OT_quick_look_keys, FRESING_OT_quick_look_cancel,
+           FRESING_OT_quick_look_solid, FRESING_OT_quick_look_look, FRESING_OT_eevee_slow, FRESING_OT_make_estimate_start, FRESING_OT_make_estimate_cancel,
            FRESING_OT_make_smaller, FRESING_OT_email_clip)

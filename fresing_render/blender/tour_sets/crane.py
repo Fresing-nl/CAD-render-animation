@@ -1334,8 +1334,9 @@ stop("shapes", OUT, HUB_SET, "Upright 9:16 and square 1:1",
 
 stop("quicklook", OUT, HUB_SET, "Quick look and a piece of film",
      "Make > Animation, the animation 'Queue video': 'Only a piece of the film' is on, From 0.1 s To 0.3 s, and the line "
-     "under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4 in seconds): an MP4 of only that piece, "
-     "drawn as the 3D view draws it, is in the Renders folder a few seconds later (Open beside the button plays it). "
+     "under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4, …; the two buttons under it pick Solid or Material preview): an MP4 of only that piece, "
+     "drawn as the 3D view draws it, is in the Renders folder a little later (Open beside the button plays it). Meanwhile "
+     "the row says 'Quick look 3 of 6, about 5 s left' and Cancel (or Esc) stops it. "
      "Render animation says 'about … on this PC' when it starts.",
      where="Make > Animation", animation="Queue video", setup=_quick_look_piece, check=_check_quick_look,
      since="0.2.371", order=1410)
