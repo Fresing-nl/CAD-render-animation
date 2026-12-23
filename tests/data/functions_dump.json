@@ -243,6 +243,7 @@
 "animation.piece",
 "animation.product_video",
 "animation.quick_look",
+"animation.there_and_back",
 "animation.watermark",
 "help.about",
 "help.allow_online",
@@ -324,6 +325,7 @@
 "scene.screens_window",
 "scene.shapes",
 "scene.shots",
+"scene.shots_film",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -422,6 +424,7 @@
 "scene.light",
 "scene.shapes",
 "scene.shots",
+"scene.shots_film",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -468,6 +471,7 @@
 "animation.ready_made",
 "animation.screen_step",
 "animation.sequence",
+"animation.there_and_back",
 "animation.trails",
 "animation.vessel_step",
 "animation.watermark",
@@ -523,6 +527,7 @@
 "looks.light_look",
 "machines.cylinder",
 "machines.mechanism",
+"machines.vehicles",
 "make.parts_list",
 "motion.lead_motions",
 "motion.proposals",
@@ -563,6 +568,7 @@
 "scene.sea_mist",
 "scene.shapes",
 "scene.shots",
+"scene.shots_film",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -853,6 +859,7 @@
 "machines.hoses",
 "machines.mechanism",
 "machines.tracks",
+"machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
 "make.instructions",
@@ -932,6 +939,7 @@
 "animation.ready_made",
 "animation.screen_step",
 "animation.sequence",
+"animation.there_and_back",
 "animation.trails",
 "animation.vessel_step",
 "animation.watermark",
@@ -1008,6 +1016,7 @@
 "scene.sea_mist",
 "scene.shapes",
 "scene.shots",
+"scene.shots_film",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -3326,7 +3335,7 @@
 ],
 "lesson": "crane:3",
 "since": "0.2.623",
-"changed": "",
+"changed": "0.2.648",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4125,6 +4134,31 @@
 "short": ""
 },
 {
+"id": "machines.vehicles",
+"title": "Set up a vehicle: wheels, steering, suspension",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_setup",
+"text": "",
+"prop": "",
+"guide": "vehicles-on-wheels",
+"tour": [
+"vehicle_car",
+"vehicle_truck"
+],
+"pccheck": [
+"motion.vehicles"
+],
+"lesson": "",
+"since": "0.2.649",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicles"
+},
+{
 "id": "machines.track_drive",
 "title": "A track that follows a joint (a motor, a cable)",
 "family": "machines",
@@ -4292,6 +4326,35 @@
 ],
 "headline": false,
 "short": "Tensioner grip"
+},
+{
+"id": "paths.second_end",
+"title": "The cable's second end: off the carousel, held on the quadrant, let go",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "",
+"button": "fresing.cable_end_off",
+"text": "",
+"prop": "",
+"guide": "second-end",
+"tour": [
+"second_end"
+],
+"pccheck": [
+"cables.second_end",
+"app.lesson_second_end"
+],
+"lesson": "second_end:2",
+"since": "0.2.646",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"swap the cable for a second one where its end leaves the carousel, bring that end through the line onto the quadrant and keep the cable's length and pull right on the way down"
+],
+"headline": false,
+"short": "Second end"
 },
 {
 "id": "paths.along",
@@ -4513,7 +4576,7 @@
 "motion.moving_cable",
 "app.lesson_second_end"
 ],
-"lesson": "second_end:6",
+"lesson": "second_end:7",
 "since": "0.2.103",
 "changed": "0.2.353",
 "workspaces": [],
@@ -5553,7 +5616,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "0.2.625",
+"changed": "0.2.646",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7073,7 +7136,7 @@
 ],
 "lesson": "",
 "since": "0.2.615",
-"changed": "",
+"changed": "0.2.649",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -7082,6 +7145,34 @@
 ],
 "headline": false,
 "short": "Three shots"
+},
+{
+"id": "scene.shots_film",
+"title": "Use the proposed shots in the film",
+"family": "scene",
+"panel": "FRESING_PT_camera",
+"fold": "",
+"button": "fresing.shots_to_film",
+"text": "",
+"prop": "",
+"guide": "shots-in-film",
+"tour": [
+"shots_in_film"
+],
+"pccheck": [
+"scene.shots_film"
+],
+"lesson": "",
+"since": "0.2.649",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+180,
+"add the camera cuts one by one and find the moments for them"
+],
+"headline": false,
+"short": "Shots in film"
 },
 {
 "id": "scene.blur",
@@ -7487,11 +7578,12 @@
 ],
 "pccheck": [
 "lifting.hang",
-"lifting.ground"
+"lifting.ground",
+"lifting.in_hook"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.354",
+"changed": "0.2.650",
 "workspaces": [
 "lifting"
 ],
@@ -8179,11 +8271,12 @@
 ],
 "pccheck": [
 "web3d.export",
-"web3d.small"
+"web3d.small",
+"web3d.look_size"
 ],
 "lesson": "",
 "since": "0.2.77",
-"changed": "0.2.296",
+"changed": "0.2.647",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -8216,6 +8309,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "web.sea_type",
+"title": "Web 3D model: the project's own ocean type on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_sea_detail",
+"guide": "web3d-sea",
+"tour": [
+"web3d_sea"
+],
+"pccheck": [
+"web3d.sea"
+],
+"lesson": "",
+"since": "0.2.646",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Sea on 3D page"
 },
 {
 "id": "web.marine_detail",
@@ -9408,6 +9525,40 @@
 "short": "Lead motion step"
 },
 {
+"id": "animation.there_and_back",
+"title": "And back again: the film's lead motions back in one click",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.lead_and_back",
+"text": "",
+"prop": "",
+"guide": "there-and-back",
+"tour": [
+"there_and_back"
+],
+"pccheck": [
+"motion.there_and_back"
+],
+"lesson": "",
+"since": "0.2.649",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"add every step again the other way round and type its percentages"
+],
+"headline": false,
+"short": "And back again"
+},
+{
 "id": "animation.finishing",
 "title": "Video finishing: title, end card, captions",
 "family": "video",
@@ -9771,7 +9922,7 @@
 },
 {
 "id": "animation.quick_look",
-"title": "Quick look: the 3D view's drawing of the film as an MP4 in seconds",
+"title": "Quick look: the 3D view's drawing of the film as an MP4, with Cancel",
 "family": "animation",
 "panel": "FRESING_PT_make_anim",
 "fold": "",
@@ -9787,7 +9938,7 @@
 ],
 "lesson": "",
 "since": "0.2.371",
-"changed": "",
+"changed": "0.2.649",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

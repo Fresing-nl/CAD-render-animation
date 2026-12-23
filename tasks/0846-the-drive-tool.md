@@ -43,9 +43,60 @@
 
 ---
 
+## Report 0846a (23 Dec 2026)
+
+**Done.** Driving can be recorded, made into a few points, changed, planned frame by frame and driven again from any place on
+the path. No Blender file, no version. For 0846b, 0846c, 0843a: **`tasks/0846/CORE-API.md`** (early on `main`, brought up to date 22 Dec).
+`core/drive.py` (model, recorder, drive, editing, storing), `drive_controls.py` (keys, controller, wheel), `drive_fit.py` (fit, state
+at a place, re-drive, two in formation), `drive_plan.py` (the plan in steps, towed), `drive_models.py` (the list of kinds; `Glide`, the
+example). It starts on `core/path_c2.py`: 0839a's `drive_curve.py` was not on `main` yet.
+
+**The table of DRIVE-API 11 again** (`tasks/0846/measure.py`, same recorded drives, 4-core web machine). "Line within" = every raw row
+against the smoothed path; "same moment" = the smoothed drive against the person at the same second.
+
+| Kind | Points | Line within now (prototype) | Same moment, mean / most (prototype) | Lasts (driven) |
+| --- | --- | --- | --- | --- |
+| Car | 32 (43) | **47.5 mm** (62) – every piece under 50 | 0.18 / 0.45 m (0.66 / 2.2) | 34.04 s (34.00) |
+| Truck | 39 (43) | 53 mm (83) | 0.14 / 0.49 m (0.49 / 1.26) | 46.08 (46.00) |
+| Forklift | 29 (30) | 19 mm (41) | 0.07 / 0.23 m (0.14 / 0.47) | 30.08 (30.00) |
+| Crane, crab | 24 (39) | 72 mm (93) | 0.14 / 0.30 m (0.55 / 0.93) | 44.00 (44.00) |
+| Tracked | 13 (10) | 31 mm (97) | 0.01 / 0.03 m (0.09 / 0.15) | 150.04 (150.00) |
+| Tug | 23 (37) | 0.41 m (0.87) | 12 / 40 m (130 / 246) | 262 (240) |
+| Supply vessel | 17 (19) | 0.79 m (1.78) | 66 / 115 m (437 / 703) | 445 (420) |
+
+No kind is worse than the prototype; the tracked machine takes 3 points more. **An unedited take is played exactly as driven**: at most
+0.04 mm (32-bit storage) and 0° off at every moment, all kinds.
+A 3.4 km car take: made into a path in 0.53 s, +13 MB. A 1.86 km ship line: 2.1 s in 96 steps, the longest 34 ms.
+
+**0597's vessel** runs behind this core with its 51 tests green (its two cases that skipped themselves are no longer listed; `tests/drive_vessel_0597.py`). What had to change in
+it: `step` takes the surroundings (current, wind) as one argument, its pilot follows "going astern" and "nose beside the path",
+and `resume` works out the midship speed from a place on the track.
+
+**Independent tester** (a subagent that did not write the code): 11 findings, all of the author's 51 tests were green. All dealt with,
+tests `test_t1 … t11`: an edited piece that crept for minutes after a 2 mm offset; crab steering leaving its line; "back on the old
+path" said when it was not; ships stopping short in a current without a word; headings flipping in folded paths; speed jumps where
+pieces meet; a crawler turning too fast; wrong input taken silently or refused in Python words. After the fixes: 60 random calm drives
+of each of six kinds stay within 1.2 x the tolerance with their recording taken away; damaged project data (2,078 variants) is read or refused in a sentence.
+
+**Tests:** `tests/test_drive_core.py` 87, `tests/test_drive_vessel_0597.py` 51. GitHub: full run 51208002438 green. **Two full runs:** the first
+(51203815793) had every test green but was red on the skip rule: the vessel study's file skipped two cases (a current above that ship's
+hold limit, tested on its own) and a group may skip one; they are now left out by the study's own condition. A third push, a lane run,
+came from `main` moving during the merge.
+**Model · effort:** Opus · High – right: the fit, the joins and the running wide needed it.
+
+**Open:**
+- 0597's stand-in pilot stops up to 150 m short in 2 m/s against her (it brakes through the water, not over the ground); the plan says
+  so in a note. 0843a's pilot has to judge its end over the ground (CORE-API says how).
+- A ship drive without its recording takes longer than driven: 6–9 % in the table (tug 262 s for 240), but 1.9–5 x in three short supply-vessel
+  takes with one point moved (80 s driven → 152, 200, 399 s): bends far inside her turning circle are taken at 0.6 kn. No note says "longer than driven".
+- A path far tighter than the turning circle (points centimetres apart) is run wide with a note and can take minutes; the panel (0846c)
+  should show the note beside the path.
+- A re-drive that does not end on the old path ends the drive there; 0846c shows `info["why"]`.
+- When 0839a's `drive_curve.py` is on `main`, `drive.Curve` can move onto it (one class, one place).
+
 # 0846b – How each kind drives (V2)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0846a · **Area:** new `core/drive_car.py`, `core/drive_trailer.py`, tests. No version
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done 23 Dec 2026 · **Area:** new `core/drive_car.py`, `core/drive_trailer.py`, tests. No version
 
 1. Car, truck, rear steer (forklift), steering on several axles and crab steering, tracked (skid steer, spin). Each says its turning circle, steering rate, speeds, braking and reversing.
 2. **Axles as a list** (place, steered by how much, driven), so a three-axle truck and an eight-axle crane are data, not code. The inner wheel turns more than the outer; every wheel's own angle comes out.
@@ -53,11 +104,55 @@
 4. Wheel spin angles for each wheel from its own way travelled: no sliding in bends or when crabbing.
 5. Numbers from published vehicles of the class with links; no make in the app.
 
+## Report 0846b (23 Dec 2026)
+
+**Done.** The app's own kinds can be driven, changed and planned: car (3 presets), truck (4), forklift, crane on wheels (3 sizes, each on
+site with crab steering or on the road), tracked (2); five trailers. No Blender file, no version. For 0846c / d, 0847b, c, f:
+**`tasks/0846/CORE-API.md`, "How each kind drives"** – with the table of every size, its link and what is our own choice.
+
+- `core/drive_car.py`: a vehicle is a list of axles (place, how far it steers, driven); turning circle, steering time, speeds, braking,
+  reversing in words (`facts`); every wheel's angle and rolling from its own way (`wheels`); `from_rig` reads 0847's text.
+- `core/drive_trailer.py`: semi, drawbar, axles in the middle; one or two; jams at a largest angle; "folds too far at … s, … into
+  reversing" and "from here steering cannot straighten it"; the same step by step for 0846d, with "go back".
+- `core/drive_plan.py`, `drive_fit.py` (0846a's): a kind may give its own cruise speed (on wheels at most 30 km/h where a path has no speed), its
+  speed in a bend and its levers; four faults fixed, below. 0846a's accuracy table is the same as before, number for number.
+
+**Measured** (4-core web machine):
+
+| What | Result |
+| --- | --- |
+| Turning circle driven at full lock, against the data sheet | car 11.7 m, two-axle truck 15.9 m, three-axle 19.1 m: within 5 cm |
+| Tractor + 13.6 m semi-trailer in the EU ring (12.50 m outside, 5.30 m inside) | 5.34 m inside: passes |
+| Smoothed path against what was driven, 16 presets, 46 – 70 s with reversing, crab, spin | car kinds ≤ 44 mm, forklift 38, trucks ≤ 54, cranes ≤ 95, tracked ≤ 39 (limits 50 / 100 mm) |
+| Steered wheels moving sideways, on a changed path | cars, trucks, forklift, cranes on the road ≤ 0.12 % of the way; crabbing 1.0 – 1.4 % |
+| Every wheel on an exact circle or crab | nothing sideways; rolled way within 5 mm |
+| Two trailers, 960 m, 3,000 frames | 0.10 s; 16 wheels over 3,000 frames 5 ms |
+
+**Broken on purpose:** more than 10,000 drives with keys pressed at random, their recordings taken away. Found and fixed, each a test: wheels jumping up to
+80° between two pictures (1 forklift drive in 8); a crawler running its tracks at twelve times their speed where it crept; a take with a few
+centimetres to and fro refused when changed, or ending up to 37 m wide; the smoothing stopping on two points a hair apart.
+
+**Different from DRIVE-API:** a steering wheel is a position (section 18), but above 0.7 g sideways the tyres let go: no car turns 8 m circles at 100 km/h.
+
+**Not verified:** car, forklift, crane, excavator and EU figures come from search results' excerpts, as the pages could not be opened from here; the truck
+and crawler sheets were read. No turning circle or axle spacing was found for cranes on wheels: theirs are our own choice. Small car, van,
+four-axle truck, tractor unit, trailers and all hitch angles too.
+
+**Tests:** `tests/test_drive_car.py` 67, `tests/test_drive_trailer.py` 25; core and vessel 138, all green. GitHub: full run 51284792011 green.
+**Full runs:** two green (51281027154 on the first version, then 51284792011 with the fixes); one between them was replaced by the next push. The
+random drives should have come before the first one.
+**Model · effort:** Opus · Medium – right. Subagent: only a page reader for the data sheets. No independent tester: the second AI's review follows the merge.
+
+**Open:**
+- Of some 4,600 random drives two ran 0.4 m wide of what was driven once changed (a hard bend straight after a stop); a note says so.
+- 0846c: put `facts`, `wheels(...).notes` and `behind(...).notes` in the panel. 0847b: write the joints from `wheels`, not from the `steer` column.
+- Reversing a trailer along a drawn path (the app steering against it) is not made: it follows, and says when it folds. 0847f if wanted.
+
 ---
 
 # 0846c – Paths in the app and the "Drive" step (V3)
 
-**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – waits: 0846a · **Area:** new `blender/drive.py`, `ops_drive.py`, `ui_drive.py`, `drive_view.py`, `blender/steps/drive.py`; additive: `props.py`, functions, places, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – **can start** (0846a merged) · **Area:** new `blender/drive.py`, `ops_drive.py`, `ui_drive.py`, `drive_view.py`, `blender/steps/drive.py`; additive: `props.py`, functions, places, tour, PC check, guide
 
 1. **Draw a path…**: click points on the ground, Enter. Then press a point and drag it, no button first; click the line = a new point; X deletes. As roads do (0629c).
 2. Speed and heading as dots **on** the line: drag along, wheel = value. Stop with a waiting time.
@@ -72,7 +167,7 @@
 
 # 0846d – Drive it yourself (V4)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0846b, 0846c · **Area:** new `blender/drive_live.py`, `ops_drive_live.py`, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0846c (0846b done) · **Area:** new `blender/drive_live.py`, `ops_drive_live.py`, tour, PC check, guide
 
 1. **Drive…**: arrow keys, a chase view from behind or from above, Space stops, Shift is slow, Backspace goes back 5 s, Enter keeps, Esc throws away. The keys are shown on the screen.
 2. Only the top object moves while driving; it stays quick with 25,000 parts (measured: pictures a second).

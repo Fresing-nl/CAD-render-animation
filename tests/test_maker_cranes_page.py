@@ -236,7 +236,7 @@ def test_the_simple_pages_crane_tick():
     line = maker_simple.make(sc, 30.0, 18.0, 8.0, crane=True)
     assert "With a 10 t double-girder crane" in line, line
     assert _entry(sc)["cranes"][0] == {"capacity_t": 10.0, "girders": 2} and set(MC.roots(sc)) == {"k1"}
-    line = maker_simple.make(sc, 14.0, 10.0, 6.0, crane=True)       # replaces the workshop, with a small crane
+    line = maker_simple.make(sc, 12.0, 9.0, 6.0, crane=True)        # replaces the workshop, with a small crane
     assert "With a 5 t single-girder crane" in line, line
     assert len(MW.get(sc).cranes) == 1 and set(MC.roots(sc)) == {"k1"}
     line = maker_simple.make(sc, 14.0, 10.0, 6.0)                  # no tick: no crane
@@ -268,3 +268,96 @@ def test_draw_time_with_two_cranes():
     best = sorted(times)[len(times) // 2]
     print(f"page draw, step 6 open with two cranes: median {best * 1000:.2f} ms")
     assert best < 0.005, times
+
+
+# ------------------------------------------------------------------- task 0834a: runway, doors and a second crane
+
+def _form(sc, **values):
+    from fresing_render.blender import maker_simple
+    f = maker_simple.form()
+    for k in list(f.bl_rna.properties.keys()):
+        if k not in ("rna_type", "name"):
+            f.property_unset(k)
+    for k, v in values.items():
+        setattr(f, k, v)
+    return f
+
+
+def test_the_simple_pages_default_hall_with_a_crane_fits_and_says_what_it_did():
+    from fresing_render.blender import maker_simple
+    from fresing_render.core import workshop_runway as R
+    MW, MC, K, _ = _mods()
+    sc = _hall()
+    _form(sc, crane=True)
+    assert bpy.ops.fresing.ws_make() == {"FINISHED"}
+    line = maker_simple.SAID["line"]
+    assert "runs across the hall, on the other two walls" in line and "\n" not in line
+    ws = MW.get(sc)
+    p, = R.plan(ws)
+    assert p.made and not p.problems and ws.rooms[0].eaves == 6.0 and set(MC.roots(sc)) == {"k1"}
+    assert W.check(ws) == []                                       # "Fits." – and it does
+    MW.state(sc).pick = f"{K.PICK} k1"
+    assert sc.fresing.maker.crane_along == "ACROSS"
+
+
+def test_an_eaves_height_typed_on_the_page_stays():
+    MW, _, _, _ = _mods()
+    from fresing_render.blender import units_fields as UF
+    for name in ("eaves", UF.name_of(_form(bpy.context.scene), "eaves")):
+        sc = _hall()
+        f = _form(sc, width=20.0, depth=30.0, crane=True)
+        assert not f.is_property_set("eaves")
+        setattr(f, name, 6.5)
+        assert f.is_property_set("eaves"), name
+        assert bpy.ops.fresing.ws_make() == {"FINISHED"}
+        assert MW.get(sc).rooms[0].eaves == pytest.approx(6.5)
+
+
+def test_add_crane_twice_gives_two_on_one_runway_and_a_third_is_refused():
+    from fresing_render.core import workshop_runway as R
+    MW, MC, K, _ = _mods()
+    sc = _hall()
+    bpy.ops.ed.undo_push(message="hall")
+    for n in (1, 2):
+        assert bpy.ops.fresing.ws_crane_add() == {"FINISHED"}
+        bpy.ops.ed.undo_push(message=f"crane {n}")
+    assert len(MW.get(sc).cranes) == 1 and set(MC.roots(sc)) == {"k1", "k1.2"}
+    assert K.picked(sc)[0] == "k1.2" and _entry(sc)["cranes"][1]["name"].endswith(" 2")
+    a, b = R.plan(MW.get(sc))
+    assert not a.problems and not b.problems
+    before = MW.state(sc).workshop
+    try:
+        assert bpy.ops.fresing.ws_crane_add() == {"CANCELLED"}
+    except RuntimeError as exc:                                    # (an operator's error report in the module)
+        assert "two cranes" in str(exc)
+    assert MW.state(sc).workshop == before
+    bpy.ops.ed.undo()                                              # one step: the second crane alone goes
+    sc = bpy.context.scene
+    assert set(MC.roots(sc)) == {"k1"} and len(_entry(sc)["cranes"]) == 1
+
+
+def test_the_field_runs_turns_the_runway_and_back():
+    from fresing_render.core import workshop_runway as R
+    MW, MC, K, P = _mods()
+    sc = _hall(30.0, 18.0)
+    bpy.ops.fresing.ws_crane_add()
+    mk = sc.fresing.maker
+    assert mk.crane_along == "ALONG" and "along" not in _entry(sc)
+    was = [tuple(r) for r in R.plan(MW.get(sc))[0].rails]
+    mk.crane_along = "ACROSS"
+    assert _entry(sc)["along"] == "cross"
+    p, = R.plan(MW.get(sc))
+    bpy.context.view_layer.update()
+    root = MC.roots(sc)["k1"]
+    for i in range(4):                                             # the model stands where the plan says
+        assert tuple(root.matrix_world[i]) == pytest.approx(tuple(p.matrix[i]), abs=1e-4)
+    lm, words = MC.lift_and_move(sc, "k1")                          # and Lift and move works on it
+    pick, place, _ = MC.lift_points(sc, "k1")
+    from fresing_render.blender import workshop_crane as WC
+    lm.position = 100.0
+    bpy.context.view_layer.update()
+    at = WC.hook_point(sc, MC.roots(sc)["k1"])
+    assert (at.xy - place.xy).length < 0.02
+    assert _draw(sc)
+    mk.crane_along = "ALONG"
+    assert "along" not in _entry(sc) and [tuple(r) for r in R.plan(MW.get(sc))[0].rails] == was

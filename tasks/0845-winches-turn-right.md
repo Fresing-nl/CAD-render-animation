@@ -82,7 +82,7 @@ them the merge train's (51164446509, 51187509425): it needs a look. The second (
 
 # 0845b – The whole winch turns
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0845a, 0532g · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/peaceful-galileo-ewc0f8`
 **Area:** `blender/spool.py`, `ops_spool.py`, `paths.py` (`draw_cable`), tests, guide section Drums and carousels
 
 1. **A winch whose wire is a part of its own:** draw a route from that wire and drum, flanges and wire turn as one. The app finds the drum under the wire by the shared axis; when unsure it shows what it means to turn and asks.

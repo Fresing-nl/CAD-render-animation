@@ -9,6 +9,8 @@ one orange-peel normal map). All sources go as quads of **one** bake object into
 object over the whole image, so one object is much faster than one per look), each quad a 0.2 m square of the look
 with the source wired into an Emission shader (the normal as n * 0.5 + 0.5). A tile whose values hardly vary becomes
 a factor again; the rest are made seamless and saved as JPG (PNG where the colour has holes).
+A look that repeats at a size of its own (a picture material, the workshop's looks) is baked over that size instead
+(task 0737, ``web3d_size.py``); its pictures carry the size as a texture transform.
 Parts get box-projected UVs in their own axes (``core.web3d.box_uv``), so the texture has the renders' scale and moves
 with the part. Decals are baked one by one on their own UVs.
 
@@ -453,6 +455,7 @@ class Look:
         self.src: dict = {}                    # channel -> tile key
         self.extra: dict = {}
         self.file_image = None                 # task 0117: a mesh model's own picture, exported as it is
+        self.tile = None                       # task 0737: a size of its own (core/web3d_size.Tile), not 20 cm
         self.finish = ""                       # task 0274: a finish too fine for a 0.2 m tile goes as its average
         b = self.bsdf
         if b is None:
@@ -906,17 +909,19 @@ class Baker:
         self.ids.append(ob)
         return ob
 
-    def tiles(self, jobs: list, size: int, full: int | None = None) -> dict:
+    def tiles(self, jobs: list, size: int, full: int | None = None, skip=()) -> dict:
         """``jobs``: (key, material, socket name, kind). Bakes them as quads of one object into one atlas.
         Returns key -> (size, size, 4) floats, row 0 at the bottom (Blender's order).
         ``full``: a quick look at ``size`` px for a bake of ``full`` px: colours and numbers over the whole tile,
-        normals over a patch at the full bake's pixel size (a bump's strength depends on the pixel size)."""
+        normals over a patch at the full bake's pixel size (a bump's strength depends on the pixel size).
+        ``skip``: keys baked elsewhere (task 0737): their place stays empty, so the others come out as ever."""
         n = len(jobs)
         cols = math.ceil(math.sqrt(n))
         rows = math.ceil(n / cols)
         img = self._image(cols * size, rows * size)
         verts, faces = [], []
-        for k in range(n):
+        drawn = [k for k in range(n) if jobs[k][0] not in skip]
+        for k in drawn:
             x = (k % 8) * 0.5
             y = (k // 8) * 0.5
             o = len(verts)
@@ -928,22 +933,24 @@ class Baker:
         me.from_pydata(verts, [], faces)
         uv = me.uv_layers.new(name="atlas")
         corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
-        for k, poly in enumerate(me.polygons):
+        for k, poly in zip(drawn, me.polygons):
             i, j = k % cols, k // cols
             for li, (a, b) in zip(poly.loop_indices, corners):
                 uv.data[li].uv = ((i + a) / cols, (j + b) / rows)
-        for k, (key, mat, sock, kind) in enumerate(jobs):
+        for at, k in enumerate(drawn):
+            _key, mat, sock, kind = jobs[k]
             bm = _bake_material(mat, sock, kind, img)
             self.ids.append(bm)
             me.materials.append(bm)
-            me.polygons[k].material_index = k
+            me.polygons[at].material_index = at
         ob = self._object(me)
         self._run(ob)
         px = np.empty(cols * size * rows * size * 4, np.float32)
         img.pixels.foreach_get(px)
         px = px.reshape(rows * size, cols * size, 4)
         out = {}
-        for k, (key, *_rest) in enumerate(jobs):
+        for k in drawn:
+            key = jobs[k][0]
             i, j = k % cols, k // cols
             out[key] = px[j * size:(j + 1) * size, i * size:(i + 1) * size].copy()
         return out
@@ -1630,6 +1637,11 @@ class Job:
             mat = ob.material_slots[0].material if ob.material_slots else None
             if mat is not None:
                 decal_looks[ob.name] = Look(mat, decal=True)
+        from ..core import assets_caps          # task 0364
+        from . import web3d_size               # task 0737: looks with a size of their own
+        self._sized = web3d_size.find(looks, [ob for ob in parts if ob.name not in own_set and ob.name not in weld_set],
+                                      self._drawn.mesh,
+                                      lambda m: assets_caps.pack_cap(is_pack_material(m), self.size, "look"))
         jobs, seen = [], set()
         for lk in looks.values():
             for key, (ch, sock) in lk.sockets().items():
@@ -1656,24 +1668,29 @@ class Job:
                 else:
                     keep.append(job)
             jobs = keep
-        from ..core import assets_caps          # task 0364
         # a pack look is baked at most LOOK_PX px per 0.2 m whatever the export asks (its own atlases)
         pack_jobs = [j for j in jobs if assets_caps.lowered(is_pack_material(j[1]), self.size, "look")]
         taken = {id(j) for j in pack_jobs}
         groups = [(self.size, [j for j in jobs if id(j) not in taken]),
                   (assets_caps.pack_cap(True, self.size, "look"), pack_jobs)]
         self.lowered_looks = bool(pack_jobs)
+        # task 0737: baked below at their own size; their places in the 20 cm atlases stay empty
+        plain = {key for name, lk in looks.items() if name not in self._sized for key in lk.src.values()}
+        elsewhere = seen - plain
         sized = [(sz, js[i:i + max(1, (core.ATLAS_MAX // sz) ** 2)]) for sz, js in groups if js
                  for i in range(0, len(js), max(1, (core.ATLAS_MAX // sz) ** 2))]
+        sized = [(sz, batch) for sz, batch in sized if any(j[0] not in elsewhere for j in batch)]
+        n_plain = sum(1 for _sz, batch in sized for j in batch if j[0] not in elsewhere)
         own_first = own_groups([own_share_key(ob, self._drawn.mesh(ob), self._drawn.place(ob)) for ob in own_objs])
         n_own = len(set(own_first))           # task 0189: one bake per group of copies
-        n_bakes = len(sized) + len(decal_looks) + n_own + len(weld_groups)
+        n_bakes = len(sized) + len(self._sized) + len(decal_looks) + n_own + len(weld_groups)
         done = 0
         first = 0
         for sz, batch in sized:
-            self.text = f"Baking looks {first + 1}–{first + len(batch)} of {len(jobs)}"
+            batch_all, batch = batch, [j for j in batch if j[0] not in elsewhere]
+            self.text = f"Baking looks {first + 1}–{first + len(batch)} of {n_plain}"
             yield 0.05 + 0.45 * done / max(n_bakes, 1)
-            baked = self._baker.tiles(batch, sz)
+            baked = self._baker.tiles(batch_all, sz, skip=elsewhere)
             first += len(batch)
             for key, mat, sock, kind in batch:
                 tile = baked.pop(key)
@@ -1684,6 +1701,27 @@ class Job:
                     tiles[key] = pack_tile(t, kind)
             del baked
             done += 1
+        for k, (name, own_size) in enumerate(self._sized.items()):       # task 0737
+            self.text = f"Baking the looks with a size of their own {k + 1} of {len(self._sized)}"
+            yield 0.05 + 0.45 * done / max(n_bakes, 1)
+            lk = looks[name]
+            keys = {ch: own_size.tile.key() + key for ch, key in lk.src.items()}
+            todo = {keys[ch]: (keys[ch], SOCKETS[ch], KIND[ch]) for ch in keys
+                    if keys[ch] not in tiles and keys[ch] not in flat}
+            if todo:
+                for key, arr in web3d_size.bake(self._baker, lk, own_size, list(todo.values())).items():
+                    kind = todo[key][2]
+                    t = web3d_size.finish(arr, kind)
+                    if t is None:
+                        flat[key] = flat_value(arr, kind)
+                    else:
+                        tiles[key] = pack_tile(t, kind)
+            lk.src = keys
+            lk.tile = own_size.tile
+            done += 1
+        if self._sized:
+            self.result["looks_sized"] = {n: [round(s.tile.pu, 3), round(s.tile.pv, 3), s.tile.w, s.tile.h]
+                                          for n, s in self._sized.items()}
         decal_tiles: dict = {}
         for k, ob in enumerate(marks):
             lk = decal_looks.get(ob.name)
@@ -1804,6 +1842,7 @@ class Job:
                 mat["name"] = f"Look {len(self.gltf.doc['materials']) + 1}"
             mat_index[name] = cache[same] = self.gltf.material(mat)
         own_uv = {mat_index[name] for name, lk in looks.items() if lk.file_image is not None and name in mat_index}
+        self._coords = {mat_index[n]: s.coords for n, s in self._sized.items() if n in mat_index}      # task 0737
         self._mat_index = mat_index            # task 0575: the milled block's cut look (web3d_stock)
         light = self._light_textures() if self._lit is not None else None
         self._light_info = light
@@ -1949,12 +1988,13 @@ class Job:
         coat_n = get("coat_normal", None)
         pbr: dict = {}
         mat: dict = {"name": label, "pbrMetallicRoughness": pbr, "doubleSided": True}
-        wrap = (core.REPEAT, core.CLAMP) if lk.weld else core.CLAMP if (lk.decal or lk.own) else core.REPEAT
+        wrap = (core.REPEAT, core.CLAMP) if lk.weld or (lk.tile is not None and lk.tile.clamp_v) else core.CLAMP if (lk.decal or lk.own) else core.REPEAT
 
         def tex_info(index):                    # tiled looks: the parts' UVs are 16-bit, in 1/UV_Q tile
             info = {"index": index}
             if not (lk.decal or lk.own):
-                info["extensions"] = json.loads(json.dumps(core.UV_TRANSFORM))
+                info["extensions"] = (json.loads(json.dumps(core.UV_TRANSFORM)) if lk.tile is None
+                                      else lk.tile.transform())
             return info
 
         c_tex = isinstance(color, np.ndarray)
@@ -2121,6 +2161,11 @@ class Job:
             uv, own_uv = np.asarray(bake_uv, np.float32), True
         if bend is not None and uv is not None:          # task 0736: a curtain's look lies on it as when it is shut
             uv = core.box_uv(rest_co(bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
+        keep_uv = False
+        if uv is not None and not (is_decal or own_uv) and any(m in self._coords for m in mats):         # task 0737
+            from . import web3d_size
+            uv, keep_uv = web3d_size.corner_uv(me, co, vert, mi, uv, [self._coords.get(m, "") for m in mats],
+                                               rest_co(bend.ob.data) if bend is not None else None)
         vidx, qn, uvw, inverse, first = core.weld(vert, nrm, uv, light_uv, corners=True)
         tri = inverse.reshape(-1, 3)
         groups = []
@@ -2129,7 +2174,8 @@ class Job:
             groups.append((m, tri[mi == slot]))
         name = f"Mesh {number}" if self.hide_names else me.name
         step = core.POS_STEP if (is_decal or me.name_full in self._decal_meshes) else core.POS_STEP_BIG
-        k = self.gltf.mesh(name, co[vidx], qn, uvw, groups, max_step=step, tiled_uv=not (is_decal or own_uv))
+        k = self.gltf.mesh(name, co[vidx], qn, uvw, groups, max_step=step, tiled_uv=not (is_decal or own_uv),
+                           keep_uv=keep_uv)
         self._welded[k] = (first, inverse)
         if bend is not None:                             # task 0736: where each point stands when the door is shut
             from ..core import web3d_doors as wd

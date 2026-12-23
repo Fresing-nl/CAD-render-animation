@@ -5,6 +5,151 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.650 – 23 Dec 2026 – Calmer water round a ship, foam that fits a small boat (0804) · Slings and links that really hang in the hook (0813)
+
+### Calmer water round a ship, foam that fits a small boat (task 0804)
+
+- **Water close to a low camera** no longer shows a comb of fine parallel lines behind and beside a sailing ship. They
+  were the ship's own smallest waves, drawn steeper than water can stand. Her larger waves are as before; small pictures
+  have no such lines either.
+- **The white water round the hull** now fits the hull's length and beam: about 1 m round a 9 m boat at 20 knots (it was
+  9 m), and each boat in the scene has its own. Ships of about 120 m and more look as before.
+- **Bow: From the hull** (Weather & time) reads a small boat with outboard engines the right way round.
+
+### Slings and links that really hang in the hook (task 0813)
+
+- **8 Lifting plan > Rigging > Hang on the hook**: the load now hangs as it does on site. One leg or two soft slings lie
+  with their own eyes in the hook; chains, and three or four legs, hang from a steel link in the hook (four legs: two on
+  each of two links in it); on a double hook the legs are shared over both horns. Every leg ends in the bow of a shackle
+  whose pin goes through the lift point, also at the eyes of a spreader. In the usual sizes nothing runs through steel any more.
+- A link too small for the hook's steel is drawn in the next size that fits, and the box says that this hook needs a
+  longer link or a shackle. The box also says what hangs in the hook and how far under it the legs start.
+- **Changed numbers:** the length of the link now counts. The legs start under it, so the load hangs lower by that length
+  (an 8 t load on four chains on the AT-40: 0.37 m), and Above the load lifts the hook that much higher. Leg angles and forces are as
+  before on a single hook; on a double hook they change a little, because the horns are
+  apart (16 t on four chains on the CC-300: 27.0° and 4.49 t per leg, was 30.6° and 4.64 t).
+- **Multi-crane lift**: the slings and shackles of a lift with two or three cranes are drawn too, and go along on the 3D
+  page as plain lines. Press Propose again in a lift made before; when you change its slings
+  or leg lengths, the lift says so.
+- Close to the camera you see every chain link and strand; further away a light shape is drawn.
+
+## 0.2.649 – 23 Dec 2026 – An older project keeps its background (0834f) · Your own vessels get a place in Locations (0839c) · Set up a vehicle: wheels, steering, suspension (0847a) · Quick look with progress and Cancel (0852c) · There and back, and shots that say what they are for (0852e) · Describe the looks knows more words (0852k)
+
+### An older project keeps its background (task 0834f)
+
+- A visit to the **Client view** and back no longer changes an older project from the plain look to the real one, and a background tried there is not kept.
+- A brochure picture, a proposed shot's light, a house bake and a light look that keeps the sky leave the Look as it is. In a project where you have not picked a background yet, press **Real** under the background if you want the real places there.
+- **Floor lower by** with a terrain under the sky: no more step round the terrain.
+
+### Your own vessels get a place in Locations (task 0839c)
+
+- **Fresing > Settings… > Locations** has a new row **Vessels**: folders for vessels you save (size, weight, speed,
+  turning). A company's set-up file can bring them too.
+- Nine kinds of vessel – RIB, crew transfer vessel, harbour tug, multicat, platform supply vessel, cable-layer, barge,
+  jack-up and yacht – are ready as numbers. You will pick them in the panel for sailing vessels, which comes in a later
+  update.
+
+### Set up a vehicle: wheels, steering, suspension (task 0847a)
+
+- **Set up a vehicle…** (4 Motion > Vehicles on their wheels, and in the Set-up window): click any part of a car, truck or trailer. The app finds its wheels, which axles steer and the suspension; you look at five short steps and press **Set it up**.
+- **Wheels**: ticked wheels roll. Untick what is no wheel, or click a wheel's parts and press **Add clicked as a wheel**. Any number of axles, twin tyres count as one wheel.
+- **Suspension** per axle: None, Up and down, or read from your model: double wishbone, strut, trailing arm, rigid axle. A kind that does not fit says why.
+- **Steering**: every front wheel gets its own angle, so no steered wheel slides in a curve. The steering wheel and the rack move along.
+- **Try it**: drag **Forward** and **Steer**, and move each wheel up and down. **Back to start** puts everything back.
+- They are normal joints: poses, lead motions, animation steps, the clash check and the 3D page know them. A copy of the vehicle and a model update keep the set-up.
+- Springs ride along but do not get shorter yet. Driving along a path comes next.
+
+### Quick look with progress and Cancel (task 0852c)
+
+- **Quick look** (Make > Animation) no longer lets the app stand still: the row says "Quick look 120 of 526, about
+  2 min left", and **Cancel** or **Esc** stops it. No half film is written then, the last one stays, and your 3D view is
+  as before.
+- **Two buttons under it pick what it draws:** Solid or Material preview; the button's name says which. On a PC without
+  a graphics card it starts with Solid, which is 6 to 8 times quicker there.
+- **Longer than about 2 minutes?** It says so after the first pictures and offers to start again in Solid, with the time.
+- **Fast preview (EEVEE)** says so where it is slower than Draft: on a PC without a graphics card.
+
+### There and back, and shots that say what they are for (task 0852e)
+
+- **And back again** (Lead motions on the top bar, or a Lead motion step): one click adds the way back to your film –
+  the same steps the other way round, the last one out first, each from where it is. Nothing jumps.
+- **Propose three shots** now says what each shot is for: the whole machine; from the side, how far it goes; close, what
+  moves. The close one is chosen with the machine open, from the side where the moving part is seen best.
+- **Use these in the film** (under the camera list) cuts between those shots: the whole machine first, close while that
+  part moves, then from the side. The cuts are ordinary Camera steps. A film that has Camera steps already asks first.
+
+### Describe the looks knows more words (task 0852k)
+
+- "Bare steel" (blank staal, blanker Stahl) and "steel" give unpainted steel; beside a colour ("steel frame red") the
+  colour still counts.
+- "Rails" now means every rail, also linear rails and a door rail.
+- "Cabinet" takes the enclosure when no part is called a cabinet, and the list says so.
+- "Spindle" paints the part called SPINDLE; the list says that its housing and motor are left.
+- "Doors" and "sliding door" leave the door rail alone.
+
+## 0.2.648 – 23 Dec 2026 – Find joints… the same wherever the model stands (task 0835i)
+
+- **4 Motion > Joints > Find joints…** finds the same joints wherever your model stands and however it is turned. Before,
+  a machine a few metres from the middle, or turned, could give other parts and fewer or more rows.
+- Move or turn the model while the window is open: the joints are made where the arrows show. When the parts themselves
+  changed meanwhile (a model update), nothing is made and the app asks you to click **Look again**.
+- Already a joint of your own on part of a movement? The row names it ("'Mine' already moves part of it") and is not
+  ticked, also not with **All**: made as well, the two would add up.
+
+## 0.2.647 – 23 Dec 2026 – The 3D page shows wood, bricks and sheets at their real size (0737) · Cameras and film steps (0851a) · The film uses the camera you see (0852b)
+
+### The 3D page shows wood, bricks and sheets at their real size (task 0737)
+
+- **5 Scene & Render > Web 3D model**: a look that repeats at a size of its own now does so on the page too. Before, every
+  look was one square of 20 x 20 cm, repeated.
+- A picture material of your own (wood, tiles, a chequer) comes out at its real size and the right way up on every side.
+- The workshop's walls, roof, floor, doors and floor markings look on the page as in the app: bricks and sheets at their
+  size, dirt at the foot of the wall, the wear of the floor where it is.
+- All other looks (paint, steel, plastic …) are as they were. **Texture size** still decides how sharp the looks are.
+
+### Cameras and film steps (task 0851a)
+
+- **Where I look now** keeps exactly your view, also while you look through a camera and have zoomed in. Before, it could give you the previous camera's whole-model picture, or cut off the edges in an upright picture.
+- A new Camera step after the first one now comes as **Cut to** (pick **Move to** for a flight). Steps in your projects stay as they are.
+- A copied animation step keeps its length (it lasted 0 s).
+- Cameras get better names: not the biggest part, and not a name another camera has already.
+- The camera list keeps its height, so the buttons under it stay where they are.
+
+### The film uses the camera you see (task 0852b)
+
+- **6 Animation**: add or pick another camera after Build & play and the film uses it: the next Build & play, Render
+  animation, Quick look, the Time test and **Fit camera to the whole motion** no longer go back to the old one.
+- A film with Camera steps or a start scene keeps its own camera. The **Video** box has a line that names it: "The film uses
+  Camera 1 (start scene)".
+- Projects you built before give the same film as before until you pick a camera.
+
+## 0.2.646 – 23 Dec 2026 – The 3D page draws your own sea (0407) · The cable's second end over the quadrant, on one cable (0532g) · The overhead crane keeps clear of the doors (0834a)
+
+### The 3D page draws your own sea (task 0407)
+
+- A web 3D page of a project with an ocean type (North Sea, Storm …) now shows that sea: all 64 waves with sharp crests, the type's water colours and white caps. The water stands as high as in your renders, and a ship moves on it as in the app.
+- **Fine waves** (5 Scene & Render > Web 3D model > Surroundings on the page): the short waves between the big ones, about 1.2 MB, loaded after the page opens and only on bigger screens. Untick it for a smaller page.
+- On a slow phone or PC the page draws fewer waves by itself; the ship's motion stays the same.
+- Projects with a Custom sea (Calm, Rough, From the wind) and pages without a sea export as before.
+
+### The cable's second end over the quadrant, on one cable (task 0532g)
+
+- **4 Motion > Cables and paths**: a cable from a carousel or drum into the sea can now do the end of the lay too. Type after how many metres its **second end comes off** the carousel, add the quadrant with **Add a wheel it reaches later**, press **Hold the end here**, lower it, **Let go**. One cable all the way.
+- **The vessel goes on by itself** while the quadrant goes down, so the cable's pull at the seabed stays as it was: nothing piles up and nothing is pulled straight. Untick it to do it by hand.
+- **Lay line window**: a row **Quadrant – second end** with the same choices; **Find stations** proposes the quadrant.
+- The pull reads "–" as soon as the cable lies on the seabed (it shot up for a moment while a let-go cable came to rest).
+- A quadrant let go beside the lay line is drawn with its full length (it was up to 2 cm short).
+- The lesson **The second end over the quadrant** now teaches this on the workboat with its lay line.
+
+### The overhead crane keeps clear of the doors (task 0834a)
+
+- **Workshop, Simple page**: with **Overhead crane** ticked, the hall now comes out with its runway clear of the doors by itself: across the hall on the other two walls, else with higher eaves, else with the doors in the end walls. The line on the page says what it did. An eaves height you typed is never changed.
+- **Workshop, 6 Cranes**: the runway, its brackets and columns and the crane over its whole travel are checked against every door, shut, open and on the way. The line under the buttons says what is in the way and how much height stays free; it says "Fits." only when all of this was checked.
+- **Along the hall / Across**: a new choice in the crane's settings for the way its runway runs. Brackets step aside for a door or a window.
+- **Add crane** in a room that has a crane puts the second one on the same runway, apart from the first; when there is no room it says why. Before, the two stood in each other.
+- The Simple page puts its doors between the hall's columns.
+- A hall of an older project stays as it is; a crane in a door's way is now said there too.
+
 ## 0.2.645 – 23 Dec 2026 – A detailed ocean floor (0805) · Lifting: the gear window, the gear list and the plan say the same (0833a) · Add track says what was clicked (0851d) · The lift's check stays valid after reopening (0852a)
 
 ### A detailed ocean floor (task 0805)

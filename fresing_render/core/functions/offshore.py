@@ -40,6 +40,11 @@ fn(id="paths.along", order=1077, short="Bend and pull", title="The bend and the 
    guide="along", tour=("along",), pccheck=("cables.along",), lesson="lay:10", since="0.2.588",
    manual_estimate=("use", 2400, "work out the bend radius at every sheave, roller, tensioner and the touch-down and the "
                                  "pull at each station along the lay, frame by frame, and find the tightest"))
+fn(id="paths.second_end", order=1076, short="Second end", title="The cable's second end: off the carousel, held on the quadrant, let go",
+   family="offshore", panel="FRESING_PT_cables", button="fresing.cable_end_off", guide="second-end",
+   tour=("second_end",), pccheck=("cables.second_end", "app.lesson_second_end"), lesson="second_end:2", since="0.2.646",
+   manual_estimate=("use", 5400, "swap the cable for a second one where its end leaves the carousel, bring that end through "
+                                 "the line onto the quadrant and keep the cable's length and pull right on the way down"))
 fn(id="surroundings.cut_camera", order=1078, short="Touch-down seen",
    title="The sea cut-away grows so the camera sees the touch-down", family="offshore", panel="FRESING_PT_scene",
    prop="sea_cut_camera", button="fresing.sea_cut_fit", guide="cut-camera", tour=("along",),
@@ -66,7 +71,7 @@ fn(id="offshore.moving_cable", order=1120, short="Moving cable", title="A cable 
    since="0.2.95")
 fn(id="offshore.settle", order=1130, title="A let-go cable settles onto the seabed", family="offshore", panel="FRESING_PT_cables",
    fold="fr_cables_sea", prop="sea_settle", guide="settle", tour=("moving_cable", "second_end"), pccheck=("motion.moving_cable", "app.lesson_second_end"),
-   lesson="second_end:6", since="0.2.103", changed="0.2.353")
+   lesson="second_end:7", since="0.2.103", changed="0.2.353")
 fn(id="offshore.swivel", order=1140, title="A sheave on a swivel turns to its wire", family="offshore", panel="FRESING_PT_cables",
    prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), lesson="winch:10", since="0.2.103")
 fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", family="offshore", panel="FRESING_PT_spools",

@@ -71,7 +71,11 @@ def test_a_big_hall_gets_roller_doors_and_one_personnel_door(scene):
     assert kinds == ["door", "roller", "roller", "roller"] and not _stops(scene)
     rollers = sorted((o for o in ws.openings if o.kind == "roller"), key=lambda o: o.at)
     assert len({o.wall for o in ws.openings}) == 1                     # all in the long front wall
-    assert all(abs(b.at - a.at - 40.0) < 1e-6 for a, b in zip(rollers, rollers[1:]))
+    # evenly spread, each moved by less than a bay: no column stands in front of a door (task 0834a)
+    assert all(abs(b.at - a.at - 40.0) < 6.0 for a, b in zip(rollers, rollers[1:]))
+    posts = [x for x, _y, _top in W.column_points(ws, ws.rooms[0].id)]
+    x0 = min(x for x, _y in ws.nodes.values())
+    assert not any(abs(x - x0 - r.at) < r.width / 2 for x in posts for r in rollers)
     assert all(o.width <= 28.0 for o in rollers)
     # the personnel door sits clear of the roller doors
     d = next(o for o in ws.openings if o.kind == "door")

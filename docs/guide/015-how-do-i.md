@@ -357,9 +357,10 @@ More: [7 Render queue](#queue), [The time first](#time-first).
 #### How do I check the motion quickly, before the real render?
 
 1. Make the animation as usual.
-2. In **Make > Animation**, click **Quick look (MP4 in seconds)**. It records the 3D view's own drawing through the
+2. In **Make > Animation**, click **Quick look (MP4, …)**. It records the 3D view's own drawing through the
    animation's camera.
-3. **Open** beside the button plays it. It is not a real render: use it to check the motion, the camera and the timing.
+3. The row says how far it is and how long it still takes; **Cancel** or **Esc** stops it.
+4. **Open** beside the button plays it. It is not a real render: use it to check the motion, the camera and the timing.
 
 More: [Quick look](#quick-look).
 

@@ -389,7 +389,8 @@ def test_the_box_beam_hangs_from_the_spreaders_padeyes_on_the_hook(model):
     hook_ob = RG._hook_motion(sc, c)
     names = sorted(x.obj.name for x in ld.rig_objects if x.obj is not None)
     assert names == sorted([f"{LW.WRAP}Beam A", f"{LW.WRAP}Beam B", f"{RG.SPREADER}Beam", f"{RG.LINK}Beam",
-                            f"{RG.SLING}Beam top leg 1", f"{RG.SLING}Beam top leg 2"]), names
+                            f"{RG.SLING}Beam top leg 1", f"{RG.SLING}Beam top leg 2",
+                            *[f"{RG.LUG_SHACKLE}Beam {side} {k}" for side in ("top", "bottom") for k in (1, 2)]]), names
     for x in ld.rig_objects:
         assert x.obj.parent == (beam if LW.KEY in x.obj else hook_ob), x.obj.name
     T._update()
@@ -427,7 +428,7 @@ def test_the_box_beam_hangs_from_the_spreaders_padeyes_on_the_hook(model):
     assert all(x.obj.hide_viewport for x in ld.rig_objects if x.obj is not None)
     RG.remove(sc, ld)
     assert len(ld.rig_objects) == 0
-    assert not [o for o in bpy.data.objects if o.name.startswith((RG.SPREADER, RG.LINK, LW.WRAP, RG.SLING))]
+    assert not [o for o in bpy.data.objects if o.name.startswith((RG.SPREADER, RG.LINK, LW.WRAP, RG.SLING, RG.LUG_SHACKLE))]
 
 
 def test_top_legs_in_the_set_rate_the_top_legs_and_a_sling_off_the_plumb_is_amber(model):
@@ -473,8 +474,10 @@ def test_an_own_spreader_is_drawn_with_its_model(model):
     ob, got = RG.own_drawn(ld, sc)
     assert ob is not None and got == ref and ob.parent == RG._hook_motion(sc, c)
     names = sorted(x.obj.name for x in ld.rig_objects if x.obj is not None)
-    assert names == sorted([f"{LW.WRAP}Beam A", f"{LW.WRAP}Beam B", f"{RG.SPREADER}Beam", f"{RG.LINK}Beam",
-                            f"{RG.SLING}Beam top leg 1"]), names
+    # (task 0813: one wire leg lies in the hook with its own eye, no link)
+    assert names == sorted([f"{LW.WRAP}Beam A", f"{LW.WRAP}Beam B", f"{RG.SPREADER}Beam",
+                            f"{RG.LUG_SHACKLE}Beam top 1", f"{RG.LUG_SHACKLE}Beam bottom 1",
+                            f"{RG.LUG_SHACKLE}Beam bottom 2", f"{RG.SLING}Beam top leg 1"]), names
     r = RG.result(ld)
     # one top hole and the yoke's own CoG 71 mm beside it: yoke and beam lean together (as the window's hang has it)
     assert r["tilt"] == pytest.approx(float(LW.solve(sc, ld, hook=None).hang.tilts[0]), abs=0.5) and r["tilt"] < 8.0

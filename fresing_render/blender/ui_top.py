@@ -519,7 +519,8 @@ def draw_anim(layout, context) -> None:
     col = ui.split_props(layout)
     col.prop(a, "out_resolution", text="Size")
     col.prop(a, "out_format", text="Shape")
-    col.prop(a, "quality", text="Quality")
+    from . import quick_look                                 # task 0852c: where Fast preview is the slow one
+    quick_look.draw_quality(col, a)
     col.prop(a, "video", text="File")
     from . import ui_video                                   # task 0513: From – to, Quick look, the time first
     ui_video.draw_piece(layout, context, a)

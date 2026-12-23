@@ -147,7 +147,7 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
 fn(id="scene.maker_cranes", order=1493, title="Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-cranes",
-   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.625", short="Workshop cranes",
+   tour=("maker_crane",), pccheck=("maker.crane",), since="0.2.622", changed="0.2.646", short="Workshop cranes",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "model an overhead crane with its runway to the hall's size and rig it to move"))    # task 0623d
 fn(id="scene.maker_presets", order=1493.2, title="Workshop: ready-made halls round the machine, and your own saved workshops",
@@ -256,8 +256,12 @@ fn(id="scene.night", order=1640, task_ws=('animator', 'video', 'houses'), short=
 fn(id="scene.camera", order=1650, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Camera views", family="scene", panel="FRESING_PT_camera", button="fresing.camera_add",
    text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views", "scene.camera_names"), lesson="crane:7", since="0.2.12", changed="0.2.597")
 fn(id="scene.shots", order=1655, task_ws=('sales', 'quick', 'animator', 'video'), short="Three shots", title="Propose three shots by the rules of a good picture", family="scene", panel="FRESING_PT_camera",
-   button="fresing.propose_shots", guide="propose-shots", tour=("shots",), pccheck=("scene.shots",), since="0.2.615",
+   button="fresing.propose_shots", guide="propose-shots", tour=("shots",), pccheck=("scene.shots",), since="0.2.615", changed="0.2.649",
    manual_estimate=("use", 600, "three cameras placed, aimed and fitted to the whole motion by hand"))
+fn(id="scene.shots_film", order=1656, task_ws=('sales', 'quick', 'animator', 'video'), short="Shots in film", title="Use the proposed shots in the film",
+   family="scene", panel="FRESING_PT_camera", button="fresing.shots_to_film", guide="shots-in-film",
+   tour=("shots_in_film",), pccheck=("scene.shots_film",), since="0.2.649",
+   manual_estimate=("use", 180, "add the camera cuts one by one and find the moments for them"))   # task 0852e
 fn(id="scene.blur", order=1660, task_ws=('sales', 'quick', 'animator', 'welding', 'video', 'houses'), short="Background blur", title="Background blur and sharp spot", family="scene", panel="FRESING_PT_camera",
    button="fresing.focus_pick", guide="camera", tour=("blur",), pccheck=("scene.blur",), since="0.2.17",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
