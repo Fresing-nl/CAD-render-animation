@@ -170,6 +170,7 @@ Plants (0628): `road.keep(X, Y, reach)` is 0 on the corridor, rising to 1 over 1
   end's point, height and plane (the same three numbers a road gives today). A crossing is **not** two T-junctions
   laid over each other (their kerbs and planes would fight); `crossing()` keeps refusing two roads that cross until a
   junction stands there. A roundabout's ring can be `C.Line(points, closed=True)` or drawn as a circle.
+  **Built in 0629d another way: section 9** – an arm is a road with a POINT on the junction's middle, not a join.
 - **Decks above the ground (bridges, flyovers – 0629e).** The heightfield cannot carry a road above another one, so a
   stretch of road on a deck is NOT a stamp: proposed a road setting `decks` = ((s0, s1), …) stretches drawn as their own
   objects (deck, piers, abutments – `core/road_decks.py`), where the road's `shape` leaves the ground alone (except
@@ -199,6 +200,50 @@ Plants (0628): `road.keep(X, Y, reach)` is 0 on the corridor, rising to 1 over 1
 Most of a drag is the ground worked out again over the old and the new corridor (both the whole road – the levels are
 fitted again along all of it). If 0629c finds a drag of a long road too slow, refit and refresh only the stretch near
 the moved point (Risks R7 of DESIGN.md) – measure first.
+
+## 9. Crossings and roundabouts – `core/road_junctions.py` (0629d; `J` below)
+
+One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: after the roads, below the pad).
+
+- **Which roads are on it** is never stored: every road with a point **exactly on `at`** (`J.members(t, j)`). A road that
+  passes has two arms, one that ends there has one. A T-junction (0629a's `joins`) is still a join, not a junction.
+- **No step at a seam:** the junction is ONE plane (`z`, `gx`, `gy` – `fit_plane`, from the ground along its arms, never
+  steeper than its roads may be). `settle(t)` hands it to the roads as `Road.nodes` (derived, not saved): inside the
+  junction a road's surface IS that plane, over the next metres it turns into its own cross-section, and its height
+  profile is pinned there. Each arm's seam lies at `Arm.m` from the middle. A road with Follow the ground **off** keeps its
+  own line in `Road.own` (saved; `z_own`) while junctions hold its `levels`; it comes back when they go.
+- **Its banks make way** for the roads and junctions beside it (`Junction._guard`, back over `GUARD` = 3 m). A road that is
+  not on it may not run over its kerbs (refused in words); a height pinned inside it is refused, one too close to it to be
+  kept is said by `R.problems`.
+- **The outline** is exact: straight edges, the ring, and arcs of one radius per corner (`Fillet`; by the kinds, or
+  `corner`). `Geo.field(x, y)` = the signed distance to the carriageway + the nearest edge; the ground's shape, its paint
+  and the ribbon all read it, so they cannot part.
+- **The ribbon** `J.mesh(t, j)`: as `R.mesh` + `tris` / `tri_mat` (slot 3 = the white lines); None = nothing to draw. A road's
+  own ribbon stops at the seam.
+- **Calls** (all or nothing, a refusal is a sentence): `J.add(t, "crossing" | "roundabout", at, **settings)`,
+  `J.move(t, id, **settings)` (`at=` takes the roads' points along; `kind=` turns one into the other), `J.remove(t, id)`;
+  `R.add` / `R.move(…, cross=True)` make crossings where the road crosses others (`make_crossings`), without `cross` it is
+  refused as before. `R.state(t)` / `R.restore(t, was)` = every road and junction, for a drag worked out from its start.
+- **Checked at every change** (`J.check`): each arm long enough, 30° or more between two arms, no two junctions (or a
+  junction and a T-junction) within each other, no road through a roundabout past its middle.
+- **As in a country** – `core/road_look.py` (no Blender; `L`): `L.COUNTRIES` = one row of plain values per country (`NL`, `DE`,
+  `GB`, `FR`, `US`: driving side, give-way teeth / blocks / dashes, zebra, cycle paths, the lorry strip, line colour, signs,
+  posts). `J.dress(t, cid)` gives every road and junction that look (`""` = plain again; what has no room is made with less
+  and its ids come back), `J.redress(t, id)` one of them, `J.country_of(t)` = the roads' country (None = no road yet). Saved per junction as
+  its own choices (`country, cycle, zebra, apron, signs, planting`), per road `country, cycle, drive`. `L.build(geo)` → `Look`:
+  raised `decks`, `flats` (paint, red paths), `things` (signs, lamps, flowers with their colours); `J.mesh` lays them into the
+  ribbon. **A new country = one row in `COUNTRIES` + one item at the END of `FRMaker.road_country`.**
+- **Green islands** are the terrain itself: their ribbon is a kerb and `L.DECK_IN` = 0.95 m of grass, inside it (`Look.open`)
+  the ground's own faces show, painted as grass, and `keep` lets plants grow there.
+- **Wear** (`blender/maker_roads.py` `_wear`): patches, cracks and worn paint in the world's metres, so a road and its junction
+  have the same; the wheels' tracks from the point attribute `fr_road_wear` (0 at every seam) and the ribbon's `fr_road_ring` (a
+  ring's lane, m from its middle). Derived, no new setting.
+- **For maps of a real place** (the owner's wish of 22 Dec): the place's country code picks the row – `J.dress(t, "DE")` after the
+  roads are made; a country without a row takes the nearest one (left-hand traffic → `GB`), a value the maker picks.
+- **For 0629e:** a slip road's end is a taper on a road, not a junction; a flyover's deck has to be skipped in
+  `make_crossings` (it asks `R`'s own crossing search). An interchange's roundabouts are plain `J.add`s.
+- **For the wheels (0598 V6):** `t.height_fine` holds the junction like everything else; the way round a ring is a circle of
+  `radius − ring / 2` round `at`.
 
 ## Changes after the first version
 
@@ -235,3 +280,5 @@ the moved point (Risks R7 of DESIGN.md) – measure first.
     ribbon at 20,000 random points a road (was up to 54 mm above it at the mouth); no ground face hidden without a
     ribbon over it. **The golden file moved** (`tests/data/roads_golden.json`, rewritten): the landing, the pavement on
     the plane and the main band change the heights near joined ends.
+- **Task 0629d – crossings and roundabouts** (section 9). `R.add` / `R.move` take `cross=`; `Road.nodes`; `R.state` / `R.restore`;
+  `Road.own`; `R.pin` / `unpin` on a point that is a junction's middle pin the junction. The golden heights of 0629a / b did not move.

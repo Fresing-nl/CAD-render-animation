@@ -1063,6 +1063,178 @@ def lifting_hooks(ctx):
     return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
 
 
+@line("lifting.in_hook", "Lifting plan: slings and links that hang in the hook", "0.2.650",
+      what="Task 0813: a 6 t box on four chains on the AT-40 (a master link with two links in the hook) and on two round "
+           "slings (their own eyes round the hook), and on four chains on the CC-300 (both horns of its double hook): "
+           "every leg from its link or eye to a shackle at the load, nothing cut by the hook's steel; a picture of the "
+           "AT-40's hook from close by", order=2625)
+def lifting_in_hook(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import cameras, lifting, render, sheet
+    from ...blender import lifting_rig as RG
+    from ...core import lifting_gear as GR
+    scene = ctx.fresh(LOADS)
+
+    def tree(ob):
+        from mathutils.bvhtree import BVHTree
+        from ...blender import lifting_wrap, logic
+        V, T = lifting_wrap.mesh_local(ob)
+        lod = ob.data.attributes.get("fr_lod")
+        keep = [p.value == 1 for p in lod.data] if lod is not None else [True] * len(T)
+        M = logic.world(ob)
+        return BVHTree.FromPolygons([M @ Vector(v) for v in V.tolist()], [t for t, k in zip(T.tolist(), keep) if k])
+
+    said, took = [], 0.0
+    for name, y, out, material, how in (("CC-300", 100.0, 9.0, "chain", "horns"), ("AT-40", 70.0, 6.0, "round", "eye"),
+                                        ("AT-40", 40.0, 6.0, "chain", "quad")):
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, y, 0.0), 0.0)
+        lifting.apply_pose(scene, c, "Set up")
+        ld = lifting.new_box(scene, (3.0, 2.0, 1.2), 6.0, location=(out, y, 0.0), name=f"Box {material} {name}")
+        lifting._update()
+        for a, b in (((-1.3, 0.0), (1.3, 0.0)) if material == "round" else
+                     ((-1.3, -0.8), (1.3, -0.8), (1.3, 0.8), (-1.3, 0.8))):
+            RG.add_point(scene, ld, ld.box, (out + a, y + b, 1.2))
+        ld.leg_length = 3.0
+        ld.sling = GR.sling_for(5000.0, len(ld.points), material).path
+        a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+        _check(a.ok, f"{name}: {a.reason}")
+        t0 = time.time()
+        RG.hang(scene, c, ld)
+        took = max(took, time.time() - t0)
+        bpy.context.view_layer.update()
+        r = RG.result(ld)
+        _check(r["how"] == how, f"{name} with {material}: the load hangs by '{r['how']}', not '{how}'")
+        said.append(f"{name}: {RG.check_hang(scene, c, ld)}; {RG.hook_words(r)}")
+        d = lifting.item_at(lifting.path_of(c)).data
+        m = sheet.Model(scene, lifting.sheet_of(d), root=c.root, prefix=lifting.prefix(c))
+        block = [(o.name, tree(o)) for o in m.by_name[d["rig"]["hook"]["assembly"]][0].children_recursive
+                 if o.type == "MESH"]
+        for g in (x.obj for x in ld.rig_objects if x.obj is not None):
+            t = tree(g)
+            hit = next((n for n, b in block if t.overlap(b)), None)
+            _check(hit is None, f"{name}: {g.name} runs through {hit}")
+    ctx.metric("hang on the hook", round(took * 1000.0), "ms")
+    at = Vector(lifting.hook_world(scene, c))
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check in the hook")
+    pos, target = at + Vector((1.3, 1.1, 0.0)), at + Vector((0.0, 0.0, -0.18))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_in_hook.png")
+    _small_output(scene.fresing, 480, 560)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_in_hook", "A steel link hangs in the AT-40's hook, round its steel; two smaller links hang in "
+                "it and carry two chains each")
+    return "; ".join(said)
+
+
+@line("lifting.mobile_look", "Lifting plan: the mobile cranes up close", "0.2.656",
+      what="Task 0807b: the AT-40 and the AT-500 placed side by side: each complete (cabs with glass, bumper, outriggers with "
+           "their pads on the ground, a sheave in the boom head for every loop of rope, the rope's fixed end beside them), "
+           "different as real ones are (the AT-500 with eight axles, stacked counterweight plates and guy masts on its "
+           "boom), the hook under the boom head; a picture of the AT-500's boom head and cabs", order=2627)
+def lifting_mobile_look(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import build, cameras, lifting, logic, render
+    from ...lifting_model import classes as C
+    from ...lifting_model import hooks as H
+    scene = ctx.fresh(LOADS)
+    counts, seen = {}, {}
+    for k, name in enumerate(("AT-40", "AT-500")):
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, 40.0 + 14.0 * k, 0.0), 0.0)
+        lifting.apply_pose(scene, c, "Set up")
+        bpy.context.view_layer.update()
+        by = {}
+        for o in logic.descendants(c.root):
+            if o.type == "MESH":
+                by.setdefault(str(o.get(build.PROP_NAME, "")), []).append(o)
+        for n in ("CARRIER CAB", "CARRIER CAB WINDOW", "FRONT BUMPER", "CRANE CAB", "BOOM HEAD", "ROPE ANCHOR PLATE", "MIRROR"):
+            _check(n in by, f"{name}: no '{n}'")
+        heads = H.spec_of(C.CLASSES[name]).heads
+        _check(len(by["HEAD SHEAVE"]) >= heads, f"{name}: {len(by['HEAD SHEAVE'])} sheaves in the head, {heads} needed")
+        low = [min(float((o.matrix_world @ v.co).z) for v in o.data.vertices)
+               for n, obs in by.items() if n.startswith("JACK PAD") for o in obs]
+        _check(len(low) == 4 and max(abs(z) for z in low) < 0.01, f"{name}: the pads stand at {[round(z, 3) for z in low]} m")
+        seen[name] = {n: len(obs) for n, obs in by.items()}
+        counts[name] = sum(len(o.data.polygons) for obs in by.values() for o in obs)
+    small, big = seen["AT-40"], seen["AT-500"]
+    _check(big["TYRE"] == 16 and small["TYRE"] == 6, f"{small['TYRE']} and {big['TYRE']} tyres")
+    _check(big["COUNTERWEIGHT"] > 5 * small["COUNTERWEIGHT"] and "BOOM GUY MAST" in big and "BOOM GUY MAST" not in small,
+           "the AT-500 looks like the AT-40")
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 40.0, "PC check mobile crane")
+    pos, target = Vector((24.0, 44.0, 3.2)), Vector((9.0, 54.0, 3.0))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_mobile_look.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_mobile_look", "The front of the AT-500: a white cab with two rows of seats, bumper with "
+                "lamps, wheels with tread, the boom above it with its sheaves in the head and striped outrigger legs")
+    return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
+
+
+@line("lifting.truck_cranes", "Lifting plan: the knuckle-boom cranes on a truck up close", "0.2.656",
+      what="Task 0807d: the KB-20 and the KB-200 placed from the library, set up: a truck with cab, glass, mirrors, tanks, "
+           "mudguards, a bed with sides and tyres, a crane with hoses, extension cylinders and control levers; every pad on "
+           "the ground, both cylinders' rods still in their barrels with the boom up, a picture from the side", order=2632)
+def lifting_truck_cranes(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build, cameras, lifting, logic, render
+    scene = ctx.fresh(LOADS)
+    root = build.model_roots(scene)[0]
+    logic.set_visible_flags_many([o for o in logic.descendants(root)], False)
+    wanted = ("TRUCK CAB", "TRUCK CAB WINDOW", "MIRROR", "FUEL TANK", "CRANE OIL TANK", "MUDGUARD", "BED SIDE", "TYRE",
+              "HYDRAULIC HOSE", "EXTENSION ROD", "CONTROL LEVER")
+    counts = {}
+    for k, name in enumerate(("KB-200", "KB-20")):
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, 30.0 * (1 - k), 0.0), 0.0)
+        lifting.apply_pose(scene, c, "Set up")
+        bpy.context.view_layer.update()
+        by = {}
+        for o in logic.descendants(c.root):
+            if o.type == "MESH":
+                by.setdefault(str(o.get(build.PROP_NAME, "")), []).append(o)
+        gone = [w for w in wanted if not any(w in n for n in by)]
+        _check(not gone, f"{name}: no {', '.join(gone)}")
+        box = lambda obs: np.array([o.matrix_world @ Vector(q) for o in obs for q in o.bound_box])           # noqa: E731
+        pads = [o for n, obs in by.items() if " PAD " in n for o in obs]
+        low = [float(box([o])[:, 2].min()) for o in pads]
+        _check(len(pads) == 4 and max(abs(z) for z in low) < 0.003, f"{name}: the pads stand at {low} m")
+        for w in ("MAIN", "KNUCKLE"):
+            a, b = (box(by[f"{w} CYLINDER {x}"]) for x in ("BARREL", "ROD"))
+            _check((np.minimum(a.max(0), b.max(0)) >= np.maximum(a.min(0), b.min(0)) - 0.01).all(),
+                   f"{name}: the {w.lower()} cylinder's rod is out of its barrel")
+        counts[name] = sum(len(o.data.polygons) for obs in by.values() for o in obs)
+    P = box([o for obs in by.values() for o in obs if not o.hide_render])
+    lo, hi = P.min(0), P.max(0)
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 40.0, "PC check truck crane")
+    target = Vector((lo + hi) / 2.0)
+    pos = target + Vector((-0.85, -1.25, 0.12)) * float(np.linalg.norm(hi - lo))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_truck_cranes.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_truck_cranes", "The KB-20: a blue truck cab with windows and mirrors, an aluminium bed, the "
+                "yellow crane behind the cab with its hoses, standing on four pads")
+    return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
+
+
 @line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "
       "model and checked with its own WLL", "0.2.471",
       what="Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept "
@@ -1171,3 +1343,87 @@ def lifting_sling_table(ctx):
     finally:
         lifting.user_folders, sling_tables.chosen = old
         lifting.library(force=True)
+
+
+@line("lifting.crawlers", "Lifting plan: a crawler crane up close", "0.2.656",
+      what="Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' "
+           "shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant "
+           "bar still between its ropes; it drives 1 m with its shoes standing still on the ground; a picture of its upper "
+           "works from close by", order=2630)
+def lifting_crawlers(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build, cameras, lifting, logic, render
+    from ...lifting_model import classes as C
+    scene = ctx.fresh(LOADS)
+    t0 = time.time()
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "CC-750"), (0.0, 30.0, 0.0), 0.0)
+    ctx.metric("CC-750 placed", time.time() - t0, "s")
+    lifting.apply_pose(scene, c, "Set up")
+    bpy.context.view_layer.update()
+    by = {}
+    for o in logic.descendants(c.root):
+        if o.type == "MESH":
+            by.setdefault(str(o.get(build.PROP_NAME, "")), []).append(o)
+    for name, least in (("BOOM SECTION", 3), ("JIB SECTION", 3), ("BOOM SECTION LUG", 16), ("TRACK SHOE L", 40), ("TRACK ROLLER", 8),
+                        ("DRIVE SPROCKET L", 1), ("CAB GLASS", 4), ("AUXILIARY WINCH DRUM", 1), ("JIB HEAD SHEAVE", 10)):
+        _check(len(by.get(name, ())) >= least, f"{len(by.get(name, ()))} x {name}, at least {least} expected")
+
+    def ends(name):
+        ob = by[name][0]
+        return [ob.matrix_world @ Vector(q) for q in ob.bound_box]
+
+    def gap(what):
+        """How far a pendant's bars reach in between its ropes (m; negative: they came out)."""
+        a, b = np.array(ends(f"{what} PENDANT BAR L")), np.array(ends(f"{what} PENDANT ROD L"))
+        d = b.mean(0) - a.mean(0)
+        d /= np.linalg.norm(d)
+        return float((a @ d).max() - (b @ d).min())
+    for luff in C.layout(C.CLASSES["CC-750"]).joint("Luff")["limits"]:
+        lifting.set_values(scene, c, {"Luff": luff})
+        bpy.context.view_layer.update()
+        bpy.context.view_layer.update()
+        for what in ("BOOM", "JIB"):
+            _check(gap(what) > 0.0, f"boom at {luff:g} from its CAD angle: the {what.lower()} pendant's bars left their ropes")
+    lifting.apply_pose(scene, c, "Working")
+    shoes = {}
+    for travel in (900.0, 1000.0):
+        lifting.set_values(scene, c, {"Travel": travel})
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        rows = []
+        for o in by["TRACK SHOE L"]:                     # (the app's track moves each shoe's own geometry)
+            e = o.evaluated_get(dg)
+            co = np.empty(len(e.data.vertices) * 3, np.float32)
+            e.data.vertices.foreach_get("co", co)
+            W = np.array(e.matrix_world)
+            co = co.reshape(-1, 3) @ W[:3, :3].T + W[:3, 3]
+            rows.append([*co.mean(0), co[:, 2].min()])
+        shoes[travel] = np.array(rows)
+    a, b = shoes[900.0], shoes[1000.0]
+    _check(abs(float(b[:, 3].min())) < 0.03, f"driving, the lowest shoe stands {b[:, 3].min() * 1000:.0f} mm from the ground")
+    down = (np.abs(a[:, 3]) < 0.005) & (np.abs(b[:, 3]) < 0.005)
+    _check(int(down.sum()) >= 8, f"only {int(down.sum())} shoes stand on the ground")
+    slip = float(np.linalg.norm(a[down, :2] - b[down, :2], axis=1).max())
+    _check(slip < 0.005, f"a shoe on the ground slides {slip * 1000:.0f} mm while the crane drives 100 mm")
+    P = np.array([o.matrix_world @ Vector(q) for n in ("CRANE CAB", "MACHINERY HOUSE", "TRACK FRAME") for o in by[n] for q in o.bound_box])
+    mid = (P.min(0) + P.max(0)) / 2.0
+    cabs = np.array(ends("CRANE CAB")).mean(0) - mid
+    cabs[2] = 0.0
+    way = cabs / np.linalg.norm(cabs)
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 35.0, "PC check crawler")
+    pos, target = Vector(mid + way * 19.0 + [0.0, 0.0, 0.5]), Vector(mid)
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_crawlers.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_crawlers", "The CC-750's tracks and upper works: cab with glass, white machinery house, yellow A-frame "
+                "and lattice boom, track frames with rollers between dark shoes")
+    n = sum(len(o.data.polygons) for obs in by.values() for o in obs)
+    return f"{sum(len(v) for v in by.values())} parts, {n:,} triangles"

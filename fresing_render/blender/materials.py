@@ -537,6 +537,9 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     b.put(bsdf.inputs["Roughness"], rough)
     if normal is not None:
         nt.links.new(normal, bsdf.inputs["Normal"])
+    if mat.get("fr_condition_on") and not tweak:      # task 0807b: worn parts use it (blender/condition.py)
+        from . import condition
+        condition.wire(mat, spec, bool(rkind))
 
     grid = spec.get("grid")
     if grid:
@@ -822,6 +825,9 @@ def assign(ob: bpy.types.Object, mat: bpy.types.Material, force: bool = False) -
         slot.link = "OBJECT"
     if slot.material is not mat:
         slot.material = mat
+    if mat is not None and "fr_used" in ob:              # task 0807b: a worn part's new look is worn too
+        from . import condition
+        condition.looked(ob, mat)
 
 
 def preview_rgb(material_id: str, color_text: str = ""):

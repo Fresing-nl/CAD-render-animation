@@ -103,7 +103,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833b – A shackle pulled sideways, in the plan
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0813 merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
 **Findings:** 4 (plan) · row C
 **Area:** `blender/lifting_rig.py`, `core/lifting_hang.py`, tests, one guide line
 **Not:** the files of 0833a
@@ -162,7 +162,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833d – At sea: say what is left out, and follow the ship
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0833a and 0813 merged (`lifting_plan.py`, `lifting_path.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
 **Findings:** 7, 8 · row E
 **Area:** `core/lifting.py`, `blender/lifting_path.py`, `lifting_plan.py` (the note), the sheet, tests, guide
 **Not:** offshore checks and heave compensation (study 0616)
@@ -175,7 +175,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833e – Ropes that can carry what the hook's plate says
 
-**Who:** worker · **Model:** Opus · effort High (reeving geometry, 12 crane files) · **Status:** open – waits: 0807b, c and d merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (reeving geometry, 12 crane files) · **Status:** running (23 Dec) · **Branch:** claude/fervent-euler-91j62s
 **Finding:** 14 · row I. **The owner's choice, 22 Dec 2026: more ropes, not a lower number.**
 **Area:** `lifting_model/classes.py`, `equipment.py`, `hooks.py`, `common.py` (heads), `blender/lifting_rope.py`, `core/lifting_reeve.py`, `data/lifting/` made again, tests
 **Not:** charts, capacities, joints · the gear library's own blocks (0825c) · the overhead crane

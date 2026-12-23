@@ -9,37 +9,44 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0818a · claude/determined-johnson-1qa911 · 58e13e41dc4f9ca21b2b1b026a743a035bd6d8d4 · run 51194599420 · no version · queued 23 Dec 08:36
+task 0835d · claude/elegant-clarke-qki2yq · 992213a5d4edea5dbdbcfe5ba6865f3ced726870 · run 51433101583 · queued 23 Dec 22:08
+task 0858a · claude/blissful-goodall-ox4oku · 27414b00c9a677f96b65f7f932c8e60aa48fd674 · run 51434262447 · no version · queued 23 Dec 22:14
+task 0860a · claude/sharp-turing-kdx9g1 · 0bfe1e2691b748520838c7f1ffa323daebc16781 · run 51437635880 · no version · queued 23 Dec 22:20
+
+## On the train
+
+train no version · train/no-version-23-Dec-2208 · 872d707eb508c129efec85192835d22e84446339 · tasks 0860g · started 23 Dec 22:08 · re-runs 1
+task 0860g · claude/exciting-cerf-of74uv · e5914ca737f660d678e8bd640c79530348d8896e · run 51435255551 · no version · queued 23 Dec 22:07
 
 ## Left the train
 
-- 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
-- 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
-- 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
-- 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
-- 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
-- 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
-- 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
-- 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
-- 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
-- 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
-- 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
-- 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
-- 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
-- 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
-- 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
-- 22 Dec 23:58 train 0.2.641 landed on main: tasks 0815 (75dd3f4)
-- 23 Dec 00:50 train 0.2.642 landed on main: tasks 0835c, 0835b, 0835a, 0803a, 0834d (f1689bd)
-- 23 Dec 01:22 train 0.2.643 landed on main: tasks 0820b, 0835j, 0835h, 0835g, 0838a, 0845a (fae7322)
-- 23 Dec 01:23 task 0813 sent back: a conflict with main in fresing_render/blender/lifting_rig.py – merge main into your branch, push, queue again
-- 23 Dec 01:41 train 0.2.644 landed on main: tasks 0833c, 0835e, 0839a, 0832, 0834g (6b81c4c)
-- 23 Dec 01:42 task 0835i sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
-- 23 Dec 02:00 train 0.2.645 landed on main: tasks 0851d, 0805, 0833a, 0852a, 0840a (ad70e35)
-- 23 Dec 02:01 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
-- 23 Dec 02:29 train 0.2.646 landed on main: tasks 0842a, 0834a, 0532g, 0407, 0846a (53170eb)
-- 23 Dec 02:30 task 0852c sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
-- 23 Dec 02:30 task 0847a sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
-- 23 Dec 02:30 task 0852e waits for the next train: a conflict with task(s) 0737, 0852b, 0851a in tests/data/steps_0585g/dump.json.gz, which are not on main yet
-- 23 Dec 02:47 train 0.2.647 landed on main: tasks 0737, 0852b, 0851a (c987191)
 - 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
+- 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)
+- 23 Dec 09:33 train 0.2.648 landed on main: tasks 0835i (b6dafdc)
+- 23 Dec 10:02 train 0.2.649 landed on main: tasks 0852e, 0852k, 0847a, 0834f, 0839c, 0852c (883d9bd)
+- 23 Dec 10:03 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
+- 23 Dec 10:03 task 0849 sent back: a conflict with main in fresing_render/blender/ops_video.py, fresing_render/blender/quick_look.py – merge main into your branch, push, queue again
+- 23 Dec 10:23 train 0.2.650 landed on main: tasks 0813, 0846b, 0804, 0853 (6f00e76)
+- 23 Dec 10:24 task 0846c sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, THIRD-PARTY-NOTICES.md) – wait for that run, then queue again
+- 23 Dec 10:57 train 0.2.651 (tasks 0639a, 0845b) red in run 51297712679 (tests/test_tour.py::test_every_stop_is_complete), no single task named: the next train takes at most 1
+- 23 Dec 11:16 train 0.2.651 landed on main: tasks 0639a (0d32ec3)
+- 23 Dec 11:17 task 0626a sent back: a conflict with main in fresing_render/blender/workshop_crane.py – merge main into your branch, push, queue again
+- 23 Dec 11:50 train 0.2.652 landed on main: tasks 0845b, 0839b, 0846c, 0849 (89a9288)
+- 23 Dec 12:24 train 0.2.653 landed on main: tasks 0836a, 0851b, 0629d (fe47ac9)
+- 23 Dec 12:52 train 0.2.654 landed on main: tasks 0851c, 0857d, 0800, 0854a, 0856a (3fcb38d)
+- 23 Dec 12:53 task 0863a sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/README-install.txt) – wait for that run, then queue again
+- 23 Dec 12:53 task 0837b sent back: a conflict with main in fresing_render/blender/outdoor_looks.py – merge main into your branch, push, queue again
+- 23 Dec 12:53 task 0840b waits for the next train: a conflict with task(s) 0820a, 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
+- 23 Dec 13:21 train no version (tasks 0820a, 0859a, 0861a, 0862a) red in run 51326269976 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 2
+- 23 Dec 13:48 train no version (tasks 0820a, 0859a) red in run 51331969898 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 1
+- 23 Dec 14:21 task 0820a sent back: train no version (tasks 0820a) red in run 51336806651 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before) – fix, push, wait for green, queue again
+- 23 Dec 14:22 task 0840b waits for the next train: a conflict with task(s) 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
+- 23 Dec 14:43 train 0.2.655 landed on main: tasks 0859a, 0861a, 0862a, 0857a, 0863a (54b9bdf)
+- 23 Dec 14:44 task 0840b sent back: a conflict with main in fresing_render/blender/vessel_motion.py – merge main into your branch, push, queue again
+- 23 Dec 15:14 task 0643 sent back: train 0.2.656 (tasks 0643) red in run 51347456523 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question) – fix, push, wait for green, queue again
+- 23 Dec 18:07 train 0.2.656 landed on main: tasks 0848 (6779535)
+- 23 Dec 21:45 train no version landed on main: tasks 0820a (fc886c4)
+- 23 Dec 21:46 task 0837b waits for the next train: a conflict with task(s) 0840b in fresing_render/blender/props.py, which are not on main yet
+- 23 Dec 22:01 train 0.2.657 landed on main: tasks 0840b, 0643 (1476bb8)
+- 23 Dec 22:02 task 0837b sent back: a conflict with main in fresing_render/blender/ops_main.py, fresing_render/blender/props.py, fresing_render/blender/queue.py – merge main into your branch, push, queue again

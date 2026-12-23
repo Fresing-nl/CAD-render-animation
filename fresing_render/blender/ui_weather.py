@@ -186,6 +186,16 @@ def _work_lights(layout, context) -> None:
         body.label(text=f"… and {len(lights) - 12} more", icon="BLANK1")
 
 
+def _lamps(layout, context) -> None:
+    """Task 0836a: how many lamps of the vehicles here throw real light (a row only when there are any)."""
+    scene = context.scene
+    if not scene.get("fr_lamps_here"):
+        return
+    gap(layout)
+    layout.label(text="Vehicle lamps that light the ground", icon="LIGHT_SPOT")
+    layout.row(align=True).prop(scene.fresing, "lamp_lights", expand=True)
+
+
 class FRESING_PT_weather(_Panel, bpy.types.Panel):
     bl_label = "Weather & time"
     bl_parent_id = "FRESING_PT_scene"
@@ -219,6 +229,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         if not w.enabled:
             gap(layout)
             _work_lights(layout, context)
+            _lamps(layout, context)
             return
         where = weather.place(scene)
         col = split_props(layout)
@@ -326,6 +337,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
                     wrap(body, context, "Floodlights are set up on the Open sea, the Vessel deck and the Quayside.",
                          icon="INFO")
         _work_lights(layout, context)
+        _lamps(layout, context)
         gap(layout)
         hint(layout, context, "A video can change the weather: Change in a video above, or 6 Animation > a Weather "
                               "& time step.")

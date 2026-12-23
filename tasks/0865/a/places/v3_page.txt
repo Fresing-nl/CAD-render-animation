@@ -1,0 +1,21 @@
+car: export 2 s; 0.9 MB · 39,137 triangles · 4 textures · 1.6 s · page 2.0 MB · 5 lead motions as sliders
+   not on the page: []
+   [('Steer', 100)] worst mm: [(0.04, 'Front R Tyre'), (0.03, 'Front R Rim'), (0.03, 'Front R Upright'), (0.02, 'Steering wheel')]
+   [('Left up', 100)] worst mm: [(0.03, 'Front L Upper arm'), (0.01, 'Front L Tie rod'), (0.01, 'Front L Tyre'), (0.01, 'Front L Rim')]
+   [('Steer', 0), ('Left up', 100)] worst mm: [(3.86, 'Front L Tyre'), (2.68, 'Front L Rim'), (2.3, 'Front L Upright'), (1.31, 'Front L Tie rod')]
+   [('Steer', 100), ('Left up', 0), ('Right down', 100), ('Roll', 60)] worst mm: [(7.42, 'Front L Tyre'), (6.65, 'Front L Rim'), (6.46, 'Front L Upright'), (5.91, 'Front R Tyre')]
+   [('Roll', 100), ('Rear', 100), ('Steer', 80), ('Left up', 90)] worst mm: [(2.26, 'Front L Tyre'), (1.62, 'Front L Rim'), (1.46, 'Front L Upright'), (0.76, 'Front L Tie rod')]
+truck: export 2 s; 0.7 MB · 21,332 triangles · 5 textures · 2.1 s · page 1.8 MB · 5 lead motions as sliders
+   not on the page: []
+   [('Steer', 100)] worst mm: [(0.04, 'Front R Tyre'), (0.03, 'Front R Rim'), (0.03, 'Front R Stub axle'), (0.01, 'Front L Tyre')]
+   [('Left up', 100)] worst mm: [(0.04, 'Front R Tyre'), (0.04, 'Front L Tyre'), (0.03, 'Front L Rim'), (0.03, 'Front R Rim')]
+   [('Steer', 0), ('Left up', 100)] worst mm: [(0.05, 'Front L Tyre'), (0.04, 'Front L Rim'), (0.04, 'Front R Tyre'), (0.03, 'Front L Stub axle')]
+   [('Steer', 100), ('Left up', 0), ('Right down', 100), ('Roll', 60)] worst mm: [(0.05, 'Front R Tyre'), (0.04, 'Front R Rim'), (0.03, 'Front R Stub axle'), (0.03, 'Front L Tyre')]
+   [('Roll', 100), ('Rear', 100), ('Steer', 80), ('Left up', 90)] worst mm: [(0.1, 'Front R Tyre'), (0.1, 'Front R Rim'), (0.1, 'Front R Stub axle'), (0.08, 'Track rod')]
+car driven 4 m, on a rough ship: export 1 s; 0.9 MB · 39,137 triangles · 4 textures · 0.9 s · page 1.8 MB · 5 lead motions as sliders
+   not on the page: []
+   [('Steer', 100)] worst mm: [(0.07, 'Front L Tyre'), (0.06, 'Front L Rim'), (0.03, 'Front L Upright'), (0.03, 'Front R Tyre')]
+   [('Left up', 100)] worst mm: [(0.03, 'Front L Upright'), (0.03, 'Front L Tyre'), (0.03, 'Front L Lower arm'), (0.03, 'Front L Tie rod')]
+   [('Steer', 0), ('Left up', 100)] worst mm: [(5.86, 'Front L Tyre'), (4.03, 'Front L Rim'), (3.56, 'Front L Upright'), (2.07, 'Front L Tie rod')]
+   [('Steer', 100), ('Left up', 0), ('Right down', 100), ('Roll', 60)] worst mm: [(3.93, 'Front L Tyre'), (3.52, 'Front L Rim'), (3.44, 'Front L Upright'), (2.79, 'Front R Tyre')]
+   [('Roll', 100), ('Rear', 100), ('Steer', 80), ('Left up', 90)] worst mm: [(0.48, 'Front L Tyre'), (0.36, 'Front L Rim'), (0.26, 'Front L Upright'), (0.21, 'Front L Tie rod')]

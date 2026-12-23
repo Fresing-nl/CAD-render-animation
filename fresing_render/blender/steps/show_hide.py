@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import MARK, Kind, OnTimeLine
 from ._common import take_target, target_row
 
 
@@ -32,6 +32,13 @@ def add(context, a, b) -> None:
     take_target(context, b)
 
 
-_HOOKS = dict(label_of=label, bake=bake, draw=draw, add=add, target=True, instant_always=True, new_duration=0.0)
+def _check(scene, b) -> str:
+    return "" if b.target_uid else "pick a subassembly first"
+
+
+TIME_LINE = OnTimeLine(MARK, check=_check)
+
+_HOOKS = dict(label_of=label, bake=bake, draw=draw, add=add,
+              time_line=TIME_LINE, target=True, instant_always=True, new_duration=0.0)
 KINDS = (Kind("SHOW", 3, "Show", "A subassembly appears", "HIDE_OFF", add_label="Show subassembly", **_HOOKS),
          Kind("HIDE", 4, "Hide", "A subassembly disappears", "HIDE_ON", add_label="Hide subassembly", **_HOOKS))

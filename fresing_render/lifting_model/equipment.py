@@ -11,6 +11,8 @@ The centres of gravity come from the maker's solids (``common.group_cogs``); eve
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from . import charts as K
 from . import classes as C
 
@@ -167,6 +169,14 @@ def hook_blocks(name) -> list:
              "wll": wll}]
 
 
+@lru_cache(maxsize=64)
+def full_drum(rope_d: float, r: float, w: float, falls: int, hoist: float) -> float:
+    """The flanges' radius of a hoist drum as the app draws it (``blender/lifting_rope._drum``) with all its rope on, mm."""
+    from ..core import lifting_reeve as RV
+    rv = RV.from_data({"rope_d": rope_d, "head_r": 100.0, "block_r": 100.0, "drum": {"r": r, "w": w}}, falls)
+    return 1000.0 * (float(RV.drum_table(rv, min(max(hoist / 1000.0, 1.0), 300.0)).outside.max()) + rv.rope_d)
+
+
 def reeving(name) -> dict:
     """Task 0232: the hoist rope's reeving (mm, the rig's units): the rope's middle round a head and a block sheave,
     their pitch across the axle, the rope's diameter (from the winch's line pull: a running rope's breaking force
@@ -195,10 +205,16 @@ def reeving(name) -> dict:
         p1 = p["p1"]
         drum = {"centre": [round(p1[0] - 500.0, 1), 0.0, round(p1[2] - 300.0, 1)], "r": 150.0, "w": 300.0}
     drum["joint"] = "Slew"
-    return {"units": "mm", "rope_d": d, "head_r": round(head_r, 1), "block_r": round(block_r, 1),
+    out = {"units": "mm", "rope_d": d, "head_r": round(head_r, 1), "block_r": round(block_r, 1),
             "head_pitch": round(3.0 * d, 1), "block_pitch": round(3.0 * d, 1),
             "block_above_hook": round(0.7564 * c.block_h, 1), "drum": drum, "k": 1.04, "bearings": "roller",
             "source": "sheave friction factor K = 1.04 (roller bearings), API RP 9B"}
+    if c.kind == "CC":                                     # much rope on a narrow drum: it stands higher, never far
+        flange = full_drum(out["rope_d"], drum["r"], drum["w"], c.hook_falls, L.joint("Hoist")["limits"][1])     # through the deck
+        x, y, z = drum["centre"]
+        if flange > z - p["turn_top"] + 60.0:
+            drum["centre"] = [x, y, round(p["turn_top"] + flange, 1)]
+    return out
 
 
 def data(name, cogs: dict, step: str | None = None, cls_word: str | None = None) -> dict:

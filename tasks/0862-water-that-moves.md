@@ -1,0 +1,99 @@
+# 0862 – Water that moves round things (0862a – g)
+
+**From:** study 0796 (`tasks/0796-study-water-round-moving-things.md`: sections 2 – 8, faults left for the build). Prototype: branch `claude/intelligent-allen-plxbz0`, `tasks/0796/proto/`. **The owner picked it on 23 Dec 2026, all ★.**
+
+**What the ★ choices mean:** rocks, piles and wheels in rivers and ponds first, live, with foam and spray; hulls right after · worked out on any graphics card inside Blender, on the processor when a card cannot (coarser cells) · real 3D water later, for close-ups, after the owner's test on his card · only a part that is ticked moves the water; a part that stands in water says so in grey · white only where water breaks, gone after about two seconds, a slider Foam.
+
+**Every part:** read the study's report first, then the code of its prototype (never merge its branch; take what is good, write it clean) · take only what is on `main` · new saved fields recorded in `fields.json`; `props.py` only gets additions · a part the owner can see brings its guide text, tooltip, tour stop, PC-check line and function entry · nothing in the app yet = no version, `--queue --no-version`, and a hand-over note `tasks/0862/…-API.md` for the next part · one green `[full run]`, report, queued for the merge train.
+
+This is for water round rocks, wheels, piles, hooks and hulls in rivers and harbours. A ship on the open sea is 0838 / 0839; falling water is 0850.
+
+| Part | What | Model · effort | Waits for |
+| --- | --- | --- | --- |
+| **a** (W-A) | The solver, no Blender | Opus · High | **now** |
+| **b** (W-B) | The tick "Moves the water", in the app | Opus · High | a |
+| **c** (W-C) | The look: foam, ripples, spray | Opus · Medium | b |
+| **d** (W-D) | Wheels and tracks, wet tyres | Opus · Medium | b, 0847c |
+| **e** (W-E) | Hulls in rivers and harbours, lakes and sea | Opus · High | b, 0839b |
+| **f** (W-F) | Hook, pipe, cable; dripping | Opus · Medium | b, 0850a |
+| **g** (W-G) | Real 3D water near the part | Opus · High | 0861d, the owner's test |
+
+Parts without a section below are briefed by the lead when they can start; the study's build table holds until then.
+
+---
+
+# 0862a – The solver, no Blender
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (23 Dec 2026) · **Branch:** `claude/great-pascal-b1f2cj`
+**Area:** new `core/moving_water.py` (processor) and its twin for the graphics card in a file of its own, tests, `tasks/0862/WATER-API.md`
+
+From `flowpatch.py` and `flow_gpu.py` of the prototype:
+1. A patch of shallow water round the part that lies exactly in the app's river (0.0 mm at its edge); an empty patch stays the river.
+2. **The report's list "Left for the build":** here an open hull without a deck, a river edited later, and kept pictures that are never thrown away (a limit on memory), each with a test that failed. The others (undo, names, hidden parts, modifiers, a move without a key) go to b.
+3. **Exactly how much of a cell is covered** by a body, so nothing jumps as it moves; hulls open or closed; a thing thinner than two cells makes a ring, never a 35 cm wave (the study's cable).
+4. Reads the ground at every picture (a rut fills by itself: 0861), carries the cloud, gives back foam and spray points.
+5. The same film from the same input; states kept, a jump gives what playing gives. Steady for tools that race, stop, leave and come back.
+6. Known behaviour as tests: rise at a pile, dam break, wave angle, closed box. Say what does not fit (swirls leave too slowly).
+7. Processor: at most 25 ms a picture at 10 cm cells on the web machine. The card's twin gives the same water; not tried on a real card is said.
+
+**An independent tester** tries to blow it up: dry bed, a wall of water, a body as wide as the river, a step of 1 s.
+
+## Report 0862a (23 Dec 2026)
+
+**Done.** The solver, its twin for the graphics card and the hand-over note **`tasks/0862/WATER-API.md`** (for 0862b – f and
+0861). Nothing in the app yet: no button, no version, no saved field.
+- `core/moving_water.py`: `Patch` (a window of shallow water), `lay` / `without` (into the app's river), `Film` (the pictures of an
+  animation). `core/moving_water_things.py`: `Thing`, how much of every cell a part takes up.
+- `blender/moving_water_gpu.py`: `CardPatch`, the same water on the graphics card; it goes on with the processor when the card fails.
+
+**The three from "Left for the build"**, each with a test that fails without the fix: an open hull keeps the water out
+(the study's code: 0.18 of 1.8 m³) · a river edited later is noticed · kept pictures stay under a limit.
+
+**Measured (web machine, one core)**
+
+| What | Result |
+| --- | --- |
+| Edge against the app's river | 0.0 mm (measured on the mesh: 0.00002 mm); an empty patch is the river to the bit |
+| A picture at 10 cm cells, 14 x 13 m | 19 – 25 ms (limit 25); at 5 cm 95 – 140 ms |
+| 10 cm cable at 1 m/s | ring of 1 – 2 cm (study: 35 cm) |
+| Rise at a pile, 0.6 / 1.2 / 2 m/s | 29 / 100 / 261 mm (book 18 / 73 / 204) |
+| Dam break · V in shallow / deep water · closed box | 3 mm off · 33.5° / 19.7° (34.9° / 19.5°) · nothing lost (1 part in 80 million) |
+| After the last thing left | the river again within 12 s |
+| The card's twin against the processor | height within 0.001 mm in the author's case, at most 0.4 mm in the tester's 18 – **on a software card only, not tried on a real one** |
+
+**The independent tester** (a helper that did not write it, two rounds) broke it in 13 ways after all 35 of the author's tests
+had passed; the worst: a part coming in over the edge where the river comes in made a wave of 11 m. In the second round it found
+four more in the repairs (a small wet pocket at the stern made a whole ship vanish from the water). All are put right and are
+tests now, but two that are named below. 68 tests (`tests/test_moving_water*.py`), ~16 s.
+
+**What does not fit** (all in WATER-API 7): a wall thinner than two cells lets water seep through (10 cm thick at 10 cm cells: 88 %)
+· water under a thing pressed down onto the bed stays partly inside it · swirls behind a pile standing exactly between cells in
+dead even flow hardly start · in a waterfall, a sharp corner or where two rivers meet the water is led back to the app's: a part makes a smaller wake there · not tried on a real card.
+
+**For 0862b:** its brief can be written now; take the numbers and calls from WATER-API 1 – 4. A new reading of a big hull's shape
+costs ~0.1 s, once per lean (a 6 m hull that pitches and rolls: 39 ms a picture on average): work a film out in small bites (`Film.work`).
+
+**Runs:** one `[full run]` (51316094842), no lane runs; its only red piece, twice, was the test tour's 10-minute limit on
+GitHub's slowest processor (AMD EPYC 7763; the hub's build alone 539 s – known from other tasks, nothing of the app uses this code
+yet); that job run again: green on the third go · **Model · effort:** Opus · High – right (new solver, and the tester's faults needed real thought).
+
+---
+
+# 0862b – The tick "Moves the water" (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec 2026) · **Branch:** `claude/jolly-ride-zmcm7u`
+**Area:** new `blender/moving_water.py`, `ops_moving_water.py`, `ui_moving_water.py`; `props.py` (adds), `fields.json`; small hooks in `handlers.py`, `maker_water.py` (the river's own mesh with its hole: `without`), `places.py`; tests, tour, PC check, guide. **Not:** foam, ripples and spray beyond a plain white (0862c), hulls in harbours (0862e), 0861b's files
+
+`tasks/0862/WATER-API.md` sections 1 – 4 give every call; study 0796 section 7 the clicks.
+1. **Pick the part, tick "Moves the water".** The app names the water it found ("River 1"). A part that stands in water without the tick says so in grey, on a row that is always there. More: Fineness, Downstream, Foam.
+2. **The patch is laid by itself** round the whole movement, about three widths free, more downstream. Too big for one patch: it says what it leaves out. A part beside the water, or under a waterfall: refused in the core's own words.
+3. **Live while dragging;** in a film worked out in a timer in small bites with its progress, then played and jumped freely. A changed movement: only what comes after it.
+4. **The list from the study that is yours:** undo, renamed parts, hidden and faded parts, parts with modifiers, a move without a key, a river edited later (`set_water`).
+5. **Graphics card or processor** by itself (`patch_class`), coarser on the processor; the panel says which. A fault on the card goes on with the processor. **Not tried on a real card yet:** a PC-check line does it on the owner's PC and says the numbers of both.
+6. Nothing of the water is saved, only the choices. The queue works it out again with the same picture.
+7. A film's memory stays under its limit; two patches in one river; a patch where 0861b's ground lies (order: parts, ground, water).
+8. Say what does not fit (WATER-API 7) in the guide, and that it is no calculation.
+9. Beside it: `tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on web machines on `main` too (0863a's report). Find out why, as it guards the file you hook into.
+
+**An independent tester** (a subagent that did not write it) breaks it in the real app.
+**Done when:** a pile, a rock and a wheel in the test river as a tour set · 0.0 mm at the edge in the built film · numbers alone and beside the stress model · a short clip for the owner's OK before queueing ("WAITING FOR YOU:").

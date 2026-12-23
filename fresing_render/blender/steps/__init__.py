@@ -6,7 +6,7 @@ side panel, what the + sets on a new step. ``animation.py``, ``ui_motion.py``, `
 this registry instead of a chain of ``kind ==`` lines.
 
 **A new step kind is one new file** ``steps/<kind>.py`` with a line ``KINDS = (Kind(...),)`` and the next free number
-(the last is ``XVIEW`` = 16; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
+(the last is ``DRIVE`` = 18; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
 freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py``.
 
 - Found by name, like ``blender/registry.py``: every ``steps/*.py`` not starting with ``_`` whose text has a line
@@ -17,6 +17,8 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
 
   ``label(b) -> str``                    the step's name in the list when it has no Label of its own
   ``instant(b) -> bool``                 no length (Show, Hide, a camera cut); default ``Kind.instant_always``
+  ``prepare(scene, anim, b, warnings)``  Build, before the steps are timed: works out a length that is not its own Lasts row
+                                         (task 0846c: a drive's plan) and keeps what ``bake`` needs
   ``bake(k, b, f0, f1)``                 its keys; ``k`` = ``animation.Bake`` (the Build's state and shared moves)
   ``draw(context, box, col, scene, a, b)``  its rows in the step box (``col`` = the first split column)
   ``draw_motion(col, b)``                the rows under "Lasts" (default: Motion = the easing)
@@ -28,6 +30,10 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
   ``cleared(scene)``                     Stop / Build's own clear of a built animation: put back what ``after`` made
   ``retimed(scene, a)``                  the steps of animation ``a`` got other starts, were switched on / off, removed
                                          or moved (``animation.steps_changed``; every kind with the hook is told)
+
+- ``time_line`` (task 0856a) = an ``OnTimeLine``: what the kind is when it is put on the time line at a moment, and on
+  which track (``blender/key_states.py``; tasks/0856/KEYS-API.md). A kind without one cannot be put there or dragged:
+  it is refused in words, never guessed.
 """
 
 from __future__ import annotations
@@ -39,6 +45,37 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 LASTS, PROGRAM, PARTS = "LASTS", "PROGRAM", "PARTS"     # ``Kind.length``: where its length comes from
+STATE, PLAY, MARK = "STATE", "PLAY", "MARK"             # ``OnTimeLine.role`` (the words of ``core/key_states.py``)
+
+
+@dataclass(frozen=True)
+class OnTimeLine:
+    """What a step is on the time line. ``role``, ``track`` and ``covers`` may be functions ``(scene, b)``: a camera
+    step is a state (Move to) or plays (Orbit), a Move joint step's track is its joint's. They run for every step at
+    every mouse move of a drag: no pass over the scene in them."""
+    role: object                        # STATE it arrives at its moment | PLAY it starts there | MARK it happens there
+    track: object = ()                  # the path of what it moves: ("motion",), ("motion", joint) …; () = nothing picked
+    covers: object = ()                 # the tracks it moves as well (a pose puts the exploded parts back)
+    fills: bool = True                  # a state: the move into it takes the whole gap (False: ``new_duration``)
+    check: Optional[Callable] = None    # (scene, b) -> why it cannot be put on the time line ("" = it can)
+    link: Optional[Callable] = None     # (scene, b, above, write) -> does it start as ``above`` (its track's steps that
+    #                                     end before it, first to last) leaves it? ``write``: make it so
+    read: Optional[Callable] = None     # (scene, b, before): put the length that follows from its program or parts
+    #                                     into ``b.duration`` (kinds whose ``Kind.length`` is not LASTS); ``before`` =
+    #                                     the switched-on steps that start earlier, in time
+
+    @staticmethod
+    def _of(value, scene, b):
+        return value(scene, b) if callable(value) else value
+
+    def role_of(self, scene, b) -> str:
+        return self._of(self.role, scene, b)
+
+    def track_of(self, scene, b) -> tuple:
+        return self._of(self.track, scene, b)
+
+    def covers_of(self, scene, b) -> tuple:
+        return self._of(self.covers, scene, b)
 
 
 @dataclass(frozen=True)
@@ -58,6 +95,7 @@ class Kind:
     own_limits_line: bool = False       # says a joint stopped at its limit on its own row (Move joint)
     label_of: Optional[Callable] = None
     instant: Optional[Callable] = None
+    prepare: Optional[Callable] = None
     bake: Optional[Callable] = None
     draw: Optional[Callable] = None
     draw_motion: Optional[Callable] = None
@@ -67,6 +105,7 @@ class Kind:
     after: Optional[Callable] = None
     cleared: Optional[Callable] = None
     retimed: Optional[Callable] = None
+    time_line: Optional[OnTimeLine] = None      # task 0856a: how it sits on the time line, pose to pose
 
     def is_instant(self, b) -> bool:
         return self.instant_always or bool(self.instant is not None and self.instant(b))

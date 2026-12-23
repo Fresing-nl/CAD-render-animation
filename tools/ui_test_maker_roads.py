@@ -23,12 +23,13 @@ Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_roads",
-    "checks": 16,
+    "checks": 25,
     "run": "app",
     "about": ("Real app: the Surroundings maker's Roads step (task 0629c) on a 1920 x 1080 screen – a street drawn with "
               "clicks, a side road that joins it, a point dragged and an end pulled off with no button first, Ctrl+Z "
               "twice, a point put in, pinned with a right click and deleted with X, a brush stroke beside the street, "
-              "the Map (ui_test_maker_roads.py)"),
+              "the Map; task 0629d: a road drawn across the street makes a crossing, the Roundabout tool puts one on it, its "
+              "middle dragged, all undone and redone step by step (ui_test_maker_roads.py)"),
 }
 
 import importlib
@@ -381,6 +382,8 @@ def s_drag():
 @step
 def s_drag2():
     live = roads()[S["side"]].points[1]
+    if math.dist(live, at(19, -40)) >= 1.0 and S.setdefault("late", time.time()) + 15 > time.time():
+        return "again"                                  # (a busy machine: the drag's last step is still to come)
     S["live"] = live
     shot("dragging")
     ev("LEFTMOUSE", "RELEASE", *S["to"])
@@ -531,6 +534,7 @@ def s_stroke3():
 @step
 def s_page():
     crop_window(shot("page"), "maker_roads_page")
+    S["view"] = bpy.context.scene.fresing.maker.outdoor.view
     bpy.context.scene.fresing.maker.outdoor.view = "MAP"
     return 1.5
 
@@ -540,6 +544,142 @@ def s_map():
     crop_window(shot("map"), "maker_roads_map")
     shapes = OR().map_shapes(bpy.context.scene)
     check("the Map shows both roads in their kinds' colours", len(shapes) == 2 and shapes[0][0] != shapes[1][0])
+    bpy.context.scene.fresing.maker.outdoor.view = S["view"]
+    return 1.5
+
+
+# ---- task 0629d: a crossing and a roundabout
+
+def junctions():
+    return MR().junctions(bpy.context.scene)
+
+
+def drawn():
+    return len(MR().ribbons(bpy.context.scene))
+
+
+@step
+def s_cross():
+    S["before"] = OR().snapshot(bpy.context.scene)
+    with ov("WINDOW"):
+        bpy.ops.fresing.road_draw("INVOKE_DEFAULT", kind="street")
+    for p in ((-28, -58), (-22, 14)):
+        click(*view_xy(at(*p)))
+    key("RET", view_xy(at(-22, 14)))
+    return 1.2
+
+
+@step
+def s_cross2():
+    js = junctions()
+    check("a road drawn across the street makes a crossing", len(js) == 1 and js[0].kind == "crossing"
+          and len(roads()) == 3 and drawn() == 4 and js[0].country == "NL" and js[0].geo().paths, f"{[j.id for j in js]} {drawn()} {OR().SAID['text']}")
+    esc(empty_xy())
+    S["crossed"] = OR().snapshot(bpy.context.scene)
+    return 0.6
+
+
+@step
+def s_round():
+    crop_window(shot("crossing"), "maker_roads_crossing")
+    with ov("WINDOW"):
+        r = bpy.ops.fresing.roundabout_draw("INVOKE_DEFAULT")
+    check("Roundabout starts in the window's view", "RUNNING_MODAL" in r, str(r))
+    x, y = junctions()[0].at
+    S["mid"] = (x, y)
+    move(*view_xy((x + 2, y + 1)))
+    click(*view_xy((x + 2, y + 1)))
+    move(*view_xy((x + 9, y + 6)))
+    move(*view_xy((x, y + 13)))
+    return 0.8
+
+
+@step
+def s_round2():
+    rings = OR().LIGHT["rings"]
+    S["light"] = rings[0][2] if rings else 0.0
+    shot("roundabout_size")
+    x, y = S["mid"]
+    click(*view_xy((x, y + 13)))
+    return 1.2
+
+
+@step
+def s_round3():
+    esc(empty_xy())
+    j = junctions()[0]
+    S["ring"] = OR().snapshot(bpy.context.scene)
+    check("it snaps to the crossing and takes the size of the second click", j.kind == "roundabout"
+          and tuple(j.at) == S["mid"] and abs(j.radius - 13.0) < 1.1 and j.radius == S["light"] and drawn() == 4
+          and bpy.context.scene.fresing.maker.road_pick == j.id, f"{j.id} {j.radius} {S['light']} {OR().SAID['text']}")
+    q = view_xy(j.at, j.z)
+    move(q[0] + 60, q[1])
+    move(*q)
+    return 0.6
+
+
+@step
+def s_middle():
+    j = junctions()[0]
+    crop_window(shot("roundabout"), "maker_roads_roundabout")
+    said = MW().HELP["text"]
+    q = view_xy(j.at, j.z)
+    ev("LEFTMOUSE", "PRESS", *q)
+    to = view_xy((j.at[0] - 0.5, j.at[1] - 3.0), j.z)
+    for k in (0.4, 1.0):
+        move(q[0] + (to[0] - q[0]) * k, q[1] + (to[1] - q[1]) * k)
+    ev("LEFTMOUSE", "RELEASE", *to)
+    S["help"] = said
+    return 1.2
+
+
+@step
+def s_middle2():
+    j = junctions()[0]
+    S["moved"] = OR().snapshot(bpy.context.scene)
+    want = (S["mid"][0] - 0.5, S["mid"][1] - 3.0)
+    check("its middle dragged takes both roads along", math.dist(j.at, want) < 0.8 and "drag to move it" in S["help"]
+          and sum(tuple(j.at) in r.points for r in roads().values()) == 2, f"{j.at} {want} {S['help']} | {OR().SAID['text']}")
+    key("Z", empty_xy(), ctrl=True)
+    return 1.2
+
+
+@step
+def s_back1():
+    S["b1"] = OR().snapshot(bpy.context.scene) == S["ring"]
+    key("Z", empty_xy(), ctrl=True)
+    return 1.2
+
+
+@step
+def s_back2():
+    S["b2"] = OR().snapshot(bpy.context.scene) == S["crossed"] and drawn() == 4
+    key("Z", empty_xy(), ctrl=True)
+    return 1.2
+
+
+@step
+def s_back3():
+    check("Ctrl+Z three times: the drag, the roundabout and the crossing with its road go, one by one",
+          S["b1"] and S["b2"] and OR().snapshot(bpy.context.scene) == S["before"] and drawn() == 2 and not junctions(),
+          f"{S['b1']} {S['b2']} {drawn()} {[j.id for j in junctions()]}")
+    key("Z", empty_xy(), ctrl=True, shift=True)
+    return 1.2
+
+
+@step
+def s_forth():
+    S["f1"] = OR().snapshot(bpy.context.scene) == S["crossed"]
+    key("Z", empty_xy(), ctrl=True, shift=True)
+    return 1.2
+
+
+@step
+def s_forth2():
+    f2 = OR().snapshot(bpy.context.scene) == S["ring"]
+    empty = [ob.name for ob in MR().ribbons(bpy.context.scene) if not len(ob.data.polygons)]
+    check("Ctrl+Shift+Z brings the crossing and the roundabout back, drawn", S["f1"] and f2 and drawn() == 4
+          and not empty, f"{S['f1']} {f2} {drawn()} {empty}")
     return 0.3
 
 

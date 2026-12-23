@@ -116,12 +116,18 @@ work; a customer's words can be pasted in. No AI reads them and nothing leaves t
 
 - **Looks**: a RAL code or the RAL name of a colour ("traffic yellow"), a colour word (yellow, anthracite, gelb …), a
   material (galvanised, stainless, chrome, aluminium, anodised, rubber, powder coated, gloss, matt …).
-- **Parts**: a part word (frame, boom, cylinder, rods, guard, cover, grating, handrail, hose, pipe, motor, wheel,
-  bolts …), any word that is in a part's or sub-assembly's name, "blue parts" (the parts the CAD file painted blue) or
+- **Steel** and **bare steel** (blank staal, blanker Stahl) mean unpainted steel: "rails and spindle bare steel".
+  "Steel" beside a colour or another material is only what the part is made of: "steel frame red" paints it red.
+- **Parts**: a part word (frame, boom, cylinder, rods, guard, cover, grating, rail, handrail, cabinet, hose, pipe,
+  motor, wheel, bolts …), any word that is in a part's or sub-assembly's name, "blue parts" (the parts the CAD file painted blue) or
   "everything".
 - **Words side by side are one name**: "boom cover red" paints BOOM COVER only, not the boom and not the other covers.
   When no part has all the words, each word is used by itself and the list says so.
 - **The last word of a part's name says what it is**: MOTOR GUARD is a guard, so "motors blue" leaves it alone.
+  "Rails" are all rails (linear rails, door rail, hand rails); "handrail" only the hand rails.
+- **A part called just what you wrote** is taken alone: "spindle" paints SPINDLE, not SPINDLE HOUSING or SPINDLE
+  MOTOR, and "sliding door" or "doors" not the DOOR RAIL. The list names what was not taken along.
+- **Cabinet** (kast, Schrank) takes the ENCLOSURE when no part is called a cabinet; the list says so.
 - **Leave parts out**: "everything grey except the boom", "alles grijs behalve de giek", "alles grau bis auf den
   Ausleger", "don't paint the covers red", "leave the hoses". **Left out** in the list names what stays as it is.
 - Put a **comma** between two looks. The list under the line shows what each piece would paint and how many parts;
@@ -491,6 +497,34 @@ joint, where a real part has one too.
 It is the same rust as the marine streaks and the welds: welds on the group's parts follow the slider (a
 bare steel weld and its heat zone rust first). Rust in corners and at worn edges shows in Cycles; in the
 web 3D model the rust patches of bare steel keep their colour, the corners and edges do not.
+
+<a id="condition"></a>
+### New, Slightly worn, Worn out
+
+<img src="img/condition.jpg" alt="The same sample crane new, slightly worn and worn out">
+
+A row **Condition** in **3 Looks**, and in **8 Lifting plan > Equipment** for the crane picked there, makes a whole machine
+look its age:
+
+1. Click a part of the machine (with one machine in the project that is not needed).
+2. Click **New**, **Slightly worn** or **Worn out**.
+
+- **Slightly worn**: duller paint, chipped edges, slide marks on the boom sections, dust on the wheels and the low parts, a
+  first touch of rust.
+- **Worn out**: faded paint, dirt from the ground up, bare steel where parts run and scrape, rust with streaks below.
+- **Every part wears its own way**: boom and outrigger sections get bright slide marks along their length, tracks and
+  sheaves are rubbed bright on their edges, winches and the slewing ring are greasy. Rust comes first at the exhaust, the
+  outrigger feet, the lugs and pins, the counterweight and the frame; a cab rusts late, and glass, tyres, wood and a chrome
+  cylinder rod never. The app goes by the part names, and by the look for a part whose name says nothing.
+- **The hoist rope** of a crane gets old, dark grease and rust in stretches; the rust travels with the rope as the hook goes
+  up and down.
+
+It is for that machine only: another machine in the same colours stays new, and the material groups keep their own **Wear**
+and **Rust**. A new colour or material on a worn machine is worn too, and a model update keeps it. **New** gives the exact
+look from before. Dirt stays on a part when the machine moves. Chipped edges show in Cycles pictures, not in the Material
+preview. The web 3D model gives every worn part one duller, browner tone, without spots and streaks.
+A close shot of a worn machine takes up to about 1.5 times as long to render; other machines with the same looks take
+longer too while a worn one is in the project.
 
 <a id="rule-sets"></a>
 ### Rule sets

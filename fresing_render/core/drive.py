@@ -692,7 +692,7 @@ def _joined(drive: Drive, i: int, j: int) -> list:
     here = drive.pieces[i].points[j]
     out = [(i, j)]
     for step, mine in ((1, len(drive.pieces[i].points) - 1), (-1, 0)):
-        if j != mine or drive.pieces[i].closed:
+        if j != (0 if drive.pieces[i].closed else mine):          # (a loop ends where it starts)
             continue
         k = i + step
         while 0 <= k < len(drive.pieces):
@@ -700,9 +700,9 @@ def _joined(drive: Drive, i: int, j: int) -> list:
             if q.kind == "wait" and len(q.points) == 0:
                 k += step
                 continue
-            if len(q.points) == 0 or q.closed:
+            if len(q.points) == 0:
                 break
-            m = 0 if step > 0 else len(q.points) - 1
+            m = 0 if step > 0 or q.closed else len(q.points) - 1
             if math.hypot(*(q.points[m] - here)) > 0.05:
                 break
             out.append((k, m))

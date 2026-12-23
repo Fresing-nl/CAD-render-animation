@@ -564,12 +564,14 @@ def _template_from_scene(scene) -> Template:
     current = Scheme("Current", {g.name: GroupLook(g.material, g.color) for g in s.groups})
     t.schemes = [current] + [Scheme(sc.name, {lk.group: GroupLook(lk.material, lk.color) for lk in sc.looks})
                              for sc in s.schemes]
+    from . import states
     t.background = {k: _plain(getattr(s, k)) for k in (
         "background", "background_color", "lighting", "light_rotation", "light_strength", "sun_elevation",
         "exposure", "floor", "floor_use_own_color", "floor_color",
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
-        + (("env_things",) if s.is_property_set("env_things") else ())}
+        + (("env_things",) if s.is_property_set("env_things") else ())
+        + (states.STAND_KEYS if s.background == "SHOWROOM" else ())}
     t.output = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
                                           "out_use_bleed", "out_bleed_mm", "out_file_type", "quality")}
     from . import decals
@@ -1279,8 +1281,9 @@ def _poll_step():
                 f"\"{os.path.basename(os.path.dirname(_JOB['final']))}\" did not take it ({refused})")
     s.last_render = final
     from . import locations
-    if locations.copy_also(scene, final):                # task 0272: "Also save a copy to"
-        note += " (and a copy to " + locations.also_name() + ")"
+    also, _failed = locations.also_words(scene, [final])  # task 0272: "Also save a copy to"
+    if also:
+        note += f" ({also})" if _failed else " (and a copy to " + locations.also_name() + ")"
     render_note(scene, note)
     last_picture.ended(scene, "saved", note, path=final)
     last_picture.log(f"saved in {time.time() - t0:.1f} s, "

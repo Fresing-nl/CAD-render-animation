@@ -32,6 +32,7 @@ import time
 import numpy as np
 
 try:                                   # inside the package (tests, Blender)
+    from . import packed
     from . import step_meta
     from . import tube_mesh
     from ..core import cad_materials
@@ -41,7 +42,8 @@ try:                                   # inside the package (tests, Blender)
     from ..core import simple_fasteners
 except ImportError:                    # run as a script by the import job
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core"))
-    import step_meta                   # noqa: E402  (next to this file)
+    import packed                      # noqa: E402  (next to this file)
+    import step_meta                   # noqa: E402
     import tube_mesh                   # noqa: E402
     import cad_materials               # noqa: E402
     import fasteners                   # noqa: E402
@@ -1436,7 +1438,7 @@ def read_step(path: str, out_dir: str, quality: str = "normal", workers: int | N
     0342, ``leave_options``); None / {} = every part as it is."""
     if workers is None:
         workers = worker_count()
-        if os.path.getsize(path) < PARALLEL_MIN_BYTES and not os.environ.get("FRESING_IMPORT_WORKERS"):
+        if os.path.getsize(packed.on_disk(path)) < PARALLEL_MIN_BYTES and not os.environ.get("FRESING_IMPORT_WORKERS"):
             workers = 0
     helpers = _Helpers(workers) if workers >= 2 else None
     try:
@@ -1463,7 +1465,10 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     reader.SetNameMode(True)
     reader.SetLayerMode(False)
     reader.SetPropsMode(False)
-    status = reader.ReadFile(path)
+    plain = packed.plain(path, out_dir)        # task 0848: the app's own crane files are shipped packed
+    status = reader.ReadFile(plain)
+    if plain != path:
+        os.remove(plain)
     if status != occ["IFSelect_RetDone"]:
         raise RuntimeError(f"Could not read STEP file (status {status})")
     t_parse = time.time() - t0                 # task 0366: the stages for the PC check's "where the import time goes"
@@ -1799,8 +1804,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     info = {
         "version": CACHE_VERSION,
         "source": os.path.abspath(path),
-        "source_size": os.path.getsize(path),
-        "source_mtime": os.path.getmtime(path),
+        "source_size": os.path.getsize(packed.on_disk(path)),
+        "source_mtime": os.path.getmtime(packed.on_disk(path)),
         "quality": quality,
         "units": "m",
         "nodes": nodes,

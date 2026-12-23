@@ -56,6 +56,39 @@ def stroke(pts, brush="RAISE", **kw):
     OPS.brush_stroke(sc(), pts, brush=brush, strength=1.0, radius=4.0, **kw)
 
 
+def picture():
+    """A tiny render: the pieces' nodes are made for it (task 0800)."""
+    from fresing_render.blender import ground_pieces as GP
+    r = sc().render
+    r.engine, r.resolution_x, r.resolution_y, r.filepath = "CYCLES", 48, 32, os.path.join(WORK, "p.png")
+    sc().cycles.samples, sc().cycles.device = 1, "CPU"
+    bpy.ops.render.render(write_still=True)
+    return len(GP.find(sc()).modifiers[0].node_group.nodes)
+
+
+def pieces():
+    """Shapes and nodes made at a render – after the last undo step – and undo, redo, a save round them."""
+    from fresing_render.blender import ground_pieces as GP
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.location, cam.rotation_euler = (0.0, -6.0, 2.0), (1.2, 0.0, 0.0)
+    sc().collection.objects.link(cam)
+    sc().camera = cam
+    push("camera")
+    n = picture()
+    check("pieces_made_for_a_render", n > 50, str(n))
+    stroke([(-3, -3), (3, -3)], brush="PAINT", target=1)
+    push("gravel")
+    more = picture()
+    check("pieces_follow_the_grounds", more > n, f"{n} -> {more}")
+    for step in ("undo", "undo", "redo", "redo", "undo"):
+        getattr(bpy.ops.ed, step)()
+        check(f"pieces_there_after_{step}", GP.find(sc()) is not None)       # (a step made after a render holds nodes
+        if sc().camera is not None:                                         # and their shapes: both come back)
+            check(f"pieces_again_after_{step}", picture() > 50)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "pieces.blend"), copy=True)
+    check("pieces_not_in_a_save", len(GP.find(sc()).modifiers[0].node_group.nodes) == 1)
+
+
 def main():
     assert MT.undo_post in bpy.app.handlers.undo_post, "the terrain's undo handler is not registered"
     workspaces.use_all(sc())
@@ -158,6 +191,7 @@ def main():
 
 try:
     main()
+    pieces()
 except Exception as e:  # noqa: BLE001
     import traceback
     traceback.print_exc()

@@ -24,6 +24,7 @@ test turns the PC queue on (``use_store``).
 
 from __future__ import annotations
 
+import errno
 import importlib
 import json
 import os
@@ -35,6 +36,7 @@ import uuid
 
 import bpy
 
+from ..core import picture_file, video_file
 from ..core import render_pace as RP
 from ..core import queue_store as qs
 from ..core import queue_words as qw
@@ -46,7 +48,7 @@ _POLL_SECONDS = 2.0
 
 
 class Stopped(Exception):
-    pass
+    """The job stopped; its text, when it has one, says why (task 0849: the disk is full)."""
 
 
 # ---------------------------------------------------------------------------
@@ -2023,10 +2025,13 @@ def busy_job(scene) -> str:
         from . import ops_ground_drag
         if ops_ground_drag.RUNNING["op"] is not None:                        # task 0797: a thing is held by the mouse
             return "Drag over the ground"
+        from . import drive_view
+        if drive_view.STATE["hold"] is not None or drive_view.STATE["tool"] is not None:     # task 0846c
+            return "Path in the view"
     except Exception:                                # noqa: BLE001
         pass
     for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),
-                       ("review_marks", "Check of the motions")):
+                       ("quick_look", "Quick look"), ("review_marks", "Check of the motions")):
         try:
             module = importlib.import_module(f"{__package__}.{mod}")
             if module.runtime(scene).get("running"):
@@ -2527,9 +2532,13 @@ def _note(pacer, pct: float, msg: str) -> None:
         pacer.line.update(pct=pct, msg=msg)
 
 
+NAME_NOTE: list[str] = []        # why the job's file got the next free name (task 0849); the runner says it
+
+
 def run_job(scene, job: dict, progress, should_stop):
     """Returns the output path, or (output path, message) for a time test."""
     from . import states
+    NAME_NOTE.clear()
     s = scene.fresing
     s.out_folder = job["out_dir"]
     if job["kind"] == "STILL":
@@ -2572,7 +2581,14 @@ def run_job(scene, job: dict, progress, should_stop):
         opts = dict(data, quality=job.get("quality") or data.get("quality") or "draft")
         if job.get("scale"):                          # the test tour's / tests' small pictures
             opts["scale"] = float(job["scale"])
-        path = instructions.make(scene, opts, out, progress, should_stop)
+        try:
+            path = instructions.make(scene, opts, out, progress, should_stop)
+        except (OSError, picture_file.Broken) as exc:     # task 0849
+            why = picture_file.words(exc)
+            if why != picture_file.FULL:
+                raise
+            raise Stopped(f"Stopped: {why} ({drive_words(out)}). Make room, then Start queue: the instructions are "
+                          "made again") from exc
         return path, instructions.done_words(path, instructions.LAST.get("steps", 0))
     _apply_job_scheme(scene, job, progress)
     if job["kind"] == "TEST":
@@ -2597,6 +2613,8 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     from . import machining, section             # milling (task 0027): read the bits' motion of this animation
     machining.prepare(scene, progress)
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
+    from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
+    ground_pieces.sync_for_render(scene)
     quality = job.get("quality") or anim.quality
     size = presets.compute(anim.out_format, anim.out_resolution, "auto", 300, 0.0, 1920, 1080)
     if job.get("scale"):                         # the automatic test tour (task 0059): small frames
@@ -2652,21 +2670,106 @@ def _render_frame(scene, setup: dict, f: int, final: str) -> tuple[float, float]
     t0 = time.time()
     scene.frame_set(f)
     target = final[:-4] + ".tmp.png"          # a frame cut off by "Stop now" never looks finished
+    part = final[:-4] + ".part.png"
     r.filepath = target
-    bpy.ops.render.render(write_still=True, scene=scene.name)
-    t1 = time.time()
-    if setup["composite"]:
-        render._composite_over_color(target, setup["color"], final[:-4] + ".part.png", "PNG")
-        os.remove(target)
-        os.replace(final[:-4] + ".part.png", final)
-    else:
-        os.replace(target, final)
+    try:
+        bpy.ops.render.render(write_still=True, scene=scene.name)
+        t1 = time.time()
+        picture_file.when_free(picture_file.check, target)    # task 0849: Blender says nothing when the disk is full
+        if setup["composite"]:
+            render._composite_over_color(target, setup["color"], part, "PNG")
+            picture_file.when_free(picture_file.check, part)
+            picture_file._remove(target)
+            target = part
+        picture_file.when_free(os.replace, target, final)
+    except Exception as exc:
+        full = full_or(exc, os.path.dirname(final))      # (asked before the broken file gives its room back)
+        for p in (target, part):
+            picture_file._remove(p)
+        if full is exc:
+            raise
+        raise full from exc
     t2 = time.time()
     print(f"frame {f}: render {t1 - t0:.1f} s, save {t2 - t1:.1f} s", flush=True)
     return t1 - t0, t2 - t1
 
 
+def full_or(exc: Exception, folder: str) -> Exception:
+    """``exc``, or "the disk is full" when ``folder`` has no room left (Blender itself does not say, task 0849)."""
+    if isinstance(exc, Stopped) or isinstance(exc, OSError) and exc.errno is not None:
+        return exc
+    free = video_file.free_at(folder)
+    if free is not None and free < video_file.KEEP_FREE:
+        return OSError(errno.ENOSPC, os.strerror(errno.ENOSPC), folder)
+    return exc
+
+
+def broken_frames(paths: list[str], size, progress=None, should_stop=None) -> list[str]:
+    """The frames that are there but cannot be opened, or have another size (task 0849: a disk that got full, also in a
+    job started before this version). They are read on every core; Stop is asked in between."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def bad(path):
+        try:
+            picture_file.when_free(picture_file.check, path, size)
+            return False
+        except picture_file.Broken:
+            return True
+    out, step = [], 64
+    with ThreadPoolExecutor(max_workers=max(1, min(16, os.cpu_count() or 1))) as pool:
+        for i in range(0, len(paths), step):
+            if should_stop is not None and should_stop():
+                raise Stopped()
+            some = paths[i:i + step]
+            out += [p for p, b in zip(some, pool.map(bad, some)) if b]
+            if progress is not None and len(paths) > step:
+                progress(0, f"Looking at the frames that are there: {min(i + step, len(paths))} of {len(paths)}")
+    return out
+
+
+def _guard_room(folder: str) -> None:
+    """Before a frame: a disk with next to nothing left stops the job here, before a frame is cut off. Some shares say
+    0 bytes free and take files all the same: a file of that size is tried first."""
+    free = video_file.free_at(folder)
+    if free is None or free >= video_file.KEEP_FREE:
+        return
+    trial = picture_file._part_of(os.path.join(folder, "x"))
+    try:
+        with open(trial, "xb") as fh:
+            fh.write(os.urandom(1024 * 1024) * (video_file.KEEP_FREE // (1024 * 1024)))
+            fh.flush()
+            os.fsync(fh.fileno())
+    except OSError as exc:
+        if exc.errno in picture_file._NO_FLUSH:
+            return
+        exc.filename = exc.filename or folder
+        raise
+    finally:
+        picture_file._remove(trial)
+
+
+def drive_words(folder: str) -> str:
+    """"D:" / "\\\\server\\share"; elsewhere the folder's name."""
+    return os.path.splitdrive(os.path.abspath(folder))[0] or f"'{os.path.basename(os.path.abspath(folder))}'"
+
+
 def render_animation(scene, job: dict, progress, should_stop) -> str:
+    """The film or the piece, whole (task 0849). A disk that is full stops the job with the reason; the frames made so
+    far stay and the next Start goes on from them."""
+    try:
+        return _film(scene, job, progress, should_stop)
+    except (OSError, picture_file.Broken) as exc:
+        why = picture_file.words(exc)
+        if why == picture_file.FULL:
+            where = next((p for p in (getattr(exc, "filename2", None), getattr(exc, "filename", None))
+                          if isinstance(p, str)), job["out_dir"])
+            raise Stopped(f"Stopped: {why} ({drive_words(where)}). The frames made so far are kept – make room, then "
+                          "Start queue: it goes on where it stopped") from exc
+        raise RuntimeError(f"Not finished: {why}. The frames made so far are kept – Start queue goes on where it "
+                           "stopped") from exc
+
+
+def _film(scene, job: dict, progress, should_stop) -> str:
     setup = _setup_animation(scene, job, progress)
     anim, f_end, device = setup["anim"], setup["frames"], setup["device"]
     size = setup["size"]
@@ -2677,7 +2780,17 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
     n = p1 - p0 + 1
     done, busy = 0, 0.0
     pacer = pacer_for(job, progress, should_stop)     # task 0567: rests after a frame, the temperature, quiet hours
+    there = [p for p in (os.path.join(folder, f"frame_{f:04d}.png") for f in range(p0, p1 + 1)) if os.path.exists(p)]
+    broken = broken_frames(there, (size.width, size.height), progress, should_stop)
+    for p in broken:                              # task 0849: rendered again
+        picture_file.when_free(os.remove, p)
+    if broken:
+        progress(0, f"{len(broken)} broken {'frame is' if len(broken) == 1 else 'frames are'} rendered again")
     todo = [f for f in range(p0, p1 + 1) if not os.path.exists(os.path.join(folder, f"frame_{f:04d}.png"))]
+    made_bytes = 0
+    room = _room_left(folder, size, len(todo), n)     # a warning, never a block (task 0849)
+    if room:
+        progress(0, f"Room on {drive_words(folder)} – {room}")
     for f in range(p0, p1 + 1):
         if should_stop():
             raise Stopped()
@@ -2686,13 +2799,19 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
             continue
         if pacer is not None:
             pacer.guard()
+        _guard_room(folder)
         r_s, w_s = _render_frame(scene, setup, f, final)
         done += 1
+        if done % 10 == 1 or room:                # what the frames really take
+            made_bytes = max(made_bytes, _size_of(final))
+            room = _room_left(folder, size, len(todo) - done, n, made_bytes)
         busy += r_s + w_s
         per = busy / done                       # rendering only: the rests are counted by the limits below
         left = paced_left(per * (len(todo) - done), pacer)
         pct = 95.0 * (f - p0 + 1) / n
         msg = (f"Frame {f - p0 + 1} of {n} on {device} ({per:.1f} s per frame, about {_duration(left)} left)")
+        if room:
+            msg += f" – room on {drive_words(folder)} – {room}"
         progress(pct, msg)
         if pacer is not None and done < len(todo):   # no rest after the last frame: the video is made on the CPU
             _note(pacer, pct, msg)
@@ -2732,10 +2851,9 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
         if not piece and outputs.is_finished("ANIMATION", setup["quality"]) and job.get("finished_dir"):
             os.makedirs(job["finished_dir"], exist_ok=True)
             mp4 = os.path.join(job["finished_dir"], os.path.basename(mp4))
-        encode_mp4(folder, mp4, size.width, size.height, int(anim.fps),
-                   white_under=scene.fresing.background == "TRANSPARENT", finishing=fin,
-                   steps=steps, last=p1, first=p0)
-        return mp4
+        return encode_mp4(folder, mp4, size.width, size.height, int(anim.fps),
+                          white_under=scene.fresing.background == "TRANSPARENT", finishing=fin,
+                          steps=steps, last=p1, first=p0)
     if job.get("watermark") or anim.fin_logo != "NONE" or anim.fin_title_on or anim.fin_end_on or anim.fin_captions:
         progress(96, "Logo, cards, captions and watermark only go into MP4 videos, not into PNG frames")
     if getattr(anim, "fin_lift", False):          # task 0613d
@@ -2743,6 +2861,52 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
         if video_lift.has_lift(scene, anim):
             progress(96, "Each crane's share only goes into MP4 videos, not into PNG frames")
     return folder
+
+
+def _size_of(path: str) -> int:
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return 0
+
+
+def _room_left(folder: str, size, to_make: int, frames: int, frame_bytes: float = 0.0) -> str:
+    """"about 3 GB needed, 1.2 GB free" when the rest of a film will not fit, else ''."""
+    need = video_file.film_bytes(size.width, size.height, to_make, frames, frame_bytes)
+    return video_file.room_words(need, video_file.free_at(folder))
+
+
+def room_words(scene, only=None) -> str:
+    """Before the queue starts (task 0849): '' when the open project's waiting videos fit where they go, else "The
+    videos need more room than D: has: about 3 GB needed, 1.2 GB free". Other projects' jobs say it at their turn."""
+    from . import animation
+    try:
+        out_dir, need = _out_dir(scene), 0
+        for j in scene.fresing.queue:
+            if (j.kind != "ANIMATION" or j.status not in qs.PENDING or only is not None and j.job_id not in only
+                    or not is_own(scene, j)):
+                continue
+            anim, size = scene.fresing.animations.get(j.animation), job_size(scene, j)
+            if anim is None or size is None:
+                continue
+            total = animation.frame_of(anim, animation.length_seconds(anim))
+            p0, p1 = job_piece({"piece": [j.piece_first, j.piece_last]}, total)
+            need += video_file.film_bytes(size[0], size[1], p1 - p0 + 1 - _frames_there(out_dir, j.job_id, p0, p1),
+                                          p1 - p0 + 1)
+        words = video_file.room_words(need, video_file.free_at(out_dir)) if need else ""
+    except Exception as exc:  # noqa: BLE001 - never stop a start over a guess
+        print("Fresing Render: the room for the videos could not be worked out:", exc)
+        return ""
+    return f"The videos may not fit on {drive_words(out_dir)} – {words}" if words else ""
+
+
+def _frames_there(out_dir: str, job_id: str, first: int, last: int) -> int:
+    """The frames a job that was stopped made before."""
+    try:
+        folder = next((e.path for e in os.scandir(out_dir) if e.name.endswith("_" + job_id) and e.is_dir()), "")
+        return sum(1 for f in os.listdir(folder) if first <= _frame_number(f) <= last) if folder else 0
+    except OSError:
+        return 0
 
 
 FINGERPRINT = "fingerprint.txt"
@@ -2812,6 +2976,9 @@ def _scene_settings(s):
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815
             yield "env_things", s.env_things
+    if s.background == "SHOWROOM":               # task 0643: the stand and the brand kit on its walls
+        from . import showroom_looks
+        yield "stand", json.dumps(showroom_looks.key_of(s.id_data))
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 
@@ -2945,7 +3112,11 @@ def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int
 
     ``last``: the animation's last frame; only frame_0001 … frame_<last> go in, and all of them must be there (bug
     hunt row 8: frames of an older, longer run stayed in the folder). ``finishing`` (core.brand.Finishing) adds the
-    logo, title and end card, captions (from ``steps``) and the watermark (task 0018)."""
+    logo, title and end card, captions (from ``steps``) and the watermark (task 0018).
+
+    Task 0849: the video is made in the frames' folder, read back whole (length, number of pictures, sound) and only
+    then put in place; an older one stays until then. Returns where it is: one that is open in a player stays, and the
+    new one gets the next free name. Raises when it did not come out whole – the frames are still there."""
     files = sorted((f for f in os.listdir(frames_dir) if _frame_number(f) >= first), key=_frame_number)
     if last is not None:                     # ``first`` … ``last``: a piece of the film (task 0513)
         files = [f for f in files if _frame_number(f) <= last]
@@ -2955,6 +3126,7 @@ def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int
     if not files:
         raise RuntimeError("No frames to put in the video")
     enc = bpy.data.scenes.new("FR encode")
+    tmp_dir = os.path.join(frames_dir, "_video")
     try:
         r = enc.render
         r.resolution_x, r.resolution_y, r.resolution_percentage = width, height, 100
@@ -2996,21 +3168,29 @@ def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int
             ff.audio_channels = "STEREO"
         else:
             ff.audio_codec = "NONE"
-        tmp_dir = os.path.join(frames_dir, "_video")
         os.makedirs(tmp_dir, exist_ok=True)
         for old in os.listdir(tmp_dir):
             os.remove(os.path.join(tmp_dir, old))
         r.filepath = os.path.join(tmp_dir, "video")
         r.use_file_extension = True
+        n_pictures = enc.frame_end - enc.frame_start + 1
         bpy.ops.render.render(animation=True, scene=enc.name)
         made = [f for f in os.listdir(tmp_dir) if f.lower().endswith((".mp4", ".mpg", ".mpeg", ".mkv", ".avi"))]
         if not made:
             raise RuntimeError("The video encoder wrote no file")
-        if os.path.exists(out_path):
-            os.remove(out_path)
-        os.replace(os.path.join(tmp_dir, made[0]), out_path)
-        os.rmdir(tmp_dir)
+        video_file.check(os.path.join(tmp_dir, made[0]), n_pictures, fps, (width, height),
+                         sound=plan.music is not None)
+        wanted, out_path = out_path, picture_file.put(os.path.join(tmp_dir, made[0]), out_path, replace=True, move=True)
+        if out_path != wanted:
+            NAME_NOTE.append(f"{os.path.basename(wanted)} is open in another program")
+            print(f"{NAME_NOTE[-1]}: saved as {os.path.basename(out_path)}", flush=True)
+    except Exception as exc:
+        full = full_or(exc, tmp_dir)              # (asked before the broken file gives its room back)
+        if full is exc:
+            raise
+        raise full from exc
     finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
         bpy.data.scenes.remove(enc)
         shutil.rmtree(os.path.join(frames_dir, "_labels"), ignore_errors=True)
     return out_path

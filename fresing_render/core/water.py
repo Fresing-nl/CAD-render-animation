@@ -82,10 +82,15 @@ def _poly(points, what: str) -> np.ndarray:
     return p
 
 
-def _seg_dist(X, Y, P, closed: bool):
+OFF_REACH = 1.0e6                 # m: ``_seg_dist``'s answer for a point further than its ``reach``
+
+
+def _seg_dist(X, Y, P, closed: bool, reach: float | None = None):
     """Distance of points X, Y to the polyline P (n x 2), the arc length ``s`` of the nearest point and the signed
     side ``n`` (left of the direction of travel +). Vectorised over the points, a loop over the segments. A point
-    beyond an open line's end measures to that end (round ends). 0631's own copy (lead item L2: 0629 has its own)."""
+    beyond an open line's end measures to that end (round ends). 0631's own copy (lead item L2: 0629 has its own).
+    ``reach``: segments further than that from all the points are not looked at (task 0863a: a stream of some km asked by
+    one tile) – a point nearer than ``reach`` gets the same numbers, one further off ``OFF_REACH`` or more than ``reach``."""
     X = np.asarray(X, float)
     Y = np.asarray(Y, float)
     segs = list(zip(P[:-1], P[1:])) + ([(P[-1], P[0])] if closed else [])
@@ -93,12 +98,21 @@ def _seg_dist(X, Y, P, closed: bool):
     s_best = np.zeros(X.shape)
     n_best = np.zeros(X.shape)
     s0 = 0.0
+    if reach is not None and X.size:
+        x0, x1 = float(X.min()) - reach, float(X.max()) + reach
+        y0, y1 = float(Y.min()) - reach, float(Y.max()) + reach
+    else:
+        reach = None
     for a, b in segs:
         d = b - a
         L2 = float(d @ d)
         if L2 <= 0.0:
             continue
         L = math.sqrt(L2)
+        if reach is not None and (max(a[0], b[0]) < x0 or min(a[0], b[0]) > x1 or max(a[1], b[1]) < y0
+                                  or min(a[1], b[1]) > y1):
+            s0 += L
+            continue
         u = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / L2, 0.0, 1.0)
         qx, qy = a[0] + u * d[0] - X, a[1] + u * d[1] - Y
         dist = np.sqrt(qx * qx + qy * qy)
@@ -108,6 +122,8 @@ def _seg_dist(X, Y, P, closed: bool):
         s_best = np.where(take, s0 + u * L, s_best)
         n_best = np.where(take, side, n_best)
         s0 += L
+    if reach is not None:
+        best = np.minimum(best, OFF_REACH)
     return best, s_best, n_best
 
 
@@ -507,12 +523,23 @@ class River(_Body):
     def bounds(self):
         return _box(self._P(), self._reach())
 
+    def areas(self):
+        """One rectangle per piece of its line (task 0863a): a long stream across the whole area is worked out along its
+        course, not over its bounds box."""
+        P, r = self._P(), self._reach()
+        n = np.maximum(np.ceil(np.sqrt(((P[1:] - P[:-1]) ** 2).sum(1)) / 48.0), 1).astype(int)
+        out = []
+        for a, b, k in zip(P[:-1], P[1:], n.tolist()):
+            q = a + (b - a) * (np.arange(k + 1) / k)[:, None]
+            out += [_box(q[i:i + 2], r) for i in range(k)]
+        return out
+
     def wet_box(self):
         return _box(self._P(), self.width / 2 + self.bank * 0.5 + 0.5)
 
-    def _sn(self, X, Y):
+    def _sn(self, X, Y, reach: float | None = None):
         P = self._P()
-        d, s, n = _seg_dist(X, Y, P, closed=False)
+        d, s, n = _seg_dist(X, Y, P, closed=False, reach=reach)
         z = np.interp(s, _arc(P), np.asarray(self.levels, float))
         if self.meets is not None:                    # backed up by its lake or pond (inside a step too)
             z = np.maximum(z, float(self.meets))
@@ -523,7 +550,7 @@ class River(_Body):
         where the ground beside the water lies lower than it + ``FREEBOARD``, lift a low levee (``LEVEE`` m wide) – so
         the water never stands above dry ground. Never raises the channel, and never lifts ground under the water it
         flows into (``meets``): no levee or dam inside its lake or pond."""
-        d, _s, _n, z = self._sn(X, Y)
+        d, _s, _n, z = self._sn(X, Y, self._reach())
         hw = self.width / 2
         c = np.clip(d / hw, 0.0, 1.0)
         e = np.maximum(d - hw, 0.0)

@@ -24,6 +24,7 @@ from ..core import part_types
 from ..core import rules as R
 from . import build
 from ..core import units_text as ut
+from ..importer import packed
 
 PROP = "fresing_import"
 WELD_OFF = "fr_weld_off"            # a weld body left out because the model's Welds switch is off
@@ -1145,7 +1146,7 @@ def start(context, op) -> None:
                                                            for n in info.get("nodes") or []
                                                            if n.get("kind") == "part"]})
             src = STATE["path"]
-            if src and os.path.isfile(src):                       # the sub-assemblies and bolts: from the file
+            if packed.isfile(src):                                # the sub-assemblies and bolts: from the file
                 STATE["tree_only"] = True
                 STATE["job"] = ScanJob(src)
                 if not _take_scan(context):

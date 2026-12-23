@@ -5,8 +5,9 @@
 
 **Learn it:** [The ship at sea](#learn-ship-at-sea) sails ahead with a wake.
 
-What the vessel does shows in the water: sailing ahead it leaves a white wake that turns milky turquoise and then into
-a calm lane, and its waves fan out behind the bow, holding its place on its thrusters it throws white, boiling jets out beside the hull – and the
+What the vessel does shows in the water: sailing ahead it leaves a white wake that turns milky turquoise and
+fades to a calm lane, and its waves fan out behind the bow, holding its place on its thrusters it throws white,
+boiling jets out beside the hull – and the
 propellers turn with it. It works on the **Open sea** and the **Vessel deck**, with **Foam** ticked (Background &
 surroundings). Without a sea the panel shows one line and the button **Use the Open sea**.
 
@@ -38,10 +39,10 @@ The line under it says what the water shows; the panel's header shows "Ahead 8 k
 <a id="vessel-work-trail"></a>
 <img class="panel" src="img/panel_5_vessel_trail.png" alt="Vessel at work: Ahead with Speed and Trail">
 
-**Trail** (under Speed) sets how long the wake is: how long the water shows where the vessel sailed. At 100% it is as at sea: white water for
-about half a minute, milky turquoise for one to three minutes, then a calm lane – smaller waves, no white caps – for
-about ten minutes, far behind her. Lower it to make the wake behind the ship shorter, 0% shows none, 200% doubles it. It works at once, also
-after **Build & play**. In a video where the vessel slows down, stops or sails on, the water behind her stays as it was
+**Trail** (under Speed) sets how long the wake is: how long the water shows where the vessel sailed. At 100%
+it is as real: white water for about half a minute, milky turquoise for one to three minutes, then a calm lane – smaller waves, no white caps – for
+about ten minutes, far behind her. Lower it to make the wake behind the ship shorter, 0% shows none,
+200% doubles it. It works at once, also after **Build & play**. In a video where the vessel slows down, stops or sails on, the water behind her stays as it was
 left: the trail no longer grows after a stop, and her waves lie down.
 
 <a id="vessel-work-step"></a>

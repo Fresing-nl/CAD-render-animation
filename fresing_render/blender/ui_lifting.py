@@ -285,6 +285,9 @@ def _draw_crane(layout, context, scene, c):
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
+    from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
+    ops_condition.draw_crane(layout, c)
+    gap(layout)
     row = layout.row(align=True)
     row.operator("fresing.lifting_move", text="Move…", icon="ORIENTATION_GLOBAL")
     row.operator("fresing.lifting_remove", text="Remove", icon="TRASH")
@@ -611,6 +614,8 @@ def _draw_hang(layout, context, scene, ld):
     row.alert = gnd is not None
     row.label(text=("On the hook" if ld.rig_state == "HUNG" else "Set down") + f" · tilt {ut.deg(r['tilt'], 1)}"
               + (f" · {gnd.value}" if gnd is not None else ""), icon="ERROR" if gnd is not None else "NONE")
+    for words in RG.hook_lines(r):                 # task 0813: what the legs hang in on the hook
+        col.label(text=words)
     for lg in r["legs"]:
         row = col.row(align=True)
         word = f"{lg['name']}: {_t(lg['force'] / core.G)} at {ut.deg(lg['angle'], 0)}" if lg["taut"] else \

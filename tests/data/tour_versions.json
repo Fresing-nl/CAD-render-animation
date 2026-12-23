@@ -11,10 +11,20 @@
    "changed": "0.2.361",
    "fp": "5356586f2959cdcb"
   },
+  "ball_ends": {
+   "added": "0.2.655",
+   "changed": "",
+   "fp": "196fc0c9d3ece64f"
+  },
   "basics": {
    "added": "0.2.349",
    "changed": "0.2.349",
    "fp": "b576886cebf9a215"
+  },
+  "bg_workshop": {
+   "added": "0.2.651",
+   "changed": "",
+   "fp": "5b1f70a7a463017e"
   },
   "bodies": {
    "added": "0.2.594",
@@ -53,13 +63,13 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.636",
-   "fp": "123c154fc2a9d11b"
+   "changed": "0.2.649",
+   "fp": "ea7260a2c750cd8c"
   },
   "crane_setup": {
    "added": "0.2.161",
-   "changed": "0.2.628",
-   "fp": "9ae72783f1620e05"
+   "changed": "0.2.656",
+   "fp": "6fb31b245d9c4718"
   },
   "cutaway": {
    "added": "0.2.64",
@@ -81,6 +91,11 @@
    "changed": "0.2.303",
    "fp": "9b31f79d832c2166"
   },
+  "drive": {
+   "added": "0.2.652",
+   "changed": "",
+   "fp": "e928da73a5b67ec2"
+  },
   "drums": {
    "added": "0.2.603",
    "changed": "",
@@ -95,6 +110,11 @@
    "added": "0.2.599",
    "changed": "",
    "fp": "75b7d2f26795ec8f"
+  },
+  "film_shots": {
+   "added": "0.2.649",
+   "changed": "",
+   "fp": "49a1d257c13c53fe"
   },
   "findjoints": {
    "added": "0.2.623",
@@ -118,8 +138,13 @@
   },
   "flex_drawn": {
    "added": "0.2.180",
-   "changed": "0.2.604",
-   "fp": "d9e97234cf90c1af"
+   "changed": "0.2.649",
+   "fp": "3fba95b56eba0423"
+  },
+  "float": {
+   "added": "0.2.657",
+   "changed": "",
+   "fp": "0eddea024b8710ff"
   },
   "from_project": {
    "added": "0.2.382",
@@ -156,6 +181,11 @@
    "changed": "",
    "fp": "d21f7faa2a41a95b"
   },
+  "lamps": {
+   "added": "0.2.653",
+   "changed": "",
+   "fp": "dbee1754a612d5c9"
+  },
   "lay": {
    "added": "0.2.523",
    "changed": "0.2.624",
@@ -178,13 +208,13 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.627",
-   "fp": "0e3b2fedbee8e6c9"
+   "changed": "0.2.650",
+   "fp": "ab60a9a27aa6d1f7"
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.628",
-   "fp": "0031cf14a872d431"
+   "changed": "0.2.656",
+   "fp": "f43adf7277f3dfb2"
   },
   "lifting_wrap": {
    "added": "0.2.500",
@@ -278,13 +308,13 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "0.2.616",
-   "fp": "d7553df8c9294ff9"
+   "changed": "0.2.656",
+   "fp": "d04b61daac1af47f"
   },
   "multi_window": {
    "added": "0.2.591",
-   "changed": "0.2.604",
-   "fp": "8ade7569946cb014"
+   "changed": "0.2.649",
+   "fp": "7b44b7e854509d63"
   },
   "operator": {
    "added": "0.2.132",
@@ -293,8 +323,8 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.631",
-   "fp": "4b20b9ded2d45c39"
+   "changed": "0.2.654",
+   "fp": "295a07473e38e677"
   },
   "outdoor_buildings": {
    "added": "0.2.626",
@@ -335,6 +365,11 @@
    "added": "0.2.124",
    "changed": "0.2.370",
    "fp": "a09ce2cb18646d98"
+  },
+  "road_junctions": {
+   "added": "0.2.653",
+   "changed": "",
+   "fp": "dcd1c147968bcdba"
   },
   "rotary4": {
    "added": "0.2.52",
@@ -378,8 +413,8 @@
   },
   "shots": {
    "added": "0.2.615",
-   "changed": "",
-   "fp": "1a7fa97e0e6858e7"
+   "changed": "0.2.649",
+   "fp": "cf38c36d2e5cc55d"
   },
   "sits_on": {
    "added": "0.2.543",
@@ -388,8 +423,13 @@
   },
   "spool": {
    "added": "0.2.85",
-   "changed": "0.2.321",
-   "fp": "ae68f21a0786548d"
+   "changed": "0.2.652",
+   "fp": "e666282e6f03578a"
+  },
+  "stand": {
+   "added": "0.2.657",
+   "changed": "",
+   "fp": "a4c2e766366d5229"
   },
   "swivel": {
    "added": "0.2.138",
@@ -420,6 +460,11 @@
    "added": "0.2.47",
    "changed": "0.2.203",
    "fp": "491378704f47758d"
+  },
+  "vehicles": {
+   "added": "0.2.649",
+   "changed": "",
+   "fp": "cecd742e88362091"
   },
   "vessel": {
    "added": "0.2.65",

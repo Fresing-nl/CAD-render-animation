@@ -38,3 +38,26 @@ checked; the build task reads it first. The standards themselves (ISO, EN) are p
 `oddtopus/dodo` (pipes along a drawn line, flange by DN), the FreeCAD Fasteners workbench (click a hole, the bolt takes its size),
 `looooo/freecad.gears` (module + teeth), `gumyr/cq_warehouse` (bearings, chains, threads by their size name). All four ask for the
 size **by its name** and work out the rest, as proposed here.
+
+## Read for task 0859a (23 Dec 2026)
+
+Everything in the five kinds on `main` was read, nothing is from memory; each file in `fresing_render/core/parts/` names its source.
+
+| Numbers | Source | Checked against |
+| --- | --- | --- |
+| HEA, HEB, HEM, IPE, UPE: height, width, web, flange, root radius | PyPI `structuralcodes` 0.8.0 (Apache-2.0) | FreeCAD `Mod/BIM/Presets/profiles.csv`; the weight per metre of nine sections within 1 % |
+| Bolt heads (ISO 4014 / 4017), nuts (4032), washers (7089) | `shaise/FreeCAD_FastenersWB`, `FsData` | the study's eight sizes. A nut has its own height now |
+| Bolt lengths; keyways up to a 50 mm shaft (DIN 6885) | PyPI `bd_warehouse` 0.4.0, `nominal_screw_lengths.csv`, `shaft_key_parameters.csv` | – (keyways above 50 mm: worked out) |
+| Bolt holes (ISO 273 medium) | FreeCAD `PartDesign/App/FeatureHole.cpp` | – |
+| Welding-neck flanges PN 16, DN 15 – 600, raised face, pipe wall | `oddtopus/dodo` commit 91b6ee4, `Flange_PN16-WN.csv`, `-RF.csv` | the study's rows. DN 350 says 335.6 there: a slip for 355.6 (engineeringtoolbox.com), put right. Raised face DN 200: 269 there, 268 at makers |
+| Bends, radius 1.5 x size | the same, `Elbow_DIN_1626_90.csv`, up to DN 300 | above DN 300: the same rule |
+| Gear teeth: 1 / 1.25 / 0.38 x module, 20°, shift under 17 teeth, centre distance | khkgears.net, "Involute Gear Profile" and "Calculation of Gear Dimensions" 4.3 | its worked example to 0.001 mm |
+
+**Doubted by the independent tester (from its own knowledge, not looked up):** raised faces of the flanges 1 – 5 mm (DN 15: 47, it knows
+45; DN 250: 325 / 320; DN 600: 730 / 725), whole flange height at DN 450 – 600 (87 / 90 / 95, it knows 83 / 84 / 88), the bend of DN 15
+(no row in the source: drawn 22 mm, it knows 28), M14 across flats (22 in the source for ISO 4014 and 4017 alike, it knows 21 for ISO).
+0859c and 0859e hold these against a maker's table.
+
+**Still open for the sets:** DN 65 PN 16 (8 holes in this table, 4 also in use): EN 1092-1 decides (0859e). For 0859d: UPN and angles in
+`structuralcodes` (`_upn.py` – its flange slope is disputed –, `_l.py`); tubes in PyPI `eurocodepy` (`rhs_`, `shs_`, `chs_profiles_euro.json`).
+Refused in this session: wermac.org, steel-sections.com, de.wikipedia.org, engineersedge.com, roymech.org, amesweb.info.

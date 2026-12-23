@@ -1276,7 +1276,7 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     cylinders, gcode, linkages, machining, waycover = _set_up_hooks()
     notes = joints.rebuild_from_specs(scene, st.specs or [], by_uid)
     notes += linkages.rebuild_from_specs(scene, st.mech_specs or [], by_uid)  # after the joints: their input joint
-    notes += cylinders.rebuild_from_specs(scene, st.cyl_specs or [], by_uid)  # after the joints: drive mode needs them
+    notes += cylinders.rebuild_from_specs(scene, st.cyl_specs or [], by_uid, new_revision=True)  # after the joints: drive mode needs them
     notes += machining.after_model_update(scene, mapping, by_uid)
     notes += gcode.after_model_update(scene, mapping, by_uid)
     notes += waycover.after_joints_rebuilt(scene, mapping, by_uid)           # way covers (task 0034, 0035)
@@ -1296,6 +1296,8 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += weather_sky.after_model_update(scene, mapping, by_uid)          # work lights (task 0109)
     from . import lifting
     notes += lifting.after_model_update(scene, by_uid, mapping)              # lifting loads (task 0214)
+    from . import vehicle_rig
+    notes += vehicle_rig.after_model_update(scene, by_uid, mapping)          # vehicles on their wheels (task 0847a)
     return notes
 
 
@@ -1342,7 +1344,8 @@ def _roll_back(scene, st) -> None:
 
 def _repoint(scene, by_name: dict, notes: list[str]) -> None:
     """Labels and cameras' sharp spots on parts of the old model go to the matching new part (task 0052)."""
-    from . import cameras
+    from . import cameras, parts
+    parts.repoint(scene, by_name, notes)             # task 0859a: library parts fixed to one of them
     for sc in bpy.data.scenes:
         for c in sc.fresing.callouts:
             part = c.part
@@ -1599,6 +1602,7 @@ def _carry_over(context, st) -> dict:
         if col is not scene.collection and col.name not in scene.collection.children:
             scene.collection.children.link(col)
     new_root.matrix_basis = root_basis
+    kept_condition = str(old_root.get("fr_condition", "") or "")      # task 0807b: New / Slightly worn / Worn out
     kept_root = copy_mod.carry_root(root_was, new_root)     # task 0293: a copy keeps its group and name
     build.set_mat(new_root, build.PROP_REST_BASIS, root_rest)
     tree = logic.Tree(scene)
@@ -1654,6 +1658,8 @@ def _carry_over(context, st) -> dict:
             ob_new["fr_tree_open"] = ob_old["fr_tree_open"]
         from . import ground_drag                # task 0797: how it stands on the ground goes along
         ground_drag.carry_over(ob_old, ob_new)
+        from . import drive                      # task 0846c: what drives along a path drives on in the new revision
+        drive.carry_over(scene, ob_old, ob_new)
         if ob_new is not new_root:
             from . import place                  # task 0292: a placed part stays placed in the new revision
             place.carry_over(ob_old, ob_new, st.kept.cad_was(ob_new) if st.kept is not None else None)
@@ -1761,6 +1767,9 @@ def _carry_over(context, st) -> dict:
                                                      getattr(st, "cache_dir", ""))     # task 0340: before the sort
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, new_root, picks)
+    if kept_condition:                           # task 0807b: a worn machine stays worn, its new parts too
+        from . import condition
+        condition.set_machine(scene, new_root, kept_condition)
     welds_left = 0
     if import_settings.settings(new_root) is not None and not import_settings.welds_on(new_root):
         welds_left = import_settings.leave_out_welds(scene, new_root,          # (renamed since: no ".001")

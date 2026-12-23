@@ -343,6 +343,33 @@ class FRESING_OT_lead_show_all(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_lead_and_back(bpy.types.Operator):
+    """Adds the way back to the film: after its last movement every lead motion step runs the other way round, the last
+    one first, each from where it is, so nothing jumps. The new steps are steps of their own: change the way out
+    afterwards and the way back stays as it is (delete it and click again)"""
+
+    bl_idname = "fresing.lead_and_back"
+    bl_label = "And back again"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        a = lead_motions._active_anim(context.scene) if context.scene is not None else None
+        if a is None or not any(b.kind == "LEAD" and b.enabled for b in a.blocks):
+            cls.poll_message_set("Add a lead motion to the animation first: + beside its slider")
+            return False
+        return True
+
+    def execute(self, context):
+        anim = lead_motions._active_anim(context.scene)
+        new = lead_motions.and_back(context.scene, anim)
+        if not new:
+            self.report({"INFO"}, f"Every lead motion of '{anim.name}' is back where it started: nothing added")
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Added {plural(len(new), 'step')} to '{anim.name}': the way back. Build & play shows it")
+        return {"FINISHED"}
+
+
 class FRESING_OT_lead_keep_open(bpy.types.Operator):
     """Shows the lead motions' sliders in a small window that stays open: put it beside the model, or on a second
     screen"""
@@ -692,7 +719,7 @@ class FRESING_OT_lead_stages(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_lead_play, FRESING_OT_lead_test, FRESING_OT_lead_back_to_start, FRESING_OT_lead_add_step,
+CLASSES = (FRESING_OT_lead_play, FRESING_OT_lead_test, FRESING_OT_lead_back_to_start, FRESING_OT_lead_add_step, FRESING_OT_lead_and_back,
            FRESING_OT_lead_play_to_stop, FRESING_OT_lead_show_all, FRESING_OT_lead_keep_open, FRESING_OT_lead_edit, FRESING_OT_lead_make_one,
            FRESING_OT_lead_new, FRESING_OT_lead_remove, FRESING_OT_lead_move, FRESING_OT_lead_from_poses,
            FRESING_OT_lead_record_start, FRESING_OT_lead_record_end, FRESING_OT_lead_row_add,

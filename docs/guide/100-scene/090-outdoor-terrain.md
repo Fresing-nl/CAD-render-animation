@@ -69,8 +69,18 @@ The same drag always gives the same ground – on any PC.
 **3 Ground** shows eight swatches: **Grass**, **Gravel**, **Sand**, **Asphalt**, **Concrete**, **Rock**, **Mud** and
 **Snow**. Click one and drag over the ground to paint it; **Erase** takes paint off again (back to the first kind,
 grass). The paint's edge is a little ragged so it does not look stamped (**Ragged edge** in More). In **More** you can
-change what a swatch is (its **Kind**), or give it a [photo ground](#terrain-photo). More realistic edges where two
-grounds meet follow in a later update. Rain and snow from [Weather](#weather) show on the terrain too.
+change what a swatch is (its **Kind**), or give it a [photo ground](#terrain-photo). Rain and snow from [Weather](#weather) show on the terrain too.
+
+**Where two grounds meet** the picture shows a real border; you do nothing for it. Loose ground fills the low places of the
+other: sand lies between the lumps of the mud, mud in the cracks of the rock. Grass ends in tufts, with loose stones between
+them. **Asphalt** and **Concrete** keep the edge you painted, but sand, gravel, mud and snow drift a little way over them.
+The border wanders a metre or two to either side of what you painted (3.5 m at most); a narrow painted path stays in one piece. What you
+painted is not changed: plants, vehicles and the map follow the paint.
+
+<img src="img/ground_edges.jpg" alt="Four borders close up beside the test crane: gravel running into grass, sand blown over asphalt, sand between lumps of mud, and mud in the cracks of rock">
+
+The tufts, stones and lumps near the camera are made when a render starts. The window's view shows the borders without them,
+and the plain (solid) view shows them in the grounds' plain colours.
 
 <a id="terrain-photo"></a>
 #### Photo grounds
@@ -196,8 +206,7 @@ Under the list are the picked road's settings: its **Kind** (another kind brings
 ground, so they have no kerbs or lines. The line at the bottom says what is odd, for example a bend that is tighter than that
 kind of road should have.
 
-Roads cannot cross each other yet: a road that would cross another one is refused, and the line at the bottom says why. Let
-it end on the other road to join it.
+A road drawn over another one makes a **crossing** with it (below).
 
 <a id="roads-join"></a>
 #### Joining a side road
@@ -207,6 +216,66 @@ road's edge, takes its height, and the kerb opens for it. The list says "joins S
 
 - Drag the joined end **along** the road and it slides along it; pull it **away** and it lets go.
 - Move the main road and the side road comes along.
+
+<a id="roads-country"></a>
+#### Roads as in your country
+
+**Country**, under Add road, says which country the roads look like. It changes every road, crossing and roundabout at once,
+and the ones you add later.
+
+| Country | What you get |
+| --- | --- |
+| **Netherlands** | Red cycle lanes on streets, red cycle paths round every crossing and roundabout with green islands beside them, shark teeth, zebras |
+| **Germany** | White blocks where traffic gives way, zebras, a strip of setts round a roundabout's island |
+| **United Kingdom** | Driving on the left, dashed give-way lines, black and white arrow boards on the island |
+| **France** | White blocks, zebras, a wide red strip round the island |
+| **United States** | Yellow centre lines, stop lines and stop signs on every road, wide crosswalks |
+| **Plain** | White lines only, no signs |
+
+<img src="img/maker_roads_countries.jpg" alt="The same roundabout as in the Netherlands with a red cycle path round it, in Germany, the United Kingdom and the United States">
+
+- Cycle paths need **kerbs** on every road of the junction, and room: about 7 m more on each side of a roundabout. Where that is
+  not there, or the roads cross at a sharp angle, the junction is made without them.
+- Click a crossing or roundabout for its own ticks: **Cycle paths**, **Zebra crossings**, **Signs and lamps** and, on a
+  roundabout, **Shrubs on the island**. Under **More**: the **Lorry strip** round the island.
+- Yards, lanes and tracks get no signs.
+- Grass and other plants you paint in step **5 Plants and rocks** also grow on the green islands.
+- They are made to look right in a picture. They are no road design: check a real one against the country's own rules.
+
+<a id="roads-crossings"></a>
+#### Crossings
+
+Draw a road over another one, or drag a point of a road over it: a **crossing** makes itself. Both roads lie level there, the
+kerbs go round the corners and the lines before it are your country's (above). It stands in the list under the roads.
+
+<img src="img/maker_roads_crossing.png" alt="A street drawn over a street in the Surroundings maker: the crossing with red cycle paths, green corner islands and zebras, and Crossing 1 in the list of step 6 Roads">
+
+- Click it in the view or in the list. **Drag its middle** and both roads come along. A **right click** on its middle pins its
+  height.
+- **Stop lines:** on every road, on the side roads only (the first road has the right of way), or none. Under **More**: the **Corner radius** (0 = by the kinds of
+  road).
+- It goes when one of its roads goes. A road with **Follow the ground** off then has its own heights back.
+- A point of a road that lies on the crossing cannot be pinned: pin the crossing's middle.
+
+It is refused, and the line at the bottom says why, when a road ends too soon past it, two roads meet at a sharp angle (less
+than 30°) or two crossings lie too close together.
+
+<a id="roads-roundabouts"></a>
+#### Roundabouts
+
+1. Press **Roundabout** beside Add road.
+2. Click its middle in the view. On a crossing or where a side road joins, it takes that place; on open ground it stands
+   alone, and you end roads on it later.
+3. Move the mouse for its size and click. **Enter** instead takes a size that fits its roads.
+
+<img src="img/maker_roads_roundabout.png" alt="The same place as a roundabout: a flower bed with a small tree, a red cycle path round it, small islands on each road, and its settings on the page: Crossing or Roundabout, Diameter, Cycle paths, Zebra crossings, Splitter islands and Height">
+
+Click it to change it: **drag its middle** to move it, **drag its edge** for its size, or type the **Diameter**.
+**Splitter islands** are the small islands between the traffic in and out. **Crossing** at the top of its settings makes it a
+crossing again; **Remove the roundabout** does the same, or takes it away when no two roads cross there.
+
+To connect a road, give it its last (or first) click on the roundabout. Five or more roads need a larger one: the line at the
+bottom says how large.
 
 <a id="roads-pin"></a>
 #### A road's heights and pins

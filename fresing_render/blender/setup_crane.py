@@ -414,12 +414,14 @@ def axis_candidates(scene, role: str, objs) -> list:
                 continue
             found.append((o, d, r, part, part in own))
     # the parts the picked ones sit on (the parent sub-assembly's own parts): a pin through both is "shared"
+    # – never one that moves along itself (a sub-assembly picked together with a part of its own, task 0807b)
     base_parts = []
+    moving = set(parts_of(objs))
     tree = logic.Tree()
     for ob in objs:
         par = build.logical_parent(ob)
         if par is not None:
-            base_parts += [c for c in tree.children(par) if c.type == "MESH" and c not in objs]
+            base_parts += [c for c in tree.children(par) if c.type == "MESH" and c not in moving]
     base_axes = [(o, d) for ob in base_parts for o, d, r, _p in _mesh_axes(ob) if r > 0.0]
     found.sort(key=lambda f: (not any(_same_line((f[0], f[1]), b, 0.002) for b in base_axes), not f[4], -f[2]))
     for o, d, r, part, _own in found:

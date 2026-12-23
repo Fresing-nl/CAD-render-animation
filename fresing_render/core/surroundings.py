@@ -56,17 +56,27 @@ KINDS: tuple[Kind, ...] = (
          "A tall assembly hall with an overhead crane, workbenches and frames being built"),
     Kind("WAREHOUSE", 10, "Warehouse", "workshop", "HOME",
          "A warehouse with pallet racks and pallets around the machine"),
+    Kind("WORKSHOP_CRANE", 11, "Workshop with overhead crane", "workshop", "HOME",
+         "A workshop made round the machine: an overhead crane that lifts and moves, welding bays, racks with steel and "
+         "an open door to the yard. You can change it in the Surroundings maker"),
+    Kind("SHOWROOM", 12, "Exhibition stand", "showroom", "HOME",
+         "The machine on an exhibition stand in your company's colours: a raised floor, two walls with the logo, a light "
+         "frame above and a soft light. Pick the style and the brand kit below"),
 )
 KIND = {k.id: k for k in KINDS}
 # short names for the panel header (at most 12 characters: the panel title must stay readable)
 SHORT = {"COLOR": "Solid colour", "TRANSPARENT": "Transparent", "SKY": "Sky", "HDRI": "360° photo",
          "SEA": "Open sea", "DECK": "Vessel deck", "QUAY": "Quayside", "FACTORY": "Factory",
-         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse"}
-GROUP_LABELS = {"studio": "Studio", "photo": "Photo", "offshore": "Offshore", "workshop": "Workshop"}
+         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "WORKSHOP_CRANE": "Crane hall",
+         "SHOWROOM": "Stand"}
+GROUP_LABELS = {"studio": "Studio", "photo": "Photo", "offshore": "Offshore", "workshop": "Workshop",
+                "showroom": "Showroom"}
 
-BUILT = tuple(k.id for k in KINDS if k.group in ("offshore", "workshop"))   # made in 3D by the app
+BUILT = tuple(k.id for k in KINDS if k.group in ("offshore", "workshop", "showroom"))   # made in 3D by the app
 SEA_KINDS = ("SEA", "DECK", "QUAY")
 HALL_KINDS = ("FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE")
+CRANE_HALL = "WORKSHOP_CRANE"      # task 0639a: a workshop of the Surroundings maker (core/bg_workshop.py)
+INDOOR_KINDS = HALL_KINDS + (CRANE_HALL, "SHOWROOM")      # lit by the studio lights, no sky and no weather
 
 SEA_RADIUS = 20000.0      # metres: the sea reaches (almost) the horizon
 SEA_RIM = 400.0           # the outer edge of the sea rises this much: no gap under the horizon
@@ -423,6 +433,7 @@ class Layout:
     floor: str = "CLEAN"                         # halls (task 0637): "USED" or "CLEAN"
     ship: object = None                          # task 0638: the vessel deck's ``core/ship_hull.Hull`` (look REAL)
     moored: object = None                        # task 0638: the vessel lying at the quay
+    stand: object = None                         # task 0643: ``core/showroom.Stand``
     quay: object = None                          # task 0815: ``core/quay_place.Place`` (its road, ditch, drain)
     pad: tuple | None = None                     # task 0638: the gravel pad on the open ground (x, y, half x, half y)
     modules: list = field(default_factory=list)  # task 0362: Module rows (what a pack may replace)
@@ -521,13 +532,16 @@ def _rect_lines(mat, hx, hy, width=0.1) -> list:
 
 def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", water_level: float = 0.0,
           floor: str = "CLEAN", look: str = "PLAIN", hole: tuple | None = None, rim=None, sinks=(),
-          things: float = 0.6) -> Layout:
+          things: float = 0.6, style: str = "WHITE", around: bool = False, aspect: float = 3.0,
+          boxes=None) -> Layout:
     """Layout of a built-in surrounding for a machine of ``size`` = (x, y, z) metres. ``floor`` (halls, task 0637):
     "USED" = the floor and its lines as in a workshop that is worked in, "CLEAN" = as new (the ids of before).
     ``look`` (task 0638, DECK and QUAY): "REAL" = a ship's hull under the deck, a quay with land behind it and a vessel
     alongside; "PLAIN" = the plain shapes of before. ``kind`` "GROUND" is the open ground under the sky. ``hole``: the
     rectangle of the Outdoor tab's terrain (x0, y0, x1, y1), left free; ``rim``: its height at (x, y); ``sinks``: floors
-    of their own that lie on the ground (a workshop). ``things`` (task 0815, 0 … 1): how much stands on the real quay."""
+    of their own that lie on the ground (a workshop). ``things`` (task 0815, 0 … 1): how much stands on the real quay.
+    ``style``, ``around``, ``aspect`` (task 0643, SHOWROOM): the stand's style, its counter and person, the logo's width
+    to height, the machine's parts as boxes (what may hide the logo)."""
     w, d, h = (max(0.2, float(v)) for v in size)
     detailed = detail == "DETAILED"
     rng = random.Random(1234)
@@ -547,6 +561,12 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
         _quay(lay, w, d, h, detailed, rng)
     elif kind in HALL_KINDS:
         _hall(lay, kind, w, d, h, detailed, rng)
+    elif kind == CRANE_HALL:
+        from . import bg_workshop
+        bg_workshop.layout(lay, (w, d, h), detailed)
+    elif kind == "SHOWROOM":
+        from . import showroom
+        showroom.build(lay, w, d, h, detailed, style, around, aspect, boxes)
     else:
         raise KeyError(kind)
     return lay
