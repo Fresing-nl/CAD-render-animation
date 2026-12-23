@@ -965,7 +965,7 @@ class Drive:
     """A cylinder whose two pins sit on links of a mechanism: its length <-> the mechanism's input joint.
     Same use as ``core.cylinders.Drive`` (value_for, length_at, values_for_range), the values the joint's."""
 
-    def __init__(self, scene, m, barrel_pin: Vector, barrel_carrier, rod_pin: Vector, rod_carrier):
+    def __init__(self, scene, m, barrel_pin: Vector, barrel_carrier, rod_pin: Vector, rod_carrier, aside: bool = False):
         self.m_name = m.name
         lk, _h, self.sign = linkage_of(m)
         self.sol = solver(m).copy()
@@ -984,6 +984,8 @@ class Drive:
         if pts[0][0] == pts[1][0]:
             raise RuntimeError("Both pins of the cylinder are on the same link: it cannot move it")
         self.measure = K.Distance(pts[0][0], pts[0][1], pts[1][0], pts[1][1])
+        # task 0857a: ball ends need not lie in the mechanism's plane; how far apart they lie beside it never changes
+        self.aside = float((inv @ rod_pin - inv @ barrel_pin).z) if aside else 0.0
         j = input_joint(scene, m)
         lo, hi = joints.limits(j)
         self.lo, self.hi = sorted((self.sign * lo, self.sign * hi))
@@ -994,9 +996,12 @@ class Drive:
             s.solve(self.sign * value)
         except K.Unreachable:
             pass
-        return self.measure.of(s.poses)
+        flat = self.measure.of(s.poses)
+        return math.hypot(flat, self.aside) if self.aside else flat
 
     def value_for(self, length: float) -> float:
+        if self.aside:
+            length = math.sqrt(max(0.0, length * length - self.aside * self.aside))
         try:
             v = self.sol.value_for(self.measure, length, self.lo, self.hi)
         except K.Unreachable:

@@ -9,6 +9,7 @@
  "measure": 2.3,
  "mill": 5.5,
  "cylinder": 3.5,
+ "ball_ends": 3.5,
  "linkage": 4.1,
  "waycover": 4.0,
  "waycover2": 4.1,
@@ -81,7 +82,10 @@
  "findjoints": 1.5,
  "maker_presets": 4.0,
  "outdoor_buildings": 4.0,
+ "road_junctions": 3.0,
  "film_shots": 4.0,
+ "drive": 5.0,
  "bg_workshop": 5.0,
+ "lamps": 6.0,
  "under_water": 6.0
 }

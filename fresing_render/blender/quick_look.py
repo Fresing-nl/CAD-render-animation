@@ -22,6 +22,7 @@ import time
 import bpy
 
 from ..core import estimate as E
+from ..core import picture_file
 from ..core import presets
 from ..core import quick_look as Q
 from . import render
@@ -383,25 +384,11 @@ class Job:
 
 def _put(made: str, path: str) -> str:
     """The finished file at its place, in one go: until then the older one stays whole. Windows does not replace a
-    file that a player has open: then it gets the next free name."""
-    part = path + ".part"
+    file that a player has open: then it gets the next free name. Read back there (task 0849)."""
     try:
-        shutil.copyfile(made, part)
-        stem, ext = os.path.splitext(path)
-        for name in [path] + [f"{stem}_{n}{ext}" for n in range(2, 100)]:
-            if name != path and os.path.exists(name):
-                continue
-            try:
-                os.replace(part, name)
-                return name
-            except PermissionError:
-                continue
-        raise RuntimeError(f"The quick look could not be saved in {os.path.dirname(path)}: the folder refuses it")
-    except OSError as exc:
-        raise RuntimeError(f"The quick look could not be saved: {exc.strerror or exc}") from exc
-    finally:
-        if os.path.exists(part):
-            os.remove(part)
+        return picture_file.put(made, path, replace=True)
+    except (OSError, picture_file.Broken) as exc:
+        raise RuntimeError(picture_file.refused(exc, "The quick look")) from exc
 
 
 def make(context, a, look: str = "", background: bool = False) -> dict:

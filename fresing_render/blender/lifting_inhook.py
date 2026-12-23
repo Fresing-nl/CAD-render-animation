@@ -73,7 +73,7 @@ def hook_of(scene, crane, F) -> LH.Hook:
         return LH.plain()
     Fi = np.linalg.inv(F)
     rows = [(o, Fi @ np.array(logic.world(o))) for o in obs]
-    key = tuple((o.data.session_uid, len(o.data.vertices), len(o.data.polygons), tuple(np.round(M, 4).ravel().tolist()))
+    key = tuple((build.mesh_id(o.data), len(o.data.vertices), len(o.data.polygons), tuple(np.round(M, 4).ravel().tolist()))
                 for o, M in rows)
     got = _HOOK.get(key)
     if got is None:

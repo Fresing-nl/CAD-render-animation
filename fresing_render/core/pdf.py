@@ -286,9 +286,5 @@ class Document:
         return bytes(out)
 
     def write(self, path: str) -> str:
-        import os
-        tmp = path + ".part"
-        with open(tmp, "wb") as fh:
-            fh.write(self.to_bytes())
-        os.replace(tmp, path)
-        return path
+        from .picture_file import write_whole
+        return write_whole(path, self.to_bytes())

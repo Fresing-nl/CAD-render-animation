@@ -23,7 +23,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0861a – The live ground, no Blender
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/zealous-newton-a6dn3l`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, report below · **Branch:** `claude/zealous-newton-a6dn3l`
 **Area:** new `core/soil.py`, `tests/test_soil.py`, `tasks/0861/SOIL-API.md`
 
 From `soil.py` of the prototype, with its limits taken away:
@@ -37,3 +37,29 @@ From `soil.py` of the prototype, with its limits taken away:
 
 **An independent tester:** a column that collapses, a heap's slope, a tool that stands still, turns on the spot, goes twice through its own trench, leaves the ground, moves 5 m in one picture.
 **Done when:** the study's checks are tests · the owner gets a short sheet of pictures from the numbers · the note for b.
+
+### Report (23 Dec 2026)
+
+**What there is:** `fresing_render/core/soil.py` (NumPy only), `tests/test_soil.py` (71 tests, about half a minute), the hand-over note for b `tasks/0861/SOIL-API.md`, the owner's sheet `tasks/0861/sheet.jpg` (made by `tasks/0861/make_sheet.py`). Written new; from the prototype only the idea and its numbers for the soils. Nothing in the app yet, no version. **It looks right; it is no calculation of depth, forces or stability.**
+
+| Asked | Measured (4-core web machine) |
+| --- | --- |
+| Tools of several metres | shares of 0.8 – 6.4 m: the heap before them 0.9 – 1.2 x the ridge beside; blades 1 – 5 m wide 1.2 – 2.1 x (dry sand, clay) |
+| Left and right of a trench equal | dry sand, gravel, mud: 1 mm apart on average, nowhere over 3 cm; wet sand and clay break along an uneven line: under 4 mm on average |
+| A diagonal trench as quick | 21 – 22 ms against 16 – 20 (1.15 – 1.25 x; the prototype 1.5 x) – **nearly, not quite** |
+| No end to the trench | 1 km driven (share, 5 cm squares): 13 MB, not slower at the end |
+| Amount of soil within 0.1 % | the largest error the independent tester saw: 0.016 % (before the mending; my tests hold 0.1 % after it) |
+| Same film, also from the middle | to the last bit: the tester's 60 random jumps with 5 settings before the mending, my own tests after it |
+| ≤ 25 ms a picture, trencher | 16 – 20 ms at 0.75 m/s, all five soils; 2 m/s 29, 5 m/s 47 |
+
+Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39° (38), clay 47° (45), mud 6.6° (6).
+
+**The independent tester** (a subagent that did not write the code) found 16 faults while all my own tests were green. Mended, each main one with a test: a cliff in the terrain fell down along its whole length once a tool came near · one tool pushed soil into another · the heap stood as a wall above a low blade · slots inside open channels · slides on steep hills ate their way up · a dredge head wholly under the ground took nothing · single-cell pits · parts drawn far from their origin · half a turn in one picture · a `Tool` used in two films · bad input without a sentence. The tester did not check the mended version again; I ran its cases again myself.
+
+**Left open**
+- On a hill steeper than its soil's slope, what was dug runs on for over a minute (it goes down, not up) and costs time.
+- Over 25 ms: faster than about 1.5 m/s; the first picture in the ground, a jump, an auger: 40 – 200 ms.
+- Heaps are 5 – 8 % eight-sided; fine ribs across trench bottoms in wet sand and clay (c, f).
+- Soil carried in a bucket or on a blade: 0861e. One kind of soil per ground: wet tracks (0862) change the look, not the slope.
+
+**Runs on GitHub:** one full run, green at once (16 min). **Subagents:** one (the tester). **Model · effort:** Opus · High, right for this one.

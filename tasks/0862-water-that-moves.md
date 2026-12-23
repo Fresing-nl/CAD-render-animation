@@ -24,7 +24,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0862a – The solver, no Blender
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (23 Dec 2026) · **Branch:** `claude/great-pascal-b1f2cj`
 **Area:** new `core/moving_water.py` (processor) and its twin for the graphics card in a file of its own, tests, `tasks/0862/WATER-API.md`
 
 From `flowpatch.py` and `flow_gpu.py` of the prototype:
@@ -37,3 +37,42 @@ From `flowpatch.py` and `flow_gpu.py` of the prototype:
 7. Processor: at most 25 ms a picture at 10 cm cells on the web machine. The card's twin gives the same water; not tried on a real card is said.
 
 **An independent tester** tries to blow it up: dry bed, a wall of water, a body as wide as the river, a step of 1 s.
+
+## Report 0862a (23 Dec 2026)
+
+**Done.** The solver, its twin for the graphics card and the hand-over note **`tasks/0862/WATER-API.md`** (for 0862b – f and
+0861). Nothing in the app yet: no button, no version, no saved field.
+- `core/moving_water.py`: `Patch` (a window of shallow water), `lay` / `without` (into the app's river), `Film` (the pictures of an
+  animation). `core/moving_water_things.py`: `Thing`, how much of every cell a part takes up.
+- `blender/moving_water_gpu.py`: `CardPatch`, the same water on the graphics card; it goes on with the processor when the card fails.
+
+**The three from "Left for the build"**, each with a test that fails without the fix: an open hull keeps the water out
+(the study's code: 0.18 of 1.8 m³) · a river edited later is noticed · kept pictures stay under a limit.
+
+**Measured (web machine, one core)**
+
+| What | Result |
+| --- | --- |
+| Edge against the app's river | 0.0 mm (measured on the mesh: 0.00002 mm); an empty patch is the river to the bit |
+| A picture at 10 cm cells, 14 x 13 m | 19 – 25 ms (limit 25); at 5 cm 95 – 140 ms |
+| 10 cm cable at 1 m/s | ring of 1 – 2 cm (study: 35 cm) |
+| Rise at a pile, 0.6 / 1.2 / 2 m/s | 29 / 100 / 261 mm (book 18 / 73 / 204) |
+| Dam break · V in shallow / deep water · closed box | 3 mm off · 33.5° / 19.7° (34.9° / 19.5°) · nothing lost (1 part in 80 million) |
+| After the last thing left | the river again within 12 s |
+| The card's twin against the processor | height within 0.001 mm in the author's case, at most 0.4 mm in the tester's 18 – **on a software card only, not tried on a real one** |
+
+**The independent tester** (a helper that did not write it, two rounds) broke it in 13 ways after all 35 of the author's tests
+had passed; the worst: a part coming in over the edge where the river comes in made a wave of 11 m. In the second round it found
+four more in the repairs (a small wet pocket at the stern made a whole ship vanish from the water). All are put right and are
+tests now, but two that are named below. 68 tests (`tests/test_moving_water*.py`), ~16 s.
+
+**What does not fit** (all in WATER-API 7): a wall thinner than two cells lets water seep through (10 cm thick at 10 cm cells: 88 %)
+· water under a thing pressed down onto the bed stays partly inside it · swirls behind a pile standing exactly between cells in
+dead even flow hardly start · in a waterfall, a sharp corner or where two rivers meet the water is led back to the app's: a part makes a smaller wake there · not tried on a real card.
+
+**For 0862b:** its brief can be written now; take the numbers and calls from WATER-API 1 – 4. A new reading of a big hull's shape
+costs ~0.1 s, once per lean (a 6 m hull that pitches and rolls: 39 ms a picture on average): work a film out in small bites (`Film.work`).
+
+**Runs:** one `[full run]` (51316094842), no lane runs; its only red piece, twice, was the test tour's 10-minute limit on
+GitHub's slowest processor (AMD EPYC 7763; the hub's build alone 539 s – known from other tasks, nothing of the app uses this code
+yet); that job run again: green on the third go · **Model · effort:** Opus · High – right (new solver, and the tester's faults needed real thought).

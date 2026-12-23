@@ -148,9 +148,13 @@ def text(rows, sep: str | None = None) -> str:
 
 def write(path: str, rows, sep: str | None = None) -> str:
     """Write ``rows`` to ``path`` (UTF-8 with a byte-order mark, so Excel reads the symbols right)."""
-    with open(path, "w", encoding="utf-8-sig", newline="") as f:
-        f.write(text(rows, sep))
-    return path
+    return save(path, text(rows, sep))
+
+
+def save(path: str, words: str) -> str:
+    """CSV text into ``path``, whole or not at all: an older list stays when it is refused (task 0849)."""
+    from .picture_file import write_whole
+    return write_whole(path, words.encode("utf-8-sig"))
 
 
 def forget() -> None:

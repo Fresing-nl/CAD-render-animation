@@ -29,6 +29,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
 
   cutaway  the crane with a hatched cut through its pedestal and boom (cutaway.jpg, task 0086; as "decals").
 
+  ball_ends   4 Motion > Cylinders with ball ends and rods of one part (task 0857a; as "panels").
+
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
 
   clash  6 Animation > Clash check (task 0065) on the clash test model, checked and its row clicked, and the two
@@ -89,6 +91,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       imported and one moment baked, task 0114).
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open).
+  drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -1476,7 +1479,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel"):
+              "second_end_panel", "drive_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1494,7 +1497,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"),
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE,
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
@@ -1686,6 +1689,21 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_weld_cad_setup)
         _grab("panel_3_welds_cad", [("FRESING_PT_welds", False, True)])
+
+    elif MODE == "drive_panel":
+        # task 0846c: 4 Motion > Drive along a path, the trolley's path with its speed dot picked
+        def _drive_setup():
+            sc = bpy.context.scene
+            dr = mod("blender.drive")
+            with override():
+                item, _a, _b = dr.set_up_test(sc)
+            i = next(i for i, p in enumerate(dr.read(item).pieces) if p.speed_keys is not None)
+            dr.pick(item, ("speed", i, 0))
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.0
+        step(_drive_setup)
+        _grab("panel_drive", [("FRESING_PT_drive", False, True)])
 
     elif MODE == "tracks_panel":
         # task 0079: 4 Motion > Tracks and belts on the tracks test model, "Bottom track" chosen
@@ -2221,6 +2239,26 @@ elif MODE == "clash":
         save_png(im[int(h * 0.455):int(h * 0.535), int(w * 0.15):int(w * 0.80)], "view_clash")
         return 0.5
     step(_clash_view_shot)
+
+elif MODE == "ball_ends":
+    # task 0857a: 4 Motion > Cylinders on the ball ends' test model, the platform tilted, the tie rod's row picked
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_ball_ends_a.step")))
+    step(_wait_import)
+
+    def _ball_setup():
+        sc = bpy.context.scene
+        mod("blender.ball_pick").set_up_test_model(sc)
+        J = mod("blender.joints")
+        for name, deg in (("Tilt sideways", 6), ("Tilt forward", 4), ("Steer", 12)):
+            J.set_value(J.find(sc, name), math.radians(deg))
+        sc.fresing.cylinders_index = sc.fresing.cylinders.find("Tie rod")
+        select_only()
+        show_only([("FRESING_PT_cylinders", False, True)])
+        wiggle()
+        return 2.5
+    step(_ball_setup)
+    step(lambda: (shoot_sidebar("panel_4_ball_ends"), 0.5)[1])
 
 elif MODE == "people_panel":
     # task 0157: 6 Animation > People with the example set up on the crane, Anna selected, her third step selected

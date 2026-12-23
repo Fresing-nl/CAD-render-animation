@@ -44,6 +44,7 @@ def draw(layout, col, context, s, bg: str) -> None:
         draw_start_scene(col, context, ["water_level"])
     if bg == "SEA":
         UF.prop(col, s, "water_level", text="Water level")
+        _suggestion(col, context, s)
         UF.prop(col, s, "sea_depth", text="Water depth")
         _cable_depths(col, context)
         col.prop(s, "sea_floor", text="Detailed ocean floor")
@@ -99,6 +100,24 @@ def cable_depth_words(scene) -> str:
     first = own[0]
     more = f" (+{len(own) - 1})" if len(own) > 1 else ""
     return f"Cable '{first.name}' lies at its own {U.show('depth', float(first.sea_depth))}{more}"
+
+
+def _suggestion(col, context, s) -> None:
+    """Task 0851c: what the app put in Water level for a hull. A project's state: it stays when another level is typed
+    (the panel stays still)."""
+    import textwrap
+
+    from . import draught
+    from .ui import _chars_per_line
+    text = draught.words(s)
+    if not text:
+        return
+    lines = textwrap.wrap(text, _chars_per_line(context, 22))
+    for k in range(max(2, len(lines))):
+        r = col.row()
+        r.active = False
+        r.scale_y = 0.8
+        r.label(text=lines[k] if k < len(lines) else "")
 
 
 def _cable_depths(col, context) -> None:

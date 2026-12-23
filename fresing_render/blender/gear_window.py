@@ -208,11 +208,11 @@ _HOLES: dict = {}
 def _holes_of(ob):
     """The round HOLES of a part's mesh, part coordinates: (first polygon, origin (n, 3), direction (n, 3), radius (n),
     span along the axis lo / hi (n)) – read once per mesh from the importer's axes (``fr_axes``, ``fr_axis_faces``)."""
-    from . import hover
+    from . import build, hover
     me = ob.data if ob is not None and ob.type == "MESH" else None
     if me is None or "fr_axes" not in me or "fr_axis_faces" not in me:
         return None
-    key = (me.session_uid, len(me.polygons), len(me.vertices))
+    key = (build.mesh_id(me), len(me.polygons), len(me.vertices))
     hit = _HOLES.get(me.session_uid)
     if hit is not None and hit[0] == key:
         return hit[1]

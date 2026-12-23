@@ -12,6 +12,7 @@ from bpy.props import BoolProperty, FloatProperty, FloatVectorProperty, IntPrope
 from mathutils import Vector
 
 from ..core import lifting as core
+from ..core import picture_file
 from ..core import units_text as ut
 from . import build, hover, lifting, logic
 
@@ -1035,9 +1036,10 @@ class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
         from .ops_lifting_plan import LAST
         try:
             got = lifting_plan.write_pdf(context.scene)            # task 0412: the PDF (was an HTML page)
-        except (ValueError, OSError, lifting.LR.ReachError) as exc:
-            lifting.say(context.scene, str(exc), "plan", warn=True)
-            self.report({"WARNING"}, str(exc))
+        except (ValueError, OSError, picture_file.Broken, lifting.LR.ReachError) as exc:
+            why = picture_file.refused(exc, "The plan sheet")     # task 0849: in plain words
+            lifting.say(context.scene, why, "plan", warn=True)
+            self.report({"WARNING"}, why)
             return {"CANCELLED"}
         path = got["path"]
         LAST["pdf"] = path

@@ -402,12 +402,26 @@ def density_at(t: T.Terrain, layer: Layer, x, y, plant=None, larger: float = 1.0
     ch = t.channels.get(layer.channel)
     if ch is None:
         return np.zeros(np.shape(x))
-    d = t._bilinear(ch, x, y).astype(np.float64) * grows_on(t, kind, x, y, plant.ground if plant is not None else None)
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    out = np.zeros(np.shape(x))
+    larger = np.asarray(larger, float)
+    on = t._bilinear(ch, x, y).astype(np.float64)
+    some = on > 0                                       # only where something is painted: the rest is asked nothing more
+    if not np.any(some):
+        return out
+    if np.ndim(x):
+        x, y, on = x[some], y[some], on[some]
+        larger = larger[some] if larger.ndim else larger
+    d = on * grows_on(t, kind, x, y, plant.ground if plant is not None else None)
     up_min = min(kind.up_min, plant.steep) if plant is not None and plant.steep else kind.up_min
     if up_min > 0:
         d = d * (up_z(t, x, y) >= up_min)
     d = d * t.keep(x, y, (layer.reach if plant is None else _reach_of(layer, plant)) * larger)
-    return np.clip(d * float(layer.density), 0.0, 1.0)
+    d = np.clip(d * float(layer.density), 0.0, 1.0)
+    if not np.ndim(out):
+        return d
+    out[some] = d
+    return out
 
 
 EMPTY = {k: np.zeros(0) for k in ("x", "y", "z", "yaw", "scale", "nx", "ny", "nz", "wide", "age", "tall")} \

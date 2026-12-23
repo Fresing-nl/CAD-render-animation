@@ -20,7 +20,7 @@ fn(id="scene.render_view", order=140, task_ws=('animator', 'welding', 'builder',
 fn(id="looks.light_look", order=1440, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light look", family="scene", panel="FRESING_PT_scene", button="fresing.light_look",
    text="Product studio", guide="light-look", tour=("looks",), pccheck=("scene.looks",), lesson="crane:2", since="0.2.17", changed="0.2.372")
 fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
-   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
+   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.sea_floats", "scene.hall", "scene.sea_spec"), since="0.2.12")
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
    prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
    changed="0.2.551")     # task 0702: swapped in place
@@ -139,7 +139,7 @@ fn(id="scene.terrain_photo", order=1506.5, title="Photo grounds: a ground swatch
    manual_estimate=("use", 900, "set up a photo texture on the ground at its real size, without seams or a grid"))   # task 0632
 fn(id="scene.terrain_paint", order=1507, title="Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_slot", guide="terrain-paint",
-   since="0.2.474", changed="0.2.537", short="Paint the ground",
+   tour=("outdoor_edges",), pccheck=("maker.ground_edges",), since="0.2.474", changed="0.2.654", short="Paint the ground",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
 fn(id="scene.terrain_map", order=1508, title="The ground as a map: ground kinds in colour, hill shading, height lines",
    family="scene", panel="FRESING_PT_maker_window", prop="view", guide="terrain-map", since="0.2.474",
@@ -181,6 +181,20 @@ fn(id="scene.roads_pin", order=1516.6, title="Roads: pin the road's height at a 
    family="scene", panel="FRESING_PT_maker_window", button="fresing.road_pin", guide="roads-pin", tour=("roads",),
    pccheck=("scene.roads_edit",), since="0.2.631", short="Pin a height",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0629c
+fn(id="scene.road_crossings", order=1516.8, title="Roads: a road drawn over another makes a crossing with round corners and stop lines",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.road_draw", guide="roads-crossings",
+   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Crossings",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.roundabout", order=1516.9, title="Roads: a roundabout on a crossing, a side road or open ground, its size dragged in the view",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.roundabout_draw", guide="roads-roundabouts",
+   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Roundabouts",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "model a roundabout with its island, kerbs and markings and shape the ground to it"))   # task 0629d
+fn(id="scene.road_country", order=1516.95, title="Roads: how junctions look per country - cycle paths, zebras, islands, signs, driving side",
+   family="scene", panel="FRESING_PT_maker_window", prop="road_country", guide="roads-country",
+   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Road country",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "look up a country's markings and signs, model and place them at every junction"))   # task 0629d
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
@@ -261,6 +275,9 @@ fn(id="scene.start_scene_save", order=1630, task_ws=('animator', 'video'), short
 fn(id="scene.night", order=1640, task_ws=('animator', 'video', 'houses'), short="Night shift", title="Night shift and work lights", family="scene", panel="FRESING_PT_weather",
    button="fresing.work_light_add", guide="weather", tour=("night",), since="0.2.88",
    workspaces=("offshore", "education"))
+fn(id="scene.vehicle_lamps", order=1645, task_ws=('animator', 'video', 'houses'), short="Vehicle lamps", title="Lamps of vehicles and ships that work", family="scene",
+   panel="FRESING_PT_weather", prop="lamp_lights", guide="vehicle-lamps", tour=("vehicle_lamps",),
+   pccheck=("scene.vehicle_lamps",), since="0.2.653", workspaces=("offshore", "education"))     # task 0836a
 fn(id="scene.camera", order=1650, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Camera views", family="scene", panel="FRESING_PT_camera", button="fresing.camera_add",
    text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views", "scene.camera_names"), lesson="crane:7", since="0.2.12", changed="0.2.597")
 fn(id="scene.shots", order=1655, task_ws=('sales', 'quick', 'animator', 'video'), short="Three shots", title="Propose three shots by the rules of a good picture", family="scene", panel="FRESING_PT_camera",

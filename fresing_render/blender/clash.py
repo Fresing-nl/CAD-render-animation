@@ -77,7 +77,7 @@ def _anim_ids(scene) -> list:
 def _cheap_key(scene) -> tuple:
     from . import animation
     acts = [a.session_uid for a in bpy.data.actions if a.get(animation.TAG)]
-    return (scene.fresing.anim_baked, scene.frame_start, scene.frame_end, len(acts), sum(acts))
+    return (scene.fresing.anim_baked, scene.frame_start, scene.frame_end, len(acts), sum(acts), scene.get("fr_shapes", ""))
 
 
 def build_signature(scene) -> str:
@@ -91,6 +91,7 @@ def build_signature(scene) -> str:
     h = hashlib.blake2b(digest_size=16)
     s = scene.fresing
     h.update(f"{s.anim_baked}:{scene.frame_start}:{scene.frame_end}:{scene.render.fps}".encode())
+    h.update(scene.get("fr_shapes", "").encode())            # task 0859a: a library part got another size
     for ob in sorted(_anim_ids(scene), key=lambda o: o.name):
         h.update(ob.name.encode())
         for fc in machining._fcurves(ob):

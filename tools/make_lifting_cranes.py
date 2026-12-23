@@ -1,6 +1,6 @@
 """Make the built-in crane classes of the Lifting lane (task 0191) into fresing_render/data/lifting/<class>/.
 
-    python tools/make_lifting_cranes.py                    every class: <class>.step + <class>.json
+    python tools/make_lifting_cranes.py                    every class: <class>.step.gz + <class>.json
     python tools/make_lifting_cranes.py --only AT-40,CC-100
     python tools/make_lifting_cranes.py --json-only        only the equipment files (keeps the STEP files)
     python tools/make_lifting_cranes.py --pictures         <class>.png: the class imported with the app, rigged, posed
@@ -10,7 +10,8 @@
 
 The makers are ``fresing_render/lifting_model/`` (mobile.py, crawler.py, knuckle.py on classes.py, charts.py,
 equipment.py); everything is invented – no maker's name, model or chart. Needs OpenCascade (OCP) for the STEP files;
-the pictures need ``bpy`` as well. The STEP writer is not byte-stable (time stamp): a rebuild changes every STEP file.
+the pictures need ``bpy`` as well. The STEP files are packed (``importer/packed.py``: the app still calls
+them ``<class>.step``). The STEP writer is not byte-stable (time stamp): a rebuild changes every STEP file.
 """
 
 from __future__ import annotations

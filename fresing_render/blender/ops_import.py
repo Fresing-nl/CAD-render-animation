@@ -9,6 +9,7 @@ from bpy.props import BoolProperty, CollectionProperty, EnumProperty, StringProp
 from bpy_extras.io_utils import ImportHelper
 
 from .areas import set_regions
+from ..importer import packed
 from ..importer.runner import ImportJob
 from ..core.words import plural
 from . import build, cameras, files, logic, prefs, render, world
@@ -297,7 +298,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             return {"CANCELLED"}
         if self.ask and not self.again:              # task 0340: the file is picked – its settings before the import
             path = self._path()
-            if os.path.isfile(path):
+            if packed.isfile(path):
                 return _ask(self, context, path=path)
         global _ACTIVE_JOB
         self._note = ""
@@ -313,7 +314,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             want = _leave_for(self, entry.source or "")
             have = _stored_leave(entry.folder)
             if want is not None and want != have:        # task 0342: other settings – read the file with them
-                if entry.source and os.path.isfile(entry.source):
+                if entry.source and packed.isfile(entry.source):
                     self.filepath = entry.source
                     self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
                     self._note = " (read again with the new import settings)"
@@ -339,7 +340,7 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
                 self.quality = entry.quality if entry.quality in ("draft", "normal", "fine") else self.quality
                 self._note = " (the file had changed since it was stored: read again)"
         path = self._path()
-        if not os.path.isfile(path):
+        if not packed.isfile(path):
             # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
             self.report({"WARNING"} if os.path.isdir(path) or not path else {"ERROR"}, files.missing_words(path))
             return {"CANCELLED"}
@@ -752,7 +753,7 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
             self.split = "on" if opts.get("split") else "off"
             self._note = " (the file had changed since it was stored: read again)"
         path = self._path()
-        if not os.path.isfile(path):
+        if not packed.isfile(path):
             # task 0444 (B3 row 19): Import with a folder and no file picked – a plain line, no red box over Import
             self.report({"WARNING"} if os.path.isdir(path) or not path else {"ERROR"}, files.missing_words(path))
             return {"CANCELLED"}
@@ -959,7 +960,7 @@ class FRESING_OT_cache_show(bpy.types.Operator):
         if e is None:
             self.report({"WARNING"}, "That stored import is no longer in the cache")
             return {"CANCELLED"}
-        path = e.source if e.source and os.path.isfile(e.source) else e.folder
+        path = packed.on_disk(e.source) if packed.isfile(e.source) else e.folder
         files.show_in_folder(path)
         return {"FINISHED"}
 

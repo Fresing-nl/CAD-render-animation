@@ -489,7 +489,7 @@ def test_undo_read_back_of_another_state_by_hand():
     other.channel("trees")
     other.channel_dab("trees", -5.0, 5.0, 6.0, 0.8)
     for ob in MT().tiles(sc):
-        MT()._write(ob.data, other.tile_arrays(*tuple(ob[MT().TAG])))
+        MT()._write(ob.data, MT()._arrays(other, *tuple(ob[MT().TAG])))
     MT()._put_meta(MT().collection(sc), other)
     MT().undo_post()
     got = MT().current(sc)
@@ -556,6 +556,6 @@ def test_real_undo_and_redo_in_a_real_blender(tmp_path):
     done = re.search(r"^DONE (\d+) (.*)$", out, re.M)
     assert done is not None, out[-3000:]
     checks = re.findall(r"^CHECK (\S+) (ok|FAIL.*)$", out, re.M)
-    assert len(checks) >= 17, out[-3000:]
+    assert len(checks) >= 28, out[-3000:]
     bad = [c for c in checks if c[1] != "ok"]
     assert done.group(1) == "0" and not bad, (bad, done.group(2), out[-3000:])

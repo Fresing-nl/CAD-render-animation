@@ -172,9 +172,10 @@ def rebuild(scene, a) -> str:
     if animation.object_count(scene) > BIG:
         return " · Build & play to see it"
     f = scene.frame_current
-    info = animation.bake(scene, a)
+    animation.bake(scene, a)
     scene.frame_set(min(max(f, scene.frame_start), scene.frame_end))
-    return f" · built again ({info['seconds']:.1f} s)"
+    from . import video                                    # task 0851b: the film's one length, cards included
+    return f" · built again ({video.film_length(a)[0]:.1f} s)"
 
 
 def key_under(context, region, x: float, y: float) -> bool:

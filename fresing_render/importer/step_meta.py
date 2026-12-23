@@ -28,9 +28,17 @@ look at the file.
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 import time
 from collections import Counter
+
+try:
+    from . import packed
+except ImportError:                    # its own program (``scan_job``), or the reader's
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import packed                      # noqa: E402
 
 # entity types this module needs
 _WANTED = (
@@ -191,8 +199,7 @@ def read(path: str, faces: dict | None = None) -> dict:
 
     ``faces``: if given, filled with {(r, g, b): appearance name} for styles on single faces
     (sRGB 0-1, rounded to 3 decimals)."""
-    with open(path, "rb") as fh:
-        data = fh.read()
+    data = packed.read_bytes(path)
     if not _worth_reading(data):
         return {}
     return read_text(data.decode("latin-1"), faces)
@@ -425,8 +432,7 @@ def scan(path: str) -> dict:
     copies}} (the placed parts' materials), "system": originating system, "schema",
     "seconds"}. Colours are "#RRGGBB"; counts are placed copies (a part used 4 times counts 4)."""
     t0 = time.time()
-    with open(path, "rb") as fh:
-        data = fh.read()
+    data = packed.read_bytes(path)
     out = scan_text(data.decode("latin-1"))
     out["seconds"] = round(time.time() - t0, 3)
     return out
@@ -854,7 +860,6 @@ def originating_system(head: str) -> str:
 
 if __name__ == "__main__":                     # task 0340: the pre-scan of a big file, in a helper process
     import json
-    import sys
     if len(sys.argv) == 3 and sys.argv[1] == "--scan":
         try:
             result = scan(sys.argv[2])

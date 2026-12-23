@@ -12,6 +12,7 @@ import pytest
 import steady
 
 from fresing_render.blender import tour
+from fresing_render.importer import packed
 from fresing_render.pccheck import core
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -24,7 +25,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 def test_every_stop_is_complete():
     ids = [s.id for s in tour.STOPS]
     assert len(ids) == len(set(ids)), "two stops with the same id"
-    assert 20 <= len(tour.STOPS) <= 300         # 263 after 0841 (260 on main before it); 202 after 0535 + main of 13 Dec; 151 after 0523; 111 after 0319; 110 after 0299 + 0274; 104 after 0298 + 0293; 101 after 0298; 91 after 0232; 38 after tasks 0035 + 0087, 41 after 0085 + 0077, 45 after 0058 + 0099, 52 after 0106 + 0079, 55 after 0109, 59 after 0082
+    assert 20 <= len(tour.STOPS) <= 320         # 261 after 0846c + 0847a; 202 after 0535 + main of 13 Dec; 151 after 0523; 111 after 0319; 110 after 0299 + 0274; 104 after 0298 + 0293; 101 after 0298; 91 after 0232; 38 after tasks 0035 + 0087, 41 after 0085 + 0077, 45 after 0058 + 0099, 52 after 0106 + 0079, 55 after 0109, 59 after 0082
     assert [s.number for s in tour.STOPS] == list(range(1, len(tour.STOPS) + 1))
     for s in tour.STOPS:
         assert s.group in tour.GROUPS, s.id
@@ -41,7 +42,7 @@ def test_every_stop_is_complete():
     assert set(groups) == set(tour.GROUPS)
     for ts in tour.SETS.values():
         assert ts.models or ts.id in ("liquid_lab", "multi_lift"), ts.id   # (0347: rigs of its own; 0613a: the lifting library)
-        assert all(os.path.isfile(m) for m in ts.models), ts.id
+        assert all(packed.isfile(m) for m in ts.models), ts.id
         # the title names its project file: nothing Windows (or GitHub's artifacts) refuses in a file name
         assert not set(ts.title) & set(':\\/*?"<>|'), ts.title
         assert any(s.set == ts.id for s in tour.STOPS), f"set {ts.id} has no stop"
