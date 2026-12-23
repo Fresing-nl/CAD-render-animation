@@ -65,10 +65,12 @@ are real places. Under **Background & surroundings**, below the background:
   - **Sky** (and **360° photo** while no photo is picked): a gravel pad as large as the machine needs, a track to it,
     then grass, fields and rows of trees that fade into the haze at the horizon. Nothing repeats, also not from a
     crane.
-  - **Vessel deck**: a real ship under the deck – a bow, a stern, a house with a bridge, red paint below the
-    waterline. The ship grows with the machine; the working deck stays free.
-  - **Quayside**: concrete that is worked on, a small offshore vessel moored with its lines, sheds and containers to
-    the side, out of the camera's way, and land behind the quay. With a model longer than about 60 m the berth stays
+  - **Vessel deck**: a real ship under the deck – a bow, a stern, red paint below the waterline, a name, draught marks
+    and rust under the scuppers; a house with windows, stairs, railings, a mast and lifeboats. The ship grows with the
+    machine; the working deck stays free.
+  - **Quayside**: slabs of different age, joints, a drain and worn lines; a small offshore vessel moored with its
+    lines; sheds, containers and a few vehicles to the side, out of the camera's way. Behind it the concrete breaks off
+    into gravel and weeds, then a fence with a gate, a ditch, and a road into the fields. With a model longer than about 60 m the berth stays
     free: such a model is often a ship itself.
 - **Look: Plain**: the plain shapes of before, for a quiet picture.
 
@@ -80,6 +82,13 @@ scenes keep the look they were saved with.
 
 A real place renders about as fast as the plain one: at most 1.25 times as long for the test crane and the AT-100 mobile
 crane, in most views the same (measured on a 4-core test machine without a graphics card, 640 px, Preview).
+
+<a id="quay-things"></a>
+#### Things around: how much stands on the quay
+
+On the **Quayside** with Look on **Real**, open **More** and drag **Things around**: vans, a forklift, pallets, light poles, the
+fence and the gatehouse. 60 % is the standard; at 0 % only the quay, the ship and the sheds stay. Whatever you
+choose, nothing stands in the machine's space or between it and the standard camera's side.
 
 <a id="hall-floor"></a>
 #### A hall's floor: Used or Clean

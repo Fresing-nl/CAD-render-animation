@@ -1879,6 +1879,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     else:
         fade.after_clear(scene)
     trails.after_clear(scene)
+    from . import swing
+    swing.after_clear(scene)                       # loads hang straight again (task 0803a)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
     from . import flex
     flex.after_clear(scene)                        # hoses and drag chains follow the parts live again (task 0058)
@@ -2229,6 +2231,8 @@ def _joints_only(scene, anim, light: bool) -> bool:
     if any(b.kind != "JOINT" for b in anim.blocks if b.enabled):
         return False
     s = scene.fresing
+    if any(j.swing != "NONE" for j in s.joints):         # (task 0803a: a swinging load reads where it hangs)
+        return False
     return not any(len(c) for c in (s.mechanisms, s.cables, s.spools, s.flex, s.trails, s.tracks))
 
 
@@ -2525,6 +2529,10 @@ def _bake(scene, anim) -> dict:
     for n, ((sig, fsig), obs) in enumerate(shared.items()):
         _shared_visibility(obs, [(f, v, "CONSTANT", "AUTO") for f, v in sig] if sig else None, n, fsig)
 
+    # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
+    from . import swing
+    warnings += swing.bake(scene, f_end)
+
     # ---- camera -------------------------------------------------------------
     start_cam = scene.camera
     if cam_blocks:
@@ -2607,6 +2615,8 @@ def _bake(scene, anim) -> dict:
     keep = _keep_edits(scene, store.pop(anim.name, None), warnings)
     _write_edits(scene, store)
     if keep:
+        if swing.LAST:                    # task 0803a: worked out before these keys were laid, as hoses and cables are
+            warnings.append("A load that swings follows the steps' own keys, not the ones you changed by hand")
         scene[KEPT] = ", ".join(keep)     # 6 Animation says it while built (0380 row 27)
         last = _last_key(scene)
         if last > f_end + 1e-6:           # task 0422 (hunt 10 row 16, 0456 row 6): a kept key past the steps' end

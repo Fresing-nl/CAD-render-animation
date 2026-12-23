@@ -54,7 +54,7 @@
 
 # 0833c – Sling tables: units, and no lost work
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** claude/determined-fermat-ekp7yq
 **Findings:** 6, 15, 16, 17, 18, 20, 21 and the row label of 22 · row D
 **Area:** `core/sling_standard.py`, `core/sling_draft.py`, `blender/ops_sling_tables.py`, `ui_sling_tables.py`, `ops_gear.py` (the Size list), tests, guide
 **Not:** `core/lifting_set.py`, `gear_window.py` (a) · new table kinds (0657e)

@@ -26,7 +26,11 @@ fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", fam
    changed="0.2.551")     # task 0702: swapped in place
 fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
    short="Real outdoors", family="scene", panel="FRESING_PT_scene", prop="env_look", guide="outdoor-look",
-   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625")          # task 0638
+   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625",
+   changed="0.2.641")        # task 0638; 0815: the ship's marks, house and deck gear, where the quay ends, the land behind
+fn(id="scene.quay_things", order=1458, title="Things around: how much stands on the real quay", short="Things around",
+   family="scene", panel="FRESING_PT_scene", fold="fr_scene_more", prop="env_things", guide="quay-things",
+   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.641")             # task 0815
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
@@ -264,7 +268,8 @@ fn(id="scene.still", order=1680, task_ws=('essentials', 'sales', 'quick', 'anima
    lesson="basics_render:3", since="0.1.0", changed="0.2.635")                   # task 0822: the window says where it went
 fn(id="scene.save_picture", order=1685, short="Save picture", title="Save picture…: a rendered picture that is in no file yet (the folder refused "
    "it, the render was stopped, or Blender's own render), with its logo, labels and background", family="scene",
-   panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635")
+   panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635",
+   changed="0.2.642")                                     # task 0835b: read back before it counts as saved; asks before it replaces
 fn(id="scene.shapes", order=1700, task_ws=('sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
