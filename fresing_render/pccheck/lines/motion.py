@@ -10,8 +10,8 @@ import math
 import os
 import time
 
-from ..checks import (CRANE_A, DATA, F, GANTRY, line, MILL, PATHS, Q, SEA_CABLE, SEQUENCE, SPOOL, _boom_joint, _check,
-                      _cpu_still, _ob, _small_output, _tip, _update)  # noqa: F401
+from ..checks import (CRANE_A, DATA, F, GANTRY, line, MILL, MILL_CABINET, PATHS, Q, SEA_CABLE, SEQUENCE, SPOOL, _boom_joint,
+                      _check, _cpu_still, _ob, _small_output, _tip, _update)  # noqa: F401
 
 
 LUFFER = os.path.join(DATA, "test_cylinder_a.step")

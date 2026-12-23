@@ -48,6 +48,7 @@ DENSE = 5_000                               # triangle pairs of two parts: the s
 MANY = 40                                   # touches of two parts at once: how deep they stand in each other is looked up first
 LADDER = np.array([1.5, 4.0, 9.0, 18.0, 35.0, 70.0, 140.0, 280.0, 600.0, 1200.0, 2500.0, 5000.0, 10000.0]) * MM
 AFTER = 8                                   # … and after at most so many of its touches in a window: a pair is measured whole
+TOUCH = 0.05 * MM                           # closer than this where they stand: they touch
 GRAIN = 1.0 * MM                            # touches of two parts closer than this are one
 
 
@@ -561,8 +562,8 @@ class _OneWay:
                 x, y, lo, hi = x[keep], y[keep], lo[keep], hi[keep]
                 keep = _may_touch(self.kind, PA, PB, nA, nB, x, y, lo, hi)      # (one in fifteen is left)
                 x, y = x[keep], y[keep]
-                if t0 <= 0 and len(x) and (i, j) not in self.met and lo[keep].min() <= 0 and self._start(i, j, False) > 0:
-                    far = float(np.minimum(bA.hi[x, 0], bB.hi[y, 0]).max())          # in each other where they stand
+                if t0 <= 0 and len(x) and (i, j) not in self.met and lo[keep].min() <= 0 and self._together(i, j):
+                    far = float(np.minimum(bA.hi[x, 0], bB.hi[y, 0]).max())
                     self.met[(i, j)] = [(np.zeros(1), np.full(1, far))]
                 if len(x):
                     got.append((lo[keep], np.full(len(x), i), np.full(len(x), j), PA[x], PB[y], nA[x], nB[y], hi[keep]))
@@ -755,6 +756,15 @@ class _OneWay:
         if len(ok):
             out[ok] = _depths(self.store[name], q[ok])
         return out.reshape(P.shape[:-1])
+
+    def _together(self, i: int, j: int) -> bool:
+        """Whether two parts touch, or are in each other, where they stand."""
+        key = (i, j, "near")
+        if key not in self.start:
+            deep, gap = clash_pairs.narrow(self.store[self.names[0][i]], self.store[self.names[1][j]],
+                                           np.linalg.inv(self.M[0][i]) @ self.M[1][j], near=TOUCH)
+            self.start[key] = deep > 0.0 or gap <= TOUCH
+        return self.start[key]
 
     def _start(self, i: int, j: int, fine: bool) -> float:
         """How deep two parts are in each other where they stand (``fine``: looked at much closer)."""

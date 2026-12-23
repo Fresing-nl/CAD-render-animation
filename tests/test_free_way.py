@@ -111,6 +111,12 @@ def test_parts_that_stand_in_each_other_and_go_deeper():
     assert w.plus.way < 0.01 and w.minus.way > 5.0
 
 
+def test_an_arm_that_touches_the_post_already():
+    """Its side lies against the post's: turning, it goes into it at once and meets nothing new (66.4° instead of 8.1°)."""
+    w = go(FW.TURN, Z, [box((-0.05, -0.05, 0), (0.3, 0.05, 0.1))], [box((-0.2, -0.15, 0.05), (0, -0.05, 0.25))])
+    assert w.minus.way < math.radians(8.2)
+
+
 def test_a_scaled_and_a_mirrored_part_count_in_their_real_size():
     twice, flip = np.diag([2.0, 1, 1, 1]), np.diag([-1.0, 1, 1, 1])
     wall = box((0.35, 0, 0), (0.4, 0.2, 0.2))
