@@ -2810,6 +2810,22 @@
    "code": "937c0f883a6e3c44"
   },
   {
+   "id": "scene.bg_workshop",
+   "title": "Surroundings: workshop with overhead crane",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0639a: the test mill, Background on Workshop with overhead crane: a hall of the Surroundings maker made round it (its floor at the mill's lowest point), a crane whose hook comes 2 m over the mill, the end door open, Lift and move from the door to over the mill; rendered small (processor, draft); then another background: the hall, its crane and doors are gone and the mill never moved",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_bg_workshop",
+   "code": "3ce251bae51a932d"
+  },
+  {
    "id": "scene.hall_floor",
    "title": "Halls: a floor that is worked on, the warehouse from bay copies",
    "since": "0.2.475",
@@ -6146,6 +6162,24 @@
    "code": "b9fa862cd0b5cc64"
   },
   {
+   "id": "heavy.bg_workshop",
+   "title": "Big machine: Background: Workshop with overhead crane picked and taken away",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0639a: beside the 3,000-part machine the background Workshop with overhead crane is picked, fitted again with nothing changed, and another background picked",
+   "expected": 60,
+   "shows": "How long one click takes in a big project: the hall, crane, doors and contents made, and taken away again",
+   "not_shown": "The 3D view's own drawing on your screen (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_bg_workshop",
+   "code": "09fe7dc5b3b3ff81"
+  },
+  {
    "id": "heavy.crane_drag",
    "title": "Big machine: a crane dragged and standing still beside it, ground drawing on and off",
    "since": "0.2.508",
@@ -7086,6 +7120,7 @@
   "roads_edit_line",
   "roads_line",
   "rules_switch",
+  "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
   "scene_format_fit",
@@ -7352,6 +7387,7 @@
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
+   "scene.bg_workshop",
    "scene.hall_floor",
    "scene.outdoor_look",
    "scene.props",
@@ -7551,6 +7587,7 @@
    "heavy.maker_workshop",
    "heavy.move_building",
    "heavy.maker_crane",
+   "heavy.bg_workshop",
    "heavy.crane_drag"
   ],
   "ci_layout.requires": {
@@ -7687,6 +7724,9 @@
     "heavy.import"
    ],
    "heavy.maker_crane": [
+    "heavy.import"
+   ],
+   "heavy.bg_workshop": [
     "heavy.import"
    ],
    "heavy.crane_drag": [
@@ -7870,6 +7910,7 @@
     "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.hall",
+    "scene.bg_workshop",
     "scene.hall_floor",
     "scene.outdoor_look",
     "scene.props",
@@ -8069,6 +8110,7 @@
     "heavy.maker_workshop",
     "heavy.move_building",
     "heavy.maker_crane",
+    "heavy.bg_workshop",
     "heavy.crane_drag"
    ],
    "tour": [
@@ -8122,6 +8164,7 @@
     "tour.maker_steel",
     "tour.maker_hall",
     "tour.maker_mezzanine",
+    "tour.bg_workshop",
     "tour.maker_markings",
     "tour.looks",
     "tour.own_material",
@@ -8506,6 +8549,7 @@
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
+   "scene.bg_workshop",
    "scene.hall_floor",
    "scene.outdoor_look",
    "scene.props",

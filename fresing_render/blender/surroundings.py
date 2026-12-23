@@ -61,7 +61,7 @@ ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
                     "line_white", "rail_steel", "water", "wall_panel", "wall_panel_out", "wall_dado", "roof",
-                    "door", "window", "skylight") + floor_looks.KEYS + outdoor_looks.KEYS
+                    "door", "window", "skylight", "asphalt") + floor_looks.KEYS + outdoor_looks.KEYS
 LOOK_VERSION = 2                   # task 0638: the REAL outdoor backgrounds' shapes; 2: task 0815
 WAVES_GROUP = "FR_env waves"
 PHOTO_DEFAULT_HEIGHT = 1.7
@@ -183,8 +183,10 @@ def refresh_ground(scene, _ids=None) -> bool:
     return True
 
 
-def _workshop_after(scene, _ws, _names) -> None:
+def _workshop_after(scene, ws, _names) -> None:
+    from . import bg_workshop
     refresh_ground(scene)
+    bg_workshop.after(scene, ws)                    # task 0639a: what the crane hall's background adds follows it
 
 
 def register() -> None:
@@ -194,6 +196,9 @@ def register() -> None:
                       (maker_workshop.AFTER, _workshop_after)):
         if fn not in hooks:
             hooks.append(fn)
+    from . import bg_workshop, maker_looks
+    if bg_workshop.dressed not in maker_looks.DRESSED:      # task 0639a
+        maker_looks.DRESSED.append(bg_workshop.dressed)
 
 
 def unregister() -> None:
@@ -202,6 +207,9 @@ def unregister() -> None:
                       (maker_workshop.AFTER, _workshop_after)):
         while fn in hooks:
             hooks.remove(fn)
+    from . import bg_workshop, maker_looks
+    while bg_workshop.dressed in maker_looks.DRESSED:
+        maker_looks.DRESSED.remove(bg_workshop.dressed)
 
 
 def _ground_sinks(scene, key: dict) -> list:
@@ -241,8 +249,10 @@ def _settings_key(s, kind: str) -> dict:
     key = {"kind": kind, "v": MAT_VERSION}
     if kind in S.BUILT:
         key["detail"] = s.env_detail
-    if kind in S.HALL_KINDS:
+    if kind in S.INDOOR_KINDS:
         key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
+    if kind == S.CRANE_HALL:                     # task 0639a: the workshop's floor lies there
+        key["gap"] = round(float(s.floor_offset), 4)
     if kind in LOOKED and real_look(s):          # task 0638 (never in a plain one's key: an old project's stands)
         key["look"] = LOOK_VERSION
         key["detail"] = s.env_detail
@@ -308,8 +318,15 @@ def _work():
 
 
 def _models_key(scene) -> list:
+    """The project's models – without the workshop's own doors and cranes (task 0639a): a change in the Surroundings
+    maker is no new model."""
     from . import build
-    return [[r.name, r.get("fr_stats", "")] for r in build.model_roots(scene)]
+    return [[r.name, r.get("fr_stats", "")] for r in build.model_roots(scene) if not _of_the_workshop(r)]
+
+
+def _of_the_workshop(root) -> bool:
+    from . import maker_workshop
+    return any(t in root for t in maker_workshop.NOT_MACHINE)
 
 
 def root_object():
@@ -554,8 +571,12 @@ def misfit(scene) -> bool:
     return bool(root is not None and root.get("fr_kind") and root.get("fr_misfit"))
 
 
-def clear(scene) -> None:
-    """Remove the surroundings (props stay)."""
+def clear(scene, kind: str = "") -> None:
+    """Remove the surroundings (props stay). ``kind``: the one that comes next (task 0639a: the crane hall stands when
+    it is only made again)."""
+    if kind != S.CRANE_HALL and (root_object() or {}).get("fr_kind") == S.CRANE_HALL:
+        from . import bg_workshop
+        bg_workshop.leave(scene)
     objs = [ob for ob in bpy.data.objects if ob.get(TAG) and ob.get(TAG) != "root"]
     meshes = {ob.data for ob in objs if ob.type == "MESH" and ob.data is not None}
     if objs:
@@ -645,11 +666,12 @@ def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _is_crane(root) -> bool:
-    return root is not None and bool(root.get("fr_lifting"))
+    """A lifting plan's crane – or (task 0639a) the workshop's own crane or doors: none is the machine."""
+    return root is not None and (bool(root.get("fr_lifting")) or _of_the_workshop(root))
 
 
 def _build(scene, s, kind: str, key: str, models: str) -> None:
-    clear(scene)
+    clear(scene, kind)
     outline = None
     with _vessel().at_rest(scene):                  # task 0085: measured where it stands on a still sea
         mn, mx = _model_box(scene)
@@ -658,7 +680,7 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         root["fr_min"] = [float(v) for v in mn]
         root["fr_max"] = [float(v) for v in mx]
         root.location = (float(mn[0] + mx[0]) / 2, float(mn[1] + mx[1]) / 2, float(mn[2]) - s.floor_offset)
-        if kind != "PHOTO":
+        if kind not in ("PHOTO", S.CRANE_HALL):
             lay = S.build(kind, tuple(float(v) for v in size), s.env_detail, s.water_level, floor=s.env_floor,
                           **_layout_args(scene, s, kind, root))
             if lay.water_level is not None and _wants_outline(s):
@@ -667,6 +689,9 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
     col = _collection(scene)
     if kind == "PHOTO":
         far = _build_photo(scene, s, root, col, size)
+    elif kind == S.CRANE_HALL:                      # task 0639a: a workshop of the Surroundings maker, its crane, …
+        from . import bg_workshop
+        far = bg_workshop.build(scene, s, root, col, mn, mx)
     else:
         centre = (0.0, 0.0, s.floor_offset + float(size[2]) / 2)
         radius = float(np.linalg.norm(size)) / 2
@@ -739,7 +764,7 @@ def _update_live(scene, s, root) -> None:
             root.location.z = z
     if root.get("fr_kind") == "PHOTO":
         _photo_update(s)
-    if root.get("fr_kind") in S.HALL_KINDS:
+    if root.get("fr_kind") in S.INDOOR_KINDS:
         # a view ray may pass many cut-away beams and see-through walls: each is a step through
         # something transparent, and Cycles shows black when it runs out of them (default 8)
         c = getattr(scene, "cycles", None)
@@ -843,6 +868,8 @@ def _show_in_view(scene, s) -> None:
     for ob in _objects(scene):
         if ob.hide_viewport != hide:
             ob.hide_viewport = hide
+    from . import bg_workshop
+    bg_workshop.show(scene, not hide)               # task 0639a: and the hall that goes with it
 
 
 # =============================================================================
@@ -981,8 +1008,12 @@ class _Mesh:
             self.mats.append(mat)
             self.smooth.append(bool(sh.smooth))
 
-    def to_mesh(self, name: str) -> bpy.types.Mesh:
-        me = bpy.data.meshes.new(name)
+    def to_mesh(self, name: str, me=None) -> bpy.types.Mesh:
+        """A new mesh, or (task 0639a) ``me`` written again in place."""
+        if me is None:
+            me = bpy.data.meshes.new(name)
+        else:
+            me.clear_geometry()
         verts = np.concatenate(self.verts) if self.verts else np.zeros((0, 3))
         me.vertices.add(len(verts))
         me.vertices.foreach_set("co", verts.astype(np.float32).ravel())
@@ -1006,7 +1037,7 @@ class _Mesh:
         me.loops.add(len(loops))
         me.loops.foreach_set("vertex_index", loops)
         me.polygons.add(len(sizes))
-        starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)
+        starts = np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32)[:len(sizes)]      # (0639a: or empty)
         me.polygons.foreach_set("loop_start", starts)
         me.polygons.foreach_set("material_index", np.array(self.mats, dtype=np.int32))
         me.update(calc_edges=True)
@@ -1040,6 +1071,19 @@ def _shapes_object(name, role, shapes, col, parent, of: str = "") -> bpy.types.O
     for k in keys:
         me.materials.append(material(k, of=of))
     return _new_object(name, me, role, col, parent)
+
+
+def _rewrite_shapes(ob, shapes) -> None:
+    """Task 0639a: other shapes in the same object and mesh (a new object costs a relations rebuild)."""
+    me = ob.data
+    index = {m.get("fr_env"): i for i, m in enumerate(me.materials) if m is not None}
+    for k in sorted({sh.mat for sh in shapes} - set(index)):
+        index[k] = len(me.materials)
+        me.materials.append(material(k))
+    m = _Mesh()
+    for sh in shapes:
+        m.shape(sh, index[sh.mat])
+    m.to_mesh(me.name, me)
 
 
 def _copy_objects(prefix: str, lay, col, parent) -> list:
@@ -1628,6 +1672,9 @@ def _make(key: str, mat, nt=None) -> None:
             "wrap": ("#D8DCDF", 0.2), "bin_blue": ("RAL 5015", 0.35), "bench_top": ("#B08A5E", 0.5),
             "primer": ("RAL 3009", 0.6), "deckhouse": ("RAL 9010", 0.4), "lamp_head": ("RAL 7037", 0.45),
             "container_frame": ("RAL 7021", 0.5), "barrier_frame": ("RAL 1023", 0.4),
+            # task 0639a: plain paint; 0639b gives these their looks
+            "weld_curtain": ("#8A2A12", 0.7), "steel_plate": ("#55585A", 0.5), "steel_bar": ("#4A4C4E", 0.45),
+            "bottle_grey": ("RAL 7037", 0.4), "bottle_red": ("RAL 3000", 0.4), "asphalt": ("#2F3030", 0.9),
         }
         colour, rough = colours.get(key, ("RAL 7035", 0.5))
         shader = _paint(t, _ral(colour), rough)

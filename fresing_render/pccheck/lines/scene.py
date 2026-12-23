@@ -897,6 +897,39 @@ def scene_hall(ctx):
     return f"rendered in {info['seconds']} s"
 
 
+@line("scene.bg_workshop", "Surroundings: workshop with overhead crane", "next",
+      what="Task 0639a: the test mill, Background on Workshop with overhead crane: a hall of the Surroundings maker made "
+           "round it (its floor at the mill's lowest point), a crane whose hook comes 2 m over the mill, the end door "
+           "open, Lift and move from the door to over the mill; rendered small (processor, draft); then another "
+           "background: the hall, its crane and doors are gone and the mill never moved", order=1453)
+def scene_bg_workshop(ctx):
+    from ...blender import bg_workshop, maker_cranes, maker_workshop, workshop_crane
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    at = [tuple(r.matrix_world.translation) for r in maker_workshop.machine_roots(scene)]
+    n = len(s.joints), len(s.lead_motions)
+    t0 = time.perf_counter()
+    s.background = bg_workshop.KIND
+    ctx.metric("pick the workshop", time.perf_counter() - t0, "s")
+    bg_workshop.set_up_test(scene)
+    told = bg_workshop.check_test(scene)
+    _check(at == [tuple(r.matrix_world.translation) for r in maker_workshop.machine_roots(scene)], "the mill moved")
+    root = next(iter(maker_cranes.roots(scene).values()))
+    lm = s.lead_motions[-1]
+    _check(lm.position == 100.0, "Lift and move did not follow its slider")
+    hook, want = workshop_crane.hook_point(scene, root), maker_cranes.lift_points(scene, "k1")[1]
+    _check((hook - want).length < 0.02, "Lift and move does not end over the mill")
+    _small_output(s, 640, 360)
+    info = _cpu_still(ctx, scene, "bg_workshop", "The mill in a workshop: a yellow overhead crane, red welding curtains, a "
+                      "steel rack, benches (processor, draft)", model_check=False)
+    t0 = time.perf_counter()
+    s.background = "COLOR"
+    ctx.metric("pick another background", time.perf_counter() - t0, "s")
+    _check(not maker_workshop.has_workshop(scene) and not maker_cranes.roots(scene), "the hall or its crane stayed")
+    _check((len(s.joints), len(s.lead_motions)) == n, "joints or a lead motion of the hall stayed")
+    return f"{told}; rendered in {info['seconds']} s"
+
+
 @line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.475",
       what="The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the "
            "floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then "

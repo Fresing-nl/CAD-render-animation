@@ -206,7 +206,7 @@ def looks_of(place: str) -> tuple:
         return ("",)
     if place in STUDIO_PLACES:
         return STUDIO_LOOKS
-    return HALL_LOOKS if place in env.HALL_KINDS else SKY_LOOKS
+    return HALL_LOOKS if place in env.INDOOR_KINDS else SKY_LOOKS
 
 
 def _pick(rng, lo: float, hi: float, lean: float = 0.0) -> float:
@@ -430,7 +430,7 @@ def light_settings(shot: Shot) -> dict:
     """The scene's Fresing settings the shot's light and background stand for ({}: nothing proposed)."""
     if shot.place == OWN:
         return {}
-    if shot.place in STUDIO_PLACES or shot.place in env.HALL_KINDS:
+    if shot.place in STUDIO_PLACES or shot.place in env.INDOOR_KINDS:
         out = {"background": shot.place, "lighting": shot.light, "light_strength": 1.0, "exposure": 0.0,
                "light_rotation": studio.rotation_for(shot.light, shot.key_az)}
         if shot.place in STUDIO_PLACES:
