@@ -16,6 +16,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | people type | it means |
 | --- | --- |
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
+| lesson cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
 | good camera, best camera, best angle, camera angle, suggest a camera, camera suggestion, composition, automatic camera | #propose-shots |
