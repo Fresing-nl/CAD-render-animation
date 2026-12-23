@@ -268,8 +268,9 @@ def _local(model, sp: dict, pts: np.ndarray) -> np.ndarray:
 
 
 def _pin(model, sp: dict, s: dict):
-    """The pivot's pin: a round face across the machine that a part of the set and one outside it share, the nearest to the
-    middle of the set. None when there is none."""
+    """The pivot's pin: a round face across the machine that a part of the set and one outside it share – or a pin in the
+    middle of an upright slot, in which the set goes up and down –, the nearest to the middle of the set. None when there is
+    none."""
     from .auto_joints import shape_of
     M = np.linalg.inv(_levelled(model, sp))
     mine, x0 = set(s["parts"]), S.box_of(s)
@@ -296,7 +297,15 @@ def _pin(model, sp: dict, s: dict):
         near &= (lo < x0[3] + half) and (hi > x0[2] - half)
         return [(p[i, 0], p[i, 2], (lo + hi) / 2) for i in np.flatnonzero(across & near)]
 
-    inside = [q for k in s["parts"] if k in model.by and k not in runs for q in axes(model.by[k])]
+    def slots(a):
+        """The middles of upright slots: two round ends straight above each other."""
+        if len(a) > 40:
+            return []
+        return [(p[0], (p[1] + q[1]) / 2, p[2]) for i, p in enumerate(a) for q in a[i + 1:]
+                if abs(p[0] - q[0]) < 0.002 and 0.01 < abs(p[1] - q[1]) < 0.8]
+
+    inside = [axes(model.by[k]) for k in s["parts"] if k in model.by and k not in runs]
+    inside = [q for a in inside for q in a + slots(a)]
     if not inside:
         return None
     outside = [q for ob in model.obs if _uid(ob) not in mine for q in axes(ob)]
@@ -956,12 +965,12 @@ def why_not(scene, rig) -> str:
     if rig.top is None:
         return TOP_GONE
     if is_stale(rig):
-        return "Something was changed: press Set it up again"
+        return "Changed: Set it up again"
     if incomplete(scene, rig):
-        return "A joint of it was removed: press Set it up again"
+        return "A joint is gone: Set it up again"
     from . import animation
     if animation.has_keys(scene):
-        return "An animation is built: stop it to move the machine by hand"
+        return "Animation built: stop it first"
     return ""
 
 

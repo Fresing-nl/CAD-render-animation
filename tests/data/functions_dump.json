@@ -532,6 +532,7 @@
 "machines.ball_ends",
 "machines.cylinder",
 "machines.mechanism",
+"machines.track_sets",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
@@ -868,6 +869,7 @@
 "machines.cylinder",
 "machines.hoses",
 "machines.mechanism",
+"machines.track_sets",
 "machines.tracks",
 "machines.vehicles",
 "machines.waycover",
@@ -4226,6 +4228,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicles"
+},
+{
+"id": "machines.track_sets",
+"title": "Set up a tracked machine: track sets that tilt with the ground",
+"family": "machines",
+"panel": "FRESING_PT_track_sets",
+"fold": "",
+"button": "fresing.trackset_setup",
+"text": "",
+"prop": "",
+"guide": "track-sets",
+"tour": [
+"track_sets"
+],
+"pccheck": [
+"motion.track_sets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Track sets"
 },
 {
 "id": "machines.track_drive",

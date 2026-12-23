@@ -10898,6 +10898,7 @@
     "CRANE_MOBILE": 2,
     "CRANE_OTHER": 5,
     "MECH": 1,
+    "TRACKED": 7,
     "VEHICLE": 6
    },
    "kind": "choice",
@@ -10985,6 +10986,18 @@
    "kind": "choice",
    "of": "FRToolpath",
    "type": "POINTER"
+  },
+  "FRSceneSettings.track_rides": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRTrackRide",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.track_rides_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRSceneSettings.tracks": {
    "file": "blender/props.py",
@@ -12780,6 +12793,135 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRTrackRide.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrackRide.forward": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrackRide.gone": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRTrackRide.last": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRTrackRide.level": {
+   "default": "PLANE",
+   "file": "blender/props.py",
+   "items": {
+    "LEVEL": 1,
+    "PLANE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRTrackRide.made": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrackRide.name": {
+   "default": "Machine",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrackRide.sets": {
+   "file": "blender/props.py",
+   "kind": "derived",
+   "of": "FRTrackSet",
+   "type": "COLLECTION"
+  },
+  "FRTrackRide.sets_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRTrackRide.start": {
+   "default": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRTrackRide.stroke": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrackRide.top": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRTrackRide.top_uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrackRide.trip": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrackRide.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRTrackSet.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRTrackSet.side": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrackSet.tilt": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
   },
   "FRTrackWheel.coupled": {
    "default": false,
@@ -15938,6 +16080,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -16890,6 +17033,12 @@
   "fr_how_tracks": {
    "files": [
     "blender/ui_tracks.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_tracksets": {
+   "files": [
+    "blender/ui_track_ride.py"
    ],
    "kind": "name"
   },
@@ -19643,6 +19792,33 @@
    "kind": "stamp",
    "why": "the moment a save holds a try out of the project (task 0777); taken off at open"
   },
+  "fr_tset": {
+   "files": [
+    "blender/joints.py",
+    "blender/track_ride.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_tset_moved": {
+   "files": [
+    "blender/track_ride.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tset_old": {
+   "files": [
+    "blender/joints.py",
+    "blender/track_ride.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_tset_seat": {
+   "files": [
+    "blender/joints.py",
+    "blender/track_ride.py"
+   ],
+   "kind": "choice"
+  },
   "fr_tt": {
    "files": [
     "blender/ground_looks.py",
@@ -19850,7 +20026,8 @@
   "fr_value": {
    "files": [
     "blender/joints.py",
-    "blender/machining.py"
+    "blender/machining.py",
+    "blender/ops_track_ride.py"
    ],
    "kind": "derived"
   },

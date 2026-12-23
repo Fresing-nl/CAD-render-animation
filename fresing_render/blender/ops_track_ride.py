@@ -4,6 +4,8 @@ of what is clicked): the tour, the PC check and the tests use them so."""
 
 from __future__ import annotations
 
+import math
+
 import bpy
 from bpy.props import BoolProperty, IntProperty, StringProperty
 
@@ -254,6 +256,79 @@ def example(scene, root, name: str = "Test machine"):
     rig = TR.pick_frame(scene, [deck])
     rig.name = name
     return TR.set_up(scene, rig)
+
+
+
+TEST_WAY = [(0.0, 0.0), (10.0, 0.0), (19.0, 2.0)]           # m: up the ramp, then a bend over the rough beach
+TEST_SPEED = 1.2                                            # m/s
+
+
+def test_heights(x, y):
+    """The test ground: a ramp of 1 : 6 from x = 8 m, then a rough beach (hollows and humps up to about 10 cm)."""
+    import numpy as np
+    up = 0.8 * np.clip((x - 8.0) / 4.8, 0.0, 1.0)
+    rough = np.clip((x - 13.0) / 3.0, 0.0, 1.0)
+    return up + rough * (0.09 * np.sin(0.9 * x) * np.cos(0.5 * y) + 0.02 * np.sin(1.7 * x + 1.1 * y))
+
+
+def set_up_test(scene, root):
+    """The test machine on a terrain of its own – flat, a ramp, a rough beach – with a drive over it. -> (its machine, the
+    drive, the animation, its Drive step). Nothing is built."""
+    import bpy
+
+    from . import drive, maker_terrain
+    rig = example(scene, root)
+    t = maker_terrain.make(scene, 64.0, 32.0, 0.5, centre=(8.0, 0.0))
+    maker_terrain.take_the_floor(scene)
+    win = t.whole()
+    X, Y = t.grid(win)
+    t.base[win] = test_heights(X, Y)
+    t._changed(win)
+    for x in range(12, 40, 4):
+        for y in range(-12, 13, 6):
+            t.paint_dab(2, float(x), float(y), 5.0, amount=1.0)          # sand
+    maker_terrain.update(scene)
+    bpy.context.view_layer.update()
+    item = drive.add(scene, rig.top, TEST_WAY)
+    d = drive.read(item)
+    d.preset = "Excavator"                                              # (quicker than the crawler crane it starts as)
+    drive.write(scene, item, d)
+    item.speed = TEST_SPEED
+    a, b = drive.add_step(scene, item)
+    return rig, item, a, b
+
+
+def test_check(scene, rig, frames=None) -> dict:
+    """The links as drawn against the ground, along the built animation: the most a track sinks and hangs (m), the most a set
+    tilts at its pivot (degrees), the way the frame went (m)."""
+    import bpy
+    import numpy as np
+
+    from . import maker_terrain, tracks
+    t = maker_terrain.current(scene)
+    if frames is None:
+        frames = np.unique(np.linspace(scene.frame_start, scene.frame_end, 9).astype(int))
+    out = {"sinks": 0.0, "hangs": 0.0, "tilt": 0.0}
+    js = TR.joints_of(scene, rig)
+    at = []
+    for f in frames:
+        scene.frame_set(int(f))
+        dg = bpy.context.evaluated_depsgraph_get()
+        at.append(np.array(rig.top.matrix_world.translation))
+        out["tilt"] = max(out["tilt"], *(abs(math.degrees(j.motion["fr_value"])) for k, j in js.items() if k.endswith(".tilt")))
+        for it in tracks.items(scene):
+            low = []
+            for o in tracks.parts_of(scene, it):
+                e = o.evaluated_get(dg)
+                c = np.empty(len(e.data.vertices) * 3, np.float32)
+                e.data.vertices.foreach_get("co", c)
+                M = np.array(e.matrix_world, float)
+                P = c.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+                low.append(P[:, 2] - t.height(P[:, 0], P[:, 1]))
+            gap = float(np.concatenate(low).min())
+            out["sinks"], out["hangs"] = max(out["sinks"], -gap), max(out["hangs"], gap)
+    out["went"] = float(sum(np.linalg.norm(b - a) for a, b in zip(at, at[1:])))
+    return out
 
 
 CLASSES = (FRESING_OT_trackset_setup, FRESING_OT_trackset_frame, FRESING_OT_trackset_find, FRESING_OT_trackset_add,

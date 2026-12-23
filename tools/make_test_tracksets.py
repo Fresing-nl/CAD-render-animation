@@ -9,7 +9,7 @@ A plain machine of no kind in particular on four sets of two tracks. Millimetres
   FRAME.ASM            MAIN FRAME (two long beams, two cross beams and, over every set, a fork with the pivot pin), DECK,
                        CABIN, POWER UNIT, HOPPER, CONVEYOR
   TRACK SET.ASM (4 x)  at x ±SET_X, y ±SET_Y: SET BEAM with a lug round the frame's pin (its axis along Y at PIVOT_Z;
-                       the hole is 15 mm wider than the pin: it leans left and right too) and four stubs for the wheels,
+                       a slot: the set goes 110 mm up and down on it, and leans left and right too) and four stubs for the wheels,
                        and two TRACK.ASM at y ±TRACK_Y:
     TRACK.ASM          TRACK DRIVE WHEEL, TRACK IDLER WHEEL (pitch radius R, centres HALF from the middle), N x TRACK LINK
                        (hinges PITCH apart, a shoe with one grouser; the grousers' tips are the ground)
@@ -43,7 +43,7 @@ AXLE_Z = R + GROUSER                                        # 387.6
 WHEEL_R = R - 18.0
 SET_X, SET_Y = 4200.0, 3000.0
 PIVOT_Z = 960.0
-PIN_R, HOLE_R = 45.0, 60.0
+PIN_R, HOLE_R, PLAY = 45.0, 60.0, 110.0      # the pin goes up and down PLAY in its slot
 FRAME_Z = (1500.0, 1950.0)
 
 NUMBERS = {"sets": [(x / 1e3, y / 1e3) for x in (SET_X, -SET_X) for y in (SET_Y, -SET_Y)], "pivot_z": PIVOT_Z / 1e3,
@@ -86,11 +86,13 @@ def wheel():
 
 def set_beam():
     inner = TRACK_Y - TRACK_W / 2 - 40.0                    # 390
-    parts = [box(-1050.0, 1050.0, -inner, inner, 480.0, 700.0),
-             box(-260.0, 260.0, -150.0, 150.0, 690.0, 880.0), ycyl(160.0, 0, PIVOT_Z, -150.0, 150.0)]
+    top = PIVOT_Z + PLAY
+    parts = [box(-1050.0, 1050.0, -inner, inner, 480.0, 660.0),
+             box(-140.0, 140.0, -150.0, 150.0, 650.0, top), ycyl(140.0, 0, top, -150.0, 150.0)]
     parts += [box(x - 130, x + 130, -inner, inner, 260.0, 520.0) for x in (-HALF, HALF)]
     parts += [ycyl(60.0, x, AXLE_Z, -TRACK_Y - 110, TRACK_Y + 110) for x in (-HALF, HALF)]
-    return G.cut(G.fuse(*parts), ycyl(HOLE_R, 0, PIVOT_Z, -200.0, 200.0))
+    return G.cut(G.fuse(*parts), box(-HOLE_R, HOLE_R, -200.0, 200.0, PIVOT_Z - PLAY, PIVOT_Z + PLAY),
+                 *(ycyl(HOLE_R, 0, PIVOT_Z + z, -200.0, 200.0) for z in (-PLAY, PLAY)))
 
 
 def main_frame():
@@ -101,7 +103,7 @@ def main_frame():
         for y in (SET_Y, -SET_Y):
             for s in (1, -1):
                 a, b = sorted((y + s * 175.0, y + s * 235.0))
-                parts += [box(x - 170, x + 170, a, b, PIVOT_Z, z0 + 20), ycyl(170.0, x, PIVOT_Z, a, b)]
+                parts += [box(x - 120, x + 120, a, b, PIVOT_Z, z0 + 20), ycyl(120.0, x, PIVOT_Z, a, b)]
             parts.append(ycyl(PIN_R, x, PIVOT_Z, y - 230.0, y + 230.0))
     return G.fuse(*parts)
 

@@ -1498,6 +1498,22 @@
    "code": "b4279b58360b4f76"
   },
   {
+   "id": "motion.track_sets",
+   "title": "A machine on track sets over a ramp and a beach",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a rough beach, no track more than 3 cm in or off the ground, and Stop puts it back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_track_sets",
+   "code": "264cde31e8e377f1"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -7389,6 +7405,7 @@
   "motion_swivel",
   "motion_toolchange",
   "motion_track_drive",
+  "motion_track_sets",
   "motion_tracks",
   "motion_vehicles",
   "online_allow",
@@ -7634,6 +7651,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.track_sets",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8182,6 +8200,7 @@
     "motion.swivel",
     "motion.tracks",
     "motion.vehicles",
+    "motion.track_sets",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -8593,6 +8612,7 @@
     "tour.track_drive",
     "tour.vehicle_car",
     "tour.vehicle_truck",
+    "tour.track_sets",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -8855,6 +8875,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.track_sets",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",

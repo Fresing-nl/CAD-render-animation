@@ -104,9 +104,9 @@ def _sets(layout, context):
     if not sp["sets"]:
         ui.hint(layout, context, "No sets yet.")
     big(layout, "fresing.trackset_add", "Add clicked as a set", "ADD")
-    row = layout.row(align=True)
-    row.operator("fresing.trackset_find", text="Find them again", icon="VIEWZOOM")
-    row.operator("fresing.trackset_turn", text="Front is the other end", icon="ARROW_LEFTRIGHT")
+    col = layout.column(align=True)
+    col.operator("fresing.trackset_find", text="Find them again", icon="VIEWZOOM")
+    col.operator("fresing.trackset_turn", text="Front is the other end", icon="ARROW_LEFTRIGHT")
     text = _sets_done(context)
     if text:
         done_line(layout, context, text)
