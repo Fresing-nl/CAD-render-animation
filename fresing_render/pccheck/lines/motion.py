@@ -1211,6 +1211,44 @@ def cables_along(ctx):
             f"chute top {v['chute']:.2f}, hang-off {hang['pull']:.2f}, touch-down {tdp['pull']:.2f} kN")
 
 
+@line("cables.second_end", "One cable to its second end: off the carousel, over the quadrant, down and let go", "next",
+      what="The workboat with its lay line: after 5 m paid out the cable's second end comes off the carousel, which then "
+           "stands still; it runs through the line, the quadrant comes up under the cable, holds the end at 27.9 m paid "
+           "out, takes it down 20 m of water and lets it go; it settles in 3 s. One cable all the way: a path at every "
+           "frame, its length the same from the off on, the end on one spot of the quadrant, no jump, and the app moves "
+           "the vessel on by itself so nothing piles up or is pulled straight (task 0532g)", order=688)
+def cables_second_end(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lesson, paths, paths_sea, second_end
+    from ...blender.lessons import second_end as L
+    from ...blender.tour_sets import second_end as T
+    scene = ctx.fresh(LAY_LINE)
+    lesson.run(scene, "second_end")
+    t0 = time.time()
+    _check(bpy.ops.fresing.anim_build() == {"FINISHED"}, "Build & play stopped")
+    ctx.metric("build the 26 s film of the second end", time.time() - t0, "s")
+    item = L.cable(scene)
+    _check("short" not in item.problem and "piles" not in item.problem and "no path" not in item.problem,
+           f"the cable's warning: '{item.problem}'")
+    note = T._check_second_end(scene)
+    before = None
+    for f in range(L.LET_GO_FRAME - 3, scene.frame_end + 1, 1):         # the let go and the settling: no jump of the end
+        scene.frame_set(f)
+        at = np.array(paths.shape_now(scene, L.cable(scene)), dtype=float)[0]
+        _check(before is None or float(np.linalg.norm(at - before)) < 0.15, f"the end jumps at frame {f}")
+        before = at
+    _check(paths_sea.numbers(scene, L.cable(scene)).get("top") is None, "a cable lying on the seabed still shows a pull")
+    try:
+        second_end.comes_off(scene, L.cable(scene), 1.0e6)
+    except paths.PathError as e:
+        _check("wound" in str(e), f"too many metres: '{e}'")
+    else:
+        raise RuntimeError("more metres than there are on the carousel were taken")
+    return note
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "

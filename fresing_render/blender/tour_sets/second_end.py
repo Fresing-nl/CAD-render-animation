@@ -1,65 +1,74 @@
-"""Test tour set "second_end": The second end over the quadrant – the lesson's build and its stop (task 0772).
+"""Test tour set "second_end": The second end over the quadrant – the lesson's build and its stop (task 0772; task 0532g:
+on ONE cable).
 
-The build runs the lesson's steps (``lessons/second_end.py``) on the moving-cable model with the pulley rig beside it,
-so View, Show me and Build it yourself make the same project."""
+The build runs the lesson's steps (``lessons/second_end.py``) on the workboat with its lay line, so View, Show me and
+Build it yourself make the same project."""
 
 from __future__ import annotations
 
-import math
+from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, tour_set
 
-from ..tour import ALL, Build, MOTION, _camera, _check, _look, _shot, _update, stop, tour_set
-
-SECOND_END_ANIM = "Over the stern"          # = lessons/second_end.ANIM
+SECOND_END_ANIM = "Second end"              # = lessons/second_end.ANIM
 SHOT = "Tour: second end"
 
 
-@tour_set("second_end", "The second end over the quadrant (lesson)", "test_moving.step", "test_later.step",
-          added="0.2.621", order=231)
+@tour_set("second_end", "The second end over the quadrant (lesson)", "test_lay.step", added="0.2.621", order=231)
 def build_second_end(b: Build):
-    from .. import lesson, paths
+    import numpy as np
+
+    from .. import lesson
     sc = b.scene
-    sc.fresing.env_detail = "SIMPLE"
     _look("PRODUCT")
     lesson.run(sc, "second_end")
     sc.fresing.sea_cutaway = True
     _update()
-    _camera(b, "ISO", "Tour view", lens=30.0, points=paths.moving_view_points(sc))
+    # (from behind the stern: from the bow side the hull hides the quadrant on its way down)
+    _camera(b, "ISO_LEFT", "Tour view", lens=35.0, points=np.array([(6.0, -2.5, 6.0), (6.0, 3.0, 6.5), (-22.0, 0.0, -20.0),
+                                                                    (-4.0, 0.0, -20.0), (-3.0, 0.0, 6.5)]))
     shot = _shot(b, SHOT)
-    a = sc.fresing.animations[SECOND_END_ANIM]
-    a.start_shot = shot.name
+    sc.fresing.animations[SECOND_END_ANIM].start_shot = shot.name
 
 
 def _check_second_end(scene):
-    """The built film: the cable's end lies on the seabed at the end, the wire was tight, the pulley lifts the guide
-    wire when the frame has tilted and not before."""
+    """The built film: the end leaves the carousel, rides on one spot of the quadrant, lies on the seabed at the end; the
+    cable keeps its length from the moment the end is off."""
     import numpy as np
 
-    from .. import paths, paths_sea
+    from .. import paths, second_end
     from ..lessons import second_end as S
-    it, w, g = S.cable(scene), S.wire(scene), S.later_wire(scene)
-    _check(it is not None and w is not None and g is not None, "a cable is missing")
-    pulley = S._part(scene, "PULLEY", S.LATER_ROOT)
-    heights = []
-    for f in (scene.frame_start, scene.frame_end):
+    it = S.cable(scene)
+    _check(it is not None and len(paths.items(scene)) == 1, "the film is not made with one cable")
+    fps = S.FPS
+    frames = {"spool": 25, "off": int(6.0 * fps), "held": int((S.LOWER_AT + 2.0) * fps), "deep": S.LET_GO_FRAME - 2,
+              "end": scene.frame_end}
+    length, spot, states = {}, [], {}
+    for name, f in frames.items():
         scene.frame_set(f)
         _update()
-        line = np.array(paths.shape_now(scene, S.later_wire(scene)), dtype=float)
-        near = line[np.abs(line[:, 0] - pulley.matrix_world.translation.x) < 0.5]
-        heights.append(float(near[:, 2].max()))
-    lift = heights[1] - heights[0]
-    it = S.cable(scene)
-    bottom = paths_sea.bottom_z(scene, it)
-    inv = np.linalg.inv(np.array(paths_sea.bed(scene).matrix_world))
-    line = np.array(paths.shape_now(scene, it), dtype=float)
-    start = inv[:3, :3] @ line[0] + inv[:3, 3]
-    _check(abs(float(start[2]) - bottom) < 0.05, f"the let-go end is {float(start[2]) - bottom:.2f} m over the seabed")
-    _check(abs(heights[0] - 4.5) < 0.005, f"at the start the guide wire is at {heights[0]:.3f} m, not straight at 4.5")
-    _check(lift > 0.05, f"the pulley lifts the guide wire {lift * 1000:.0f} mm after the frame has tilted")
-    return f"the let-go end lies on the seabed; the pulley lifts the guide wire {lift * 1000:.0f} mm"
+        it = S.cable(scene)
+        states[name] = second_end.state(scene, it)
+        line = np.array(paths.shape_now(scene, it), dtype=float)
+        length[name] = float(np.linalg.norm(np.diff(line, axis=0), axis=1).sum())
+        if name in ("held", "deep"):
+            q = S.part(scene, "QUADRANT")
+            spot.append((np.linalg.inv(np.array(q.matrix_world)) @ np.append(line[0], 1.0))[:3]
+                        * float(q.matrix_world.to_scale()[0]))
+            last = second_end.ahead(scene, it)
+    low = float(line[0, 2]) - float(line[-1, 2])
+    _check([states[k] for k in frames] == ["SPOOL", "OFF", "HELD", "HELD", "HELD"], f"the end is {states}")
+    drift = max(abs(length[k] - length["off"]) for k in ("held", "deep", "end"))
+    _check(drift < 0.002, f"the cable's length changes by {drift * 1000:.1f} mm once its end is off")
+    moved = float(np.linalg.norm(spot[1] - spot[0]))
+    _check(moved < 0.001, f"the end slides {moved * 1000:.1f} mm on the quadrant")
+    _check(abs(low) < 0.05, f"the let-go end lies {low:.2f} m over the cable on the seabed")
+    _check(last > 5.0, f"the vessel went on {last:.1f} m while the quadrant went down")
+    return (f"one cable, {length['off']:.1f} m from the off on (within {drift * 1000:.1f} mm), the end on one spot of the "
+            f"quadrant, the vessel {last:.1f} m further")
 
 
 stop("second_end", MOTION, "second_end", "The second end over the quadrant",
-     "The trolley carries the block with the cable end over the stern and down; the end is let go and lies on the "
-     "seabed while the block is lifted away. Beside it the frame tilts and its pulley lifts the straight guide wire.",
-     where="4 Motion > Cables and paths", animation=SECOND_END_ANIM, play=True, since="0.2.621",
-     check=_check_second_end, auto="clip", models=ALL, order=731)
+     "The cable's second end leaves the carousel – which then stands still –, runs over the guide sheave, through both "
+     "tensioners and over the stern chute. The quadrant comes up under the cable, holds the end and takes it down to the "
+     "seabed; there it lets go, the end lies down flat in the bend it had, and the quadrant comes up empty.",
+     where="4 Motion > Cables and paths", animation=SECOND_END_ANIM, play=True, since="0.2.621", changed="next",
+     check=_check_second_end, auto="clip", order=731)

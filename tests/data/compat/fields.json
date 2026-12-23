@@ -1145,6 +1145,12 @@
    "kind": "choice",
    "type": "INT"
   },
+  "FRCable.a_off_at": {
+   "default": -1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCable.a_part": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -1385,6 +1391,12 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRCable.lower_ahead": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRCable.made_joint": {
    "default": false,
@@ -1702,6 +1714,28 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRCableContact.holds_at": {
+   "default": -1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableContact.holds_point": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCableContact.holds_pull": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRCableContact.joint": {
    "default": "",
@@ -16168,7 +16202,6 @@
   },
   "fr_lesson_placed": {
    "files": [
-    "blender/lessons/second_end.py",
     "blender/lessons/winch.py"
    ],
    "kind": "stamp"
@@ -17595,6 +17628,20 @@
   "fr_seacut_u": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_second_ahead": {
+   "files": [
+    "blender/paths.py",
+    "blender/second_end.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_second_early": {
+   "files": [
+    "blender/paths.py",
+    "blender/second_end.py"
    ],
    "kind": "derived"
   },

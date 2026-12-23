@@ -286,8 +286,7 @@
    "id": "second_end",
    "title": "The second end over the quadrant (lesson)",
    "models": [
-    "test_moving.step",
-    "test_later.step"
+    "test_lay.step"
    ],
    "build": "build_second_end",
    "added": "0.2.621",
@@ -3299,12 +3298,12 @@
    "group": "Motion",
    "set": "second_end",
    "title": "The second end over the quadrant",
-   "see": "The trolley carries the block with the cable end over the stern and down; the end is let go and lies on the seabed while the block is lifted away. Beside it the frame tilts and its pulley lifts the straight guide wire.",
+   "see": "The cable's second end leaves the carousel – which then stands still –, runs over the guide sheave, through both tensioners and over the stern chute. The quadrant comes up under the cable, holds the end and takes it down to the seabed; there it lets go, the end lies down flat in the bend it had, and the quadrant comes up empty.",
    "where": "4 Motion > Cables and paths",
    "since": "0.2.621",
-   "changed": "",
+   "changed": "next",
    "shot": "",
-   "animation": "Over the stern",
+   "animation": "Second end",
    "at": 0.0,
    "play": true,
    "select": [],
@@ -7425,21 +7424,20 @@
    }
   },
   "second_end": {
-   "fp": "2d4f5d45b3c3b287",
+   "fp": "8add035bf84473f7",
    "added": "0.2.621",
    "changed": "",
    "models": [
-    "test_later.step",
-    "test_moving.step"
+    "test_lay.step"
    ],
    "helpers": [
     "_check_second_end"
    ],
    "stops": {
     "second_end": {
-     "fp": "f375bc8c44c12f77",
+     "fp": "aed5b65b6291bc6a",
      "since": "0.2.621",
-     "changed": ""
+     "changed": "next"
     }
    }
   },
