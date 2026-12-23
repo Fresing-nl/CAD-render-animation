@@ -831,7 +831,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0851a | **From file to film: cameras and film steps** (0830c C4; **owner 22 Dec: "Where I look now" keeps exactly his view**) – Cut to for a second camera, a copied step keeps its length, better camera names | worker | Sonnet · Medium | running (23 Dec) | tasks/0851-from-file-to-film-fixes.md |
-| 0851b | **From file to film: one Time test, one length** (0830c C5) | worker | Sonnet · Medium | running (23 Dec); beside 0849 (not `queue.py`) | tasks/0851-from-file-to-film-fixes.md |
 | 0851c | **From file to film: the ship floats** (0830c C6; **owner 22 Dec: the app suggests a water level**) – a third of the hull's height, said in words | worker | Opus · Medium | open – can start | tasks/0851-from-file-to-film-fixes.md |
 | 0851d | **From file to film: tracks say what was clicked** (0830c C7) | worker | Sonnet · Medium | open – can start | tasks/0851-from-file-to-film-fixes.md |
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | brief later (lead) – after 0845b | tasks/0851-from-file-to-film-fixes.md |
@@ -839,6 +838,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 ## Done
 
 | # | Task | Version |
+| 0851b | **From file to film: one Time test, one length** – the length counts the title and end card everywhere, each Time test button names its film and never makes a product video, a stopped or left lesson takes its own renders out of the queue; tasks/0851-from-file-to-film-fixes.md | train |
 | 0815 | **The ship and the quay, round 2** – a hull with plates, marks, rust and a name, a house with windows, stairs and rails; the quay breaks off into gravel, fence, ditch, trees and a road; More > Things around (0–100 %); Plain unchanged; the owner will improve more later; tasks/0815-ship-and-quay-round-2.md | train |
 | --- | --- | --- |
 | 0798 | **Copies in a row, a grid, a circle or along a line** – Pattern… (right-click, 2 Structure > Patterns): light copies that follow the original (99 of a 1,000-part machine: 0.2 s, 99 objects) or working copies with their own joints (10: 2.8 s; 99: 38 s), outlines and arrows in the view, changeable afterwards; each on the ground waits for 0797's height code | train |
