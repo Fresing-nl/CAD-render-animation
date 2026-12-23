@@ -513,6 +513,10 @@ fresing_render/            the Blender extension (Python package)
                            brand.py (brand kits, title/end cards, captions, time line of a finished video),
                            linkages.py (planar mechanisms: pins, tracks, sliders; exact steps + Newton, the
                            assembly mode kept by walking; pins from shared round faces; scissor layout)
+                           follow_curve.py (task 0857b: what follows a joint – ``Fn`` = a curve through points without
+                           overshoot, once or round after round; ``Value`` = numbers x top joints + curves of such sums (two
+                           leaders, stops), ``channels`` = the one or two drivers it takes, ``TooMuch`` in words; ``shape`` = cam,
+                           Geneva step, valve, sine; hand-over note tasks/0857/FOLLOW-API.md)
                            loops.py (task 0857d: parts that hold each other in a ring in 3D, any number of inputs – joints
                            with given and worked-out values, ties (``Rod``, ``Ball``, ``OnLine``, ``OnPlane``), smallest groups by
                            Newton, walked in steps so it never jumps to another assembly; ``Unreachable`` = which rod, how many mm;
@@ -795,6 +799,11 @@ fresing_render/            the Blender extension (Python package)
     build.py               builds objects from the cache (one mesh per unique part)
     logic.py               sorting rules, groups, structure, exclusion
     joints.py states.py    joints (drivers), stacks, couplings and motors; poses, visibility sets, saved scenes
+    ops_follow.py ui_follow.py follow_example.py  task 0857b: the rows of 4 Motion > Joints for how a joint follows (ratio or
+                           curve, Also follows, Stops at its limits) and their buttons; the work is ``joints.set_curve / set_second /
+                           set_hold``. **A follower may have two tops and a curve:** ask ``joints.tops``, ``value_of``, ``played``
+                           (its value per frame from the tops' keys), ``reach_of``, ``leader_words`` – never ``chain_affine`` or
+                           ``j.follows`` alone; follow_example = test_cams.step set up + ``test_errors`` (tour "cams", PC check)
     cylinders.py           cylinders: barrel aims at the rod pin, rod eye on its pin (constraints), drive mode,
                            telescopic stages; ops_cylinders.py; panel 4 Motion > Cylinders in ui_motion.py
                            Task 0857a: ``FRCylinder.ends`` BALLS = two DAMPED_TRACK (the second takes the first one's rounding
