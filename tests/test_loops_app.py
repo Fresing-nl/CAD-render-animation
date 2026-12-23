@@ -301,9 +301,9 @@ def test_review_moves_the_whole_ring(swash):
 def test_review_says_a_step_on_a_worked_out_joint_does_nothing(lift):
     from fresing_render.blender import review_motions as R
     a = film(lift, ("JOINT", "Lever", 0, 1, .1), ("JOINT", "Arm B", 1, 1, .1))
-    said = [c["says"] for c in R._step_checks(lift, {"anim": a.name}, a.blocks[1], {})]
+    said = [c["says"] for c in R._step_checks(lift, {"anim": a.name, "index": 1}, a.blocks[1], {})]
     assert any("worked out by its closed ring: move 'Lever' instead" in w for w in said), said
-    assert not any("closed ring" in c["says"] for c in R._step_checks(lift, {"anim": a.name}, a.blocks[0], {}))
+    assert not any("closed ring" in c["says"] for c in R._step_checks(lift, {"anim": a.name, "index": 0}, a.blocks[0], {}))
 
 
 def test_the_clash_check_gives_no_false_alarm(swash):
