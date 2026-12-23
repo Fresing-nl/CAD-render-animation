@@ -117,6 +117,7 @@ seeds ran past 100 s on the web machine, branch and `main` alike) and has no tim
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0847a, 0846c · **Area:** new `core/vehicle_ground.py`, `core/vehicle_ride.py`, `blender/vehicle_ride.py`
 
+0. **Not yours:** the wheels' turning and steering along a path is **0847g** (running beside this one). Write the body's ride through `drive.BAKE_HOOKS`; whoever lands second joins the two.
 1. **What the wheels feel:** fine tiles under the way (6.4 m at 5 cm), filled once at Build from any mesh: a deck, a ramp, an imported ground.
 2. **The ride:** the body rides on a plane through its wheels' ground, springs and dampers take the rest (`proto/ride_terrain.py`). Nose down when braking, leaning in bends.
 3. Three settings: Load, Soft – Firm, Lean. The truck leaned too much in the study: put right with a stabiliser number in its preset.
@@ -154,7 +155,27 @@ seeds ran past 100 s on the web machine, branch and `main` alike) and has no tim
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0847b, 0847c, 0846b · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`
 
 1. **Trailer:** coupled with a click, comes along by itself, its hoses follow. Reversing that folds too far says so.
-2. **Tracked:** the app's tracks run by the way each side travels; it turns on the spot.
+2. **Tracked:** moved to **0868a** (23 Dec).
 3. **The crane drives in:** drive, stop, legs out, boom up, as one ready animation made of ordinary steps that can be changed.
 4. The forklift when 0836f has one.
 5. A clip of the crane for the owner's OK.
+
+---
+
+# 0847g – The wheels turn when it drives (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `blender/vehicle_drive.py`; additive in `drive.py` (through `MODELS`, `BAKE_HOOKS`, `joint_keys` only), one row in `ui_drive.py`, tests, tour, PC check, guide. **Not:** the ground under the wheels and the body's ride (0847c), keys by hand (0846d)
+
+0846c drives a thing along a path and 0847a gives a vehicle its wheels, but nothing joins them: today a car glides with still wheels.
+
+1. A vehicle set up with 0847a that is put on a path **drives as itself**: its own wheelbase, axles and largest steering angle (`drive_car.from_rig`), chosen by itself, shown in "Drives as".
+2. Build keys its top object, Steer and every wheel's rolling (`tasks/0847/RIG-API.md` section 3). Crab and all-wheel steering, tracks and a trailer behind as far as 0846b's models give them; what is not joined yet says so.
+3. Backwards, a stop, a start from standing, two drives one after another: the wheels go on from where they stood. A wheel never slips: rim travel against way within 1 mm in 100 m, straight and in bends; what a tandem is dragged sideways is allowed and known.
+4. "Try it" and a saved pose before a drive: Build starts from the drawn place (`back_to_start`), Stop puts everything back.
+5. A lead motion or a step that also moves Steer: Build says which two.
+6. Copy, model update, Save As, the 3D page, the queue, motion blur of a turning wheel: each tried.
+7. Time of Build for 1 km with the test truck, alone and beside the stress model.
+
+**For 0847c:** leave it a hook for the body's height and lean per picture; one line in RIG-API section 4.
+**Done when:** the test car and the test truck drive a figure of eight with 0 clashes and no slip · a tour stop · one green `[full run]`, `changes/0847g.md`, report, queued.

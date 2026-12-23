@@ -132,3 +132,39 @@ crank). A refusal speaks of the way the machine is assembled now. 5000 steps (13
 **Model · effort:** Opus · High – right: the step rule needed it, and so did the tester.
 
 **Open:** nothing for d. 0857f still waits for 0857a.
+
+---
+
+# 0857e – Platform on cylinders, still at sea (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `core/platform.py`, new `blender/platforms.py`, `ui_setup.py` (one entry in `SETUPS` and `CHECKS`), `props.py` (`FRPlatform`), `fields.json`, a test model from the study's bench, tests, tour, PC check, guide. **Not:** `cylinders.py` (use it), the loop solver in the app (0857f)
+
+Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
+1. **Set-up window > "Platform on cylinders":** click the base, click the platform, OK. The three or six cylinders are found with their balls (`ball_pick.rod_ends`); what is not certain is asked.
+2. **Sliders for where the platform should be:** height, tilt two ways; a gangway also shift and turn. The cylinders follow. They are ordinary joints, so poses, steps, lead motions and Build work as they are.
+3. **"Keep still at sea":** the platform stays level and in its place while the ship moves (study: the gangway's tip moved 0.002 mm). A setting for how good that is (100 % … 80 %); a real one lags a little.
+4. **The stroke over the whole film:** "'Leg 5' runs out of stroke at 1.4 s: needs 1,144 mm, has 900 mm", at Build and in Review. The slider stops at the last good place.
+5. Model update, copy, Use this set-up on…, queue, 3D page (its limits with two joints are in 0857a's report: say them here too).
+6. The motion checks must not move one leg alone and cry clash.
+
+**Done when:** three and six legs, on a ship in a rough sea: ball ends within 0.01 mm · invented model only, nothing like a customer's · one green `[full run]`, `changes/0857e.md`, report, queued.
+
+---
+
+# 0857f – Loops in the app (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/practical-curie-azigr6`
+**Area:** new `blender/loops.py`, new `ops_loops.py`; hooks of a few lines in `animation.py` (Build), `states.py` (poses), `lead_motions.py` (`refresh_all`), `reimport.py`, `review_motions.py`; `props.py` (`FRLoop`), `fields.json`, tests, tour, PC check, guide. **Not:** `core/loops.py` beyond a fault found, `joints.py` (0857b)
+
+`tasks/0857/LOOPS-API.md` and study 0808 section 4. Parts that hold each other in a ring move as one: scissor with links, steering, a delta robot; the swashplate gets its own set-up in 0857g.
+1. **What the user does:** joints as always; rods with ball ends (0857a) and pins closed by a click on two parts ("These two stay together here"). The app says which joints it will work out and which stay his; a set that is loose or too tight is said in the solver's own words.
+2. **Live:** the slider of a given joint moves the ring; at most 3 ms of its own beside the stress model. Out of reach: back to the last good place, with the sentence.
+3. **Build:** given joints' curves → `film` → keys on the worked-out joints. Between two frames at most 0.2 mm open; a fast ring gets keys at half frames, by itself.
+4. **Poses and saved scenes** leave worked-out joints out. A lead motion moves the ring with its slider; Review and the clash check move it too (no false alarms: the study's "Pitch link 2 goes 8 mm into Blade 2").
+5. **3D page:** the film exact; what its sliders cannot do is said before Export.
+6. Undo, copy, Use this set-up on…, model update (a ball that moved is said in mm), Save As, the queue.
+7. A project without a loop: no cost, nothing changes.
+
+**An independent tester** (a subagent that did not write it) builds five mechanisms the brief does not name and edits them at random.
+**Done when:** the study's swashplate and a scissor with links run through all of the above on test models · one green `[full run]`, `changes/0857f.md`, report with what 0857g needs, queued.

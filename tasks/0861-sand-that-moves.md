@@ -63,3 +63,22 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 - Soil carried in a bucket or on a blade: 0861e. One kind of soil per ground: wet tracks (0862) change the look, not the slope.
 
 **Runs on GitHub:** one full run, green at once (16 min). **Subagents:** one (the tester). **Model · effort:** Opus · High, right for this one.
+
+---
+
+# 0861b – The live ground in the app (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `blender/soil.py`, `ops_soil.py`, `ui_soil.py`; `props.py` (adds), `fields.json`; small hooks in `handlers.py`, `maker_terrain.py` (its ground gets a hole where the live one lies), `places.py`; tests, tour, PC check, guide. **Not:** the look beyond a plain earth material (0861c), single grains (0861d), milling and coolant (0861f), 0862b's files
+
+`tasks/0861/SOIL-API.md` first; study 0795, "Two findings for the rest of the app".
+1. **First job: the picture beside a big model.** The study took 101 ms a picture beside 11,500 objects. Heights go into small pictures that Geometry Nodes read; written before the frame change, not after. Aim: at most 10 ms of its own above the core's 16 – 20. If it cannot be had, stop and say so with the numbers, before the rest is built.
+2. **Click a part, tick "Moves the ground".** The sand is made by itself: on the terrain, else a bed under the machine whose size follows the movement. Kind of soil (dry sand, wet sand, clay, gravel, mud), Hard ground below, **Takes soil away** (dredge), **Falls in again**, wheels and tracks press. Several parts, one ground.
+3. **Dragging the part or its slider digs live.** In a built film the ground is worked out in a timer with its progress ("picture 120 of 400"), then plays and jumps freely; a changed movement is worked out again at once, from the first changed picture.
+4. **Nothing of the ground is saved:** only the choices. The queue, a second PC and Save As work it out again: the same to the bit; say what it costs before a long render.
+5. Undo, a hidden or renamed part, a scaled or mirrored one, a model update, copy, a part that fades, two scenes, terrain changed afterwards.
+6. Seabed: the same under water, the trench stays open. The ocean floor (0805) makes room for the live ground. Clash check: the ground is no part.
+7. The panel and the guide say: it looks right, it is no calculation of depth, forces or stability.
+
+**An independent tester** (a subagent that did not write it) breaks it in the real app: undo while it works, delete the tool, jump about, save halfway.
+**Done when:** an invented trencher and an excavator's bucket cut a trench in a tour set · numbers on the web machine alone and beside the stress model, a Heavy line for the owner's PC · a short clip for the owner's OK before queueing ("WAITING FOR YOU:").
