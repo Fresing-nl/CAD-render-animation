@@ -706,6 +706,11 @@ fresing_render/            the Blender extension (Python package)
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
                            pieces"), the counts for the Import settings)
+                           drive_car.py / drive_trailer.py (task 0846b: how each kind drives – a vehicle = a list of ``Axle``s
+                           (place, how far it steers, driven), ``Wheeled`` (car, truck, forklift, crane + crab), ``Tracked``;
+                           ``wheels(model, track)`` = every wheel's angle and rolling from its own way, ``from_rig`` = 0847's text as a
+                           model, ``PRESETS``; trailers: ``behind(model, track, trailers)``, ``Follower`` step by step, a largest angle
+                           per hitch, "folds too far" in words; sizes and their links: tasks/0846/CORE-API.md)
                            drive.py + drive_controls.py / drive_fit.py / drive_plan.py / drive_models.py (the drive tool's core, task
                            0846a; hand-over note tasks/0846/CORE-API.md: ``Recorder`` = driving with any timer (30 rows a second kept),
                            ``Drive`` = pieces with few points + speed / heading keys, ``fit`` = a take → a Drive (an

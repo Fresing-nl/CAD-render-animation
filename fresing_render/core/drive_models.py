@@ -2,7 +2,8 @@
 
 ``register(kind, make, title, presets)`` – a lane's module says it once: ``make(preset)`` gives a ``Model`` (``core/drive.py``)
 with that preset's numbers. ``kinds()``, ``title(kind)``, ``presets(kind)``, ``make(kind, preset)`` are what the panel, a stored
-``Drive`` and the tests ask. The cars' models are ``core/vehicle_rig.py`` 's (0846b), a ship's is the Sea lane's (0843a).
+``Drive`` and the tests ask. Cars, trucks, forklifts, cranes and tracked machines are
+``core/drive_car.py`` 's (0846b), a ship's is the Sea lane's (0843a).
 
 ``Glide`` – a thing without wheels: it goes where it is steered, turns on its circle, on the spot when the circle is 0. For
 anything that has no model of its own yet (a dragged crate, a robot on rails), and the example of how a model is written.
@@ -102,3 +103,5 @@ class Glide(Model):
 
 
 register("glide", lambda preset="": Glide(), "Gliding thing")
+
+from . import drive_car  # noqa: E402,F401  (registers car, truck, forklift, crane, tracked; it needs the functions above)
