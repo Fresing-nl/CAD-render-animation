@@ -57,7 +57,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0857d – The solver for loops, no Blender
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/amazing-keller-pcksj0`
 **Area:** new `core/loops.py`, `tests/test_loops.py`, `tasks/0857/LOOPS-API.md`
 
 1. Parts that hold each other in a ring (swashplate, delta robot, steering): joints with free values, rods of a fixed length, balls. From `loops.py` of the prototype, written clean.
@@ -67,3 +67,35 @@ Parts without a section below are briefed by the lead when they can start; the s
 5. Tests against exact formulas: four-bar linkage, slider-crank, swashplate, platform on six cylinders (both ways), delta robot.
 
 **An independent tester** tries to break it: random mechanisms, dead points, huge and tiny sizes, a start that does not close.
+
+## Report 0857d (23 Dec 2026)
+
+**What there is now:** `core/loops.py`, the hand-over note `tasks/0857/LOOPS-API.md` (for 0857f and 0857g), 64 tests. Nothing in the
+app yet, so no version.
+
+**Measured** (web machine, 4 cores):
+
+| Asked | Result |
+| --- | --- |
+| Within 0.001 mm | every rod and ball closed within 0.000001 mm; the swashplate's angles match the exact formula within 1e-10 rad |
+| At most 1 ms a frame, swashplate | 0.3 – 0.4 ms (12 joints, 6 of them worked out) |
+| Same result from the same input | bit for bit, whichever frame is asked first |
+| Never jumps | it walks in steps that rule out a jump; `jump(500)` gives what playing gives, or says it must be walked |
+| Cannot be reached | names the rod and the millimetres: "'Pitch link 1' is 50.0 mm too long to get there: it stops at 76 % of the way" (takes 20 – 45 ms) |
+| Exact formulas | four-bar, slider-crank, swashplate, platform on six cylinders both ways, delta robot |
+
+**Independent tester** (a subagent that did not write the code; 31 tests in `tests/test_loops_break.py`): 1,500 random mechanisms
+against a fine walk, 12,000 big steps against small ones, 5,000 films, sizes from 0.03 mm to 3 km. It found six faults that my own 33 tests
+had missed, all fixed: a big step could go right over a dead point into the other way of assembling (the serious one); a jump
+in a film that moves no rod stopped with an error; missing millimetres too high with two or more rods; very slow or endless
+for a ship that sails far or a senseless number; a saved place of a changed machine was taken; a tiny loop beside a far one
+was refused for nothing.
+
+**Good to know:** it stops 1.1° before a dead point and says so, so a crank driven by its piston does not go round (drive the
+crank). A refusal speaks of the way the machine is assembled now. 5000 steps (139 turns) is the most in one go.
+
+**GitHub:** two runs, both green: one lane run while building, one full run (51312369483, 21 min).
+
+**Model · effort:** Opus · High – right: the step rule needed it, and so did the tester.
+
+**Open:** nothing for d. 0857f still waits for 0857a.

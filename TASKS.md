@@ -827,7 +827,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0857a | **Joints and mechanisms the app cannot do yet: Ball ends for cylinders and rods** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
 | 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
 | 0857c | **Joints and mechanisms the app cannot do yet: Ready joints in one click** | worker | Opus · Medium | open – after 0857a, 0857b; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0857d | **Joints and mechanisms the app cannot do yet: The solver for loops, no Blender** | worker | Opus · High | **running** (23 Dec, claude/amazing-keller-pcksj0) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – after 0857a; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | open – after 0857a, 0857d; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857g | **Joints and mechanisms the app cannot do yet: Swashplate** | worker | Opus · Medium | open – after 0857f; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
@@ -888,6 +887,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0857d | **The solver for loops, no Blender** – parts that hold each other in a ring in 3D (swashplate, platform on six cylinders, delta robot): closed within 0.000001 mm, 0.3 – 0.4 ms a frame (web machine), never jumps to another way of assembling, says which rod is how many mm too short or long; for 0857f and 0857g (`tasks/0857/LOOPS-API.md`) | train |
 | 0834f | **An older project keeps its background** – a visit to the Client view, a house bake, a brochure picture or a proposed shot's light no longer turns it Real; "Floor lower by" leaves no step round a terrain (`tasks/0834-places-keep-together.md`) | train |
 | 0839c | **Nine kinds of vessel, as numbers** – RIB, crew transfer vessel, tug, multicat, supply vessel, cable-layer, barge, jack-up, yacht: weight = the water she pushes away (within 0.5 %), roll stability stored, keel apart from the hull; a hull's waterline read from its mesh (public ship within 0.5 cm); own vessels in Locations; turning, stopping and side speed are estimates, nobody publishes them; the panel comes with 0839e; tasks/0839/KINDS-API.md, tasks/0839-vessels-that-sail.md | train |
 | 0852c | **Quick look with progress and Cancel** – "Quick look 120 of 526, about 2 min left", Cancel, Esc; longer than 2 min it says so and offers Solid; Solid by itself without a graphics card, the look is picked beside the button; cancelled = the older film stays; "Fast preview" says when it is slow here; graphics card not measured (PC check line "Quick look"); tasks/0852-a-film-to-send.md | train |
