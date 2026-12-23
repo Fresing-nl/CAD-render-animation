@@ -120,6 +120,10 @@ ship a thing lets go of the deck.
 **With the sailing vessels (0839b):** Build works a ship far from the camera out once more after the camera; a pallet let go from
 her deck then jumped 0.5 m. `floaters.again` works it out again too (`test_let_go_off_a_ship_that_sails_far_from_the_camera`).
 
+**With the parts library (0859a):** a library part fixed to a machine hangs on it by a constraint, not a parent; floating now
+follows that link. Fixed to a floating machine it floats along; fixed to a ship's part and floated itself, its own place is the
+one on a still ship (`test_a_library_part_fixed_to_a_machine`, fails without the fix).
+
 **Measured** (web machine, 4 cores, no graphics card)
 - Film of 10 s with container, buoy and pallet: worked out in 1.9 s, 41 kB (Beaufort 2) and 54 kB (Beaufort 5).
 - 100 things: put in the water 0.9 s, one step of the time line 0.13 s before a Build and 0.07 s after it; a 10 s film 17 s, 23,828 keys,
@@ -129,23 +133,25 @@ her deck then jumped 0.5 m. `floaters.again` works it out again too (`test_let_g
 **Left open**
 - Things go through each other and through a ship or quay: 0840c.
 - The waves do not feel the thing; the buoy's line is not drawn.
+- A library part fixed to a floating machine rides along, but its weight and volume are not counted in the machine's.
 - **For the lead:** the tour test `ui_test_tour.py` (real app r1) makes all 83 tour projects first: 545 s of its 600 on GitHub
   (`main`'s own runs too: 9–11 min for the job). It was stopped twice with every check green; its box is now 13 min
   (`ci_real_app.LONG_MIN`), the most its 15-minute job allows. **It needs a task of its own: split it.**
 - `test_gear_rating_0833a_app.py` has no recorded time and took a piece past 15 minutes once.
 
-**Runs:** 7 full runs: 1 red (Find in, a stop's group, the guide's contents, a time-out elsewhere), 2 red (a stored list), 3 red
+**Runs:** 8 full runs: 1 red (Find in, a stop's group, the guide's contents, a time-out elsewhere), 2 red (a stored list), 3 red
 (the tour test's 10 minutes, again when run again), 4 green with its
 longer box; then `main` merged (two test lists settled by hand) and run once more
 (red: the tour's cap of 260 stops, raised on `main` meanwhile), then `main` with the sailing vessels (0839b) merged: green;
 `main` had moved on again (two PC-check lines at one place): merged and run once more: green (51322460030).
+The train sent it back (`vessel_motion.moved`, which 0859a had changed too): `main` merged, both kept, one more run: green (51430763749, 13 min).
 **Model:** Opus · Medium – right.
 
 ---
 
 # 0840c – Hits and a passing ship's waves
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0840b done; the part with sailing ships waits for 0839b) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0839b and 0840b done; not beside 0866f: same file `core/floaters.py`) · **Branch:** the session's
 **Area:** new `core/floater_hits.py`, `blender/floaters.py`
 
 Ship against body, body against body, against a pile or quay wall. Momentum is kept; nothing sinks into a hull (at most 2 cm); a body squeezed between ship and quay does not fly off. The passing ship's own waves rock it (the study: a tug 25 m off at 10 knots, 7.5°). A clip for the owner's OK.

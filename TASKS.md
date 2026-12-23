@@ -763,7 +763,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0839b, 0838b | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
-| 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – **can start** (sailing ships: after 0839b) | tasks/0840-things-that-float.md |
+| 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – **can start** (not beside 0866f: same file) | tasks/0840-things-that-float.md |
 | 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | built, now with six looks under water; **the owner picks / says OK to the looks** (`tasks/0841/looks.jpg` on the branch), then merge `main`, `[full run]`, queue (branch `claude/fervent-tesla-1gfute`) | tasks/0841-camera-under-water.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0838b (0646 picked, all ★; 0805, 0842a done) | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
