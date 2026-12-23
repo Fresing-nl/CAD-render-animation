@@ -58,13 +58,17 @@ stay = MW.without(points, triangles, [patch.rect])             # the river's own
 ## 3. A thing
 
 `Thing(points, triangles, name, wheel=0, axle=None)`: evaluated mesh in the thing's own coordinates, made **once**; only its
-matrix changes per picture (keep the object: its shape is read once, ~10 ms, then ~1 ms a picture). A part that
+matrix changes per picture (keep the object: its shape is read at every 0.02 rad of lean and kept, ~10 ms a reading for a
+pile, ~0.1 s for a 6 m hull; then 1 – 5 ms a picture, 14 ms for a 30 m hull). **One mesh in many places** (four wheels, ten
+piles) = the same `Thing` in the list as often as it stands there; keep its order in the list from picture to picture. A part that
 changes its shape is a new `Thing` with a new `Film`.
 
 - **How much of a cell:** the shape is read as upright columns and laid over the cells by area. Its volume under water stays
   within 0.5 % while it slides and 1 % while it turns; creeping 2 mm changes a cell by 2 mm's worth.
-- **Hulls:** open ones keep the water out until their lowest rim is under water, then they are full. A well right
-  through (moonpool) stays water.
+- **Hulls:** open ones keep the water out until their lowest rim is under water – pitching and rolling counted –; then they
+  fill in about a second and stay full until they are out of the water. A well right through (moonpool) and the bore of an
+  open pipe stay water.
+- **Several solids in one mesh** (a pier on its footing, stacked stones) count together, also what is under the ground.
 - **Thin things** (thinner than about two cells) drag the water along and make a ring: a 10 cm cable at 1 m/s 1 – 2 cm at
   10 cm cells (the study's prototype: 35 cm).
 - **A wheel:** `wheel` = its radius (it throws more spray), `axle` = the direction it turns about in its own coordinates:
@@ -122,10 +126,17 @@ Per cell for sand and wet tracks: `patch.depth()` (m), `patch.uc`, `patch.vc` (m
 - **Swirls:** behind a pile that stands exactly in the middle between cells in dead even flow they hardly start (nothing
   disturbs it); a hand's breadth beside, or a river's bend, is enough. At high speed they come somewhat too quickly.
 - **A thin wall** (thinner than two cells: a sheet-pile wall, a plate on edge, a bucket's sides) lets water seep through as
-  a drag, it does not dam. Take smaller cells for it.
+  a drag, it does not dam. Of a river against a plate right across it, at 10 cm cells, this much runs through: 5 cm thick
+  91 %, 10 cm 88 %, 20 cm 39 %, 30 cm nothing. Take cells of a third of the wall's thickness, or give the wall more body.
 - The water is one height per place: no overhanging wave, no water inside a submerged pipe, none on a deck. A thing
   under water raises the bed; the water that runs under a floating hull is worked out as a shallower channel.
-- Water in a **well right through a hull** and in a hull whose rim went under is the river's, not a filling of its own.
+- Water in a **well right through a hull** and in a hull that ran full is the river's, not a filling of its own: it moves
+  through the hull as if it were not there.
+- **Where the app's river is no calm run** (a fall, the mouth of another river, a corner) shallow water would never stand as
+  it is drawn: those cells are led back to the app's water all the time (`patch.lead`), as at the border. A thing standing
+  right in a fall makes little wake there.
+- **Water under a thing that is pressed down onto the bed** stays partly inside it (about a quarter of what it should push
+  away at 1.2 m/s): the level round it comes up a little less than it should.
 - A body as wide as the river dams it; past its banks the ground decides. The border ring keeps the app's river coming.
 - **A film made on the card** and one made on the processor differ in the last digits, and may drift apart after many
   swirls: a film is worked out on one of the two from beginning to end (`key()` differs).
