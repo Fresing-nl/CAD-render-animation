@@ -62,8 +62,9 @@ a – d have files of their own and run side by side. **Each:** a test that fail
 - A saved lesson project opened again shows the queue step as not done (its job was taken out).
 - `queue.py`'s own words (the row's progress "frame 3 of 501", the stored Time test message) count rendered frames.
 
-**Runs:** two `[full run]`: the first red for my change (PC check reads the queue after Stop, `fr_lesson_jobs` not
-marked, the step dump of the panel); the second green after one re-run of real-app `crashstart` (known flaky).
+**Runs:** three `[full run]`: the first red for my change (PC check reads the queue after Stop, `fr_lesson_jobs` not
+marked, the step dump of the panel); the second green after one re-run of real-app `crashstart` (known flaky); the
+third green, needed because `main` had since changed core files (no catch-up possible).
 **Model:** Sonnet · Medium as given; right. No subagents.
 
 ---
