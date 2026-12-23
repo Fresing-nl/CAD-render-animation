@@ -93,8 +93,7 @@ def _drive(scene, item, name: str):
     a.name, a.tail, a.fps = name, 1.5, "25"
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
     scene.fresing.animations_index = len(scene.fresing.animations) - 1
-    drive.add_step(scene, item)
-    return a
+    return drive.add_step(scene, item)[0]
 
 
 @tour_set("vehicle_ride", "Wheels on any surface", "test_car.step", "test_truck.step", added="next", order=266)

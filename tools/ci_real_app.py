@@ -83,7 +83,8 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # at 10 minutes with every check green); its job ends at 15, so 13 is the most – past that the test must be split.
 # "tourui" builds every tour project in the app itself: 445 - 594 s on GitHub's runners, stopped at 10 min on a slow one
 # (task 0848); its job gets the time too (ci_layout.plan)
-LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40, "tourui": 13, "tourui": 14}
+# "startupdate" makes nearly every tour project too: 475 s recorded, stopped at 10 min on 23 Dec 2026 (task 0847c)
+LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40, "tourui": 14, "startupdate": 14}
 
 # Task 0585a: no list to edit – every real-app script declares itself in a ``META = {...}`` at its top (read with ast,
 # no Blender): "key" (its name for --only), "checks" (the fewest checks it must report: a check that silently disappears
