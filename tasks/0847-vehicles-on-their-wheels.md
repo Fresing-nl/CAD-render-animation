@@ -167,7 +167,7 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 - A box higher than about 0.5 m in the way at 4 m/s still throws a vehicle about its own height; Build says to lead the path round it.
 - Not tested: a deck lying on the terrain, another step on a wheel's own travel joint during a drive.
 
-**Runs:** two full runs pushed; the first was cancelled by the second a few minutes in, because the tour's cameras did not show the vehicles stopping. The second is still going.
+**Runs:** three full runs pushed. 1: cancelled by 2 a few minutes in (the tour's cameras did not show the vehicles stopping). 2: two red pieces of ~165: a list item used after its list changed in the new tour set (fixed), and the real-app test `startupdate` stopped at its 10 minutes – it makes nearly every tour project, 475 s recorded, and got 14 like `tourui`; **for the lead:** both must be split when more tour sets come. 3: with both fixed and `main` merged.
 
 **Model and effort:** Opus · High – right for the solver and the independent test.
 
@@ -204,7 +204,7 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 1. **Trailer:** coupled with a click, comes along by itself, its hoses follow. Reversing that folds too far says so.
 2. **Tracked:** moved to **0868a** (23 Dec).
 3. **The crane drives in:** drive, stop, legs out, boom up, as one ready animation made of ordinary steps that can be changed.
-4. The forklift when 0836f has one.
+4. The forklift when 0836f1 has one.
 5. A clip of the crane for the owner's OK.
 
 ---

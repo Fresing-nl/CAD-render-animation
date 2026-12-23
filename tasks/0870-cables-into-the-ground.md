@@ -38,7 +38,7 @@ A machine drives over land. Cables lie on the ground before it, come up over the
 
 1. Two new cable ends beside "Into the sea": **From the ground** and **Into the ground**. Choices: which drive or joint moves the machine, how far ahead the cable lies, the guide part, depth from the tool or typed.
 2. **Copy to the next quadrant:** the second to eighth cable from the first one: click its quadrant, give its thickness. One guide holds them all, order and gaps in a small list.
-3. With live ground on, the cable lies in the slot and the soil closes over it; with the ground cut open (0869b) it is seen there.
+3. With live ground on, the cable lies in the slot and the soil closes over it; with the ground cut open (0869b) it is seen there. **The way may run from the dry beach into the sea** (owner, 23 Dec): the cable goes on under the water line without a kink, a gap or a jump in its look.
 4. Power cable and data cable looks with their real thickness. Bend check, clash check and the film check know the new ends.
 5. Save, copy, model update, queue, 3D page: tried; what cannot be done says so.
 
