@@ -97,6 +97,44 @@ def test_turned_round_the_shaft_the_key_stays_in_its_slot(scene):
     assert D.track_of(scene, box) is None
 
 
+def test_a_whole_train_stays_together_when_its_first_part_grows(scene):
+    motor = parts.make(scene, "motor", {"h": 90, "core": "L"}, at=(2, 0, 0))
+    box, chain, axle = (parts.make(scene, k) for k in ("gearbox_line", "chain", "shaft"))
+    D.put(scene, box, motor)
+    D.put(scene, chain, box, angle=20)
+    D.put(scene, axle, chain, "start", "bore 2")
+    D.run(scene, chain)
+    for s in ({"h": 132, "core": "M"}, {"h": 71, "core": "M"}):
+        D.change(scene, motor, s)
+        assert parts.settings(box)["motor"] == s["h"]
+        for a, pa, b, pb in ((box, "input", motor, "shaft"), (chain, "bore 1", box, "output"), (axle, "start", chain, "bore 2")):
+            M, N = a.matrix_world @ D.frame(D._port(a, pa)), b.matrix_world @ D.frame(D._port(b, pb))
+            d = N.inverted() @ M.translation
+            assert math.hypot(d.x, d.y) < 1e-5 and M.col[2].xyz.dot(N.col[2].xyz) > 1 - 1e-6, (s, pa)
+        assert D.track_of(scene, chain) is not None and D._joint_at(scene, chain, "sprocket 1").follows
+    was = value(scene, axle, "turn")
+    turn_to(scene, motor, "shaft", 1.0)
+    z = parts.settings(chain)
+    assert abs(value(scene, axle, "turn") - was) == pytest.approx(z["z1"] / z["z2"] / parts.settings(box)["i"], rel=1e-3)
+    D.change(scene, chain, {"apart": False})
+    assert D.track_of(scene, chain) is None and not parts.settings(chain)["apart"]
+    D.remove(scene, chain)
+    assert parts.host(axle) is None and not [o for o in scene.objects if o.name.startswith("FR track")]
+
+
+def test_in_a_hole_of_a_machine_it_stays_there_when_it_grows(scene):
+    host = parts.make(scene, "pipe", {"dn": 100, "a": 500})
+    ob = next(o for k, o in parts.objects(host).items() if k.startswith("/"))
+    del host[parts.TAG]
+    joints.create(scene, "ROTATE", [ob], Vector((0, 0, 0)), Vector((0, 0, 1)), name="Drum")
+    r = parts.make(scene, "shaft", {"d": 30, "length": 400})
+    D.put(scene, r, ob, "end", shaft=D.Shaft((0, 0, 0.4), (0, 0, -1), 0.030, 0.3, gives=False))
+    was = r.matrix_world @ D.frame(D._port(r, "end"))
+    D.change(scene, r, {"d": 60, "length": 700})
+    now = r.matrix_world @ D.frame(D._port(r, "end"))
+    assert (now.translation - was.translation).length < 1e-6
+
+
 def test_two_shafts_get_a_coupling(scene):
     motor = parts.make(scene, "motor", {"h": 90, "core": "L"})
     box = parts.make(scene, "gearbox_worm")

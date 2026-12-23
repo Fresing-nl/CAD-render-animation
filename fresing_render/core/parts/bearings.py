@@ -208,6 +208,9 @@ class HousedBearing(Kind):
         t = super().with_(s, **typed)
         return Typed(t.s, t.note)
 
+    def fit(self, s, dia):
+        return self.with_(s, d=dia) if dia > 0 else Typed(s)
+
     def read(self, text, s):
         low = str(text)[:200].lower()
         o = dict(s)

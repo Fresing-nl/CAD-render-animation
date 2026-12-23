@@ -189,7 +189,8 @@ class TwoWheels(Kind):
         if o[k] != s[k]:
             q = s[other] * o[k] / s[k]
             o[other] = nearest(q, self.table(other, s)) if self.table(other, s) else min(round(q), int(self.field(other).hi))
-            note = f"{f.label} {self.called(k, o[k], o)}: smaller has no room for a shaft of {num(dia)} mm"
+            name = self.called(k, o[k], o)
+            note = f"{name if name.startswith(f.label) else f'{f.label} {name}'}: smaller has no room for a shaft of {num(dia)} mm"
         t = self.with_(o, **{f"bore{i + 1}": dia})
         return Typed(t.s, say(note, t.note), t.anyway)
 
@@ -791,12 +792,12 @@ class VBelt(TwoWheels):
         c, r1, r2 = s["centre"], s["d1"] / 2, s["d2"] / 2
         out = {f"Pulley {i + 1}": {"Pulley": ("wheel", [Copies(self.pulley(s, i), [T(c * i)])])} for i in (0, 1)}
         k = math.degrees(math.acos((r1 - r2) / c))
-        t = math.tan(math.radians(17))                                   # narrower than every groove: it does not cut its flanks
+        t, b_ = math.tan(math.radians(17)), math.tan(math.radians(19))   # narrower than every groove: 34 degrees above the datum line, 38 below
         up = min(ha, (top - bd) / 2 / t)
-        w = lambda q: bd / 2 + q * t - 0.05                              # half the belt's width, q above its datum line
+        w = lambda q: bd / 2 + q * (t if q > 0 else b_) - 0.05                              # half the belt's width, q above its datum line
         low = -(high - up)
         low = max(low, 0.4 - hf)
-        sec = lambda r: poly((r + low, -w(low)), (r + up, -w(up)), (r + up, w(up)), (r + low, w(low)))
+        sec = lambda r: poly((r + low, -w(low)), (r, -w(0)), (r + up, -w(up)), (r + up, w(up)), (r, w(0)), (r + low, w(low)))
         d = np.array((math.cos(math.radians(k)), math.sin(math.radians(k))))
         ln = math.sqrt(c * c - (r1 - r2) ** 2)
         run = []

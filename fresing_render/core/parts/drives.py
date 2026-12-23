@@ -660,6 +660,13 @@ class Coupling(Kind):
             return Typed(s)
         return self.with_(s, bore1=dia, size=self.size_for(dia, s["bore2"]))
 
+    def bored(self, s, i, dia):
+        """Bore ``i`` for a shaft of this diameter: a bigger coupling when this one has no room for it."""
+        o = dict(s, **{f"bore{i + 1}": dia})
+        size = s["size"] if max(o["bore1"], o["bore2"]) <= JAW[s["size"]][4] else self.size_for(o["bore1"], o["bore2"])
+        t = self.settle(dict(o, size=size))
+        return Typed(t.s, say(f"LM{size}: smaller has no room for a shaft of {num(dia)} mm" if size != s["size"] else "", t.note))
+
     def arrows(self, s):
         return [Arrow("size", (JAW[s["size"]][0] / 2, 0, 0), (1, 0, 0), s["size"], 0.12, "Size")]
 
@@ -718,9 +725,9 @@ class Shaft(Kind):
 
     def read(self, text, s):
         low = str(text)[:200].lower()
-        keys = "none" if re.search(r"(no|without|zonder|geen|ohne)\s+(key|spie|pass)", low) else "one" if re.search(r"\b(one|1)\s+(key|end)", low) else \
-            "both" if re.search(r"\b(two|2|both)\b.*(key|end)|\bkeys\b", low) else s["keys"]
-        ns = numbers(re.sub(r"\b[12]\s+(key|end)\w*", " ", low))
+        keys = "none" if re.search(r"(no|without|zonder|geen|ohne)\s+(key|spie|pass)", low) else "one" if re.search(r"(\bone|(?<![\d.,])1)\s+(key|end)", low) else \
+            "both" if re.search(r"(\btwo|(?<![\d.,])2|\bboth)\b.*(key|end)|\bkeys\b", low) else s["keys"]
+        ns = numbers(re.sub(r"(?<![\d.,])[12]\s+(key|end)\w*", " ", low))
         if not ns:
             return Typed(self.settle(dict(s, keys=keys)).s, "" if keys != s["keys"] else self.hint())
         t = self.with_(dict(s, keys=keys), d=ns[0].mm, **({"length": ns[1].mm} if len(ns) > 1 else {}))
@@ -805,7 +812,9 @@ class Rack(Kind):
 
     def fix(self, s):
         o, notes, p = dict(s), [], math.pi * s["m"]
-        n = min(max(2 * round(o["length"] / p / 2), 4), self.LONGEST)          # even: a gap in its middle, for the gear's tooth
+        f = self.field("length")
+        least, most = max(4, 2 * math.ceil(f.lo / p / 2)), min(self.LONGEST, 2 * math.floor(f.hi / p / 2))
+        n = min(max(2 * round(o["length"] / p / 2), least), most)        # even: a gap in its middle, for the gear's tooth
         ln = round(n * p, 2)
         if abs(ln - o["length"]) > 1.01 * p:
             notes.append(f"Length: held at {num(ln)} mm, {n} teeth")

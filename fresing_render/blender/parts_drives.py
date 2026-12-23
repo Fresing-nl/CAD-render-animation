@@ -127,6 +127,7 @@ def put(scene, root, on, port: str = "", on_port: str = "", shaft: Shaft | None 
         if host == root:
             raise PartError("It cannot go on its own shaft")
         p, q = _choose(scene, root, host, port, on_port)
+        _no_circle(scene, root, host, _joint_at(scene, host, q.joint))
         if p.gives and q.gives and between:
             return _with_coupling(scene, root, host, p, q, angle)
         if p.gives == q.gives:
@@ -142,15 +143,38 @@ def put(scene, root, on, port: str = "", on_port: str = "", shaft: Shaft | None 
         if shaft is None:
             raise PartError("Click the shaft or the hole it goes on")
         p = _choose_for(root, port, shaft.gives)
+        holds = _carrier(scene, on)
+        _no_circle(scene, root, holds, joints.joint_of_object(scene, on))
         note, p, _q = _same_size(scene, root, None, p, Port("shaft", "", (0, 0, 0), (0, 0, 1), shaft.dia / MM, (1, 0, 0), shaft.gives, shaft.length / MM))
         at, length = parts.frame_on(shaft.point, shaft.along), shaft.length / MM
-        holds = _carrier(scene, on)
-    bore, end = (length, p.length) if p.gives else (p.length, length)
-    off = max(0.0, end - bore) if bore < FREE else 0.0                   # a shaft longer than the bore is deep: up to its end
-    at = at @ Matrix.Translation((0, 0, (-off if p.gives else off) * MM))
+    at = at @ Matrix.Translation((0, 0, _off(p, length) * MM))
     turned = math.radians(angle)
     _place(scene, root, at @ Matrix.Rotation(turned, 4, "Z") @ frame(p).inverted(), holds)
     return say(note, _together(scene, root, p, on if host is None else host, None if host is None else q, turned))
+
+
+def _off(p, length) -> float:
+    """How far (mm, along the shaft or bore of ``length`` it goes on) port ``p`` lies from it: a shaft longer than the bore is deep goes in up
+    to its end."""
+    bore, end = (length, p.length) if p.gives else (p.length, length)
+    off = max(0.0, end - bore) if bore < FREE else 0.0
+    return -off if p.gives else off
+
+
+def _no_circle(scene, root, holds, lead) -> None:
+    """Said before anything is touched: it cannot sit on, or turn with, what sits on it or turns with it."""
+    p = holds
+    while p is not None:
+        if p == root:
+            raise PartError(f"'{holds.get(build.PROP_NAME, holds.name)}' sits on '{parts._name(root)}' already: the two cannot hold each other")
+        p = build.above(p)
+    mine, seen = {j.name for j in map(lambda k: parts._joint(scene, parts.objects(root), k), parts.kind_of(root).joints(parts.settings(root))) if j}, set()
+    while lead is not None and lead.name not in seen:
+        if lead.name in mine:
+            raise PartError(f"'{holds.get(build.PROP_NAME, holds.name) if holds is not None else lead.name}' turns with '{parts._name(root)}' already: "
+                            "the two cannot turn each other")
+        seen.add(lead.name)
+        lead = joints.find(scene, lead.follows) if lead.follows else None
 
 
 def _choose_for(root, port, gives):
@@ -175,10 +199,10 @@ def _port(root, name):
     return next(p for p in ports(root) if p.name == name)
 
 
-def _fitted(scene, root, host, p, q) -> str:
+def _fitted(scene, root, host, p, q, both=True) -> str:
     """What two kinds know of each other: a gearbox takes the flange of the motor, the motor gets one (``Kind.mate``)."""
     notes = []
-    for r, mine, other in ((root, p, host), (host, q, root)):
+    for r, mine, other in ((root, p, host), (host, q, root))[:2 if both else 1]:
         kind = parts.kind_of(r)
         if hasattr(kind, "mate"):
             want = kind.mate(parts.settings(r), mine, parts.kind_of(other).id, parts.settings(other), r == root)
@@ -192,7 +216,7 @@ def _same_size(scene, root, host, p, q) -> tuple:
     (a note, the two ports as they are then)."""
     if abs(p.dia - q.dia) < 5e-3:
         return "", p, q
-    kinds = [(root, p, q)] + ([(host, q, p)] if host is not None else [])
+    kinds = [(root, p, q)] * (root is not None) + [(host, q, p)] * (host is not None)
     note = ""
     for r, mine, other in kinds:
         kind, s = parts.kind_of(r), parts.settings(r)
@@ -226,13 +250,96 @@ def _place(scene, root, world: Matrix, holds) -> None:
     build.set_mat(root, build.PROP_REST_BASIS, root.matrix_basis)
     bpy.context.view_layer.update()
     if holds is not None:
-        try:
-            parts.attach(scene, root, holds)
-        except PartError:                                                # (the other one is held by this one: that one lets go)
-            if parts.root_of(holds) is None or parts.host(holds) is None:
-                raise
-            parts.let_go(scene, holds)
-            parts.attach(scene, root, holds)
+        parts.attach(scene, root, holds)
+
+
+# ---- what sits on a part goes along with its sizes --------------------------------------------------------------------
+
+class Seat(NamedTuple):
+    """How ``root`` sits on ``host`` (None: on a machine's part): port ``p`` of its on port ``q``, ``far`` mm off where ``put`` puts it, turned
+    ``angle`` radians; ``alike``: the shaft filled the bore."""
+    root: object
+    host: object
+    p: str
+    q: str
+    far: float
+    angle: float
+    alike: bool
+
+
+def _seat(root, host):
+    """The seat of one library part on another, or None."""
+    best = None
+    for q in ports(host):
+        N = _still(host) @ frame(q)
+        for p in ports(root):
+            if p.gives == q.gives:
+                continue
+            rel = N.inverted() @ _still(root) @ frame(p)
+            z, d = rel.col[2].xyz, rel.translation / MM
+            if z.z < 1 - 1e-6 or Vector((d.x, d.y)).length > 0.1:
+                continue
+            far = d.z - _off(p, q.length)
+            if best is None or abs(far) < abs(best.far):
+                best = Seat(root, host, p.name, q.name, far, math.atan2(rel[1][0], rel[0][0]), abs(p.dia - q.dia) < 5e-3)
+    return best
+
+
+def _seats(scene, root) -> list:
+    """Its own seat first, then of all that sit on it."""
+    host = parts.host(root)
+    out = [_seat(root, parts.root_of(host))] if host is not None and parts.is_part(host) else []
+    out += [_seat(r, root) for r in parts.roots(scene) if parts.host(r) == root]
+    return [x for x in out if x is not None]
+
+
+def _seat_again(scene, x: Seat, new) -> str:
+    """After ``new`` got other sizes: the one that sits on it takes them over as far as it can, and sits as it sat."""
+    note = ""
+    if x.host == new:
+        note = _fitted(scene, x.root, x.host, _port(x.root, x.p), _port(x.host, x.q), both=False)        # (a gearbox's flange)
+    p, q = _port(x.root, x.p), _port(x.host, x.q)
+    if x.alike and abs(p.dia - q.dia) > 5e-3:
+        more, p, q = _same_size(scene, x.root if x.host == new else None, None, p, q)
+        note = say(note, more)
+    at = _still(x.host) @ frame(q) @ Matrix.Translation((0, 0, (x.far + _off(p, q.length)) * MM)) @ Matrix.Rotation(x.angle, 4, "Z") @ frame(p).inverted()
+    if (at.translation - _still(x.root).translation).length > 1e-7 or at.to_quaternion().rotation_difference(_still(x.root).to_quaternion()).angle > 1e-6:
+        _place(scene, x.root, at, x.host)
+    return note
+
+
+def _on_machine(scene, root):
+    """The port of ``root`` that sits on a machine's shaft: the one on the axis it turns with, of two the one nearest to what
+    turns there. None = on none."""
+    if parts.host(root) is None or parts.is_part(parts.host(root)):
+        return None
+    found = []
+    for p in ports(root):
+        j, first = _joint_at(scene, root, p.joint), None
+        while j is not None and j.follows:
+            first, j = j, joints.find(scene, j.follows)
+            if j is not None and parts.root_of(j.motion) != root:
+                o, d = joints.axis_world(j)
+                M = _still(root) @ frame(p)
+                off = M.translation - o
+                if first is not None and abs(d.dot(M.col[2].xyz)) > 1 - 1e-6 and (off - d * off.dot(d)).length < 1e-4:
+                    lo, hi = build.world_bounds([x for m in joints.members(j) for x in ([m] if m.type == "MESH" else m.children_recursive) if x.type == "MESH"] or
+                                                joints.members(j))
+                    found.append(((M.translation - Vector(((lo + hi) / 2).tolist())).length, p))
+                break
+    return min(found, key=lambda f: f[0])[1] if found else None
+
+
+def _resized(scene, root, s) -> str:
+    """``parts.change``, and everything that sits on it, or that it sits on, stays together."""
+    seats, held = _seats(scene, root), _on_machine(scene, root)
+    was = _still(root) @ frame(held) if held is not None else None
+    note = parts.change(scene, root, s)
+    if held is not None:
+        at = was @ frame(_port(root, held.name)).inverted()
+        if (at.translation - _still(root).translation).length > 1e-7:
+            _place(scene, root, at, parts.host(root))
+    return say(note, *(_seat_again(scene, x, root) for x in seats))
 
 
 def _with_coupling(scene, root, host, p, q, angle) -> str:
@@ -249,7 +356,15 @@ def _with_coupling(scene, root, host, p, q, angle) -> str:
 
 
 def remove(scene, root) -> None:
-    """Take a part away again, its joints first."""
+    """Take a part away, its joints, track or cylinder first; what sits on it stays, free."""
+    stop(scene, root)
+    c = cylinder_of(scene, root)
+    if c is not None:
+        from . import cylinders
+        cylinders.remove(scene, c)
+    for r in parts.roots(scene):
+        if parts.host(r) == root:                                        # what sat on it stays where it is
+            parts.let_go(scene, r)
     if parts.can_turn(root):
         parts.turn(scene, root, False)
     col, obs = root.users_collection[0], [*parts.objects(root).values(), root]
@@ -301,15 +416,14 @@ def _together(scene, root, p, on, q, turned=0.0) -> str:
     mine_name = mine.name
     lead = joints.find(scene, lead_name)
     sign = 1.0 if joints.axis_world(at)[1].dot(joints.axis_world(lead)[1]) > 0 else -1.0
-    if mine.follows and mine.follows != lead_name:
-        return f"'{mine_name}' follows '{mine.follows}' already: left as it is"
+    note = f"It turns with '{lead_name}' now, no longer with '{mine.follows}'" if mine.follows and mine.follows != lead_name else ""
     way = 1.0 if joints.axis_world(at)[1].dot(_still(root).to_3x3() @ Vector(p.along)) > 0 else -1.0
     try:
         joints.set_follows(scene, mine, lead_name, ratio=sign / r, offset_value=-way * turned / r)
     except RuntimeError as e:
         raise PartError(str(e)) from None
     _again(scene)
-    return ""
+    return note
 
 
 def _again(scene) -> None:
@@ -332,6 +446,12 @@ def _most_teeth(p) -> int:
     return math.floor(math.pi / math.asin(tracks.STRAIGHT / MM / p))
 
 
+def _too_smooth(kind, s) -> str:
+    what = "chain" if kind.id == "chain" else "belt"
+    return (f"A wheel with this many teeth is too smooth for the app to see that a {what} of {kind.pitch(s):g} mm pitch bends round it: the {what} "
+            "stands still")
+
+
 def track_of(scene, root):
     """The track a chain or belt runs in, or None."""
     from . import tracks
@@ -346,17 +466,16 @@ def run(scene, root) -> str:
     kind = parts.kind_of(root)
     if not can_run(root):
         raise PartError(f"A {kind.label.lower()} has nothing that runs round")
-    if not parts.turns(scene, root):
+    alone = not parts.turns(scene, root)
+    if "apart" in parts.settings(root) and max(parts.settings(root)[k] for k in ("z1", "z2")) > _most_teeth(kind.pitch(parts.settings(root))):
+        raise PartError(_too_smooth(kind, parts.settings(root)))
+    if alone:
         parts.turn(scene, root)
     if "apart" not in parts.settings(root):
         return "The pulleys turn; a V-belt looks the same wherever it runs, so it is drawn standing still"
     if track_of(scene, root) is not None:
         return ""
-    s, whole = parts.settings(root), not parts.settings(root)["apart"]
-    what = "chain" if kind.id == "chain" else "belt"
-    big = f"A wheel with this many teeth is too smooth for the app to see that a {what} of {kind.pitch(s):g} mm pitch bends round it: the wheels turn, the {what} stands still"
-    if max(s["z1"], s["z2"]) > _most_teeth(kind.pitch(s)):
-        raise PartError(big)
+    whole = not parts.settings(root)["apart"]
     note = parts.change(scene, root, {"apart": True})
     have = parts.objects(root)
     chain = next(k.split("/")[0] for k in have if k in ("Chain", "Belt"))
@@ -371,9 +490,11 @@ def run(scene, root) -> str:
     try:
         tracks.add(scene, wheels, have[links[0]], joint=name, name=parts._name(root), grip=False)
     except tracks.TrackError as e:
-        if whole:
-            parts.change(scene, root, {"apart": False})                  # as it was
-        raise PartError(big if "only touches" in str(e) else str(e)) from None
+        if whole:                                                        # as it was
+            parts.change(scene, root, {"apart": False})
+        if alone:
+            parts.turn(scene, root, False)
+        raise PartError(_too_smooth(kind, parts.settings(root)) if "only touches" in str(e) else str(e)) from None
     return note
 
 
@@ -398,25 +519,59 @@ def cylinder_of(scene, root):
 def cylinder(scene, root, foot_on, rod_on) -> str:
     """Between ``foot_on`` and ``rod_on`` (parts of a machine): from here on the barrel stays on the one's pin, the rod on the
     other's, wherever they go. It is where it was drawn (``Kind.drawn`` lays it between two clicked pins)."""
-    from . import cylinders
     kind, s = parts.kind_of(root), parts.settings(root)
     pins = kind.pins(s) if hasattr(kind, "pins") else ()
     if not pins:
         raise PartError("One on a flange stands still: give it pins or balls at its ends" if hasattr(kind, "pins") else f"A {kind.label.lower()} is no cylinder")
     if cylinder_of(scene, root) is not None:
         raise PartError("It is one of the app's cylinders already")
-    if parts.turns(scene, root):
+    return _hang(scene, root, foot_on, rod_on, _in_carriers(root, foot_on, rod_on))
+
+
+def _in_carriers(root, foot_on, rod_on) -> tuple:
+    """The two pins as the drawing has them now (z along each), in the parts they sit in."""
+    M = _still(root)
+    (a, u), (b, v) = parts.kind_of(root).pins(parts.settings(root))
+    return tuple(joints._local_axis(ob, M @ (Vector(p) * MM), (M.to_3x3() @ Vector(d)).normalized()) for p, d, ob in ((a, u, foot_on), (b, v, rod_on)))
+
+
+def _hang(scene, root, foot_on, rod_on, pins) -> str:
+    """The app builds a cylinder with the machine as its file has it: so it is drawn between its pins as they are **there**, whatever
+    pose the machine is in now."""
+    from . import cylinders, own_chain
+    kind, s = parts.kind_of(root), parts.settings(root)
+    own_chain.ensure_bases(scene)
+    with own_chain.cad_pose(scene, own_chain.parts_below([foot_on, rod_on])):
+        a, b = (joints._world_axis(ob, m) for ob, m in zip((foot_on, rod_on), pins))
+    way = b.translation - a.translation
+    far = way.length / MM
+    new = kind.settle(dict(s, out=s["out"] + far - kind.reach(s))).s
+    if abs(kind.reach(new) - far) > 0.01:
+        lo, hi = kind.reach(dict(s, out=0)), kind.reach(dict(s, out=s["stroke"]))
+        raise PartError(f"With the machine at rest its pins are {far:.0f} mm apart; this cylinder reaches {lo:.0f} to {hi:.0f} mm. Take another stroke")
+    had = parts.turns(scene, root)
+    if had:
         parts.turn(scene, root, False)
-    M, have = _still(root), parts.objects(root)
-    (a, u), (b, v) = pins
-    at = lambda p, d, ob: (M @ (Vector(p) * MM), (M.to_3x3() @ Vector(d)).normalized(), ob)
+    before = _still(root).copy(), parts.host(root), s
+    if new != s:
+        parts.change(scene, root, {"out": new["out"]})
+    z = way.normalized()
+    x = a.col[2].xyz
+    x = (x - z * x.dot(z)).normalized()
+    _place(scene, root, Matrix.LocRotScale(a.translation, Matrix((x, z.cross(x), z)).transposed(), None), None)
+    have = parts.objects(root)
     try:
-        c, notes = cylinders.create(scene, [have["Barrel"]], [have["Rod"]], at(a, u, foot_on), at(b, v, rod_on), name=parts._name(root),
-                                    barrel_carrier=foot_on, rod_carrier=rod_on, ends="BALLS" if s["ends"] == "balls" else "PINS")
+        c, notes = cylinders.create_local(scene, [have["Barrel"]], [have["Rod"]], (pins[0], foot_on), (pins[1], rod_on), name=parts._name(root),
+                                          barrel_carrier=foot_on, rod_carrier=rod_on, ends="BALLS" if s["ends"] == "balls" else "PINS")
     except RuntimeError as e:
+        parts.change(scene, root, before[2])                             # as it was
+        _place(scene, root, before[0], before[1])
+        if had:
+            parts.turn(scene, root)
         raise PartError(str(e)) from None
-    c["closed_length"] = kind.reach(dict(s, out=0)) * MM                 # it knows its own travel: nothing to measure
+    c["closed_length"] = kind.reach(dict(new, out=0)) * MM               # it knows its own travel: nothing to measure
     c["full_stroke"], c["measured"] = s["stroke"] * MM, True
+    bpy.context.view_layer.update()
     return say(*notes)
 
 
@@ -424,12 +579,15 @@ def cylinder(scene, root, foot_on, rod_on) -> str:
 
 def change(scene, root, s: dict) -> str:
     """``parts.change`` for any part: one that runs is taken off its track and put on again, an app's cylinder keeps the length
-    between its pins."""
+    between its pins, and what sits on the part, or what it sits on, stays together with it."""
     t = track_of(scene, root)
+    if t is not None and s.get("apart") is False:                        # drawn whole again: it cannot run
+        stop(scene, root)
+        return say("It stands still now", _resized(scene, root, s))
     if t is not None:
         stop(scene, root)
         try:
-            note = parts.change(scene, root, {**s, "apart": True})
+            note = _resized(scene, root, {**s, "apart": True})
         except Exception:
             run(scene, root)
             raise
@@ -439,8 +597,8 @@ def change(scene, root, s: dict) -> str:
             return say(note, str(e), parts.change(scene, root, {"apart": False}))
     c = cylinder_of(scene, root)
     if c is None:
-        return parts.change(scene, root, s)
-    from . import cylinders
+        return _resized(scene, root, s)
+    from . import cylinders, own_chain
     kind, was = parts.kind_of(root), parts.settings(root)
     foot, rod = c.frame.parent, c.pin.parent
     if s.get("ends", was["ends"]) == "flange":
@@ -450,6 +608,8 @@ def change(scene, root, s: dict) -> str:
     if abs(kind.reach(new) - kind.reach(was)) > 0.01:
         raise PartError(f"With these sizes it does not reach from pin to pin: {kind.reach(was):.0f} mm, it does {kind.reach(dict(new, out=0)):.0f} to "
                         f"{kind.reach(dict(new, out=new['stroke'])):.0f} mm")
-    cylinders.remove(scene, c)
+    cylinders.remove(scene, c)                                           # (its parts stand where they stand at rest)
     note = parts.change(scene, root, new)
-    return say(note, cylinder(scene, root, foot, rod))
+    with own_chain.cad_pose(scene, own_chain.parts_below([foot, rod])):
+        pins = _in_carriers(root, foot, rod)
+    return say(note, _hang(scene, root, foot, rod, pins))

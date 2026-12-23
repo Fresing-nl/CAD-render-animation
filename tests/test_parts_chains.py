@@ -124,11 +124,13 @@ def test_belt_teeth_lie_in_their_gaps(size, more):
 def test_v_belts_lie_between_the_flanks():
     s = VEE.read("4 x SPA 100:280 x 600", VEE.start).s
     x = chains.VEE["SPA"]
+    v = shapes.mesh_of(VEE.parts(s)["Belts"]["Belts"][1][0].pieces).v
     for i, small in ((0, True), (1, False)):
-        t = math.tan(math.radians(17 if small else 19))
-        for q in np.linspace(-x[8] + x[1], x[1], 9):                     # q above the datum line: groove less belt, half widths
-            q = max(q, 0.4 - x[2])
-            assert x[0] / 2 + q * t - (x[0] / 2 + q * math.tan(math.radians(17)) - 0.05) > (-0.4 if small is False and q < 0 else 0)
+        t, c, r = math.tan(math.radians(17 if small else 19)), i * s["centre"], s[f"d{i + 1}"] / 2
+        q = np.hypot(v[:, 0] - c, v[:, 1]) - r                           # every corner on this pulley, from its datum line
+        on = (abs(q) < x[1] + x[2]) & ((v[:, 0] < 0) if i == 0 else (v[:, 0] > c))
+        assert on.sum() > 20 and (q[on] > -x[2]).all()
+        assert (x[0] / 2 + q[on] * t - abs(v[on, 2]) > 0.02).all()
     assert len(VEE.parts(s)["Belts"]["Belts"][1][0].mats) == 4
 
 

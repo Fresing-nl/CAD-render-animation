@@ -13,8 +13,8 @@ project = one undo step; refusals are a `parts.PartError` with a sentence to sho
 | The same on a shaft or in a hole of the machine | `D.put(scene, root, ob, shaft=D.Shaft(point, along, dia, length, gives))` in metres, world: middle of the shoulder, the way out of the machine; a hole: its mouth, the way in, `gives=False` |
 | "Make it turn" for a chain or a toothed belt (`D.can_run(root)`) | `D.run(scene, root)` in place of `parts.turn`; off: `D.stop` |
 | "Make it a cylinder" for a `hydraulic_cylinder`: click the two parts its ends sit in | `D.cylinder(scene, root, foot_on, rod_on)`; which one it is now: `D.cylinder_of` |
-| Any other size, arrow or typed text | **`D.change(scene, root, s)` in place of `parts.change`** – the same for all other parts, and right for a chain that runs and a cylinder between its pins |
-| Take a part away | `D.remove(scene, root)`, or the app's own Remove |
+| Any other size, arrow or typed text | **`D.change(scene, root, s)` in place of `parts.change`** – for every part: what sits on it (or what it sits on) goes along and takes the new size, a chain goes on running, a cylinder stays between its pins |
+| Take a part away | `D.remove(scene, root)`: its joints, track or cylinder go too, what sat on it stays, free |
 
 Each returns a text for the line under the button ("" = nothing to say).
 
@@ -29,6 +29,10 @@ Each returns a text for the line under the button ("" = nothing to say).
 - Key on key, held by the other part (`parts.attach`), so moving the first one moves all.
 - Both get their joints and **couple by themselves**: the joint follows the other's, 1 : 1 at that shaft, whichever way the arrows point; put on by
   its slow shaft, a gearbox's fast shaft turns that much faster. One slider – the motor's – then turns the lot, in a "Joint" step or by a motor.
+
+- Put over to another part, it turns with that one from then on (and says so). A circle – a part on what sits on it – is refused before
+  anything is touched.
+- A cylinder is built with the machine as its file has it: when its pins are out of reach there, that is said with the two lengths.
 
 ## For a kind of your own
 
