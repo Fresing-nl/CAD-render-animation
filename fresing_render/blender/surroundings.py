@@ -293,13 +293,16 @@ def _settings_key(s, kind: str) -> dict:
                 key["spray"] = [round(sw[0], 2), round(sw[1][0], 3), round(sw[1][1], 3)]
         if _max_speed(s) > 0:                     # task 0154: the hull foam's reach (the speed itself: a channel)
             key["speed"] = round(_max_speed(s), 2)
-            key["belt"] = 2                       # task 0804: the hull foam by the hull's size, no fine lines
+            key["belt"] = 3                       # task 0804: the hull foam by the hull's size, no fine lines
         work = _work().sea_key(s.id_data)        # task 0154: the vessel sails / its thrusters run somewhere
         cur = {k: work.pop(k) for k in ("cur", "trail") if k in work}     # task 0403: the current turns the wake –
         if work:                                                          # only the water's material (in place)
             key["work"] = work
         if cur:
             key["wcur"] = cur
+        if s.sea_foam and (work.get("ahead") or cur.get("trail") or sea_spec(s) is not None):
+            key["wk"] = _wake().VERSION          # task 0838b: the water has the wake's group node (a sea of before:
+            #                                      only its sea is made again)
         swell = _vessel().swell_key(s)        # vessel motion (task 0085): its swell; nothing when it is off
         if swell:
             key["swell"] = swell
@@ -323,6 +326,11 @@ def _vessel():
 def _work():
     from . import vessel_work
     return vessel_work
+
+
+def _wake():
+    from . import wake
+    return wake
 
 
 def _models_key(scene) -> list:
@@ -398,7 +406,7 @@ def ensure(scene, s, replace: bool = False) -> None:
 
 
 SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
-                 "fine", "fade", "wcur", "bed")
+                 "fine", "fade", "wcur", "bed", "wk")
 SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways")
 
 
@@ -488,7 +496,7 @@ def _rebuild_sea(scene, s, kind: str, root) -> None:
 # task 0554: what the sea's objects keep when only these change – their material, node groups, meshes' points and
 # numbers are set in place. A new object, a removed one or another material / node group on an object makes Blender
 # rebuild its relations: 1.5–1.9 s at 25k objects, ~5 s at 100k (measured: tasks/0554), every time Hs was typed.
-VALUE_KEYS = ("sea", "spec", "wind", "fine", "fade", "moving", "depth", "wcur")      # (wcur: task 0403's current)
+VALUE_KEYS = ("sea", "spec", "wind", "fine", "fade", "moving", "depth", "wcur", "wk")      # (wcur: task 0403's current)
 _IN_PLACE: dict = {}                       # while the sea's numbers are set in place: env -> the ID the sea uses now
 
 
@@ -2445,45 +2453,6 @@ def _foam_threshold_socket(b: _NB, bft: float, weather: bool, own_th=None):
     return b.math("MULTIPLY_ADD", missing, const, v)
 
 
-def _wake_shader(b: _NB, x, y, t, fade: float = WAKE_FADE, lay: dict | None = None):
-    """Foam of the wake behind the stern (``core/sea.wake``): its place and the speed from the sea object. ``fade``
-    (task 0404): the sea's Foam fade (s) – the wake's foam lives as much longer as the white caps' (its length x
-    fade / ``WAKE_FADE``: at 4 s as before). ``lay`` (task 0403): Vessel at work's layout – with an ocean type's
-    current (``cur``) the trail runs along the flow past the hull at the speed through the water
-    (``vessel_work.drift_nodes``); without one the same nodes give the numbers of before (task 0702)."""
-    w = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_wake").outputs["Vector"]
-    v = _work().speed_socket(b)          # task 0154: the speed is a channel (a Vessel at work step keys it)
-    ws = b.sep(w)
-    stern, mid, hb = ws["X"], ws["Y"], ws["Z"]
-    flip = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_wake_flip").outputs["Fac"]
-    xb, lat, v, flow = _work().drift_nodes(b, x, y, t, stern, mid, flip, v, lay)
-    xp = b.math("MAXIMUM", xb, 0.0)
-    ay = b.math("ABSOLUTE", lat)
-    f = float(fade) / WAKE_FADE
-    length = b.math("MULTIPLY_ADD", v, 12.0 * f, 20.0 * f)
-    width = b.math("MULTIPLY", hb, b.math("MULTIPLY_ADD", b.math("SQRT", xp), 0.09, 0.85))
-    fade = b.math("EXPONENT", b.math("DIVIDE", b.math("MULTIPLY", xp, -1.0), length))
-    band = b.math("MULTIPLY", b.ramp(ay, b.math("MULTIPLY", width, 0.55), width, 1.0, 0.0, smooth=True), fade)
-    arm_d = b.math("ABSOLUTE", b.math("SUBTRACT", ay, b.math("MULTIPLY_ADD", xp, math.tan(sea_core.KELVIN), hb)))
-    arm_w = b.math("MULTIPLY_ADD", xp, 0.03, 1.5)
-    arm_fade = b.math("EXPONENT", b.math("DIVIDE", b.math("MULTIPLY", xp, -1.0), b.math("MULTIPLY", length, 0.7)))
-    arms = b.math("MULTIPLY", b.math("MULTIPLY", b.ramp(arm_d, 0.0, arm_w, 1.0, 0.0, smooth=True), arm_fade),
-                  sea_core.ARMS)
-    on = b.math("MULTIPLY", b.math("GREATER_THAN", xb, 0.0), b.ramp(v, 0.0, 2.0, 0.0, 1.0, smooth=True))
-    wake = b.math("MULTIPLY", b.math("MAXIMUM", band, arms), on)
-    # the foam flows away from the stern with the water (the vessel's speed; ``flow`` from ``drift_nodes``)
-    n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-    n.inputs["Scale"].default_value = 0.22
-    n.inputs["Detail"].default_value = 6.0
-    n.inputs["Roughness"].default_value = 0.65
-    b.put(n.inputs["Vector"], flow)
-    b.put(n.inputs["W"], b.math("MULTIPLY", t, 0.12))
-    # task 0154: further behind the foam breaks up into patches (the lace's threshold rises with the distance)
-    late = b.ramp(xp, 0.0, b.math("MULTIPLY", length, 1.5), 0.0, 0.18)
-    lace = b.ramp(n.outputs["Fac"], b.math("ADD", late, 0.36), b.math("ADD", late, 0.64), 0.0, 1.0)
-    return b.math("MULTIPLY", b.ramp(wake, 0.0, 0.8, 0.0, 1.0), lace)
-
-
 def _water_shader(t: _NT, mat):
     """Deep-water colour, Fresnel reflection of the sky (IOR 1.333), the waves' normals worked out from their
     slopes (no repeat, faded with distance where a wave is smaller than a pixel), small ripples near the camera,
@@ -2513,6 +2482,15 @@ def _water_shader(t: _NT, mat):
         yr = b.math("MULTIPLY_ADD", pushed, b.math("SUBTRACT", rest["Y"], y), y)
     P = b.comb(xr, yr, time)
     dist = b.new("ShaderNodeCameraData").outputs["View Distance"]
+    work = json.loads(mat.get("fr_vw", "") or "{}")
+    # task 0838b: the water behind the vessel – ONE group node (a still vessel: four zeros, the shader leaves it out)
+    wk = _wake().call(b, x, y, time, dist, work, float(mat.get("fr_foam_fade", WAKE_FADE))) if wake and foam_on else None
+    calm = wk["Calm"] if wk else None
+
+    no_caps = b.ramp(calm, *_wake().CAPS_GONE, 1.0, 0.0, smooth=True) if wk else 1.0
+
+    def lie(share):                   # what the calm lane leaves of something
+        return b.math("MULTIPLY_ADD", calm, -share, 1.0)
 
     def fade(lam):                    # a wave smaller than about a pixel: its slope fades out (no sparkle, no moiré)
         # (one ramp per wave, task 0202: the same nodes whatever the sea, so a new sea state only sets numbers)
@@ -2520,14 +2498,17 @@ def _water_shader(t: _NT, mat):
         return b.ramp(dist, 150.0 * lb, 400.0 * lb, 1.0, 0.0)
 
     field = sea_core.foam_field(own, bft, toward) if (foam_on and own) else None
-    grad, height, F, strain = None, None, None, None
+    height, F = None, None
+    damp = _wake().damping(own + swell) if wk else [(0, 0.0)] * len(rows)
+    grads, strain = {}, None          # (task 0838b: one sum per group of rows: the calm lane damps the short waves)
     for i, row in enumerate(own + swell):
         a, dx, dy, k, ph = row[:5]
         p = _row_phase(b, P, row)
         c = b.math("COSINE", p)
         f = fade(2 * math.pi / k)
         g = b.vec("MULTIPLY", (a * k * dx, a * k * dy, 0.0), b.math("MULTIPLY", c, f))
-        grad = g if grad is None else b.vec("ADD", grad, g)
+        grp = damp[i][0]
+        grads[grp] = g if grp not in grads else b.vec("ADD", grads[grp], g)
         s = b.math("SINE", p) if (i < n_own or chop) else None
         if i < n_own:
             height = b.acc(height, s, a)
@@ -2537,6 +2518,13 @@ def _water_shader(t: _NT, mat):
             j = b.vec("MULTIPLY", (-chop * a * k * dx * dx, -chop * a * k * dx * dy, -chop * a * k * dy * dy),
                       b.math("MULTIPLY", s, f))
             strain = j if strain is None else b.vec("ADD", strain, j)
+    grad, much = None, dict(damp)
+    for grp, g in grads.items():
+        g = b.vec("SCALE", g, scale=lie(much[grp])) if wk else g
+        grad = g if grad is None else b.vec("ADD", grad, g)
+    if wk:                            # her own waves
+        g = b.comb(wk["Slope X"], wk["Slope Y"], 0.0)
+        grad = g if grad is None else b.vec("ADD", grad, g)
     if field is not None:
         for tm in field.terms[n_own:]:
             F = b.acc(F, b.term(P, tm), tm.c_cos)
@@ -2563,7 +2551,10 @@ def _water_shader(t: _NT, mat):
             tile_foam = a if tile_foam is None else b.math("MAXIMUM", tile_foam, a)
         bump = b.new("ShaderNodeBump")
         bump.inputs["Distance"].default_value = 1.0
-        bump.inputs["Strength"].default_value = min(float(mat.get("fr_ripples", 1.0)), 1.0)
+        st = min(float(mat.get("fr_ripples", 1.0)), 1.0)
+        b.put(bump.inputs["Strength"], b.math("MULTIPLY", lie(_wake().CALM["tiles"]), st) if wk else st)
+        if wk:
+            tile_foam = b.math("MULTIPLY", tile_foam, no_caps)
         b.put(bump.inputs["Height"], hd)
     else:
         # small ripples near the camera (shorter than the waves above; Blender noise: only the look, never the foam)
@@ -2575,7 +2566,8 @@ def _water_shader(t: _NT, mat):
         b.put(rip.inputs["W"], b.math("MULTIPLY", time, 0.45))
         bump = b.new("ShaderNodeBump")
         bump.inputs["Distance"].default_value = 0.06
-        b.put(bump.inputs["Strength"], b.ramp(dist, 25.0, 250.0, RIPPLE * float(mat.get("fr_ripples", 1.0)), 0.0))
+        st = b.ramp(dist, 25.0, 250.0, RIPPLE * float(mat.get("fr_ripples", 1.0)), 0.0)
+        b.put(bump.inputs["Strength"], b.math("MULTIPLY", st, lie(_wake().CALM["ripples"])) if wk else st)
         b.put(bump.inputs["Height"], rip.outputs["Fac"])
     if normal is not None:
         b.put(bump.inputs["Normal"], normal)
@@ -2584,12 +2576,18 @@ def _water_shader(t: _NT, mat):
     sig = math.sqrt(sum(r[0] ** 2 for r in own) / 2.0) if own else 1.0
     crest = b.ramp(height, 1.0 * sig, 3.0 * sig, 0.0, 0.55, smooth=True) if height is not None else 0.0
     deep = tuple(mat.get("fr_deep", sea_core.DEEP))          # task 0402: an ocean type's water colour
-    lit = tuple(d + s for d, s in zip(deep, tuple(mat.get("fr_scatter", sea_core.SCATTER))))
+    glow = tuple(mat.get("fr_scatter", sea_core.SCATTER))
+    lit = tuple(d + s for d, s in zip(deep, glow))
     col = _mix_color(t, crest, deep, lit)
+    if wk:                            # task 0838b: the calm lane's tone, the milky turquoise of the bubbles
+        milky, lane = _wake().lane_colours(deep, glow)
+        col = _mix_color(t, wk["Turquoise"], _mix_color(t, calm, col, lane), milky)
     foam = None
     if F is not None:
         th = _foam_threshold_socket(b, bft, weather, mat.get("fr_foam_th"))
         caps = b.ramp(F, th, b.math("ADD", th, sea_core.EDGE), 0.0, 1.0, smooth=True)
+        if wk:
+            caps = b.math("MULTIPLY", caps, no_caps)
         if tile_foam is not None:
             # task 0404: white caps from the squeezed water – inside a cap the tiles' foam draws its lace, and near
             # the caps (where the big waves are about to break) the squeezed short waves are white and fade slowly
@@ -2604,22 +2602,21 @@ def _water_shader(t: _NT, mat):
             b.put(n.inputs["Vector"], co)
             b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
-    work = json.loads(mat.get("fr_vw", "") or "{}")
-    if wake and foam_on:
-        w = _wake_shader(b, x, y, time, float(mat.get("fr_foam_fade", WAKE_FADE)), work)
-        foam = w if foam is None else b.math("MAXIMUM", foam, w)
-    if work and foam_on:                 # task 0154: the Kelvin waves, the thrusters' jets
-        wf, wh = _work().water_nodes(b, x, y, time, dist, work)
+    if wk:
+        foam = wk["White"] if foam is None else b.math("MAXIMUM", foam, wk["White"])
+    if work and foam_on:                 # task 0154: the thrusters' jets
+        wf, hj = _work().water_nodes(b, x, y, time, work)
         if wf is not None:
             foam = wf if foam is None else b.math("MAXIMUM", foam, wf)
-        if wh is not None:
             bump2 = b.new("ShaderNodeBump")
             bump2.inputs["Distance"].default_value = 1.0
             bump2.inputs["Strength"].default_value = 1.0
-            b.put(bump2.inputs["Height"], wh)
+            b.put(bump2.inputs["Height"], hj)
             b.put(bump2.inputs["Normal"], normal)
             normal = bump2.outputs["Normal"]
     rough = b.ramp(dist, 20.0, 3000.0, *sea_core.ROUGHNESS)
+    if wk:
+        rough = b.math("MULTIPLY", rough, lie(_wake().CALM["gloss"]))
     if foam is not None:
         col = _mix_color(t, foam, col, sea_core.FOAM)
         rough = b.ramp(foam, 0.0, 1.0, rough, 0.6)
@@ -2663,10 +2660,8 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     label = f"spec {spec_key}{' p2' if chop else ''}" if spec_key else state.lower()     # p2: task 0404's push sign
     name = (f"{MAT_PREFIX}water {label}{f' b{bft:.1f} d{toward:.0f}' if state == 'WIND' and not spec_key else ''}"
             f"{' foam' if foam else ''}{' moving' if moving else ''}{' weather' if weather else ''}"
-            f"{' wake' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
-            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}"
-            f"{' k2' if work and work.get('ahead') else ''}"      # task 0804: the ship's waves without the fine lines
-            f"{' cut' if cut else ''}"
+            f"{' wake2' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
+            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
             f"{' fine ' + fine['key'] if fine else ''}"
             f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}")
     mat = bpy.data.materials.get(name)
@@ -3066,6 +3061,26 @@ def _hull_foam_rings(outlines, width: float, bow_sign: float = -1.0) -> tuple:
             np.concatenate([p[3] for p in parts]))
 
 
+FAN = math.radians(15.0)            # the hull foam strip turns round a hull's corner in steps of at most this
+
+
+def _fan(ring: np.ndarray, out: np.ndarray) -> tuple:
+    """(ring, outward directions) with points added where the direction turns by more than ``FAN`` from one point to the
+    next (task 0838b): at a stern's corners the strip's outer points stood 10 m apart, too far to follow the waves – the
+    water came through the foam with a hard, ragged edge. By the angle alone: the same count at every speed."""
+    nxt = np.roll(out, -1, axis=0)
+    turn = np.arctan2(out[:, 0] * nxt[:, 1] - out[:, 1] * nxt[:, 0], np.sum(out * nxt, axis=1))
+    parts = np.maximum(np.ceil(np.abs(turn) / FAN - 1e-6), 1.0).astype(int)
+    if parts.max() == 1:
+        return ring, out
+    i = np.repeat(np.arange(len(ring)), parts)
+    f = (np.arange(len(i)) - np.repeat(np.cumsum(parts) - parts, parts)) / parts[i]
+    a = f * turn[i]
+    c, s = np.cos(a), np.sin(a)
+    return (ring[i] + (np.roll(ring, -1, axis=0)[i] - ring[i]) * f[:, None],
+            np.column_stack([out[i, 0] * c - out[i, 1] * s, out[i, 0] * s + out[i, 1] * c]))
+
+
 def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0) -> tuple:
     """(points, quads, ``fr_d``, ``fr_u``) of the hull foam strip (``_hull_foam_mesh``)."""
     length, beam = (float(v) for v in np.ptp(outline, axis=0))
@@ -3076,6 +3091,8 @@ def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0)
     tang = nxt - prv
     out = np.stack([tang[:, 1], -tang[:, 0]], axis=1)              # anticlockwise: the right of the way is out
     out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+    ring, out = _fan(ring, out)
+    n = len(ring)
     cx = (ring[:, 0].min() + ring[:, 0].max()) / 2
     half = max((ring[:, 0].max() - ring[:, 0].min()) / 2, 1.0)
     end = np.abs(ring[:, 0] - cx) / half
