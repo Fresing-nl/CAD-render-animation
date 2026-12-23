@@ -218,6 +218,9 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
         # (a cable read again couples it; "onto" keeps the coupling to the same leader)
         if j.follows and j.follows not in j_in and j.follows not in remade_j and not onto:
             left.append(f"Joint '{name}' follows '{j.follows}', which is not in the copy: its copy moves by itself")
+        elif j.follows and j.follows2 and j.follows2 not in j_in and not onto:              # task 0857b
+            left.append(f"Joint '{name}' also follows '{j.follows2}', which is not in the copy: its copy follows only "
+                        f"'{j.follows}'")
     # cylinders: barrel, rod, stages and both pins' parts in the copy
     cyl = []
     for c in s.cylinders:
@@ -557,6 +560,12 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
             else:
                 sp["follows"] = ""
                 sp["table_owner"], sp["table"] = "", None
+        if sp.get("more"):                       # task 0857b: a curve, a second leader, a stop
+            sp["more"] = more = dict(sp["more"])
+            if not sp.get("follows"):
+                sp["more"] = {"hold": True} if more.get("hold") else {}
+            elif more.get("follows2"):
+                more["follows2"] = names_j.get(more["follows2"], "")
         if sp.get("follows") and sp.get("table_owner") and sp.get("table"):
             sp["table_owner"] = next_name(sp["table_owner"], ())     # its own owner: the original's never rewrites it
         tags = dict(sp.get("tags") or {})
