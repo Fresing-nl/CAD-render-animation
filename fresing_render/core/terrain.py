@@ -184,6 +184,7 @@ class Stamp:
     machine always stands level)."""
     KIND = ""
     order = 50
+    keep_near = False                      # True: ``keep`` is 1 further than its reach + 2 m from its ``areas``
 
     def bounds(self) -> tuple[float, float, float, float]:
         """(x0, y0, x1, y1): nothing outside changes."""
@@ -448,7 +449,7 @@ class Terrain:
             raise TerrainError(f"This terrain is too large for this computer's memory ({ny * nx:,} points)") from None
         self.dirty: set = set()
         self.version = 0
-        self._refresh(self._all())
+        self._work_out(self.tile_ids())
         self.dirty = set(self.tile_ids())
 
     # ---- the grid ----------------------------------------------------------------------------------------------------
@@ -556,14 +557,15 @@ class Terrain:
                 for j in range(max(0, c), min(ny_t, d + 1))}
 
     # ---- working out h / shares -------------------------------------------------------------------------------------
-    def _refresh(self, win) -> None:
-        """h and shares in ``win`` from base / paint + the stamps; the window's tiles are dirty."""
+    def _refresh(self, win, stamps=None) -> None:
+        """h and shares in ``win`` from base / paint + the stamps (``stamps``: only these, in their order – those that
+        reach this window); the window's tiles are dirty."""
         rows, cols = win
         X = Y = None
         h = self.base[rows, cols].astype(np.float64)
         W = self.paint[:, rows, cols].astype(np.float64)
         x0, y0, x1, y1 = self.win_rect(win)
-        for st in sorted(self.stamps, key=lambda s: s.order):
+        for st in sorted(self.stamps, key=lambda s: s.order) if stamps is None else stamps:
             bx0, by0, bx1, by1 = st.bounds()
             if bx1 < x0 or bx0 > x1 or by1 < y0 or by0 > y1:
                 continue
@@ -608,7 +610,25 @@ class Terrain:
 
     def refresh_all(self) -> None:
         """Work h / shares out again everywhere (after ``take_tile`` filled the work in); every tile is dirty."""
-        self._refresh(self._all())
+        self._work_out(self.tile_ids())
+
+    def _work_out(self, tiles) -> None:
+        """h / shares of whole ``tiles`` from base / paint + the stamps, tile by tile, each stamp only on the tiles its
+        ``areas`` meet – what ``add_stamp`` did when it was put down. One pass over everything asked every stamp for
+        every point: a terrain with hundreds of roads and buildings took minutes to open (task 0863a; study 0756)."""
+        tiles = [tuple(k) for k in tiles]
+        on = {k: [] for k in tiles}
+        for st in sorted(self.stamps, key=lambda s: s.order):
+            mine = set()
+            for r in st.areas():
+                win = self.window(*r, pad=1)
+                if win is not None:
+                    mine |= self._tiles_of(win)
+            for k in mine:
+                if k in on:
+                    on[k].append(st)
+        for k in tiles:
+            self._refresh(self.tile_window(*k), on[k])
 
     def _changed(self, win, base: bool = True) -> None:
         """A brush changed base (or, with ``base`` False, only paint) in ``win``: stamps that follow the ground widen
@@ -835,11 +855,29 @@ class Terrain:
         """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it). ``reach`` (m, task
         0628a): how far the thing spreads from its point – each stamp keeps it that much further off."""
         k = np.ones(np.shape(X))
-        for st in self.stamps:
+        if not np.size(X):
+            return k
+        for st in self._keepers(X, Y, reach):
             a = st.keep(X, Y, reach)
             if a is not None:
                 k = k * a
         return k
+
+    def _keepers(self, X, Y, reach: float) -> list:
+        """The stamps that can keep something off these points, in their order (task 0863a: a town's 300 buildings and
+        every road were asked for every tile's plants). Only a stamp that says so (``keep_near``) is left out, by its
+        ``areas``."""
+        key = (self.version, list(map(id, self.stamps)))
+        had = getattr(self, "_keep_boxes", None)
+        if had is None or had[0] != key:
+            far = [(-np.inf, -np.inf, np.inf, np.inf)]
+            some = [st.areas() if st.keep_near else far for st in self.stamps]
+            boxes = np.array([a for v in some for a in v], float).reshape(-1, 4)
+            had = self._keep_boxes = (key, boxes, np.repeat(np.arange(len(some)), [len(v) for v in some]))
+        b, r = had[1], max(float(np.max(reach)), 0.0) + 2.0
+        on = ((b[:, 0] - r <= np.max(X)) & (b[:, 2] + r >= np.min(X)) & (b[:, 1] - r <= np.max(Y))
+              & (b[:, 3] + r >= np.min(Y)))
+        return [self.stamps[i] for i in np.unique(had[2][on]).tolist()]
 
     # ---- reading (any points; vectorised) ----------------------------------------------------------------------------
     def _fidx(self, x, y):
@@ -1077,7 +1115,7 @@ class Terrain:
         self.tiles = (nx0, ny0, nx1, ny1)
         self.h = self.base.copy()
         self.shares = self.paint.copy()
-        self._refresh(self._all())
+        self._work_out(self.tile_ids())
 
     # ---- saving ------------------------------------------------------------------------------------------------------
     def to_data(self) -> tuple[dict, dict]:
