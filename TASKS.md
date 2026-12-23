@@ -816,9 +816,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846b, c | tasks/0846-the-drive-tool.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
-| 0847a | **Set up a vehicle: wheels, steering, suspension** (V1) | worker | Opus · High | running (22 Dec, branch `claude/eager-goodall-x4mxwz`) | tasks/0847-vehicles-on-their-wheels.md |
-| 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – after 0847a; the cranes after 0848 | tasks/0847-vehicles-on-their-wheels.md |
-| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – after 0847a, 0846c | tasks/0847-vehicles-on-their-wheels.md |
+| 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – can start; the cranes after 0848 | tasks/0847-vehicles-on-their-wheels.md |
+| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – after 0846c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – after 0847c, 0800, 0629d | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – after 0847c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c, 0846b | tasks/0847-vehicles-on-their-wheels.md |
@@ -852,6 +851,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0847a | **Set up a vehicle: wheels, steering, suspension** – 4 Motion > Vehicles on their wheels and the Set-up window: wheels, axles, front and suspension proposed from the shapes, five kinds of suspension, each steered wheel its own angle; Forward / Steer / a slider per wheel; copy, Remove and model update keep it; test car and truck set up in 11 s each by the real-app test; an independent tester found 20 faults (known limits in the report); not tried on Windows by hand; tasks/0847-vehicles-on-their-wheels.md | train |
 | 0834d | **Saved workshops keep their yards and doors** – moved or added, a workshop takes its yards along at their height; doors in a wall two halls share keep their place and side (768 merges tried); an added hall never lands on a yard; a damaged file is refused in one sentence (1,500 damaged copies, no Python error); tasks/0834-places-keep-together.md | train |
 | 0798 | **Copies in a row, a grid, a circle or along a line** – Pattern… (right-click, 2 Structure > Patterns): light copies that follow the original (99 of a 1,000-part machine: 0.2 s, 99 objects) or working copies with their own joints (10: 2.8 s; 99: 38 s), outlines and arrows in the view, changeable afterwards; each on the ground waits for 0797's height code | train |
 | 0732 | **The terrain brush follows the mouse on a big model** – a stroke is drawn over the view as a see-through skin and written when the mouse rests 0.25 s and at the release; a mouse point 779 → 1.2 ms at 100,000 made-up objects (web machine; the view's own redraw not measured), the write ~0.8 s; small models stay live; the same ground number for number for all 8 brushes; undo, Remove, another project and a closed window in the middle of a stroke leave nothing half-written; tasks/0732-terrain-brush-overlay.md | train |

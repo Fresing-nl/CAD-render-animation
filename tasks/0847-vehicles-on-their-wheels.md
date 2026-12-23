@@ -27,7 +27,7 @@
 
 # 0847a – Set up a vehicle (V1)
 
-**Who:** worker · **Model:** Opus · effort High (mechanisms) · **Status:** running (22 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (mechanisms) · **Status:** done (23 Dec) · **Branch:** `claude/eager-goodall-x4mxwz`
 **Area:** new `core/vehicle_rig.py`, `blender/vehicle_rig.py`, `ops_vehicle_rig.py`, `ui_vehicle_rig.py`; one more flow in `blender/ui_setup.py`; additive: `props.py`, functions, places, tour, PC check, guide
 **Not:** paths and driving (0846) · uneven ground (c) · how vehicles look (0836) · `core/linkages.py` stays as it is
 
@@ -47,6 +47,53 @@ through the app's own mechanism solver (`core/linkages.py`, unchanged) as in `pr
 names only help (the steering wheel needs its name or a click). Driving by hand moves the vehicle's top and its roll joints.
 
 **Done when:** car and truck set up in the real app with clicks, under 2 minutes each · suspension tables equal the study's (14 / 288 / 6 ms, same angles) · tests, tour stop, green run.
+
+## Report 0847a (23 Dec 2026)
+
+**What is there.** 4 Motion > **Vehicles on their wheels** and **Set up a vehicle** in the Set-up window (5 steps: the vehicle, wheels,
+steering, suspension, check and try). The app proposes wheels (any number of axles, twin tyres, treads in pieces), the front, the steered axles and
+the suspension from the shapes; names only help. Suspension: None, Up and down, double wishbone, strut, trailing arm, rigid axle, with tie
+rods, rack, track rod, dampers and the steering wheel. All of it is ordinary joints that follow by table: nothing runs while playing.
+**Try it:** Forward, Steer, a slider per wheel, "moved by", Back to start. Copy, Remove and model update keep the set-up; what is gone is
+named. `tasks/0847/RIG-API.md` for 0836b, 0846c, 0847b / c.
+
+**Measured (web machine, 4 cores)**
+
+| What | Result |
+| --- | --- |
+| Set up in the real app, clicks and buttons | car 11 s (8 clicks), truck 11 s (11, one wheel unticked and clicked back) – by a test that clicks fast; a person needs longer, the limit was 2 minutes |
+| Suspension tables, app against the study's code on the same machine | double wishbone 12.3 / 14.0 ms, strut 173 / 272 ms, trailing arm 3.6 / 4.5 ms (study's report: 14 / 288 / 6); same angles to 1e-8 rad |
+| Making the joints: car (33 joints) / truck (18) | 0.6 / 0.4 s |
+| Beside 25,000 other parts (copies of one small part, no window) | set up 3.3 s; Forward ~105 ms a step (a bare move of the car there: ~235 ms); only the vehicle's own chain is posed |
+| Slide of the worst wheel at full lock (measured on the parts as they move) | car 0.13 %, truck 0.17 %; before the fix up to 1.3 % (the tester's number) |
+| Clash check of both tour animations | 0 rows (72 s for both on the web machine, limit 150) |
+
+**Tests:** `test_vehicle_rig.py` (27, no Blender), `test_vehicle_set_up.py`, `test_vehicle_break.py`, real app `ui_test_vehicle.py` (19 checks), PC check
+`motion.vehicles`, tour set "vehicles" (2 stops), 2 guide questions.
+
+**Subagent:** one independent tester that had not written the code. It found 20 faults that my own tests had missed. Fixed, each with a test:
+a set-up that stopped half-way left joints behind · Back to start after a pose drove the vehicle away · the copy's wheel joint went under the original · a refused set-up
+moved a driven vehicle · two vehicles could share wheels · lost axles, arms or wheels after an update · a user's wheel joint stopped after 10 turns · steered
+wheels slid a little · the slider drifted 1.6 mm over 3,000 steps · a model tilted a few degrees lost wheels · a deleted joint was not noticed ·
+broken texts and a deleted sub-assembly gave tracebacks. Its worktree branch was never pushed.
+
+**Known, not changed**
+
+- Springs ride along and do not get shorter; the clash check leaves them out.
+- The tie rod's inner end stands up to ~9 mm off the rack at full lock on the test car (12 mm with travel): left and right need different rack ways.
+- A pose saved while the vehicle stood away and used after Back to start puts it there, with Forward at 0.
+- Two vehicles clicked as one, a car lying on its side, and a model scaled to 0.1: the proposal is poor; the user has to click.
+- The clash check is slow on a car (~50 s for 2 s of animation): ball joints inside each other are tested point by point. For 0847b / the Clash lane.
+- The owner has not tried it on his PC; nothing here was run on Windows or a graphics card by me (GitHub runs the install and the PC check there).
+
+**Runs:** 2 full runs. The first was red: the guide file was not named after its section, a saved list position without a name (it was not
+used: dropped), and the Set-up window's two list tests did not know the new set-up – all three mine, missed because I ran the tests of my own area only.
+Also red there: `millundo` ("4th axis: the cut and the chips show as before") – nothing of this task; the same code passed 28 / 28 on the web machine and in
+the second run: a timing flake.
+
+**Model and effort:** Opus · High – right for the finder, the geometry and the independent test.
+
+**Next:** 0847b can start. 0847c still waits for 0846c. 0836b reads `tasks/0847/RIG-API.md`.
 
 ---
 
