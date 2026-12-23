@@ -5,6 +5,87 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.643 – 23 Dec 2026 – More looks for the workshop (0820b) · Looks from words: whole names, and words that leave parts out (0835g) · Review notes stay with their project (0835h) · Winches, sheaves and rollers turn right on a moving ship (0845a)
+
+### More looks for the workshop (task 0820b)
+
+- **Walls:** smooth metal panels in one colour or in three shades, perforated panels, standing seam, larch boards,
+  plaster, old painted brick and concrete cast on site. **Inside:** bare cladding on its steel rails, a painted lower half,
+  whitewashed brick, larch, plaster and concrete.
+- **Roofs:** standing seam, clay tiles on boards, a planted roof, and solar panels – real modules in rows, clear of the
+  roof lights and the edges.
+- **Floors:** worn, stained and patched concrete, tiles and wood blocks. **Doors:** upright boards, in every colour.
+- You find them in the lists that were there: click a wall, the floor, a roof or a door and pick its look.
+- Workshops you made before keep their looks, exactly.
+- Prepared, not yet a button: seven sets that belong together (old brick works, 1970s concrete, logistics, shipyard, farm
+  shed, clean assembly, timber) and Shuffle.
+
+### Looks from words: whole names, and words that leave parts out (task 0835g)
+
+- **3 Looks > Describe the looks** reads words side by side as one name: "boom cover red" paints the boom cover only, "wheel nuts" no longer paints the wheel. When no part has that name, the words are used one by one and the list says so.
+- "Except", "don't", "never", "leave", "behalve", "uitgezonderd", "niet", "bis auf", "ausgenommen", "nicht" and the like now leave those parts out; a line **Left out** names them. Before, they were painted.
+- The last word of a part's name says what it is: "motors blue" leaves MOTOR GUARD alone, whatever the order of your words. "Tables" no longer paints an ADJUSTABLE FOOT.
+- "All parts" means everything, and the Dutch "wit" is white. An unknown word beside "everything" paints nothing and asks.
+
+### Review notes stay with their project (task 0835h)
+
+- **Save As takes the marks along**: the project under the new name gets a review folder of its own, and from then on each
+  project keeps its own marks. When the folder cannot be copied, **Review** says so until it is solved, with a button that
+  tries again.
+- **Marks, applied values and cards are never written into another project's review folder.** When one is there already – of
+  an earlier project with the same name, for example – Review asks whose notes they are. Nothing is deleted.
+- **A value you are only trying does not leave the project** by Copy and Paste, and another scene that shows the same parts
+  waits for it too.
+- **A proposed change that cannot be done changes nothing** – a film you built stays built. A helper's conversation ends
+  when you open another project.
+- **One damaged line in the review notes hides one mark**, no longer the whole list.
+
+### Winches, sheaves and rollers turn right on a moving ship (task 0845a)
+
+- **Move with the sea**: after Build & play every drum, sheave and roller turns as far as on a still ship and comes back
+  to where it began. Before, wheels under a cable you drew yourself turned too little.
+- **A hoist wire drawn from the drum to the load**: with **Winch keeps it tight** the wheels now wind in when the load goes
+  up, in the view and after Build & play. Before, they turned the wrong way in the view and stood still after a Build. A
+  wire drawn before keeps its old direction: draw it again from the drum.
+- **The sea switched on or changed after a Build** now also moves the wires you drew yourself; they stayed behind the ship.
+- **An older project** whose wheels were built wrong says so once when you open it: press **Build & play**.
+
+## 0.2.642 – 23 Dec 2026 – Saved workshops keep their yards and doors (0834d) · Paint schemes paste along; a damaged library file is skipped (0835a) · A picture is only "saved" when it can be opened (0835b) · Use this set-up on…: the right way, only what is really the same (0835c)
+
+### Saved workshops keep their yards and doors (task 0834d)
+
+- **Surroundings maker, Workshop**: a saved workshop that is put round your machine or added to the one you have now
+  brings its yards along, in the right place and at the right height. Before, **Add to it** dropped them, and round a
+  machine further away the hall moved but its yard stayed behind.
+- **Add to it**: doors in a wall the two halls share stay where they were and open to the same side. Before, they stood
+  mirrored in that wall. An added hall no longer lands on a yard: it goes to the right of it.
+- A damaged saved workshop is refused in one plain sentence, and nothing of it is brought in.
+
+### Paint schemes paste along; a damaged library file is skipped (task 0835a)
+
+- **Paste** and **Add model from project** work again for a project that has a saved paint scheme; the scheme comes along.
+- **Lifting equipment**: one damaged file no longer stops the whole library. That item is listed with what is wrong; the others and the cranes work as before.
+
+### A picture is only "saved" when it can be opened (task 0835b)
+
+- **Render image, Render this view, Save picture…**: a finished picture is read back whole before the app says
+  "Saved". When the disk is full it says so ("the disk is full") and the picture goes to `Pictures\Fresing Render`; before,
+  a cut-off file could be called saved. A picture that was there already is only replaced once the new one is good.
+- **Save picture…** asks when a picture of that name is there already: **Keep both** or **Replace it** – also when you
+  type the name without its ending. A picture that is open in another program is kept, and the new one gets the next
+  number behind its name.
+- When a picture cannot be saved the reason is in plain words: no permission, the drive or share is not there any more,
+  the folder and the name together are too long.
+
+### Use this set-up on…: the right way, only what is really the same (task 0835c)
+
+- **Every copy goes the right way.** All four jaws of a chuck go in together (the one opposite went out), and a guide roller that stands upside down over the cable runs with it (it turned against it).
+- **What the place does not say, it asks.** For a clamp at a quarter turn from the one you set up, the window shows **Same way | Other way** behind its name. Left open, it goes as on the one you set up and the message names it.
+- **The lowest and highest limit swap** when a copy turns the other way, so it stops at the same place of the cable.
+- **A mirrored part is not the same.** A right-hand door is no longer listed with the left-hand ones; the window names it ("is mirrored there").
+- **Pressing it twice no longer gives two hoses**: hoses, cables, drums, way covers and tracks count as a set-up too.
+- **Many copies are much quicker** and the bottom line of the window counts them; **Esc** stops, one Ctrl+Z takes everything away.
+
 ## 0.2.641 – 22 Dec 2026 – The ship and the quay, round 2 (task 0815)
 
 - **5 Scene & Render > Background & surroundings**, Look on **Real**: the ship now has her name and port, draught marks,

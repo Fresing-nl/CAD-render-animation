@@ -452,7 +452,8 @@ def _can_move(item) -> bool:
     if item.still:
         return False
     _wheels_, slots, _w, _a, _b = _inputs_of(item)
-    return len({flex._movers(ob) for ob in [item.part] + [sl.carrier for sl in slots]}) > 1
+    from . import vessel_motion                 # (a cable drawn in the app does not ride on the ship: task 0845a)
+    return len({(flex._movers(ob), vessel_motion.ride(ob)[1]) for ob in [item.part] + [sl.carrier for sl in slots]}) > 1
 
 
 def _fcurves(ob) -> list:
@@ -1107,6 +1108,16 @@ def _direction(scene, item, geo: dict) -> int:
     return voters
 
 
+def _start_was(item):
+    """Where a cable read before starts, on what holds that end (world, CAD pose; task 0845a), or None."""
+    if not len(item.contacts) or item.a_kind == "SPOOL":
+        return None
+    _wheels_, slots, _w, a, _b = _inputs_of(item)
+    if not 0 <= a < len(slots) or slots[a].carrier is None:
+        return None
+    return (_cad(slots[a].carrier, {}) @ np.r_[np.array(item.a_point, dtype=float), 1.0])[:3]
+
+
 def _ends(scene, item, part, geo: dict, keep_user: bool) -> None:
     """The two ends: on its first / last wheel (a drum), on the part it touches, or a free end that stays with
     the nearest bend's carrier."""
@@ -1346,12 +1357,13 @@ def _merge(scene, item, geo: dict, keep_removed: bool = False) -> list:
     return left
 
 
-def read_cad(scene, item, part, update: bool = False) -> list[str]:
+def read_cad(scene, item, part, update: bool = False, starts=None) -> list[str]:
     """"From CAD cable": read the cable ``part`` – its centreline, its diameter, what it touches, its ends –, give
     everything it touches its joint, and draw the cable on its path. Contacts the user added or changed stay.
     ``update`` (a model update, task 0192): what the user took off the list stays off; else (the button "From CAD
     cable again") removed contacts come back. A CAD-pose wrap set by hand (``wrap_user``) is kept either way.
-    Returns notes for the report. Raises PathError (nothing is changed then)."""
+    ``starts`` (task 0845a): the point (world) the user clicked first for a cable drawn in the app: it is read from
+    there. Returns notes for the report. Raises PathError (nothing is changed then)."""
     if index_of(scene, item) < 0:
         raise PathError("This cable is not in the list.")
     name = index_of(scene, item)
@@ -1362,7 +1374,14 @@ def read_cad(scene, item, part, update: bool = False) -> list[str]:
         geo = _read(scene, item, part)
         item = _cable(scene, name)
         voters = _direction(scene, item, geo)
-        if first_read and not voters and geo["on1"] and not geo["on0"]:
+        if starts is None and not voters and item.drawn:
+            starts = _start_was(item)           # (laid or read again: it keeps starting where it did)
+        if starts is not None and not voters:
+            # task 0845a: a hoist wire drawn from its drum to the load came back starting at the load: its wheels then
+            # turned the wrong way, and stood still after a Build
+            if np.linalg.norm(geo["start"] - starts) > np.linalg.norm(geo["end"] - starts):
+                _flip_rows(geo)
+        elif first_read and not voters and geo["on1"] and not geo["on0"]:
             # task 0768 (item 8): a wire wound on a wheel at one end only comes off that wheel – its drum or winch –,
             # whichever end of the CAD tube the reading met first: paying out moves it away from there
             _flip_rows(geo)
@@ -2279,7 +2298,7 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
         except drawn.DrawError as exc:
             early.append(str(exc))
     try:
-        notes = read_cad(scene, find(scene, iname), part)
+        notes = read_cad(scene, find(scene, iname), part, starts=_tube_points(path)[0])
     except Exception as exc:
         it = find(scene, iname)
         if it is not None:
@@ -5021,8 +5040,8 @@ def _read_hook(scene) -> list:
         if not len(scene.fresing.cables):
             return []
         _notes, _its, _can, animated, obs = _plan(scene)
-        from . import paths_swivel
-        return list(obs) + list(paths_swivel.objects(scene)) if animated else []      # (+ swivels, task 0125)
+        from . import paths_rollers, paths_swivel
+        return list(obs) + paths_swivel.objects(scene) + paths_rollers.objects(scene) if animated else []
     except Exception:
         return []
 
@@ -5234,7 +5253,8 @@ def _bake_steps(scene, notes: list):
     plan_notes, its, can, animated, obs = _plan(scene)
     notes += plan_notes
     mats = {}
-    extra = paths_swivel.objects(scene)         # sheaves on swivels (task 0125): read in the same pass
+    # sheaves on swivels (task 0125), the ship the wheels of a drawn cable ride on (0845a): read in the same pass
+    extra = paths_swivel.objects(scene) + paths_rollers.objects(scene)
     if can:
         before = flex._STATE["steps"]
         mats = flex.read_places(scene, list({o.name: o for o in list(obs) + list(extra)}.values()), first,
@@ -5301,7 +5321,7 @@ def _bake_steps(scene, notes: list):
         _STATE["last"].pop(_k(scene, it), None)
         notes += _draw(scene, it, rel, first)
         yield (done + 1) / (len(order) + 1)
-    notes += paths_rollers.after_bake(scene, first, frames, _STATE.get("drawn", {}))   # (task 0125)
+    notes += paths_rollers.after_bake(scene, first, frames, _STATE.get("drawn", {}), mats)   # (task 0125)
     _STATE["drawn"] = {}
     yield 1.0
 
@@ -5369,6 +5389,16 @@ def sea_moved(scene) -> bool:
     return was is not None and str(was) != water_key(scene)
 
 
+def needs_motion(scene, force: bool = False) -> bool:
+    """Are there built cables that the ship's motion, the seabed's or the water changes – and (not ``force``) were they
+    worked out for another one? A drawn cable is only asked about the ship's own motion (task 0845a)."""
+    its = [it for it in scene.fresing.cables if it.enabled]
+    if any(it.b_kind == "SEA" for it in its) and (force or sea_moved(scene)):
+        return True
+    from . import vessel_motion
+    return any(it.drawn and not it.still for it in its) and vessel_motion.moved_since(scene, MOTION_KEY)
+
+
 def _remember_motion(scene) -> None:
     try:
         from . import vessel_motion
@@ -5382,11 +5412,9 @@ def motion_changed(scene, force: bool = True) -> None:
     """The vessel or the seabed moves another way after Build (vessel_motion.follow, task 0137): a built cable into
     the sea was worked out for the old motion, so the cables are worked out again – at once in the background, in the
     window once the slider has rested (``flex.MOTION_WAIT``). ``force`` False: only when the motion differs from the
-    one of the Build. Cables that do not reach the sea move with their parts and need nothing."""
-    if _STATE["busy"] or not _baked(scene) or \
-            not any(it.enabled and it.b_kind == "SEA" for it in scene.fresing.cables):
-        return
-    if not force and not sea_moved(scene):
+    one of the Build. A CAD cable that does not reach the sea moves with its parts and needs nothing; one drawn in the
+    app stands in the world beside the ship (task 0845a)."""
+    if _STATE["busy"] or not _baked(scene) or not needs_motion(scene, force):
         return
     from . import rebake
     if bpy.app.background:                      # one pass with whatever else the change needs (task 0192)
@@ -5920,6 +5948,8 @@ def _check_opened():
         if scene is not None and hasattr(scene, "fresing") and scene.fresing.anim_baked:
             from . import vessel_motion
             bpy.context.view_layer.update()     # (a file just read: the surroundings measure the model's places)
+            from . import paths_rollers
+            paths_rollers.say_old_build(scene)      # (task 0845a: its wheels were built wrong – said once)
             vessel_motion.follow(scene, force=False)
     except Exception as exc:                    # never stop a project from opening
         print("Fresing Render: cables and hoses not checked on opening:", exc)

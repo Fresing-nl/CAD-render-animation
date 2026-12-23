@@ -24,6 +24,9 @@ line and the button **Use the Open sea**, which sets it up.
 The line under them says what the vessel does over 2 minutes ("roll ±1.5° (every 11 s) …"); the panel's header
 shows "Calm · roll ±1.5°" or "Off".
 
+Winches, sheaves, rollers and tracks turn with their cable just as they do on a still ship. An animation built with an
+earlier version, whose wheels turned wrong on the moving ship, says once when you open it: press **Build & play**.
+
 <a id="vessel-on-type"></a>
 **On an ocean type** (Background & surroundings > Sea: North Sea, Atlantic swell, Storm …) the vessel moves with
 **that** sea – its own waves, its own swells, its current – not with Calm or Rough:

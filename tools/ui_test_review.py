@@ -16,12 +16,13 @@ ui_test_review.log and pictures go to $UITEST_OUT (default ~/fresing_ui_test_rev
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "review",
-    "checks": 45,
+    "checks": 47,
     "run": "app",
     "about": ("Real app: the review of the crane's motions – list, card, test move, slider, a typed try with Enter / "
               "Esc / Ctrl+Z, checked and next, a mark that falls off by itself, the Client view (ui_test_review.py)"),
 }
 
+import json
 import math
 import os
 import subprocess
@@ -533,6 +534,41 @@ def s_skipped():
 @step
 def s_proposed_closed():
     soon("× closes a proposal; it keeps waiting", not P().S["open"] and cards()[2] == WAIT)
+    with override():
+        bpy.ops.fresing.review_go("INVOKE_DEFAULT", True, key=row()["key"])
+    return 1.0
+
+
+def head_file():
+    return os.path.join(mod("blender.review_things").folder(), "project.json")
+
+
+@step
+def s_whose():
+    """Task 0835h: another project's notes lie beside this one – asked under the buttons, never written into."""
+    click("close")
+    with open(head_file(), encoding="utf-8") as fh:
+        d = json.load(fh)
+    with open(head_file(), "w", encoding="utf-8") as fh:
+        json.dump(dict(d, project="another"), fh)
+    M().refresh(bpy.context.scene)
+    M().redraw()
+    return 1.5
+
+
+@step
+def s_whose_seen():
+    soon("another project's notes: Review asks, with two buttons", len(M().S["choices"]) == 2
+         and "another project's" in M().S["no_store"], M().S["no_store"])
+    shot("2_whose_notes")
+    with override():
+        bpy.ops.fresing.review_notes("INVOKE_DEFAULT", True, action="TAKE")
+    return 1.5
+
+
+@step
+def s_whose_solved():
+    soon("the question is gone once it is answered", not M().S["no_store"] and not M().S["choices"], M().S["no_store"])
     with override():
         bpy.ops.fresing.review_go("INVOKE_DEFAULT", True, key=row()["key"])
     return 1.0
