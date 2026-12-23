@@ -115,8 +115,8 @@ class Map:
         self.taken.append((c.min(0) - 0.6, c.max(0) + 0.6))
         self.area(ring, **tags)
 
-    def data(self) -> dict:
-        loc = geo.Local(LAT, LON)
+    def data(self, lat0: float = LAT, lon0: float = LON) -> dict:
+        loc = geo.Local(lat0, lon0)
         xy = np.array(list(self.nodes)) if self.nodes else np.zeros((0, 2))
         lat, lon = loc.ll(xy[:, 0], xy[:, 1]) if len(xy) else ([], [])
         els = []
@@ -531,7 +531,7 @@ def draw(pl, scale: int = 3):
     img = img[..., :3].copy()
     sea = np.zeros(t.shape, bool)
     if pl.sea is not None:
-        sea = t.h < pl.sea
+        sea = t.h < pl.sea if pl.coast is None else pl.coast.sea      # (a polder behind the dunes is no sea)
     for b in W.sync(t).bodies:
         rs, cs = b.win
         sea[rs, cs] |= b.wet

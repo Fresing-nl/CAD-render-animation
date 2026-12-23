@@ -689,6 +689,10 @@ fresing_render/            the Blender extension (Python package)
                            depth, round islands and breakwaters by Fresnel's knife edge), breaking, white water, run-up, the
                            fade into the open sea; ``Maps.height`` = what the scene must draw, ``save`` / ``load`` = the cache
                            file, ``key`` = its name; hand-over note tasks/0842/SHORE-API.md)
+                           place_nl.py (task 0873b: the real Dutch coast – ``plan`` = what to fetch and how many MB, ``to_rd`` / ``from_rd`` = the
+                           Dutch grid, ``TIDES`` / ``tide_at`` = average water levels of 33 gauges, ``join`` = land every 0.5 m and
+                           sea bed every 20 m as one ground (walls upright, gaps filled and said, ``Coast.sea``), ``make`` → a ``Place``;
+                           no network; hand-over note tasks/0873/COAST-NL.md, invented sheets: tools/make_test_coast.py)
                            soil.py (task 0861a: the live ground that moving parts cut, push and heap, no Blender – ``Field`` (soil, cell,
                            hard ground, "falls in again") in tiles that come as a tool goes, never changed in place, ``Tool``
                            (any mesh; ``press``, ``takes``), ``Sim.step(places, dt)``, ``amount()`` = the soil's books (0),

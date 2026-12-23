@@ -90,6 +90,7 @@ class Place:
     credit_link: str = M.CREDIT_LINK
     date: str = ""
     seconds: dict = field(default_factory=dict)
+    coast: object = None                           # the joined land and sea bed (``place_nl.Coast``), when it was given
 
     @property
     def guesses(self) -> int:
@@ -274,7 +275,7 @@ def _bare(z, cover_mask, step: float):
 # ------------------------------------------------------------------------------------------------------- the whole place
 
 class _Maker:
-    def __init__(self, m: M.MapData, lat, lon, width, depth, step, ground, cover, surface_model, grass):
+    def __init__(self, m: M.MapData, lat, lon, width, depth, step, ground, cover, surface_model, grass, coast=None):
         self.m = m
         self.loc, self.width, self.depth, step = _checked(lat, lon, width, depth, step)
         self.t = T.Terrain.new(self.width, self.depth, step, (0.0, 0.0))
@@ -284,7 +285,8 @@ class _Maker:
         self.place = Place(float(self.loc.lat0), float(self.loc.lon0), self.t, S.Scatter(), WS.Workshop(), date=m.date,
                            credit=m.credit)
         self.cover, self.surface_model, self.grass = cover, surface_model, grass
-        self.ground = ground
+        self.ground = ground if coast is None else coast.z
+        self.coast = self.place.coast = coast              # measured down to the sea bed: kept as it is
         self.on_street = self.gaps = 0                     # buildings that reach into a street; areas cut off inside
         self.clock = time.perf_counter()
 
@@ -456,19 +458,30 @@ class _Maker:
             self.lines.append((th, p, keys))
         coast = [q for _th, p in self.by["coast"] for q, _k in P.clip_line(p, self.rect)]
         sea_level = None if self.flat else -self.place.zero
+        known = None
+        if self.coast is not None:
+            sea_level = self.coast.level - self.place.zero
+            known = PW.Known(self.coast.sea, self.coast.measured, sea_level)
         self.w = PW.make(self.g, self.h, [(th, r) for th, r in self.by["water"] if r], coast, self.lines, self.quay,
-                         self.port, self.built, sea_level, self.place.notes)
+                         self.port, self.built, sea_level, self.place.notes, known)
         for b in self.w.bodies:
             if b.sea:
                 self.place.sea = b.level
             else:
                 b.id = self.names("", "lake")              # (a street may be called "lake 1")
             self.place.water_areas[b.id] = self.place.water_areas.get(b.id, 0.0) + b.area
+            if b.sea and self.coast is not None:
+                continue                                   # (measured: its facts come below)
             if b.what != "sea" or b.sea:
                 self.fact(b.id, "level", f"{b.level:+.2f} m", "guess" if self.flat else "heights", b.level_from,
                           b.things[0].id if b.things else "")
                 self.fact(b.id, "depth", f"{b.row.depth:g} m", "guess", f"{b.row.words} ({b.row.source})",
                           b.things[0].id if b.things else "")
+        if self.coast is not None:
+            for what, value, source, words in self.coast.facts:
+                self.fact("coast", what, value, source, words)
+            self.place.notes += self.coast.notes
+            self.place.credit = " · ".join([self.place.credit, *self.coast.credits])
         self.lift_quays()
         if self.w.small:
             self.leave(f"waters under {PW.SMALLEST:g} m²", self.w.small)
@@ -1003,14 +1016,15 @@ def _digits(s: str) -> int:
 
 
 def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: float | None = None, step: float | None = None,
-         ground=None, cover=None, surface_model: bool = False, grass: bool | None = None) -> Place:
+         ground=None, cover=None, surface_model: bool = False, grass: bool | None = None, coast=None) -> Place:
     """The place round (``lat``, ``lon``), ``width`` x ``depth`` metres. ``ground`` = the heights above the sea at the
     terrain's points (``geotiff.Ground`` or a rows x columns array; None = level ground), ``cover`` = the 10 m land-cover
     codes the same way (None = grass where the map says nothing), ``surface_model``: the heights hold roofs and tree tops.
-    ``grass``: a layer of grass (None = up to 1 km²)."""
+    ``grass``: a layer of grass (None = up to 1 km²). ``coast`` = land and sea bed as one measured ground (task 0873b,
+    ``place_nl.join``) in place of ``ground``: its bed and its water level are kept instead of the classes' depths."""
     if not isinstance(m, M.MapData):
         raise PlaceError("The map must be read first (mapdata.read)")
-    k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass)
+    k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass, coast)
     for part in ("sort", "heights", "land", "quays", "waters", "rivers", "ways", "roads", "stamps", "houses", "paint",
                  "plants"):
         getattr(k, part)()
