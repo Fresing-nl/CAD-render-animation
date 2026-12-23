@@ -1116,7 +1116,7 @@
   {
    "id": "joints.ball_ends",
    "title": "Ball ends: cylinders and rods that point any way",
-   "since": "next",
+   "since": "0.2.655",
    "modes": [
     "full"
    ],

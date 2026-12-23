@@ -18,7 +18,7 @@ fn(id="machines.cylinder", order=880, task_ws=('animator', 'builder'), title="Cy
    manual_estimate=("use", 600, "barrel and rod pivots, constraints and limits"), changed="0.2.352")
 fn(id="machines.ball_ends", order=885, task_ws=('animator', 'builder'), short="Ball ends", title="Ball ends and rods of one part: point any way",
    family="machines", panel="FRESING_PT_cylinders", button="fresing.cylinder_rod_add", guide="ball-ends", tour=("ball_ends",),
-   pccheck=("joints.ball_ends",), since="next",
+   pccheck=("joints.ball_ends",), since="0.2.655",
    manual_estimate=("use", 900, "an aim constraint per rod and a check that it keeps its length"))
 fn(id="machines.mechanism", order=890, task_ws=('animator', 'builder'), title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),

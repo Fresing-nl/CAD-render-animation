@@ -237,7 +237,7 @@ def joints_cylinder(ctx):
     return f"eye on its pin to {err * 1000:.3f} mm; stroke 300 mm → arm {math.degrees(got):.2f}°"
 
 
-@line("joints.ball_ends", "Ball ends: cylinders and rods that point any way", "next",
+@line("joints.ball_ends", "Ball ends: cylinders and rods that point any way", "0.2.655",
       what="A platform tilts two ways on three cylinders with ball ends (one telescopic), a steering works a drag link and "
            "a tie rod of one part: every ball stays in its socket, and a rod that does not fit is said in mm", order=585)
 def joints_ball_ends(ctx):

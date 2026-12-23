@@ -10,7 +10,7 @@ import math
 from ..tour import Build, MOTION, _animation, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("ball_ends", "Ball ends", "test_ball_ends_a.step", added="next", order=115)
+@tour_set("ball_ends", "Ball ends", "test_ball_ends_a.step", added="0.2.655", order=115)
 def build_ball_ends(b: Build):
     from .. import ball_pick
     sc = b.scene
@@ -56,4 +56,4 @@ stop("ball_ends", MOTION, "ball_ends", "Ball ends: they point any way",
      "at the front is telescopic). Beside it an arm swings up and down and pushes a drag link; the two steering arms "
      "swing sideways, with a tie rod between them. Every ball stays in its cup.",
      where="4 Motion > Cylinders", animation="Tilt and steer", play=True, check=_check_ball_ends, auto="clip",
-     since="next", order=495)
+     since="0.2.655", order=495)
