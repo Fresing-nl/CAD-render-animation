@@ -9,19 +9,18 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0840b · claude/upbeat-pasteur-v49yjb · 32d4e4aa8e6898696c1fd7b328873c0087795060 · run 51322460030 · queued 23 Dec 12:52
+
+## On the train
+
+train no version · train/no-version-23-Dec-1253 · 4c3d8ef7fb805c33a28255493ac231d845e3905a · tasks 0820a, 0859a, 0861a, 0862a · started 23 Dec 12:53
 task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
-task 0863a · claude/eloquent-feynman-ppkhlj · 90d4b9bb56b6fd1a1bc3738d26db1049b35e34c3 · run 51319632665 · no version · queued 23 Dec 12:38
-task 0837b · claude/happy-knuth-4pvngw · 70fcf4663117245259c7799c335bdd7f82c0093b · run 51317088270 · queued 23 Dec 12:42
 task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243a4c6 · run 51315796593 · no version · queued 23 Dec 12:42
 task 0861a · claude/zealous-newton-a6dn3l · 98952932efc3cac406be01010073fb9ce52d99a6 · run 51320664444 · no version · queued 23 Dec 12:44
 task 0862a · claude/great-pascal-b1f2cj · 2b9a08f59e18767ba263dfd0ddcb827c64ed307b · run 51316094842 · no version · queued 23 Dec 12:47
-task 0840b · claude/upbeat-pasteur-v49yjb · 32d4e4aa8e6898696c1fd7b328873c0087795060 · run 51322460030 · queued 23 Dec 12:52
 
 ## Left the train
 
-- 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
-- 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
-- 22 Dec 23:58 train 0.2.641 landed on main: tasks 0815 (75dd3f4)
 - 23 Dec 00:50 train 0.2.642 landed on main: tasks 0835c, 0835b, 0835a, 0803a, 0834d (f1689bd)
 - 23 Dec 01:22 train 0.2.643 landed on main: tasks 0820b, 0835j, 0835h, 0835g, 0838a, 0845a (fae7322)
 - 23 Dec 01:23 task 0813 sent back: a conflict with main in fresing_render/blender/lifting_rig.py – merge main into your branch, push, queue again
@@ -49,3 +48,6 @@ task 0840b · claude/upbeat-pasteur-v49yjb · 32d4e4aa8e6898696c1fd7b328873c0087
 - 23 Dec 11:50 train 0.2.652 landed on main: tasks 0845b, 0839b, 0846c, 0849 (89a9288)
 - 23 Dec 12:24 train 0.2.653 landed on main: tasks 0836a, 0851b, 0629d (fe47ac9)
 - 23 Dec 12:52 train 0.2.654 landed on main: tasks 0851c, 0857d, 0800, 0854a, 0856a (3fcb38d)
+- 23 Dec 12:53 task 0863a sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/README-install.txt) – wait for that run, then queue again
+- 23 Dec 12:53 task 0837b sent back: a conflict with main in fresing_render/blender/outdoor_looks.py – merge main into your branch, push, queue again
+- 23 Dec 12:53 task 0840b waits for the next train: a conflict with task(s) 0820a, 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
