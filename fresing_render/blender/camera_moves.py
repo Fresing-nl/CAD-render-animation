@@ -190,7 +190,8 @@ def machine_moves(scene, anim) -> bool:
         return False
     if any(b.enabled and steps.get(b.kind) is not None and steps.get(b.kind).motion for b in anim.blocks):
         return True
-    return bool(len(scene.fresing.vessel.ships))
+    floating = getattr(scene.fresing, "floating", None)               # (task 0840b: what floats drifts and bobs)
+    return bool(len(scene.fresing.vessel.ships) or (floating is not None and len(floating.items)))
 
 
 def _look_at(scene, anim, f0: int, f1: int) -> Seen:

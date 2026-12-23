@@ -206,8 +206,6 @@ PLACES = {
         "(primary() = Blender's accent = the app colour)."),
     B + "ui_left.py": row("Left panel (TOOLS region) layout; `col.alert` for an ERROR line (l.438)", "on the side panel", "no", FINE,
         "Theme-driven. Its width / region tricks are not colour."),
-    B + "steps/camera_move.py": row("Ready-made move's box (task 0854b): `row.alert` on the row that says how the move comes out, "
-        "only for a problem", "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "client_pin.py": row("The PIN dialogs (task 0733): `row.alert` for the one-line note 'That is not the PIN.' / 'The two PINs are not the same'",
         "on the side panel", "no", FINE,
         "Theme-driven alert red, as every problem line; no colour of its own."),
@@ -216,6 +214,8 @@ PLACES = {
     B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
                               "n/a", "no", OUT_, "Render content: data read by a material, never shown."),
     B + "surroundings.py": row("Surroundings meshes and procedural materials (3 hex strings)", "n/a", "no", OUT_, "Render content."),
+    B + "steps/camera_move.py": row("Ready-made move's box (task 0854b): `row.alert` on the row that says how the move comes out, "
+        "only for a problem", "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     "fresing_render/core/ocean_floor.py": row("Task 0805: the ocean floors' ground colours and the light at a depth", "n/a", "no",
         OUT_, "Render content."),
     B + "flex.py": row("Hose/cable looks (one hex string)", "n/a", "no", OUT_, "Render content (model colour)."),
