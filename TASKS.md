@@ -790,7 +790,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | open – after 0849, 0851b (answer 2: ★) | tasks/0852-a-film-to-send.md |
 | 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after 0851b (answer 1: ★) | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | open – **can start** (answer 3: ★) | tasks/0852-a-film-to-send.md |
-| 0852j | **A film to send: Find joints says what it left out; the free way** | worker | Opus · High | open – **can start** (brief 23 Dec) | tasks/0852-a-film-to-send.md |
+| 0852j | **A film to send: Find joints says what it left out; the free way** | worker | Opus · High | **running** (23 Dec) · `claude/intelligent-mendel-alexgr` | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | open – **can start** (0813 merged; brief 23 Dec; answer 4: ★) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – **can start** (brief 23 Dec, together with 0738; answer 5: ★) | tasks/0852-a-film-to-send.md |
