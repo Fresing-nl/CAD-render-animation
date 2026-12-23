@@ -479,6 +479,7 @@ def make(c: Coast, put=None) -> T.Terrain:
 # ---------------------------------------------------------------------------------------------------- beyond the terrain
 
 FAR_ALONG, FAR_INLAND = 2500.0, 1800.0
+RIM = 8                          # points in under the terrain's edge
 
 
 def _out(first: float, far: float, grow: float = 1.2) -> np.ndarray:
@@ -514,10 +515,7 @@ def beyond(c: Coast, rect) -> Beyond:
     my = y0 + st * np.arange(int(round((y1 - y0) / st)) + 1)
     xs = np.concatenate([x0 - gx[::-1], mx, x1 + gx])
     ys = np.concatenate([y0 - gy[::-1], my])
-    X, Y = np.meshgrid(xs, ys)
-    z = c.height(X, Y)
-    shares = c.grounds(X, Y)
-    ny, nx = X.shape
+    ny, nx = len(ys), len(xs)
     i0, i1, j0 = len(gx), len(gx) + len(mx) - 1, len(gy)
     J, I = np.mgrid[0:ny - 1, 0:nx - 1]
     keep = ~((I >= i0) & (I < i1) & (J >= j0))
@@ -526,7 +524,14 @@ def beyond(c: Coast, rect) -> Beyond:
     on = np.zeros((ny, nx), bool)
     on[j0, i0:i1 + 1] = True
     on[j0:, [i0, i1]] = True
-    return Beyond(xs, ys, z, shares, quads, np.flatnonzero(on.ravel()))
+    # what lies under the terrain is not worked out (a million points), but for a rim: the grounds blend over a few points
+    under = np.zeros((ny, nx), bool)
+    under[j0 + RIM:, i0 + RIM:i1 + 1 - RIM] = True
+    at = np.flatnonzero(~under)
+    x, y = xs[at % nx], ys[at // nx]
+    z, shares = np.zeros(ny * nx), np.zeros((T.SLOTS, ny * nx))
+    z[at], shares[:, at] = c.height(x, y), c.grounds(x, y)
+    return Beyond(xs, ys, z.reshape(ny, nx), shares.reshape(T.SLOTS, ny, nx), quads, np.flatnonzero(on.ravel()))
 
 
 def summary(c: Coast) -> str:
