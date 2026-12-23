@@ -31,6 +31,9 @@ def camera(scene):
     from . import animation
     if not animation.has_keys(scene):
         return None
+    from . import vessel_sail
+    if vessel_sail.sailing(scene):           # task 0839b: the vessels lie still on the page, the camera would sail alone
+        return None
     ob = next((o for o in scene.objects if o.get("fr_anim_camera") and o.type == "CAMERA"), None)
     if ob is None or not ob.get(animation.TAG):
         return None
