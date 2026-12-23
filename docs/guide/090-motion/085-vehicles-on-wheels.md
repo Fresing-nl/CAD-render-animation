@@ -51,7 +51,7 @@ The column **moved by** says what moved each one last: "hand", or the name of a 
 is under them – the floor, a ramp, a deck, an imported ground, the terrain – and its body rides on its springs: the nose dips when it
 brakes, it leans out of a bend, and it comes to rest after it stops. **On a drive**, under the sliders of Try it, sets how that feels:
 
-<img class="wide" src="img/view_vehicle_ride.jpg" alt="The test car on a ramp and a deck of planks: each wheel on the wood, the body level between them">
+<img class="wide" src="img/view_vehicle_ride.jpg" alt="The test car drives up a ramp onto a deck of planks: every wheel on the wood, its nose up">
 
 - **Load**: from empty to full. A loaded vehicle stands lower, swings slower and leans more.
 - **Soft – Firm**: its springs. The middle is a usual vehicle of its kind; the panel says which kind it took, for example "Rides as a truck".
