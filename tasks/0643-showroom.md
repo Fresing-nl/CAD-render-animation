@@ -56,7 +56,10 @@ brightness 1 and exposure 1 / brightness 2, measured on the earlier formula): bl
 white 251; dark #0B5D66 within 8 (a test holds it). **Not exact:** strong red #E4002B → 224, 25, 44; strong yellow
 #F2A900 → 220, 171, 80 – Blender's AgX curve cannot show them; the nearest colour to the eye is taken.
 
-**Measured** (4-core web machine, no graphics card): render times being measured.
+**Measured** (4-core web machine, no graphics card): one picture of the test mill, 640 x 360, Preview, the same view, nothing
+else running, each once: Solid colour 17 s · Clean factory hall 43 s · stand Clean white 31 s · Dark 31 s · Wood and plants
+40 s · Wood with Things around 41 s. Building the stand takes 0.7 – 2.2 s; 2,700 triangles (white), 306,000 with the
+wooden stand's plants.
 
 **Open.** A machine that is a solid block and fills the picture leaves no place for a whole logo in the hero view (it is then
 whole or partly seen in the other views); the test mill and the crane show it whole.
