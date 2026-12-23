@@ -141,6 +141,11 @@
    "changed": "0.2.649",
    "fp": "3fba95b56eba0423"
   },
+  "float": {
+   "added": "0.2.657",
+   "changed": "",
+   "fp": "0eddea024b8710ff"
+  },
   "from_project": {
    "added": "0.2.382",
    "changed": "0.2.604",
@@ -420,6 +425,11 @@
    "added": "0.2.85",
    "changed": "0.2.652",
    "fp": "e666282e6f03578a"
+  },
+  "stand": {
+   "added": "0.2.657",
+   "changed": "",
+   "fp": "a4c2e766366d5229"
   },
   "swivel": {
    "added": "0.2.138",

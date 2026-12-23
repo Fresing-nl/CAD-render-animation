@@ -768,6 +768,9 @@ fresing_render/            the Blender extension (Python package)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
+                           float_body.py (task 0840b: a part, sub-assembly or prop as a body for ``floaters`` – weight, buoyant
+                           volume, centre of gravity from its shapes and materials or the ``PROPS`` table; ``thin`` = the
+                           film's keys to 1 mm / 0.1°; how deep it lies, in words),
                            hull_read.py + vessel_kinds.py (task 0839c: ``Hull(points, triangles)`` = a hull read by signed rays –
                            solids that touch or overlap count once, a hollow hull is filled – → ``Water``: waterline, weight,
                            the body's draught and what hangs ``below``, KB, BM, two hulls; ``KINDS`` = nine typical vessels
@@ -1128,6 +1131,12 @@ fresing_render/            the Blender extension (Python package)
                            off!); "Still"/"Level" parts a Child Of on the inverse rig; ``at_rest`` mutes it all while the
                            surroundings or a model update measure world places; ops_vessel_motion.py, ui_vessel_motion.py
                            (5 Scene & Render > Vessel motion); the swell goes into the sea only while it is on
+    floaters.py            things that float (task 0840b): ``scene.fresing.floating`` (``FRFloater``); per thing a rig – an empty at
+    float_wet.py           its centre of gravity (live: lying on the water; Build: ``core.floaters.Sim``, keyed thinned) and a
+    float_example.py       constraint "FR float" on the thing, so its own place, joints and steps stay; let go = the constraint
+                           comes on; a live update writes places only (``sync`` makes and clears up, from a button or
+                           Build); float_wet.py = foam ring + wet band (looked through by hover / pattern rays, none above 20
+                           things); float_example.py = the set-up tour, PC check and tests share (test_float.step)
     flex.py                hoses, cables and drag chains that follow the motion (task 0058): the hose part itself gets
                            a Geometry Nodes modifier "FR flex" that draws a tube in its place, each CAD chain link one
                            that moves its own geometry (so looks, visibility and selection stay the part's); all shapes

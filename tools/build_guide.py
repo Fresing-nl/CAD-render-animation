@@ -272,7 +272,7 @@ th {{ background: var(--code); }}
 .toc.fold summary a {{ padding-left: 4px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 /* task 0727 (0668 BC 9): a section row is 15 px, not 17: the longest chapter (5 Scene) had one row to spare */
 .toc.fold li a {{ padding-top: 1px; padding-bottom: 1px; font-size: 13.5px; line-height: 17px; }}
-.toc.fold li.toc3 a {{ padding: 0 0 0 30px; font-size: 12.5px; line-height: 15px; white-space: nowrap;
+.toc.fold li.toc3 a {{ padding: 0 0 0 30px; font-size: 12.5px; line-height: 14px; white-space: nowrap;
                       overflow: hidden; text-overflow: ellipsis; }}
 .toc li a.here {{ color: var(--accent); font-weight: 650; }}
 .toc li.toc3 a.here {{ background: var(--tip); border-radius: 0 4px 4px 0; }}
