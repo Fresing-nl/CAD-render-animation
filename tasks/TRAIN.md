@@ -9,13 +9,9 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0852e · claude/amazing-knuth-fzzswo · eeb32e5879daad121683f03fc5b5feb33760f97f · run 51212734407 · queued 23 Dec 02:16
-task 0851b · claude/adoring-galileo-au1rgy · c2305d19f0258761f06c3eb88d1befa5601956c4 · run 51217760838 · queued 23 Dec 02:40
 
 ## Left the train
 
-- 22 Dec 14:12 task 0791 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
-- 22 Dec 14:40 task 0624d sent back: train 0.2.630 red in run 51067886419 (its logs could not be read: gh api repos/Fresing-nl/CAD-render-animation/actions/jobs/157690606809/logs: the response contains terminal escape sequences; pass --allow-escape-sequences to o) – fix, push, wait for green, queue again
 - 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
 - 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
@@ -44,3 +40,5 @@ task 0851b · claude/adoring-galileo-au1rgy · c2305d19f0258761f06c3eb88d1befa56
 - 23 Dec 02:30 task 0847a sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 23 Dec 02:30 task 0852e waits for the next train: a conflict with task(s) 0737, 0852b, 0851a in tests/data/steps_0585g/dump.json.gz, which are not on main yet
 - 23 Dec 02:47 train 0.2.647 landed on main: tasks 0737, 0852b, 0851a (c987191)
+- 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
+- 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
