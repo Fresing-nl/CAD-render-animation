@@ -587,7 +587,7 @@ def paste(scene, objs, at=None, places=None) -> dict:
         raise RuntimeError(f"the paste failed ({exc or type(exc).__name__}); nothing was added") from exc
 
 
-_REFS = ("_obs", "_root_ob", "_top_obs", "_copies", "_top", "_by_uid", "_csrc", "_worlds", "_jspecs", "_cspecs",
+_REFS = ("_held", "_obs", "_root_ob", "_top_obs", "_copies", "_top", "_by_uid", "_csrc", "_worlds", "_jspecs", "_cspecs",
          "_mspecs", "_uids", "_place")
 
 
@@ -760,7 +760,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
 
     Task 0551c, the big-model rule: everything after step 1 works on the copied objects only – one map from the
     originals to their copies, the sorting into groups and the looks on the copies' parts alone."""
-    from . import animation, cylinders, flex, linkages, sequence, vessel_motion, welds
+    from . import animation, cylinders, flex, linkages, parts, sequence, vessel_motion, welds
     src = scene if src is None else src
     s = scene.fresing
     sequence.end_preview(scene)
@@ -826,6 +826,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             one["copy_root"] = top.name
             one["name"] = name
             one["_map"] = {n: c.name for n, c in copies.items()}
+            one["_held"] = parts.hold_of(root) if one["whole"] else None      # task 0859a: fixed to a part of a machine
             one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
             p["roots"].append(top.name)
             p["names"].append(name)
@@ -886,6 +887,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 lo, hi = boxes[top.name]
                 boxes[top.name] = (lo + D.translation, hi + D.translation)
         build.set_mat(top, build.PROP_REST_BASIS, top.matrix_basis)
+    parts.held_copies(scene, p["copies"])   # task 0859a: copied with the machine it is fixed to: on that one's copy
     if batch:
         place._after(scene)
     # 5. cables and drums (task 0374): read again on the copied parts once the copy stands beside the original (the

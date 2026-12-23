@@ -425,7 +425,7 @@ def wraps_round(part, face: int) -> bool:
     """True when a decal on this CAD face wraps round it (the face is a cylinder); cached per mesh face (by its
     ``session_uid``: a name comes back in the next project or model revision)."""
     me = cad_mesh(part)
-    key = (me.session_uid, len(me.vertices), len(me.polygons), face)
+    key = (build.mesh_id(me), len(me.vertices), len(me.polygons), face)
     if key not in _WRAPS:
         pos, nrm = face_triangles(me, face)
         if len(_WRAPS) > 2000:

@@ -238,7 +238,7 @@ class FRESING_OT_place_mouse(bpy.types.Operator):
 
     def _prepare(self, context) -> None:
         scene = context.scene
-        self._objs = place.movers(context)
+        self._objs = place.not_carried(place.movers(context))
         self._space = scene.fresing.place.space
         ob = place.target(context)
         self._axes = place.axes(scene, ob) if ob is not None else Matrix.Identity(3)
