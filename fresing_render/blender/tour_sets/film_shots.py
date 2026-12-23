@@ -107,9 +107,9 @@ stop("there_and_back", MOTION, "film_shots", "There and back again",
      "The doors open, the table comes forward, the spindle goes down – and all of it goes back the other way round, the "
      "spindle first, the doors last. The way back is one click: And back again.",
      where="6 Animation > a Lead motion step > And back again", animation=FILM_ANIM, check=_check_back, since="next",
-     order=1326)
+     order=1043)
 stop("shots_in_film", MOTION, "film_shots", "Three shots in the film",
      "The film opens on the whole machine, cuts close when the spindle moves, and ends from the side while the table and "
      "the doors go back. The cuts are ordinary Camera steps.",
      where="5 Scene & Render > Camera > Use these in the film", animation=FILM_ANIM, check=_check_cuts, since="next",
-     order=1327)
+     order=1044)

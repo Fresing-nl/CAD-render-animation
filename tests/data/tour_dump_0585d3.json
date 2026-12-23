@@ -4313,6 +4313,48 @@
   },
   {
    "number": 160,
+   "id": "there_and_back",
+   "group": "Motion",
+   "set": "film_shots",
+   "title": "There and back again",
+   "see": "The doors open, the table comes forward, the spindle goes down – and all of it goes back the other way round, the spindle first, the doors last. The way back is one click: And back again.",
+   "where": "6 Animation > a Lead motion step > And back again",
+   "since": "next",
+   "changed": "",
+   "shot": "",
+   "animation": "There and back",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_back",
+   "auto": "still",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 161,
+   "id": "shots_in_film",
+   "group": "Motion",
+   "set": "film_shots",
+   "title": "Three shots in the film",
+   "see": "The film opens on the whole machine, cuts close when the spindle moves, and ends from the side while the table and the doors go back. The cuts are ordinary Camera steps.",
+   "where": "5 Scene & Render > Camera > Use these in the film",
+   "since": "next",
+   "changed": "",
+   "shot": "",
+   "animation": "There and back",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_cuts",
+   "auto": "still",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 162,
    "id": "sits_on",
    "group": "Motion",
    "set": "sits_on",
@@ -4335,7 +4377,7 @@
    "makes": false
   },
   {
-   "number": 161,
+   "number": 163,
    "id": "overhead_crane",
    "group": "Motion",
    "set": "workshop_crane",
@@ -4356,7 +4398,7 @@
    "makes": false
   },
   {
-   "number": 162,
+   "number": 164,
    "id": "maker_crane",
    "group": "Motion",
    "set": "maker",
@@ -4377,7 +4419,7 @@
    "makes": false
   },
   {
-   "number": 163,
+   "number": 165,
    "id": "maker_doors",
    "group": "Motion",
    "set": "maker_doors",
@@ -4398,7 +4440,7 @@
    "makes": false
   },
   {
-   "number": 164,
+   "number": 166,
    "id": "doors_page",
    "group": "Motion",
    "set": "maker_doors",
@@ -4419,7 +4461,7 @@
    "makes": false
   },
   {
-   "number": 165,
+   "number": 167,
    "id": "find_joints",
    "group": "Motion",
    "set": "findjoints",
@@ -4440,7 +4482,7 @@
    "makes": false
   },
   {
-   "number": 166,
+   "number": 168,
    "id": "operator",
    "group": "Machining",
    "set": "operator",
@@ -4461,7 +4503,7 @@
    "makes": false
   },
   {
-   "number": 167,
+   "number": 169,
    "id": "screen",
    "group": "Machining",
    "set": "operator",
@@ -4482,7 +4524,7 @@
    "makes": false
   },
   {
-   "number": 168,
+   "number": 170,
    "id": "screen_pause",
    "group": "Machining",
    "set": "operator",
@@ -4503,7 +4545,7 @@
    "makes": false
   },
   {
-   "number": 169,
+   "number": 171,
    "id": "screen_step",
    "group": "Machining",
    "set": "operator",
@@ -4524,7 +4566,7 @@
    "makes": false
   },
   {
-   "number": 170,
+   "number": 172,
    "id": "screen_shape",
    "group": "Machining",
    "set": "operator",
@@ -4545,7 +4587,7 @@
    "makes": false
   },
   {
-   "number": 171,
+   "number": 173,
    "id": "screen_ready",
    "group": "Machining",
    "set": "operator",
@@ -4566,7 +4608,7 @@
    "makes": false
   },
   {
-   "number": 172,
+   "number": 174,
    "id": "gcode",
    "group": "Machining",
    "set": "gantry",
@@ -4587,7 +4629,7 @@
    "makes": false
   },
   {
-   "number": 173,
+   "number": 175,
    "id": "accel",
    "group": "Machining",
    "set": "gantry",
@@ -4608,7 +4650,7 @@
    "makes": false
   },
   {
-   "number": 174,
+   "number": 176,
    "id": "tools",
    "group": "Machining",
    "set": "tools",
@@ -4629,7 +4671,7 @@
    "makes": false
   },
   {
-   "number": 175,
+   "number": 177,
    "id": "hand",
    "group": "Machining",
    "set": "tools",
@@ -4650,7 +4692,7 @@
    "makes": false
   },
   {
-   "number": 176,
+   "number": 178,
    "id": "cnc_round",
    "group": "Machining",
    "set": "tools",
@@ -4671,7 +4713,7 @@
    "makes": false
   },
   {
-   "number": 177,
+   "number": 179,
    "id": "marks",
    "group": "Machining",
    "set": "marks",
@@ -4692,7 +4734,7 @@
    "makes": false
   },
   {
-   "number": 178,
+   "number": 180,
    "id": "atc",
    "group": "Machining",
    "set": "atc",
@@ -4713,7 +4755,7 @@
    "makes": false
   },
   {
-   "number": 179,
+   "number": 181,
    "id": "doublearm",
    "group": "Machining",
    "set": "doublearm",
@@ -4734,7 +4776,7 @@
    "makes": false
   },
   {
-   "number": 180,
+   "number": 182,
    "id": "rotary4",
    "group": "Machining",
    "set": "rotary4",
@@ -4755,7 +4797,7 @@
    "makes": false
   },
   {
-   "number": 181,
+   "number": 183,
    "id": "rotary5",
    "group": "Machining",
    "set": "rotary5",
@@ -4776,7 +4818,7 @@
    "makes": false
   },
   {
-   "number": 182,
+   "number": 184,
    "id": "toolpath",
    "group": "Machining",
    "set": "toolpath",
@@ -4797,7 +4839,7 @@
    "makes": false
   },
   {
-   "number": 183,
+   "number": 185,
    "id": "chips",
    "group": "Machining",
    "set": "mill",
@@ -4818,7 +4860,7 @@
    "makes": false
   },
   {
-   "number": 184,
+   "number": 186,
    "id": "realistic_mill",
    "group": "Machining",
    "set": "mill",
@@ -4839,7 +4881,7 @@
    "makes": false
   },
   {
-   "number": 185,
+   "number": 187,
    "id": "air",
    "group": "Machining",
    "set": "air",
@@ -4860,7 +4902,7 @@
    "makes": false
   },
   {
-   "number": 186,
+   "number": 188,
    "id": "coolant",
    "group": "Machining",
    "set": "coolant",
@@ -4881,7 +4923,7 @@
    "makes": false
   },
   {
-   "number": 187,
+   "number": 189,
    "id": "liquid4",
    "group": "Machining",
    "set": "liquid4",
@@ -4902,7 +4944,7 @@
    "makes": false
   },
   {
-   "number": 188,
+   "number": 190,
    "id": "liquid5",
    "group": "Machining",
    "set": "liquid5",
@@ -4923,7 +4965,7 @@
    "makes": false
   },
   {
-   "number": 189,
+   "number": 191,
    "id": "liquid",
    "group": "Machining",
    "set": "liquid",
@@ -4944,7 +4986,7 @@
    "makes": false
   },
   {
-   "number": 190,
+   "number": 192,
    "id": "liquid_pocket",
    "group": "Machining",
    "set": "liquid_lab",
@@ -4965,7 +5007,7 @@
    "makes": false
   },
   {
-   "number": 191,
+   "number": 193,
    "id": "liquid_slot",
    "group": "Machining",
    "set": "liquid_lab",
@@ -4986,7 +5028,7 @@
    "makes": false
   },
   {
-   "number": 192,
+   "number": 194,
    "id": "liquid_tilt",
    "group": "Machining",
    "set": "liquid_lab",
@@ -5007,7 +5049,7 @@
    "makes": false
   },
   {
-   "number": 193,
+   "number": 195,
    "id": "liquid_tray",
    "group": "Machining",
    "set": "liquid_lab",
@@ -5028,7 +5070,7 @@
    "makes": false
   },
   {
-   "number": 194,
+   "number": 196,
    "id": "liquid_slosh",
    "group": "Machining",
    "set": "liquid_lab",
@@ -5049,7 +5091,7 @@
    "makes": false
   },
   {
-   "number": 195,
+   "number": 197,
    "id": "liquid_wall",
    "group": "Machining",
    "set": "liquid_lab",
@@ -5070,7 +5112,7 @@
    "makes": false
   },
   {
-   "number": 196,
+   "number": 198,
    "id": "setup",
    "group": "Machining",
    "set": "gantry",
@@ -5091,7 +5133,7 @@
    "makes": false
   },
   {
-   "number": 197,
+   "number": 199,
    "id": "still",
    "group": "Output",
    "set": "crane",
@@ -5112,7 +5154,7 @@
    "makes": false
   },
   {
-   "number": 198,
+   "number": 200,
    "id": "blur",
    "group": "Output",
    "set": "crane",
@@ -5133,7 +5175,7 @@
    "makes": false
   },
   {
-   "number": 199,
+   "number": 201,
    "id": "shots",
    "group": "Output",
    "set": "shots",
@@ -5148,48 +5190,6 @@
    "play": false,
    "select": [],
    "check": "_check_shots",
-   "auto": "still",
-   "setup": null,
-   "live": false,
-   "makes": false
-  },
-  {
-   "number": 200,
-   "id": "there_and_back",
-   "group": "Motion",
-   "set": "film_shots",
-   "title": "There and back again",
-   "see": "The doors open, the table comes forward, the spindle goes down – and all of it goes back the other way round, the spindle first, the doors last. The way back is one click: And back again.",
-   "where": "6 Animation > a Lead motion step > And back again",
-   "since": "next",
-   "changed": "",
-   "shot": "",
-   "animation": "There and back",
-   "at": 0.0,
-   "play": false,
-   "select": [],
-   "check": "_check_back",
-   "auto": "still",
-   "setup": null,
-   "live": false,
-   "makes": false
-  },
-  {
-   "number": 201,
-   "id": "shots_in_film",
-   "group": "Motion",
-   "set": "film_shots",
-   "title": "Three shots in the film",
-   "see": "The film opens on the whole machine, cuts close when the spindle moves, and ends from the side while the table and the doors go back. The cuts are ordinary Camera steps.",
-   "where": "5 Scene & Render > Camera > Use these in the film",
-   "since": "next",
-   "changed": "",
-   "shot": "",
-   "animation": "There and back",
-   "at": 0.0,
-   "play": false,
-   "select": [],
-   "check": "_check_cuts",
    "auto": "still",
    "setup": null,
    "live": false,
@@ -9761,6 +9761,14 @@
     "film"
    ],
    [
+    "tour.there_and_back",
+    "film_shots"
+   ],
+   [
+    "tour.shots_in_film",
+    "film_shots"
+   ],
+   [
     "tour.sits_on",
     "sits_on"
    ],
@@ -9919,14 +9927,6 @@
    [
     "tour.shots",
     "shots"
-   ],
-   [
-    "tour.there_and_back",
-    "film_shots"
-   ],
-   [
-    "tour.shots_in_film",
-    "film_shots"
    ],
    [
     "tour.turntable",
@@ -10306,6 +10306,8 @@
    "tour.basics_place",
    "tour.basics_flight",
    "tour.film",
+   "tour.there_and_back",
+   "tour.shots_in_film",
    "tour.sits_on",
    "tour.overhead_crane",
    "tour.maker_crane",
@@ -10346,8 +10348,6 @@
    "tour.still",
    "tour.blur",
    "tour.shots",
-   "tour.there_and_back",
-   "tour.shots_in_film",
    "tour.turntable",
    "tour.finishing",
    "tour.labels",
@@ -10563,6 +10563,8 @@
    "basics_place",
    "basics_flight",
    "film",
+   "there_and_back",
+   "shots_in_film",
    "sits_on",
    "overhead_crane",
    "maker_crane",
@@ -10603,8 +10605,6 @@
    "still",
    "blur",
    "shots",
-   "there_and_back",
-   "shots_in_film",
    "turntable",
    "finishing",
    "labels",
