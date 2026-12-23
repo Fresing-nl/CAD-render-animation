@@ -773,7 +773,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0838c | **Propeller churn, thruster wash when holding place, current** – pictures for his OK | worker | Opus · Medium | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
-| 0839b | **Sailing vessels: several in the scene, each on its line** | worker | Opus · High | open – can start | tasks/0839-vessels-that-sail.md |
+| 0839b | **Sailing vessels: several in the scene, each on its line** | worker | Opus · High | running (23 Dec, branch `claude/gracious-faraday-pg95no`) | tasks/0839-vessels-that-sail.md |
 | 0839c | **Nine kinds of vessel, as numbers** | worker | Opus · Medium | running (23 Dec, branch `claude/amazing-hamilton-j09xjs`) | tasks/0839-vessels-that-sail.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0839b, 0838b | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, c, d | tasks/0839-vessels-that-sail.md |
