@@ -18,18 +18,8 @@ task 0846a · claude/awesome-hamilton-0zsy9j · b15e1f9657648176ca98e09623ed2d62
 task 0737 · claude/lucid-keller-yu46rr · 989ea3e755f96ecd65adbc6f537a56b45b1ba6fc · run 51209560319 · queued 23 Dec 01:56
 task 0852c · claude/affectionate-pasteur-0g3kmk · 3913ec20631b5448e09bdb4a1e67b44ad7c3785b · run 51210190408 · queued 23 Dec 01:57
 
-## On the train
-
-train 0.2.645 · train/0.2.645 · ed080fb0061b8ae96ec53e5d81b5318386e18256 · tasks 0851d, 0805, 0833a, 0852a, 0840a · started 23 Dec 01:42
-task 0851d · claude/dazzling-edison-03211j · bdb07059caca9bcfaf8a9c42d8d9e00f3b3a124f · run 51200319396 · queued 23 Dec 00:59
-task 0805 · claude/sweet-brown-s71x0m · 78910f62d57f9ca01df90e24421e739eee2475b1 · run 51198193134 · queued 23 Dec 00:59
-task 0833a · claude/quirky-gauss-s7s2bc · 33ff41550d902c1bf88d80027f3eec50e9d41418 · run 51196513959 · queued 23 Dec 01:01
-task 0852a · claude/gracious-mccarthy-8v7htt · 686a81ca080e9808ae019db9670c4a9515baa6ac · run 51202948598 · queued 23 Dec 01:13
-task 0840a · claude/clever-turing-yxjhh0 · 1a8a709a3d13b2093d8cd9aeb4da3c0fb23266b1 · run 51202488008 · no version · queued 23 Dec 01:19
-
 ## Left the train
 
-- 22 Dec 10:07 task 0798 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 22 Dec 10:31 train 0.2.626 red in run 51018481613 (no test named in the logs), no single task named: the next train takes at most 2
 - 22 Dec 10:47 train 0.2.626 landed on main: tasks 0630b, 0812 (22d514a)
 - 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
@@ -59,3 +49,4 @@ task 0840a · claude/clever-turing-yxjhh0 · 1a8a709a3d13b2093d8cd9aeb4da3c0fb23
 - 23 Dec 01:23 task 0813 sent back: a conflict with main in fresing_render/blender/lifting_rig.py – merge main into your branch, push, queue again
 - 23 Dec 01:41 train 0.2.644 landed on main: tasks 0833c, 0835e, 0839a, 0832, 0834g (6b81c4c)
 - 23 Dec 01:42 task 0835i sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
+- 23 Dec 02:00 train 0.2.645 landed on main: tasks 0851d, 0805, 0833a, 0852a, 0840a (ad70e35)
