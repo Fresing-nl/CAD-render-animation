@@ -36,9 +36,9 @@ The line under it says what the water shows; the panel's header shows "Ahead 8 k
 "Still". The steer joints turn at once; the propellers' turning is seen in a video.
 
 <a id="vessel-work-trail"></a>
-**Trail** (under Speed) sets how long the water shows where the vessel sailed. At 100% it is as at sea: white water for
+**Trail** (under Speed) sets how long the wake is: how long the water shows where the vessel sailed. At 100% it is as at sea: white water for
 about half a minute, milky turquoise for one to three minutes, then a calm lane – smaller waves, no white caps – for
-about ten minutes, far behind her. Lower it for a short trail, 0% shows none, 200% doubles it. It works at once, also
+about ten minutes, far behind her. Lower it to make the wake behind the ship shorter, 0% shows none, 200% doubles it. It works at once, also
 after **Build & play**. In a video where the vessel slows down, stops or sails on, the water behind her stays as it was
 left: the trail no longer grows after a stop, and her waves lie down.
 

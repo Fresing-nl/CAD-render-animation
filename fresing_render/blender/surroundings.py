@@ -276,7 +276,7 @@ def _settings_key(s, kind: str) -> dict:
                 key["spray"] = [round(sw[0], 2), round(sw[1][0], 3), round(sw[1][1], 3)]
         if _max_speed(s) > 0:                     # task 0154: the hull foam's reach (the speed itself: a channel)
             key["speed"] = round(_max_speed(s), 2)
-            key["belt"] = 2                       # task 0804: the hull foam by the hull's size, no fine lines
+            key["belt"] = 3                       # task 0804: the hull foam by the hull's size, no fine lines
         work = _work().sea_key(s.id_data)        # task 0154: the vessel sails / its thrusters run somewhere
         cur = {k: work.pop(k) for k in ("cur", "trail") if k in work}     # task 0403: the current turns the wake –
         if work:                                                          # only the water's material (in place)
@@ -2977,6 +2977,26 @@ def _hull_foam_rings(outlines, width: float, bow_sign: float = -1.0) -> tuple:
             np.concatenate([p[3] for p in parts]))
 
 
+FAN = math.radians(15.0)            # the hull foam strip turns round a hull's corner in steps of at most this
+
+
+def _fan(ring: np.ndarray, out: np.ndarray) -> tuple:
+    """(ring, outward directions) with points added where the direction turns by more than ``FAN`` from one point to the
+    next (task 0838b): at a stern's corners the strip's outer points stood 10 m apart, too far to follow the waves – the
+    water came through the foam with a hard, ragged edge. By the angle alone: the same count at every speed."""
+    nxt = np.roll(out, -1, axis=0)
+    turn = np.arctan2(out[:, 0] * nxt[:, 1] - out[:, 1] * nxt[:, 0], np.sum(out * nxt, axis=1))
+    parts = np.maximum(np.ceil(np.abs(turn) / FAN - 1e-6), 1.0).astype(int)
+    if parts.max() == 1:
+        return ring, out
+    i = np.repeat(np.arange(len(ring)), parts)
+    f = (np.arange(len(i)) - np.repeat(np.cumsum(parts) - parts, parts)) / parts[i]
+    a = f * turn[i]
+    c, s = np.cos(a), np.sin(a)
+    return (ring[i] + (np.roll(ring, -1, axis=0)[i] - ring[i]) * f[:, None],
+            np.column_stack([out[i, 0] * c - out[i, 1] * s, out[i, 0] * s + out[i, 1] * c]))
+
+
 def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0) -> tuple:
     """(points, quads, ``fr_d``, ``fr_u``) of the hull foam strip (``_hull_foam_mesh``)."""
     length, beam = (float(v) for v in np.ptp(outline, axis=0))
@@ -2987,6 +3007,8 @@ def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0)
     tang = nxt - prv
     out = np.stack([tang[:, 1], -tang[:, 0]], axis=1)              # anticlockwise: the right of the way is out
     out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+    ring, out = _fan(ring, out)
+    n = len(ring)
     cx = (ring[:, 0].min() + ring[:, 0].max()) / 2
     half = max((ring[:, 0].max() - ring[:, 0].min()) / 2, 1.0)
     end = np.abs(ring[:, 0] - cx) / half
