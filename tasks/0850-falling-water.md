@@ -69,6 +69,9 @@ author's tests had passed.
 - The foot is lower and more broken, with bursts of spray haze where the water lands (most at 6 m and 10 m high: the big foot is no longer quiet).
 - Drops from fine to big, the fine ones slowed by the air: before, one size looked like sprinkles. No sharp blue patches in the pool; whiter and greener tongues
   run down with the water.
+- A fault found in the clip, on `main` never: a grey veil over the whole fall in 6 of 100 frames. The torn water had by chance the same number of points at the
+  two moments of a picture, and the motion blur took one moment's points for the other's. The numbers can no longer be equal (`_own_count`), with a test. The
+  still pictures and times are from just before this mend; none of them shows the veil.
 - The falls are worked out about twice as fast; Simple costs about 15 % less than it did at the start of this round.
 
 **Tested and measured** (web machine, 4 cores, no graphics card; Cycles, 1600 x 900, 32 samples, frame 40; second round)
@@ -88,7 +91,7 @@ author's tests had passed.
 - EEVEE (drawn by the processor, 640 x 360): nothing black, the water is not thin. Its speed is for the owner's PC.
 - Undo and redo in the real Blender after every step, a level dragged until the fall is gone and back, save and open: all right (`tests/falls_undo_child.py`),
   plus random runs of 45 steps each: 9 by the tester on the first version, 2 more on the mended one, no fault.
-- New tests: `test_falls.py` 88, `test_maker_falls.py` 14.
+- New tests: `test_falls.py` 88, `test_maker_falls.py` 15.
 
 **Where it stops looking right:** 0.3 – 6 m high looks right close by and from afar. At 10 m x 30 m it is right from some 30 m away. Below 0.8 m it is always a rapid. Above 10 m or 30 m the app says so in words.
 

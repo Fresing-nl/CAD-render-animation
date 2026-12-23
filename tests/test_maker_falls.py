@@ -231,6 +231,32 @@ def test_played_from_the_time_alone():
                     assert d.driver.is_simple_expression or d.driver.type != "SCRIPTED"
 
 
+def test_no_two_moments_of_a_picture_have_the_same_number_of_points():
+    """The veil over 6 of 100 frames of the clip: a torn mesh with by chance the same number of points at two moments was
+    smeared by the motion blur. The weir's water does not tear: its points stay the same ones and it blurs."""
+    sc, _t = site()
+    MF().add(sc, MF().places(sc)[0].fall, detail="simple")
+    MF().add(sc, MF().places(sc)[1].fall, "weir", detail="simple")
+    obs = MF().objects(sc)
+    blur = 0.25                                                                    # Cycles: a shutter of half a frame
+    counts = {k: [] for k in ((c, p) for c in ("fall 1", "fall 2") for p in ("water", "mist"))}
+    for f in (12, 13, 28, 54, 60, 72):
+        for k in counts:
+            counts[k].append([])
+        for sub in (0, 1, 2):
+            at = f + (sub - 1) * blur
+            sc.frame_set(int(at // 1), subframe=at % 1)
+            for k, rows in counts.items():
+                rows[-1].append(len(points(obs[k], evaluated=True)))
+    for k in (("fall 1", "water"), ("fall 1", "mist"), ("fall 2", "mist")):
+        for row in counts[k]:
+            marks = {q % MF().look.PAD for q in row}
+            assert len(marks) == 3 and max(row) - min(row) < 3 * MF().look.PAD, (k, row)
+            steps = sorted((b - a) % MF().look.PAD for a, b in zip(row, row[1:]))  # a quarter frame = 10 ms = 200 ticks
+            assert all(abs(s - blur / sc.render.fps / MF().look.TICK) <= 2 for s in steps), (k, row, steps)
+    assert len({q for row in counts["fall 2", "water"] for q in row}) == 1
+
+
 def test_the_water_moves_and_joins_the_river():
     sc, _t = site()
     MF().add(sc, MF().places(sc)[1].fall, "weir", detail="simple")

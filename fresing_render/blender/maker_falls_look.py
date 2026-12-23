@@ -21,12 +21,13 @@ import bpy
 
 from ..core import water as W
 
-VERSION = 3                     # raise it when a tree or a material here changes
+VERSION = 4                     # raise it when a tree or a material here changes
 DROPS, MIST, WATER = "FR falls drops", "FR falls mist", "FR falls water"
 MATS = {"rock": "FR falls rock", "concrete": "FR falls concrete", "steel": "FR falls steel", "drops": "FR falls spray",
         "mist": "FR falls mist"}
 VER_KEY = "fr_falls_ver"
 RIVER_KEY = "fr_falls_river"    # on a fall's water material: the river material's key it was copied from
+PAD, TICK = 4096, 0.00005       # ``_own_count``: at most so many loose points; two moments are told apart from 0.05 ms on
 NEAR = 10.0                     # m from the camera: every drop; further away fewer, larger ones
 
 
@@ -172,6 +173,27 @@ def _played(n):
     return dict(t=t, age=age, life=life, f=f, ga=ga, th=th, rad=rad, born=born, pos=pos, vel=vel)
 
 
+def _own_count(n, geo, whole=None):
+    """Loose points added so that two moments of one picture never have the same number of points. A mesh that tears (or
+    loses puffs) differs each moment; when the two numbers were equal by chance, the renderer's motion blur took one
+    moment's points for the other's and drew a grey veil over the whole fall (6 of 100 frames). The number of points,
+    modulo ``PAD``, is the time in ``TICK``s. ``whole``: the mesh before the tearing – nothing torn: nothing added, it
+    blurs as it should."""
+    def count(g):
+        return n("GeometryNodeAttributeDomainSize", g, component="MESH")
+    have = count(geo)
+    t = n.node("GeometryNodeInputSceneTime").outputs["Seconds"]
+    pad = n.m("FLOORED_MODULO", n.m("SUBTRACT", n.m("FLOOR", n.m("DIVIDE", t, TICK)), have), PAD)
+    if whole is not None:
+        pad = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": n.less(have, count(whole)), "False": 0.0, "True": pad})
+    at = n("GeometryNodeSampleIndex", geo, n("GeometryNodeInputPosition"), 0, data_type="FLOAT_VECTOR")
+    loose = n("GeometryNodePointsToVertices", n("GeometryNodePoints", pad, at))
+    join = n.node("GeometryNodeJoinGeometry")
+    n.nt.links.new(loose, join.inputs[0])
+    n.nt.links.new(geo, join.inputs[0])
+    return join.outputs[0]
+
+
 def drops_tree():
     ng, n = _tree(DROPS, ("Material", "NodeSocketMaterial"))
     if n is None:
@@ -224,7 +246,7 @@ def mist_tree():
     cam = n.node("GeometryNodeObjectInfo", n("GeometryNodeInputActiveCamera"), transform_space="ORIGINAL")
     ins = n("GeometryNodeInstanceOnPoints", pts, ins={"Instance": quad, "Rotation": cam.outputs["Rotation"],
                                                       "Scale": n.at("fr_size", "FLOAT")})
-    geo = n("GeometryNodeRealizeInstances", ins)
+    geo = _own_count(n, n("GeometryNodeRealizeInstances", ins))
     n.put(go.inputs[0], n("GeometryNodeSetMaterial", geo, ins={"Material": gi.outputs[1]}))
     return ng
 
@@ -265,8 +287,8 @@ def water_tree():
     foam = n.m("ADD", foam, n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", broad, 0.52), 2.0), n.m("MULTIPLY", n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0), n.m("MINIMUM", white, 1.0))))
     geo = n.store(gi.outputs[0], "fr_p", n.vec(c1, along, n.m("MULTIPLY", t, 0.35)), "FLOAT_VECTOR")
     geo = n.store(geo, "fr_a", n.vec(whole, foam, n.m("MINIMUM", n.m("MULTIPLY", rope, 8.0), 1.0)), "FLOAT_VECTOR")
-    geo = n("GeometryNodeDeleteGeometry", geo, n.less(n.xyz(n.at("fr_a"))[0], -0.30))         # wholly torn away
-    n.put(go.inputs[0], n("GeometryNodeSetPosition", geo, ins={"Offset": off}))
+    left = n("GeometryNodeDeleteGeometry", geo, n.less(n.xyz(n.at("fr_a"))[0], -0.30))        # wholly torn away
+    n.put(go.inputs[0], _own_count(n, n("GeometryNodeSetPosition", left, ins={"Offset": off}), whole=geo))
     return ng
 
 
