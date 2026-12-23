@@ -9,6 +9,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
+task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243a4c6 · run 51315796593 · no version · queued 23 Dec 12:42
 task 0861a · claude/zealous-newton-a6dn3l · 98952932efc3cac406be01010073fb9ce52d99a6 · run 51320664444 · no version · queued 23 Dec 12:44
 task 0862a · claude/great-pascal-b1f2cj · 2b9a08f59e18767ba263dfd0ddcb827c64ed307b · run 51316094842 · no version · queued 23 Dec 12:47
 task 0840b · claude/upbeat-pasteur-v49yjb · 32d4e4aa8e6898696c1fd7b328873c0087795060 · run 51322460030 · queued 23 Dec 12:52
@@ -18,13 +20,10 @@ task 0643 · claude/sharp-franklin-tdvl1f · a12a646b8866e4dff6e14882d70866202f3
 
 ## On the train
 
-train no version · train/no-version-23-Dec-1324 · 6bd043e7c87aadbc8e28add682299a9a40de7b4e · tasks 0820a, 0859a · started 23 Dec 13:24 · re-runs 1
-task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
-task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243a4c6 · run 51315796593 · no version · queued 23 Dec 12:42
+next train: at most 1 task (a red train named no task)
 
 ## Left the train
 
-- 23 Dec 01:22 train 0.2.643 landed on main: tasks 0820b, 0835j, 0835h, 0835g, 0838a, 0845a (fae7322)
 - 23 Dec 01:23 task 0813 sent back: a conflict with main in fresing_render/blender/lifting_rig.py – merge main into your branch, push, queue again
 - 23 Dec 01:41 train 0.2.644 landed on main: tasks 0833c, 0835e, 0839a, 0832, 0834g (6b81c4c)
 - 23 Dec 01:42 task 0835i sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
@@ -54,3 +53,4 @@ task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243
 - 23 Dec 12:53 task 0837b sent back: a conflict with main in fresing_render/blender/outdoor_looks.py – merge main into your branch, push, queue again
 - 23 Dec 12:53 task 0840b waits for the next train: a conflict with task(s) 0820a, 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
 - 23 Dec 13:21 train no version (tasks 0820a, 0859a, 0861a, 0862a) red in run 51326269976 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 2
+- 23 Dec 13:48 train no version (tasks 0820a, 0859a) red in run 51331969898 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 1
