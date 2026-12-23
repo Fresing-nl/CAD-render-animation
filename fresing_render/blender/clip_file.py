@@ -76,8 +76,10 @@ def write(scene, objs, what: str = "", where: str | None = None, project: str = 
 
 
 def _write_blend(scene, objs, note: dict, where: str) -> None:
+    from . import review_try
     path = core.blend_path(note, where)
-    bpy.data.libraries.write(path, {scene}, path_remap="ABSOLUTE", compress=False)
+    with review_try.taken_out():                # task 0835h: written later than Copy – a value tried since stays here
+        bpy.data.libraries.write(path, {scene}, path_remap="ABSOLUTE", compress=False)
     note = {k: v for k, v in note.items() if k != "pending"}
     note["uids"] = [copy._uid(o) for o in objs]
     core.write_note(note, where)

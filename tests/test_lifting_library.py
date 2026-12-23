@@ -185,6 +185,44 @@ def test_list_items_user_and_builtin_broken_never_stops(lib, builtin):
     assert L.list_items(os.path.join(lib, "missing"), None) == []
 
 
+def test_one_damaged_file_never_stops_the_library(lib, builtin, monkeypatch):
+    """Task 0835a (review 0829a, finding 19): a 400-digit number or very deep nesting stopped the whole library."""
+    L.write_item(crane("A crane"), lib, builtin_folder=None)
+    good = json.dumps(sling())
+    broken = {
+        "Half": good[:len(good) // 2],
+        "Huge number": good.replace('{', '{"wll_extra": 1' + "0" * 400 + ", ", 1),
+        "Huge wll": json.dumps(sling(wll=12345)).replace("12345", "5" + "0" * 400),
+        "Very deep": "[" * 100000,
+        "Deep but parses": good.replace('{', '{"note": ' + "[" * 500 + "]" * 500 + ", ", 1),
+    }
+    for name, text in broken.items():
+        os.makedirs(os.path.join(lib, name))
+        with open(os.path.join(lib, name, name + ".json"), "w", encoding="utf-8") as fh:
+            fh.write(text)
+    items = {os.path.basename(i.folder): i for i in L.list_items(lib, builtin)}
+    assert set(items) == {"A crane", "AT-100", *broken}
+    assert items["A crane"].ok and items["AT-100"].ok
+    for name in broken:
+        assert not items[name].ok and items[name].name == name, name
+        assert "cannot be read" in items[name].problems[0], items[name].problems
+    assert "digits" in items["Huge wll"].problems[0] and "nested" in items["Very deep"].problems[0]
+    # the same folder with a second .json: looking for the equipment file never stops either
+    with open(os.path.join(lib, "Very deep", "notes.json"), "w", encoding="utf-8") as fh:
+        fh.write("[" * 100000)
+    os.rename(os.path.join(lib, "Very deep", "Very deep.json"), os.path.join(lib, "Very deep", "other.json"))
+    assert len(L.list_items(lib, builtin)) == len(items)
+    # anything else that goes wrong while checking a file stays that file's problem
+    real = L.from_data
+    def stops(data, builtin=False):
+        if data.get("name") == "A crane":
+            raise KeyError("x")
+        return real(data, builtin)
+    monkeypatch.setattr(L, "from_data", stops)
+    items = {os.path.basename(i.folder): i for i in L.list_items(lib, builtin)}
+    assert "KeyError" in items["A crane"].problems[0] and items["AT-100"].ok
+
+
 @pytest.mark.parametrize("change, words", [
     ({"kind": ""}, "'kind' is missing"),
     ({"name": None}, "'name' is missing"),

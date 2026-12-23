@@ -78,10 +78,7 @@ def _write_held(scene) -> None:
     try:
         if not R.may_write():
             raise RS.Refused("This project is open to look at only: the change list is not written")
-        why = R.state(scene)["says"]
-        if why:
-            raise RS.Refused(why)
-        store = R.store(scene)
+        store = R.store(scene)                  # (never another project's folder: refused in words, task 0835h)
         while S["held"]:
             store.append(*S["held"][0])
             S["held"].pop(0)
@@ -98,7 +95,8 @@ def changes(scene, state: str) -> list:
     for ln in list(store.lines() if store is not None else ()) + [dict(b, e=e, id=i) for e, i, b in S["held"]]:
         if ln["e"] == "record":
             rows[ln["id"]] = {"id": ln["id"], "title": ln.get("title", ""), "state": ln.get("state", ""),
-                              "thing": (ln.get("thing") or {}).get("name", ""), "field": ln.get("field", "")}
+                              "thing": ln["thing"].get("name", "") if isinstance(ln.get("thing"), dict) else "",
+                              "field": ln.get("field", "")}
         elif ln["e"] == "record.set" and ln["id"] in rows:
             rows[ln["id"]]["state"] = ln.get("state", "")
     return [r for r in rows.values() if state in ("all", "", r["state"])]
@@ -371,12 +369,11 @@ class Sink:
     """Where the tool layer hands its proposals (``core.helper_tools.ProposalSink``)."""
 
     def __init__(self, scene):
-        self._scene = scene.name
+        from .helper import Bound
+        self._bound = Bound(scene)
 
     def propose(self, run: H.Run, proposals: list) -> str:
-        scene = bpy.data.scenes.get(self._scene)
-        if scene is None:
-            raise H.Refused("Another project is open now: ask again.")
+        scene = self._bound.scene
         for p in proposals:
             if tuple(p) != H.PROPOSAL_KEYS:
                 raise ValueError(f"a proposal holds only {H.PROPOSAL_KEYS}: {sorted(p)}")
@@ -548,13 +545,16 @@ def _make(scene, rec: dict, notes: list, undo: list) -> str:
             if under is None:
                 raise No(f"It rides on '{v['rides_on']}', which is not in the project: accept that card first")
             base = next(iter(joints.members(under)), None)
+        def back():                                     # (known before: also a joint made half when the app failed)
+            j = joints.find(scene, name)
+            if j is not None:
+                joints.remove(scene, j)
+        undo.append(back)
         try:
             j = joints.create(scene, v["kind"], objs, origin, d, name=name, base=base, ref=ref)
         except RuntimeError as exc:
             raise No(str(exc)) from None
-        made = j.name
-        undo.append(lambda: joints.remove(scene, joints.find(scene, made)))
-        return made
+        return j.name
     if make == "cylinder":
         _free_name(s.cylinders, name, "cylinder")
         (b, r), pb, pr = helper.cylinder_pins(scene, v["barrel"], v["rod"], v["barrel_pin"], v["rod_pin"])
@@ -667,23 +667,26 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
     except H.Refused as exc:
         raise No(str(exc)) from None
     if kind == "function":
+        undo.append(_settings_back(scene))
         if f == "light_look":
             _op("light_look", look=v)
         else:
             setattr(s, f, v)
     elif f in LIMITS:
-        was = (ref.use_limits, float(getattr(ref, f)))
-        ref.use_limits = True
-        setattr(ref, f, float(v))
-        joints.apply_limits(ref, joints._model_size(scene))
-        review_motions.settle(scene)
+        was = (ref.use_limits, float(getattr(ref, f)), float(joints.get_value(ref)))
 
         def back(name=ref.name):
             j = joints.find(scene, name)
             if j is not None:
                 setattr(j, f, was[1])
                 j.use_limits = was[0]
+                joints.apply_limits(j, joints._model_size(scene))
+                joints.set_value(j, was[2], use_limits=False)       # (a new limit had pulled it inside)
         undo.append(back)
+        ref.use_limits = True
+        setattr(ref, f, float(v))
+        joints.apply_limits(ref, joints._model_size(scene))
+        review_motions.settle(scene)
     elif f == "parts":
         objs = helper.objects(scene, v)
         try:
@@ -696,10 +699,11 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
                                                   [scene.objects[n] for n in names if n in scene.objects]))
     elif f == "hide_render":
         objs = helper.objects(scene, thing)
+        was = {h: [o.name for o in objs if bool(o.get("fr_hidden")) == h] for h in (True, False)}
         logic.set_hidden_many(objs, bool(v))
-        names = [o.name for o in objs]
-        undo.append(lambda: logic.set_hidden_many([scene.objects[n] for n in names], bool(rec["before"])))
+        undo.append(lambda: [logic.set_hidden_many([scene.objects[n] for n in was[h]], h) for h in was if was[h]])
     elif f == "material":
+        undo.append(_looks_back(scene, thing))
         _look(scene, thing, v, notes)
     elif f == "built":
         s.animations_index = s.animations.find(thing)
@@ -712,10 +716,147 @@ def _set(scene, rec: dict, notes: list, undo: list) -> None:
         store.append("answer", thing, dict(v))
     else:
         name = _step_field(scene, ref, f) if kind == "step" else f
+        old = getattr(ref, name)
+        undo.append(lambda: setattr(target(scene, thing, f)[1], name, old))
         try:
             setattr(ref, name, v)
         except (TypeError, ValueError) as exc:
             raise No(f"'{v}' cannot be written there: {exc}") from None
+
+
+def _settings_back(scene):
+    """Puts the scene's own settings (light, background, floor …) back as they are now."""
+    s = scene.fresing
+    was, there, water = {}, {o.name for o in scene.objects}, scene.get("fr_waterline_z")
+    for p in s.bl_rna.properties:
+        if p.type in ("BOOLEAN", "INT", "FLOAT", "STRING", "ENUM") and not p.is_readonly:
+            v = getattr(s, p.identifier)
+            was[p.identifier] = tuple(v) if getattr(p, "is_array", False) else v
+
+    def back():
+        from . import world
+        now = {k: getattr(s, k) for k in was}
+        wrong = [k for k, v in was.items() if (tuple(now[k]) if isinstance(v, tuple) else now[k]) != v]
+        live, s.live_update = s.live_update, False
+        try:
+            for k in wrong:
+                if k != "live_update":
+                    setattr(s, k, was[k])
+        finally:
+            s.live_update = live
+        if wrong:
+            world.apply(scene, s)
+        for ob in [o for o in scene.objects if o.name not in there and o.type == "EMPTY" and not o.children]:
+            bpy.data.objects.remove(ob)                     # the root the app hangs surroundings on, empty again
+        if water is None and "fr_waterline_z" in scene:
+            del scene["fr_waterline_z"]
+    return back
+
+
+def _looks_back(scene, thing: str):
+    """Puts the groups of the part ``thing``, and the list of groups, back as they are now."""
+    from . import build, helper, logic
+    s = scene.fresing
+    was = {o.name: (o.get("fr_group_manual"), o.get(build.PROP_GROUP))
+           for o in helper.meshes(scene, helper.objects(scene, thing))}
+    groups = {g.name: (g.material, g.color, float(g.wear)) for g in s.groups}
+
+    def back():
+        for n, (own, _group) in was.items():
+            o = scene.objects[n]
+            if own is None:
+                o.pop("fr_group_manual", None)
+            else:
+                o["fr_group_manual"] = own
+        logic.apply_rules(scene)
+        for i in range(len(s.groups) - 1, -1, -1):
+            g = s.groups[i]
+            if g.name not in groups:
+                s.groups.remove(i)
+            elif (g.material, g.color, float(g.wear)) != groups[g.name]:
+                g.material, g.color, g.wear = groups[g.name]
+    return back
+
+
+def _film(scene) -> dict:
+    """The built film (its name, '' = none; out of date by now?), the frame shown and the range."""
+    from . import animation
+    on = animation.has_keys(scene)
+    return {"name": scene.fresing.anim_baked if on else "", "stale": on and animation.is_stale(scene),
+            "frame": scene.frame_current, "range": (scene.frame_start, scene.frame_end)}
+
+
+def _inventory(scene) -> tuple:
+    """What a function of the app that failed half way may have left: things, and what each joint moves."""
+    from . import joints
+    s = scene.fresing
+    return ({o.name for o in scene.objects},
+            {j.name: len(joints.members(j)) for j in s.joints},
+            {c.name for c in s.cylinders})
+
+
+def _film_back(scene, film: dict, card: dict) -> str:
+    """A refused card leaves the film as it was: built again when it came off, taken off when the card had built one.
+    Returns what could not be done, in words."""
+    from . import animation
+    was, now = film["name"], _film(scene)
+    built = any(r["p"]["field"] == "built" for r in card["records"])
+    if now["name"] == was and not built:
+        return ""
+    said = ""
+    if not was:
+        if now["name"]:
+            animation.clear_keys(scene)
+        scene.frame_start, scene.frame_end = film["range"]
+        if scene.frame_current != film["frame"]:
+            scene.frame_set(film["frame"])
+        return ""
+    if now["name"] == was:                                 # the card built the same film again
+        if film["stale"] and not now["stale"]:
+            said = f". The animation '{was}' was out of date and is built new"
+        scene.frame_set(film["frame"])
+        return said
+    a = scene.fresing.animations.get(was)
+    try:
+        if a is None:
+            raise RuntimeError("it is no longer in the project")
+        animation.bake(scene, a)
+        scene.frame_set(film["frame"])
+        if film["stale"]:
+            said = f". The animation '{was}' was out of date and is built new"
+    except Exception as exc:  # noqa: BLE001 - said on the card
+        return f". The animation '{was}' came off and could not be built again ({exc}): Build it"
+    return said
+
+
+def _can_be_done(scene, card: dict) -> None:
+    """Everything that can be known before the first change (task 0835h): names still free, the parts, pins and the
+    joint underneath still there, the parts free to move. ``No`` = the card is refused and nothing was touched, the
+    built film neither."""
+    from . import helper, joints
+    s = scene.fresing
+    for rec in card["records"]:
+        p, v = rec["p"], rec["p"]["value"]
+        make = v["make"] if rec["op"] == "make" else ""
+        if make == "joint":
+            _free_name(s.joints, p["thing"], "joint")
+            under = joints.find(scene, v["rides_on"]) if v["rides_on"] else None
+            if v["rides_on"] and under is None:
+                raise No(f"It rides on '{v['rides_on']}', which is not in the project: accept that card first")
+            helper.joint_axis(scene, v)
+            objs = [o for n in v["parts"] for o in helper.objects(scene, n)]
+            base = next(iter(joints.members(under)), None) if under is not None else None
+            why = joints.check_members(scene, objs, base or joints.default_base(objs))
+        elif make == "cylinder":
+            _free_name(s.cylinders, p["thing"], "cylinder")
+            helper.cylinder_pins(scene, v["barrel"], v["rod"], v["barrel_pin"], v["rod_pin"])
+            continue
+        elif p["field"] == "parts" and rec is card["records"][0]:
+            why = _not_movable(scene, card["records"])
+        else:
+            continue
+        if why:
+            raise No(why)
 
 
 def _matches(rec: dict, now) -> bool:
@@ -740,7 +881,7 @@ def _gates(scene, card: dict) -> None:
         raise No("This project is open to look at only")
     if scene != bpy.context.scene:
         raise No("The card belongs to another scene of this project")
-    if RT.STAMP in scene:
+    if RT.STAMP in scene or RT.blocked(scene):
         raise No(RT.blocked(scene) or "A try is open: Apply or Reset it first")
     if card["state"] != WAITING:
         raise No(f"This card is {card['state']} already")
@@ -767,7 +908,12 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
                 rec["before"] = now
     if moved:
         raise No("Changed since this card came: " + "; ".join(moved) + ". Accept again to write the card's value")
+    try:
+        _can_be_done(scene, card)
+    except H.Refused as exc:
+        raise No(str(exc)) from None
     notes, undo = [], []
+    film, had = _film(scene), _inventory(scene)
     motion = any(r["p"]["field"] in (*LIMITS, "parts") or r["op"] == "make" and
                  r["p"]["value"]["make"] in ("joint", "cylinder") for r in card["records"])
     was_busy, review_marks.S["busy"] = review_marks.S["busy"], True
@@ -788,11 +934,24 @@ def accept(scene, cid: str, by_itself: bool = False) -> dict:
                         raise No(f"The app kept {words(rec['p']['field'], now)} for {rec['p']['thing']}")
                     rec["written"] = rec["p"]["value"] if rec["p"]["field"] == "answer" else now
                     rec["said"] = words(rec["p"]["field"], now) or "done"
-        except (No, H.Refused) as exc:
+        except Exception as exc:  # noqa: BLE001 - also a fault of the app's own function: all of it is taken back
+            left = ""
             for fn in reversed(undo):
-                fn()
+                try:
+                    fn()
+                except Exception as bad:  # noqa: BLE001
+                    left = f" ({bad})"
             bpy.context.view_layer.update()
-            raise No(f"Nothing was changed: {exc}" if len(card["records"]) > 1 else str(exc)) from None
+            left = left or (" " if _inventory(scene) != had else "")
+            if left:
+                left = f" – not all of it could be put back{left.rstrip()}: press Ctrl+Z once"
+                from . import ops_panels
+                ops_panels.undo_step("A refused change, half made")       # (Ctrl+Z then stands before the card)
+            left += _film_back(scene, film, card)
+            for rec in card["records"]:
+                rec.update(made="", written=None, said="")
+            raise No((f"Nothing was changed: {exc}" if len(card["records"]) > 1 and not left else str(exc)) + left) \
+                from None
         bpy.context.view_layer.update()
         for rec in card["records"]:
             rec["state"] = DONE

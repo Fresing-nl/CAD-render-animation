@@ -30,7 +30,7 @@ Draw a line on the water, say how fast, press Build & play: the ship sails it, h
 
 # 0839a – Core: the line and the motion
 
-**Who:** worker · **Model:** Opus · effort High (new motion) · **Status:** running (22 Dec, `claude/kind-mayer-k0a9hz`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new motion) · **Status:** done (22 Dec, no version) · **Branch:** the session's
 **Area:** new `core/drive_curve.py`, new `core/vessel_track.py`, additions to `core/vessel_motion.py`, tests, `tasks/0839/TRACK-API.md`. No Blender file, no version
 **Not:** recording and driving (0843) · the wake's map (0838a: it takes the track as plain arrays `t, x, y, psi, u, v`)
 
@@ -43,11 +43,46 @@ Draw a line on the water, say how fast, press Build & play: the ship sails it, h
 7. `TRACK-API.md` early on `main` (`[skip ci]`).
 8. A subagent that did not write it tries to break it.
 
+### Report (22 Dec 2026)
+
+**What is there** (no Blender, nothing to see in the app yet): `core/drive_curve.py` (the curve, for cars too),
+`core/vessel_track.py` (points + ship + current → where she is at any moment, with plain sentences where she cannot follow),
+`ride` / `ride_trip` in `core/vessel_motion.py` (heave, roll, pitch along the track). Hand-over: `tasks/0839/TRACK-API.md`.
+Nothing in the app calls the new code yet. `spec_motion` hands its search for the roll damping to a shared function; its
+numbers are the same (test).
+
+**Measured** (4-core web machine, invented ships):
+- Lying still = today's motion to 1e-9 (an ocean type, Calm, Rough). Straight on = the closed form within 0.5 %; the time
+  between waves within 0.1 % (5 speeds and headings).
+- A film that starts inside a turn: within 0.01° of roll of the whole trip; the way before it (40 roll periods) is worked out.
+- The turn stays within what she can do without a current. In a current it is over the limit for a moment: up to 16 % seen
+  in random lines; more (2 x seen) when the current carries her along at over half her speed, which a note says.
+- A line of 40 points 0.05 s, a minute of film 0.2 s, ten minutes 0.5 s. A zigzag of 200 tight corners 1.6 s, 2.4 s in a
+  current (over the 2 s I aimed at; 5 km hand-drawn with a 4 m boat went from 18.6 s to 0.4 s).
+
+**The independent test** (one subagent that did not write the code; it wrote its own sums): the motion held (roll within
+0.002° of its own integration); the track had four serious faults, all fixed with a test each: she stopped up to 900 m short
+of the last point after a tight corner; a line back over itself spun her round on the spot; two 0-second stops side by side
+made a trip of years; in a strong current a corner a hair too tight sent her a kilometre off. Also fixed: "just makes it"
+where she did not, speeds not reached at the ends not said, a shaking turn rate in a current, bad input without a sentence,
+slow wild lines, pictures far apart. The tester did not look again after the fixes; my tests and random lines did.
+
+**Left open / to know**
+- She may be far beside a corner she cannot make (up to about two turning radii, more when corners follow each other), and
+  she ends beside the last point when there is too little room after a turn. Both are said; 0839e draws them red.
+- The same minute at a quay differs by up to 5 % of the motion between a film in which she never sails and one in which she
+  does: today's motion leaves the smallest waves out.
+- Over Froude number 0.6 (a RIB at speed) the motion is a guess (`planing` says so).
+- On Calm / Rough / From the wind the swell's direction hangs on the bow: 0839b gives it one value for the whole trip.
+- Not checked in Blender: that is 0839b.
+
+**Runs:** one lane run (51190083916) and one full run (51195346497, 33 min, 175 jobs), both green the first time. **Model and effort:** Opus · High – right for this one: the line she sails when she cannot follow took several designs.
+
 ---
 
 # 0839b – Several vessels in the scene
 
-**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – waits: 0839a · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – can start · **Branch:** the session's
 **Area:** `blender/vessel_motion.py`, `ops_vessel_motion.py`, `props.py` (adds), `fields.json`, `reimport.py` (additive)
 
 1. A list of vessels: which models belong to each, its line, its kind. The project's own machine can be one of them; the rest stands still (quay, turbine) or belongs to the nearest ship when he says so.
@@ -61,7 +96,7 @@ Draw a line on the water, say how fast, press Build & play: the ship sails it, h
 
 # 0839c – Nine kinds of vessel
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0839a · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
 **Area:** new `core/vessel_kinds.py`, one `Kind` line in `core/locations.py`, `core/units.py`, tests
 
 1. RIB, crew transfer vessel, harbour tug, multicat, platform supply vessel, cable-layer, barge, jack-up, yacht: length, beam, draught, tonnes, speed, turning circle, stopping way, thrusters, roll time. **Only numbers**; the shapes are 0837c's.

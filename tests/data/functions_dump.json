@@ -2604,7 +2604,7 @@
 ],
 "lesson": "",
 "since": "0.2.601",
-"changed": "0.2.608",
+"changed": "0.2.642",
 "workspaces": [
 "cnc",
 "offshore",
@@ -2664,7 +2664,7 @@
 ],
 "lesson": "",
 "since": "0.2.594",
-"changed": "",
+"changed": "0.2.644",
 "workspaces": [
 "cnc",
 "offshore",
@@ -3020,7 +3020,7 @@
 ],
 "lesson": "",
 "since": "0.2.614",
-"changed": "",
+"changed": "0.2.643",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4589,11 +4589,12 @@
 "pccheck": [
 "scene.vessel_motion",
 "scene.vessel_on_type",
+"cables.wheels_at_sea",
 "app.lesson_ship_at_sea"
 ],
 "lesson": "ship_at_sea:3",
 "since": "0.2.65",
-"changed": "0.2.479",
+"changed": "0.2.643",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -7157,7 +7158,7 @@
 ],
 "lesson": "",
 "since": "0.2.635",
-"changed": "",
+"changed": "0.2.642",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -7647,7 +7648,7 @@
 ],
 "lesson": "",
 "since": "0.2.627",
-"changed": "",
+"changed": "0.2.644",
 "workspaces": [
 "lifting"
 ],

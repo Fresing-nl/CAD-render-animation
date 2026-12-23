@@ -735,13 +735,20 @@ def _at_exit() -> None:
 
 def keep_session() -> None:
     """Task 0821: the app could not be opened again: this session goes on, with a clean end of its own."""
+    from . import project_lock
+    project_lock.take_back()
     if _S.pop("passed_on", None):
         note_session(project=project_file(), ended=False)
 
 
 def pass_on_session() -> None:
     """Task 0821: this start only opens the app again after a crash (``app_layout``): the next one must see the session
-    that crashed, not this one – it asks the question about its backups."""
+    that crashed, not this one – it asks the question about its backups.
+
+    Task 0832: it also lets the project go. The next app is started before this one has closed, and on a slow PC it
+    looked first: the project was "in use" by this closing window, so no question about its backups came."""
+    from . import project_lock
+    project_lock.hand_over()
     if not enabled_here() or _S["prev"] is None:
         return
     try:
