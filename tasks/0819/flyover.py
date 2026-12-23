@@ -1,7 +1,7 @@
 """Task 0819: a slow fly-over (10 s, 100 pictures) of 4 x 4 km of woods and meadows in Cycles – to look for an edge, a jump or
 a flicker where far trees become fewer and wider.
 
-    ~/venv/bin/python tasks/0819/flyover.py <out folder> [first] [last]
+    ~/venv/bin/python tasks/0819/flyover.py <out folder> [first] [last] [all: every tree drawn, as before the task]
     ffmpeg -framerate 10 -i <out>/f%03d.png -c:v libx264 -crf 24 -pix_fmt yuv420p flyover.mp4"""
 import os
 import sys
@@ -34,6 +34,12 @@ def main():
     t.touch()
     MT.update(scene)
     print("plants", sum(MS.count(scene, ly.id) for ly in MS.live(scene).layers), flush=True)
+    if "all" in A:
+        from fresing_render.blender import maker_scatter_view as V
+        V.FORCE = False
+        V.sync(scene)
+        for ob in MS.layer_objects(scene).values():
+            MS.set_input(ob.modifiers[MS.MOD], "Far", 1e6)
     B.light(scene)
     r = scene.render
     r.engine, scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = "CYCLES", 8, True, "CPU"

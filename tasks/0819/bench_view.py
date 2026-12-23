@@ -147,9 +147,15 @@ def measure():
     ids = set_layers(S, MS, MT, scene, t)
     RES["plants"] = sum(MS.count(scene, i) for i in ids)
     ref = {}
-    for way in ("today", "squares") if MV is not None else ("today",):
+    tries = next((f[7:].split(",") for f in FLAGS if f.startswith("points=")), None)    # squares only, each VIEW_POINTS
+    for way in [f"squares {p}" for p in tries] if tries else ("today", "squares") if MV is not None else ("today",):
         d = RES["ways"][way] = {}
-        if way == "squares":
+        if way.startswith("squares"):
+            if tries:
+                MV.C.VIEW_POINTS = float(way.split()[1])
+                if MV.GROUP in bpy.data.node_groups:
+                    bpy.data.node_groups[MV.GROUP]["fr_version"] = 0
+                    MV.node_group()
             t0 = time.perf_counter()
             MV.FORCE = None if "auto" in FLAGS else True
             MV.sync(scene)
@@ -158,7 +164,7 @@ def measure():
             look(sp.region_3d, eye, yaw, pitch)
             draw(w, a, r)
             up = {}
-            if way == "squares":
+            if way.startswith("squares"):
                 t0 = time.perf_counter()
                 n = MV.settle(scene)
                 bpy.context.view_layer.update()
@@ -172,11 +178,13 @@ def measure():
                 look(sp.region_3d, eye, yaw, pitch)
                 draw(w, a, r)
                 MV.settle(scene)
+                dg = bpy.context.evaluated_depsgraph_get()
+                up["faces"] = sum(len(o.evaluated_get(dg).data.polygons) for o in MV.squares(scene).values())
             d[name] = turning(w, a, r, eye, yaw, pitch) | up
             px = shot(w, a, r, f"{name}_{way}")
             if way == "today":
                 ref[name] = px
-            else:
+            elif name in ref:
                 e = np.abs(px - ref[name]).max(2)
                 d[name]["picture_changed_pct"] = round(100.0 * float((e > 8 / 255).mean()), 2)
                 d[name]["mean_today_now"] = [round(float(p.mean()), 4) for p in (ref[name], px)]
