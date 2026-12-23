@@ -826,7 +826,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
-| 0859f | **A library of parts you can resize: Motors, bearings, gears, chains, cylinders, with their motion** | worker | Opus · High | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859f | **A library of parts you can resize: Motors, bearings, gears, chains, cylinders, with their motion** | worker | Opus · High | **running** (23 Dec) – branch `claude/nice-feynman-s3ckyv` | tasks/0859-parts-you-can-resize.md |
 | 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | open – after 0859b; brief later (lead) | tasks/0859-parts-you-can-resize.md |
@@ -862,14 +862,14 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0864c | **The water at the edge: Clear shallow water and the light net** | worker | Opus · High | open – after 0864b, 0841; brief later (lead) | tasks/0864-water-at-the-edge.md |
 | 0865a | **Independent review of 22 and 23 December: cables, sea, ships, driving** (findings only) | worker | Opus · Medium | **done – findings** (23 Dec: 14 findings, 7 fix rows A – G; worst: wires and hoses drawn in the app are 0.2 – 7 m off on the 3D page of a moving ship; a driven vehicle floats 8 – 22 cm once a background is picked; 0845b, 0839b, 0846c, 0838b, 0840b were not merged yet) | tasks/0865-review-of-22-and-23-december.md |
 | 0865b | **Independent review of 22 and 23 December: lifting, places, film** (findings only) | worker | Opus · Medium | open – **can start** | tasks/0865-review-of-22-and-23-december.md |
-| 0866a | **Drawn wires, cables and hoses in their place on the 3D page of a moving ship** (0865a: 0.2 – 7 m off); Steer with wheel travel | worker | Opus · High | open – **can start** (brief 23 Dec evening); before 0844a | tasks/0866-fixes-from-review-0865a.md |
+| 0866a | **Drawn wires, cables and hoses in their place on the 3D page of a moving ship** (0865a: 0.2 – 7 m off); Steer with wheel travel | worker | Opus · High | running (23 Dec, claude/happy-hawking-ge0ool); before 0844a | tasks/0866-fixes-from-review-0865a.md |
 | 0866b | **The ground stays under the wheels, the quay stays where it is** (0865a finding 2) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
 | 0866c | **The ocean floor makes room again** when a part or the vessel moves (0865a findings 4, 5) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
 | 0866d | **Saved scenes keep the sea and its floor** (0865a finding 3), templates too | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
 | 0866e | **Vessel kinds: legs, skegs, save and load, small boats** (0865a findings 9, 10, 14) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening); before 0839e, 0843a | tasks/0866-fixes-from-review-0865a.md |
 | 0866f | **Floating things: a ship's waves in a current** (0865a finding 8) | worker | Opus · Medium | open – after 0840b (same file `core/floaters.py`) | tasks/0866-fixes-from-review-0865a.md |
 | 0866g | **Small ones: a missing wheel, the second end's lesson, "Vessel goes on by itself"** (0865a findings 11 – 13) | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
-| 0867 | **Two tests that turn other tasks' runs red** – `tourui` split, the clock test, two slow files | worker | Sonnet · Medium | open – **can start** (early: many full runs come) | tasks/0867-two-tests-that-stop-others.md |
+| 0867 | **Two tests that turn other tasks' runs red** – `tourui` split, the clock test, two slow files | worker | Sonnet · Medium | running (23 Dec) | tasks/0867-two-tests-that-stop-others.md |
 
 ## Done
 
