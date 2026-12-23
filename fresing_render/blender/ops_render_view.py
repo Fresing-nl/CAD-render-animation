@@ -73,16 +73,21 @@ def picture_size(scene) -> tuple:
     return max(1, r.resolution_x * r.resolution_percentage // 100), max(1, r.resolution_y * r.resolution_percentage // 100)
 
 
-def place_camera(cam_ob, space, rv3d, width: int, height: int) -> dict:
-    """Put ``cam_ob`` (a camera object) where the view's eye is, as wide as the view (the picture fitted round it)."""
+def place_camera(cam_ob, space, rv3d, width: int, height: int, keep: bool = False,
+                 rect=(-1.0, -1.0, 1.0, 1.0)) -> dict:
+    """Put ``cam_ob`` (a camera object) where the view's eye is, as wide as the view (the picture fitted round it).
+    ``keep`` (task 0851a): a camera that stays – set the way the app's other cameras are, holding the part ``rect``
+    of the view."""
     eye = rv3d.view_matrix.inverted()
     loc, rot, _scale = eye.decompose()
     persp = rv3d.is_perspective
-    spec = view_camera.fit([list(row) for row in rv3d.window_matrix], persp, width, height)
+    matrix = [list(row) for row in rv3d.window_matrix]
+    spec = (view_camera.keep(matrix, persp, width, height, rect) if keep
+            else view_camera.fit(matrix, persp, width, height))
     cam = cam_ob.data
-    cam.sensor_fit = "HORIZONTAL"
+    cam.sensor_fit = "AUTO" if keep else "HORIZONTAL"
     cam.sensor_width = view_camera.SENSOR
-    cam.shift_x = cam.shift_y = 0.0
+    cam.shift_x, cam.shift_y = spec.get("shift", (0.0, 0.0))
     if persp:
         cam.type = "PERSP"
         cam.lens = spec["lens"]

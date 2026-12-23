@@ -30,7 +30,7 @@ import time
 import numpy as np
 
 from . import web3d
-from .outputs import PAGE_FORMAT
+from .outputs import PAGE_FORMAT, PAGE_FORMAT_SEA
 
 THREE_VERSION = "0.180.0"
 THREE_FILE = "three-viewer.min.js"
@@ -43,6 +43,7 @@ UNITS_FILE = "fr_units.js"           # task 0536i: numbers in the project's "Uni
 MEASURE_FILE = "fr_measure.js"       # task 0135: the measuring maths of the part tools
 TOOLS_FILE = "fr_tools.js"           # task 0135: the part tools (part info, measure, slice – 0218, fade the rest)
 DOORS_FILE = "fr_doors.js"           # task 0736: a workshop's doors (only in a page of a machine in its hall)
+SEA_FILE = "fr_sea.js"               # task 0407: the project's own ocean type (only in a page that draws one)
 MERGE_FILE = "fr_merge.js"           # task 0734: big models' still parts drawn together (few draw calls)
 SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, UNITS_FILE, MEASURE_FILE, MERGE_FILE, PAGE_FILE, PLAYER_FILE,
            TOOLS_FILE)   # in the page's order
@@ -99,6 +100,9 @@ def sea_fade(near: float, x, y):
 
 def sea_height(sea: dict, x, y, t):
     """Height of the water above its level at (x, y) metres from the sea's origin, time ``t`` s (the app's waves)."""
+    if sea.get("rows"):                    # task 0407: an ocean type
+        from . import web3d_sea
+        return web3d_sea.height(sea, x, y, t)
     x, y, t = (np.asarray(v, float) for v in (x, y, t))
     h = np.zeros(np.broadcast(x, y, t).shape)
     fades = sea.get("fade") or [[0.0, 0.0]] * len(sea["waves"])
@@ -149,7 +153,7 @@ def vessel_matrix(v: dict, t: float, mode: str = "") -> np.ndarray:
 
 def default_choice() -> dict:
     """Every item of the panel's fold, as a plain dict (the panel's ``env_*`` settings without the prefix)."""
-    return dict(sea=False, sea_state="CALM", vessel=False, sky=True, sky_source="PROJECT", sun_height=45.0,
+    return dict(sea=False, sea_state="CALM", sea_detail=True, vessel=False, sky=True, sky_source="PROJECT", sun_height=45.0,
                 sun_direction=0.0, clouds="NONE", haze=False, haze_strength=0.3, rain=False, rain_strength=0.5,
                 shadows=True, quality="BALANCED", auto=True)
 
@@ -343,11 +347,14 @@ def settings(choice: dict, model_min, model_max, sea: dict | None = None, vessel
         s.setdefault("radius", SEA_RADIUS)
         s.setdefault("rim", SEA_RIM)
         out["sea"] = s
+        if s.get("rows"):                  # task 0407: an ocean type – an older page's code cannot draw it
+            out["v"] = PAGE_FORMAT_SEA
         if vessel is not None:
             out["vessel"] = vessel
     if choice.get("rain"):
         out["rain"] = {"strength": float(choice.get("rain_strength", 0.5)),
-                       "spray": bool(out["sea"] is not None and out["sea"].get("state") == "ROUGH")}
+                       "spray": bool(out["sea"] is not None
+                                      and (out["sea"].get("state") == "ROUGH" or out["sea"].get("rough")))}
     block = light_block(light)
     if block is not None:
         out["light"] = block
@@ -360,7 +367,7 @@ def items_text(st: dict) -> str:
     """What is on the page, in words: 'sea (rough), vessel motion, sky, haze, rain, sun shadows'."""
     out = []
     if st.get("sea"):
-        out.append(f"sea ({st['sea'].get('state', 'CALM').lower()})")
+        out.append(f"sea ({st['sea'].get('title') or st['sea'].get('state', 'CALM').lower()})")
     if st.get("vessel"):
         out.append("vessel motion")
     under = st.get("under") or {}
@@ -720,7 +727,7 @@ def _read(name: str, marked: tuple = ()) -> str:
         text = fh.read()
     if name != PAGE_FILE:
         return text
-    out = [m for m in (HALL_LINE, BENT_LINE) if m not in marked]
+    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE) if m not in marked]
     return "".join(line for line in text.splitlines(keepends=True) if not any(m in line for m in out))
 
 
@@ -847,13 +854,19 @@ def units_block(choice) -> dict:
 
 HALL_LINE = "// [hall]"              # task 0736: a line of fr_page.js only a page with a workshop needs
 BENT_LINE = "// [bent]"              # ... only one with parts the page bends (core/web3d_doors.py) needs
+SEA_LINE = "// [sea]"                # ... only one with the project's own ocean type (core/web3d_sea.py, 0407) needs
 
 
 def page_script(st: dict) -> str:
     """``fr_page.js`` for a page with these settings: the lines marked ``HALL_LINE`` stay only with a workshop
-    (``st["hall"]``), those marked ``BENT_LINE`` and fr_doors.js only with parts the page bends (``st["bent"]``) – any
-    other page is what it was before task 0736."""
-    text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ()))
+    (``st["hall"]``), those marked ``BENT_LINE`` and fr_doors.js only with parts the page bends (``st["bent"]``), those
+    marked ``SEA_LINE`` and fr_sea.js only with the project's own ocean type (``st["sea"]["rows"]``) – any other page is
+    what it was before tasks 0736 and 0407."""
+    ocean = bool((st.get("sea") or {}).get("rows"))
+    text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ())
+                 + ((SEA_LINE,) if ocean else ()))
+    if ocean:                                                    # task 0407 (the script extends fr_math.js: before it)
+        text = _read(SEA_FILE) + "\n" + text
     return _read(DOORS_FILE) + "\n" + text if st.get("bent") else text
 
 

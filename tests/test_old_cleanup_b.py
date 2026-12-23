@@ -47,7 +47,8 @@ def test_the_removed_upgrades_are_gone(app):
     for mod, name in ((build, "repair_uids"), (logic, "upgrade_looks"), (rule_sets, "on_load"),
                       (gcode, "upgrade_runup"), (gcode, "stamp_runup"), (gcode, "RUNUP_MARK")):
         assert not hasattr(mod, name), f"{mod.__name__}.{name}"
-    assert [s for s, _fn in handlers._upgrade_steps()] == ["paint faces"]
+    assert [s for s, _fn in handlers._upgrade_steps()] == ["paint faces", "film camera"]
+    # ("film camera", task 0852b: only notes the active camera, so that a built film stays as it was)
     assert hasattr(build, "ensure_bases")             # kept: joints, cylinders, copies and model updates use it
     assert materials.LOOK_VERSION >= 4                # the stamp stays on every material built
 

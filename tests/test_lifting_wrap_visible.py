@@ -63,7 +63,9 @@ def test_the_example_hangs_the_pipe_on_two_chokes(hung):
     from fresing_render.blender.tour_sets import lifting_wrap as TW
     sc, ld, put = hung
     assert not put.blocked and put.words == []
-    assert put.rating.rating == pytest.approx(1600.0, rel=1e-3)
+    # the set: two legs up to 45°, EN 1492's 1.4 × one choked sling's 0.8 × 2 t = 2.24 t – the number the window and the
+    # sheet's list say too (task 0833a; before: one sling's 1.60 t, which the rows below still say)
+    assert put.rating.rating == pytest.approx(1.4 * 0.8 * 2000.0, rel=1e-3)
     s = TW.summary(sc)
     assert s["state"] == "HUNG" and len(s["drawn"]) == 2
     assert [w["hitch"] for w in s["wraps"]] == ["choke", "choke"]

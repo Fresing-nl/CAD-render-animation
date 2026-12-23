@@ -50,6 +50,28 @@ MAX_POINTS = 25_000_000         # points of an area
 MAX_WEB_TILES = 1024
 LOWEST, HIGHEST = -12_000.0, 9_000.0    # m: a "height" outside is a file's own mark for "nothing here", said or not
 UNSAID = -9999.0                # the mark many files use without saying so
+# The vertical systems a file can name (GeoTIFF key 4096), from the EPSG registry v12.029 (as PROJ 9.8.1 ships it): all
+# its vertical systems with their unit and direction. 4979 = latitude, longitude and height (metres), which some write.
+_METRE_SYSTEMS = (
+    (3855, 3855), (3886, 3886), (3900, 3900), (4440, 4440), (4458, 4458), (4979, 4979), (5193, 5193), (5195, 5195),
+    (5214, 5214), (5237, 5237), (5317, 5317), (5597, 5597), (5600, 5611), (5613, 5613), (5615, 5621), (5701, 5701),
+    (5703, 5705), (5709, 5714), (5716, 5733), (5735, 5738), (5740, 5753), (5755, 5788), (5790, 5799), (5829, 5829),
+    (5843, 5843), (5868, 5872), (5874, 5874), (5941, 5941), (6178, 6187), (6638, 6644), (6647, 6647), (6693, 6695),
+    (6916, 6916), (7446, 7447), (7651, 7652), (7699, 7700), (7707, 7707), (7832, 7832), (7837, 7837), (7839, 7839),
+    (7841, 7841), (7888, 7890), (7962, 7962), (7968, 7968), (7979, 7979), (8089, 8089), (8266, 8267), (8357, 8357),
+    (8434, 8434), (8675, 8675), (8690, 8691), (8841, 8841), (8881, 8881), (8904, 8904), (8911, 8911), (9130, 9130),
+    (9245, 9245), (9255, 9255), (9274, 9274), (9279, 9279), (9303, 9303), (9335, 9335), (9351, 9351), (9389, 9390),
+    (9392, 9402), (9451, 9451), (9458, 9458), (9471, 9471), (9650, 9651), (9663, 9663), (9666, 9666), (9669, 9669),
+    (9675, 9675), (9681, 9681), (9721, 9722), (9923, 9923), (9927, 9927), (10190, 10190), (10352, 10354),
+    (10482, 10485), (10565, 10565), (10588, 10588), (10642, 10642), (10740, 10740), (10763, 10763), (10900, 10900),
+    (10918, 10918), (10999, 10999), (11157, 11157), (20000, 20000), (20034, 20036))
+_FEET_SYSTEMS = frozenset((5614, 5702, 5754, 6130, 6131, 6132, 6358, 6359, 6360, 8050, 8051, 8052, 8053, 8228, 8897,
+                           10919))
+_DEPTH_SYSTEMS = frozenset((5336, 5612, 5706, 5715, 5734, 5739, 5789, 5831, 5861, 5862, 5863, 5864, 5865, 5866, 5867,
+                            5873, 6357, 7976, 8358, 8378, 9287, 9288, 9672, 10150, 10151, 10349, 10364, 10370, 10371,
+                            10372, 10373, 10374, 10375, 10376, 10377, 10378, 10379, 10547, 10548, 10549, 10550, 10551,
+                            10552, 10649, 10650, 10678))       # metres, counted downwards
+
 R_WEB = 6378137.0               # m, the web map's round earth
 WEB_ZOOM = 15                   # the finest height tiles there are
 WORLDCOVER = {10: "trees", 20: "shrubs", 30: "grass", 40: "crops", 50: "built-up", 60: "bare ground",
@@ -69,6 +91,11 @@ _TYPES = {1: (1, "u1"), 2: (1, "S1"), 3: (2, "u2"), 4: (4, "u4"), 5: (8, None), 
 
 class HeightFileError(ValueError):
     """A file or a request that is refused; the message says why in plain words."""
+
+
+class HeightUnitUnknown(HeightFileError):
+    """The file does not say plainly whether its heights are metres or feet: ask. A ``Request(..., metres=True)`` for
+    the same file is the answer "metres"."""
 
 
 class _Missing(Exception):
@@ -295,8 +322,10 @@ class Request:
     answer to one of them (fewer bytes than asked = the file ends there; the whole file at 0 is fine too).
     ``raster()`` → the piece, for ``Heights.add`` / ``Cover.add``."""
 
-    def __init__(self, area: Area, to_file, crs, *, cover: bool = False, size: int | None = None, gap: int = GAP):
+    def __init__(self, area: Area, to_file, crs, *, cover: bool = False, size: int | None = None, gap: int = GAP,
+                 metres: bool = False):
         self.area, self.to_file, self.cover, self.gap = area, to_file, cover, max(0, int(gap))
+        self.metres = bool(metres)                      # the user's answer to a HeightUnitUnknown
         self.crs = tuple(crs) if isinstance(crs, (tuple, list, set)) else (int(crs),)
         self._b = _Bytes(None if size is None else int(size))
         self._asked: dict[int, int] = {}
@@ -462,7 +491,13 @@ class Request:
             # it covers the same ground: its points are fx, fy as far apart, its corner is the same corner
             out.append((lev, _Lattice(where.x + where.dx * (fx - 1) / 2, where.y + where.dy * (fy - 1) / 2,
                                       where.dx * fx, where.dy * fy, lev.width, lev.height, where.period)))
-        return dict(pictures=out, **self._values(first, full))
+        values = self._values(first, full)
+        if values["none"] is None and not self.cover:
+            # A smaller copy is a mean of points; where the file does not say which number means "nothing here", -9999 and
+            # its like were averaged into the ground. Only the full picture can tell them apart.
+            values["unsaid"] = len(out) > 1
+            out = out[:1]
+        return dict(pictures=out, **values)
 
     def _level(self, tags: dict) -> _Level:
         one = self._one
@@ -528,8 +563,7 @@ class Request:
                                   f"{' or '.join(_place_name(c) for c in self.crs)} was expected")
         if (model == 2 and said.get(2054, 9102) != 9102) or (model == 1 and said.get(3076, 9001) != 9001):
             raise HeightFileError("This file's place is given in units that cannot be read (not degrees or metres)")
-        if not self.cover and said.get(4099, 9001) != 9001:
-            raise HeightFileError("This file's heights are not in metres")
+        self._vertical = (said.get(4096) or None, said.get(4099) or None)
         scale, tie, mat = (self._whole(tags, n, "f") for n in (33550, 33922, 34264))
         if scale is not None and tie is not None and len(scale) >= 2 and len(tie) >= 6:
             dx, dy = float(scale[0]), -float(scale[1])
@@ -558,7 +592,7 @@ class Request:
                 except ValueError:
                     raise HeightFileError("This file is damaged: its mark for \"nothing here\" is not a number") \
                         from None
-        scale, offset = 1.0, 0.0
+        scale, offset, unit = 1.0, 0.0, ""
         raw = self._whole(tags, 42112, "S")
         if raw is not None and not self.cover:
             text = raw.decode("utf-8", "replace")
@@ -573,9 +607,37 @@ class Request:
                     if not math.isfinite(v) or (role == "scale" and v == 0):
                         raise HeightFileError("This file is damaged: the scale of its heights makes no sense")
                     scale, offset = (v, offset) if role == "scale" else (scale, v)
-                elif role == "unittype" and m[2].strip().lower() not in ("", "m", "metre", "meter", "metres", "meters"):
-                    raise HeightFileError(f"This file's heights are not in metres (it says \"{m[2].strip()[:20]}\")")
+                elif role == "unittype":
+                    unit = m[2].strip()
+        if not self.cover:
+            self._unit(unit)
         return dict(none=none, scale=scale, offset=offset)
+
+    def _unit(self, written: str) -> None:
+        """Metres, or a refusal: a unit is never guessed. A file says it by its unit (key 4099), its vertical system
+        (key 4096) or its GDAL "unittype"; a file that says nothing is in metres, as height files are."""
+        system, unit = self._vertical
+        word = written.lower()
+        says_metres = word in ("m", "metre", "meter", "metres", "meters")
+        if unit not in (None, 9001):
+            raise HeightFileError("This file's heights are not in metres")
+        if word and not says_metres:
+            raise HeightFileError(f"This file's heights are not in metres (it says \"{written[:20]}\")")
+        metres_said = unit == 9001 or says_metres
+        if system in _FEET_SYSTEMS:
+            if not metres_said:
+                raise HeightFileError(f"This file's heights are not in metres (its height system, EPSG {system}, "
+                                      f"counts in feet)")
+            why = f"it says metres, but its height system (EPSG {system}) counts in feet"
+        elif system in _DEPTH_SYSTEMS:
+            raise HeightFileError(f"This file holds depths, not heights (height system EPSG {system})")
+        elif system is None or metres_said or any(a <= system <= b for a, b in _METRE_SYSTEMS):
+            return
+        else:
+            why = f"the app does not know its height system ({system})"
+        if not self.metres:
+            raise HeightUnitUnknown(f"Are this file's heights in metres or in feet? It cannot be told: {why}. Look it "
+                                    f"up where the file came from; only heights in metres can be read.")
 
     # ---- which picture, which part -----------------------------------------------------------------------------------
     def _block_bytes(self, lev: _Level) -> int:
@@ -600,8 +662,10 @@ class Request:
         wide = (c1 - 1) // lev.block_w + 1 - c0 // lev.block_w
         high = (r1 - 1) // lev.block_h + 1 - r0 // lev.block_h
         if (c1 - c0) * (r1 - r0) > MAX_CELLS or wide * high * self._block_bytes(lev) > MAX_UNPACK:
+            why = ("its smaller copies cannot be trusted, as it does not mark its empty places"
+                   if self._levels.get("unsaid") else "the file holds no smaller copy that fits")
             raise HeightFileError(f"This area is {c1 - c0:,} x {r1 - r0:,} points of the file, which is too much at "
-                                  f"once, and the file holds no smaller copy that fits. Take a smaller area.")
+                                  f"once, and {why}. Take a smaller area.")
         return lev, lat, (c0, r0, c1, r1)
 
     def told(self) -> dict:
@@ -654,7 +718,7 @@ def _metres(a: np.ndarray, none, scale: float = 1.0, offset: float = 0.0) -> np.
         z = a.astype(np.float64)
         if scale != 1.0 or offset != 0.0:
             z = z * scale + offset
-        empty = empty | (z == UNSAID) | ~((z >= LOWEST) & (z <= HIGHEST))    # nan and endless too
+        empty = empty | (np.abs(z - UNSAID) < 1.0) | ~((z >= LOWEST) & (z <= HIGHEST))    # nan and endless too
     z[empty] = np.nan
     return z.astype(np.float32)
 

@@ -46,6 +46,12 @@ def draw(layout, col, context, s, bg: str) -> None:
         _suggestion(col, context, s)
         UF.prop(col, s, "sea_depth", text="Water depth")
         _cable_depths(col, context)
+        col.prop(s, "sea_floor", text="Detailed ocean floor")
+        if s.sea_floor:
+            col.prop(s, "sea_floor_kind", text="Ocean floor")
+            col.prop(s, "sea_floor_much", text="How much lies on it", slider=True)
+            col.prop(s, "sea_floor_shuffle", text="Shuffle")
+            col.prop(s, "sea_floor_left", text="Things people left behind")
     UF.prop(col, s, "sea_clarity", text="Water clarity")
     if bg == "SEA":
         col.prop(s, "sea_cutaway", text="Cut-away behind the stern")

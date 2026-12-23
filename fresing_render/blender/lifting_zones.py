@@ -17,9 +17,11 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import math
 import os
+import struct
 import time
 
 import bpy
@@ -31,7 +33,7 @@ from ..core import lifting_path as P
 from ..core import lifting_zones as Z
 from . import build, joints, lifting, logic
 
-GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "spray", "hull_foam", "sea_cut", "photo_dome",
+GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "floor_ways", "spray", "hull_foam", "sea_cut", "photo_dome",
                 "photo_ground", "root", "lights", "sky"}
 ENV_TAG = "fr_env"                     # surroundings.TAG
 RIGGING_TAG = "fr_rigging"             # lifting_rig.TAG
@@ -290,22 +292,38 @@ def _helper(ob) -> bool:
             and ob.get("fr_prop") is None)
 
 
+_ROW = struct.Struct("<16d??q").pack          # one object's place, hidden in viewports, eye, mesh points
+
+
 def _walk(scene) -> tuple:
-    """(hash of every object's own place, shown state and mesh size; the objects' own obstacle kinds): ONE pass over
-    the scene's objects – the part of ``fingerprint`` that costs (~13 µs an object: 17 ms at 1,340 objects)."""
-    obs = []
+    """(digest of every obstacle's own place, shown state and mesh size; the objects' own obstacle kinds): ONE pass over
+    the scene's objects – the part of ``fingerprint`` that costs (~13 µs an object: 17 ms at 1,340 objects).
+
+    The digest is saved with the check, so it is the same at every program start (task 0852a: Python's ``hash()`` of a
+    name is not). What can be in the way are meshes, and what carries them: a camera, a light or an empty with no mesh
+    below it is left out."""
+    rows = []                            # (the object when it is no mesh, its bytes)
+    carry = set()                        # everything a counted mesh hangs under
     kinds = []
     for ob in scene.objects:
         k = ob.get(KIND_TAG)
         if k is not None:
             kinds.append((ob.name, k))
-        if ob.get(build.PROP_KIND) == "joint" or (ob.type != "MESH" and ob.parent is not None) or _helper(ob):
+        mesh = ob.type == "MESH"
+        up = ob.parent
+        if ob.get(build.PROP_KIND) == "joint" or (not mesh and up is not None) or _helper(ob):
             continue                     # joints' and cylinders' empties turn with the crane: meshes and roots count;
                                          # the app's own drawn helpers (the rope on the drum) are no obstacles
-        m = tuple(round(x, 5) for row in ob.matrix_basis for x in row)     # turned or scaled in place counts too
-        obs.append((ob.name, m, ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if ob.type == "MESH" else -1))
+        if mesh:
+            while up is not None and up not in carry:
+                carry.add(up)
+                up = up.parent
+        m = [round(x, 5) or 0.0 for row in ob.matrix_basis for x in row]     # turned or scaled in place counts too
+        rows.append((None if mesh else ob, ob.name.encode() + b"\0"
+                     + _ROW(*m, ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if mesh else -1)))
     COUNT["walk"] += 1
-    return hash(tuple(obs)), tuple(kinds)
+    data = b"".join(row for empty, row in rows if empty is None or empty in carry)
+    return hashlib.blake2b(data, digest_size=16).hexdigest(), tuple(kinds)
 
 
 # task 0660: the live drawings and rows look at the pose every LIVE_EVERY s, and each look asked for the fingerprint

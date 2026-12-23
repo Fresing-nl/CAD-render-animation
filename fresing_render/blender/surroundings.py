@@ -38,6 +38,7 @@ from ..core import sea as sea_core
 from ..core import surroundings as S
 from ..core import weather as weather_core
 from . import floor_looks
+from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
 
@@ -289,6 +290,8 @@ def _settings_key(s, kind: str) -> dict:
         key["depth"] = round(float(s.sea_depth), 2)        # task 0081: the seabed (always on the open sea)
         if s.sea_cutaway:                                  # the cut-away's settings only when it is on
             key["cut"] = _cut_key(s)
+        if ocean_floor.wanted(s):                          # task 0805 (only when on: an older project keeps its key)
+            key["bed"] = ocean_floor.key_of(s)
     if kind == "PHOTO":
         key.update(photo=_photo_path(s), height=round(s.photo_height, 3))
     return key
@@ -370,8 +373,8 @@ def ensure(scene, s, replace: bool = False) -> None:
 
 
 SEA_ONLY_KEYS = ("sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
-                 "fine", "fade", "wcur")
-SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut")
+                 "fine", "fade", "wcur", "bed")
+SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways")
 
 
 def _sea_only(root, key: str, models: str, scene) -> bool:
@@ -3585,7 +3588,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
 # volume that absorbs and glows in the water's colour, ``core/sea.py``) fades whatever is seen through its walls.
 
 SEABED_MOTION = "FR seabed motion"         # the empty the seabed follows (made and driven by the sea cables: paths_sea)
-UNDER_ROLES = ("seabed", "stones", "sea_cut", "soil")
+UNDER_ROLES = ("seabed", "stones", "sea_cut", "soil", "floor_ways")
 CUT_ATTRS = ("fr_seacut_o", "fr_seacut_u", "fr_seacut_s")
 STONES = 420
 STONES_NEAR = 0.6                          # share of the stones within 12 m of the box (the rest within 250 m)
@@ -3714,7 +3717,7 @@ def ground_depth_now(root, level: float, depth: float) -> float:
 def _cut_key(s) -> dict:
     """What decides the cut-away (only when it is on: a sea without it keeps its key). The cable's box is the one
     drawn – fitted to the camera when it is (task 0532d): a new fit builds the sea again."""
-    key = {"clarity": round(float(s.sea_clarity), 2)}
+    key = {"clarity": round(float(s.sea_clarity), 2), "light": 1}       # light: task 0805, the bed's light by its depth
     if s.sea_cut_ground:                     # task 0148 (only when on: an old project keeps its key)
         key["ground"] = 1
     box = _cable_box(s.id_data) if s.sea_cut_auto else None
@@ -3832,7 +3835,7 @@ def _seabed_material(ground: bool = False) -> bpy.types.Material:
     cut-away box, where the soil section shows instead."""
     name = MAT_PREFIX + "seabed" + (" ground cut" if ground else "")
     mat = bpy.data.materials.get(name)
-    if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
+    if mat is not None and mat.get("fr_env_version") == MAT_VERSION and mat.get("fr_bed_light"):
         return mat
     if mat is None:
         mat = bpy.data.materials.new(name)
@@ -3861,11 +3864,12 @@ def _seabed_material(ground: bool = False) -> bpy.types.Material:
     fine.inputs["Distance"].default_value = 0.01
     b.put(fine.inputs["Height"], grain)
     b.put(fine.inputs["Normal"], bump.outputs["Normal"])
-    shader = _principled(t, col, 0.92, normal=fine.outputs["Normal"])
+    shader = _principled(t, ocean_floor.lit(b, col), 0.92, normal=fine.outputs["Normal"])
     out = t.node("ShaderNodeOutputMaterial")
     t.link(shader, out.inputs["Surface"])
     mat["fr_env_version"] = MAT_VERSION
     mat["fr_env"] = "seabed"
+    mat["fr_bed_light"] = 1
     if ground:
         _add_box_cut(mat)
     return mat
@@ -3874,7 +3878,7 @@ def _seabed_material(ground: bool = False) -> bpy.types.Material:
 def _stone_material(ground: bool = False) -> bpy.types.Material:
     name = MAT_PREFIX + "seabed stones" + (" ground cut" if ground else "")
     mat = bpy.data.materials.get(name)
-    if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
+    if mat is not None and mat.get("fr_env_version") == MAT_VERSION and mat.get("fr_bed_light"):
         return mat
     if mat is None:
         mat = bpy.data.materials.new(name)
@@ -3887,11 +3891,12 @@ def _stone_material(ground: bool = False) -> bpy.types.Material:
     n = _noise(t, 2.5, 5.0, 0.6, co)
     col = _mix_color(t, _ramp(t, n, 0.0, 1.0, 0.3, 0.7), _srgb(0.30, 0.29, 0.26), _srgb(0.48, 0.45, 0.39))
     col = _mix_color(t, _ramp(t, _noise(t, 0.3, 2.0, 0.5, co), 0.0, 0.6), col, _srgb(0.36, 0.33, 0.27))
-    shader = _principled(t, col, _ramp(t, n, 0.6, 0.9), normal=_bump(t, _noise(t, 6.0, 4.0, 0.6, co), 0.5, 0.02))
+    shader = _principled(t, ocean_floor.lit(_NB(t.nt), col), _ramp(t, n, 0.6, 0.9), normal=_bump(t, _noise(t, 6.0, 4.0, 0.6, co), 0.5, 0.02))
     out = t.node("ShaderNodeOutputMaterial")
     t.link(shader, out.inputs["Surface"])
     mat["fr_env_version"] = MAT_VERSION
     mat["fr_env"] = "stones"
+    mat["fr_bed_light"] = 1
     if ground:
         _add_box_cut(mat)
     return mat
@@ -4049,7 +4054,7 @@ def _rect(o, u, v, length: float, width: float) -> list:
 
 
 def _ring_mesh(name: str, box, offset_xy, clarity: float, depth: float, detailed: bool,
-               under: float = 2.0) -> bpy.types.Mesh:
+               under: float = 2.0, along: float = 1.0) -> bpy.types.Mesh:
     """The water round the box: a closed ring (outer box = the box grown by ``CUT_GROW`` x the clarity, the box as
     its hole) from ``under`` m under the seabed to ``CUT_TOP`` under the water, normals out of the water. Point attribute
     ``fr_dtop`` = metres under the ring's top, face attribute ``fr_inner`` = 1 on the box's walls."""
@@ -4061,7 +4066,7 @@ def _ring_mesh(name: str, box, offset_xy, clarity: float, depth: float, detailed
     loops_i, loops_o = [], []
     for k in range(4):                      # Detailed: a point every metre, so the top can follow the waves
         a, b = inner[k], inner[(k + 1) % 4]
-        n = max(1, int(math.ceil(np.linalg.norm(b - a) / 1.0))) if detailed else 1
+        n = max(1, int(math.ceil(np.linalg.norm(b - a) / along))) if detailed else 1
         f = np.linspace(0.0, 1.0, n, endpoint=False)[:, None]
         loops_i.append(a + (b - a) * f)
         a2, b2 = outer[k], outer[(k + 1) % 4]
@@ -4090,16 +4095,22 @@ def _ring_mesh(name: str, box, offset_xy, clarity: float, depth: float, detailed
     return me
 
 
-def _soil_mesh(name: str, box, offset_xy, depth: float, pit: float) -> bpy.types.Mesh:
+def _soil_mesh(name: str, box, offset_xy, depth: float, pit: float, along: float = 0.0) -> bpy.types.Mesh:
     """The soil section (task 0148): the box's four walls from ``GROUND_TOP`` over the seabed (its ripples) down to
-    ``pit`` m under it and its floor, faces into the box. In the water ring's frame (z 0 = the water's surface)."""
+    ``pit`` m under it and its floor, faces into the box. In the water ring's frame (z 0 = the water's surface).
+    ``along``: a point every so many metres, so the top edge can follow the detailed floor (task 0805)."""
     o, u, v = _box_frame(box, offset_xy)
     length, width = float(box["length"]), float(box["width"])
     c = _rect(o, u, v, length, width)
+    if along > 0.0:
+        c = np.concatenate([a + (b - a) * np.linspace(0.0, 1.0, max(1, int(math.ceil(np.linalg.norm(b - a) / along))),
+                                                      endpoint=False)[:, None]
+                            for a, b in zip(np.array(c), np.roll(np.array(c), -1, 0))])
+    n = len(c)
     z0, z1 = -float(depth) + sea_core.GROUND_TOP, -float(depth) - float(pit)
-    pts = np.array([(*p, z) for z in (z0, z1) for p in c], float)            # 0..3 top, 4..7 bottom
-    faces = [(4 + i, i, (i + 1) % 4, 4 + (i + 1) % 4) for i in range(4)]       # walls: into the box
-    faces.append((4, 5, 6, 7))                                                  # floor: up (corners go anticlockwise)
+    pts = np.array([(*p, z) for z in (z0, z1) for p in c], float)            # 0..n-1 top, then the bottom
+    faces = [(n + i, i, (i + 1) % n, n + (i + 1) % n) for i in range(n)]       # walls: into the box
+    faces.append(tuple(range(n, 2 * n)))                                        # floor: up (corners go anticlockwise)
     m = _Mesh()
     m._add(pts, faces, 0)
     return m.to_mesh(name)
@@ -4202,16 +4213,24 @@ def _build_under_water(s, col, root, sea_ob, level: float, detailed: bool, near:
     offset = (float(root.location.x), float(root.location.y))
     rich = detailed and cut
     ground = ground_wanted(s) and cut
-    me = _seabed_mesh("FR Sea: seabed", box, offset, rich)
-    me.materials.append(_seabed_material(ground))
-    bed = _new_object("FR Sea: seabed", me, "seabed", col, root)
-    bed.location.z = level - depth
-    bed["fr_seabed_bump"] = 0.0 if rich else 1.0
-    follow_seabed_motion(bed)
-    if rich:
+    floor = ocean_floor.make(s, col, root, level, box, ground) if ocean_floor.wanted(s) else None     # task 0805
+    st = floor.get("stones") if floor else None
+    if floor:
+        bed = floor["bed"]
+    else:
+        ocean_floor.drop_shapes()
+        me = _seabed_mesh("FR Sea: seabed", box, offset, rich)
+        me.materials.append(_seabed_material(ground))
+        bed = _new_object("FR Sea: seabed", me, "seabed", col, root)
+        bed.location.z = level - depth
+        bed["fr_seabed_bump"] = 0.0 if rich else 1.0
+        ocean_floor.set_light(bed, s, box)
+        follow_seabed_motion(bed)
+    if rich and not floor:
         st = _new_object("FR Sea: stones", _stones_mesh("FR Sea: stones", box, offset), "stones", col, root)
         st.data.materials.append(_stone_material(ground))
         st.location.z = level - depth
+        ocean_floor.set_light(st, s, box)
         follow_seabed_motion(st)
     if not cut:
         return
@@ -4219,21 +4238,25 @@ def _build_under_water(s, col, root, sea_ob, level: float, detailed: bool, near:
     pit = ground_depth_now(root, level, depth) if ground else None
     if ground:                                    # task 0148: the cut goes on into the ground
         _set_cut_attrs(bed, box)
-        if rich:
+        if st is not None:
             _set_cut_attrs(st, box)
-        sm = _soil_mesh("FR Sea: soil section", box, offset, depth, pit)
+        sm = _soil_mesh("FR Sea: soil section", box, offset, depth, pit, ocean_floor.RIM_STEP if floor else 0.0)
         sm.materials.append(_soil_material())
         soil = _new_object("FR Sea: soil section", sm, "soil", col, root)
         soil.location = sea_ob.location
         soil["fr_soil_top"] = float(root.location.z + level - depth)      # world z of the seabed
         soil["fr_soil_depth"] = float(pit)
+        if floor:
+            ocean_floor.rim(soil, floor, -depth + sea_core.GROUND_TOP, 0.02)
     for ob in col.objects:
         if ob.get(TAG) == "hull_foam":
             _set_cut_attrs(ob, box)
     _view_cuts(col, box, depth, pit, detailed)
     ring = _new_object("FR Sea: cut-away water", _ring_mesh("FR Sea: cut-away water", box, offset, s.sea_clarity,
-                                                            depth, detailed,
-                                                            -sea_core.GROUND_TOP if ground else 2.0), "sea_cut", col, root)
+                                                            depth, detailed or bool(floor and ground),
+                                                            -sea_core.GROUND_TOP if ground else 2.0,
+                                                            ocean_floor.RIM_STEP if floor and ground else 1.0),
+                       "sea_cut", col, root)
     ring.data.materials.append(_cut_water_material(s.sea_clarity, _weather_on(s)))
     ring.location = sea_ob.location
     # only what the camera sees through the walls: no shadows, no light bounced off it
@@ -4247,6 +4270,8 @@ def _build_under_water(s, col, root, sea_ob, level: float, detailed: bool, near:
         label = f"spec {_spec_hash(sea_spec(s))}" if sea_spec(s) is not None else s.sea_state.lower()
         mod.node_group = _waves_group(label, own + [tuple(float(v) for v in w) for w in swell], chop,
                                       bool(s.sea_moving), near, _fine(s))
+    if floor and ground:                           # its lower edge follows the detailed floor
+        ocean_floor.rim(ring, floor, -depth + sea_core.GROUND_TOP, 0.0)
     root["fr_seacut_box"] = json.dumps(box)
 
 
@@ -4258,6 +4283,7 @@ def _under_water_values(s, into: dict, level: float, detailed: bool, near: float
         ob = into.get(role)
         if ob is not None and abs(ob.location.z - z) > 1e-9:
             ob.location.z = z
+            ob[ocean_floor.LIGHT] = ocean_floor.light_of(s)      # (only without the cut-away)
     ring = into.get("sea_cut")
     mod = ring.modifiers.get("Waves") if ring is not None and detailed else None
     if mod is not None:
@@ -4274,6 +4300,8 @@ def _update_under_water(scene, s, root) -> None:
     if root is None or root.get("fr_kind") != "SEA":
         return
     refresh_seabed_motion()
+    if ocean_floor.wanted(s):
+        ocean_floor.refresh_ways(scene)          # task 0805: a cable placed or built since
     light = _light_now(s)
     for ob in _objects(scene):
         if ob.get(TAG) != "sea_cut" or ob.type != "MESH":
