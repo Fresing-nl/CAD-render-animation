@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0820a · claude/clever-faraday-i5pshy · e2c92ae2d486b077b0dd1afe62f7eee63ccadda1 · run 51428210927 · no version · queued 23 Dec 21:28
 
 ## Left the train
 
