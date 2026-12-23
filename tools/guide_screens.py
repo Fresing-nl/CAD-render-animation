@@ -88,7 +88,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   house_panel   5 Scene & Render > House from House Planner (panel_5_house; as "panels", the made-up sample house
       imported and one moment baked, task 0114).
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
-      0154: Sideways, the Thrusters fold open).
+      0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -1638,6 +1638,17 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_vw_setup)
         _grab("panel_5_vessel_work", [("FRESING_PT_vessel_work", False, True)])
+
+        def _vw_ahead():                       # task 0838b: Ahead with its Speed and Trail
+            sc = bpy.context.scene
+            with override():
+                sc.fresing.vessel_work.mode = "AHEAD"
+                sc.fresing.weather.vessel_speed = 10.0
+            mod("blender.ui")._OPEN_FOLDS = False
+            sc.fresing.last_message = ""
+            return 1.0
+        step(_vw_ahead)
+        _grab("panel_5_vessel_trail", [("FRESING_PT_vessel_work", False, True)])
 
     elif MODE == "spools_panel":
         # task 0080: 4 Motion > Drums and carousels on the spooling test model, the drum chosen, More open
