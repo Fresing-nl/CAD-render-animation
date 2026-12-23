@@ -52,7 +52,7 @@ class _B:
 
 b = _B()
 b.scene = scene
-cam = T.side_camera(b, "Clip", *(((13.5, -11.5, 2.6), (13.5, 0.0, 0.5)) if which == "car" else
+cam = T.side_camera(b, "Clip", *(((4.0, -9.5, 2.0), (4.0, 0.0, 0.7)) if which == "car" else
                                  ((4.0, -19.5, 2.4), (4.0, T.BESIDE, 1.3))), 26.0)
 r = scene.render
 r.engine = "CYCLES"
@@ -66,9 +66,7 @@ for f in range(a, min(z, scene.frame_end) + 1, step):
     if os.path.exists(path):
         continue
     scene.frame_set(f)
-    if which == "truck":
-        x = root.matrix_world.translation.x
-        cam.location.x = x - 2.0
+    cam.location.x = root.matrix_world.translation.x - (2.0 if which == "truck" else 0.5)      # it goes along
     scene.camera = cam
     r.filepath = path
     bpy.ops.render.render(write_still=True)

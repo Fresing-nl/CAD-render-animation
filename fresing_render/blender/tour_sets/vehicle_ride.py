@@ -75,7 +75,7 @@ def set_up(scene, car, truck):
     if car is not None:
         rig = OPS.example(scene, car)
         rig.name = "Test car"
-        item = drive.add(scene, car, [(0.0, 0.0), (9.0, 0.0), (21.0, 0.0), (31.0, 0.0)], 0.0, kind="car")
+        item = drive.add(scene, car, [(0.0, 0.0), (9.0, 0.0), (21.0, 0.0), (28.0, 0.0)], 0.0, kind="car")
         item.speed = 4.0
         out["car"] = _drive(scene, item, CAR_ANIM)
     if truck is not None:
@@ -110,7 +110,7 @@ def build_vehicle_ride(b: Build):
     ground(sc)
     _update()
     made = set_up(sc, car, truck)
-    for key, eye, at in (("car", (15.0, -13.0, 3.2), (15.0, 0.0, 0.7)), ("truck", (14.0, -24.0, 3.0), (12.0, BESIDE, 1.2))):
+    for key, eye, at in (("car", (17.0, -25.0, 4.0), (17.0, 0.0, 0.7)), ("truck", (19.0, -31.0, 3.5), (19.0, BESIDE, 1.2))):
         side_camera(b, f"Test {key} view", eye, at)
         made[key].start_shot = _shot(b, f"@vehicle_ride_{key}").name
 
