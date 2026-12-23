@@ -826,7 +826,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
-| 0859f | **A library of parts you can resize: Motors, bearings, gears, chains, cylinders, with their motion** | worker | Opus · High | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859f | **A library of parts you can resize: Motors, bearings, gears, chains, cylinders, with their motion** | worker | Opus · High | **running** (23 Dec) – branch `claude/nice-feynman-s3ckyv` | tasks/0859-parts-you-can-resize.md |
 | 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | open – after 0859b; brief later (lead) | tasks/0859-parts-you-can-resize.md |
