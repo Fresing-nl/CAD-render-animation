@@ -751,7 +751,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834b | **Lift and move follows the hall** (0829a row G) – before 0831a, 0803c | worker | Opus · Medium | open – after 0626a | tasks/0834-places-keep-together.md |
 | 0834c | **Machine, building and ground keep one height; a move takes the hoses along** (0829b F1) | worker | Opus · High | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | open – after 0820a | tasks/0834-places-keep-together.md |
-| 0834f | **An older project keeps its background** (0829b F5) | worker | Sonnet · Medium | open – can start (0805, 0815 merged) | tasks/0834-places-keep-together.md |
+| 0834f | **An older project keeps its background** (0829b F5) | worker | Sonnet · Medium | running (23 Dec) | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
 | 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | open – after 0845b (same file `paths.py`) | tasks/0835-app-and-motion-fixes.md |
