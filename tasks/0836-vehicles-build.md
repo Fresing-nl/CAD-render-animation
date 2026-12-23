@@ -121,7 +121,7 @@ of the lamp's mesh as the road. A camera cut by a timeline marker reaches the la
 **What is there.** `core/vehicles/` (the text of choices, what fits, legal sizes, random, paint, plates, the shape tools, a large van and a truck) and
 `blender/vehicles.py` (put down, change, remove, lamps, levels, logo, ready to drive). How to use it and add kinds: `tasks/0836/VEHICLE-API.md`.
 The van: doors closed / driver's door / open at the back, pallets, light bar. The truck: tractor or box, day / distribution / sleeper / high-roof cab, light bar,
-driver's door. Pictures: `tasks/img/0836b_day.jpg`, `0836b_lineup.jpg` (kinds held, the rest drawn by number), `0836b_dusk.jpg`.
+driver's door. Pictures: `tasks/img/0836b_day.jpg`, `0836b_lineup.jpg` (kinds held, the rest drawn by number), `0836b_dusk.jpg`, `0836b_company.jpg` (a made-up company).
 
 **0826's "not yet" points.** Against the measured outline: the van's nose and bumper within 40 mm (two slots, under the grille and in the lip, are 72 and
 96 mm deep), its roof within 32 mm; the tractor's front, roof and back wall within 24 mm, on the two steep roof corners 60 mm in height (under 30 mm square to the roof).
