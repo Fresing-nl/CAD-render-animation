@@ -251,6 +251,8 @@
  ["grid of pallets", ["pattern"]],
  ["show each crane's load in the video", ["lift-shares"]],
  ["suggest a good camera angle", ["propose-shots"]],
+ ["cut between cameras in the film", ["shots-in-film"]],
+ ["there and back again in one click", ["there-and-back"]],
  ["make a saw-tooth roof", ["workshop-sawtooth"]],
  ["trusses under the roof of the hall", ["workshop-steel"]],
  ["add a mezzanine with a stair", ["workshop-mezzanine"]],
@@ -271,6 +273,8 @@
  ["accept what the ai proposes", ["review-proposed"]],
  ["lower the cable end with the quadrant", ["second-end", "learn-second-end"]],
  ["the second end comes off the carousel", ["second-end", "learn-second-end"]],
+ ["put a car on its wheels", ["vehicles-on-wheels"]],
+ ["set up the suspension of a truck", ["vehicles-on-wheels"]],
  ["what if the disk is full", ["queue", "image-size"]],
  ["room on the disk for a long render", ["queue"]]
 ]

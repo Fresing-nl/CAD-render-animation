@@ -17,7 +17,7 @@ ui_test_quick_look.log goes to $UITEST_OUT (default ~/fresing_ui_test_quick_look
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "quicklook",
-    "checks": 15,
+    "checks": 33,
     "run": "app",
     "about": ('Real app: Quick look records the 3D view as an MP4 in the Renders folder – the whole 4:5 film (540 px), '
               'then only the piece 0.5 – 1.5 s (exactly its frames), in seconds, the 3D view put back; a Draft video '
@@ -203,6 +203,185 @@ def s_piece():
     check("only the piece's frames", path.endswith("_quick_look_0.5-1.5s.mp4") and n == last - first + 1 == 24,
           f"{os.path.basename(path)} {n} frames, piece {first} – {last}")
     check("the 3D view is put back", view_state() == S["view"], f"{view_state()} != {S['view']}")
+    return 0.3
+
+
+# ---- task 0852c: the click runs a job – progress, Cancel, Esc, the quick way, the user's own view ------------------
+
+def job():
+    return mod("blender.quick_look").RUN["job"]
+
+
+def click(name=""):
+    with override():
+        return bpy.ops.fresing.make_quick_look("INVOKE_DEFAULT", True, name=name or anim().name)
+
+
+def leftovers():
+    import glob
+    now = set(glob.glob(os.path.join(tempfile.gettempdir(), "quick_look_*")))
+    return sorted(now - S.setdefault("before", now))
+
+
+@step
+def s_job():
+    sc = bpy.context.scene
+    ql = mod("blender.quick_look")
+    path = sc.fresing.last_quick_look
+    S["old"] = (path, os.path.getsize(path), os.path.getmtime(path))
+    leftovers()                                       # what an older, stopped run left is not this one's
+    check("without a graphics card the button draws Solid", not ql.no_card() or ql.look_now(bpy.context) == "SOLID",
+          f"{ql.window_kind()} {ql.look_now(bpy.context)}")
+    sc.frame_set(7)
+    sp = view()[1].spaces.active
+    sp.shading.type = "MATERIAL"
+    sp.region_3d.view_perspective = "PERSP"
+    S["view"], S["seen"], S["t"] = view_state(), [], time.time()
+    r = click()
+    check("the click starts a job", r == {"RUNNING_MODAL"} and job() is not None, str(r))
+    return 0.05
+
+
+@step
+def s_job_runs():
+    j = job()
+    if j is not None:
+        S["seen"].append((j.text, view_state()[0], mod("blender.queue").busy_job(bpy.context.scene)))
+        return "again" if time.time() - S["t"] < 60 else 0.1
+    words = [t for t, _v, _b in S["seen"]]
+    log("the job said:", words[::6][:12])
+    check("it says how far it is and how long it takes", any(" of 24, about " in t and t.endswith(" left") for t in words),
+          str(words[-2:]))
+    check("the user's own view stays his while it runs", {v for _t, v, _b in S["seen"]} == {"PERSP"})
+    check("other long jobs and the save know that it runs", {b for _t, _v, b in S["seen"]} == {"Quick look"})
+    sc = bpy.context.scene
+    n, _size = frames_of(sc.fresing.last_quick_look)
+    check("the job made the same piece", n == 24 and "24 frames in Solid" in sc.fresing.last_message,
+          f"{n} {sc.fresing.last_message}")
+    check("frame, view and shading as before", view_state() == S["view"] and sc.frame_current == 7,
+          f"{view_state()} != {S['view']}, frame {sc.frame_current}")
+    path = sc.fresing.last_quick_look
+    S["old"] = (path, os.path.getsize(path), os.path.getmtime(path))
+    return 0.3
+
+
+def cancelled(how):
+    sc = bpy.context.scene
+    path, size, when = S["old"]
+    check(f"{how}: no half film, the older one still there",
+          job() is None and (os.path.getsize(path), os.path.getmtime(path)) == (size, when)
+          and not os.path.exists(path + ".part") and not leftovers(), f"{sc.fresing.last_message} {leftovers()}")
+    check(f"{how}: frame, view and shading as before", view_state() == S["view"] and sc.frame_current == 7,
+          f"{view_state()} != {S['view']}, frame {sc.frame_current}")
+
+
+@step
+def s_cancel():
+    click()
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_cancel_pressed():
+    if job() is not None and not job().progress and time.time() - S["t"] < 20:
+        return "again"
+    check("it runs when Cancel is pressed", job() is not None and 0 < job().progress < 1)
+    with override():
+        bpy.ops.fresing.quick_look_cancel()
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_cancelled():
+    if job() is not None and time.time() - S["t"] < 20:
+        return "again"
+    cancelled("Cancel")
+    click()
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_esc():
+    if job() is not None and not job().progress and time.time() - S["t"] < 20:
+        return "again"
+    win, area, _r = view()
+    for v in ("PRESS", "RELEASE"):
+        win.event_simulate(type="ESC", value=v, x=area.x + 300, y=area.y + 300)
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_esc_done():
+    if job() is not None and time.time() - S["t"] < 20:
+        return "again"
+    cancelled("Esc")
+    q = mod("core.quick_look")
+    S["long"], q.LONG = q.LONG, 0.01                       # every Quick look is a long one now
+    with override():
+        bpy.ops.fresing.quick_look_look(look="MATERIAL")
+    check("the picked look is the button's", mod("blender.quick_look").look_now(bpy.context) == "MATERIAL")
+    click()
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_long():
+    j = job()
+    if j is not None and not j.offer and time.time() - S["t"] < 90:
+        return "again"
+    check("a long one says so", j is not None and j.offer.startswith("This takes about "), j.offer if j else "no job")
+    log("offer:", j.offer if j else "", "| solid:", j.solid_seconds if j else "")
+    S["offered"] = j is not None and j.solid_seconds is not None
+    check("without a graphics card it offers Solid", S["offered"] or not mod("blender.quick_look").no_card())
+    if S["offered"]:
+        with override():
+            bpy.ops.fresing.quick_look_solid()
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_long_done():
+    if job() is not None and time.time() - S["t"] < 90:
+        return "again"
+    s = bpy.context.scene.fresing
+    n, _size = frames_of(s.last_quick_look)
+    check("started again in Solid, a whole film", n == 24 and (not S["offered"] or "in Solid" in s.last_message),
+          s.last_message)
+    mod("core.quick_look").LONG = S["long"]
+    mod("blender.quick_look").pick_look(None)
+    with override():
+        bpy.ops.ed.undo_push(message="Ready")
+        bpy.context.scene.frame_set(9)
+        bpy.ops.ed.undo_push(message="Ready too")
+    click()
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_undo_menu():
+    if job() is not None and not job().progress and time.time() - S["t"] < 20:
+        return "again"
+    check("it runs when Undo is picked in the menu", job() is not None and 0 < job().progress < 1)
+    with override():
+        bpy.ops.ed.undo()                                 # Edit > Undo: Ctrl+Z itself is kept away while it runs
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_undone():
+    if job() is not None and time.time() - S["t"] < 20:
+        return "again"
+    s = bpy.context.scene.fresing
+    check("an undo ends it with its words, no crash", job() is None and "Undo" in s.last_message
+          and not leftovers() and view_state()[1] == "MATERIAL", f"{s.last_message} {view_state()} {leftovers()}")
     return 0.3
 
 
