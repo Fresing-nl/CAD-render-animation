@@ -111,9 +111,9 @@ fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'
 fn(id="motion.drive", order=2328, task_ws=('animator', 'builder', 'video'), short="Drive a path", headline=True,
    title="Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",
    family="motion", panel="FRESING_PT_drive", button="fresing.drive_draw", guide="drive-path",
-   tour=("drive", "drive_dots"), pccheck=("motion.drive",), since="next",
+   tour=("drive", "drive_dots"), pccheck=("motion.drive",), since="0.2.652",
    manual_estimate=("use", 300, "key the machine's place and heading by hand along the way, and its height on every slope"))
 fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'), short="Drive step",
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
-   pccheck=("motion.drive",), since="next")
+   pccheck=("motion.drive",), since="0.2.652")

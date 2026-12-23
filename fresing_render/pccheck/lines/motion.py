@@ -951,7 +951,7 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
-@line("cables.whole_winch", "A wire drawn from a winch turns the whole drum, and Add drum keeps one angle", "next",
+@line("cables.whole_winch", "A wire drawn from a winch turns the whole drum, and Add drum keeps one angle", "0.2.652",
       what="A small hoist whose wound wire is a part of its own: the wire is drawn from it over a sheave to the load, and "
            "drum, flanges, shaft, bolts and wire turn the same angle when the load goes up, frame and motor stand still; "
            "Add drum afterwards keeps one joint and one angle, off the top and off the underside; a failure on purpose "
@@ -2612,7 +2612,7 @@ def proposals(ctx):
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
 
 
-@line("motion.drive", "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step", "next", (F,),
+@line("motion.drive", "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step", "0.2.652", (F,),
       requires=("import.crane",),
       what="The tool trolley drives off the crane's pad and up a made-up hillside: 2 s at its stop, faster from a speed dot "
            "on, leaning with the slope, at the end of its path at the last frame; Stop puts it back where it stood; a "

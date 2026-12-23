@@ -4634,7 +4634,7 @@
 ],
 "lesson": "drums:5",
 "since": "0.2.85",
-"changed": "next",
+"changed": "0.2.652",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4657,7 +4657,7 @@
 "cables.whole_winch"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.652",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -9466,7 +9466,7 @@
 "motion.drive"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.652",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -9494,7 +9494,7 @@
 "motion.drive"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.652",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -10004,7 +10004,7 @@
 ],
 "lesson": "film:12",
 "since": "0.2.0",
-"changed": "next",
+"changed": "0.2.652",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

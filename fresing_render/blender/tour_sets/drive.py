@@ -13,7 +13,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 DRIVE_ANIM = "Trolley drives"
 
 
-@tour_set("drive", "Drive along a path", "test_crane_a.step", added="next", order=617)
+@tour_set("drive", "Drive along a path", "test_crane_a.step", added="0.2.652", order=617)
 def build_drive(b: Build):
     """Task 0846c: the trolley's path with a stop and a speed dot, and its Drive step."""
     from mathutils import Vector
@@ -64,9 +64,9 @@ def _check_drive_dots(scene):
 stop("drive", MOTION, "drive", "Drive: a trolley up the hill",
      "Press Build & play. The tool trolley drives off the pad, stands still for 2 s at its stop, goes on faster and leans "
      "with the hillside. The Drive step took its length from the path.",
-     where=places.where("FRESING_PT_drive"), animation=DRIVE_ANIM, play=True, since="next", check=_check_drive, order=987)
+     where=places.where("FRESING_PT_drive"), animation=DRIVE_ANIM, play=True, since="0.2.652", check=_check_drive, order=987)
 
 stop("drive_dots", MOTION, "drive", "Drive: change it in the view",
      "The path lies on the ground with its dots. Press on a point and drag it, press on the line for a new point, turn the "
      "wheel over the green speed dot, right-click for a stop. Every change is one Ctrl+Z.",
-     where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="next", check=_check_drive_dots, order=988)
+     where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="0.2.652", check=_check_drive_dots, order=988)

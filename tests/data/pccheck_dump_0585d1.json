@@ -1324,7 +1324,7 @@
   {
    "id": "cables.whole_winch",
    "title": "A wire drawn from a winch turns the whole drum, and Add drum keeps one angle",
-   "since": "next",
+   "since": "0.2.652",
    "modes": [
     "full"
    ],
@@ -1884,7 +1884,7 @@
   {
    "id": "motion.drive",
    "title": "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step",
-   "since": "next",
+   "since": "0.2.652",
    "modes": [
     "full"
    ],
@@ -3479,7 +3479,7 @@
   {
    "id": "queue.video_whole",
    "title": "A video is only called made when it can be played",
-   "since": "next",
+   "since": "0.2.652",
    "modes": [
     "full"
    ],

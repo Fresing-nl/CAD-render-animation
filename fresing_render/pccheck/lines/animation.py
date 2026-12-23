@@ -809,7 +809,7 @@ def queue_video(ctx):
     return f"{len(frames)} frames, {os.path.getsize(job.output) // 1024} KB"
 
 
-@line("queue.video_whole", "A video is only called made when it can be played", "next",
+@line("queue.video_whole", "A video is only called made when it can be played", "0.2.652",
       what="Six small pictures become an MP4 that is read back whole. Made again while the first one is held open, as a "
            "player does: both are whole. A picture cut off in the middle and a video cut off in the middle are found",
       order=1755)

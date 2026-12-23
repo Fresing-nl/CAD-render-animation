@@ -10,7 +10,7 @@ import math
 from ..tour import Build, MOTION, SPOOL_ANIM, _camera, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("spool", "Drum and carousel spooling", "test_spool.step", added="0.2.85", changed="0.2.321", order=200)
+@tour_set("spool", "Drum and carousel spooling", "test_spool.step", added="0.2.85", changed="0.2.652", order=200)
 def build_spool(b: Build):
     from .. import spool
     sc = b.scene
@@ -143,5 +143,5 @@ def _check_drum_turns(scene):
 stop("drum_turns", MOTION, "spool", "What turns with the drum",
      "One joint turns the whole drum. Choose the drum in the list and press What turns…: a window lists the parts near "
      "it, ticked when they turn. The winch's frame has no tick: it stands still. Close the window without OK.",
-     where="4 Motion > Drums and carousels > What turns…", shot="Tour: spooling", since="next", check=_check_drum_turns,
+     where="4 Motion > Drums and carousels > What turns…", shot="Tour: spooling", since="0.2.652", check=_check_drum_turns,
      order=655)
