@@ -420,6 +420,8 @@ def remove(scene, objs) -> dict:
     if welds.lost_parts(scene):
         notes.append("Welds to a removed part are listed in 3 Looks > Welds: pick their faces again or remove them")
     _tidy(scene)
+    from . import condition                   # task 0848: no wear left in looks that only a removed machine's parts used
+    condition.tidy()
     p["notes"] = notes
     LAST.clear()
     LAST.update(p)

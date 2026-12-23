@@ -12,6 +12,7 @@ from __future__ import annotations
 import gzip
 import os
 import shutil
+import zlib
 
 EXT = ".gz"
 STEP = (".step", ".stp")
@@ -34,10 +35,22 @@ def name_of(name: str) -> str:
     return name[:-len(EXT)] if name.lower().endswith(tuple(e + EXT for e in STEP)) else name
 
 
+def _broken(path: str) -> OSError:
+    return OSError(f"{os.path.basename(path)} is damaged (it cannot be unpacked). Install Fresing Render again, or copy the file "
+                   "again from where it came from.")
+
+
 def read_bytes(path: str) -> bytes:
     real = on_disk(path)
-    with (gzip.open(real, "rb") if real != str(path) else open(real, "rb")) as fh:
-        return fh.read()
+    if real == str(path):
+        with open(real, "rb") as fh:
+            return fh.read()
+    with open(real, "rb") as fh:                     # (a file that cannot be opened says so itself)
+        data = fh.read()
+    try:
+        return gzip.decompress(data)
+    except (OSError, EOFError, zlib.error):
+        raise _broken(real) from None
 
 
 def copy(path: str, target: str) -> str:
@@ -46,8 +59,9 @@ def copy(path: str, target: str) -> str:
     if real == str(path):
         shutil.copyfile(real, target)
     else:
-        with gzip.open(real, "rb") as src, open(target, "wb") as dst:
-            shutil.copyfileobj(src, dst, 1 << 20)
+        data = read_bytes(path)
+        with open(target, "wb") as dst:
+            dst.write(data)
     return target
 
 

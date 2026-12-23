@@ -24,6 +24,8 @@ MM = 1.0                              # the task's limit
 #          crane: (light t, heavy t, out m)
 CRANES = {"AT-40": (4, 12, 6), "AT-250": (4, 30, 8), "AT-500": (4, 45, 10), "CC-100": (4, 20, 8), "CC-300": (4, 40, 10),
           "CC-750": (6, 60, 14), "CC-1600": (6, 60, 20), "KB-20": (1, 3, 5), "KB-200": (2, 20, 7)}
+if os.environ.get("FRESING_ALL_HOOKS"):           # by hand: all 12 classes with every kind of sling (task 0848: all clear)
+    CRANES.update({"AT-100": (4, 20, 6), "KB-50": (2, 8, 6), "KB-100": (2, 12, 6)})
 SIZE = (3.0, 2.0, 1.2)
 
 

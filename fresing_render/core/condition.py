@@ -186,5 +186,8 @@ def dirt_scale(height: float) -> float:
 
 def average(a: dict) -> tuple:
     """(share of brown over the colour, share of pale, metal left, gloss lost) – a worn part as one even tone (the 3D page)."""
+    # (in steps: like parts at many heights stay few looks, and their shape is sent once per look)
     brown = min(0.75, 0.30 * a["dirt"] + 0.18 * a["dust"] + 0.34 * a["rust"] + 0.12 * a["streak"] + 0.30 * a["grease"])
-    return round(brown, 3), round(0.30 * a["fade"], 3), round(1.0 - 0.7 * brown, 3), round(min(1.0, 0.4 * a["fade"] + brown), 3)
+    brown = round(brown * 8.0) / 8.0
+    pale = round(0.30 * a["fade"] * 20.0) / 20.0
+    return brown, pale, round(1.0 - 0.7 * brown, 3), round(min(1.0, 1.3 * pale + brown), 3)

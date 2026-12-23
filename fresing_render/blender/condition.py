@@ -279,7 +279,29 @@ def ensure(mat) -> None:
     mid = mat.get("fr_material")
     if not mid or mid in ("blender_material", "from_file"):
         return
-    wire(mat, materials_lib.get(mid), bool(materials.rust_kind_of(mid)))
+    from ..core import finishes as fin_core
+    fs = fin_core.parse(mid, str(mat.get("fr_finish_set", ""))) if fin_core.get(mid) else {}      # its Metal / Kind
+    wire(mat, materials_lib.get(mid), bool(materials.rust_kind_of(mid, fs)))
+
+
+def looked(ob, mat) -> None:
+    """A worn part got this look (``materials.assign``, ``faces``): the look is worn too, and the part wears as what it is
+    made of now (picked as glass or chrome: no rust)."""
+    from . import build
+    ensure(mat)
+    if ob.get(build.PROP_KIND) != "part":
+        return
+    level = level_of(build.model_root_of(ob))
+    if level == "NEW":
+        return
+    changed = False
+    for k, want in CO.vectors(CO.amounts(_role(ob, {}), level)).items():
+        have = ob.get(k)
+        if have is None or any(abs(x - y) > 1e-5 for x, y in zip(have, want)):
+            ob[k] = want
+            changed = True
+    if changed:
+        ob.update_tag(refresh={"OBJECT"})
 
 
 def is_worn(ob) -> bool:
@@ -339,8 +361,8 @@ def level_of(root) -> str:
 
 def _parts(scene, root) -> tuple:
     """(the machine's parts, {name: role} of the rope, drum and sheaves the app draws for a crane)."""
-    from . import lifting, lifting_rope, logic
-    obs = [ob for ob in logic.descendants(root) if ob.type == "MESH"]
+    from . import lifting, lifting_rig, lifting_rope, logic
+    obs = [ob for ob in logic.descendants(root) if ob.type == "MESH" and lifting_rig.TAG not in ob]      # (the slings are the load's)
     drawn: dict = {}
     crane = lifting.crane_of_root(scene, root)
     if crane is not None:

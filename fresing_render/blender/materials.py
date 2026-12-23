@@ -827,7 +827,7 @@ def assign(ob: bpy.types.Object, mat: bpy.types.Material, force: bool = False) -
         slot.material = mat
     if mat is not None and "fr_used" in ob:              # task 0807b: a worn part's new look is worn too
         from . import condition
-        condition.ensure(mat)
+        condition.looked(ob, mat)
 
 
 def preview_rgb(material_id: str, color_text: str = ""):
