@@ -697,6 +697,7 @@ def stroke_set(rig, value: float) -> None:
 
 def notes(scene, rig) -> list:
     """The Check: ``core.track_sets.check`` + what the scene says."""
+    from . import tracks
     if rig.top is None:
         return [S.Note(TOP_GONE, True)]
     sp = draft(rig)
@@ -720,6 +721,12 @@ def notes(scene, rig) -> list:
         if s.get("from") == "middle":
             out.append(S.Note(f"No pin was found for '{s['name']}': its pivot lies in the middle of its tracks. Click the pin "
                               "in step 3 when it is elsewhere"))
+        for t in s["tracks"]:
+            item = track_item(scene, t.get("key", ""))
+            if item is not None and (tracks.status(scene, item)[1] == "ERROR"
+                                     or any(w.joint and joints.find(scene, w.joint) is None for w in item.wheels)):
+                out.append(S.Note(f"Track '{item.name}' lost the joint of a wheel or its loop: remove it in 4 Motion > Tracks "
+                                  "and belts, add it again, then Find the sets again", True))
     for n in _taken_over(scene, rig, sp):
         out.append(S.Note(f"Joint '{n}' moves a whole set now: the machine's own joints take it over"))
     return out
@@ -842,6 +849,7 @@ def _make(scene, i: int, sp: dict, old_names: dict) -> None:
 
 def _follow(scene, rig) -> None:
     """Every track runs on its own run joint: + = forward. What it followed before is kept for Remove."""
+    from . import tracks
     sp, js = spec(rig), joints_of(scene, rig)
     M = np.linalg.inv(place_now(scene, rig, sp))
     for n, s in enumerate(sp["sets"]):
@@ -853,6 +861,8 @@ def _follow(scene, rig) -> None:
                 j.motion[OLD] = json.dumps([item.drive, bool(item.reverse), bool(item.enabled)])
             if item.drive != j.name:
                 item.drive = j.name
+            else:                                                # the joint is a new one under the old name
+                tracks.changed(scene, item)
             want = _backwards(scene, item, M)
             if want is not None and bool(item.reverse) != want:
                 item.reverse = want

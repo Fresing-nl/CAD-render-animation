@@ -363,3 +363,55 @@ def test_the_3d_page_takes_it_along(saved, tmp_path):
     out = str(tmp_path / "a.glb")
     got = web3d.export(scene, out, size=512, animation=True, page=False, light="LIVE")
     assert got["parts"] == 252 and got["still_tracks"] == 0 and got["animated"]
+
+
+def test_joints_taken_away_by_hand_can_be_mended():
+    """A run joint: Set it up again brings it back and the links stand still on the ground. A wheel's own joint: it says which
+    track to add again, and that is enough."""
+    sc = fresh()
+    rig = OPS.example(sc, uid(sc, U))
+    ground(hills)
+
+    def drive_it():
+        it = DR.add(sc, TR.active(sc).top, [(0, 0), (6, 0)])
+        it.speed = 0.8
+        a, _b = DR.add_step(sc, it)
+        words = animation.bake(sc, a)["warnings"]
+        slid = 0.0
+        for k in (60, 120):
+            for n, Q in links(sc, k).items():
+                low = Q[Q[:, 2] - hills(Q[:, 0], Q[:, 1]) < 0.02]
+                assert len(low), n
+        try:
+            slid = on_ground(sc, hills, (60, 120), most=9)
+        except AssertionError:
+            slid = 1.0
+        animation.clear_keys(sc)
+        sc.fresing.drives.clear()
+        sc.fresing.animations.clear()
+        return words, slid
+
+    joints.remove(sc, TR.joints_of(sc, rig)["s0.t0.run"])
+    assert "gone" in TR.why_not(sc, TR.active(sc))
+    words, _slid = drive_it()
+    assert any("Set it up again" in w for w in words), words
+    TR.set_up(sc, TR.active(sc))
+    words, slid = drive_it()
+    assert not words and slid < 0.002, (words, slid)
+
+    rig = TR.active(sc)
+    item = tracks.items(sc)[0]
+    name = item.name
+    joints.remove(sc, joints.find(sc, item.wheels[0].joint))
+    assert any(n.bad and name in n.text for n in TR.notes(sc, TR.active(sc)))
+    tracks.remove(sc, 0)
+    asm = sorted((o for o in logic.descendants(uid(sc, U)) if o.get(build.PROP_NAME) == "TRACK.ASM"),
+                 key=lambda o: str(o.get(build.PROP_UID)))[0]
+    p = {}
+    for c in TR.parts_below(asm, sc):
+        p.setdefault(str(c.get(build.PROP_NAME)), c)
+    tracks.add(sc, [p["TRACK DRIVE WHEEL"], p["TRACK IDLER WHEEL"]], p["TRACK LINK"], name=name)
+    TR.find(sc, TR.active(sc))
+    TR.set_up(sc, TR.active(sc))
+    words, slid = drive_it()
+    assert not words and slid < 0.002, (words, slid)
