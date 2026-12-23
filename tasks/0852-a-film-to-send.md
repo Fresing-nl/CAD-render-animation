@@ -56,7 +56,7 @@
 
 # 0852c – Quick look with progress and Cancel
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** **done** (23 Dec; report below) · **Branch:** the session's
 **Area:** `blender/quick_look.py`, its operator in `ops_video.py`, `draw_quick_look` in `ui_video.py` (that function only: 0851b works in the rest)
 
 1. "Quick look (MP4 in seconds)" is one blocking call: the app stood still for 21 minutes, no progress, no Esc. Make it a job in steps: "Quick look 120 of 526, about 2 min left", Esc or Cancel stops it. What the user must not do meanwhile is kept away as for the other long jobs (`longjob.py`).
@@ -65,6 +65,40 @@
 4. Cancelled: no half film on the disk, the older one still there, view, frame and shading as before.
 5. "Fast preview (EEVEE)" is slower than Draft without a graphics card (22 – 31 s against 14 s a picture): its tooltip and row say so there.
 6. Times before and after in Solid and Material preview, on a small and a big model. Windows and the graphics card: his PC check line gives the number.
+
+## Report 0852c (23 Dec 2026)
+
+**What changed**
+- Quick look is a job in steps: "Quick look 120 of 526, about 2 min left" in its own row, Cancel under it, Esc and Ctrl+Z / Undo in every window of the app. The queue waits and a save warns while it runs (`queue.busy_job`, one line).
+- Longer than about 2 minutes: it says so after the first pictures and offers the quick way with its time ("Solid: about 3 min").
+- Solid | Material preview beside the button. Without a graphics card it starts on Solid; what the user picks stays for the session.
+- Cancelled or failed: no half film, the older film still there; view, frame, shading and overlays as before. The film is written beside the old one and put in its place at the end; when Windows refuses that (the film is open in a player) it gets the next free name.
+- "Fast preview (EEVEE)": "Slow here" in its row and the reason in its tooltip when there is no graphics card (video and turntable).
+- Why it was slow in Material preview: every picture started EEVEE anew (~3.4 s each). One drawing buffer for the whole job now.
+- Outside the brief's area, a line or two each: `queue.py`, `ui_top.py`, `ui_motion.py` (Quality row), `props.py` (tooltips).
+
+**Times, 4-core web machine without a graphics card, seconds a picture**
+
+| Model | Look | Before | After |
+| --- | --- | --- | --- |
+| Test crane | Solid | 0.20 – 0.23 | 0.13 – 0.15 in one go; ~0.27 as the clicked job (the app draws itself in between) |
+| Test crane | Material preview | 2.5 | 2.1 as the clicked job |
+| Stress model, 11,543 objects | Solid | 2.9 | ~3.2 as the clicked job |
+| Stress model, 11,543 objects | Material preview | 14.0 (3 pictures, start included) | ~11 (worked out from what the app said: 9 min for 49 pictures) |
+
+A 97-picture film of the crane in one go: 15.1 → 12.4 s. As the clicked job, Solid is a little slower than before: that is the price of seeing progress and being able to stop.
+**Not measured:** Windows and the graphics card. The PC check line "Quick look" (`video.quick_look`) now gives seconds a picture in Solid and, with a card, in Material preview.
+
+**Tests:** `tests/test_quick_look_job.py` (11, new); the real-app test `ui_test_quick_look.py` with 33 checks (Cancel, Esc, the long offer, Undo from the menu, what is put back) – on the app before this task it passed 15 of its then 23. Two full runs on GitHub: 51207568564 red (one tooltip of mine too short), 51210190408 green after one job was run again (`crashstart`, the random failure 0832 repaired on `main`).
+
+**Left open**
+- A view in Wireframe is drawn as Solid.
+- Writing the MP4 at the end, and the Build before it, are still one step each without progress.
+- Undo from the Edit menu, and keys in another window, still reach the app's *other* long jobs; only Quick look handles both.
+- A PC with built-in graphics starts on Solid but gets no "Slow here" (never measured there).
+- No Claude reviewer was used (the second AI reviews after the merge).
+
+Opus · Medium was right.
 
 ---
 
