@@ -9,15 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0639a · claude/trusting-hamilton-s79rl7 · cad99bc5e921641cb4150724e2a2fc38b4952edf · run 51290157521 · queued 23 Dec 10:00
 task 0845b · claude/peaceful-galileo-ewc0f8 · 8ac405d1104a3b0c0ed44e9773938a4f1f5a73d6 · run 51290428751 · queued 23 Dec 10:02
 task 0839b · claude/gracious-faraday-pg95no · 86b7029ac4a480b98fd13e194f7dd7584c977f8f · run 51290936372 · queued 23 Dec 10:33
 task 0846c · claude/laughing-cori-4jg5i1 · 2795e9368ea1170b94ef04fedda879414e16021e · run 51298203235 · queued 23 Dec 10:47
 task 0626a · claude/confident-rubin-r5mrty · a342822a76060b4fcea4fce69976bdeec4604271 · run 51178315631 · no version · queued 23 Dec 10:51
+task 0849 · claude/wizardly-ramanujan-4ikr32 · 9dab9b017b75ee26aa139767b590755dc0958ccc · run 51301984975 · queued 23 Dec 11:15
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.651 · train/0.2.651 · d813d42d5dae7ea4598056b815c15b2b2d5a589c · tasks 0639a · started 23 Dec 11:00
+task 0639a · claude/trusting-hamilton-s79rl7 · cad99bc5e921641cb4150724e2a2fc38b4952edf · run 51290157521 · queued 23 Dec 10:00
 
 ## Left the train
 

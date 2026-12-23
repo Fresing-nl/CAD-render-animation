@@ -770,7 +770,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0839b | **Sailing vessels: several in the scene, each on its line** | worker | Opus · High | running (23 Dec, branch `claude/gracious-faraday-pg95no`) | tasks/0839-vessels-that-sail.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0839b, 0838b | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
-| 0840b | **Let it float: in the app** – pictures and a clip for his OK | worker | Opus · Medium | running (23 Dec, branch `claude/upbeat-pasteur-v49yjb`) | tasks/0840-things-that-float.md |
+| 0840b | **Let it float: in the app** – pictures and a clip for his OK | worker | Opus · Medium | running (23 Dec, branch `claude/upbeat-pasteur-v49yjb`) – built; pictures and clip wait for his OK | tasks/0840-things-that-float.md |
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – after 0840b (sailing ships: 0839b) | tasks/0840-things-that-float.md |
 | 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | built; **pictures wait for the owner's OK**; then `main` with 0805's floor merged in, `[full run]`, queue (branch `claude/fervent-tesla-1gfute`) | tasks/0841-camera-under-water.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0838b (0646 picked, all ★; 0805, 0842a done) | tasks/0842-waves-on-a-shore.md |
@@ -880,7 +880,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0864a | **The water at the edge: The wet band and the lace of foam** | worker | Opus · High | open – after 0838b (same file `blender/surroundings.py`); brief later (lead) | tasks/0864-water-at-the-edge.md |
 | 0864b | **The water at the edge: Mirrored waves at walls** | worker | Opus · High | open – after 0864a; brief later (lead) | tasks/0864-water-at-the-edge.md |
 | 0864c | **The water at the edge: Clear shallow water and the light net** | worker | Opus · High | open – after 0864b, 0841; brief later (lead) | tasks/0864-water-at-the-edge.md |
-| 0865a | **Independent review of 22 and 23 December: cables, sea, ships, driving** (findings only) | worker | Opus · Medium | running (23 Dec 11:46) | tasks/0865-review-of-22-and-23-december.md |
+| 0865a | **Independent review of 22 and 23 December: cables, sea, ships, driving** (findings only) | worker | Opus · Medium | **done – findings** (23 Dec: 14 findings, 7 fix rows A – G; worst: wires and hoses drawn in the app are 0.2 – 7 m off on the 3D page of a moving ship; a driven vehicle floats 8 – 22 cm once a background is picked; 0845b, 0839b, 0846c, 0838b, 0840b were not merged yet) | tasks/0865-review-of-22-and-23-december.md |
 | 0865b | **Independent review of 22 and 23 December: lifting, places, film** (findings only) | worker | Opus · Medium | open – **can start** | tasks/0865-review-of-22-and-23-december.md |
 
 ## Done

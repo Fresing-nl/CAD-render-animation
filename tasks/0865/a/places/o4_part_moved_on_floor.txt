@@ -1,0 +1,14 @@
+Fresing Render: reading test_crane_a.step (draft)
+  note: 
+put down with Place: crane at [  0. -12.] foot z -14.00 seabed -14.00; through its parts: {'bush': (7, 'biggest', 0.82), 'kelp': (6, 'biggest', 1.06), 'rock': (19, 'biggest', 1.06)}
+  after the update a render makes: crane at [  0. -12.] foot z -14.00 seabed -14.00; through its parts: {'bush': (7, 'biggest', 0.82), 'kelp': (6, 'biggest', 1.06), 'rock': (19, 'biggest', 1.06)}
+  note: 
+put down with Place: crane at [ 14. -10.] foot z -14.00 seabed -14.00; through its parts: {}
+  after the update a render makes: crane at [ 14. -10.] foot z -14.00 seabed -14.00; through its parts: {}
+  note: 
+put down with Place: crane at [-14. -14.] foot z -14.00 seabed -14.00; through its parts: {'bush': (8, 'biggest', 0.52), 'kelp': (9, 'biggest', 1.19), 'rock': (10, 'biggest', 1.66)}
+  after the update a render makes: crane at [-14. -14.] foot z -14.00 seabed -14.00; through its parts: {'bush': (8, 'biggest', 0.52), 'kelp': (9, 'biggest', 1.19), 'rock': (10, 'biggest', 1.66)}
+  note: 
+put down with Place: crane at [  6. -18.] foot z -14.00 seabed -14.00; through its parts: {'bush': (2, 'biggest', 0.61), 'kelp': (3, 'biggest', 0.66), 'rock': (14, 'biggest', 1.39)}
+  after the update a render makes: crane at [  6. -18.] foot z -14.00 seabed -14.00; through its parts: {'bush': (2, 'biggest', 0.61), 'kelp': (3, 'biggest', 0.66), 'rock': (14, 'biggest', 1.39)}
+floor switched off and on: crane at [  6. -18.] foot z -14.00 seabed -14.00; through its parts: {}

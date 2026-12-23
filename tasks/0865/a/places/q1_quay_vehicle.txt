@@ -1,0 +1,15 @@
+things 60 look REAL objects 6
+root ([-1.4800000190734863, 0.0, 0.0], {'fr_env': 'root', 'fr_min': '<bpy id property array [3]>', 'fr_max': '<bpy id property array [3]>', 'fr_kind': 'QUAY', 'fr_key': '{"detail": "SIMPLE", "foam": true, "kind": "QUAY", "look": 2, "moving": true, "sea": "CALM", "things": 60, "v": 5}', 'fr_models': '[["Test car", "{\\"unique_parts\\": 33, \\"placed_parts\\": 33, \\"triangles_unique\\": 39137, \\"seconds_read\\": 1.0, \\"second', 'fr_far': '26000.0'})
+standing: [('FR Quayside: floor', 38)]
+forward 5 top [5. 0. 0.] runs into [('FR Quayside: floor', 40)]
+forward 10 top [10.  0.  0.] runs into [('FR Quayside: floor', 40)]
+forward 15 top [15.  0.  0.] runs into [('FR Quayside: floor', 40)]
+forward 20 top [20.  0.  0.] runs into [('FR Quayside: floor', 40)]
+forward 30 top [30.  0.  0.] runs into [('FR Quayside: floor', 40)]
+forward 40 top [40.  0.  0.] runs into [('FR Quayside: floor', 40)]
+forward -5 top [-5.  0.  0.] runs into [('FR Quayside: floor', 40)]
+forward -10 top [-10.   0.   0.] runs into [('FR Quayside: floor', 40)]
+forward -15 top [-15.   0.   0.] runs into [('FR Quayside: contents', 1983), ('FR Quayside: floor', 40)]
+forward -20 top [-20.   0.   0.] runs into [('FR Quayside: floor', 40)]
+forward -30 top [-30.   0.   0.] runs into [('FR Quayside: floor', 40)]
+things 61 %: the quay moved by [20.    0.   -0.14] 0.3 s
