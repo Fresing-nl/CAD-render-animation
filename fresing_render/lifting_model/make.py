@@ -56,6 +56,9 @@ def cogs_of(c, root) -> dict:
     if c.kind == "CC":                                 # its house, heads and sheaves are drawn solid (task 0807c)
         from . import crawler
         return common.group_cogs(root, E.groups(c), crawler.weight)
+    if c.kind == "KB":                                 # weighed from its plain solids, not from the detailed drawing (0807d)
+        from . import knuckle_mass
+        return knuckle_mass.cogs(c, root)
     return common.group_cogs(root, E.groups(c))
 
 

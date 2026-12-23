@@ -119,6 +119,8 @@ GROUPS: dict[str, tuple[str, str, str]] = {
     "Tool holders & tools": ("steel_machined", "", ""),
     # offshore / lifting
     "Lifting gear & wire ropes": ("galvanized", "", ""),
+    "Round slings": ("sling_round", "#6B6E70", "sling_round"),   # task 0807d: textile, in the colour of its load
+    "Web slings": ("sling_web", "#6B6E70", "sling_web"),
     "Winch drums & sheaves": ("paint_marine", "RAL 7035", "paint_marine"),
     # materials named in the part name (see MATERIAL_GROUPS)
     "Stainless steel parts": ("stainless_brushed", "", ""),
@@ -984,6 +986,8 @@ TYPES = [
       "SLIJPSCHIJF|SCHLEIFSCHEIBE|PULL STUD|TREKBOUT|ANZUGSBOLZEN|TOOL|TOOLS|GEREEDSCHAP|WERKZEUG|*WERKZEUG",
       codes=[R + r"ER\s?(?:8|11|16|20|25|32|40|50)" + E, R + r"(?:HSK|SK|BT|CAT)\s?-?(?:[A-F]\s?)?(?:25|30|32|"
              r"40|50|63|80|100)[A-F]?" + E, R + r"(?:DIN\s?69871|DIN\s?69893|MAS\s?403)" + E]),
+    T("round_sling", "Round slings", "component", "ROUND SLING|ROUND SLINGS"),
+    T("web_sling", "Web slings", "component", "WEB SLING|WEB SLINGS|WEBBING SLING|WEBBING SLINGS"),
     T("lifting", "Lifting gear & wire ropes", "component",
       "WIRE ROPE|WIRE ROPES|WIREROPE|STAALKABEL|STAALKABELS|STAALDRAADKABEL|DRAHTSEIL|STAHLSEIL|STAHLDRAHTSEIL|"
       "SEIL|*SEIL|ROPE|ROPES|TOUW|TOUWEN|LIJN|TROSS|HAWSER|MOORING LINE|MEERTROS|SLING|SLINGS|HIJSBAND|"

@@ -1182,6 +1182,59 @@ def lifting_mobile_look(ctx):
     return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
 
 
+@line("lifting.truck_cranes", "Lifting plan: the knuckle-boom cranes on a truck up close", "next",
+      what="Task 0807d: the KB-20 and the KB-200 placed from the library, set up: a truck with cab, glass, mirrors, tanks, "
+           "mudguards, a bed with sides and tyres, a crane with hoses, extension cylinders and control levers; every pad on "
+           "the ground, both cylinders' rods still in their barrels with the boom up, a picture from the side", order=2632)
+def lifting_truck_cranes(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build, cameras, lifting, logic, render
+    scene = ctx.fresh(LOADS)
+    root = build.model_roots(scene)[0]
+    logic.set_visible_flags_many([o for o in logic.descendants(root)], False)
+    wanted = ("TRUCK CAB", "TRUCK CAB WINDOW", "MIRROR", "FUEL TANK", "CRANE OIL TANK", "MUDGUARD", "BED SIDE", "TYRE",
+              "HYDRAULIC HOSE", "EXTENSION ROD", "CONTROL LEVER")
+    counts = {}
+    for k, name in enumerate(("KB-200", "KB-20")):
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, 30.0 * (1 - k), 0.0), 0.0)
+        lifting.apply_pose(scene, c, "Set up")
+        bpy.context.view_layer.update()
+        by = {}
+        for o in logic.descendants(c.root):
+            if o.type == "MESH":
+                by.setdefault(str(o.get(build.PROP_NAME, "")), []).append(o)
+        gone = [w for w in wanted if not any(w in n for n in by)]
+        _check(not gone, f"{name}: no {', '.join(gone)}")
+        box = lambda obs: np.array([o.matrix_world @ Vector(q) for o in obs for q in o.bound_box])           # noqa: E731
+        pads = [o for n, obs in by.items() if " PAD " in n for o in obs]
+        low = [float(box([o])[:, 2].min()) for o in pads]
+        _check(len(pads) == 4 and max(abs(z) for z in low) < 0.003, f"{name}: the pads stand at {low} m")
+        for w in ("MAIN", "KNUCKLE"):
+            a, b = (box(by[f"{w} CYLINDER {x}"]) for x in ("BARREL", "ROD"))
+            _check((np.minimum(a.max(0), b.max(0)) >= np.maximum(a.min(0), b.min(0)) - 0.01).all(),
+                   f"{name}: the {w.lower()} cylinder's rod is out of its barrel")
+        counts[name] = sum(len(o.data.polygons) for obs in by.values() for o in obs)
+    P = box([o for obs in by.values() for o in obs if not o.hide_render])
+    lo, hi = P.min(0), P.max(0)
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 40.0, "PC check truck crane")
+    target = Vector((lo + hi) / 2.0)
+    pos = target + Vector((-0.85, -1.25, 0.12)) * float(np.linalg.norm(hi - lo))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_truck_cranes.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_truck_cranes", "The KB-20: a blue truck cab with windows and mirrors, an aluminium bed, the "
+                "yellow crane behind the cab with its hoses, standing on four pads")
+    return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
+
+
 @line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "
       "model and checked with its own WLL", "0.2.471",
       what="Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept "

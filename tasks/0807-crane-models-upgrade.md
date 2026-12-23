@@ -54,7 +54,7 @@ Lattice boom of sections with pin joints, tapered foot and head; pendant ropes o
 
 # 0807d – Knuckle-boom cranes on a truck (KB-20, 50, 100, 200)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0807a · **Area:** `lifting_model/knuckle.py`, `data/lifting/KB-*`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, waits for the owner's OK on the pictures · **Branch:** `claude/focused-fermi-5rn3oq` · **Area:** `lifting_model/knuckle.py`, `data/lifting/KB-*`
 Truck with a believable cab, chassis, tanks, mudguards and a bed; crane column, folding booms with linkage and hoses, extensions, stabiliser legs, controls.
 
 # 0807e – The ship's deck crane, the test crane, and what the user sees
@@ -333,3 +333,108 @@ gauge. Not a fault: "the hook's face is invalid in the file" – sound where it 
 found no hook swing on the CC-750, because the rope's fixed end was one part too many there. (2) 51087298898, the `[full run]`: one red test –
 my guide paragraph came before the workshop's walls in the guide's search. (3) 51090793490 (commit 1112274): green, all 169 jobs.
 (4) 51176816787 (commit a8fc1a3), after the owner's additions and with `main` of 22 Dec merged: green, all 171 jobs, 13.8 min.
+
+## Report – 0807d (knuckle-boom cranes on a truck)
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · High (right for this: geometry that must hold at every size).
+
+**What changed:**
+- **The truck** (new `lifting_model/truck.py`): cab with glass, seats, steering wheel, mirrors, wipers, beacons and steps; frame,
+  engine, axles, drive shaft, air springs; tyres with tread on rims with nuts; fuel, oil and air tanks, battery box, mudguards,
+  side guards, a bed with planks and drop sides, lamps and bumpers.
+- **The crane** (`knuckle.py`): column with cheeks and gussets, folded-plate booms, cylinders with eyes and pins, pipes and hoses at
+  every hinge, a cylinder and rod on each extension, stabiliser legs with warning stripes, control levers on both sides.
+- **"Make a crane"** uses the same makers. Near and light version, as the kit (nothing in the app picks the light one yet).
+- **Joints, limits, poses, masses, charts:** the four equipment files are byte for byte the same. A made crane is weighed from
+  the old plain solids (`knuckle_mass.py`): its centres of gravity are within 0.5 mm of the old maker's (8 random cranes);
+  measured from the new drawing the truck's would have moved by up to 0.7 m.
+- **Leaner STEP files:** `common.write_step` writes each point, line and plane once (about 30 % smaller, same shapes to the last
+  digit). For 0807b, c, e too: KIT-API.md, last section.
+- PC-check line `lifting.truck_cranes`, a paragraph in the guide, new library pictures, `changes/0807d.md`.
+
+**Pictures** (`tasks/0807/d/`, before beside now, quay at eye height): `whole_`, `hook_`, `head_`, `cab_KB-50`, `whole_` and `cab_` of KB-20
+and KB-200.
+
+**Measured** (4-core web machine, no graphics card, one crane at a time; draw = Cycles on the processor, 960 px, 16 samples):
+
+| Crane | STEP KB | Parts | Triangles placed | Place first / again s | Draw s |
+| --- | --- | --- | --- | --- | --- |
+| KB-20 | 1,319 → 3,820 | 61 → 192 | 60,810 → 247,581 | 2.2 / 0.8 → 4.6 / 1.1 | 7.5 → 9.1 |
+| KB-50 | 1,319 → 4,011 | 67 → 216 | 65,640 → 303,393 | 2.2 / 0.7 → 4.7 / 1.2 | 7.4 → 8.7 |
+| KB-100 | 1,366 → 4,229 | 72 → 231 | 70,962 → 334,483 | 2.1 / 0.7 → 4.8 / 1.3 | 7.6 → 8.7 |
+| KB-200 | 1,364 → 4,305 | 73 → 235 | 71,754 → 336,057 | 2.2 / 0.8 → 4.8 / 1.1 | 7.4 → 8.9 |
+
+All 12 crane folders: 24.7 → 36.3 MB. The eight AT and CC files get about 6 MB smaller by the leaner writer when they are made again.
+
+**Tested:**
+- `tools/model_overlaps.py`: no part inside another on the four classes. The app's clash check through every own pose: clean.
+- Made cranes: 174 with one number at the end of its range: all built, one closed solid per part. 60 with many numbers far out:
+  built and looked through for overlaps; the faults found (hoses, tanks under the cab, a crane base, a drive shaft, a slim last extension) are fixed.
+  In nine of the 60 the numbers themselves fold the boom into the truck or itself in the CAD pose; the old maker's cranes did too.
+- New `tests/test_lifting_kb_detail.py`: 17 tests.
+- No separate tester (subagent) this time: the many random cranes and the clash checks did that job; the second AI's review follows.
+- GitHub: three runs. A lane run, red (a word in my guide text led the guide's search astray). First `[full run]` 51073573520, red: only
+  the tour's recorded list, which follows the KB-20 file; it also showed the slow clash checks. Second `[full run]` 51085730558 (commit
+  432103b5): green, 15.7 min (one job of 13.1 min, 778 tests of other areas on a slow runner).
+
+**Open points:**
+- **The clash check of a KB crane takes longer** (web machine, all own poses: KB-20 24 → 62 s; a made crane with 7 extensions 175 s, was
+  452 on GitHub in the first version): more parts move against each other. Two things brought it down, also of use for 0807b and c: a
+  barrel is one part with the boom section it is bolted to, and nested sections have sharp corners inside and one flat per corner outside.
+- For 0807b, c: triangles come from small round things (knobs, bellows, tyre shoulders); flat facets there saved a third.
+- The wedge socket on a very thick rope with a very low ball (0807a's note) is not changed.
+
+### Round 2 (owner, 22 Dec: worn machines, storage and accessories, rust in the right places, a dirty rope)
+
+- **Condition: New · Slightly worn · Worn out** (8 Lifting plan > Equipment, per crane, all 12 classes and made cranes). Rules by part name
+  in `core/crane_wear.py` (14 kinds of part), one node group in `blender/crane_wear.py` on top of the group's look: chipped edges, faded
+  paint, road dirt low down, bare steel where sections slide, oil on the bed, rust on frame, legs and pads, round pins and brackets, along
+  lower edges; the rope greasy, then dirty with rust in stretches and near its end. Chrome rods get dull, never rusty. The looks only;
+  kept through sorting, colours, save, copies, and gone without a trace on New.
+- **Storage and accessories, more with the size** (`lifting_model/truck_gear.py`): every truck a toolbox, plate rack, extinguisher, chocks,
+  chains and slings on the headboard, chest, timber, cone, radio control, winches, lashing rings, folding steps, reflective tape, reversing lamps,
+  flaps; from 35 t·m oil cooler, work lamps, flashing lamps on the stabilisers, ladder; from 80 t·m a lifting beam and more chains; from
+  150 t·m longer cabinets; the oil tank grows from about 200 to 500 l. Drawn only: masses, centres of gravity, charts as they were.
+- **Looked up** (makers' and hirers' public pages and brochures, 22 Dec): larger cranes get a larger oil tank and cooler, more plates, trays for
+  heavy chains, flashing lamps, a front stabiliser and a fly jib. Kinds and sizes only, nothing copied.
+- **Two faults found on the way and fixed:** the hoist rope was drawn white in renders (its look sat on the mesh, not the object); the web 3D
+  export read a shared node group again for every output of every look (`web3d.signature_tree`): a worn KB-20 over 2 min, now 47 s (new: 6 s).
+- PC-check line `lifting.condition`, tour stop `lifting_condition` (set `lifting_worn`), function entry, guide section, two guide questions,
+  `tests/test_crane_wear.py` (10 tests), more in `test_lifting_kb_detail.py`.
+
+| Measured (4-core web machine) | |
+| --- | --- |
+| KB STEP files | 4,320 / 4,730 / 4,991 / 5,115 KB; parts 233 / 277 / 300 / 311 |
+| All 12 crane folders | 39.6 MB (test limit 40; 0807b and c still come: their files should get smaller by the leaner writer) |
+| Setting Worn out on a KB-50 | about 2 s; back to New 0.02 s |
+| Close shot, new → worn | hook 2.5 → 5.2 s, cab 1.9 → 2.9 s |
+
+**Tested:** no part inside another (4 classes); the clash check through the poses; 174 made cranes with one number at its end and 60 with many far out,
+with the overlap check: only cranes whose own numbers fold the boom into the bed, the truck or itself have overlaps (as with the old maker).
+No separate tester: the random cranes and the second AI's review.
+
+**Pictures** (`tasks/0807/d/`): `worn_three_KB-20` (worn out in front, new at the back), `worn_whole_`, `worn_hook_`, `worn_rope_`, `worn_foot_KB-50` (new · slightly
+worn · worn out), `worn_other_cranes` (AT-40, CC-100), `gear_bed_` and `gear_side_KB-20_KB-200` (a small beside a large crane).
+
+**GitHub, round 2:** first `[full run]` 51175002468: all but two jobs green; red were the new test file (it left the app switched on for the next file: fixed) and
+`realapp:crashstart` (a start after a crash, not touched here; it also sent train 0.2.638 / task 0813 back that evening).
+Second `[full run]` 51178036327 (commit 143d826b): every job green but `test suite 63`, stopped at its 15-minute limit on a slow runner (11.6 min in the
+run before); only that job run again: **the run is green**. **For the lead:** `tests/test_review_motions.py` (from `main`) goes through all tour sets in one file, ~10 min, and has no
+time in `tools/ci_times.json`, so the planner puts it with 40 others: record a green run (`ci_status.py --run <id> --record`), else it stops others too.
+
+### Round 3 (owner, 22 Dec: "stored lifting equipment can look better") – handed to 0848, not queued
+
+- **New module `lifting_model/stored_gear.py`:** chain slings of real round links hung up in two bights (red top link, forged hooks with latch, tag), round
+  slings in two strands with a blue label, web slings with sewn eyes and thread lines, bow shackles; all on round pegs on a bright board. The chest has a lid, latches and a
+  handle, the radio control a panel, sticks, guard bows and a stop button, the cones white bands, the lifting beam stiffeners, eyes and striped ends.
+- **Looks:** new part types "Round slings" / "Web slings" with the app's woven sling materials (0603), colour from the CAD file. This also sorts parts called so in the
+  user's own models (before: lifting gear, galvanized).
+- **Files smaller all the same:** points written with 7 instead of 10 decimals of a mm (KB-50 read back: volume equal to 1e-10, same tolerances): KB STEP files
+  4,206 / 4,690 / 5,022 / 5,139 KB, all 12 folders on this branch 39.5 MB. Parts 282 / 357 / 391 / 402 (a chain is one link placed many times; 1 KB per chain instead of ~300).
+- **The owner's OK to all pictures: 23 Dec.** Full run 51193106331 on commit 15c22c63: green.
+- **Not looked at in this round:** the clash check's time with the extra parts, the wide set of made cranes with unusual sizes, the new gear on Worn out.
+- Picture: `tasks/0807/d/stored_gear_KB-200_KB-20` (KB-200 above, KB-20 below); it replaces the gear seen in `gear_bed_KB-20_KB-200`.
+- Tests passed on the web machine: kb_detail (17), crane_wear, lifting_cranes, cranes_knuckle, part_types, user_guide, guide_search, the three splits, tour_lifting, lifting_make, make_app_kb_a, pose_clash_kb, ci_tools, compat_fields, functions, assets_looks_pack. No part inside another in the four classes. `test_the_lean_step_file_…` now compares volumes to 1e-9 (points are rounded), `test_the_light_one_…` leaves out the chain's own sub-assembly (only drawn).
+
+**Open:** a fly jib and a front stabiliser (they change the rig and the charts: a task of their own if the owner wants them); a worn crane on a web page
+shows an even faded look, without rust in its exact places.

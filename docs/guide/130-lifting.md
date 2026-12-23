@@ -67,6 +67,17 @@ on the carbody, steps on the track frames. The bigger the crane, the more: from 
 shackles and a walkway on the boom; from 500 t storage lockers and rails round the roof; from 1,000 t two engines, more lockers
 and a portable power pack.
 
+The **knuckle-boom cranes** (KB-20 – KB-200) stand on a whole truck: cab with glass, seats, mirrors and beacons, frame, axles
+and drive shaft, fuel and oil tanks, mudguards, a bed with drop sides, stabiliser legs with warning stripes. The crane has
+folded-plate booms, cylinders with eyes and pins, hoses at every hinge, a cylinder on each extension and control levers on both
+sides. **Make a crane…** gives the same truck, to your own width, wheel size and number of axles.
+
+The truck carries what such trucks carry, and more of it on a bigger crane: a toolbox and a rack with plates for under the
+stabilisers below the bed, a fire extinguisher and wheel chocks, a storage chest with its latches, a board behind the headboard with
+chain slings, round slings and web slings in the colour of their load and shackles, timber, traffic cones, the radio control, lashing winches and rings, folding steps, reflective tape and mud flaps. From
+35 t·m also an oil cooler with its fan, work lamps, flashing lamps on the stabilisers and a ladder; the oil tank grows with the crane; from 80 t·m a lifting beam. A truck with room gets a
+second toolbox. It is drawn only: the masses and charts do not count it.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc

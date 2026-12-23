@@ -24,7 +24,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-SHOTS = ("hook", "whole", "head", "cab")
+SHOTS = ("hook", "whole", "head", "cab")               # (and foot, bed, gear, side: the places a worn crane shows, 0807d)
 DATA = os.path.join(ROOT, "fresing_render", "data")
 
 
@@ -132,7 +132,7 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         r = max(3.0, 7.0 * float(hi[2] - lo[2])) if c_layout(c).kind != "CC" else 8.0 * bh      # (a lattice boom's head, all of it)
         return camera(sc, t + np.array([math.cos(a), math.sin(a), -0.25]) * r, t, 50.0)
     if shot == "cab":
-        obs = named("CAB")
+        obs = [o for o in parts if o.get(build.PROP_NAME) == "TRUCK CAB"] or named("CAB")      # (a truck's cab, not its windows)
         lo, hi = _bounds(obs[-1:])
         t = (lo + hi) / 2.0
         a = math.radians(-40.0 + turn) if c_layout(c).kind != "CC" else head + math.radians(40.0 + turn)
@@ -151,6 +151,29 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         r = 1.25 * float(np.linalg.norm(hi - lo))
         pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * r
         return camera(sc, [pos[0], pos[1], 2.4], [t[0], t[1], 0.55 * float(hi[2])], 32.0)
+    if shot == "gear":                                     # the slings on the headboard, from the bed
+        lo, hi = _bounds(named("HANGING PLATE")[:1])
+        t = (lo + hi) / 2.0
+        s = 1.0 if _bounds(named("STORAGE CHEST")[:1])[0][0] > t[0] else -1.0
+        return camera(sc, t + [s * 1.9, s * 0.75, 0.55], t + [0.0, s * 0.12, -0.02], 32.0)
+    if shot in ("foot", "bed", "side"):
+        obs = {"foot": named("LEG PAD RR") or named("JACK PAD RR"), "bed": named("LOAD BED") or named("CARRIER DECK"),
+               "side": named("CHASSIS")}[shot]
+        lo, hi = _bounds(obs[:1])
+        t = (lo + hi) / 2.0
+        size = float(np.linalg.norm(hi - lo))
+        a = math.radians({"foot": -35.0, "bed": -120.0, "side": -90.0}[shot] + turn)
+        d = np.array([math.cos(a), math.sin(a), 0.0])
+        if shot == "foot":
+            return camera(sc, t + d * 3.6 + [0.0, 0.0, 1.2], t + [0.0, 0.0, 0.35], 40.0)
+        if shot == "bed":                                  # the front end of the bed from above its rear side
+            q = named("STORAGE CHEST")
+            f = _bounds(q[:1])[0] if q else hi
+            s = 1.0 if f[0] > t[0] else -1.0
+            x0 = float(hi[0] if s > 0 else lo[0])
+            return camera(sc, [x0 - s * 3.3, t[1] - 1.6, t[2] + 2.0], [x0 - s * 0.45, t[1], t[2] - 0.05], 32.0)
+        pos = t + d * 0.62 * size
+        return camera(sc, [pos[0], pos[1], 1.5], [t[0], t[1], 1.1], 28.0)
     lo, hi = _bounds(parts)
     lo[2] = 0.0
     t = (lo + hi) / 2.0
@@ -340,7 +363,7 @@ def main(argv=None) -> int:
         for cond in [q for q in a.condition.split(",") if q] or [""]:
             if cond:
                 t0 = time.perf_counter()
-                c.condition = cond
+                condition.set_machine(sc, c.root, cond)
                 print(cond, round(time.perf_counter() - t0, 2), "s to change", flush=True)
             for shot in a.shots.split(","):
                 frame(sc, c, shot, a.turn)

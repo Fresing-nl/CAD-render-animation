@@ -378,7 +378,7 @@ def _value(v):
         return str(v)
 
 
-def _node_text(node) -> str:
+def _node_text(node, memo: dict | None = None) -> str:
     parts = [node.bl_idname]
     for p in node.bl_rna.properties:
         ident = p.identifier
@@ -394,15 +394,23 @@ def _node_text(node) -> str:
                 continue
         parts.append(f"{ident}={_value(v)}")
     if node.type == "GROUP" and node.node_tree is not None:
-        parts.append(f"tree={signature_tree(node.node_tree)}")
+        parts.append(f"tree={signature_tree(node.node_tree, memo)}")
     return "|".join(parts)
 
 
-def signature_tree(nt) -> str:
-    text = ";".join(sorted(_node_text(n) + ">" + ",".join(f"{l.from_node.name}.{l.from_socket.identifier}"
-                                                          for i in n.inputs for l in i.links)
-                           for n in nt.nodes))
-    return hashlib.sha1(text.encode()).hexdigest()[:16]
+def signature_tree(nt, memo: dict | None = None) -> str:
+    """A hash of a node group. ``memo`` (the caller's, as in ``signature``) keeps it: each output of a group node asks
+    again. The links are read once: ``socket.links`` goes over all links of the tree at every call (task 0807d)."""
+    memo = {} if memo is None else memo
+    key = ("tree", nt.name_full)
+    if key in memo:
+        return memo[key]
+    fed: dict = {}
+    for l in nt.links:
+        fed.setdefault(l.to_node.name, []).append(f"{l.to_socket.identifier}<{l.from_node.name}.{l.from_socket.identifier}")
+    text = ";".join(sorted(_node_text(n, memo) + ">" + ",".join(sorted(fed.get(n.name, ()))) for n in nt.nodes))
+    memo[key] = hashlib.sha1(text.encode()).hexdigest()[:16]
+    return memo[key]
 
 
 def signature(sock, memo: dict | None = None) -> str:
@@ -412,7 +420,7 @@ def signature(sock, memo: dict | None = None) -> str:
     if key in memo:
         return memo[key]
     node = sock.node
-    parts = [_node_text(node), "out=" + sock.identifier]
+    parts = [_node_text(node, memo), "out=" + sock.identifier]
     for inp in node.inputs:
         if not inp.enabled and not inp.is_linked:
             continue
