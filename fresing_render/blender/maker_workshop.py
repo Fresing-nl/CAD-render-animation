@@ -1653,13 +1653,14 @@ def test_cameras(scene) -> tuple:
     xs = [p[0] for p in room.outline]
     ys = [p[1] for p in room.outline]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    top = TEST_EAVES + (y1 - y0) / 2 * math.tan(math.radians(15.0)) + 0.5
-    pts = np.array([(x, y, z) for x in (x0 - 0.5, x1 + 0.5) for y in (y0 - 0.5, y1 + 0.5) for z in (0.0, top)])
+    z0 = W.room_level(ws, room.room.id)                                        # task 0834c: over the hall's own floor
+    top = z0 + TEST_EAVES + (y1 - y0) / 2 * math.tan(math.radians(15.0)) + 0.5
+    pts = np.array([(x, y, z) for x in (x0 - 0.5, x1 + 0.5) for y in (y0 - 0.5, y1 + 0.5) for z in (z0, top)])
     out = cameras.add_camera(scene, "ISO", 50.0, "Workshop outside", points=pts)
     inside = cameras.add_camera(scene, "ISO", 24.0, "Workshop inside")
     mx, my = room_middle(scene)
-    eye = Vector((x0 + (mx - x0) * 0.6, y0 + (my - y0) * 0.35, 1.7))
-    aim = Vector((mx, my, 1.0))
+    eye = Vector((x0 + (mx - x0) * 0.6, y0 + (my - y0) * 0.35, z0 + 1.7))
+    aim = Vector((mx, my, z0 + 1.0))
     m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     m.translation = eye
     inside.rotation_mode = "XYZ"
