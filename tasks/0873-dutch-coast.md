@@ -69,6 +69,8 @@ while the test passed – the picture showed it, the test now checks it.
 `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on the web machine on plain `main` too (3 of 3); not from this task.
 **GitHub runs:** two `[full run]` pushes; the second came minutes after the first and replaced it (the largest beach took 10.3 s, over the
 limit; now 9.2 s). The second is green (51453777905) with one job run again: `startupdate` did not finish within its 10 minutes.
+A third full run followed: after queueing, 0857b had landed on `main` with a line in the same hand-kept list (`FROZEN_WINDOWS`), and a merge
+settled by hand needs a full run of its own.
 **For the lead:** that test builds every tour set changed since 0.2.150, so it grows with each release (350, 435, 475 s recorded; 584 s with all
 14 checks passed on the web machine, about 5 s of it the beach). It will stop trains now and then: let it start from a newer version, or cut
 it in two.

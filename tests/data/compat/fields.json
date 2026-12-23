@@ -9714,6 +9714,16 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.bars_view": {
+   "default": "MOVES",
+   "file": "blender/props.py",
+   "items": {
+    "MOVES": 0,
+    "STATES": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.bounds_max": {
    "default": [
     1.0,
@@ -16336,6 +16346,7 @@
   },
   "fr_format": {
    "files": [
+    "blender/anim_bars.py",
     "blender/models_listing.py",
     "blender/sea_settings.py",
     "core/compat.py",
@@ -18405,6 +18416,12 @@
     "blender/ground_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_real_place": {
+   "files": [
+    "blender/place_fetch.py"
+   ],
+   "kind": "choice"
   },
   "fr_reeved": {
    "files": [
