@@ -349,7 +349,7 @@ def draw_result(layout, context, got: dict, folder: str) -> None:
         ui.gap(col)
     notes = got["notes"]
     _list(col, context, "Joints", [t for k, _n, t in notes if k == "joint"], "ERROR")
-    _list(col, context, "Look at this", [t for k, _n, t in notes if k in ("bump", "deep", "stand", "thin")])
+    _list(col, context, "Look at this", [t for k, _n, t in notes if k in ("loose", "held", "bump", "deep", "stand", "thin")])
     _list(col, context, "Left out", [t for k, _n, t in notes if k in ("left", "lost", "small")])
     _list(col, context, "Made thicker or mended", [t for k, _n, t in notes if k in ("thick", "sheet", "hole", "mend")])
 

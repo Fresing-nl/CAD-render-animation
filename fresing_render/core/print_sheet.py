@@ -185,7 +185,8 @@ def write(path: str, res: dict, table: list) -> None:
     # ---- what was changed
     words = {"stand": "How it stands", "joint": "Joints", "bump": "Look at this", "deep": "Look at this",
              "thin": "Look at this", "pin": "Pins", "lost": "Left out", "left": "Left out", "small": "Left out (too small)",
-             "thick": "Made thicker", "sheet": "Made thicker", "hole": "Closed", "mend": "Mended", "joined": "Printed in one"}
+             "thick": "Made thicker", "sheet": "Made thicker", "hole": "Closed", "mend": "Mended", "joined": "Printed in one",
+             "held": "Held by a bridge", "loose": "Look at this"}
     groups: dict = {}
     for kind, _name, text in res["notes"]:
         groups.setdefault(words.get(kind, "Look at this"), []).append(text)

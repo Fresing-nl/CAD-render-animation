@@ -68,6 +68,22 @@ def as_mesh(m) -> tuple:
     return np.array(me.vert_properties, np.float64)[:, :3], np.array(me.tri_verts, np.int64)
 
 
+_KEPT: list = []
+
+
+def mesh_of(m) -> tuple:
+    """``as_mesh`` for a body that is asked again and again (the last few are kept)."""
+    for n, (q, got) in enumerate(_KEPT):
+        if q is m:
+            if n:
+                _KEPT.insert(0, _KEPT.pop(n))
+            return got
+    got = as_mesh(m)
+    _KEPT.insert(0, (m, got))
+    del _KEPT[24:]
+    return got
+
+
 def solid(V, T):
     """A Manifold of a closed surface, or None."""
     mf = _mf()
@@ -724,7 +740,14 @@ def lighter(m, tol: float, wall: float = 0.0):
 def shape(pos, tri, rules: Rules, tol: float = 1e-6) -> Shape:
     """A part's triangles (mm on the print) as closed solids that can be printed. ``tol``: points this close are one."""
     out = Shape()
-    if len(pos) and np.isfinite(pos).all():
+    pos, tri = np.asarray(pos, float).reshape(-1, 3), np.asarray(tri, np.int64).reshape(-1, 3)
+    if len(tri) and (tri.min() < 0 or tri.max() >= len(pos)):
+        tri = tri[((tri >= 0) & (tri < len(pos))).all(1)]
+    good = np.isfinite(pos).all(1)
+    if not good.all():                                         # a point that is no number: its triangles go, the rest is closed
+        tri = tri[good[tri].all(1)]
+        pos = np.where(good[:, None], pos, pos[good].mean(0) if good.any() else 0.0)
+    if len(pos):
         if float(np.ptp(np.asarray(pos), axis=0).max()) < rules.detail:
             out.lost = "smaller than the smallest detail"
             return out

@@ -133,6 +133,9 @@ def base_plate(lo, hi, opts: dict, texts: list, logo, wall: float, lanes: list, 
         s = (h if n == 0 else 0.62 * h)
         room = (b - a)[0] - 12 - (0 if logo is None else 3.2 * h)
         s = min(s, room / max(x1 - x0, 1e-6))
+        if s < 2.0:
+            notes.append(("thin", "Base plate", f"no room for line {n + 1} of the text: use a shorter name or a bigger model"))
+            continue
         lines.append((c.scale((s, s)), s, (x0 * s, y0 * s, x1 * s, y1 * s)))
         if s * 0.12 < wall * 0.5:
             notes.append(("thin", "Base plate", f"the letters of line {n + 1} are only {s:.1f} mm high: too thin to print "

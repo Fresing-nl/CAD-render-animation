@@ -212,11 +212,19 @@ _MORE = _SIX + [np.array((x, y, z)) * 0.7 for x in (-1, 1) for y in (-1, 1) for 
 
 
 def swell(m, g: float):
-    """A body at least ``g`` bigger along x, y and z (up to 1.7 g over its corners): three short steps instead of
-    fourteen copies at once, for bodies with many faces."""
+    """A body at least ``g`` bigger along x, y and z (up to 2.4 g over its corners): three short steps instead of
+    fourteen copies at once, for bodies with many faces; what the smoothing may take is added first."""
+    s = 1.2 * g
+    if m.num_tri() > 60:
+        n = m.simplify(0.3 * g)
+        if not n.is_empty():
+            m, s = n.as_original(), 1.4 * g
+    h = m.hull()
+    if h.volume() < 1.0005 * m.volume():                       # a plain block or bar: exact, and at once
+        return _mf().Manifold.batch_hull([h.translate((x * s, y * s, z * s)) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
     for k in range(3):
         v = [0.0, 0.0, 0.0]
-        v[k] = g
+        v[k] = s
         w = [-x for x in v]
         m = union([m, m.translate(tuple(v)), m.translate(tuple(w))]).simplify(0.1 * g).as_original()
     return m
@@ -461,51 +469,71 @@ def hinge(link: Link, parent, child, sz: Sizes, loose: bool = False) -> Made:
         wt = min(wt, 20 - NUT_H - HEAD_H - 2 * cheek - 2 * (g + grow) - 0.5)
     room = g + grow                                            # beside the tongue
     W = wt + 2 * room + 2 * cheek
-    # where the tongue's own body begins once the cheeks have their room, and the cheeks' body
-    clear_t = disc(rs + g, -W / 2 - g, W / 2 + g)
-    if sz.screw:
-        clear_t = clear_t + disc(HEAD_R + g, -W / 2 - NUT_H - 0.6, W / 2 + HEAD_H + 0.4)
-    T1 = T - clear_t
     far = max(12.0, 6 * rs)
     ways = np.arange(48) * 2 * math.pi / 48
 
     def begins(m, zs):
         r = np.array([[_reach(m, z, w, far) for z in zs] for w in ways])
         return r[:, :, 0].mean(1) + np.where(np.isinf(r[:, :, 0]).any(1), np.inf, 0), r[:, :, 1].min(1)
-    dt, thick_t = begins(T1, (-0.3 * wt, 0.0, 0.3 * wt))
-    zc = wt / 2 + room + cheek / 2
-    dy, thick_y = begins(Y, (-zc, zc))
     half = math.asin(min(1.0, (re + g) / (rs + 0.01)))          # the tongue's neck seen from the axis
-    best = None
-    for i in np.flatnonzero(np.isfinite(dt)):
-        for j in np.flatnonzero(np.isfinite(dy)):
-            rel = (ways[j] - ways[i] - lo + math.pi) % (2 * math.pi) - math.pi     # from the way's start …
-            rel = rel if rel >= 0 else rel + 2 * math.pi
-            span = hi - lo
-            off = min(rel - span, 2 * math.pi - rel) if rel > span else -1.0       # … to the nearer end of it
-            if off < half + math.radians(15):
-                continue
-            score = dt[i] + dy[j] + 2.0 * max(0.0, math.radians(90) - off)
-            if best is None or score < best[0]:
-                best = (score, i, j)
+    zc = wt / 2 + room + cheek / 2
+    span, best = hi - lo, None
+    for out in (0.0, 0.8, 1.6, 2.4, 3.2, 4.8, 6.4, 8.0):        # the fork may stand further apart than the cheeks: they go out to it
+        dy, thick_y = begins(Y, (-zc - out, zc + out))
+        if not np.isfinite(dy).any():
+            continue
+        Wo = W + 2 * out
+        # where the tongue's own body begins once the cheeks have their room, and the cheeks' body
+        clear_t = disc(rs + g, -Wo / 2 - g, Wo / 2 + g)
+        if sz.screw:
+            clear_t = clear_t + disc(HEAD_R + g, -W / 2 - NUT_H - 0.6, W / 2 + HEAD_H + 0.4)
+        T1, crumbs, others = _bits(T, clear_t)
+        if crumbs is not None:                                 # corners behind the axis that would hang on nothing
+            clear_t = clear_t + crumbs
+        dt, thick_t = begins(T1, (-0.3 * wt, 0.0, 0.3 * wt))
+        also = [begins(m, (-0.3 * wt, 0.0, 0.3 * wt)) for m in others]     # an arm that goes on behind the axis: held there too
+        for i in np.flatnonzero(np.isfinite(dt)):
+            for j in np.flatnonzero(np.isfinite(dy)):
+                rel = (ways[j] - ways[i] - lo + math.pi) % (2 * math.pi) - math.pi     # from the way's start …
+                rel = rel if rel >= 0 else rel + 2 * math.pi
+                off = min(rel - span, 2 * math.pi - rel) if rel > span else -1.0       # … to the nearer end of it
+                if off < half + math.radians(15):
+                    continue
+                score = dt[i] + dy[j] + 2.0 * max(0.0, math.radians(90) - off)
+                more = []
+                for d2, _th in also:
+                    r2 = (ways[j] - ways - lo) % (2 * math.pi)
+                    o2 = np.where(r2 > span, np.minimum(r2 - span, 2 * math.pi - r2), -1.0)
+                    k2 = np.where(o2 >= half + math.radians(15), d2, np.inf)
+                    more.append(int(np.argmin(k2)))
+                    score += float(k2.min())
+                if np.isfinite(score) and (best is None or score < best[0]):
+                    best = (score, i, j, more)
+        if best is not None:
+            break
     if best is None:
         raise TooSmall("there is nothing to hold it on: the two sides leave no room for a tongue and two cheeks")
-    _s, i, j = best
+    _s, i, j, more = best
     u, v = ways[i], ways[j]
     end_t = dt[i] + min(2.0, max(1.0, 0.7 * thick_t[i]))
     end_y = max(dy[j] + min(2.0, max(1.0, 0.7 * thick_y[j])), rs)
     tongue = [disc(re, -wt / 2, wt / 2), bar(u, 0, end_t, re, -wt / 2, wt / 2)]
     big = [disc(re + g, -wt / 2 - g, wt / 2 + g), bar(u, 0, end_t + g, re + g, -wt / 2 - g, wt / 2 + g)]
+    for m, (d2, th2), k2 in zip(others, also, more):
+        e2 = d2[k2] + min(2.0, max(1.0, 0.7 * th2[k2]))
+        tongue.append(bar(ways[k2], 0, e2, re, -wt / 2, wt / 2))
+        big.append(bar(ways[k2], 0, e2 + g, re + g, -wt / 2 - g, wt / 2 + g))
+        T1 = T1 + m
     tilt = [_tilt(u, q) for q in ((-side, 0.0, side) if side else (0.0,))]
     slot = way(big, lo, hi, tilt)
-    yoke = disc(rs, -W / 2, W / 2) + bar(v, 0, end_y, rs * 0.92, -W / 2, W / 2)
+    yoke = disc(rs, -Wo / 2, Wo / 2) + bar(v, 0, end_y, rs * 0.92, -Wo / 2, Wo / 2)
     made = Made(link, "LOOSE" if loose else "HINGE", eye=2 * re, place=sz.pin == "PLACE")
     made.was = was
     # the rest of the tongue's body on its way past the cheeks' body
     lean = [_tilt(u, q) for q in np.linspace(-side, side, 7)] if side else None
     rest = turn_way(T1, Y + yoke, lo, hi, g, lean)
     cut = union([slot, rest])
-    hole_y, hole_t = _pin_holes(sz, g, wt, W, side, u, Y, loose)
+    hole_y, hole_t = _pin_holes(sz, g, wt, W, side, u, Y + yoke, loose)
     if made.place:
         r0 = min(1.7, re - 1.1)
         hc = min(1.0, wt / 2 - 0.3)
@@ -542,6 +570,45 @@ def hinge(link: Link, parent, child, sz: Sizes, loose: bool = False) -> Made:
         made.bought = [(f"{what}, {W:.0f} mm long", 1)]
         made.how = f"a pin of {what}, cut to {W:.0f} mm, pushed through both cheeks"
     return made
+
+
+def _bits(T, clear) -> tuple:
+    """(what is left of a body when ``clear`` is taken away, the crumbs that would hang on nothing then or None, other big
+    bits of the same body that need an arm of their own)."""
+    left = T - clear
+    lo, hi = box_of(clear)
+    own = [c for c in T.decompose() if (box_of(c)[0] < hi).all() and (box_of(c)[1] > lo).all()]
+    if not own:
+        return left, None, []
+    main = max(own, key=lambda c: c.volume())
+    bits = sorted((c for c in (main - clear).decompose() if c.volume() > 0), key=lambda c: -c.volume())
+    if len(bits) < 2:
+        return left, None, []
+    big = [c for c in bits[1:] if c.volume() > 0.12 * bits[0].volume()]
+    small = [c for c in bits[1:] if c.volume() <= 0.12 * bits[0].volume()]
+    gone = union(small) if small else None
+    return (left if gone is None else left - gone) - (union(big) if big else _mf().Manifold()), gone, big
+
+
+def torn(before, after) -> float:
+    """How much of a side hangs on nothing after the joint is made: the volume of bits that were one body before."""
+    now = [c for c in after.decompose() if c.volume() > 0.05]
+    if len(now) < 2:
+        return 0.0
+    out = 0.0
+    for c in before.decompose():
+        a, b = box_of(c)
+        got = []
+        for q in now:
+            x, y = box_of(q)
+            if (x < b).all() and (y > a).all():
+                v = q ^ c
+                v = 0.0 if v.is_empty() else v.volume()
+                if v > 0.05:
+                    got.append(v)
+        if len(got) > 1:
+            out += sum(sorted(got)[:-1])
+    return out
 
 
 def _mover_turn(m, p):
@@ -883,13 +950,17 @@ def pick_style(link: Link, parent, child) -> str:
         return "SLIDE"
     if link.lo is None or link.hi is None or link.hi - link.lo > math.radians(200):
         return "TURNTABLE"
+    return "TURNTABLE" if link.hi - link.lo > math.radians(100) and _stands_on(parent, child) else "HINGE"
+
+
+def _stands_on(parent, child) -> bool:
+    """One body stands on the other along the axis, nothing goes in between."""
     a, b = spans(parent, 4.0), spans(child, 4.0)
-    if len(a) == 1 and len(b) == 1:
-        over = min(a[0][1], b[0][1]) - max(a[0][0], b[0][0])
-        if over < 0.25 * min(a[0][1] - a[0][0], b[0][1] - b[0][0]) and min(a[0][1] - a[0][0], b[0][1] - b[0][0]) > 2.0 \
-                and link.hi - link.lo > math.radians(100):
-            return "TURNTABLE"
-    return "HINGE"
+    if len(a) != 1 or len(b) != 1:
+        return False
+    over = min(a[0][1], b[0][1]) - max(a[0][0], b[0][0])
+    least = min(a[0][1] - a[0][0], b[0][1] - b[0][0])
+    return least > 2.0 and over < 0.25 * least
 
 
 def make(link: Link, parent, child, sz: Sizes) -> tuple:
@@ -899,7 +970,13 @@ def make(link: Link, parent, child, sz: Sizes) -> tuple:
     P, C = moved(parent, back), moved(child, back)
     style = pick_style(link, P, C)
     if style in ("HINGE", "LOOSE"):
-        made = hinge(link, P, C, sz, loose=style == "LOOSE")
+        try:
+            made = hinge(link, P, C, sz, loose=style == "LOOSE")
+        except TooSmall:
+            if link.style != "AUTO" or not _stands_on(P, C):
+                raise
+            made = turntable(link, P, C, sz)                   # a small turn, but the one stands on the other
+            style = "TURNTABLE"
     else:
         made = {"TURNTABLE": turntable, "SLIDE": slide, "THREAD": thread}[style](link, P, C, sz)
     p1, c1 = finish(P, made, link.parent), finish(C, made, link.child)
@@ -907,6 +984,8 @@ def make(link: Link, parent, child, sz: Sizes) -> tuple:
         v = before.volume()
         if after.is_empty() or biggest(after)[0].volume() < 0.55 * biggest(before)[0].volume() or after.volume() < 0.4 * v:
             raise TooSmall(f"making room for it would cut {who} apart")
+        if torn(before, after) > max(0.5, 0.01 * v):
+            raise TooSmall(f"making room for it would cut a piece off {who}")
     if style != "THREAD":
         if link.child in made.add:
             made.neck = _neck_of(made, link)

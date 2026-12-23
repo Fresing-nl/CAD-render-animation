@@ -36,6 +36,24 @@ def screen(c) -> tuple:
     return tuple(12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055 for x in (max(0.0, float(v)) for v in c[:3]))
 
 
+def clean(s) -> str:
+    """A text without what no file format takes (control characters, half characters)."""
+    return re.sub(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff\ufffe\uffff]", "", str(s)).strip()
+
+
+def sound(V, T) -> bool:
+    """Is it still closed when its corners are rounded as an STL file rounds them (32 bits)?"""
+    V = np.asarray(V, float)
+    W = (V - V.min(0)).astype(np.float32)
+    _u, at = np.unique(W, axis=0, return_inverse=True)
+    q = at.ravel()[np.asarray(T)]
+    if ((q[:, 0] == q[:, 1]) | (q[:, 1] == q[:, 2]) | (q[:, 2] == q[:, 0])).any():
+        return False
+    e = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 0]]]).astype(np.int64)
+    k = e[:, 0] * (int(q.max()) + 1) + e[:, 1]
+    return len(np.unique(k)) == len(k)
+
+
 def plain_name(s: str) -> str:
     """A name every file system takes."""
     s = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", s).strip(" .") or "piece"

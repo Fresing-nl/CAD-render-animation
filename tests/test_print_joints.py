@@ -101,3 +101,30 @@ def test_too_small_says_the_scale_that_works():
     with pytest.raises(pj.TooSmall) as e:
         pj.make(pj.Link("Boom", "TURN", (0, 0, 3), (0, -1, 0), 0, 1, 0, D(80)), BASE.scale((0.3,) * 3), BOOM.scale((0.3,) * 3), pj.Sizes())
     assert 1.2 < e.value.factor < 4
+
+
+# ---- what the independent test found (task 0871) ---------------------------------------------------------------------
+
+def bits(before, after) -> list:
+    """The volumes of what is left of a body that was one, biggest first (crumbs of 0.2 mm³ and less left out)."""
+    return sorted((b.volume() for b in after.decompose() if b.volume() > 0.2), reverse=True)
+
+
+@pytest.mark.parametrize("tail", (0.4, 0.8, 1.6))
+def test_an_arm_that_goes_on_behind_its_pin_stays_in_one(tail):
+    """A boom whose bar goes past the axis: the room for the cheeks used to cut that end, or the whole arm, off."""
+    boom2 = box((-tail * 10, -3, 7), (60, 3, 13))
+    base = box((-20, -8, 0), (20, 8, 3)) + box((-3, -6, 2.9), (3, -3.3, 13)) + box((-3, 3.3, 2.9), (3, 6, 13))
+    _made, P, C = pj.make(pj.Link("Boom", "TURN", (0, 0, 10), (0, -1, 0), 0, 1, D(-10), D(30)), base, boom2,
+                          pj.Sizes(gap=0.2))
+    assert len(bits(boom2, C)) == 1 and len(bits(base, P)) == 1
+    assert C.volume() > 0.8 * boom2.volume()
+    room(P, C, [turned(C, (0, 0, 10), (0, -1, 0), D(a)) for a in np.linspace(-10, 30, 41)])
+
+
+def test_a_small_turn_of_a_table_is_a_turntable():
+    """±30° of a round table on a base was refused: a hinge has no room there."""
+    base, top = M.cylinder(10, 12, 12, 64), M.cylinder(10, 12, 12, 64).translate((0, 0, 10.2))
+    made, P, C = pj.make(pj.Link("Table", "TURN", (0, 0, 10), (0, 0, 1), 0, 1, D(-30), D(30)), base, top, pj.Sizes(gap=0.2))
+    assert made.style == "TURNTABLE"
+    room(P, C, [turned(C, (0, 0, 10), (0, 0, 1), D(a)) for a in np.linspace(-30, 30, 13)])

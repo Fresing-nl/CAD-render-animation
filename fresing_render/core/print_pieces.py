@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .print_joints import cut_to, frame, moved, swell
-from .print_solid import _mf, as_mesh, box_of, labels, union
+from .print_solid import _mf, _points_on, as_mesh, box_of, labels, mesh_of, normals, union
 
 GROUP, ASSEMBLY, SPACE, ONE = "GROUP", "ASSEMBLY", "SPACE", "ONE"
 SMALL = 8.0                        # mm: a piece smaller than this in every direction is no fun to glue
@@ -98,7 +98,7 @@ def near_boxes(lo, hi, reach: float) -> np.ndarray:
 
 def _cells(m, lo, shape, cell: float) -> np.ndarray:
     """The cells of a grid that a body's surface may lie in (its triangles' boxes)."""
-    V, T = as_mesh(m)
+    V, T = mesh_of(m)
     P = V[T]
     a = np.floor((P.min(1) - lo) / cell).astype(int)
     b = np.floor((P.max(1) - lo) / cell).astype(int) + 1
@@ -188,17 +188,39 @@ def bridge(A, B, h: float):
     return union(out)
 
 
+def shared(A, B) -> float:
+    """The volume two bodies have in common."""
+    a, b = box_of(A)
+    c, d = box_of(B)
+    if (a >= d).any() or (c >= b).any():
+        return 0.0
+    v = A ^ B
+    return 0.0 if v.is_empty() else v.volume()
+
+
 def contact(A, B, h: float) -> float:
-    m = bridge(A, B, h)
-    return 0.0 if m.is_empty() else m.volume() / (2 * h)
+    """How well two bodies hold together, about mm²: what they share, or what lies within ``h`` of both."""
+    v = shared(A, B)
+    if v > 0.2:                                               # (quick: most parts of a machine run into one another)
+        return v / (2 * h)
+    if A.num_tri() > B.num_tri():
+        A, B = B, A
+    out = 0.0
+    for lo, hi in spots(A, B, h):                             # only the simpler one is made bigger: enough to compare by
+        a, b = cut_to(A, lo, hi), cut_to(B, lo, hi)
+        if a.is_empty() or b.is_empty() or a.min_gap(b, 1.8 * h) >= 1.8 * h:
+            continue
+        w = swell(a, 1.8 * h) ^ b
+        out += 0.0 if w.is_empty() else w.volume()
+    return out / (2 * h)
 
 
 def pocket(B, A, gap: float):
     """What a pocket for B takes from A: B where it comes near A, one gap wider."""
     out = []
     for lo, hi in spots(A, B, gap):
-        b = cut_to(B, lo, hi)
-        if not b.is_empty() and not cut_to(A, lo, hi).is_empty():
+        b, a = cut_to(B, lo, hi), cut_to(A, lo, hi)
+        if not b.is_empty() and not a.is_empty() and a.min_gap(b, 1.8 * gap) < 1.8 * gap:
             out.append(swell(b, gap))
     return union(out)
 
@@ -284,7 +306,8 @@ def gather(items: list, extras: list, how: str, reach: float, say, notes: list, 
                 p.solid = p.solid - e.add
         best.solid = best.solid + e.add
         best.lies.append((e.name, tuple(e.lie), e))
-    pieces = [q for p in pieces for q in _again(p)]
+    if any(e.add is not None and not e.add.is_empty() for e in extras):
+        pieces = [q for p in pieces for q in _again(p)]
     return _small_ones(pieces, reach, notes, clear)
 
 
@@ -313,7 +336,7 @@ def _small_ones(pieces: list, reach: float, notes: list, clear) -> list:
         return pieces
     boxes = [box_of(p.solid) for p in pieces]
     size = np.array([np.sort(b[1] - b[0]) for b in boxes])     # 9 x 1.5 x 1.5 mm is a crumb too: nobody glues that
-    keep = [p for p, s in zip(pieces, size) if s[2] >= SMALL and (s[1] >= 3.0 or s[2] >= 3 * SMALL) or p.lies]
+    keep = [p for p, s in zip(pieces, size) if s[2] >= SMALL and (s[1] >= 3.0 or s[2] >= 3 * SMALL and s[1] >= 1.6) or p.lies]
     if not keep:
         keep = [pieces[0]]
     small = [p for p in pieces if not any(p is k for k in keep)]
@@ -331,8 +354,10 @@ def _small_ones(pieces: list, reach: float, notes: list, clear) -> list:
             near = np.nonzero(((lo <= b + reach) & (hi >= a - reach)).all(1))[0]
             best, most, br = None, 0.0, None
             for k in near:
-                m = bridge(keep[k].solid, s.solid, reach)
-                v = 0.0 if m.is_empty() else m.volume()
+                v, m = shared(keep[k].solid, s.solid), None
+                if v < 0.2:
+                    m = bridge(keep[k].solid, s.solid, reach)
+                    v = 0.0 if m.is_empty() else m.volume()
                 if v > most:
                     best, most, br = int(k), v, m
             if best is None:
@@ -340,7 +365,7 @@ def _small_ones(pieces: list, reach: float, notes: list, clear) -> list:
                 continue
             gain.setdefault(best, []).append((s, br))
         for k, got in gain.items():
-            br = [b if clear.is_empty() else b - clear for _s, b in got]
+            br = [b if clear.is_empty() else b - clear for _s, b in got if b is not None]
             keep[k].solid = union([keep[k].solid] + [s.solid for s, _b in got] + br)
             for s, _b in got:
                 keep[k].parts += s.parts
@@ -412,15 +437,107 @@ def _whole(m, share: float = 0.06) -> bool:
     return sum(v[1:]) < share * v[0]
 
 
+def _still(q, r, pk) -> bool:
+    """``_whole(r)`` for r = q - pk, looked at round the cut only when that is enough (a big body, a small pocket)."""
+    if q.num_tri() < 3000 or pk.is_empty():
+        return _whole(r)
+    lo, hi = box_of(pk)
+    before, after = cut_to(q, lo - 1.5, hi + 1.5), cut_to(r, lo - 1.5, hi + 1.5)
+    if not after.is_empty() and len(after.decompose()) == len(before.decompose()):
+        return True
+    return _whole(r)
+
+
 def _main(m):
     c = m.decompose()
     return m if len(c) < 2 else max(c, key=lambda x: x.volume())
 
 
-def fit(pieces: list, gap: float, reach: float, notes: list, say=None) -> list:
-    """Pockets where pieces of one body meet, biggest first; a piece that cannot be put in is joined to its neighbour."""
+def film(r, pk, wall: float) -> tuple:
+    """(mm² of what a pocket ``pk`` leaves of ``r`` that is thinner than 0.6 x the wall, the directions it is thin in)."""
+    V, T = mesh_of(pk)
+    area = normals(V, T)[1]
+    P, rows = _points_on(V, T, np.arange(len(T)), int(min(240, max(40, area.sum()))))
+    N = normals(V, T)[0][rows]
+    lo, hi = box_of(r)
+    ok = ((P > lo - wall) & (P < hi + wall)).all(1)
+    each = float(area.sum()) / max(1, len(P))
+    cast, thin, ways = r.ray_cast, 0.0, []
+    for p, n in zip(P[ok], N[ok]):
+        hit = cast(tuple(p + 0.004 * n), tuple(p + 0.6 * wall * n))
+        if hit and hit[0].normal[0] * n[0] + hit[0].normal[1] * n[1] + hit[0].normal[2] * n[2] > 0.3:
+            thin += each
+            ways.append(n)
+    if not ways:
+        return 0.0, []
+    k = np.unique(np.round(np.array(ways) * 2).astype(int), axis=0) / 2.0
+    return thin, [w / max(np.linalg.norm(w), 1e-9) for w in k[:4]]
+
+
+def _wider(pk, ways: list, wall: float):
+    """The pocket carried on through where it would leave a film."""
+    return union([pk] + [pk.translate(tuple(0.75 * wall * np.asarray(w))) for w in ways])
+
+
+FILM = 1.5                         # mm² of film nobody minds
+
+
+def _beside(q, a, b, reach: float):
+    """The bit of a big body round the box a … b: many looks at it are quick then."""
+    return q if q.num_tri() < 3000 else cut_to(q, a - 4 * reach - 1.0, b + 4 * reach + 1.0)
+
+
+def _seat(q, own, gap: float, wall: float, by=None) -> tuple | None:
+    """How ``own`` sits in or on ``q``: (what q becomes, what own becomes, a film stays), or None: they cannot be parted.
+    ``by`` = the bit of q round it (``_beside``)."""
+    by = q if by is None else by
+    pk = pocket(own, by, gap)
+    if pk.is_empty():
+        return q, own, False
+    r = q - pk
+    good = _still(q, r, pk)
+    thin, ways = film(r, pk, wall) if good else (0.0, [])
+    if good and thin <= FILM:
+        return r, own, False
+    back = pocket(by, own, gap)                                # the other way round: the small one gives way and sits flat on it
+    o = own - back
+    ways_out = [(thin, r, own)] if good else []                # what can be done: the thin spots it leaves, the two bodies
+
+    def fine(x):
+        return _whole(x) and _main(x).volume() > 0.6 * own.volume()
+    if fine(o):
+        t2, w2 = film(o, back, wall)
+        if t2 <= FILM:
+            return q, _main(o), False
+        ways_out.append((t2, q, _main(o)))
+        cut = _wider(back, w2, wall)                           # its thin floor goes: it stands on its walls
+        o2 = own - cut
+        if fine(o2):
+            t2 = film(o2, cut, wall)[0]
+            if t2 <= FILM:
+                return q, _main(o2), False
+            ways_out.append((t2, q, _main(o2)))
+    if good:
+        cut = _wider(pk, ways, wall)
+        r2 = q - cut
+        if _still(q, r2, cut):
+            ways_out.append((film(r2, cut, wall)[0], r2, own))
+    if not ways_out:
+        return None
+    t, a, b = min(ways_out, key=lambda e: e[0])
+    return a, b, t > FILM
+
+
+HOLD = 2.5                         # mm: a piece this near its neighbour is held by a small bridge
+
+
+def fit(pieces: list, gap: float, reach: float, notes: list, say=None, wall: float = 0.8) -> list:
+    """Pockets where pieces of one body meet, biggest first; a piece that cannot be put in is joined to its neighbour, one
+    that touches nothing gets a small bridge or is named."""
     order = sorted(pieces, key=lambda p: -p.solid.volume())
     done: list = []
+    ties: list = []                                            # who holds whom, by number in ``order``
+    num = {id(p): i for i, p in enumerate(order)}
     for n, p in enumerate(order):
         if say:
             say(n / len(order))
@@ -429,46 +546,97 @@ def fit(pieces: list, gap: float, reach: float, notes: list, say=None) -> list:
         for q in done:
             c, d = box_of(q.solid)
             if (c <= b + reach).all() and (d >= a - reach).all():
-                t = contact(q.solid, p.solid, max(reach, 0.05))
+                by = _beside(q.solid, a, b, max(reach, gap))
+                t = 0.0 if by.is_empty() else contact(by, p.solid, max(reach, 0.05))
                 if t > 0:
-                    near.append((t, q))
+                    near.append((t, q, by))
         near.sort(key=lambda e: -e[0])
+        ties += [(num[id(q)], n) for _t, q, _by in near]
         if not near:
-            p.loose = bool(done)
             done.append(p)
             continue
-        new, own, bad = [], p.solid, False
-        for _t, q in near:
-            r = q.solid - pocket(p.solid, q.solid, gap)
-            if _whole(r):
-                new.append((q, r))
-                continue
-            r = own - pocket(q.solid, own, gap)                # the other way round: the small one gives way
-            if _whole(r) and _main(r).volume() > 0.6 * own.volume():
-                own = _main(r)
-                new.append((q, q.solid))
-            else:
+        new, own, bad, thin = [], p.solid, False, False
+        for _t, q, by in near:
+            got = _seat(q.solid, own, gap, wall, by)
+            if got is None:
                 bad = True
                 break
+            r, own, t = got
+            thin |= t
+            new.append((q, r))
         way = None if bad else way_in(own, [r for _q, r in new])
         if way is None and not p.lies:
             q = near[0][1]
-            q.solid = union([q.solid, p.solid, bridge(q.solid, p.solid, max(reach, 0.05))])
+            q.solid = union([q.solid, p.solid, bridge(near[0][2], p.solid, max(reach, 0.05))])
             q.parts += p.parts
-            for _t, o in near[1:]:
-                r = o.solid - pocket(p.solid, o.solid, gap)
+            for _t, o, by in near[1:]:
+                r = o.solid - pocket(p.solid, by, gap)
                 o.solid = _main(r) if _whole(r) else o.solid
             notes.append(("joined", p.name, f"{p.name} is printed in one with {q.name}: it could not be put in afterwards"))
             continue
         for q, r in new:
             q.solid = _main(r)
+        if thin:
+            p.notes.append("sits on a spot thinner than the printer's wall: it may stay open there, the glue holds it")
         p.solid = own
         p.goal = near[0][1]
         p.way = way or ()
         if way is None:
             p.notes.append("has no straight way in: put it in place before the pieces round it are glued")
         done.append(p)
+    _hold(order, done, ties, gap, notes)
     return done
+
+
+def _hold(order: list, done: list, ties: list, gap: float, notes: list) -> None:
+    """Pieces of one body that touch nothing of it: a small bridge to the nearest, or said in words."""
+    if len(done) < 2:
+        return
+    e = np.array(ties, int).reshape(-1, 2)
+    lab = labels(len(order), e[:, 0], e[:, 1])
+    at = {id(p): i for i, p in enumerate(order)}
+    held = [p for p in done if lab[at[id(p)]] == lab[at[id(done[0])]]]
+    rest = [p for p in done if not any(p is q for q in held)]
+    near = []                                                  # every gap measured once, the smallest first
+    for p in rest:
+        a, b = box_of(p.solid)
+        for q in done:
+            if lab[at[id(p)]] == lab[at[id(q)]] or any(q is r for r in rest) and at[id(q)] > at[id(p)]:
+                continue
+            c, d = box_of(q.solid)
+            if (c <= b + HOLD).all() and (d >= a - HOLD).all():
+                m = 2 * HOLD
+                g = cut_to(q.solid, a - m, b + m)
+                g = HOLD if g.is_empty() else g.min_gap(p.solid, HOLD)
+                if g < HOLD:
+                    near.append((g, at[id(p)], at[id(q)], p, q))
+    near.sort(key=lambda e: e[:3])
+    free = {int(lab[at[id(p)]]) for p in rest}
+    while near:
+        k = next((k for k, e in enumerate(near) if (int(lab[e[1]]) in free) != (int(lab[e[2]]) in free)), None)
+        if k is None:
+            break
+        g, _i, _j, p, q = near.pop(k)
+        if int(lab[at[id(p)]]) not in free:
+            p, q = q, p
+        b = bridge(p.solid, q.solid, 0.5 * g + 0.45)
+        b = b if b.is_empty() else b - pocket(q.solid, b, 0.5 * gap)
+        whole = p.solid + b
+        if b.is_empty() or not _whole(whole):
+            p.loose = True
+        else:
+            p.solid = _main(whole)
+            p.goal = p.goal or q
+            notes.append(("held", p.name, f"{p.name}: touches nothing on the machine ({g:.1f} mm away), a small bridge to {q.name} "
+                                          "holds it"))
+        free.discard(int(lab[at[id(p)]]))
+    rest = [p for p in rest if int(lab[at[id(p)]]) in free]
+    for p in rest:
+        p.loose = True
+    for p in done:
+        if p.loose:
+            notes.append(("loose", p.name, f"{p.name}: touches no other piece – nothing holds it. Glue a pin or a wire to it, or "
+                                           "hide it and make the model again"))
 
 
 def blocks(pieces: list, notes: list) -> list:
@@ -542,8 +710,17 @@ def _block(p: Piece, e: Extra):
 
 # ---- too long for the printer --------------------------------------------------------------------------------------
 
-def fits(size, space) -> bool:
-    return bool((np.sort(size) <= np.sort(np.asarray(space, float)) + 1e-6).all())
+def stood(size, spaces) -> bool:
+    """Does a box of this size go on the bed with its z up? ``spaces`` = the rooms the bed has, (x, y, z) each. Nothing
+    slender is stood on its end."""
+    x, y, z = (float(v) for v in size)
+    return any(z <= c + 1e-6 and (x <= a + 1e-6 and y <= b + 1e-6 or x <= b + 1e-6 and y <= a + 1e-6) for a, b, c in spaces) \
+        and z <= max(8.0 * min(x, y), 30.0)
+
+
+def fits(size, spaces) -> bool:
+    x, y, z = size
+    return stood((x, y, z), spaces) or stood((y, z, x), spaces) or stood((x, z, y), spaces)
 
 
 def cut_to_space(p: Piece, space, gap: float, notes: list, deep: int = 0) -> tuple:
@@ -552,14 +729,15 @@ def cut_to_space(p: Piece, space, gap: float, notes: list, deep: int = 0) -> tup
     if fits(b - a, space) or deep > 7:
         return [p], []
     k = int(np.argmax(b - a))
-    n = max(2, math.ceil((b - a)[k] / max(space)))
+    most = max(max(q) for q in space)
+    n = max(2, math.ceil((b - a)[k] / most))
     want = a[k] + (b - a)[k] / n if n > 2 else (a[k] + b[k]) / 2
     keep_off = [box_of(e.add) for _n, _l, e in p.lies if e.add is not None]
     best = None
     axis = np.eye(3)[k]
     for s in np.linspace(-0.12, 0.12, 13) * (b - a)[k]:
         z = want + s
-        if any(c[k] - 2 < z < d[k] + 2 for c, d in keep_off) or z - a[k] > max(space):
+        if any(c[k] - 2 < z < d[k] + 2 for c, d in keep_off) or z - a[k] > most:
             continue
         cs = _section(p.solid, k, z)
         if cs.is_empty():
@@ -625,17 +803,23 @@ def _dowels(one, two, cs, k: int, z: float, gap: float) -> tuple:
     back = np.linalg.inv(_look(k))
     for d in (6.0, 4.0, 3.0, 1.75):
         deep = max(3.0, 1.5 * d)
-        R = d / 2 + (0.0 if d == 1.75 else 0.0) + gap / 2
+        R = d / 2 + gap / 2
         ok = np.nonzero(far >= R + 0.8)[0]
         found = []
-        for i in ok[np.argsort(-far[ok])][:400]:
-            c = G[i]
-            if found and min(np.linalg.norm(c - f) for f in found) < max(3 * d, 0.35 * np.linalg.norm(np.subtract(b, a))):
-                continue
-            q = (back @ np.array([c[0], c[1], z, 1.0]))[:3]
-            n = np.eye(3)[k]
-            if all(_free_depth(m, q, n * s, deep + 0.8) for m, s in ((two, -1), (one, 1))):
-                found.append(c)
+        mid = G[ok].mean(0) if len(ok) else None
+        for order in (np.argsort(-far[ok]), np.argsort(-np.linalg.norm(G[ok] - mid, axis=1)) if len(ok) else ()):
+            got = []                                            # (from the edges in when the middle leaves room for one only)
+            for i in ok[order][:400] if len(ok) else ():
+                c = G[i]
+                if got and min(np.linalg.norm(c - f) for f in got) < max(3 * d, 0.35 * np.linalg.norm(np.subtract(b, a))):
+                    continue
+                q = (back @ np.array([c[0], c[1], z, 1.0]))[:3]
+                n = np.eye(3)[k]
+                if all(_free_depth(m, q, n * s, deep + 0.8) for m, s in ((two, -1), (one, 1))):
+                    got.append(c)
+                if len(got) == 2:
+                    break
+            found = got if len(got) > len(found) else found
             if len(found) == 2:
                 break
         if found:
@@ -683,7 +867,7 @@ def lay(m, lies=(), space=None) -> tuple:
             M = turn_up(c)
             q = V @ M[:3, :3].T
             s = q.max(0) - q.min(0)
-            if s[2] > space[2] + 1e-6 or not fits(s[:2], space[:2]):
+            if not stood(s, space):
                 score -= 1e9
         if best is None or score > best[1] + 1e-9:
             best = (c, score)
@@ -705,9 +889,18 @@ class Bed:
     apart: float = 3.0
 
 
-def room(bed: Bed) -> tuple:
-    """How big one piece may be."""
-    return (bed.space[0] - 2 * bed.margin, bed.space[1] - 2 * bed.margin, bed.space[2] - 1.0)
+def room(bed: Bed, cell: float = 2.0) -> list:
+    """How big one piece may be: [(x, y, z)] – the whole bed below the corners the maker keeps free, or beside them. In
+    whole cells of ``pack``, so what fits here finds its place there."""
+    e = 2 * cell * math.ceil(bed.margin / cell)
+    x, y, z = bed.space[0] // cell * cell - e, bed.space[1] // cell * cell - e, bed.space[2] - 1.0
+    if not bed.keep_off:
+        return [(x, y, z)]
+    m = e / 2
+    x0, y0 = (min(q[i] for q in bed.keep_off) // cell * cell for i in (0, 1))
+    x1, y1 = (math.ceil(max(q[i] for q in bed.keep_off) / cell) * cell for i in (2, 3))
+    out = [(max(x0 - m, x + m - x1), y, z), (x, max(y0 - m, y + m - y1), z)]
+    return [q for q in out if min(q) > 0] or [(x, y, z)]
 
 
 def pack(pieces: list, bed: Bed, cell: float = 2.0) -> int:
@@ -774,8 +967,8 @@ def pack(pieces: list, bed: Bed, cell: float = 2.0) -> int:
 
 # ---- all of it for the whole model ---------------------------------------------------------------------------------
 
-def build(items: list, extras: list, how: str, space, gap: float, reach: float, say=None, notes=None) -> tuple:
-    """(pieces, dowels, notes) for all bodies; ``space`` = the largest piece (x, y, z)."""
+def build(items: list, extras: list, how: str, space, gap: float, reach: float, say=None, notes=None, wall: float = 0.8) -> tuple:
+    """(pieces, dowels, notes) for all bodies; ``space`` = the largest pieces (``room``)."""
     notes = [] if notes is None else notes
     say = say or (lambda share, text="": None)
     bodies: dict = {}
@@ -787,7 +980,7 @@ def build(items: list, extras: list, how: str, space, gap: float, reach: float, 
         ex = [e for e in extras if e.body == b]
         got = gather(its, ex, how, reach, say, notes)
         got = blocks(got, notes)
-        got = fit(got, gap, reach, notes, lambda s: say((n + s) / len(bodies), "Fitting the pieces to each other"))
+        got = fit(got, gap, reach, notes, lambda s: say((n + s) / len(bodies), "Fitting the pieces to each other"), wall)
         holes = [e.holes for e in ex if e.holes is not None and not e.holes.is_empty()]
         if holes:
             h = union(holes)
@@ -799,15 +992,41 @@ def build(items: list, extras: list, how: str, space, gap: float, reach: float, 
                 p.became = x
             pieces += x
             dowels += d
-    names: dict = {}
-    for p in pieces:
-        names.setdefault(p.name, []).append(p)
-    for name, ps in names.items():
-        if len(ps) > 1:
-            for i, p in enumerate(ps, 1):
-                p.name = f"{name} {i}"
+    own_names(pieces)
     pieces.sort(key=lambda p: (p.body, -p.solid.volume()))
     return pieces, dowels, notes
+
+
+def own_names(pieces: list) -> None:
+    """Every piece a name of its own (capitals do not count: Windows takes them for one file)."""
+    names: dict = {}
+    for p in pieces:
+        names.setdefault(p.name.lower(), []).append(p)
+    used = {n for n, ps in names.items() if len(ps) == 1}
+    for ps in names.values():
+        i = 0
+        for p in ps if len(ps) > 1 else ():
+            i += 1
+            while f"{p.name} {i}".lower() in used:
+                i += 1
+            p.name = f"{p.name} {i}"
+            used.add(p.name.lower())
+
+
+def clean(pieces: list, crumb: float = 0.6) -> list:
+    """Each piece one body: crumbs a cut left go, a bigger bit becomes a piece of its own."""
+    out = []
+    for p in pieces:
+        cs = sorted((c for c in p.solid.decompose() if c.volume() > 0), key=lambda c: -c.volume())
+        if len(cs) > 1:
+            p.solid = cs[0]
+            for c in cs[1:]:
+                a, b = box_of(c)
+                if c.volume() > crumb and np.sort(b - a)[1] > 0.8:
+                    q = Piece(p.name, c, p.body, p.key, p.colour, [], goal=p, loose=True)
+                    out.append(q)
+        out.append(p)
+    return out
 
 
 def number(pieces: list) -> None:
