@@ -1100,7 +1100,7 @@ class FRJoint(bpy.types.PropertyGroup):
                                          "the load swings about")
     # task 0857b: a follower by a curve, with a second leader, stopping at its limits (all off = as before)
     curve: CollectionProperty(type=FRCurvePoint)
-    curve_index: IntProperty(default=0)
+    curve_index: IntProperty(name="Curve point", default=0, description="Which point of the curve is picked in the list")
     curve_repeat: BoolProperty(
         name="Repeats each turn", default=False, update=_joint_more_changed("curve_repeat"),
         description="The curve starts again at every turn of the joint it follows, forwards and backwards: a cam, a "
