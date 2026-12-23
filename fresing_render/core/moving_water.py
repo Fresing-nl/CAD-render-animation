@@ -693,7 +693,8 @@ class Patch:
             d = d + self.waves.z * (self.h > 0.02)
         thin = (self.h0 > 0) & (self.h0 <= F(0.006)) & (self.h < THIN)            # the app's own rim of water on a bank
         d = np.where(thin, np.minimum(self.h - self.h0, 0), d)
-        d = np.where((self.h > F(0.004)) | thin, d, np.minimum(self.B - F(0.02) - self.app, 0))     # dry: under the ground
+        dry = np.where(self.h0 > 0, np.minimum(self.B - F(0.02) - self.app, 0), 0)     # fallen dry: under the ground
+        d = np.where((self.h > F(0.004)) | thin, d, dry)
         return self.app + d * self.show
 
     def _corners(self, A):

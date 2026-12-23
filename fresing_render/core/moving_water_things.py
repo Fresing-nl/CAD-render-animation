@@ -3,8 +3,8 @@
 A ``Thing`` is a triangle mesh in its own coordinates; a 4 x 4 matrix puts it in the world. ``Thing.dip`` answers, for a
 patch of cells, **exactly how much of every cell the thing takes up under the water**: the shape is read once as upright
 columns in its own frame (rays through the mesh), and at every picture each column's volume is shared out over the cells
-it lies on by area. So the volume under water stays the same while the thing moves (to the last drop when it slides,
-within a percent when it turns), and a thing that creeps on never jumps from cell to cell.
+it lies on by area. So the volume under water stays the same while the thing moves (within half a percent when it slides,
+one percent when it turns), and a thing that creeps on never jumps from cell to cell.
 
 - **An open hull** (no deck) keeps the water out as long as its rim is above the water: the height at which water would run
   in over its lowest edge is found once (``_rims``), the hold below it counts as full. A well right through the hull
