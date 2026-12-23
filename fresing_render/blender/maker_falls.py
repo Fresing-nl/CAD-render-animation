@@ -309,17 +309,17 @@ def _object(coll, cid: str, part: str):
     return ob
 
 
-def _look(ob, part: str, river_ob) -> None:
+def _look(ob, part: str, river_ob, simple: bool = False) -> None:
     """The part's material and node tree."""
     me = ob.data
     if part == "water":
         src = river_ob.data.materials[0] if river_ob is not None and len(river_ob.data.materials) else None
         if src is not None:
-            key = f"{look.VERSION} {src.name} {src.get(MW.MAT_KEY, '')}"
+            key = f"{look.VERSION}{'s' if simple else ''} {src.name} {src.get(MW.MAT_KEY, '')}"
             have = me.materials[0] if len(me.materials) else None
             if have is None or have.get(look.RIVER_KEY) != key:
                 mat = next((m for m in bpy.data.materials if m.get(look.RIVER_KEY) == key), None) \
-                    or look.water(src, key, f"FR falls · {river_ob.get(MW.TAG)}")
+                    or look.water(src, key, f"FR falls · {river_ob.get(MW.TAG)}", simple)
                 _give(me, mat)
     else:
         mat = look.material(part)
@@ -375,7 +375,7 @@ def draw(scene, t, w, new) -> None:
                     ob[KEY] = key
                 n += 1
             if new:
-                _look(ob, part, rivers.get(fall.river))
+                _look(ob, part, rivers.get(fall.river), choice.detail == "simple")
     if new and obs:
         _remove(list(obs.values()))
     if new and not choices(scene) and not len(coll.objects):

@@ -123,7 +123,7 @@ info = dict(view=view, size=size, spp=int(spp), engine=engine, **{k: v for k, v 
             falls=[(round(f.height, 2), f.width) for f in falls], add_s=round(t2 - t1, 2), build_s=round(MF.TIMES.get("build", 0), 2))
 if "frames" in opt:
     lo, hi = (int(v) for v in opt["frames"].split("-"))
-    t3 = time.time()
+    t3, c3 = time.time(), time.process_time()
     for f in range(lo, hi + 1):
         sc.render.filepath = os.path.join(out, f"{f:03d}.png")
         if not os.path.exists(sc.render.filepath):
@@ -135,4 +135,4 @@ else:
     sc.render.filepath = out
     t3 = time.time()
     bpy.ops.render.render(write_still=True)
-print("RESULT", json.dumps(dict(**info, render_s=round(time.time() - t3, 1))))
+print("RESULT", json.dumps(dict(**info, render_s=round(time.time() - t3, 1), cpu_s=round(time.process_time() - c3, 1))))

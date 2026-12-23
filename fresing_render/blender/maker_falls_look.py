@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import bpy
 
-VERSION = 1                     # raise it when a tree or a material here changes
+from ..core import water as W
+
+VERSION = 2                     # raise it when a tree or a material here changes
 DROPS, MIST, WATER = "FR falls drops", "FR falls mist", "FR falls water"
 MATS = {"rock": "FR falls rock", "concrete": "FR falls concrete", "steel": "FR falls steel", "drops": "FR falls spray",
         "mist": "FR falls mist"}
@@ -384,8 +386,12 @@ def material(kind: str):
     return {"rock": rock, "concrete": concrete, "steel": steel, "drops": drops, "mist": mist}[kind]()
 
 
-def water(river_mat, key: str, name: str):
-    """A new material for a fall's water: the river's own (copied, its waves and colour) + foam and holes."""
+def water(river_mat, key: str, name: str, simple: bool = False):
+    """A new material for a fall's water: the river's own (copied, its waves and colour) + foam and holes.
+
+    Two halves, the pool and the falling water, mixed by ``rope``: a mix that is wholly one side never works out the
+    other, so no spot pays for both patterns. Shadows and light thrown about see a plain surface with the same holes
+    and tone. ``simple`` = fewer octaves in every pattern."""
     m = river_mat.copy()
     m.name = name
     for k in [k for k in m.keys() if k.startswith("fr_")]:
@@ -394,44 +400,53 @@ def water(river_mat, key: str, name: str):
     m.surface_render_method = "DITHERED"
     nt = m.node_tree
     n = N(nt)
+    few = (lambda d: max(1.0, d - 2.0)) if simple else (lambda d: d)
+    light, dark = (0.87, 0.885, 0.89, 1), (0.42, 0.49, 0.49, 1)
     for out in [o for o in nt.nodes if o.bl_idname == "ShaderNodeOutputMaterial" and o.inputs["Surface"].links]:
         own = out.inputs["Surface"].links[0].from_socket
         p = n.attr("fr_p", vector=True)
         whole, foam, rope = n.xyz(n.attr("fr_a", vector=True))
         x, y, w = n.xyz(p)
-        # fine grain: threads on the way down, bubbles and torn rafts on the pool
-        run = n.noise(n.vec(n.m("MULTIPLY", x, 15.0), n.m("MULTIPLY", y, 1.6), w), 1.0, 3.0, 0.65)
-        hair = n.noise(n.vec(n.m("MULTIPLY", x, 60.0), n.m("MULTIPLY", y, 5.0), w), 1.0, 2.0, 0.6)
-        flat = n.vec(n.m("MULTIPLY", x, 1.0), n.m("MULTIPLY", y, 0.17), n.m("MULTIPLY", w, 0.35))
-        clot = n.noise(flat, 2.6, 6.0, 0.68, dist=0.5)
-        fine = n.noise(flat, 34.0, 3.0, 0.7)
-        cell = n("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE",
-                 ins={"Vector": n.v("ADD", flat, n.scale(n.noise(flat, 3.0, 2.0, colour=True), 0.35)), "Scale": 4.5})
-        thin = n.ramp(foam, 0.75, 0.25)                                       # thin foam opens in round holes
+
+        def side(under, cover, h, tone, trans):
+            """Water ``under``, milky green where air is in it, foam where ``cover`` is high."""
+            fac = n.m("MULTIPLY", n.ramp(cover, 0.30, 0.88), n.ramp(foam, 0.0, 0.08))
+            bump = n("ShaderNodeBump", ins={"Height": h, "Distance": 1.0, "Strength": 0.9})
+            c = n.mix(tone, dark, light)
+            white = n("ShaderNodeMixShader", trans, n("ShaderNodeBsdfDiffuse", c, ins={"Normal": bump}),
+                      n("ShaderNodeBsdfTranslucent", c, ins={"Normal": bump}))
+            milk = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.15, 0.225, 0.195, 1), "Roughness": 0.08, "Normal": bump})
+            s = n("ShaderNodeMixShader", n.m("MULTIPLY", n.ramp(cover, -0.10, 0.55), n.ramp(foam, 0.02, 0.30, 0.0, 0.85)),
+                  under or n("ShaderNodeBsdfPrincipled", ins={"Base Color": (*W.FRESH[0], 1), "Roughness": 0.06, "IOR": 1.333, "Normal": bump}),
+                  milk)
+            return n("ShaderNodeMixShader", fac, s, white)
+
+        # the pool: bubbles and torn rafts, thin foam opens in round holes
+        flat = n.vec(x, n.m("MULTIPLY", y, 0.17), n.m("MULTIPLY", w, 0.35))
+        clot = n.noise(flat, 2.6, few(6.0), 0.68, dist=0.5)
+        fine = n.noise(flat, 34.0, few(3.0), 0.7)
+        bent = n.v("ADD", flat, n.scale(n.noise(flat, 3.0, few(2.0), colour=True), 0.35))
+        cell = n("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", ins={"Vector": bent, "Scale": 4.5})
         cover = n.m("ADD", n.m("MULTIPLY", foam, 1.15), n.m("MULTIPLY", n.m("SUBTRACT", clot, 0.55), 2.4))
-        cover = n.m("SUBTRACT", cover, n.m("MULTIPLY", thin, n.mad(n.ramp(cell, 0.03, 0.30), 0.36, 0.06)))
+        cover = n.m("SUBTRACT", cover, n.m("MULTIPLY", n.ramp(foam, 0.75, 0.25), n.mad(n.ramp(cell, 0.03, 0.30), 0.36, 0.06)))
         cover = n.m("ADD", cover, n.m("MULTIPLY", n.m("SUBTRACT", fine, 0.5), 0.55))
-        cover = _mixf(n, rope, cover, n.m("ADD", foam, n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.5)))
-        fac = n.m("MULTIPLY", n.ramp(cover, 0.30, 0.88), n.ramp(foam, 0.0, 0.08))
-        h = n.m("ADD", _mixf(n, rope, n.m("MULTIPLY", n.noise(flat, 7.0, 4.0, 0.6), 0.05), n.m("ADD", n.m("MULTIPLY", run, 0.07), n.m("MULTIPLY", hair, 0.02))), n.m("MULTIPLY", fine, 0.022))
-        bump = n("ShaderNodeBump", ins={"Height": h, "Distance": 1.0, "Strength": 0.9})
-        tone = _mixf(n, rope, n.ramp(n.m("ADD", n.m("MULTIPLY", clot, 0.6), n.m("MULTIPLY", fine, 0.4)), 0.38, 0.60),
-                     n.ramp(n.m("ADD", n.m("MULTIPLY", run, 0.55), n.m("MULTIPLY", hair, 0.45)), 0.36, 0.60))
-        c = n.mix(tone, (0.42, 0.49, 0.49, 1), (0.87, 0.885, 0.89, 1))
-        wh = n("ShaderNodeMixShader", n.mad(rope, 0.30, 0.12), n("ShaderNodeBsdfDiffuse", c, ins={"Normal": bump}),
-               n("ShaderNodeBsdfTranslucent", c, ins={"Normal": bump}))
-        # air under the surface round the foam: milky green
-        milk = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.15, 0.225, 0.195, 1), "Roughness": 0.08, "Normal": bump})
-        s = n("ShaderNodeMixShader", n.m("MULTIPLY", n.ramp(cover, -0.10, 0.55), n.ramp(foam, 0.02, 0.30, 0.0, 0.85)), own, milk)
-        s = n("ShaderNodeMixShader", fac, s, wh)
+        pool = side(own, cover, n.m("ADD", n.m("MULTIPLY", n.noise(flat, 7.0, few(4.0), 0.6), 0.05), n.m("MULTIPLY", fine, 0.022)),
+                    n.ramp(n.m("ADD", n.m("MULTIPLY", clot, 0.6), n.m("MULTIPLY", fine, 0.4)), 0.38, 0.60), 0.12)
+
+        # on the way down: threads
+        run = n.noise(n.vec(n.m("MULTIPLY", x, 15.0), n.m("MULTIPLY", y, 1.6), w), 1.0, few(3.0), 0.65)
+        hair = n.noise(n.vec(n.m("MULTIPLY", x, 60.0), n.m("MULTIPLY", y, 5.0), w), 1.0, few(2.0), 0.6)
+        down = side(None, n.m("ADD", foam, n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.5)),
+                    n.m("ADD", n.m("MULTIPLY", run, 0.07), n.m("MULTIPLY", hair, 0.028)),
+                    n.ramp(n.m("ADD", n.m("MULTIPLY", run, 0.55), n.m("MULTIPLY", hair, 0.45)), 0.36, 0.60), 0.42)
         torn = n.m("ADD", n.m("MULTIPLY", n.m("SUBTRACT", run, 0.5), 1.2), n.m("MULTIPLY", n.m("SUBTRACT", hair, 0.5), 1.1))
-        al = n.ramp(n.m("ADD", whole, n.m("MULTIPLY", torn, rope)), 0.08, 0.34)
-        n.put(out.inputs["Surface"], n("ShaderNodeMixShader", al, n("ShaderNodeBsdfTransparent"), s))
+        clear = n("ShaderNodeBsdfTransparent")
+        down = n("ShaderNodeMixShader", n.ramp(n.m("ADD", whole, torn), 0.08, 0.34), clear, down)
+        s = n("ShaderNodeMixShader", rope, pool, down)
+
+        lp = n.node("ShaderNodeLightPath")
+        far = n.m("MAXIMUM", lp.outputs["Is Shadow Ray"], lp.outputs["Is Diffuse Ray"])
+        dull = n("ShaderNodeBsdfDiffuse", n.mix(n.ramp(foam, 0.15, 0.75), (0.05, 0.09, 0.09, 1), (0.72, 0.75, 0.75, 1)))
+        dull = n("ShaderNodeMixShader", n.ramp(whole, 0.08, 0.34), clear, dull)
+        n.put(out.inputs["Surface"], n("ShaderNodeMixShader", far, s, dull))
     return m
-
-
-def _mixf(n, f, a, b):
-    nd = n.node("ShaderNodeMix", data_type="FLOAT")
-    for i, q in ((0, f), (2, a), (3, b)):
-        n.put(nd.inputs[i], q)
-    return nd.outputs[0]
