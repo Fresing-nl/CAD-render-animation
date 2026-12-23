@@ -962,6 +962,17 @@ def _joint_motor_changed(self, context):
         _BUSY.discard(key)
 
 
+def _print_moves_get(self):
+    if self.print_tick:
+        return self.print_tick == 1
+    from . import print_model
+    return print_model.moves_by_itself(self)
+
+
+def _print_moves_set(self, value):
+    self.print_tick = 1 if value else 2
+
+
 class FRJoint(bpy.types.PropertyGroup):
     name: StringProperty(name="Name", update=_joint_renamed,
                          description="Name of the joint, used in animation steps and couplings. Double-click to "
@@ -1037,6 +1048,21 @@ class FRJoint(bpy.types.PropertyGroup):
     swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
                              description="How far above the joint's start the rope comes off its sheave: the point "
                                          "the load swings about")
+    # task 0871: this joint in the model for 3D printing (blender/print_model.py); 0 = the app picks, 1 = yes, 2 = no
+    print_tick: IntProperty(default=0, min=0, max=2)
+    print_moves: BoolProperty(name="Moves in the print", get=_print_moves_get, set=_print_moves_set,
+                              description="On: this joint works in the printed model, with the joint's limits as its "
+                                          "stops. Off: both sides are printed in one, in the pose shown now")
+    print_style: EnumProperty(name="How", default="AUTO", items=[
+        ("AUTO", "The app picks", "A turntable for what turns far round on an upright axis, a loose pivot for a track set "
+                                  "standing on the ground, a slide for a slide, a hinge for the rest", 0),
+        ("HINGE", "Hinge", "A tongue between two cheeks with a pin through them; stays where you put it", 1),
+        ("LOOSE", "Loose pivot", "A hinge that swings freely and leans a little, so a track set lies flat on uneven "
+                                 "ground", 2),
+        ("TURNTABLE", "Turntable", "A round seat with a screw through its middle: a crane that slews", 3),
+        ("SLIDE", "Slide", "A tongue in a slot, with a stop at each end", 4),
+        ("THREAD", "On a thread", "An eye on both sides and a thread between them: a hook", 5)],
+        description="How the joint is made in the printed model")
 
 
 class FRPoseJoint(bpy.types.PropertyGroup):
@@ -6163,6 +6189,85 @@ class FRViewRender(bpy.types.PropertyGroup):
                            description="The folder the picture goes to. Empty: where the Picture's pictures go")
 
 
+class FRPrint(bpy.types.PropertyGroup):
+    """Task 0871: File > Model for 3D printing… – its choices in this project (core/print_model.py has the rules)."""
+    title: StringProperty(name="Name", description="The model's name: on the base plate, the files and the picture "
+                                                   "sheet. Empty: the project's name")
+    size_by: EnumProperty(name="Size", default="SCALE", items=[
+        ("SCALE", "By scale", "Pick a scale; the window says how big the model gets", 0),
+        ("LENGTH", "By length", "Type the longest side in mm; the window says which scale that is", 1)],
+        description="Set the model's size by its scale or by its length")
+    scale_pick: EnumProperty(name="Scale", default="100", items=[
+        ("50", "1 : 50", "20 mm on the print is 1 m of the machine", 0),
+        ("100", "1 : 100", "10 mm on the print is 1 m of the machine", 1),
+        ("150", "1 : 150", "6.7 mm on the print is 1 m of the machine", 2),
+        ("200", "1 : 200", "5 mm on the print is 1 m of the machine", 3),
+        ("OWN", "Own", "Type your own scale", 4)], description="How many times smaller than the machine")
+    scale_own: FloatProperty(name="1 :", default=75.0, min=1.0, max=5000.0, precision=1,
+                             description="Your own scale: 75 means 1 : 75")
+    length: FloatProperty(name="Longest side (mm)", default=300.0, min=5.0, max=5000.0, precision=0,
+                          description="How long the longest side of the printed model is, in mm")
+    printer: EnumProperty(name="Printer", default="H2S", items=[
+        ("H2S", "Bambu Lab H2S, 0.4 nozzle", "340 × 320 × 340 mm; walls from 0.8 mm", 0),
+        ("H2S_FINE", "Bambu Lab H2S, 0.2 nozzle", "The same printer with the fine nozzle: walls from 0.4 mm, slower. "
+                                                  "For small parts and small scales", 1),
+        ("FILAMENT", "Filament printer, 0.4 nozzle", "A common size, 220 × 220 × 250 mm; walls from 0.8 mm", 2),
+        ("RESIN", "Resin printer", "200 × 125 × 210 mm; walls from 0.4 mm. Fine detail, brittle", 3),
+        ("POWDER", "Powder (print service)", "Nylon powder, SLS or MJF; walls from 0.8 mm, no supports", 4),
+        ("OWN", "Own numbers", "Type your printer's build space and the thinnest wall yourself", 5)],
+        description="What it is printed on: sets the largest piece, the thinnest wall and the gaps")
+    space: FloatVectorProperty(name="Build space (mm)", size=3, default=(220.0, 220.0, 250.0), min=20.0, max=5000.0,
+                               precision=0, description="How big one piece can be on your printer: width, depth, height")
+    wall: FloatProperty(name="Thinnest wall (mm)", default=0.8, min=0.1, max=10.0, precision=2,
+                        description="Everything thinner is made this thick. Filament with a 0.4 mm nozzle: 0.8 mm")
+    small: FloatProperty(name="Leave out under (mm)", default=2.0, min=0.0, max=20.0, precision=1,
+                         description="Bolts and loose parts smaller than this on the print are left out")
+    how: EnumProperty(name="Pieces", default="GROUP", items=[
+        ("GROUP", "By colour group", "One piece per material group of each moving part: every piece has one colour", 0),
+        ("ASSEMBLY", "By sub-assembly", "One piece per sub-assembly of each moving part", 1),
+        ("SPACE", "As few as possible", "One piece per moving part, cut only where it is bigger than the printer; cuts get "
+                                        "pins and holes", 2),
+        ("ONE", "All in one", "Every moving part in one piece, one colour each. Cut only when it does not fit", 3)],
+        description="How the model is split into pieces to print")
+    pin: EnumProperty(name="Pins", default="SCREW", items=[
+        ("SCREW", "M2 screw and nut", "Can be tightened, so a boom stays where you put it. Smallest eye 5 mm", 0),
+        ("FILAMENT", "1.75 mm filament", "A piece of printing filament pushed through: nothing to buy", 1),
+        ("ROD", "2 mm rod", "A piece of 2 mm steel or brass rod", 2),
+        ("PLACE", "Printed in place", "Both sides are printed as one, with a gap between them: no pins, but loose", 3)],
+        description="What holds the joints together")
+    own_gap: BoolProperty(name="Own gap", default=False,
+                          description="Use the gap you found with the gap test strip instead of the printer's usual one")
+    gap: FloatProperty(name="Gap in the joints (mm)", default=0.2, min=0.05, max=1.0, precision=2, step=5,
+                       description="The room between two parts that move. Print the gap test first and type the "
+                                   "smallest gap that turns freely")
+    inside: BoolProperty(name="Leave out what is hidden inside", default=True,
+                         description="Parts nobody sees from outside (an engine in its house) are not printed")
+    strip: BoolProperty(name="Gap test strip", default=True,
+                        description="Adds a small file with five discs and holes, gaps 0.1 to 0.5 mm: about half an hour of "
+                                    "printing that tells which gap your printer needs")
+    base: BoolProperty(name="Base plate", default=False,
+                       description="A plate under the model with its name, the scale and your logo")
+    letters: EnumProperty(name="Letters", default="RAISED", items=[
+        ("RAISED", "Raised", "Name, scale and logo stand on the plate", 0),
+        ("SUNK", "Sunk", "Name, scale and logo are cut into the plate", 1)],
+        description="How the name, the scale and the logo are made")
+    logo: StringProperty(name="Logo", subtype="FILE_PATH",
+                         description="A picture of your logo (PNG or JPG): what is dark – or not see-through – goes on "
+                                     "the plate. Empty: none")
+    ground: BoolProperty(name="Ground with a trench", default=False,
+                         description="The base plate as ground: uneven under the loose track sets on one side, with a "
+                                     "trench where a boom goes below the tracks")
+    trench: FloatProperty(name="Trench at most (mm)", default=20.0, min=2.0, max=300.0, precision=0,
+                          description="The deepest trench in the ground; the plate gets that much higher. A boom that goes "
+                                      "deeper stops on its bottom")
+    infill: FloatProperty(name="Filling (%)", default=15.0, min=0.0, max=100.0, precision=0,
+                          description="How much of a piece's inside your slicer fills: only for the weights on the sheet "
+                                      "and whether the model stands by itself")
+    folder: StringProperty(name="Save to", subtype="DIR_PATH",
+                           description="The folder the model's own folder is made in. Empty: where this project's "
+                                       "pictures go")
+
+
 def pattern_props(update=None) -> dict:
     """Task 0798: the settings of a pattern (core/pattern.py DEFAULTS), the same for the stored pattern and for the
     values of its window (``ops_pattern``; ``update`` there). New items of a choice go at the end."""
@@ -8764,6 +8869,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     patterns: CollectionProperty(type=FRPattern)         # task 0798: 2 Structure > Patterns
     pattern_index: IntProperty(name="Pattern row", default=0, min=0, description="Which pattern is picked")
     view_render: PointerProperty(type=FRViewRender)      # task 0467: Render this view's last choice
+    printing: PointerProperty(type=FRPrint)              # task 0871: the model for 3D printing
     # ---- clash check (task 0065) ----
     clash: PointerProperty(type=FRClash)
     # ---- the app makes the toolpath (task 0029) ----
@@ -8956,7 +9062,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
            FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
-           FRViewRender,
+           FRViewRender, FRPrint,                           # task 0871
             FRExplodedPart, FRExplodedView, FRInstructions,
             FRVehicleAxle, FRVehicleRig,                     # task 0847a
             FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,

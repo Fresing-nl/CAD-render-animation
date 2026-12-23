@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -28,7 +29,7 @@ from dataclasses import dataclass
 import numpy as np
 
 if __package__ in (None, ""):                                  # started as a program: the package round it by its path
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    sys.path[0] = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     __package__ = "core"
 
 from . import print_files as files                              # noqa: E402
@@ -75,6 +76,7 @@ DEFAULTS = {
     "ratio": 100.0, "printer": "H2S", "space": None, "keep_off": None, "wall": None, "hole": None, "small": 2.0,
     "fit": None, "gap": None, "pin": "SCREW", "how": pp.GROUP, "name": "Model",
     "base": False, "letters": "RAISED", "ground": False, "trench": 20.0, "strip": True, "infill": 15.0,
+    "inside": True,                                             # leave out what is hidden inside
 }
 
 
@@ -135,6 +137,35 @@ def wanted(parts: list, boxes: list, k: float, st: dict) -> tuple:
     return keep, sorted(out.items(), key=lambda e: -e[1])
 
 
+def level(parts: list) -> list:
+    """Gives every part with a ``path`` (the sub-assemblies above it in its body, outermost first) its ``assembly``: the
+    first level where the body's tree branches – a machine packed in three wrappers is not one piece."""
+    out = [dict(p) for p in parts]
+    by: dict = {}
+    for p in out:
+        if p.get("path") is not None:
+            by.setdefault(int(p.get("body", 0)), []).append(p)
+    for ps in by.values():
+        n = 0
+        while all(len(p["path"]) > n for p in ps) and len({p["path"][n] for p in ps}) == 1:
+            n += 1
+        above = ps[0]["path"][n - 1] if n else None
+        for p in ps:
+            p["assembly"] = p["path"][n] if len(p["path"]) > n else above or p.get("assembly") or "Model"
+    return out
+
+
+def unseen(parts: list, meshes: list, joints: list) -> set:
+    """The rows no outside air reaches. What slides stays (a telescope's inner section is hidden while it is in), and a
+    body nobody sees stays too: its joint needs it."""
+    from .hidden_inside import hidden_parts
+    got = set(hidden_parts({i: (np.asarray(V, float), np.asarray(T)) for i, (V, T) in enumerate(meshes)},
+                           [(p["mesh"], np.asarray(p["at"], float)) for p in parts], reach=1).hidden)
+    slides = {int(j["child"]) for j in joints if j["kind"] == "SLIDE"}
+    seen = {int(p.get("body", 0)) for i, p in enumerate(parts) if i not in got}
+    return {i for i in got if int(parts[i].get("body", 0)) in seen - slides}
+
+
 # ---- 2: closed solids ----------------------------------------------------------------------------------------------
 
 class Shapes:
@@ -168,11 +199,19 @@ class Shapes:
 
 # ---- 3: the joints -------------------------------------------------------------------------------------------------
 
+FREE = math.radians(45)                                         # a hinge without limits in the app: this far each way
+
+
 def link_of(j: dict, k: float) -> pj.Link:
     f = 1.0 if j["kind"] == "TURN" else k
+    lo, hi, style = j.get("lo"), j.get("hi"), j.get("style", "AUTO")
+    up = abs(j["axis"][2]) > 0.8 * float(np.linalg.norm(j["axis"]))
+    if j["kind"] == "TURN" and lo is None and (style in ("HINGE", "LOOSE") or style == "AUTO" and not up):
+        lo, hi, style = -FREE, FREE, "HINGE" if style == "AUTO" else style    # a boom without limits
+    if j["kind"] == "SLIDE" and lo is None and style != "THREAD":
+        lo, hi = 0.0, 20.0 / k
     return pj.Link(j["name"], j["kind"], tuple(np.asarray(j["origin"], float) * k), tuple(j["axis"]), j["parent"],
-                   j["child"], None if j.get("lo") is None else j["lo"] * f, None if j.get("hi") is None else j["hi"] * f,
-                   j.get("style", "AUTO"), j.get("side", 0.0))
+                   j["child"], None if lo is None else lo * f, None if hi is None else hi * f, style, j.get("side", 0.0))
 
 
 def _pass_box(link: pj.Link, C, room: float) -> tuple:
@@ -242,7 +281,11 @@ def is_pin(m, link: pj.Link, most: float = 3.2) -> bool:
     V = as_mesh(m)[0] - o
     along = V @ d
     far = np.linalg.norm(V - along[:, None] * d, axis=1).max()
-    return bool(far <= most and np.ptp(along) >= (1.5 if link.style != "THREAD" else 4.0) * far and (link.style == "THREAD" or along.min() - far < 0 < along.max() + far))
+    if far > most:
+        return False
+    if link.style == "THREAD":
+        return bool(np.ptp(along) >= 4.0 * far)
+    return bool(np.ptp(along) >= 1.5 * far and along.min() - far < 0 < along.max() + far)
 
 
 def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list) -> tuple:
@@ -280,7 +323,7 @@ def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list) -> tuple:
             if link.style == "AUTO" and rocks(link, C, lo, hi - lo):
                 link.style = "LOOSE"
                 link.side = link.side or math.radians(3.0)
-            box = _pass_box(link, C, 6.0 if link.style != "THREAD" else 40.0)
+            box = _pass_box(link, C, 6.0 if link.style != "THREAD" else 1000.0)
             try:
                 made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz)
             except pj.TooSmall as e:
@@ -480,8 +523,16 @@ def work(job: dict, meshes: list, say=None) -> dict:
     notes: list = []
     say(0.01, "Looking at the parts")
     parts = job["parts"]
+    parts = level(parts)
     boxes = [np.ptp(np.asarray(V, float), axis=0) if len(V) else np.zeros(3) for V, _t in meshes]
     keep, small = wanted(parts, boxes, k, st)
+    if st["inside"]:
+        say(0.015, "Looking for parts nobody sees")
+        gone = unseen(parts, meshes, job.get("joints", []))
+        for name in dict.fromkeys(parts[i]["name"] for i in keep if i in gone):
+            n = sum(1 for i in keep if i in gone and parts[i]["name"] == name)
+            notes.append(("left", name, (f"{n} × " if n > 1 else "") + f"{name}: hidden inside, nobody sees it"))
+        keep = [i for i in keep if i not in gone]
     for name, n in small:
         notes.append(("small", name, f"{n} × {name}: smaller than {st['small']:g} mm on the print, left out"))
     for name, why in job.get("left", []):
@@ -504,8 +555,9 @@ def work(job: dict, meshes: list, say=None) -> dict:
         for d, v in ((sheets, sh.sheets), (holes, sh.holes), (turned, sh.turned + sh.closed)):
             if v:
                 d[name] = d.get(name, 0) + v
-        items.append(pp.Item(name, m, p.get("group") or "Model", p.get("assembly") or "Model",
-                             tuple(p.get("colour") or (0.7, 0.7, 0.7)), int(p.get("body", 0))))
+        colour = tuple(p.get("colour") or (0.7, 0.7, 0.7))
+        items.append(pp.Item(name, m, files.hex_colour(files.screen(colour)), p.get("assembly") or "Model", colour,
+                             int(p.get("body", 0)), p.get("group") or ""))
     if not items:
         raise ValueError("nothing is left to print at this scale: choose a bigger model")
     for name, (n, t) in sorted(thin.items(), key=lambda e: e[1][1]):
@@ -520,6 +572,11 @@ def work(job: dict, meshes: list, say=None) -> dict:
         notes.append(("mend", name, f"{name}: open or inside-out faces mended"))
     lap("bodies")
 
+    for j in job.get("joints", []):
+        if j.get("lo") is None and link_of(j, k).lo is not None:
+            notes.append(("joint", j["name"], f"{j['name']}: has no limits in the app – made for "
+                          + ("45° each way" if j["kind"] == "TURN" else "20 mm of travel")
+                          + ". Tick Limits on the joint for its own range"))
     links = through_empty([link_of(j, k) for j in job.get("joints", [])], {it.body for it in items})
     pins: dict = {}
     for q in links:
@@ -554,6 +611,17 @@ def work(job: dict, meshes: list, say=None) -> dict:
     room = pp.room(bed)
     reach = max(0.15, 0.25 * st["wall"])
     how = pp.ONE if st["how"] == pp.SPACE else st["how"]
+    moving = {m.link.child: m.link.name for m in made}
+    for it in items:                                            # "Track set 1 - Belts", "CHASSIS", "Crane boom"
+        on = moving.get(it.body, "")
+        if st["how"] == pp.GROUP:
+            what = re.sub(r"\s*#[0-9A-Fa-f]{6}$", "", it.label)
+            what = it.name if what in ("", "Colour") else what   # the sorting's own name for "no kind found"
+            it.label = f"{on} - {what}" if on else what
+        elif st["how"] == pp.ASSEMBLY:
+            it.label = re.sub(r"(?i)[ ._-]asm$", "", it.assembly) or it.assembly
+        else:
+            it.label = on or st["name"]
     pieces, dowels, notes = pp.build(items, extras, how, room, st["fit"], reach, part_of(0.55, 0.85), notes)
     lap("pieces")
 
@@ -590,9 +658,7 @@ def work(job: dict, meshes: list, say=None) -> dict:
             a.parts += b.parts
             a.lies += b.lies
             a.name = f"{a.name} + {b.name}"
-            for p in pieces:
-                if p.into == b.name:
-                    p.into = a.name
+            b.became = [a]
             for p in pieces:
                 if p.body == b.body and p is not b:
                     p.with_ = b.body
@@ -620,6 +686,7 @@ def work(job: dict, meshes: list, say=None) -> dict:
             more.append(pp.Piece(f"Dowel {d:g} x {length:g}" + (f" no. {i + 1}" if n > 1 else ""),
                                  disc(d / 2, 0, length, 32), -2, colour=(0.8, 0.8, 0.8)))
     pieces += more
+    pp.number(pieces)
     for p in pieces:
         s = p.solid.simplify(0.004)
         if not s.is_empty() and abs(s.volume() - p.solid.volume()) < 0.01 * p.solid.volume():
@@ -635,6 +702,7 @@ def work(job: dict, meshes: list, say=None) -> dict:
             what = f"1.75 mm filament, {length:.0f} mm long (dowel)"
             bought[what] = bought.get(what, 0) + n
     _stand_words(stand, deep, st, notes, bool(base))
+    notes = list(dict.fromkeys(notes))
     return {"settings": st, "pieces": pieces, "made": made, "joints": table, "notes": notes, "bought": bought,
             "beds": beds, "stand": stand, "deep": deep, "times": times, "bodies": whole, "refused": refused,
             "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0}

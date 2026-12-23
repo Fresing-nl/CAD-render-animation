@@ -135,8 +135,7 @@ def write(path: str, res: dict, table: list) -> None:
              f"Print the beds. Layer 0.12–0.16 mm, 3–4 walls, {st['infill']:g} % filling; small eyes and booms 100 %. "
              "Supports only from the bed, and by hand where a slot must stay free." if st["kind"] == "FILAMENT" else
              "Print the pieces as they lie in the files.",
-             "Glue the pieces of one body in the order of their numbers (the biggest is number 1): each has a shallow pocket in the "
-             "piece it goes into.",
+             "Glue the pieces of one body as the pieces' pages say: each has a shallow pocket in the piece it goes into.",
              "Then the joints, from the ground up: see the joints' page. Try every joint without glue first."]
     for i, t in enumerate(steps, 1):
         p.text(EDGE, y, f"{i}", 8.5, True, colour=INK)
@@ -184,7 +183,7 @@ def write(path: str, res: dict, table: list) -> None:
             for note in t["notes"][:2]:
                 y = _lines(p, x, y, note, cw - 4, 6.4, fill=(0.7, 0.3, 0.05))
     # ---- what was changed
-    words = {"stand": "How it stands", "joint": "Joints that do not move", "bump": "Look at this", "deep": "Look at this",
+    words = {"stand": "How it stands", "joint": "Joints", "bump": "Look at this", "deep": "Look at this",
              "thin": "Look at this", "pin": "Pins", "lost": "Left out", "left": "Left out", "small": "Left out (too small)",
              "thick": "Made thicker", "sheet": "Made thicker", "hole": "Closed", "mend": "Mended", "joined": "Printed in one"}
     groups: dict = {}

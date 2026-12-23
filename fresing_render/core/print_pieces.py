@@ -39,6 +39,7 @@ class Item:
     assembly: str = ""
     colour: tuple = (0.7, 0.7, 0.7)
     body: int = 0
+    label: str = ""                                   # what its piece is called when this is the biggest part of it
 
 
 @dataclass
@@ -62,7 +63,9 @@ class Piece:
     colour: tuple = (0.7, 0.7, 0.7)
     parts: list = field(default_factory=list)
     lies: list = field(default_factory=list)          # directions that want to stand upright (the eyes' axes)
-    into: str = ""                                    # glued into / onto this piece
+    into: str = ""                                    # glued into / onto this piece: its number and name
+    goal: object = None                               # … the piece itself while they are made
+    became: list = field(default_factory=list)        # cut to the build space or melted together: what it is now
     way: tuple = ()                                   # the direction it goes in
     notes: list = field(default_factory=list)
     turn: object = None                               # 4 x 4: from its place in the model to its place on the bed
@@ -256,7 +259,11 @@ def gather(items: list, extras: list, how: str, reach: float, say, notes: list, 
             for k in np.nonzero(inside)[0]:
                 cols[its[k].colour] = cols.get(its[k].colour, 0.0) + its[k].solid.volume()
             colour = max(cols, key=cols.get) if cols else its[0].colour
-            pieces.append(Piece(key or "Model", c, body, key, colour, [its[k].name for k in np.nonzero(inside)[0]]))
+            names: dict = {}
+            for k in np.nonzero(inside)[0]:
+                nm = its[k].label or key or "Model"
+                names[nm] = names.get(nm, 0.0) + its[k].solid.volume()
+            pieces.append(Piece(max(names, key=names.get) if names else its[0].label or key or "Model", c, body, key, colour, [its[k].name for k in np.nonzero(inside)[0]]))
     # each joint's eyes: to the piece they sit on
     for e in extras:
         if e.add is None or e.add.is_empty() or not pieces:
@@ -305,8 +312,8 @@ def _small_ones(pieces: list, reach: float, notes: list, clear) -> list:
     if len(pieces) < 2:
         return pieces
     boxes = [box_of(p.solid) for p in pieces]
-    size = np.array([(b[1] - b[0]).max() for b in boxes])
-    keep = [p for p, s in zip(pieces, size) if s >= SMALL or p.lies]
+    size = np.array([np.sort(b[1] - b[0]) for b in boxes])     # 9 x 1.5 x 1.5 mm is a crumb too: nobody glues that
+    keep = [p for p, s in zip(pieces, size) if s[2] >= SMALL and (s[1] >= 3.0 or s[2] >= 3 * SMALL) or p.lies]
     if not keep:
         keep = [pieces[0]]
     small = [p for p in pieces if not any(p is k for k in keep)]
@@ -456,7 +463,7 @@ def fit(pieces: list, gap: float, reach: float, notes: list, say=None) -> list:
         for q, r in new:
             q.solid = _main(r)
         p.solid = own
-        p.into = near[0][1].name
+        p.goal = near[0][1]
         p.way = way or ()
         if way is None:
             p.notes.append("has no straight way in: put it in place before the pieces round it are glued")
@@ -495,7 +502,9 @@ def blocks(pieces: list, notes: list) -> list:
                     continue
                 p.solid = _main(r)
                 p.lies = [q for q in p.lies if q[2] is not e]
-                out.append(Piece(f"Eye of {name}", solid, p.body, p.key, p.colour, [], [(name, lie, e)]))
+                eye = Piece(f"Eye of {name}", solid, p.body, p.key, p.colour, [], [(name, lie, e)])
+                eye.goal = p
+                out.append(eye)
         out.append(p)
     return out
 
@@ -572,7 +581,7 @@ def cut_to_space(p: Piece, space, gap: float, notes: list, deep: int = 0) -> tup
             q = Piece(p.name, c, p.body, p.key, p.colour, list(p.parts))
             q.lies = [x for x in p.lies if x[2].add is not None and not (x[2].add ^ c).is_empty()
                       and (x[2].add ^ c).volume() > 0.4 * x[2].add.volume()]
-            q.notes, q.into, q.way = list(p.notes), p.into, p.way
+            q.notes, q.goal, q.way = list(p.notes), p.goal, p.way
             many.append(q)
     if not dowels:
         many[0].notes.append("no room for a dowel at the cut: glue it flat on a straight edge")
@@ -786,6 +795,8 @@ def build(items: list, extras: list, how: str, space, gap: float, reach: float, 
                 p.solid = _main(p.solid - h) if _whole(p.solid - h, 0.02) else p.solid - h
         for p in got:
             x, d = cut_to_space(p, space, gap, notes)
+            if len(x) > 1:
+                p.became = x
             pieces += x
             dowels += d
     names: dict = {}
@@ -796,15 +807,17 @@ def build(items: list, extras: list, how: str, space, gap: float, reach: float, 
             for i, p in enumerate(ps, 1):
                 p.name = f"{name} {i}"
     pieces.sort(key=lambda p: (p.body, -p.solid.volume()))
-    for i, p in enumerate(pieces, 1):
-        p.order = i
     return pieces, dowels, notes
 
 
-def pairs_of(ms: list, reach: float = 0.0):
-    """Pairs of solids whose boxes meet."""
-    lo = np.array([box_of(m)[0] for m in ms])
-    hi = np.array([box_of(m)[1] for m in ms])
-    return [tuple(p) for p in near_boxes(lo, hi, reach)]
-
-
+def number(pieces: list) -> None:
+    """1, 2, 3 … in the order they are put together, and "glue onto 3. Frame" in the same numbers."""
+    for i, p in enumerate(pieces, 1):
+        p.order = i
+    for p in pieces:
+        g = p.goal
+        while g is not None and g.became:
+            a, b = box_of(p.solid)
+            mid = (a + b) / 2
+            g = min(g.became, key=lambda q: np.linalg.norm(np.clip(mid, *box_of(q.solid)) - mid))
+        p.into = f"{g.order}. {g.name}" if g is not None and g is not p else ""

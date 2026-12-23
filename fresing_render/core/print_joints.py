@@ -211,12 +211,6 @@ _SIX = [np.array(v, float) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0
 _MORE = _SIX + [np.array((x, y, z)) * 0.7 for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
 
 
-def fatter(m, g: float):
-    """A body (nothing on it thinner than 2 g) about ``g`` bigger on every side: itself, pushed every way – also to its
-    corners, or an edge would still touch."""
-    return union([m] + [m.translate(tuple(v * g)) for v in _MORE])
-
-
 def swell(m, g: float):
     """A body at least ``g`` bigger along x, y and z (up to 1.7 g over its corners): three short steps instead of
     fourteen copies at once, for bodies with many faces."""
@@ -459,6 +453,12 @@ def hinge(link: Link, parent, child, sz: Sizes, loose: bool = False) -> Made:
         lo, hi = -hi, -lo
     down = -mid
     T, Y = T.translate((0, 0, down)), Y.translate((0, 0, down))
+    was = _eye_now(T, 0.0)
+    if re < 0.45 * was < 4 * re and _would_fit(parent, child, 0.9 * was):    # the CAD's own eye is big enough: its size
+        re = 0.45 * was
+        grow = re * math.tan(side)
+        rs = re + g + 1.2
+        wt = min(wt, 20 - NUT_H - HEAD_H - 2 * cheek - 2 * (g + grow) - 0.5)
     room = g + grow                                            # beside the tongue
     W = wt + 2 * room + 2 * cheek
     # where the tongue's own body begins once the cheeks have their room, and the cheeks' body
@@ -500,7 +500,7 @@ def hinge(link: Link, parent, child, sz: Sizes, loose: bool = False) -> Made:
     slot = way(big, lo, hi, tilt)
     yoke = disc(rs, -W / 2, W / 2) + bar(v, 0, end_y, rs * 0.92, -W / 2, W / 2)
     made = Made(link, "LOOSE" if loose else "HINGE", eye=2 * re, place=sz.pin == "PLACE")
-    made.was = _eye_now(T, 0.0)
+    made.was = was
     # the rest of the tongue's body on its way past the cheeks' body
     lean = [_tilt(u, q) for q in np.linspace(-side, side, 7)] if side else None
     rest = turn_way(T1, Y + yoke, lo, hi, g, lean)
@@ -517,6 +517,8 @@ def hinge(link: Link, parent, child, sz: Sizes, loose: bool = False) -> Made:
         cones = cone.rotate((180, 0, 0)).translate((0, 0, z)) + cone.translate((0, 0, -z))
         wide = _mf().Manifold.cylinder(hc + room + g * 1.3, r0 + g * 1.3, r0 * 0.45 + g * 1.3, 32)
         hole_t = wide.rotate((180, 0, 0)).translate((0, 0, z)) + wide.translate((0, 0, -z))
+        if side:                                                # it leans too
+            hole_t = union([moved(hole_t, _tilt(u, q)) for q in np.linspace(-side, side, 5)])
         # (the cones are part of the cheeks: added after their room is cut, see below)
         yoke = (yoke - cut) + cones
         cut_y = cut - cones
@@ -569,6 +571,14 @@ def _fits(parent, child, eye: float, factor: float = 0.62, long: float = 1.6) ->
         need = max(eye * factor / max(size[1], 1e-9), long * eye / max(size[2], 1e-9))
         if need > 1.0:
             raise TooSmall(f"{who} is {size[1]:.1f} x {size[2]:.1f} mm on the print, its eye needs {eye:.1f} mm", need)
+
+
+def _would_fit(parent, child, eye: float) -> bool:
+    try:
+        _fits(parent, child, eye)
+    except TooSmall:
+        return False
+    return True
 
 
 # ---- the turntable -----------------------------------------------------------------------------------------------
@@ -813,6 +823,8 @@ def _mover_slide(m, p):
 def thread(link: Link, parent, child, sz: Sizes) -> Made:
     """z = the way the hook goes. An eye on top of the hook, one where the rope leaves the boom."""
     P, C = parent, child
+    if P.is_empty() or C.is_empty():
+        raise TooSmall("there is no boom above the hook")
     lo_c, hi_c = box_of(C)
     lo_p, hi_p = box_of(P)
     up = 1 if (lo_p + hi_p)[2] > (lo_c + hi_c)[2] else -1
