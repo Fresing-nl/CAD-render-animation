@@ -1,0 +1,32 @@
+00:01.723  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+
+== base again: Build 2.3 s, 651 frames, let go 511
+  notes: {'frames': 651, 'seconds': 25.999999523162842, 'warnings': ["Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)", "Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)"]}
+  problem: "bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)" | baked Second end
+  length after the off: 125.9831 – 125.9833 m; biggest move in a frame 0.155 m at frame 402
+  end on one spot of the quadrant within 0.00 mm
+  last frame, end – bed empty: [ 34.652  -2.238 -19.976]  lowest z -21.97599983215332 bed [-38.517   0.     -2.   ]
+  wheels at the end, deg: {'Arm slew': -1.34, 'Carousel turn': 182.38, 'GUIDE SHEAVE rotate': 400.4, 'CABLE ROLLER rotate': -3437.74, 'CABLE ROLLER rotate 2': -7104.68, 'CABLE ROLLER rotate 3': -7677.63, 'CABLE ROLLER rotate 4': -9281.95, 'DECK ROLLER rotate': -6792.64, 'DECK ROLLER rotate 2': -7444.38}
+00:24.225  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+
+== same: Build 2.8 s, 651 frames, let go 511
+  notes: {'frames': 651, 'seconds': 25.999999523162842, 'warnings': ["Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)", "Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)"]}
+  problem: "bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)" | baked Second end
+  length after the off: 125.9831 – 125.9833 m; biggest move in a frame 0.155 m at frame 402
+  end on one spot of the quadrant within 0.00 mm
+  last frame, end – bed empty: [ 34.652  -2.238 -19.976]  lowest z -21.97599983215332 bed [-38.517   0.     -2.   ]
+  wheels at the end, deg: {'Arm slew': -1.34, 'Carousel turn': 182.38, 'GUIDE SHEAVE rotate': 400.4, 'CABLE ROLLER rotate': -3437.74, 'CABLE ROLLER rotate 2': -7104.68, 'CABLE ROLLER rotate 3': -7677.63, 'CABLE ROLLER rotate 4': -9281.95, 'DECK ROLLER rotate': -6792.64, 'DECK ROLLER rotate 2': -7444.38}
+  wheels against the base, worst deg (frame): {}
+  cable's line against the base: 0.0000 m
+00:44.143  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+
+== sea: Build 3.8 s, 651 frames, let go 511
+  notes: {'frames': 651, 'seconds': 25.999999523162842, 'warnings': ["Cable 'Lay cable' bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)", "Cable 'Lay cable' also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m) and 'GUIDE SHEAVE' (R 0.8 m) (10 × Ø, from the diameter)"]}
+  problem: "bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m (10 × Ø, from the diameter: type the data sheet's in Min. bend)" | baked Second end
+  length after the off: 125.9831 – 125.9833 m; biggest move in a frame 0.161 m at frame 405
+  end on one spot of the quadrant within 0.00 mm
+  last frame, end – bed empty: [ 34.675   2.024 -19.976]  lowest z -21.97599983215332 bed [-38.511   0.     -2.   ]
+  wheels at the end, deg: {'Arm slew': -1.34, 'Carousel turn': 182.38, 'GUIDE SHEAVE rotate': 400.4, 'CABLE ROLLER rotate': -3437.74, 'CABLE ROLLER rotate 2': -7104.68, 'CABLE ROLLER rotate 3': -7677.63, 'CABLE ROLLER rotate 4': -9281.95, 'DECK ROLLER rotate': -6792.64, 'DECK ROLLER rotate 2': -7444.38}
+  wheels against the base, worst deg (frame): {}
+  cable's line against the base: 3.5747 m
+01:14.500  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"

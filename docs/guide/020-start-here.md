@@ -388,7 +388,7 @@ about a newer backup when a project opens – stays a small popup that closes wh
 ### Locations: the folders the app reads from
 
 Every place the app takes things from – **STEP models, materials, logos, stickers, backgrounds (360° photos),
-templates, rule sets, workspaces, brand kits, lifting equipment, sea presets, environments and props** – can have
+templates, rule sets, workspaces, brand kits, lifting equipment, sea presets, vessels, environments and props** – can have
 **several folders**, each with a badge:
 
 - **Company** and **Department** folders come from a **set-up file** that whoever looks after the app at your firm

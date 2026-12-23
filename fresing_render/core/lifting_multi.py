@@ -398,12 +398,15 @@ class Crane:
     numbers for it (``plan``: a ``lifting_path.Plan`` – hook block, counterweight, spread, the ground, the line pull;
     its ``load_kg`` is set to the crane's share at every moment) and the **tandem limit** the planner entered for it:
     ``limit`` = the share of its chart it may use in this lift (0.75 = 75 %; None = none entered) and ``limit_by`` =
-    who entered it."""
+    who entered it. ``drop`` (task 0813): how far under the hook point its legs start, m – the link that hangs in the
+    hook, or the eye round its bowl. ``hook`` is that point everywhere here: the ropes hang plumb, so it hangs straight
+    under the hook."""
 
     def __init__(self, key: str, data: dict, charts=(), world=None, place=(0.0, 0.0), heading: float = 0.0,
                  plan: LP.Plan | None = None, start: dict | None = None, limit: float | None = None,
-                 limit_by: str = ""):
+                 limit_by: str = "", drop: float = 0.0):
         self.key = str(key)
+        self.drop = max(0.0, float(drop))
         self.data = data
         self.charts = list(charts or ())
         self.rig = LR.Rig(data)
@@ -453,8 +456,8 @@ class Crane:
         return self.checks.setup(values)
 
     def hook(self, values: dict) -> np.ndarray:
-        """The hook point in the world (m) for these joint values."""
-        return self.to_world(self.rig.hook(values))
+        """Where the legs start (world, m) for these joint values: the hook point, less ``drop``."""
+        return self.to_world(self.rig.hook(values)) - np.array([0.0, 0.0, self.drop])
 
     def segments(self, values: dict) -> list:
         """[(name, from, to)] in the world (m): the boom (and a jib), the rope, the hook block – centre lines, for
@@ -471,17 +474,18 @@ class Crane:
             out.append(("boom", foot, head))
         rope = head - hook
         L = float(np.linalg.norm(rope))
-        if L > HOOK_BLOCK_M + 1e-6:
-            mid = hook + rope * (HOOK_BLOCK_M / L)
+        block = HOOK_BLOCK_M + self.drop
+        if L > block + 1e-6:
+            mid = hook + rope * (block / L)
             out += [("rope", head, mid), ("hook block", mid, hook)]
         else:
             out.append(("hook block", head, hook))
         return out
 
     def hook_to(self, target, current: dict, load_kg: float = 0.0) -> dict:
-        """Joint values that put the hook on ``target`` (world, m) – ``lifting_reach.hook_to`` from ``current``.
+        """Joint values that put ``hook`` on ``target`` (world, m) – ``lifting_reach.hook_to`` from ``current``.
         Raises ``LiftError`` with the reason when the crane cannot reach."""
-        a = LR.hook_to(self.rig, self.to_model(target), current, self.charts, self.setup(current),
+        a = LR.hook_to(self.rig, self.to_model(np.asarray(target, float) + [0.0, 0.0, self.drop]), current, self.charts, self.setup(current),
                        load_kg=max(0.0, load_kg), hook_block_kg=self.plan.hook_block_kg)
         if not a.ok:
             x, y, z = (float(v) for v in target)

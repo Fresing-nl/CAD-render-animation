@@ -399,7 +399,8 @@ def padeye(wll_t: float, base: bool = True) -> Mesh:
     plate_t = 0.9 * s if base else 0.0
     zc = plate_t + 3.0 * s                     # the hole's middle
     parts = [plate_ring((0, 0, zc), r_hole, R, t, n=28),
-             box((0, 0, plate_t + (zc - r_hole - plate_t) / 2), (2 * R, t, zc - r_hole - plate_t)),
+             # (a hair thinner than the round top: two faces on the same place render black – task 0813)
+             box((0, 0, plate_t + (zc - r_hole - plate_t) / 2), (1.998 * R, 0.98 * t, zc - r_hole - plate_t)),
              plate_ring((0, 0, zc), r_hole, 1.55 * s, t + 1.2 * s, n=24)]          # cheeks round the hole
     if base:
         parts.append(box((0, 0, plate_t / 2), (4.0 * R, 2.4 * R, plate_t)))
@@ -1741,6 +1742,64 @@ def link_seat(bar: float, width_in: float) -> dict:
     return {"radius": bar / 2, "bow": (width_in + bar) / 2, "drop": bar / 2}
 
 
+class SectionBar(float):
+    """Task 0813: a bar that is not round (a crane hook's forged steel), in a seat's ``"radius"``. As a number it is 0:
+    the bar's place is its top, where the loop lies. ``section``: (n, 2) its convex outline across the bar – u across,
+    z out of the steel, 0 = its top; ``across`` / ``out``: those two directions."""
+
+    def __new__(cls, section, across, out):
+        self = super().__new__(cls, 0.0)
+        self.section = np.asarray(section, float)
+        self.across, self.out = _unit(across), _unit(out)
+        return self
+
+
+def _over_section(lo_a, lo_b, c, bar: SectionBar, rho: float, step_deg: float = 6.0):
+    """``_over_bar`` round a ``SectionBar``: the strand lies on the steel's outline (``rho`` off it) from where it comes
+    up square to it to where it leaves; along the bar it leans evenly from the one side to the other."""
+    w, n = bar.across, bar.out
+    ax = np.cross(w, n)
+    sg = 1.0 if float((np.asarray(lo_a, float) - np.asarray(lo_b, float)) @ w) >= 0 else -1.0
+
+    def side(lo, s):
+        v = np.asarray(lo, float) - c
+        q = np.array([float(v @ w), float(v @ n)])
+        fi = np.radians(np.arange(0.0, 181.0, 1.5))
+        nn = np.stack([s * np.sin(fi), np.cos(fi)], axis=1)
+        f = (nn @ bar.section.T).max(axis=1) + rho - nn @ q
+        k = int(np.argmax(f <= 0)) if (f <= 0).any() else len(f) - 1
+        k = max(1, k)
+        t = f[k - 1] / max(1e-12, f[k - 1] - f[k])
+        a = fi[k - 1] + (fi[k] - fi[k - 1]) * min(1.0, max(0.0, t))
+        slope = float(v @ ax) / min(-1e-6, q[1])          # along the bar per metre up
+        return a, slope
+    fa, ka = side(lo_a, sg)
+    fb, kb = side(lo_b, -sg)
+    m = max(5, int(math.ceil((fa + fb) / math.radians(step_deg))))
+    fi = np.linspace(sg * fa, -sg * fb, m + 1)
+    e = np.roll(bar.section, -1, axis=0) - bar.section      # and both ends of every flat of the outline
+    e = np.arctan2(e[:, 1], -e[:, 0])[np.linalg.norm(e, axis=1) > 1e-9]
+    e = np.where(np.abs(e) <= math.pi, e, 0.0)
+    lo, hi = min(fi), max(fi)
+    for k in (e, -e, math.pi - e, e - math.pi):
+        k = k[(k > lo + 1e-3) & (k < hi - 1e-3)]
+        fi = np.r_[fi, k - 1e-4, k + 1e-4]
+    fi = np.sort(fi)[:: 1 if sg < 0 else -1]
+    nn = np.stack([np.sin(fi), np.cos(fi)], axis=1)
+    P2 = bar.section[np.argmax(nn @ bar.section.T, axis=1)] + rho * nn
+    k = np.where(fi * sg >= 0, ka, kb)
+    keep, last = [0], P2[0]                                 # (points closer than a few mm add nothing)
+    gap = 0.03 * float(np.ptp(bar.section[:, 0]))
+    for i in range(1, len(P2) - 1):
+        if np.hypot(*(P2[i] - last)) > gap and np.hypot(*(P2[i] - P2[-1])) > gap:
+            keep.append(i)
+            last = P2[i]
+    keep.append(len(P2) - 1)
+    P2, nn, k = P2[keep], nn[keep], k[keep]
+    out = nn[:, :1] * w + nn[:, 1:] * n
+    return c + P2[:, :1] * w + P2[:, 1:] * n + (k * np.minimum(P2[:, 1], 0.0))[:, None] * ax, out
+
+
 def _bars(w: _Wrap, seats, legs, room: float, flats=None) -> list:
     """The bar each top bears on, as (centre, pull, along, radius): ``pull`` = from the bar's middle to the loop's
     apex. Two loops on one bar (a basket in one hook) sit side by side; on a bowed bar (a hook's bowl) each sits
@@ -1752,7 +1811,8 @@ def _bars(w: _Wrap, seats, legs, room: float, flats=None) -> list:
     for i in range(n):
         s = S[i]
         target = w.targets[i] if i < len(w.targets) else "hook"
-        r = float(s.get("radius") or SEAT_RADIUS.get(target, 0.014))
+        r = s.get("radius")
+        r = r if isinstance(r, SectionBar) else float(r or SEAT_RADIUS.get(target, 0.014))
         up = s.get("up")
         if up is None:
             up = (legs[0] + legs[1]) if same else legs[i]
@@ -1795,6 +1855,9 @@ def _over_bar(lo_a, lo_b, bar, t_bar: float, step_deg: float = 6.0):
     """A strand that comes up from ``lo_a``, lies over the bar and goes down to ``lo_b``: its points on the bar and
     the outward directions there (the thickness direction)."""
     c, pull, ax, r = bar
+    if isinstance(r, SectionBar):                    # task 0813: a hook's own steel
+        return _over_section(lo_a, lo_b, c, r, t_bar / 2 + 0.0007 + 0.006 * float(np.ptp(r.section[:, 0])),
+                             step_deg)
     y = np.cross(ax, pull)
     rho = r + t_bar / 2
     va, vb = np.asarray(lo_a, float) - c, np.asarray(lo_b, float) - c

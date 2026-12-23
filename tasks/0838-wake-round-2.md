@@ -114,7 +114,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0804 – Two faults in today's sea
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start**; lands before 0838b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec 2026), on the merge train; lands before 0838b · **Branch:** the session's
 **Area:** `core/sea.py` (`hull_foam_width`, `_strength`), the sea's mesh and shading in `blender/surroundings.py`, tests
 
 1. **Fine parallel lines in the water near a low camera.** Repeat: `tasks/0597/wake/render_final.py --moire`, `trials/moire_full_*.jpg`. Known: the same with 24 and 96 samples, at Low and Medium; about 8 pixels apart; they run to the camera's foot. Suspect: the sea mesh's own lines in the shading. **Prove the cause first** (other cell sizes, smooth or flat, bump off, one wave), then mend it at Low, Medium and High.
@@ -122,11 +122,43 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 3. **"Bow: from the hull"** reads a small boat with outboards the wrong way round. Mend it, or ask in the panel when the two ends are nearly alike.
 4. Before / after pictures at 100 %, close to the water, by day and overcast.
 
+## Report 0804
+
+**Chat / date:** worker (Claude Code on the web), 23 Dec 2026. Opus · Medium in the brief. No subagent.
+
+**1 – The fine lines: not the sea's mesh.** One thing changed at a time, same picture (stern, low camera, Low): finer mesh, flat shading, no hull foam, no waves on the mesh – the lines stay. Without the ship's own **divergent waves** (the short ones of her V) they are gone. Close to her track those were 0.7 m long at 10 kn and drawn with slope 0.78, while water breaks at 0.44; about 8 pixels each in a 2560 px picture. Mended in two places:
+- `core/vessel_work.DIVERGENT_FROM` (0.35, 0.75), was (0.1, 0.4): the shortest ones start further from her track. `core/wake.py` (0838a) reads the same constant.
+- They fade by the **picture's own pixels** (`KELVIN_SEEN`: whole from 35 pixels a wave, gone below 13), was by distance only. It reads `fr_pixel_angle`, so a 4K picture shows more of them than a small one.
+
+**2 – The foam belt** follows each hull's length and beam (`core/sea.hull_foam_share`). Width each side at Beaufort 2:
+
+| Hull | 0 / 10 / 20 kn now | before |
+| --- | --- | --- |
+| RIB, 8.4 x 1.8 m | 0.26 / 0.78 / 1.31 m | 1.7 / 5.2 / 8.7 m |
+| Crew boat, 19.5 x 4 m | 0.47 / 1.44 / 2.4 m | 1.7 / 5.2 / 8.7 m |
+| Ship, 120 x 27 m | exactly as before | |
+
+**3 – "Bow: From the hull"**: when both ends are nearly equally wide (within 15 %) the shoulders decide. The RIB now reads the right way round; the ship, the vessel deck, the crew boat and hulls alike at both ends read as before. The tooltip says to pick the bow by hand when the ends are alike.
+
+**4 – Pictures** in `tasks/0804/img/` (left before, right after): `lines_low_day`, `lines_low_overcast`, `lines_medium_day`, `lines_high_day_new` (after only), `side_low_day`, `belt_rib_day`, `belt_rib_overcast`, `belt_crew_day`.
+
+**An older project** with a moving vessel gets its sea made again with the new belt and waves; a sea without a sailing vessel is not touched.
+
+**Tested:** `tests/test_sea_faults_0804.py` (9 tests; 8 fail on the code before), 3 cases more in `test_vessel_work_current.py`. GitHub: one `[full run]` (51285660314), green at the first go, no lane runs. Render times before / after the same within scatter (22.7 / 23.0 s, 47.7 / 49.4 s, 42.8 / 42.6 s; web machine, 4 cores, no graphics card).
+
+**Not checked:** EEVEE (the web machine cannot start it) and anything on the owner's PC.
+
+**Open points**
+- **For 0838b:** use `KELVIN_SEEN` with `fr_pixel_angle` in the new wave nodes too, or the lines come back.
+- **For 0838b / d:** a hard light stripe beside the RIB is the outer edge of the old V of waves. It was there before; the narrower belt no longer hides it. Today's waves are also not capped by a boat's length (`wake.py` does that).
+- Faint broad streaks at 1 kn, seen only with the contrast raised, are the sea's own crossing waves; left alone.
+- `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on the web machine with the real Blender, on `main`'s code just the same (check `undo_core`), so not from this task. GitHub **skips** it (no real Blender at that path in the pytest jobs), so no run shows it: for the lead, a small task in the maker lane.
+
 ---
 
 # 0838b – The sea draws the new wake
 
-**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** open – **can start**; lands after 0804 · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** running (23 Dec); lands after 0804 · **Branch:** `claude/practical-wright-wan6gi`
 **Area:** new `blender/wake.py`; one hook in `surroundings.py` (`_wake_shader` / `_water_shader`), `blender/vessel_work.py` (`water_nodes`, `drift_nodes`: the Kelvin and trail part), the slider in `ui_vessel_motion.py` > Vessel at work, `props.py` (adds at the end), `fields.json`, PC check line, functions entry
 
 1. The material reads 0838a's map or its closed form; one new keyed number (the way sailed), beside today's speed channel.

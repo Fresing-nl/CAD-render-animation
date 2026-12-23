@@ -96,10 +96,11 @@ refused: end the piece there and draw the way back as a new one.
 `Track`: arrays, one row per frame from 0 to the end (waits included): `t x y heading u v r`, `go steer side spin` as pressed,
 `ap_go … ap_spin` as applied, `flow_x flow_y`, `s` (m along the piece), `off` (m beside the path, + = left), `piece`; and `starts` (s at which
 each piece starts), `notes` (sentences for the panel), `seconds`. Over the ground = `u, v` turned by the heading + the flow.
-On an edited piece of an exact kind `steer` is the share of full lock the path needs (0846b: the front wheels), `side` the share of
-the crab angle.
+On an edited piece of an exact kind `steer` is the share of full lock the path needs, `side` the share of the crab angle. The kinds of
+0846b say it themselves (`controls_at`): there `steer` is how far the stick would be over at that speed, as on a driven piece. How the
+wheels stand comes from `drive_car.wheels`, never from this column.
 
-`plan(..., cruise=)` = the speed where the drive says none (m/s; 60 % of the top speed). The same drive gives the same track on every
+`plan(..., cruise=)` = the speed where the drive says none (m/s; else the model's `cruise` – on wheels at most 30 km/h –, else 60 % of the top speed). The same drive gives the same track on every
 computer and with any `step` budget.
 
 `Surface` (0846b / 0843a make their own): `prepare(xy, margin)`, `height`, `normal`, `grip` take arrays; `flow(x, y, t)`, `wind(x, y, t)` give two
@@ -130,3 +131,70 @@ Only on a "drive" piece. The old part before the place, the take's own pieces, a
 A take that never moves changes nothing.
 **When it does not rejoin, the drive ends where the take ends** (`info["dropped"]` = pieces of the old drive that went): it ended
 elsewhere, or too close to the old end to steer back, or too fast to stop where the old path stops. `info["why"]` says so – show it.
+
+# How each kind drives (task 0846b)
+
+`core/drive_car.py`, `core/drive_trailer.py`; for **0846c / d**, **0847b, c, f**, **0836b**. No Blender.
+
+```python
+model = drive_models.make("truck", "Truck, three axles")      # kinds: car, truck, forklift, crane, tracked
+model = drive_car.from_rig(rig_spec, like=model)              # a vehicle 0847 put on its wheels: its own axles, wheel names as its joints
+drive_car.facts(model)                                        # [("Turning circle", "19.1 m across, kerb to kerb"), …] for the panel
+
+track = drive_plan.plan(drive, model, fps)
+w = drive_car.wheels(model, track)                            # one row per frame
+steer, roll = w.of("1L")                                      # rad: + = left, + = forward, roll 0 at the first frame
+steer_joint = model.steer_angle(w.bend)                       # 0847's one Steer value
+w.notes                                                       # sentences for the panel
+left, right = drive_car.track_ways(model, track)              # "tracked": metres each track ran
+
+b = drive_trailer.behind(model, track, [drive_trailer.TRAILERS["Semi-trailer"]])       # one or two
+b.units, b.tracks, b.angles, b.notes                          # a drawbar trailer is two units: its front axle and its body
+drive_car.wheels(b.units[0], b.tracks[0])                     # its wheels
+
+f = drive_trailer.Follower(model, trailers, x, y, heading)    # while driving: once per tick, any tick length
+f.step(state.x, state.y, state.heading); f.places; f.jammed; f.lost
+kept = f.state(); f.restore(kept)                             # "go back 5 s": keep one with each of the recorder's
+```
+
+- **A vehicle is a list of axles**: `Axle(x, track, steer, driven, r, twin)`, `steer` = the furthest its inner wheel turns (0: it does not steer).
+  x = 0 is the front axle, x ahead, y left. It turns about the middle of the axles that do not steer; when all steer, about the
+  line where the first and the last reach their end together (`from_rig`: the middle of all axles, as 0847's joints).
+- **`track` is the track of `model.reference`**, the middle of that line (a car: its rear axle), not of the vehicle's origin. A top object
+  whose origin is the front axle stands at `x − cos(h) · model.line`, `y − sin(h) · model.line`.
+- **A wheel stands the way its own middle moves, and rolls the metres it goes that way.** While the vehicle stands, the wheels are
+  turned over steadily from how it came to how it leaves; a stop too short for that gives a note. On a changed path a sudden change
+  of the bend is spread a little, and no wheel is drawn past its end: there it slides instead, and a note says so. Two or three axles that do not
+  steer are dragged sideways a little in a bend: that is what they really do.
+- **Keys:** throttle; brake, and held 0.35 s after it stands: backwards. The stop key never reverses. Key and stick steer no harder than
+  the kind's calm sideways pull at that speed; a steering wheel is a position (`ratio`) and only the tyres' grip (0.7 g) limits it.
+- **Crab steering** only when every axle steers. "(road)" cranes steer their front axles only and go 85 km/h.
+- **Tracked:** steering slows the inner track until it stands; `spin` runs the two against each other. No track goes over its top speed,
+  also on an edited path (`bend_speed`).
+- **Trailers** move in steps of 5 cm of way along the leader's arc. Past its largest angle at the hitch a trailer jams (it does not go
+  through) and is then dragged sideways: `folds`, a note. `lost` = steering cannot straighten it any more while reversing.
+  `tightest(model, trailers)`, `standing(model, trailers, bend)` = the steady bend. Semi-trailers need a vehicle with a fifth wheel ("Tractor unit").
+- **Known:** of some 4,600 drives with keys pressed at random two ran 0.4 m wide of what was driven once changed (a hard bend straight
+  after a stop); a note says so. Untouched, every take plays as driven.
+- Hooks a model of your own may have (all optional): `cruise`, `bend_speed(bend)`, `controls_at(u, v, r, bend)` → {row name: values}.
+
+## Where the numbers come from
+
+Published data of vehicles of the class. The app names no make. **A** = read in the maker's own data sheet, **B** = from a search
+result's excerpt of the page only (the page itself could not be opened from the build machine), **own** = our choice.
+
+| Preset | Published | Own choice |
+| --- | --- | --- |
+| Car | B: wheelbase 2.865, 2.795, 2.70 m; width 1.915; track 1.585 / 1.59 m; turning circle 11.7 m; steering ratio 16.7 → 2.85, 1.90, 1.62, 11.7, 16 ([1](https://www.media.volvocars.com/ca/en-ca/models/xc60/2022/specifications), [2](https://media.volvocars.com/se/sv-se/models/v90-cross-country/2023/specifications), [3](https://www.automoli.com/au/vehicles/mazda/cx-5/cx-5-3896/), [4](https://cars-data.com/en/bmw/x3/2004/2-0d-high-executive--33929/specs)) | overhangs, speeding up, braking |
+| Small car, Van | – | all |
+| Truck, two axles | A: wheelbase 4.70 m, 15.9 m kerb to kerb, overhangs 1.32 / 2.90 m ([5](https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fl42r512l_gbr_eng.pdf)) | tracks, tyre radius |
+| Truck, three axles | A: 4.90 m + 1.37 m, 19.1 m kerb to kerb, overhangs 1.37 / 2.67 m, turning about the middle of the bogie ([6](https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fm64r1l_gbr_eng.pdf)); tyres 315/80 R 22.5 ([7](https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fmx62rt1a_gbr_eng.pdf)) | tracks |
+| Truck, four axles; Tractor unit | – (tractor + semi-trailer: checked against the EU turning circle) | all |
+| Forklift | B: 2.5 t, wheelbase 1.60 m, track 0.97 m, 19 km/h, turning radius 2.18 – 2.24 m ([8](https://www.indeks.com.tr/diesel-forklifts/25-ton-diesel-forklift), [9](https://shytger.en.made-in-china.com/product/qBPxQXmvnMcd/China-2-5-Ton-China-Brand-New-Hot-Sale-Diesel-Forklift-Truck.html)) | inner wheel to 80°, which gives 2.19 m at the middle of its tail |
+| Cranes | B: 100 t, five axles, all steer, 85 km/h ([10](https://liebherr.com/en/sgp/products/mobile-and-crawler-cranes/mobile-cranes/liebherr-mobile-cranes/ltm-1100-5.3.html)) | axle places = the app's own invented cranes; 38° at the wheels, 20° crab, 20 km/h on site; which axles steer on the road. **No published turning circle found** |
+| Crawler crane | A: 100 t, 1.7 km/h, 0.80 m shoes; 5.13 m over the tracks, 6.28 m long as read off the drawing → 4.33 m between them ([11](https://www.deldencranes.co.uk/wp-content/uploads/2017/10/CKE900G.pdf)) | 6° a second on the spot |
+| Excavator | B: 20 – 22 t, 2.38 m between the tracks, 2.98 m wide ([12](https://devel.monark-cat.com/320-2/)) | length, 5.4 km/h, turning speed |
+| Semi-trailer | B: 96/53/EC: with its tractor inside a ring of 12.50 / 5.30 m ([13](https://legislation.gov.uk/eudr/1996/53/annex/I/data.pdf)) – a test drives it: 5.34 m inside | lengths (13.6 m, 7.70 m to the axles) |
+| Other trailers; every largest angle at a hitch | – | all |
+
+Speeding up, braking and the pull in a bend are calm on purpose (study 0598), far below what the vehicles can.

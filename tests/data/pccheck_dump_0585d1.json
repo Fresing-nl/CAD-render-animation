@@ -1466,6 +1466,22 @@
    "code": "b50c53e2b7abcc53"
   },
   {
+   "id": "motion.vehicles",
+   "title": "A car and a truck set up on their wheels",
+   "since": "0.2.649",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented test car and test truck, each set up from its shapes alone as the Set-up window does: four wheels on two axles, double wishbones, trailing arms and rigid axles found; the car drives 5 m along a curve with its wheels rolling and goes back to where it stood; then an animation steers and lifts the wheels, every wheel in its place",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicles",
+   "code": "b4279b58360b4f76"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -1800,6 +1816,22 @@
    "limit": 0.0,
    "fn": "lead_motion",
    "code": "b69c21e7acac5150"
+  },
+  {
+   "id": "motion.there_and_back",
+   "title": "And back again: a film's way back in one click",
+   "since": "0.2.649",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Three lead motions out on the enclosed test mill, one click for the way back: the last one out is the first one back, nothing jumps, the built film ends where it began, a second click adds nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "there_and_back",
+   "code": "4f4d41067d90bdc0"
   },
   {
    "id": "motion.lead_bars",
@@ -2599,7 +2631,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_multi_lift",
-   "code": "c9112e6b41bf16a7"
+   "code": "a67fb9039aa5bf52"
   },
   {
    "id": "web3d.lifting",
@@ -2615,7 +2647,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_lifting",
-   "code": "2d8880f2ab456c4f"
+   "code": "01d1bf0e2a04ed26"
   },
   {
    "id": "web3d.workshop",
@@ -2826,6 +2858,22 @@
    "code": "937c0f883a6e3c44"
   },
   {
+   "id": "scene.bg_workshop",
+   "title": "Surroundings: workshop with overhead crane",
+   "since": "0.2.651",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0639a: the test mill, Background on Workshop with overhead crane: a hall of the Surroundings maker made round it (its floor at the mill's lowest point), a crane whose hook comes 2 m over the mill, the end door open, Lift and move from the door to over the mill; rendered small (processor, draft); then another background: the hall, its crane and doors are gone and the mill never moved",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_bg_workshop",
+   "code": "805a7080a4557bea"
+  },
+  {
    "id": "scene.hall_floor",
    "title": "Halls: a floor that is worked on, the warehouse from bay copies",
    "since": "0.2.475",
@@ -3000,6 +3048,22 @@
    "limit": 0.0,
    "fn": "scene_shots",
    "code": "a1dbd9aecd3b8610"
+  },
+  {
+   "id": "scene.shots_film",
+   "title": "The proposed shots cut in the film",
+   "since": "0.2.649",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The enclosed test mill's film – doors, table, spindle, and back – with Use these in the film: the whole machine first, close while the spindle moves (it is in the picture then, not behind a door), then from the side; a film with Camera steps is not changed without asking; the close shot rendered with the doors open",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_shots_film",
+   "code": "0dd394014939c5b4"
   },
   {
    "id": "scene.format_fit",
@@ -3511,13 +3575,13 @@
    "requires": [
     "import.crane"
    ],
-   "what": "Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)",
+   "what": "Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is measured before it starts; Quick look records the 3D view as an MP4, with its seconds a picture in Solid and in Material preview (task 0852c); 4:5 upright is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "video_quick_look",
-   "code": "0240203b7c556828"
+   "code": "126344f2e22b1edf"
   },
   {
    "id": "video.email_clip",
@@ -5538,6 +5602,22 @@
    "code": "7cf17a1bc92a1d30"
   },
   {
+   "id": "lifting.in_hook",
+   "title": "Lifting plan: slings and links that hang in the hook",
+   "since": "0.2.650",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0813: a 6 t box on four chains on the AT-40 (a master link with two links in the hook) and on two round slings (their own eyes round the hook), and on four chains on the CC-300 (both horns of its double hook): every leg from its link or eye to a shackle at the load, nothing cut by the hook's steel; a picture of the AT-40's hook from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_in_hook",
+   "code": "e01dc9e267655322"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -6160,6 +6240,24 @@
    "limit": 0.0,
    "fn": "heavy_maker_crane",
    "code": "b9fa862cd0b5cc64"
+  },
+  {
+   "id": "heavy.bg_workshop",
+   "title": "Big machine: Background: Workshop with overhead crane picked and taken away",
+   "since": "0.2.651",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0639a: beside the 3,000-part machine the background Workshop with overhead crane is picked, fitted again with nothing changed, and another background picked",
+   "expected": 60,
+   "shows": "How long one click takes in a big project: the hall, crane, doors and contents made, and taken away again",
+   "not_shown": "The 3D view's own drawing on your screen (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_bg_workshop",
+   "code": "09fe7dc5b3b3ff81"
   },
   {
    "id": "heavy.crane_drag",
@@ -6962,6 +7060,7 @@
   "lifting_hang",
   "lifting_hook",
   "lifting_hooks",
+  "lifting_in_hook",
   "lifting_make",
   "lifting_multi_sheet",
   "lifting_multi_slider",
@@ -7054,6 +7153,7 @@
   "motion_toolchange",
   "motion_track_drive",
   "motion_tracks",
+  "motion_vehicles",
   "online_allow",
   "outputs_customer",
   "overhead_crane",
@@ -7104,6 +7204,7 @@
   "roads_edit_line",
   "roads_line",
   "rules_switch",
+  "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
   "scene_format_fit",
@@ -7123,6 +7224,7 @@
   "scene_sea_horizon",
   "scene_sea_spec",
   "scene_shots",
+  "scene_shots_film",
   "scene_turntable",
   "scene_vessel_motion",
   "scene_vessel_on_type",
@@ -7142,6 +7244,7 @@
   "steps_together",
   "structure_move",
   "structure_unlock_popup",
+  "there_and_back",
   "toolchange_person",
   "tour_go_shows",
   "tour_make_1",
@@ -7286,6 +7389,7 @@
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
+   "motion.vehicles",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -7307,6 +7411,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
@@ -7371,6 +7476,7 @@
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
+   "scene.bg_workshop",
    "scene.hall_floor",
    "scene.outdoor_look",
    "scene.props",
@@ -7382,6 +7488,7 @@
    "scene.views",
    "scene.camera_names",
    "scene.shots",
+   "scene.shots_film",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -7533,7 +7640,8 @@
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
-   "lifting.hooks"
+   "lifting.hooks",
+   "lifting.in_hook"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7570,6 +7678,7 @@
    "heavy.maker_workshop",
    "heavy.move_building",
    "heavy.maker_crane",
+   "heavy.bg_workshop",
    "heavy.crane_drag"
   ],
   "ci_layout.requires": {
@@ -7708,6 +7817,9 @@
    "heavy.maker_crane": [
     "heavy.import"
    ],
+   "heavy.bg_workshop": [
+    "heavy.import"
+   ],
    "heavy.crane_drag": [
     "heavy.import"
    ]
@@ -7805,6 +7917,7 @@
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
+    "motion.vehicles",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -7826,6 +7939,7 @@
     "view.measure",
     "view.size_export",
     "motion.lead_motion",
+    "motion.there_and_back",
     "motion.lead_bars",
     "motion.review",
     "motion.proposals",
@@ -7890,6 +8004,7 @@
     "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.hall",
+    "scene.bg_workshop",
     "scene.hall_floor",
     "scene.outdoor_look",
     "scene.props",
@@ -7901,6 +8016,7 @@
     "scene.views",
     "scene.camera_names",
     "scene.shots",
+    "scene.shots_film",
     "scene.format_fit",
     "scene.blur",
     "scene.turntable",
@@ -8052,7 +8168,8 @@
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
-    "lifting.hooks"
+    "lifting.hooks",
+    "lifting.in_hook"
    ],
    "heavy": [
     "heavy.scene",
@@ -8089,6 +8206,7 @@
     "heavy.maker_workshop",
     "heavy.move_building",
     "heavy.maker_crane",
+    "heavy.bg_workshop",
     "heavy.crane_drag"
    ],
    "tour": [
@@ -8142,6 +8260,7 @@
     "tour.maker_steel",
     "tour.maker_hall",
     "tour.maker_mezzanine",
+    "tour.bg_workshop",
     "tour.maker_markings",
     "tour.looks",
     "tour.own_material",
@@ -8189,6 +8308,8 @@
     "tour.drum_turns",
     "tour.tracks",
     "tour.track_drive",
+    "tour.vehicle_car",
+    "tour.vehicle_truck",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -8254,6 +8375,8 @@
     "tour.basics_place",
     "tour.basics_flight",
     "tour.film",
+    "tour.there_and_back",
+    "tour.shots_in_film",
     "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_crane",
@@ -8443,6 +8566,7 @@
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
+   "motion.vehicles",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8464,6 +8588,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
@@ -8528,6 +8653,7 @@
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
+   "scene.bg_workshop",
    "scene.hall_floor",
    "scene.outdoor_look",
    "scene.props",
@@ -8539,6 +8665,7 @@
    "scene.views",
    "scene.camera_names",
    "scene.shots",
+   "scene.shots_film",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -8690,7 +8817,8 @@
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
-   "lifting.hooks"
+   "lifting.hooks",
+   "lifting.in_hook"
   ]
  }
 }
