@@ -820,7 +820,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after the owner's answer 6, 0813, 0656a | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | brief later (lead) – after the owner's answer 5, 0407; with 0738 | tasks/0852-a-film-to-send.md |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
-| 0853 | **The merge train keeps every row of the task list, and settles the step dump** (lead, 23 Dec: 18 landed tasks had lost their rows; two tasks sent back for a packed file) | worker | Opus · High | open – can start | tasks/0853-train-keeps-every-row.md |
+| 0853 | **The merge train keeps every row of the task list, and settles the step dump** (lead, 23 Dec: 18 landed tasks had lost their rows; two tasks sent back for a packed file) | worker | Opus · High | running (23 Dec) | tasks/0853-train-keeps-every-row.md |
 
 ## Done
 
