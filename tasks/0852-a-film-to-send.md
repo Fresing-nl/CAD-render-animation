@@ -220,3 +220,25 @@ the same moment on one machine, so rough; most of it was there before).
 6. The same words in Dutch and German where they exist (rail / Schiene, blank staal / blanker Stahl, kast / Schrank, spil / Spindel).
 7. 20 sentences with what they must and must not paint, beside 0835g's 60; all 60 stay green. A word that is not certain is reported, never guessed.
 8. One green `[full run]`, `changes/0852k.md`, report, queued.
+
+## Report (0852k, 23 Dec 2026)
+
+**Fixed.** The words of the testers' mail now paint what the customer meant, on the 51 parts of the test mill.
+
+| Words (row 10 of 0830a) | Before 0835g | Before this task | Now |
+| --- | --- | --- | --- |
+| rails … | no part is called that | no part is called that | DOOR RAIL and the linear rails |
+| bare steel / steel | no colour or material | no colour or material | unpainted steel (*Steel, machined*) |
+| cabinet | no part is called that | no part is called that | ENCLOSURE, and the list says so |
+| door rail blue / sliding door blue | the sliding doors also took the rail | each its own | each its own |
+| doors blue | doors and DOOR RAIL | doors and DOOR RAIL | the doors; the list names DOOR RAIL |
+| spindle | housing and motor, not SPINDLE | the same | SPINDLE; the list names housing and motor |
+
+- **0835g had mended** only "door rail" / "sliding door". "Before this task" for the rails was tried on "rails chrome" and on the mail's sentence.
+- **Choices made here:** "steel" alone counts as a material only when its piece has no colour or other material, and never with "don't" or "leave". A part called exactly what was written is taken alone. "Spil" and "Spindel" find a part called SPINDLE. SPINDLE was never painted before because the app takes the name for a rod.
+- **One file outside the area:** `blender/ops_looks_words.py`, so that the preview line and the message after an import show what was taken instead or left.
+- **Tests:** 20 sentences in `tests/data/look_sentences_0852k.json` and ten further checks in `tests/test_look_words.py`; 0835g's 60 stay green unchanged. The 20 sentences were written by the author of the change, not by someone else.
+- **Run:** one `[full run]` (51279365544), green, 21 min.
+- **Not tried:** the line in the real app by hand. The PC check's `looks.words` line passes on the web machine.
+- The "running" line never reached `main`: its push was refused and was not sent again.
+- Sonnet · Medium was right. No subagents.
