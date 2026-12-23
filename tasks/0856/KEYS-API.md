@@ -62,8 +62,9 @@ Each file in `blender/steps/` says it with `Kind(time_line=OnTimeLine(role, trac
 | Show, Hide, Screen | a mark | none |
 
 A new kind without `time_line` is refused in words (`'Dance' does not say how it sits on the time line …`); in a list
-it is left alone, and a drop beside it says so. **There is no Drive step on `main` yet**: the task that brings it adds
-its `time_line` line (it plays; its track: what it drives).
+it is left alone, and a drop beside it says so. A kind whose length follows from something (a program, parts) also
+gives `read=`: it puts that length into the step's `duration`. **The Drive step (task 0846c) is not on `main` yet** and
+needs its line when it is: it plays, on `("drive", b.drive)`, and `read` calls `drive.retime`.
 
 ## The rules
 

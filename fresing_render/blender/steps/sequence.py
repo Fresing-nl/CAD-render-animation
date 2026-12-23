@@ -103,7 +103,12 @@ def _check(scene, b) -> str:
     return "" if b.target_uid else "pick a subassembly first"
 
 
-TIME_LINE = OnTimeLine(PLAY, _track, check=_check)
+def _read(scene, b) -> None:
+    from .. import sequence
+    sequence.count(scene, b)
+
+
+TIME_LINE = OnTimeLine(PLAY, _track, check=_check, read=_read)
 
 KINDS = (Kind("SEQUENCE", 11, "Assembly sequence", "Takes a subassembly apart part by part (or puts it together): the "
               "parts fly out one after another, fasteners first", "MOD_EXPLODE", add_label="Assembly sequence",

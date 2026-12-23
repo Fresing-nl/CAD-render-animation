@@ -406,6 +406,8 @@ class _Edit:
         if k.id == "SEQUENCE":
             import uuid
             b.seq_id = uuid.uuid4().hex[:12]       # (its own trail lines, as + gives)
+        if k.time_line.read is not None:           # (what its box says about the parts or the program)
+            k.time_line.read(self.r.scene, b)
 
 
 # ---------------------------------------------------------------------------
@@ -416,7 +418,8 @@ def sized(scene, anim, thing: Thing) -> Thing:
     """The thing with its length read – a program's and an Assembly sequence's follow from the file and the parts, and
     reading them takes longer than a mouse move. A drag asks once at its start and passes the answer on."""
     k = steps.get(thing.kind)
-    if thing.seconds is not None or k is None or k.length == steps.LASTS:
+    if thing.seconds is not None or k is None or k.length == steps.LASTS or k.time_line is None or \
+            k.time_line.read is None:
         return thing
     s = scene.fresing
     keep = anim.blocks_index
@@ -429,12 +432,7 @@ def sized(scene, anim, thing: Thing) -> Thing:
         for name, value in thing.settings.items():
             _set(b, name, value)
         b.duration = 0.0
-        if k.length == steps.PROGRAM:
-            from . import gcode
-            gcode.step_changed(scene, b, path=False)
-        else:
-            from . import sequence
-            sequence.count(scene, b)
+        k.time_line.read(scene, b)
         seconds = float(b.duration)
     finally:
         anim.blocks.remove(len(anim.blocks) - 1)
@@ -469,7 +467,7 @@ def _drop(scene, anim, thing: Thing, t: float, mode: str | None, write: bool) ->
         me = replace(me, instant=cut)
     if k.length != steps.LASTS:
         thing = sized(scene, anim, thing)
-        if thing.seconds <= 0.0:
+        if not thing.seconds or thing.seconds <= 0.0:
             return Result(False, f"{k.label}: its length cannot be read – look at the program or the parts it needs")
     line = k.time_line
     mode = mode or (FILL if line.fills and thing.seconds is None else OWN)

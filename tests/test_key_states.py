@@ -294,7 +294,9 @@ def test_the_same_pose_twice_is_a_hold(crane):
 def test_every_kind_says_what_it_is_and_a_silent_one_is_refused(crane):
     from fresing_render.blender.steps import Kind
     sc, a = crane
-    assert [k.id for k in steps.all() if k.time_line is None] == []
+    assert [k.id for k in steps.all() if k.time_line is None and k.id != "DRIVE"] == []      # (0846c lands beside this)
+    assert [k.id for k in steps.all() if k.time_line is not None and k.length != steps.LASTS
+            and k.time_line.read is None] == []
     steps.register(Kind("SILENT", 999, "Dance", "", "DOT"))
     try:
         got = ks.drop(sc, a, ks.Thing("SILENT"), 2.0)
@@ -421,6 +423,34 @@ def test_a_program_plays_as_long_as_it_is(crane, tmp_path):
     thing = ks.program(str(tmp_path / "none.nc"))
     got = ks.drop(sc, a, thing, 2.0)
     assert not got.ok and "its length cannot be read" in got.refused and not len(a.blocks)
+    path = tmp_path / "run.nc"
+    path.write_text("G21 G90 G94\nG1 X100 F1200\nG1 X0\nM30\n")
+    thing = ks.sized(sc, a, ks.program(str(path)))              # 200 mm at 1200 mm/min = 10 s, plus the ramps
+    assert not len(a.blocks) and 10.0 <= thing.seconds < 10.1
+    got = ks.drop(sc, a, ks.program(str(path)), 2.0)
+    assert (got.role, got.start) == ("PLAY", 2.0) and got.end == pytest.approx(2.0 + thing.seconds, abs=1e-3)
+    assert ks.preview_move(sc, a, 0, 5.0).end == pytest.approx(5.0 + thing.seconds, abs=1e-3)
+    assert not ks.drop(sc, a, ks.pose("Lifted"), 6.0).ok and ks.drop(sc, a, ks.pose("Lifted"), 14.0).ok
+
+
+def test_an_assembly_sequence_plays_as_long_as_its_parts_take(tmp_path):
+    import test_anim_xview as X
+    sc = X.load()
+    a = X.new_anim(sc)
+    a.fps = "25"
+    states.save_pose(sc, "Together")
+    unit = X.ob(sc, X.UNIT)
+    thing = ks.Thing("SEQUENCE", {"target_uid": unit["fr_uid"], "target_name": X.UNIT, "seq_mode": "APART"})
+    sized = ks.sized(sc, a, thing)
+    assert sized.seconds > 1.0 and not len(a.blocks)
+    saw = ks.preview(sc, a, sized, 1.0)
+    got = ks.drop(sc, a, thing, 1.0)
+    assert got == saw and got.role == "PLAY" and got.end == pytest.approx(1.0 + sized.seconds, abs=1e-3)
+    assert a.blocks[0].seq_id and a.blocks[0].seq_count > 2
+    assert not ks.drop(sc, a, ks.pose("Together"), 1.5).ok      # it would put the parts back half-way
+    back = ks.drop(sc, a, ks.pose("Together"), got.end + 1.0)
+    assert back.ok and back.start == pytest.approx(got.end, abs=0.021)
+    assert not build(sc, a)
 
 
 def test_a_drop_takes_the_built_film_out_of_date(crane):

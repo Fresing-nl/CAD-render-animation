@@ -34,7 +34,12 @@ def _check(scene, b) -> str:
     return "" if b.gcode_file else "choose its G-code file first"
 
 
-TIME_LINE = OnTimeLine(PLAY, ("motion",), check=_check)
+def _read(scene, b) -> None:
+    from .. import gcode
+    gcode.step_changed(scene, b, path=False)
+
+
+TIME_LINE = OnTimeLine(PLAY, ("motion",), check=_check, read=_read)
 
 KINDS = (Kind("GCODE", 8, "Run G-code program", "Moves the CNC machine's X, Y and Z joints (and its spindle) exactly as a "
               "CNC program would (set the machine up in 4 Motion > CNC machine)", "FILE_SCRIPT", motion=True,

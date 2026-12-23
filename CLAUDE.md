@@ -736,6 +736,10 @@ fresing_render/            the Blender extension (Python package)
                            whose weight is the water they push away, ``gm`` stored and the roll period worked out, ``ship`` →
                            ``vessel_track.Ship``, ``from_model`` = the nearest kinds, own kinds ``.frvessel`` in Locations >
                            Vessels; sources and hand-over note tasks/0839/KINDS-API.md),
+                           key_states.py (task 0856a: things put on the time line at a moment, pose to pose – ``Span`` per step
+                           (STATE / PLAY / MARK, track, what it covers), ``drop`` / ``move`` / ``remove`` → ``Plan`` in Build's
+                           whole frames, ``settle`` = which "Starts" / "Lasts" rules give way; hand-over note
+                           tasks/0856/KEYS-API.md)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -1130,6 +1134,9 @@ fresing_render/            the Blender extension (Python package)
                            cables; where the rope hangs from comes from the joints' keys (``_from_keys``), or from a pass
                            through the frames when a ship, a mechanism or a cylinder moves the crane; ``straight`` = the
                            loads hang straight for a moment (the 3D page's sliders)
+    key_states.py          task 0856a: ``drop(scene, anim, thing, t)``, ``move``, ``remove``, their previews, ``keys`` = the bars –
+                           ordinary steps, nothing new saved, no undo step of its own (the button's); a kind says what it is
+                           with ``steps.OnTimeLine``
     sequence.py            Assembly sequence step (task 0100): the parts of a subassembly (hoses, chain links left
                            out; parts a joint puts on another part ride along), their places at the step's start
                            (``_WorldAt`` sets the earlier steps' joints and moves for a moment), keys as Go to pose writes
@@ -1815,6 +1822,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   the branch must give the same text (`diff`); say so in the report.
 - **A new step kind** (task 0585g) = one file in `fresing_render/blender/steps/` with `KINDS = (Kind(...),)` and its
   hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
+  It says with `time_line=OnTimeLine(role, track, …)` what it is on the time line (task 0856a: a state, something that
+  plays, a mark; without it `blender/key_states.py` refuses it in words).
   Its fields still go at the end of `FRAnimBlock` in `props.py`. No `kind ==` branch in `animation.py`, `ui_motion.py`
   or `ops_motion.py`; ask the kind (`steps.get(b.kind)`) or a flag (`steps.ids(motion=True)`).
 - **A button that changes the project has an undo step** (task 0722): `bl_options` with `UNDO` (`{"UNDO", "INTERNAL"}`
