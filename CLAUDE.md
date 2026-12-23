@@ -538,6 +538,12 @@ fresing_render/            the Blender extension (Python package)
                            look_words.py (task 0785: the words table – RAL codes, colour, material and part words EN / NL /
                            DE -> which parts, which look; what is not certain is reported)
                            lamps.py (task 0836a: lamps that work – ``KINDS`` = colour, arc, beam, function and the rule
+                           vehicles/ (task 0836b: vehicles made in code – ``spec.py`` = a vehicle is one short text of choices, what
+                           fits together (``RULES``), Directive 96/53/EC's sizes (``LEGAL``), ``random_spec(seed, hold)``; ``paint.py`` =
+                           schemes, colours as seen on the road, invented plates; ``kit.py`` (a smooth skin that outlines are cut
+                           through), ``parts.py``, ``wheels.py``, ``far.py`` (≤ 300 triangles + a small picture), ``bake.py`` (arrays, kept on
+                           disk; ``CODE``); ``vans.py``, ``trucks.py`` = the kinds, found by a line ``KINDS =``; a better shape = raise the
+                           kind's ``version``: vehicles that stand somewhere keep theirs; how to add one: tasks/0836/VEHICLE-API.md)
                            each follows (UN R48, R65, COLREG, read at the source), ``STATES`` / ``SEA_STATES`` = a level
                            per function, flashing as a formula of the time, ``real_lights`` = which lamps light the
                            ground, ``places`` = where R48 does not allow one, ``shape``; note tasks/0836/LAMPS-API.md)
@@ -807,6 +813,11 @@ fresing_render/            the Blender extension (Python package)
                            the distance from the empty "FR lamp eye"; ``after_weather`` keeps the beams in front of the
                            fog (pass ``fr_lamp_air``); lamps_bench.py = truck, trailer, van, ship of plain boxes
                            (``set_up_test`` = tour stop, PC check)
+    vehicles.py            task 0836b: a vehicle = ONE object with its text ``fr_vehicle``; the modifier "FR vehicle detail" shows the
+                           near / light / far shape (library objects "FR <kind> near" …, in no scene) as an instance by its size in the
+                           picture; paint, dirt, plate = properties ``fr_v_…`` read by the materials with INSTANCER attributes, so all
+                           colours share the meshes; ``add / change / remove / set_state / set_level / of_hit``, ``add(parts=True)`` + ``rig``
+                           = ready for ``vehicle_rig.set_up``; a new material or node = raise ``VERSION``
     toolmarks.py           the node group "FR tool marks" (shader nodes only: reads the attributes, draws the marks as a
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``
