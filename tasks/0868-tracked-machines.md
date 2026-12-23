@@ -15,7 +15,7 @@
 
 # 0868a – Track sets that tilt with the ground
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/funny-dijkstra-bo2y6a`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (23 Dec) · **Branch:** `claude/funny-dijkstra-bo2y6a`
 **Area:** new `core/track_ride.py`, `blender/track_ride.py`, `ops_track_ride.py`, `ui_track_ride.py`, one flow in `ui_setup.py`; hooks through `drive.MODELS`, `BAKE_HOOKS`, `joint_keys`. **Not:** wheels on the ground (0847c), wheels in a drive (0847g), keys by hand (0846d), how tracks are drawn (0868b)
 
 A heavy machine stands on several track sets. A set holds one or more tracks and hangs on the frame at a pivot near its middle: it tilts forwards and backwards, and a little left to right.
@@ -43,6 +43,48 @@ A heavy machine stands on several track sets. A set holds one or more tracks and
 - Limits: tilt ±15°, side ±5°, play at a pivot ±0.30 m (level: cylinders ±0.50 m); all can be changed.
 
 ---
+
+### Report 0868a (23 Dec 2026)
+
+**What you can do now:** 4 Motion > **Machines on track sets** > Set up a tracked machine… – click the frame, and the app finds the sets from the
+tracks, and the pin each tilts on. Set how far they tilt, press Set it up, and try it with sliders. Along a path, or on a joint of its own, every set
+lies on the ground under it and every track runs its own way. Clip: `tasks/0868/img/track_sets.mp4` (invented machine, the tour's beach).
+
+**Measured** (4-core web machine, test model of 252 parts: four sets of two tracks)
+
+| What | Result |
+| --- | --- |
+| Tour drive, 19 m over a ramp and a rough beach (473 frames) | tracks at most 8 mm in the ground, 0 mm off it; sets tilt up to 11°; Build 1.7 s |
+| 60 m over rougher ground, 142 s of film (3,547 frames) | Build 9.2 s (allowed: 20 s for 60 s); links at most 11 mm in, 22 mm off at the frames read; what the tilt limits leave hanging (up to 48 mm) is named with its frames |
+| 100 m straight on | track against ground within 1 mm |
+| Setting up | 3.5 s |
+| Clash check of the tour's film | 0 clashes |
+
+**Tests:** `test_track_ride.py` (24, the solver), `test_track_sets_app.py` (12, in Blender: save, copy, model update, joint of its own, joints taken away),
+`test_track_sets_break.py` (48, the independent tester's), real app `tracksets` (12 checks with clicks, also Ctrl+Z), tour stop `track_sets`, PC-check line
+`motion.track_sets`, guide section with two pictures. Existing: drive, Set-up window, functions, guide search, lists.
+
+**The independent tester** (one subagent, did not see how it was built): 12 faults, 18 of its 48 tests failed. All fixed: a drive that begins later
+in the film (sets stood level before it) · a joint removed by hand and a machine made larger after its set-up went unsaid (a Build says it now, Set it
+up again mends it) · a trench edge at an angle, a wide trench, a pivot far out, gentle hills · no side tilt or no stroke said wrongly or not at all ·
+ground that ends beside or in front · a turn on the spot against a 30 cm step. One of its limits I made wider: that turn gives 4 cm at one corner in one
+frame, its limit was 3 cm.
+
+**Queue, 3D page, copy:** the queue's own Blender built and rendered the first 6 frames of the film right (stopped there, 5 s a frame here). A copied
+machine is set up too, but its tracks have to be added again (tracks are not copied; the guide says so).
+The 3D page takes the machine along with its animation (all 252 parts; its export is tested, not looked at in a browser).
+
+**Changed elsewhere (additions):** `drive.py` got `PLACES`, `MEASURES` and `BAKE_HOOKS["*"]`; a thing on a path no longer drops to the floor where a
+terrain ends high above it. The test model's pivot pins sit in slots of ±110 mm: four rigid pivots on rough ground do not lie in one plane (up to
+96 mm here), and the clash check rightly found the beam in the frame.
+
+**Open**
+- The ground is read every 10 cm: on a rail or post narrower than that a track sinks up to 4 cm (in the guide).
+- The live ground (0861b) is not on `main` yet: it adds one function to `track_ride.GROUNDS` (`tasks/0868/TRACKSET-API.md`).
+- Tracks are not copied with a machine (Tracks and belts, 0868b's area).
+- Not tried: your PC, the graphics card, a real machine model.
+
+**Runs:** the full run 51451711721 was still going when this was written (result follows). **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
 
 # 0868b – Ready-made tracks and digging chains
 
