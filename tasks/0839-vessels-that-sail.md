@@ -82,7 +82,7 @@ slow wild lines, pictures far apart. The tester did not look again after the fix
 
 # 0839b – Several vessels in the scene
 
-**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** done (23 Dec 2026) · **Branch:** the session's
 **Area:** `blender/vessel_motion.py`, `ops_vessel_motion.py`, `props.py` (adds), `fields.json`, `reimport.py` (additive)
 
 1. A list of vessels: which models belong to each, its line, its kind. The project's own machine can be one of them; the rest stands still (quay, turbine) or belongs to the nearest ship when he says so.
@@ -126,6 +126,14 @@ told to `live_made`). Then: a crane counted as "on deck" by the middle of its bo
 it stands on, without what joints move); a light hanging on a part moved twice; a new strength after Build sailed the line that was not built;
 a shorter scene end cut the way off; four changes after Build did not ask for Build; add + remove switched vessel motion off. What held:
 12 changes undone and redone in a built film, 24 odd lines, deleted models, loads between two vessels.
+
+**Tests.** Locally: own 55 (`test_vessel_sail*`), the tester's 16, undo in the real Blender, ~290 of the neighbours (vessel motion, lifts at sea,
+cables at sea, swinging loads, undo, web page). GitHub: one `[full run]` (51290936372): 176 of 177 jobs green at once; `tourui` over its 600 s box
+(the hub built in 545 s; 280–300 s in three other runs that morning). Not this change: 16 tour sets built side by side took 102.5 s with it and
+102.8 s without it. Every check of it passed; the one job run again.
+
+**Model and effort.** Opus · High was right: the rigs, the order of the bake and undo needed it. One subagent (the tester), worth its cost: my own
+39 checks were green while it found the crash.
 
 **Left open**
 - The foam round the hulls stays behind when two vessels sail (0839d). The 3D page: vessels lie still (0844b).
