@@ -91,7 +91,7 @@ standing above a steep river; rocks floating beyond the terrain's edge; a damage
 two drops 1 – 2 m apart still show a water edge up to 23 cm high (was 75). Not changed: moving the river's first point works the falls out again
 (the ripples count from there).
 
-**Runs on GitHub:** lane runs only so far (5 finished: 4 green, the newest on the final app code; 1 red – the new saved fields were not marked and the river's undo check, below; 1 cancelled by a newer push). No `[full run]` yet: after the owner's OK.
+**Runs on GitHub:** lane runs only so far (5 finished: 4 green, the newest on the final app code; 1 red – the widest 10 m fall had more drops than its test allows, now at most 450,000; 1 cancelled by a newer push). No `[full run]` yet: after the owner's OK.
 
 **Also mended:** `tests/water_undo_child.py` asked for the river to be drawn three times after an undo; it failed on `main` too.
 
