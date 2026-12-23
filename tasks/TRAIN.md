@@ -15,7 +15,7 @@ task 0860a · claude/sharp-turing-kdx9g1 · 0bfe1e2691b748520838c7f1ffa323daebc1
 
 ## On the train
 
-train no version · train/no-version-23-Dec-2208 · 872d707eb508c129efec85192835d22e84446339 · tasks 0860g · started 23 Dec 22:08
+train no version · train/no-version-23-Dec-2208 · 872d707eb508c129efec85192835d22e84446339 · tasks 0860g · started 23 Dec 22:08 · re-runs 1
 task 0860g · claude/exciting-cerf-of74uv · e5914ca737f660d678e8bd640c79530348d8896e · run 51435255551 · no version · queued 23 Dec 22:07
 
 ## Left the train
