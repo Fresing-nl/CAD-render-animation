@@ -268,7 +268,8 @@ fn(id="scene.still", order=1680, task_ws=('essentials', 'sales', 'quick', 'anima
    lesson="basics_render:3", since="0.1.0", changed="0.2.635")                   # task 0822: the window says where it went
 fn(id="scene.save_picture", order=1685, short="Save picture", title="Save picture…: a rendered picture that is in no file yet (the folder refused "
    "it, the render was stopped, or Blender's own render), with its logo, labels and background", family="scene",
-   panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635")
+   panel="FRESING_PT_output", button="fresing.save_picture", guide="save-picture", pccheck=("render.saved",), since="0.2.635",
+   changed="0.2.642")                                     # task 0835b: read back before it counts as saved; asks before it replaces
 fn(id="scene.shapes", order=1700, task_ws=('sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list

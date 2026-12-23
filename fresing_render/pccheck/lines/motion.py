@@ -874,6 +874,49 @@ def cables_lay_line(ctx):
             f"layer {sp.layer} of the carousel, {worst * 1000:.2f} mm off a station at most")
 
 
+@line("cables.wheels_at_sea", "A lay line's wheels turn the same on a moving ship as on a still one", "0.2.643",
+      what="The lay-line test model set up as in 'cables.lay_line' and built twice, without and with 'Move with the sea' "
+           "at 100 %: at every frame each roller, the guide sheave and the carousel stand at the same angle, within 0.1° "
+           "(before task 0845a the rollers turned up to 445° too little)", order=681)
+def cables_wheels_at_sea(ctx):
+    import numpy as np
+
+    from ...blender import animation, build, joints, paths, vessel_motion
+    scene = ctx.fresh(LAY_LINE)
+    made = paths.set_up_lay_line(scene)
+    s = scene.fresing
+    s.env_detail, s.background = "SIMPLE", "SEA"
+    anim = s.animations[made["animation"]]
+    root = build.model_root_of(paths.find(scene, made["cable"]).contacts[0].part)
+    got, moved = [], []
+    for strength in (0.0, 100.0):
+        animation.clear_keys(scene)
+        s.vessel.enabled = strength > 0.0
+        s.vessel.strength = strength or 100.0
+        vessel_motion.sync(scene)
+        t0 = time.time()
+        animation.bake(scene, anim)
+        if strength:
+            ctx.metric("build the lay on a moving ship", time.time() - t0, "s")
+        turns, heights = {}, []
+        for f in range(scene.frame_start, scene.frame_end + 1):
+            scene.frame_set(f)
+            for j in s.joints:
+                if j.kind == "ROTATE":
+                    turns.setdefault(j.name, []).append(joints.get_value(j))
+            heights.append(root.matrix_world.translation.z)
+        got.append({n: np.degrees(v) for n, v in turns.items()})
+        moved.append(float(np.ptp(heights)))
+    _check(moved[0] < 1e-6 and moved[1] > 0.03, f"the ship moved {moved[0]:.3f} m without and {moved[1]:.3f} m with it")
+    most = max(float(np.ptp(v)) for v in got[0].values())
+    _check(most > 1000.0, f"the rollers turn only {most:.0f}° for 2 m of cable")
+    off = {n: float(np.abs(got[1][n] - v).max()) for n, v in got[0].items()}
+    worst = max(off, key=off.get)
+    _check(off[worst] < 0.1, f"'{worst}' is {off[worst]:.1f}° off on the moving ship (0.1° allowed)")
+    return f"{len(off)} wheels and joints, up to {most:.0f}° of turning: at most {off[worst]:.3f}° apart, " \
+           f"the ship moving {moved[1]:.2f} m"
+
+
 @line("cables.lay_route", "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
       "0.2.552",
       what="The lay-line test model: one click on each tensioner's frame takes its two cable rollers in the cable's "

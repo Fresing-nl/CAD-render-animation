@@ -54,7 +54,7 @@
 
 # 0833c – Sling tables: units, and no lost work
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** claude/determined-fermat-ekp7yq
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (merge train) · **Branch:** claude/determined-fermat-ekp7yq
 **Findings:** 6, 15, 16, 17, 18, 20, 21 and the row label of 22 · row D
 **Area:** `core/sling_standard.py`, `core/sling_draft.py`, `blender/ops_sling_tables.py`, `ui_sling_tables.py`, `ops_gear.py` (the Size list), tests, guide
 **Not:** `core/lifting_set.py`, `gear_window.py` (a) · new table kinds (0657e)
@@ -69,6 +69,32 @@
 8. A row's label shows its own WLL (22).
 
 **Done when:** each finding repeated as a test; a folder that is read-only, on a share, or gone gives a sentence; old tables open the same.
+
+## Report 0833c
+
+**What changed**
+- **Units (6):** a table is read as t, kg or lb and m, mm or ft; the app shows and saves t and m. Refused in a sentence: no unit, an unknown one, or a load that gives less than 0.5 MPa or more than 1000 MPa in the sling's own section (the built-in EN 1492 slings: 18 – 55 MPa).
+- **Save (15, 16):** the file is read again first. Another table or other gear of that name, or your table saved by somebody after you opened it → Replace · Save under another name · Cancel, with when and by whom. New tables get a free name. The version is always the highest of both plus one.
+- **A changed name (17)** makes a table with its own identity; it is not offered as a newer version. Two tables an older app saved with one identity and two names are kept apart too.
+- **Automatic (18)** takes the first in the list; **sizes (20)** come from the list as exact numbers, a typed one finds its row to 6 figures; **a row (22)** shows its own load, and a label that names another load gives a warning.
+- **Unsaved edits (21):** Open… and Start from EN 1492 ask; closing the window keeps the changes until the app quits. A redraw writes nothing (the try-out file is written only when the window opens or a button is pressed).
+- A folder that is gone, read-only or refuses the write: a sentence, and the table stays in the window.
+- Guide section, function entry, `changes/0833c.md`.
+
+**Tested** – on the 4-core web machine: each finding as a test (`tests/test_sling_tables_0833c.py`, two more files extended); the review's own scripts (`tasks/0829/a/page_sea_tables/`) stop at their first repaired fault, because they rely on it; the later faults are proven by the new tests, not by those scripts. The real app: 16 checks (2 new: the question, Cancel), its picture looked at. Old tables: every earlier sling test passes unchanged. "On a share" was tested as a folder that refuses the write and one that goes away, not on a real network share and not on Windows by hand.
+
+**Runs:** one `[full run]`, green the first time ([51194541548](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51194541548), 34 min, 175 jobs, much of it waiting for runners). No lane run.
+
+**Outside the named area:** `core/lifting_library.py` (two field names, `saved_by` and `saved_on`, so that they are no "unknown field") and `blender/sling_tables.py` (the "newer table" offer).
+
+**Open**
+- `saved_by` is the Windows user name, as in the project lock; it stands in the table's file, which a company shares.
+- A table that says "t" but holds kg is caught (1000 x); kg and lb mixed up (2.2 x) cannot be.
+- Replace over an item of own gear leaves that item's model file in the folder.
+- Two people who press Save in the same second: the later one still wins (no lock on a share).
+- Finding 19 (one broken file stops the whole library, `core/lifting_library.py`) is not in this part.
+
+**Model:** Opus · effort Medium – right. No subagent.
 
 ---
 

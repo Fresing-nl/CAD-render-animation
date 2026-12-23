@@ -44,7 +44,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0838a – The wake's core
 
-**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** running (22 Dec) · **Branch:** `claude/sleepy-planck-4x2zkw`
+**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** done (22 Dec) · **Branch:** `claude/sleepy-planck-4x2zkw`
 **Area:** new `fresing_render/core/wake.py`, new `tests/test_wake.py`, `tasks/0838/WAKE-API.md`. No Blender file, no version (`--no-version`)
 **Not:** `core/vessel_work.py`, `core/sea.py`, `surroundings.py` · the vessel's line itself (0839a owns `core/vessel_track.py`)
 
@@ -58,9 +58,57 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 8. **A subagent that did not write it tries to break it** (brute force against the map: bends, loops, stops, astern).
 
 **Done when:**
-- [ ] the prototype's NumPy tests pass on the new module, plus those of 3 and 6
-- [ ] map of 10 minutes at 10 knots ≤ 0.2 s, a bend ≤ 0.6 s, a loop ≤ 3 s on the web machine
-- [ ] one green `[full run]`; report
+- [x] the prototype's NumPy tests pass on the new module, plus those of 3 and 6
+- [x] map of 10 minutes at 10 knots ≤ 0.2 s, a bend ≤ 0.6 s, a loop ≤ 3 s on the web machine
+- [x] one green `[full run]`; report
+
+## Report 0838a
+
+**Chat / date:** worker (Claude Code on the web), 22 Dec 2026. Opus · High: right for this (new geometry; the first version had faults only a second pair of eyes found).
+
+**What changed:** new `core/wake.py` (NumPy only, nothing in the app uses it yet), `tests/test_wake.py` (47 tests), `tests/test_wake_independent.py` (24, by the tester), `tasks/0838/WAKE-API.md` (the contract: an early text is on `main`, the final one comes with the train). No version.
+
+- The track, "Ahead" with its lead-in, the closed form for one straight course, the passage map with its cache folder, all fields. Constants with their source or "by eye" beside them.
+- 0839a's `Track` fits as it is: `wake.track(t, x, y, psi, u, v, current=)`.
+
+**Decided beyond the brief** (all in WAKE-API.md):
+
+| What | Why |
+| --- | --- |
+| Which two passages a place keeps: those that went **over** it (first and last), else the two nearest | "First and last within 150 m" left no white behind her on 3 survey legs or in a figure of eight |
+| Read the map twice, Linear and Closest; where they differ by more than a point, Closest counts | Else a hairline of foam where two passages meet (the prototype had it) |
+| The picture lies turned along her course; a third picture `wide` only when her width changes (drifting, turning over) | Size; drifting sideways |
+| Her direction = the mean of 10 s, the trail point swings over in no less than 10 s | A ship holding her place: shakes of 6 cm/s "sailed" 1,900 m and the trail jumped 60 m |
+| The calm lane ends between 10 and 15 min (x Trail); lead-in 15 min | A trail needs an end |
+| Propeller churn only above 0.5 – 2 kn | A cap of churn stood past the place where she turned back; lying still is 0838c's |
+
+**Tested and measured** (web machine, 4 cores; the invented 120 m ship)
+
+| | Goal | Measured |
+| --- | --- | --- |
+| Map, 10 min at 10 kn, straight | 0.2 s | 0.08 – 0.10 s |
+| … gently winding | – | 0.21 s |
+| A bend | 0.6 s | 0.22 s |
+| A loop (two layers) | 3 s | 0.6 s |
+| 30 min winding (ship; a RIB at 30 kn) | – | 1.2 s |
+| 30 min of circles, RIB | – | 6.4 s |
+| Closed form against map | 2 cm, 0.1 s | under 0.01 mm, 0.0001 s (60 set-ups, by the tester, before its findings were fixed; held to the goal by both test files since) |
+| Map against brute force in and beside bends (3 tracks, 1,200 places) | – | at most 0.15 m, 0.16 s, 0.8 m of way |
+| Waves below Froude 0.45 | today's | within 0.1 mm |
+
+**The subagent** (did not write the module; its own brute force): 7 findings, 11 of its 24 tests failed. Fixed: the missing white (3 legs 30 % → 0, 8 legs 74 % → 0.6 %, figure of eight 47 % → 0 where she passes at most twice), the holding ship, a damaged cache picture that stopped the Build, time and way skewed along the straight leg after a bend (up to 7 m), missing input refused in words, left-overs in the cache folder. One of its tests was changed: its figure of eight came back to the start a third time, so the film ends just before. Not fixed: the coarse edges below.
+
+**GitHub:** one `[full run]` (51192645493) and one lane run before it. The full run had one red piece, `heavy.web3d_turn` ("the browser opened no debugging connection", nothing to do with this task); that one job run again was green (3.6 min).
+
+**Open points**
+
+- **For 0838b:** the study's nodes (`shader2.py`) need the two readings, `beam` / `lead` per place and Trail. `fields()` is the reference to compare with. Not looked at in Blender, only drawn from NumPy.
+- **For 0838b / the lead – more than two legs close together:** her waves use the same two passages, so with three or more legs within 150 m of each other the V stops about 1½ leg spacings to the side, with an edge. A third layer would mend it and costs only the films that need it. Judge it on a picture.
+- **Narrow boats:** the map has 2 m a point. A RIB that passes within a few metres of her own trail gets coarse edges: on a widening spiral 16 % of the seconds have less than half their white. Straight or ordinary bends are not touched.
+- **Turning back:** where she stops and goes astern the older trail ends in a fairly hard edge (over about 4 m); 0838c's wash will lie there.
+- A hold with shakes of 0.4 m/s for 30 min (far more than a real one) takes 8 s to map and still adds way.
+- For the guide (0838e): "first and last" holds only where she sails over the **same water** three times.
+- For CLAUDE.md, section 3 (lead): `wake.py (task 0838a: the water behind a vessel – track, passage map, fields; tasks/0838/WAKE-API.md)`.
 
 ---
 

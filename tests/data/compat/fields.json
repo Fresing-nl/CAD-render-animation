@@ -5319,6 +5319,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRJoint.swing": {
+   "default": "NONE",
+   "file": "blender/props.py",
+   "items": {
+    "CALM": 1,
+    "LIVELY": 2,
+    "NONE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRJoint.swing_top": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRJoint.use_limits": {
    "default": false,
    "file": "blender/props.py",
@@ -17724,6 +17741,18 @@
    ],
    "kind": "derived"
   },
+  "fr_swing_motion": {
+   "files": [
+    "blender/swing.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_swing_was": {
+   "files": [
+    "blender/swing.py"
+   ],
+   "kind": "derived"
+  },
   "fr_swivel_was": {
    "files": [
     "blender/paths_swivel.py"
@@ -17823,7 +17852,8 @@
   "fr_terrain_water": {
    "files": [
     "blender/ground_drag.py",
-    "blender/maker_water.py"
+    "blender/maker_water.py",
+    "blender/swing.py"
    ],
    "kind": "derived"
   },

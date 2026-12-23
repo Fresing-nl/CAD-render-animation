@@ -187,27 +187,41 @@ class Reading:
 _NUM = r"([-+]?\d{1,3}(?:\.\d+)?)"
 _END = r"(?![\d.])"
 _COMMA = r"(?:,|%2C)(?:\+|%20)?"
-# Every site writes the latitude first. The order counts: a marker is the place, the view only what was on the screen.
-_LINKS = tuple(re.compile(p, re.IGNORECASE) for p in (
-    r"[?&]mlat=" + _NUM + r"&mlon=" + _NUM + _END,                                 # openstreetmap.org/?mlat=..&mlon=..
-    r"!3d" + _NUM + r"!4d" + _NUM + _END,                                          # google …/data=…!3d53.54!4d9.92: the pin
-    r"[?&](?:q|ll|query|center|coordinate)=(?:loc:)?" + _NUM + _COMMA + _NUM + r"(?=$|[&#(]|\+\(|%28)",
+# Every site writes the latitude first. The order counts: a pin or a search is the place, the view only what was on
+# the screen, so a link with both gives the pin. Forms: Google's Maps URLs (query=, center=) and its addresses (q=, ll=,
+# @, !3d!4d), Apple's map links (ll=, q=, coordinate=), Bing's custom map URL (cp=, sp=point., where1=),
+# OpenStreetMap's (mlat/mlon, #map=, search?query=, the old lat=&lon=).
+_VALUE = r"=([^&#]*)"
+_PINS = tuple(re.compile(p, re.IGNORECASE) for p in (
+    "!3d" + _NUM + r"!4d" + _NUM + _END,                                           # google …/data=…!3d53.54!4d9.92
+    r"[?&]sp=point\." + _NUM + "_" + _NUM + _END,                                   # bing: a pushpin
+))
+_SEARCHES = (re.compile(r"[?&](?:q|query|where1|coordinate)" + _VALUE, re.IGNORECASE),      # a search or a marked place
+             re.compile(r"/(?:place|search)/([^/?#]+)", re.IGNORECASE))            # google.*/maps/place/52°22'…/
+_VIEWS = tuple(re.compile(p, re.IGNORECASE) for p in (
+    r"[?&]ll=(?:loc:)?" + _NUM + _COMMA + _NUM + r"(?=$|[&#(])",
+    r"[?&]center=" + _NUM + _COMMA + _NUM + r"(?=$|[&#])",
     r"[?&]cp=" + _NUM + r"(?:~|%7E)" + _NUM + _END,                                # bing.com/maps?cp=53.54~9.92
     r"#map=\d+(?:\.\d+)?/" + _NUM + "/" + _NUM + _END,                             # openstreetmap.org/#map=15/53.54/9.92
     r"/@" + _NUM + "," + _NUM + _END,                                              # google.*/maps/@53.54,9.92,15z
     r"^geo:" + _NUM + "," + _NUM + _END,                                           # geo:53.54,9.92
 ))
+_MARKER = (re.compile(r"[?&]mlat=" + _NUM + r"(?=$|[&#])", re.IGNORECASE),           # openstreetmap: either order
+           re.compile(r"[?&]mlon=" + _NUM + r"(?=$|[&#])", re.IGNORECASE))
+_OLD = (re.compile(r"[?&]lat=" + _NUM + r"(?=$|[&#])", re.IGNORECASE),
+        re.compile(r"[?&]lon=" + _NUM + r"(?=$|[&#])", re.IGNORECASE))
+_IN_LINK = re.compile(r"^" + _NUM + r"(?:\s*,\s*|\s+(?=[-+]?\d+\.))" + _NUM + "$")
 _IS_LINK = re.compile(r"\w+://|geo:|(?:[\w-]+\.)+[a-z]{2,}/", re.IGNORECASE)
 _ZOOM = re.compile(r"#map=(\d+(?:\.\d+)?)/|/@[-+\d.]+,[-+\d.]+,(\d+(?:\.\d+)?)z")
-_PAIR = re.compile(r"^" + _NUM + r"\s*°?\s*[,; ]\s*" + _NUM + r"\s*°?$")
+_PAIR = re.compile(r"^" + _NUM + r"\s*°?\s*[,;/ ]\s*" + _NUM + r"\s*°?$")
 _COMMAS = re.compile(r"^([-+]?\d{1,3}),(\d+)\s*°?\s*[; ]\s*([-+]?\d{1,3}),(\d+)\s*°?$")      # 53,5373; 9,9180
 _LABELS = re.compile(r"^(lat|lon|lng|long|latitude|longitude)\s*[:=]?\s*" + _NUM + r"\s*°?\s*[,;]?\s*"
                      r"(lat|lon|lng|long|latitude|longitude)\s*[:=]?\s*" + _NUM + r"\s*°?$", re.IGNORECASE)
 # one angle: 53.5373 · 53.5373° · 53°32.238' · 53°32'14.3" · 53 32 14 – with its letter after it, or before it
-_ANGLE = (r"(\d{1,3}(?:\.\d+)?)(?![\d.])\s*°?\s*(?:(\d{1,2}(?:\.\d+)?)(?![\d.])\s*'?\s*"
+_ANGLE = (r"(-?\d{1,3}(?:\.\d+)?)(?![\d.])\s*°?\s*(?:(\d{1,2}(?:\.\d+)?)(?![\d.])\s*'?\s*"
           r"""(?:(\d{1,2}(?:\.\d+)?)(?![\d.])\s*(?:"|'')?\s*)?)?""")
-_AFTER = re.compile(r"^" + _ANGLE + r"([NSEW])\s*[,;]?\s*" + _ANGLE + r"([NSEW])$", re.IGNORECASE)
-_BEFORE = re.compile(r"^([NSEW])\s*" + _ANGLE + r"\s*[,;]?\s*([NSEW])\s*" + _ANGLE + "$", re.IGNORECASE)
+_AFTER = re.compile(r"^" + _ANGLE + r"([NSEWZO])\s*[,;]?\s*" + _ANGLE + r"([NSEWZO])$", re.IGNORECASE)
+_BEFORE = re.compile(r"^([NSEWZO])\s*" + _ANGLE + r"\s*[,;]?\s*([NSEWZO])\s*" + _ANGLE + "$", re.IGNORECASE)
 
 _HOW = ('Paste a link from OpenStreetMap, Google Maps, Bing Maps or Apple Maps, or type the place as '
         '"53.5373 N 9.9180 E".')
@@ -226,7 +240,7 @@ def _place(lat: float, lon: float, zoom: float | None = None) -> Reading:
 
 
 def _lettered(t: str) -> Reading | None:
-    """Two angles with N / S / E / W letters, or None when the text has another form."""
+    """Two angles with N / S / E / W letters (also Z, Dutch for south), or None when the text has another form."""
     m = _AFTER.match(t)
     if m:
         g = m.groups()
@@ -237,18 +251,85 @@ def _lettered(t: str) -> Reading | None:
             return None
         g = m.groups()
         found = ((g[0], g[1:4]), (g[4], g[5:8]))
-    out = {}
-    for letter, (d, mi, s) in found:
-        if (mi and "." in d) or (s and "." in mi):
+    out, unsure = {}, False
+    for letter, (d, mi, sec) in found:
+        if (mi and "." in d) or (sec and "." in mi):
             return _no("Only the last of degrees, minutes and seconds may have decimals.")
-        if float(mi or 0) >= 60.0 or float(s or 0) >= 60.0:
+        if float(mi or 0) >= 60.0 or float(sec or 0) >= 60.0:
             return _no("Minutes and seconds go up to 59.")
-        letter = letter.upper()
-        v = float(d) + float(mi or 0) / 60.0 + float(s or 0) / 3600.0
-        out["lat" if letter in "NS" else "lon"] = -v if letter in "SW" else v
+        letter = letter.upper().replace("Z", "S")
+        if d.startswith("-") and letter not in "SW":
+            return _no(f"A minus sign and the letter {letter} say two different things.")
+        v = abs(float(d)) + float(mi or 0) / 60.0 + float(sec or 0) / 3600.0
+        unsure = unsure or letter == "O"                              # Oost / Ost is east, Ouest / Oeste is west
+        out["lat" if letter in "NS" else "lon"] = -v if letter in "SW" or d.startswith("-") else v
     if len(out) != 2:
         return _no("A place needs one north or south number and one east or west number.")
-    return _place(out["lat"], out["lon"])
+    got = _place(out["lat"], out["lon"])
+    if unsure and got.status == "ok" and got.lon:
+        east, west = (got.lat, abs(got.lon)), (got.lat, -abs(got.lon))
+        return Reading("ask", choices=(east, west),
+                       message=f'"O" is east in some languages and west in others. {in_words(*east)}, or '
+                               f"{in_words(*west)}?")
+    return got
+
+
+def _plain(t: str) -> str:
+    """Typed or pasted signs in one form."""
+    for a, b in (("−", "-"), ("′", "'"), ("’", "'"), ("″", '"'), ("”", '"'), ("º", "°"), ("\u00a0", " ")):
+        t = t.replace(a, b)
+    return t
+
+
+def _decoded(t: str) -> str:
+    """%C2%B0 as it stands in an address → °."""
+    return re.sub(r"(?:%[0-9A-Fa-f]{2})+",
+                  lambda m: bytes.fromhex(m.group(0).replace("%", "")).decode("utf-8", "replace"), t)
+
+
+def _decimal_commas(t: str) -> str:
+    """53,5373 N beside letters or words is 53.5373: the two angles always have a letter or a space between them."""
+    return re.sub(r"(?<=\d),(?=\d)", ".", t)
+
+
+def _searched(value: str) -> Reading | None:
+    """What a link's search or place holds: a pair (latitude first) or angles with letters; None for a name."""
+    v = re.sub(r"\s*\([^()]*\)\s*$", "", _plain(_decoded(value.replace("+", " "))).strip())      # a label in brackets behind it
+    v = re.sub(r"^loc:", "", v, flags=re.IGNORECASE).strip()
+    m = _IN_LINK.match(v)
+    if m:
+        return _place(float(m.group(1)), float(m.group(2)))
+    return _lettered(_decimal_commas(v))
+
+
+def _from_link(t: str) -> Reading | None:
+    """The place a map link means: the pin or search first, the view only when there is nothing else."""
+    def view_zoom(got: Reading) -> Reading:
+        z = _ZOOM.search(t)
+        if got.status != "ok" or not z:
+            return got
+        return Reading("ok", got.lat, got.lon, float(z.group(1) or z.group(2)))
+
+    lat, lon = (rx.search(t) for rx in _MARKER)
+    if lat and lon:
+        return view_zoom(_place(float(lat.group(1)), float(lon.group(1))))
+    for rx in _PINS:
+        m = rx.search(t)
+        if m:
+            return view_zoom(_place(float(m.group(1)), float(m.group(2))))
+    for rx in _SEARCHES:
+        for m in rx.finditer(t):
+            got = _searched(m.group(1))
+            if got:
+                return view_zoom(got)
+    for rx in _VIEWS:
+        m = rx.search(t)
+        if m:
+            return view_zoom(_place(float(m.group(1)), float(m.group(2))))
+    lat, lon = (rx.search(t) for rx in _OLD)
+    if lat and lon:
+        return view_zoom(_place(float(lat.group(1)), float(lon.group(1))))
+    return None
 
 
 def read_place(text: str) -> Reading:
@@ -261,19 +342,12 @@ def read_place(text: str) -> Reading:
     if not t:
         return _no("Nothing was typed.")
     if _IS_LINK.match(t):
-        for rx in _LINKS:
-            m = rx.search(t)
-            if m:
-                z = _ZOOM.search(t)
-                return _place(float(m.group(1)), float(m.group(2)), float(z.group(1) or z.group(2)) if z else None)
-        return _no("This link holds no coordinates. A short link must be opened in the browser first; then copy the "
-                   "long address.")
-    for a, b in (("−", "-"), ("′", "'"), ("’", "'"), ("″", '"'), ("”", '"'), ("º", "°"), ("\u00a0", " ")):
-        t = t.replace(a, b)
-    if "." not in t:                                                  # decimal commas beside letters: 53,5373 N 9,9180 E
-        dotted = re.sub(r"(?<=\d),(?=\d)", ".", t)
-    else:
-        dotted = t
+        return _from_link(t) or _no("This link holds no coordinates. A short link must be opened in the browser "
+                                    "first; then copy the long address.")
+    t = _plain(_decoded(t))
+    if t[:1] + t[-1:] in ("()", "[]"):                                # (52.3702, 4.8952)
+        t = t[1:-1].strip()
+    dotted = _decimal_commas(t)
     got = _lettered(dotted)
     if got:
         return got

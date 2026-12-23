@@ -16,27 +16,27 @@ When a crane starts, stops or slews, its load follows a little late, swings and 
 
 # 0803a – The swing itself, worked out at Build (no button)
 
-**Who:** worker · **Model:** Opus · effort Medium (the prep solved the hard part) · **Status:** running (22 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (the prep solved the hard part) · **Status:** done (22 Dec, on the merge train) · **Branch:** the session's
 **Area:** new `core/swing.py`, new `blender/swing.py`; `blender/animation.py` (one call in `_bake`, one in `clear_keys`), `blender/joints.py`, `blender/props.py` (two fields at the end of `FRJoint`), `fields.json`, tests
 **Not:** `core/workshop_crane.py`, `blender/workshop_crane.py` (0626a runs there; c) · every panel, default and plan sheet (b, c) · cables and paths (0532g runs there)
 
 Take `core/swing.py`, `blender/swing.py` and the two tests from the prototype, not the branch as a whole. The setting is on the joint and starts at None, so nothing visible changes yet.
 
 **Done when:**
-- [ ] called in `animation._bake` after the parts' keys and before the camera, and in `clear_keys`; None writes no key and costs no time
-- [ ] `FRJoint.swing` (None) and `swing_top` in `fields.json` as choice, carried by `joints.to_specs` / `rebuild_from_specs` (test: a model update keeps them)
-- [ ] a crane that only joints move is worked out from the joints' keys, without a pass through the frames; ships, tables and mechanisms keep the pass; the same directions either way (test); Build time before and after on the demo and the Stress model
-- [ ] the touch test looks at the hoist's own movement and never takes the sea for ground
-- [ ] the ship: the hoist wire's end stays on the hook block within 1 mm over a built film; None = today, to the last bit
-- [ ] the same swing at 24, 30 and 60 frames a second; Build twice = the same
-- [ ] Stop, Build again, undo after Build, save and reopen, the render queue: tested
-- [ ] the 3D page's Film swings, its sliders stay straight (test both)
-- [ ] a subagent that did not write it tried to break it (saved projects, a new solver)
-- [ ] one green `[full run]`, report, queued with `--no-version`
+- [x] called in `animation._bake` after the parts' keys and before the camera, and in `clear_keys`; None writes no key and costs no time
+- [x] `FRJoint.swing` (None) and `swing_top` in `fields.json` as choice, carried by `joints.to_specs` / `rebuild_from_specs` (test: a model update keeps them)
+- [x] a crane that only joints move is worked out from the joints' keys, without a pass through the frames; ships, tables and mechanisms keep the pass; the same directions either way (test); Build time before and after on the demo and the Stress model
+- [x] the touch test looks at the hoist's own movement and never takes the sea for ground
+- [x] the ship: the hoist wire's end stays on the hook block within 1 mm over a built film; None = today, to the last bit
+- [x] the same swing at 24, 30 and 60 frames a second; Build twice = the same
+- [x] Stop, Build again, undo after Build, save and reopen, the render queue: tested
+- [x] the 3D page's Film swings, its sliders stay straight (test both)
+- [x] a subagent that did not write it tried to break it (saved projects, a new solver)
+- [x] one green `[full run]`, report, queued with `--no-version`
 
 # 0803b – Placed cranes, own cranes and the lifting plan
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0803a and 0656a merged (same files `lifting_rig.py`, `ui_lifting.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0656a merged (0803a is done) (same files `lifting_rig.py`, `ui_lifting.py`) · **Branch:** the session's
 **Area:** `blender/lifting.py`, `setup_crane.py`, `ui_lifting.py`, `lifting_rig.py` (the live ground row), `core/lifting_sheet.py`, tests, guide
 
 **Done when:**
@@ -49,7 +49,7 @@ Take `core/swing.py`, `blender/swing.py` and the two tests from the prototype, n
 
 # 0803c – The workshop's cranes and your own hoist joints
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0803a and 0626a merged; beside 0626b and 0831a (whoever queues second merges `main`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0626a merged (0803a is done); beside 0626b and 0831a (whoever queues second merges `main`) · **Branch:** the session's
 **Area:** `core/workshop_crane.py` (the rope only), `blender/workshop_crane.py` (the rope's driver), one row in `ops_maker_cranes.py` / step 6 Cranes and one in `ui_motion.py`; tour, PC check, functions, guide
 
 This is where the owner's wish came from (11 Dec: the rope is "a solid cable straight down").
@@ -67,7 +67,40 @@ Two cranes swinging one load · wind · the load turning on its rope · a live s
 
 ## Report – 0803a (b and c add their own sections below)
 
-_Not started._
+A load on a crane's hook can swing; it is worked out at Build. There is no button yet, so nothing changes for the owner until 0803b and c.
+
+**What it does.** A hoist joint says None, Calm (at most 3°) or Lively (at most 8°), and how far above it the rope comes off its sheave (`FRJoint.swing`, `swing_top`; None for every existing joint). Build works out a pendulum in real time and writes keys on ONE object per crane, the hoist joint's frame. Block, falls, slings and load follow it. The last metre above the ground is guided by hand; a load on two cranes hangs straight and Build says so.
+
+**Numbers (web machine, 4 cores, no graphics card)**
+
+| | None | Calm |
+| --- | --- | --- |
+| Build, Stress model (11,228 parts, 251 frames; read from the joints' keys) | 1.2 s | 3.5 – 3.9 s |
+| the same, forced through every frame (to compare) | – | 19.2 s |
+| Build, demo ship (1,489 frames; the sea moves the crane: every frame is read) | 16.2 s | 27.0 s |
+
+- Demo ship, a Lively film of 10 s: the hook goes up to 0.91 m aside (6.1°); the hoist wire's end stays within 0.001 mm of the block (asked: 1 mm). None: every key, hook place and wire end the same to the last bit as with the new step taken out of Build.
+- From the keys and through the frames: the same directions within 0.01° (limit of the test), with slew, luff, telescope and hoist moving.
+- 24, 30 and 60 frames a second: within 3 % of the largest angle. Build twice: identical.
+- Render queue: the load in its pictures within 15 mm of this Build; the swing moves it 362 mm.
+
+**Tests:** `test_swing_core.py`, `test_swing_app.py`, `test_swing_build.py` (both ways of reading, model update, queue, the 3D page's Film and sliders), `test_swing_breakers.py`, `test_demo_project_swing.py`, `tools/ui_test_swing_undo.py` (real Blender: undo and redo round Build and Stop, 11 checks).
+
+**The independent tester** (one subagent that did not write the code) found nine faults; its tests are in `test_swing_breakers.py`. Fixed: a hoist step in 0 s stopped Build; Hang, Set down and Reeve pressed while the load leans left it leaning after Stop; a frame's own delta place was wiped; a mirrored model swung the wrong way; a hook on a hook that cannot swing did not swing; the rotation mode was not put back. Said by Build instead: keys changed by hand, a slanted hoist. Accepted: a stretched model (all three under the limits below).
+
+**Known limits, for b and c**
+- **The workshop crane's drawn rope stays straight** until 0803c.
+- Ships, mechanisms and cylinders cost a pass through the frames (demo: +11 s).
+- The vessel's motion changed after Build: the swing is the old one; 6 Animation asks for Build & play.
+- Keys changed by hand and kept at the next Build are not in the swing, as they are not in hoses and cables: Build says it.
+- A hoist that runs more than 10° off plumb hangs plumb: Build says it. For c: do not offer the row on a slanted slide.
+- The film gets longer through a kept key past its end: the last lean stays for those frames.
+- A model stretched more one way than another swings a little off (0.2 m at twice the height).
+- Not tried: a hoist that follows by table, a hoist on a cylinder, Use this set-up on…, templates.
+
+**Not a visible function:** no tour stop, PC-check line, guide section or What's new (they come with b and c); queued with `--no-version`.
+
+**Runs:** one `[full run]` (51181488206), green at the 5th attempt: every other job green at once; the job with `crashstart` was red four times (it closes Blender at 9 s, before the app has looked, on a slow runner – task 0832; 16 of 16 on the web machine), only that job was run again. **Model:** Opus · Medium was right.
 
 ---
 

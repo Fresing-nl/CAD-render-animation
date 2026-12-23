@@ -23,6 +23,9 @@ def _note(context, msg: str) -> None:
     context.scene.fresing.last_message = msg
 
 
+TAKEN_OFF = "The built animation was taken off: Build again"
+
+
 class _Body:
     part: StringProperty(name="Part", options={"SKIP_SAVE", "HIDDEN"})
     lines: StringProperty(options={"SKIP_SAVE", "HIDDEN"})     # the window's text, worked out once at invoke
@@ -63,21 +66,27 @@ def _split_lines(context, ob) -> list:
     lost = bodies.losses(context.scene, ob, True)
     if lost:
         lines.append("Not carried over: " + "; ".join(lost))
+    film = bodies.film_line(context.scene)
+    if film:
+        lines.append(film)
     return lines
 
 
 def _join_lines(context, ob) -> list:
     lines = ["What is on the sub-assembly (joints, cables, place, poses, steps) goes to the one part; painted faces "
-             "and logos go back onto it, labels too"]
+             "and logos go back onto it, labels too. Its bodies' own names and looks from the sorting rules go: the "
+             "part is sorted as one again"]
     copies = len(bodies._copies(context.scene, ob))
     if copies > 1:
         lines.append(f"Every copy of it becomes one part again ({plural(copies, 'copy', 'copies')})")
     lost = bodies.losses(context.scene, ob, False)
     if lost:
-        lines.append("Lost – it hangs on one body alone: " + "; ".join(lost[:8])
-                     + (f" and {len(lost) - 8} more" if len(lost) > 8 else ""))
+        lines.append("Lost – it hangs on one body alone: " + "; ".join(lost))      # all of it, however long
     else:
-        lines.append("Nothing hangs on one body alone: nothing is lost")
+        lines.append("Nothing hangs on one body alone: nothing of your work is lost")
+    film = bodies.film_line(context.scene)
+    if film:
+        lines.append(film)
     return lines
 
 
@@ -128,6 +137,7 @@ class FRESING_OT_split_bodies(_Body, bpy.types.Operator):
             return {"CANCELLED"}
         from . import reimport
         name = ob.get(build.PROP_NAME, ob.name)
+        film = bodies.film_line(context.scene)
         try:
             bodies.run(context, ob, True)
         except reimport.UpdateFailed as exc:
@@ -138,6 +148,8 @@ class FRESING_OT_split_bodies(_Body, bpy.types.Operator):
         made = _first_split(context.scene, name)
         n = int(made.get(bodies.SPLIT, 0)) if made is not None else 0
         msg = f"{name} is split into {plural(n, 'part')}, one per body. One part again (right-click a body) undoes it"
+        if film:
+            msg += f". {TAKEN_OFF}"
         context.scene.fresing.report_title = msg
         _note(context, msg)
         self.report({"INFO"}, msg)
@@ -200,17 +212,22 @@ class FRESING_OT_one_part_again(_Body, bpy.types.Operator):
             return {"CANCELLED"}
         from . import reimport
         name = ob.get(build.PROP_NAME, ob.name)
+        film = bodies.film_line(context.scene)
         try:
-            bodies.run(context, ob, False)
+            out = bodies.run(context, ob, False)
         except reimport.UpdateFailed as exc:
             msg = f"One part again failed: {exc}"
             _note(context, msg)
             self.report({"ERROR"}, msg)
             return {"CANCELLED"}
         msg = f"{name} is one part again. Ctrl+Z brings the split back"
+        if film:
+            msg += f". {TAKEN_OFF}"
+        if out["also_lost"]:                     # the comparison of before and after found more than the window named
+            msg += f". {bodies.ALSO_LOST}{'; '.join(out['also_lost'])}"
         context.scene.fresing.report_title = msg
         _note(context, msg)
-        self.report({"INFO"}, msg)
+        self.report({"WARNING"} if out["also_lost"] else {"INFO"}, msg)
         return {"FINISHED"}
 
 

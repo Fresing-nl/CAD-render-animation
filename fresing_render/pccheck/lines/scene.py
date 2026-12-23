@@ -3287,7 +3287,8 @@ def screens_ready_line(ctx):
            "and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits "
            "on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the "
            "cable, one Ctrl+Z takes it away. Task 0787: six support rollers all called SUPPORT.ASM under a carousel, "
-           "at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio", order=2005)
+           "at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio. Task 0835c: the turned "
+           "roller's lowest and highest limit swap, and a second look lists nothing twice", order=2005)
 def place_use_setup_on(ctx):
     from mathutils import Vector
 
@@ -3295,6 +3296,8 @@ def place_use_setup_on(ctx):
     from ..checks import SAME_PARTS
     scene = ctx.fresh(SAME_PARTS)
     st = same_setup.set_up_test_model(scene)
+    own = joints.find(scene, st["roller_joint"])
+    own.use_limits, own.rot_min, own.rot_max = True, -1.0, 4.0
     f = same_setup.find(scene, st["winch"])
     ctx.metric("find the same winches", f["seconds"], "s")
     _check([d["label"] for d in f["same"]] == ["WINCH 2", "WINCH 3", "WINCH 4"],
@@ -3321,6 +3324,11 @@ def place_use_setup_on(ctx):
         spin.append((j.frame.matrix_world.to_3x3() @ Vector((0, 0, 1))) * j.couple_ratio)
         _check(j.follows == cable.name, f"{j.name} does not turn with the deck cable")
     _check(all((v - spin[0]).length < 1e-3 for v in spin), "a roller turns the other way round with the cable")
+    lim = {k: tuple(round(v, 3) for v in (joints.find(scene, f"Roller (ROLLER {k})").rot_min,
+                                          joints.find(scene, f"Roller (ROLLER {k})").rot_max)) for k in (3, 4)}
+    _check(lim == {3: (-1.0, 4.0), 4: (-4.0, 1.0)}, f"limits of ROLLER 3 and the turned ROLLER 4: {lim}")
+    again = same_setup.find(scene, st["roller"])
+    _check(not again["same"] and len(again["busy"]) == 5, f"a second look still lists {len(again['same'])} rollers")
     fs = same_setup.find(scene, st["support"])
     rs = same_setup.apply(scene, st["support"], [d["name"] for d in fs["same"]])
     names = sorted(j.name for j in scene.fresing.joints if j.follows == st["carousel"] and j.name != st["support_joint"])
