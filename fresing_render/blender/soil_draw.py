@@ -257,14 +257,34 @@ def _hole_nodes(b) -> None:
 def _cut_nodes(b) -> None:
     """A floor of any shape loses what lies in the box (one evaluation, when the box changes)."""
     gi = b.new("NodeGroupInput", -900)
-    info = b.new("GeometryNodeObjectInfo")
-    info.transform_space = "RELATIVE"
-    b.links.new(gi.outputs["Box"], info.inputs["Object"])
+    cube = b.new("GeometryNodeMeshCube")
+    cube.inputs["Size"].default_value = (1.0, 1.0, 1.0)
+    put = b.new("GeometryNodeTransform")
+    b.links.new(cube.outputs[0], put.inputs["Geometry"])
+    b.links.new(gi.outputs["Middle"], put.inputs["Translation"])
+    turn = b.new("FunctionNodeEulerToRotation")
+    b.links.new(gi.outputs["Turn"], turn.inputs[0])
+    b.links.new(turn.outputs[0], put.inputs["Rotation"])
+    b.links.new(gi.outputs["Size"], put.inputs["Scale"])
     cut = b.new("GeometryNodeMeshBoolean")
     cut.operation, cut.solver = "DIFFERENCE", "FLOAT"
     b.links.new(gi.outputs["Geometry"], cut.inputs[0])
-    b.links.new(info.outputs["Geometry"], cut.inputs[1])
+    b.links.new(put.outputs[0], cut.inputs[1])
     b.links.new(cut.outputs[0], b.new("NodeGroupOutput").inputs[0])
+
+
+def _trim_nodes(b) -> None:
+    """The detailed ocean floor, a million small faces: those whose middle lies in the box go. It is flat there (a clear way),
+    so what is left of a face at the edge lies just under the bed."""
+    gi = b.new("NodeGroupInput", -900)
+    pos = b.new("GeometryNodeInputPosition").outputs[0]
+    d = b.new("ShaderNodeSeparateXYZ")
+    b.links.new(b.vec("ABSOLUTE", b.vec("DIVIDE", b.vec("SUBTRACT", pos, gi.outputs["Middle"]), gi.outputs["Size"])), d.inputs[0])
+    gone = b.new("GeometryNodeDeleteGeometry")
+    gone.domain = "FACE"
+    b.links.new(gi.outputs["Geometry"], gone.inputs["Geometry"])
+    b.put(gone.inputs["Selection"], b.math("MULTIPLY", b.math("LESS_THAN", d.outputs[0], 0.5), b.math("LESS_THAN", d.outputs[1], 0.5)))
+    b.links.new(gone.outputs[0], b.new("NodeGroupOutput").inputs[0])
 
 
 def tile_group(look: bool):
@@ -277,8 +297,9 @@ def hole_group():
     return _group(HOLE, (("Picture", "Image"), ("Origin", "Vector"), ("Size", "Vector"), ("Nudge", "Object")), _hole_nodes)
 
 
-def cut_group():
-    return _group(CUT, (("Box", "Object"),), _cut_nodes)
+def cut_group(fine: bool = False):
+    where = (("Middle", "Vector"), ("Size", "Vector"), ("Turn", "Vector"))
+    return _group(CUT + " (fine)", where, _trim_nodes) if fine else _group(CUT, where, _cut_nodes)
 
 
 # ---------------------------------------------------------------------------------------------------- pictures
@@ -858,48 +879,36 @@ def _floors(scene) -> list:
     return [ob for ob in out if ob is not None and ob.type == "MESH" and scene.objects.get(ob.name) == ob]
 
 
-def make_room(scene, rect, level: float, slides: bool = False) -> int:
-    """The floors under the bed lose what lies inside ``rect`` (x0, x1, y0, y1; None: they are whole again). How many do."""
-    c = home(scene, new=False)
-    if c is None:
+def make_room(scene, rect, level: float) -> int:
+    """The floors under the bed lose what lies inside ``rect`` (x0, x1, y0, y1; None: they are whole again). How many do.
+    The box is written in each floor's own coordinates: a seabed that slides (its bed along with it) is not cut anew."""
+    if home(scene, new=False) is None:
         return 0
-    box = next((ob for ob in c.objects if ob.get(TAG) == "box"), None)
-    floors = _floors(scene)
-    if rect is None:
-        for ob in floors:
-            m = ob.modifiers.get(CUT)
-            if m is not None:
-                ob.modifiers.remove(m)
-        return 0
-    x0, x1, y0, y1 = (rect[0] + 0.01, rect[1] - 0.01, rect[2] + 0.01, rect[3] - 0.01)
-    if box is None:
-        me = live_made.made("meshes", bpy.data.meshes.new(COLL + " box"))
-        f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
-        me.from_pydata([(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)], [], f)
-        box = live_made.made("objects", bpy.data.objects.new(COLL + " box", me))
-        box[TAG] = "box"
-        box.display_type = "WIRE"
-        box.hide_render = box.hide_viewport = box.hide_select = True
-        c.objects.link(box)
-    want = ((x0, y0, level - UNDER), (x1 - x0, y1 - y0, UNDER + 0.05))
-    if any(abs(a - b) > 1e-4 for a, b in zip((*box.location, *box.scale), (*want[0], *want[1]))):
-        box.location, box.scale = want
-    if slides:
-        from . import surroundings
-        surroundings.follow_seabed_motion(box)
     n = 0
-    for ob in floors:
+    for ob in _floors(scene):
         m = ob.modifiers.get(CUT)
         M = np.array(ob.matrix_world)
-        b = np.array([tuple(q) for q in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
-        lo, hi = b.min(0), b.max(0)
-        hit = (m is not None and slides) or (lo[0] < x1 and hi[0] > x0 and lo[1] < y1 and hi[1] > y0
-                                             and lo[2] < level + 0.05 and hi[2] > level - UNDER)
+        fine = any(k.type == "NODES" and k.name != CUT for k in ob.modifiers)
+        hit = False
+        if rect is not None:
+            slides = [c for c in ob.constraints if c.type == "COPY_LOCATION" and c.target is not None]
+            for c in slides:                                    # (where it lies before it slides, as the bed)
+                M[:2, 3] -= np.array(c.target.matrix_world)[:2, 3]
+            b = np.array([tuple(q) for q in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
+            lo, hi = b.min(0), b.max(0)
+            hit = (lo[0] < rect[1] and hi[0] > rect[0] and lo[1] < rect[3] and hi[1] > rect[2]
+                   and lo[2] < level + 0.05 and hi[2] > level - UNDER)
         if hit:
+            from mathutils import Matrix, Vector
+            inset = 0.25 if fine else 0.01
+            size = Vector((max(rect[1] - rect[0] - 2 * inset, 0.01), max(rect[3] - rect[2] - 2 * inset, 0.01), UNDER + 0.05))
+            mid = Vector(((rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2, level - UNDER / 2 + 0.025))
+            own = Matrix(M.tolist()).inverted_safe() @ Matrix.LocRotScale(mid, None, size)
+            at, turn, big = own.decompose()
             if m is None:
                 m = ob.modifiers.new(CUT, "NODES")
                 m.show_expanded = False
-            give(m, cut_group(), {"Box": box})
+            give(m, cut_group(fine), {"Middle": tuple(at), "Size": tuple(big), "Turn": tuple(turn.to_euler())})
             n += 1
         elif m is not None:
             ob.modifiers.remove(m)

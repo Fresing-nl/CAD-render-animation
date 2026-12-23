@@ -23,7 +23,6 @@ from __future__ import annotations
 import hashlib
 import math
 import time
-import zlib
 
 import bpy
 import numpy as np
@@ -196,8 +195,16 @@ def shapes(scene) -> list:
     """What moves the ground, in a fixed order (rows, then names)."""
     from . import logic
     out: dict = {}
+    whole = set()
     for n, (row, ob) in enumerate(entries(scene)):
-        for o in _meshes(scene, ob):
+        obs = _meshes(scene, ob)
+        link = next((x for x in (_track_of(scene, o) for o in obs) if x is not None), None)
+        if link is not None:                                    # one link ticked: its whole track moves the ground
+            from . import tracks
+            more = [o for o in tracks.parts_of(scene, link) if not o.hide_render and o.type == "MESH" and o not in obs]
+            obs = [] if tracks.key_of(link) in whole else obs + more
+            whole.add(tracks.key_of(link))
+        for o in obs:
             item = _track_of(scene, o)
             if item is not None:
                 from . import tracks
@@ -338,7 +345,7 @@ class Run:
         self.said: list = []
         self.cutter = None
         self.rest = 0                     # steps since a part moved
-        self.hkey = None
+        self.h0 = None                    # the terrain's heights it was worked out for
         self.film_rect = None
 
     # ---- set-up ----------------------------------------------------------------------------------------------------
@@ -420,7 +427,7 @@ class Run:
         self.done, self.worked = 0, 0.0
         self.history = []
         self.film_rect = None
-        self.hkey = None
+        self.h0 = None if t is None else t.h.copy()
         self.drawing(scene, t)
         return True
 
@@ -739,7 +746,7 @@ class Run:
         """Floors under the bed get a hole as large as it: a trench is never hidden by them."""
         a, b, c, d = self.bed.rect[:4]
         s = self.bed.size
-        D.make_room(scene, (a * s, b * s, c * s, d * s), self.level, _ride(scene) is not None)
+        D.make_room(scene, (a * s, b * s, c * s, d * s), self.level)
         if self.kind == "SEABED":
             from . import ocean_floor
             ocean_floor.refresh_ways(scene)
@@ -1200,36 +1207,30 @@ def on_terrain(scene, ids) -> None:
         return
     run.look.forget()
     run.__dict__.pop("_slopes", None)
-    key = run.heights_key(scene, t)
-    if run.hkey is not None and key == run.hkey:
-        run.sim.f._made.clear()
-        run.drawn_again = True
-        _again(run, scene)
-        for q in run.pool.of:
-            run.pool.nudge(run.pool.of[q])
-        run.holes.dark and run.holes.prepare(run.holes.dark)
+    if not _other_heights(run, t):
+        with live_made.updating():
+            _again(run, scene)
+            for q in run.pool.of:
+                run.pool.nudge(run.pool.of[q])
         return
     run.key = None                                           # other heights: the ground starts from them
     run.stale = True
     schedule()
 
 
-def _heights_key(run: Run, scene, t):
-    """The terrain's heights where the ground was dug or will be."""
-    qs = list(run.pool.of)
-    if run.film_rect is not None:
-        a, b, c, d = run.film_rect
-        qs += [(a, c), (b - 1, d - 1)]
+def _other_heights(run: Run, t) -> bool:
+    """Were the terrain's heights changed where the ground is dug (or will be, in this film)?"""
+    was, run.h0 = run.h0, t.h.copy()
+    if was is None or was.shape != t.h.shape:
+        return True
+    r = run.film_rect
+    qs = [*run.pool.of, *([(r[0], r[2]), (r[1] - 1, r[3] - 1)] if r is not None else [])]
     if not qs:
-        return 0
-    s = C.TILE * run.sim.f.cell
-    a = np.array(qs)
-    win = t.window(a[:, 0].min() * s - 3.0, a[:, 1].min() * s - 3.0, (a[:, 0].max() + 1) * s + 3.0,
-                   (a[:, 1].max() + 1) * s + 3.0)
-    return 0 if win is None else zlib.crc32(np.ascontiguousarray(t.h[win]).tobytes())
-
-
-Run.heights_key = lambda self, scene, t: _heights_key(self, scene, t)
+        return False
+    s, a = C.TILE * run.sim.f.cell, np.array(qs)
+    lo, hi = a.min(0) * s - 2 * t.step, (a.max(0) + 1) * s + 2 * t.step
+    win = t.window(lo[0], lo[1], hi[0], hi[1])
+    return win is not None and not np.array_equal(was[win], t.h[win])
 
 
 def after_build(scene) -> list:
@@ -1315,6 +1316,14 @@ def height_at(scene, x, y):
         return None
     f, h = run.sim.f, 0.5 * run.sim.f.cell
     return np.asarray(f.at(np.asarray(x, float) + h, np.asarray(y, float) + h), float) + f.z0
+
+
+def web_left_out(scene) -> list:
+    """The web 3D model's page shows the machine without the ground it digs (said under Export…)."""
+    return ["the live ground"] if wanted(scene) else []
+
+
+WEB_LEFT = web_left_out
 
 
 HANDLERS = (("frame_change_pre", _on_frame), ("depsgraph_update_post", _on_update), ("load_post", _on_load),
