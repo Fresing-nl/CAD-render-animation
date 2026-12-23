@@ -204,6 +204,50 @@ def test_its_row_and_step_show_the_machine_and_find_in_finds_them():
     assert "drives" in got and step in got, got
 
 
+def test_the_load_swings_when_its_crane_drives_and_brakes():
+    """Task 0803a's swing reads the drive's keys: a crane that starts and stops moves the load on its hook."""
+    from swing_scenes import mobile
+    from fresing_render.blender import joints, swing
+    scene, _ = fresh()
+    c, _ld, a, hoist = mobile(scene, "LIVELY")
+    while len(a.blocks) > 1:                      # lifted off the ground, then she drives
+        a.blocks.remove(len(a.blocks) - 1)
+    root = joints.find(scene, hoist).motion
+    while root.parent is not None:
+        root = root.parent
+    x, y, _z = root.matrix_world.translation
+    item = DR.add(scene, root, [(x, y), (x + 12, y)])
+    b = DR.add_step(scene, item)[1]
+    got = animation.bake(scene, a)
+    assert b.enabled and got["frames"] > 30
+    assert math.degrees(swing.LAST[0]["angle"].max()) > 0.5, got
+
+
+def test_the_3d_page_takes_the_drive_along(tmp_path):
+    import json
+    import struct
+    from fresing_render.blender import web3d
+    scene, root = fresh("test_crane_a")
+    item = DR.add(scene, root, S_CURVE)
+    built(scene, item)
+    out = str(tmp_path / "a.glb")
+    web3d.export(scene, out, size=512, animation=True, page=False, light="LIVE")
+    with open(out, "rb") as fh:
+        raw = fh.read()
+    n = struct.unpack("<I", raw[12:16])[0]
+    g, data = json.loads(raw[20:20 + n]), raw[28 + n:]
+    longest = 0.0
+    for an in g["animations"]:
+        for ch in an["channels"]:
+            if ch["target"]["path"] == "translation":
+                acc = g["accessors"][an["samplers"][ch["sampler"]]["output"]]
+                bv = g["bufferViews"][acc["bufferView"]]
+                at = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+                v = np.frombuffer(data, "<f4", acc["count"] * 3, at).reshape(-1, 3)
+                longest = max(longest, float(np.linalg.norm(v[-1] - v[0])))
+    assert longest == pytest.approx(math.hypot(12, 3), abs=1.5)
+
+
 def test_the_front_and_the_thing_change():
     scene, _ = fresh()
     ob = trolley(scene)
