@@ -9,10 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0857b · claude/serene-lovelace-858flx · 99ec41b59f92267a17cb1484a54b2ff52b502f56 · run 51440095011 · queued 23 Dec 23:04
+task 0870a · claude/gifted-lovelace-v8uvd6 · 08afd9477888034f833cc0e652afaf4250f8d6a0 · run 51441953330 · no version · queued 23 Dec 23:06
+task 0846d · claude/hopeful-ritchie-1vqe8t · ed07568391d98452d6cb199cc0cb326bfde1a0b7 · run 51440057142 · queued 23 Dec 23:11
+task 0866a · claude/happy-hawking-ge0ool · dab3066f4ac5563bf837f88737599046b6512616 · run 51444254069 · queued 23 Dec 23:23
+task 0838b · claude/practical-wright-wan6gi · da28d35bb8fff85e2f294564a06139c2ae02be95 · run 51445699216 · queued 23 Dec 23:30
+task 0857f · claude/practical-curie-azigr6 · 83ea4f82bb33d9de88f2adb703d4954c7afd5528 · run 51444806506 · queued 23 Dec 23:34
 
 ## On the train
 
-train 0.2.658 · train/0.2.658 · ddb1987ce7a310b8f10ddda14093f7a30f286baa · tasks 0835d, 0858a, 0860a · started 23 Dec 22:44
+train 0.2.658 · train/0.2.658 · ddb1987ce7a310b8f10ddda14093f7a30f286baa · tasks 0835d, 0858a, 0860a · started 23 Dec 22:44 · re-runs 1
 task 0835d · claude/elegant-clarke-qki2yq · 992213a5d4edea5dbdbcfe5ba6865f3ced726870 · run 51433101583 · queued 23 Dec 22:08
 task 0858a · claude/blissful-goodall-ox4oku · 27414b00c9a677f96b65f7f932c8e60aa48fd674 · run 51434262447 · no version · queued 23 Dec 22:14
 task 0860a · claude/sharp-turing-kdx9g1 · 0bfe1e2691b748520838c7f1ffa323daebc16781 · run 51437635880 · no version · queued 23 Dec 22:20
