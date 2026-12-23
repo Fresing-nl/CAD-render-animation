@@ -296,5 +296,8 @@
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
  ["turn the headlights on", ["vehicle-lamps"]],
- ["how many lamps light the ground", ["vehicle-lamps"]]
+ ["how many lamps light the ground", ["vehicle-lamps"]],
+ ["print the machine with a 3d printer", ["print-model", "print-window"]],
+ ["which gap does my printer need", ["print-gap"]],
+ ["make a scale model that moves", ["print-model", "print-joints"]]
 ]

@@ -15,6 +15,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 
 | people type | it means |
 | --- | --- |
+| 3d print, 3d printer, 3d printed, print the machine, printed model, scale model, maquette, slicer, Bambu, Bambu Studio, 3mf, filament, resin | #print-model |
+| gap test, which gap, gap of my printer, clearance, tolerance for printing, play in the joint | #print-gap |
+| hinge in the print, pin, M2 screw, printed joint | #print-joints |
+| too thin to print, wall thickness, glue the pieces | #print-pieces |
+| name plate, logo on the plate, ground plate | #print-base |
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |

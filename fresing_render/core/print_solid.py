@@ -738,8 +738,9 @@ def shape(pos, tri, rules: Rules, tol: float = 1e-6) -> Shape:
         if (hi - lo).max() < rules.detail:
             out.crumbs += 1
             continue
-        m = lighter(m, rules.smooth)
-        m, n = fill_holes(m, rules.hole)
+        m, n = fill_holes(m, rules.hole)                      # before: with fewer corners a small hole's wall is all edges
+        m, again = fill_holes(lighter(m, rules.smooth), rules.hole)
+        n += again
         m = lighter(m, rules.smooth, rules.wall)
         out.holes += n
         m, thin, rough = thicken(m, rules.wall)

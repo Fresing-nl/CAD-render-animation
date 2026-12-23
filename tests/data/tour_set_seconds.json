@@ -88,5 +88,6 @@
  "bg_workshop": 5.0,
  "lamps": 6.0,
  "stand": 3.0,
- "float": 9.0
+ "float": 9.0,
+ "print_model": 5.0
 }

@@ -84,7 +84,9 @@ FROZEN_WINDOWS = [
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
     "fresing.pattern",    # task 0798
-    "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
+    "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save",
+    "fresing.print_model", "fresing.print_result",    # task 0871
+    "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
     "fresing.scheme_save", "fresing.screens_window", "fresing.sea_preset_save", "fresing.search",
     "fresing.shot_save",    # screens_window: task 0579b2

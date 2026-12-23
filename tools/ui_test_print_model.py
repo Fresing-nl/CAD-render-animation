@@ -174,7 +174,7 @@ def s_project():
             o.hide_set(True)
     s = sc.fresing.printing
     s.folder = TMP
-    s.title = "Crane é"
+    s.title = "Test crane" if os.environ.get("GUIDE_OUT") else "Crane é"
     for j in sc.fresing.joints:
         j.print_moves = j.name.startswith("Crane") or j.name == "Hook"
     with override():

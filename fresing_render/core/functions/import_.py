@@ -130,3 +130,8 @@ fn(id="import.export_mesh", order=2350, short="Export mesh", title="Export mesh:
    guide="export-mesh", tour=("size_export",), pccheck=("view.size_export",), since="0.2.291",
    workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 300, "open the model in another program and export it from there"))
+fn(id="import.print_model", order=2355, short="3D print model", title="Model for 3D printing: a scale model that moves, "
+   "as files for your slicer", family="import", panel="TOPBAR_MT_file", button="fresing.print_model",
+   text="Model for 3D printing…", guide="print-model", tour=("print_model",), pccheck=("view.print_model",), since="next",
+   workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 14400, "split the model, thicken it and draw hinges for a 3D printer in CAD"))

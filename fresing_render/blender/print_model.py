@@ -543,3 +543,29 @@ def set_up_test_model(scene, only=None) -> list:
         joints.apply_limits(j, joints._model_size(scene))
         out.append(name)
     return out
+
+
+def try_crane(context, scale: float = 150.0) -> str:
+    """The test machine's crane alone, really made (nothing is written): what the tour and the tests check. The scene's
+    choices stay as they are."""
+    job, meshes = collect(context)
+    want = ("Crane slew", "Crane boom", "Crane knuckle", "Hook")
+    js = {j["name"]: j for j in job["joints"]}
+    if any(n not in js for n in want):
+        raise RuntimeError("the crane's four joints are not ticked")
+    bodies = {js[n]["child"] for n in want}
+    job["parts"] = [p for p in job["parts"] if p["body"] in bodies or p["name"] in ("PEDESTAL", "DECK PLATE", "CHASSIS FRAME")]
+    job["joints"] = [js[n] for n in want]
+    job["settings"] |= {"ratio": scale, "base": False, "strip": False, "how": "ASSEMBLY"}
+    got = core.work(job, meshes)
+    gap = got["settings"]["gap"]
+    for j in got["joints"]:
+        if j["least"] is not None and j["least"] < 0.5 * gap:
+            raise RuntimeError(f"{j['name']}: only {j['least']:.2f} mm of room on its way, asked {gap:g}")
+    if {j["name"] for j in got["joints"]} != set(want):
+        raise RuntimeError(f"only {', '.join(j['name'] for j in got['joints']) or 'nothing'} moves at 1 : {scale:g}")
+    for p in got["pieces"]:
+        if len(p.solid.decompose()) != 1 or p.solid.volume() <= 0:
+            raise RuntimeError(f"{p.name} is not one closed body")
+    least = min(j["least"] for j in got["joints"] if j["least"] is not None)
+    return f"crane at 1:{scale:g}: {len(got['pieces'])} closed pieces, 4 joints, least room {least:.2f} mm"
