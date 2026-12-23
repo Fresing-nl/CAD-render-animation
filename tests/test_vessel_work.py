@@ -47,6 +47,27 @@ def test_transverse_waves_along_the_track(knots):
     assert np.median(np.diff(zero)) * 2 == pytest.approx(lam, rel=0.01)
 
 
+def test_her_waves_are_waves_that_can_stand_behind_her():
+    """Task 0838b: a wave that keeps its place behind a ship going V obeys (V kx)² = g |k|. Measured on the drawn height at
+    places inside the wedge, one of the two waves at a time (the sign in the phase was wrong until then: 0.44 … 2.8)."""
+    kn, k0 = 10.0, W.G / (10.0 * W.KNOT) ** 2
+    for which, waves in (("transverse", 0), ("divergent", 1)):
+        for deg in (6.0, 10.0, 15.0):
+            x0, y0 = 120.0, 120.0 * math.tan(math.radians(deg))
+            t = float(W.kelvin_roots(y0 / x0)[waves])
+            kx, ky = k0 * math.sqrt(1 + t * t), -t * k0 * math.sqrt(1 + t * t)
+            assert (10.0 * W.KNOT * kx) ** 2 == pytest.approx(W.G * math.hypot(kx, ky), rel=1e-6)
+            # … and the height really changes with that wave number: its part in the drawn water round the place
+            e = np.linspace(-6.0, 6.0, 241)
+            gx, gy = np.meshgrid(e, e)
+            h = W.kelvin(x0 + gx, y0 + gy, kn)
+
+            def much(a, b):
+                return abs(np.mean(h * np.exp(-1j * (a * gx + b * gy)) * np.hanning(241)[:, None] * np.hanning(241)))
+            if which == "divergent":
+                assert much(kx, ky) > 3.0 * much(kx, -ky), deg
+
+
 def test_kelvin_roots_solve_the_stationary_phase():
     """Both answers t = tan θ solve tan α = t / (1 + 2 t²); they meet at the cusp."""
     for ta in (0.01, 0.1, 0.2, 0.3, 0.35):

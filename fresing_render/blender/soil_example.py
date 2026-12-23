@@ -19,7 +19,7 @@ PRESS = ("SKID L", "SKID R", "TRACK L", "TRACK R")
 DOWN = -0.9                                                      # m the share goes down: 0.8 m into the ground
 WAY = 5.0                                                        # m the trencher is pulled
 # the excavator's scoop: (joint, seconds from, seconds long, to in degrees)
-SCOOP = (("Boom", 0.0, 1.3, 16.0), ("Arm", 0.0, 1.3, -55.0), ("Bucket", 0.0, 1.3, -35.0), ("Boom", 1.3, 0.6, 26.0),
+SCOOP = (("Boom", 0.0, 1.3, 16.0), ("Arm", 0.0, 1.3, -55.0), ("Bucket", 0.0, 1.3, -28.0), ("Boom", 1.3, 0.6, 26.0),
          ("Arm", 1.9, 2.4, 5.0), ("Bucket", 1.9, 2.4, 35.0), ("Boom", 1.9, 2.4, 22.0),
          ("Boom", 4.3, 1.2, -6.0), ("Bucket", 4.3, 1.1, 75.0), ("Arm", 4.3, 1.2, 15.0), ("Slew", 5.4, 1.4, 55.0),
          ("Bucket", 6.9, 0.9, -10.0))

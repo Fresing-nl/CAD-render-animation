@@ -12,6 +12,7 @@ from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProp
 from ..core import materials_lib, places, presets
 from ..core.ocean_floor import FLOORS as _FLOORS_SEA
 from ..core import rules as R
+from ..core import showroom as _showroom
 from ..core import studio
 from ..core import surroundings as env
 from ..core import vessel_motion as vessel_core
@@ -344,6 +345,12 @@ def _world_changed(self, context):
             world.apply(context.scene, self)
         except Exception as exc:  # never break the UI over a preview update
             print("Fresing Render: background update failed:", exc)
+
+
+def _stand_brand_changed(self, context):
+    """Task 0643: the exhibition stand wears the project's own kit: changed colours and logo show on its walls."""
+    if self.background == "SHOWROOM" and not self.env_stand_kit:
+        _world_changed(self, context)
 
 
 @_one_rebake
@@ -891,6 +898,8 @@ def _joint_renamed(self, context):
 
 def _joint_limits_changed(self, context):
     from . import joints
+    if self.follows and self.hold_at_limits:            # task 0857b: they are part of how it follows
+        joints.typed(context.scene, self)
     joints.apply_limits(self, joints._model_size(context.scene))
 
 
@@ -938,7 +947,66 @@ def _joint_follows_changed(self, context):
 
 def _joint_coupling_changed(self, context):
     from . import joints
-    joints.write_coupling(context.scene, self)
+    joints.typed(context.scene, self)
+
+
+def _joint_second_changed(self, context):
+    """The second leader picked in the joint details (task 0857b): as ``_joint_follows_changed``."""
+    from . import joints
+    key = ("follows2", self.as_pointer())
+    if key in _BUSY:
+        return
+    _BUSY.add(key)
+    try:
+        new = self.follows2
+        self["follows2"] = self.get("_old_follows2", "")
+        try:
+            joints.set_second(context.scene, self, new)
+            self["_follow_error"] = ""
+        except RuntimeError as exc:
+            self["_follow_error"] = str(exc)
+    finally:
+        _BUSY.discard(key)
+
+
+def _joint_more_changed(name: str):
+    """Update of a tick of the coupling (task 0857b): refused in words when the chain cannot take it."""
+    def changed(self, context):
+        from . import joints
+        key = (name, self.as_pointer())
+        if key in _BUSY:
+            return
+        _BUSY.add(key)
+        try:
+            on = bool(getattr(self, name))
+            self[name] = not on
+            try:
+                if name == "curve_repeat":
+                    joints.set_curve(context.scene, self, joints.curve_points(self), on)
+                else:
+                    joints.set_hold(context.scene, self, on)
+                self["_follow_error"] = ""
+            except RuntimeError as exc:
+                self["_follow_error"] = str(exc)
+        finally:
+            _BUSY.discard(key)
+    return changed
+
+
+def _curve_point_changed(self, context):
+    from . import joints
+    j = context.scene.fresing.joints
+    if (own := next((x for x in j if any(p == self for p in x.curve)), None)) is not None:
+        joints.typed(context.scene, own)
+
+
+class FRCurvePoint(bpy.types.PropertyGroup):
+    """A point of the curve a joint follows another by (task 0857b), as the user reads it: degrees or mm."""
+    x: FloatProperty(name="Leader at", precision=2, step=100, min=-1e7, max=1e7, update=_curve_point_changed,
+                     description="Where the joint it follows stands at this point: degrees for one that turns, mm for "
+                                 "one that slides")
+    y: FloatProperty(name="This joint at", precision=2, step=100, min=-1e7, max=1e7, update=_curve_point_changed,
+                     description="Where this joint is then: degrees when it turns, mm when it slides")
 
 
 def _joint_motor_changed(self, context):
@@ -1030,6 +1098,27 @@ class FRJoint(bpy.types.PropertyGroup):
     swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
                              description="How far above the joint's start the rope comes off its sheave: the point "
                                          "the load swings about")
+    # task 0857b: a follower by a curve, with a second leader, stopping at its limits (all off = as before)
+    curve: CollectionProperty(type=FRCurvePoint)
+    curve_index: IntProperty(name="Curve point", default=0, description="Which point of the curve is picked in the list")
+    curve_repeat: BoolProperty(
+        name="Repeats each turn", default=False, update=_joint_more_changed("curve_repeat"),
+        description="The curve starts again at every turn of the joint it follows, forwards and backwards: a cam, a "
+                    "Geneva wheel. Behind a joint that slides it starts again each time that one has passed all points. "
+                    "Off: beyond the first and last point this joint stays where it is")
+    follows2: StringProperty(
+        name="Also follows", update=_joint_second_changed,
+        description="A second joint that moves this one too: what both give is added up, as in a differential or a "
+                    "planetary gear. Pick it from the list; empty = only the joint above")
+    ratio2: FloatProperty(
+        name="Second ratio", default=1.0, soft_min=-1000.0, soft_max=1000.0, precision=4, step=10,
+        update=_joint_coupling_changed,
+        description="How far this joint moves for each turn or mm of the second joint (the unit is its label). It is "
+                    "added to what the first joint gives. Negative: the other way round")
+    hold_at_limits: BoolProperty(
+        name="Stops at its limits", default=False, update=_joint_more_changed("hold_at_limits"),
+        description="This joint stops at its lowest and highest value while the joint it follows goes on: a telescope "
+                    "section at its end, a latch, a stop. Off: it goes past them and the panel warns")
 
 
 class FRPoseJoint(bpy.types.PropertyGroup):
@@ -4560,6 +4649,17 @@ def _vessel_trail_changed(self, context):
         print("Fresing Render: wake update failed:", exc)
 
 
+def _wake_trail_changed(self, context):
+    """Vessel at work > Trail (task 0838b): a number the water reads – nothing is built again, a built animation stays."""
+    if context is None or context.scene is None:
+        return
+    from . import wake
+    try:
+        wake.sync(context.scene)
+    except Exception as exc:                 # never break the UI over a preview update
+        print("Fresing Render: wake update failed:", exc)
+
+
 def _vessel_work_layout_changed(self, context):
     """A thruster's kind or joints changed: the sea's jets are worked out again."""
     if context is None or context.scene is None:
@@ -4627,6 +4727,12 @@ class FRVesselWork(bpy.types.PropertyGroup):
         description="On an ocean type with a current: from this current on, a vessel lying still shows a faint trail "
                     "of foam drifting downstream from its stern. Raise it to keep a still vessel's water clean; "
                     "lower it to show the trail in a weaker current")
+    trail: FloatProperty(
+        name="Trail", default=100.0, min=0.0, max=200.0, subtype="PERCENTAGE", precision=0,
+        update=_wake_trail_changed,
+        description="How long the water shows where the vessel sailed. 100% is as at sea: white water for about half a "
+                    "minute, milky turquoise for a few minutes, a calm lane for about ten. Lower it for a short trail, "
+                    "0% for none; it also works after Build animation")
 
 
 class FRVesselStill(bpy.types.PropertyGroup):
@@ -4781,6 +4887,63 @@ class FRVessel(bpy.types.PropertyGroup):
         description="What a model or prop does that stands on no vessel and was given to none",
         items=[("STILL", "Stands still", "It stays where it is: a quay, a turbine, a buoy"),
                ("NEAREST", "Goes with the nearest vessel", "It moves with the vessel it is nearest to")])
+
+
+def _floats_changed(self, context):
+    """5 Scene & Render > Let it float (task 0840b): the thing lies in the water as it is set now."""
+    if context is None or context.scene is None:
+        return
+    from . import floaters
+    try:
+        floaters.changed(context.scene)
+    except Exception as exc:                 # never break the UI over a preview update
+        print("Fresing Render: what floats was not updated:", exc)
+
+
+class FRFloater(bpy.types.PropertyGroup):
+    """One thing that floats (task 0840b, ``blender/floaters.py``)."""
+    key: StringProperty()                # which rig is its own ("FR float …")
+    obj: PointerProperty(type=bpy.types.Object)
+    uid: StringProperty()                # its part ID (stays right through a model update); '' = a prop
+    name: StringProperty()               # its name in the list
+    weight_mode: EnumProperty(
+        name="Weight", default="AUTO", update=_floats_changed,
+        description="Where its weight comes from",
+        items=[("AUTO", "From its material", "Its size times what its material weighs (3 Looks). A prop for scale has the "
+                                             "weight of the real one"),
+               ("TYPED", "Typed", "You type the weight: use it for a thing that is drawn solid but hollow in reality, or "
+                                  "one with something in it")])
+    weight: FloatProperty(
+        name="Weight", default=1000.0, min=0.01, soft_max=100000.0, unit="MASS", precision=1, update=_floats_changed,
+        description="Its weight with everything in it. The line below says how deep it lies then")
+    watertight: BoolProperty(
+        name="Watertight", default=False, update=_floats_changed,
+        description="On: no water gets inside – everything its outside closes in keeps it up (a container with its doors "
+                    "shut, a tank, a pontoon). Off: only what is drawn as solid material does")
+    start: EnumProperty(
+        name="Starts", default="WATER", update=_floats_changed,
+        description="Where it is when the film begins",
+        items=[("WATER", "In the water", "It floats from the first picture on, where it stands now"),
+               ("RELEASE", "Let go later", "It first goes with what carries it – a crane's hook, the deck, its own steps. "
+                                           "At the moment you type it is let go: it falls or slides in and floats")])
+    release: FloatProperty(
+        name="Let go at", default=5.0, min=0.0, soft_max=120.0, precision=2, unit="TIME_ABSOLUTE", update=_floats_changed,
+        description="The moment of the film it is let go, in seconds. Before it, it moves with what carries it")
+    line: FloatProperty(
+        name="Line", default=0.0, min=0.0, soft_max=100.0, unit="LENGTH", precision=1, update=_floats_changed,
+        description="A line that keeps it near its place, like a buoy's: it drifts no farther than this. 0: it drifts "
+                    "freely with the wind and the waves. The line itself is not drawn")
+
+
+class FRFloating(bpy.types.PropertyGroup):
+    """5 Scene & Render > Let it float (task 0840b)."""
+    items: CollectionProperty(type=FRFloater)
+    index: IntProperty(name="Floating thing", default=0, **_row_shows("floating", "index"),
+                       description="The things that float. A click shows a thing's settings below")
+    wet: BoolProperty(
+        name="Foam and wet band", default=True, update=_floats_changed,
+        description="A small ring of foam round each thing and a dark, wet band just above the water. Left out by itself "
+                    "with more than 20 things")
 
 
 _TP_TOOL_ITEMS = []                      # kept: Blender needs the strings of dynamic items to stay alive
@@ -8140,23 +8303,26 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="Shows only the stored models whose name or folder holds these words")
 
     # ---- brand kit and finishing (task 0018) ----
-    brand_name: StringProperty(name="Brand kit", default="",
+    brand_name: StringProperty(name="Brand kit", update=_stand_brand_changed, default="",
                                description="The name of the brand kit this project uses (the company: logo, "
                                            "colours, font and contact line)")
-    brand_logo: StringProperty(name="Logo", subtype="FILE_PATH",
+    brand_logo: StringProperty(name="Logo", update=_stand_brand_changed, subtype="FILE_PATH",
                                description="The company logo as a PNG or JPG picture (a PNG with a see-through "
                                            "background is best)")
-    brand_color1: FloatVectorProperty(name="Card colour", subtype="COLOR", size=3, min=0.0, max=1.0,
+    brand_color1: FloatVectorProperty(name="Card colour", update=_stand_brand_changed, subtype="COLOR",
+                                      size=3, min=0.0, max=1.0,
                                       default=(0.0075, 0.0144, 0.0273),
                                       description="The background of the title card and the end card")
-    brand_color2: FloatVectorProperty(name="Text colour", subtype="COLOR", size=3, min=0.0, max=1.0,
+    brand_color2: FloatVectorProperty(name="Text colour", update=_stand_brand_changed, subtype="COLOR",
+                                      size=3, min=0.0, max=1.0,
                                       default=(1.0, 1.0, 1.0),
                                       description="The colour of the text on the title card and the end card")
-    brand_font: StringProperty(name="Font", subtype="FILE_PATH",
+    brand_font: StringProperty(name="Font", update=_stand_brand_changed, subtype="FILE_PATH",
                                description="A font file (.ttf or .otf) for the cards, captions and watermark. "
                                            "Empty: Blender's own font")
-    brand_contact: StringProperty(name="Contact line", description="The line under the logo on the end card, e.g. "
-                                                                   "the website and e-mail address")
+    brand_contact: StringProperty(name="Contact line", update=_stand_brand_changed,
+                                  description="The line under the logo on the end card, e.g. the website and e-mail "
+                                              "address")
     still_logo: EnumProperty(
         name="Logo on images", default="NONE",
         description="Puts the brand kit's logo in a corner of every still image you render",
@@ -8353,6 +8519,16 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         name="Things on the quay", default=60, min=0, max=100, subtype="PERCENTAGE", update=_world_changed,
         description="How much stands on the real quay: vehicles, pallets, a fence with a gate, light poles. They keep "
                     "clear of the machine and of the camera's side. 0 leaves only the quay, the ship and the sheds")
+    env_stand_style: EnumProperty(                # task 0643
+        name="Style", default="WHITE", update=_world_changed,
+        description="How the exhibition stand looks. The logo and the colours come from the brand kit",
+        items=list(_showroom.STYLE_ITEMS))
+    env_stand_kit: StringProperty(
+        name="Stand's brand kit", default="", update=_world_changed,
+        description="The brand kit on the stand's walls. Empty: the kit this project uses for its videos and logos")
+    env_stand_things: BoolProperty(
+        name="Things around", default=False, update=_world_changed,
+        description="Puts a counter, two stools, a leaflet stand and one person on the stand, beside the machine")
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",
@@ -8761,6 +8937,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     toolpath: PointerProperty(type=FRToolpath)
     # ---- vessel motion at sea (task 0085) ----
     vessel: PointerProperty(type=FRVessel)
+    floating: PointerProperty(type=FRFloating)           # task 0840b
     vessel_work: PointerProperty(type=FRVesselWork, description="What the vessel does: still, ahead, sideways or "
                                                                  "turning (5 Scene & Render > Vessel at work)")
     # ---- hoses, cables and drag chains (task 0058) ----
@@ -8890,6 +9067,7 @@ _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")
 _uf.twin(FRSpool, "wound", "distance", "m")
 _uf.twins(FRVessel, "distance", None, "length", "beam")
+_uf.twins(FRFloater, "distance", None, "line")                              # task 0840b
 _uf.twins(FRShip, "distance", None, "length", "beam", "turn_radius")
 _uf.twin(FRShip, "speed", "sea_speed", "knots")
 _uf.twin(FRShip, "top_speed", "sea_speed", "knots")
@@ -8935,10 +9113,10 @@ _uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
 
 
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
-           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRSoilPart, FRSoilSettings, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
+           FRObjectRef, FRCurvePoint, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRSoilPart, FRSoilSettings, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
-           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
+           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRFloater, FRFloating, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,

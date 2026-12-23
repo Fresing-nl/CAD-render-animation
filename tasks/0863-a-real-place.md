@@ -15,7 +15,7 @@
 | **c** (R5) | "Real place" in the Outdoor tab | Opus · High | a, b, 0629d |
 | **d** (R6) | The far land | Opus · High | c, 0819 |
 | **e** (R7) | The real sun for a place and a date | Opus · Medium | **now** |
-| **f** (R8) | The Netherlands in detail | Opus · High | c |
+| **f** (R8) | The Netherlands in detail: roofs, the photo from above, the ground inland (**the coast and its sea bed: 0873b**) | Opus · High | c, 0873b |
 | **g** (R9) | The map page in the browser | Sonnet · Medium | after the new website is decided |
 | **h** (R10) | Real weather for a day | Opus · Medium | b |
 
@@ -78,7 +78,7 @@ Read first: `tasks/0801/PLACE-API.md`, `tasks/0802/HEIGHT-API.md`, and what the 
 
 # 0863e – The real sun for a place and a date
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/quirky-meitner-ixrqe1`
 **Area:** new `blender/place_sun.py`, one row in Background & surroundings, `props.py` (adds), tests, guide. The sums are there: `core/geo.py`, `core/sun.py`
 
 Tick **Real sun for this place**: paste a map link or type coordinates, a date and a clock time → the sun's height, side, colour and strength. A north arrow in the 3D view that can be turned. Summer time by itself. The sun below the horizon: dusk, then night, said in words. The time can run along a film (from 14:00 to 18:00). Off = today's sun, also in older projects. Nothing reaches the network.

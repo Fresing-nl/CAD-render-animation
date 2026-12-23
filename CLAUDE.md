@@ -513,6 +513,10 @@ fresing_render/            the Blender extension (Python package)
                            brand.py (brand kits, title/end cards, captions, time line of a finished video),
                            linkages.py (planar mechanisms: pins, tracks, sliders; exact steps + Newton, the
                            assembly mode kept by walking; pins from shared round faces; scissor layout)
+                           follow_curve.py (task 0857b: what follows a joint – ``Fn`` = a curve through points without
+                           overshoot, once or round after round; ``Value`` = numbers x top joints + curves of such sums (two
+                           leaders, stops), ``channels`` = the one or two drivers it takes, ``TooMuch`` in words; ``shape`` = cam,
+                           Geneva step, valve, sine; hand-over note tasks/0857/FOLLOW-API.md)
                            loops.py (task 0857d: parts that hold each other in a ring in 3D, any number of inputs – joints
                            with given and worked-out values, ties (``Rod``, ``Ball``, ``OnLine``, ``OnPlane``), smallest groups by
                            Newton, walked in steps so it never jumps to another assembly; ``Unreachable`` = which rod, how many mm;
@@ -539,6 +543,8 @@ fresing_render/            the Blender extension (Python package)
                            ``locate``, ``too_tight``; for everything that drives, nothing about ships), vessel_track.py (task
                            0839a: ``sail(points, ship, current)`` → ``Trip`` → ``track(times)``: her pivot on the line, never
                            tighter than she can, stops, astern, steered into a current; ``notes`` in words),
+                           wake.py (task 0838a: the water behind a vessel – track, passage map, fields; hand-over note
+                           tasks/0838/WAKE-API.md),
                            vessel_motion.py ``ride`` / ``ride_trip`` (task 0839a: the same hull met by the waves along a track –
                            still = today's sums, straight = the encounter frequency –, her way before the film worked out,
                            far away only the waves drawn there; hand-over note tasks/0839/TRACK-API.md),
@@ -633,6 +639,11 @@ fresing_render/            the Blender extension (Python package)
                            Set-up (beams, jacks), C5 / C6 from the file's masses + CoGs (`Supports`), backward stability
                            above the chart's counterweight, C2–C4 from the hang –; `search` = keys + grid + golden
                            section → each check's worst moment, `every` = frame by frame; `propose` = the lift's steps)
+                           lifting_ship.py (task 0858a: a crane on a ship's deck, NumPy, no Blender – ``Deck`` = how a point on her moves
+                           (``still`` / ``sailing`` / ``fixed``), ``active`` / ``passive`` = the winch and the gas-spring unit worked
+                           out in time (never assumed to keep up), ``swing_lead``, ``Slewing`` = range + no-go areas over 360°;
+                           ``work_out(lift)`` → ``Numbers``, ``rows(lift, …)`` → the rows C11–C16 of ``lifting.py``; a missing
+                           input is "not checked"; hand-over note tasks/0858/SHIP-API.md)
                            lifting_pictures.py (task 0544: the gear pictures – `key_of` = the settings that change a
                            picture, `parts_of` = the shapes + colours (steel greys; only a round sling has its EN 1492-2
                            colour), the view and lights, `raster` = a NumPy drawer for a Blender without graphics,
@@ -713,6 +724,11 @@ fresing_render/            the Blender extension (Python package)
                            machine – ``plan(lo, hi, choices)`` → an ordinary workshop dict with a runway crane, ``RULES`` =
                            one rule set per ``size``; ``contents`` / ``yard`` = what only the background adds, for any room;
                            the record ``ws.more["background"]`` holds the settings as made: ``touched`` = the user changed it)
+                           workshop_gen.py + workshop_kinds.py (task 0860a: a kind, a size and a number → an ordinary workshop –
+                           ``make``, ``again`` (everything / looks / things), ``changed`` = what was changed by hand, ``WISHES`` = what the
+                           user can fix; **the rules of a version are frozen once on ``main``**: a better rule is a new version
+                           beside the old one; the record in ``ws.more["generated"]``, loose things in ``ws.more["things"]``;
+                           hand-over note tasks/0860/GEN-API.md)
                            workshop_doors.py (task 0622a: doors that open without Blender – ``door_of`` = an opening's
                            choices in its ``more`` (hand, style, swing, hood), ``frame`` = the door's frame in its wall,
                            ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
@@ -760,6 +776,11 @@ fresing_render/            the Blender extension (Python package)
                            unedited piece keeps its recording and is played by its own clock), ``Planner`` = one row per
                            frame in steps that can be stopped, "exact" / "piloted" / ``towed``, ``redrive`` = a stretch
                            again; a kind of vehicle = a ``Model`` + ``drive_models.register``)
+                           land_lay.py (task 0870a: cables on land – ``lay(poses, cables, guide, ground, depth)`` → ``Lay`` / ``Laid``: 1–8
+                           cables from the ground over a driving machine through one guide into its slot, still in the world
+                           (``at(f)``, ``mark(metres)``, ``turn``, ``drawn``, ``tightest``), ``stiff_line`` = a cable on a bottom with
+                           corners, ``lanes`` = the places in the guide; looks right, no forces; hand-over note
+                           tasks/0870/LAY-API.md)
                            moving_water.py + moving_water_things.py (task 0862a: water that moves round things in the app's rivers and
                            ponds – ``lay`` = a ``Patch`` of shallow water whose border lies on the river's own mesh, asleep = the
                            river; ``Thing`` = a mesh, how much of every cell it takes up; ``picture`` = height, foam, cloud, spray;
@@ -768,6 +789,9 @@ fresing_render/            the Blender extension (Python package)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
+                           float_body.py (task 0840b: a part, sub-assembly or prop as a body for ``floaters`` – weight, buoyant
+                           volume, centre of gravity from its shapes and materials or the ``PROPS`` table; ``thin`` = the
+                           film's keys to 1 mm / 0.1°; how deep it lies, in words),
                            hull_read.py + vessel_kinds.py (task 0839c: ``Hull(points, triangles)`` = a hull read by signed rays –
                            solids that touch or overlap count once, a hollow hull is filled – → ``Water``: waterline, weight,
                            the body's draught and what hangs ``below``, KB, BM, two hulls; ``KINDS`` = nine typical vessels
@@ -795,6 +819,11 @@ fresing_render/            the Blender extension (Python package)
     build.py               builds objects from the cache (one mesh per unique part)
     logic.py               sorting rules, groups, structure, exclusion
     joints.py states.py    joints (drivers), stacks, couplings and motors; poses, visibility sets, saved scenes
+    ops_follow.py ui_follow.py follow_example.py  task 0857b: the rows of 4 Motion > Joints for how a joint follows (ratio or
+                           curve, Also follows, Stops at its limits) and their buttons; the work is ``joints.set_curve / set_second /
+                           set_hold``. **A follower may have two tops and a curve:** ask ``joints.tops``, ``value_of``, ``played``
+                           (its value per frame from the tops' keys), ``reach_of``, ``leader_words`` – never ``chain_affine`` or
+                           ``j.follows`` alone; follow_example = test_cams.step set up + ``test_errors`` (tour "cams", PC check)
     cylinders.py           cylinders: barrel aims at the rod pin, rod eye on its pin (constraints), drive mode,
                            telescopic stages; ops_cylinders.py; panel 4 Motion > Cylinders in ui_motion.py
                            Task 0857a: ``FRCylinder.ends`` BALLS = two DAMPED_TRACK (the second takes the first one's rounding
@@ -835,6 +864,11 @@ fresing_render/            the Blender extension (Python package)
                            Custom = the older ``sea_state``, drawn as before), a type switch rebuilds only the sea's own
                            objects (``surroundings._sea_only`` / ``_rebuild_sea``); the rows in Background & surroundings,
                            the fold More, Sea presets (Locations kind ``sea_presets``)
+    wake.py                task 0838b: ``core/wake.py`` in the water's material – ONE group node (``fr_wake_node``) that shows one of
+                           three small trees: none (still) / straight (one speed: live from the speed channel) / map (a film in
+                           which her speed changes: pictures in ``<cache_root>/wake`` + keys ``fr_wk_…`` made at Build, derived,
+                           made again at load when missing); Trail = ``fr_wk_less``, no Build; ``TRACKS`` = where a vessel that
+                           sails (0839) puts her track in; the nodes = the core's numbers (``tests/num_nodes.py``: change both)
     queue.py               render queue: background Blender runs queue_runner.py; a job's paint scheme is set only in
                            the background copy (task 0074, ops_queue_schemes.py: 7 Render queue > Every paint scheme)
     project_lock.py        "in use by" lock for shared projects
@@ -1124,6 +1158,12 @@ fresing_render/            the Blender extension (Python package)
                            off!); "Still"/"Level" parts a Child Of on the inverse rig; ``at_rest`` mutes it all while the
                            surroundings or a model update measure world places; ops_vessel_motion.py, ui_vessel_motion.py
                            (5 Scene & Render > Vessel motion); the swell goes into the sea only while it is on
+    floaters.py            things that float (task 0840b): ``scene.fresing.floating`` (``FRFloater``); per thing a rig – an empty at
+    float_wet.py           its centre of gravity (live: lying on the water; Build: ``core.floaters.Sim``, keyed thinned) and a
+    float_example.py       constraint "FR float" on the thing, so its own place, joints and steps stay; let go = the constraint
+                           comes on; a live update writes places only (``sync`` makes and clears up, from a button or
+                           Build); float_wet.py = foam ring + wet band (looked through by hover / pattern rays, none above 20
+                           things); float_example.py = the set-up tour, PC check and tests share (test_float.step)
     flex.py                hoses, cables and drag chains that follow the motion (task 0058): the hose part itself gets
                            a Geometry Nodes modifier "FR flex" that draws a tube in its place, each CAD chain link one
                            that moves its own geometry (so looks, visibility and selection stay the part's); all shapes
@@ -2843,6 +2883,11 @@ the release → Delete); the next run on `main` publishes it again.
   still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
   Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
   (`first_interval=0.2`), as ``ops_copy._open_place`` and "Add model from project" do.
+- **Blender's Cycles modifier with "Repeat with Offset" is now and then a whole round wrong exactly at its seam** (task 0857b,
+  found by the independent tester: a Geneva wheel stood 90° off for one frame at 10, 26, 50 turns of a 60 rpm motor): draw a
+  repeat that goes on as a curve that comes back ("Repeat") + an even slope somewhere else (a second channel). A generator
+  after a Cycles modifier reads the wrapped place, not the real one. And an F-curve takes a place within 1e-4 of a key for the
+  key: a driver that reads metres sticks to a key within 0.1 mm – read it x 1000 (``joints._part_driver``).
 - **A file a brief calls "new" may exist already** (task 0863a: the brief named `core/place.py`, which is 2 Structure > Place;
   writing the new module there replaced it, seen only in `git diff --stat` before the commit): `git ls-files` first.
 - **A terrain's stamps are asked tile by tile, never all for every tile** (task 0863a: a village's 300 building pads made opening

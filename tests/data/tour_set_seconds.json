@@ -10,6 +10,7 @@
  "mill": 5.5,
  "cylinder": 3.5,
  "ball_ends": 3.5,
+ "cams": 3.5,
  "linkage": 4.1,
  "waycover": 4.0,
  "waycover2": 4.1,
@@ -87,5 +88,7 @@
  "drive": 5.0,
  "soil": 12.0,
  "bg_workshop": 5.0,
- "lamps": 6.0
+ "lamps": 6.0,
+ "stand": 3.0,
+ "float": 9.0
 }

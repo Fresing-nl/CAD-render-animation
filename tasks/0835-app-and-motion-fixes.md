@@ -102,6 +102,45 @@
 4. A roller taken out that the cable still lies on: one sentence why it is back.
 5. The cable on a moving quadrant with rollers under it, in a private project: described by the lead in general words only; test on `test_moving`.
 
+## Report 0835d (23 Dec 2026)
+
+**Findings run first; each is a test now, red on `main`'s code, green here** (`tests/test_cable_runs_over_rollers_0835d.py` 6,
+`tests/test_lay_window.py` + 4).
+
+1. **Rollers** (`blender/paths_rollers.py`): which end of the cable holds its material was asked once for the whole Build; it
+   is now asked at every moment and for every wheel (`held_far`). 0845a had mended the case where the cable is read from
+   the moving part. Left was a cable whose far end is dragged: 3 m of drag, then 1 m paid out. Now 3.0 m in every
+   order. Dragged and paid out at once: the longer of the two counts over that stretch.
+   **Found on the way:** the head sheave of `test_moving`'s lift wire turned 21.0 m of rim for a 10.5 m trolley travel with
+   the load hanging still; it now stands during the travel and turns by the hoisting only.
+2. **Free end** (`blender/paths.py` `last_touched`): goes with the last bend, else with the last roller. Model moved 5 m:
+   the end stayed 5 m behind, now it comes along. The panel's line names what it stays with.
+3. **Length** (`blender/lay_window.py`): the cause is the 0.806 m of cable still lying on the coil between the first click and
+   where the cable leaves it: counted before Make, not after. All lengths now count from where the cable comes off
+   the reel: 24.970 m before, 24.972 m after; into the sea 119.484 and 119.500 m (the window steps along the chute's drawn
+   arc, Make solves it exactly; both read 119.5 m).
+4. **Roller taken out:** "You took out 'DECK ROLLER' (row 5), but the cable still lies on it: it is back in the list." Under
+   the list and in the message of Update. A drawn cable whose chute was deleted no longer says "use 'From CAD cable' again".
+5. **Quadrant with rollers under the cable:** a test on `test_moving` with a roller put under the cable on its horn; the turn
+   agrees with a tangent drawing worked out by hand to 5 mm. The private project itself was not opened.
+
+**Tests:** 1,570 tests of cables, drums, lay line, second end, guide and function list green on the web machine (one limit in
+`test_lay_window.py` set to the new way of measuring); the Lay line window in the real app 23 of 23.
+**GitHub:** one `[full run]` (51433101583, 21 min). One of its 170 jobs was red: a Windows piece whose 54 checks all passed,
+but GitHub failed to store its files; that job alone was run once more: green (4.7 min).
+**Guide:** 4 Motion > Cables and paths (carried cable, free end, Lay line window). No new tour stop or PC-check line: nothing
+new to see, the lines and stops of cables and the Lay line window run on the changed code.
+**Left as it is, for the lead:**
+- In the view, before Build & play, the head sheave of `test_moving`'s lift wire still turns with the wire paid out; only Build
+  works out what runs over it.
+- `test_moving`'s sheave turns 0.78 m of rim in the 8 frames after its cable is let go; 0845a looked at it and took it as real.
+- A project built before needs **Build & play** once more to get the new turns.
+- Taking a deleted chute out of the cable's list leaves a much shorter cable (it ends at the last bend, 7.3 m of 25 m on the lay test
+  model); that is why the text names drawing it again first.
+- Not tried: the owner's PC, the private quadrant project, no independent tester (the brief asked for none).
+**Nothing needed in another part's files.**
+**Model and effort:** Opus · High – right for the rollers (item 1); items 3 and 4 alone would have been Medium.
+
 # 0835e – One part again keeps or names everything
 
 **Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** 7 (three of them), 29 (Split and the film)

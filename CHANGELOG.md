@@ -5,6 +5,70 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.659 – 23 Dec 2026 – The water remembers where the vessel sailed (0838b) · Cams, Geneva wheels, planetary gears and stops (0857b)
+
+### The water remembers where the vessel sailed (task 0838b)
+
+- **The wake behind a sailing vessel is new**: white water with the lace of the white caps, then milky turquoise, then a
+  calm lane with smaller waves and no white caps, as far back as about ten minutes of sailing. It takes the colour of the
+  sea you picked.
+- **Trail**, a new slider under **Speed** in 5 Scene & Render > Vessel at work: how long the water keeps the trail
+  (0–200%). It works at once, also on a built animation.
+- **A vessel that slows down, stops or sails on in a video** leaves the right water behind her: the trail stays where she
+  sailed, and her waves lie down after a stop instead of standing still.
+- **Her own waves** (the V behind the bow) now bend and lie as real ship waves do (many were drawn much
+  too short), and the hard light stripe along the edge of the V is gone.
+- The new wake replaces the old one, also in projects you already have. Speeds, steps and thrusters stay as they are.
+
+### Cams, Geneva wheels, planetary gears and stops (task 0857b)
+
+- **4 Motion > Joints**, a joint that follows another: besides **By a ratio** there is now **By a curve**. Press **Ready
+  shape…** for a cam with a rest, a Geneva step, a valve lift or a sine, or type your own points. It moves smoothly and never
+  shoots past a point.
+- **Repeats each turn**: a cam on a turning shaft does its lift at every turn, a Geneva wheel goes on step by step.
+- **Also follows**: a joint can follow two others at once, each with its own ratio – planet carriers, differentials.
+- **Stops at its limits**: a follower waits at its limit while the other joint goes on, and comes along again on the way
+  back. Off for the joints you already have.
+- They work with motors, animation steps, lead motions, poses, cylinders and mechanisms, copies and on the web 3D page.
+  Joints that follow each other in a circle are refused in words.
+- New in the test tour: **Cam, Geneva wheel, planets**.
+
+## 0.2.658 – 23 Dec 2026 – Cables: rollers, free ends and the length of a lay line (task 0835d)
+
+- **4 Motion > Cables and paths:** a roller or sheave now turns by the cable that really runs over it at each moment –
+  dragged by a moving part, paid out, or both. 3 m of drag gives 3 m on the roller, also when a later step pays out, and
+  whichever end of the cable you clicked first. The sheave of a trolley that travels with its load no longer turns
+  twice as far. Press **Build & play** once more in an older project.
+- A **free end** of a cable over plain rollers now comes along when you move the machine. Before, it stayed behind in the
+  view.
+- **Lay line…** says the same length before and after **Make the cable**: from where the cable comes off its reel. A roller
+  you take out that the cable still lies on comes back, and the window now says why.
+- A drawn cable whose chute or sheave was deleted now tells you what to do: draw it again, or take that part out of the
+  list.
+
+## 0.2.657 – 23 Dec 2026 – The machine on an exhibition stand (0643) · Let it float (0840b)
+
+### The machine on an exhibition stand (task 0643)
+
+- **5 Scene & Render > Background & surroundings > Background: Exhibition stand** puts the machine on a stand at a trade
+  fair, made round it: floor, back wall, side wall, a light frame above. For machines from about 1 m to 40 m.
+- **Style**: Clean white, Dark with light lines, Wood and plants.
+- **Brand kit**: your logo on the wall, your first colour as a band on the walls, the second on the edge of the floor, the
+  contact line under the logo. It starts with this project's own kit; the list also has your saved kits.
+- **Things around** (off at the start): a counter with a person, two stools and a leaflet stand.
+- The logo stands where it shows past the machine and keeps its colours whatever the exposure. A wall seen from behind is
+  not drawn, so it never hides the machine.
+
+### Let it float (task 0840b)
+
+- **Let it float** (5 Scene & Render, or right-click a part, a sub-assembly or a prop): a container, a buoy or a pallet lies in
+  the water as deep as its weight makes it and rides on the waves you see. The panel says how deep it lies, or that it sinks.
+- Its weight comes from its material and size, or you type it. **Watertight** is for a box, a tank or a boat made of plates.
+- **Build & play** makes it bob, lean, turn and drift. **Let go later**: it hangs in a crane or stands on the deck first and
+  floats from the moment you type. **Line** keeps a buoy near its place.
+- A small ring of foam and a wet band show where it lies in the water (left out for more than 20 things).
+- Right-click on a prop now opens a menu for that prop.
+
 ## 0.2.656 – 23 Dec 2026 – The cranes made again (task 0848)
 
 - **8 Lifting plan > Equipment**: all 12 cranes – mobile AT-40 to AT-500, crawler CC-100 to CC-1600, knuckle-boom KB-20 to KB-200 – are drawn again and hold up in a close shot: cabs with seats behind the glass, wheels with tread, winches, steps, hoses at every hinge, a boom head with a sheave for every loop of rope, tracks with rollers and shoes, a lattice boom of pinned sections with its pendants.
