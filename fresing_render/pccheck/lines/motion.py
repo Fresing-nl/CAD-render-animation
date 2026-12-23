@@ -1009,7 +1009,7 @@ def cables_whole_winch(ctx):
         real = spool._read
 
         def fault(*_a, **_k):
-            raise AttributeError("on purpose")
+            raise spool.SpoolError("on purpose")
         try:
             spool._read = fault
             spool.add(scene, "DRUM", barrel, "Hoist", axis=axis)

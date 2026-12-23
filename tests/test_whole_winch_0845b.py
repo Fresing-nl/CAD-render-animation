@@ -363,11 +363,9 @@ def same_state(a: dict, b: dict) -> None:
 
 
 @pytest.mark.parametrize("built", [False, True])
-@pytest.mark.parametrize("where", ["_read", "_attach", "_write_tables", "_draw"])
-@pytest.mark.parametrize("old", [False, True])
+@pytest.mark.parametrize("where, old", [("_read", False), ("_attach", False), ("_write_tables", False), ("_draw", False),
+                                        ("_read", True), ("_write_tables", True)])
 def test_a_failure_leaves_everything_as_it_was(tmp_path, steps, monkeypatch, where, built, old):
-    if old and where in ("_attach", "_draw"):
-        pytest.skip("the first and the third place say it for a winch from before")
     sc = load(tmp_path, steps["split"])
     route(sc)
     tight(sc)
