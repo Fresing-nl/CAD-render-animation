@@ -743,6 +743,37 @@ def crawler_layout(c: Crawler) -> Layout:
     return L
 
 
+def fixed_hook_mass(c: Knuckle) -> float:
+    """The loader crane's hook without rope, on the boom's end (t)."""
+    return round(0.012 * c.max_cap ** 0.9, 3)
+
+
+def extension_sizes(c: Knuckle) -> dict:
+    """The outer boom's telescope: how much smaller section k is all round (``d``), its walls, the extension cylinders that
+    lie on top of it (``rb``: a barrel's radius; ``top``: how high they and their brackets reach over the box) (mm)."""
+    wall, ewall, gap = 0.05 * c.boom_w, max(6.0, 0.025 * c.boom_w), 10.0
+    d = [0.0]
+    for k in range(1, c.extensions + 1):
+        d.append(d[-1] + (wall if k == 1 else ewall) + gap)
+    rb = max(18.0, 0.10 * c.boom_w)
+    rows = (c.extensions + 1) // 2
+    return {"d": d, "wall": wall, "ewall": ewall, "gap": gap, "rb": rb, "top": 14.0 + 2 * rb + (rows - 1) * (2 * rb + 12.0) + 4.0}
+
+
+def extension_fronts(c: Knuckle, R: float, d: float) -> list:
+    """How far behind the tip's sheaves the outer boom (0) and every extension end, so that the falls hang free in front of
+    them however steep the boom stands (task 0833e; the box's underside lies on the line knuckle pin - tip)."""
+    s = extension_sizes(c)
+    steep = max(5.0, c.main_range[1] + c.knuckle_range[1])
+    out, back = [], 0.0
+    for k in range(c.extensions, -1, -1):
+        under = s["d"][k - 1] - 2.0 if k else -10.0    # with its collar
+        need = steel_back(R, under, d / 2 + 15.0, steep)
+        back = max(need, R + 1.6 * d + 10.0) if k == c.extensions else max(need, back + 30.0)
+        out.insert(0, back)
+    return out
+
+
 def knuckle_layout(c: Knuckle) -> Layout:
     L = Layout(c)
     p = L.pts
@@ -774,6 +805,25 @@ def knuckle_layout(c: Knuckle) -> Layout:
                 follows="Knuckle", ratio=-1.0))
     hmax = 0.75 * (col_top + c.main_len + c.outer_len + c.extensions * c.ext_stroke)
     J.append(_j("Hoist", "SLIDE", ["HOOK BLOCK.ASM"], tip, DOWN, (0.0, hmax), rides_on="Hook swing 2"))
+    # task 0833e: the outer boom's box lies with its underside on the line knuckle pin - tip, its rope winch on top of it (as
+    # real loader cranes have it), over the extension cylinders; one roller on the tip leads the rope down to the sheave
+    d = rope_d(c.line_pull)
+    rh = head_sheave_r(c, 0.0)
+    R = rope_middle(rh)
+    ext = extension_sizes(c)
+    back = extension_fronts(c, R, d)
+    from .equipment import full_drum                   # (it reads this module)
+    wr, w_one = 9.0 * d, 0.5 * c.boom_w
+    full = full_drum(d, wr, w_one, c.hook_falls, hmax)
+    a_w = min(0.95 * c.boom_h, 0.40 * (c.outer_len - back[0])) + 80.0 + full
+    at = p2 + a_w * uo + (c.boom_h + ext["top"] + full + 25.0) * no
+    rg = 4.0 * d
+    z_t = c.boom_h + ext["top"] + d / 2 + 25.0
+    at_t = tip - (back[-1] - 30.0 - rg - d) * uo + (z_t - rg) * no
+    first = -(heads_of(c) - 1) / 2 * PITCH * d
+    p.update(head_sheave_r=rh, head_r=R, ext_back=back, winch=(float(at[0]), float(at[2]), wr), winch_joint="Knuckle",
+             winch_full=full, winch_w=w_one, winch_side=0.0, head_joint=last_ext,
+             rollers=[{"name": "boom tip", "joint": last_ext, "at": (float(at_t[0]), float(at_t[2])), "r": rg, "y": first}])
     # cylinders: main (column -> under the main boom), knuckle (on top of the main boom -> the outer boom's lever)
     q1 = p1 + 0.42 * c.main_len * um - (c.boom_h / 2 + 200.0) * nm
     b1 = np.array([0.45 * c.boom_w, 0.0, deck + 600.0])
