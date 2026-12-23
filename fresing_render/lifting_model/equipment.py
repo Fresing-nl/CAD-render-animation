@@ -173,7 +173,7 @@ def hook_blocks(name) -> list:
 def full_drum(rope_d: float, r: float, w: float, falls: int, hoist: float) -> float:
     """The flanges' radius of a hoist drum as the app draws it (``blender/lifting_rope._drum``) with all its rope on, mm."""
     from ..core import lifting_reeve as RV
-    rv = RV.from_data({"rope_d": rope_d, "head_r": 100.0, "block_r": 100.0, "drum_r": r, "drum_w": w}, falls)
+    rv = RV.from_data({"rope_d": rope_d, "head_r": 100.0, "block_r": 100.0, "drum": {"r": r, "w": w}}, falls)
     return 1000.0 * (float(RV.drum_table(rv, min(max(hoist / 1000.0, 1.0), 300.0)).outside.max()) + rv.rope_d)
 
 
@@ -205,10 +205,7 @@ def reeving(name) -> dict:
         p1 = p["p1"]
         drum = {"centre": [round(p1[0] - 500.0, 1), 0.0, round(p1[2] - 300.0, 1)], "r": 150.0, "w": 300.0}
     drum["joint"] = "Slew"
-    # what the app draws (``core/lifting_reeve.from_data`` reads these two, not the drum's own "r" and "w"): the crawlers'
-    # drum stands open on the deck since task 0807c, so it has its real size
-    size = {"drum_r": drum["r"], "drum_w": drum["w"]} if c.kind == "CC" else {}
-    out = {**size, "units": "mm", "rope_d": d, "head_r": round(head_r, 1), "block_r": round(block_r, 1),
+    out = {"units": "mm", "rope_d": d, "head_r": round(head_r, 1), "block_r": round(block_r, 1),
             "head_pitch": round(3.0 * d, 1), "block_pitch": round(3.0 * d, 1),
             "block_above_hook": round(0.7564 * c.block_h, 1), "drum": drum, "k": 1.04, "bearings": "roller",
             "source": "sheave friction factor K = 1.04 (roller bearings), API RP 9B"}

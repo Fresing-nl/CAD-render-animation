@@ -12,13 +12,13 @@ from __future__ import annotations
 
 import math
 import os
-import shutil
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
 from ..core import lifting_library as LL
+from ..importer import packed
 from . import build as bld, cylinders, joints, own_chain, setup_crane as SC
 
 
@@ -406,13 +406,13 @@ def save(scene, library: str) -> str:
     for b in (LL.BUILTIN_DIR,):
         if os.path.normcase(os.path.abspath(folder)).startswith(os.path.normcase(os.path.abspath(b))):
             raise RigError("The built-in equipment cannot be changed: save it as your own (Fresing Settings > Locations has your folders).", "save")
-    if not os.path.isfile(src):
+    if not packed.isfile(src):
         raise RigError(f"The crane's STEP is gone ({src}): it is copied next to the file.", "model")
     data["rig"]["step"] = name + os.path.splitext(src)[1].lower()
     written = LL.write_item(data, library)
     dst = os.path.join(os.path.dirname(written.path), data["rig"]["step"])
     if os.path.abspath(src) != os.path.abspath(dst):
-        shutil.copyfile(src, dst)
+        packed.copy(src, dst)
     picture(scene, os.path.join(os.path.dirname(written.path), name + ".png"))
     lifting.forget()
     return written.path

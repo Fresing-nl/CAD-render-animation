@@ -1,20 +1,26 @@
-"""A STEP file made smaller without changing its model (task 0807c) – plain text work, no OpenCascade.
+"""A STEP file made smaller without changing its model (task 0807c, 0848) – plain text work, no OpenCascade. The one
+writer of the made cranes and gear (``common.write_step``).
 
 OpenCascade writes every point, direction, axis and curve again for each edge that uses it, with up to 15 digits. Here
 equal ones are kept once (any STEP reader allows sharing geometry), coordinates are rounded far below any tolerance,
-and the entities are numbered again. Faces, edges, solids, names and colours stay one for one.
+and the entities are numbered again. Faces, edges, solids, names and colours stay one for one. A placement that puts a
+component into its assembly is never shared: some readers tell two components apart by it.
 """
 
 from __future__ import annotations
 
 import re
 
-POINT_DIGITS = 11           # mm: far finer than OpenCascade's own closeness (1e-7)
-OTHER_DIGITS = 15           # directions, knots, radii
+POINT_DIGITS = 7            # mm: OpenCascade's own closeness; the volumes stay the same to 1e-10 (0807d)
+OTHER_DIGITS = 12           # directions, knots, radii: 1e-7 mm at the end of a line 100 m long
 SHARED = frozenset((
     "CARTESIAN_POINT", "DIRECTION", "VECTOR", "AXIS2_PLACEMENT_3D", "AXIS1_PLACEMENT", "LINE", "CIRCLE", "ELLIPSE", "PLANE",
     "CYLINDRICAL_SURFACE", "CONICAL_SURFACE", "TOROIDAL_SURFACE", "SPHERICAL_SURFACE", "B_SPLINE_CURVE_WITH_KNOTS",
     "SURFACE_OF_REVOLUTION", "SURFACE_OF_LINEAR_EXTRUSION"))
+
+PLACES = "AXIS2_PLACEMENT_3D"
+GEOMETRY = SHARED | {"BOUNDED_CURVE", "BOUNDED_SURFACE", "B_SPLINE_CURVE", "B_SPLINE_SURFACE", "B_SPLINE_SURFACE_WITH_KNOTS",
+                     "OFFSET_CURVE_3D", "OFFSET_SURFACE", "TRIMMED_CURVE", "HYPERBOLA", "PARABOLA"}
 
 _ENTITY = re.compile(r"#(\d+)\s*=\s*((?:'(?:[^']|'')*'|[^';])*);")
 _WORD = re.compile(r"\(?\s*([A-Z_0-9]+)")
@@ -61,6 +67,9 @@ def smaller(text: str) -> str:
         body[i] = e
     if len(order) != len(body) or _ENTITY.sub("", data).strip():
         return text                                       # something between the entities, or a number used twice
+    # a component's or an assembly's own placement (named by a transformation, a shape's list …) stays its own
+    alone = {int(r) for i in order if kind[i] not in GEOMETRY for r in _REF.findall(_TEXT.sub("", body[i]))
+             if kind.get(int(r)) == PLACES}
     points, others = _number(POINT_DIGITS), _number(OTHER_DIGITS)
     for i in order:
         k = kind[i]
@@ -71,7 +80,7 @@ def smaller(text: str) -> str:
     while True:                                           # points first, then what stands on them, until nothing joins
         seen, found = {}, 0
         for i in order:
-            if kind[i] in SHARED and i not in same:
+            if kind[i] in SHARED and i not in same and i not in alone:
                 j = seen.setdefault(body[i], i)
                 if j != i:
                     same[i] = j

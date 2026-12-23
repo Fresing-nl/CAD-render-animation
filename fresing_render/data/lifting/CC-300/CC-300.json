@@ -1331,8 +1331,6 @@
     ]
   },
   "reeving": {
-    "drum_r": 462.0,
-    "drum_w": 1890.0,
     "units": "mm",
     "rope_d": 26.0,
     "head_r": 584.6,
