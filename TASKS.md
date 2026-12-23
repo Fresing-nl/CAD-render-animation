@@ -881,7 +881,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0864a | **The water at the edge: The wet band and the lace of foam** | worker | Opus · High | open – after 0838b (same file `blender/surroundings.py`); brief later (lead) | tasks/0864-water-at-the-edge.md |
 | 0864b | **The water at the edge: Mirrored waves at walls** | worker | Opus · High | open – after 0864a; brief later (lead) | tasks/0864-water-at-the-edge.md |
 | 0864c | **The water at the edge: Clear shallow water and the light net** | worker | Opus · High | open – after 0864b, 0841; brief later (lead) | tasks/0864-water-at-the-edge.md |
-| 0865a | **Independent review of 22 and 23 December: cables, sea, ships, driving** (findings only) | worker | Opus · Medium | open – **can start** | tasks/0865-review-of-22-and-23-december.md |
+| 0865a | **Independent review of 22 and 23 December: cables, sea, ships, driving** (findings only) | worker | Opus · Medium | running (23 Dec 11:46) | tasks/0865-review-of-22-and-23-december.md |
 | 0865b | **Independent review of 22 and 23 December: lifting, places, film** (findings only) | worker | Opus · Medium | open – **can start** | tasks/0865-review-of-22-and-23-december.md |
 
 ## Done
