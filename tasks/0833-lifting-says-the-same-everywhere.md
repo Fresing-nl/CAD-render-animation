@@ -15,7 +15,7 @@
 
 # 0833a – The gear window and the sheet's list say what the plan says
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (22 Dec) · **Branch:** claude/quirky-gauss-s7s2bc
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (22 Dec) · **Branch:** claude/quirky-gauss-s7s2bc
 **Findings:** 1, 2, 3, 4 (window and list), 5 · rows A and B
 **Area:** `blender/gear_nodes.py`, `gear_window.py`, `lifting_plan.py`, `lifting.py` (`load_changed` only), `core/lifting_gear_list.py`, `core/lifting_set.py`, tests, guide
 **Not:** `lifting_rig.py`, `core/lifting_hang.py`, `lifting_path.py` (0813, then b and d) · `ops_gear.py` (c) · how gear looks (0825)
@@ -32,10 +32,72 @@
 7. The same holds in words for: a piece without a WLL (today skipped unsaid), slings and shackles in a lift with several cranes (today never rated, unsaid): one plain line "not checked".
 
 **Done when:**
-- [ ] a test compares window, list and plan on at least 200 random sets with contingency, wraps, spreaders and side pull: the window and the list are never greener than the plan or the hand rules (`tasks/0829/a/ratings/hand_vs_rate.py`, with spreader mass, baskets and side pull added)
-- [ ] findings 1 – 5 repeated: the numbers above
-- [ ] a Claude subagent that did not write it tries to find a green tick that a hand calculation calls red
-- [ ] a drag in the window stays as quick as before (say both times)
+- [x] a test compares window, list and plan on at least 200 random sets with contingency, wraps, spreaders and side pull: the window and the list are never greener than the plan or the hand rules (`tasks/0829/a/ratings/hand_vs_rate.py`, with spreader mass, baskets and side pull added)
+- [x] findings 1 – 5 repeated: the numbers above
+- [x] a Claude subagent that did not write it tries to find a green tick that a hand calculation calls red
+- [ ] a drag in the window stays as quick as before (say both times) – **not to the letter:** 3.6 ms a step before, 5.1 ms now
+
+
+## Report (0833a)
+
+**What changed.** One place, the new `blender/gear_rating.py` (`of(load)`), gathers what a set is rated with: mass × contingency,
+each sling's angle and pull (at rest as Put on works it out; hung also the hang on the hook, the harder of the two), the hitch
+round a part, a shackle's side share, the 3 / 4-leg rule, a spreader's own top slings. The window, the sheet's gear list and Put
+on all ask it. `core/lifting_set.rate` counts the own mass of spreaders and hoists for everything above them. A result is kept
+under everything it was made from; a drawing asks whether that is still so and shows no number and no tick when it is not.
+
+**The findings again** (web machine)
+
+| Finding | Before (window / list / plan) | Now |
+| --- | --- | --- |
+| 1 · 6 t × 1.3 on two 5 t slings | 86 / 86 / 111 % | 111 / 111 / 111 % |
+| 2 · pipe 1.15 t in one basket, 0.75 t sling | 77 % + tick / 110 / 110 % | 110 / 110 / 110 % |
+| 3 · 4.9 t under one 5 t leg, SB-10 / SB-25 / LF-20 / SB-50 | 98 % each | 105 / 120 / 126 / 150 % |
+| 4 · 3.6 t, shackles pulled sideways | 6.65 t + tick | 3.33 t, 108 %, red (window and list; the plan's row is part b) |
+| 5 · 3 t put on, then 12 t typed | "load 3 t" + tick | red at once, also with the window closed |
+
+**Against the hand.** 1,200 random sets with spreader mass, hoists, hitches and side pull (`tests/gear_hand_0833a.py`, hand rules
+written apart from the app): 567 were rated better than by hand before, none now (`tasks/0833/before.py`). 240 random loads in
+Blender: list = window, never greener than the plan's rows or the forces of the plan's own hang.
+
+**Drag in the window** (a number of a node, 4 legs, per mouse step, `tasks/0833/drag.py`): before 3.6 ms, now 5.1 ms (median of three runs each on the web machine) – so **about 1.5 ms slower**, still well inside a screen frame. The angles are worked out once the
+mouse rests: 10 – 80 ms for most sets, 0.1 – 0.3 s with a spreader, up to 2 s for a few lopsided ones (that solver is not new;
+Put on has always taken as long).
+
+**The independent tester** (a Claude subagent) found 9 more green ticks that a hand calculation calls red, all repeated by it;
+all 9 are fixed and are tests now: the CoG moved while the load hangs · a library spreader's 1.4 t read as 1.4 kg by Put on
+(`core/lifting_snap.py`, outside my list: this line and the beam's order of points) · Leg lengths typed in Rigging · legs flatter on the hook · their shackles · the
+hook's own WLL · a removed load's old tick · two slings in one leg with the CoG off centre · the CoG beside the middle of 3 or 4
+legs. 
+
+Its second round on the fixed code found more, all fixed and tests now: typed leg lengths under a spreader (76 % and a tick, by hand
+130 %) and the shackles there · 4 slings round a part with the CoG off centre (76 %, by hand 107 %) · slings above a tilted frame (94 %,
+by hand 102 %) · **a beam straight over its two points read "stands 90°, not rated"** – wrong red on the commonest beam lift, older than
+this task. It found no wrong red on 26 ordinary sets. The fixes of the second round were checked by my tests and its scripts, not
+by a third round.
+
+**What the window says that the plan does not**
+- With 3 or 4 legs the window keeps the plan's number and adds a line, in amber or red, when the CoG beside the middle can put more on
+  one leg (by statics).
+- The window rates with the sling tables' steps, the plan with real forces: the window can be redder (103 % beside 78 % for two
+  chokes with steep legs), never greener.
+
+**Open – for the lead**
+1. **The plan's C3 row takes the CoG in the middle** (`lifting_hang.design_force`, not mine): 4.2 t on four 3 t slings with the CoG
+   halfway to a corner reads 78 % in the plan, by hand 107 %. Equalised legs the same. For 0833b or d; `lifting_set.most_shares` has the
+   statics ready.
+2. The plan's stamp (`lifting_rig._key`) does not hold the CoG: moved while the load hangs, the plan's rows stay old without "out of
+   date".
+3. Slings above rings with legs of their own (0824's open point): no tick any more, "Not checked: the angle of …" – the angle itself
+   still has to come from `lifting_snap.place`.
+4. Slings and shackles of a multi-crane lift are still not rated – the sheets and Check now say so.
+5. The 3D page shows no rating of the gear, so there was nothing to change there.
+
+**Runs:** one `[full run]` (51196513959), green the first time: 165 jobs, 38 min (GitHub was short of runners). Locally the lifting and gear
+tests (4,234; one real failure in my new words, fixed; two speed checks failed beside a left-over process of mine and passed on a quiet
+machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
+
+**Model:** Opus · High was right. One subagent (the independent tester).
 
 ---
 

@@ -253,6 +253,17 @@ def lifting_gear_window(ctx):
     drawn = [r.obj for r in ld.rig_objects if r.obj is not None]
     _check(len(drawn) >= 5, f"{len(drawn)} pieces of gear drawn on the IBC (2 shackles, 2 legs, the master link)")
     _check(abs(put.get("tilt", 99.0)) < 3.0, f"the IBC tilts {put.get('tilt')}° on the set")
+    # task 0833a: another contingency – the window works the set out again and says what the sheet's gear list says
+    from ...blender import gear_rating, lifting_plan
+    was, before = ld.contingency, gear_nodes.STATE["summary"]
+    ld.contingency = was + 0.25
+    gear_rating._TIMER["at"] = 0.0
+    gear_rating.settle()
+    now, sheet = gear_nodes.STATE["summary"], lifting_plan.gear_of(ld).summary
+    _check(now != before and f"× {was + 0.25:g})" in now, f"a contingency of {was + 0.25:g} is not in: {now}")
+    _check(now == sheet, f"the window says '{now}', the sheet's gear list '{sheet}'")
+    ld.contingency = was
+    gear_rating.settle()
     # a drop on a set of 41 nodes: a hook, a quad set, three branches of a shackle + quad set + legs, one leg
     G = LS.Graph()
     hook = G.add("crane_hook", wll=50.0)
