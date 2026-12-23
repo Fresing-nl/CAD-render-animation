@@ -3543,13 +3543,13 @@
    "requires": [
     "import.crane"
    ],
-   "what": "Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)",
+   "what": "Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is measured before it starts; Quick look records the 3D view as an MP4, with its seconds a picture in Solid and in Material preview (task 0852c); 4:5 upright is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "video_quick_look",
-   "code": "0240203b7c556828"
+   "code": "126344f2e22b1edf"
   },
   {
    "id": "video.email_clip",

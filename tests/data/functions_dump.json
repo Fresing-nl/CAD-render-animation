@@ -9921,7 +9921,7 @@
 },
 {
 "id": "animation.quick_look",
-"title": "Quick look: the 3D view's drawing of the film as an MP4 in seconds",
+"title": "Quick look: the 3D view's drawing of the film as an MP4, with Cancel",
 "family": "animation",
 "panel": "FRESING_PT_make_anim",
 "fold": "",
@@ -9937,7 +9937,7 @@
 ],
 "lesson": "",
 "since": "0.2.371",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

@@ -5389,7 +5389,7 @@
    "group": "Output",
    "set": "crane",
    "title": "Quick look and a piece of film",
-   "see": "Make > Animation, the animation 'Queue video': 'Only a piece of the film' is on, From 0.1 s To 0.3 s, and the line under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4 in seconds): an MP4 of only that piece, drawn as the 3D view draws it, is in the Renders folder a few seconds later (Open beside the button plays it). Render animation says 'about … on this PC' when it starts.",
+   "see": "Make > Animation, the animation 'Queue video': 'Only a piece of the film' is on, From 0.1 s To 0.3 s, and the line under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4, …; the two buttons under it pick Solid or Material preview): an MP4 of only that piece, drawn as the 3D view draws it, is in the Renders folder a little later (Open beside the button plays it). Meanwhile the row says 'Quick look 3 of 6, about 5 s left' and Cancel (or Esc) stops it. Render animation says 'about … on this PC' when it starts.",
    "where": "Make > Animation",
    "since": "0.2.371",
    "changed": "",
@@ -6373,7 +6373,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "123c154fc2a9d11b",
+   "fp": "ea7260a2c750cd8c",
    "added": "0.2.47",
    "changed": "0.2.636",
    "models": [
@@ -6619,7 +6619,7 @@
      "changed": "0.2.371"
     },
     "quicklook": {
-     "fp": "77f168fd6fbff80b",
+     "fp": "7a771c9b8f163fd6",
      "since": "0.2.371",
      "changed": ""
     },

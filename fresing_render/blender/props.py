@@ -2291,9 +2291,11 @@ class FRAnimation(bpy.types.PropertyGroup):
                         items=[("MP4", "MP4 video", "Video file (plus the single frames)"),
                                ("PNG", "PNG frames only", "Numbered images, keeps transparency")])
     quality: EnumProperty(name="Quality", default="preview",
-                          description="Fast preview (EEVEE) checks the motion in minutes. Draft to Best: real light, "
-                                      "cleaner but slower. Try Time test first",
-                          items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: quick check of the motion"),
+                          description="Fast preview (EEVEE) checks the motion in minutes on a PC with a graphics card; "
+                                      "without one it is slower than Draft. Draft to Best: real light, cleaner but "
+                                      "slower. Try Time test first",
+                          items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: quick check of the motion. Needs a "
+                                                                     "graphics card: without one Draft is quicker"),
                                  ("draft", "Draft", "Real light, few passes: quick"), ("preview", "Preview", "Real light, a good first look"),
                                  ("final", "Final", "Real light, clean"), ("best", "Best", "Real light, very clean (slow)")])
     # ---- a piece of the film (task 0513, user tests V2): Draft, Final, the Time test and Quick look render only it ----
@@ -8126,8 +8128,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="How high the camera is while it goes round the machine")
     turntable_quality: EnumProperty(
         name="Quality", default="preview",
-        description="Fast preview (EEVEE) shows the turn in minutes. Draft to Best: real light, cleaner but "
-                    "slower. A turntable has many frames: try Fast preview first",
+        description="Fast preview (EEVEE) shows the turn in minutes on a PC with a graphics card; without one it "
+                    "is slower than Draft. Draft to Best: real light, cleaner but slower. A turntable has many "
+                    "frames: try Fast preview first (without a graphics card: Draft)",
         items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: a quick look at the turn, in minutes"),
                ("draft", "Draft", "Real light, grainy, quick"), ("preview", "Preview", "Real light, a bit grainy"),
                ("final", "Final", "Real light, clean"), ("best", "Best", "Real light, very clean (slow)")])

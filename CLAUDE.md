@@ -1172,6 +1172,10 @@ fresing_render/            the Blender extension (Python package)
                            prefs.py (the Add-ons page only has Open Fresing Settings). ``FRESING_OT_presence`` in the
                            add-on keymap "Window" (mouse move / click / wheel, PASS_THROUGH) is the usage tracker's only
                            sign of the user besides clicks and panel openings (``usage.presence``)
+    quick_look.py          task 0852c: Quick look = ``Job.steps`` (one picture a step, run by ``fresing.make_quick_look``'s modal):
+                           drawn with ``GPUOffScreen.draw_view3d`` into one buffer kept for the job; the look (Solid without a
+                           graphics card, `window_kind`), progress, the Solid offer; words + pace in core/quick_look.py;
+                           `make` = in one go (tour, PC check: ``background=True`` after ``gpu.init()``)
     last_picture.py        task 0822: what became of the last picture, per scene, in memory (Ctrl+Z does not take it back):
                            saved / not saved and why / stopped – the picture window's header, the line under Render image,
                            Save picture… (`fresing.save_picture`) and Show in folder read it; `<config>/fresing_pictures.log`;
@@ -2721,3 +2725,11 @@ the release → Delete); the next run on `main` publishes it again.
   `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A test at sea runs at least 10 s: in the first
   5 s the ship hardly moves and the old code passed. And a cable's reading may start at either end: the payout happens at
   its first point, so a wire drawn from a winch is read from the click (`read_cad(starts=)`).
+- **The 3D view's drawing, picture by picture** (task 0852c): `render.opengl` called once per frame starts EEVEE anew each
+  time (Material preview without a graphics card: 5.5 s a picture against 1.9). Keep ONE `gpu.types.GPUOffScreen` and call
+  `draw_view3d` with the camera's matrices: its engine lives as long as the buffer, and the view's shading, overlays and
+  camera view need switching only round that call. It also draws in a background Blender after `gpu.init()`. Timing such
+  a drawing: change the frame first – the same frame drawn again costs a fraction (0.6 s said for 3 s on 11,500 parts).
+- **A modal operator hears only its own window** (task 0852c): Esc and Ctrl+Z pressed in the Make window never reached a
+  job started in the main one. Quick look puts a small listener in every other window (`fresing.quick_look_keys`), and
+  ends itself when Undo is picked in the Edit menu (`undo_pre`: the old scene references are dead).

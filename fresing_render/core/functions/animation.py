@@ -95,9 +95,9 @@ fn(id="animation.product_video", order=2460, task_ws=('sales', 'animator', 'vide
    pccheck=("animation.product_video",), since="0.2.81", changed="0.2.546",     # task 0566: a Time test; 0698: framing
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 # task 0513 (user tests V1, V2, V3): a quick look of the motion, a piece of the film, the time before every Make
-fn(id="animation.quick_look", order=2510, task_ws=('sales', 'animator', 'video'), short="Quick look", title="Quick look: the 3D view's drawing of the film as an MP4 in seconds",
+fn(id="animation.quick_look", order=2510, task_ws=('sales', 'animator', 'video'), short="Quick look", title="Quick look: the 3D view's drawing of the film as an MP4, with Cancel",
    family="animation", panel="FRESING_PT_make_anim", button="fresing.make_quick_look", guide="quick-look",
-   tour=("quicklook",), pccheck=("video.quick_look",), since="0.2.371")
+   tour=("quicklook",), pccheck=("video.quick_look",), since="0.2.371", changed="next")
 fn(id="animation.piece", order=2520, task_ws=('sales', 'animator', 'video'), short="Only a piece", title="Only a piece of the film: From – to in seconds",
    family="animation", panel="FRESING_PT_make_anim", prop="piece_on", guide="film-piece", tour=("quicklook",),
    since="0.2.371", changed="0.2.546")                    # task 0698: keeps the film's Time test
