@@ -48,9 +48,20 @@ def built_animation(scene):
     return s.animations.get(s.anim_baked) if s.anim_baked else None
 
 
+def picture_size(scene) -> tuple[int, int]:
+    """The film's picture in pixels: the render's – but a film with a ready-made camera move is framed for the video's
+    own shape (task 0854b: 9:16 …), whatever the still picture's is."""
+    from . import callouts, camera_moves
+    cam, anim = camera(scene), built_animation(scene)
+    if cam is not None and anim is not None and cam.data.get(camera_moves.SHAPED):
+        return round(1080 * camera_moves.aspect_of(anim)), 1080
+    return callouts.picture_size(scene)
+
+
 def picture_aspect(scene) -> float:
     r = scene.render
-    return (r.resolution_x * r.pixel_aspect_x) / max(1.0, r.resolution_y * r.pixel_aspect_y)
+    x, y = picture_size(scene)
+    return (x * r.pixel_aspect_x) / max(1.0, y * r.pixel_aspect_y)
 
 
 def cut_frames(scene) -> list[int]:
@@ -107,7 +118,7 @@ class Film:
         self.vfov: list = []
         self.frames: list = []
         self.labels: list = []
-        size = callouts.picture_size(scene)
+        size = picture_size(scene)
         self.size = size
         if labels and scene.fresing.callouts_on:
             node_of = {ob.name: n for ob, n in nodes}

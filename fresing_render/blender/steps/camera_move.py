@@ -29,12 +29,10 @@ def draw(context, box, col, scene, a, b) -> None:
     kind = camera_moves.kind_of(b)
     col = split_props(box)
     if "turn" in kind.options:
-        row = col.row(align=True)
-        row.prop(b, "mv_turn")
-        sub = row.row(align=True)
-        sub.scale_x = 0.55
+        col.prop(b, "mv_turn")
+        row = col.row(align=True)                   # (a row of their own: beside the number they are cut off)
         for t in kind.turns:
-            sub.operator("fresing.camera_move_turn", text=f"{t:.0f}°", depress=_is_turn(b, t)).turn = t
+            row.operator("fresing.camera_move_turn", text=f"{t:.0f}°", depress=_is_turn(b, t)).turn = t
     for key in kind.options:
         if key in cm.OPTIONS and key != "pace":
             col.prop(b, "mv_" + key)
@@ -44,9 +42,10 @@ def draw(context, box, col, scene, a, b) -> None:
         row.operator("fresing.camera_move_side", text="", icon="HIDE_OFF")
         row.operator("fresing.camera_move_side", text="", icon="LOOP_BACK").own = True
     if kind.part:
-        row = box.row(align=True)
+        part = box.column(align=True)
+        row = part.row(align=True)
         row.label(text=b.aim_name if b.aim_uid else "The whole model", icon="OBJECT_DATA" if b.aim_uid else "SCENE_DATA")
-        row.operator("fresing.camera_move_part", text="Use selected", icon="EYEDROPPER").clear = False
+        part.operator("fresing.camera_move_part", text="Use selected", icon="EYEDROPPER").clear = False
         sub = row.row(align=True)
         sub.enabled = bool(b.aim_uid)
         sub.operator("fresing.camera_move_part", text="", icon="X").clear = True
@@ -73,7 +72,7 @@ def move_menu(box, b) -> None:
     from .. import camera_moves
     ready = b.kind == camera_moves.KIND
     row = box.row(align=True)
-    row.menu("FRESING_MT_ready_made", text=camera_moves.kind_of(b).label if ready else "Ready-made", icon="CAMERA_DATA")
+    row.menu("FRESING_MT_ready_made", text=f"Ready-made: {camera_moves.kind_of(b).label}" if ready else "Ready-made", icon="CAMERA_DATA")
 
 
 def draw_motion(col, b) -> None:

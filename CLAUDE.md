@@ -1240,6 +1240,12 @@ fresing_render/            the Blender extension (Python package)
                            cables; where the rope hangs from comes from the joints' keys (``_from_keys``), or from a pass
                            through the frames when a ship, a mechanism or a cylinder moves the crane; ``straight`` = the
                            loads hang straight for a moment (the 3D page's sliders)
+    camera_moves.py ops_camera_moves.py  task 0854b: the step kind **Ready-made move** (``steps/camera_move.py``, number 19) in the scene:
+                           ``choose(scene, anim, b, move, part)`` makes a step one, ``plan`` = its way at Build (machine, part, ground,
+                           hills read once: ``KEPT``, memory only), ``changing`` / ``rekey`` = an option writes the camera's keys and
+                           nothing else, ``words`` / ``row`` = the row that says how it comes out, ``Shape`` = Build frames the camera
+                           for the video's shape (``fr_shaped``; ``video.apply_shape_fit`` then leaves it), ``swing`` = Move to in an arc.
+                           Ask ``steps.camera_mode(b)`` what a camera step does, never ``kind == "CAMERA"``
     key_states.py          task 0856a: ``drop(scene, anim, thing, t)``, ``move``, ``remove``, their previews, ``keys`` = the bars –
                            ordinary steps, nothing new saved, no undo step of its own (the button's); a kind says what it is
                            with ``steps.OnTimeLine``

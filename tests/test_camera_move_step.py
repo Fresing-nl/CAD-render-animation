@@ -595,6 +595,23 @@ def test_a_copy_and_a_removed_part(scene):
     assert x.mv_closeness == "CLOSE"
 
 
+@pytest.mark.parametrize("fit", ["EXTEND", "CROP"])
+def test_the_3d_pages_film_has_the_videos_shape(scene, tmp_path, fit):
+    from fresing_render.blender import web3d
+    from fresing_render.core import web3d_env as env
+    cameras.add_camera(scene, "ISO", name="Start")
+    a = film(scene)
+    a.out_format, a.shape_fit = "social", fit
+    ready(scene, a, "ORBIT", seconds=0.4)
+    built(scene, a)
+    r = web3d.export(scene, str(tmp_path / "p.glb"), size=256, animation=True, light="LIVE")
+    with open(r["html"], encoding="utf-8") as fh:
+        got = env.page_settings(fh.read())["films"][0]
+    assert got["aspect"] == pytest.approx(9 / 16, abs=1e-3)
+    _f, _m, proj = next(views(scene, (1,)))
+    assert got["v"][0] / 1000.0 == pytest.approx(math.degrees(2 * math.atan(1.0 / proj[1, 1])), abs=0.1)
+
+
 # ---------------------------------------------------------------------------
 # Move to as an arc
 # ---------------------------------------------------------------------------

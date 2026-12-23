@@ -20,14 +20,14 @@ the picture, and the camera stays above the floor, the quay, the water or the hi
    | **Top-down**, **Side to top** | from straight above down to the side in one arc, or the other way |
 
 3. Set its options (**Height**, **Distance**, **Way** …). You only see the ones the move has. When the animation is built,
-   the camera follows at once – no new Build. The degree buttons beside **Turn** set the usual turns.
+   the camera follows at once – no new Build. The degree buttons under **Turn** set the usual turns.
 4. **Build & play**.
 
 - **From side**: where the camera starts, seen from above (-90° = the front). Turn the view to where you want it to start
   and click the eye button. The arrow beside it goes back to the move's own side.
 - **A part**: select a part or a subassembly and click **Use selected**. The camera then goes round that part, or in on
   it, and goes along when the part moves. The **X** takes the whole model again.
-- **The last row** says how the move comes out: "Fits", or what to look at – for example that the camera comes close to
+- **The last row** says how the move comes out: "Stays in the picture", or what to look at – for example that the camera comes close to
   the machine, or that the part is gone after a model update (then the move shows the whole model). Rest the mouse on it
   for the whole sentence.
 - **Pace** (Quick, Normal, Calm) sets the length. A big machine gets a little more time. Type a **Duration** of your own
