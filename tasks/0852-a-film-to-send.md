@@ -148,6 +148,8 @@ the same moment on one machine, so rough; most of it was there before).
 
 **Runs:** one lane run and two full runs. Lane: the new tour stops stood in the wrong group, and the lead-strip test met a window size left by another test in its job (it now forgets it first). First full run: two frozen lists (the step dump differs from before in the one new button only). Second: green after one re-run of a failed job (`test_local_run`, which measures processor use and has nothing to do with this task).
 
+**Sent back by the train once** (23 Dec, the step dump, against 0851a): `main` merged, the dump and the lists written again; it differs from `main`'s only in the *And back again* button (12 lead steps). One more full run.
+
 **Open**
 - A G-code film that is not built yet is not read for the close shot (it is then "a detail"): Build first.
 - Propose on a very big moving model is slow (above); three quarters of it is older than this task.
