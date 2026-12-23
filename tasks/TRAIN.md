@@ -18,7 +18,7 @@ task 0643 · claude/sharp-franklin-tdvl1f · a12a646b8866e4dff6e14882d70866202f3
 
 ## On the train
 
-train no version · train/no-version-23-Dec-1324 · 6bd043e7c87aadbc8e28add682299a9a40de7b4e · tasks 0820a, 0859a · started 23 Dec 13:24
+train no version · train/no-version-23-Dec-1324 · 6bd043e7c87aadbc8e28add682299a9a40de7b4e · tasks 0820a, 0859a · started 23 Dec 13:24 · re-runs 1
 task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
 task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243a4c6 · run 51315796593 · no version · queued 23 Dec 12:42
 
