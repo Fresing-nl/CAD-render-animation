@@ -29,6 +29,24 @@ a – d have files of their own and run side by side. **Each:** a test that fail
 
 **Not:** the film moves of study 0675 (waits for the owner's picks), Propose three shots.
 
+## Report – 0851a (22 Dec, Sonnet · Medium)
+
+1. **Where I look now.** Cause (from reading the code; the testers' own clicks could not be replayed): after every new
+   camera the app leaves the view looking *through* it; zooming there moves no camera, so the button copied the last
+   (whole-model) camera. It also took the first 3D view, and an upright picture cut off the sides. Now: the main view,
+   placed by *Render this view*'s code; looking through a camera, what of its picture is on screen. Checked in the real
+   Blender window (Linux, xvfb) in nine cases – 16:9, square, upright, without perspective, camera view zoomed and
+   panned: the view's edges land inside the picture, touching on one axis.
+2. **A later Camera step is Cut to.** Saved steps unchanged.
+3. **Copied step 0 s:** every step kind with its own length. Cause: copying the hidden *seq_part_time* recalculated the
+   length. Reproduced by script, fixed, tested over all kinds.
+4. **Names:** not the biggest part and not a name a camera has; else the next smaller thing in the middle. When there is
+   none, the first name stays.
+5. **Camera list:** always five rows (more scroll).
+
+Tests: in `tests/test_render_view.py` and `tests/test_fewer_clicks_0767.py`. Guide text (170-camera, animation) and
+`panel_5_camera.png` updated. No new function, so no new PC-check line or tour stop.
+
 ---
 
 # 0851b – One Time test, one length
