@@ -1,6 +1,6 @@
 # 0871 – A scale model for the 3D printer
 
-**Who:** worker · **Model:** Opus · effort High (a bad file is only seen after hours of printing) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (a bad file is only seen after hours of printing) · **Status:** running · **Branch:** the session's
 **Started by:** lead, 23 Dec 2026 · **In the app by 2 January 2027.** The rules of 0868 hold.
 **Area:** new `core/print_model.py`, `blender/print_model.py`, `ops_print_model.py`, their window; one entry in the File menu beside Export mesh (0395); reads `core/hidden_inside.py`
 
