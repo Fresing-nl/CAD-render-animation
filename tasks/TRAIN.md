@@ -15,7 +15,7 @@ task 0863a · claude/eloquent-feynman-ppkhlj · 7a0020c4a7408518eed1258cd84ad553
 
 ## On the train
 
-train no version · train/no-version-23-Dec-1253 · 4c3d8ef7fb805c33a28255493ac231d845e3905a · tasks 0820a, 0859a, 0861a, 0862a · started 23 Dec 12:53
+train no version · train/no-version-23-Dec-1253 · 4c3d8ef7fb805c33a28255493ac231d845e3905a · tasks 0820a, 0859a, 0861a, 0862a · started 23 Dec 12:53 · re-runs 1
 task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
 task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243a4c6 · run 51315796593 · no version · queued 23 Dec 12:42
 task 0861a · claude/zealous-newton-a6dn3l · 98952932efc3cac406be01010073fb9ce52d99a6 · run 51320664444 · no version · queued 23 Dec 12:44
