@@ -1834,6 +1834,24 @@
    "code": "fb00bef1cabdbc46"
   },
   {
+   "id": "motion.drive",
+   "title": "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "The tool trolley drives off the crane's pad and up a made-up hillside: 2 s at its stop, faster from a speed dot on, leaning with the slope, at the end of its path at the last frame; Stop puts it back where it stood; a point moved in the view's own way; rendered small (processor, draft): judge the trolley on the slope",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive",
+   "code": "3a40ba12b3f9f7ce"
+  },
+  {
    "id": "animation.user_keys",
    "title": "Build keeps your own keys and steps",
    "since": "0.2.247",
@@ -7016,6 +7034,7 @@
   "model_update_safe",
   "motion_doublearm",
   "motion_drawn",
+  "motion_drive",
   "motion_exploded_views",
   "motion_fade",
   "motion_flex",
@@ -7291,6 +7310,7 @@
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
+   "motion.drive",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7560,6 +7580,9 @@
    "joints.rotate": [
     "import.crane"
    ],
+   "motion.drive": [
+    "import.crane"
+   ],
    "render.gpu": [
     "import.crane"
    ],
@@ -7809,6 +7832,7 @@
     "motion.lead_bars",
     "motion.review",
     "motion.proposals",
+    "motion.drive",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -8225,6 +8249,8 @@
     "tour.place",
     "tour.ground_lean",
     "tour.ground_upright",
+    "tour.drive",
+    "tour.drive_dots",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -8445,6 +8471,7 @@
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
+   "motion.drive",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",

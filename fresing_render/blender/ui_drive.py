@@ -19,7 +19,7 @@ class FRESING_UL_drives(bpy.types.UIList):
         row = layout.split(factor=0.6, align=True)
         row.prop(item, "name", text="", emboss=False, icon="ERROR" if gone else "AUTO")
         ln = DD._LINES.get(item.name)
-        row.label(text="nothing to move" if gone else ln["line"].foot if ln and ln["line"] is not None else "")
+        row.label(text="nothing to move" if gone else ln["line"].foot.partition(" · ")[0] if ln and ln["line"] is not None else "")
 
 
 class FRESING_MT_drive_kind(bpy.types.Menu):
@@ -85,7 +85,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":
-            units_fields.prop(col, item, "radius", "Turning circle")
+            units_fields.prop(col, item, "radius", "Bend radius")
         col.prop(item, "ride", text="On the ground")
         layout.operator("fresing.drive_front", icon="LOOP_BACK")
 
@@ -106,7 +106,7 @@ def _dot(layout, item, drive, unit) -> None:
         fld, text = "dot_wait", "Stands here (s)"
     else:
         what, _i, _k = got
-        fld, text, title = {"point": ("dot_wait", "Stands here (s)", "Point"), "speed": ("dot_speed", f"Speed here ({unit})", "Speed dot"),
+        fld, text, title = {"point": ("dot_wait", "Stands here (s)", "Point"), "speed": ("dot_speed", f"Here ({unit})", "Speed dot"),
                             "heading": ("dot_angle", "Turned (°)", "Turn dot")}[what]
         ln = DD._LINES.get(item.name)
         dot = next((d for d in ln["line"].dots if d.id == got), None) if ln and ln["line"] is not None else None
@@ -129,8 +129,7 @@ def _state(layout, context, scene, item) -> None:
             wrap(layout, context, str(exc), icon="ERROR", alert=True)
             return
     else:
-        n = sum(len(p.points) for p in DR.read(item).pieces)
-        text = f"{got['line'].foot} · {plural(n, 'point')}"
+        text = f"{got['line'].foot} · {plural(DR.count(DR.read(item)), 'point')}"
         notes = got["line"].track.notes if got["line"].track is not None else []
     layout.label(text=text, icon="TIME")
     if DR.SAID[0]:

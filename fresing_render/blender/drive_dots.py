@@ -47,7 +47,7 @@ def _label(p: D.Piece, kind: str, k: int, unit) -> tuple:
 
 def make_line(scene, item, drive: D.Drive, surface, most: int = FINE, track=None) -> DriveLine:
     """The line of ``drive`` (the item's own, or the copy in the hand)."""
-    model = DR.model_of(item)
+    model = DR.model_of(item, drive)
     runs = [(i, p, D.curve_of(p, model)) for i, p in enumerate(drive.pieces) if p.kind == "drive"]
     total = sum(cv.length for _i, _p, cv in runs) or 1.0
     way, piece, ss, place, dirs, breaks = [], [], [], [], [], []
@@ -173,8 +173,7 @@ class DriveWork(V.Work):
     def _is(self, drive: D.Drive, dot_id=None):
         """The copy is ``drive`` now: checked, its line drawn at once, its real way in the moments after (``rest``)."""
         item = self.item
-        model = DR.model_of(item)
-        D.check(drive, model)
+        D.check(drive, DR.model_of(item, drive))
         ln = make_line(self.scene, item, drive, DR.surface_of(self.scene, item, self._ground(), drive), COARSE)
         ln.foot = self.line.foot
         self.drive, self.line = drive, ln
@@ -193,7 +192,7 @@ class DriveWork(V.Work):
                 self.job = DR.planner(self.scene, item, 25.0, self.drive, self._ground())
             if self.job.step(budget):
                 self.wants = False
-                _real(self.line, self.drive, item, DR.model_of(item), self.job.track)
+                _real(self.line, self.drive, item, DR.model_of(item, self.drive), self.job.track)
         except ValueError as exc:
             self.wants = False
             V.say(exc, bad=True)

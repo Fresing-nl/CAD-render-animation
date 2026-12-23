@@ -44,7 +44,7 @@ FLOATS = 1.0                        # m: a thing this far over the ground hangs 
 KERB = 0.25                         # m: a step higher than this is said
 SPEED = 1.5                         # m/s: a new drive
 
-MODELS: dict = {}                   # kind -> fn(item, preset): a model with the item's own numbers (default: the core's)
+MODELS: dict = {}                   # kind -> fn(item, drive): a model with the item's own numbers (default: the core's)
 SURFACES: dict = {}                 # kind -> fn(scene, item): what it moves over (default: ``Underfoot``)
 BAKE_HOOKS: dict = {}               # kind -> [fn(k, b, item, ob, track, f0)]: called after the thing's own keys
 SPEEDS: dict = {}                   # kind -> m/s of a new drive
@@ -75,10 +75,10 @@ def _load_kinds() -> None:
             print(f"Fresing Render: the vehicles of {entry} could not be loaded:", exc)
 
 
-def _glide(item, _preset):
+def _glide(item, drive):
     """A thing without wheels has no top speed: it goes as fast as its drive asks."""
     got = measured(item)
-    top = max([float(item.speed), 0.05] + [float(p.speed_keys[:, 1].max()) for p in read(item).pieces
+    top = max([float(item.speed), 0.05] + [float(p.speed_keys[:, 1].max()) for p in drive.pieces
                                             if p.speed_keys is not None])
     m = drive_models.Glide(top=top, back=top, radius=max(float(item.radius), 0.05), acc=0.8, dec=1.2,
                            length=max(got["size"][0], 0.1))
@@ -89,10 +89,11 @@ def _glide(item, _preset):
 MODELS["glide"] = _glide
 
 
-def model_of(item):
-    d = read(item)
+def model_of(item, drive=None):
+    """The vehicle of an item; ``drive``: a changed copy that is not written yet (its speeds count)."""
+    d = drive or read(item)
     if d.kind in MODELS:
-        return MODELS[d.kind](item, d.preset)
+        return MODELS[d.kind](item, d)
     return drive_models.make(d.kind, d.preset)
 
 
@@ -407,7 +408,7 @@ def surface_of(scene, item, ground=None, drive=None):
 def planner(scene, item, fps: float, drive=None, ground=None) -> drive_plan.Planner:
     """The plan in steps (``step(budget)``). A gliding thing keeps its speed uphill, so it needs no ground."""
     drive = drive or read(item)
-    model = model_of(item)
+    model = model_of(item, drive)
     surface = None if drive.kind == "glide" else surface_of(scene, item, ground, drive)
     return drive_plan.Planner(drive, model, fps, surface, float(item.speed) or None)
 
@@ -751,12 +752,17 @@ def set_kind(scene, item, kind: str, preset: str = "") -> None:
     changed(scene, item)
 
 
+def count(drive) -> int:
+    """How many points its path shows: where a piece goes on from the end of the one before, that place counts once."""
+    P = [p for p in drive.pieces if p.kind == "drive"]
+    return sum(len(p.points) for p in P) - sum(math.dist(a.points[-1], b.points[0]) <= E.SAME for a, b in zip(P, P[1:]))
+
+
 def summary(scene, item) -> str:
     """"142 m · 36 s · 12 points" for the panel."""
     t = track_of(scene, item)
-    n = sum(len(p.points) for p in read(item).pieces)
     from ..core.words import plural
-    return f"{D.length_text(E.metres(t))} · {t.seconds:.1f} s · {plural(n, 'point')}"
+    return f"{D.length_text(E.metres(t))} · {t.seconds:.1f} s · {plural(count(read(item)), 'point')}"
 
 
 def unit_of(item) -> tuple:
@@ -824,7 +830,7 @@ def set_value(scene, item, what: str, value: float) -> None:
         pick(item, (got[0], got[1], k))
     else:
         return
-    D.check(d, model_of(item))
+    D.check(d, model_of(item, d))
     write(scene, item, d)
 
 
@@ -845,6 +851,49 @@ def carry_over(scene, ob_old, ob_new) -> None:
     for it in items(scene):
         if it.thing == ob_old:
             it.thing = ob_new
+
+
+# ------------------------------------------------------------------------------- the tour's and the PC check's scene
+
+TEST_WAY = [(-7.0, -9.0), (-13.0, -10.0), (-18.0, -17.0), (-22.0, -25.0), (-30.0, -28.0)]
+
+
+def set_up_test(scene):
+    """The tool trolley beside the test crane drives off the pad and up the invented hillside: a stop of 2 s at its second
+    point, 10 km/h from a speed dot on. -> (its drive, the animation, its Drive step). Nothing is built."""
+    from . import maker_terrain, surroundings
+    maker_terrain.set_up_test(scene)
+    ob = surroundings.add_prop(scene, "TOOL_TROLLEY")
+    ob.location.x, ob.location.y = TEST_WAY[0]
+    bpy.context.view_layer.update()
+    from . import ground_drag as GD
+    GD.drag_to(scene, [ob], *TEST_WAY[0], GD.G.FOLLOW)
+    item = add(scene, ob, TEST_WAY)
+    d, i, _j = E.stop_at(read(item), 0, 1, 2.0)
+    d, _k = E.set_key(d, i, E.SPEED, 1.0, 10.0 / 3.6)
+    write(scene, item, d)
+    a, b = add_step(scene, item)
+    return item, a, b
+
+
+def test_check(scene, item, a, b) -> dict:
+    """After Build, read from Blender's own frames: how far its feet's middle is from the path at the end (m), how it leans
+    there (degrees), how long it stood still at the stop (s), the step against the plan (s)."""
+    from . import animation
+    f0, fps = animation.frame_of(a, b.start), animation.fps_of(a)
+    t = track_of(scene, item, fps)
+    dg = bpy.context.evaluated_depsgraph_get
+    N = standing(item, np.array(item.thing.matrix_world, float))
+
+    def at(i):
+        scene.frame_set(f0 + i)
+        return np.array(item.thing.evaluated_get(dg()).matrix_world, float) @ np.linalg.inv(N)
+    stop = np.nonzero(np.hypot(t.x - TEST_WAY[1][0], t.y - TEST_WAY[1][1]) < 0.01)[0]
+    a0, a1 = at(int(stop[0])), at(int(stop[-1]))
+    G = at(len(t) - 1)
+    return {"end": float(np.hypot(*(G[:2, 3] - TEST_WAY[-1]))), "lean": math.degrees(math.acos(min(max(G[2, 2], -1.0), 1.0))),
+            "stands": float(len(stop) - 1) / fps if np.abs(a1 - a0).max() < 0.02 else 0.0,
+            "step": abs(b.duration - t.seconds), "climbs": float(G[2, 3] - at(0)[2, 3])}
 
 
 @bpy.app.handlers.persistent

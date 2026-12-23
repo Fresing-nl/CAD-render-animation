@@ -1665,7 +1665,7 @@ class FRDrive(bpy.types.PropertyGroup):
                                get=_drive_speed_get, set=_drive_speed_set,
                                description="How fast it drives where the path has no speed dot. It speeds up and brakes by "
                                            "itself, and slows down for bends")
-    radius: FloatProperty(name="Turning circle", default=1.0, min=0.05, soft_max=50.0, max=1000.0, step=10, precision=2,
+    radius: FloatProperty(name="Bend radius", default=1.0, min=0.05, soft_max=50.0, max=1000.0, step=10, precision=2,
                           get=_DR_RADIUS[0], set=_DR_RADIUS[1],
                           description="The radius of the tightest bend it can drive. Where the path bends tighter it runs "
                                       "wide: the orange line shows where it really goes")
