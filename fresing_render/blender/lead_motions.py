@@ -868,7 +868,9 @@ def _moves(scene, x) -> set:
         return set(leaf_joints(scene, lm)) if lm is not None else set()
     if x.kind == "POSE":
         pose = s.poses.get(x.pose)
-        return {v.joint for v in pose.joints} if pose is not None else set()
+        from . import loops
+        return {v.joint for v in pose.joints if not ((j := s.joints.get(v.joint)) and loops.is_worked(j))} \
+            if pose is not None else set()                                      # (a closed ring's own joints: no step's)
     return set()
 
 

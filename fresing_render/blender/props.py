@@ -899,6 +899,8 @@ def _joint_renamed(self, context):
 def _joint_limits_changed(self, context):
     from . import joints
     joints.apply_limits(self, joints._model_size(context.scene))
+    from . import loops
+    loops.limits_changed(context.scene)                  # task 0857f
 
 
 def _joint_base_changed(self, context):

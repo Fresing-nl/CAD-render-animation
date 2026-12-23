@@ -256,17 +256,16 @@ def test_out_of_reach_in_a_film_is_said_with_its_frame(lift):
 
 # ------------------------------------------------------------------------------------------------------ poses, scenes, sliders
 
-def test_poses_hold_only_the_users_joints(lift):
+def test_a_pose_closes_the_ring_as_it_was(lift):
     s = lift.fresing
     put(lift, "Lever", math.radians(14))
     p = s.poses.add()
     p.name = "Up"
     states.capture_pose(lift, p)
-    assert [v.joint for v in p.joints] == ["Lever"]
+    assert {v.joint for v in p.joints} == {"Lever", "Arm A", "Arm B", "Platform"}   # (a ring can often close two ways)
     height = X.test_lift_errors(lift)["height"]
     put(lift, "Lever", math.radians(-14))
-    v = p.joints.add()                                         # a pose from before the ring was closed
-    v.joint, v.value = "Arm A", 1.0
+    next(v for v in p.joints if v.joint == "Arm A").value = 1.0     # a pose from before the ring was closed
     states.apply_pose_data(lift, p)
     update()
     assert worst(lift) < ON and X.test_lift_errors(lift)["height"] == pytest.approx(height, abs=0.01)
@@ -343,6 +342,16 @@ def test_a_model_update_says_what_moved_and_closes_the_ring_again(lift):
         assert abs(L - cylinders.length_cad(c)) * 1000 < ON
         e = X.test_lift_errors(sc)
         assert e["foot"] < ON
+
+
+def test_remove_says_what_the_ring_loses_and_takes_it_off(lift):
+    from fresing_render.blender import remove
+    p = remove.plan(lift, [X._named(lift, "PUSH ROD").parent])
+    assert p["loops"] == 1 and any("closed ring is held together" in t for t in remove.lines(p)), remove.lines(p)
+    remove.remove(lift, [X._named(lift, "PUSH ROD").parent])
+    sc = bpy.context.scene
+    update()
+    assert [t.name for t in sc.fresing.loops] == ["Foot in its slot", "Head in its slot"] and sc.fresing.loops_note == ""
 
 
 def test_a_copy_has_a_ring_of_its_own(lift):

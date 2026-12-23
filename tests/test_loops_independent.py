@@ -664,6 +664,35 @@ def test_a_pose_from_before_who_moves_it_changed(made):
     assert not off or note(sc), f"the pose is not reached and nothing is said: {off}"
 
 
+def test_a_film_that_cannot_get_to_a_pose_the_same_way_round_says_so(made):
+    """(added by the author with the fix) the pose hangs under, the film starts above: a ring cannot turn over on its way."""
+    sc = made("slider")
+    under(sc)
+    states.save_pose(sc, "Under")
+    loops.keep(sc, "Crank", True)
+    put(sc, "Crank", D(20))
+    loops.keep(sc, "Slide", True)
+    a = sc.fresing.animations.add()
+    b = a.blocks.add()
+    b.kind, b.pose, b.duration = "POSE", "Under", 1.0
+    said = animation.bake(sc, a)["warnings"]
+    assert any("the other way round" in w and "'To pose Under'" in w for w in said), said
+
+
+def test_a_very_fast_motor_says_how_far_it_opens(made):
+    """(added by the author with the fix) 6000 rpm at 25 frames a second: four turns a frame."""
+    sc = made("slider")
+    loops.keep(sc, "Crank", True)
+    for rpm in (900, 6000):
+        a = film(sc, ("Crank", 0, .2, rpm, "MOTOR"), name=str(rpm))
+        info = animation.bake(sc, a)
+        top = played(sc, "slider", info["frames"] - 1, .0173)[0]
+        said = [w for w in info["warnings"] if "so fast" in w]
+        print(rpm, round(top, 3), info["warnings"])
+        assert top < FILM or said, (rpm, top, info["warnings"])
+        animation.clear_keys(sc)
+
+
 def test_a_refused_tie_keeps_the_built_animation(made):
     sc = made("slider")
     animation.bake(sc, film(sc, ("Crank", 0, 1, 60)))

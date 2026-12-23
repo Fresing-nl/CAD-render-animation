@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from .loops import _FIT, Ball, Joint, Loops, OnLine, OnPlane, Rod, SetupError, _list
+from .loops import _FIT, Ball, Film, Joint, Loops, OnLine, OnPlane, Rod, SetupError, Unreachable, _list
 
 HOLDS = (0.05, 0.01, 1e-4)        # how well what is worked out must hold, tried in turn (the sine of the worst angle)
 OPEN = 2e-4                       # m: between two frames a tie may open this far
@@ -140,7 +140,7 @@ def _hold(A) -> float:
 def choose(joints, ties, wanted, must=()) -> list:
     """The names of the joints to be worked out. ``joints``: ``loops.Joint`` (``free`` is not read), one ring's; ``ties``:
     ``Tied``; ``wanted``: names, the joint the user most wants to keep first (names left out come last); ``must``: names that
-    can never be worked out (they follow another joint). ``SetupError`` in words when nothing fits."""
+    can never be worked out: {name: the joint it follows, "" = it is followed}. ``SetupError`` in words when nothing fits."""
     names = [j.name for j in joints]
     moved = {n for t in ties for n in t.between}
     for t in ties:
@@ -170,9 +170,11 @@ def choose(joints, ties, wanted, must=()) -> list:
         raise first
     if must and _hold(A) >= HOLDS[-1]:
         hard = [n for n in names if n in must and n in moved]
-        raise SetupError(f"{_list(hard)} follow{'s' if len(hard) == 1 else ''} another joint, so the ring cannot work "
-                         f"{'it' if len(hard) == 1 else 'them'} out, and nothing else can keep it closed: let "
-                         f"{'it' if len(hard) == 1 else 'one of them'} move by itself, or add a joint", "too much", hard)
+        lead = dict(must) if isinstance(must, dict) else {}
+        why = " and ".join(f"'{n}' follows " + (f"'{lead[n]}'" if lead.get(n) else "another joint")
+                           for n in must if lead.get(n) or not lead)
+        raise SetupError(f"The ring cannot work out {_list(hard)}, because {why}, and nothing else can keep it closed: let "
+                         "the follower move by itself, or add a joint", "too much", hard)
     # nothing fits: the solver says why, asked with the most that can be worked out
     free, rank = [], 0
     for n in reversed(can):
@@ -207,17 +209,49 @@ def gap(lp, values) -> float:
     return max((lp._open(t, v, P)[1] for t in lp._ties), default=0.0)
 
 
+class _From(Film):
+    """A film that starts where the ring stands now, not as drawn: many rings can be put together two ways."""
+
+    def __init__(self, loops, given, start):
+        super().__init__(loops, given)
+        self.start = start
+
+    def _last(self):
+        return self._done[-1] if self._done else self.start
+
+
+def _film(lp, given, start):
+    """The film from ``start`` (every value; None: as drawn). When its first frame cannot be reached from there, from the
+    drawing."""
+    if start is not None:
+        try:
+            lp.put(start)
+        except (Unreachable, SetupError):
+            pass
+        else:
+            film = _From(lp, given, lp._now)
+            film.at(0)
+            if not film.stops:
+                return film
+    film = lp.film(given)
+    if start is None:
+        return film
+    film.at(0)
+    return film
+
+
 @dataclass
 class Track:
     times: list                                   # frames, some between two whole ones
     rows: dict                                    # worked-out joint -> its value at each of them
     stops: list = field(default_factory=list)     # [(time, Unreachable)]
     open: float = 0.0                             # the worst gap found halfway between two keys (m)
+    apart: float = 0.0                            # the worst gap where the ring cannot follow the user's joints (m)
 
 
-def track(lp, given: dict, last: int, tick=None, tol: float = OPEN) -> Track:
+def track(lp, given: dict, last: int, tick=None, tol: float = OPEN, start: dict | None = None) -> Track:
     """The keys of the worked-out joints for frames 1 … ``last``. ``given``: {name: function of a frame -> its value};
-    ``tick(share)`` is called now and then. Where a straight line between two keys would open a tie by more than ``tol``,
+    ``tick(share)`` is called now and then; ``start``: the ring's values before the film (``_film``). Where a straight line between two keys would open a tie by more than ``tol``,
     the stretch gets keys between its frames."""
     names = [n for n in lp.given if n in given]
     known: dict = {}
@@ -234,7 +268,7 @@ def track(lp, given: dict, last: int, tick=None, tol: float = OPEN) -> Track:
         for f in range(1, last):
             times += [f + k / cuts[f] for k in range(cuts[f])]
         times.append(float(last))
-        film = lp.film({n: [value(n, t) for t in times] for n in names})
+        film = _film(lp, {n: [value(n, t) for t in times] for n in names}, start)
         got = []
         for k in range(len(times)):
             got.append(film.at(k))
@@ -242,6 +276,8 @@ def track(lp, given: dict, last: int, tick=None, tol: float = OPEN) -> Track:
                 tick(k / len(times))
         stuck = {s.frame for s in film.stops}
         out = Track(times, {n: [v[n] for v in got] for n in lp.free}, [(times[s.frame], s.error) for s in film.stops])
+        out.apart = max((gap(lp, {**{n: got[k][n] for n in lp.given + lp.free}, **{n: value(n, times[k]) for n in names}})
+                         for k in stuck), default=0.0)
         more = False
         for k in range(len(times) - 1):
             a, b = got[k], got[k + 1]
@@ -252,7 +288,7 @@ def track(lp, given: dict, last: int, tick=None, tol: float = OPEN) -> Track:
             out.open = max(out.open, g)
             f = int(times[k])
             if g > tol and cuts[f] < MOST:        # (half the stretch opens a quarter as far)
-                need = cuts[f] * 2 ** math.ceil(math.log2(max(2.0, math.sqrt(g / (0.8 * tol)))))
+                need = cuts[f] * 2 ** math.ceil(math.log2(max(2.0, math.sqrt(g / (0.6 * tol)))))
                 cuts[f], more = min(MOST, max(cuts[f], int(need))), True
         if not more:
             break

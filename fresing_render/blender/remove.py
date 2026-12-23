@@ -164,6 +164,10 @@ def plan(scene, objs) -> dict:
     out["cylinders"], out["_cylinders"] = len(cyl), cyl
     mech = [m.name for m in s.mechanisms if any(any_gone(_refs(lk.objs)) for lk in m.links)]
     out["mechanisms"], out["_mechanisms"] = len(mech), mech
+    from . import loops                       # task 0857f: what a closed ring loses with its part or rod
+    ring = [i for i, t in enumerate(s.loops) if t.rod in cyl or
+            any(o is not None and o.name in names for o, _p in loops.ends(scene, t))]
+    out["loops"], out["_loops"] = len(ring), ring
     covers = []
     for i, w in enumerate(getattr(s, "waycovers", ())):
         secs = [sec.joint for sec in getattr(w, "sections", ()) if getattr(sec, "joint", "")]
@@ -285,6 +289,10 @@ def _take_off_items(scene, p: dict) -> None:
                 vehicle_rig.take_off(scene, vehicle_rig.by_uid(scene, uid))
             except Exception as exc:  # noqa: BLE001
                 print("Fresing Render: Remove: a vehicle's set-up not taken off:", exc)
+    if p.get("_loops"):                           # task 0857f: a closed ring opens where a part or rod goes
+        from . import loops
+        for i in sorted(p["_loops"], reverse=True):
+            loops.remove(scene, i)
     for name in p.get("_cylinders", ()):          # cylinders, mechanisms (with their own drive joint), slices
         c = s.cylinders.get(name) if hasattr(s.cylinders, "get") else None
         c = c or next((x for x in s.cylinders if x.name == name), None)

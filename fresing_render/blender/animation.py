@@ -2459,6 +2459,7 @@ def _bake(scene, anim) -> dict:
 
     # joints that follow another one get their place from it (drivers): no keys, no state of their own
     jstate = {j.name: joints.get_value(j) for j in s.joints if not j.follows}
+    jbase = dict(jstate)                                 # (where a closed ring stands when the film starts, task 0857f)
     ostate = _Lazy(lambda: joints.free_moves(scene))     # (task 0498: read only when a step needs the free moves)
     jkeys: dict[str, list] = {}
     okeys: dict[str, list] = {}
@@ -2603,7 +2604,7 @@ def _bake(scene, anim) -> dict:
         scene[JUMPS] = json.dumps({str(f): sorted(n) for f, n in sorted(jumps.items())})
     elif JUMPS in scene:
         del scene[JUMPS]
-    warnings += loops.bake_keys(scene, jkeys, f_end)       # task 0857f: the joints closed rings work out
+    warnings += loops.bake_keys(scene, jkeys, f_end, jbase, anim)       # task 0857f: the joints closed rings work out
     warnings += _mechanism_keys(scene, jkeys, f_end)
     for name, keys in okeys.items():
         ob = by_name.get(name)

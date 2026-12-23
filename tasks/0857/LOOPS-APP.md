@@ -8,7 +8,8 @@ The solver is `core/loops.py` (`LOOPS-API.md`). This is what stands on it in Ble
   a one-part rod (`cylinders`, 0857a). A ROD has no ends of its own: they are read from the rod.
 - A **ring** is not stored: ties that share a joint are one ring (`loop_choice.rings`).
 - `joint.motion["fr_loop"]`: 1 worked out · 2 the user took it · 3 it was worked out before the ring opened. Nothing else is saved
-  – no solved pose, no table.
+  – no solved pose, no table. **Poses and saved scenes hold the worked-out joints' values too** (only read back): a ring can often
+  be closed two ways, and the values say which.
 
 ## Asking (`blender/loops.py`)
 | Call | Gives |
@@ -34,6 +35,10 @@ The solver is `core/loops.py` (`LOOPS-API.md`). This is what stands on it in Ble
 **Live:** the depsgraph handler closes the rings after any change. A value set from a *timer* sends no update in Blender: call
 `refresh_all` there (`linkages.refresh_all` calls it first, then the mechanisms).
 **Out of reach:** the user's joints go back to the last good place and `scene.fresing.loops_note` holds the sentence.
+**A film** starts the way round the ring stands before Build, not as drawn; a Go to pose step that would need the other way round
+is said in the Build's warnings. **Refused** (`add`, `keep`): marks, note and built animation stay as they were.
+**Limits** that leave out the place as drawn are not kept to (`Plan.hint` says so); limits set after a Build that cut its keys are said.
+**A circle** (a joint that drives a ring follows what that ring works out, also by way of a second ring) opens the ring with words.
 **Followers:** a joint of the ring that follows another counts as given; one that others follow is never worked out.
 
 ## For 0857g (the swashplate made easy)

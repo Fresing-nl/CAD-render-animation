@@ -59,6 +59,7 @@ class Plan:
         self.count = 0
         self.names: list = []
         self.problem = ""
+        self.hint = ""               # said, but the ring closes all the same
 
     def ring_of(self, joint: str):
         return next((r for r in self.rings if joint in r.joints), None)
@@ -223,6 +224,8 @@ def _read(scene) -> tuple:
                 if j.name not in js:
                     W = rest.of(j.frame)
                     lo, hi = joints.limits(j) if j.use_limits and not joints.is_motor(j) else (-math.inf, math.inf)
+                    if not lo <= 0.0 <= hi:                    # (the ring starts from the drawing: ``Plan.hint`` says it)
+                        lo, hi = -math.inf, math.inf
                     js[j.name] = L.Joint(j.name, "turn" if j.kind == "ROTATE" else "slide", names[-1] if names else "",
                                          tuple(W.translation), tuple((W.to_3x3() @ Vector((0, 0, 1))).normalized()),
                                          lo=lo, hi=hi)
@@ -274,18 +277,19 @@ def _wanted(scene, names, first: str = "", last: str = "") -> list:
     return sorted(names, key=lambda n: (rank(n), listed.get(n, 0)))
 
 
-def _must(scene, names) -> set:
-    """The joints of a ring that cannot be worked out: they follow another joint, or one of the ring follows them."""
-    s, out = scene.fresing, set()
+def _must(scene, names) -> dict:
+    """The joints of a ring that cannot be worked out: they follow another joint ({name: that one}), or one of the ring
+    follows them ("")."""
+    s, out = scene.fresing, {}
     for n in names:
         j = s.joints[n]
         x, seen = j, set()
         while x is not None and x.follows and x.name not in seen:
             seen.add(x.name)
-            out.add(x.name)
+            out[x.name] = x.follows
             x = joints.leader(scene, x)
             if x is not None:
-                out.add(x.name)
+                out.setdefault(x.name, "")
     return out
 
 
@@ -300,7 +304,7 @@ def _decide(scene, ties, js, first="", last="", keep=True) -> list:
         mine = [_grounded(t, names) for t in mine]
         must = _must(scene, names)
         free = [n for n in names if mark(scene.fresing.joints[n]) == WORKED]
-        if keep and free and not must & set(free):
+        if keep and free and not set(must) & set(free):
             try:
                 C.loops_of(ring, mine, free)
                 out.append((ring, mine, free, ""))
@@ -311,6 +315,31 @@ def _decide(scene, ties, js, first="", last="", keep=True) -> list:
             out.append((ring, mine, C.choose(ring, mine, _wanted(scene, names, first, last), must), ""))
         except L.SetupError as exc:
             out.append((ring, mine, None, str(exc)))
+    return _no_circles(scene, out)
+
+
+def _no_circles(scene, decided) -> list:
+    """A joint that drives a ring may not follow what that ring works out, also not by way of another ring."""
+    js = scene.fresing.joints
+    owner = {n: i for i, (_r, _t, free, _w) in enumerate(decided) for n in free or ()}
+    leads: dict = {}                                       # ring -> [(its joint, the joint that moves it, that one's ring)]
+    for i, (ring, _t, free, _w) in enumerate(decided):
+        for j in ring if free is not None else ():
+            if j.name in free or not js[j.name].follows:
+                continue
+            top = joints.driver_of(scene, js[j.name])
+            if top is not None and top.name in owner:
+                leads.setdefault(i, []).append((j.name, top.name, owner[top.name]))
+
+    def reaches(i, goal, seen):
+        return any(k == goal or (k not in seen and reaches(k, goal, seen | {k})) for _n, _t, k in leads.get(i, ()))
+    out = []
+    for i, (ring, ties, free, why) in enumerate(decided):
+        hit = next(((n, top) for n, top, k in leads.get(i, ()) if k == i or reaches(k, i, {k})), None)
+        if hit is not None:
+            free, why = None, (f"'{hit[0]}' follows '{hit[1]}', which moves with this ring itself: that goes round in a circle. "
+                               f"Let '{hit[0]}' move by itself, or follow a joint outside the ring")
+        out.append((ring, ties, free, why))
     return out
 
 
@@ -354,6 +383,12 @@ def _key(scene):
 def _quick(scene, names) -> tuple | None:
     """What a change of the ring's own joints shows in: read at every update."""
     js, out = scene.fresing.joints, []
+    names, k = list(names), 0
+    while k < len(names):                                   # (and the joints outside the ring that move it)
+        j = js.get(names[k])
+        k += 1
+        if j is not None and j.follows and j.follows not in names:
+            names.append(j.follows)
     for n in names:
         j = js.get(n)
         if j is None or j.frame is None or j.motion is None:
@@ -391,8 +426,7 @@ def _plan(scene, fresh: bool = False) -> Plan:
     names = list(js)
 
     def signature():
-        return (_ties_key(ties), tuple(sorted((n, repr(j)) for n, j in js.items())), tuple(bad),
-                tuple((n, scene.fresing.joints[n].follows, mark(scene.fresing.joints[n])) for n in names))
+        return (_ties_key(ties), tuple(sorted((n, repr(j)) for n, j in js.items())), tuple(bad), _quick(scene, names))
     if kept is not None and not fresh and kept.sig == signature():
         kept.quick, kept.count = _quick(scene, names), len(scene.fresing.loops)
         return kept
@@ -404,6 +438,11 @@ def _plan(scene, fresh: bool = False) -> Plan:
         for ring, mine, free, _why in decided if free is not None])
     said = [f"'{n}': {w}" for n, w in bad] + [why for *_r, why in decided if why]
     got.problem = "; ".join(said)
+    out = [j.name for r in got.rings for j in (scene.fresing.joints[n] for n in r.lp.free)
+           if j.use_limits and not joints.is_motor(j) and not joints.limits(j)[0] <= 0.0 <= joints.limits(j)[1]]
+    if out:
+        got.hint = (f"The limits of {L._list(out)} leave out the place as drawn, so the closed ring does not keep to them: set "
+                    "limits with 0 in between")
     got.names, got.count = names, len(scene.fresing.loops)
     got.sig, got.quick = signature(), _quick(scene, names)
     for r in got.rings:                                     # the same ring as before stands where it stood
@@ -414,7 +453,7 @@ def _plan(scene, fresh: bool = False) -> Plan:
             except (L.Unreachable, L.SetupError):
                 pass
     _PLANS[key] = got
-    _say(scene, got.problem)
+    _say(scene, "; ".join(x for x in (got.problem, got.hint) if x))
     return got
 
 
@@ -530,16 +569,49 @@ def _keyed(scene, r) -> bool:
     return False
 
 
+def _cut(scene, r) -> str:
+    """Limits set after the Build cut the keys of the user's joints (Blender does that at once): the ring comes apart there."""
+    from . import animation
+    for n in r.lp.given:
+        j = scene.fresing.joints[n]
+        ad = j.motion.animation_data
+        if not j.use_limits or joints.is_motor(j) or ad is None or ad.action is None:
+            continue
+        fc = animation._channelbag(j.motion, "OBJECT").fcurves.find(f'["{joints.VALUE}"]', index=0)
+        if fc is None or not len(fc.keyframe_points):
+            continue
+        co = np.empty(2 * len(fc.keyframe_points), np.float32)
+        fc.keyframe_points.foreach_get("co", co)
+        lo, hi = joints.limits(j)
+        if co[1::2].min() < lo - 1e-5 or co[1::2].max() > hi + 1e-5:
+            return (f"The built animation takes '{n}' past its limits: the closed ring of {L._list(r.ties)} comes apart there. "
+                    "Build the animation again")
+    return ""
+
+
+def limits_changed(scene) -> None:
+    """A joint got other limits: what a ring works out keeps its whole range (its keys would be cut), a ring that a built
+    animation moves says when it does not fit any more."""
+    if active(scene):
+        plan(scene)
+        _show_range(scene)
+        if any(_keyed(scene, r) for r in plan(scene).rings):
+            refresh_all(scene, jump=False)
+
+
 def refresh_all(scene, jump: bool = True) -> str:
     """Every ring closed for the values its joints have (poses, lead motions, a script: also with no 3D view). Returns what
     is out of reach, in words."""
     if not active(scene) or linkages._STATE["cad"]:
         return ""
     p = plan(scene)
-    said = [p.problem] if p.problem else []
+    said = [x for x in (p.problem, p.hint) if x]
     js = scene.fresing.joints
     for r in p.rings:
         if _keyed(scene, r):
+            s = _cut(scene, r)
+            if s:
+                said.append(s)
             continue
         s = refresh(scene, r, jump)
         if s:
@@ -706,9 +778,8 @@ def _unbuilt(scene) -> None:
 
 def _add(scene, base: str, fill):
     s = scene.fresing
-    _unbuilt(scene)
-    before = plan(scene, fresh=True).problem
-    marks = _marks(scene)
+    before = plan(scene).problem
+    marks, note, kept = _marks(scene), s.loops_note, _PLANS.get(_key(scene))
     was = {j.name for j in s.joints if is_worked(j)}
     t = s.loops.add()
     t["name"] = t["_old_name"] = unique_name(scene, base)
@@ -717,9 +788,13 @@ def _add(scene, base: str, fill):
     why = plan(scene, fresh=True).problem
     if why and why != before:
         s.loops.remove(len(s.loops) - 1)
-        _put_marks(scene, marks)
-        plan(scene, fresh=True)
+        _put_marks(scene, marks)                            # (refused: everything as it was, also what is said)
+        _PLANS.pop(_key(scene), None)
+        if kept is not None:
+            _PLANS[_key(scene)] = kept
+        _say(scene, note)
         raise RuntimeError(why)
+    _unbuilt(scene)
     s.loops_index = len(s.loops) - 1
     _show_range(scene)
     said = refresh_all(scene)
@@ -765,6 +840,7 @@ def remove(scene, index: int) -> str:
     s.loops.remove(index)
     s.loops_index = max(0, min(s.loops_index, len(s.loops) - 1))
     _settle_marks(scene)
+    refresh_all(scene)                                      # (what was too much before may close now)
     return f"'{name}' does not hold the ring any more" + (": every joint is yours again" if not len(s.loops) else "")
 
 
@@ -790,7 +866,6 @@ def keep(scene, name: str, mine: bool) -> str:
             s.joints[name].motion[MARK] = MINE
         return ""
     ties, js, _bad = _read(scene)
-    _unbuilt(scene)
     decided = _decide(scene, ties, js, first=name if mine else "", last="" if mine else name, keep=False)
     ring, _t, free, why = next(d for d in decided if name in {j.name for j in d[0]})
     if free is None:
@@ -801,6 +876,7 @@ def keep(scene, name: str, mine: bool) -> str:
         raise RuntimeError(f"'{name}' has to stay yours: with it worked out as well, nothing would say where the ring stands"
                            if not joints.driver_of(scene, s.joints[name]) or not s.joints[name].follows else
                            f"'{name}' follows '{s.joints[name].follows}': the ring cannot work it out")
+    _unbuilt(scene)
     old = set(r.free)
     for n in free:
         s.joints[n].motion[MARK] = WORKED
@@ -830,9 +906,10 @@ def rows(scene) -> list:
 # Build
 # ---------------------------------------------------------------------------
 
-def bake_keys(scene, jkeys: dict, f_end: int) -> list:
+def bake_keys(scene, jkeys: dict, f_end: int, start: dict | None = None, anim=None) -> list:
     """The keys of the joints that are worked out, from the curves Build just wrote on the user's joints: on every whole
-    frame, and between two where a tie would open by more than 0.2 mm. Changes ``jkeys``; returns warnings."""
+    frame, and between two where a tie would open by more than 0.2 mm. ``start``: {joint: its value when the film starts};
+    ``anim``: its Go to pose steps are compared with what the ring reaches. Changes ``jkeys``; returns warnings."""
     if not active(scene):
         return []
     from . import animation
@@ -870,21 +947,52 @@ def bake_keys(scene, jkeys: dict, f_end: int) -> list:
         if not alive:
             continue
         try:
-            got = C.track(r.lp, given, max(2, f_end))
+            at = {n: (start or {}).get(n, joints.get_value(js[n])) for n in r.lp.given + r.lp.free}
+            got = C.track(r.lp, given, max(2, f_end), start=at)
         except L.SetupError as exc:
             warnings.append(f"The closed ring of {L._list(r.ties)} stays where it is: {exc}")
             continue
         if got.stops:
             f, exc = got.stops[0]
-            warnings.append(f"A closed ring cannot follow everywhere (frame {f:g}: {exc}); it waits at the last place it can "
-                            "reach")
-        elif got.open > 1.5 * C.OPEN:
+            warnings.append(f"A closed ring cannot follow everywhere (frame {f:g}: {exc}). What it works out waits at the last "
+                            f"place it can reach while your own joints go on, so its parts stand up to {B.mm(got.apart)} apart")
+        elif got.open > C.OPEN:
             warnings.append(f"The closed ring of {L._list(r.ties)} turns so fast that it opens {B.mm(got.open)} between two "
                             "frames (only motion blur shows it)")
         for n, vals in got.rows.items():
             jkeys[n] = [(f, v, "LINEAR", "AUTO") for f, v in C.thin(got.times, vals)]
             animation._write(animation._channelbag(js[n].motion, "OBJECT"), path, 0, jkeys[n])
+        if anim is not None:
+            warnings += _poses_missed(scene, anim, r, given, got)
     return warnings
+
+
+def _poses_missed(scene, anim, r, given, got) -> list:
+    """A Go to pose step whose ring stands the other way round there than when the pose was saved: a ring cannot change that
+    on the way."""
+    from . import animation, states
+    out = []
+    for b in anim.blocks:
+        pose = scene.fresing.poses.get(b.pose) if b.enabled and b.kind == "POSE" else None
+        if pose is None:
+            continue
+        want, _d = states.pose_targets(scene, pose)
+        f = animation.frame_of(anim, b.start + b.duration)
+        k = min(range(len(got.times)), key=lambda i: abs(got.times[i] - f))
+        if any(n not in want for n in r.lp.free) or any(abs(given[n](f) - want.get(n, given[n](f))) > 1e-3 for n in r.lp.given):
+            continue
+        n = max(r.lp.free, key=lambda n: abs(got.rows[n][k] - want[n]))
+        if abs(got.rows[n][k] - want[n]) > 1e-2:
+            j = scene.fresing.joints[n]
+            out.append(f"'{animation.block_label(b)}': the closed ring of {L._list(r.ties)} comes there put together the other way "
+                       f"round than in the pose ('{n}' at {_shown(j, got.rows[n][k])}, not {_shown(j, want[n])}): start the "
+                       "animation from a pose that is put together the same way")
+    return out
+
+
+def _shown(j, v) -> str:
+    from ..core import units
+    return units.show(v, "angle", mdec=1) if j.kind == "ROTATE" else units.show(v, "size", mdec=1)
 
 
 def corners(scene) -> set:
