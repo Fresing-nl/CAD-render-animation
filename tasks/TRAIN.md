@@ -9,22 +9,25 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0732 · claude/zen-bohr-z02w4e · ea3a98f20c5f46935eea23ad9bff84ce7de3571f · run 51163363636 · queued 22 Dec 21:48
-task 0824 · claude/dazzling-faraday-ooe3y2 · 8302ed6f553d467810b51f1cd1e19896bfa84ecb · run 51161503834 · queued 22 Dec 21:50
-
-## On the train
-
-train 0.2.638 · train/0.2.638 · 24fdc8864f86ff507c380c22391fc16d32f40bd3 · tasks 0813 · started 22 Dec 21:39 · re-runs 1
-task 0813 · claude/exciting-pasteur-l57zkh · 1d59caba34212d8560a02f50b218620b52e7ff27 · run 51103975982 · queued 22 Dec 21:36
+task 0820b · claude/optimistic-hawking-172ocz · 5c90bf3e6c5f0278e16eb8ce12e9cb1b07536d65 · run 51186471655 · queued 23 Dec 00:15
+task 0835j · claude/relaxed-ritchie-o2k7ge · 741947fd320c88f07c1b5116fa8a8fc16005012a · run 51192412418 · no version · queued 23 Dec 00:19
+task 0835h · claude/friendly-bardeen-gz2606 · fb3574acff5f9a4c899e679ea0be8d985f387af1 · run 51193319238 · queued 23 Dec 00:29
+task 0835g · claude/trusting-galileo-3n9h0k · 6ebadcad6aeffdbe1df834c8d18d29b81ed798bf · run 51194177516 · queued 23 Dec 00:33
+task 0838a · claude/sleepy-planck-4x2zkw · f02af411f64e288bd423eba7cccc6ef644d993bf · run 51192645493 · no version · queued 23 Dec 00:37
+task 0845a · claude/peaceful-dijkstra-hqdaxs · dae97b12c0c5127a615d7854f04055abc1c21b55 · run 51194261856 · queued 23 Dec 00:42
+task 0833c · claude/determined-fermat-ekp7yq · bc70052a0c833396c7454ba5bc8347f0509174c0 · run 51194541548 · queued 23 Dec 00:45
+task 0835e · claude/amazing-volta-9kwmdj · 9d98d4e013042966580e82c1eed433541fb2de58 · run 51194964814 · queued 23 Dec 00:47
+task 0839a · claude/kind-mayer-k0a9hz · c425ffbba7ab34d3e3a0e3954470609cf694c6c2 · run 51195346497 · no version · queued 23 Dec 00:49
+task 0832 · claude/fervent-ride-xln2u9 · 4f957f7747fc77c0a1e81b86352d7aa436bd6d11 · run 51195766107 · no version · queued 23 Dec 00:51
+task 0813 · claude/exciting-pasteur-l57zkh · 1d59caba34212d8560a02f50b218620b52e7ff27 · run 51103975982 · queued 23 Dec 00:52
+task 0834g · claude/gallant-allen-ys9pj6 · 8436190d49700761c0202c71ffc4d7dcab4b5509 · run 51194209994 · queued 23 Dec 00:53
+task 0835i · claude/loving-heisenberg-aqrylf · 1478cf46939825f1e3b5f16cf4afb442eae166f3 · run 51197486934 · queued 23 Dec 00:58
+task 0851d · claude/dazzling-edison-03211j · bdb07059caca9bcfaf8a9c42d8d9e00f3b3a124f · run 51200319396 · queued 23 Dec 00:59
+task 0805 · claude/sweet-brown-s71x0m · 78910f62d57f9ca01df90e24421e739eee2475b1 · run 51198193134 · queued 23 Dec 00:59
+task 0833a · claude/quirky-gauss-s7s2bc · 33ff41550d902c1bf88d80027f3eec50e9d41418 · run 51196513959 · queued 23 Dec 01:01
 
 ## Left the train
 
-- 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
-- 22 Dec 08:29 task 0657d sent back: a conflict with main in docs/guide/130-lifting.md – merge main into your branch, push, queue again
-- 22 Dec 08:29 task 0798 sent back: a conflict with main in tests/test_client_view_frozen.py, tests/test_guide_search.py, tests/test_tour.py – merge main into your branch, push, queue again
-- 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
-- 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
-- 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
 - 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
 - 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
 - 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
@@ -48,3 +51,10 @@ task 0813 · claude/exciting-pasteur-l57zkh · 1d59caba34212d8560a02f50b218620b5
 - 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
 - 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
 - 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
+- 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
+- 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
+- 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
+- 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
+- 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
+- 22 Dec 23:58 train 0.2.641 landed on main: tasks 0815 (75dd3f4)
+- 23 Dec 00:50 train 0.2.642 landed on main: tasks 0835c, 0835b, 0835a, 0803a, 0834d (f1689bd)

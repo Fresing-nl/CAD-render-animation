@@ -1,0 +1,10 @@
+file == scene: {'source_key', 'name'}
+used again: parts the same True | settings differ in {'source_key', 'name'}
+environment: 58 objects; yard True mezzanine True marking True apron True
+'CON' refused: PresetError 'CON' uses a name Windows keeps for devices (CON)
+'a/b' refused: PresetError A name cannot hold / or \.
+'x. ' refused: PresetError 'x.' ends a name with a dot or a space, which Windows drops
+'aux.txt' refused: PresetError 'aux.txt' uses a name Windows keeps for devices (aux.txt)
+'a:b' refused: PresetError 'a:b' names a drive or a hidden stream (':')
+'' -> All of it.frsurr
+' ' -> All of it.frsurr

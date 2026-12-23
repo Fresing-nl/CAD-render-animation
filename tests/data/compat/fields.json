@@ -5319,6 +5319,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRJoint.swing": {
+   "default": "NONE",
+   "file": "blender/props.py",
+   "items": {
+    "CALM": 1,
+    "LIVELY": 2,
+    "NONE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRJoint.swing_top": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRJoint.use_limits": {
    "default": false,
    "file": "blender/props.py",
@@ -8026,6 +8043,271 @@
    "kind": "stamp",
    "type": "INT"
   },
+  "FRPattern.angle": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPattern.axis": {
+   "default": "X",
+   "file": "blender/props.py",
+   "items": {
+    "X": 0,
+    "Y": 1,
+    "Z": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPattern.coll": {
+   "file": "blender/props.py",
+   "kind": "derived",
+   "of": "Collection",
+   "type": "POINTER"
+  },
+  "FRPattern.copies": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRPatternCopy",
+   "type": "COLLECTION"
+  },
+  "FRPattern.count": {
+   "default": 5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRPattern.count2": {
+   "default": 3,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRPattern.dist": {
+   "default": 5.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPattern.dist2": {
+   "default": 5.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPattern.foot": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPattern.key": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPattern.kind": {
+   "default": "LIGHT",
+   "file": "blender/props.py",
+   "items": {
+    "LIGHT": 0,
+    "WORKING": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPattern.layout": {
+   "default": "ROW",
+   "file": "blender/props.py",
+   "items": {
+    "CIRCLE": 2,
+    "GRID": 1,
+    "LINE": 3,
+    "ROW": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPattern.line": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPattern.line_from": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPattern.measure": {
+   "default": "MIDDLES",
+   "file": "blender/props.py",
+   "items": {
+    "GAP": 1,
+    "MIDDLES": 0,
+    "TOTAL": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPattern.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPattern.offset": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPattern.on_ground": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPattern.radius": {
+   "default": 10.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPattern.rest": {
+   "default": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPattern.size": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPattern.source": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRPattern.sweep": {
+   "default": 6.28319,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPattern.turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPattern.turn_with": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPattern.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPatternCopy.key": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPatternCopy.kind": {
+   "default": "LIGHT",
+   "file": "blender/props.py",
+   "items": {
+    "LIGHT": 0,
+    "OUT": 2,
+    "WORKING": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPatternCopy.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPatternCopy.ob": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRPatternCopy.place": {
+   "default": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPatternCopy.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPatternCopy.work": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRPersonAction.duration": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -9263,6 +9545,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRSceneSettings.env_things": {
+   "default": 60,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
   "FRSceneSettings.explode_direction": {
    "default": "RADIAL",
    "file": "blender/props.py",
@@ -9781,6 +10069,18 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "STRING"
+  },
+  "FRSceneSettings.pattern_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRSceneSettings.patterns": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRPattern",
+   "type": "COLLECTION"
   },
   "FRSceneSettings.people_preview": {
    "default": 0.0,
@@ -14228,7 +14528,8 @@
   },
   "fr_copy_frozen": {
    "files": [
-    "blender/copy.py"
+    "blender/copy.py",
+    "blender/pattern.py"
    ],
    "kind": "choice"
   },
@@ -15171,6 +15472,7 @@
     "blender/helper.py",
     "blender/lessons/basics.py",
     "blender/logic.py",
+    "blender/pattern.py",
     "blender/tree.py",
     "blender/ui.py"
    ],
@@ -15399,6 +15701,12 @@
   "fr_how_motion": {
    "files": [
     "blender/ui_motion.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_patterns": {
+   "files": [
+    "blender/ui_pattern.py"
    ],
    "kind": "name"
   },
@@ -16323,6 +16631,12 @@
    ],
    "kind": "name"
   },
+  "fr_out_v": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_output": {
    "files": [
     "blender/ops_setup.py",
@@ -16415,6 +16729,19 @@
   "fr_pass_on": {
    "files": [
     "core/libraries.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_pattern": {
+   "files": [
+    "blender/context_menu.py",
+    "blender/pattern.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_pattern_slot": {
+   "files": [
+    "blender/pattern.py"
    ],
    "kind": "derived"
   },
@@ -16582,6 +16909,12 @@
     "pccheck/lines/importing.py"
    ],
    "kind": "choice"
+  },
+  "fr_quay": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_queue_films": {
    "files": [
@@ -16949,7 +17282,8 @@
   },
   "fr_scene_more": {
    "files": [
-    "blender/ui.py"
+    "blender/ui.py",
+    "core/functions/scene.py"
    ],
    "kind": "name"
   },
@@ -17178,6 +17512,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ship": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sht": {
    "files": [
     "blender/finishes.py",
@@ -17401,6 +17741,18 @@
    ],
    "kind": "derived"
   },
+  "fr_swing_motion": {
+   "files": [
+    "blender/swing.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_swing_was": {
+   "files": [
+    "blender/swing.py"
+   ],
+   "kind": "derived"
+  },
   "fr_swivel_was": {
    "files": [
     "blender/paths_swivel.py"
@@ -17500,7 +17852,8 @@
   "fr_terrain_water": {
    "files": [
     "blender/ground_drag.py",
-    "blender/maker_water.py"
+    "blender/maker_water.py",
+    "blender/swing.py"
    ],
    "kind": "derived"
   },

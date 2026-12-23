@@ -568,7 +568,8 @@ def _template_from_scene(scene) -> Template:
         "background", "background_color", "lighting", "light_rotation", "light_strength", "sun_elevation",
         "exposure", "floor", "floor_use_own_color", "floor_color",
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
-        "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())}
+        "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
+        + (("env_things",) if s.is_property_set("env_things") else ())}
     t.output = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
                                           "out_use_bleed", "out_bleed_mm", "out_file_type", "quality")}
     from . import decals

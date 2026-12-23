@@ -4,7 +4,8 @@ kind's swatch, and **the brush tool**.
 **The brush tool** (``fresing.terrain_brush``, DESIGN §3.5) is a modal that works in the Surroundings maker's view
 (``maker_window``): the ring under the mouse lies on the ground (``Terrain.circle``, drawn by a POST_VIEW handler of
 its own); a press starts a stroke, every mouse move places the dabs the path has reached (``T.Stroke``), the changed
-tiles are written (``maker_terrain.update``), and the release pushes ONE undo step ("Terrain stroke"; CLAUDE.md 8,
+tiles are written (``maker_terrain.update`` – on a big model only when the mouse stops, with an overlay until then:
+``maker_terrain_overlay``, task 0732), and the release pushes ONE undo step ("Terrain stroke"; CLAUDE.md 8,
 task 0565 – the modal has no UNDO flag of its own). Ctrl while Raise = Lower (and the other way round; Paint ↔ Erase),
 Shift = Smooth, [ and ] make the brush smaller / larger, the wheel and the middle mouse button move the view, Esc or a
 right click end the tool. Over the page (and anywhere outside the view) every event passes, so the brush's settings
@@ -34,11 +35,14 @@ No ``hypot`` / ``exp`` / ``pow`` in what decides a dab (CLAUDE.md 8, task 0184):
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import bpy
 from bpy.props import BoolProperty, FloatProperty, IntProperty, StringProperty
 
 from ..core import terrain as T
 from ..core import units
+from . import maker_terrain_overlay as overlay
 from . import maker_window
 
 RAISE_PER_M = 0.2                # metres of height per metre of stroke at strength 1 (Raise / Lower)
@@ -182,26 +186,48 @@ def painter(scene, t, brush: str | None = None, radius: float | None = None, str
                    hardness=o.hardness, spacing=o.spacing, slot=o.slot, edge_noise=o.edge_noise, target=target)
 
 
-def timed_stroke(scene, points, brush=None, radius=None, strength=None) -> tuple:
-    """A stroke as the brush tool makes it, one mouse point at a time: its dabs, the changed tiles written and the
-    scene updated after each point (what one mouse move costs). For the PC check: (dabs, the ms each dab cost with
-    its tiles – the mean, the largest). No undo step."""
+def writing(scene, t, brush: str, live: bool | None = None) -> overlay.Writing:
+    """The stroke's ``Writing``: when its tiles are written, and the overlay until then."""
+    return overlay.Writing(scene, t, brush in ("PAINT", "ERASE"), ring_colour(scene, brush), live)
+
+
+@dataclass
+class StrokeTimes:
+    """What ``timed_stroke`` measured (ms)."""
+    dabs: int
+    point: float                 # a mouse point, the mean: dabs, ring, and its write (live) or its overlay
+    worst: float                 # the slowest mouse point
+    write: float                 # the write at the end, with the scene update (live: nothing was left to write)
+    live: bool                   # every point was written
+
+
+def timed_stroke(scene, points, brush=None, radius=None, strength=None, live: bool | None = None) -> StrokeTimes:
+    """A stroke as the brush tool makes it, one mouse point at a time, each with the scene update it causes; then the
+    write at its end, apart. For the PC check. ``live``: every point written (True) or the overlay (False); None as the
+    tool decides. No undo step."""
     import time as _time
     t = terrain(scene)
     if t is None:
         raise T.TerrainError("There is no terrain yet: Make terrain first")
     pts = [(float(p[0]), float(p[1])) for p in points]
     pa = painter(scene, t, brush, radius, strength, press=pts[0] if pts else None)
+    wr = writing(scene, t, pa.brush, live)
     per = []
-    for x, y in pts:
+    try:
+        for x, y in pts:
+            t0 = _time.perf_counter()
+            wr.point(lambda x=x, y=y: pa.stroke.to(x, y, 1.0), (x, y))
+            t.circle(x, y, pa.radius)
+            bpy.context.view_layer.update()
+            per.append((_time.perf_counter() - t0) * 1000.0)
+        was_live = wr.skin is None
         t0 = _time.perf_counter()
-        before = pa.dabs
-        pa.stroke.to(x, y, 1.0)
-        _mt().update(scene)
+        wr.end()
         bpy.context.view_layer.update()
-        if pa.dabs > before:
-            per.append((_time.perf_counter() - t0) * 1000.0 / (pa.dabs - before))
-    return pa.dabs, (sum(per) / len(per) if per else 0.0), (max(per) if per else 0.0)
+        end = (_time.perf_counter() - t0) * 1000.0
+    finally:
+        wr.close()
+    return StrokeTimes(pa.dabs, sum(per) / len(per) if per else 0.0, max(per, default=0.0), end, was_live)
 
 
 def brush_stroke(scene, points, brush=None, radius=None, strength=None, pressures=None, target=None) -> int:
@@ -507,6 +533,7 @@ def end_tool() -> None:
     """Ask a running brush tool to end at its next event (Remove, another project)."""
     if running():
         _TOOL["op"]._end_asked = True
+        overlay.hide()
     _TOOL["ring"] = None
 
 
@@ -571,6 +598,37 @@ def help_text(scene, brush: str) -> str:
     return f"Drag on the ground to {name} it (size {size}){keys} · [ ]: size · Esc ends"
 
 
+def _timers():
+    return bpy.app.timers
+
+
+def _stop_timer(op, context) -> None:
+    tm = getattr(op, "_timer", None)
+    op._timer = None
+    if tm is not None:
+        context.window_manager.event_timer_remove(tm)
+
+
+def _stroke_done(scene, pa, wr) -> None:
+    """A stroke's end: the rest written, the hooks, ONE undo step. Nothing when the ground it was made on is gone (the
+    terrain removed, an undo, another project)."""
+    if wr is not None and wr.gone():
+        wr.give_up()
+        pa = None
+    elif wr is not None:
+        wr.end()                                        # still "stroking": the water and the open ground wait
+    _TOOL["stroking"] = False
+    if pa is None or not pa.dabs:
+        return
+    for fn in list(STROKE_END):                         # task 0631b (0629c's roads too): inside the stroke's undo step
+        try:
+            fn(scene)
+        except Exception as e:  # noqa: BLE001 – a hook's fault never stops the brush
+            print(f"Fresing Render: a stroke-end hook failed ({e})")
+    from . import ops_panels
+    ops_panels.undo_step("Terrain stroke")
+
+
 class FRESING_OT_terrain_brush(bpy.types.Operator):
     """Shapes or paints the ground with the mouse in the window's view: press and drag over the ground. Ctrl does the
     opposite (Lower while Raise), Shift smooths, [ and ] change the size, the wheel zooms. Esc or a right click ends
@@ -618,6 +676,8 @@ class FRESING_OT_terrain_brush(bpy.types.Operator):
             return {"CANCELLED"}
         self._area = area
         self._painter = None
+        self._writing = None
+        self._timer = None
         self._end_asked = False
         _TOOL.update(op=self, ring=None, stroking=False)
         _add_ring_handler()
@@ -653,19 +713,28 @@ class FRESING_OT_terrain_brush(bpy.types.Operator):
         return {how}
 
     def _end_stroke(self, context) -> None:
-        pa = self._painter
-        self._painter = None
-        _TOOL["stroking"] = False
-        if pa is None:
+        pa, wr = self._painter, getattr(self, "_writing", None)
+        self._painter = self._writing = None
+        _stop_timer(self, context)
+        _stroke_done(context.scene if wr is None else wr.scene, pa, wr)
+
+    def _tick_timer(self, context) -> None:
+        """Task 0732: an overlay stroke is written when the mouse stands still – a timer looks whether it does."""
+        if self._timer is None and self._writing is not None and self._writing.skin is not None:
+            self._timer = context.window_manager.event_timer_add(overlay.TICK_S, window=context.window)
+
+    def cancel(self, context):
+        """The window was closed, or another project opened: Blender ends the tool without an event. What the stroke did
+        is written from a timer of its own (never while a window closes); after another project there is nothing left."""
+        pa, wr = self._painter, self._writing
+        self._painter = self._writing = self._timer = None         # (Blender takes the window's timers away itself)
+        overlay.hide()
+        _TOOL.update(op=None, ring=None)
+        _remove_ring_handler()
+        if wr is None:
+            _TOOL["stroking"] = False
             return
-        if pa.dabs:
-            for fn in list(STROKE_END):                 # task 0631b (0629c's roads too): inside the stroke's undo step
-                try:
-                    fn(context.scene)
-                except Exception as e:  # noqa: BLE001 – a hook's fault never stops the brush
-                    print(f"Fresing Render: a stroke-end hook failed ({e})")
-            from . import ops_panels
-            ops_panels.undo_step("Terrain stroke")
+        _timers().register(lambda: _stroke_done(wr.scene, pa, wr), first_interval=0.0)
 
     def modal(self, context, event):
         scene = context.scene
@@ -683,6 +752,13 @@ class FRESING_OT_terrain_brush(bpy.types.Operator):
         t = terrain(scene)
         if t is None:                                       # removed, or undone to before it was made
             return self._finish(context, "CANCELLED")
+        if self._painter is not None and self._writing.gone():        # an undo or another scene came between
+            self._end_stroke(context)
+            maker_window.redraw()
+        if event.type == "TIMER":
+            if self._writing is not None and self._writing.tick():
+                maker_window.redraw()
+            return {"PASS_THROUGH"}
         ray = self._ray(event)
         if ray is None and self._painter is None:
             _TOOL["ring"] = None
@@ -714,12 +790,11 @@ class FRESING_OT_terrain_brush(bpy.types.Operator):
         p = float(event.pressure) if o.pressure and event.pressure > 0 else 1.0
         if event.type == "LEFTMOUSE" and event.value in {"PRESS", "DOUBLE_CLICK"} and self._painter is None:
             self._painter = painter(scene, t, brush, press=(x, y))
+            self._writing = writing(scene, t, brush)
             _TOOL["stroking"] = True
-            self._painter.stroke.to(x, y, p)
-            _mt().update(scene)
-        elif event.type in MOVES and self._painter is not None:
-            if self._painter.stroke.to(x, y, p):
-                _mt().update(scene)
+        if self._painter is not None and (event.type in MOVES or event.type == "LEFTMOUSE"):
+            self._writing.point(lambda: self._painter.stroke.to(x, y, p), (x, y))
+            self._tick_timer(context)
         maker_window.redraw()
         return {"RUNNING_MODAL"}
 

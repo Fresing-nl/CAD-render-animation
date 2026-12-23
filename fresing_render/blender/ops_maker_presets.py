@@ -277,7 +277,7 @@ def _tip(key: str) -> str:
         return ""
     if e.builtin:
         return e.note + ". "
-    return line_of(about(e)) + ". "
+    return line_of(about(e)).rstrip(".") + ". "
 
 
 class FRESING_OT_ws_preset_pick(bpy.types.Operator):
