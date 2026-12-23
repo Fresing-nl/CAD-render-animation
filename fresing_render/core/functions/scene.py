@@ -20,7 +20,7 @@ fn(id="scene.render_view", order=140, task_ws=('animator', 'welding', 'builder',
 fn(id="looks.light_look", order=1440, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light look", family="scene", panel="FRESING_PT_scene", button="fresing.light_look",
    text="Product studio", guide="light-look", tour=("looks",), pccheck=("scene.looks",), lesson="crane:2", since="0.2.17", changed="0.2.372")
 fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
-   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
+   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.sea_floats", "scene.hall", "scene.sea_spec"), since="0.2.12")
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
    prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
    changed="0.2.551")     # task 0702: swapped in place
@@ -139,7 +139,7 @@ fn(id="scene.terrain_photo", order=1506.5, title="Photo grounds: a ground swatch
    manual_estimate=("use", 900, "set up a photo texture on the ground at its real size, without seams or a grid"))   # task 0632
 fn(id="scene.terrain_paint", order=1507, title="Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_slot", guide="terrain-paint",
-   since="0.2.474", changed="0.2.537", short="Paint the ground",
+   tour=("outdoor_edges",), pccheck=("maker.ground_edges",), since="0.2.474", changed="0.2.654", short="Paint the ground",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
 fn(id="scene.terrain_map", order=1508, title="The ground as a map: ground kinds in colour, hill shading, height lines",
    family="scene", panel="FRESING_PT_maker_window", prop="view", guide="terrain-map", since="0.2.474",

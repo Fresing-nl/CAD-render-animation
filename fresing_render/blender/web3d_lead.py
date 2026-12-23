@@ -318,6 +318,13 @@ def read(job) -> dict | None:
     job.result["lead_motions"] = len(motions)
     job.result["lead_joints"] = len(joints_out)
     job.result["lead_keys"] = kept
+    # task 0857a: each clip holds one joint's own motion; two that both move an end of a ball cylinder are put on top of
+    # each other by the page, and its aim is then only near (test model: 1 mm at 3° + 3°, 5 at 6° + 6°, 21 at 12° + 12°)
+    from . import cylinders
+    near = [c.name for c in scene.fresing.cylinders if c.ends == "BALLS" and cylinders.is_valid(c)
+            and len([n for n in cylinders.tops_above(scene, c) if n in ids]) > 1]
+    if near:
+        job.result["lead_near"] = near
     block = {"joints": joints_out, "motions": motions}
     lifts = lift_blocks(scene, put)                  # task 0613a: each multi-crane lift's share bars
     if lifts:

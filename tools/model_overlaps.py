@@ -102,6 +102,10 @@ def moving_pair(a: str, b: str) -> bool:
     if a.startswith(track) and b.startswith(track):
         return True
     from fresing_render.lifting_model import hooks
+    # the rope's fixed end hangs at the boom's head: against the head it must be free, also before anything moves
+    if {a.split(" ")[0], b.split(" ")[0]} & {"ROPE", "WIRE"} and \
+            any(x.startswith(("BOOM HEAD", "HEAD SHEAVE", "JIB HEAD")) for x in (a, b)):
+        return False
     return hooks.in_block(a) != hooks.in_block(b)
 
 

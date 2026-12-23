@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -116,6 +116,35 @@ def add(context, a, b) -> None:
         b.xview = v.name
 
 
+def _track(scene, b) -> tuple:
+    return ("xview", b.xview) if b.xview else ()
+
+
+def _check(scene, b) -> str:
+    if not b.xview:
+        return "pick an exploded view first"
+    return "" if scene.fresing.exploded_views.get(b.xview) is not None else f"there is no exploded view '{b.xview}'"
+
+
+def _link(scene, b, above, write: bool) -> bool:
+    """From % = where the view stands: To % of its last step, 0 % when the parts were put back since (or at the
+    start)."""
+    now = 0.0
+    for o in above:
+        if o.kind == "XVIEW":
+            now = float(o.xview_to)
+        elif o.kind == "CAD" and not o.cad_whole:
+            continue                                # (one subassembly: nobody says which pieces it brought home)
+        else:
+            now = 0.0
+    if write and abs(b.xview_from - now) > 1e-6:
+        b.xview_from = now
+    return abs(b.xview_from - now) < 1e-3
+
+
+TIME_LINE = OnTimeLine(STATE, _track, check=_check, link=_link)
+
 KINDS = (Kind("XVIEW", 16, "Explode to view", "Plays an exploded view: its pieces move from their places at From % to "
               "their places at To % (0 % = where the CAD file has them, 100 % = the exploded view). Back to CAD brings "
-              "them back", "FULLSCREEN_ENTER", motion=True, label_of=label, bake=bake, draw=draw, add=add),)
+              "them back", "FULLSCREEN_ENTER", motion=True, label_of=label, bake=bake, draw=draw, add=add,
+              time_line=TIME_LINE),)

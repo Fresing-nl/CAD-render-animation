@@ -20,7 +20,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0854a – The moves, no Blender
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/ecstatic-franklin-6hc7un`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (no version) · **Branch:** `claude/ecstatic-franklin-6hc7un`
 **Area:** new `core/camera_moves.py`, new `tests/test_camera_moves.py`, `tasks/0854/MOVES-API.md`. **Not:** any file in `blender/`
 
 1. From `tasks/0675/moves.py`: Orbit (model or part; eye, middle, high; close, normal, roomy), Loop, Push in and Pull out, Crane up and down, Hero, Slide, Top-down; the ground rule (floor, quay, water); the pace rule; the shake as a small turn.
@@ -31,6 +31,61 @@ Parts without a section below are briefed by the lead when they can start; the s
 6. "Move to" from the top to the side as an arc (today the model grows 1.4 times half way).
 
 **Done when:** the prototype's numbers (0675, `results/stray.json`) are met or better · a test per move and per rule · the note for 0854b.
+
+## Report 0854a (23 Dec 2026)
+
+**What changed:** new `core/camera_moves.py`, `tests/test_camera_moves.py` (74 tests), `tasks/0854/MOVES-API.md` (for
+0854b, c, d, e), one entry in `CLAUDE.md` section 3. Nothing in the app uses it yet, so there is nothing to see and no version.
+
+**What it does**
+- Ten moves from a few choices: Orbit (90 / 180 / 360°, eye / middle / high, close / normal / roomy, round the model or a
+  part), Loop, Push in, Pull out, Crane up, Crane down, Hero, Slide, Top-down, Side to top.
+- Each move looks for the nearest distance at which its **whole way** keeps every corner in the picture. The prototype
+  framed at one place: its Hero and Slide cut the model on purpose, its Close orbit too. Now nothing is cut.
+- Ground = the floor or quay or water, whichever is higher; a person's eye 1.7 m above it, lower beside a thing of less
+  than 1.7 m from corner to corner.
+- What cannot be done is said in words (8 notes): e.g. Slide with "Straight ahead" passes the model by, a part high up
+  seen from the ground is small, the camera comes in among other parts.
+- "Move to" as an arc (`swing`): exact on both cameras, the horizon level, wider where it would cut the model.
+- The shake is a turn only (0.25 – 0.6°); it comes and goes without a jump and is seamless in a Loop.
+
+**Tested and measured** (4-core web machine, no graphics card)
+
+| | Asked / prototype | Now |
+| --- | --- | --- |
+| In the picture, out of the box, above the ground | 0.2 / 8 / 130 m, wide / tall / flat, 3 picture shapes | every move with every choice, 5 shapes, model and part: all hold |
+| Out of round (Orbit, Loop, Hero, Top-down) | exact formula; as a curve through 13 places 0.09 – 0.5 % | exact (< 1e-9 of the distance); the curve through 13 places no worse |
+| Model half way from top to side | 1.4 x as large | not larger than at the ends |
+| Length, Orbit 180° | 6.6 s crane, 8.6 s ship | 6.6 s, 8.5 s |
+| One moment | < 1 ms | 0.1 – 0.25 ms |
+| 10 s at 50 pictures a second, placed + worked out | < 50 ms | 1.5 – 4 ms from the box; about 30 – 70 ms with 25,000 part corners |
+
+- The tests project the corners themselves; one compares with Blender's own camera (matrix, lens, wide and upright).
+- About 60,000 random boxes, grounds, parts and lenses: never through the subject or the ground, no jump; 2 left the
+  picture, both almost wholly under the ground, and both said so. This found and fixed two faults: a push to a part deep
+  under the ground crashed; "Crane up" beside a thing lower than a person's eye went **down**.
+- GitHub: two `[full run]`s. The first (51303282848) had two red pieces for reasons outside this task (nothing in the
+  app imports the new file), see "Found along the way"; the second (51312455185, with the recorded times)
+  had only real-app `tourui` red: 553 s to build the tour on an AMD EPYC 7763, over its 10-minute box (0840b gives it 13);
+  that job was run again. Independent tester: none (the random test above; the second AI's review follows the merge).
+
+**Open points**
+- A move does not see the other parts: round or to a part it may pass through the model (note `AMONG`). 0854b can ask
+  `cameras.blocked`.
+- The ground is one height; on hilly terrain 0854b gives the highest ground near the model.
+- "Move to" as an arc is not switched on: 0854b should offer it as a choice, so no saved animation changes by itself.
+- Not seen as pictures: only numbers were checked here; 0854b shows the first ones.
+
+**Found along the way (for the lead)**
+- Real-app `maker_roads`, "the point follows the mouse …": fails on a busy machine. It waits a fixed 0.8 s after the
+  drag. Red on GitHub and here beside other tests, with the same numbers; alone 19 / 19 on this branch, on the commit it
+  started from and on `main` 0.2.651. It should wait for the point itself (`tools/ui_wait.py`).
+- "Linux - test suite 9" was stopped at its 15 minutes twice (planned 4.9). `test_floaters.py` (280 s on one core) and
+  `test_lifting_in_hook_app.py` (319 s) had no time in `tools/ci_times.json`, so the planner put both in one piece. Any
+  task could draw that. Their times are now recorded here (those two files only, from the green full run 51302187230),
+  so they are planned as what they are.
+
+**Model and effort:** Opus · High – right (new solver).
 
 ---
 

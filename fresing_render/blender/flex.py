@@ -501,11 +501,11 @@ def _check_free(scene, parts) -> None:
 def _movers(ob) -> frozenset:
     """The joints, cylinders and mechanisms that move the object (the names of their empties above it)."""
     out = []
-    p = ob.parent
+    p = build.above(ob)
     while p is not None:
         if p.get(build.PROP_KIND) in build.JOINT_KINDS:
             out.append(p.name)
-        p = p.parent
+        p = build.above(p)
     return frozenset(out)
 
 

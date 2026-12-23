@@ -63,17 +63,23 @@ def items(scene) -> list:
     return [it for it in settings(scene).items if it.obj is not None and here.get(it.obj.name) == it.obj]
 
 
+def _up(ob):
+    """What carries ``ob`` in the structure; for a library part fixed to a machine the part it is fixed to (0859a)."""
+    from . import build
+    p = build.logical_parent(ob) if ob.get(build.PROP_KIND) in build.MODEL_KINDS else ob.parent
+    return p if p is not None else build.held_on(ob)
+
+
 def item_of(scene, ob):
     """The row of ``ob`` or of the thing it belongs to, or None."""
     its = {it.obj: it for it in items(scene)}
     if not its:
         return None
-    from . import build
     p = ob
     while p is not None:
         if p in its:
             return its[p]
-        p = build.logical_parent(p) if p.get(build.PROP_KIND) in build.MODEL_KINDS else p.parent
+        p = _up(p)
     return None
 
 
@@ -118,11 +124,11 @@ def targets(context) -> tuple:
     chosen = {o.name for o in out}
 
     def inside(ob):
-        p = build.logical_parent(ob) if ob.get(build.PROP_KIND) in build.MODEL_KINDS else ob.parent
+        p = _up(ob)
         while p is not None:
             if p.name in chosen:
                 return True
-            p = build.logical_parent(p) if p.get(build.PROP_KIND) in build.MODEL_KINDS else p.parent
+            p = _up(p)
         return False
     out = [o for o in out if not inside(o)]
     if out:
@@ -137,7 +143,7 @@ def targets(context) -> tuple:
 def own_world(ob, ship: bool = True) -> Matrix:
     """Where ``ob`` is when the water does not hold it: its own place with its joints, a crane's hook and the ship.
     ``ship`` False: where it would be with the ship lying still."""
-    from . import vessel_motion
+    from . import build, vessel_motion
     if ship and ob.constraints.get(CON) is None:
         return ob.matrix_world.copy()
     W = ob.matrix_basis.copy()
@@ -147,7 +153,10 @@ def own_world(ob, ship: bool = True) -> Matrix:
     for con in ob.constraints:
         if con.type == "CHILD_OF" and con.target is not None and not con.mute and con.influence > 0.0 and (
                 ship or con.name not in vessel_motion.CONSTRAINTS):
-            W = con.target.matrix_world @ con.inverse_matrix @ W
+            T = con.target.matrix_world
+            if con.name == build.HOLD and not ship:         # (fixed to a machine's part, which rides on the ship: 0859a)
+                T = vessel_motion.moved(con.target).inverted() @ T
+            W = T @ con.inverse_matrix @ W
     return W
 
 
@@ -161,11 +170,13 @@ def added(ob) -> Matrix | None:
     water does not hold it."""
     if not floating(ob):
         return None
-    from . import vessel_motion
+    from . import build, vessel_motion
     rest = ob.matrix_basis.copy()
-    if ob.parent is not None:
-        P = ob.parent
+    P, on = ob.parent, build.held_on(ob)
+    if P is not None:
         rest = vessel_motion.moved(P).inverted() @ P.matrix_world @ ob.matrix_parent_inverse @ rest
+    elif on is not None:
+        rest = vessel_motion.moved(on).inverted() @ on.matrix_world @ ob.constraints[build.HOLD].inverse_matrix @ rest
     return ob.constraints[CON].target.matrix_world @ rest.inverted()
 
 

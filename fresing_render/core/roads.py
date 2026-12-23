@@ -318,6 +318,8 @@ class Road(T.Stamp):
             raise T.TerrainError("A road cannot turn straight back on itself – draw the way back as a second road")
 
     # ---- geometry ----------------------------------------------------------------------------------------------------
+    keep_near = True
+
     def bounds(self):
         xy = self.line().xy
         r = self.outer + self.reach + 1.0
@@ -1585,10 +1587,14 @@ def _nearest_segment(P, x, y, far):
     best = np.full(x.shape, np.inf)
     kk = np.full(x.shape, -1, np.int64)
     tt = np.zeros(x.shape)
-    nseg = len(P) - 1
-    for a0 in range(0, nseg, CHUNK):
-        a1 = min(nseg, a0 + CHUNK)
-        A, B = P[a0:a1], P[a0 + 1:a1 + 1]
+    if not len(x):
+        return kk, best, tt
+    # only the segments that can be within ``far`` of any of these points (task 0863a: a lane of some km asked by one tile)
+    lo, hi = np.minimum(P[:-1], P[1:]) - far, np.maximum(P[:-1], P[1:]) + far
+    segs = np.nonzero((lo[:, 0] <= x.max()) & (hi[:, 0] >= x.min()) & (lo[:, 1] <= y.max()) & (hi[:, 1] >= y.min()))[0]
+    for a0 in range(0, len(segs), CHUNK):
+        ks = segs[a0:a0 + CHUNK]
+        A, B = P[ks], P[ks + 1]
         lo = np.minimum(A.min(0), B.min(0)) - far
         hi = np.maximum(A.max(0), B.max(0)) + far
         sel = np.nonzero((x >= lo[0]) & (x <= hi[0]) & (y >= lo[1]) & (y <= hi[1]))[0]
@@ -1604,7 +1610,7 @@ def _nearest_segment(P, x, y, far):
         dk = d2[np.arange(len(sel)), k]
         better = dk < best[sel]
         best[sel[better]] = dk[better]
-        kk[sel[better]] = a0 + k[better]
+        kk[sel[better]] = ks[k[better]]
         tt[sel[better]] = t[np.arange(len(sel)), k][better]
     kk[best > far * far] = -1
     return kk, best, tt

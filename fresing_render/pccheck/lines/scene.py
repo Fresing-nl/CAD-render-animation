@@ -262,6 +262,22 @@ def scene_sea(ctx):
     return f"rendered in {info['seconds']} s"
 
 
+@line("scene.sea_floats", "Surroundings: a ship floats", "0.2.654",
+      what="The open sea picked for a test workboat: Water level suggested as a third of the hull's height; the crane "
+           "stays at 0", order=1125)
+def scene_sea_floats(ctx):
+    scene = ctx.fresh(os.path.join(DATA, "test_lay.step"))
+    s = scene.fresing
+    s.background = "SEA"
+    level = float(s.water_level)
+    _check(1.2 <= level <= 1.8 and abs(s.water_suggested - level) < 0.001,
+           f"a 4.5 m hull got a water level of {level:.2f} m, not about 1.5 m")
+    crane = ctx.fresh(CRANE_A).fresing
+    crane.background = "SEA"
+    _check(crane.water_level == 0.0, f"the crane, no hull, got a water level of {crane.water_level:.2f} m")
+    return f"workboat: {level:.1f} m suggested; crane: 0"
+
+
 @line("scene.sea_spec", "Sea: 64-wave sea matches its Hs / Tp; ms a frame", "0.2.332",
       what="Task 0401: the crane on the open sea (Detailed, moving) drawn from the sea's one description – the North "
            "Sea of study 0396 (64 waves with their own periods, 35 m deep, a 0.6 m/s current, an old swell, sharp "
@@ -2770,6 +2786,49 @@ def maker_without_model(ctx):
     _check(-15.0 < mn[0] and mx[0] < 15.0 and -10.0 < mn[1] and mx[1] < 10.0,
            "the crane imported later does not stand inside the workshop")
     return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"
+
+
+@line("maker.ground_edges", "Surroundings maker: painted grounds run into each other", "0.2.654",
+      what="Fresing > Surroundings maker…, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock "
+           "and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the "
+           "paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the "
+           "render and not in a saved project. Rendered small (processor, draft) from a person's height: judge sand between "
+           "lumps of mud, mud in the rock's cracks, grass ending in tufts – no straight lines, no stair steps", order=2586)
+def maker_ground_edges(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Matrix, Vector
+
+    from ...blender import cameras, ground_pieces, maker_terrain as M
+    scene = ctx.fresh(CRANE_A)
+    M.make(scene, 40.0, 40.0, 0.5)
+    M.take_the_floor(scene)                                          # (as Make terrain does)
+    t = M.current(scene)
+    x0, y0, x1, y1 = t.rect
+    cx = (x0 + x1) / 2.0
+    by = y0 + 7.0
+    for k, x in ((5, cx - 5.2), (6, cx - 2.0), (2, cx + 1.4), (3, cx + 4.8)):      # rock, mud, sand, asphalt
+        t.paint_dab(k, x, by, 2.4, amount=1.0)
+    paint = t.paint.copy()
+    M.update(scene)
+    from ...blender.tour_sets.outdoor import _check_edges
+    note = _check_edges(scene)
+    _check(np.array_equal(M.current(scene).paint, paint), "drawing the borders changed what was painted")
+    _small_output(scene.fresing)                                     # (first: a new picture size frames the cameras again)
+    cam = cameras.add_camera(scene, "HIGH", 20.0, "PC check ground edges")
+    eye, at = Vector((cx, by - 4.6, 1.7)), Vector((cx, by - 0.6, 0.0))
+    eye.z += float(t.height(np.array([eye.x]), np.array([eye.y]))[0])
+    cam.matrix_world = Matrix.LocRotScale(eye, (at - eye).to_track_quat("-Z", "Y"), None)
+    scene.camera = cam
+    info = _cpu_still(ctx, scene, "maker_ground_edges", "Where painted grounds meet (processor, draft)", model_check=False)
+    ob = ground_pieces.find(scene)
+    _check(ob is not None and ob.modifiers[0].node_group.get(ground_pieces.KEY),
+           "the tufts, stones and lumps near the camera were not made for the render")
+    blend = os.path.join(ctx.work, "maker_ground_edges.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("terrain.edges_project", size, "MB")
+    return f"{note}; project {size:.1f} MB; render {info['seconds']} s"
 
 
 @line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "0.2.567",

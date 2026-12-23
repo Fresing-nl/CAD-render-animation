@@ -107,7 +107,58 @@ Today a boat put on the open sea stands ON the water, and no word about it. **Ow
 5. A cable, hoses or vessel motion made before: they follow as after typing the level by hand.
 6. Read `tasks/0839/TRACK-API.md` and `tasks/0840-things-that-float.md` first: 0840b will know the real floating depth from the weight. One function gives the suggestion, so 0840b can put a better number in.
 
+## Report 0851c (23 Dec 2026)
+
+**Done.** The first time Open sea is picked, a model that is a hull gets Water level = a third of its hull's height, and
+the row says so: "Suggested: 1.5 m, a third of the hull. Type the real draught." One Ctrl+Z takes the sea and the level
+back (checked in the real app on Linux). A typed level, a project that has its sea, the vessel deck and the quay are
+left alone. The line stays after another level is typed ("Suggestion was …"), so the rows below do not move.
+A cable, hoses or vessel motion follow through the same write as typing by hand (no separate test).
+
+**How the height is read** (`core/draught.py`; `suggest` is the one place for 0840b's better number): points spread over
+the model's faces; main deck = the highest level still covering most of the plan (house, mast, crane and rails cover
+little); keel = the level only a tenth of that plan reaches below (thrusters do not count, their depth is added to the
+level, because Water level counts from the model's lowest point). It is a hull when the deck is long and narrow (2.2 to
+14 times), at least 8 m, the height 0.12 to 0.75 of the beam, something well below the deck nearly everywhere and a wall
+down both sides. Each imported model is read on its own; the largest hull counts.
+
+**Numbers** (level counted from the model's lowest point):
+
+| Model | Suggested | Note |
+| --- | --- | --- |
+| 0830c's workboat | 1.5 m | hull 4.5 m; drawn waterline 2.0 m |
+| public demo ship (bare) | 5.6 m | of which 2.6 m under the keel; hull 9.0 m; drawn waterline 8.6 m |
+| test_thrusters | 4.3 m | of which 2.7 m under the keel |
+| test_sea, test_moving, test_lay | 1.5 m | hull 4.5 m |
+| test crane, mills, gantry, wind park, all other test STEP files | none | stay at 0 |
+
+So a third floats a ship higher than she was drawn; he types the real draught.
+
+**Limit:** a plain rectangular block with a ship's proportions cannot be told from a pontoon: the demo's quay block
+alone would get 3.2 m on the open sea.
+
+**Tests:** `tests/test_draught.py` (16), PC check line `scene.sea_floats`, lessons / tour / compat tests local (604
+passed). No tour stop. One `[full run]`; its job "real app r25" (`crashstart`) went red twice and green on the third
+attempt (16/16 locally on this code), and the tour test ran over its 10-minute limit once. No subagent: the second
+AI's review after the merge is the independent check. Effort Medium was right.
+
 ---
+
+**Sent back by the train (23 Dec) and queued again.** `main` was merged (conflict in `props.py`: two neighbouring
+additions, both kept). The new second-end lesson (0532g) picks Open sea without a water level and so got the
+suggestion (1.5 m): the cable was 2 cm short and its length changed by 27.8 mm. The lesson now says water level 0
+before picking the sea (`lessons/second_end.py`), as it was made. **Note for later briefs:** a lesson, tour set or
+test that picks Open sea on a ship and counts on the level at the keel has to set `water_level` first.
+Runs: a second `[full run]` was red from that (and one hung piece in `test_gear_rating_0833a_app.py`, which did not
+recur), a third was green after one re-run of the "test tour – make" job (10-minute limit).
+
+**Sent back a second time (23 Dec, `props.py` again)** and merged: `main`'s `props.keep_look()` (0834f) stands before
+`_background_changed`; a background the app sets itself therefore gets no suggestion. While checking the red
+"test tour – make" a fault of this task showed: the first pick of Open sea built the sea **twice** (writing the level
+built it, then the pick did). Now once (`QUIET_LEVEL` in `props.py`, test added): on the web machine the pick takes
+0.8 s instead of 1.7 s on the workboat with Simple surroundings (3.2 s, Detailed: one build). The full run is green
+after a re-run of "test tour – make", over its 10-minute limit on an AMD EPYC 7763 runner – the same as another
+branch without this change that hour; that test needs a split.
 
 # 0851d – Tracks say what was clicked
 

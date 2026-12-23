@@ -62,6 +62,33 @@ def _chain(mat):
     return kinds
 
 
+def test_the_terrains_snow_and_puddles_follow_the_world_not_its_tiles():
+    """Task 0800: a terrain is many tiles standing at their corners; read from each tile's own place the pattern was cut off
+    at every border. Two neighbours (told by the terrain's attribute) against one plate of their size."""
+    def picture(tiles, tell):
+        sc = _stage()
+        for ob in [o for o in sc.objects if o.type == "MESH"]:
+            bpy.data.objects.remove(ob)
+        paint = _mat("FR ground", "paint_matte", "RAL 3000")
+        for x0, x1 in tiles:
+            me = bpy.data.meshes.new("tile")
+            me.from_pydata([(0, -2, 0), (x1 - x0, -2, 0), (x1 - x0, 2, 0), (0, 2, 0)], [], [(0, 1, 2, 3)])
+            if tell:
+                me.attributes.new("fr_tz0", "FLOAT_COLOR", "POINT").data.foreach_set("color", [0.5] * 16)
+            me.materials.append(paint)
+            ob = bpy.data.objects.new("tile", me)
+            ob.location.x = x0
+            sc.collection.objects.link(ob)
+        _set(sc, cover=0.2)                                           # (half snow, half bare ground)
+        weather_look.node_group(False, True)
+        weather_look.wrap(paint)
+        return _render(sc, os.path.join(bpy.app.tempdir, "tiles.png"))
+    one = picture([(-3.0, 3.0)], True)
+    told = np.abs(picture([(-3.0, 0.5), (0.5, 3.0)], True) - one).mean()
+    alone = np.abs(picture([(-3.0, 0.5), (0.5, 3.0)], False) - one).mean()
+    assert alone > 0.02 and told < 0.25 * alone, (told, alone)
+
+
 def test_wrap_is_innermost_with_fade_and_section_in_any_order():
     sc = _empty()
     sng = section.node_group(sc)

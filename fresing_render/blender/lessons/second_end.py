@@ -92,6 +92,7 @@ def arrange(scene) -> None:
         return
     s = scene.fresing
     s.env_detail = "SIMPLE"
+    s.water_level = 0.0             # this film is laid out with the sea at the keel; said first, so none is suggested
     s.background, s.sea_depth = "SEA", DEPTH
     made = paths.set_up_lay_line(scene, depth=DEPTH, layback=LAYBACK)
     m = root.matrix_world.copy()

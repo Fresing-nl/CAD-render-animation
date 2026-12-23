@@ -272,6 +272,38 @@ def test_let_go_off_a_ship_that_sails_far_from_the_camera():
     assert np.linalg.norm(M[-1, 1, :2, 3] - M[0, 1, :2, 3]) < 12.0
 
 
+def test_a_library_part_fixed_to_a_machine():
+    """Task 0859a's link (a Child Of, no parent): fixed to what floats it floats along; fixed to a ship's part and floated
+    itself, its own place is the one on a still ship."""
+    from fresing_render.blender import parts
+    scene = _new()
+    assert bpy.ops.fresing.import_step(filepath=STEP, quality="draft") == {"FINISHED"}
+    X.sea(scene, 5.0, X.PILE)
+    crate, davit = X.named(scene, "CRATE.ASM"), X.named(scene, "DAVIT")
+    lid = parts.make(scene, "beam", {"length": 1000}, at=tuple(1000.0 * v for v in crate.matrix_world.translation), on=crate)
+    bar = parts.make(scene, "beam", {"length": 1000}, at=tuple(1000.0 * v for v in davit.matrix_world.translation), on=davit)
+    bpy.context.view_layer.update()
+    still = bar.matrix_world.copy()
+    v = scene.fresing.vessel
+    v.auto_size = False
+    v.length, v.beam = 40.0, 10.0
+    v.enabled = True
+    F.add(scene, [crate], watertight=True)
+    F.add(scene, [bar], watertight=True)
+    assert F.item_of(scene, lid).obj == crate and F.item_of(scene, bar).obj == bar and F.floating(bar)
+    seen = []
+    for f in (1, 20, 45):
+        scene.frame_set(f)
+        seen.append(np.linalg.inv(np.array(crate.matrix_world)) @ np.array(lid.matrix_world))
+        assert np.allclose(np.array(vessel_motion.moved(lid)), np.array(vessel_motion.moved(crate)), atol=1e-4)
+        assert vessel_motion.ride(lid)[1] == vessel_motion.ride(crate)[1]
+        assert np.allclose(np.array(F.own_world(bar, ship=False)), np.array(still), atol=1e-4)
+        rest = vessel_motion.moved(bar).inverted() @ bar.matrix_world
+        assert np.allclose(np.array(rest), np.array(still), atol=1e-4)
+        assert np.abs(np.array(davit.matrix_world) - np.array(vessel_motion.moved(davit).inverted() @ davit.matrix_world)).max() > 1e-3
+    assert np.allclose(seen, seen[0], atol=1e-4)
+
+
 def test_place_moves_the_thing_not_the_wave():
     scene = _new()
     assert bpy.ops.fresing.import_step(filepath=STEP, quality="draft") == {"FINISHED"}

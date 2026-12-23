@@ -365,6 +365,28 @@ def clash_rows(r: Rigged, spec: dict | None = None) -> list:
     return [core.row_text(x) for x in rows if x.kind == "CLASH"]
 
 
+TRACK = ("TRACK LINK", "TRACK SHOE")
+
+
+def drawn_matrix(o) -> np.ndarray:
+    """Where a part is drawn (4 x 4, world): its object's place – and for a part that rides on a track (the app's modifier
+    "FR track" moves its geometry, not the object; task 0807c) that motion on top, fitted to its points."""
+    W = np.array(o.matrix_world)
+    if "FR track" not in o.modifiers:
+        return W
+    Q = evaluated_points(o)
+    P = np.empty(len(o.data.vertices) * 3, np.float32)
+    o.data.vertices.foreach_get("co", P)
+    P = P.reshape(-1, 3).astype(float)
+    cp, cq = P.mean(0), Q.mean(0)
+    U, _s, Vt = np.linalg.svd((P - cp).T @ (Q - cq))
+    R = Vt.T @ np.diag([1.0, 1.0, np.sign(np.linalg.det(Vt.T @ U.T))]) @ U.T
+    M = np.eye(4)
+    M[:3, :3], M[:3, 3] = R, cq - R @ cp
+    assert np.abs(P @ R.T + M[:3, 3] - Q).max() < 1e-4       # still the same rigid part
+    return M
+
+
 def overlap_changes(r: Rigged, limit_mm: float = 2.0, between=(0.25, 0.5, 0.75)) -> list:
     """Task 0214 (bug hunt 0209 row 17): every pair of the crane's parts that move against each other, measured in
     every pose of its file and ``between`` consecutive poses (the joints in a straight line, as a Go to pose step
@@ -397,7 +419,7 @@ def overlap_changes(r: Rigged, limit_mm: float = 2.0, between=(0.25, 0.5, 0.75))
     for nm in order:
         r.set(at[nm])
         bpy.context.view_layer.update()
-        mats[nm] = {o.name: np.array(o.matrix_world) for o in parts}
+        mats[nm] = {o.name: drawn_matrix(o) for o in parts}
     r.set({})
     corners = {}
     for n in names:
@@ -412,6 +434,8 @@ def overlap_changes(r: Rigged, limit_mm: float = 2.0, between=(0.25, 0.5, 0.75))
             for b in names[i + 1:]:
                 if frozenset((label[a], label[b])) in own:
                     continue
+                if label[a].startswith(TRACK) and label[b].startswith(TRACK):
+                    continue                             # a chain's neighbours hinge on each other round its wheels
                 if np.any(box[a][0] > box[b][1]) or np.any(box[b][0] > box[a][1]):
                     continue
                 depth.setdefault((a, b), {})[nm] = clash.narrow(meshes[a], meshes[b],

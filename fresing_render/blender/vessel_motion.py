@@ -457,7 +457,7 @@ def followers(scene) -> list:
     """Every model root, the Vessel deck's objects (not the sea and its spray), the hull foam and the props."""
     from . import build
     sur = _surroundings()
-    out = list(build.model_roots(scene))
+    out = [r for r in build.model_roots(scene) if build.held_on(r) is None]     # (one fixed to a part rides with it: 0859a)
     root = sur.root_object()
     if root is not None and root.get("fr_kind") == "DECK":
         out += [ob for ob in sur._objects(scene) if ob.get(sur.TAG) not in ("sea", "root", "spray")]
@@ -551,12 +551,13 @@ def _in_lifts(scene) -> tuple[dict, list]:
 def _mode(ob, moving: set, owners: dict) -> str:
     """How ``ob`` moves by what it hangs on in Blender's tree (itself too): "STILL" / "LEVEL" (a mark, or nothing of it
     rides: "STILL"), "" = with the vessel."""
+    from . import build
     rides = False
     while ob is not None:
         if ob.name in owners:
             return owners[ob.name]
         rides = rides or ob.name in moving
-        ob = ob.parent
+        ob = build.above(ob)
     return "" if rides else "STILL"
 
 
@@ -624,7 +625,7 @@ def modes(scene) -> dict:
 def moved(ob) -> Matrix:
     """What the vessel (and a lift the object is in) adds to its place now: world = moved(ob) @ its place on a still sea,
     not lifted. Every such constraint is a Child Of with an identity inverse: a matrix in front."""
-    from . import floaters
+    from . import build, floaters
     M = Matrix.Identity(4)
     while ob is not None:
         F = floaters.added(ob)
@@ -633,7 +634,7 @@ def moved(ob) -> Matrix:
         for con in reversed(ob.constraints):
             if con.type == "CHILD_OF" and con.target is not None and not con.mute and con.name in ORDER:
                 M = M @ con.target.matrix_world
-        ob = ob.parent
+        ob = build.above(ob)
     return M
 
 
@@ -643,7 +644,7 @@ def ride(ob) -> tuple:
     parent. Two things with the same names keep their places to each other however the ship moves; with others they do
     not, though no joint lies between them (task 0845a). Asked by structure: also inside ``at_rest``. A machine a built
     animation drives along its path carries its parts in the same way (task 0846c)."""
-    from . import drive
+    from . import build, drive
     driven = drive.driven_names()
     near, names = None, []
     while ob is not None:
@@ -657,7 +658,7 @@ def ride(ob) -> tuple:
             elif con.type == "CHILD_OF" and con.target is not None and con.name in ORDER:
                 near = near or ob
                 names.append(con.target.name)
-        ob = ob.parent
+        ob = build.above(ob)
     return near, tuple(names)
 
 
