@@ -5194,8 +5194,8 @@ class FRWeather(bpy.types.PropertyGroup):
                     "(walking pace or slower) or lies still")
     bow: EnumProperty(
         name="Bow", default="AUTO", update=_weather_changed,
-        items=(("AUTO", "From the hull", "The end where the hull is narrower at the waterline is the bow (a hull as "
-                                          "wide at both ends keeps the bow at -x)"),
+        items=(("AUTO", "From the hull", "The end where the hull is narrower at the waterline is the bow (a hull "
+                                          "alike at both ends keeps the bow at -x: pick it here)"),
                ("POS_X", "+x", "The bow points to +x: the wake trails behind the stern at -x"),
                ("NEG_X", "-x", "The bow points to -x: the wake trails behind the stern at +x")),
         description="Which way the vessel's bow points: the wake trails behind the stern, the bow throws up the "
