@@ -39,6 +39,11 @@ def raster_got(srv, sq, key):
     return P.got(key, files, origin="the test", sizes=sizes)
 
 
+def bare(names) -> list:
+    """The folder's names without the 8 characters of each file's checksum."""
+    return sorted(re.sub(r"-[0-9a-f]{8}(?=\.(json\.gz|zip)$)", "", n) for n in names)
+
+
 def three(srv, sq):
     return [P.map_got(SV.MAP, mapdata.read(SV.MAP), "the test"), raster_got(srv, sq, "heights"), raster_got(srv, sq, "cover")]
 
@@ -85,12 +90,15 @@ def test_every_server_named_in_the_code_is_in_the_table():
 def test_an_address_outside_the_table_is_none_of_its_rows():
     for s in P.SOURCES:
         assert P.in_table(s.base + "x") == s.key
-    for bad in ("https://overpass-api.de.evil.org/api/x", "http://overpass-api.de/api/x", "https://overpass-api.de/other",
-                "https://overpass-api.de/api/../x", "https://overpass-api.de/api/%2e%2e/x", "https://overpass-api.de/api/a b", ""):
+    host = P.BY_KEY["map"].base.split("/")[2]
+    for bad in (f"https://{host}.evil.org/api/x", f"http://{host}/api/x", f"https://{host}/other", f"https://{host}/api/../x",
+                f"https://{host}/api/%2e%2e/x", f"https://{host}/api/a b", f"https://{host}/api/é", ""):
         assert P.in_table(bad) == ""
+    one = P.Policy("on", {"heights": "https://x.org/", "cover": "https://x.org/dem/"})
+    assert P.allowed("https://x.org/dem/a.tif", "heights", one) and P.allowed("https://x.org/dem/a.tif", "cover", one)
     own = P.Policy("ask", {"map": "https://maps.example.org/api/"})
     assert P.in_table("https://maps.example.org/api/interpreter", own) == "map"
-    assert P.in_table("https://overpass-api.de/api/interpreter", own) == "", "the public one is not asked beside the own one"
+    assert P.in_table(P.BY_KEY["map"].base + "interpreter", own) == "", "the public one is not asked beside the own one"
     rows = P.table(own)
     assert [r["key"] for r in rows] == list(P.KEYS) and "maps.example.org" in rows[0]["to"]
     assert all(r[k] for r in rows for k in ("title", "sends", "to", "host", "why"))
@@ -170,7 +178,7 @@ def test_kept_and_read_again_without_a_network(srv, tmp_path, monkeypatch):
     monkeypatch.setattr(socket, "socket", lambda *a, **k: pytest.fail("the network was used"))
     sq = P.Square.of(LAT, LON, 400)
     f = P.write(str(tmp_path / "Yard é_place"), sq, three(srv, sq), "0.2.1")
-    assert sorted(os.listdir(f)) == sorted([P.CREDITS_TXT, P.PLACE_JSON, P.MAP_FILE, "cover-N42W030.zip", "cover-N42W033.zip"]
+    assert bare(os.listdir(f)) == sorted([P.CREDITS_TXT, P.PLACE_JSON, P.MAP_FILE, "cover-N42W030.zip", "cover-N42W033.zip"]
                                            + [f"heights-{t}.zip" for t in ("N43W030", "N43W031", "N44W030", "N44W031")])
     assert P.look(f) and P.look(f, sq, P.KEYS) and not P.look(f, P.Square.of(LAT, LON, 410))
     k = P.load(f)
@@ -188,7 +196,7 @@ def test_kept_and_read_again_without_a_network(srv, tmp_path, monkeypatch):
 def test_a_changed_or_missing_file_is_said(srv, tmp_path):
     sq = P.Square.of(LAT, LON, 400)
     f = P.write(str(tmp_path / "a_place"), sq, three(srv, sq))
-    m = Path(f, P.MAP_FILE)
+    m = next(Path(f).glob("map-*.json.gz"))
     good = m.read_bytes()
     m.write_bytes(good[:-1] + b"x")
     with pytest.raises(P.PlaceStoreError, match="damaged or was changed"):
@@ -211,6 +219,10 @@ def test_a_changed_or_missing_file_is_said(srv, tmp_path):
     (lambda d: d["sources"][0]["files"][0].update(name="C:x"), "cannot be right"),
     (lambda d: d["sources"][0]["files"][0].update(name="place.json"), "cannot be right"),
     (lambda d: d["sources"][0]["files"][0].update(bytes="many"), "cannot be right"),
+    (lambda d: d["sources"][0].update(key=["map"]), "no map"), (lambda d: d["sources"][0].update(empty=5), "cannot be right"),
+    (lambda d: d["sources"][0].update(crs="abc"), "cannot be right"), (lambda d: d["sources"].append(d["sources"][0]), "cannot be right"),
+    (lambda d: d["sources"][0]["files"][0].update(whole="x"), "cannot be right"),
+    (lambda d: d["sources"][0].update(credit=5), "cannot be right"),
     (lambda d: d.update(sources=5), "no map")])
 def test_a_list_that_cannot_be_right(srv, tmp_path, change, words):
     sq = P.Square.of(LAT, LON, 400)
@@ -235,7 +247,7 @@ def test_a_new_square_replaces_the_old_one_and_leaves_other_files(srv, tmp_path)
     f = P.write(str(tmp_path / "a_place"), a, three(srv, a))
     Path(f, "my notes.txt").write_text("mine")
     P.write(f, b, three(srv, b)[:1])
-    assert sorted(os.listdir(f)) == sorted([P.CREDITS_TXT, P.PLACE_JSON, P.MAP_FILE, "my notes.txt"]) and P.look(f, b)
+    assert bare(os.listdir(f)) == sorted([P.CREDITS_TXT, P.PLACE_JSON, P.MAP_FILE, "my notes.txt"]) and P.look(f, b)
 
 
 def test_stopped_or_failed_while_writing_changes_nothing(srv, tmp_path, monkeypatch):
@@ -252,10 +264,20 @@ def test_stopped_or_failed_while_writing_changes_nothing(srv, tmp_path, monkeypa
 
     def full(*a, **k):
         raise OSError(28, "No space left on device")
-    monkeypatch.setattr(P, "_move", full)
-    with pytest.raises(P.PlaceStoreError, match="the disk is full"):
-        P.write(f, b, three(srv, b))
-    assert not P.look(f), "half a place never looks whole"
+    other = [P.map_got(SV.MAP + b" ", mapdata.read(SV.MAP), "the test"), *three(srv, b)[1:]]
+    real, n = P._move, [0]
+    for after in (0, 1, P.PLACE_JSON):                       # full, or a file held by a scanner, at every point: the old place is whole
+        for fault, words in ((full, "the disk is full"), (lambda *a: (_ for _ in ()).throw(PermissionError(13, "held")), "another program")):
+            n[0] = 0
+
+            def some(a, b, after=after, fault=fault):
+                n[0] += 1
+                go = n[0] <= after if isinstance(after, int) else os.path.basename(b) != after
+                return real(a, b) if go else fault()
+            monkeypatch.setattr(P, "_move", some)
+            with pytest.raises(P.PlaceStoreError, match=words):
+                P.write(f, b, other)
+            assert {n: Path(f, n).read_bytes() for n in os.listdir(f)} == was and P.look(f, a)
 
 
 def test_a_place_that_was_read_is_never_a_newer_apps_loss(srv, tmp_path):
@@ -267,6 +289,14 @@ def test_a_place_that_was_read_is_never_a_newer_apps_loss(srv, tmp_path):
     d["sources"].append({"key": "photo", "files": [{"name": "photo.jpg", "bytes": 3}]})
     p.write_text(json.dumps(d), encoding="utf-8")
     assert P.load(f).map.things
+
+
+def test_taken_away(srv, tmp_path):
+    sq = P.Square.of(LAT, LON, 400)
+    f = P.write(str(tmp_path / "a_place"), sq, three(srv, sq))
+    Path(f, "my notes.txt").write_text("mine")
+    P.remove(f)
+    assert os.listdir(f) == ["my notes.txt"]
 
 
 def test_copied_whole(srv, tmp_path):
@@ -290,6 +320,14 @@ def test_no_height_file_means_sea_level(srv):
     some = [r(b, size[n]).answer(P.request(sq, "heights", size[n])) for n, b in g.files.items() if "W030" in n]
     z, notes = P.heights_of(sq, some, [(43, -31), (44, -31)])
     assert not z[:, 0].any() and z[0, -1] == pytest.approx(20, abs=3) and "50 %" in notes[0]
+
+
+def test_land_without_heights_is_not_called_sea():
+    sq = P.Square.of(LAT, LON, 400)
+    shape = P.heights_of(sq, [], [(44, -30)])[0].shape
+    all_four = [(43, -31), (43, -30), (44, -31), (44, -30)]
+    assert "open sea" in P.heights_of(sq, [], all_four, np.full(shape, 80, np.uint8))[1][0]
+    assert "though there is land" in P.heights_of(sq, [], all_four, np.full(shape, 30, np.uint8))[1][0]
 
 
 def test_a_very_big_square_is_read_coarser_and_comes_out_full(monkeypatch, srv):
@@ -369,7 +407,8 @@ def test_the_company_decides():
     assert got.use == "on" and got.servers == {"map": "https://com.example.org/api/"}
     offline = setup(assets={"online": False})
     assert P.policy([(offline, "", "")]) == P.Policy("off", {}, "Company")
-    assert P.policy([(offline, "", ""), (setup(real_place="ask"), "", "")]).use == "ask"
+    assert P.policy([(offline, "", ""), (setup("department", real_place="on"), "", "")]).use == "off", "no way round the company"
+    assert P.policy([(setup(assets={"online": False}, real_place="ask"), "", "")]).use == "ask"
 
 
 def test_what_cannot_be_read_never_opens_a_door():
@@ -380,6 +419,8 @@ def test_what_cannot_be_read_never_opens_a_door():
         s = setup(real_place_servers={"map": bad}, real_place="on")
         assert s.real_place == "off" and s.notes and not s.real_place_servers, bad
     assert setup(real_place_servers=["x"]).real_place == "off"
+    s = setup(real_place_servers={"map": "https://Käse.example.org:8443/höhe/a%20b/"})
+    assert s.real_place_servers["map"] == "https://xn--kse-qla.example.org:8443/h%C3%B6he/a%20b/"
     s = setup(real_place_servers={"photo": "https://x.org/"})
     assert s.real_place == "" and "photo" in s.notes[0]
 
@@ -401,5 +442,5 @@ def test_the_set_up_file_keeps_it(tmp_path):
 def test_the_map_is_kept_packed_as_it_came():
     raw = gzip.compress(SV.MAP, mtime=0)
     m = mapdata.read(SV.MAP)
-    assert P.map_got(raw, m, "x").files[P.MAP_FILE] == raw
-    assert gzip.decompress(P.map_got(SV.MAP, m, "x").files[P.MAP_FILE]) == SV.MAP
+    assert P.map_got(raw, m, "x").files.popitem()[1] == raw
+    assert gzip.decompress(P.map_got(SV.MAP, m, "x").files.popitem()[1]) == SV.MAP

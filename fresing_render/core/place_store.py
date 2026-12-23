@@ -6,9 +6,9 @@ that may. The hand-over note: ``tasks/0863/FETCH-API.md``.
 question before the first request, the page for a company's IT (``docs/COMPANY-USE.md``), the credits and the check on every
 address read this table and nothing else.
 
-**The folder** holds the answers as they came, ``place.json`` (the square; per source its date, credit, files with size and
-checksum) and ``CREDITS.txt``. ``place.json`` is written last and taken away first: a folder with one is whole, a folder
-without one counts as not there. ``load`` reads it on any machine, without a network, into a ``Kept``: ``map``, ``ground``,
+**The folder** holds the answers as they came (each file named after its content), ``place.json`` (the square; per source its
+date, credit, files with size and checksum) and ``CREDITS.txt``. ``place.json`` is replaced last, in one go: until then the
+place of before is whole; a folder without one counts as not there. ``load`` reads it on any machine, without a network, into a ``Kept``: ``map``, ``ground``,
 ``cover`` and ``make()`` – the place in the Outdoor tab's own data (``core/real_place.py``).
 
 Everything that cannot be used raises ``PlaceStoreError``: one plain sentence.
@@ -41,7 +41,8 @@ PLACE_JSON = "place.json"
 CREDITS_TXT = "CREDITS.txt"
 FOLDER_END = "_place"
 STAGE = ".new-"                         # the folder new files wait in, inside the place's folder
-MAP_FILE = "map.json.gz"
+MAP_FILE = "map.json.gz"                # (in the folder with the first 8 characters of its checksum in the name)
+OURS = re.compile(r"(map|heights|cover)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip)")
 FILE_MOST = 400_000_000                 # bytes of one kept file
 POINTS_MOST = 16_000_000                # points read from the height file at once; a bigger square is read coarser
 
@@ -71,8 +72,12 @@ SOURCES = (
     Source("map", "Map: streets, water, land use, buildings, trees",
            "the four corners of the square (latitude and longitude)",
            "the map inside that square",
-           "OpenStreetMap's public Overpass server (overpass-api.de, run by FOSSGIS e.V., Germany)",
-           "https://overpass-api.de/api/",
+           "a public server with OpenStreetMap's map (overpass.private.coffee, run by the association Private.coffee, "
+           "Graz, Austria)",
+           # its terms, read 23 Dec 2026: any project, commercial use too, no rate limit; not for military use; a
+           # User-Agent with a contact, POST. Not overpass-api.de: that one is for OpenStreetMap's own community, "usage in
+           # commercial apps … is against the usage policy in pretty much all cases" (its operators, OSM wiki).
+           "https://overpass.private.coffee/api/",
            "© OpenStreetMap contributors", "openstreetmap.org/copyright",
            "Open Database License (ODbL) 1.0",
            "Ground, streets and buildings made from this map stay under the ODbL when the project itself is given to "
@@ -136,32 +141,35 @@ def server_address(text) -> str:
         raise ValueError("an address ends at its folder: nothing after a ? or #")
     if ".." in p.path.split("/"):
         raise ValueError("an address has no '..'")
-    path = p.path
+    try:
+        netloc = host.encode("idna").decode("ascii") if ":" not in host else f"[{host}]"
+    except UnicodeError:
+        raise ValueError("this is not a web address") from None
+    netloc += f":{_port}" if _port else ""
+    path = _parse.quote(p.path, safe="/%:@!$&'()*+,;=~-._")
     if path.rstrip("/").endswith("/interpreter"):
         path = path.rstrip("/")[:-len("interpreter")]
-    return f"{p.scheme.lower()}://{p.netloc.lower()}{path if path.endswith('/') else path + '/'}"
+    return f"{p.scheme.lower()}://{netloc}{path if path.endswith('/') else path + '/'}"
 
 
 def policy(setups) -> Policy:
     """The company's word over every set-up in use, the strictest wins: one "off" is enough, "ask" beats "on"; nothing
-    said = "ask" – but "off" when a set-up keeps the app to the organisation's own assets (``"assets": {"online": false}``,
-    written before this key was there). A company's servers come before a department's. ``setups``: [(Setup, …)] as ``locations`` gives them."""
-    said, by, servers, shut = [], "", {}, ""
+    said = "ask". A set-up that keeps the app to the organisation's own assets (``"assets": {"online": false}``, written before
+    this key was there) and says nothing about real places says "off". A company's servers come before a department's. ``setups``: [(Setup, …)] as ``locations`` gives them."""
+    said, by, servers = [], "", {}
     for level in ("company", "department"):
         for item in setups:
             s = item[0]
             if s.level != level:
                 continue
-            if s.real_place:
-                said.append(s.real_place)
-                if s.real_place == "off" and not by:
+            word = s.real_place or ("off" if s.assets.get("online") is False else "")
+            if word:
+                said.append(word)
+                if word == "off" and not by:
                     by = s.badge
-            if s.assets.get("online") is False:
-                shut = shut or s.badge
             for key, url in s.real_place_servers.items():
                 servers.setdefault(key, url)
-    use = next((u for u in ("off", "ask", "on") if u in said), "off" if shut else "ask")
-    by = by or (shut if use == "off" else "")
+    use = next((u for u in ("off", "ask", "on") if u in said), "ask")
     return Policy(use, servers, by)
 
 
@@ -177,12 +185,16 @@ def table(pol: Policy | None = None, want=KEYS) -> list:
     return out
 
 
+def allowed(url: str, key: str, pol: Policy | None = None) -> bool:
+    """Is this an address under the table's row ``key``? Any other is never asked."""
+    plain = _parse.unquote(url)
+    return url.isascii() and not any(c.isspace() or ord(c) < 33 for c in url) and ".." not in plain and "\\" not in plain \
+        and url.startswith((pol or Policy()).base(key))
+
+
 def in_table(url: str, pol: Policy | None = None) -> str:
-    """The key of the row an address belongs to, "" when it is in none: such an address is never asked."""
-    pol = pol or Policy()
-    if any(c.isspace() or ord(c) < 33 for c in url) or ".." in _parse.unquote(url) or "\\" in _parse.unquote(url):
-        return ""
-    return next((k for k in KEYS if url.startswith(pol.base(k))), "")
+    """The key of the (first) row an address belongs to, "" when it is in none."""
+    return next((k for k in KEYS if allowed(url, k, pol)), "")
 
 
 # ----------------------------------------------------------------------------------------------------------- the square
@@ -289,10 +301,11 @@ _AREAS = ('["highway"]', '["water"]', '["natural"~"^(' + "|".join(sorted(mapdata
 
 def query(sq: Square) -> str:
     """The one question to the map server. Areas made of several ways only as "multipolygon": a river's or a country's
-    relation would bring its whole course. The time and memory it may take are said, so that the server can plan."""
+    relation would bring its whole course. The time and memory it may take are said and small: the server lets a question in
+    only when it has twice that to spare (the Overpass manual, "Commons")."""
     s, w, n, e = sq.box()
-    seconds = min(180, int(60 + 5 * sq.km2))
-    memory = min(1024, int(256 + 16 * sq.km2)) * 1024 * 1024
+    seconds = min(180, int(30 + 5 * sq.km2))
+    memory = min(1024, int(128 + 10 * sq.km2)) * 1024 * 1024
     rows = [f'way["{k}"];' for k in _WAYS] + ['way["place"~"^(square|island|islet)$"];'] + \
            [f'relation["type"="multipolygon"]{k};' for k in _AREAS] + ['node["natural"="tree"];']
     return (f"[out:json][timeout:{seconds}][maxsize:{memory}][bbox:{s:.6f},{w:.6f},{n:.6f},{e:.6f}];\n(\n"
@@ -420,9 +433,9 @@ def _shape(sq: Square) -> tuple:
     return int(round((y1 - y0) / sq.step)) + 1, int(round((x1 - x0) / sq.step)) + 1
 
 
-def heights_of(sq: Square, rasters, empty=()) -> tuple:
+def heights_of(sq: Square, rasters, empty=(), land=None) -> tuple:
     """(heights above the sea at every ground point, notes). ``empty`` = the corners of the 1 degree files the server does
-    not have: open sea, height 0."""
+    not have: open sea, height 0 – where the land cover (``land``) shows ground there, the note says so."""
     area = sq.area()
     notes = []
     if rasters:
@@ -446,9 +459,11 @@ def heights_of(sq: Square, rasters, empty=()) -> tuple:
         for a, b in empty:
             sea |= (np.floor(lat) == a) & (np.floor(lon) == b)
         z = np.where(sea, np.float32(0), z)
-        notes.append("There are no heights for this square: taken as sea level." if sea.all() else
-                     f"There are no heights for {max(1, round(100 * sea.mean()))} % of this square (open sea): taken as sea "
-                     "level." if sea.any() else "")
+        dry = land is not None and bool(sea.any()) and float(np.mean((land[sea] != 80) & (land[sea] != 0))) > 0.02
+        part = "this square" if sea.all() else f"{max(1, round(100 * sea.mean()))} % of this square"
+        notes.append(f"There are no heights for {part}" + (", though there is land: that ground is made flat, at sea level."
+                                                           if dry else " (open sea): taken as sea level.")
+                     if sea.any() else "")
     elif words:
         notes.append(words)
     return _finer(z, sq.coarser(), _shape(sq), True), [n for n in notes if n]
@@ -478,6 +493,8 @@ def got(key: str, files: dict, *, origin: str, date: str = "", sizes: dict | Non
     """``origin``: the server or the user's file, in words. An own server's address and a file's folder never go in: the
     folder may be sent to a client."""
     s = BY_KEY[key]
+    called = {n: _named(n, b) for n, b in files.items()}
+    files, sizes = {called[n]: b for n, b in files.items()}, {called[n]: v for n, v in (sizes or {}).items() if n in called}
     about = {"key": key, "title": s.title, "from": origin, "date": date or ("" if own_file else s.state),
              "fetched": _now()}
     if own_file:
@@ -491,6 +508,13 @@ def got(key: str, files: dict, *, origin: str, date: str = "", sizes: dict | Non
         about["empty"] = [list(c) for c in empty]
     about.update(more)
     return Got(key, files, about)
+
+
+def _named(name: str, data: bytes) -> str:
+    """A name of its own for each content: a new answer never has to replace a file in use, the old place stays whole until
+    the new list is there."""
+    stem, dot, end = name.partition(".")
+    return f"{stem}-{hashlib.sha256(data).hexdigest()[:8]}{dot}{end}"
 
 
 def _now() -> str:
@@ -537,12 +561,25 @@ def read(folder: str) -> dict:
     square = Square.from_data(d.get("square"))
     sources = []
     for s in d.get("sources") if isinstance(d.get("sources"), list) else ():
-        if not isinstance(s, dict) or s.get("key") not in BY_KEY or not isinstance(s.get("files"), list):
+        if not isinstance(s, dict) or not isinstance(s.get("key"), str) or s["key"] not in BY_KEY:
             continue                            # a source a later version added: not for this one
-        if not all(isinstance(f, dict) and _safe(f.get("name")) and isinstance(f.get("bytes"), int) for f in s["files"]):
+        if not _plausible(s) or any(s["key"] == x["key"] for x in sources):
             raise PlaceStoreError(f"The list in the folder {name} names files that cannot be right: get the place again")
         sources.append(s)
     return dict(d, square=square, sources=sources)
+
+
+def _plausible(s: dict) -> bool:
+    """One source's lines in ``place.json``: every value of the kind the readers take (the file may come from anyone)."""
+    def number(v, most=10 ** 13):
+        return isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= most
+    files, empty = s.get("files"), s.get("empty", [])
+    return isinstance(files, list) and all(
+        isinstance(f, dict) and _safe(f.get("name")) and number(f.get("bytes")) and number(f.get("whole", 0))
+        for f in files) and isinstance(empty, list) and len(empty) < 1000 and all(
+        isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) and abs(v) <= 180 for v in c) for c in empty) and \
+        s.get("crs", 4326) in (4326, 3857) and all(
+        isinstance(s.get(k, ""), str) for k in ("title", "from", "date", "fetched", "credit", "link", "licence", "note"))
 
 
 def look(folder: str, sq: Square | None = None, want=()) -> bool:
@@ -581,42 +618,56 @@ def _remove(path: str) -> None:
 
 
 def write(folder: str, sq: Square, gots, app: str = "", stop=None, commit=None) -> str:
-    """Keep a place: every new file waits in a folder inside until all are written, then ``place.json`` of before goes, the
-    files take their place and the new ``place.json`` comes last. Files that are not ours stay. ``stop()`` true while the
-    new files are written, or ``commit()`` false right before the first change = nothing is changed. PlaceStoreError in words when the disk says no; the place of before is then still whole, or gone as a
-    whole."""
+    """Keep a place. Every new file waits in a folder inside until all are written, then each takes its place under a name of
+    its own, then the new ``place.json`` replaces the one of before in one go – until that moment the old place is whole.
+    What the old list named and the new one does not goes last. Files that are not ours stay. ``stop()`` true while the new
+    files are written, or ``commit()`` false right before the first change = nothing is changed. PlaceStoreError in words
+    when the disk says no: the place of before is still there."""
     gots = [g for k in KEYS for g in gots if g.key == k]
     data = {"format": FORMAT, "format_version": FORMAT_VERSION, "square": sq.to_data(), "app": app, "fetched": _now(),
             "sources": [g.about for g in gots]}
-    texts = {CREDITS_TXT: credits_text(data).encode("utf-8-sig"),      # (the mark: Notepad then shows © right everywhere)
-             PLACE_JSON: json.dumps(data, indent=1, ensure_ascii=False).encode("utf-8")}
+    files = {n: b for g in gots for n, b in g.files.items()}
+    texts = {PLACE_JSON: json.dumps(data, indent=1, ensure_ascii=False).encode("utf-8"),
+             CREDITS_TXT: credits_text(data).encode("utf-8-sig")}      # (the mark: Notepad then shows © right everywhere)
     made = not os.path.isdir(folder)
     stage = os.path.join(folder, STAGE + uuid.uuid4().hex[:8])
+    moved = []
     try:
         os.makedirs(stage)
-        files = {n: b for g in gots for n, b in g.files.items()}
         for n, b in {**files, **texts}.items():
             if stop and stop():
                 raise PlaceStoreError("Stopped")
             with open(os.path.join(stage, n), "wb") as fh:
                 fh.write(b)
-        try:
-            old = [f["name"] for s in read(folder)["sources"] for f in s["files"]]
-        except PlaceStoreError:
-            old = []
+                fh.flush()
+                os.fsync(fh.fileno())
         if commit and not commit():
             raise PlaceStoreError("Stopped")
-        _remove(os.path.join(folder, PLACE_JSON))
-        for n in old:
-            if n not in files:
-                _remove(os.path.join(folder, n))
-        for n in (*files, CREDITS_TXT, PLACE_JSON):
-            _move(os.path.join(stage, n), os.path.join(folder, n))
+        for n, b in files.items():
+            if not _same(os.path.join(folder, n), b):
+                there = os.path.exists(os.path.join(folder, n))
+                _move(os.path.join(stage, n), os.path.join(folder, n))
+                moved += [] if there else [n]
+        _move(os.path.join(stage, PLACE_JSON), os.path.join(folder, PLACE_JSON))
+        moved = []
+        try:                                    # the place is kept: what follows may wait for the next time
+            _move(os.path.join(stage, CREDITS_TXT), os.path.join(folder, CREDITS_TXT))
+            for n in os.listdir(folder):
+                if OURS.fullmatch(n) and n not in files:
+                    _remove(os.path.join(folder, n))
+        except OSError:
+            pass
     except OSError as ex:
         why = "the disk is full" if ex.errno == 28 or getattr(ex, "winerror", 0) in (39, 112) else (
-            "this folder may not be written to" if isinstance(ex, PermissionError) else ex.strerror or str(ex))
+            "the folder may not be written to, or another program holds a file in it (try again in a moment)"
+            if isinstance(ex, PermissionError) else ex.strerror or str(ex))
         raise PlaceStoreError(f"The place could not be kept in {folder}: {why}") from None
     finally:
+        for n in moved:                         # it was not finished: only what this call brought goes again
+            try:
+                _remove(os.path.join(folder, n))
+            except OSError:
+                pass
         shutil.rmtree(stage, ignore_errors=True)
         if made and not look(folder):
             try:
@@ -624,6 +675,26 @@ def write(folder: str, sq: Square, gots, app: str = "", stop=None, commit=None) 
             except OSError:
                 pass
     return folder
+
+
+def _same(path: str, data: bytes) -> bool:
+    try:
+        if os.path.getsize(path) != len(data):
+            return False
+        with open(path, "rb") as fh:
+            return fh.read() == data
+    except OSError:
+        return False
+
+
+def remove(folder: str) -> None:
+    """Take a kept place away: the list first, then our own files; the folder itself only when nothing else is in it."""
+    for n in (PLACE_JSON, CREDITS_TXT, *(n for n in os.listdir(folder) if OURS.fullmatch(n))):
+        _remove(os.path.join(folder, n))
+    try:
+        os.rmdir(folder)
+    except OSError:
+        pass
 
 
 def copy(src: str, dst: str, app: str = "") -> str:
@@ -700,7 +771,8 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
         raise PlaceStoreError("There is no map in this place: get it again")
     m = known_map or mapdata.read([b for b in by["map"].files.values()])
     k = Kept(sq, m, notes=[], sources=[g.about for g in gots], folder=folder)
-    for key in ("heights", "cover"):
+    coarse = None                               # the land cover at the points the heights are read at
+    for key in ("cover", "heights"):
         g = by.get(key)
         if g is None:
             continue
@@ -709,11 +781,15 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
         rasters = [Pieces.from_bytes(b, whole.get(n, 0)).answer(
             request(sq, key, whole.get(n) or None, bool(g.about.get("metres")), crs)) for n, b in g.files.items()]
         if key == "heights":
-            k.heights, notes = heights_of(sq, rasters, [tuple(c) for c in g.about.get("empty", ())])
+            k.heights, notes = heights_of(sq, rasters, [tuple(c) for c in g.about.get("empty", ())], coarse)
             k.surface = bool(g.about.get("surface", True))
             k.notes += notes
         else:
             k.cover = cover_of(sq, rasters)
+            if k.cover is not None:
+                c = sq.coarser()
+                coarse = k.cover[::c, ::c]
+                coarse = coarse if coarse.shape == sq.area().shape else None
     return k
 
 

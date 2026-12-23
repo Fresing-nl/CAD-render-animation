@@ -52,8 +52,11 @@ def srv(monkeypatch, tmp_path):
     monkeypatch.setattr(F, "_off", lambda pol, real=F._off: "" if pol.use != "off" else real(pol))
     monkeypatch.setattr(F, "_online", lambda: True)
     monkeypatch.setattr(F, "WAITS", (0.05, 0.05))
+    monkeypatch.setattr(F, "LOOK_S", 0.0)
+    monkeypatch.setattr(F, "STEP_S", 0.05)
     s.use = "on"
-    F._PARTS.clear(), F._LATER.clear(), F._AT.clear()
+    for d in (F._PARTS, F._LATER, F._AT, F._LOOKED, F._BEFORE, F._BAD, F._MINE):
+        d.clear()
     F._JOB[0] = None
     bpy.ops.wm.read_factory_settings(use_empty=True)
     yield s
@@ -258,7 +261,7 @@ def test_half_a_map_is_none(srv, tmp_path, raw, words):
     assert fetch().state == "done", "and the next try starts anew"
 
 
-@pytest.mark.parametrize("act, words", [("whole", "only whole ones"), ("shifted", "another part")])
+@pytest.mark.parametrize("act, words", [("whole", "only whole ones"), ("html", "a web page answered"), ("shifted", "another part")])
 def test_a_store_that_gives_the_wrong_part(srv, tmp_path, act, words):
     srv.play["cover"] = [act]
     j = fetch()
@@ -464,6 +467,7 @@ def test_beside_the_project_and_along_with_it(srv, tmp_path):
     F._AT.clear()
     bpy.ops.wm.open_mainfile(filepath=str(two))
     assert F.folder(scene()) == str(two.with_name("Harbour_place")) and F.kept(scene()).make().counts and len(srv.seen) == n
+    # the first save already found it again (the name in the file is the one before that save)
     # renamed outside the app: found under the name it had
     two.rename(two.with_name("Harbour 2.blend"))
     bpy.ops.wm.open_mainfile(filepath=str(two.with_name("Harbour 2.blend")))
@@ -552,9 +556,9 @@ def test_the_library_and_own_files(srv, tmp_path, monkeypatch):
     osm.write_bytes(SV.MAP)
     srv.use = "off"                                       # own files are never a question of the network
     k = F.from_files(scene(), P.Square.of(SV.LAT, SV.LON, 300), str(osm))
-    assert k.make().counts and len(srv.seen) == n and F.folder(scene()) == k.folder
-    with pytest.raises(F.Refused):
-        F.from_files(scene(), SQ, str(tmp_path / "nothing.osm"))
+    assert k.wait(30) == "done" and k.kept.make().counts and len(srv.seen) == n and F.folder(scene()) == k.folder
+    k = F.from_files(scene(), SQ, str(tmp_path / "nothing.osm"))
+    assert k.wait(30) == "failed" and k.error and not k.ask_metres and not k.asked
 
 
 def test_the_travel_check_names_it(srv, tmp_path):
@@ -581,3 +585,145 @@ def test_junk_in_the_project(srv):
     for name in ("../../x_place", "/etc", "..", "a\\b", 5, None):
         scene()[F.PROP] = json.dumps({**SQ.to_data(), "folder": name})
         assert F.folder(scene()) == "" and F.missing_words(scene())
+
+
+# ------------------------------------------------------------------------------------ what the independent reader found
+
+def test_a_place_that_shrinks_after_the_look_is_not_filled_up_without_a_yes(srv, monkeypatch):
+    fetch()
+    n, real = len(srv.seen), P.files
+    srv.use = "ask"
+    F._PARTS.clear()                                  # (this session's answers would fill it up without asking)
+
+    def less(folder):
+        d = real(folder)
+        return dict(d, sources=d["sources"][1:])
+    monkeypatch.setattr(P, "files", less)
+    j = fetch()
+    assert j.state == "failed" and "get it again" in j.error and len(srv.seen) == n
+
+
+def test_a_damaged_place_is_fetched_again(srv, tmp_path):
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "Yard.blend"))
+    j = fetch()
+    m = next(Path(j.folder).glob("map-*"))
+    m.write_bytes(m.read_bytes()[:-1] + b"x")
+    F._PARTS.clear()
+    n = len(srv.seen)
+    assert fetch().state == "done" and len(srv.seen) > n and P.load(j.folder).map.things
+    m.write_bytes(m.read_bytes()[:-1] + b"x")
+    with pytest.raises(F.Refused, match="damaged"):
+        F.kept(scene())
+    assert "is damaged" in F.missing_words(scene())
+    srv.use = "ask"
+    with pytest.raises(F.Refused, match="agreed"):
+        F.start(scene(), SQ)
+    srv.use = "on"
+    assert fetch().state == "done" and F.missing_words(scene()) == ""
+
+
+def test_another_square_leaves_the_saved_projects_place(srv, tmp_path):
+    yard = tmp_path / "Yard.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(yard))
+    fetch(("map",))
+    bpy.ops.wm.save_mainfile()
+    other = P.Square.of(SV.LAT, SV.LON, 300)
+    fetch(("map",), other)
+    assert F.folder(scene()) == str(tmp_path / "Yard_place_2")
+    bpy.ops.wm.open_mainfile(filepath=str(yard))                    # closed without saving
+    assert F.folder(scene()) == str(tmp_path / "Yard_place") and F.said(scene())["square"] == SQ
+    fetch(("map",), other)
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "aside.blend"), copy=True)
+    assert P.look(str(tmp_path / "Yard_place"), SQ)
+    bpy.ops.wm.save_mainfile()
+    assert not (tmp_path / "Yard_place").exists() and F.folder(scene()) == str(tmp_path / "Yard_place_2")
+
+
+def test_one_save_is_enough_to_find_two_places_again(srv, tmp_path):
+    fetch(("map",))
+    other = P.Square.of(SV.LAT, SV.LON, 300)
+    F.start(bpy.data.scenes.new("B"), other, ("map",)).wait()
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "Two.blend"))
+    shutil.rmtree(tmp_path / "temp", ignore_errors=True)
+    bpy.ops.wm.open_mainfile(filepath=str(tmp_path / "Two.blend"))
+    assert {F.missing_words(s) for s in bpy.data.scenes} == {""} and len({F.folder(s) for s in bpy.data.scenes}) == 2
+
+
+def test_two_sources_on_one_company_server(srv, monkeypatch):
+    srv.files = {p.replace("/cover/", "/heights/") if "/cover/" in p else p: d for p, d in srv.files.items()}
+    one = {**srv.servers(), "cover": srv.url + "/heights/"}
+    monkeypatch.setattr(F, "policy", lambda: P.Policy("on", one))
+    assert fetch().state == "done"
+
+
+def test_a_job_that_ended_as_another_project_was_opened(srv):
+    j = F.start(scene(), SQ)
+    j._thread.join(30)                                    # over, but not taken over yet
+    bpy.ops.wm.read_homefile(app_template="")
+    assert j.state == "cancelled" and not F.busy() and not scene().get(F.PROP)
+    assert fetch().state == "done"
+
+
+def test_the_map_again_leaves_the_rest(srv):
+    fetch()
+    n = len(srv.paths("heights"))
+    j = fetch(("map",), again=True)
+    assert len(srv.paths("map")) == 2 and len(srv.paths("heights")) == n and P.look(j.folder, SQ, P.KEYS)
+
+
+def test_a_place_left_in_the_temp_folder_is_said(srv, tmp_path):
+    fetch()
+    (tmp_path / "Yard_place").write_text("in the way")
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "Yard.blend"))
+    assert "temp folder" in F.missing_words(scene())
+
+
+def test_a_set_up_that_cannot_be_read_counts_as_off(monkeypatch):
+    monkeypatch.setattr(locations, "setups", lambda: [])
+    monkeypatch.setattr(locations, "state", lambda: {"setups": [{"id": "x", "label": "Acme"}]})
+    assert F.policy().use == "off" and "Acme" in F._off(F.policy()) and "cannot be read" in F._off(F.policy())
+
+
+@pytest.mark.parametrize("how", ["tls", "proxy"])
+def test_a_server_that_goes_silent_while_connecting(srv, monkeypatch, how):
+    """A log-on that never ends (TLS, the proxy's CONNECT): Cancel ends the thread, the next fetch does not wait for it."""
+    quiet = socket.create_server(("127.0.0.1", 0))
+    port = quiet.getsockname()[1]
+    monkeypatch.setattr(F, "policy", lambda: P.Policy("on", {**srv.servers(), "map": f"https://127.0.0.1:{port}/api/"
+                                                             if how == "tls" else "https://maps.example.org/api/"}))
+    if how == "proxy":
+        monkeypatch.setattr(F.urllib.request, "getproxies", lambda: {"https": f"http://127.0.0.1:{port}"})
+        monkeypatch.setattr(F.urllib.request, "proxy_bypass", lambda host: False)
+    j = F.start(scene(), SQ)
+    peer = quiet.accept()[0]
+    peer.recv(4096)
+    assert F.cancel()
+    j._thread.join(3)
+    assert not j._thread.is_alive() and not F._BIG.locked()
+    monkeypatch.setattr(F, "MAP_TOTAL_S", 0.4)            # and without Cancel it ends in time
+    j = F.start(scene(), SQ)
+    peer2 = quiet.accept()[0]
+    assert j.wait(5) == "failed" and "takes too long" in j.error
+    for s in (peer, peer2, quiet):
+        s.close()
+
+
+def test_a_wait_ends_without_the_sockets_help(srv, monkeypatch):
+    """Windows may not wake a waiting read when another thread shuts the socket: the short steps end it."""
+    monkeypatch.setattr(F, "_shut", lambda sock: None)
+    srv.play["map"] = ["hang"]
+    j = F.start(scene(), SQ)
+    SV.until(lambda: srv.seen)
+    F.cancel()
+    j._thread.join(2)
+    assert not j._thread.is_alive()
+
+
+def test_old_temp_folders_go(srv, tmp_path):
+    old, new, other = (tmp_path / "temp" / n for n in ("0123456789ab-01234567", "0123456789ab-89abcdef", "something else"))
+    for f in (old, new, other):
+        f.mkdir(parents=True)
+    for f in (old, other):
+        os.utime(f, (time.time() - 40 * 86400,) * 2)
+    fetch(("map",))
+    assert not old.exists() and new.exists() and other.exists()

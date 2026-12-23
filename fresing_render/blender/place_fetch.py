@@ -1,6 +1,6 @@
 """Fetching a real place (task 0863b, study 0636 R4): the map, the heights and the land cover of one square – **the only
 new file that may reach the network**. What may be asked, of whom and why is ``core/place_store.SOURCES``: ``_once`` refuses
-every address that is not under a row of that table. The hand-over note for the page (0863c): ``tasks/0863/FETCH-API.md``.
+every address that is not under its row of that table, and every one before the yes (``Job.may_ask``). The hand-over note for the page (0863c): ``tasks/0863/FETCH-API.md``.
 
 - **Nothing is sent before a yes.** ``question(…)`` = the table to show; ``agree(…)`` keeps the yes for this user, with the
   servers it was given for (another server = asked again); ``start`` refuses without it. A company's set-up file may say
@@ -49,6 +49,7 @@ PROP = "fr_real_place"                       # on the scene: {"lat", "lon", "wid
 TEMP = "fresing_place"
 
 CONNECT_S = 15.0                        # to reach a server
+STEP_S = 0.5                            # a wait looks at Cancel this often (Windows may not wake a wait when it is shut)
 READ_S = 45.0                           # without a single byte
 MAP_FIRST_S = 215.0                     # the map server works up to 180 s before its first byte
 RANGE_TOTAL_S = 180.0                   # one part of a height file, all of it
@@ -67,6 +68,11 @@ _JOB: list = [None]
 _PARTS: dict = {}                       # what came whole of the last square: {(square key, source, server): Got}
 _LATER: dict = {}                       # server -> time.time() before which it asked not to be asked
 _AT: dict = {}                          # scene session_uid -> the folder of its place, as last seen
+_BEFORE: set = set()                    # folders beside the project this session replaced: gone after the next save
+_BAD: set = set()                       # folders whose files turned out damaged
+_LOOKED: dict = {}                      # scene session_uid -> (what it was looked up for, when, the folder)
+LOOK_S = 3.0                            # a page asks at every redraw: the disk only this often
+TEMP_DAYS = 30                          # older folders of unsaved projects are cleared away
 _MINE: set = set()                      # the temp folders this app made (another one that runs may use the others)
 
 
@@ -81,8 +87,14 @@ class _Stopped(Exception):
 # --------------------------------------------------------------------------------------------- may it be fetched at all
 
 def policy() -> place_store.Policy:
+    """What the set-up files say. One that is in use but cannot be read counts as "off": it may have said so."""
     from . import locations
-    return place_store.policy(locations.setups())
+    there = locations.setups()
+    read = {item[0].id for item in there}
+    for e in locations.state()["setups"]:
+        if e.get("id") not in read:
+            return place_store.Policy("off", {}, f"{e.get('label') or e.get('name') or e.get('id')}: its file cannot be read now")
+    return place_store.policy(there)
 
 
 def _yes_path() -> str:
@@ -165,27 +177,86 @@ def _proxy_for(p) -> str:
     return got.get(p.scheme) or got.get("all") or ""
 
 
-def _connection(p):
-    """(the connection, what to put before the path, headers for the proxy) for an address."""
+def _context(job):
+    """What an https server must show: a certificate this PC trusts, for this name. Python 3.13's extra strictness is off –
+    it refuses certificates of company networks that Windows itself accepts."""
+    ctx = ssl.create_default_context()
+    ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
+
+    class Tls(_Steps, ssl.SSLSocket):
+        def do_handshake(self, block=False):
+            self.job = job
+            job._hold(self)
+            while True:
+                job._in_time()
+                try:
+                    return super().do_handshake(block)
+                except TimeoutError:
+                    continue
+    ctx.sslsocket_class = Tls
+    return ctx
+
+
+class _Steps:
+    """A socket that waits in short steps, so that Cancel and the time limits end every wait."""
+    job = None
+
+    def recv_into(self, *args):
+        since = time.monotonic()
+        while True:
+            self.job._in_time()
+            try:
+                return super().recv_into(*args)
+            except TimeoutError:
+                if time.monotonic() - since > self.job._patience:
+                    raise
+
+
+class _Raw(_Steps, socket.socket):
+    pass
+
+
+def _connection(job, p):
+    """(the connection, what to put before the path, headers for the proxy, the host to look up) for an address."""
     secure = p.scheme == "https"
     port = p.port or (443 if secure else 80)
-    context = {"context": ssl.create_default_context()} if secure else {}
+    context = {"context": _context(job)} if secure else {}
     kind = http.client.HTTPSConnection if secure else http.client.HTTPConnection
     proxy = _proxy_for(p)
     if not proxy:
-        return kind(p.hostname, port, timeout=CONNECT_S, **context), "", {}
+        return kind(p.hostname, port, **context), "", {}, (p.hostname, port)
     q = urllib.parse.urlsplit(proxy if "://" in proxy else "http://" + proxy)
     if q.scheme != "http" or not q.hostname:
         raise Refused(f"This PC's proxy is of a kind the app cannot use ({q.scheme}): {FILES[3:]}")
+    at = (q.hostname, q.port or 80)
     auth = {}
     if q.username is not None:
         pair = f"{urllib.parse.unquote(q.username)}:{urllib.parse.unquote(q.password or '')}"
         auth = {"Proxy-Authorization": "Basic " + base64.b64encode(pair.encode()).decode()}
-    conn = kind(q.hostname, q.port or 80, timeout=CONNECT_S, **context)
+    conn = kind(*at, **context)
     if secure:
         conn.set_tunnel(p.hostname, port, headers=auth)
-        return conn, "", {}
-    return conn, f"http://{p.netloc}", auth
+        return conn, "", {}, at
+    return conn, f"http://{p.netloc}", auth, at
+
+
+def _reach(job, found) -> socket.socket:
+    """Connect to the first address of a server that answers."""
+    last = None
+    for family, kind, proto, _, to in found:
+        job._in_time()
+        sock = _Raw(family, kind, proto)
+        sock.job = job
+        try:
+            sock.settimeout(CONNECT_S)
+            job._hold(sock)
+            sock.connect(to)
+            sock.settimeout(STEP_S)
+            return sock
+        except OSError as ex:
+            sock.close()
+            last = ex
+    raise last or OSError("no address")
 
 
 def _shut(sock) -> None:
@@ -200,9 +271,13 @@ class Job:
     """One fetch. Read from the page at every redraw: ``state`` ("running", "done", "failed", "cancelled"), ``words``,
     ``share`` 0 … 1, ``error`` (one sentence), ``note``; ``kept`` (``place_store.Kept``) and ``folder`` when done."""
 
-    def __init__(self, scene, sq: Square, want, folder: str, pol, have: str, again: bool, on_done=None):
+    def __init__(self, scene, sq: Square, want, folder: str, pol, have: str, again: bool, may_ask: bool, on_done=None,
+                 own=None):
         self.square, self.want, self.folder, self.policy = sq, tuple(k for k in KEYS if k in want), folder, pol
         self.have, self.again, self.on_done = have, again, on_done
+        self.may_ask = may_ask                      # the yes, the company's word and the online switch at the start
+        self.own = own                              # "From files…": what ``place_store.from_files`` takes; nothing is asked
+        self.ask_metres = False                     # own heights that do not say their unit: ask, then ``metres=True``
         self.scene_uid = scene.session_uid
         self.state, self.words, self.share, self.error, self.note = "running", "Starting…", 0.0, "", ""
         self.kept = None
@@ -213,6 +288,8 @@ class Job:
         self._stop = threading.Event()
         self._sock = None
         self._late = False                          # a request ran out of time
+        self._end = float("inf")                    # … at this moment (time.monotonic)
+        self._patience = READ_S                     # seconds without a byte
         self._keeping = False
         self._outcome = ""                          # what the thread ended with; ``tick`` makes it the state
         self._thread = threading.Thread(target=self._run, name="Fresing place", daemon=True)
@@ -235,6 +312,14 @@ class Job:
             _shut(sock)
         return True
 
+    def _drop(self, why: str) -> None:
+        """Whatever it is doing: the project it was for is gone."""
+        if not self.cancel(why):
+            with self._lock:
+                if self.state == "running":
+                    self._stop.set()
+                    self.state, self.words, self.error, self._outcome = "cancelled", "Stopped", why, ""
+
     def wait(self, seconds: float = 600.0) -> str:
         """Until it is over (background runs and tests: no timer runs there). The state."""
         self._thread.join(seconds)
@@ -252,6 +337,17 @@ class Job:
     def _check(self) -> None:
         if self._stop.is_set():
             raise _Stopped
+
+    def _in_time(self) -> None:
+        self._check()
+        if time.monotonic() > self._end:
+            self._late = True
+            raise ConnectionAbortedError("too late")
+
+    def _hold(self, sock) -> None:
+        with self._lock:
+            self._sock = sock
+        self._check()
 
     def _sleep(self, seconds: float, words: str) -> None:
         end = time.monotonic() + seconds
@@ -275,6 +371,7 @@ class Job:
         except _Stopped:
             outcome = "cancelled"
         except (Refused, PlaceStoreError, mapdata.MapError, geotiff.HeightFileError) as ex:
+            self.ask_metres = bool(self.own) and isinstance(ex, geotiff.HeightUnitUnknown)
             error = str(ex)
         except MemoryError:
             error = "This square needs more memory than there is: take a smaller one"
@@ -287,12 +384,26 @@ class Job:
 
     def _work(self) -> None:
         sq = self.square
+        if self.own:
+            self._say("Reading your files…", 0.1)
+            gots, kept = place_store.from_files(sq, **self.own)
+            self._say("Keeping it…", 0.95)
+            self._keep(sq, gots)
+            kept.folder, self.kept = self.folder, kept
+            return
         before = {}
         if self.have:
             self._say("Reading what is there already…", 0.02)
-            d = place_store.files(self.have)
-            before = {s["key"]: place_store.Got(s["key"], {f["name"]: d["bytes"][f["name"]] for f in s["files"]}, s)
-                      for s in d["sources"]}
+            try:
+                d = place_store.files(self.have)
+            except PlaceStoreError as ex:           # damaged since it was kept: not there
+                _BAD.add(os.path.normcase(self.have))
+                if not self.may_ask:
+                    raise Refused(f"{ex}") from None
+                self.have = ""
+            else:
+                before = {s["key"]: place_store.Got(s["key"], {f["name"]: d["bytes"][f["name"]] for f in s["files"]}, s)
+                          for s in d["sources"] if not (self.again and s["key"] in self.want)}
         gots, known, new = [], None, False
         weight = {"map": 0.6, "heights": 0.25, "cover": 0.1}
         whole, at = sum(weight[k] for k in self.want), 0.0
@@ -320,7 +431,7 @@ class Job:
         self._check()
         self._say("Reading the answers…", 0.94)
         kept = place_store.assemble(sq, gots, known_map=known)
-        if new or os.path.normcase(self.have) != os.path.normcase(self.folder):
+        if new or not self.have or os.path.normcase(self.have) != os.path.normcase(self.folder):
             self._say("Keeping it…", 0.98)
             self._keep(sq, gots)
         elif not self._commit():
@@ -332,6 +443,7 @@ class Job:
         from .. import __version__
         try:
             place_store.write(self.folder, sq, gots, __version__, self._stop.is_set, self._commit)
+            _BAD.discard(os.path.normcase(self.folder))
         except PlaceStoreError as ex:
             if self._stop.is_set():
                 raise _Stopped from None
@@ -392,7 +504,7 @@ def _request(job, key, url: str, body: bytes | None = None, headers=None, most: 
         if st not in (301, 302, 303, 307, 308):
             return st, hd, data
         to = urllib.parse.urljoin(url, hd.get("location", ""))
-        if not _same_server(url, to) or place_store.in_table(to, job.policy) != key or (body is not None and st not in (307, 308)):
+        if not _same_server(url, to) or not place_store.allowed(to, key, job.policy) or (body is not None and st not in (307, 308)):
             raise Refused(f"{_server(job, key)} sends on to another address, which is not in the list you agreed to: "
                           f"not asked. Try again later, {FILES}")
         url = to
@@ -400,65 +512,57 @@ def _request(job, key, url: str, body: bytes | None = None, headers=None, most: 
 
 
 def _once(job, key, url, body, headers, most, first, total, progress) -> tuple:
-    if place_store.in_table(url, job.policy) != key:             # the one gate: nothing else is ever asked
+    if not place_store.allowed(url, key, job.policy):            # the one gate: nothing else is ever asked
         raise Refused("This address is not in the list of what may be asked: not asked")
+    if not job.may_ask:                                          # … and nothing before the yes
+        raise Refused("A part of this place is missing: get it again")
     p = urllib.parse.urlsplit(url)
-    while not _BIG.acquire(timeout=0.2):
-        job._check()
-    clock = None
+    job._late, job._end, job._patience = False, float("inf"), READ_S
+    conn = None
+    held = False
     try:
-        job._check()
-        conn, before, extra = _connection(p)
-        try:
-            job._late = False
-            job.asked.append(url)
-            conn.connect()
-            sock = conn.sock
-            with job._lock:
-                job._sock = sock
+        conn, before, extra, at = _connection(job, p)
+        found = socket.getaddrinfo(*at, type=socket.SOCK_STREAM)
+        since = time.monotonic()
+        while not _BIG.acquire(timeout=0.2):
             job._check()
-
-            def late():
-                job._late = True
-                _shut(sock)
-            clock = threading.Timer(total, late)
-            clock.daemon = True
-            clock.start()
-            sock.settimeout(first)
-            target = before + (p.path or "/") + (f"?{p.query}" if p.query else "")
-            conn.request("POST" if body is not None else "GET", target, body=body,
-                         headers={"User-Agent": user_agent(), "Accept": "*/*", "Connection": "close", **headers, **extra})
-            resp = conn.getresponse()
-            try:
-                sock.settimeout(READ_S)
-            except OSError:
-                pass
-            hd = {k.lower(): v for k, v in resp.getheaders()}
-            said = hd.get("content-length", "")
-            said = int(said) if said.isdigit() and "transfer-encoding" not in hd else None
-            good = resp.status in (200, 206)
-            limit = most if good else 1 << 16
-            if good and said is not None and said > limit:
-                raise Refused(_too_big(job, key))
-            out, n = [], 0
-            while chunk := resp.read(1 << 16):
-                n += len(chunk)
-                if n > limit:
-                    if good:
-                        raise Refused(_too_big(job, key))
-                    break
-                out.append(chunk)
-                job.bytes += len(chunk)
-                if progress and good:
-                    progress(n, said)
-                job._check()
-            if good and said is not None and n < said:
-                raise ConnectionResetError("cut off")
-            return resp.status, hd, b"".join(out)
-        finally:
-            with job._lock:
-                job._sock = None
-            conn.close()
+            if time.monotonic() - since > 1.0:
+                job._say("Waiting for the last fetch to stop…")
+        held = True
+        job._check()
+        conn._create_connection = lambda *_a, **_k: _reach(job, found)
+        job._end = time.monotonic() + total
+        job.asked.append(url)
+        conn.connect()
+        job._hold(conn.sock)
+        job._patience = first
+        target = before + (p.path or "/") + (f"?{p.query}" if p.query else "")
+        conn.request("POST" if body is not None else "GET", target, body=body,
+                     headers={"User-Agent": user_agent(), "Accept": "*/*", "Connection": "close", **headers, **extra})
+        resp = conn.getresponse()
+        job._patience = READ_S
+        hd = {k.lower(): v for k, v in resp.getheaders()}
+        said = hd.get("content-length", "")
+        said = int(said) if said.isascii() and said.isdigit() and len(said) < 16 and "transfer-encoding" not in hd else None
+        good = resp.status == (206 if "Range" in headers else 200) and "text/html" not in hd.get("content-type", "").lower()
+        limit = most if good else 1 << 16                        # (of anything else only the start is read: which page it is)
+        if good and said is not None and said > limit:
+            raise Refused(_too_big(job, key))
+        out, n = [], 0
+        while chunk := resp.read(1 << 16):
+            n += len(chunk)
+            if n > limit:
+                if good:
+                    raise Refused(_too_big(job, key))
+                break
+            out.append(chunk)
+            job.bytes += len(chunk)
+            if progress and good:
+                progress(n, said)
+            job._check()
+        if good and said is not None and n < said:
+            raise ConnectionResetError("cut off")
+        return resp.status, hd, b"".join(out)
     except (_Stopped, Refused):
         raise
     except (OSError, http.client.HTTPException, ValueError) as ex:
@@ -466,9 +570,12 @@ def _once(job, key, url, body, headers, most, first, total, progress) -> tuple:
             raise _Stopped from None
         raise Refused(_why(job, key, ex)) from None
     finally:
-        if clock is not None:
-            clock.cancel()
-        _BIG.release()
+        with job._lock:
+            job._sock = None
+        if conn is not None:
+            conn.close()
+        if held:
+            _BIG.release()
 
 
 def _too_big(job, key) -> str:
@@ -478,8 +585,8 @@ def _too_big(job, key) -> str:
 def _said_wait(hd: dict) -> float | None:
     """Seconds of a Retry-After line (a number or a date)."""
     text = hd.get("retry-after", "").strip()
-    if text.isdigit():
-        return float(min(int(text), 10 ** 6))
+    if text.isascii() and text.isdigit():
+        return float(int(text)) if len(text) < 7 else 1e6
     try:
         return max(0.0, email.utils.parsedate_to_datetime(text).timestamp() - time.time()) if text else None
     except (ValueError, TypeError, OverflowError):
@@ -597,7 +704,7 @@ def _parts(job, key: str, share) -> place_store.Got:
         of = f" ({i + 1} of {len(todo)})" if len(todo) > 1 else ""
         job._say(f"The {what}{of}…", share[0] + (share[1] - share[0]) * i / len(todo))
         ask, pieces, tag, there = place_store.request(sq, key), place_store.Pieces(), None, True
-        while there and (needs := ask.needs()):
+        while there and (needs := _reading(job, key, ask.needs)):
             for start, n in needs:
                 if came + n > RANGE_MOST:
                     raise Refused(_too_big(job, key))
@@ -622,15 +729,24 @@ def _parts(job, key: str, share) -> place_store.Got:
                 pieces.size = size
                 pieces.add(start, data)
                 came += len(data)
-                ask.feed(start, data)
+                _reading(job, key, ask.feed, start, data)
                 job._say(f"The {what}{of}: {came / 1e6:.1f} MB")
         if there:
-            ask.raster()                           # it can be read: only then is it kept
+            _reading(job, key, ask.raster)         # it can be read: only then is it kept
             files[name], sizes[name] = pieces.to_bytes(), pieces.size
     if not files and job.policy.own(key):
         raise Refused(f"{_server(job, key)} has no file for this square: ask your IT whether the address is right, {FILES}")
     origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
     return place_store.got(key, files, origin=origin, sizes=sizes, empty=empty)
+
+
+def _reading(job, key, call, *args):
+    """A height file read as it comes; one that cannot be read is said with its server and what to do."""
+    try:
+        return call(*args)
+    except geotiff.HeightFileError as ex:
+        raise Refused(f"The answer of {_low(_server(job, key))} cannot be used ({str(ex).rstrip('.')}): try again later, "
+                      f"{FILES}") from None
 
 
 def _range(hd: dict, start: int, n: int, came: int) -> int:
@@ -649,9 +765,25 @@ def _temp_root() -> str:
 
 
 def _temp_folder(sq: Square) -> str:
+    _clear_temp()
     f = os.path.join(_temp_root(), f"{sq.key}-{uuid.uuid4().hex[:8]}")
     _MINE.add(f)
     return f
+
+
+def _clear_temp() -> None:
+    """Places of projects that were never saved, a month old: the app's own folders only."""
+    try:
+        for e in os.scandir(_temp_root()):
+            if re.fullmatch(r"[0-9a-f]{12}-[0-9a-f]{8}", e.name) and e.is_dir(follow_symlinks=False) and \
+                    e.path not in _MINE and time.time() - e.stat().st_mtime > TEMP_DAYS * 86400:
+                shutil.rmtree(e.path, ignore_errors=True)
+    except OSError:
+        pass
+
+
+def _whole(where: str, sq: Square, want=()) -> bool:
+    return bool(where) and os.path.normcase(where) not in _BAD and place_store.look(where, sq, want)
 
 
 def _in_temp(folder: str) -> bool:
@@ -687,15 +819,31 @@ def _beside(scene) -> list:
 
 
 def folder(scene) -> str:
-    """The folder with the scene's place, whole, or ""."""
+    """The folder with the scene's place, whole, or "". Cheap enough for a page that draws it."""
     d = said(scene)
     if not d:
         return ""
-    sq = d["square"]
-    for f in (*_beside(scene), _AT.get(scene.session_uid, ""), *_temps(sq)):
-        if f and place_store.look(f, sq):
+    what, now = (scene.get(PROP), bpy.data.filepath, _AT.get(scene.session_uid)), time.monotonic()
+    last = _LOOKED.get(scene.session_uid)
+    if last and last[0] == what and now - last[1] < LOOK_S:
+        return last[2]
+    where = _folder(scene, d["square"])
+    _LOOKED[scene.session_uid] = (what, now, where)
+    return where
+
+
+def _folder(scene, sq: Square) -> str:
+    for f in (*_beside(scene), _AT.get(scene.session_uid, "")):
+        if _whole(f, sq):
             return f
-    return ""
+    if bpy.data.filepath:                           # the project or the folder was given another name outside the app
+        try:
+            for e in sorted(os.scandir(os.path.dirname(bpy.path.abspath(bpy.data.filepath))), key=lambda e: e.name):
+                if re.search(place_store.FOLDER_END + r"(_\d{1,3})?$", e.name) and e.is_dir() and _whole(e.path, sq):
+                    return e.path
+        except OSError:
+            pass
+    return next((f for f in _temps(sq) if _whole(f, sq)), "")
 
 
 def _temps(sq: Square) -> list:
@@ -708,14 +856,23 @@ def _temps(sq: Square) -> list:
 
 
 def _target(scene, sq: Square) -> str:
-    """Where a place fetched now is kept: beside the saved project – in the scene's own folder, or in the next free one when
-    another scene of the project uses that for another square –, else in the temp folder until the project is saved."""
+    """Where a place fetched now is kept: beside the saved project, else in the temp folder until the project is saved. The
+    folder of this square when there is one, else a free one: a folder with another square is never written over – the
+    project on the disk still names it, and Ctrl+Z goes back to it (``_tidy`` takes it away after the next save)."""
     if not bpy.data.filepath:
         return next((f for f in _temps(sq) if f in _MINE), "") or _temp_folder(sq)
     stem = os.path.splitext(bpy.path.abspath(bpy.data.filepath))[0]
-    taken = {_end(d.get("folder")) for s in bpy.data.scenes if s != scene and (d := said(s)) and d["square"] != sq}
     ends = [_end(said(scene).get("folder")), place_store.FOLDER_END] + [f"{place_store.FOLDER_END}_{n}" for n in range(2, 99)]
-    return stem + next(e for e in ends if e not in taken)
+    free = ""
+    for e in ends:
+        try:
+            if place_store.read(stem + e)["square"] == sq:
+                return stem + e
+        except PlaceStoreError:
+            free = free or (stem + e if not os.path.exists(os.path.join(stem + e, place_store.PLACE_JSON)) else "")
+        if free and e not in ends[:2] and not os.path.exists(stem + e):
+            break
+    return free or stem + ends[0]
 
 
 def find(scene, sq: Square, want=KEYS) -> str:
@@ -727,14 +884,14 @@ def find(scene, sq: Square, want=KEYS) -> str:
         stem = os.path.splitext(bpy.path.abspath(bpy.data.filepath))[0]
         places += [stem + _end(said(s).get("folder")) for s in bpy.data.scenes]
     places += _temps(sq)
-    try:
-        for root in locations.paths("places"):
+    for root in locations.paths("places"):
+        try:
             places += [root] + [e.path for e in os.scandir(root) if e.is_dir()]
-    except OSError:
-        pass
+        except OSError:
+            continue
     best, most = "", 0
     for f in dict.fromkeys(p for p in places if p):
-        if not place_store.look(f, sq):
+        if not _whole(f, sq):
             continue
         n = len({s["key"] for s in place_store.read(f)["sources"]} & set(want))
         if n > most:
@@ -764,18 +921,21 @@ def start(scene, sq: Square, want=KEYS, again: bool = False, on_done=None) -> Jo
     if why := compat.blocked(scene):
         raise Refused(why)
     want = tuple(k for k in KEYS if k in want or k == "map")        # without the map there is no place
-    have = "" if again else find(scene, sq, want)
-    pol = policy()
-    if not (have and place_store.look(have, sq, want)):              # something must be asked for
-        if off := _off(pol):
+    have, pol = find(scene, sq, want), policy()
+    off, ask = _off(pol), question(sq, want)["ask"]
+    if again or not place_store.look(have, sq, want):                # something must be asked for
+        if off:
             raise Refused(off)
-        if question(sq, want)["ask"]:
+        if ask:
             raise Refused("Nothing is sent before you agreed to the list of what goes where")
-    j = Job(scene, sq, want, _target(scene, sq), pol, have, again, on_done)
+    return _go(Job(scene, sq, want, _target(scene, sq), pol, have, again, not off and not ask, on_done))
+
+
+def _go(j: Job) -> Job:
     _JOB[0] = j
     j._thread.start()
     if not bpy.app.background and not bpy.app.timers.is_registered(tick):
-        bpy.app.timers.register(tick, first_interval=0.2)
+        bpy.app.timers.register(tick, first_interval=0.2, persistent=True)
     return j
 
 
@@ -792,11 +952,10 @@ def tick():
         j.cancel("Online access was switched off: the fetch was stopped")
     if j.running and j._outcome:
         end, j._outcome = j._outcome, ""
-        if end == "done":
-            _done(j)
+        used = end == "done" and _done(j)
         j.state, j.words = end, {"done": "Done", "failed": "Not fetched"}.get(end, "Stopped")
         j.share = 1.0 if end == "done" else j.share
-        if end == "done" and j.on_done:
+        if used and j.on_done:
             try:
                 j.on_done(j)
             except Exception:  # noqa: BLE001 - the place is kept whatever the page does with it
@@ -809,41 +968,42 @@ def tick():
     return 0.2 if j.running else None
 
 
-def _done(j: Job) -> None:
+def _done(j: Job) -> bool:
     scene = next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
     if scene is None:                               # the scene was deleted meanwhile: the folder is there, nothing uses it
-        return
+        return False
     _use(scene, j.square, j.folder)
     j.folder = _follow(scene) or j.folder           # saved (under another name) while it was fetched
     if j.kept is not None:
         j.kept.folder = j.folder
+    return True
 
 
 def _use(scene, sq: Square, where: str) -> None:
+    old = _AT.get(scene.session_uid) or ""
+    if old and old != where and bpy.data.filepath and not _in_temp(old) and \
+            os.path.dirname(old) == os.path.dirname(where) and said(scene) and said(scene)["square"] != sq:
+        _BEFORE.add(old)
+    _BEFORE.discard(where)
+    _LOOKED.clear()
     _AT[scene.session_uid] = where
     scene[PROP] = json.dumps({**sq.to_data(), "folder": "" if _in_temp(where) else os.path.basename(where)})
 
 
-def from_files(scene, sq: Square, map_path: str, heights=(), cover=(), metres: bool = False, surface: bool = True):
-    """"From files…": a map file and GeoTIFFs from the user's disk instead of the servers – nothing is asked on the network.
-    The ``Kept`` place. ``Refused`` in words; ``geotiff.HeightUnitUnknown`` = ask "are these metres?", then ``metres=True``.
-    (``place_store.from_files``; the credit of the user's own files is his to complete.)"""
+def from_files(scene, sq: Square, map_path: str, heights=(), cover=(), metres: bool = False, surface: bool = True,
+               on_done=None) -> Job:
+    """"From files…": a map file and GeoTIFFs from the user's disk instead of the servers, read in the background like a fetch –
+    nothing is asked on the network, so it works whatever the set-up file says. ``Refused`` when it may not start. A job that
+    failed with ``ask_metres``: ask "are these heights metres?", then ``metres=True``. (The credit of the user's own files is
+    his to complete.)"""
     from . import compat
     if busy():
         raise Refused("A place is being fetched already: wait for it or press Cancel")
     if why := compat.blocked(scene):
         raise Refused(why)
-    try:
-        from .. import __version__
-        gots, kept = place_store.from_files(sq, map_path, heights, cover, metres, surface)
-        where = _target(scene, sq)
-        kept.folder = place_store.write(where, sq, gots, __version__)
-    except geotiff.HeightUnitUnknown:
-        raise
-    except (PlaceStoreError, mapdata.MapError, geotiff.HeightFileError) as ex:
-        raise Refused(str(ex)) from None
-    _use(scene, sq, where)
-    return kept
+    own = {"map_path": map_path, "height_paths": tuple(heights), "cover_paths": tuple(cover), "metres": metres,
+           "surface": surface}
+    return _go(Job(scene, sq, (), _target(scene, sq), place_store.Policy("off"), "", False, False, on_done, own))
 
 
 def kept(scene):
@@ -856,6 +1016,8 @@ def kept(scene):
     try:
         return place_store.load(where)
     except PlaceStoreError as ex:
+        _BAD.add(os.path.normcase(where))           # the next fetch does not take it for whole
+        _LOOKED.clear()
         raise Refused(str(ex)) from None
 
 
@@ -886,11 +1048,20 @@ def credits(scene) -> list:
 
 
 def missing_words(scene) -> str:
-    """One line when the project names a place whose folder is not there, else ""."""
+    """One line when the project names a place whose folder is not beside it, else ""."""
     d = said(scene)
-    if not d or folder(scene):
+    if not d:
         return ""
-    name = d.get("folder") or place_store.FOLDER_END[1:]
+    where = folder(scene)
+    if where and not (bpy.data.filepath and _in_temp(where)):
+        return ""
+    if where:
+        return (f"The folder with the map and the heights could not be put beside this project: it is still in the temp "
+                f"folder ({where}). Save the project where you may write, or it is lost one day.")
+    name = d.get("folder") if isinstance(d.get("folder"), str) else ""
+    name = os.path.basename(name or os.path.splitext(bpy.data.filepath)[0] + place_store.FOLDER_END)
+    if any(os.path.normcase(f) in _BAD for f in _beside(scene)):
+        return f"The folder {name} beside this project is damaged: get the place again. What was made from it stays as it is."
     return (f"The folder {name} with the map and the heights of {d['square'].words()} is not beside this project: put it "
             "there, or get the place again. What was made from it stays as it is.")
 
@@ -914,14 +1085,14 @@ def _follow(scene) -> str:
         return ""
     sq, at = said(scene)["square"], _AT.get(scene.session_uid, "")
     want = os.path.splitext(bpy.path.abspath(bpy.data.filepath))[0] + _end(said(scene).get("folder"))
-    here = place_store.look(want, sq)
+    here = _whole(want, sq)
     if not at or os.path.normcase(at) == os.path.normcase(want):
         at = "" if here else folder(scene)          # opened, never saved elsewhere: only a folder that is not there yet
         if not at:
             if here:
                 _use(scene, sq, want)
             return want if here else ""
-    if not place_store.look(at, sq):
+    if not _whole(at, sq):
         return ""
     want = _target(scene, sq)
     try:
@@ -935,22 +1106,41 @@ def _follow(scene) -> str:
     return want
 
 
+def _tidy() -> None:
+    """After a save: the folders of squares this session replaced, when no scene names them any more."""
+    used = {os.path.normcase(folder(s)) for s in bpy.data.scenes if folder(s)}
+    for f in list(_BEFORE):
+        if os.path.dirname(f) == os.path.dirname(bpy.path.abspath(bpy.data.filepath)) and os.path.normcase(f) not in used and \
+                f.startswith(os.path.splitext(bpy.path.abspath(bpy.data.filepath))[0] + place_store.FOLDER_END):
+            try:
+                place_store.remove(f)
+            except OSError:
+                continue
+        _BEFORE.discard(f)
+
+
 @persistent
 def _on_save_post(*_args):
     """Saved for the first time or under another name: the folder goes along. (A copy saved aside – a backup, a job for the
     render queue – leaves the project's own name as it is: nothing happens then.)"""
-    for scene in bpy.data.scenes:
-        try:
+    before = bpy.data.filepath
+    _LOOKED.clear()
+    try:
+        for scene in bpy.data.scenes:
             _follow(scene)
-        except Exception:  # noqa: BLE001 - never stop a save
-            traceback.print_exc()
+        if before and _args and isinstance(_args[0], str) and os.path.normcase(os.path.abspath(_args[0])) == \
+                os.path.normcase(os.path.abspath(before)):
+            _tidy()                                 # (a copy saved aside does not hold the project's new state)
+    except Exception:  # noqa: BLE001 - never stop a save
+        traceback.print_exc()
 
 
 @persistent
 def _on_load_post(*_args):
     if busy():
-        _JOB[0].cancel("Another project was opened: the fetch was stopped")
-    _AT.clear()
+        _JOB[0]._drop("Another project was opened: the fetch was stopped")
+    for d in (_AT, _LOOKED, _BEFORE, _BAD):
+        d.clear()
     for scene in bpy.data.scenes:
         try:
             if where := folder(scene):
@@ -965,7 +1155,8 @@ def register():
 
 
 def unregister():
-    cancel()
+    if busy():
+        _JOB[0]._drop("Fresing Render was switched off")
     if not bpy.app.background and bpy.app.timers.is_registered(tick):
         bpy.app.timers.unregister(tick)
     for lst, fn in ((bpy.app.handlers.save_post, _on_save_post), (bpy.app.handlers.load_post, _on_load_post)):
