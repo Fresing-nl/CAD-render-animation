@@ -38,7 +38,7 @@ fn(id="joints.couplings", order=790, task_ws=('animator', 'builder'), short="Cou
 fn(id="joints.move", short="Move a joint", order=800, task_ws=('essentials', 'sales', 'animator', 'builder', 'video'), title="Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
    family="motion", panel="FRESING_PT_joints", button="fresing.joint_value", text="CAD (0)", guide="move-joints",
    pccheck=("workspace.round3",), since="0.2.242")
-fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="Follow by a curve",
+fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="Follow a curve",
    title="Follow by a curve (cam, Geneva wheel), follow two joints, stop at a limit", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_by", guide="follow-curve", tour=("cams",),
    pccheck=("joints.follow_curve",), since="next",

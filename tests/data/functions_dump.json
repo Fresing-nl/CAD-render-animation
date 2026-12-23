@@ -3565,7 +3565,7 @@
 "a driver with a formula per cam, keys for every turn, and none that stops at a limit"
 ],
 "headline": false,
-"short": "Follow by a curve"
+"short": "Follow a curve"
 },
 {
 "id": "joints.move",
