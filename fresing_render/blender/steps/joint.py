@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -65,6 +65,22 @@ def add(context, a, b) -> None:
             b.to_dist = joints.limits(j)[1] if j.use_limits else 0.5
 
 
+def _track(scene, b) -> tuple:
+    return ("motion", b.joint) if b.joint else ()
+
+
+def check_joint(scene, b) -> str:
+    """Why this step's joint cannot be moved ("" = it can); Run motor asks the same."""
+    if not b.joint:
+        return "pick a joint first"
+    j = scene.fresing.joints.get(b.joint)
+    if j is None:
+        return f"there is no joint '{b.joint}'"
+    return f"'{j.name}' follows '{j.follows}': move that one" if j.follows else ""
+
+
+TIME_LINE = OnTimeLine(STATE, _track, check=check_joint)
+
 KINDS = (Kind("JOINT", 0, "Move joint", "Moves one joint from where it is (or a set value) to a value", "CON_PIVOT",
               motion=True, picks_joint=True, own_limits_line=True,
-              label_of=label, bake=bake, draw=draw, add=add),)
+              label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
