@@ -9,6 +9,7 @@ same yellow, and it works on the user's own machine as on a crane of 8 Lifting.
 name says nothing, from its look –, and a role says what comes first there:
 
 * SLIDE    boom and outrigger sections that run in one another: bright tracks where the pads run, a grease film, hardly rust
+* BEAM     outrigger beams of a carrier: the same tracks, and rust where water and mud sit
 * FRAME    chassis, axles, hubs, track frames: dirt from the road and much rust
 * FOOT     jacks and their pads: scraped bare, muddy, rusty
 * TREAD    track shoes, chains, sprockets, rollers: rubbed bright on their edges through mud and rust
@@ -47,6 +48,7 @@ SHARE = dict(edge=0.42, scrape=0.42, slide=0.45, polish=0.85, fade=0.32, dirt=0.
 ROLES = {
     #           edge scrape slide polish fade dirt  dust  rust streak grease
     "SLIDE":   (0.60, 0.10, 1.00, 0.00, 0.45, 0.15, 0.35, 0.10, 0.30, 0.70),
+    "BEAM":    (0.70, 0.20, 0.60, 0.00, 0.45, 0.25, 0.35, 0.66, 0.50, 0.50),
     "FRAME":   (0.80, 0.30, 0.00, 0.00, 0.35, 1.00, 0.50, 0.75, 0.80, 0.35),
     "FOOT":    (0.95, 1.00, 0.00, 0.30, 0.40, 0.90, 0.55, 0.70, 0.85, 0.00),
     "TREAD":   (0.80, 0.60, 0.00, 1.00, 0.00, 1.00, 0.70, 0.45, 0.30, 0.15),
@@ -104,7 +106,8 @@ _NAMES = tuple((r, re.compile(p)) for r, p in (
     ("GEAR", r"SHACKLE|\bCHAIN\b|^FORGED|LIFTING EYE|\bSLING\b(?! RACK)|SHOVEL"),
     ("RING", r"SLEWING RING|TURNTABLE|\bWINCH\b|\bDRUM\b|\bGEARS?\b"),
     ("BED", r"LOAD BED|BED SIDE|TOOL ?BOX|\bCHEST\b|\bRACK\b|\bLOCKER|STORAGE BOX|STOWAGE|MAT HOLDER"),
-    ("SLIDE", r"^EXTENSION \d|^BOOM SECTION \d|BEAM .*STAGE|STABILISER BEAM|OUTRIGGER BEAM"),
+    ("BEAM", r"OUTRIGGER BEAM"),
+    ("SLIDE", r"^EXTENSION \d|^BOOM SECTION \d|BEAM .*STAGE|STABILISER BEAM"),
     ("FRAME", r"CHASSIS|\bAXLE\b|\bHUB\b|BUMPER|BRACKET|ENGINE$|DRIVE SHAFT|AIR TANK|CRANE BASE|CARBODY|TRACK FRAME|TRAVEL DRIVE|"
               r"CROSS BEAM|OUTRIGGER BOX"),
     ("SMALL", r"HANDLE|LATCH|\bCAP\b|LEVER|\bREEL\b|BATTERY|MIRROR|EXTINGUISHER|\bPEG\b|CATCH|\bGRIP\b|HOLDER"),

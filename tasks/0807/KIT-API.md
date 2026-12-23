@@ -140,7 +140,7 @@ nine times the triangles. A new kind of gear adds its name to `common.STOWED` (i
 ## One of each (0848)
 
 - **One STEP writer:** `common.write_step` → `step_small.shrink`: every point, direction, line, plane and curve is written once, points
-  with 7 decimals of a mm, the rest with 12 digits: the same shapes, about 30 % smaller. Placements of the tree are never shared.
+  with 9 decimals of a mm, the rest with 13 digits (7 made some shapes faulty when read back): the same shapes, much smaller. Placements of the tree are never shared.
 - **The classes are shipped packed:** `make.write_class` writes `<class>.step.gz` (`importer/packed.py`); a made crane stays a plain
   `.step`. Every other piece of code says `<class>.step`; who opens the file or looks whether it is there asks `packed` (`isfile`,
   `on_disk`, `read_bytes`, `copy`, `plain`).
