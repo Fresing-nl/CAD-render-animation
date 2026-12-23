@@ -17,14 +17,8 @@ task 0857a · claude/affectionate-hawking-d3uy8r · 2f71530bd51a31cde9044fe42379
 task 0863a · claude/eloquent-feynman-ppkhlj · 14262a1c65782d8053abd8e51bd4e5227a561c4c · run 51327561726 · no version · queued 23 Dec 13:03
 task 0643 · claude/sharp-franklin-tdvl1f · a12a646b8866e4dff6e14882d70866202f3fe7f6 · run 51321516261 · queued 23 Dec 13:34
 
-## On the train
-
-train no version · train/no-version-23-Dec-1350 · 743e1b682231ffe08f131babd01512ed519f47cf · tasks 0820a · started 23 Dec 13:50 · re-runs 1
-task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
-
 ## Left the train
 
-- 23 Dec 01:23 task 0813 sent back: a conflict with main in fresing_render/blender/lifting_rig.py – merge main into your branch, push, queue again
 - 23 Dec 01:41 train 0.2.644 landed on main: tasks 0833c, 0835e, 0839a, 0832, 0834g (6b81c4c)
 - 23 Dec 01:42 task 0835i sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 23 Dec 02:00 train 0.2.645 landed on main: tasks 0851d, 0805, 0833a, 0852a, 0840a (ad70e35)
@@ -54,3 +48,4 @@ task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2
 - 23 Dec 12:53 task 0840b waits for the next train: a conflict with task(s) 0820a, 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
 - 23 Dec 13:21 train no version (tasks 0820a, 0859a, 0861a, 0862a) red in run 51326269976 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 2
 - 23 Dec 13:48 train no version (tasks 0820a, 0859a) red in run 51331969898 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 1
+- 23 Dec 14:21 task 0820a sent back: train no version (tasks 0820a) red in run 51336806651 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before) – fix, push, wait for green, queue again
