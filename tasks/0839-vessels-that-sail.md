@@ -128,9 +128,13 @@ a shorter scene end cut the way off; four changes after Build did not ask for Bu
 12 changes undone and redone in a built film, 24 odd lines, deleted models, loads between two vessels.
 
 **Tests.** Locally: own 55 (`test_vessel_sail*`), the tester's 16, undo in the real Blender, ~290 of the neighbours (vessel motion, lifts at sea,
-cables at sea, swinging loads, undo, web page). GitHub: one `[full run]` (51290936372): 176 of 177 jobs green at once; `tourui` over its 600 s box
-(the hub built in 545 s; 280–300 s in three other runs that morning). Not this change: 16 tour sets built side by side took 102.5 s with it and
-102.8 s without it. Every check of it passed; the one job run again.
+cables at sea, swinging loads, undo, web page). GitHub: one `[full run]` (51290936372): 176 of 177 jobs green at once; the real-app test `tourui` went over its
+600 s box twice (hub built in 545 s on an AMD EPYC 7763, 552 s on a Xeon 8573C; every check it reached passed) and that one job was run again.
+Not this change as far as measured: 16 tour sets built side by side took 102.5 s with it and 102.8 s without; on GitHub the
+slowdown is the same for every set, also those without a vessel.
+**For the lead: `tourui` has no room left on `main`.** Other tasks' runs of 22–23 Dec on an EPYC 7763 built the hub in 497–533 s, rising, and ended at
+567–598 s of the 600 (trains 0.2.647: 595, 0.2.648: 598); on an EPYC 9V45 it takes 276–326 s. The next tour sets make it red whatever the task: it
+needs a split (as `tour.make_1 … 6`), not a re-run. The limit was not touched here.
 
 **Model and effort.** Opus · High was right: the rigs, the order of the bake and undo needed it. One subagent (the tester), worth its cost: my own
 39 checks were green while it found the crash.
