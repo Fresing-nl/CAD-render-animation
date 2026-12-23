@@ -805,8 +805,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0840b | **Let it float: in the app** – pictures and a clip for his OK | worker | Opus · Medium | open – after 0840a | tasks/0840-things-that-float.md |
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – after 0840b (sailing ships: 0839b) | tasks/0840-things-that-float.md |
 | 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | open – **can start**, its hook in `surroundings.py` last, after 0805 and 0815 | tasks/0841-camera-under-water.md |
-| 0842a | **Waves on a shore, core** (0597 E; on the user's own terrain) | worker | Opus · High | running (22 Dec, `claude/tender-mayer-go85w7`) | tasks/0842-waves-on-a-shore.md |
-| 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0842a, 0838b, 0805 and the owner's 0646 picks | tasks/0842-waves-on-a-shore.md |
+| 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0838b, 0805 and the owner's 0646 picks (0842a done) | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
 | 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – after the owner's 0598 picks → 0598's V0, 0839a, c | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c | tasks/0843-driving-a-vessel.md |
@@ -820,6 +819,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0842a | **Waves on a shore, core** – waves turn, grow, break and run up on the terrain's own coast, and go round islands, headlands and breakwaters; 1 km² in 8–11 s on one core (web machine); nothing to see yet, 0842b draws it; tasks/0842-waves-on-a-shore.md | – |
 | 0798 | **Copies in a row, a grid, a circle or along a line** – Pattern… (right-click, 2 Structure > Patterns): light copies that follow the original (99 of a 1,000-part machine: 0.2 s, 99 objects) or working copies with their own joints (10: 2.8 s; 99: 38 s), outlines and arrows in the view, changeable afterwards; each on the ground waits for 0797's height code | train |
 | 0732 | **The terrain brush follows the mouse on a big model** – a stroke is drawn over the view as a see-through skin and written when the mouse rests 0.25 s and at the release; a mouse point 779 → 1.2 ms at 100,000 made-up objects (web machine; the view's own redraw not measured), the write ~0.8 s; small models stay live; the same ground number for number for all 8 brushes; undo, Remove, another project and a closed window in the middle of a stroke leave nothing half-written; tasks/0732-terrain-brush-overlay.md | train |
 | 0821 | **No more crash when windows and panels open or close** – Blender stopped at a mouse move when a sub-panel was still sliding in an area the app closed; `blender/areas.py` is now the one place that splits and closes areas (3 x 1,000 openings without a stop on the web machine), pages and the Lead motions strip follow a resize, after a crash the app opens again by itself; not tried on Windows by hand; `tasks/0821/BLENDER-REPORT.md` waits for the owner's decision; tasks/0821-crash-panel-moving.md | train |
