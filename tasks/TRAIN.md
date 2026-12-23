@@ -12,7 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.656 · train/0.2.656 · e0e2fb1fb3899703d5d78c875e55aa8cc7c1c909 · tasks 0643 · started 23 Dec 14:44
+train 0.2.656 · train/0.2.656 · e0e2fb1fb3899703d5d78c875e55aa8cc7c1c909 · tasks 0643 · started 23 Dec 14:44 · re-runs 1
 task 0643 · claude/sharp-franklin-tdvl1f · a12a646b8866e4dff6e14882d70866202f3fe7f6 · run 51321516261 · queued 23 Dec 13:34
 
 ## Left the train
