@@ -87,6 +87,8 @@ job; main then had task 0832's fix for it, merged in, green. Sonnet · Medium wa
 **Runs:** three `[full run]`: the first red for my change (PC check reads the queue after Stop, `fr_lesson_jobs` not
 marked, the step dump of the panel); the second green after one re-run of real-app `crashstart` (known flaky); the
 third green, needed because `main` had since changed core files (no catch-up possible).
+Sent back by the train once (step dump, 23 Dec): merged `main` again, step dump written again by `--settle`, fourth
+`[full run]` green after one re-run of real-app `tourui` (past its 10-minute limit).
 **Model:** Sonnet · Medium as given; right. No subagents.
 
 ---
