@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.648 · train/0.2.648 · 32529599e8c570957699efa057c7d8b8fc3caf29 · tasks 0835i · started 23 Dec 09:02
 task 0835i · claude/loving-heisenberg-aqrylf · c650f2dbf0bcfd2614ab43fce6b64ab19e896957 · run 51278019482 · queued 23 Dec 09:00
 
 ## Left the train
