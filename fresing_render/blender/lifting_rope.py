@@ -28,7 +28,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import lifting_reeve as RV
-from . import joints, lifting, logic
+from . import joints, lifting, logic, swing
 
 ROPE = "FR rope "
 HEAD = "FR head sheaves "
@@ -164,6 +164,7 @@ def _frames(scene, crane, rig, sp, vals):
     return out
 
 
+@swing.hangs_straight
 def reeve(scene, crane) -> dict:
     """Reeve the crane's rope (again): the objects, the drum joint and its table. Returns a summary dict."""
     rig = lifting.rig_of(crane)
