@@ -706,6 +706,12 @@ fresing_render/            the Blender extension (Python package)
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
                            pieces"), the counts for the Import settings)
+                           drive.py + drive_controls.py / drive_fit.py / drive_plan.py / drive_models.py (the drive tool's core, task
+                           0846a; hand-over note tasks/0846/CORE-API.md: ``Recorder`` = driving with any timer (30 rows a second kept),
+                           ``Drive`` = pieces with few points + speed / heading keys, ``fit`` = a take → a Drive (an
+                           unedited piece keeps its recording and is played by its own clock), ``Planner`` = one row per
+                           frame in steps that can be stopped, "exact" / "piloted" / ``towed``, ``redrive`` = a stretch
+                           again; a kind of vehicle = a ``Model`` + ``drive_models.register``)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
