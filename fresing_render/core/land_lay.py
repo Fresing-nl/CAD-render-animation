@@ -31,7 +31,7 @@ lays it in the same place; along another way a new line starts there (``Laid.ver
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -41,7 +41,8 @@ from . import units_text as ut
 BEND = 15.0                     # a cable's smallest bend radius when none is given: this many times its thickness
 LEFT_AHEAD = 30.0               # m: a cable without a length of its own goes on this far past where the machine ends
 ON_LINE = 0.02                  # m: a mouth this near the line it laid before is on it again
-STEP = 1e-3                     # m: the way is kept in steps of at least this
+STEP = 1e-3                     # m: a mouth that moved less stands
+FINE = 0.05                     # m: a way is kept in points this far apart, so a jitter makes no corners in it
 SPAN = 32                       # points from the ground to the first wheel
 CORNER = 9                      # … round the corner at the top of the guide
 DOWN = 24                       # … down the guide
@@ -98,9 +99,10 @@ def lanes(thickness, width: float, arrange: str = "beside", order=None, gap: flo
     A cable lies on what is below it (circles that touch, ``gap`` apart), so none goes through another."""
     d = np.asarray(thickness, float).reshape(-1)
     n = len(d)
-    order = list(range(n)) if order is None else [int(i) for i in order]
-    if sorted(order) != list(range(n)):
+    order = list(range(n)) if order is None else list(order)
+    if len(order) != n or any(i not in order for i in range(n)):
         raise LayError("The order in the guide must name every cable once.")
+    order = [int(i) for i in order]
     if arrange not in ("beside", "over"):
         raise LayError("The cables lie beside each other or over each other in the guide.")
     for i in order:
@@ -360,6 +362,7 @@ class _Way:
         self.pts = [np.array([*(q[0, :2] - back * first), q[0, 2]]), q[0].copy()]
         self.cum = [0.0, back]
         self.own, self.lists, self.cums, self.cut = 0, [], [], [0.0]
+        self.head, self.heads = first, []                   # the way the machine looked at its last point
         self.u, self.version = np.empty(F), np.zeros(F, int)
         u, was, self.beside = back, q[0], False
         for f in range(F):
@@ -372,6 +375,7 @@ class _Way:
 
     def _close(self):
         self.lists.append(np.array(self.pts[self.own:]))
+        self.heads.append(self.head)
         self.cums.append(np.array(self.cum[self.own:]))
 
     def _place(self, u):
@@ -409,7 +413,7 @@ class _Way:
         if plan < 0.3 * size:                               # up or down on the spot
             self.beside = True
             return u
-        if (d[0] * h[0] + d[1] * h[1]) < -0.3 * plan:     # back, beside its line or at another depth
+        if (d[0] * h[0] + d[1] * h[1]) < 0.3 * plan:        # back or sideways, beside its line or at another depth
             self.beside = True
             i, p = self._place(u)
             while (p[0] - q[0]) * h[0] + (p[1] - q[1]) * h[1] > 0.0 and i >= 0:
@@ -427,6 +431,11 @@ class _Way:
             self.pts, self.cum = self.pts[:i + 1] + [p, q - d], self.cum[:i + 1] + [u, u]
             self.own, self.beside = i + 2, False
             self.cut.append(u)
+        self.head = h
+        if len(self.pts) - 1 > self.own and math.dist(self.pts[-1], self.pts[-2]) < FINE:
+            self.pts.pop()                                  # (its last point goes along until it is far enough)
+            self.cum.pop()
+            size = math.dist(q, self.pts[-1])
         self.pts.append(np.array(q))
         self.cum.append(self.cum[-1] + size)
         return self.cum[-1]
@@ -436,11 +445,11 @@ class _Way:
 # up from the ground
 # ---------------------------------------------------------------------------------------------------------
 
-def _hang(p, way, C, axis, R: float, side: int, theta, k):
+def _hang(p, way, C, axis, h, R: float, side: int, theta, k):
     """At the slope ``theta`` (in the wheel's plane) where the cable meets the first wheel: the place, the direction, the
     metres over the ground from p and how much higher the hanging curve comes than the wheel is."""
     u = np.stack([axis[..., 1], -axis[..., 0], np.zeros(axis.shape[:-1])], axis=-1)
-    u = P._unit(u) * np.where(P._dot(u, p - C) < 0.0, -1.0, 1.0)[..., None]
+    u = P._unit(u) * np.where(P._dot(u[..., :2], h) < 0.0, -1.0, 1.0)[..., None]
     v = P._cross(axis, u)
     v = v * np.where(v[..., 2] < 0.0, -1.0, 1.0)[..., None]
     over = np.where(P._dot(P._cross(axis, u), v) * side > 0.0, 1.0, -1.0)
@@ -457,7 +466,7 @@ def _hang(p, way, C, axis, R: float, side: int, theta, k):
     return T, t, W, W * rise - (T[..., 2] - p[..., 2]), c0, x, t0
 
 
-def _span(p, way, C, axis, R, side):
+def _span(p, way, C, axis, h, R, side):
     """The cable from p on the ground (its direction there ``way``) up to its first wheel: a hanging curve that leaves the
     ground along it and meets the rim along it. (points (…, SPAN, 3), where it meets the wheel, the slope there)."""
     k = np.ones(p.shape[:-1])
@@ -466,9 +475,9 @@ def _span(p, way, C, axis, R, side):
         lo, hi = np.full(k.shape, math.radians(-75.0)), np.full(k.shape, math.radians(88.0))
         for _ in range(44):
             mid = 0.5 * (lo + hi)
-            high = _hang(p, way, C, axis, R, side, mid, k)[3] > 0.0
+            high = _hang(p, way, C, axis, h, R, side, mid, k)[3] > 0.0
             lo, hi = np.where(high, lo, mid), np.where(high, mid, hi)
-        T, t, _, _, c0, x, t0 = _hang(p, way, C, axis, R, side, 0.5 * (lo + hi), k)
+        T, t, _, _, c0, x, t0 = _hang(p, way, C, axis, h, R, side, 0.5 * (lo + hi), k)
         chord = np.linalg.norm(T[..., :2] - p[..., :2], axis=-1)
         d0, d1 = P._unit(way[..., :2]) * chord[..., None], P._unit(t[..., :2]) * chord[..., None]
         W1 = w[:, None]
@@ -723,10 +732,60 @@ def _numbers(a, shape, what: str):
     try:
         a = np.array(np.broadcast_to(np.asarray(a, float), shape))
     except (TypeError, ValueError):
-        raise LayError(f"{what}: the numbers do not fit the film's pictures.") from None
+        raise LayError(f"{what}: these numbers do not fit here, or not the film's pictures.") from None
     if not np.isfinite(a).all():
         raise LayError(f"{what}: there is something in it that is no number.")
     return a
+
+
+def _number(v, what: str, more: bool = True) -> float:
+    """v as a number that is more than nothing (``more`` False: not less than nothing)."""
+    try:
+        v = float("no" if isinstance(v, str) else v)
+    except (TypeError, ValueError):
+        raise LayError(f"{what} must be a number.") from None
+    if not math.isfinite(v) or v < 0.0 or (more and v == 0.0):
+        raise LayError(f"{what} must be more than nothing." if more else f"{what} cannot be less than nothing.")
+    return v
+
+
+def _checked(cables) -> list:
+    """The cables with every number read and looked at."""
+    try:
+        cables = list(cables)
+    except TypeError:
+        cables = []
+    if not 1 <= len(cables) <= MOST:
+        raise LayError(f"One guide takes 1 to {MOST} cables.")
+    out = []
+    for i, c in enumerate(cables):
+        if not isinstance(c, Cable):
+            raise LayError(f"Cable {i + 1} is no cable.")
+        name = _name(cables, i)
+        try:
+            wheels = list(c.wheels)
+        except TypeError:
+            wheels = []
+        if not wheels:
+            raise LayError(f"{name} runs over no wheel of the machine.")
+        for k, w in enumerate(wheels):
+            if not isinstance(w, P.Wheel):
+                raise LayError(f"{name}, wheel {k + 1} is no wheel.")
+            side = 1 if w.side == 1 else -1 if w.side == -1 else None
+            if side is None:
+                raise LayError(f"{name}, wheel {k + 1}: its side must be 1 or -1.")
+            wheels[k] = P.Wheel(w.centre, w.axis, _number(w.radius, f"{name}: the radius of wheel {k + 1}"), side)
+        rims = c.rims
+        if rims is not None:
+            if not isinstance(rims, (list, tuple, np.ndarray)) or len(rims) != len(wheels):
+                raise LayError(f"{name}: one radius per wheel says where the cable runs on it.")
+            rims = [_number(x, f"{name}: the radius where it runs on wheel {k + 1}") for k, x in enumerate(rims)]
+        out.append(replace(
+            c, wheels=wheels, rims=rims, thickness=_number(c.thickness, f"{name}: its thickness"),
+            bend=None if c.bend is None else _number(c.bend, f"{name}: its bend radius"),
+            pickup=None if c.pickup is None else _number(c.pickup, f"{name}: the distance where it is picked up"),
+            ahead=None if c.ahead is None else _number(c.ahead, f"{name}: the metres before the machine", False)))
+    return out
 
 
 def _heights(ground):
@@ -734,13 +793,20 @@ def _heights(ground):
         ground = 0.0
     if callable(ground):
         def read(x, y):
-            z = np.asarray(ground(x, y), float)
-            z = np.array(np.broadcast_to(z, np.shape(x)))
+            try:
+                z = np.array(np.broadcast_to(np.asarray(ground(x, y), float), np.shape(x)))
+            except (TypeError, ValueError):
+                raise LayError("The ground must give one height for every place it is asked.") from None
             if not np.isfinite(z).all():
                 raise LayError("The ground has a hole where the cable lies.")
             return z
         return read
-    level = float(ground)
+    try:
+        level = float(ground)
+    except (TypeError, ValueError):
+        level = math.nan
+    if not math.isfinite(level):
+        raise LayError("The ground must be a height or heights.")
     return lambda x, y: np.full(np.shape(x), level)
 
 
@@ -759,27 +825,23 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
     end moves when the middle needs more or less cable.
 
     Raises ``LayError`` with a sentence when it cannot be; what goes but is worth knowing is in ``Lay.notes``."""
-    M = np.asarray(poses, float)
+    try:
+        M = np.asarray(poses, float)
+    except (TypeError, ValueError):
+        M = np.zeros(0)
     if M.ndim != 3 or M.shape[1:] != (4, 4) or not len(M) or not np.isfinite(M).all():
         raise LayError("The machine's places must be one 4 x 4 matrix per picture.")
+    if (np.abs(M[:, :3, :3] @ M[:, :3, :3].transpose(0, 2, 1) - np.eye(3)) > 1e-3).any():
+        raise LayError("The machine's places must move and turn it, not make it larger or smaller.")
     F = len(M)
-    cables = list(cables)
-    if not 1 <= len(cables) <= MOST:
-        raise LayError(f"One guide takes 1 to {MOST} cables.")
+    cables = _checked(cables)
+    if not isinstance(guide, Guide):
+        raise LayError("The cables need a guide to go down through.")
     if draw_from not in ("ahead", "behind"):
         raise LayError("Cable is drawn in from the end before the machine or from the end behind it.")
-    if not (math.isfinite(behind) and behind >= 0.0):
-        raise LayError("The metres that lie behind the machine already cannot be less than nothing.")
-    for i, c in enumerate(cables):
-        for v, what in ((c.thickness, "thickness"), (c.bend, "bend radius"), (c.pickup, "distance where it is picked up")):
-            if v is not None and not (math.isfinite(v) and v > 0.0):
-                raise LayError(f"{_name(cables, i)}: its {what} must be more than nothing.")
-        if c.ahead is not None and not (math.isfinite(c.ahead) and c.ahead >= 0.0):
-            raise LayError(f"{_name(cables, i)}: the metres before the machine cannot be less than nothing.")
-        if not c.wheels:
-            raise LayError(f"{_name(cables, i)} runs over no wheel of the machine.")
-    if not (math.isfinite(guide.width) and guide.width > 0.0):
-        raise LayError("The guide must be wider than nothing.")
+    behind = _number(behind, "The metres that lie behind the machine already", False)
+    width = _number(guide.width, "The guide's width")
+    foot = None if guide.radius is None else _number(guide.radius, "The guide's radius")
     read = _heights(ground)
     notes: list[str] = []
     thick = np.array([c.thickness for c in cables])
@@ -789,18 +851,18 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
         ends = [np.asarray(c.wheels[-1].centre, float).reshape(-1, 3)[0] for c in cables]
         order = sorted(range(len(cables)), key=(lambda i: -ends[i][1]) if guide.arrange == "beside" else
                        (lambda i: ends[i][2] + float(cables[i].wheels[-1].radius)))
-    place, layers = lanes(thick, guide.width, guide.arrange, order, guide.gap)
+    place, layers = lanes(thick, width, guide.arrange, order, guide.gap)
     if layers > 1 and guide.arrange == "beside":
-        notes.append(f"The cables do not fit beside each other in a guide {ut.mm(guide.width)} wide: they lie in {layers} layers.")
+        notes.append(f"The cables do not fit beside each other in a guide {ut.mm(width)} wide: they lie in {layers} layers.")
     bend = float(bends.max())
-    foot = float(guide.radius) if guide.radius else bend
+    foot = foot or bend
     top = float(place[:, 1].max())
     reach = float((np.abs(place[:, 0]) + 0.5 * thick).max())
-    play = max(0.5 * guide.width - reach, ON_LINE)
+    play = max(0.5 * width - reach, ON_LINE)
 
-    fw = np.asarray(forward, float)
+    fw = _numbers(forward, (3,), "The machine's forward direction")
     h = P._unit((M[:, :3, :3] @ fw)[:, :2])
-    if not np.isfinite(fw).all() or (np.linalg.norm((M[:, :3, :3] @ fw)[:, :2], axis=1) < 1e-6).any():
+    if (np.linalg.norm((M[:, :3, :3] @ fw)[:, :2], axis=1) < 1e-6).any():
         raise LayError("The machine's forward direction points straight up or down.")
     bm = np.stack([-h[:, 1], h[:, 0], np.zeros(F)], axis=1)                     # the machine's left
     mouth_m = _numbers(guide.mouth, (F, 3), "The guide's mouth")
@@ -822,9 +884,10 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
     off_bottom = (0.0, 0)
     for v, (pts, cum) in enumerate(zip(way.lists, way.cums)):
         g = np.flatnonzero(way.version == v)
-        end = h[g[-1]] if len(g) else h[-1]
-        d = pts[-1, :2] - pts[-2, :2]
-        out = P._unit(d) if np.linalg.norm(d) > 1e-6 and d @ end > 0.0 else end
+        d = pts[-1, :2] - pts[:, :2]                        # it ends straight on: as its last 0.3 m went
+        size = np.linalg.norm(d, axis=1)
+        d, size = d[np.flatnonzero(size >= min(0.3, size.max()))[-1]], min(0.3, size.max())
+        out = P._unit(d) if size > 0.1 and d @ way.heads[v] > 0.5 * np.linalg.norm(d) else way.heads[v]
         ctrl = np.concatenate([pts, [[*(pts[-1, :2] + out * bend), pts[-1, 2]]]])      # a bit further than it gets
         start, k, stays, keep = 0.0, 0, 0, None
         if v:
@@ -890,7 +953,8 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
     # (seen from its line: the mouth went up or down beside it)
     f = int(np.argmax(settle))
     if settle[f] > 1.0:
-        notes.append(f"The guide's mouth stands {ut.m(float(np.linalg.norm(pull[f])), 2)} beside the cables' line in picture {f + 1}: "
+        word = "beside" if abs(pull[f, 2]) < 0.7 * np.linalg.norm(pull[f]) else "above" if pull[f, 2] > 0.0 else "below"
+        notes.append(f"The guide's mouth stands {ut.m(float(np.linalg.norm(pull[f])), 2)} {word} the cables' line in picture {f + 1}: "
                      f"they are pulled along with it, over {ut.m(settle[f])} behind it.")
     if off_bottom[0] > 0.05:
         notes.append(f"The slot's bottom has a corner the cables cannot follow: they lie up to {ut.m(off_bottom[0], 2)} above it "
@@ -953,10 +1017,6 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     axes = P._unit(np.stack([_numbers(w.axis, (F, 3), f"{name}, wheel {k + 1}") for k, w in enumerate(c.wheels)], axis=1))
     rad = np.array([float(w.radius) for w in c.wheels])
     sides = np.array([1 if w.side >= 0 else -1 for w in c.wheels])
-    if not (np.isfinite(rad).all() and (rad > 0.0).all()):
-        raise LayError(f"{name}: a wheel must have a radius.")
-    if c.rims and (len(c.rims) != W or not all(math.isfinite(x) and x > 0.0 for x in c.rims)):
-        raise LayError(f"{name}: one radius per wheel, each more than nothing, says where the cable runs on it.")
     C1 = np.einsum("fij,fj->fi", R3, centres[:, 0]) + t3
     A1 = np.einsum("fij,fj->fi", R3, axes[:, 0])
     if (np.linalg.norm(A1[:, :2], axis=1) < 0.2).any():
@@ -975,12 +1035,7 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     step = np.diff(q, axis=0)
     back = float(np.linalg.norm(step, axis=1)[(step * h[1:]).sum(axis=1) < 0.0].sum()) if F > 1 else 0.0
     if c.line is None:
-        pts = [q[0]]
-        for f in range(1, F):
-            d = q[f] - pts[-1]
-            if math.hypot(d[0], d[1]) > STEP and d @ h[f] > 0.3 * math.hypot(d[0], d[1]):
-                pts.append(q[f])
-        pts = np.array(pts)
+        pts = _under(q, h, bend)
     else:
         try:
             pts = np.asarray(c.line, float)[:, :2]
@@ -1001,9 +1056,14 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     room = back + reach + 10.0
     far = reach + LEFT_AHEAD + 10.0 + (c.ahead or 0.0)
     pts = np.concatenate([[pts[0] - first * room], pts, [pts[-1] + last * far]])
-    flat, _ = _dense(pts, ds)
-    ahead = Line(stiff_line(np.concatenate([flat, (read(flat[:, 0], flat[:, 1]) + r)[:, None]], axis=1), bend, 0.3))
-    under = _follow(ahead.points[:, :2], ahead.s, q)        # beside the first wheel
+    flat, at = _dense(pts, ds)
+    ahead = Line(stiff_line(np.concatenate([flat, (read(flat[:, 0], flat[:, 1]) + r)[:, None]], axis=1), bend, max(0.3, 0.3 * bend)))
+    under = _follow(ahead.points[:, :2], ahead.s, q, float(at[1]) if c.line is None else None)      # beside the first wheel
+
+    aside = np.linalg.norm(q - ahead.at(under)[:, :2], axis=1)
+    f = int(np.argmax(aside))
+    if aside[f] > 1.0:
+        notes.append(f"{name} lies {ut.m(aside[f])} beside the way of its first wheel in picture {f + 1}: it is picked up from there.")
 
     # ---- the mouth, the way down to it, and what lies between the mouth and where the cable lies again
     s_mouth, end = np.empty(F), np.empty((F, 3))
@@ -1037,7 +1097,7 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     def middle(dist):
         lam = under + dist
         p, way = ahead.at(lam), -ahead.way(lam)
-        span, T, slope = _span(p, way, C1, A1, float(rad[0]), int(sides[0]))
+        span, T, slope = _span(p, way, C1, A1, h, float(rad[0]), int(sides[0]))
         _over_humps(span, read(span[..., 0], span[..., 1]) + r)
         res = over_machine(T)
         run = np.einsum("fij,fnj->fni", R3, res["points"]) + t3[:, None]
@@ -1090,7 +1150,8 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
         lam = under[g, None] + tries
         p, way = ahead.at(lam), -ahead.way(lam)
         shape = lam.shape + (3,)
-        sp, _, sl = _span(p, way, np.broadcast_to(C1[g, None], shape), np.broadcast_to(A1[g, None], shape), float(rad[0]), int(sides[0]))
+        sp, _, sl = _span(p, way, np.broadcast_to(C1[g, None], shape), np.broadcast_to(A1[g, None], shape),
+                          np.broadcast_to(h[g, None], lam.shape + (2,)), float(rad[0]), int(sides[0]))
         ell = np.linalg.norm(np.diff(sp, axis=-2), axis=-1).sum(axis=-1)
         turned = rad[0] * (sl - slope[g, None]) * (1.0 if _over(A1, sides[0], h)[0] else -1.0)
         sizes = ell + turned
@@ -1110,6 +1171,10 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
             dist = np.clip(dist, least, reach)
     a_from = under + dist
     a_to = np.where(loose, a_from, a_from + (length - back_m - size))
+    a_from = np.maximum(a_from, a_to - length)              # (gone back past its laid end: it lies before the machine)
+    past = np.flatnonzero(back_m + size < -1e-3)
+    if len(past):
+        notes.append(f"The machine has gone back past the end of {name} in picture {past[0] + 1}: it lies before the machine.")
     drawn = np.empty(F)
     if draw_from == "ahead":
         drawn[:] = np.where(loose, np.nan, a_to[0] - a_to)
@@ -1124,9 +1189,16 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
     first = res["first"] + SPAN - 1
     counts = res["counts"]
     rows = np.arange(W)
-    mid = 0.5 * (ms[:, first] + ms[:, first + counts - 1])
-    run = np.clip(back_m[:, None] + size[:, None] - mid, 0.0, length)       # the metres (from the laid end) on each wheel
-    step = np.diff(run, axis=0, prepend=run[:1])
+    mid = first + counts // 2
+    run = back_m[:, None] + size[:, None] - ms[:, mid]      # the metres (from the laid end) on each wheel
+    on = (run > 0.0) & (run < length)
+    step = np.diff(np.clip(run, 0.0, length), axis=0, prepend=np.clip(run[:1], 0.0, length))
+    # … at one angle of the wheel: the place it is read at goes round it when the machine nods
+    u = res["points"][:, res["first"] + counts // 2] - centres
+    zero = np.where(np.abs(axes[..., 2:3]) < 0.9, _UP, [1.0, 0.0, 0.0])
+    zero = P._unit(zero - axes * P._dot(zero, axes)[..., None])
+    angle = np.unwrap(np.arctan2(P._dot(u, P._cross(axes, zero)), P._dot(u, zero)), axis=0)
+    step[1:] += np.where(on[1:] & on[:-1], sides * rad * np.diff(angle, axis=0), 0.0)
     held = res["lifted"] | np.roll(res["lifted"], 1, axis=0)
     held[0] = res["lifted"][0]
     rims = np.array([float(x) for x in c.rims]) if c.rims else rad
@@ -1159,6 +1231,43 @@ def _one(cables, i, M, h, bm, read, bend, place, lines, version, node, down, cor
         notes.append(f"{name} bends to a radius of {ut.m(got.tightest[0], 2)} {got.tightest[4]} (picture {got.tightest[1] + 1}): "
                      f"tighter than the {ut.m(bend, 2)} it can take.")
     return got
+
+
+def _under(q, h, bend: float):
+    """The line on the ground under the way ``q`` (F, 2) a first wheel goes. Where the machine goes back and on along another
+    way, the line is the later one: the wheel goes beside it the first time."""
+    pts, cum = [q[0]], [0.0]
+    u = 0.0                                                 # how far along it the wheel is
+    for f in range(1, len(q)):
+        d = q[f] - q[f - 1]
+        size = math.hypot(d[0], d[1])
+        if size == 0.0:
+            continue
+        lo = max(int(np.searchsorted(cum, u - 2.0 * size - 0.5)) - 1, 0)
+        hi = min(int(np.searchsorted(cum, u + 2.0 * size + 0.5)) + 1, len(pts))
+        off, at = math.dist(q[f], pts[-1]), cum[-1]
+        if hi - lo > 1:
+            a = np.array(pts[lo:hi])
+            e = np.diff(a, axis=0)
+            w = np.clip(((q[f] - a[:-1]) * e).sum(axis=1) / (e * e).sum(axis=1), 0.0, 1.0)
+            far = np.linalg.norm(q[f] - a[:-1] - w[:, None] * e, axis=1)
+            k = int(np.argmin(far))
+            off, at = float(far[k]), cum[lo + k] + float(w[k]) * (cum[lo + k + 1] - cum[lo + k])
+        u = at
+        if d @ h[f] < 0.3 * size:
+            continue
+        if at < cum[-1] - 1e-9:
+            if off < 0.1:
+                continue
+            k = max(int(np.searchsorted(cum, at - _reach(off, bend))), 1)        # it leaves its line a little before
+            del pts[k:], cum[k:]
+        d = q[f] - pts[-1]
+        size = math.hypot(d[0], d[1])
+        if size > FINE and d @ h[f] > 0.3 * size:
+            pts.append(q[f])
+            cum.append(cum[-1] + size)
+            u = cum[-1]
+    return np.array(pts)
 
 
 def _over(axis, side, h):

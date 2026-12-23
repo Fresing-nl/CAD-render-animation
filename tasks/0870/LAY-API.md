@@ -75,8 +75,12 @@ in every picture; before the machine too, unless cable is drawn in from there.
   wheel tighter than the cable takes is **shown as it is and said**, with picture and place.
 - **Depth at a standstill:** the tool going down or up on the spot pulls the metres just behind it along; they lie down again
   as it drives on.
-- **Back:** the laid cable is taken up again from the same place. On along the same way: the same place again.
-- **Its end** comes up over the machine and is laid when `ahead` is used up; the machine drives on.
+- **Back:** the laid cable is taken up again from the same place. On along the same way: the same place again. On along
+  another way: a new version behind; before the machine there is one line only, under the **later** way, so the first time the
+  wheel goes beside it (said from 1 m). Ways that part by tens of metres look wrong: then give the cable a `line` of its own.
+- **Sideways on the spot** (it swings, it turns where it stands): the cables are pulled along with the mouth, nothing is laid.
+- **Its end** comes up over the machine and is laid when `ahead` is used up; the machine drives on. While the end is dragged
+  up it can bend tighter than the cable may, which is said.
 - Time: 5 cables, 1,500 pictures, 200 m of way ~1.5 s (4-core web machine). The first line that needs it: re-run it as a whole
   when a setting changes; there is nothing to keep between two runs.
 

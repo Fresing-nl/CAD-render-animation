@@ -411,6 +411,26 @@ def test_eight_cables():
         L.lay(poses(x), cables((0.1,) * 9), guide(width=2.0))
 
 
+def test_a_swing_on_the_spot_pulls_the_cables_along_and_lays_nothing():
+    x = np.concatenate([np.linspace(0, 20, 150), np.full(60, 20.0), np.linspace(20, 40, 150)])
+    a = np.concatenate([np.zeros(150), 0.3 * np.sin(np.linspace(0, 2 * math.pi, 60)), np.zeros(150)])
+    c = L.lay(poses(x, 0.0, a), cables(FIVE[:1]), guide(), depth=1.5).cables[0]
+    whole(c, range(0, 360, 20))
+    assert len(c.versions) == 1 and c.tightest[0] > 1.8
+    p, _ = c.at(359)
+    assert np.abs(p[(p[:, 0] > 5.0) & (p[:, 0] < 34.0), 1]).max() < 0.05
+
+
+def test_back_and_on_another_way_the_ground_line_is_the_later_one():
+    x = np.concatenate([np.linspace(0, 40, 250), np.linspace(40, 20, 120), np.linspace(20, 50, 200)])
+    off = np.concatenate([np.zeros(370), np.linspace(0, 30, 200)])
+    lay = L.lay(poses(x, off ** 2 / 60.0, np.arctan(off / 30.0)), cables(FIVE[:1]), guide(), depth=2.0)
+    c = lay.cables[0]
+    whole(c, range(0, 570, 30))
+    assert c.tightest[0] > 1.9 and any("beside the way of its first wheel" in n for n in lay.notes)
+    assert L.radii(c.ahead.points).min() > 1.9
+
+
 # ---- refusals, and the same film twice -------------------------------------------------------------------------------
 
 
