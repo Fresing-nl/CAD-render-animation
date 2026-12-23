@@ -1000,6 +1000,16 @@
    "build": "build_libraries",
    "added": "0.2.587",
    "changed": ""
+  },
+  {
+   "id": "moving_water",
+   "title": "Water that moves round parts",
+   "models": [
+    "test_crane_a.step"
+   ],
+   "build": "build_moving_water",
+   "added": "next",
+   "changed": ""
   }
  ],
  "stops": [
@@ -6661,6 +6671,27 @@
    "setup": "_backup_setup",
    "live": false,
    "makes": false
+  },
+  {
+   "number": 269,
+   "id": "moving_water",
+   "group": "Look",
+   "set": "moving_water",
+   "title": "Water moves round a pile, a rock and a wheel",
+   "see": "Press Build & play. The river rises before the pile and the rock and flows round them, and the wheel that drives through throws drops and leaves foam behind it. No line shows where the moving water meets the river. Drag the pile with G in the river: the water follows while you drag. The first time through it works each picture out, so it plays slowly once; the bar in the panel shows how far it is.",
+   "where": "5 Scene & Render > Moving water",
+   "since": "next",
+   "changed": "",
+   "shot": "",
+   "animation": "Wheel through the river",
+   "at": 0.0,
+   "play": true,
+   "select": [],
+   "check": "_check_moving_water",
+   "auto": "still",
+   "setup": null,
+   "live": false,
+   "makes": false
   }
  ],
  "fingerprints": {
@@ -9602,6 +9633,24 @@
      "changed": ""
     }
    }
+  },
+  "moving_water": {
+   "fp": "d193c83ef941dc74",
+   "added": "next",
+   "changed": "",
+   "models": [
+    "test_crane_a.step"
+   ],
+   "helpers": [
+    "_check_moving_water"
+   ],
+   "stops": {
+    "moving_water": {
+     "fp": "903f974d64c7c180",
+     "since": "next",
+     "changed": ""
+    }
+   }
   }
  },
  "readers": {
@@ -10677,6 +10726,10 @@
    [
     "tour.backups",
     "faces"
+   ],
+   [
+    "tour.moving_water",
+    "moving_water"
    ]
   ],
   "ci_pccheck_lines.tour_ids": [
@@ -10948,7 +11001,8 @@
    "tour.fr_mark",
    "tour.learn",
    "tour.lessons",
-   "tour.backups"
+   "tour.backups",
+   "tour.moving_water"
   ],
   "functions.read_repo.stops": [
    "bodies",
@@ -11218,7 +11272,8 @@
    "fr_mark",
    "learn",
    "lessons",
-   "backups"
+   "backups",
+   "moving_water"
   ],
   "assets_registry.tour_sets": [
    "crane",
@@ -11320,7 +11375,8 @@
    "sits_on",
    "film_shots",
    "findjoints",
-   "libraries"
+   "libraries",
+   "moving_water"
   ]
  }
 }

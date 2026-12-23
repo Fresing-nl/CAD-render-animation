@@ -97,3 +97,11 @@ yet); that job run again: green on the third go · **Model · effort:** Opus · 
 
 **An independent tester** (a subagent that did not write it) breaks it in the real app.
 **Done when:** a pile, a rock and a wheel in the test river as a tour set · 0.0 mm at the edge in the built film · numbers alone and beside the stress model · a short clip for the owner's OK before queueing ("WAITING FOR YOU:").
+
+## Design 0862b (23 Dec 2026)
+
+`tasks/0862/APP-API.md` is the design as built. In short: the choices are object pointers + three settings; `core/moving_water_plan.py`
+lays one window round a part's whole way (three widths free, more downstream, cut to where the water is, coarser and then shorter when
+too big, in words); one `Film` a window, worked out by a timer (shown picture first), played by the frame handler; by hand while a part is
+moved without a key; the drawn mesh lies over a hole that `maker_water` cuts each time it writes the river. Undo: only the tick's button
+makes objects in an undo step.

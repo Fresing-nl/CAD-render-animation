@@ -59,6 +59,7 @@ REACH = 3.0                      # m round the water that is drawn in a window
 CELLS = {"AUTO": 0.0, "CM10": 0.10, "CM5": 0.05, "CM2": 0.025}
 DOWNSTREAM = {"AUTO": 0.0, "M5": 5.0, "M10": 10.0, "M20": 20.0}
 
+SOFTWARE_TOO = False             # tests: a card the processor plays (a PC without one) counts as a card; it is slower
 BEDS: list = []                  # see the module's text
 STATS = {"plans": 0, "reads": 0, "writes": 0, "laid": 0}
 TIMES: dict = {}
@@ -555,7 +556,8 @@ def _card(scene, rt) -> bool:
                     pass
             rt.card = bool(want) and _ready(G)
         else:
-            rt.card = _ready(G)
+            from . import quick_look
+            rt.card = (SOFTWARE_TOO or quick_look.window_kind() != "software") and _ready(G)
     return rt.card
 
 
@@ -831,8 +833,12 @@ def _spray_object(scene):
     return ob
 
 
-ATTRS = (("fr_depth", "depth", "FLOAT"), ("fr_foam", "foam", "FLOAT"), ("fr_stir", "stir", "FLOAT"),
-         ("fr_cloud", "cloud", "FLOAT"), ("fr_c1", "c1", "FLOAT2"), ("fr_c2", "c2", "FLOAT2"))
+# What a material reads, two numbers a layer, on **UV layers**: writing any other attribute makes Blender 5.2.3 go over every
+# object of the scene again (11,500 objects: +80 ms a picture; a UV layer and ``vertices`` "co": as a moved object, +12 ms).
+# Each costs ~1 ms a picture (23,000 cells), so only what the look reads is written; 0862c adds ("fr_sc", "stir", "cloud"),
+# ("fr_c1", "c1", None), ("fr_c2", "c2", None), ("fr_mix", "mix", None) – ``_pair`` knows them all.
+LAYERS = (("fr_df", "depth", "foam"),)
+DROPS = 128                      # the drops' points come in steps of so many: a new number of points is dear
 
 
 def holes(scene, body) -> list:
@@ -871,18 +877,25 @@ def _write(scene, rt, bid: str) -> bool:
         i += len(used)
     if old is None or old[2] != made or len(me.vertices) != n:
         _topology(scene, me, here, n, bid)
-    me.attributes["position"].data.foreach_set("vector", co.reshape(-1))
-    for name, key, kind in ATTRS:
-        A = [np.asarray(a.pic[key], F).reshape(-1, *(() if kind == "FLOAT" else (2,)))[a.grid()[0]] for a in here]
-        at = me.attributes.get(name) or me.attributes.new(name, kind, "POINT")
-        at.data.foreach_set("value" if kind == "FLOAT" else "vector", np.concatenate(A).reshape(-1))
-    at = me.attributes.get("fr_mix") or me.attributes.new("fr_mix", "FLOAT", "POINT")
-    at.data.foreach_set("value", np.concatenate([np.full(len(a.grid()[0]), a.pic["mix"], F) for a in here]))
-    me.update()
+    me.vertices.foreach_set("co", co.reshape(-1))
+    for name, one, two in LAYERS:
+        A = np.concatenate([_pair(a, one, two)[a.grid()[2].reshape(-1)] for a in here])
+        me.uv_layers[name].uv.foreach_set("vector", A.reshape(-1))
     rt.drawn[bid] = (body, rects, made)
     if old is None or old[0] is not body or old[1] != rects:
         maker_water.cut(scene, bid)
     return True
+
+
+def _pair(a, one: str, two: str | None) -> np.ndarray:
+    """Two numbers of the picture on every point used, (n, 2)."""
+    used = a.grid()[0]
+    if one == "mix":
+        return np.full((len(used), 2), a.pic["mix"], F)
+    X = np.asarray(a.pic[one], F)
+    if two is None:
+        return X.reshape(-1, 2)[used]
+    return np.stack([X.reshape(-1)[used], np.asarray(a.pic[two], F).reshape(-1)[used]], 1)
 
 
 def _whole(scene, rt, bid: str) -> None:
@@ -905,6 +918,8 @@ def _topology(scene, me, here, n: int, bid: str) -> None:
     me.polygons.foreach_set("loop_start", np.arange(0, q.size, 4, dtype=np.int32))
     me.update(calc_edges=True)
     me.polygons.foreach_set("use_smooth", np.ones(len(q), bool))
+    for name, _one, _two in LAYERS:
+        me.uv_layers.new(name=name, do_init=False)
     st = maker_terrain.current(scene).stamp(bid)
     if hasattr(st, "flow"):
         xy = np.concatenate([a.grid()[1] for a in here])
@@ -920,18 +935,19 @@ def _write_spray(scene, rt) -> None:
     sp = [a.pic["spray"] for a in rt.areas if a.pic is not None and len(a.pic["spray"][2])]
     n = sum(len(s[2]) for s in sp)
     me = ob.data
-    if not n and not len(me.vertices):
+    room = len(me.vertices) // 3
+    if not n and not room:
         return
-    if len(me.vertices) != n:
+    if n > room or room > 4 * n + 4 * DROPS:
+        room = (n // DROPS + 1) * DROPS
         me.clear_geometry()
-        me.vertices.add(n)
+        me.vertices.add(3 * room)
+    X = np.zeros((3 * room, 3), F)                      # three points a drop: its place, its speed, its size (0: none)
     if n:
-        me.attributes["position"].data.foreach_set("vector", np.concatenate([s[0] for s in sp]).astype(F).reshape(-1))
-        at = me.attributes.get("radius") or me.attributes.new("radius", "FLOAT", "POINT")
-        at.data.foreach_set("value", np.concatenate([s[2] for s in sp]).astype(F))
-        at = me.attributes.get("speed") or me.attributes.new("speed", "FLOAT_VECTOR", "POINT")
-        at.data.foreach_set("vector", np.concatenate([s[1] for s in sp]).astype(F).reshape(-1))
-    me.update()
+        X[:n] = np.concatenate([s[0] for s in sp])
+        X[room:room + n] = np.concatenate([s[1] for s in sp])
+        X[2 * room:2 * room + n, 0] = np.concatenate([s[2] for s in sp])
+    me.vertices.foreach_set("co", X.reshape(-1))
 
 
 def _draw(scene, rt, which=None) -> None:
@@ -1365,6 +1381,7 @@ def load_post(*_args) -> None:
 def forget() -> None:
     _RT.clear()
     _THINGS.clear()
+    _SAID.clear()
 
 
 _HANDLERS = (("frame_change_pre", _on_frame_pre), ("depsgraph_update_post", _on_depsgraph), ("undo_post", _on_undo_post),
@@ -1426,6 +1443,13 @@ def in_water(scene, ob) -> str:
     return _SAID["water"]
 
 
+def _name(ob) -> str:
+    try:
+        return ob.name
+    except ReferenceError:
+        return ""
+
+
 def words_for(scene, ob) -> tuple:
     """(text, icon, is it only a remark) of the panel's row under the tick."""
     if ob is None:
@@ -1437,17 +1461,19 @@ def words_for(scene, ob) -> tuple:
     if top is None:
         return (f"Stands in {P.title(at)}: the water does not move round it" if at else "Stands in no water"), "INFO", True
     rt = _RT.get(scene.name)
-    mine = {p.ob.name for p in rt.parts} if rt is not None else set()
-    names = {o.name for o in meshes_of(scene, ob)} if rt is not None else set()
-    waters = sorted({P.title(a.win.body) for a in (rt.areas if rt is not None else ())
-                     for k in a.things if k < len(rt.parts) and rt.parts[k].ob.name in names & mine})
+    key = (scene.name, ob.name, STATS["plans"], len(rt.areas) if rt is not None else -1, rt is not None and rt.dirty)
+    if _SAID.get("moves") != key:                       # (a panel asks at every redraw: a whole model is walked once)
+        names = {o.name for o in meshes_of(scene, ob)} if rt is not None else set()
+        waters = sorted({P.title(a.win.body) for a in (rt.areas if rt is not None else ())
+                         for k in a.things if k < len(rt.parts) and _name(rt.parts[k].ob) in names})
+        why = next((rt.why[n] for n in sorted(names) if n in rt.why), "") if rt is not None else ""
+        _SAID.update(moves=key, waters=waters, why=why)
+    waters, why = _SAID["waters"], _SAID["why"]
     if waters:
         by = "" if top == ob else f" (with '{shown_name(top)}')"
         return f"Moves {' and '.join(waters)}{by}", "CHECKMARK", False
-    if rt is not None:
-        why = next((rt.why[n] for n in sorted(names) if n in rt.why), "")
-        if why:
-            return why, "ERROR", False
+    if why:
+        return why, "ERROR", False
     return ("Looking for the water…" if rt is None or rt.dirty else "Reaches no water in this film"), "INFO", True
 
 

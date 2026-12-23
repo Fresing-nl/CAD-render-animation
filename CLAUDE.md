@@ -765,6 +765,8 @@ fresing_render/            the Blender extension (Python package)
                            river; ``Thing`` = a mesh, how much of every cell it takes up; ``picture`` = height, foam, cloud, spray;
                            ``Film`` = the same film from the same input, jumps, a memory limit; its twin on the graphics card
                            blender/moving_water_gpu.py – change both; hand-over note tasks/0862/WATER-API.md)
+                           moving_water_plan.py (task 0862b: where that water lies – ``windows(waters, parts, fine, down, card, before)``
+                           = one window round a part's whole way, on the terrain's grid, coarser or cut when too big, in words)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
@@ -1054,6 +1056,12 @@ fresing_render/            the Blender extension (Python package)
     decals.py              logos, text and stickers on parts (task 0024): settings on the part's mesh (every copy)
                            or object (one copy), a decal object per copy (child of the part, hidden with it by
                            MAX drivers), packed pictures, model update + templates; ops_decals.py, ui_decals.py
+    moving_water.py        task 0862b: **"Moves the water"** in the scene – the ticks, windows, films worked out by a timer in
+    moving_water_look.py   bites, the drawn meshes over a hole in the river's own (``maker_water.HOLES``), by hand while a part is
+    ops_moving_water.py    dragged; nothing of it is saved but the choices; ``plan`` = look at everything again (``soon`` asks for
+    ui_moving_water.py     it), ``prepare`` / ``sync`` = renders; numbers go to the material on UV layers (``LAYERS``), never on
+                           other attributes; moving_water_bench.py = the pile, rock and wheel (tour, PC check, tests);
+                           hand-over note tasks/0862/APP-API.md
     moving_water_gpu.py    task 0862a: the graphics card's twin of core/moving_water.py – ``CardPatch`` (Blender's own compute
                            shaders, no CUDA), ``patch_class()`` = the card's or the processor's; any fault on the card goes
                            on with the processor from where the water stood (``trouble`` says why); not tried on a real card
@@ -2821,6 +2829,11 @@ the release → Delete); the next run on `main` publishes it again.
   rounds on one site; the tour's terrain showed a black spot at once. Two grounds' borders, each pushed by its own noise,
   can both draw back at one point and leave nothing there: `core/ground_looks.levels` lifts them alike. And a Principled
   BSDF inside eight mixed shaders came past Cycles' 64 closures although only one of them is used at a time.
+- **Writing a mesh at every frame: only `vertices.foreach_set("co")` and UV layers** (task 0862b, Blender 5.2.3, measured): a
+  write to any other attribute (`attributes[…].data.foreach_set`), also "position", or `mesh.update()` tags the mesh as changed
+  in every way and Blender goes over all objects of the scene: 11,500 objects = 95 – 125 ms a picture, "co" and
+  `uv_layers[…].uv` 25 – 31 ms (as moving one object). Put a material's numbers on a UV layer, two a layer, and read it with an
+  Attribute node's Vector.
 - **Never make objects or node trees in a `render_init` handler** (task 0800): Blender 5.2.3 has not taken them in yet when
   its render reads the scene, and stops (segfault; only in a render started by Blender itself on the main thread, so in a
   background run: `tests/test_compat_projects.py`). Make them before the render is started, as `section.sync_for_render`'s

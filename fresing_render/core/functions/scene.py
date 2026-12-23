@@ -228,6 +228,11 @@ fn(id="scene.water_shore", order=1517.9, title="Water: a wet edge on the ground 
    family="scene", panel="FRESING_PT_maker_window", prop="water_level", guide="water-shore", tour=("water_edge",),
    pccheck=("scene.water",), since="0.2.619", short="Wet shore",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0631d
+fn(id="scene.moving_water", order=1518.5, title="Moves the water: a river, pond or lake moves round a part, also while it moves",
+   family="scene", panel="FRESING_PT_moving_water", button="fresing.moving_water_tick", guide="moving-water",
+   tour=("moving_water",), pccheck=("scene.moving_water",), since="next", short="Moves the water", headline=True,
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "simulate the water round the part in another program and bring its meshes in"))   # task 0862b
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))

@@ -76,7 +76,7 @@ def sheet():
     if ob is None or not len(ob.data.vertices):
         return None
     co = np.empty(len(ob.data.vertices) * 3, np.float32)
-    ob.data.attributes["position"].data.foreach_get("vector", co)
+    ob.data.vertices.foreach_get("co", co)
     return co
 
 

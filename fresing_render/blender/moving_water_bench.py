@@ -195,3 +195,46 @@ def edge_gap(scene) -> tuple:
             if hit is not None:
                 worst, n = max(worst, abs(hit.z - float(p[2]))), n + 1
     return worst * 1000, n
+
+
+def compare(scene, n: int = 24, frame: int = 60) -> tuple:
+    """([ms per picture on the processor, … on the graphics card when there is one], the largest height between the two in
+    mm after ``n`` pictures, why there is no card) for the first window's film from ``frame`` on."""
+    import time
+
+    from ..core import moving_water as core
+    from . import maker_terrain, maker_water, moving_water as MW
+    from . import moving_water_gpu as G
+    rt = MW.runtime(scene)
+    a = rt.areas[0]
+    ps = [rt.parts[k] for k in a.things]
+    why = ""
+    kinds = [core.Patch]
+    try:
+        import gpu
+        if bpy.app.background:
+            gpu.init()
+        ok, why = G.ready()[:2]
+        if ok:
+            kinds.append(G.CardPatch)
+    except Exception as exc:  # noqa: BLE001 - no graphics at all
+        why = str(exc)
+    ms, Z = [], []
+    for cls in kinds:
+        p = core.lay(maker_terrain.current(scene), maker_water.water(scene), a.win.body, a.win.rect, a.win.dx, cls=cls,
+                     **MW._choices(scene))
+        p.start([(q.thing, q.at(frame)) for q in ps])
+        p.picture()
+        t0 = time.perf_counter()
+        for k in range(1, n + 1):
+            p.frame([(q.thing, q.at(frame + k)) for q in ps])
+            z = p.picture()["z"]
+        ms.append((time.perf_counter() - t0) / n * 1000)
+        Z.append((np.array(z), np.array(p.picture()["depth"])))
+        if getattr(p, "trouble", ""):
+            why = p.trouble
+    far = 0.0
+    if len(Z) > 1:
+        wet = (Z[0][1] > 0.05) & (Z[1][1] > 0.05)
+        far = float(np.abs(Z[0][0] - Z[1][0])[wet].max()) * 1000
+    return ms, far, why

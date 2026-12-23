@@ -8092,6 +8092,66 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRMovingWater.cells": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "CM10": 1,
+    "CM2": 3,
+    "CM5": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMovingWater.down": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "M10": 2,
+    "M20": 3,
+    "M5": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMovingWater.foam": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMovingWater.laid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMovingWater.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMovingWater.parts": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMovingWaterPart",
+   "type": "COLLECTION"
+  },
+  "FRMovingWaterPart.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMovingWaterPart.part": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
   "FRMultiLift.apart_by": {
    "default": "",
    "file": "blender/props.py",
@@ -10233,6 +10293,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.moving_water": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMovingWater",
+   "type": "POINTER"
   },
   "FRSceneSettings.name": {
    "default": "",
@@ -15571,7 +15637,15 @@
   "fr_depth": {
    "files": [
     "blender/maker_water.py",
+    "blender/moving_water_look.py",
     "core/water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_df": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -15789,6 +15863,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -15999,6 +16074,7 @@
   },
   "fr_flow": {
    "files": [
+    "blender/moving_water.py",
     "core/water.py"
    ],
    "kind": "derived"
@@ -16636,6 +16712,12 @@
   "fr_how_motion": {
    "files": [
     "blender/ui_motion.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_moving_water": {
+   "files": [
+    "blender/ui_moving_water.py"
    ],
    "kind": "name"
   },
@@ -17554,6 +17636,20 @@
   "fr_moving": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_moving_from": {
+   "files": [
+    "blender/moving_water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_moving_water": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/swing.py"
    ],
    "kind": "derived"
   },
@@ -19570,7 +19666,8 @@
   "fr_value": {
    "files": [
     "blender/joints.py",
-    "blender/machining.py"
+    "blender/machining.py",
+    "blender/moving_water.py"
    ],
    "kind": "derived"
   },

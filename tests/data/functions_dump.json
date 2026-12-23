@@ -6939,6 +6939,40 @@
 "short": "Buildings"
 },
 {
+"id": "scene.moving_water",
+"title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
+"family": "scene",
+"panel": "FRESING_PT_moving_water",
+"fold": "",
+"button": "fresing.moving_water_tick",
+"text": "",
+"prop": "",
+"guide": "moving-water",
+"tour": [
+"moving_water"
+],
+"pccheck": [
+"scene.moving_water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"simulate the water round the part in another program and bring its meshes in"
+],
+"headline": true,
+"short": "Moves the water"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",
