@@ -532,8 +532,7 @@ def test_a_joint_rides_on_another(empty, castor):
 
     def middle():
         update()
-        co = [wheel.matrix_world @ v.co for v in wheel.data.vertices]
-        return sum(co, Vector()) / len(co)
+        return wheel.matrix_world @ (sum((Vector(c) for c in wheel.bound_box), Vector()) / 8)
     assert (middle() - Vector((1.0375, 2, 0.125))).length < 1e-4
     joints.set_value(joints.find(scene, swivel), math.pi / 2)
     joints.set_value(joints.find(scene, roll), 0.7)
