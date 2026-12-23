@@ -7,7 +7,7 @@
 
 # 0869a – A deep, narrow trench (no Blender)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start**, beside 0861b (0861b does not write `core/soil.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** **running** (23 Dec), beside 0861b (0861b does not write `core/soil.py`) · **Branch:** the session's
 **Area:** `core/soil.py`, `tests/test_soil.py`, `tasks/0861/SOIL-API.md`
 
 0861a's sand slides to its slope. A slot 1 m wide and 8 m deep would become a crater about 25 m wide. A real chain trencher keeps the slot narrow: soil stays in it, stirred, or a box holds the walls; behind the machine it falls shut.
