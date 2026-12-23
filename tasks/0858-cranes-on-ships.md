@@ -25,7 +25,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0858a – The sums
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/blissful-goodall-ox4oku`
 **Area:** new `core/lifting_ship.py`, new rows in `core/lifting.py`, tests, `tasks/0858/SHIP-API.md`. **Not:** any file in `blender/`, the sheet, the path check (0833d)
 
 From `tasks/0616/ship_cranes.py` and its tests:

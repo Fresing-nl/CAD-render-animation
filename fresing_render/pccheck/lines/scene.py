@@ -900,6 +900,53 @@ def scene_vessel_work(ctx):
     return f"ahead rendered in {a['seconds']} s, sideways in {b['seconds']} s; azimuths steer to -90°"
 
 
+@line("scene.float", "Let it float: weights, waves, a crate let go", "0.2.657",
+      what="The float test model on the open sea at Beaufort 4: how deep the buoy, the pallet and the crate lie and that the "
+           "steel block sinks; Build of a 10 s film in which a davit lowers the crate and lets go after 4 s; the same Build "
+           "again gives the same film; Stop puts everything back. One frame rendered small (processor, draft): judge that "
+           "the buoy lies in the waves with a thin ring of foam and nothing hovers over the water", order=1442)
+def scene_float(ctx):
+    import numpy as np
+
+    from ..checks import FLOAT
+    from ...blender import animation, float_example as X, floaters
+    from ...blender.tour_sets import float as tour_float
+    scene = ctx.fresh(FLOAT)
+    t0 = time.time()
+    o = X.set_up(scene)
+    _update()
+    ctx.metric("set up (with the sea)", time.time() - t0, "s")
+    said = tour_float._check_float(scene)
+    obs = [o["buoy"], o["pallet"], o["crate"], o["block"]]
+    rest = [np.array(ob.matrix_basis) for ob in obs]
+
+    def places(frames):
+        out = []
+        for f in frames:
+            scene.frame_set(f)
+            out.append([np.array(ob.matrix_world) for ob in obs])
+        return np.array(out)
+    t0 = time.time()
+    r = animation.bake(scene, o["animation"])
+    ctx.metric("build", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"]))
+    moved = tour_float._check_let_go(scene)
+    cost = floaters.cost(scene)
+    ctx.metric("size in the project", cost["bytes"] / 1000.0, "kB")
+    frames = range(1, r["frames"], 31)
+    first = places(frames)
+    animation.bake(scene, o["animation"])
+    _check(np.array_equal(first, places(frames)), "the same Build gave another film")
+    X.camera(scene, "PC check afloat")
+    scene.frame_set(170)
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "float", "Let it float: Beaufort 4 (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(all(np.allclose(np.array(ob.matrix_basis), m, atol=1e-5) for ob, m in zip(obs, rest)),
+           "Stop did not put everything back")
+    return f"{said}; {moved}"
+
+
 @line("scene.hall", "Surroundings: CNC hall", "0.2.12", what="The crane in the CNC hall (Simple), rendered small", order=1450)
 def scene_hall(ctx):
     from ...blender import surroundings
@@ -988,6 +1035,38 @@ def scene_hall_floor(ctx):
     ctx.metric("build the warehouse again (Floor: Used)", time.time() - t0, "s")
     _check(worn in names(), "back on Used the floor stays clean")
     return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
+
+
+@line("scene.showroom", "Surroundings: an exhibition stand in the brand kit's colours", "0.2.657",
+      what="The crane on the exhibition stand (task 0643): the three styles built, the kit's logo on the wall, the counter "
+           "with a person, rendered small (processor, draft); back on Solid colour nothing of the stand is left", order=1456)
+def scene_showroom(ctx):
+    from ...blender import showroom_looks, surroundings
+    from ...core import brand
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+
+    def names():
+        return {ob.name.split(": ")[-1].split(".")[0] for ob in surroundings._objects(scene)}
+
+    s.env_detail = "SIMPLE"
+    t0 = time.time()
+    s.background = "SHOWROOM"
+    ctx.metric("build the exhibition stand (the first time)", time.time() - t0, "s")
+    _check({"back", "side", "floor", "logo", "contact"} <= names(), f"a part of the stand is missing: {sorted(names())}")
+    s.env_stand_kit = brand.SHIPPED_NAME
+    _check(showroom_looks.kit(scene).name == brand.SHIPPED_NAME, "the picked brand kit is not on the stand")
+    _check("person" not in names(), "Things around is off, but a person stands there")
+    s.env_stand_things = True
+    s.env_stand_style = "WOOD"
+    _check("person" in names() and any(n.startswith("plant") for n in names()), "no person or no plants on the wooden stand")
+    s.env_stand_style = "DARK"
+    _check(not any(n.startswith("plant") for n in names()), "the wooden stand's plants stand on the dark one too")
+    _small_output(s)
+    info = _cpu_still(ctx, scene, "showroom", "Exhibition stand, dark (processor, draft)", model_check=False)
+    s.background = "COLOR"
+    _check(not surroundings._objects(scene), "the stand is still there with Solid colour")
+    return f"three styles, kit '{brand.SHIPPED_NAME}'; render {info['seconds']} s"
 
 
 @line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "0.2.625",

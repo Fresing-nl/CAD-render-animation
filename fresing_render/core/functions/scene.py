@@ -24,6 +24,11 @@ fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick',
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
    prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
    changed="0.2.551")     # task 0702: swapped in place
+fn(id="scene.showroom", order=1459, task_ws=('sales', 'quick', 'animator', 'video'),
+   title="Exhibition stand: the machine on a stand in the company's colours, its logo on the wall", short="Exhibition stand",
+   family="scene", panel="FRESING_PT_scene", prop="env_stand_style", guide="showroom", tour=("showroom",),
+   pccheck=("scene.showroom",), since="0.2.657",
+   manual_estimate=("use", 2400, "model an exhibition stand with walls, lights and a logo round a machine"))   # task 0643
 fn(id="scene.bg_workshop_crane", order=1456, title="Background: a workshop with an overhead crane round the machine, in one click",
    short="Crane workshop", family="scene", panel="FRESING_PT_scene", prop="background", guide="bg-workshop-crane",
    tour=("bg_workshop",), pccheck=("scene.bg_workshop",), since="0.2.651",
@@ -35,7 +40,7 @@ fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground 
 fn(id="scene.quay_things", order=1458, title="Things around: how much stands on the real quay", short="Things around",
    family="scene", panel="FRESING_PT_scene", fold="fr_scene_more", prop="env_things", guide="quay-things",
    tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.641")             # task 0815
-fn(id="scene.ship", order=1459, title="Ship: her paint and set-up, a company scheme, Random", short="Ship",
+fn(id="scene.ship", order=1454, title="Ship: her paint and set-up, a company scheme, Random", short="Ship",
    family="scene", panel="FRESING_PT_scene", button="fresing.ship_random", guide="ship-setup", tour=("ship_setup",),
    pccheck=("scene.ship_setup",), since="next")             # task 0837b
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",

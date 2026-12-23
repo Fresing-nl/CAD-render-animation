@@ -3,7 +3,7 @@
 
 The 3D view sees as far as the scene reaches (the sea, the wind park), so nothing far away is cut off.
 
-**Background** says where the machine stands. The list has four groups:
+**Background** says where the machine stands. The list has five groups:
 
 - **Studio**: **Solid colour**, **None (transparent)** (a PNG for slides) or **Sky** (daylight with
   sun).
@@ -22,6 +22,7 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
   sun.
 - **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**, and
   **Workshop with overhead crane** ([below](#bg-workshop-crane)).
+- **Showroom**: **Exhibition stand** – a stand in your company's colours, see [Exhibition stand](#showroom).
 
 The offshore and workshop surroundings are made by the app itself and grow with the machine. The
 machine's lowest point stands on the floor, deck or quay, centred; the machine itself is not moved.
@@ -172,6 +173,39 @@ plates, gas bottles and workbenches. The big door at the end stands open to a ya
   size again. A hall whose crane is used in an animation stays too.
 - **You already have a workshop of your own:** it stays. The background puts the welding bays, racks and benches in it
   where there is room, and a crane when the machine's room has none.
+
+<a id="showroom"></a>
+#### Exhibition stand
+
+One click puts the machine on a stand at a trade fair, ready for a sales picture: choose **Background: Exhibition
+stand**. The stand is made round your machine: a raised floor with a coloured edge, a back wall and a wall on the left, a
+light frame above and room to walk round. It fits machines from about 1 m to 40 m; a bigger one stands on the hall's
+floor without walls.
+
+<img src="img/scene_showroom.jpg" alt="A machine on a dark exhibition stand with the logo on the wall">
+
+<img class="panel" src="img/panel_5_showroom.png" alt="The exhibition stand's settings: Style, Brand kit, Things around">
+
+- **Style**: **Clean white**, **Dark with light lines** or **Wood and plants**.
+- **Brand kit**: whose colours and logo the stand has. It starts with this project's own kit (**6 Animation > Brand kit &
+  logo**); the list also has your saved kits. The first colour is the band on the walls, the second the edge of the
+  floor. The logo stands on a light box, with the contact line small under it; without a logo the kit's name is written
+  there. A project without a kit shows Fresing's, and a line says so.
+- **Things around** (off at the start): a counter with a person behind it, two stools and a leaflet stand.
+
+The logo goes where it shows best past the machine, seen from the app's own camera views (**Low** first). A logo that
+would not stand out from the first colour gets a white or dark plate behind it. The light behind the logo does not
+change with **Brightness** and **Exposure**, so its colours stay your brand's; only very strong red, orange and yellow come out
+a little softer than on paper.
+
+**Make it your own.** Put a TV on a wall: **5 Scene & Render > Screens > Add ready-made screen > Monitor > Wall TV**
+(or a **Video wall…**), click the wall, then pick its video ([Screens](#screens-ready)). [Props](#props) such as people stand
+on it too, and you move them freely. The stand's own walls, counter and plants are made round the machine and cannot be
+moved one by one. After another **Style**, or **Fit surroundings to the model**, check that your screens still sit on
+the wall: they stay where you put them.
+
+A wall never hides the machine: seen from behind, it is not drawn. The logo is kept in the project, so the stand looks
+the same on a PC without the kit.
 
 <a id="ocean-types"></a>
 #### Ocean types

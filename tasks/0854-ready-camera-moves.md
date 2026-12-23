@@ -95,3 +95,23 @@ Parts without a section below are briefed by the lead when they can start; the s
 **Area:** `core/camera_path.py` (`Path` ends, `fit_index`), the make-curve call in `blender/camera_path.py`, `tests/test_camera_path_curve.py`
 
 Today "Make it a curve" on a whole turn is 2.4 % out of round: 5.7 m on the 130 m ship. A point every 30° and end directions along the arc; at most 0.5 % out of round for 90°, 180°, 270° and 360°. A curve already made by the user never changes by itself.
+
+---
+
+# 0854b – The step "Ready-made move" (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `blender/steps/camera_move.py` (the next free number), `props.py` (adds at the end of `FRAnimBlock`), the Camera step's box in `ui_motion.py`, `fields.json`, tests, tour, PC check, guide. **Not:** `core/camera_moves.py` beyond a fault found (0854e owns it next), the + menu and the right-click (0854c), `core/camera_path.py` (0854d)
+
+Read `tasks/0854/MOVES-API.md` first: the moves, the pace, the ground, the notes are all there.
+1. **A new step kind** that keeps only the choices (`Choices`' fields and the part's name) and works the move out at every Build. Same choices, same move; a changed model gets a move that fits it.
+2. **"Ready-made ▾"** in the Camera step's box: the ten moves by name with their two to four options, only those the move has. Picture tiles come with 0854c.
+3. **A change of an option keys the camera again and nothing else:** no full Build, at most 50 ms on the stress model. While a slider moves the box of the model is enough; the corners at the release.
+4. **Length:** the pace rule fills it in when the step is added (Quick / Normal / Calm); a length the user types stays.
+5. **The ground** from the scene: floor, quay, water, terrain (the highest near the model). A move round a part goes with that part when it moves, or says that it looks at where the part stood.
+6. `move.notes` on a row that is always there. A step whose part is gone after a model update says so and looks at the whole model.
+7. **"Move to" as an arc** (`swing`) as a choice in the Move to step, off in every step that exists.
+8. It sits on the time line: `time_line=` as Orbit has it (0856a). "Fit to the picture", sharp spot, picture shape 9 : 16, the queue, the product video, Quick look, the 3D page's film: each tried.
+9. A Loop has no picture twice at its seam; the last frame of the film gets its key (the note says how).
+
+**Done when:** every move with every option on the test crane and on a ship of 130 m: the subject in the picture, the camera out of the ground, checked on the built keys · a tour stop with three moves in a row · one green `[full run]`, `changes/0854b.md`, report with what 0854c and e need, queued.

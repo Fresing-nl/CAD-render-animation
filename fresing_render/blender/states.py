@@ -505,6 +505,9 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
     return [name for _k, name, _n, _t in changes]
 
 
+STAND_KEYS = ("env_stand_style", "env_stand_kit", "env_stand_things")      # the exhibition stand's own (task 0643)
+
+
 def _ship_text(data) -> str:
     """A stored ship as ``ship.text_of`` writes today's."""
     from ..core import ship_setup
@@ -527,6 +530,8 @@ def settings_json(s, keys) -> str:
         keys = tuple(keys) + ("env_things",)     # task 0815
     if "background" in keys and s.background in ("DECK", "QUAY") and s.env_look == "REAL":
         keys = tuple(keys) + ("ship",)           # task 0837b
+    if "background" in keys and s.background == "SHOWROOM":
+        keys = tuple(keys) + STAND_KEYS          # task 0643
     return json.dumps({k: _ship().data_of(s) if k == "ship" else ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
                            else {w: _plain(getattr(s.vessel_work, w)) for w in VESSEL_WORK_KEYS}
                            if k == "vessel_work" else _plain(getattr(s, k))) for k in keys})

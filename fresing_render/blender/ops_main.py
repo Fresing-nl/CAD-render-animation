@@ -564,12 +564,14 @@ def _template_from_scene(scene) -> Template:
     current = Scheme("Current", {g.name: GroupLook(g.material, g.color) for g in s.groups})
     t.schemes = [current] + [Scheme(sc.name, {lk.group: GroupLook(lk.material, lk.color) for lk in sc.looks})
                              for sc in s.schemes]
+    from . import states
     t.background = {k: _plain(getattr(s, k)) for k in (
         "background", "background_color", "lighting", "light_rotation", "light_strength", "sun_elevation",
         "exposure", "floor", "floor_use_own_color", "floor_color",
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
-        + (("env_things",) if s.is_property_set("env_things") else ())}
+        + (("env_things",) if s.is_property_set("env_things") else ())
+        + (states.STAND_KEYS if s.background == "SHOWROOM" else ())}
     from . import ship
     if ship.shown(s) and ship.data_of(s):        # task 0837b: her paint and set-up, when not today's
         t.background["ship"] = ship.data_of(s)

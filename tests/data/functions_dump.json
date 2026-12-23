@@ -327,6 +327,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -427,6 +428,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -574,6 +576,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -1028,6 +1031,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -4778,6 +4782,35 @@
 "short": ""
 },
 {
+"id": "offshore.float",
+"title": "Let it float: things ride on the waves",
+"family": "offshore",
+"panel": "FRESING_PT_floaters",
+"fold": "",
+"button": "fresing.float_add",
+"text": "",
+"prop": "",
+"guide": "let-it-float",
+"tour": [
+"float",
+"float_let_go"
+],
+"pccheck": [
+"scene.float"
+],
+"lesson": "",
+"since": "0.2.657",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"key by hand how each thing rises, tilts, turns and drifts on the waves you see, so it neither sinks into them nor hovers over them"
+],
+"headline": false,
+"short": ""
+},
+{
 "id": "offshore.thrusters",
 "title": "The vessel's thrusters",
 "family": "offshore",
@@ -5453,6 +5486,30 @@
 "short": ""
 },
 {
+"id": "scene.ship",
+"title": "Ship: her paint and set-up, a company scheme, Random",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.ship_random",
+"text": "",
+"prop": "",
+"guide": "ship-setup",
+"tour": [
+"ship_setup"
+],
+"pccheck": [
+"scene.ship_setup"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ship"
+},
+{
 "id": "scene.hall_floor",
 "title": "A hall's floor: Used or Clean",
 "family": "scene",
@@ -5553,28 +5610,32 @@
 "short": "Things around"
 },
 {
-"id": "scene.ship",
-"title": "Ship: her paint and set-up, a company scheme, Random",
+"id": "scene.showroom",
+"title": "Exhibition stand: the machine on a stand in the company's colours, its logo on the wall",
 "family": "scene",
 "panel": "FRESING_PT_scene",
 "fold": "",
-"button": "fresing.ship_random",
+"button": "",
 "text": "",
-"prop": "",
-"guide": "ship-setup",
+"prop": "env_stand_style",
+"guide": "showroom",
 "tour": [
-"ship_setup"
+"showroom"
 ],
 "pccheck": [
-"scene.ship_setup"
+"scene.showroom"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.657",
 "changed": "",
 "workspaces": [],
-"manual_estimate": [],
+"manual_estimate": [
+"use",
+2400,
+"model an exhibition stand with walls, lights and a logo round a machine"
+],
 "headline": false,
-"short": "Ship"
+"short": "Exhibition stand"
 },
 {
 "id": "scene.light",
