@@ -132,13 +132,13 @@ def picture(kind, size, n, view, path, res, samples, threads):
     hall = [ws.nodes[k] for k in ws.rooms[0].nodes]
     L, B, e = max(xs), max(ys), ws.rooms[0].eaves
     hl, size_ = max(p[0] for p in hall), math.hypot(L, B)
-    LS.PEOPLE = ((-1.6, -1.2, 200.0), (hl * 0.52, 1.6, 120.0))
+    LS.PEOPLE = ((-1.6, -1.2, 200.0),) + (((hl * 0.52, 1.6, 120.0),) if hl > 7.0 else ())
     LS.ground(col, False)
     LS.world(sun_az=215.0)
     LS.lamps(ws, col, power=450.0 * (e / 9.0) ** 2 + 60.0)
     LS.people(col)
     if view == "out":
-        d = size_ * 0.62 + 4.0
+        d = size_ * 0.52 + 3.5
         LS.CAMS[view] = ((-0.80 * d, -0.80 * d, e * 0.8 + 0.10 * size_ + 1.0), (0.40 * L, 0.36 * B, e * 0.45), 28.0, 0.0)
     else:
         z = min(max(1.7, e * 0.5), 7.0)

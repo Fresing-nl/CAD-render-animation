@@ -1,5 +1,5 @@
 """Task 0860a: what a builder would say about a generated workshop, worked out from the workshop AS BUILT (the core's own
-columns, doors, steel, mezzanines) – nothing of ``core/workshop_gen.py``'s arithmetic is used, so the two can disagree.
+columns, doors, steel, mezzanines) – nothing of ``core/workshop_gen.py``'s arithmetic is used (its ``spot`` is only held against them), so the two can disagree.
 ``complaints(ws)`` -> [(code, sentence)]; used by ``test_workshop_gen.py`` and by ``tasks/0860/measure.py``.
 """
 
@@ -9,7 +9,9 @@ import math
 
 from fresing_render.core import workshop as W
 from fresing_render.core import workshop_doors as D
+from fresing_render.core import workshop_gen as G
 from fresing_render.core import workshop_mezz as MZ
+from fresing_render.core import workshop_runway as R
 from fresing_render.core import workshop_steel as ST
 
 DOORS = ("door", "double", "roller", "sectional", "gate")
@@ -65,6 +67,13 @@ def complaints(ws: W.Workshop) -> list:
     for rid in frames:
         if rid not in reached:
             out.append(("reach", f"nobody can get into room {rid}"))
+    outer = [o for o, _sp in ways if "" in sides[o.id] and ws.rooms[0].id in sides[o.id]]
+    if not any(o.kind in ("door", "double") for o in outer):
+        out.append(("people", "no people's door in the hall: they would open a big one"))
+    gen = ws.more.get("generated", {})
+    if gen.get("kind") not in ("warehouse", None) and "windows" not in gen.get("fixed", {}) and "doors" not in gen["fixed"] \
+            and not any(o.kind == "window" for o in ws.openings):
+        out.append(("daylight", "not one window"))
     # doors open and shut: under the steel, clear of mezzanines
     mezz = []
     for m in MZ._read(ws):
@@ -82,12 +91,12 @@ def complaints(ws: W.Workshop) -> list:
                 sh = T.shape_of[rid]
                 if sh.r.steel == "none":
                     continue
-                R = ST._Room(T, sh)
+                SR = ST._Room(T, sh)
                 us = [x * rf.ux + y * rf.uy for x in (x0, x1) for y in (y0, y1)]
                 vs = [x * rf.vx + y * rf.vy for x in (x0, x1) for y in (y0, y1)]
-                if not any(min(us) - 0.1 < u < max(us) + 0.1 for u in R.frames):
+                if not any(min(us) - 0.1 < u < max(us) + 0.1 for u in SR.frames):
                     continue
-                low = min(R.ceiling(v) for v in (min(vs), max(vs)))
+                low = min(SR.ceiling(v) for v in (min(vs), max(vs)))
                 if z1 > low + 0.02:
                     out.append(("steel", f"{o.kind} {o.id} ({what}) reaches {z1:.2f} m, the steel hangs at {low:.2f} m"))
             for m, box, posts, stairs in mezz:
@@ -112,6 +121,20 @@ def complaints(ws: W.Workshop) -> list:
             b = _box([(cx - ux * o.width / 2, cy - uy * o.width / 2), (cx + ux * o.width / 2, cy + uy * o.width / 2)])
             if o.sill < m.deck < o.sill + o.height and _hit(b, box, 0.4):
                 out.append(("deck_window", f"the deck of mezzanine {m.id} crosses window {o.id}"))
+    # the machine's floor: nothing on it, nothing over it
+    s = G.spot(ws)
+    if s:
+        b = (s["x"] - s["length"] / 2, s["x"] + s["length"] / 2, s["y"] - s["width"] / 2, s["y"] + s["width"] / 2)
+        for m, box, posts, stairs in mezz:
+            if _hit(b, box) or any(_hit(b, q) for q in stairs):
+                out.append(("spot_mezz", f"the machine's floor lies under mezzanine {m.id} or its stair"))
+        if any(_hit(b, c) for c in cols):
+            out.append(("spot_column", "a column stands on the machine's floor"))
+        for p in R.plan(ws) if ws.cranes else ():
+            low = min(lo[2] for what, lo, hi in R.crane_room(p.crane)
+                      if what in ("bridge", "trolley", "beam"))
+            if s["height"] > low - 0.01:
+                out.append(("spot_high", f"the machine's floor says {s['height']} m, the crane hangs at {low:.2f} m"))
     # the loose things: in a room, on nothing else, in no door's way
     boxes = []
     for q in ws.more.get("things", []):
@@ -126,6 +149,9 @@ def complaints(ws: W.Workshop) -> list:
         if any(_hit(b, c) for c in boxes):
             out.append(("thing_thing", f"{q['kind']} {q['id']} stands on another thing"))
         boxes.append(b)
+        if s and _hit(b, (s["x"] - s["length"] / 2, s["x"] + s["length"] / 2, s["y"] - s["width"] / 2,
+                          s["y"] + s["width"] / 2)):
+            out.append(("thing_spot", f"{q['kind']} {q['id']} stands on the machine's floor"))
         low = W._ceiling(T, T.shape_of[room[0].id], room[0].uv(q["x"], q["y"])[1])
         top = low if low is not None else room[0].eaves
         if q["height"] > top - 0.2:

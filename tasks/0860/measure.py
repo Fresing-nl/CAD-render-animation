@@ -33,7 +33,7 @@ def random_wishes(kind: str, n: int) -> dict:
     for _ in range(1 + r.below(4)):
         w = r.pick(G.WISHES)
         if w.what == "distance" and w.key in lim:
-            out[w.key] = r.stepped(*lim[w.key], 0.1)
+            out[w.key] = r.pick((lim[w.key][0], lim[w.key][1], *(r.stepped(*lim[w.key], 0.1) for _ in range(6))))
         elif w.what == "choice":
             out[w.key] = r.pick(w.choices)[0]
         elif w.what == "tick":
@@ -94,6 +94,9 @@ def broken_wishes(m, wish: dict) -> list:
             out.append((key, f"wanted {v}, got {is_[key]}"))
         if key == "crane" and G._is_num(v) and ws.cranes and ws.cranes[0]["cranes"][0]["capacity_t"] != v:
             out.append((key, f"wanted {v} t, got {ws.cranes[0]['cranes'][0]['capacity_t']} t"))
+    if "windows" in wish and (wish["windows"] != "none") != any(
+            o.kind == "window" and o.wall in ("wAB", "wCD", "wBC", "wDA") for o in ws.openings) and "windows" not in said:
+        out.append(("windows", f"wanted {wish['windows']}"))
     for key, name in (("door_width", "width"), ("door_height", "height")):
         if key in wish and big and not {"door_size", key} & said and any(abs(getattr(o, name) - wish[key]) > 1e-6 for o in big):
             out.append((key, f"wanted {wish[key]}, got {[getattr(o, name) for o in big]}"))

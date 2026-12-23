@@ -6,8 +6,8 @@ design. Metres, tonnes, degrees.
 
 **A number the user has seen must give the same workshop for ever.** So ``TABLES`` holds one table per version of the
 rules, and a table that was on ``main`` is never changed again: an improved rule is a NEW version – copy the newest table
-under the next number, change the copy, and tell ``workshop_gen`` how that version works (``tasks/0860/GEN-API.md``
-section 6; ``tests/test_workshop_gen.py`` holds old numbers to what they gave).
+under the next number, change the copy, and tell ``workshop_gen`` how that version works (``tasks/0860/GEN-API.md``;
+``tests/test_workshop_gen.py`` holds old numbers to what they gave).
 
 A kind's keys:
 
@@ -124,7 +124,7 @@ _V1 = {
         roofs=((("pitched", 5.0, 6.0), 3), (("flat", 0.0, 0.0), 1)), wall=0.40, plinth=2.0,
         door={"S": ("roller", 20.0, 18.0), "M": ("roller", 24.0, 22.0), "L": ("roller", 36.0, 27.0)}, doors=(1, 1),
         front=(("gable", 1),), personnel=(2, 4), windows="high", lights=0.6,
-        crane={"S": (1.0, (40.0, 50.0), 2), "M": (1.0, (50.0,), 2), "L": (1.0, (50.0,), 2)}, annex=0.6,
+        crane={"S": (1.0, (40.0, 50.0), 2), "M": (1.0, (50.0,), 2), "L": (0.0, (50.0,), 2)}, annex=0.6,
         mezz=_NONE, looks=(("shipyard", 6), ("logistics", 1), ("assembly", 1)),
         things=("steel_rack", "screen", "pallet", "bin")),
 }

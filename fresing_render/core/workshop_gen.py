@@ -103,6 +103,10 @@ class Rng:
         return self.u() < p
 
 
+def _list(v) -> list:
+    return v if isinstance(v, list) else []
+
+
 def r3(x: float) -> float:
     return round(float(x), 3) + 0.0
 
@@ -169,7 +173,7 @@ class Made:
 
 
 def _is_num(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and -1e12 < v < 1e12
 
 
 def wishes(kind: str, fixed: dict | None, rules: int = RULES) -> tuple:
@@ -192,6 +196,8 @@ def wishes(kind: str, fixed: dict | None, rules: int = RULES) -> tuple:
                 raise W.WorkshopError(f"{w.words}: yes or no.")
         elif not _is_num(v):
             raise W.WorkshopError(f"{w.words}: a number, please.")
+        elif w.what == "count" and v != int(v):
+            raise W.WorkshopError(f"{w.words}: a whole number, please.")
         else:
             lo, hi = T["limits"].get(key, (w.lo, w.hi))
             v = int(round(min(max(v, lo), hi))) if w.what == "count" else r3(min(max(float(v), lo), hi))
@@ -255,7 +261,7 @@ def _steel_drop(roof: str, steel: str, width: float) -> float:
         return 0.02
     if steel == "rafters":
         return 0.22 + min(max(width / 45.0, 0.24), 0.90) / math.cos(math.radians(8.0))
-    return 0.22 + min(max(width / (12.0 if roof == "flat" else 24.0), 0.6), 3.0)
+    return 0.22 + min(max(width / (12.0 if roof in ("flat", "mono") else 24.0), 0.6), 3.0)
 
 
 class _Side:
@@ -357,7 +363,14 @@ def _shape_1(kind: str, size: str, n, fixed: dict, name: str = "") -> tuple:
     bays = 0 if shed else max(1, int(round(L / T["bay"])))
     bay = None if shed else L / bays
     roof = fixed.get("roof", d["roof"])
+    if roof == "flat" and "roof" not in fixed and "pitch" in fixed and not (T.get("max_span") and B > T["max_span"] + 1e-6):
+        roof = "pitched"                                  # who types a roof's angle wants a sloped roof
+    if shed and roof == "sawtooth" and B < 4.0:
+        roof = "pitched"
+        left.append(Left("roof", "A shed {wide} wide is too narrow for a saw-tooth roof.", {"wide": (B, "distance")}, True))
     pitch = fixed.get("pitch", d["pitches"].get(roof, 0.0)) if roof != "flat" else 0.0
+    if "pitch" in fixed and roof == "flat":
+        left.append(Left("pitch", "A flat roof has no angle.", {}, True))
     if roof != "flat":
         lo, hi = {"pitched": (2.0, 45.0), "mono": (1.0, 30.0), "sawtooth": (10.0, 35.0)}[roof]
         if not lo <= pitch <= hi:
@@ -404,6 +417,8 @@ def _shape_1(kind: str, size: str, n, fixed: dict, name: str = "") -> tuple:
     most = eaves0 if "eaves" in fixed else max(most, eaves0)
     want = fixed.get("crane", d["crane"])
     cap = float(want) if _is_num(want) and not isinstance(want, bool) else (d["cap"] or 5.0)
+    if kind == "machine" and want and "door_height" not in fixed:
+        dh = min(dh, 3.6)                                 # the crane runs over the door: a lower one, a lower hall
     girders = 1 if cap <= 8.0 and B <= 20.0 else 2
     asked_crane = "crane" in fixed
     span = B - t - 2.0 * _column(most)[2] - 1.1
@@ -512,6 +527,8 @@ def _shape_1(kind: str, size: str, n, fixed: dict, name: str = "") -> tuple:
                              "door_height" in fixed))
             dh = h2
     eaves = r3(eaves)
+    if steel == "trusses" and eaves - drop < 2.7:         # nobody walks under trusses that low
+        steel = "rafters"
 
     # -- the shell ----------------------------------------------------------------------------------------------------
     ws = W.Workshop(name=name or T["words"])
@@ -532,7 +549,7 @@ def _shape_1(kind: str, size: str, n, fixed: dict, name: str = "") -> tuple:
     if roof == "sawtooth":
         hall.teeth, hall.saw_flip = max(1, int(round(B / 7.0))), d["flip"]
     hall.lamp_spacing = r3(3.0 if shed else min(12.0, max(4.0, round(eaves * 0.8 * 2.0) / 2.0)))
-    hall.lamp_drop = 0.1 if shed else 0.3
+    hall.lamp_drop = 0.1 if shed else (0.05 if crane and pitch > 12.0 else 0.3)
     ws.rooms.append(hall)
 
     # -- the lower part with the offices, at the far end ---------------------------------------------------------------
@@ -608,7 +625,7 @@ def _shape_1(kind: str, size: str, n, fixed: dict, name: str = "") -> tuple:
             room_up = eaves - drop - 2.40
             if crane:                                     # its rail stays under the hook at its highest
                 rail = eaves - drop - 0.57 - _crane_up(cap, span, girders)
-                room_up = min(room_up, rail - (0.85 + 0.075 * cap if girders == 1 else 0.05) - 1.7)
+                room_up = min(room_up, rail - (0.85 + 0.075 * cap if girders == 1 else 0.65 + 0.01 * cap) - 2.1)
             deck = math.floor(min(d["deck"], room_up) * 10.0 + 1e-6) / 10.0
             deep_m = min(d["mezz_deep"], math.floor(B * 0.35 * 2.0) / 2.0)
             m_len = min(d["mezz_bays"], max(1, bays - 2)) * bay - 0.4
@@ -694,12 +711,20 @@ def _shape_1(kind: str, size: str, n, fixed: dict, name: str = "") -> tuple:
         else:
             side = ab if front == "side" else da
             first = side.near(side.length / 2, pw, ph)
-        if first is None:
-            side = ab if side is da else da
-            first = side.near(side.length * 0.15 if side is ab else side.length / 2, pw, ph)
+        for s, gap in ((ab if side is da else da, CLEAR), (cd, CLEAR), (side, 0.3), (ab, 0.3), (da, 0.3), (cd, 0.3)):
+            if first is None:
+                side = s
+                first = s.near(s.length * 0.15 if s is ab else s.length / 2, pw, ph, gap=gap)
+        if first is None:                                 # not even there: a big door less
+            o = ws.openings.pop()
+            s, placed = da if o.wall == "wDA" else ab, placed - 1
+            s.taken.pop()
+            side, first = s, o.at
+            left.append(Left("door", "Only {now} of {want} big doors fit: people need a door too.",
+                             {"now": (placed, "count"), "want": (count, "count")}, True))
         if first is not None:
             side.put(ws, first, pw, ph, 0.0, "door")
-            exits.append(first if side is ab else 0.0)
+            exits.append(first if side is ab else L - first if side is cd else 0.0)
         extra = max(d["personnel"], 2 if L > 20.0 else 1) - 1
         spots = [(cd, 0.35), (ab, 0.85), (cd, 0.7), (ab, 0.5)]
         for k in range(extra):
@@ -783,12 +808,14 @@ def _shape_1(kind: str, size: str, n, fixed: dict, name: str = "") -> tuple:
         style = d["win_style"] if where == "low" else "wide"
         for s in (cd, ab):
             for k in range(bays):
-                if d["win_rows"] == "second" and where == "low" and k % 2:
+                if bays >= 5 and d["win_rows"] == "second" and where == "low" and k % 2:
                     continue
-                if d["win_rows"] == "far" and k < bays // 3:
+                if bays >= 5 and d["win_rows"] == "far" and k < bays // 3:
                     continue
                 at = centres[k] if s is ab else L - centres[k]
-                wide = math.floor(clear * 10.0 + 1e-6) / 10.0
+                wide = math.floor(min(clear, 2.0 * (at - s.lo), 2.0 * (s.hi - at)) * 10.0 + 1e-6) / 10.0
+                if wide < 0.8:
+                    continue
                 if style == "wide" or wide < 3.4:
                     parts = [(at, min(wide, 1.6) if style == "single" else (wide if where == "high" else min(wide, 4.0)))]
                 elif style == "pair":
@@ -796,24 +823,44 @@ def _shape_1(kind: str, size: str, n, fixed: dict, name: str = "") -> tuple:
                     parts = [(at - ww / 2 - 0.35, ww), (at + ww / 2 + 0.35, ww)]
                 else:
                     parts = [(at, 1.6)]
+                if where == "low" and not all(s.fits(a, w, sill, sill + wh, False, 0.3) for a, w in parts):
+                    parts = next(([(at + o, w)] for w in (1.6, 1.0) for o in (0.0, 0.5, -0.5, 1.0, -1.0, 1.3, -1.3)
+                                  if s.fits(at + o, w, sill, sill + wh, False, 0.3)), parts)     # beside a door
                 if all(s.fits(a, w, sill, sill + wh, False, 0.3) for a, w in parts):
                     for a, w in parts:
                         s.put(ws, a, w, wh, sill, "window")
+
+        if where == "low" and eaves >= 7.5:               # a high hall with low windows: a second row under the roof
+            z = r3(eaves - 1.2 - max(0.5, 0.04 * eaves))
+            for s in (cd, ab):
+                for k in range(bays):
+                    at = centres[k] if s is ab else L - centres[k]
+                    w = math.floor(min(clear, 2.0 * (at - s.lo), 2.0 * (s.hi - at)) * 10.0 + 1e-6) / 10.0
+                    if w >= 0.8 and "windows" not in fixed and s.fits(at, w, z, z + 1.2, False, 0.3):
+                        s.put(ws, at, w, 1.2, z, "window")
+    if fixed.get("windows", "none") != "none" and not any(o.kind == "window" and o.wall in ("wAB", "wCD", "wBC", "wDA")
+                                                          for o in ws.openings):
+        left.append(Left("windows", "The walls have no room left for windows.", {}, True))
 
     # -- the crane, the marks on the floor ---------------------------------------------------------------------------------
     if crane:
         n_c = d["cranes"] if L >= 48.0 else 1
         up = eaves - drop - 0.57 - _crane_up(cap, span, girders)     # its rail is at least this high – 30 m at most
-        row = {"capacity_t": cap, "girders": girders, "control": "PENDANT" if cap <= 10.0 and not annex else "RADIO", "remote": False}
+        row = {"capacity_t": cap, "girders": girders, "control": "PENDANT" if cap <= 10.0 and not annex and dh <= 6.0 and L >= 24.0 else "RADIO", "remote": False}
         ws.cranes.append({"id": "k1", "room": "r1", "on": "auto", "bay": 0, "rail_z": None if up < RAIL_MOST else RAIL_MOST,
                           "cranes": [dict(row) for _ in range(n_c)]})
     if not shed and kind != "small" and L * B > 200.0:
         if d["walkway"] and B >= 12.0:                    # the people's lane along the front wall, or behind the docks
             y = 8.5 if kind == "warehouse" else t / 2 + ch + 1.0
-            if y < B - 6.0:
+            if kind != "warehouse" and any(o.wall == "wAB" and o.kind == dk for o in ws.openings):
+                y = B - y                                 # not where the lorries stop
+            x0 = t / 2 + 1.2
+            if any(o.wall == "wDA" and o.kind == dk and abs(B - o.at - y) < o.width / 2 + 0.7 for o in ws.openings):
+                x0 = t / 2 + 3.3
+            if (y < B - 6.0 if y < B / 2 else mez is None):
                 ws.markings.append({"id": f"mk{len(ws.markings) + 1}", "kind": "walkway", "closed": False, "width": 1.2,
                                     "line": 0.1, "look": "marking_yellow",
-                                    "points": [[r3(t / 2 + 1.2), r3(y)], [r3(L - t / 2 - 1.2), r3(y)]]})
+                                    "points": [[r3(x0), r3(y)], [r3(L - t / 2 - 1.2), r3(y)]]})
         if d["hatch"] and kind != "warehouse":            # keep clear: inside the big doors in the end wall
             for o in [o for o in ws.openings if o.wall == "wDA" and o.kind == dk]:
                 a, b = B - o.at - o.width / 2, B - o.at + o.width / 2
@@ -837,6 +884,8 @@ def _dress_1(ws: W.Workshop, kind: str, n, fixed: dict) -> None:
     """The looks of version 1: one of 0820b's sets with one of its numbers – one whose roof lies on a roof of this
     slope (no tiles at 6 degrees)."""
     r = Rng(n, "looks")
+    if not ws.rooms:
+        return
     hall = ws.rooms[0]
     steep = hall.pitch if hall.roof != "flat" else 0.0
     pairs = K.table(1)[kind]["looks"]
@@ -863,13 +912,13 @@ def _things_1(ws: W.Workshop, kind: str, n, edited: bool = False) -> list:
     of doors, columns, mezzanines, the people's lane, the user's machine and each other."""
     T = K.table(1)[kind]
     r = Rng(n, "things")
-    if not ws.rooms:
+    hall = ws.rooms[0] if ws.rooms else None
+    if hall is None or len([k for k in hall.nodes if k in ws.nodes]) < 3:
         return []
-    hall = ws.rooms[0]
     out: list = []
-    taken = _in_the_way(ws, edited)
-    sp = _spot(ws)
-    if sp and kind != "warehouse":
+    taken, panes = _in_the_way(ws, edited), _panes(ws)
+    sp = _spot(ws, kind)
+    if sp:
         taken.append((sp["x"] - sp["length"] / 2, sp["x"] + sp["length"] / 2, sp["y"] - sp["width"] / 2,
                       sp["y"] + sp["width"] / 2))
 
@@ -889,6 +938,8 @@ def _things_1(ws: W.Workshop, kind: str, n, edited: bool = False) -> list:
             return False
         if any(fp[0] < q[1] + 0.05 and q[0] < fp[1] + 0.05 and fp[2] < q[3] + 0.05 and q[2] < fp[3] + 0.05 for q in taken):
             return False
+        if any(hi > q[4] + 0.1 and fp[0] < q[1] and q[0] < fp[1] and fp[2] < q[3] and q[2] < fp[3] for q in panes):
+            return False                                  # nothing tall before a window
         y0, y1 = fp[2] - (before if turn == 0 else 0.0), fp[3] + (before if turn == 180 else 0.0)
         taken.append((fp[0], fp[1], y0, y1))
         out.append({"id": f"t{len(out) + 1}", "kind": what, "x": r3(x), "y": r3(y), "turn": float(turn), "length": r3(ln),
@@ -897,18 +948,31 @@ def _things_1(ws: W.Workshop, kind: str, n, edited: bool = False) -> list:
 
     low = hall.eaves - _steel_drop(hall.roof, hall.steel, max(q[1] for q in ws.nodes.values()))
     poly, half, x0, x1, y0, y1 = floor(hall)
-    if len(poly) < 3:
-        return []
     L, B = x1 - x0, y1 - y0
     wants, area = T["things"], L * B
-    deep = _column(hall.eaves)[2] + 0.05 if hall.columns != "none" else 0.03     # things stand in line with the columns
+    deep = _column(hall.eaves)[2] + 0.15 if hall.columns != "none" else 0.03     # things stand in line with the columns
     if "racking" in wants:                                # rows along the hall, aisles between, the docks' floor free
         top = hall.eaves - _steel_drop(hall.roof, hall.steel, B)
         levels = max(1, min(6, int((top - 1.2) / 1.9)))
         fill = r.between(0.5, 0.95)
         run_most = r.pick((8, 10, 12))
-        y = y0 + 10.2
+        lines = []                                        # the inner rows of columns: a rack stands against each
+        if hall.columns == "grid" and hall.column_across:
+            h = _column(hall.eaves)[2]
+            q = max(1, int(round((B - h) / hall.column_across)))
+            lines = [(y0 + h / 2 + (B - h) * j / q - h / 2 - 0.2, y0 + h / 2 + (B - h) * j / q + h / 2 + 0.2)
+                     for j in range(1, q)]
+        rows, y = [], y0 + 10.2
         while y + 2.3 < y1 - deep - 0.9:
+            ahead = next((c for c in lines if c[1] > y - 1e-9), None)
+            if ahead and y + 2.3 + 3.0 > ahead[0]:        # no room for this row and an aisle before the columns
+                y = ahead[1]
+                lines = [c for c in lines if c is not ahead]
+                if y + 2.3 >= y1 - deep - 0.9:
+                    break
+            rows.append(y)
+            y += 2.3 + 3.2
+        for y in rows:
             x, run = x0 + 3.5, 0
             while x + 2.8 < x1 - 3.0:
                 k = 0
@@ -923,7 +987,6 @@ def _things_1(ws: W.Workshop, kind: str, n, edited: bool = False) -> list:
                     run += 1
                 else:
                     x += 0.7
-            y += 2.3 + 3.2
     if "steel_rack" in wants:
         for _ in range(max(1, int(L / 30.0))):
             put(poly, half, "steel_rack", x0 + L * r.between(0.12, 0.88), y1 - deep - 0.75, before=1.2)
@@ -932,14 +995,16 @@ def _things_1(ws: W.Workshop, kind: str, n, edited: bool = False) -> list:
         for i in range(k):
             x = x0 + L * (i + 0.5) / k + (r.between(-1.0, 1.0) if kind != "shed" else 0.0)
             tool = r.chance(0.6)
-            for y, turn in ((y1 - deep - 0.4, 0), (y0 + deep + 0.4, 180)):
-                if put(poly, half, "workbench", x, y, turn, before=0.7):
+            for y, turn, x in ((y, t, x + s) for s in (0.0, 1.3, -1.3) for y, t in ((y1 - deep - 0.4, 0),
+                                                                                    (y0 + deep + 0.4, 180))):
+                if put(poly, half, "workbench", x, y, turn, before=0.7, length=r3(min(2.0, L * 0.45))):
                     if "cabinet" in wants and tool:
                         put(poly, half, "cabinet", x + 1.65, y1 - deep - 0.27 if turn == 0 else y0 + deep + 0.27, turn,
                             before=0.7)
                     break
     if "shelf" in wants:
-        for turn, x, y in ((90, x1 - 0.25, y0 + B / 2), (270, x0 + 0.25, y0 + B / 2), (0, x0 + 1.0, y1 - 0.25)):
+        for turn, x, y in ((90, x1 - 0.25, y0 + B / 2), (270, x0 + 0.25, y0 + B / 2), (0, x0 + 1.0, y1 - 0.25),
+                           (0, x1 - 1.0, y1 - 0.25)):
             if put(poly, half, "shelf", x, y, turn, length=min(1.5, B - 0.8)):
                 break
     if "screen" in wants:                                 # welding places: three screens in a row
@@ -959,11 +1024,11 @@ def _things_1(ws: W.Workshop, kind: str, n, edited: bool = False) -> list:
             for j in range(k):
                 put(poly, half, "pallet", x0 + 1.0 + max(0.0, L - 4.0) * u + 1.3 * j, y, height=hi)
     for room in ws.rooms[1:]:                             # the offices: desks in rows
-        if room.name != "Offices":
+        if room.id != "r2":
             continue
-        p2, h2, a0, a1, b0, b1 = floor(room)
-        if len(p2) < 3:
+        if len([k for k in room.nodes if k in ws.nodes]) < 3:
             continue
+        p2, h2, _a0, a1, b0, b1 = floor(room)
         for i in range(max(0, int((b1 - b0 - 1.6) / 2.4))):
             for x in (a1 - 1.3, a1 - 3.6):
                 if r.chance(0.7):
@@ -972,6 +1037,14 @@ def _things_1(ws: W.Workshop, kind: str, n, edited: bool = False) -> list:
 
 
 # end of version 1 -----------------------------------------------------------------------------------------------------
+
+
+def _across(ws: W.Workshop, w) -> float:
+    """How deep the hall is behind the wall ``w``."""
+    (ax, ay), (bx, by) = ws.nodes[w.a], ws.nodes[w.b]
+    pts = [ws.nodes[k] for k in ws.rooms[0].nodes if k in ws.nodes] or [(0.0, 0.0)]
+    k = 0 if abs(bx - ax) < abs(by - ay) else 1
+    return max(p[k] for p in pts) - min(p[k] for p in pts)
 
 
 def _near_wall(poly, x, y) -> float:
@@ -992,7 +1065,8 @@ def _in_the_way(ws: W.Workshop, edited: bool = False) -> list:
         ln = math.hypot(bx - ax, by - ay) or 1.0
         ux, uy = (bx - ax) / ln, (by - ay) / ln
         cx, cy = ax + ux * o.at, ay + uy * o.at
-        a, b = o.width / 2 + 0.25, w.thickness / 2 + min(max(1.5, o.width), 9.0)
+        deep = max(1.5, o.width) if o.width < 2.0 else max(o.width, min(6.0, 0.35 * _across(ws, w)))
+        a, b = o.width / 2 + 0.25, w.thickness / 2 + min(deep, 9.0)
         out.append((cx - abs(ux) * a - abs(uy) * b, cx + abs(ux) * a + abs(uy) * b, cy - abs(uy) * a - abs(ux) * b,
                     cy + abs(uy) * a + abs(ux) * b))
     for room in ws.rooms:
@@ -1028,20 +1102,45 @@ def _in_the_way(ws: W.Workshop, edited: bool = False) -> list:
                         x, y = hall_side + 0.125 + (2 * a - 0.25) * i / n, m["y"] - b + 0.125 + (2 * b - 0.25) * j / q
                         out.append((x - 0.15, x + 0.15, y - 0.15, y + 0.15))
                 continue
-            stair = 1.5 if not edited else 6.0
-            out.append((m["x"] - c * a - s * b, m["x"] + c * a + s * b, m["y"] - s * a - c * b - stair,
-                        m["y"] + s * a + c * b))
-        except (TypeError, KeyError, ValueError, AttributeError):
-            continue
+            stair, side = 1.5, 0.0
+            if edited:                                    # a stair by hand may run out at any side
+                runs = [str(st.get("run")) for st in m.get("stairs") or [] if isinstance(st, dict)]
+                side = 0.0 if not runs else 1.5 + (_stair_run(float(m.get("deck") or 3.0)) if "out" in runs else 0.0)
+                stair = max(stair, side)
+            out.append((m["x"] - c * a - s * b - side, m["x"] + c * a + s * b + side, m["y"] - s * a - c * b - stair,
+                        m["y"] + s * a + c * b + side))
+        except (TypeError, KeyError, ValueError, AttributeError, OverflowError):
+            continue                                      # (a damaged row: the maker says so)
     for mk in ws.markings:
         if isinstance(mk, dict) and mk.get("kind") in ("walkway", "hatch"):
-            pts, half = mk.get("points") or [], (float(mk.get("width") or 1.2) / 2 if mk.get("kind") == "walkway" else 0.0)
-            for (xa, ya), (xb, yb) in zip(pts[:-1], pts[1:]) if half else ():
+            pts = [p for p in _list(mk.get("points")) if isinstance(p, (list, tuple)) and len(p) >= 2 and _is_num(p[0])
+                   and _is_num(p[1])]
+            if mk.get("kind") == "hatch" and pts:
+                out.append((min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts)))
+                continue
+            half = (float(mk["width"]) if _is_num(mk.get("width")) else 1.2) / 2
+            for (xa, ya), (xb, yb) in zip([p[:2] for p in pts[:-1]], [p[:2] for p in pts[1:]]):
                 out.append((min(xa, xb) - half, max(xa, xb) + half, min(ya, yb) - half, max(ya, yb) + half))
     return out
 
 
-def _spot(ws: W.Workshop) -> dict:
+def _panes(ws: W.Workshop) -> list:
+    """The floor right behind every window: (x0, x1, y0, y1, sill). (Part of version 1.)"""
+    out, walls = [], {w.id: w for w in ws.walls}
+    for o in ws.openings:
+        w = walls.get(o.wall)
+        if o.kind != "window" or w is None or w.a not in ws.nodes or w.b not in ws.nodes:
+            continue
+        (ax, ay), (bx, by) = ws.nodes[w.a], ws.nodes[w.b]
+        ln = math.hypot(bx - ax, by - ay) or 1.0
+        ux, uy = abs(bx - ax) / ln, abs(by - ay) / ln
+        cx, cy = ax + (bx - ax) / ln * o.at, ay + (by - ay) / ln * o.at
+        a, b = o.width / 2, w.thickness / 2 + 0.7
+        out.append((cx - ux * a - uy * b, cx + ux * a + uy * b, cy - uy * a - ux * b, cy + uy * a + ux * b, o.sill))
+    return out
+
+
+def _spot(ws: W.Workshop, kind: str) -> dict:
     """The free floor in the middle of the hall for the user's machine (part of version 1: the loose things keep off)."""
     hall = ws.rooms[0]
     pts = [ws.nodes[k] for k in hall.nodes if k in ws.nodes]
@@ -1052,14 +1151,29 @@ def _spot(ws: W.Workshop) -> dict:
     L, B = x1 - x0, y1 - y0
     high = hall.eaves - _steel_drop(hall.roof, hall.steel, B) - 0.5
     for e in ws.cranes:
-        for c in e.get("cranes", []) if isinstance(e, dict) else []:
-            cap, g = float(c.get("capacity_t") or 5.0), c.get("girders", 2)
-            rail = high + 0.5 - 0.57 - _crane_up(cap, B, g)
-            high = min(high, rail - (0.85 + 0.075 * cap if g == 1 else 0.05))
-    if hall.columns == "grid":                            # the floor behind the loading doors
-        return {"x": r3(x0 + L / 2), "y": r3(y0 + 5.0), "length": r3(L * 0.3), "width": 5.0, "height": r3(high)}
-    return {"x": r3(x0 + L * 0.5), "y": r3(y0 + B * 0.5), "length": r3(L * 0.40), "width": r3(B * 0.44),
-            "height": r3(max(high, 1.0))}
+        for c in e.get("cranes") or [] if isinstance(e, dict) and isinstance(e.get("cranes"), list) else []:
+            cap, g = (c.get("capacity_t"), c.get("girders")) if isinstance(c, dict) else (None, 2)
+            cap = float(cap) if _is_num(cap) else 5.0
+            rail = min(high + 0.5 - 0.57 - _crane_up(cap, B, g), RAIL_MOST)
+            high = min(high, rail - (1.05 + 0.075 * cap if g == 1 else 0.42 + 0.012 * cap))
+    if kind == "warehouse":                               # the floor behind the loading doors
+        box = [x0 + L * 0.35, x0 + L * 0.65, y0 + 2.3, y0 + 7.3]
+    else:
+        box = [x0 + L * 0.30, x0 + L * 0.70, y0 + B * 0.28, y0 + B * 0.72]
+    for m in ws.mezzanines:                               # beside a mezzanine and its stair, never under it
+        if not isinstance(m, dict) or not all(_is_num(m.get(k)) for k in ("x", "y", "length", "depth")):
+            continue
+        q = abs(math.cos(math.radians(m["turn"]))) < 0.7 if _is_num(m.get("turn")) else False
+        a, b = (m["depth"] / 2, m["length"] / 2) if q else (m["length"] / 2, m["depth"] / 2)
+        mb = (m["x"] - a - 1.4, m["x"] + a + 1.4, m["y"] - b - 1.4, m["y"] + b + 1.4)
+        if mb[0] < box[1] and box[0] < mb[1] and mb[2] < box[3] and box[2] < mb[3]:
+            cuts = [[box[0], mb[0], box[2], box[3]], [mb[1], box[1], box[2], box[3]], [box[0], box[1], box[2], mb[2]],
+                    [box[0], box[1], mb[3], box[3]]]
+            box = max(cuts, key=lambda c: max(0.0, c[1] - c[0]) * max(0.0, c[3] - c[2]))
+    if box[1] - box[0] < 0.5 or box[3] - box[2] < 0.5:
+        return {}
+    return {"x": r3((box[0] + box[1]) / 2), "y": r3((box[2] + box[3]) / 2), "length": r3(box[1] - box[0]),
+            "width": r3(box[3] - box[2]), "height": r3(max(high, 1.0))}
 
 
 _VERSIONS = {1: (_shape_1, _dress_1, _things_1)}
@@ -1080,10 +1194,10 @@ def make(kind: str = "machine", size: str = "M", number: int = 1, detail: str = 
     """A workshop of ``kind`` and ``size`` from its number. ``detail`` ("simple" / "full") is only how it is drawn
     (``workshop.parts``) and is kept with it; the settings are the same. ``fixed`` = what the user wants whatever the
     number (``WISHES``). ``looks`` / ``things``: numbers of their own for those two (None = the workshop's number)."""
-    if rules not in _VERSIONS:
+    if not isinstance(rules, int) or isinstance(rules, bool) or rules not in _VERSIONS:
         raise W.WorkshopError("This workshop was generated by a newer version of Fresing Render: update the app to "
                               "generate it again.")
-    if kind not in K.table(rules):
+    if not isinstance(kind, str) or kind not in K.table(rules):
         raise W.WorkshopError("Pick a kind of workshop.")
     if size not in K.SIZES:
         raise W.WorkshopError("A workshop is small, medium or large.")
@@ -1099,16 +1213,18 @@ def make(kind: str = "machine", size: str = "M", number: int = 1, detail: str = 
     ws.more[THINGS_KEY] = inside(ws, kind, things)
     ws.more[KEY] = {"rules": rules, "kind": kind, "size": size, "detail": detail, "seed": n, "looks": looks,
                     "things": things, "fixed": keep}
-    return Made(ws, said + left, _spot(ws))
+    return Made(ws, said + left, _spot(ws, kind))
 
 
 def record(ws: W.Workshop) -> dict | None:
     """How ``ws`` was generated ({"rules", "kind", "size", "detail", "seed", "looks", "things", "fixed"}), or None: drawn
     by hand, or a record that cannot be read."""
     g = ws.more.get(KEY) if isinstance(ws.more, dict) else None
-    if not isinstance(g, dict) or g.get("rules") not in _VERSIONS:
+    if not isinstance(g, dict):
         return None
     try:
+        if not isinstance(g.get("rules"), int) or isinstance(g["rules"], bool) or g["rules"] not in _VERSIONS:
+            return None
         kind, size, detail = g["kind"], g.get("size", "M"), g.get("detail", "full")
         if kind not in K.table(g["rules"]) or size not in K.SIZES or detail not in DETAILS:
             return None
@@ -1131,8 +1247,10 @@ def number_text(rec: dict) -> str:
 def read_number(text) -> dict:
     """What was typed as {"rules", "number", "looks", "things"} for ``make``; refused in words."""
     s = str(text).strip().upper().replace(" ", "")
+    for dash in "\u2010\u2011\u2012\u2013\u2014\u2212":       # as a word processor writes it
+        s = s.replace(dash, "-")
     rules = 1
-    if s[:1].isalpha() and s[:1].isascii():
+    if s[:1].isalpha() and s[1:2].isdigit() and s[:1].isascii():
         rules, s = ord(s[0]) - ord("A") + 1, s[1:]
         if rules not in _VERSIONS:
             raise W.WorkshopError("That number is from a newer version of Fresing Render.")
@@ -1145,12 +1263,19 @@ def read_number(text) -> dict:
 
 # -- where it stands ----------------------------------------------------------------------------------------------------
 
+def _corners(ws: W.Workshop) -> list:
+    """The hall's corners A – D, whatever rooms were drawn into it; without them its first room's."""
+    if all(k in ws.nodes for k in "ABCD"):
+        return [ws.nodes[k] for k in "ABCD"]
+    room = ws.rooms[0] if ws.rooms else None
+    return [ws.nodes[k] for k in (room.nodes if room else ()) if k in ws.nodes] or list(ws.nodes.values()) or [(0.0, 0.0)]
+
+
 def _frame_of(ws: W.Workshop) -> tuple:
     """(x, y of the hall's middle, its turn in degrees): where a generated workshop stands now. A and B are its front
     wall's corners; a workshop whose A or B is gone: its first room's first wall."""
     a, b = ws.nodes.get("A"), ws.nodes.get("B")
-    room = ws.rooms[0] if ws.rooms else None
-    pts = [ws.nodes[k] for k in (room.nodes if room else ()) if k in ws.nodes] or list(ws.nodes.values()) or [(0.0, 0.0)]
+    pts = _corners(ws)
     if a is None or b is None or a == b:
         a, b = (pts[0], pts[1]) if len(pts) > 1 else ((0.0, 0.0), (1.0, 0.0))
     turn = math.atan2(b[1] - a[1], b[0] - a[0])
@@ -1177,6 +1302,8 @@ def _moved(ws: W.Workshop, about: tuple, turn: float, to: tuple) -> W.Workshop:
     for r in out.rooms:
         if _is_num(r.ridge):
             r.ridge = round((r.ridge + turn) % 180.0, 6)
+    if not isinstance(out.more, dict):
+        out.more = {}
     things = out.more.get(THINGS_KEY)
     for row in [m for m in out.mezzanines if isinstance(m, dict)] + \
             [q for q in (things if isinstance(things, list) else []) if isinstance(q, dict)]:
@@ -1186,7 +1313,8 @@ def _moved(ws: W.Workshop, about: tuple, turn: float, to: tuple) -> W.Workshop:
                 row["turn"] = round((row["turn"] + turn) % 360.0, 6) % 360.0
     for mk in out.markings:
         if isinstance(mk, dict) and isinstance(mk.get("points"), list):
-            mk["points"] = [list(go(*p)) for p in mk["points"]]
+            mk["points"] = [list(go(*p[:2])) if isinstance(p, (list, tuple)) and len(p) >= 2 and _is_num(p[0]) and
+                            _is_num(p[1]) else p for p in mk["points"]]
     return out
 
 
@@ -1196,8 +1324,7 @@ def _level_out(ws: W.Workshop) -> tuple:
     if abs(turn) < 1e-7:
         turn = 0.0
     flat = _moved(ws, (x, y), -turn, (0.0, 0.0))
-    room = flat.rooms[0] if flat.rooms else None
-    pts = [flat.nodes[k] for k in (room.nodes if room else ()) if k in flat.nodes] or [(0.0, 0.0)]
+    pts = _corners(flat)
     dx, dy = min(p[0] for p in pts), min(p[1] for p in pts)
     flat = _moved(ws, (x, y), -turn, (-dx, -dy))
     return flat, ((-dx, -dy), turn, (x, y))
@@ -1208,7 +1335,8 @@ def spot(ws: W.Workshop) -> dict:
     if not ws.rooms:
         return {}
     flat, (mid, turn, at) = _level_out(ws)
-    s = _spot(flat)
+    rec = record(ws)
+    s = _spot(flat, rec["kind"] if rec else "")
     if not s:
         return {}
     c, k = math.cos(math.radians(turn)), math.sin(math.radians(turn))
@@ -1230,7 +1358,7 @@ def again(ws: W.Workshop, what: str = "everything", number: int | None = None, f
         raise W.WorkshopError("This workshop was not generated: there is no number to go on from.")
     if what not in WHAT:
         raise W.WorkshopError("Again makes everything, only the looks or only the things inside.")
-    keep = rec["fixed"] if fixed is None else wishes(rec["kind"], fixed, rec["rules"])[0]
+    keep, said = (rec["fixed"], []) if fixed is None else wishes(rec["kind"], fixed, rec["rules"])
     if what == "everything":
         n = (rec["seed"] + 1) % (NUMBERS[1] + 1) if number is None else number
         made = make(rec["kind"], rec["size"], n, rec["detail"], keep)
@@ -1244,7 +1372,7 @@ def again(ws: W.Workshop, what: str = "everything", number: int | None = None, f
         for k, v in ws.more.items():
             if k not in out.more:
                 out.more[k] = copy.deepcopy(v)
-        return Made(out, made.left_out, spot(out))
+        return Made(out, said + made.left_out, spot(out))
     n = (rec[what] + 1) % (NUMBERS[1] + 1) if number is None else _number(number)
     _shape, dress, inside = _VERSIONS[rec["rules"]]
     out = copy.deepcopy(ws)
@@ -1256,13 +1384,13 @@ def again(ws: W.Workshop, what: str = "everything", number: int | None = None, f
         flat.more[THINGS_KEY] = inside(flat, rec["kind"], n, edited)
         out.more[THINGS_KEY] = _moved(flat, mid, turn, at).more[THINGS_KEY]
     out.more[KEY] = {**rec, what: n, "fixed": keep}
-    return Made(out, [], spot(out))
+    return Made(out, said, spot(out))
 
 
 _LOOKS = {"walls": ("material", "lining"), "rooms": ("roof_material", "floor", "lamps"), "openings": ("material",),
           "mezzanines": ("deck_material", "steel_material"), "markings": ("look",)}
 _CRANE_LOOKS = ("colour", "colour_trolley", "colour_hook", "colour_runway")
-_NOT_SHAPE = {"rooms": ("level",), "openings": ("open",)}
+_NOT_SHAPE = {"rooms": ("level", "name"), "openings": ("open",)}
 
 
 def _groups(ws: W.Workshop) -> dict:
@@ -1284,7 +1412,7 @@ def _groups(ws: W.Workshop) -> dict:
             if name == "rooms" and isinstance(d.get("more"), dict):
                 look["own"] = d["more"].pop(WS.OWN, None)
             if name == "cranes":
-                look["cranes"] = [{k: c.pop(k, "") for k in _CRANE_LOOKS} for c in d.get("cranes", [])
+                look["cranes"] = [{k: c.pop(k, "") for k in _CRANE_LOOKS} for c in _list(d.get("cranes"))
                                   if isinstance(c, dict)]
             shape[name][key], looks[name][key] = d, look
     things = ws.more.get(THINGS_KEY)
@@ -1316,4 +1444,22 @@ def changed(ws: W.Workshop) -> set:
             if isinstance(row, dict) and _is_num(row.get("turn")):
                 t = row["turn"] % 360.0
                 row["turn"] = 0.0 if t > 359.99 else t
-    return {k for k in now if not _same(now[k], was[k])}
+    out = set() if _same(now["shape"], was["shape"]) else {"shape"}
+    for name, rows in now["looks"].items():               # the looks of what both have: a new door is no other look
+        old = was["looks"][name]
+        if isinstance(rows, dict):
+            if any(not _same(rows[k], old[k]) for k in rows if k in old):
+                out.add("looks")
+        elif not _same(rows, old):
+            out.add("looks")
+    a, b = now["things"], was["things"]
+    if not _same(a, b) and not ("shape" in out and len(b) > 1 and _same(_from_first(a), _from_first(b))):
+        out.add("things")
+    return out
+
+
+def _from_first(rows: list) -> list:
+    """The things as they stand to the first one: the hall made longer moves the frame, not the things."""
+    if not rows or not all(isinstance(q, dict) and _is_num(q.get("x")) and _is_num(q.get("y")) for q in rows):
+        return []
+    return [{**q, "x": q["x"] - rows[0]["x"], "y": q["y"] - rows[0]["y"]} for q in rows]
