@@ -386,6 +386,11 @@ def test_hoses_go_with_the_hall_and_the_page_says_the_animation_went(tmp_path):
     assert OS.said(sc)[0] == f"{MF.FILM_OFF}. Store was removed"
     T.built(sc, (("Luff", 0.0, 1.0, math.radians(18)),))
     assert OS.said(sc)[0] == f"{MF.FILM_OFF}. Store was removed" or OS.said(sc)[0] == ""
+    # Make the workshop (Simple): its doors end the film too
+    SI = mod("maker_simple")
+    assert bpy.ops.fresing.ws_make() == {"FINISHED"} and not animation.has_keys(sc)
+    assert SI.SAID["line"].startswith(MF.FILM_OFF + ". ")
+    assert abs(on_floor(sc, root)) < MM
     with MF.film(sc) as film:
         MS.pick(sc, "")
     assert film.words == "" and film.add("x") == "x"

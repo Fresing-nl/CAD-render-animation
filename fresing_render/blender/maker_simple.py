@@ -355,14 +355,17 @@ class FRESING_OT_ws_make(bpy.types.Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
+        from . import machine_floor
         f = form(context)
         said = ""
         try:
-            if f.start == "PRESET":                        # task 0625b: a ready-made hall or a saved workshop
-                said, line = OMP.make(context.scene, f)
-            else:
-                line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors, f.crane,
-                            own_eaves=f.is_property_set("eaves"))
+            with machine_floor.film(context.scene) as film:    # task 0834c: its doors end a built animation – said
+                if f.start == "PRESET":                    # task 0625b: a ready-made hall or a saved workshop
+                    said, line = OMP.make(context.scene, f)
+                else:
+                    line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors, f.crane,
+                                own_eaves=f.is_property_set("eaves"))
+            said, line = film.add(said or line), film.add(line)
         except (W.WorkshopError, OMP.P.PresetError, OSError) as exc:
             SAID["line"] = " ".join(str(exc).split())
             SAID["text"] = MW.state(context.scene).workshop
