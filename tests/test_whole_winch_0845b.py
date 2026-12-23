@@ -268,6 +268,39 @@ def test_a_project_from_before_says_once_what_to_do_and_add_drum_does_it(tmp_pat
     assert abs(got["WIRE ON DRUM"]) > 1.0 and got["WIRE ON DRUM"] == pytest.approx(got["WINCH DRUM"], abs=SAME)
 
 
+def test_on_a_moving_ship_the_whole_winch_turns_as_on_a_still_one(tmp_path, steps):
+    """With its layers, at every frame, against the ship (task 0845a's rule for the whole winch)."""
+    from fresing_render.blender import vessel_motion
+    sc = load(tmp_path, steps["split"])
+    route(sc)
+    tight(sc)
+    spool.add(sc, "DRUM", named(sc, "BARREL"), "Hoist", axis=AXIS)
+    sc.fresing.env_detail, sc.fresing.background = "SIMPLE", "SEA"
+    a = film(sc)
+    a.blocks[0].duration, a.blocks[1].start, a.blocks[1].duration = 5.0, 5.0, 5.0
+    frame, got = named(sc, "WINCH FRAME"), []
+    for strength in (0.0, 100.0):
+        animation.clear_keys(sc)
+        sc.fresing.vessel.enabled, sc.fresing.vessel.strength = strength > 0.0, strength or 100.0
+        vessel_motion.sync(sc)
+        animation.bake(sc, a)
+        turns, ship = [], []
+        for k in range(sc.frame_start, sc.frame_end + 1, 5):
+            sc.frame_set(k)
+            back = np.linalg.inv(np.array(frame.matrix_world))
+            ship.append(frame.matrix_world.translation.z)
+            row = []
+            for n in ("BARREL", "HOIST ROPE", "DRUM SHAFT", "DRUM FLANGE"):
+                m = (back @ np.array(named(sc, n).matrix_world))[:3, :3]
+                row.append(m)
+            turns.append(row)
+        got.append(np.array(turns))
+        assert (np.ptp(ship) > 0.03) == (strength > 0.0), np.ptp(ship)
+    assert np.abs(got[1] - got[0]).max() < math.radians(0.1)
+    assert np.abs(got[0] - got[0][0]).max() > 0.9                       # (it does turn, more than a quarter)
+    assert np.abs(got[1][-1] - got[1][0]).max() < math.radians(0.1)     # and is back at the end
+
+
 def test_a_whole_winch_says_nothing_on_opening(tmp_path, steps):
     sc = load(tmp_path, steps["split"])
     route(sc)
