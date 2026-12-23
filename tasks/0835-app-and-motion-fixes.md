@@ -144,6 +144,30 @@
 4. A card that is refused changes nothing, also not the film. A helper's conversation ends with its project.
 5. One damaged line hides one mark, not all.
 
+### Report (22 Dec 2026)
+
+**What the owner sees**
+- **Save As** under a new name: the marks come along, in a review folder of the new project's own; the first project's folder stays byte for byte as it was. A backup or another copy written beside takes nothing. Folder not copied (no room, read-only): a line under the buttons of **Review** until it is solved, with **Copy them to this project**; it is still there after closing and opening.
+- **Notes that are not this project's** are never written into: Review asks whose they are (**Yes, use them** / **No, start new notes**). A folder in the way is renamed "… (old)_review"; nothing is deleted.
+- **A tried value** no longer leaves by a Copy made before the try, and a second scene that shows the same parts waits for it and names the scene it is open in.
+- **A refused card** changes nothing: what can be known is asked before the first change; a failure after it puts values, frame, range and film back. A film that was out of date can only be built new, and the card says so. A half-made joint after a fault of the app itself: "press Ctrl+Z once".
+- **A helper's conversation** ends when another project is opened; Save As and a renamed scene do not end it.
+- **One damaged line** hides that one mark, or that one row of a helper's list of changes.
+
+**How:** one door, `review_things.store()`; `state()` says whose the folder is, `solve()` does the user's choice (`fresing.review_notes`). No new saved field: until the project's next save, `project.json` notes the project file's size and time and the id it was copied from.
+
+**Tests:** the scripts F1 – F4, C1, C4, G1, G2 as `tests/test_review_notes_0835h.py` (24); the independent tester's `tests/test_review_notes_0835h_break.py` (90); `ui_test_review` 45 → 47 checks (the question and its answer, 47/47 in the real app under xvfb). On the code before this task 15 of the 24 fail, every finding among them; the other 9 already held.
+
+**Breaker subagent:** found no lost mark, no write into another project's folder and no failed save or open, but eleven weaker spots (a file with a new time after Save As counted as another project's; dead ends with a file or link in the way; cards failing half way; …). All mended; its tests stay, two left out (next point).
+
+**Left open**
+- A project that gets another project's scene through Blender's own File > Append, or is started from a Blender start-up file saved from a marked project, carries that project's id: Review says its notes are not beside it, **Start new notes** solves it. The app's own template is not affected.
+- Overwriting project b with a's file in the file manager before b was saved once after its Save As: b's folder still counts as its own.
+- Not tried: Windows (a locked file while a folder is renamed, junctions, a mapped drive), a really read-only disk (simulated).
+- **0835f:** `review_motions.marks_now` got two small guards for damaged lines; keep them.
+
+**Model:** Opus · Medium, right for it. One breaker subagent, same model. Runs on GitHub: one `[full run]`, green at the first try (51193319238, 24 min).
+
 # 0835i – Find joints… the same wherever the model stands
 
 **Who:** worker · **Model:** Opus · effort High · **Branch:** the session's · **Findings:** 15, 24, 25
