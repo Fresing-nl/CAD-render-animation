@@ -1450,6 +1450,22 @@
    "code": "b50c53e2b7abcc53"
   },
   {
+   "id": "motion.vehicles",
+   "title": "A car and a truck set up on their wheels",
+   "since": "0.2.649",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented test car and test truck, each set up from its shapes alone as the Set-up window does: four wheels on two axles, double wishbones, trailing arms and rigid axles found; the car drives 5 m along a curve with its wheels rolling and goes back to where it stood; then an animation steers and lifts the wheels, every wheel in its place",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicles",
+   "code": "b4279b58360b4f76"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -1784,6 +1800,22 @@
    "limit": 0.0,
    "fn": "lead_motion",
    "code": "b69c21e7acac5150"
+  },
+  {
+   "id": "motion.there_and_back",
+   "title": "And back again: a film's way back in one click",
+   "since": "0.2.649",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Three lead motions out on the enclosed test mill, one click for the way back: the last one out is the first one back, nothing jumps, the built film ends where it began, a second click adds nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "there_and_back",
+   "code": "4f4d41067d90bdc0"
   },
   {
    "id": "motion.lead_bars",
@@ -2986,6 +3018,22 @@
    "code": "a1dbd9aecd3b8610"
   },
   {
+   "id": "scene.shots_film",
+   "title": "The proposed shots cut in the film",
+   "since": "0.2.649",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The enclosed test mill's film – doors, table, spindle, and back – with Use these in the film: the whole machine first, close while the spindle moves (it is in the picture then, not behind a door), then from the side; a film with Camera steps is not changed without asking; the close shot rendered with the doors open",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_shots_film",
+   "code": "0dd394014939c5b4"
+  },
+  {
    "id": "scene.format_fit",
    "title": "A new picture shape keeps the model in the picture",
    "since": "0.2.330",
@@ -3495,13 +3543,13 @@
    "requires": [
     "import.crane"
    ],
-   "what": "Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)",
+   "what": "Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is measured before it starts; Quick look records the 3D view as an MP4, with its seconds a picture in Solid and in Material preview (task 0852c); 4:5 upright is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "video_quick_look",
-   "code": "0240203b7c556828"
+   "code": "126344f2e22b1edf"
   },
   {
    "id": "video.email_clip",
@@ -7053,6 +7101,7 @@
   "motion_toolchange",
   "motion_track_drive",
   "motion_tracks",
+  "motion_vehicles",
   "online_allow",
   "outputs_customer",
   "overhead_crane",
@@ -7122,6 +7171,7 @@
   "scene_sea_horizon",
   "scene_sea_spec",
   "scene_shots",
+  "scene_shots_film",
   "scene_turntable",
   "scene_vessel_motion",
   "scene_vessel_on_type",
@@ -7141,6 +7191,7 @@
   "steps_together",
   "structure_move",
   "structure_unlock_popup",
+  "there_and_back",
   "toolchange_person",
   "tour_go_shows",
   "tour_make_1",
@@ -7284,6 +7335,7 @@
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
+   "motion.vehicles",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -7305,6 +7357,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
@@ -7380,6 +7433,7 @@
    "scene.views",
    "scene.camera_names",
    "scene.shots",
+   "scene.shots_film",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -7803,6 +7857,7 @@
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
+    "motion.vehicles",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -7824,6 +7879,7 @@
     "view.measure",
     "view.size_export",
     "motion.lead_motion",
+    "motion.there_and_back",
     "motion.lead_bars",
     "motion.review",
     "motion.proposals",
@@ -7899,6 +7955,7 @@
     "scene.views",
     "scene.camera_names",
     "scene.shots",
+    "scene.shots_film",
     "scene.format_fit",
     "scene.blur",
     "scene.turntable",
@@ -8187,6 +8244,8 @@
     "tour.spool",
     "tour.tracks",
     "tour.track_drive",
+    "tour.vehicle_car",
+    "tour.vehicle_truck",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -8252,6 +8311,8 @@
     "tour.basics_place",
     "tour.basics_flight",
     "tour.film",
+    "tour.there_and_back",
+    "tour.shots_in_film",
     "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_crane",
@@ -8440,6 +8501,7 @@
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
+   "motion.vehicles",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8461,6 +8523,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
@@ -8536,6 +8599,7 @@
    "scene.views",
    "scene.camera_names",
    "scene.shots",
+   "scene.shots_film",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",

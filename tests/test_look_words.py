@@ -184,6 +184,59 @@ def test_a_later_look_beats_an_exception_of_another_piece():
     assert got["BOOM"] == "RAL 1023" and got["BASE"] == "RAL 7037" and plan.notes == []
 
 
+# ---- task 0852k: rails, bare steel, the cabinet, the spindle (report 0830a, row 10) --------------------------------------
+
+MILL = ["ENCLOSURE", "DOOR RAIL", "SLIDING DOOR", "SLIDING DOOR RIGHT", "CONTROL PANEL", "BED", "COLUMN", "SADDLE",
+        "TABLE", "LINEAR RAIL X", "LINEAR RAIL Y", "LINEAR RAIL Z", "SPINDLE", "SPINDLE HOUSING", "SPINDLE MOTOR",
+        "SERVO MOTOR X", "CHIP TRAY"]
+with open(os.path.join(HERE, "data", "look_sentences_0852k.json"), encoding="utf-8") as _fh:
+    CUSTOMER = json.load(_fh)
+
+
+@pytest.mark.parametrize("row", CUSTOMER, ids=lambda r: r["text"])
+def test_the_twenty_sentences(row):
+    got, plan = painted(row["text"], MILL)
+    assert len(CUSTOMER) == 20
+    assert {k: got.get(k) for k in row["paint"]} == row["paint"], plan.problems
+    assert not set(row["never"]) & set(got)
+    assert bool(plan.problems) == row["asks"], plan.problems
+
+
+def test_what_stands_in_or_stays_behind_is_said():
+    said_ = {ln.subject: ln.says for ln in painted("cabinet grey, spindle chrome", MILL)[1].lines}
+    assert said_["cabinet"] == "no part is called cabinet: taken as ENCLOSURE"
+    assert said_["spindle"] == ("not taken along: SPINDLE HOUSING, SPINDLE MOTOR – write their names to paint them "
+                                "too")
+    plan = painted("everything grey except the cabinet", MILL)[1]
+    assert plan.notes == ["cabinet (no part is called cabinet: taken as ENCLOSURE): 1 part left as it is"]
+
+
+def test_a_cabinet_of_its_own_beats_the_enclosure():
+    assert set(painted("cabinet grey", ["ENCLOSURE", "ELECTRICAL CABINET"])[0]) == {"ELECTRICAL CABINET"}
+
+
+def test_without_a_part_called_spindle_the_others_are_taken_as_before():
+    assert set(painted("spindle chrome", ["SPINDLE HOUSING", "SPINDLE MOTOR"])[0]) == {"SPINDLE HOUSING",
+                                                                                      "SPINDLE MOTOR"}
+
+
+@pytest.mark.parametrize("text, look", [
+    ("frame galvanised steel", "galvanized"), ("frame stainless steel", "stainless_brushed"),
+    ("frame steel blue", "RAL 5011"), ("frame bare stainless steel", "stainless_brushed"),
+    ("frame steel", "steel_machined"), ("stalen frame rood", "RAL 3020"),
+])
+def test_steel_beside_another_look_is_not_a_look(text, look):
+    got, plan = painted(text, ["MAIN FRAME"])
+    assert got == {"MAIN FRAME": look} and plan.problems == []
+
+
+def test_steel_at_the_end_is_its_own_piece_beside_another_look():
+    got, _plan = painted("frame red and rails steel", ["MAIN FRAME", "LINEAR RAIL"])
+    assert got == {"MAIN FRAME": "RAL 3020", "LINEAR RAIL": "steel_machined"}
+    got, _plan = painted("steel frame and boom red", ["MAIN FRAME", "BOOM"])
+    assert got == {"MAIN FRAME": "RAL 3020", "BOOM": "RAL 3020"}
+
+
 # ---- in the app ---------------------------------------------------------------------------------------------------------
 
 bpy = pytest.importorskip("bpy")

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.647"
+__version__ = "0.2.649"
 
 _modules = []
 
@@ -291,6 +291,8 @@ def register():
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import auto_joints
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
+    from .blender import vehicle_rig
+    vehicle_rig.register()                   # task 0847a: what was read of a vehicle is dropped on load / undo
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -435,6 +437,8 @@ def unregister():
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import auto_joints
     auto_joints.unregister()                 # task 0754
+    from .blender import vehicle_rig
+    vehicle_rig.unregister()                 # task 0847a
     from .blender import review_things
     review_things.unregister()               # task 0776
     from .blender import review_try

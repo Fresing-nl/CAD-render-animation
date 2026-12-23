@@ -53,8 +53,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.636",
-   "fp": "123c154fc2a9d11b"
+   "changed": "0.2.649",
+   "fp": "ea7260a2c750cd8c"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -96,6 +96,11 @@
    "changed": "",
    "fp": "75b7d2f26795ec8f"
   },
+  "film_shots": {
+   "added": "0.2.649",
+   "changed": "",
+   "fp": "49a1d257c13c53fe"
+  },
   "findjoints": {
    "added": "0.2.623",
    "changed": "",
@@ -118,8 +123,8 @@
   },
   "flex_drawn": {
    "added": "0.2.180",
-   "changed": "0.2.604",
-   "fp": "d9e97234cf90c1af"
+   "changed": "0.2.649",
+   "fp": "3fba95b56eba0423"
   },
   "from_project": {
    "added": "0.2.382",
@@ -283,8 +288,8 @@
   },
   "multi_window": {
    "added": "0.2.591",
-   "changed": "0.2.604",
-   "fp": "8ade7569946cb014"
+   "changed": "0.2.649",
+   "fp": "7b44b7e854509d63"
   },
   "operator": {
    "added": "0.2.132",
@@ -378,8 +383,8 @@
   },
   "shots": {
    "added": "0.2.615",
-   "changed": "",
-   "fp": "1a7fa97e0e6858e7"
+   "changed": "0.2.649",
+   "fp": "cf38c36d2e5cc55d"
   },
   "sits_on": {
    "added": "0.2.543",
@@ -420,6 +425,11 @@
    "added": "0.2.47",
    "changed": "0.2.203",
    "fp": "491378704f47758d"
+  },
+  "vehicles": {
+   "added": "0.2.649",
+   "changed": "",
+   "fp": "cecd742e88362091"
   },
   "vessel": {
    "added": "0.2.65",

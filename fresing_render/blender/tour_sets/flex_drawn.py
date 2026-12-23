@@ -152,7 +152,7 @@ def drawn_motion(a, cable_joint: str) -> None:
 
 
 @tour_set("flex_drawn", "Hoses drawn by clicking", "test_flex_hoses_a.step",
-          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.604", order=190)
+          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.649", order=190)
 def build_flex_drawn(b: Build):
     from mathutils import Vector
 

@@ -295,6 +295,17 @@ def _sea_water_changed(self, context):
 KEEP_LOOK = [False]          # a saved scene or an old project's own background is put back: its look stays as it is
 
 
+@contextlib.contextmanager
+def keep_look():
+    """Task 0834f: a background the app sets itself (a look put back, a bake, a proposal, a sales picture) is not the
+    user's click: it never gives an older project the Real look."""
+    keep, KEEP_LOOK[0] = KEEP_LOOK[0], True
+    try:
+        yield
+    finally:
+        KEEP_LOOK[0] = keep
+
+
 def _background_changed(self, context):
     """Task 0638: the first background picked in a project gives the outdoor ones their real look. A project saved
     before has none stored: it keeps the plain shapes until a background is picked in it (a new project, a click)."""
@@ -2280,9 +2291,11 @@ class FRAnimation(bpy.types.PropertyGroup):
                         items=[("MP4", "MP4 video", "Video file (plus the single frames)"),
                                ("PNG", "PNG frames only", "Numbered images, keeps transparency")])
     quality: EnumProperty(name="Quality", default="preview",
-                          description="Fast preview (EEVEE) checks the motion in minutes. Draft to Best: real light, "
-                                      "cleaner but slower. Try Time test first",
-                          items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: quick check of the motion"),
+                          description="Fast preview (EEVEE) checks the motion in minutes on a PC with a graphics card; "
+                                      "without one it is slower than Draft. Draft to Best: real light, cleaner but "
+                                      "slower. Try Time test first",
+                          items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: quick check of the motion. Needs a "
+                                                                     "graphics card: without one Draft is quicker"),
                                  ("draft", "Draft", "Real light, few passes: quick"), ("preview", "Preview", "Real light, a good first look"),
                                  ("final", "Final", "Real light, clean"), ("best", "Best", "Real light, very clean (slow)")])
     # ---- a piece of the film (task 0513, user tests V2): Draft, Final, the Time test and Quick look render only it ----
@@ -7655,6 +7668,86 @@ def _camera_name_set(self, value):
         scene.fresing.last_message = reason
 
 
+def _vehicle_axle(what: str) -> dict:
+    """Get / set of one field of an axle's row: the number stands in the vehicle's text (no ``update=``: that would make
+    Blender go over the whole scene at every change)."""
+    def get(self):
+        from . import vehicle_rig
+        return vehicle_rig.axle_get(self, what)
+
+    def set_(self, value):
+        from . import vehicle_rig
+        vehicle_rig.axle_set(self, what, value)
+    return {"get": get, "set": set_}
+
+
+def _vehicle(getter: str, setter: str) -> dict:
+    def get(self):
+        from . import vehicle_rig
+        return getattr(vehicle_rig, getter)(self)
+
+    def set_(self, value):
+        from . import vehicle_rig
+        getattr(vehicle_rig, setter)(self, value)
+    return {"get": get, "set": set_}
+
+
+def _vehicle_renamed(self, context):
+    from . import vehicle_rig
+    vehicle_rig.renamed(self)
+
+
+class FRVehicleAxle(bpy.types.PropertyGroup):
+    """Task 0847a: one axle of a vehicle in the Set-up window (nothing is stored here: ``vehicle_rig.axle_get``)."""
+    steered: BoolProperty(name="Steers", **_vehicle_axle("steered"),
+                          description="The wheels of this axle steer. Each wheel gets its own angle, so none of them "
+                                      "slides in a curve")
+    suspension: EnumProperty(
+        name="Suspension", **_vehicle_axle("suspension"),
+        description="How the wheels of this axle go up and down",
+        items=[("NONE", "None", "The wheels keep their height against the body", "", 0),
+               ("SIMPLE", "Up and down (simple)", "Each wheel goes straight up and down with its upright; the arms and "
+                                                  "links of the model are not needed", "", 1),
+               ("DOUBLE_WISHBONE", "Double wishbone", "An upper and a lower arm hold the upright: they move as in "
+                                                      "your model", "", 2),
+               ("STRUT", "Strut", "A lower arm and a damper that holds the upright at its top (many cars' front "
+                                  "axle)", "", 3),
+               ("TRAILING_ARM", "Trailing arm", "One arm per wheel that turns about a hole across the vehicle (many "
+                                                "cars' and trailers' rear axle)", "", 4),
+               ("RIGID", "Rigid axle", "One axle from wheel to wheel: it tilts when one wheel goes up (trucks)", "", 5)])
+    up: FloatProperty(name="Up", unit="LENGTH", min=0.0, soft_max=0.5, precision=1, **_vehicle_axle("up"),
+                      description="How far a wheel can go up against the body from where the CAD has it")
+    down: FloatProperty(name="Down", unit="LENGTH", min=0.0, soft_max=0.5, precision=1, **_vehicle_axle("down"),
+                        description="How far a wheel can drop from where the CAD has it")
+
+
+class FRVehicleRig(bpy.types.PropertyGroup):
+    """Task 0847a: a vehicle on its wheels (``vehicle_rig.py``; the text in ``data`` / ``made``: tasks/0847/RIG-API.md)."""
+    name: StringProperty(name="Name", default="Vehicle", update=_vehicle_renamed,
+                         description="The vehicle's name. Its joints are called after it when they are made")
+    uid: StringProperty(default="")
+    top: PointerProperty(type=bpy.types.Object, description="The sub-assembly or model that carries the whole vehicle")
+    top_uid: StringProperty(default="")
+    data: StringProperty(default="", description="The vehicle's set-up: wheels, axles, suspension")
+    made: StringProperty(default="", description="The set-up its joints were made from; empty = not made yet")
+    axles: CollectionProperty(type=FRVehicleAxle)
+    most: FloatProperty(name="Largest angle", subtype="ANGLE", min=math.radians(5.0), max=math.radians(75.0), step=100,
+                        precision=0, **_vehicle("get_most", "set_most"),
+                        description="How far the inner front wheel turns at full lock")
+    ratio: FloatProperty(name="Steering ratio", min=1.0, soft_max=30.0, step=50, precision=1,
+                         **_vehicle("get_ratio", "set_ratio"),
+                         description="Turns of the steering wheel for one turn of the front wheels. A car has about 15, a "
+                                     "truck about 20")
+    trip: StringProperty(default="", description="How far Try it has driven the vehicle from its start")
+    start: FloatVectorProperty(size=16, default=[1.0 if i % 5 == 0 else 0.0 for i in range(16)],
+                               description="Where the vehicle stood before Try it")
+    gone: FloatProperty(default=0.0, description="Metres driven with Try it")
+    forward: FloatProperty(name="Forward", unit="LENGTH", soft_min=-20.0, soft_max=20.0, step=10, precision=2,
+                           options={"SKIP_SAVE"}, **_vehicle("forward_get", "forward_set"),
+                           description="Drives the vehicle: its wheels roll and it follows its steering. Back to start "
+                                       "puts it back")
+
+
 class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
@@ -8038,8 +8131,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="How high the camera is while it goes round the machine")
     turntable_quality: EnumProperty(
         name="Quality", default="preview",
-        description="Fast preview (EEVEE) shows the turn in minutes. Draft to Best: real light, cleaner but "
-                    "slower. A turntable has many frames: try Fast preview first",
+        description="Fast preview (EEVEE) shows the turn in minutes on a PC with a graphics card; without one it "
+                    "is slower than Draft. Draft to Best: real light, cleaner but slower. A turntable has many "
+                    "frames: try Fast preview first (without a graphics card: Draft)",
         items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: a quick look at the turn, in minutes"),
                ("draft", "Draft", "Real light, grainy, quick"), ("preview", "Preview", "Real light, a bit grainy"),
                ("final", "Final", "Real light, clean"), ("best", "Best", "Real light, very clean (slow)")])
@@ -8316,6 +8410,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- a house from House Planner (task 0114) ----
     house: PointerProperty(type=FRHouse, description="The house imported from House Planner and its last bake "
                                                      "(5 Scene & Render > House from House Planner)")
+    # ---- vehicles on their wheels (task 0847a) ----
+    vehicle_rigs: CollectionProperty(type=FRVehicleRig)
+    vehicle_rigs_index: IntProperty(name="Vehicle", default=0, **_row_shows("vehicles", "vehicle_rigs_index"),
+                                    description="Which vehicle the page shows")
     # ---- the lifting plan (task 0201) ----
     crane_setup: PointerProperty(type=FRCraneSetup, description="Set up a crane: the steps' settings (task 0203)")
     lifting: PointerProperty(type=FRLifting, description="The lifting plan: placed cranes and loads "
@@ -8364,7 +8462,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("CRANE_KNUCKLE", "Set up a knuckle-boom crane", "A truck-mounted knuckle-boom crane: slew, main "
                                                                 "boom, knuckle, extensions, stabilisers, its chart"),
                ("CRANE_OTHER", "Set up another crane", "Any other crane: its joints in your order, each given its "
-                                                       "role by hand")])
+                                                       "role by hand"),
+               ("VEHICLE", "Set up a vehicle", "A car, a truck or a trailer on its wheels: its wheels, which axles "
+                                               "steer, its suspension")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "
@@ -8427,6 +8527,8 @@ _uf.twins(FRCnc, "feed", "mm/min", "rapid_x", "rapid_y", "rapid_z")
 _uf.twins(FRCnc, "size", "mm", "x_travel_from", "x_travel_to", "y_travel_from", "y_travel_to", "z_travel_from",
           "z_travel_to")
 _uf.twins(FRCnc, "acceleration", "mm/s²", "accel_x", "accel_y", "accel_z")
+_uf.twins(FRVehicleAxle, "size", None, "up", "down")
+_uf.twins(FRVehicleRig, "distance", None, "forward")
 _uf.twins(FRToolpath, "turning", "rpm", "rough_rpm", "finish_rpm")
 _uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
 
@@ -8445,6 +8547,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
             FRExplodedPart, FRExplodedView, FRInstructions,
+            FRVehicleAxle, FRVehicleRig,                     # task 0847a
             FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,
            FRPatternCopy, FRPattern, FRPlaceSettings, FRSceneSettings)
 

@@ -42,6 +42,8 @@ ROUND_GAP_MAX = 10.0
 MIN_AREA = 1.0        # mm²: a flat overlap smaller than this is an edge, not a face
 MIN_LENGTH = 0.5      # mm: round faces must overlap this much along their axis
 FLAT = 0.9998         # every triangle of a flat face within ~1.1° of its normal
+SLACK = 0.005         # a measure drawn exactly at a limit (a 2.0 mm gap) is judged the same way wherever the model
+                      # stands: places are 32-bit numbers, 0.001 mm off a few metres from the origin (task 0835i)
 
 
 # ------------------------------------------------------------------------------------------------ the input
@@ -275,9 +277,9 @@ class World:
         F = faces_of(p.shape)
         M = np.asarray(p.matrix, np.float64)
         R, T = M[:3, :3].copy(), M[:3, 3] * 1000.0
-        det = float(np.linalg.det(R))
-        ok = abs(det) > 1e-30
-        s = abs(det) ** (1.0 / 3.0) if ok else 1.0
+        s = scale_of(M)
+        ok = s > 1e-10
+        s = s if ok else 1.0
         Rn = R / s
         Rinv = np.linalg.inv(R) if ok else np.eye(3)
         Ninv = Rinv.T * s                                   # normals stay outward, also when mirrored
@@ -291,12 +293,21 @@ class World:
             c = F.pblo[:, None, :] + _CORNERS[None] * (F.pbhi - F.pblo)[:, None, :]
             w = c @ R.T + T
             pblo, pbhi = w.min(1), w.max(1)
+            far = 1.7321 * float(np.abs(w).max())           # no flat face lies further from the origin than this
         else:
             pblo = pbhi = np.zeros((0, 3))
-        hit = dict(F=F, R=R, T=T, Rinv=Rinv, s=s, pn=pn, pd=pd, parea=F.parea * s * s, pblo=pblo, pbhi=pbhi,
+            far = 0.0
+        hit = dict(F=F, R=R, T=T, Rinv=Rinv, s=s, pn=pn, pd=pd, parea=F.parea * s * s, pblo=pblo, pbhi=pbhi, far=far,
                    ro=ro, rd=rd, rr=F.rr * s, rs=F.rs, rt0=F.rt0 * s, rt1=F.rt1 * s, rarea=F.rarea * s * s)
         self.cache[i] = hit
         return hit
+
+
+def scale_of(M) -> float:
+    """A placement's scale; rounding is no scale, so copies of one part keep exactly one size (what is as big as
+    something else is then ordered by its key, wherever the model stands)."""
+    s = abs(float(np.linalg.det(np.asarray(M, np.float64)[:3, :3]))) ** (1.0 / 3.0)
+    return 1.0 if abs(s - 1.0) < 1e-5 else s
 
 
 _CORNERS = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)], np.float64)
@@ -412,7 +423,8 @@ def _edges(tri2: np.ndarray):
 
 
 def _inside(p2: np.ndarray, edges, chunk: int = 600_000) -> np.ndarray:
-    """Which 2D points (P, 2) lie in any of the triangles given as ``_edges`` (within 1e-6 mm)."""
+    """Which 2D points (P, 2) lie in any of the triangles given as ``_edges`` (a point within
+    SLACK of an edge counts)."""
     A, c0 = edges
     out = np.zeros(len(p2), bool)
     T = len(c0) // 3
@@ -423,7 +435,7 @@ def _inside(p2: np.ndarray, edges, chunk: int = 600_000) -> np.ndarray:
         d = p2[s:s + step] @ A
         d += c0
         m = np.minimum(np.minimum(d[:, :T], d[:, T:2 * T]), d[:, 2 * T:])
-        out[s:s + step] = (m >= -1e-6).any(axis=1)
+        out[s:s + step] = (m >= -SLACK).any(axis=1)
     return out
 
 
@@ -435,7 +447,7 @@ def _flat2d(F: Faces, f: int):
         u, v = _frame(F.pn[f])
         t = F.tri[F.plo[f]:F.phi[f]]
         tri2 = np.stack([np.stack([F.pos[t[:, k]] @ u, F.pos[t[:, k]] @ v], 1) for k in range(3)], 1)
-        hit = (u, v, _edges(tri2), tri2.reshape(-1, 2).min(0) - 1e-6, tri2.reshape(-1, 2).max(0) + 1e-6)
+        hit = (u, v, _edges(tri2), tri2.reshape(-1, 2).min(0) - SLACK, tri2.reshape(-1, 2).max(0) + SLACK)
         F.cache[key] = hit
     return hit
 
@@ -452,6 +464,11 @@ def _on_face(W: dict, f: int, pts: np.ndarray) -> np.ndarray:
     return ins
 
 
+def _gap(WA: dict, WB: dict, fa, fb, at):
+    """How far (mm) flat faces ``fb`` lie out along the normals of ``fa``, at the points ``at``."""
+    return np.einsum("...i,...i", WA["pn"][fa] + WB["pn"][fb], at) - WA["pd"][fa] - WB["pd"][fb]
+
+
 def _flat(ia: int, ib: int, WA: dict, WB: dict, out: list):
     if not len(WA["pn"]) or not len(WB["pn"]):
         return
@@ -459,28 +476,42 @@ def _flat(ia: int, ib: int, WA: dict, WB: dict, out: list):
     fa_, fb_ = np.nonzero(D < -PAR)
     if not len(fa_):
         return
-    gap = -WB["pd"][fb_] - WA["pd"][fa_]                       # B's face lies this far out along A's normal
-    keep = (gap >= -TOUCH) & (gap <= GAP)
-    fa_, fb_, gap = fa_[keep], fb_[keep], gap[keep]
+    # how far B's face lies out along A's normal. Faces up to 1.8° out of parallel count, and measured at the origin
+    # of the places a hair of that became millimetres (task 0835i): the quick look allows for it (|a + b|, two unit
+    # normals, times the distance), then the gap is measured where the two boxes overlap, and at last in the contact
+    gap = -WB["pd"][fb_] - WA["pd"][fa_]
+    lean = np.sqrt(np.maximum(2.0 + 2.0 * D[fa_, fb_], 0.0))
+    far = lean * max(WA["far"], WB["far"]) + SLACK
+    keep = (gap >= -TOUCH - far) & (gap <= GAP + far)
+    fa_, fb_, far = fa_[keep], fb_[keep], far[keep]
     if not len(fa_):
         return
+    lo_ = np.maximum(WA["pblo"][fa_], WB["pblo"][fb_])
+    hi_ = np.minimum(WA["pbhi"][fa_], WB["pbhi"][fb_])
+    size = hi_ - lo_
     # the shared part of the two faces' boxes (B's moved by at most the gap along the normal), seen along the
     # normal, is at least as large as the contact: smaller than MIN_AREA – no contact, no samples
     n = np.abs(WA["pn"][fa_])
-    d = np.clip(np.minimum(WA["pbhi"][fa_], WB["pbhi"][fb_]) - np.maximum(WA["pblo"][fa_], WB["pblo"][fb_])
-                + GAP * n + 1e-6, 0.0, None)
+    d = np.maximum(size + (GAP + 2 * SLACK) * n + SLACK, 0.0)
     bound = n[:, 0] * d[:, 1] * d[:, 2] + n[:, 1] * d[:, 0] * d[:, 2] + n[:, 2] * d[:, 0] * d[:, 1]
     keep = bound >= MIN_AREA
-    for fa, fb, g in zip(fa_[keep], fb_[keep], gap[keep]):
-        small, big, sw, bw = (fa, fb, WA, WB) if WA["parea"][fa] <= WB["parea"][fb] else (fb, fa, WB, WA)
+    if far.max() > 0.1:                                        # (faces drawn parallel: the quick look was exact)
+        gap = _gap(WA, WB, fa_, fb_, 0.5 * (lo_ + hi_))
+        lean = np.linalg.norm(WA["pn"][fa_] + WB["pn"][fb_], axis=1) * np.linalg.norm(size.clip(0.0), axis=1)
+        keep &= (gap >= -TOUCH - lean - SLACK) & (gap <= GAP + lean + SLACK)
+    for fa, fb in zip(fa_[keep], fb_[keep]):
+        small, big, sw, bw = (fa, fb, WA, WB) if WA["parea"][fa] <= WB["parea"][fb] * (1 + 1e-5) else (fb, fa, WB, WA)
         pts, w = _samples(sw, small)
         ins = _on_face(bw, big, pts)
         area = float(w[ins].sum()) * sw["s"] ** 2
         if area < MIN_AREA:
             continue
         mid = (pts[ins] * w[ins, None]).sum(0) / max(float(w[ins].sum()), 1e-30)
+        g = float(_gap(WA, WB, fa, fb, mid))
+        if not -TOUCH - SLACK <= g <= GAP + SLACK:
+            continue
         mid = mid + WA["pn"][fa] * (0.5 * g if sw is WA else -0.5 * g)
-        out.append(Contact(ia, ib, "flat", bool(g <= TOUCH), WA["pn"][fa].copy(), mid / 1000.0, area * 1e-6,
+        out.append(Contact(ia, ib, "flat", bool(g <= TOUCH + SLACK), WA["pn"][fa].copy(), mid / 1000.0, area * 1e-6,
                            gap=float(max(g, 0.0)) / 1000.0))
 
 
@@ -499,7 +530,7 @@ def _round(ia: int, ib: int, WA: dict, WB: dict, out: list):
         ra, rb = WA["rr"][a], WB["rr"][b]
         shaft, r_s, r_h = (ia, ra, rb) if sa > 0 else (ib, rb, ra)
         g = r_h - r_s
-        if g < -TOUCH or g > max(GAP, min(ROUND_GAP * r_s, ROUND_GAP_MAX)):
+        if g < -TOUCH - SLACK or g > max(GAP, min(ROUND_GAP * r_s, ROUND_GAP_MAX)) + SLACK:
             continue
         sgn = 1.0 if (WB["rd"][b] @ d) > 0 else -1.0
         base = w @ d
@@ -508,7 +539,7 @@ def _round(ia: int, ib: int, WA: dict, WB: dict, out: list):
         if t1 - t0 < MIN_LENGTH:
             continue
         p = WA["ro"][a] + d * 0.5 * (t0 + t1)
-        out.append(Contact(ia, ib, "round", bool(g <= TOUCH), d.copy(), p / 1000.0,
+        out.append(Contact(ia, ib, "round", bool(g <= TOUCH + SLACK), d.copy(), p / 1000.0,
                            float((t1 - t0) * 2 * math.pi * r_s) * 1e-6, gap=float(max(g, 0.0)) / 1000.0,
                            radius=float(r_s) / 1000.0, hole_radius=float(r_h) / 1000.0, shaft=shaft,
                            length=float(t1 - t0) / 1000.0))
@@ -528,7 +559,7 @@ def _line(ir: int, iflat: int, WR: dict, WF: dict, out: list, flat_normals: list
         par = np.abs(WF["pn"] @ d) < PERP
         dist = WF["pn"] @ o - WF["pd"]                         # the axis this far out of each face's plane
         g = dist - r
-        for f in np.nonzero(par & (g >= -TOUCH) & (g <= GAP))[0]:
+        for f in np.nonzero(par & (g >= -TOUCH - SLACK) & (g < GAP - SLACK))[0]:
             n = WF["pn"][f]
             if any(abs(float(n @ m)) > PAR for m in flat_normals):
                 continue                                       # the part rests on this plane with a flat face too
@@ -540,7 +571,7 @@ def _line(ir: int, iflat: int, WR: dict, WF: dict, out: list, flat_normals: list
             seg = t[ins]
             mid = o + d * 0.5 * (seg.min() + seg.max()) - (dist[f] - 0.5 * g[f]) * n
             length = float(ins.sum()) / 16 * L
-            out.append(Contact(ir, iflat, "line", bool(g[f] <= TOUCH), d.copy(), mid / 1000.0, length * 1e-6,
+            out.append(Contact(ir, iflat, "line", bool(g[f] <= TOUCH + SLACK), d.copy(), mid / 1000.0, length * 1e-6,
                                gap=float(max(g[f], 0.0)) / 1000.0, radius=float(r) / 1000.0, shaft=ir,
                                length=length / 1000.0, normal=n.copy()))
 
@@ -550,6 +581,8 @@ def pair_contacts(ia: int, ib: int, WA: dict, WB: dict) -> list[Contact]:
     out: list = []
     _flat(ia, ib, WA, WB, out)
     _round(ia, ib, WA, WB, out)
+    if not any(c.kind == "round" for c in out):             # a gap drawn exactly at the limit: beside a shaft in its bore
+        out = [c for c in out if c.gap * 1000.0 < GAP - SLACK]      # it holds it along its axis, alone it holds nothing
     flats = [c.direction for c in out if c.kind == "flat"]
     _line(ia, ib, WA, WB, out, flats)
     _line(ib, ia, WB, WA, out, flats)

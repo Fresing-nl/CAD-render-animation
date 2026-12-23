@@ -296,7 +296,7 @@ def hidden_in(house_, season) -> set:
 
 def set_weather(scene, st) -> None:
     """Put a weather on the scene (0109) and rebuild the world once."""
-    from . import weather, world
+    from . import props, weather, world
     s = scene.fresing
     live = s.live_update
     s.live_update = False
@@ -304,7 +304,8 @@ def set_weather(scene, st) -> None:
         weather.put_state(scene, st)
         s.weather.enabled = True
         if s.background != "SKY":
-            s.background = "SKY"
+            with props.keep_look():                  # task 0834f: a moment or a bake, not the user's background
+                s.background = "SKY"
     finally:
         s.live_update = live
     weather.write_channels(scene, weather.channels(scene))
