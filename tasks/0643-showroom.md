@@ -31,7 +31,7 @@ One click puts the machine on an exhibition stand in the company's own colours a
 - [ ] only the choice, style, kit name and the tick are stored; the picture of the logo goes with a project that leaves the PC
 - [ ] an older project looks the same
 - [ ] tests for what is new; `changes/0643.md`; tour stop, PC-check line, function entry and guide section where the owner sees something new
-- [ ] ONE green `[full run]`; report below; queued for the merge train
+- [x] ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
@@ -79,8 +79,16 @@ train 0.2.653 brought the lamps, which store another thing under the same name `
 sent back. 3: the stand's own is called `fr_stand_lamp` now.
 Run 3 (51321516261): all green but the real-app `tourui`, three times over its 600 s on an EPYC 7763 (hub built in 564 / 560 s, then not finished; the same
 job took 475 – 508 s in runs 1 and 2). Each project was 1.2 – 1.5 x slower than in run 2, those without the stand too; the stand's set takes 3 of
-the hub's 468 s. Only that job was run again; green the 4th time. For the lead: the test needs a split (TASKS.md, "Problems found").
+the hub's 468 s. Only that job was run again; green the 4th time. For the lead: the test needs a split (now task 0867).
 
 **Queued with `--as-merged`:** the queue's check named two rows of `tests/data/compat/fields.json` (`fr_kind`, `fr_seen`) in merge c538a8d6. Nothing was
 taken out: `compat_fields.py --record` ran inside that merge and added `tour_sets/stand.py` to both rows' file lists. Compared for all three
 merges: every file of either side is there, and `--record` on the branch's head changes nothing.
+
+**Sent back by train 0.2.656 (23 Dec 15:14), queued again.** Red there: `test_our_search_beats_minisearch_on_every_question` on the
+question "lesson to lay a cable from a carousel" (ours 2nd, MiniSearch 1st) – another task's lesson, not the stand; 0848 put its search
+words on `main`. `main` (0.2.656) merged; one conflict, the tour's dump, written again by `--settle`. The search test is green on the merged code.
+Run 4 (51428415837): all green but the real-app `liftdrawing` ("the drawing's own work", 22.6 ms against 20); that job alone was run
+again: green. **For the lead (fits 0867):** that check also counts the pass the app makes once the crane has stood still for 0.3 s, so it
+grows with the machine's screen drawing: 0.04 ms at 456 ms a step, 1.8 at 484, 11.6 at 596, 16.9 at 612 (other tasks' green runs), 22.6
+at 675 (this run, Xeon 8370C). It can stop any task: leave that pass's time out of the check.
