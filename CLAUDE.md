@@ -811,6 +811,14 @@ fresing_render/            the Blender extension (Python package)
                            joint of the user's is used (``fr_rig_own``); what 0836 / 0846 / 0847 read and write:
                            tasks/0847/RIG-API.md; ``ops_vehicle_rig.example`` = tests, tour set "vehicles", PC check;
                            test models tools/make_test_vehicles.py; 4 Motion > Vehicles on their wheels, Set-up window
+    vehicle_ride.py        task 0847c: **a vehicle rides over the ground it drives on** – a hook of ``drive.BAKE_HOOKS``: keeps where the
+                           drive goes, puts height and lean of the ride in its place, keys each ``<wheel>.travel``, lets it come to
+                           rest after the drive; ground = every mesh of ``ground_drag.Ground`` + the terrain; the settings Load / Soft
+                           – Firm / Lean live in the vehicle's text (``ride``); ``AFTER`` = hooks for 0847e, ``LAST`` = the last ride
+                           (loads, metres rolled). core/vehicle_ground.py = fine heights (5 cm, tiles along each axle's way, a layer per
+                           level: under a bridge and over it), ``rest`` = where a wheel lies; core/vehicle_ride.py = the sums per
+                           kilogram (``CLASSES`` = swings a second, degrees per g, the stabiliser), carrying plane + springs,
+                           exact between two moments; note: tasks/0847/RIG-API.md section 4
     linkages.py            mechanisms (task 0014): a frame on the base, one empty per link it moves (keys when
                            built, a depsgraph handler while posing), the input is a normal joint; ops_linkages.py;
                            panel 4 Motion > Mechanisms in ui_motion.py

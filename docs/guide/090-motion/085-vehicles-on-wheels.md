@@ -46,6 +46,21 @@ pipette of its line (**Use clicked**), or pick **Up and down (simple)** – that
 
 The column **moved by** says what moved each one last: "hand", or the name of a [lead motion](#lead-motions).
 
+<a id="vehicle-ride"></a>
+**On a drive.** Give the vehicle a path in [Drive along a path](#drive-path), press **Add to animation**, then **Build & play**. Its wheels follow whatever
+is under them – the floor, a ramp, a deck, an imported ground, the terrain – and its body rides on its springs: the nose dips when it
+brakes, it leans out of a bend, and it comes to rest after it stops. **On a drive**, under the sliders of Try it, sets how that feels:
+
+<img class="wide" src="img/view_vehicle_ride.jpg" alt="The test car drives up a ramp onto a deck of planks: every wheel on the wood, its nose up">
+
+- **Load**: from empty to full. A loaded vehicle stands lower, swings slower and leans more.
+- **Soft – Firm**: its springs. The middle is a usual vehicle of its kind; the panel says which kind it took, for example "Rides as a truck".
+- **Lean**: how far it leans and dips. 1 is as a real one, 0 not at all, 2 twice as much.
+
+Press **Build & play** again after a change. Build says it when a wheel leaves the ground: over a crest taken too fast the vehicle flies, as a real one
+does – drive slower there. **On the ground** in Drive along a path must say **Leans with it**; upright or at a kept height it goes
+without its springs.
+
 **In poses and animations.** The wheels, the steering and the suspension are ordinary joints, named after the vehicle ("Test car Steer"). Use them in
 poses, lead motions and in the steps of **6 Animation**. The clash check and the web 3D page know them too. While an animation is built, stop it
 to drive by hand.

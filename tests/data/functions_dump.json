@@ -530,6 +530,7 @@
 "machines.ball_ends",
 "machines.cylinder",
 "machines.mechanism",
+"machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
@@ -866,6 +867,7 @@
 "machines.hoses",
 "machines.mechanism",
 "machines.tracks",
+"machines.vehicle_ride",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
@@ -4222,6 +4224,31 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicles"
+},
+{
+"id": "machines.vehicle_ride",
+"title": "A vehicle rides over the ground on its springs",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "",
+"text": "Soft – Firm",
+"prop": "ride_firm",
+"guide": "vehicle-ride",
+"tour": [
+"vehicle_ride_car",
+"vehicle_ride_truck"
+],
+"pccheck": [
+"motion.vehicle_ride"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
 },
 {
 "id": "machines.track_drive",

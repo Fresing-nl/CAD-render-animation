@@ -212,9 +212,8 @@ def item_kind(item) -> str:
 
 
 def _film_end(k) -> int:
-    from . import animation
-    a = k.anim
-    return max([int(math.ceil(k.last_key))] + [animation.frame_of(a, q.start + q.duration) for q in a.blocks if q.enabled])
+    """The film's last frame ("Hold at end" shows it settle)."""
+    return max(int(math.ceil(k.last_key)), k.scene.frame_end)
 
 
 def _travel_keys(k, j, label: str, f0: int, values, n: int, more: int) -> None:

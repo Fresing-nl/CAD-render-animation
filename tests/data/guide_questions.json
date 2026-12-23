@@ -290,6 +290,8 @@
  ["set up the suspension of a truck", ["vehicles-on-wheels"]],
  ["what if the disk is full", ["queue", "image-size"]],
  ["room on the disk for a long render", ["queue"]],
+ ["the truck dips its nose when it brakes", ["vehicle-ride"]],
+ ["drive over a bumpy ground with springs", ["vehicle-ride"]],
  ["let a truck drive along a path", ["drive-path"]],
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
