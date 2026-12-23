@@ -39,6 +39,9 @@ One click puts the machine on an exhibition stand in the company's own colours a
 
 **Model and effort used:** Opus · Medium – right for this task.
 
+**Pictures** (made with `tasks/0643/shots.py`): three styles x test mill and test crane, with Fresing's kit and an
+invented one ("Nordwerk"); shown to the owner in the session.
+
 **What changed.** Background **Exhibition stand** (`SHOWROOM`, number 12, own heading "Showroom"), at the end of `KINDS`.
 - `core/showroom.py` (no Blender): the stand's sizes from the machine, the logo's spot (`logo_spot`: the machine's own part
   boxes against the app's four camera views, the hero shot first), the plate behind a logo that does not read
@@ -52,7 +55,7 @@ One click puts the machine on an exhibition stand in the company's own colours a
   "stand", PC-check line `scene.showroom`, function entry.
 
 **Brand colours in a rendered picture** (wanted → got, 0 … 255; `tasks/0643/colours.py`; the same at exposure 0 /
-brightness 1 and exposure 1 / brightness 2, measured on the earlier formula): blue #0057B8, green #00843D, grey #808080 within 1;
+brightness 1, white style, and exposure 1 / brightness 2, dark style): blue #0057B8, green #00843D, grey #808080 within 1;
 white 251; dark #0B5D66 within 8 (a test holds it). **Not exact:** strong red #E4002B → 224, 25, 44; strong yellow
 #F2A900 → 220, 171, 80 – Blender's AgX curve cannot show them; the nearest colour to the eye is taken.
 

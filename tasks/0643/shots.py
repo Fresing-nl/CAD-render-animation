@@ -49,7 +49,7 @@ def nordwerk(folder):
     """The invented company's kit: a mark and a name on nothing, teal and amber."""
     from fresing_render.core import brand
     png = os.path.join(folder, "mark.png")
-    subprocess.run(["convert", "-size", "1720x320", "xc:none", "-fill", "#F2A03D", "-draw",
+    subprocess.run(["convert", "-size", "1800x320", "xc:none", "-fill", "#F2A03D", "-draw",
                     "polygon 20,300 160,20 300,300 230,300 160,160 90,300", "-fill", "white", "-font", "DejaVu-Sans-Bold",
                     "-pointsize", "210", "-annotate", "+360+245", "NORDWERK", png], check=True)
     brand.save_kit(folder, brand.BrandKit("Nordwerk", color1="#0B5D66", color2="#F2A03D",
