@@ -116,17 +116,19 @@ def _choose(scene, root, on, port, on_port) -> tuple:
 
 # ---- one on the other's shaft -----------------------------------------------------------------------------------------
 
-def put(scene, root, on, port: str = "", on_port: str = "", shaft: Shaft | None = None, between: bool = True) -> str:
+def put(scene, root, on, port: str = "", on_port: str = "", shaft: Shaft | None = None, between: bool = True,
+        angle: float = 0.0) -> str:
     """Put ``root`` on ``on``: shaft in bore, key on key, held by it and turned by it. ``on``: a library part (its root or
     a part of it), or a part of a machine together with ``shaft``. ``port`` / ``on_port``: names of ``ports`` ("" = the first
-    that fit). Two shafts get a coupling ``between`` them. The bore takes the shaft's size. Returns what there is to say."""
+    that fit). Two shafts get a coupling ``between`` them. ``angle``: the new part turned that many degrees round the shaft, its
+    key still on the other's (where a chain's second shaft goes). The bore takes the shaft's size. Returns what there is to say."""
     host = parts.root_of(on)
     if host is not None and shaft is None:
         if host == root:
             raise PartError("It cannot go on its own shaft")
         p, q = _choose(scene, root, host, port, on_port)
         if p.gives and q.gives and between:
-            return _with_coupling(scene, root, host, p, q)
+            return _with_coupling(scene, root, host, p, q, angle)
         if p.gives == q.gives:
             raise PartError("Both are shafts: put a coupling between them" if p.gives else "Both have a bore: put a shaft in one of them first")
         full = _taken(scene, root, host, q)
@@ -146,8 +148,9 @@ def put(scene, root, on, port: str = "", on_port: str = "", shaft: Shaft | None 
     bore, end = (length, p.length) if p.gives else (p.length, length)
     off = max(0.0, end - bore) if bore < FREE else 0.0                   # a shaft longer than the bore is deep: up to its end
     at = at @ Matrix.Translation((0, 0, (-off if p.gives else off) * MM))
-    _place(scene, root, at @ frame(p).inverted(), holds)
-    return say(note, _together(scene, root, p, on if host is None else host, None if host is None else q))
+    turned = math.radians(angle)
+    _place(scene, root, at @ Matrix.Rotation(turned, 4, "Z") @ frame(p).inverted(), holds)
+    return say(note, _together(scene, root, p, on if host is None else host, None if host is None else q, turned))
 
 
 def _choose_for(root, port, gives):
@@ -232,13 +235,13 @@ def _place(scene, root, world: Matrix, holds) -> None:
             parts.attach(scene, root, holds)
 
 
-def _with_coupling(scene, root, host, p, q) -> str:
+def _with_coupling(scene, root, host, p, q, angle) -> str:
     kind = get("coupling")
     s = kind.fit(kind.settle(kind.start).s, max(p.dia, q.dia)).s
     c = parts.make(scene, "coupling", {**s, "bore1": q.dia, "bore2": p.dia})
     try:
         a = put(scene, c, host, "bore 1", q.name)
-        b = put(scene, root, c, p.name, "bore 2")
+        b = put(scene, root, c, p.name, "bore 2", angle=angle)
     except PartError:
         remove(scene, c)
         raise
@@ -269,7 +272,7 @@ def _joint_at(scene, root, name):
     return None if j is None else parts._joint(scene, parts.objects(root), j)
 
 
-def _together(scene, root, p, on, q) -> str:
+def _together(scene, root, p, on, q, turned=0.0) -> str:
     """The joint at ``root``'s port follows the one at the other's, through what is inside ``root``: put on by its slow shaft, a
     gearbox's fast shaft turns that much faster."""
     if not p.joint:
@@ -300,8 +303,9 @@ def _together(scene, root, p, on, q) -> str:
     sign = 1.0 if joints.axis_world(at)[1].dot(joints.axis_world(lead)[1]) > 0 else -1.0
     if mine.follows and mine.follows != lead_name:
         return f"'{mine_name}' follows '{mine.follows}' already: left as it is"
+    way = 1.0 if joints.axis_world(at)[1].dot(_still(root).to_3x3() @ Vector(p.along)) > 0 else -1.0
     try:
-        joints.set_follows(scene, mine, lead_name, ratio=sign / r, offset_value=0.0)
+        joints.set_follows(scene, mine, lead_name, ratio=sign / r, offset_value=-way * turned / r)
     except RuntimeError as e:
         raise PartError(str(e)) from None
     _again(scene)
