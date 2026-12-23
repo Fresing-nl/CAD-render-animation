@@ -1886,6 +1886,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     trails.after_clear(scene)
     from . import swing
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
+    from . import floaters
+    floaters.after_clear(scene)                    # what floats lies on the water of the frame shown (task 0840b)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
     from . import flex
     flex.after_clear(scene)                        # hoses and drag chains follow the parts live again (task 0058)
@@ -2664,6 +2666,10 @@ def _bake(scene, anim) -> dict:
     from . import swing
     warnings += swing.bake(scene, f_end)
 
+    # ---- what floats (task 0840b): after what carries it – a swinging hook too –, before what looks at it --------------
+    from . import floaters
+    warnings += floaters.bake(scene, f_end)
+
     # ---- camera -------------------------------------------------------------
     start_cam = scene.camera
     if cam_blocks:
@@ -2710,6 +2716,7 @@ def _bake(scene, anim) -> dict:
     refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
     if refined:                                    # … and what was worked out on them before, again
         swing.again(scene, f_end)
+        floaters.again(scene, f_end)
 
     for b in blocks:
         scene.timeline_markers.new("▸ " + block_label(b), frame=frame_of(anim, b.start))

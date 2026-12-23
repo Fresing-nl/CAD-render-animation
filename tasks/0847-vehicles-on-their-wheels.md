@@ -155,7 +155,7 @@ seeds ran past 100 s on the web machine, branch and `main` alike) and has no tim
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0847b, 0847c, 0846b · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`
 
 1. **Trailer:** coupled with a click, comes along by itself, its hoses follow. Reversing that folds too far says so.
-2. **Tracked:** the app's tracks run by the way each side travels; it turns on the spot.
+2. **Tracked:** moved to **0868a** (23 Dec).
 3. **The crane drives in:** drive, stop, legs out, boom up, as one ready animation made of ordinary steps that can be changed.
 4. The forklift when 0836f has one.
 5. A clip of the crane for the owner's OK.
