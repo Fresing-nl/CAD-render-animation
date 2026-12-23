@@ -361,3 +361,13 @@ def test_drops_close_together_keep_out_of_each_others_water():
     for kind in F.KINDS:
         m = F.build(site(kind, 1.5, down=2.0))
         assert m.cut[1] <= max(0.6 * 2.0, 2.0 * 0.6 + 1.0)
+
+
+@pytest.mark.parametrize("kind", F.KINDS)
+def test_no_spray_over_dry_ground(kind):
+    """Drops start over the river, on its surface (a slope's too), not on the bank stones."""
+    m = F.build(site(kind, 1.5, 8.0, seed=3))
+    p = m.points["splash"]["V"]
+    assert np.abs(p[:, 1]).max() < 4.0 + 0.9 and p[:, 2].min() > -0.35
+    out = np.abs(p[:, 1]) > 4.0 + 0.5
+    assert out.mean() < 0.005

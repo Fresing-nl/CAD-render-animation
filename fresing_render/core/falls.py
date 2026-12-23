@@ -759,18 +759,21 @@ def _splash(st: Site, top: Top, land: dict, rng, n: int):
     return _points(p, v, t0, life, r, land["a"][i], land["life"][i], rng.uniform(0, 1, n), rng)
 
 
-def _stone_spray(st: Site, stones, boil, rng, n: int):
+def _stone_spray(st: Site, stones, boil, rng, n: int, surf=None):
     """The river boiling up against the stones it runs into: short spurts on their upstream side."""
-    ss = [s for s in stones if s.part == "foot" and s.r > 0.18]
+    ss = [s for s in stones if s.part == "foot" and s.r > 0.18 and abs(s.y) < st.hw]             # those in the water
     if not ss or n <= 0:
         return None
     w = np.array([s.r * float(boil(np.array([s.x - s.r]), np.array([s.y]))[0]) for s in ss])
     if w.sum() <= 1e-3:
         return None
+    n = max(int(n * min(1.0, w.sum() / 0.5)), 1)                 # little white water round them, little spray
     i = rng.choice(len(ss), n, p=w / w.sum())
     S = np.array([(s.x, s.y, s.r) for s in ss])[i]
     th = math.pi + rng.normal(0, 0.75, n)
     p = np.stack([S[:, 0] + np.cos(th) * S[:, 2] * 0.92, S[:, 1] + np.sin(th) * S[:, 2] * 0.85, 0.03 + 0 * th], 1)
+    if surf is not None:                                          # on a slope
+        p[:, 2] += surf(p[:, 0], p[:, 1])
     up = np.abs(rng.normal(0, 1, n)) * 1.05 * min(st.big, 1.5) + 0.35
     v = np.stack([np.cos(th) * 0.40 + rng.normal(0.25, 0.35, n), np.sin(th) * 0.5 + rng.normal(0, 0.35, n), up], 1)
     life = np.clip(2 * up / G + 0.02, 0.05, 0.9)
@@ -1084,7 +1087,7 @@ def _slide(st: Site, rng, out: Made, prof, x_top: float, x_toe: float, share, st
     roller = _points(np.stack([px, py, surf(px, py) + 0.01], 1), vel, rng.uniform(0, 50, c), np.clip(2 * vz / G + 0.02, 0.04, 0.8), r,
                      py * f, np.interp(px, x, tau), rng.uniform(0, 1, c), rng)
     out.points["drops"] = hops
-    out.points["splash"] = _join(roller, _stone_spray(st, stones, boil, rng, int(n * 0.25)))
+    out.points["splash"] = _join(roller, _stone_spray(st, stones, boil, rng, int(n * 0.25), surf))
     out.points["mist"] = _mist(st, px, py, rng, int(_puffs(st, 13)), 0.8 * min(st.big, 1.8), 0.7) if c else None
     out.numbers.update(toe=x_toe, pool=end)
     return x, y, b
