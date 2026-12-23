@@ -86,10 +86,16 @@ broken texts and a deleted sub-assembly gave tracebacks. Its worktree branch was
 - The clash check is slow on a car (~50 s for 2 s of animation): ball joints inside each other are tested point by point. For 0847b / the Clash lane.
 - The owner has not tried it on his PC; nothing here was run on Windows or a graphics card by me (GitHub runs the install and the PC check there).
 
-**Runs:** 2 full runs. The first was red: the guide file was not named after its section, a saved list position without a name (it was not
+**Runs:** 3 full runs. The first was red: the guide file was not named after its section, a saved list position without a name (it was not
 used: dropped), and the Set-up window's two list tests did not know the new set-up – all three mine, missed because I ran the tests of my own area only.
 Also red there: `millundo` ("4th axis: the cut and the chips show as before") – nothing of this task; the same code passed 28 / 28 on the web machine and in
 the second run: a timing flake.
+
+**Sent back once by the train (23 Dec):** a conflict with `main` in the help text of `tools/guide_screens.py` (another task added a picture mode at the same
+place; both kept). `main` merged, no change to the vehicles' code; a third full run (51278030279), green after one job was
+run again: "test suite 15" was stopped at GitHub's 15 minutes in `test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads` (in
+`core/spool.py`'s drum table, nothing of this task). The second try took 10 minutes (planned 5.3). **For the lead:** that test is slow on `main` too (its first
+seeds ran past 100 s on the web machine, branch and `main` alike) and has no time in `tools/ci_times.json`: it will stop other tasks' runs.
 
 **Model and effort:** Opus · High – right for the finder, the geometry and the independent test.
 
