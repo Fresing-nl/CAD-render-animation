@@ -7680,7 +7680,6 @@ class FRVehicleRig(bpy.types.PropertyGroup):
     data: StringProperty(default="", description="The vehicle's set-up: wheels, axles, suspension")
     made: StringProperty(default="", description="The set-up its joints were made from; empty = not made yet")
     axles: CollectionProperty(type=FRVehicleAxle)
-    axles_index: IntProperty(default=0)
     most: FloatProperty(name="Largest angle", subtype="ANGLE", min=math.radians(5.0), max=math.radians(75.0), step=100,
                         precision=0, **_vehicle("get_most", "set_most"),
                         description="How far the inner front wheel turns at full lock")

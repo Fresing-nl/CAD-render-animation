@@ -12381,12 +12381,6 @@
    "of": "FRVehicleAxle",
    "type": "COLLECTION"
   },
-  "FRVehicleRig.axles_index": {
-   "default": 0,
-   "file": "blender/props.py",
-   "kind": "derived",
-   "type": "INT"
-  },
   "FRVehicleRig.data": {
    "default": "",
    "file": "blender/props.py",
