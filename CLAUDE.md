@@ -728,6 +728,15 @@ fresing_render/            the Blender extension (Python package)
     joints.py states.py    joints (drivers), stacks, couplings and motors; poses, visibility sets, saved scenes
     cylinders.py           cylinders: barrel aims at the rod pin, rod eye on its pin (constraints), drive mode,
                            telescopic stages; ops_cylinders.py; panel 4 Motion > Cylinders in ui_motion.py
+    vehicle_rig.py ops_vehicle_rig.py ui_vehicle_rig.py  task 0847a: **vehicles on their wheels** – core/vehicle_find.py
+                           (wheels, axles, arms from the shapes alone: ``find`` → ``spec``; ``again`` / ``carry`` for a
+                           change or a model update), core/vehicle_rig.py (the ONE text of a vehicle, checks in words, the
+                           plan = joints + followers "by table", ``drive`` = the exact way of the body for a steering
+                           angle; no Blender) and here the joints (tag ``fr_rig`` = the job, ``by table`` only: nothing runs
+                           while playing), Forward / Steer / wheel sliders, "moved by", copy, update, remove; a wheel's own
+                           joint of the user's is used (``fr_rig_own``); what 0836 / 0846 / 0847 read and write:
+                           tasks/0847/RIG-API.md; ``ops_vehicle_rig.example`` = tests, tour set "vehicles", PC check;
+                           test models tools/make_test_vehicles.py; 4 Motion > Vehicles on their wheels, Set-up window
     linkages.py            mechanisms (task 0014): a frame on the base, one empty per link it moves (keys when
                            built, a depsgraph handler while posing), the input is a normal joint; ops_linkages.py;
                            panel 4 Motion > Mechanisms in ui_motion.py
