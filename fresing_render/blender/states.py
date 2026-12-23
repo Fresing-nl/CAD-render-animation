@@ -276,7 +276,7 @@ WORLD_KEYS = ("background", "background_color", "lighting", "hdri_path", "light_
               "light_strength", "sun_elevation", "exposure", "floor", "floor_offset", "floor_use_own_color",
               "floor_color",
               # surroundings and props (task 0016)
-              "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
+              "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "sea_under_look", "photo_ground", "photo_height",
               "props_visible", "operator_visible",
               # weather of the sky (task 0017)
               "sky_weather",
@@ -313,6 +313,7 @@ VESSEL_WORK_KEYS = ("mode", "side", "thrust")      # what the vessel does (task 
 # what Build puts back from the start scene and says so when it differs (task 0160, bug hunt 0147 row 12): the sea,
 # the water and Weather & time (vessel speed included). Key -> its name in a warning.
 BUILD_KEYS = {"sea_state": "Sea", "water_level": "Water level", "sea_foam": "Foam", "sea_moving": "Moving waves",
+              "sea_under_look": "Look under water",
               # task 0452 (B6 row 2): the background and the light look are put back too – and said so
               "background": "Background", "lighting": "Light", "sky_weather": "Sky"}
 LOOK_KEYS = ("lighting", "sky_weather")        # what the Light look buttons set besides the background (task 0452)

@@ -278,5 +278,6 @@
  ["put a car on its wheels", ["vehicles-on-wheels"]],
  ["set up the suspension of a truck", ["vehicles-on-wheels"]],
  ["put the camera under water", ["under-water"]],
- ["look at the ship from under water", ["under-water"]]
+ ["look at the ship from under water", ["under-water"]],
+["pick another look under water", ["under-water"]]
 ]

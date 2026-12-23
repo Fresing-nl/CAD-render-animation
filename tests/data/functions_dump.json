@@ -6827,14 +6827,15 @@
 "title": "The camera under water: the water from inside, by itself",
 "family": "scene",
 "panel": "FRESING_PT_scene",
-"fold": "fr_sea_more",
+"fold": "",
 "button": "",
 "text": "",
-"prop": "sea_dancing_light",
+"prop": "sea_under_look",
 "guide": "under-water",
 "tour": [
 "under_water",
-"half_in_water"
+"half_in_water",
+"under_water_looks"
 ],
 "pccheck": [
 "scene.under_water"

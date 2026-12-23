@@ -10538,6 +10538,20 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.sea_under_look": {
+   "default": "REAL",
+   "file": "blender/props.py",
+   "items": {
+    "BRIGHT": 3,
+    "CINEMA": 2,
+    "CLEAR": 1,
+    "MURKY": 4,
+    "PLAIN": 5,
+    "REAL": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.setup_kind": {
    "default": "CNC",
    "file": "blender/props.py",
@@ -16674,6 +16688,12 @@
     "blender/ops_setup.py",
     "blender/page_fit.py",
     "blender/panels.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_many": {
+   "files": [
+    "blender/underwater.py"
    ],
    "kind": "derived"
   },

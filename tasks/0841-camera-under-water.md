@@ -36,8 +36,34 @@ Put a camera under the ship and it looks like the sea: the bright window overhea
 
 ## Report
 
-**Status 23 Dec 2026:** built; waits for the owner's OK to the pictures (`tasks/0841/`), and for 0805 (its floor goes in first). Not
-queued, no `[full run]` yet.
+**Status 23 Dec 2026:** built, with six looks; waits for the owner's OK to them (`tasks/0841/looks.jpg`). `main` with 0805's floor is
+merged in. Not queued, no `[full run]` yet.
+
+**Round 2 – a choice of looks (owner, 23 Dec: "There should be different options to choose from … to fit different animation types
+and styles")**
+- New drop-down **Look under water** under Water clarity: As the ocean type (from the start, the picture of round 1), Clear, Deep
+  blue, Bright turquoise, Murky green, Plain. A look = numbers in `core/underwater.LOOKS` (colour, sight, daylight kept, brightness
+  up / down, darkening with depth, dancing light, floating bits). Stored by number: new ones at the end.
+- A saved scene keeps its look (`states.WORLD_KEYS`), so one film can use several; Build says so when it puts another back.
+- The line "A hull shows up to … away" counts the look. The ticks Dancing light and Light shafts stay the user's.
+- Tour stop `under_water_looks`, PC-check line extended, guide table with `img/under_water_looks.jpg`.
+
+| Look (same view, 640 x 360, 40 samples, one core each, three at a time) | Render time |
+| --- | --- |
+| As the ocean type | 278 s |
+| Clear | 306 s |
+| Deep blue | 317 s |
+| Bright turquoise | 290 s |
+| Murky green | 289 s |
+| Plain | 355 s |
+
+- As the ocean type is what it was: the same view before and after differs by noise only (PSNR 58 dB). Clearer looks cost more (the
+  light runs further): Plain 1.28 x the standard look, so with the 1.85 x below about **2.4 x today's view – over the 1.9 limit**; Clear about
+  2.0 x, Deep blue about 2.1 x (worked out from the two measurements, not measured against today's view).
+- 0805's floor seen from under water: right in light and colour (`fl10` in two looks). Its stones and plants are only made with the
+  cut-away, so a camera under water sees the bare ground: a follow-up for the ocean-floor lane.
+- The looks in EEVEE were not rendered.
+- `tests/test_tour.py`: the sanity limit on the number of stops went from 260 to 300 (`main` stood at exactly 260).
 
 **What changed**
 - New `core/underwater.py` (numbers, no Blender) and `blender/underwater.py` (the look). A camera under the surface switches it on
@@ -81,6 +107,6 @@ softer lines); the others after it.
 - At night a line one pixel high, about 3 of 255 steps brighter, stays at the horizon; cause not found (not the far
   sea's wall, the floor or the sky).
 - The 3D view turned by hand under the surface, not through the camera, shows the sheet as before.
-- The floor is today's plain sand. Merge 0805 first, then look at its floor from an underwater camera.
+- Stones and plants on the floor for a camera under water (0805 makes them only with the cut-away).
 
 **Model and effort:** Opus · Medium, right for it.

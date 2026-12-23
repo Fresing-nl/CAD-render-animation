@@ -132,6 +132,62 @@ def test_settings_reach_the_water(scene):
     assert underwater._helper("shafts") is None or underwater._helper("shafts").hide_render
 
 
+def test_the_looks_numbers():
+    assert [k.key for k in U.LOOKS] == ["REAL", "CLEAR", "CINEMA", "BRIGHT", "MURKY", "PLAIN"]      # stored by number
+    real = U.look("REAL")
+    assert (real.keep, real.down, real.up, real.clear, real.bright, real.deep, real.dance, real.specks, real.colour) == \
+        (U.RED, U.LOOK[0], U.LOOK[2], 1.0, 1.0, 1.0, 1.0, 1.0, None)
+    assert U.clarity_of("REAL", 12.0) == 12.0 and U.clarity_of("CLEAR", 12.0) == 36.0
+    assert U.clarity_of("MURKY", 30.0) == 11.0 and U.clarity_of("MURKY", 6.0) == 6.0
+
+
+def test_every_look_reaches_the_water(scene):
+    _sea(scene)
+    _look(scene, -6.0)
+    s = scene.fresing
+    many = bpy.data.node_groups["FR under water specks"].nodes["fr_many"]
+    seen, lights = {}, {}
+    for k in U.LOOKS:
+        s.sea_under_look = k.key
+        bpy.context.view_layer.update()
+        mat = underwater.sea_object().data.materials[0]
+        i = mat.node_tree.nodes[underwater.NODE].inputs
+        want = k.colour or U.colour(mat.get("fr_scatter"))
+        assert tuple(i["Colour"].default_value)[:3] == pytest.approx([c * k.bright for c in want])
+        assert i["Absorb"].default_value == pytest.approx(sea_core.absorption(U.clarity_of(k.key, s.sea_clarity)))
+        assert i["Dance"].default_value == pytest.approx(k.dance) and many.integer == round(U.SPECKS * k.specks)
+        assert tuple(i["Keep"].default_value) == pytest.approx(k.keep)
+        seen[k.key], lights[k.key] = tuple(i["Colour"].default_value), i["Light"].default_value
+    assert len(set(seen.values())) == 6
+    assert lights["PLAIN"] > lights["CLEAR"] > lights["REAL"]                 # Plain does not get darker with depth
+    s.sea_dancing_light = False                                               # the tick stays the user's
+    s.sea_under_look = "CINEMA"
+    assert underwater.sea_object().data.materials[0].node_tree.nodes[underwater.NODE].inputs["Dance"].default_value == 0.0
+
+
+def test_a_look_changes_nothing_above_the_water(scene):
+    ob = _sea(scene)
+    _look(scene, 15.0)
+    was = [n.name for n in ob.data.materials[0].node_tree.nodes]
+    scene.fresing.sea_under_look = "CINEMA"
+    ob = underwater.sea_object()
+    assert [n.name for n in ob.data.materials[0].node_tree.nodes] == was
+    assert _drawn(ob, "CYCLES").name not in (underwater.OUT, underwater.OUT_E)
+
+
+def test_a_saved_scene_keeps_its_look(scene):
+    from fresing_render.blender import states
+    _sea(scene)
+    _look(scene, -6.0)
+    s = scene.fresing
+    for key in ("CINEMA", "PLAIN"):
+        s.sea_under_look = key
+        states.save_shot(scene, key)
+    states.apply_shot(scene, "CINEMA")
+    assert s.sea_under_look == "CINEMA"
+    assert [c[1] for c in states.start_scene_changes(scene, "PLAIN")] == ["Look under water"]      # said beside the setting
+
+
 def test_another_ocean_type_keeps_the_look(scene):
     _sea(scene)
     _look(scene, -6.0)
@@ -184,6 +240,8 @@ def test_the_words_beside_clarity(scene):
     from fresing_render.blender import ui_sea
     scene.fresing.sea_clarity = 12.0
     assert "8 m" in ui_sea.clarity_words(scene.fresing) or "7" in ui_sea.clarity_words(scene.fresing)
+    scene.fresing.sea_under_look = "CLEAR"
+    assert "23" in ui_sea.clarity_words(scene.fresing) or "22" in ui_sea.clarity_words(scene.fresing)
 
 
 def test_pixels(scene, tmp_path):

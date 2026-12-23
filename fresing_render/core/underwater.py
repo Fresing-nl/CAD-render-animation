@@ -39,6 +39,53 @@ SPECK_NEAR = 0.6                       # m: none nearer (a blot on the lens)
 SPECK_DRIFT = (0.25, 0.08, -0.02)      # m/s
 
 
+class Look:
+    """One look under water: a style on top of the ocean type and Water clarity, which stay what they are."""
+
+    def __init__(self, key, name, about, colour=None, clear=1.0, most=1e9, keep=RED, down=LOOK[0], up=LOOK[2], bright=1.0,
+                 deep=1.0, dance=1.0, specks=1.0):
+        self.key, self.name, self.about = key, name, about
+        self.colour = colour               # the water's own colour (linear), None = the ocean type's
+        self.clear, self.most = clear, most        # x Water clarity, and never clearer than ``most`` m
+        self.keep = keep                   # the share of red, green, blue the daylight keeps on its way
+        self.down, self.up = down, up      # the water's brightness looking straight down / up (level: LOOK[1])
+        self.bright = bright               # x the water's own light
+        self.deep = deep                   # x how fast it gets dark with depth
+        self.dance = dance                 # x the net of dancing light
+        self.specks = specks               # x how many bits float
+
+
+# stored in projects by number (props.py): new ones only at the end, never a renumber
+LOOKS = (
+    Look("REAL", "As the ocean type", "What a diver sees in this sea: its own colour and clarity. For films that must be true to the place"),
+    Look("CLEAR", "Clear", "The sea's colour, but you see three times as far and hardly anything floats. For product films "
+         "and stills where the machine comes first", clear=3.0, keep=(0.45, 0.6, 0.65), bright=1.15, deep=0.8, dance=0.8,
+         specks=0.25),
+    Look("CINEMA", "Deep blue", "Dark blue below, bright above, strong dancing light and many floating bits. For a trailer, an "
+         "opening shot or a slow ride past the hull", colour=(0.006, 0.055, 0.15), clear=2.0, keep=(0.05, 0.35, 0.65),
+         down=0.12, up=3.4, dance=1.4, specks=1.6),
+    Look("BRIGHT", "Bright turquoise", "Sunny shallow water over sand, whatever the ocean type. For cheerful company and "
+         "website films", colour=(0.05, 0.30, 0.33), clear=2.4, keep=(0.35, 0.75, 0.8), down=0.6, up=1.9, bright=1.2,
+         deep=0.6, dance=1.2, specks=0.4),
+    Look("MURKY", "Murky green", "Green-brown harbour water full of floating bits; only what is near shows. For inspection and "
+         "diving scenes: go close", colour=(0.075, 0.125, 0.055), most=11.0,
+         keep=(0.3, 0.4, 0.1), down=0.35, up=1.8, dance=0.4, specks=4.0),
+    Look("PLAIN", "Plain", "A calm, light grey-blue: far to see, true part colours, no floating bits and no dancing light, not darker "
+         "with depth. For explaining how something works", colour=(0.22, 0.33, 0.40), clear=5.0, keep=(0.9, 0.95, 0.97),
+         down=0.6, up=1.1, deep=0.0, dance=0.0, specks=0.0),
+)
+
+
+def clarity_of(key: str, clarity: float) -> float:
+    """How clear (m) the water is for a camera in it: Water clarity as the look ``key`` takes it."""
+    k = look(key)
+    return min(float(clarity) * k.clear, k.most)
+
+
+def look(key: str) -> Look:
+    return next((k for k in LOOKS if k.key == key), LOOKS[0])
+
+
 def colour(scatter=None) -> tuple:
     """The water's own colour from inside (linear) for an ocean type's ``scatter`` colour: a North Sea gives
     ``core.sea.UNDERWATER``."""

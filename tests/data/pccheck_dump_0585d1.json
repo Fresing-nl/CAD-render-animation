@@ -2225,13 +2225,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Task 0841: the test vessel on a Tropical sea; the camera under the hull (picture, processor, draft), then the lens in the surface, then above the water, where the sea draws as always and nothing of the underwater look is left on",
+   "what": "Task 0841: the test vessel on a Tropical sea; the camera under the hull (picture, processor, draft), then the lens in the surface, then above the water, where the sea draws as always and nothing of the underwater look is left on; the six looks under water each set their own colour and sight",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_under_water",
-   "code": "961ab3b157902560"
+   "code": "11276ba4a1ae51d8"
   },
   {
    "id": "scene.sea_detail",
@@ -8244,6 +8244,7 @@
     "tour.wx_heat",
     "tour.props",
     "tour.under_water",
+    "tour.under_water_looks",
     "tour.half_in_water",
     "tour.maker_plan",
     "tour.maker_workshop",

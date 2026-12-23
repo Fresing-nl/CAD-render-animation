@@ -14,6 +14,7 @@ from ..core.ocean_floor import FLOORS as _FLOORS_SEA
 from ..core import rules as R
 from ..core import studio
 from ..core import surroundings as env
+from ..core import underwater as _underwater  # task 0841: the looks under water
 from ..core import vessel_motion as vessel_core
 from ..core import weather as weather_core
 from ..core import place as _place_core
@@ -8022,6 +8023,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "
                     "40 m (100 to 130 ft) very clear water. Things further away behind the water fade into the water's colour")
+    sea_under_look: EnumProperty(
+        name="Look under water", default="REAL", update=_world_changed,
+        items=[(k.key, k.name, k.about, i) for i, k in enumerate(_underwater.LOOKS)],
+        description="Only for a camera under water: the style of the picture, on top of the ocean type and Water clarity. "
+                    "Pick the one that fits your film; a saved scene keeps its own. The sea seen from above stays the same")
     sea_dancing_light: BoolProperty(
         name="Dancing light", default=True, update=_world_changed,
         description="Only for a camera under water: the waves throw a moving net of light on the seabed and the hull. "

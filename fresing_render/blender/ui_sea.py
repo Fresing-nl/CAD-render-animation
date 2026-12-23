@@ -9,6 +9,7 @@ import bpy
 from . import units_fields as UF
 from ..core import offshore_units as U
 from ..core import sea_types as T
+from ..core import underwater as under
 from ..core import weather as weather_core
 from . import sea_settings
 
@@ -52,9 +53,11 @@ def draw(layout, col, context, s, bg: str) -> None:
             col.prop(s, "sea_floor_shuffle", text="Shuffle")
             col.prop(s, "sea_floor_left", text="Things people left behind")
     UF.prop(col, s, "sea_clarity", text="Water clarity")
+    col.prop(s, "sea_under_look", text="Look under water")
     r = col.row()                                  # task 0841: always there
     r.active = False
     r.label(text=clarity_words(s))
+    draw_start_scene(col, context, ["sea_under_look"])
     if bg == "SEA":
         col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
         from .ui import _shows
@@ -78,8 +81,8 @@ def draw(layout, col, context, s, bg: str) -> None:
 
 def clarity_words(s) -> str:
     """Task 0841: how far one sees a hull through this water – the clarity is where a thing has faded away."""
-    from ..core import underwater
-    return f"A hull shows up to {U.show('depth', underwater.seen_to(s.sea_clarity))} away"
+    from . import underwater as BU
+    return f"A hull shows up to {U.show('depth', under.seen_to(BU.clarity(s)))} away"
 
 
 def cable_depth_words(scene) -> str:
@@ -176,6 +179,7 @@ def _draw_more(layout, context, s) -> None:
     col.prop(sea, "height_scale", text="Height x")
     col.prop(sea, "quality", text="Quality")
     r = col.row(heading="Camera under water")      # task 0841: the look itself comes by itself
+    r.active = under.look(s.sea_under_look).dance > 0.0            # the look Plain has none
     r.prop(s, "sea_dancing_light", text="Dancing light")
     col.prop(s, "sea_light_shafts", text="Light shafts (slow)")
     _draw_fine(body, context)

@@ -29,7 +29,7 @@ from ..core import underwater as U
 from ..core import weather as weather_core
 from . import live_made
 
-VERSION = 1
+VERSION = 2
 SEA = "FR Sea"
 GROUP = "FR under water"
 NODE, OUT, OUT_E = "fr_uw", "fr_uw_out", "fr_uw_out_eevee"
@@ -113,7 +113,8 @@ def _group():
     for name, kind, value in (("Above", "Shader", None), ("Normal", "Vector", None), ("Foam", "Float", 0.0),
                               ("Time", "Float", 0.0), ("Drift", "Vector", (0.0, 0.0, 0.0)), ("Absorb", "Float", 0.25),
                               ("Colour", "Color", (*sea_core.UNDERWATER, 1.0)), ("Light", "Float", 1.0),
-                              ("Dance", "Float", 1.0)):
+                              ("Dance", "Float", 1.0), ("Keep", "Vector", U.RED), ("Down", "Float", U.LOOK[0]),
+                              ("Up", "Float", U.LOOK[2])):
         s = ng.interface.new_socket(name, in_out="INPUT", socket_type="NodeSocket" + kind)
         if value is not None:
             s.default_value = value
@@ -161,13 +162,14 @@ def _group():
     # what is taken away, or a mirrored ray would shine LIGHT_SHARE times too bright (the study's pale far sea)
     density = b.math("MULTIPLY", gin["Absorb"], b.ramp(lp["Is Camera Ray"], 0.0, 1.0, U.LIGHT_SHARE, 1.0))
     absorb = b.new("ShaderNodeVolumeAbsorption")
-    red = b.vec("SCALE", U.RED, scale=b.math("SUBTRACT", 1.0, lp["Is Camera Ray"]))
+    red = b.vec("SCALE", gin["Keep"], scale=b.math("SUBTRACT", 1.0, lp["Is Camera Ray"]))
     b.put(absorb.inputs["Color"], red)
     b.put(absorb.inputs["Density"], density)
     glow = b.new("ShaderNodeEmission")
     b.put(glow.inputs["Color"], gin["Colour"])
     up = b.math("MULTIPLY", b.sep(geo["Incoming"])["Z"], -1.0)          # 1 looking straight up, -1 straight down
-    look = b.math("ADD", b.ramp(up, -1.0, 0.0, U.LOOK[0], U.LOOK[1]), b.ramp(up, 0.0, 1.0, 0.0, U.LOOK[2] - U.LOOK[1]))
+    look = b.math("MULTIPLY_ADD", b.ramp(up, -1.0, 0.0, 1.0, 0.0), b.math("SUBTRACT", gin["Down"], U.LOOK[1]), U.LOOK[1])
+    look = b.math("MULTIPLY_ADD", b.ramp(up, 0.0, 1.0), b.math("SUBTRACT", gin["Up"], U.LOOK[1]), look)
     b.put(glow.inputs["Strength"], b.math("MULTIPLY", b.math("MULTIPLY", density, gin["Light"]), look))
     add = b.new("ShaderNodeAddShader")
     b.put(add.inputs[0], absorb.outputs[0])
@@ -318,11 +320,17 @@ def _drive(sock, expr: str, scene) -> None:
     weather_sky.drive(sock, "default_value", expr, scene, extra={"cz": "camera.matrix_world[3][2]"} if "cz" in expr else None)
 
 
+def clarity(s) -> float:
+    """How clear (m) the water is for a camera in it: Water clarity as the look takes it."""
+    return U.clarity_of(s.sea_under_look, s.sea_clarity)
+
+
 def _light_words(scene, level: float) -> tuple:
     """(the light in the water at the camera's depth, the share of direct sun): expressions for the drivers."""
     from . import surroundings, weather
     s = scene.fresing
-    k = U.LIGHT_SHARE * sea_core.absorption(s.sea_clarity)
+    look = U.look(s.sea_under_look)
+    k = U.LIGHT_SHARE * sea_core.absorption(clarity(s)) * look.deep
     depth = f"exp({k:.5f} * min(cz - {level:.3f}, 0))"
     if weather.sky_on(scene):
         c = 1.0 - sea_core.OVERCAST_LIGHT
@@ -336,18 +344,27 @@ def _numbers(scene, ob, node) -> None:
     """The project's settings into the look (no new nodes)."""
     s, mat = scene.fresing, ob.data.materials[0]
     light, sun = _light_words(scene, float(ob.matrix_world.translation.z))
-    colour = (*U.colour(mat.get("fr_scatter")), 1.0)
-    _put(node.inputs["Absorb"], sea_core.absorption(s.sea_clarity))
+    look = U.look(s.sea_under_look)
+    own = look.colour or U.colour(mat.get("fr_scatter"))
+    colour = (*(c * look.bright for c in own), 1.0)
+    _put(node.inputs["Absorb"], sea_core.absorption(clarity(s)))
+    _put(node.inputs["Keep"], look.keep)
+    _put(node.inputs["Down"], look.down)
+    _put(node.inputs["Up"], look.up)
     _put(node.inputs["Colour"], colour)
     _drive(node.inputs["Light"], light, scene)
-    if s.sea_dancing_light:
-        _drive(node.inputs["Dance"], sun, scene)
+    if s.sea_dancing_light and look.dance > 0.0:
+        _drive(node.inputs["Dance"], f"{sun} * {look.dance:g}", scene)
     else:
         _undrive(node.inputs["Dance"])
         _put(node.inputs["Dance"], 0.0)
     rows = json.loads(mat.get("fr_waves", "[]"))
     d = (-rows[0][1] * U.NET["drift"], -rows[0][2] * U.NET["drift"], 0.0) if rows else (0.0, 0.0, 0.0)
     _put(node.inputs["Drift"], d)
+    bits = bpy.data.node_groups.get("FR under water specks")
+    many = bits.nodes.get("fr_many") if bits is not None else None
+    if many is not None and many.integer != round(U.SPECKS * look.specks):
+        many.integer = round(U.SPECKS * look.specks)
     for role in ("wall", "shafts", "fog"):
         o = _helper(role)
         m = o.data.materials[0] if o is not None and len(o.data.materials) else None
@@ -359,7 +376,7 @@ def _numbers(scene, ob, node) -> None:
         _drive(k, light, scene)
         a = m.node_tree.nodes.get("fr_absorb")
         if a is not None:
-            _put(a.outputs[0], sea_core.absorption(s.sea_clarity))
+            _put(a.outputs[0], sea_core.absorption(clarity(s)))
         turn = m.node_tree.nodes.get("fr_sun")
         if turn is not None:
             _sun_way(scene, turn)
@@ -521,7 +538,9 @@ def _make_specks(col, level, x, y):
         cam = _camera_place(b)
         t = b.new("GeometryNodeInputSceneTime").outputs["Seconds"]
         pts = b.new("GeometryNodePoints")
-        pts.inputs["Count"].default_value = U.SPECKS
+        many = b.new("FunctionNodeInputInt")
+        many.name, many.integer = "fr_many", U.SPECKS
+        b.put(pts.inputs["Count"], many.outputs[0])
         sway = b.vec("SINE", b.vec("MULTIPLY_ADD", b.comb(t, t, t), (0.7, 0.9, 1.1), rnd((0.0,) * 3, (6.28,) * 3, 4)))
         at = b.vec("ADD", rnd((0.0,) * 3, (2 * h,) * 3, 3), b.vec("SCALE", U.SPECK_DRIFT, scale=t))
         at = b.vec("MULTIPLY_ADD", sway, (0.05, 0.05, 0.08), at)
