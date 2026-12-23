@@ -167,6 +167,6 @@ results (above) · 4 shapes per tree · pictures per region at eye height and fr
 `PLANT-API.md` · 0818c's half stays open.
 
 **GitHub runs:** one full run for the new kinds (51172318204, green, 168 jobs, 13.9 min) and one after `main` was merged in (290
-commits, one conflict: `CLAUDE.md`, both sides' lines kept): 51194599420 (still running when this was written). It ran full, not as a catch-up.
+commits, one conflict: `CLAUDE.md`, both sides' lines kept): 51194599420, green at the first attempt, 168 jobs, 35 min (GitHub was busy). It ran full, not as a catch-up.
 **Subagents:** none. **Model and effort:** done at Opus · High in 0818a's session; Medium should do for 0818c, as the ways of
 growing are there now.
