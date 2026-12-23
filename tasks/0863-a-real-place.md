@@ -67,7 +67,12 @@ Read first: `tasks/0801/PLACE-API.md`, `tasks/0802/HEIGHT-API.md`, and what the 
   adds 19.5 MB to a project.
 - **Seen, not from this task:** `tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on this
   web machine (`undo_core`), on `main`'s code too; GitHub skips it.
-- **Runs:** one lane run and one full run (51319632665, 16 min, 179 jobs), both green the first time.
+- **Runs:** one lane run and two full runs (51319632665, 51324223832; 16 min each), all green. The second was needed: 0629d
+  (crossings and roundabouts) landed meanwhile and changed the same place in `core/terrain.py`. Checked and kept as a test:
+  a terrain with a crossing or a roundabout opens to the same ground tile by tile as in one pass.
+- **For the lead:** 0629d's crossings are now on `main`; this part joins streets with the road tool's side-road joins and
+  lists the crossings in `Place.crossings`. Turning that list into 0629d's own crossings and roundabouts is a small step
+  for 0863c.
 
 ---
 
