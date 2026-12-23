@@ -1424,7 +1424,7 @@
    "group": "Look",
    "set": "weather",
    "title": "Another ship: her paint and set-up",
-   "see": "The crane at sea on a green ship with a cream house: the Olvandris, 90 m, the house aft, a closed bulwark, a folding deck crane, raked funnels and a helideck over the bow; wear, rust and draught marks as on any colour. In Background & surroundings the row Ship shows her paint scheme; the button beside it (Random) gives another ship, and the fold Ship: paint and set-up has every colour and part. Pick Red, white house: she is painted at once.",
+   "see": "The crane at sea on a green ship with a cream house: the Olvandris, 90 m, the house aft, a closed bulwark, a folding deck crane, raked funnels and a helideck over the bow; wear, rust and draught marks as on any colour. In Background & surroundings the row Ship shows her paint scheme; the button beside it (Random) gives another ship, and the fold Ship: paint and set-up has every colour and part. Pick Red, white: she is painted at once.",
    "where": "5 Scene & Render > Background & surroundings > Ship",
    "since": "next",
    "changed": "",
@@ -8352,7 +8352,7 @@
    }
   },
   "weather": {
-   "fp": "c425b11c30c25077",
+   "fp": "68faac4124e5d0a3",
    "added": "0.2.88",
    "changed": "0.2.641",
    "models": [
@@ -8385,7 +8385,7 @@
      "changed": "0.2.641"
     },
     "ship_setup": {
-     "fp": "cc7d1a9f4d254500",
+     "fp": "d222ea76deea16e5",
      "since": "next",
      "changed": ""
     },

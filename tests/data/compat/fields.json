@@ -14260,7 +14260,8 @@
   "fr_box": {
    "files": [
     "blender/asset_use.py",
-    "blender/props_place.py"
+    "blender/props_place.py",
+    "blender/ship.py"
    ],
    "kind": "derived",
    "why": "a library prop's box, measured from its collection when it is put in (task 0508)"

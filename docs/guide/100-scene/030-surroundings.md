@@ -90,10 +90,12 @@ On the **Vessel deck** and the **Quayside** with Look on **Real**, the row **Shi
 vessel the way you want her:
 
 - **Ship**: eight ready paint schemes as seen offshore – a dark blue, red, orange, green, black, white or light blue
-  hull with a white or cream house. The ship is painted at once, nothing is built again. **Company colours** takes your
+  hull with a white or cream house (the list names the hull, then the house). The ship is painted at once, nothing is built again. **Company colours** takes your
   brand kit (6 Animation > Brand kit & logo): its card colour on the hull and the funnels, its text colour as the
   funnels' band, its logo on her side. Pick it again after you changed the brand kit.
 - The button beside it, **Random**, gives another ship at every press. Ctrl+Z brings the last one back.
+
+<img class="panel" src="img/panel_5_ship.png" alt="The row Ship and the fold Ship: paint and set-up">
 
 Open **Ship: paint and set-up** below it for everything else:
 
@@ -104,7 +106,7 @@ Open **Ship: paint and set-up** below it for everything else:
 - **House** forward or aft; **Own length** from 40 to 160 m (off: as long as the place needs); **Deck cranes** none, one
   or two; the **Deck's edge** a rail or a closed bulwark; **Lifeboats** in davits, a small rescue boat, or a free-fall
   boat over the stern; four shapes of **Funnels**; a **Helideck**; a **Cargo rail** along the deck.
-- **Random keeps**: lock **Paint** or **Set-up** and Random leaves that half as it is.
+- **Lock**: press **Paint** or **Set-up** and **Random** leaves that half as it is.
 
 What the ship cannot carry is left out, and the last line of the fold says so: a helideck needs 60 m, a free-fall boat
 the house aft, and on the deck she is never shorter than your machine needs.

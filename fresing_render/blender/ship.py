@@ -129,7 +129,24 @@ def logo_ratio() -> float:
     img = bpy.data.images.get(_looks().LOGO_IMAGE)
     if img is None or not img.size[1]:
         return 0.0
-    return round(float(img.size[0]) / float(img.size[1]), 4)
+    u0, v0, u1, v1 = _logo_box(img)
+    return round(float(img.size[0]) * (u1 - u0) / max(float(img.size[1]) * (v1 - v0), 1.0), 4)
+
+
+def _logo_box(img) -> tuple:
+    """Where the logo lies in its picture (u0, v0, u1, v1): many logo files have a wide see-through border, and the logo on
+    her side would come out small. Worked out once per picture and kept on it."""
+    box = img.get("fr_box")
+    if box is None:
+        import numpy as np
+        w, h = img.size
+        px = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(px)
+        seen = px.reshape(h, w, 4)[:, :, 3] > 0.05
+        rows, cols = np.flatnonzero(seen.any(axis=1)), np.flatnonzero(seen.any(axis=0))
+        box = (0.0, 0.0, 1.0, 1.0) if not len(rows) else (cols[0] / w, rows[0] / h, (cols[-1] + 1) / w, (rows[-1] + 1) / h)
+        img["fr_box"] = [float(v) for v in box]
+    return tuple(float(v) for v in box)
 
 
 def load_logo(s) -> float:
@@ -215,9 +232,18 @@ def built(scene, s, lay, col, root) -> None:
     places = hull.logo_places() if logo_ratio() else []
     if places:
         me = bpy.data.meshes.new("FR ship logo")
-        me.from_pydata([c for q in places for c in q], [], [tuple(range(4 * i, 4 * i + 4)) for i in range(len(places))])
-        uv = me.uv_layers.new(name="UVMap")
-        uv.data.foreach_set("uv", [v for _q in places for c in ((0, 0), (1, 0), (1, 1), (0, 1)) for v in c])
+        verts, faces, uvs = [], [], []
+        u0, v0, u1, v1 = _logo_box(bpy.data.images[_looks().LOGO_IMAGE])
+        for grid in places:
+            rows, cols, at = len(grid), len(grid[0]), len(verts)
+            verts += [p for row in grid for p in row]
+            for j in range(rows - 1):
+                for i in range(cols - 1):
+                    corners = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))
+                    faces.append(tuple(at + r * cols + c for r, c in corners))
+                    uvs += [v for r, c in corners for v in (u0 + (u1 - u0) * c / (cols - 1), v0 + (v1 - v0) * r / (rows - 1))]
+        me.from_pydata(verts, [], faces)
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", uvs)
         me.materials.append(_sur().material("ship_logo"))
         me.update()
         _sur()._new_object("FR ship logo", me, "ship_logo", col, root)
@@ -280,7 +306,7 @@ def from_saved(scene, data, build: bool = False) -> None:
 
 
 def words(st: SS.Setup) -> str:
-    """'Red, white house, house aft, 90 m'"""
+    """'Red, white, house aft, 90 m'"""
     label = SCHEME_LABEL.get(st.scheme, "Own colours")
     out = [label]
     if st.house_at == "AFT":
@@ -351,7 +377,7 @@ def draw(layout, col, context, s) -> None:
     c.prop(p, "ship_name", text="Name")
     c.prop(p, "port", text="Home port")
     c = split_props_(body)
-    c.prop(p, "house_at", text="House", expand=True)
+    c.row(align=True).prop(p, "house_at", text="House", expand=True)
     c = split_props_(body)
     row = c.row(align=True, heading="Own length")
     row.prop(p, "own_length", text="")
@@ -364,7 +390,11 @@ def draw(layout, col, context, s) -> None:
     c.prop(p, "funnels", text="Funnels")
     c.prop(p, "helideck", text="Helideck")
     c.prop(p, "cargo_rail", text="Cargo rail")
-    row = body.row(align=True, heading="Random keeps")
+    split = body.split(factor=0.4)                        # (a toggle in a property split puts its label left of the button)
+    left = split.row()
+    left.alignment = "RIGHT"
+    left.label(text="Lock")
+    row = split.row(align=True)
     row.prop(p, "keep_paint", text="Paint", toggle=True, icon="LOCKED" if p.keep_paint else "UNLOCKED")
     row.prop(p, "keep_setup", text="Set-up", toggle=True, icon="LOCKED" if p.keep_setup else "UNLOCKED")
     long = length_now(context.scene)

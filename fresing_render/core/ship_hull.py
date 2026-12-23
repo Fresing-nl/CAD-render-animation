@@ -329,8 +329,12 @@ class Hull:
             return self.stern_x + self.bow * s
         name, town = clean_name(self.setup.name), clean_name(self.setup.port)
         size = min(1.0, 0.055 * self.beam) * min(1.0, 9.0 / max(1, len(name)))
+        at = self.stem(self.foredeck) - 0.62 * self.beam
+        if self.aft_house and name:                                    # a short forecastle: the name stays on it
+            size = min(size, 0.50 * self.beam / (0.86 * len(name)))
+            at = self.fore_s + 0.02 * self.beam + 0.43 * size * len(name)
         for port in (-1, 1):
-            out += self._text(m["mark"], name, x_of(self.stem(self.foredeck) - 0.62 * self.beam), self.foredeck - 0.75,
+            out += self._text(m["mark"], name, x_of(at), self.foredeck - 0.75,
                               size, port)
             # draught marks (metres, a figure every 0.4 m) at the bow and at the stern
             for s in (self.stem(wl) - 0.16 * self.beam, 0.03 * self.length):
@@ -608,25 +612,36 @@ class Hull:
             out += self._vent(m, c, 0.2, 1.0)
         return out
 
+    @property
+    def levels(self) -> int:
+        """How many decks her house has: by her length once it was chosen."""
+        return 3 if not self.setup.length else 2 if self.length < 54.0 else 3 if self.length < 112.0 else 4
+
+    @property
+    def _taller(self) -> float:
+        """How much higher (or lower) her funnels are than on a house of three decks, so they still clear the bridge."""
+        up = 2.6 * (self.levels - 3)
+        return up if self.setup.funnels == "SINGLE" else max(0.0, up)
+
     def _funnel(self, m: dict, port: int, s0: float, base1: float, detailed: bool) -> list:
         """A funnel at the after end of the house, on the first deck; ``setup.funnels`` says which."""
         from .props_detail import rbox
         from .surroundings import Box, Loft, Tube
         out = []
         aft = -self.bow
-        kind = self.setup.funnels
+        kind, up = self.setup.funnels, self._taller
         if kind == "TWIN":                                            # rounded, a white band, grilles, two pipes
             y = port * 0.31 * self.beam
             c = self.world(s0 + 1.75, y, 0.0)
-            out.append(rbox(m["funnel"], c[0], c[1], self.z + base1, 2.5, 1.7, 6.5, 0.35))
-            out.append(rbox(m["band"], c[0], c[1], self.z + base1 + 4.1, 2.54, 1.74, 1.0, 0.36))
-            out.append(rbox(m["dark"], c[0], c[1], self.z + base1 + 5.95, 2.54, 1.74, 0.6, 0.36))
+            out.append(rbox(m["funnel"], c[0], c[1], self.z + base1, 2.5, 1.7, 6.5 + up, 0.35))
+            out.append(rbox(m["band"], c[0], c[1], self.z + base1 + 4.1 + up, 2.54, 1.74, 1.0, 0.36))
+            out.append(rbox(m["dark"], c[0], c[1], self.z + base1 + 5.95 + up, 2.54, 1.74, 0.6, 0.36))
             for k in range(6):                                        # the grille on its outside and after faces
                 zz = self.z + base1 + 2.3 + 0.22 * k
                 out.append(Box(m["dark"], c[0], c[1] + port * 0.86, zz, 1.5, 0.05, 0.12))
                 out.append(Box(m["dark"], c[0] + aft * 1.26, c[1], zz, 0.05, 0.95, 0.12))
             for dx in (-0.45, 0.45):
-                out.append(Tube(m["steel"], (c[0] + dx, c[1], self.z + base1 + 6.4), (c[0] + dx + aft * 0.18, c[1], self.z + base1 + 7.3), 0.2, 10))
+                out.append(Tube(m["steel"], (c[0] + dx, c[1], self.z + base1 + 6.4 + up), (c[0] + dx + aft * 0.18, c[1], self.z + base1 + 7.3 + up), 0.2, 10))
             return out
         if kind == "SINGLE" and port > 0:
             return out
@@ -634,6 +649,7 @@ class Hull:
         rows = {"RAKED": ((0.0, 3.6, 1.9, 0.0), (3.9, 3.0, 1.8, 0.75), (5.0, 2.85, 1.75, 0.95), (6.4, 2.6, 1.7, 1.2), (7.0, 2.5, 1.65, 1.35)),
                 "SINGLE": ((0.0, 3.4, 4.2, 0.0), (6.6, 3.2, 4.0, 0.25), (8.1, 3.1, 3.9, 0.35), (9.6, 3.0, 3.8, 0.45), (10.2, 2.9, 3.7, 0.5)),
                 "SLIM": ((0.0, 1.5, 1.3, 0.0), (5.4, 1.5, 1.3, 0.0), (6.1, 1.5, 1.3, 0.0), (6.9, 1.5, 1.3, 0.0), (7.2, 1.4, 1.2, 0.0))}[kind]
+        rows = rows[:1] + tuple((r[0] + up,) + r[1:] for r in rows[1:])
         x, y, _z = self.world(s0 + (1.9 if kind != "SLIM" else 1.2), 0.0 if kind == "SINGLE" else port * 0.31 * self.beam, 0.0)
         z = self.z + base1
 
@@ -654,7 +670,7 @@ class Hull:
             out.append(Tube(m["steel"], a, (a[0] + aft * 0.22, a[1], z + top + (1.5 if kind == "SLIM" else 0.9)), 0.24 if kind == "SINGLE" else 0.18, 10))
         h0, long0, wide0, lean0 = rows[0]
         for k in range(6 if detailed else 3):                         # grilles on its sides, low
-            h = (1.4 if kind != "SINGLE" else 4.6) + 0.24 * k
+            h = (1.4 if kind != "SINGLE" else 4.6 + min(up, 0.0)) + 0.24 * k
             t = h / rows[1][0]
             half = (wide0 + (rows[1][2] - wide0) * t) / 2
             for side in (-1, 1):
@@ -935,32 +951,32 @@ class Hull:
         return part, rail
 
     def logo_places(self) -> list:
-        """Where the company's logo goes, as four corners each, first the foot's left one seen from outside: big on the
-        side amidships, small on the funnels' outsides."""
+        """Where the company's logo goes: grids of points, rows from its foot up, each row from its left to its right as read
+        from outside. Big on the side – amidships, or on the high side under a house aft –, small on the funnels."""
         k = self.setup.logo
         if not k or k <= 0:
             return []
         out = []
-        wl = -self.freeboard
-        z0, z1 = wl + 0.95, -0.78
-        high = min(z1 - z0, 0.26 * self.length / k)
-        zm = (z0 + z1) / 2
-        s = (self.poop + self.fore_s) / 2 if self.aft_house else 0.24 * self.length
+        if self.aft_house:
+            z0, z1, s, room = -0.45, self.foredeck - 0.35, 0.5 * self.poop, 0.62 * self.poop
+        else:
+            z0, z1, s, room = 0.95 - self.freeboard, -0.78, 0.24 * self.length, 0.26 * self.length
+        high = min(z1 - z0, room / k)
+        zm, x = (z0 + z1) / 2, self.world(s, 0, 0)[0]
+        nu, nv = max(2, math.ceil(high * k / 0.5)), max(2, math.ceil(high / 0.35))      # (the side is hollow under it)
         for port in (-1, 1):
-            x, ahead, w = self.world(s, 0, 0)[0], -port, high * k / 2
-            out.append(tuple(self._skin(x + ahead * u, zm + v, port, 0.02) for u, v in ((-w, -high / 2), (w, -high / 2), (w, high / 2), (-w, high / 2))))
+            out.append([[self._skin(x - port * high * k * (i / nu - 0.5), zm + high * (j / nv - 0.5), port, 0.022)
+                         for i in range(nu + 1)] for j in range(nv + 1)])
         if self.setup.funnels != "SLIM":
-            base = self.z + self.foredeck + 2.85
+            base = self.z + self.foredeck + 2.85 + self._taller
             kind = self.setup.funnels
-            x, y, _z = self.world(self.house_s + (1.75 if kind == "TWIN" else 1.9), 0.0, 0.0)
+            x = self.world(self.house_s + (1.75 if kind == "TWIN" else 1.9), 0.0, 0.0)[0]
             aft = -self.bow
             zc, out_y, room, lean = {"TWIN": (base + 5.5, 0.31 * self.beam + 0.87, 1.7, 0.0), "RAKED": (base + 5.7, 0.31 * self.beam + 0.885, 1.9, 1.05),
                                      "SINGLE": (base + 8.85, 1.99, 2.2, 0.4)}[kind]
             w = min(room, 0.8 * k) / 2
             for port in (-1, 1):
-                ahead = -port
-                out.append(tuple((x + aft * lean + ahead * u, self.y + port * out_y, zc + v) for u, v in
-                                 ((-w, -w / k), (w, -w / k), (w, w / k), (-w, w / k))))
+                out.append([[(x + aft * lean - port * u, self.y + port * out_y, zc + v) for u in (-w, w)] for v in (-w / k, w / k)])
         return out
 
     def _vent(self, m: dict, c: tuple, r: float = 0.24, h: float = 1.1) -> list:

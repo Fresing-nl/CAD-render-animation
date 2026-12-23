@@ -738,11 +738,6 @@ def ship_lines(length: float) -> tuple[float, float, float]:
     return tuple(lo[i] + (hi[i] - lo[i]) * t for i in (1, 2, 3))
 
 
-def _levels(setup, length: float) -> int:
-    """How many decks her house has: by her length once it was chosen."""
-    return 3 if not setup.length else 2 if length < 54.0 else 3 if length < 112.0 else 4
-
-
 def _ship_deck(lay: Layout, w, d, h, detailed, rng, setup=ship_setup.SHIP_TODAY) -> None:
     """The vessel deck on a real hull: the machine on the open working deck, the bow at -x, the house there or aft."""
     kx, ky, kh = lay.keepout
@@ -756,7 +751,7 @@ def _ship_deck(lay: Layout, w, d, h, detailed, rng, setup=ship_setup.SHIP_TODAY)
     lay.add("floor", low)
     lay.add("structure", [q for q in decks if q not in low])
     lay.add("structure", ship.shapes(deck=False))
-    lay.add("structure", ship.house(detailed, _levels(setup, ship.length)))
+    lay.add("structure", ship.house(detailed, ship.levels))
     lay.add("structure", ship.foredeck_gear())
     part, rail = ship.side_gear()
     lay.add("structure", [sh for sh in part if not overlaps_keepout(sh, lay.keepout)])
@@ -949,7 +944,7 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: f
 
         def x_of(s_):
             return ship.world(s_, 0.0, 0.0)[0]
-        lay.add("structure", ship.shapes() + ship.house(detailed, _levels(setup, length)) + ship.foredeck_gear())
+        lay.add("structure", ship.shapes() + ship.house(detailed, ship.levels) + ship.foredeck_gear())
         part, crates = ship.side_gear()
         lay.add("structure", part + [sh for g in crates + ship.cranes() for sh in g])
         near = -(beam / 2 - 0.75)

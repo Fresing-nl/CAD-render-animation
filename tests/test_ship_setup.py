@@ -10,6 +10,7 @@ import pytest
 
 from fresing_render.core import ship_setup as SS
 from fresing_render.core import surroundings as S
+from fresing_render.core.ship_hull import MATS
 
 HERE = os.path.dirname(__file__)
 STEP = os.path.join(HERE, "data", "test_machine.step")
@@ -124,6 +125,17 @@ def test_each_choice_adds_its_part():
     assert len(mats(cargo_rail=True)) > len(plain) + 10
 
 
+@pytest.mark.parametrize("name", ["VELDERIN", "BRELLMARIN", "THE LONGEST NAMES"])
+def test_her_name_stays_on_the_short_forecastle(name):
+    for length in (45.0, 90.0, 150.0):
+        hull = hull_of(lay_of("QUAY", house_at="AFT", length=length, name=name))
+        for sh in hull.marks(MATS):
+            if sh.mat == MATS["mark"] and isinstance(sh, S.Loft):
+                for x, _y, z in (p for r in sh.rings for p in r):
+                    if hull.fore_s - 0.5 * hull.beam < hull.s_of(x) and z - hull.z > 0.5:
+                        assert hull.s_of(x) > hull.fore_s - 0.2, "off the forecastle's side"
+
+
 def test_what_does_not_fit_is_said():
     st, words = SS.fitted(SS.Setup(helideck=True, boats="FREEFALL"), 45.0)
     assert not st.helideck and st.boats == "DAVITS" and len(words) == 2
@@ -136,12 +148,14 @@ def test_the_logo_lies_on_the_plating_and_reads_the_right_way_round():
         hull = hull_of(lay_of(kind, logo=2.5, **kw))
         places = hull.logo_places()
         assert len(places) == 4
-        for i, (a, b, c, d) in enumerate(places):
+        for i, grid in enumerate(places):
+            a, b, d = grid[0][0], grid[0][-1], grid[-1][0]
             out = 1 if a[1] > hull.y else -1                 # seen from outside the foot's left corner is the first
             assert (b[0] - a[0]) * out < 0, "mirror writing"
             assert abs(abs(b[0] - a[0]) / (d[2] - a[2]) - 2.5) < 0.05, "a squashed logo"
             if i < 2:
-                for x, y, z in (a, b, c, d):
+                assert len(grid[0]) > 5, "a flat picture on a hollow side sinks into the plating"
+                for x, y, z in (p for row in grid for p in row):
                     gap = abs(y - hull.y) - hull.half_beam(x, z)
                     assert 0.0 < gap < 0.06, "off the plating"
     assert not hull_of(lay_of(logo=0.0)).logo_places()
@@ -219,7 +233,7 @@ def test_company_colours_and_logo_come_from_the_brand_kit(made):
     assert "FR ship logo" not in objs(made)
     s.brand_logo = os.path.join(video.brand_dir(), brand.SHIPPED_LOGO)
     s.ship.scheme = "COMPANY"
-    assert s.ship.logo and len(objs(made)["FR ship logo"].data.polygons) == 4
+    assert s.ship.logo and len(objs(made)["FR ship logo"].data.polygons) > 40
     assert bpy.data.images["FR ship logo"].packed_file is not None, "the logo would be missing on another PC"
     s.brand_logo = ""                                             # (the kit's file is gone: the project keeps its picture)
     assert ship.logo_ratio() > 0
