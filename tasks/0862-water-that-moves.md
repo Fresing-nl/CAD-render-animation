@@ -132,7 +132,8 @@ Hand-over note for 0862c – f and 0861: **`tasks/0862/APP-API.md`**. Tour set a
 **Item 9** – `test_real_undo_redo_and_open_in_a_real_blender`: the app was right, the test counted refreshes as they were before a later
 task. The test is put right.
 
-**Two full runs.** The first was red for four reasons: Blender crashed in the new PC-check line on GitHub's Windows, which has no graphics
+**Three full runs.** The second was red for a stored list (the PC check's) not written again after the tour stop moved; `main` was
+merged in before the third (a conflict in `props.py`). The first was red for four reasons: Blender crashed in the new PC-check line on GitHub's Windows, which has no graphics
 card (starting the graphics without a window does that; the render queue on such a PC would have crashed too: now guarded, with a
 test), the tour stop's title and place, and a list changed while it was read.
 
