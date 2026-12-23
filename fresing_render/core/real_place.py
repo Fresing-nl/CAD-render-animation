@@ -32,6 +32,7 @@ from . import scatter as S
 from . import terrain as T
 from . import water as W
 from . import workshop as WS
+from .words import plural, verb
 
 ASK_FROM = 4.0                 # km²: from here on the user is warned (owner's choice: never a block)
 NOTE_FROM = 1.0
@@ -870,7 +871,8 @@ class _Maker:
         if t.warning() and level != "warning":
             pl.warnings.append(t.warning())
         if self.on_street:
-            pl.warnings.append(f"{self.on_street} buildings reach into a street: its width or its line is a guess there.")
+            pl.warnings.append(f"{plural(self.on_street, 'building')} {verb(self.on_street, 'reaches', 'reach')} into a street: "
+                               "its width or its line is a guess there.")
         if self.gaps:
             pl.notes.append("Some areas are cut off inside the square (the map file ends there): closed straight across.")
         pl.notes = list(dict.fromkeys(self.m.notes + pl.notes))
