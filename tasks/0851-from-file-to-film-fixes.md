@@ -188,3 +188,18 @@ branch without this change that hour; that test needs a split.
 
 **Open:** no PC-check or tour line added (words and one button on an existing function). The distance is from the pads' faces to the cable's surface at the pose shown.
 
+---
+
+# 0851e – Drawing the wire says the right thing (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0835d (same file `paths.py`) · **Branch:** the session's
+**Area:** `blender/ops_drawn.py`, `drawn.py`, `paths.py` (`check_route`, `cut_words`), `ui_paths.py`, tests, guide
+
+Report 0830c, rows 4, 5, 7, 12 and 19; both testers lost most of their time here. Repeat each first (`tasks/0830/c/`).
+1. **A click on a sheave's side counts as that sheave** (row 7), as the guide says. Today the hover says "Flat face – a click here ENDS the cable". Only a flat face that belongs to no round part ends it. The prompt names *Flip side*.
+2. **The right part is blamed** (row 4): a wheel clicked on its top gave "would run 6 mm into BASE FRAME … click the cable rollers", though the cause was the side of a wheel two contacts earlier. Try the other side of each wheel; when one works, name that wheel and offer it as a button. Else offer *Find stations*.
+3. **A wire that does not reach the load says so** (row 5): the last click landed on the portal's post, the load went up, "winch pays out 0.00 m" and a green tick. The end's part moves with nothing the winch pulls, or the winch pays out nothing while a joint of the load moves: amber, with both names. *Start on* / *Ends on* → another part moves the end, not only the label.
+4. ***What it touches*: Remove and Add** (row 12) puts the sheave back at its place in the order the cable runs, and the list has up and down.
+5. **A sheave is not a chute** (row 19): a round part on an axis, wrapped 148°, taken as "Chute … does not turn". Offer to change it in its row.
+
+**Done when:** the recipe's step 4 (`tasks/0830-a-customers-film.md`) works with clicks from the side, from the top and from three-quarter view · a real-app test with real clicks · the usual end.

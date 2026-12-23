@@ -182,6 +182,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 2. **Holding place (DP):** each thruster's wash where it really goes, also sideways, broken up and uneven, with its own load. It drifts away with the current and fades. Not a ruler-straight band (the study's fault).
 3. The current turns and carries all of it, as 0403 does for today's trail; "Trail from" keeps its meaning.
 4. Turning on the spot, pushing sideways and a change from one to another in the film: no jump.
+5. **The foam belt of a turned hull** (added 23 Dec, review 0865a, finding 7; also `blender/surroundings.py` `_hull_foam_arrays`): length and beam are taken along the world's axes, so at 45° a RIB's belt grows from 0.60 to 0.86 m, a barge's from 2.6 to 4.0 m. Take them along the hull. `tasks/0865/a/places/s1_foam_turned.txt` becomes a test.
 
 **Pictures:** stern close at half and full load, holding place in 0.5 m/s, pushing sideways from above.
 

@@ -76,3 +76,24 @@ costs ~0.1 s, once per lean (a 6 m hull that pitches and rolls: 39 ms a picture 
 **Runs:** one `[full run]` (51316094842), no lane runs; its only red piece, twice, was the test tour's 10-minute limit on
 GitHub's slowest processor (AMD EPYC 7763; the hub's build alone 539 s – known from other tasks, nothing of the app uses this code
 yet); that job run again: green on the third go · **Model · effort:** Opus · High – right (new solver, and the tester's faults needed real thought).
+
+---
+
+# 0862b – The tick "Moves the water" (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `blender/moving_water.py`, `ops_moving_water.py`, `ui_moving_water.py`; `props.py` (adds), `fields.json`; small hooks in `handlers.py`, `maker_water.py` (the river's own mesh with its hole: `without`), `places.py`; tests, tour, PC check, guide. **Not:** foam, ripples and spray beyond a plain white (0862c), hulls in harbours (0862e), 0861b's files
+
+`tasks/0862/WATER-API.md` sections 1 – 4 give every call; study 0796 section 7 the clicks.
+1. **Pick the part, tick "Moves the water".** The app names the water it found ("River 1"). A part that stands in water without the tick says so in grey, on a row that is always there. More: Fineness, Downstream, Foam.
+2. **The patch is laid by itself** round the whole movement, about three widths free, more downstream. Too big for one patch: it says what it leaves out. A part beside the water, or under a waterfall: refused in the core's own words.
+3. **Live while dragging;** in a film worked out in a timer in small bites with its progress, then played and jumped freely. A changed movement: only what comes after it.
+4. **The list from the study that is yours:** undo, renamed parts, hidden and faded parts, parts with modifiers, a move without a key, a river edited later (`set_water`).
+5. **Graphics card or processor** by itself (`patch_class`), coarser on the processor; the panel says which. A fault on the card goes on with the processor. **Not tried on a real card yet:** a PC-check line does it on the owner's PC and says the numbers of both.
+6. Nothing of the water is saved, only the choices. The queue works it out again with the same picture.
+7. A film's memory stays under its limit; two patches in one river; a patch where 0861b's ground lies (order: parts, ground, water).
+8. Say what does not fit (WATER-API 7) in the guide, and that it is no calculation.
+9. Beside it: `tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on web machines on `main` too (0863a's report). Find out why, as it guards the file you hook into.
+
+**An independent tester** (a subagent that did not write it) breaks it in the real app.
+**Done when:** a pile, a rock and a wheel in the test river as a tour set · 0.0 mm at the edge in the built film · numbers alone and beside the stress model · a short clip for the owner's OK before queueing ("WAITING FOR YOU:").
