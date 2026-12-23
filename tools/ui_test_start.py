@@ -276,7 +276,7 @@ def s_make_new_tour():
 @step
 def s_wait_tour():
     ops_tour = mod("blender.ops_tour")
-    if ops_tour.building().get("running") and time.time() - STATE["t0"] < 600:
+    if ops_tour.building().get("running") and time.time() - STATE["t0"] < 780:   # only a hang; ~90 sets take 7 - 11 min (LONG_MIN)
         return -2.0                              # this step again in 2 s
     tour = mod("blender.tour")
     w = mod("blender.welcome")
