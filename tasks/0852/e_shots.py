@@ -1,6 +1,6 @@
 """Task 0852e: the three proposals of one test model as pictures (before and after), with the machine open.
 
-usage: ~/venv/bin/python tasks/0852/e_shots.py <mill_cabinet|crane_a|gantry> <out folder> [--size 480]"""
+usage: ~/venv/bin/python tasks/0852/e_shots.py <mill_cabinet|crane_a|gantry> <out folder>"""
 import os
 import sys
 import time
@@ -45,7 +45,7 @@ for lm in sc.fresing.lead_motions:
 bpy.context.view_layer.update()
 sc.render.engine = "CYCLES"
 sc.cycles.samples, sc.cycles.use_denoising = 16, True
-sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 480, 270, 100
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 480, 270, int(os.environ.get("PCT", 100))
 sc.render.image_settings.file_format = "JPEG"
 os.makedirs(out, exist_ok=True)
 for k, c in enumerate(cams, 1):

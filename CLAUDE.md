@@ -1028,6 +1028,8 @@ fresing_render/            the Blender extension (Python package)
                            motion: ``motion_points``), ``propose`` / ``replace``, Three others / More / Less, the light row;
                            what is a proposal is session memory only (``MADE``), the taste is the user's
                            (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
+                           Task 0852e: each shot has a purpose (``Shot.purpose``); the close one is judged with the machine open (``Motion``
+                           = the moments of the film, ``_closest``); ``to_film`` = Use these in the film (``shot_rules.cuts``)
     ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
                            part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
                            per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before

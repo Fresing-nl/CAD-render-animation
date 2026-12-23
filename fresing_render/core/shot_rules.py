@@ -44,6 +44,8 @@ KINDS = ("hero", "other", "detail")
 PURPOSE = {"hero": ("Whole machine", "Whole machine"),
            "other": ("From the side: how far it goes", "Whole machine, the other side"),
            "detail": ("Close: what moves", "Close: a detail")}
+NAMES = {"hero": ("whole machine", "whole machine"), "other": ("how far it goes", "other side"),
+         "detail": ("close: what moves", "close: a detail")}            # the same in the camera list, where it must fit
 
 STUDIO_LOOKS = ("PRODUCT", "DARK", "STUDIO", "WHITE")
 SKY_LOOKS = ("SUN", "OVERCAST")
@@ -136,6 +138,10 @@ class Shot:
     @property
     def purpose(self) -> str:
         return PURPOSE[self.kind][0 if self.moves else 1]
+
+    @property
+    def name(self) -> str:
+        return NAMES[self.kind][0 if self.moves else 1]
 
     def key(self):
         """What makes two shots look alike or not."""

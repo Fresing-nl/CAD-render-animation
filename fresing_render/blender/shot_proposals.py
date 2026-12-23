@@ -548,7 +548,7 @@ def _aim(cam, scene, read: Reading, shot: rules.Shot) -> None:
 
 
 def _name(shot: rules.Shot, number: int) -> str:
-    return f"Shot {number}{cameras.NAME_DASH}{shot.purpose[0].lower()}{shot.purpose[1:]}"
+    return f"Shot {number}{cameras.NAME_DASH}{shot.name}"
 
 
 def _free_numbers(n: int) -> list:
@@ -623,7 +623,7 @@ def proposals(scene) -> list:
 
 
 # ------------------------------------------------------------------------------------------------ into the film
-_NAMED = (("detail", ("close", "detail")), ("other", ("from the side", "whole machine, the other", "other side")),
+_NAMED = (("detail", ("close", "detail")), ("other", ("how far it goes", "other side")),
           ("hero", ("whole machine", "three-quarter")))
 
 

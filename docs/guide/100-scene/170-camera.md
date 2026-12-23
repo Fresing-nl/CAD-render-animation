@@ -42,12 +42,12 @@ For the active camera:
 No idea where to put the camera? **Propose three shots**, under the camera list, makes three cameras for this machine:
 
 - **Shot 1 – whole machine**: from the front corner, the picture for a quote or a brochure.
-- **Shot 2 – from the side: how far it goes**: the whole machine again, seen across its longest movement.
+- **Shot 2 – how far it goes**: the whole machine again, from the side, seen across its longest movement.
 - **Shot 3 – close: what moves**: a close-up of a part that moves, sharp on that part. The app looks for it with the
   machine **open** – at the moments of your film (or of your lead motions) when that part moves – and takes the side
   from which most of it is seen: a half-open door does not hide the spindle.
 
-The line under the list says what the picked shot is for. On a machine without movements shot 2 is **the other side**
+The line under the list says what the picked shot is for. On a machine without movements shot 2 is the **other side**
 and shot 3 **a detail** where many parts come together. So set up the movements first, then propose.
 
 They come from the app's own rules of a good picture (which height, which lens, how much of the picture the machine
