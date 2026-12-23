@@ -1037,6 +1037,38 @@ def scene_hall_floor(ctx):
     return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
 
 
+@line("scene.showroom", "Surroundings: an exhibition stand in the brand kit's colours", "next",
+      what="The crane on the exhibition stand (task 0643): the three styles built, the kit's logo on the wall, the counter "
+           "with a person, rendered small (processor, draft); back on Solid colour nothing of the stand is left", order=1456)
+def scene_showroom(ctx):
+    from ...blender import showroom_looks, surroundings
+    from ...core import brand
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+
+    def names():
+        return {ob.name.split(": ")[-1].split(".")[0] for ob in surroundings._objects(scene)}
+
+    s.env_detail = "SIMPLE"
+    t0 = time.time()
+    s.background = "SHOWROOM"
+    ctx.metric("build the exhibition stand (the first time)", time.time() - t0, "s")
+    _check({"back", "side", "floor", "logo", "contact"} <= names(), f"a part of the stand is missing: {sorted(names())}")
+    s.env_stand_kit = brand.SHIPPED_NAME
+    _check(showroom_looks.kit(scene).name == brand.SHIPPED_NAME, "the picked brand kit is not on the stand")
+    _check("person" not in names(), "Things around is off, but a person stands there")
+    s.env_stand_things = True
+    s.env_stand_style = "WOOD"
+    _check("person" in names() and any(n.startswith("plant") for n in names()), "no person or no plants on the wooden stand")
+    s.env_stand_style = "DARK"
+    _check(not any(n.startswith("plant") for n in names()), "the wooden stand's plants stand on the dark one too")
+    _small_output(s)
+    info = _cpu_still(ctx, scene, "showroom", "Exhibition stand, dark (processor, draft)", model_check=False)
+    s.background = "COLOR"
+    _check(not surroundings._objects(scene), "the stand is still there with Solid colour")
+    return f"three styles, kit '{brand.SHIPPED_NAME}'; render {info['seconds']} s"
+
+
 @line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "0.2.625",
       what="The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches "
            "the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered "

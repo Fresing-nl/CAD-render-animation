@@ -9641,6 +9641,7 @@
     "HDRI": 1,
     "QUAY": 6,
     "SEA": 4,
+    "SHOWROOM": 12,
     "SKY": 2,
     "TRANSPARENT": 3,
     "WAREHOUSE": 10,
@@ -9913,6 +9914,29 @@
   },
   "FRSceneSettings.env_show_in_view": {
    "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.env_stand_kit": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.env_stand_style": {
+   "default": "WHITE",
+   "file": "blender/props.py",
+   "items": {
+    "DARK": 1,
+    "WHITE": 0,
+    "WOOD": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.env_stand_things": {
+   "default": false,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
@@ -14957,7 +14981,8 @@
   "fr_box": {
    "files": [
     "blender/asset_use.py",
-    "blender/props_place.py"
+    "blender/props_place.py",
+    "blender/showroom_looks.py"
    ],
    "kind": "derived",
    "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
@@ -14972,6 +14997,18 @@
   "fr_c0": {
    "files": [
     "blender/tracks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_c1": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_c2": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -15741,6 +15778,7 @@
     "blender/people.py",
     "blender/props_scale.py",
     "blender/sea_view_cut.py",
+    "blender/showroom_looks.py",
     "blender/surroundings.py",
     "blender/tagged.py",
     "blender/tour_sets/vessel.py",
@@ -15771,6 +15809,12 @@
     "blender/ui_flex.py"
    ],
    "kind": "choice"
+  },
+  "fr_exp": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_export": {
    "files": [
@@ -16936,6 +16980,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ink": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_inner": {
    "files": [
     "blender/surroundings.py"
@@ -17054,6 +17104,7 @@
     "blender/sea_detail.py",
     "blender/surroundings.py",
     "blender/tour_sets/productvideo.py",
+    "blender/tour_sets/stand.py",
     "blender/tour_sets/welds.py",
     "blender/ui_flex.py",
     "blender/vessel_motion.py",
@@ -17448,6 +17499,12 @@
     "blender/props_scale.py",
     "pccheck/assets_test_pack.py",
     "pccheck/lines/lifting.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_logo": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -18144,6 +18201,12 @@
    ],
    "kind": "derived"
   },
+  "fr_plane": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_product_video": {
    "files": [
     "blender/product_video.py",
@@ -18172,7 +18235,8 @@
   },
   "fr_prop_mat": {
    "files": [
-    "blender/props_scale.py"
+    "blender/props_scale.py",
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -18257,6 +18321,7 @@
   },
   "fr_reach": {
    "files": [
+    "blender/showroom_looks.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -18864,6 +18929,13 @@
    ],
    "kind": "derived"
   },
+  "fr_seen": {
+   "files": [
+    "blender/showroom_looks.py",
+    "blender/tour_sets/stand.py"
+   ],
+   "kind": "derived"
+  },
   "fr_seq_preview": {
    "files": [
     "blender/sequence.py"
@@ -18961,6 +19033,18 @@
    "files": [
     "blender/finishes.py",
     "pccheck/lines/looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_side": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_side_of": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -19133,6 +19217,24 @@
   "fr_src_material": {
    "files": [
     "blender/welds.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_stand_kit": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_stand_lamp": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_stand_plant": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
@@ -19770,7 +19872,8 @@
     "blender/fade.py",
     "blender/float_wet.py",
     "blender/maker_scatter.py",
-    "blender/props_scale.py"
+    "blender/props_scale.py",
+    "blender/showroom_looks.py"
    ],
    "kind": "stamp"
   },

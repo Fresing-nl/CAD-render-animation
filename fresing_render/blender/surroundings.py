@@ -41,6 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
+from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
 ROOT = "FR Surroundings"
@@ -61,7 +62,7 @@ ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
                     "line_white", "rail_steel", "water", "wall_panel", "wall_panel_out", "wall_dado", "roof",
-                    "door", "window", "skylight", "asphalt") + floor_looks.KEYS + outdoor_looks.KEYS
+                    "door", "window", "skylight", "asphalt") + floor_looks.KEYS + outdoor_looks.KEYS + showroom_looks.KEYS
 LOOK_VERSION = 2                   # task 0638: the REAL outdoor backgrounds' shapes; 2: task 0815
 WAVES_GROUP = "FR_env waves"
 PHOTO_DEFAULT_HEIGHT = 1.7
@@ -219,6 +220,8 @@ def _ground_sinks(scene, key: dict) -> list:
 def _layout_args(scene, s, kind: str, root) -> dict:
     """What ``core/surroundings.build`` needs beside the size: the look, and (in the frame of ``root``) what must stay
     free."""
+    if kind == "SHOWROOM":                       # task 0643: the stand's style, its things, the logo's shape
+        return showroom_looks.prepare(scene, root)
     if kind not in LOOKED or (kind != "GROUND" and not real_look(s)):
         return {}
     out = {"look": "REAL"}
@@ -249,10 +252,12 @@ def _settings_key(s, kind: str) -> dict:
     key = {"kind": kind, "v": MAT_VERSION}
     if kind in S.BUILT:
         key["detail"] = s.env_detail
-    if kind in S.INDOOR_KINDS:
+    if kind in S.INDOOR_KINDS and kind != "SHOWROOM":
         key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
     if kind == S.CRANE_HALL:                     # task 0639a: the workshop's floor lies there
         key["gap"] = round(float(s.floor_offset), 4)
+    if kind == "SHOWROOM":                       # task 0643: the style, the things, the brand kit as it is now
+        key["stand"] = showroom_looks.key_of(s.id_data)
     if kind in LOOKED and real_look(s):          # task 0638 (never in a plain one's key: an old project's stands)
         key["look"] = LOOK_VERSION
         key["detail"] = s.env_detail
@@ -616,6 +621,8 @@ def clear(scene, kind: str = "") -> None:
         if spray:
             bpy.data.batch_remove(spray)
     root = root_object()
+    if root is not None and root.get("fr_kind") == "SHOWROOM":
+        showroom_looks.drop()
     if root is not None:
         for k in ("fr_kind", "fr_key", "fr_models", "fr_far", "fr_misfit", BOW_KEY, "fr_env_pack"):
             if k in root:
@@ -760,6 +767,8 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
                     ob[outdoor_looks.HOLE] = ((x1 - x0) / 2, (y1 - y0) / 2, 0.0)
                     ob[outdoor_looks.HOLE + "_at"] = ((x0 + x1) / 2 - root.location.x, (y0 + y1) / 2 - root.location.y, 0.0)
                     ob[outdoor_looks.HOLE + "_tint"] = tint
+        if lay.stand is not None:                # task 0643: the brand, its people and plants, each side's rule
+            showroom_looks.finish(scene, lay, made, col, root)
         if pack:
             root["fr_env_pack"] = pack
         if lay.water_level is not None:
@@ -792,6 +801,8 @@ def _update_live(scene, s, root) -> None:
         if c is not None and getattr(c, "transparent_max_bounces", 999) < TRANSPARENT_STEPS:
             from . import render
             render._set(c, "transparent_max_bounces", TRANSPARENT_STEPS)
+    if root.get("fr_kind") == "SHOWROOM":
+        showroom_looks.update(scene, s, root)      # task 0643: the walls' planes, the exposure, the light
     far = float(root.get("fr_far", 0.0))
     if far > 0:
         fix_clip(scene, far)
@@ -1595,6 +1606,8 @@ def _make(key: str, mat, nt=None) -> None:
         shader = floor_looks.make(t, key)
     elif key in outdoor_looks.KEYS:               # task 0638: the ground, the ship's paint, the quay
         shader = outdoor_looks.make(t, key)
+    elif key in showroom_looks.KEYS:              # task 0643: the exhibition stand
+        shader = showroom_looks.make(t, key)
     elif key in ("floor_epoxy", "floor_epoxy_green"):
         base = _srgb(0.70, 0.71, 0.70) if key == "floor_epoxy" else _srgb(0.42, 0.52, 0.47)
         n = _noise(t, 0.6, 4.0, 0.6, _coords(t))
@@ -1703,6 +1716,8 @@ def _make(key: str, mat, nt=None) -> None:
     if key in outdoor_looks.KEYS:
         outdoor_looks.second_output(t)
     mat.use_backface_culling = one_sided
+    if key in showroom_looks.KEYS:
+        showroom_looks.second(mat, key)
     if emission:
         for owner in (mat, getattr(mat, "cycles", None)):
             if owner is not None and hasattr(owner, "emission_sampling"):
@@ -1721,7 +1736,8 @@ def material(key: str, of: str = "") -> bpy.types.Material:
                 return pack
     name = MAT_PREFIX + key
     mat = bpy.data.materials.get(name)
-    outdoor = outdoor_looks.VERSION if key in outdoor_looks.KEYS else 0
+    outdoor = (outdoor_looks.VERSION if key in outdoor_looks.KEYS
+               else showroom_looks.VERSION if key in showroom_looks.KEYS else 0)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION and mat.get("fr_out_v", 0) == outdoor:
         return mat
     if mat is None:

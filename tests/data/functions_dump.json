@@ -327,6 +327,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -427,6 +428,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -574,6 +576,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -1028,6 +1031,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -5579,6 +5583,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Things around"
+},
+{
+"id": "scene.showroom",
+"title": "Exhibition stand: the machine on a stand in the company's colours, its logo on the wall",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_stand_style",
+"guide": "showroom",
+"tour": [
+"showroom"
+],
+"pccheck": [
+"scene.showroom"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+2400,
+"model an exhibition stand with walls, lights and a logo round a machine"
+],
+"headline": false,
+"short": "Exhibition stand"
 },
 {
 "id": "scene.light",

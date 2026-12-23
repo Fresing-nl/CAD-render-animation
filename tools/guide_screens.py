@@ -791,6 +791,7 @@ if MODE == "panels":
         ("panel_4_coupling", [("FRESING_PT_joints", False, True)]),     # a wheel follows the trolley
         ("panel_5_scene", [("FRESING_PT_scene", False, True)]),
         ("panel_5_surroundings", [("FRESING_PT_scene", False, True)]),
+        ("panel_5_showroom", [("FRESING_PT_scene", False, True)]),                  # task 0643: the exhibition stand
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_proposed_shots", [("FRESING_PT_camera", False, True)]),           # task 0784: a proposed shot picked
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
@@ -962,6 +963,10 @@ if MODE == "panels":
                     sc.frame_set(1)
             elif name == "panel_5_surroundings":        # a built-in surrounding: its settings below the choice
                 sc.fresing.background = "DECK"
+            elif name == "panel_5_showroom":            # task 0643: the exhibition stand, dark, the shipped kit
+                sc.fresing.env_stand_style = "DARK"
+                sc.fresing.env_stand_things = True
+                sc.fresing.background = "SHOWROOM"
             elif name == "panel_5_camera":              # strong blur, sharp at the trolley (picked on the model)
                 cams = mod("blender.cameras")
                 cam = next(c for c in cams.fr_cameras(sc) if c.name.startswith("Iso"))
