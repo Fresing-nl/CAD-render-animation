@@ -213,6 +213,15 @@ def test_an_open_pipe_that_leans_stays_open():
         assert taken(p, t, put(4, 3, 0, 0, lean)) == pytest.approx(area * 1.5 / math.cos(lean), rel=0.08), lean
 
 
+def test_a_closed_shell_keeps_the_water_out_at_every_lean():
+    """A pontoon of plates, hollow inside (the author's: nothing may count as its open end)."""
+    p = stream(80, 60, 0.1, 1.5)
+    (a, f), (b, g) = block(4, 2, -0.5, 0.7), block(3.9, 1.9, -0.45, 0.65)
+    t = Thing(*both((a, f), (b, g[:, ::-1])))
+    for lean in np.arange(0, 0.3, 0.02):
+        assert taken(p, t, put(4, 3, 0, 0.2, lean)) == pytest.approx(4.0, rel=0.02), lean
+
+
 def test_a_pier_on_its_footing_is_still_there():
     """Two solids in one mesh, one on the other, the lower one under the river's bed."""
     p = stream(80, 60, 0.1, 0.6, 1.0)

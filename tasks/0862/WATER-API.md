@@ -66,7 +66,8 @@ changes its shape is a new `Thing` with a new `Film`.
 - **How much of a cell:** the shape is read as upright columns and laid over the cells by area. Its volume under water stays
   within 0.5 % while it slides and 1 % while it turns; creeping 2 mm changes a cell by 2 mm's worth.
 - **Hulls:** open ones keep the water out until their lowest rim is under water – pitching and rolling counted –; then they
-  fill in about a second and stay full until they are out of the water. A well right through (moonpool) and the bore of an
+  fill in about a second and stay full until they are out of the water. Every hold fills by itself: a small wet pocket at the
+  stern does not sink the ship. A well right through (moonpool) and the bore of an
   open pipe stay water.
 - **Several solids in one mesh** (a pier on its footing, stacked stones) count together, also what is under the ground.
 - **Thin things** (thinner than about two cells) drag the water along and make a ring: a 10 cm cable at 1 m/s 1 – 2 cm at
@@ -109,6 +110,7 @@ Per cell for sand and wet tracks: `patch.depth()` (m), `patch.uc`, `patch.vc` (m
 | --- | --- | --- |
 | A picture, 14 x 13 m of river at 10 cm cells (140 x 130), a pile 0.8 m thick | 20 – 24 ms | 25 ms |
 | the same at 5 cm (280 x 260) · 40 x 16 m at 10 cm (400 x 160) | 85 – 125 · 60 – 72 ms | – |
+| A 6 m hull that pitches and rolls at once, shape readings included | 39 ms a picture on average, 89 at most | – |
 | `picture()` · `lay()` at that size · first reading of a shape, then per picture | 2.6 · 25 · ~10, ~1 ms | – |
 | The card's twin against the processor (software card): height · speed · foam | 0.0006 mm · 0.03 mm/s · 0.000003 | – |
 | Border against the river's mesh | 0.00002 mm | 0.0 mm |
@@ -134,7 +136,8 @@ Per cell for sand and wet tracks: `patch.depth()` (m), `patch.uc`, `patch.vc` (m
   through the hull as if it were not there.
 - **Where the app's river is no calm run** (a fall, the mouth of another river, a corner) shallow water would never stand as
   it is drawn: those cells are led back to the app's water all the time (`patch.lead`), as at the border. A thing standing
-  right in a fall makes little wake there.
+  right there makes a smaller wake (a pile rose the water half as much), and a rut in such a spot does not fill level. In
+  straight rivers no cell is led back; where two rivers meet it was 17 % of the wet cells, at a fall 8 %, at a corner 6 %.
 - **Water under a thing that is pressed down onto the bed** stays partly inside it (about a quarter of what it should push
   away at 1.2 m/s): the level round it comes up a little less than it should.
 - A body as wide as the river dams it; past its banks the ground decides. The border ring keeps the app's river coming.

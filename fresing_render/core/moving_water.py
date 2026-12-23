@@ -171,7 +171,8 @@ class Patch:
         self.settled = np.zeros((ny, nx), F)                     # kg/m2 that settled in the last picture
         self.awake, self.calm, self.empty = False, 0, 0
         self.last = {}                                           # (thing, which one of it) -> its place at the last picture
-        self.full = {}                                           # the same -> how much of its hold has run full
+        self.full = {}                                           # the same -> its holds and how full they are (``Dip.holds``)
+        self.wins = {}                                           # the same -> the cells it stood in
         self.marks = []
         self.nsub = 0
 
@@ -252,14 +253,13 @@ class Patch:
 
     # ------------------------------------------------------------------------------------------ things in the water
 
-    def _crest(self):
-        """How high the water stands above its own level beside the things (a wave comes: they are a wall up to there)."""
-        there = np.maximum(self.T, self.al)
-        if not self.awake or not there.any():
+    def _crest(self, who):
+        """How high the water stands above its own level beside a thing (a wave comes: it is a wall up to there)."""
+        w = self.wins.get(who)
+        if not self.awake or w is None:
             return 0.0
-        J, I = np.nonzero(there.any(1))[0], np.nonzero(there.any(0))[0]
-        r = (slice(max(J[0] - 6, 0), J[-1] + 7), slice(max(I[0] - 6, 0), I[-1] + 7))
-        d = (self.h[r] + self.B[r] - self.s0[r]) * (there[r] < 0.02) * (self.h[r] > 0.02)
+        r = tuple(slice(max(a.start - 6, 0), a.stop + 6) for a in w)
+        d = (self.h[r] + self.B[r] - self.s0[r]) * (np.maximum(self.T[r], self.al[r]) < 0.02) * (self.h[r] > 0.02)
         return float(np.clip(d.max(initial=0.0) - 0.1, 0.0, 3.0))
 
     def _put_in(self, placed, before, dt):
@@ -269,11 +269,10 @@ class Patch:
         T, lift, block, cover, drag, ux, uy = (np.zeros(shape) for _ in range(7))
         self.marks = []
         fast = 0.0
-        crest = self._crest()
-        dips = {}
+        dips, wins, holds = {}, {}, {}
         for who, M in placed:
             thing, M0 = who[0], before.get(who)
-            full = self.full.get(who, 0.0)
+            crest, full = self._crest(who), self.full.get(who, ())
             still = M0 is not None and np.array_equal(M, M0)
             key = (M.tobytes(), crest, full) if still or M0 is None else None
             hit = self._dips.get(who)
@@ -283,14 +282,12 @@ class Patch:
                 d = thing.dip(self, M, M0, dt, crest, full)
             if key is not None:
                 dips[who] = (key, d)
-            if not d:
-                if d is None:                                  # out of the water it has run empty again
-                    self.full.pop(who, None)
+            if d is None:                                      # (out of the water it has run empty again)
                 continue
-            if d.leak > 0:                                     # water runs in over its rim: full in about a second
-                self.full[who] = min(full + d.leak * dt / FILLS, 1.0)
+            if d.holds:                                        # water runs in over a hold's rim: full in about a second
+                holds[who] = tuple((*h[:4], min(h[4] + h[5] * dt / FILLS, 1.0), h[5]) for h in d.holds)
             fast = max(fast, d.speed)
-            w = d.win
+            w = wins[who] = d.win
             c0, c1 = cover[w], d.cover
             both = np.minimum(c0 + c1, 1.0)
             for old, new in ((T, d.T), (lift, d.lift)):        # side by side they add up, one in the other does not
@@ -303,7 +300,7 @@ class Patch:
             cover[w] = both
             block[w] = np.minimum(block[w] + d.block, 1.0)
             self.marks.append((thing, d))
-        self._dips = dips
+        self._dips, self.wins, self.full = dips, wins, holds
         return tuple(a.astype(F) for a in (T, lift, block, cover, drag, ux, uy)), fast
 
     def _soften(self, T):
@@ -786,7 +783,7 @@ class Patch:
         """Everything the next picture depends on. Its arrays are never written into again: they are shared, not copied."""
         d = {n: getattr(self, n) for n in self.ARRAYS + self.PLAIN}
         d["c"] = tuple(self.c)
-        d["last"], d["full"] = dict(self.last), dict(self.full)
+        d["last"], d["full"], d["wins"] = dict(self.last), dict(self.full), dict(self.wins)
         d["waves"] = None if self.waves is None else (self.waves.z, self.waves.p)
         d["drops"] = self.drops.state()
         return d
@@ -798,7 +795,7 @@ class Patch:
         for n in self.ARRAYS + self.PLAIN:
             setattr(self, n, d[n])
         self.c = list(d["c"])
-        self.last, self.full = dict(d["last"]), dict(d["full"])
+        self.last, self.full, self.wins = dict(d["last"]), dict(d["full"]), dict(d["wins"])
         if self.waves is not None:
             self.waves.z, self.waves.p = d["waves"]
         self.drops.put(d["drops"])
