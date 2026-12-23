@@ -2220,7 +2220,7 @@
   {
    "id": "scene.ocean_floor",
    "title": "The detailed ocean floor under a cable",
-   "since": "next",
+   "since": "0.2.645",
    "modes": [
     "full"
    ],

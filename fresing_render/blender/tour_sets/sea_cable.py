@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, 
 SEA_ANIM = "Cable into the sea"
 
 
-@tour_set("sea_cable", "Cable into the sea", "test_sea.step", added="0.2.91", changed="0.2.588", order=220)
+@tour_set("sea_cable", "Cable into the sea", "test_sea.step", added="0.2.91", changed="0.2.645", order=220)
 def build_sea(b: Build):
     from .. import paths, paths_sea
     sc = b.scene
@@ -200,5 +200,5 @@ stop("sea_floor", MOTION, "sea_cable", "A detailed ocean floor",
      "clear and flat. In Background & surroundings, under Water depth, switch Detailed ocean floor off for the plain "
      "sand, or pick Sand, Gravel and stones, Mud or Rock. (Rendered view, or Render image: the 3D view draws the "
      "boulders only.)",
-     where="5 Scene & Render > Background & surroundings", shot="Tour: into the sea", since="next",
+     where="5 Scene & Render > Background & surroundings", shot="Tour: into the sea", since="0.2.645",
      check=_check_sea_floor, setup=_sea_floor_setup, order=682)

@@ -593,7 +593,7 @@ def scene_sea_ground(ctx):
     return f"rendered in {info['seconds']} s"
 
 
-@line("scene.ocean_floor", "The detailed ocean floor under a cable", "next",
+@line("scene.ocean_floor", "The detailed ocean floor under a cable", "0.2.645",
       what="The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies "
            "on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
            "picture, no glowing sand, and how much longer it takes (task 0805)", order=1175)

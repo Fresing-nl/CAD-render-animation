@@ -220,7 +220,7 @@
    ],
    "build": "build_sea",
    "added": "0.2.91",
-   "changed": "0.2.588"
+   "changed": "0.2.645"
   },
   {
    "id": "lay",
@@ -3007,7 +3007,7 @@
    "title": "A detailed ocean floor",
    "see": "The seabed in the cut-away is a real one: stones and boulders half sunk in the sand, each in its small hollow, gravel and shells between them, kelp and other weed on them, here and there an old anchor or a tyre. The strip under the cable is clear and flat. In Background & surroundings, under Water depth, switch Detailed ocean floor off for the plain sand, or pick Sand, Gravel and stones, Mud or Rock. (Rendered view, or Render image: the 3D view draws the boulders only.)",
    "where": "5 Scene & Render > Background & surroundings",
-   "since": "next",
+   "since": "0.2.645",
    "changed": "",
    "shot": "Tour: into the sea",
    "animation": "",
@@ -7266,7 +7266,7 @@
   "sea_cable": {
    "fp": "15b8fec863e62160",
    "added": "0.2.91",
-   "changed": "0.2.588",
+   "changed": "0.2.645",
    "models": [
     "test_sea.step"
    ],
@@ -7291,7 +7291,7 @@
     },
     "sea_floor": {
      "fp": "b93bbbb70bc230be",
-     "since": "next",
+     "since": "0.2.645",
      "changed": ""
     }
    }
