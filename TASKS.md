@@ -754,7 +754,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – after 0848 | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835d, f (i is done) | tasks/0835-app-and-motion-fixes.md |
 | 0836a | **Lamps that work, for vehicles, ships and machines** (owner 22 Dec) – headlights to beacons, navigation lights, states, blinking, render cost; pictures for his OK | worker | Opus · High | built; tour stop mended, main merged, lane run green 23 Dec; **pictures wait for the owner's OK** (`tasks/img/0836a_lamps.jpg` on the branch `claude/gifted-thompson-9ph15u`), then the full run | tasks/0836-vehicles-build.md |
-| 0836b | **The vehicle kit: one vehicle from its choices** – set-ups that fit, paint schemes, random from a number | worker | Opus · High | open – **can start** (0826 picked, all ★); lands after 0836a | tasks/0836-vehicles-build.md |
+| 0836b | **The vehicle kit: one vehicle from its choices** – set-ups that fit, paint schemes, random from a number | worker | Opus · High | running (23 Dec, branch `claude/gracious-archimedes-jgjw35`); lands after 0836a | tasks/0836-vehicles-build.md |
 | 0836c | **Trucks: one European cab family, many set-ups** | worker | Opus · High | open – after 0836b | tasks/0836-vehicles-build.md |
 | 0836d | **Trailers for trucks and cars** | worker | Opus · Medium | open – after 0836b | tasks/0836-vehicles-build.md |
 | 0836e | **Vans, pickups, SUVs, cars** | worker | Opus · High | open – after 0836b | tasks/0836-vehicles-build.md |
