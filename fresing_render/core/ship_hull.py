@@ -851,57 +851,149 @@ class Hull:
         return out
 
     def cranes(self, mats: dict | None = None, reach: float | None = None) -> list:
-        """The folding deck cranes, stowed: a post, a cab, the main boom lying aft along the ship's side, the jib folded back
-        over it. ``reach``: how far aft a boom may lie (metres; default: as long as the crane is). One list per crane."""
-        from .surroundings import Beam, Box, Tube
+        """The knuckle-boom deck cranes, stowed: a pedestal with its slew ring, the king with the cab and the winch, a deep main
+        boom lying level aft along the ship's side, the jib folded back under it, both in a boom rest on the deck.
+        ``reach``: how far aft a boom may lie (metres; default: as long as the crane is). One list per crane."""
+        from .surroundings import Beam, Box, Quad, Tube
         m = {**MATS, **(mats or {})}
         out = []
         n = {"ONE": 1, "TWO": 2}.get(self.setup.crane_n, 0)
         k = min(1.45, max(0.62, self.beam / 17.0))
         for side in (1, -1)[:n]:
             g = []
-            back = 1.9 * k
+            back = 1.9 * k if self.beam > 12.0 else 1.6 + 1.2 * k     # (clear of a small ship's stairs to her foredeck)
             while back < 0.2 * self.length and self.half_at(self.fore_s - back + 1.1 * k, 0.0) < self.beam / 2 - 0.35:
                 back += 0.5                                            # (near a bow her side is narrow: further aft)
             s = self.fore_s - back
             y = side * (self.half_at(s + 1.1 * k, 0.0) - 1.75 * k)
-            high = 4.6 * k
-            L = 12.0 * k if reach is None else min(12.0 * k, reach - back)
-            if L < 4.0 * k:
+            L = (12.0 * k if reach is None else min(12.0 * k, reach - back)) / k
+            if L < 5.0:
                 continue
 
-            def at(u, h, v=0.0):                                       # u: aft from the post
-                return self.world(s - u, y + v, h)
-            g += [Tube(m["crane"], at(0, 0.0), at(0, 0.35 * k), 1.05 * k, 18), Tube(m["crane"], at(0, 0.3 * k), at(0, high), 0.72 * k, 18),
-                  Tube(m["steel"], at(0, high), at(0, high + 0.32 * k), 0.95 * k, 20)]
-            for q in range(6):                                         # brackets at its foot, a ladder up it
-                a = math.pi * q / 3
-                g.append(Beam(m["crane"], at(0.95 * k * math.cos(a), 0.1, 0.95 * k * math.sin(a)), at(0.6 * k * math.cos(a), 1.0 * k, 0.6 * k * math.sin(a)), 0.06, 0.3 * k))
+            def at(u, h, v=0.0):                                       # u: aft from the post, v: outboard (all in k)
+                return self.world(s - u * k, y + side * v * k, h * k)
+
+            def tube(mat, a, b, r, sides=14):
+                g.append(Tube(mat, at(*a), at(*b), r * k, sides))
+
+            def pin(u, h, r, half, mat=m["steel"]):
+                tube(mat, (u, h, -half), (u, h, half), r, 16)
+
+            def box(mat, u0, u1, v0, v1, h0, h1):
+                p, q = at(u0, h0, v0), at(u1, h1, v1)
+                g.append(Box(mat, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, p[2], abs(q[0] - p[0]), abs(q[1] - p[1]), q[2] - p[2]))
+
+            def girder(mat, cuts, v=0.0):                              # welded box: (u, bottom, top, half its width) …
+                rings = [[at(u, lo, v - w), at(u, lo, v + w), at(u, hi, v + w), at(u, hi, v - w)] for u, lo, hi, w in cuts]
+                faces = [rings[0], rings[-1]]
+                for p, q in zip(rings, rings[1:]):
+                    faces += [[p[i], p[(i + 1) % 4], q[(i + 1) % 4], q[i]] for i in range(4)]
+                mid = [sum(p[c] for r in rings for p in r) / (4 * len(rings)) for c in range(3)]
+                for j, q in enumerate(faces):
+                    near = mid if j < 2 else [sum(p[c] for r in rings[(j - 2) // 4:(j - 2) // 4 + 2] for p in r) / 8 for c in range(3)]
+                    e, f = ([q[i][c] - q[0][c] for c in range(3)] for i in (1, 2))
+                    nrm = (e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0])
+                    if sum(nrm[c] * (q[0][c] - near[c]) for c in range(3)) < 0:
+                        q = q[::-1]                                    # (seen from outside)
+                    g.append(Quad(mat, tuple(q)))
+
+            def cylinder(a, b, r, v):                                  # a hydraulic cylinder: barrel from a, rod to b
+                p = tuple(a[i] + 0.58 * (b[i] - a[i]) for i in (0, 1))
+                tube(m["crane"], (*a, v), (*p, v), r, 12)
+                tube(m["steel"], (a[0] + 0.96 * (p[0] - a[0]), a[1] + 0.96 * (p[1] - a[1]), v), (*p, v), 1.18 * r, 12)
+                tube("galvanized", (*p, v), (*b, v), 0.55 * r, 10)
+                for e in (a, b):
+                    tube(m["steel"], (*e, v - 1.1 * r), (*e, v + 1.1 * r), 0.9 * r, 12)
+
+            # the pedestal, its foot stiffened, the slew ring, a ladder
+            ring = 2.9
+            tube(m["crane"], (0, 0), (0, 0.12), 1.35, 24)
+            tube(m["crane"], (0, 0.1), (0, ring), 0.95, 24)
+            tube(m["crane"], (0, ring - 0.28), (0, ring), 1.12, 24)
+            tube(m["steel"], (0, ring), (0, ring + 0.2), 1.05, 24)
+            tube(m["crane"], (0, ring + 0.2), (0, ring + 0.36), 1.2, 24)
+            for q in range(8):
+                a = math.pi * (q + 0.5) / 4
+                c, d = math.cos(a), math.sin(a)
+                g.append(Beam(m["crane"], at(1.08 * c, 0.1, 1.08 * d), at(0.98 * c, 0.75, 0.98 * d), 0.05 * k, 0.24 * k))
             for v in (-0.2, 0.2):
-                g.append(Beam(m["steel"], at(-0.84 * k, 0.3, v), at(-0.84 * k, high, v), 0.05, 0.05))
-            for q in range(int(high / 0.35)):
-                g.append(Beam(m["steel"], at(-0.84 * k, 0.4 + 0.35 * q, -0.2), at(-0.84 * k, 0.4 + 0.35 * q, 0.2), 0.03, 0.03))
-            h0 = high + 0.32 * k
-            c = at(-0.1 * k, h0)                                        # the turning house, the cab beside it
-            g.append(Box(m["crane"], c[0], c[1], c[2], 1.9 * k, 1.0 * k, 1.9 * k))
-            c = at(0.05 * k, h0 + 0.1 * k, -side * 1.08 * k)
-            g += [Box(m["white"], c[0], c[1], c[2], 1.5 * k, 1.05 * k, 0.8 * k), Box(m["window"], c[0], c[1], c[2] + 0.8 * k, 1.42 * k, 0.98 * k, 0.85 * k),
-                  Box(m["white"], c[0], c[1], c[2] + 1.65 * k, 1.6 * k, 1.15 * k, 0.1 * k)]
-            foot, elbow = (0.2 * k, h0 + 1.55 * k), (L, h0 + 1.55 * k + 0.16 * L)     # the main boom, a little up
-            g.append(Beam(m["crane"], at(*foot), at(*elbow), 0.62 * k, 0.85 * k))
-            g.append(Tube(m["crane"], at(elbow[0], elbow[1], -0.45 * k), at(elbow[0], elbow[1], 0.45 * k), 0.52 * k, 14))
-            g.append(Tube(m["crane"], at(foot[0], foot[1], -0.6 * k), at(foot[0], foot[1], 0.6 * k), 0.42 * k, 14))
-            for v in (-0.42, 0.42):                                     # two cylinders under it
-                a, b = at(0.75 * k, h0 + 0.35 * k, v * k), at(0.42 * L, foot[1] + 0.16 * 0.42 * L - 0.35 * k, v * k)
-                half = tuple((p + q) / 2 for p, q in zip(a, b))
-                g += [Tube(m["steel"], a, half, 0.17 * k, 10), Tube("galvanized", half, b, 0.10 * k, 10)]
-            tip = (0.24 * L, elbow[1] + 1.15 * k)                       # the jib folded back over the boom
-            knee = (elbow[0] - 0.15 * k, elbow[1] + 0.95 * k)
-            g += [Beam(m["crane"], at(*elbow), at(*knee), 0.55 * k, 0.7 * k), Beam(m["crane"], at(*knee), at(*tip), 0.46 * k, 0.6 * k),
-                  Tube(m["steel"], at(0.62 * L, elbow[1] - 0.25 * k, 0.4 * k), at(0.86 * L, knee[1] + 0.1 * k, 0.4 * k), 0.12 * k, 8)]
-            g += [Tube(m["steel"], at(tip[0], tip[1] + 0.1, -0.3 * k), at(tip[0], tip[1] + 0.1, 0.3 * k), 0.34 * k, 14)]      # its sheave
-            hook = at(L + 0.25 * k, elbow[1] - 0.5 * k)                 # the hook hangs at the elbow, tied down
-            g += [Tube(m["steel"], at(L + 0.25 * k, elbow[1]), hook, 0.03, 6), Box(m["steel"], hook[0], hook[1], hook[2] - 0.7 * k, 0.3 * k, 0.5 * k, 0.7 * k)]
+                g.append(Beam(m["steel"], at(-1.12, 0.1, v), at(-1.12, ring, v), 0.05, 0.05))
+            for q in range(int(ring * k / 0.32)):
+                h = 0.3 + 0.32 * q / k
+                if h < ring - 0.1:
+                    g.append(Beam(m["steel"], at(-1.12, h, -0.2), at(-1.12, h, 0.2), 0.035, 0.035))
+
+            # the king: two cheeks that lean back to the boom's hinge, a back wall between them
+            h0, hinge = ring + 0.36, (-0.15, ring + 3.0)
+            for v in (-0.62, 0.62):
+                girder(m["crane"], ((-0.95, h0, h0 + 1.1, 0.07), (-0.55, h0, hinge[1] + 0.3, 0.07), (0.15, h0, hinge[1] + 0.38, 0.07),
+                                    (0.95, h0, h0 + 0.9, 0.07)), v)
+            box(m["crane"], -0.72, -0.56, -0.56, 0.56, h0, hinge[1] - 0.6)
+            pin(*hinge, 0.24, 0.8)
+            # the winch on the back, its wire over the king's top sheave
+            pin(-1.0, h0 + 0.75, 0.36, 0.42, "galvanized")
+            for v in (-0.46, 0.46):
+                pin_a, pin_b = (-1.0, h0 + 0.75, v - 0.04), (-1.0, h0 + 0.75, v + 0.04)
+                tube(m["steel"], pin_a, pin_b, 0.52, 18)
+            crown = (-0.3, hinge[1] + 0.72)
+            pin(*crown, 0.26, 0.09)
+            for v in (-0.13, 0.13):
+                girder(m["crane"], ((crown[0] - 0.22, hinge[1] + 0.1, crown[1] + 0.05, 0.03), (crown[0] + 0.22, hinge[1] + 0.1, crown[1] + 0.05, 0.03)), v)
+            # the driver's cab on the inboard side
+            v0, v1 = -1.75, -0.74
+            box(m["white"], -0.55, 1.05, v0, v1, h0 + 0.15, h0 + 0.75)
+            box(m["window"], -0.5, 1.02, v0 + 0.04, v1, h0 + 0.75, h0 + 1.65)
+            box(m["white"], -0.62, 1.15, v0 - 0.05, v1, h0 + 1.65, h0 + 1.78)
+            for u in (-0.52, 0.2, 1.0):
+                for v in (v0 + 0.04, v1 - 0.05):
+                    box(m["white"], u - 0.04, u + 0.04, v - 0.04, v + 0.04, h0 + 0.7, h0 + 1.7)
+
+            # the main boom, level: deepest where its cylinders push
+            H = hinge[1]
+            girder(m["crane"], ((hinge[0] - 0.25, H - 0.32, H + 0.32, 0.42), (0.16 * L, H - 0.62, H + 0.42, 0.42), (0.42 * L, H - 0.70, H + 0.42, 0.42),
+                                (0.80 * L, H - 0.42, H + 0.36, 0.38), (L - 0.35, H - 0.34, H + 0.34, 0.36)))
+            for v in (-0.40, 0.40):                                    # the fork at its end
+                girder(m["crane"], ((L - 0.6, H - 0.34, H + 0.34, 0.06), (L + 0.28, H - 0.5, H + 0.18, 0.06)), v)
+            for v in (-0.62, 0.62):
+                cylinder((0.85, h0 + 0.3), (0.40 * L, H - 0.55), 0.17, v)
+            pin(0.40 * L, H - 0.55, 0.12, 0.72)
+            # the jib, folded back under the boom; its cylinder on top of the boom pushes the knuckle's lever
+            J = H - 1.45
+            tip = 0.30 * L
+            knee = (L, H - 0.18)
+            girder(m["crane"], ((L - 0.42, J - 0.32, H + 0.1, 0.30), (L + 0.32, J + 0.06, H + 0.1, 0.30)))
+            girder(m["crane"], ((tip, J - 0.17, J + 0.17, 0.20), (0.62 * L, J - 0.28, J + 0.26, 0.27), (L - 0.40, J - 0.30, J + 0.35, 0.29)))
+            pin(*knee, 0.26, 0.55)
+            lever = (L + 0.12, H + 0.66)
+            for v in (-0.2, 0.2):
+                girder(m["crane"], ((L - 0.24, H - 0.1, H + 0.2, 0.05), (L + 0.12, H - 0.1, H + 0.82, 0.05), (L + 0.36, H - 0.1, H + 0.5, 0.05)), v)
+            cylinder((0.56 * L, H + 0.62), lever, 0.14, 0.0)
+            girder(m["crane"], ((0.56 * L - 0.3, H + 0.3, H + 0.5, 0.2), (0.56 * L + 0.16, H + 0.3, H + 0.78, 0.2)))
+            # the wire: winch - king - along the boom - knuckle - jib - hook block under the tip
+            hang = (tip - 0.12, J)
+            for v in (-0.17, 0.17):
+                girder(m["crane"], ((tip - 0.34, J - 0.24, J + 0.12, 0.03), (tip + 0.3, J - 0.17, J + 0.17, 0.03)), v)
+            pin(*hang, 0.25, 0.09)
+            w = 0.34
+            for a, b in (((-1.3, h0 + 0.85, 0), (crown[0] - 0.24, crown[1] + 0.05, 0)), ((crown[0], crown[1] + 0.26, 0), (L - 0.1, H + 0.38, w)),
+                         ((tip, J + 0.24, 0), (L - 0.4, J + 0.42, 0))):
+                tube("galvanized", a, b, 0.022, 6)
+            for v in (-0.06, 0.06):
+                tube("galvanized", (hang[0] - 0.24, J, v), (hang[0] - 0.24, J - 0.75, v), 0.02, 6)
+            u = hang[0] - 0.24
+            box(m["crane"], u - 0.2, u + 0.2, -0.13, 0.13, J - 1.2, J - 0.72)
+            tube(m["steel"], (u, J - 1.36), (u, J - 1.18), 0.06, 8)
+            tube(m["steel"], (u - 0.13, J - 1.42), (u + 0.1, J - 1.42), 0.055, 8)
+            # the boom rest: two legs, braces, a cradle the jib lies in
+            r = 0.78 * L
+            low = J - 0.36
+            if s - r * k > (self.poop if self.aft_house else 0.0) + 1.0:
+                for v in (-0.62, 0.62):
+                    g.append(Beam(m["crane"], at(r, 0.0, 1.35 * v), at(r, low, 0.62 * v), 0.2 * k, 0.2 * k))
+                    g.append(Beam(m["crane"], at(r, low - 0.05, 0.6 * v), at(r, low + 0.45, 0.72 * v), 0.3 * k, 0.1 * k))
+                    box(m["steel"], r - 0.24, r + 0.24, 1.35 * v - 0.24, 1.35 * v + 0.24, 0.0, 0.05)
+                g += [Beam(m["crane"], at(r, low - 0.09, -0.5), at(r, low - 0.09, 0.5), 0.3 * k, 0.18 * k),
+                      Beam(m["crane"], at(r, 0.45 * low, -0.62), at(r, 0.45 * low, 0.62), 0.12 * k, 0.12 * k)]
             out.append(g)
         return out
 

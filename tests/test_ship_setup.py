@@ -307,3 +307,38 @@ def test_the_client_view_does_not_offer_the_ship(made, monkeypatch):
         ship.draw(Boom(), Boom(), bpy.context, s)
     monkeypatch.setattr(lock, "ON", [True])
     ship.draw(Boom(), Boom(), bpy.context, s)
+
+
+def test_the_deck_cranes_lie_folded_in_their_rests():
+    """The owner's word on the first drawing: "The cranes looks wrong" – the jib stood as a loose stick over the boom. Now it
+    folds in under the boom, everything stands on the deck, and two cranes are each other's mirror image."""
+    from fresing_render.core import ship_hull
+    for length in (45, 90, 155):
+        for house in ("FORE", "AFT"):
+            lay = lay_of("DECK", (6.4, 2.4, 2), "SIMPLE", length=length, house_at=house, crane_n="TWO")
+            hull = lay.ship
+            groups = hull.cranes()
+            assert len(groups) == 2
+            boxes = [[S.footprint(sh) for sh in g] for g in groups]
+            for g in groups:                                                             # on the deck, not in it
+                low = [p[2] for sh in g for p in (getattr(sh, "pts", None) or ((sh.p0, sh.p1) if hasattr(sh, "p0") else ((0, 0, sh.z),)))]
+                assert min(low) == pytest.approx(hull.z, abs=0.02)
+            for i in (2, 3):                                                             # port and starboard
+                a = max(abs(b[i] - hull.y) for b in boxes[0])
+                assert a == pytest.approx(max(abs(b[5 - i] - hull.y) for b in boxes[1]), abs=0.02)
+            quads = [sh for sh in groups[0] if type(sh).__name__ == "Quad"]
+            k = min(1.45, max(0.62, hull.beam / 17.0))
+            spans = [(max(p[0] for p in q.pts) - min(p[0] for p in q.pts), max(p[2] for p in q.pts)) for q in quads]
+            long = sorted({round(top, 2) for span, top in spans if span > 2.0 * k})
+            hinge = hull.z + 5.9 * k                                                    # the boom's middle line
+            assert min(long) < hinge - 0.8 * k and max(long) < hinge + 0.6 * k          # the jib under it, nothing long over it
+
+
+def test_nothing_on_deck_runs_through_a_crane():
+    """Cargo rail, bollards and containers stop at a crane's foot and its boom rest."""
+    for kind, length, house in (("DECK", 90, "AFT"), ("DECK", 45, "FORE"), ("QUAY", 110, "FORE"), ("QUAY", 90, "AFT")):
+        lay = lay_of(kind, (6.4, 2.4, 2), length=length, house_at=house, crane_n="TWO", cargo_rail=True)
+        assert lay.standing, (kind, length, house)
+        for sh in lay.parts["contents"]:
+            if sh.mat in ("rail_yellow", "bollard") or sh.mat.startswith("container"):
+                assert not S.runs_into([sh], lay.standing), (kind, length, house, sh)

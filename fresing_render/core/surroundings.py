@@ -422,6 +422,7 @@ class Layout:
     roof_z: float = 0.0                          # halls: lowest point of the light lines (0 = no hall)
     floor: str = "CLEAN"                         # halls (task 0637): "USED" or "CLEAN"
     ship_words: list = field(default_factory=list)   # task 0837b: what the ship could not carry, in plain words
+    standing: list = field(default_factory=list)     # task 0837b: boxes of the ship's deck cranes, nothing goes through them
     ship: object = None                          # task 0638: the vessel deck's ``core/ship_hull.Hull`` (look REAL)
     moored: object = None                        # task 0638: the vessel lying at the quay
     quay: object = None                          # task 0815: ``core/quay_place.Place`` (its road, ditch, drain)
@@ -456,7 +457,7 @@ class Layout:
     def put(self, role: str, shapes) -> bool:
         """Add a group of shapes (one rack bay, one machine...) only if it keeps the machine's space and
         the camera's view free. Returns whether it was added."""
-        if any(overlaps_keepout(sh, self.keepout) or blocks_view(sh, self) for sh in shapes):
+        if any(overlaps_keepout(sh, self.keepout) or blocks_view(sh, self) for sh in shapes) or runs_into(shapes, self.standing):
             return False
         self.add(role, shapes)
         return True
@@ -469,6 +470,28 @@ class Layout:
 def keepout_for(w: float, d: float, h: float) -> tuple[float, float, float]:
     clear = max(2.0, 0.25 * max(w, d))
     return w / 2 + clear, d / 2 + clear, h + max(1.5, 0.15 * h)
+
+
+def tight_box(sh) -> tuple | None:
+    """(x0, x1, y0, y1, z0, z1) round one shape, close to it (``footprint`` leaves room round it); None = not a simple one."""
+    if isinstance(sh, Box):
+        return sh.x - sh.sx / 2, sh.x + sh.sx / 2, sh.y - sh.sy / 2, sh.y + sh.sy / 2, sh.z, sh.z + sh.sz
+    pts = (sh.p0, sh.p1) if hasattr(sh, "p0") else getattr(sh, "pts", None)
+    if pts is None or not len(pts) or len(pts[0]) != 3:
+        return None
+    lo, hi = ([f(p[c] for p in pts) for c in range(3)] for f in (min, max))
+    r = getattr(sh, "r", None) or max(getattr(sh, "w", 0.0), getattr(sh, "h", 0.0)) / 2
+    n = max(1e-9, math.dist(lo, hi))
+    pad = [r * math.sqrt(max(0.0, 1.0 - ((hi[c] - lo[c]) / n) ** 2)) for c in range(3)]      # (none along the bar itself)
+    return lo[0] - pad[0], hi[0] + pad[0], lo[1] - pad[1], hi[1] + pad[1], lo[2] - pad[2], hi[2] + pad[2]
+
+
+def runs_into(shapes, boxes, deep: float = 0.03) -> bool:
+    """True if one of the shapes goes more than ``deep`` metres into one of the boxes."""
+    if not boxes:
+        return False
+    return any(all(min(a[i + 1], b[i + 1]) - max(a[i], b[i]) > deep for i in (0, 2, 4))
+               for a in map(tight_box, shapes) if a for b in boxes)
 
 
 def overlaps_keepout(shape, keepout, tol: float = 1e-6) -> bool:
@@ -755,14 +778,15 @@ def _ship_deck(lay: Layout, w, d, h, detailed, rng, setup=ship_setup.SHIP_TODAY)
     lay.add("structure", ship.foredeck_gear())
     part, rail = ship.side_gear()
     lay.add("structure", [sh for sh in part if not overlaps_keepout(sh, lay.keepout)])
-    for group in rail:
-        if not any(overlaps_keepout(sh, lay.keepout) for sh in group):
-            lay.add("contents", group)
     stand = 0
     for group in ship.cranes(reach=ship.fore_s - ship.s_of(-kx) - 1.0):
         if not any(overlaps_keepout(sh, lay.keepout) for sh in group):
             lay.add("structure", group)
+            lay.standing += [b for b in map(tight_box, group) if b]
             stand += 1
+    for group in rail:                                      # (the cargo rail stops at a crane's foot)
+        if not any(overlaps_keepout(sh, lay.keepout) for sh in group) and not runs_into(group, lay.standing):
+            lay.add("contents", group)
     if stand < CRANES[ship.setup.crane_n]:
         lay.ship_words.append("No room for " + ("a second deck crane" if stand else "a deck crane") + " beside the machine")
     # rails on the side's low edge along the working deck and round the stern
@@ -946,7 +970,9 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: f
             return ship.world(s_, 0.0, 0.0)[0]
         lay.add("structure", ship.shapes() + ship.house(detailed, ship.levels) + ship.foredeck_gear())
         part, crates = ship.side_gear()
-        lay.add("structure", part + [sh for g in crates + ship.cranes() for sh in g])
+        cranes = ship.cranes()
+        lay.standing += [b for g in cranes for b in map(tight_box, g) if b]
+        lay.add("structure", part + [sh for g in crates if not runs_into(g, lay.standing) for sh in g] + [sh for g in cranes for sh in g])
         near = -(beam / 2 - 0.75)
         sy, up = ship.y, ship.z - 0.7                       # (the heights below are for a deck 0.7 m over the quay)
         begin = 1.2 if not ship.aft_house else ship.poop + 0.42 * beam
@@ -972,8 +998,10 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: f
         for i in range(3 if detailed else 2):
             if first + 6.6 * i + 4.0 > ship.fore_s - (9.0 if setup.length else 0.0) or beam < 11.0:
                 continue
-            lay.add("contents", recolor(place(container(), x_of(first + 6.6 * i), sy + 2.0 * (i % 2) - 1.0, ship.z),
-                                        {"container_blue": ("container_white", "container_red", "container_blue")[i]}))
+            box = recolor(place(container(), x_of(first + 6.6 * i), sy + 2.0 * (i % 2) - 1.0, ship.z),
+                          {"container_blue": ("container_white", "container_red", "container_blue")[i]})
+            if not runs_into(box, lay.standing):
+                lay.add("contents", box)
         gx = x_of(ship.fore_s - min(6.5, 0.45 * room)) if not ship.aft_house else x_of(ship.poop + 0.42 * beam + 2.0)
         a, b = (gx, sy - beam / 2 + 0.4, ship.z + ship.coaming + 0.07), (gx, edge - 3.0, 0.06)
         lay.put("contents", [Beam("galvanized", a, b, 0.9, 0.08)]
