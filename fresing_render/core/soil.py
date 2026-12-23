@@ -16,6 +16,11 @@ over the tool's nearest side, where it runs off at once (so that a big heap is n
 firm soil that stand too high break; 3 cells next to and two from each other give each other what is too steep; 4 the
 trench falls in again.
 
+**A slot** (task 0869a, ``Slot``): a digging part that holds its walls. What it digs stands upright however deep it is; a
+share of the soil comes up to heaps beside it, the rest waits, stirred (``Field.slots``), and fills the slot again behind
+the part. How far it is shut goes by the metres the part went on, not by the clock. ``Field.profile`` tells what a height
+map cannot: how deep the slot went and what is disturbed soil, also where it is shut.
+
 **The same film from the same input:** no clock, no random numbers, tiles are never changed in place (a kept state is a
 copy of a small dict), and ``Film`` works every frame out from the first one in the same steps.
 """
@@ -35,6 +40,13 @@ CELLS = (0.025, 0.05, 0.10, 0.25)      # m: the terrain's 0.5 m by a whole numbe
 ZERO = np.zeros((TILE, TILE), F)
 ZERO.flags.writeable = False
 FLAT = (ZERO, ZERO, ZERO, 0.0)
+# a tile without a slot: B how deep one ever went · W firm soil (m) that waits to fill it · U how far its tool had gone when
+# it last stood there · K whose it is: the tool's number + 1, -1 = stands open for good, 0 = none, or shut · E how far inside
+# its wall the cell's middle lies (m; less than 0 = outside), exact near the wall
+OUT = -1e6
+NONE = (np.full((TILE, TILE), np.inf, F), ZERO, ZERO, np.zeros((TILE, TILE), np.int16), np.full((TILE, TILE), OUT, F))
+for _a in NONE:
+    _a.flags.writeable = False
 
 HZ = 50.0                    # slides a second
 PASSES = (2, 1)              # a slide: between cells two apart, then between neighbours
@@ -49,6 +61,8 @@ STILL = 0.01                 # of a cell: a tile where nothing moves more in one
 SLACK = 0.04                 # share by which a slope may be too steep before it slides
 REACH = 36                   # cells round a cut in which what is thrown up runs off at once …
 SETTLE = ((13, 7, 3), (11, 5, 2), (16, 9, 4))      # … between cells so far apart: in turn, so that no pattern is left
+AWAY = 0.5                   # m/s: a slot whose part is out of the ground falls shut at this pace
+BERM = 0.3                   # m between a slot and the heap beside it
 LIFT = 0.12                  # m: a tool whose top lies less than this over the undug ground goes under the soil
 
 
@@ -63,12 +77,13 @@ class Soil:
     rate: float           # how quickly it slides (1 = dry sand)
     lumps: float          # m: size of the lumps it breaks into
     dust: float           # 0 … 1
+    shuts: float = 1.0    # how much of a slot falls shut behind the part that digs it
 
 
 SOILS = {s.name: s for s in (                 # in this order: 0 … 4 where a number is kept (0795)
     Soil("Dry sand", 33.0, 34.0, 0.0, 1.10, 0.45, 1.0, 0.0, 1.0),
     Soil("Wet sand", 38.0, 80.0, 0.45, 1.18, 0.60, 0.8, 0.04, 0.0),
-    Soil("Clay", 45.0, 88.0, 1.60, 1.25, 0.35, 0.45, 0.12, 0.0),
+    Soil("Clay", 45.0, 88.0, 1.60, 1.25, 0.35, 0.45, 0.12, 0.0, 0.0),
     Soil("Gravel", 38.0, 42.0, 0.0, 1.12, 0.25, 1.0, 0.03, 0.25),
     Soil("Mud", 6.0, 8.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0),
 )}
@@ -88,6 +103,20 @@ def smooth_noise(i, j, size, seed=0):
     u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
     return ((noise(x0, y0, seed) * (1 - u) + noise(x0 + 1, y0, seed) * u) * (1 - v)
             + (noise(x0, y0 + 1, seed) * (1 - u) + noise(x0 + 1, y0 + 1, seed) * u) * v)
+
+
+@dataclass(frozen=True)
+class Profile:
+    """The ground at some places, heights less ``z0``. Between ``firm`` and ``top`` lies disturbed soil, below ``firm``
+    nobody touched it."""
+    top: np.ndarray       # the soil's height
+    loose: np.ndarray     # how much of the top is loose
+    undug: np.ndarray     # the ground before anything moved
+    bottom: np.ndarray    # how deep a slot ever went; NaN = no slot was here
+    firm: np.ndarray      # undisturbed soil begins here
+    slot: np.ndarray      # a slot was dug here (shut again or not): its walls are where this changes
+    open: np.ndarray      # … and its walls still stand
+    wall: np.ndarray      # m to the slot's wall, + inside it, - outside; NaN farther away than 1.5 cells
 
 
 # ---- the ground ------------------------------------------------------------------------------------------------------
@@ -112,6 +141,7 @@ class Field:
         self.falls = min(max(float(falls), 0.0), 1.0)
         self.falls_time = max(float(falls_time), 0.1)
         self.tiles: dict = {}               # (tx, ty) -> (S, L, D, highest S), never changed in place
+        self.slots: dict = {}               # (tx, ty) -> (B, W, U, K, E), never changed in place: see ``NONE``
         self._made: dict = {}               # what is worked out once per tile (undug ground, hard ground …)
 
     def _once(self, what, tx, ty, make):
@@ -166,6 +196,53 @@ class Field:
         middle at ((i + 0.5) cell, (j + 0.5) cell)."""
         return self._window(i0, j0, nx, ny, self.tile, (np.empty((ny, nx), F), np.empty((ny, nx), F)))
 
+    def read_slots(self, i0, j0, nx, ny):
+        """(B, W, U, K, E) of a window, as new arrays: see ``NONE``."""
+        out = tuple(np.full((ny, nx), a[0, 0], a.dtype) for a in NONE)
+        if self.slots:
+            self._window(i0, j0, nx, ny, lambda x, y: self.slots.get((x, y), NONE), out)
+        return out
+
+    def write_slots(self, i0, j0, new, changed):
+        """Put a window of (B, W, U, K, E) back where ``changed`` says so. Returns the tiles."""
+        ny, nx = changed.shape
+        out = []
+        for ty in range(j0 // TILE, (j0 + ny - 1) // TILE + 1):
+            for tx in range(i0 // TILE, (i0 + nx - 1) // TILE + 1):
+                a, b = max(i0, tx * TILE), min(i0 + nx, (tx + 1) * TILE)
+                c, d = max(j0, ty * TILE), min(j0 + ny, (ty + 1) * TILE)
+                o = (slice(c - j0, d - j0), slice(a - i0, b - i0))
+                ch = changed[o]
+                if ch.any():
+                    q = (slice(c - ty * TILE, d - ty * TILE), slice(a - tx * TILE, b - tx * TILE))
+                    mine = tuple(m.copy() for m in self.slots.get((tx, ty), NONE))
+                    for m, n in zip(mine, new):
+                        m[q][ch] = n[o][ch]
+                    self.slots[(tx, ty)] = mine
+                    out.append((tx, ty))
+        return out
+
+    def walls(self, i0, j0, nx, ny):
+        """Where to draw the cells of a window beside a slot's standing wall: (dx, dy) in metres from the cell's middle,
+        onto the wall, for the cell inside and the one outside alike. So a wall is straight and upright in any direction;
+        without it, it follows the cells' corners. 0 everywhere else. None: no such wall in the window."""
+        if not self.slots:
+            return None
+        _b, _w, _u, K, E = self.read_slots(i0 - 1, j0 - 1, nx + 2, ny + 2)
+        on = K != 0
+        edge = _cross(on, np.logical_or) & ~_cross(on, np.logical_and) & (np.abs(E) < F(1.5 * self.cell))
+        E = np.maximum(E, F(-3 * self.cell))
+        gx, gy = np.zeros_like(E), np.zeros_like(E)
+        gx[:, 1:-1], gy[1:-1] = E[:, 2:] - E[:, :-2], E[2:] - E[:-2]
+        n = np.hypot(gx, gy)
+        k = np.where(edge & (n > 0), -E / np.maximum(n, F(1e-9)), 0)[1:-1, 1:-1]
+        return (gx[1:-1, 1:-1] * k, gy[1:-1, 1:-1] * k) if k.any() else None
+
+    def held(self, tx, ty):
+        """Which cells of a tile are a slot whose walls stand (None: none)."""
+        t = self.slots.get((tx, ty))
+        return None if t is None else t[3] != 0
+
     def read_undug(self, i0, j0, nx, ny):
         if self.base is None:
             return np.zeros((ny, nx), F)
@@ -183,17 +260,41 @@ class Field:
 
     def at(self, x, y):
         """The soil's height at world places (nearest cell)."""
+        return self._places(x, y, lambda a, b: self.tile(a, b)[:1])[0]
+
+    def profile(self, x, y):
+        """What lies under world places (arrays; nearest cell), also where a slot is shut again: a ``Profile``."""
+        none = (NONE[0], NONE[3], NONE[4])
+
+        def get(a, b):
+            s, l = self.tile(a, b)[:2]
+            t = self.slots.get((a, b))
+            return (s, l, self.undug(a, b)) + (none if t is None else (t[0], t[3], t[4]))
+
+        s, l, g, b, k, e = self._places(x, y, get)
+        slot = np.isfinite(b)
+        bottom = np.where(slot, np.minimum(b, s), F(np.nan))
+        firm = np.where(slot, np.fmin(bottom, s - l), s - l)
+        return Profile(s, l, g, bottom, firm, slot, k != 0, np.where(np.abs(e) < 1.5 * self.cell, e, F(np.nan)))
+
+    def _places(self, x, y, get):
+        """Layers at world places (nearest cell): ``get(tx, ty)`` = a tile's arrays."""
         i = np.floor(np.asarray(x, np.float64) / self.cell).astype(np.int64)
         j = np.floor(np.asarray(y, np.float64) / self.cell).astype(np.int64)
-        out = np.empty(i.shape, F)
         if not i.size:
-            return out
+            return tuple(np.empty(i.shape, a.dtype) for a in get(0, 0))
+        out = None
         tx, ty = i // TILE, j // TILE
         key = (tx - tx.min()) * (int(ty.max() - ty.min()) + 1) + ty - ty.min()
         for k in np.unique(key):
             m = key == k
             a, b = int(tx[m][0]), int(ty[m][0])
-            out[m] = self.tile(a, b)[0][j[m] - b * TILE, i[m] - a * TILE]
+            q = (j[m] - b * TILE, i[m] - a * TILE)
+            layers = get(a, b)
+            if out is None:
+                out = tuple(np.empty(i.shape, n.dtype) for n in layers)
+            for o, n in zip(out, layers):
+                o[m] = n[q]
         return out
 
     def write(self, i0, j0, S, L, changed):
@@ -220,11 +321,13 @@ class Field:
         return out
 
     def volume(self):
-        """Firm soil more than on the undug ground, m3 (loose soil counted without its extra room)."""
+        """Firm soil more than on the undug ground, m3 (loose soil counted without its extra room; with what waits in
+        slots to fill them again)."""
         w = 1.0 - 1.0 / self.soil.swell
         v = 0.0
         for (tx, ty), (s, l, _h, _top) in self.tiles.items():
             v += float((s.astype(np.float64) - self.undug(tx, ty)).sum()) - w * float(l.sum(dtype=np.float64))
+        v += sum(float(t[1].sum(dtype=np.float64)) for t in self.slots.values())
         return v * self.cell ** 2
 
 
@@ -287,12 +390,62 @@ def _edges(v, t, n, s, eps):
     return [x - n[f[r]] * eps]
 
 
+@dataclass(frozen=True)
+class Slot:
+    """A part that digs a slot and holds its walls (a chain trencher's boom, a box). ``width`` m (None = the part's own).
+    ``shuts``: how much of the slot falls shut behind it (1 = shut, a shallow dip is left; 0 = stays open; None = as its
+    soil does). ``within``: metres the part goes on until it is shut; ``hold``: metres behind it that a box keeps open.
+    ``up``: share of the soil that comes up, to ``heaps`` "both" sides, "left", "right", or "away". What a slot that stays
+    open has no room for comes up too. ``across``: the slot's sideways direction in the part's own axes, to its left (``across``)."""
+    width: float | None = None
+    shuts: float | None = None
+    within: float = 6.0
+    hold: float = 0.0
+    up: float = 0.10
+    heaps: str = "both"
+    across: tuple = (0.0, 1.0, 0.0)
+
+    def __post_init__(self):
+        if self.heaps not in ("both", "left", "right", "away"):
+            raise ValueError(f"Heaps go to both sides, left, right or away, not {self.heaps!r}")
+        if self.width is not None and not (0 < self.width < 1e3):
+            raise ValueError("A slot needs a width")
+        a = np.asarray(self.across, np.float64)
+        if a.shape != (3,) or not np.isfinite(a).all() or not np.linalg.norm(a) > 1e-9:
+            raise ValueError("A slot needs a sideways direction")
+
+
+def across(places):
+    """The sideways direction (to the left as it goes) of a part in its own axes, from its places along a film: what
+    ``Slot.across`` wants. Onto the nearest of its axes when it is within 15 degrees of one."""
+    way, last = np.zeros(3), None
+    for M in places:
+        if M is None:
+            last = None
+            continue
+        M = np.asarray(M, np.float64)
+        if last is not None:
+            d = M[:2, 3] - last[:2, 3]
+            if np.hypot(*d) < 1.5:
+                own = M[:3, :3].T @ np.array((-d[1], d[0], 0.0))
+                way += own if own @ way >= 0 else -own                  # (backwards is the same slot)
+        last = M
+    n = float(np.linalg.norm(way))
+    if not n > 1e-6:
+        return (0.0, 1.0, 0.0)
+    way /= n
+    k = int(np.argmax(np.abs(way)))
+    if abs(way[k]) > math.cos(math.radians(15)):
+        way = np.eye(3)[k] * math.copysign(1.0, way[k])
+    return tuple(float(q) for q in way)
+
+
 class Tool:
     """A body that moves the ground: a triangle mesh in metres in its own axes (a scale worked in). ``press``: a wheel, a
     track or a skid that packs part of what is under it. ``takes``: how much of the soil in its way it takes away
-    (0 … 1: a dredge head, a suction pipe)."""
+    (0 … 1: a dredge head, a suction pipe). ``slot``: a ``Slot``: it digs one and holds its walls."""
 
-    def __init__(self, verts, tris, press=False, takes=0.0, cell=CELLS[0], name="The part"):
+    def __init__(self, verts, tris, press=False, takes=0.0, cell=CELLS[0], name="The part", slot=None):
         v = np.asarray(verts, np.float64).reshape(-1, 3)
         t = np.asarray(tris, np.int64).reshape(-1, 3)
         if not len(t) or not len(v):
@@ -319,13 +472,45 @@ class Tool:
         self._at = None                     # where its middle is at the end of the step before (a matrix, less ``z0``)
         self._zlo = self._key = None        # what it covers there: (i0, j0, lowest point, top per cell)
         self._seen = -1e9                   # points up to this height were looked at
+        self.slot, self._way, self._in = slot, 0.0, False       # … how far it went, and whether it stands in the ground
+        if slot is not None:
+            self.press, self.takes = False, 0.0
+            self._side(w, p, cell)
+
+    def _side(self, w, p, cell):
+        """The part seen from its side: the rim of its shape, all a slot needs."""
+        a = np.asarray(self.slot.across, np.float64)
+        a = a / np.linalg.norm(a)
+        e = np.eye(3)[int(np.argmin(np.abs(a)))]
+        e = np.cross(a, e)
+        e /= np.linalg.norm(e)
+        f = np.cross(a, e)
+        side = w @ a
+        mid = (side.min() + side.max()) / 2
+        self.width = float(self.slot.width or max(np.ptp(side), cell))
+        g = cell / 2
+        x, y = p @ e, p @ f
+        i, j = (np.floor(q / g).astype(np.int64) for q in (x, y))
+        i, j = i - i.min() + 1, j - j.min() + 1
+        full = np.zeros((int(i.max()) + 2, int(j.max()) + 2), bool)
+        full[i, j] = True
+        rim = full & ~_cross(full, np.logical_and)
+        _u, k = np.unique(i * full.shape[1] + j, return_index=True)
+        k = k[rim[i[k], j[k]]]
+        self.side = np.ascontiguousarray((x[k, None] * e + y[k, None] * f + mid * a).T, F)
+        self.across = a
 
 
 def cell_for(tools):
-    """The cell that fits the parts: ``tools`` = [(verts, press), …]. About 20 cells over a share or blade, 16 over a
-    wheel's width; bigger when the largest part would cover too many."""
+    """The cell that fits the parts: ``tools`` = [(verts, press), …] or (verts, press, its ``Slot``). About 20 cells over a
+    share or blade, 16 over a wheel's width; bigger when the largest part would cover too many. With a slot: 6 over its
+    width, whatever else there is (it is long and deep, and its walls are straight)."""
     want, big = 1e9, 0.0
-    for verts, press in tools:
+    slots = [(np.asarray(v, np.float64).reshape(-1, 3), more[0]) for v, _p, *more in tools if more and more[0] and len(v)]
+    if slots:
+        want = min(s.width or float(np.ptp(v @ np.asarray(s.across, float))) / np.linalg.norm(s.across) for v, s in slots) / 6
+        return max((c for c in CELLS if c <= want * 1.001), default=CELLS[0])
+    for verts, press, *_more in tools:
         if not len(verts):
             continue
         d = np.sort(np.ptp(np.asarray(verts, np.float64).reshape(-1, 3), axis=0))
@@ -435,6 +620,7 @@ class Sim:
         self.far = max(PASSES) if self.flows else sum(PASSES)   # cells a slide reaches
         self.awake: set = set()             # tiles in which something may still move
         self.falling: set = set()           # tiles that fall in again
+        self.open: set = set()              # tiles with a slot that is not done yet
         self.t = 0.0
         self.taken = 0.0                    # firm m3 taken away
         self.packed = 0.0                   # firm m3 pressed together under wheels
@@ -452,14 +638,16 @@ class Sim:
     def keep(self):
         """The state, small: it shares its tiles with the others."""
         return (dict(self.f.tiles), frozenset(self.awake), frozenset(self.falling), self.t,
-                tuple((t.last, t._at, t._zlo, t._key, t._seen) for t in self.tools),
-                self.taken, self.packed, self._debt, self._turn, self._go, self._fell, self._births)
+                tuple((t.last, t._at, t._zlo, t._key, t._seen, t._way, t._in) for t in self.tools),
+                self.taken, self.packed, self._debt, self._turn, self._go, self._fell, self._births,
+                dict(self.f.slots), frozenset(self.open))
 
     def back(self, state):
         self.f.tiles, self.awake, self.falling, self.t = dict(state[0]), set(state[1]), set(state[2]), state[3]
         for t, mine in zip(self.tools, state[4]):
-            t.last, t._at, t._zlo, t._key, t._seen = mine
-        self.taken, self.packed, self._debt, self._turn, self._go, self._fell, self._births = state[5:]
+            t.last, t._at, t._zlo, t._key, t._seen, t._way, t._in = mine
+        self.taken, self.packed, self._debt, self._turn, self._go, self._fell, self._births = state[5:12]
+        self.f.slots, self.open = dict(state[12]), set(state[13])
 
     # ---- a step ----------------------------------------------------------------------------------------------------
     def step(self, places, dt):
@@ -470,12 +658,15 @@ class Sim:
         c = self.f.cell
         dt = min(max(float(np.nan_to_num(dt)), 0.0), 1e6)
         ways, n = [], 1
+        before = [t._way for t in self.tools]
         for tool, M in zip(self.tools, list(places) + [None] * len(self.tools)):
             M = None if M is None else np.array(M, np.float64)
             if M is None or M.shape != (4, 4) or not np.isfinite(M).all():
                 if tool._at is not None:
                     self._wake(tool)
                 tool.last = tool._at = tool._key = None
+                tool._way += AWAY * dt
+                tool._in = False
                 continue
             tool.last = M.copy()
             M[:3, 3] += M[:3, :3] @ tool.mid
@@ -484,6 +675,7 @@ class Sim:
             if A is not None:
                 far = float(np.linalg.norm(M[:3, 3] - A[:3, 3]))
                 turn = math.acos(min(max((np.trace(M[:3, :3] @ A[:3, :3].T) - 1) / 2, -1.0), 1.0))
+                tool._way += far if tool._in else max(far, AWAY * dt)
                 if far > max(1.5, tool.radius):
                     self._wake(tool)
                     A = None
@@ -508,6 +700,8 @@ class Sim:
             while done < (slides * (k + 1)) // n:
                 self._slide()
                 done += 1
+        if self.open:
+            self._shut(before)
         self.t += dt
         if self.f.falls > 0:
             self._fall()
@@ -634,6 +828,8 @@ class Sim:
         return i0, j0, lo, hi
 
     def _cut(self, tool, P0, P1):
+        if tool.slot is not None:
+            return self._dig(tool, P0, P1)
         f, c, soil = self.f, self.f.cell, self.f.soil
         if P0 is None or np.array_equal(P0, P1):
             way = [P1]
@@ -717,23 +913,240 @@ class Sim:
                 add = self._throw(firm * sw, cover <= S + F(low), go, r, tool.press)
                 S = S + add
                 L = L + add
-                (s, l), at = self._settle(S, L, add, cover, tops, reach)
+                held = f.read_slots(i1, j1, w, h)[3] != 0 if f.slots else None
+                (s, l), at = self._settle(S, L, add, cover, tops, reach, held)
                 S[at], L[at] = s, l
                 if self.want_crumbs:
                     self._crumble(i1, j1, S, add, go, 1.0)
         ch = (S != S0) | (L != L0)
         if ch.any():
-            keys = f.write(i1, j1, S, L, ch)
-            far, near = self.far, []
-            for dy in (-1, 0, 1):
-                for dx in (-1, 0, 1):
-                    near.append([])
-                    for tx, ty in keys:                                 # which borders it comes near to
-                        x, y = tx * TILE - i1, ty * TILE - j1
-                        xa, xb = x + (TILE - far if dx > 0 else 0), x + (far if dx < 0 else TILE)
-                        ya, yb = y + (TILE - far if dy > 0 else 0), y + (far if dy < 0 else TILE)
-                        near[-1].append(ch[max(ya, 0):max(yb, 0), max(xa, 0):max(xb, 0)].any())
-            self._moved(keys, near)
+            self._stir(f.write(i1, j1, S, L, ch), i1, j1, ch)
+
+    def _stir(self, keys, i0, j0, ch):
+        """These tiles changed where the window ``ch`` says so: what comes near to a border wakes the tile behind it."""
+        far, near = self.far, []
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                near.append([])
+                for tx, ty in keys:
+                    x, y = tx * TILE - i0, ty * TILE - j0
+                    xa, xb = x + (TILE - far if dx > 0 else 0), x + (far if dx < 0 else TILE)
+                    ya, yb = y + (TILE - far if dy > 0 else 0), y + (far if dy < 0 else TILE)
+                    near[-1].append(ch[max(ya, 0):max(yb, 0), max(xa, 0):max(xb, 0)].any())
+        self._moved(keys, near)
+
+    # ---- a slot: its walls stand, and it falls shut behind the part --------------------------------------------------------
+    def _shape(self, tool, P, level):
+        """The part's side under a height: (u, v, along, lowest, left, right) – ``u`` along the slot and ``v`` across it
+        (level, to its left), then per half cell along it the lowest point and how far it reaches sideways (a machine that
+        leans). Counted from P."""
+        s, g = tool.side, F(self.f.cell / 2)
+        z = _along(s, P[2], P[2, 3])
+        s, z = s[:, z < level], z[z < level]
+        v = P[:2, :3] @ tool.across
+        n = math.hypot(*v)
+        if not len(z) or n < 0.1:                                       # (lying on its side: no slot)
+            return None
+        v = v / n
+        u = np.array((v[1], -v[0]))
+        x, y = _along(s, P[0], 0), _along(s, P[1], 0)
+        a, t = x * F(u[0]) + y * F(u[1]), x * F(v[0]) + y * F(v[1])
+        k = np.floor(a / g).astype(np.int64)
+        k0 = int(k.min())
+        k -= k0
+        m = int(k.max()) + 1
+        lo, left, right = np.full(m, np.inf, F), np.full(m, -np.inf, F), np.full(m, np.inf, F)
+        np.minimum.at(lo, k, z)
+        np.maximum.at(left, k, t)
+        np.minimum.at(right, k, t)
+        on = np.flatnonzero(np.isfinite(lo))
+        at = (on + k0 + 0.5) * float(g)
+        at[0], at[-1] = min(at[0], float(a.min())), max(at[-1], float(a.max()))
+        return u, v, at, lo[on], left[on], right[on]
+
+    def _dig(self, tool, P0, P1):
+        f, c, soil, slot = self.f, self.f.cell, self.f.soil, tool.slot
+        me = self.tools.index(tool) + 1
+        way = [P1]
+        if P0 is not None and not np.array_equal(P0, P1):
+            far = max(float(np.linalg.norm((P1 - P0)[:3, 3])), float(np.linalg.norm((P1 - P0)[:3, :3])) * tool.radius) / c
+            k = min(max(1, math.ceil(far)), 40)
+            way = [between(P0, P1, (q + 1) / k) for q in range(k - 1)] + [P1]
+        tool._at = P1
+        level = self._level(tool, *way)
+        shapes = [(P, sh) for P, sh in ((P, self._shape(tool, P, level)) for P in way) if sh is not None]
+        tool._in = False
+        if not shapes:
+            return
+        # the window: the part and the heaps beside it
+        low = min(float(sh[3].min()) for _P, sh in shapes)
+        shuts = min(max(float(soil.shuts if slot.shuts is None else slot.shuts), 0.0), 1.0)
+        stays = shuts * (1 - min(max(float(slot.up), 0.0), 1.0))
+        half, sides = tool.width / 2, 2 if slot.heaps == "both" else 1
+        deep = max(level - low, 0.0)
+        wide = (1 - stays) * soil.swell * deep * tool.width / sides     # the heap's section, and half its foot
+        foot = max(math.sqrt(wide / (EASE * math.tan(math.radians(soil.slope)))), 1.5 * c)
+        out = half + (0 if slot.heaps == "away" or stays >= 1 else BERM + 2 * foot) + 2 * c
+        x, y = [], []
+        for P, (u, v, at, _lo, left, right) in shapes:
+            for a in (at[0] - c, at[-1] + c):
+                for t in (float(right.min()) - out, float(left.max()) + out):
+                    x.append(P[0, 3] + a * u[0] + t * v[0])
+                    y.append(P[1, 3] + a * u[1] + t * v[1])
+        i0, j0 = math.floor(min(x) / c), math.floor(min(y) / c)
+        nx, ny = math.floor(max(x) / c) + 1 - i0, math.floor(max(y) / c) + 1 - j0
+        if nx * ny > 16_000_000:
+            return
+        Lo, now, Near = np.full((ny, nx), np.inf, F), None, np.full((ny, nx), OUT, F)
+        m = F(2.5 * c)
+        for P, (u, v, at, lo, left, right) in shapes:
+            X = (np.arange(nx) + i0 + 0.5) * c - P[0, 3]
+            Y = ((np.arange(ny) + j0 + 0.5) * c - P[1, 3])[:, None]
+            A, T = (X * u[0] + Y * u[1]).astype(F), (X * v[0] + Y * v[1]).astype(F)
+            k = np.flatnonzero((A > at[0] - m) & (A < at[-1] + m)
+                               & (T < left.max() + half + m) & (T > right.min() - half - m))
+            a, t = A.reshape(-1)[k], T.reshape(-1)[k]
+            p, q = np.interp(a, at, left) + half - t, t - np.interp(a, at, right) + half
+            near = np.minimum(np.minimum(p, q), np.minimum(a - at[0], at[-1] - a)).astype(F)
+            Near.reshape(-1)[k] = np.maximum(Near.reshape(-1)[k], near)
+            ok = (p >= -1e-6) & (q > 1e-6) & (a >= at[0]) & (a <= at[-1])
+            k, a = k[ok], a[ok]
+            z = np.interp(a, at, lo).astype(F)
+            Lo.reshape(-1)[k] = np.minimum(Lo.reshape(-1)[k], z)
+            now = k, z
+        S, L = f.read(i0, j0, nx, ny)
+        H = f.read_hard(i0, j0, nx, ny)
+        if H is not None:
+            Lo = np.maximum(Lo, H)
+        ground = f.read_undug(i0, j0, nx, ny)
+        B, W, U, K, E = f.read_slots(i0, j0, nx, ny)
+        inside = Lo < S - F(SMALL)
+        stands = np.zeros(S.shape, bool)
+        stands.reshape(-1)[now[0]] = now[1] < ground.reshape(-1)[now[0]]
+        tool._in = bool(stands.any())
+        stands &= inside | (K == me)
+        new = (inside | stands) & ((K != me) | (U != F(tool._way)))
+        if inside.any():
+            S0, L0, sw = S.copy(), L.copy(), F(soil.swell)
+            out = np.where(inside, S - Lo, 0).astype(F)
+            loose = np.minimum(out, L)
+            firm = (out - loose) + loose / sw
+            S, L = np.where(inside, Lo, S), L - loose
+            rise = firm * F(1 - stays)
+            K = np.where(inside, np.int16(me), K)
+            if slot.heaps == "away":
+                self.taken += float(rise.sum(dtype=np.float64)) * c * c
+            else:
+                add = self._heap(rise * sw, i0, j0, S, K, A, T, half, foot, slot.heaps)
+                if add is None:                                         # no room beside it: it stays in the slot
+                    rise = np.zeros_like(firm)
+                else:
+                    S, L = S + add, L + add
+                    if self.want_crumbs:
+                        self._crumble(i0, j0, S, add, np.zeros(2) if P0 is None else (P1 - P0)[:2, 3], 1.0)
+            W = W + (firm - rise)
+            B = np.where(inside & (S < ground), np.minimum(B, S), B)
+            near = _grow(inside, np.logical_or, 2) & (Near > E)
+            E = np.where(near, Near, E)
+            new |= inside | near
+            ch = (S != S0) | (L != L0)
+            self._stir(f.write(i0, j0, S, L, ch), i0, j0, ch)
+        if new.any():
+            U = np.where(inside | stands, F(tool._way), U)
+            self.open.update(f.write_slots(i0, j0, (B, W, U, K, E), new))
+
+    def _heap(self, E, i0, j0, S, K, A, T, half, foot, sides):
+        """What comes up (loose, m) lies down beside where it came from, as steep as its soil stands: ``A`` / ``T`` = every
+        cell's place along and across the slot. None: there is no room."""
+        c = self.f.cell
+        whole = float(E.sum(dtype=np.float64))
+        if whole <= 0:
+            return None
+        j, i = np.nonzero(E)
+        a0 = float(A[j, i].min()) - 1.0
+        k = ((A[j, i] - a0) / c).astype(np.int64)
+        much = np.bincount(k, E[j, i], int(k.max()) + 2 + int(1 / c))
+        r = max(1, round(0.4 / c))                                      # spread a little along it
+        w = np.bartlett(2 * r + 3)[1:-1]
+        much = np.convolve(much, w / w.sum(), "same")
+        at = a0 + (np.arange(len(much)) + 0.5) * c
+        uneven = 0.5 if self.f.soil.stand > 0 else 0.25
+        free = K == 0
+        Z = self._covers(i0, j0, S.shape[1], S.shape[0])[0]
+        free &= ~(Z < S + F(0.5))                                       # not into another part
+        add, got = np.zeros(E.shape, np.float64), []
+        for side in ((1, -1) if sides == "both" else (1,) if sides == "left" else (-1,)):
+            q = 1 - np.abs(T * side - F(half + BERM + foot)) / F(foot)
+            q = np.flatnonzero((q > 0) & free)
+            t = 1 - np.abs(T.reshape(-1)[q] * side - (half + BERM + foot)) / foot
+            j, i = np.divmod(q, E.shape[1])
+            lumps = 1 - uneven / 2 + uneven * smooth_noise(i + i0, j + j0, max(0.35 / c, 2.0), 21)
+            v = t * np.interp(A.reshape(-1)[q], at, much, 0, 0) * lumps
+            if v.sum() > 1e-9:
+                got.append((q, v / v.sum()))
+        if not got:
+            return None
+        for q, v in got:
+            add.reshape(-1)[q] += v * (whole / len(got))
+        return add.astype(F)
+
+    def _shut(self, before):
+        """The slots behind their parts fill with the soil that waits in them, by the metres the parts went on since
+        ``before``; where one is done its walls are left to themselves, or stand open for good."""
+        f, soil, sw = self.f, self.f.soil, self.f.soil.swell
+        done, ready = {}, []
+        for key in sorted(self.open):
+            B, W, U, K, E = f.slots[key]
+            S, L, D, _top = f.tile(*key)
+            S1, L1, W1, K1 = S, L, W, K
+            busy = False
+            for n in np.unique(K[K > 0]).tolist():
+                tool = self.tools[n - 1]
+                slot, m = tool.slot, K == n
+                busy = True
+                if tool._way == before[n - 1]:
+                    continue
+                q1, q2 = (np.clip((F(w) - U[m] - F(slot.hold)) / F(max(slot.within, 1e-3)), 0, 1)
+                          for w in (before[n - 1], tool._way))
+                if not (q2 > 0).any():
+                    continue
+                if S1 is S:
+                    S1, L1, W1, K1 = S.copy(), L.copy(), W.copy(), K.copy()
+                g1, g2 = (q * q * (3 - 2 * q) for q in (q1, q2))
+                part = np.where(q2 >= 1, 1, (g2 - g1) / np.maximum(1 - g1, F(1e-6)))
+                w = (W[m] * part).astype(F)
+                j, i = np.nonzero(m)
+                ground = f.undug(*key)[m]
+                # half of it lies loose: it takes half of its extra room (a little uneven: 6 cm at most)
+                bump = np.minimum(0.25, 0.12 / np.maximum((ground - B[m]) * F(sw - 1), F(1e-3)))
+                bump = 1 + bump * (2 * smooth_noise(i + key[0] * TILE, j + key[1] * TILE, max(0.5 / f.cell, 2.0), 22) - 1)
+                loose = (w * F(sw / 2) * bump).astype(F)
+                S1[m] += w + loose * F(1 - 1 / sw)
+                L1[m] += loose
+                W1[m] -= w
+                end = q2 >= 1
+                if end.any():
+                    shuts = soil.shuts if slot.shuts is None else slot.shuts
+                    left = ground - S1[m]
+                    free = np.ones(len(left), bool) if shuts >= 1 else left <= np.minimum(tool.width, 0.2 * (ground - B[m]))
+                    was = K1[m]
+                    was[end] = np.where(free[end], 0, -1)
+                    K1[m] = was
+            if S1 is not S:
+                if (S1 != S).any():
+                    if D is not ZERO:
+                        D = np.where(S1 != S, 0, D).astype(F)
+                    f.put(*key, S1, L1, D)
+                f.slots[key] = (B, W1, U, K1, E)
+                go = (K1 == 0) & (K != 0)
+                if go.any():
+                    ready.append((key, go))
+                busy = bool((K1 > 0).any())
+            if not busy:
+                done[key] = True
+        self.open -= set(done)
+        for key, go in ready:
+            self._stir([key], key[0] * TILE, key[1] * TILE, go)
 
     def _throw(self, E, body, go, r, press):
         """The soil ``E`` (loose, m) in the tool's way goes out over its nearest side, more of it ahead, and lies down
@@ -825,7 +1238,7 @@ class Sim:
         add *= whole / add.sum()
         return add.astype(F)
 
-    def _settle(self, S, L, add, cover, tops, reach):
+    def _settle(self, S, L, add, cover, tops, reach, held=None):
         """What a tool throws up runs off at once: a heap before a wide blade is as high as its slopes let it stand,
         however big the blade is. Loose soil only, in the tool's window (nothing over its rim)."""
         soil, c = self.f.soil, self.f.cell
@@ -835,7 +1248,7 @@ class Sim:
         if np.isfinite(cover[at]).any():
             Z = (cover[at][None], tops[at][None])
         rim = np.ones(S.shape, bool)
-        rim[1:-1, 1:-1] = False
+        rim[1:-1, 1:-1] = False if held is None else held[at][1:-1, 1:-1]
         tl = math.tan(math.radians(soil.slope)) * c * 1.1
         whole, S, L, rim = (S, L), S[None], L[None], rim[None]
         self._turn += 1
@@ -919,6 +1332,7 @@ class Sim:
         G = None if f.base is None else np.empty((n, w, w), F)
         H = None if f.hard is None else np.empty((n, w, w), F)
         shut = np.zeros((n, w, w), bool)                                # tiles that do not take part in this go
+        held = np.zeros((n, w, w), bool) if f.slots else None           # slots whose walls stand
         part = ((slice(0, PAD), slice(TILE - PAD, TILE)), (slice(PAD, PAD + TILE), slice(0, TILE)),
                 (slice(PAD + TILE, w), slice(0, PAD)))
         for k, (tx, ty) in enumerate(keys):
@@ -931,6 +1345,8 @@ class Sim:
                     S[k, oy, ox], L[k, oy, ox] = s[qy, qx], l[qy, qx]
                     if (x, y) not in all_:
                         shut[k, oy, ox] = True
+                    if held is not None and (x, y) in f.slots:
+                        held[k, oy, ox] = f.slots[(x, y)][3][qy, qx] != 0
             if G is not None:
                 G[k] = f._once("pad", tx, ty, lambda: f._heights(f.base, tx, ty, PAD))
             if H is not None:
@@ -943,7 +1359,9 @@ class Sim:
         core = (slice(None), slice(PAD, PAD + TILE), slice(PAD, PAD + TILE))
         S0, L0 = S[core].copy(), L[core].copy()
         if soil.stand > 0:
-            self._break(S, L, G, H, Z, keys)
+            self._break(S, L, G, H, Z, keys, held)
+        if held is not None:
+            shut |= held
         tl, tf = (math.tan(math.radians(q)) * (EASE if soil.slope > 15 else 0.75) for q in (soil.slope, soil.firm))
         for m in PASSES[self._go % 2:][:1] if self.flows else PASSES:
             self._give(S, L, G, H, Z, shut, m, tl * c, tf * c, soil.rate / 8, F(soil.swell), c)
@@ -1031,7 +1449,7 @@ class Sim:
         np.add.at(l, lo, got)
         np.maximum(l, 0, out=l)
 
-    def _break(self, S, L, G, H, Z, keys):
+    def _break(self, S, L, G, H, Z, keys, held=None):
         """Walls of firm soil that stand too high break along a line that is not straight, and fall as loose soil."""
         soil, c, k, PAD = self.f.soil, self.f.cell, self._look(), self._pad()
 
@@ -1043,7 +1461,10 @@ class Sim:
                 np.minimum(low[b], S[a], out=low[b])
             return S - low
 
-        drop = drop_of(S)
+        if held is not None and held.any():                             # (a slot's walls stand: no drop there)
+            drop = np.where(held, 0, drop_of(np.where(held, F(1e6), S)))
+        else:
+            drop = drop_of(S)
         if float(drop.max()) < 0.45 * soil.stand:
             return
 
@@ -1084,6 +1505,9 @@ class Sim:
         dug = S - D
         if f.base is not None:
             dug -= np.stack([f.undug(*k) for k in keys])
+        for q, k in enumerate(keys):                                    # not a slot whose walls stand
+            if k in f.slots:
+                dug[q][f.held(*k)] = 0
         want = -p * dug - D
         up = np.minimum(np.maximum(want, 0), -dug * p * a) * (dug < F(-0.002))
         down = np.minimum(np.minimum(np.maximum(-want, 0), dug * p * a), L) * (dug > F(0.002))
@@ -1204,7 +1628,7 @@ class Film:
     Every picture is worked out from the first one in the same steps, so it always looks the same: played, jumped to, or
     after going back. States are kept every ``every`` pictures; past ``limit_mb`` every second one of them goes."""
 
-    def __init__(self, sim: Sim, path, fps=25.0, every=5, limit_mb=600):
+    def __init__(self, sim: Sim, path, fps=25.0, every=5, limit_mb=150):
         self.sim, self.fps, self.every, self.limit = sim, max(float(fps), 0.01), max(int(every), 1), limit_mb
         self.path = [self._copy(p) for p in path]
         self.zero = sim.keep()              # before the first picture: the ground as it was given
@@ -1266,9 +1690,10 @@ class Film:
     def _mark(self):
         if self.k in self.marks:
             return
-        before = self.marks.get(self.k - self.every, (self.zero[0],))[0]
+        before = self.marks.get(self.k - self.every, self.zero)
         self.marks[self.k] = state = self.sim.keep()
-        self._new += sum(ZERO.nbytes * 2 for q, t in state[0].items() if before.get(q) is not t)
+        self._new += sum(ZERO.nbytes * 2 for q, t in state[0].items() if before[0].get(q) is not t)
+        self._new += sum(ZERO.nbytes * 3 for q, t in state[12].items() if before[12].get(q) is not t)
         if self._new > self.limit * 5e5:
             self._new = 0
             while len(self.marks) > 8 and self.memory_mb() > self.limit:
@@ -1278,4 +1703,5 @@ class Film:
     def memory_mb(self):
         """What the kept states take together (shared tiles counted once)."""
         seen = {id(a): a.nbytes for s in self.marks.values() for t in s[0].values() for a in t[:3] if a is not ZERO}
+        seen.update((id(a), a.nbytes) for s in self.marks.values() for t in s[12].values() for a in t)
         return sum(seen.values()) / 1e6
