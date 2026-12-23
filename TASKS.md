@@ -768,21 +768,20 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836c – g | tasks/0836-vehicles-build.md |
 | 0837a | **Lights on the app's own ships** (owner 22 Dec) – navigation lights by the rules, deck floodlights, lit windows | worker | Opus · Medium | open – after 0836a and 0815 | tasks/0837-ships-lights-and-paint.md |
 | 0837b | **Paint and set-ups of the work vessel** (owner 22 Dec) | worker | Opus · Medium | built; lane run red (a tour title of 34 letters, limit 32; its function in the Client view); **pictures wait for the owner's OK**, report missing (branch `claude/happy-knuth-4pvngw`) | tasks/0837-ships-lights-and-paint.md |
-| 0837c | **More ships and boats, drawn from real ones** (owner 22 Dec) | worker | Opus · High | open – after 0837b; numbers from 0839c; the lead splits it | tasks/0837-ships-lights-and-paint.md |
+| 0837c | **More ships and boats, drawn from real ones** (owner 22 Dec) | worker | Opus · High | open – after 0837b; numbers from 0839c (done: `tasks/0839/KINDS-API.md`); the lead splits it | tasks/0837-ships-lights-and-paint.md |
 | 0838b | **The sea draws the new wake** – white, turquoise, calm lane, waves along the curve, slider Trail; pictures for his OK | worker | Opus · High | running (23 Dec, branch `claude/practical-wright-wan6gi`); lands after 0804 | tasks/0838-wake-round-2.md |
 | 0838c | **Propeller churn, thruster wash when holding place, current** – pictures for his OK | worker | Opus · Medium | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
 | 0839b | **Sailing vessels: several in the scene, each on its line** | worker | Opus · High | running (23 Dec, branch `claude/gracious-faraday-pg95no`) | tasks/0839-vessels-that-sail.md |
-| 0839c | **Nine kinds of vessel, as numbers** | worker | Opus · Medium | running (23 Dec, branch `claude/amazing-hamilton-j09xjs`) | tasks/0839-vessels-that-sail.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0839b, 0838b | tasks/0839-vessels-that-sail.md |
-| 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, c, d | tasks/0839-vessels-that-sail.md |
+| 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
 | 0840b | **Let it float: in the app** – pictures and a clip for his OK | worker | Opus · Medium | running (23 Dec, branch `claude/upbeat-pasteur-v49yjb`) | tasks/0840-things-that-float.md |
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – after 0840b (sailing ships: 0839b) | tasks/0840-things-that-float.md |
 | 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | built; **pictures wait for the owner's OK**; then `main` with 0805's floor merged in, `[full run]`, queue (branch `claude/fervent-tesla-1gfute`) | tasks/0841-camera-under-water.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0838b, 0805 and the owner's 0646 picks (0842a done) | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
-| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – after 0839a, c (0846a done) | tasks/0843-driving-a-vessel.md |
+| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – can start (0839a, c, 0846a done; `tasks/0839/KINDS-API.md`) | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0838b | tasks/0844-sea-on-the-web-page.md |
@@ -826,6 +825,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0839c | **Nine kinds of vessel, as numbers** – RIB, crew transfer vessel, tug, multicat, supply vessel, cable-layer, barge, jack-up, yacht: weight = the water she pushes away (within 0.5 %), roll stability stored, keel apart from the hull; a hull's waterline read from its mesh (public ship within 0.5 cm); own vessels in Locations; turning, stopping and side speed are estimates, nobody publishes them; the panel comes with 0839e; tasks/0839/KINDS-API.md, tasks/0839-vessels-that-sail.md | train |
 | 0834a | **The overhead crane keeps clear of the doors** – runway, brackets, columns and the crane over its whole travel against every door, shut, open and between; the Simple page's hall comes out right by itself; Add crane twice = two on one runway; Runs along / across the hall. 500 random halls: 149 called clear, 0 with a crane part in a door (`tasks/0834-places-keep-together.md`) | 0.2.646 (23 Dec) |
 | 0842a | **Waves on a shore, core** – waves turn, grow, break and run up on the terrain's own coast, and go round islands, headlands and breakwaters; 1 km² in 8–11 s on one core (web machine); nothing to see yet, 0842b draws it; tasks/0842-waves-on-a-shore.md | – |
 | 0840a | **Things that float, the core** – containers, buoys, pallets and parts float, roll, drift, sink and hang on a line, all in one go (`core/floaters.py`; nothing to see in the app yet): the container rolls within ±11° at Beaufort 4, drifts 0.10 m/s without wind (the study 0.28: a rough cut at the waterline, mended), 0.4 ms per body per frame (web machine); how to use it: tasks/0840/FLOAT-API.md; tasks/0840-things-that-float.md | – |
