@@ -2047,6 +2047,44 @@ def heavy_maker_crane(ctx):
             f"own part {max(own):.2f} s (slowest of 5)")
 
 
+@line("heavy.bg_workshop", "Big machine: Background: Workshop with overhead crane picked and taken away", "0.2.651", (H,),
+      requires=("heavy.import",), expected=60,
+      what="Task 0639a: beside the 3,000-part machine the background Workshop with overhead crane is picked, fitted again "
+           "with nothing changed, and another background picked",
+      shows="How long one click takes in a big project: the hall, crane, doors and contents made, and taken away again",
+      not_shown="The 3D view's own drawing on your screen (the check runs without a window)")
+def heavy_bg_workshop(ctx):
+    import bpy
+
+    from ..blender import bg_workshop, maker_workshop as M, surroundings
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing
+    was = s.background
+    if M.has_workshop(scene):
+        M.remove(scene)
+    n = len(scene.objects)
+
+    def timed(fn):
+        t0 = time.perf_counter()
+        fn()
+        bpy.context.view_layer.update()
+        return time.perf_counter() - t0
+
+    pick = timed(lambda: setattr(s, "background", bg_workshop.KIND))
+    told = bg_workshop.check_test(scene)
+    fit = timed(lambda: surroundings.ensure(scene, s, replace=True))
+    _check(bg_workshop.ours(scene), "Fit surroundings to the model: the hall is no longer the background's")
+    away = timed(lambda: setattr(s, "background", "COLOR"))
+    _check(not M.has_workshop(scene), "the hall stayed when another background was picked")
+    s.background = was                           # the lines after this one see the machine as it was
+    ctx.metric("objects in the project", n, "")
+    ctx.metric("workshop picked", pick, "s")
+    ctx.metric("fitted again", fit, "s")
+    ctx.metric("another background picked", away, "s")
+    _memory(ctx)
+    return f"{n} objects: picked in {pick:.2f} s, fitted again in {fit:.2f} s, gone in {away:.2f} s; {told}"
+
+
 @line("heavy.crane_drag", "Big machine: a crane dragged and standing still beside it, ground drawing on and off", "0.2.508", (H,),
       requires=("heavy.import",), expected=95,
       what="An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse "

@@ -132,7 +132,8 @@ def beam(tmp_path_factory):
 
 def test_each_crane_has_its_rope_and_it_is_small(beam):
     got = beam["st"]["ropes"]
-    assert len(got) == 2 == beam["job"].result["ropes"] and "ropes_left" not in beam["job"].result
+    assert len(got) == 4 and beam["job"].result["ropes"] == 2 == beam["job"].result["slings"]     # (0813: the slings)
+    assert "ropes_left" not in beam["job"].result
     for e, ob in zip(got, _ropes(beam["sc"])):
         assert len(e["p"]) == 3 * len(ob.data.vertices) == 3 * sum(n for _g, n in e["runs"])
         assert len(json.dumps(e, separators=(",", ":"))) <= BYTES
@@ -143,7 +144,7 @@ def test_each_crane_has_its_rope_and_it_is_small(beam):
 @pytest.mark.parametrize("p", PLACES)
 def test_the_beams_ropes_where_blender_has_them(beam, p):
     got = [rope.points(e, lead.page_places(beam["doc"], beam["binary"], beam["st"]["lead"], e["nodes"], [(beam["k"], p)]))
-           for e in beam["st"]["ropes"]]
+           for e in beam["st"]["ropes"][:2]]          # (the slings after them: test_web3d_multi_lift.py)
     assert _worst(got, beam["want"][p]) <= ROPE_M
 
 
@@ -157,7 +158,8 @@ def test_the_beams_ropes_in_a_browser(beam):
     o = probe(html, steps, query="soft=0")
     assert o["ok"], o
     for i, p in enumerate(PLACES):
-        lines = o["out"][3 * i + 2]
+        assert len(o["out"][3 * i + 2]) == 4                 # the two hoist ropes, then the two slings
+        lines = o["out"][3 * i + 2][:2]
         assert all(x["shown"] for x in lines)
         assert _worst(_page_lines(lines), beam["want"][p]) <= ROPE_M, p
 

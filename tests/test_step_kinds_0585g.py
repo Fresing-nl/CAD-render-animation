@@ -254,7 +254,7 @@ def _same_build(got: dict, want: dict, why: str) -> None:
     """Build's warnings, frames and keys as in the dump. A key's hash is taken over its points rounded to 5 decimals,
     so a value lying on a rounding boundary flips it on another processor (task 0704: the lay set's camera x after task
     0716's model, -47.48219 on GitHub's runners and -47.48217 in the dump): such a key must keep its count and its
-    first and last point within 0.0001. Everything else stays exact."""
+    first and last point (and, since task 0853, what it does between them) within 0.0001. Everything else stays exact."""
     if set(got) != {"warnings", "frames", "keys"} or set(want) != set(got):
         assert got == want, why
         return
@@ -264,4 +264,5 @@ def _same_build(got: dict, want: dict, why: str) -> None:
         g = got["keys"][key]
         if g == w:
             continue
-        assert g[0] == w[0] and _near(g[2], w[2]) and _near(g[3], w[3]), f"{why}: {key} {g} != {w}"
+        mid = len(g) == 4 or len(w) == 4 or _near(g[4], w[4])      # what it does between its ends (task 0853)
+        assert g[0] == w[0] and _near(g[2], w[2]) and _near(g[3], w[3]) and mid, f"{why}: {key} {g} != {w}"

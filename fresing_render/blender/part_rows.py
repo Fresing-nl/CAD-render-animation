@@ -290,6 +290,16 @@ def _spool(scene, it, i):
     return {"main": main, "riders": [o for o in fol["main"] + fol["riders"] if o not in seen]}
 
 
+def _vehicle(scene, it, i) -> dict:
+    """Task 0847a: a vehicle's wheels, arms and steering; the body and the rest of it as what rides along."""
+    from ..core import vehicle_rig as V
+    from . import vehicle_rig as VR
+    if it.top is None:
+        return {"main": [], "riders": []}
+    mine, obs = V.all_parts(VR.spec(it)), VR.parts_below(it.top, scene)
+    return {"main": [o for o in obs if VR._uid(o) in mine], "riders": [o for o in obs if VR._uid(o) not in mine]}
+
+
 def _follower(scene, it, i) -> dict:
     return _joint(scene, it.joint)
 
@@ -416,6 +426,7 @@ ROWS = (
         lambda it, i: it.joint or f"Follower {i + 1}"),
     Row("tracks", "FRSceneSettings", "tracks", "tracks_index", "cables", _track),
     Row("wheels", "FRTrack", "wheels", "wheels_index", "cables", _wheel),
+    Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
     Row("cuts", "FRSceneSettings", "cuts", "cuts_index", "cuts", _cut),
@@ -848,6 +859,10 @@ def _list_rows(scene, P: _Part):
         for k, w in each(tr.wheels):
             if P.holds(w.part):
                 found.append(([("tracks", i), ("wheels", k)], f"{_label(tr, i)}{_SEP}{_label(w, k)}"))
+    from . import vehicle_rig                               # task 0847a
+    for i, vr in each(s.vehicle_rigs):
+        if vr.top is not None and P.holds(*vehicle_rig.parts_below(vr.top, scene)):
+            hit([("vehicles", i)], vr, i)
     for i, wc in each(s.waycovers):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):

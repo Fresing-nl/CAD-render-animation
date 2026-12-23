@@ -96,6 +96,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       (panel_second_end; as "panels", on test_lay.step, task 0532g).
   sea   the sea cable test model through the cut-away: the cable from the horn down to the seabed, the CPS set on it
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
+  vehicle  the test car on its wheels: steered, a wheel up, a wheel down (view_vehicle.jpg, task 0847a; as "render"). Its
+      Set-up window's picture (setup_vehicle_wheels.png) is ``car_2.png`` of tools/ui_test_vehicle.py.
   ocean_floor   the same model close to the touch-down on the detailed ocean floor (view_ocean_floor.jpg, task 0805).
   tracks   the tensioner of the tracks test model after 0.42 m of cable with the top track lifted 0.08 m
       (view_tracks.jpg; Cycles on the processor, as "render").
@@ -3051,6 +3053,33 @@ def render_spools(full: bool = False):
     log("saved", os.path.basename(out), f"{os.path.getsize(out) // 1024} KB")
 
 
+def render_vehicle():
+    """Task 0847a: the invented test car set up, its front wheels steered, one wheel up and one down."""
+    import addon_utils
+    import numpy as np
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_car.step"), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    joints, cams, build, VR = mod("blender.joints"), mod("blender.cameras"), mod("blender.build"), mod("blender.vehicle_rig")
+    rig = mod("blender.ops_vehicle_rig").example(sc, build.model_roots(sc)[0])
+    for key, v in (("steer", 0.45), ("1L.travel", 0.06), ("1R.travel", -0.06)):
+        joints.set_value(VR.joint(sc, rig, key), v)
+    bpy.context.view_layer.update()
+    s.background, s.floor = "SKY", "VISIBLE"
+    s.floor_use_own_color, s.floor_color = True, (0.42, 0.42, 0.4)
+    s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 1100, 620, False, SCRATCH
+    pts = [(np.array(o.matrix_world) @ np.array([list(c) + [1.0] for c in o.bound_box]).T).T[:, :3]
+           for o in sc.objects if o.type == "MESH" and o.visible_get() and o.get(build.PROP_UID)]
+    sc.camera = cams.add_camera(sc, os.environ.get("VEHICLE_VIEW", "ISO"), 50.0, name="Guide vehicle",
+                                points=np.concatenate(pts))
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    out = os.path.join(OUT, "view_vehicle.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", out], check=True)
+    log("saved view_vehicle", f"{os.path.getsize(out) // 1024} KB")
+
+
 def render_tracks():
     """Task 0079: the tensioner of the tracks test model after 0.42 m of cable, the top track lifted 0.08 m."""
     import addon_utils
@@ -3142,6 +3171,12 @@ def render_sea(floor=False):
 if MODE in ("sea", "ocean_floor"):
     try:
         render_sea(floor=MODE == "ocean_floor")
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "vehicle":
+    try:
+        render_vehicle()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

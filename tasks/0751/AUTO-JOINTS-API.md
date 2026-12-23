@@ -9,6 +9,13 @@ finder only proposes; 0754 shows the proposals and makes what the user ticks.
 Everything in and out is **world coordinates, metres** (as `matrix_world` and the meshes are). Inside, the modules
 work in millimetres (tolerances in `auto_contacts`: `TOUCH` 0.05, `GAP` 2, `NEAR` 3, `ROUND_GAP` 15 % …).
 
+**Where the model stands (task 0835i).** The app hands the places in the **model's own coordinates** (`blender/auto_joints.Reading`:
+`local` for the finder, `frame` = where the model stands), so the answer is the same wherever it stands;
+`auto_joints.placed(finding, M)` carries an answer to another place, `moved(proposal, M)` / `along(M, d)` one proposal or
+direction. A caller that hands world places gets the same joints for a model that is only moved; turned, a part that
+touches nothing may go to another nearest part (upright boxes). A measure drawn exactly at a limit counts alike everywhere
+(`auto_contacts.SLACK`): a gap of exactly 2.0 mm holds nothing alone, but beside a shaft in its bore it holds it along its axis.
+
 ## Input – `auto_contacts.Part` and `Shape`
 
 ```python

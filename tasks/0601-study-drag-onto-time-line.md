@@ -1,5 +1,7 @@
 # 0601 – Study: drag things onto the time line, pose to pose for every kind, better animations (findings only)
 
+**PICKED by the owner, 23 Dec 2026: all ★ → 0856.**
+
 **Who:** worker · **Status:** done – findings (10 Dec 2026); waits for the owner's picks · **Branch:** the session's
 **Started by:** lead, 10 Dec 2026 (owner 19:55: "research how to improve the animations and drag and drop different
 kinds from the app side bar into the bottom animation bar – like adding exploded views and going from one pose to a new

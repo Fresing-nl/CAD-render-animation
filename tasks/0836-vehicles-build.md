@@ -56,9 +56,11 @@ A road, quay, yard or building site fills with European vehicles that look real 
 
 ---
 
+**0826's picks (owner, 23 Dec 2026, all ★):** our own shapes, made in code from one smooth body · port and factory first: tractor, van, trailers (flat, container, low loader), forklift, reach stacker, self-propelled trailer, terminal tractor, trucks with a box or a crane, telehandler, heavy forklift, pickup, cars · set-ups for heavy and long loads first: flat bed, low loader, container trailer, loader crane, curtain side, box with tail lift · paint as seen on the road, plus one scheme with the company's colour and logo · Choose or Random, changed later with Change… · one vehicle page, opened from Add prop, Things around, the roads and the Assets window · good from about 5 metres; near, light and far. Prototype: branch `claude/jolly-rubin-2yy3wf`, `tasks/0826/proto/`; what is not good enough yet stands in 0826's report ("Not yet": the tractor's roof edge and nose, the van's bumper). Each task starts with its reference sheet (`tasks/0826/FROM-PICTURES.md`). **0836f is split:** f1 port (forklift 3 t and 16 t, reach stacker, terminal tractor), f2 site (self-propelled trailer, telehandler, aerial platform, wheel loader, excavator).
+
 # 0836b – The vehicle kit: one vehicle from its choices
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits: the owner's picks on 0826's page, 0836a merged
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/gracious-archimedes-jgjw35`; **lands after 0836a**, whose names for lamps are fixed (`tasks/0836/LAMPS-API.md`)
 **Area:** new `core/vehicles/` (`__init__.py`, `kit.py`, `spec.py`, `paint.py`), new `blender/vehicles.py`, tests, `tasks/0836/VEHICLE-API.md`
 
 1. **A vehicle is one small text of choices** (kind, cab, axles, body, trailer, load, paint, dirt, lamps, doors, number), saved in the project; the shapes are made from it and shared between equal vehicles. An older vehicle keeps its shape when a kind is improved.

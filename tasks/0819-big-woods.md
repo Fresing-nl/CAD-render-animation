@@ -1,6 +1,6 @@
 # 0819 – Big woods stay quick: far trees in simpler pieces, in the 3D view and in renders
 
-**Who:** worker · **Model:** Opus · effort High (performance work) · **Status:** open – waits: 0818a · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (performance work) · **Status:** open – can start once 0818a is on `main` · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (owner: trees for areas made from satellite data "need to be well optimized"; study 0799 idea B, its tasks 3 and 4; study 0636 R6, the woods part)
 **Area:** new `core/scatter_cells.py`, new `blender/maker_scatter_view.py`, small hooks in `blender/maker_scatter.py`; PC check (Heavy line)
 **Not:** new plants (0818) · the land out to the horizon, roads and buildings far away (0636 R6) · skipping what is behind hills (0799: not worth it)

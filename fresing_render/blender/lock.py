@@ -1080,18 +1080,27 @@ def _read_look(scene) -> dict:
     s = scene.fresing
     out = {k: (tuple(v) if hasattr(v, "__len__") and not isinstance(v, str) else v)
            for k, v in ((k, getattr(s, k)) for k in LOOK_PROPS)}
+    # task 0834f: the outdoor Look, None = never chosen (an older project: plain, and it stays not chosen)
+    out["env_look"] = s.env_look if s.is_property_set("env_look") else None
     out["_camera"] = scene.camera.name if scene.camera is not None else ""
     return out
 
 
 def _put_look(scene, look: dict) -> None:
+    from . import props
     s = scene.fresing
     live = s.live_update
     s.live_update = False
     try:
-        for k in LOOK_PROPS:
-            if k in look and getattr(s, k) != look[k]:
-                setattr(s, k, look[k])
+        with props.keep_look():              # task 0834f: putting a look back is not a click on a background
+            for k in LOOK_PROPS:
+                if k in look and getattr(s, k) != look[k]:
+                    setattr(s, k, look[k])
+            if "env_look" in look:
+                if look["env_look"] is None:
+                    s.property_unset("env_look")
+                else:
+                    s.env_look = look["env_look"]
     finally:
         s.live_update = live
     cam = bpy.data.objects.get(look.get("_camera", ""))

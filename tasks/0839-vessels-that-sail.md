@@ -96,7 +96,7 @@ slow wild lines, pictures far apart. The tester did not look again after the fix
 
 # 0839c – Nine kinds of vessel
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (23 Dec) · **Branch:** `claude/amazing-hamilton-j09xjs`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec) – merge train · **Branch:** `claude/amazing-hamilton-j09xjs`
 **Area:** new `core/vessel_kinds.py`, one `Kind` line in `core/locations.py`, `core/units.py`, tests
 
 1. RIB, crew transfer vessel, harbour tug, multicat, platform supply vessel, cable-layer, barge, jack-up, yacht: length, beam, draught, tonnes, speed, turning circle, stopping way, thrusters, roll time. **Only numbers**; the shapes are 0837c's.
@@ -105,6 +105,51 @@ slow wild lines, pictures far apart. The tester did not look again after the fix
 4. Read a hull's waterline by signed crossings of a ray (`tasks/0597/r1/`): right on the public ship within 2 cm.
 5. Own kinds: save, reuse, share in a set-up (Locations). Units: kW, seconds of period, degrees a minute, ship lengths.
 6. "From the model" fills what can be read and suggests the nearest kind; he confirms.
+
+### Report (23 Dec 2026)
+
+**What is there:** `core/vessel_kinds.py` (nine kinds; own kinds as `.frvessel` files; "from the model"), `core/hull_read.py` (a
+hull read from its mesh), fixed units kW / s / °/min / ship lengths in `core/units.py`. The app shows only a new row **Vessels** in
+Settings > Locations; the panel and its save button are 0839e's. Hand-over and all sources: `tasks/0839/KINDS-API.md`.
+
+| Kind | Length x beam m | Draught m (+ below) | t | GM m → roll s | Usual / top kn | Circle / crash stop, lengths |
+| --- | --- | --- | --- | --- | --- | --- |
+| RIB | 9 x 3 | 0.5 (+ 0.35) | 3.3 | 0.6 → 2.8 | 28 / 38 | 8 / 4 |
+| Crew transfer vessel | 26 x 10 | 1.4 | 106 | 11.5 → 3.0 | 22 / 26 | 5 / 4.5 |
+| Harbour tug | 32 x 12.5 | 4.4 (+ 1.2) | 890 | 2.4 → 6.7 | 10 / 13.5 | 2 / 2 |
+| Multicat | 27 x 12 | 2.4 (+ 0.6) | 545 | 3.5 → 6.0 | 8 / 10 | 2.5 / 2.5 |
+| Platform supply vessel | 85 x 19 | 6.2 | 7,100 | 2.0 → 11.0 | 12 / 14 | 3.5 / 3.5 |
+| Cable-layer | 130 x 28 | 7.0 | 19,000 | 3.5 → 12.3 | 10 / 13 | 3.5 / 4 |
+| Barge under tow | 91 x 27.4 | 3.2 | 7,200 | 15 → 7.5 | 6 / 8 | – |
+| Jack-up | 134 x 45 | 5.8 | 29,800 | 12 → 12.9 | 8 / 10 | 4 / 4 |
+| Yacht | 12 x 4 | 0.62 (+ 1.38 keel) | 9.4 | 1.1 → 3.1 | 6 / 8 | 3 / 2.5 |
+
+**The three faults are mended,** each held by a test: GM is stored and the roll period follows; the barge's tonnes fit her
+draught; the yacht's keel is apart from her hull. Weight and water agree within 0.5 % (limit 3 %), and a hull drawn to each
+kind's numbers floats at her draught within 3 %.
+
+**A fourth fault, also mended:** the study's RIB stopped from 30 kn in 1.2 lengths (1.1 g) and turned at 1.8 g; the crew
+transfer vessel, supply vessel and cable-layer spun faster on the spot than their thrusters can. Now turns stay under 0.25 g (RIB 0.6 g)
+and spin and side speed inside a rough sum of what the thrusters can push.
+
+**Measured** (4-core web machine, the public ship, 16,700 t): the lofted hull's waterline 0.3 cm from the one she was drawn for
+(limit 2 cm). Her real hull parts: 0.5 cm of water away from OpenCascade's own volumes; the study compared these with the
+loft, but the real hull has open thruster tunnels and lies 2.7 cm deeper than z = 0. Whole ship with house, crane and thrusters
+(34,000 triangles): 0.1 cm from the hull parts, in 0.15 s. She is taken for a cable-layer. All nine drawn hulls are recognised.
+
+**Published or estimated.** Size, weight, speed and power come from published ships (links in KINDS-API.md). Shipyards' pages
+could not be opened from here: their figures were read from search results, not from the pages. **Turning circle, stopping
+way, time to get going, spin, side speed, roll damping and GM (but the tug's) are my estimates** – nobody publishes them.
+
+**Left open / to know**
+- 0843a: JET and OUTBOARD are new thruster kinds that `core/vessel_work.py` does not have.
+- 0839b / e: give the motion `roll_setting`, not `roll_period` (KINDS-API says why).
+- Power stays in kW in Imperial (hp can be typed). A 14th row in Settings > Units would change every saved unit preset.
+- A model whose crane reaches farther across than the ship is long is read as lying the other way.
+- No tour stop, PC-check line or lesson: nothing to click yet; 0839e brings them.
+- No subagent tried to break it (Medium task; the hull reading is checked against OpenCascade): the second AI's review does.
+
+**Runs:** one full run (51281424727 – green the first time, 22 min, 177 jobs), no lane run. **Model:** Opus · Medium was right.
 
 ---
 

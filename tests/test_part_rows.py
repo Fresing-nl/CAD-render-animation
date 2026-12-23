@@ -21,7 +21,7 @@ CRANE = os.path.join(HERE, "data", "test_crane_a.step")
 
 # the tour's sets that hold the lists (task 0476b: one row of every list in the table on the tour's models)
 SETS = ("float", "welds", "cutaway", "cylinder", "mill", "hoses", "cables", "spool", "tracks", "atc", "coolant", "people",
-        "vessel_work", "lifting", "sequence")
+        "vessel_work", "lifting", "sequence", "vehicles")
 # lists none of those sets holds a row of: the test makes one (found, visibility) or the list is checked by the table
 NOT_ON_THE_TOUR = {"found", "visibility", "riders", "still", "trails",
                    "nozzles",           # the coolant set's nozzles are the tool's own (no nozzle row)

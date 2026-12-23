@@ -470,3 +470,25 @@ def test_speed_is_far_below_a_redraw():
         best_read = min(best_read, (time.perf_counter() - t) / (n // 10) * 1e6)
     print(f"\nshow: {best_show:.2f} µs a value, read: {best_read:.1f} µs a text")
     assert best_show < 10 and best_read < 100
+
+
+def test_a_vessels_fixed_units():
+    """Task 0839c: kW, seconds, degrees a minute, ship lengths – the same in every system."""
+    for c in (U.METRIC_CHOICE, U.IMPERIAL_CHOICE):
+        assert U.show_fixed(2300, "power", stored="kW", choice=c) == "2300 kW"
+        assert U.show_fixed(12000e3, "power", choice=c) == f"12{SP}000 kW"
+        assert U.show_fixed(6.72, "period", choice=c) == "6.7 s"
+        assert U.show_fixed(720, "turn_rate", stored="deg_min", choice=c) == "720 °/min"
+        assert U.show_fixed(2.5, "ship_lengths", choice=c) == "2.5 ship lengths"
+        assert U.show_fixed(1, "ship_lengths", choice=c, trim=True) == "1 ship length"
+    assert U.show_fixed(None, "power") == "–" == U.show_fixed(float("nan"), "power")
+    c = U.METRIC_CHOICE
+    assert U.read_fixed("3000 hp", "power", stored="kW", choice=c) == pytest.approx(2237.1, abs=0.01)
+    assert U.read_fixed("2,3 MW", "power", stored="kW", choice=c) == pytest.approx(2300)
+    assert U.read_fixed("12", "period", choice=c) == 12 and U.read_fixed("0.2 min", "period", choice=c) == pytest.approx(12)
+    assert U.read_fixed("4 °/s", "turn_rate", stored="deg_min", choice=c) == pytest.approx(240)
+    assert U.read_fixed("3.5 L", "ship_lengths", choice=c) == 3.5 == U.read_fixed("3,5 ship lengths", "ship_lengths", choice=c)
+    for bad, words in (("", "Type a number"), ("fast", "not a number"), ("5 m", "not a unit"), ("1 2 3.4.5", "not one number")):
+        with pytest.raises(U.ReadError, match=words):
+            U.read_fixed(bad, "power", choice=c)
+    assert not set(U.FIXED) & set(U.KINDS)
