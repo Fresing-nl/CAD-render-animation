@@ -294,5 +294,7 @@
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
  ["turn the headlights on", ["vehicle-lamps"]],
- ["how many lamps light the ground", ["vehicle-lamps"]]
+ ["how many lamps light the ground", ["vehicle-lamps"]],
+ ["move a pose to another time on the time line", ["keys-on-the-time-line"]],
+ ["what are the diamonds on the time line", ["keys-on-the-time-line"]]
 ]

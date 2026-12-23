@@ -461,6 +461,7 @@
 "animation.finish_in_view",
 "animation.finishing",
 "animation.joint_step",
+"animation.key_bars",
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
@@ -936,6 +937,7 @@
 "animation.finish_in_view",
 "animation.finishing",
 "animation.joint_step",
+"animation.key_bars",
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
@@ -9127,6 +9129,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Step bars"
+},
+{
+"id": "animation.key_bars",
+"title": "Poses, cameras and views as keys on the time line",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "bars_view",
+"guide": "keys-on-the-time-line",
+"tour": [
+"key_bars"
+],
+"pccheck": [
+"anim.key_bars"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Time line keys"
 },
 {
 "id": "animation.motor",
