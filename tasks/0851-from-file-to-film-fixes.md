@@ -47,6 +47,10 @@ a – d have files of their own and run side by side. **Each:** a test that fail
 Tests: in `tests/test_render_view.py` and `tests/test_fewer_clicks_0767.py`. Guide text (170-camera, animation) and
 `panel_5_camera.png` updated. No new function, so no new PC-check line or tour stop.
 
+Runs: four full runs. 1 red from my change (the new camera also switched the view when the tour build added one; fixed,
+the review test caught it) and from the restart test (`crashstart`); 2 red on `crashstart` only, also on a re-run of the
+job; main then had task 0832's fix for it, merged in, green. Sonnet · Medium was right. No subagents.
+
 ---
 
 # 0851b – One Time test, one length
