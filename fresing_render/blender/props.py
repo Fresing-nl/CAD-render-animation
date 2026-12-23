@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import importlib
 import math
 
 import bpy
@@ -7988,14 +7989,12 @@ def _vehicle_axle(what: str) -> dict:
     return {"get": get, "set": set_}
 
 
-def _vehicle(getter: str, setter: str) -> dict:
+def _vehicle(getter: str, setter: str, module: str = "vehicle_rig") -> dict:
     def get(self):
-        from . import vehicle_rig
-        return getattr(vehicle_rig, getter)(self)
+        return getattr(importlib.import_module("." + module, __package__), getter)(self)
 
     def set_(self, value):
-        from . import vehicle_rig
-        getattr(vehicle_rig, setter)(self, value)
+        getattr(importlib.import_module("." + module, __package__), setter)(self, value)
     return {"get": get, "set": set_}
 
 
@@ -8053,6 +8052,18 @@ class FRVehicleRig(bpy.types.PropertyGroup):
                            options={"SKIP_SAVE"}, **_vehicle("forward_get", "forward_set"),
                            description="Drives the vehicle: its wheels roll and it follows its steering. Back to start "
                                        "puts it back")
+    ride_load: FloatProperty(name="Load", min=0.0, max=1.0, subtype="FACTOR", default=0.0, options={"SKIP_SAVE"},
+                             **_vehicle("get_load", "set_load", "vehicle_ride"),
+                             description="How much it carries, from empty to full. Loaded it stands lower, swings slower and "
+                                         "leans more. Press Build & play to see it on a drive")
+    ride_firm: FloatProperty(name="Soft – Firm", min=0.0, max=1.0, subtype="FACTOR", default=0.5, options={"SKIP_SAVE"},
+                             **_vehicle("get_firm", "set_firm", "vehicle_ride"),
+                             description="Its springs: soft rolls over bumps and swings, firm follows every one of them. The "
+                                         "middle is a usual vehicle of its kind")
+    ride_lean: FloatProperty(name="Lean", min=0.0, max=3.0, soft_max=2.0, default=1.0, step=10, precision=1,
+                             options={"SKIP_SAVE"}, **_vehicle("get_lean", "set_lean", "vehicle_ride"),
+                             description="How far the body leans out in bends and dips its nose when it brakes. 1 = as a real "
+                                         "one, 0 = not at all, 2 = twice as much for a video")
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):
