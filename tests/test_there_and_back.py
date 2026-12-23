@@ -81,6 +81,7 @@ import addon_utils  # noqa: E402
 import fresing_render  # noqa: E402
 from fresing_render.blender import animation, cameras, joints, lead_motions  # noqa: E402
 from fresing_render.blender import shot_proposals as SP  # noqa: E402
+from fresing_render.blender import tour  # noqa: E402,F401  (first: a set loaded before the tour registers its stops twice)
 from fresing_render.blender.tour_sets import film_shots as F  # noqa: E402
 
 
