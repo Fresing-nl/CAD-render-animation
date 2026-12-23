@@ -744,7 +744,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | open – after 0820a | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – can start | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
-| 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | open – can start | tasks/0835-app-and-motion-fixes.md |
+| 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | running (23 Dec, branch `claude/elegant-clarke-qki2yq`) | tasks/0835-app-and-motion-fixes.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – can start | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835d, f (i is done) | tasks/0835-app-and-motion-fixes.md |
 | 0836b | **The vehicle kit: one vehicle from its choices** – set-ups that fit, paint schemes, random from a number | worker | Opus · High | running (23 Dec, branch `claude/gracious-archimedes-jgjw35`); 0836a is in; last run red 11:40; **pictures for the owner's OK**, then merge `main`, `[full run]`, queue | tasks/0836-vehicles-build.md |
