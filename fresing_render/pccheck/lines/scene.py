@@ -916,9 +916,12 @@ def scene_bg_workshop(ctx):
     _check(at == [tuple(r.matrix_world.translation) for r in maker_workshop.machine_roots(scene)], "the mill moved")
     root = next(iter(maker_cranes.roots(scene).values()))
     lm = s.lead_motions[-1]
-    _check(lm.position == 100.0, "Lift and move did not follow its slider")
+    lm.position = 100.0
+    _update()
     hook, want = workshop_crane.hook_point(scene, root), maker_cranes.lift_points(scene, "k1")[1]
     _check((hook - want).length < 0.02, "Lift and move does not end over the mill")
+    lm.position = bg_workshop.VIEW_AT
+    _update()
     _small_output(s, 640, 360)
     info = _cpu_still(ctx, scene, "bg_workshop", "The mill in a workshop: a yellow overhead crane, red welding curtains, a "
                       "steel rack, benches (processor, draft)", model_check=False)

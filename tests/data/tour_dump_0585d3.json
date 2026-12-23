@@ -1979,7 +1979,7 @@
    "group": "Look",
    "set": "bg_workshop",
    "title": "Workshop with overhead crane",
-   "see": "The test mill in a 30 x 15 m workshop made round it with one click: a yellow 10 t overhead crane, its hook over the mill, red welding curtains at the far end, a rack with steel along the wall, workbenches, gas bottles; behind you the end door stands open to the yard. On the top bar, Lead motions > Lift and move takes the hook from inside the open door to over the mill. Pick another Background and the workshop goes again; change it in Fresing > Surroundings maker… and it stays yours.",
+   "see": "The test mill in a 30 x 15 m workshop made round it with one click: a yellow 10 t overhead crane on its way to the mill, red welding curtains at the far end, a rack with steel along the wall, workbenches, gas bottles; behind you the end door stands open to the yard. On the top bar, Lead motions > Lift and move takes the hook from inside the open door to over the mill. Pick another Background and the workshop goes again; change it in Fresing > Surroundings maker… and it stays yours.",
    "where": "5 Scene & Render > Background & surroundings > Background",
    "since": "next",
    "changed": "",
@@ -8260,7 +8260,7 @@
    }
   },
   "bg_workshop": {
-   "fp": "c0db580eaee97b19",
+   "fp": "5b1f70a7a463017e",
    "added": "next",
    "changed": "",
    "models": [
@@ -8271,7 +8271,7 @@
    ],
    "stops": {
     "bg_workshop": {
-     "fp": "dca4362c69e20a31",
+     "fp": "592ca7588ed460b5",
      "since": "next",
      "changed": ""
     }

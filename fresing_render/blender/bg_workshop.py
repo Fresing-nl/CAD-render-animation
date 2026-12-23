@@ -293,14 +293,18 @@ def leave(scene) -> bool:
 
 # ---------------------------------------------------------------------------------- the tour stop and the PC check
 
+VIEW_AT = 67.0                      # % of Lift and move in the tour and the PC check's picture
+
+
 def set_up_test(scene):
-    """The background picked round the project's machine, its hook brought over the machine, and a camera at eye height
+    """The background picked round the project's machine, its hook on the way to the machine (not over it: lowered
+    there it would run into it, as Review says), and a camera at eye height
     in the load bay, looking past the machine at the welding bays."""
     from . import cameras
     from . import surroundings as SB
     scene.fresing.background = KIND
     if len(scene.fresing.lead_motions):
-        scene.fresing.lead_motions[-1].position = 100.0
+        scene.fresing.lead_motions[-1].position = VIEW_AT
     bpy.context.view_layer.update()
     root = SB.root_object()
     lo, hi = Vector(root["fr_min"]), Vector(root["fr_max"])
