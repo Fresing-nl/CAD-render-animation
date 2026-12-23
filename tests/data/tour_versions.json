@@ -171,6 +171,11 @@
    "changed": "",
    "fp": "d21f7faa2a41a95b"
   },
+  "lamps": {
+   "added": "0.2.653",
+   "changed": "",
+   "fp": "dbee1754a612d5c9"
+  },
   "lay": {
    "added": "0.2.523",
    "changed": "0.2.624",
@@ -308,8 +313,8 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.631",
-   "fp": "4b20b9ded2d45c39"
+   "changed": "0.2.654",
+   "fp": "295a07473e38e677"
   },
   "outdoor_buildings": {
    "added": "0.2.626",
@@ -350,6 +355,11 @@
    "added": "0.2.124",
    "changed": "0.2.370",
    "fp": "a09ce2cb18646d98"
+  },
+  "road_junctions": {
+   "added": "0.2.653",
+   "changed": "",
+   "fp": "dcd1c147968bcdba"
   },
   "rotary4": {
    "added": "0.2.52",

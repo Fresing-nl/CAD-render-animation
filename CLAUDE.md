@@ -511,6 +511,10 @@ fresing_render/            the Blender extension (Python package)
                            brand.py (brand kits, title/end cards, captions, time line of a finished video),
                            linkages.py (planar mechanisms: pins, tracks, sliders; exact steps + Newton, the
                            assembly mode kept by walking; pins from shared round faces; scissor layout)
+                           loops.py (task 0857d: parts that hold each other in a ring in 3D, any number of inputs – joints
+                           with given and worked-out values, ties (``Rod``, ``Ball``, ``OnLine``, ``OnPlane``), smallest groups by
+                           Newton, walked in steps so it never jumps to another assembly; ``Unreachable`` = which rod, how many mm;
+                           ``film(…).at(k)`` = the same whichever frame came first; hand-over note tasks/0857/LOOPS-API.md),
                            gcode.py (G-code reader, LinuxCNC/RS274NGC: moves in machine coordinates, arcs,
                            cycles, o-words, parameters, Fusion tool comments; rotary axes A/B/C in degrees with
                            G93 and LinuxCNC's mixed feed rule, task 0066; Schedule = program time -> video),
@@ -525,6 +529,10 @@ fresing_render/            the Blender extension (Python package)
                            `bpy`; FRESING_CLASH_HELPERS=<n>; jobs one at a time, ticks, Stop kills),
                            vessel_motion.py (task 0085: heave / pitch / roll from the sea's own waves + a long swell;
                            hull averaging, a damped roll at its natural period, scaled so each sea state has its table),
+                           camera_moves.py (task 0854a: ready-made camera moves – ``make(choices, model, part, aspect)`` → ``Move``:
+                           place, aim and lens at any moment from the box and the ground; ``_closest`` = the nearest the whole
+                           way keeps the subject in the picture; ``ground_of``, ``swing`` = "Move to" as an arc, ``shake_at``;
+                           hand-over note tasks/0854/MOVES-API.md),
                            drive_curve.py (task 0839a: the C2 curve through a path's points by metres – place, direction, bend,
                            ``locate``, ``too_tight``; for everything that drives, nothing about ships), vessel_track.py (task
                            0839a: ``sail(points, ship, current)`` → ``Trip`` → ``track(times)``: her pivot on the line, never
@@ -538,6 +546,10 @@ fresing_render/            the Blender extension (Python package)
                            hands its jobs back; started as liquid_pool's; FRESING_WELD_HELPERS=<n>),
                            look_words.py (task 0785: the words table – RAL codes, colour, material and part words EN / NL /
                            DE -> which parts, which look; what is not certain is reported)
+                           lamps.py (task 0836a: lamps that work – ``KINDS`` = colour, arc, beam, function and the rule
+                           each follows (UN R48, R65, COLREG, read at the source), ``STATES`` / ``SEA_STATES`` = a level
+                           per function, flashing as a formula of the time, ``real_lights`` = which lamps light the
+                           ground, ``places`` = where R48 does not allow one, ``shape``; note tasks/0836/LAMPS-API.md)
                            finishes.py (task 0274: the 23 finishes of study 0270 – knurls, spun / faced ends, honed
                            bores, cross-hatch, fabric, grille, tread / perforated / expanded plate, scraped ways, blasted,
                            hammertone, wrinkle, anti-skid, VDI, leather, spangle, as-cast: settings, metal bases, kinds,
@@ -741,6 +753,10 @@ fresing_render/            the Blender extension (Python package)
                            whose weight is the water they push away, ``gm`` stored and the roll period worked out, ``ship`` →
                            ``vessel_track.Ship``, ``from_model`` = the nearest kinds, own kinds ``.frvessel`` in Locations >
                            Vessels; sources and hand-over note tasks/0839/KINDS-API.md),
+                           key_states.py (task 0856a: things put on the time line at a moment, pose to pose – ``Span`` per step
+                           (STATE / PLAY / MARK, track, what it covers), ``drop`` / ``move`` / ``remove`` → ``Plan`` in Build's
+                           whole frames, ``settle`` = which "Starts" / "Lasts" rules give way; hand-over note
+                           tasks/0856/KEYS-API.md)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -807,6 +823,11 @@ fresing_render/            the Blender extension (Python package)
                            ``materials.assign`` when the mesh's ``signature`` changed); the far fade reads the scene's
                            ``fr_pixel_angle`` (Attribute node, View Layer) kept up by ``cameras.update_pixel_angle``
                            (render_init / depsgraph / load handlers); a group's settings ``fin_size/angle/amount/base/kind``
+    lamps.py lamps_bench.py  task 0836a: a lamp's state = the object property ``fr_lamp_<function>`` (read by the
+                           materials, also from an instance), real lights + beams in mist by simple-expression drivers,
+                           the distance from the empty "FR lamp eye"; ``after_weather`` keeps the beams in front of the
+                           fog (pass ``fr_lamp_air``); lamps_bench.py = truck, trailer, van, ship of plain boxes
+                           (``set_up_test`` = tour stop, PC check)
     toolmarks.py           the node group "FR tool marks" (shader nodes only: reads the attributes, draws the marks as a
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``
@@ -871,6 +892,16 @@ fresing_render/            the Blender extension (Python package)
                            core/plant_ways.py (16 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
                            core/plant_sets/<set>.py (found by name); versions switch by size in the picture; how to add a
                            kind: tasks/0818/PLANT-API.md; look: tools/plant_sheet.py; the grid: tools/make_plant_regions.py
+    ground_looks.py        task 0800: the terrain's grounds and how they meet. core/ground_looks.py = the rules without Blender:
+    ground_pieces.py       a ground stands at ``base + rise x order`` (its picture's alpha), the highest shows; ``levels`` = the
+    ground_view.py         painted share, spread and frayed (made ground keeps its painted edge but beside loose ground), worked
+                           out once per terrain point (``fr_tz0/1``, ``fr_tt``, ``fr_tv``: derived; the paint is never changed).
+                           The shader takes ONE ground per sample by a toss; no Principled BSDF in it (Cycles counts the parts of
+                           all eight: 64 is the limit). ground_pieces.py (+ core/) = tufts, short grass, stones, clods and true
+                           relief near the camera as Geometry Nodes, made just before the app's renders (``ready``), taken out before a
+                           save and an undo (``plain``). ground_view.py = the solid view's border. The pictures in data/ground/
+                           (< 15 MB) come from tools/make_ground_tiles.py – numbers, no photos; they are never packed into a
+                           project, only into a copy that leaves the PC (``ground_looks.taken_along``)
     maker_terrain_overlay.py  task 0732: when a terrain stroke is written – ``Writing``: at every mouse point, or (a write
                            with its scene update takes 60 ms or more: ~11,000 parts and up) when the mouse rests 0.25 s and at
                            the end, with ``Skin`` drawn over the maker's view until then (numbers only, nothing in bpy.data); an
@@ -888,6 +919,13 @@ fresing_render/            the Blender extension (Python package)
                            shapes; `maker_roads_view` = editing with no button first (hover, drag, X, right click: `point_under` is
                            asked by the app's own X and right-click menu too); a ribbon keeps what it was written from on itself
                            (`fr_road_key`), so undo brings it back and nothing is written while a page draws
+                           **Crossings and roundabouts (task 0629d):** ``core/road_junctions.py`` = one stamp each (order 35, after
+                           the roads): its roads are those with a point exactly on its middle, its surface is ONE plane that every
+                           road blends into (``Road.nodes``) = no step at a seam, its outline exact arcs (``Geo.field``), its ribbon
+                           ``mesh``; every change goes through ``roads._change`` (settings written, the ground worked out once,
+                           refused = as it was), ``roads.state`` / ``restore``; the page's functions in ops_maker_roads.py
+                           ``core/road_look.py`` = how a junction looks per country (``COUNTRIES``: one row of values each; the
+                           page's Country row, ``J.dress``): cycle paths, zebras, islands, lorry strip, signs, lamps, flowers
     maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
     ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
     ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
@@ -1166,6 +1204,9 @@ fresing_render/            the Blender extension (Python package)
                            cables; where the rope hangs from comes from the joints' keys (``_from_keys``), or from a pass
                            through the frames when a ship, a mechanism or a cylinder moves the crane; ``straight`` = the
                            loads hang straight for a moment (the 3D page's sliders)
+    key_states.py          task 0856a: ``drop(scene, anim, thing, t)``, ``move``, ``remove``, their previews, ``keys`` = the bars –
+                           ordinary steps, nothing new saved, no undo step of its own (the button's); a kind says what it is
+                           with ``steps.OnTimeLine``
     sequence.py            Assembly sequence step (task 0100): the parts of a subassembly (hoses, chain links left
                            out; parts a joint puts on another part ride along), their places at the step's start
                            (``_WorldAt`` sets the earlier steps' joints and moves for a moment), keys as Go to pose writes
@@ -1851,6 +1892,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   the branch must give the same text (`diff`); say so in the report.
 - **A new step kind** (task 0585g) = one file in `fresing_render/blender/steps/` with `KINDS = (Kind(...),)` and its
   hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
+  It says with `time_line=OnTimeLine(role, track, …)` what it is on the time line (task 0856a: a state, something that
+  plays, a mark; without it `blender/key_states.py` refuses it in words).
   Its fields still go at the end of `FRAnimBlock` in `props.py`. No `kind ==` branch in `animation.py`, `ui_motion.py`
   or `ops_motion.py`; ask the kind (`steps.get(b.kind)`) or a flag (`steps.ids(motion=True)`).
 - **A button that changes the project has an undo step** (task 0722): `bl_options` with `UNDO` (`{"UNDO", "INTERNAL"}`
@@ -2731,6 +2774,14 @@ the release → Delete); the next run on `main` publishes it again.
   machine's parts only: a prop reads as "nothing" – use ``hover.ray`` when anything may be under the mouse. A drawing
   handler never reads a modal operator's ``self`` (Blender frees it on an error, an undo, another project – "StructRNA …
   has been removed" at every redraw): keep the state in a plain Python object. ``self.name`` of an operator is read-only.
+- **Look at a changed ground on the test sites of others too** (task 0800): six pairs of grounds were looked at for five
+  rounds on one site; the tour's terrain showed a black spot at once. Two grounds' borders, each pushed by its own noise,
+  can both draw back at one point and leave nothing there: `core/ground_looks.levels` lifts them alike. And a Principled
+  BSDF inside eight mixed shaders came past Cycles' 64 closures although only one of them is used at a time.
+- **Never make objects or node trees in a `render_init` handler** (task 0800): Blender 5.2.3 has not taken them in yet when
+  its render reads the scene, and stops (segfault; only in a render started by Blender itself on the main thread, so in a
+  background run: `tests/test_compat_projects.py`). Make them before the render is started, as `section.sync_for_render`'s
+  callers do.
 - **GitHub's `schedule` is no clock** (task 0584e): the merge train's `cron: "4,19,34,49 * * * *"` (every 15 min) ran 26
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events

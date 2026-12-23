@@ -26,6 +26,10 @@ View: a mechanism, a CNC gantry and two samples with wires on drums and moving p
 (`fresing_practice.json` in Blender's settings folder). The Offshore workspace's Learning hub lists the Cable lay
 lessons too.
 
+When you **stop** a lesson or open another project, the pictures and videos that the lesson's steps put in the render
+queue and that have not rendered yet are taken out of it again, so they do not render together with your own work. Your
+own renders stay.
+
 <a id="learn-basics"></a>
 ### Basics – how the app works
 

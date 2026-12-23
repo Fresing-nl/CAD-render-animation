@@ -262,6 +262,22 @@ def scene_sea(ctx):
     return f"rendered in {info['seconds']} s"
 
 
+@line("scene.sea_floats", "Surroundings: a ship floats", "0.2.654",
+      what="The open sea picked for a test workboat: Water level suggested as a third of the hull's height; the crane "
+           "stays at 0", order=1125)
+def scene_sea_floats(ctx):
+    scene = ctx.fresh(os.path.join(DATA, "test_lay.step"))
+    s = scene.fresing
+    s.background = "SEA"
+    level = float(s.water_level)
+    _check(1.2 <= level <= 1.8 and abs(s.water_suggested - level) < 0.001,
+           f"a 4.5 m hull got a water level of {level:.2f} m, not about 1.5 m")
+    crane = ctx.fresh(CRANE_A).fresing
+    crane.background = "SEA"
+    _check(crane.water_level == 0.0, f"the crane, no hull, got a water level of {crane.water_level:.2f} m")
+    return f"workboat: {level:.1f} m suggested; crane: 0"
+
+
 @line("scene.sea_spec", "Sea: 64-wave sea matches its Hs / Tp; ms a frame", "0.2.332",
       what="Task 0401: the crane on the open sea (Detailed, moving) drawn from the sea's one description – the North "
            "Sea of study 0396 (64 waves with their own periods, 35 m deep, a 0.6 m/s current, an old swell, sharp "
@@ -2725,6 +2741,49 @@ def maker_without_model(ctx):
     return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"
 
 
+@line("maker.ground_edges", "Surroundings maker: painted grounds run into each other", "0.2.654",
+      what="Fresing > Surroundings maker…, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock "
+           "and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the "
+           "paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the "
+           "render and not in a saved project. Rendered small (processor, draft) from a person's height: judge sand between "
+           "lumps of mud, mud in the rock's cracks, grass ending in tufts – no straight lines, no stair steps", order=2586)
+def maker_ground_edges(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Matrix, Vector
+
+    from ...blender import cameras, ground_pieces, maker_terrain as M
+    scene = ctx.fresh(CRANE_A)
+    M.make(scene, 40.0, 40.0, 0.5)
+    M.take_the_floor(scene)                                          # (as Make terrain does)
+    t = M.current(scene)
+    x0, y0, x1, y1 = t.rect
+    cx = (x0 + x1) / 2.0
+    by = y0 + 7.0
+    for k, x in ((5, cx - 5.2), (6, cx - 2.0), (2, cx + 1.4), (3, cx + 4.8)):      # rock, mud, sand, asphalt
+        t.paint_dab(k, x, by, 2.4, amount=1.0)
+    paint = t.paint.copy()
+    M.update(scene)
+    from ...blender.tour_sets.outdoor import _check_edges
+    note = _check_edges(scene)
+    _check(np.array_equal(M.current(scene).paint, paint), "drawing the borders changed what was painted")
+    _small_output(scene.fresing)                                     # (first: a new picture size frames the cameras again)
+    cam = cameras.add_camera(scene, "HIGH", 20.0, "PC check ground edges")
+    eye, at = Vector((cx, by - 4.6, 1.7)), Vector((cx, by - 0.6, 0.0))
+    eye.z += float(t.height(np.array([eye.x]), np.array([eye.y]))[0])
+    cam.matrix_world = Matrix.LocRotScale(eye, (at - eye).to_track_quat("-Z", "Y"), None)
+    scene.camera = cam
+    info = _cpu_still(ctx, scene, "maker_ground_edges", "Where painted grounds meet (processor, draft)", model_check=False)
+    ob = ground_pieces.find(scene)
+    _check(ob is not None and ob.modifiers[0].node_group.get(ground_pieces.KEY),
+           "the tufts, stones and lumps near the camera were not made for the render")
+    blend = os.path.join(ctx.work, "maker_ground_edges.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("terrain.edges_project", size, "MB")
+    return f"{note}; project {size:.1f} MB; render {info['seconds']} s"
+
+
 @line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "0.2.567",
       what="Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, "
            "roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is "
@@ -3035,8 +3094,8 @@ def roads_line(ctx):
 @line("scene.roads_edit", "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke", "0.2.631",
       what="The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test "
            "crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets "
-           "go) and dropped back on (joined again), a road that would cross the street refused in words with nothing "
-           "changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow "
+           "go) and dropped back on (joined again), an end just over the street refused in words with nothing changed "
+           "(no room for a crossing), a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow "
            "at the stroke's end), the kinds kept after saving and opening; the time of a drag", order=2589)
 def roads_edit_line(ctx):
     import time as _time
@@ -3062,11 +3121,11 @@ def roads_edit_line(ctx):
     _check(OR.road(scene, side).joins == ("", main), "the lane's end dropped on the street did not join it")
     was = OR.snapshot(scene)
     try:
-        OR.shift(scene, side, 0, at(-45, 10))
+        OR.shift(scene, side, 2, at(5, -16))
     except TerrainError as exc:
         words = str(exc)
     else:
-        raise RuntimeError("a lane across the street was not refused")
+        raise RuntimeError("a lane that ends just over the street was not refused")
     _check(OR.snapshot(scene) == was, f"a refused drag changed a road ({words})")
     OR.toggle_pin(scene, side, 0)
     _check(not OR.road(scene, side).follow and len(OR.road(scene, side).pins) == 2, "the lane's start is not pinned")
@@ -3084,7 +3143,68 @@ def roads_edit_line(ctx):
     bpy.ops.wm.open_mainfile(filepath=blend)
     kinds = [r.kind for r in MR.roads(bpy.context.scene)]
     _check(kinds == ["street", "lane"], f"after opening the project the roads are {kinds}, not a street and a lane")
-    return f"joined, let go and joined again; a crossing refused: \"{words}\"; a drag {drag:.2f} s"
+    return f"joined, let go and joined again; refused: \"{words}\"; a drag {drag:.2f} s"
+
+
+@line("scene.road_junctions", "Outdoor > Roads: two roads that cross, and a roundabout", "0.2.653",
+      what="The Roads step (task 0629d) through its own functions, on the test crane's terrain, as in the "
+           "Netherlands: a street drawn over a street makes a crossing (four arms, red cycle paths, green corner islands, "
+           "zebras), a third one over it is made a roundabout (flower bed, lorry strip, cycle path round it, signs). Every "
+           "other country's look and back. No step over 1 mm at a seam, no hole and no ground showing "
+           "through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, "
+           "draft): judge the crossing on the left and the roundabout on the right: red cycle paths, white zebras, "
+           "light kerbs round every corner and island, no green showing through the road", order=2594)
+def road_junctions_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_roads as MR, maker_terrain as M, ops_maker_roads as OR, render
+    scene = ctx.fresh(CRANE_A)
+    M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    MR.set_up_junctions(scene)
+    ctx.metric("roads.junctions", _time.perf_counter() - t0, "s")
+    note = MR.check_junctions(scene)
+
+    def sound(when):
+        step, miss, up = MR.seam_step(scene), MR.ground_missing(scene), MR.ground_through(scene)
+        _check(step < 1.0, f"{when} there is a step of {step} mm between a road and its crossing or roundabout")
+        _check(miss == 0, f"{when} {miss} places have neither ground nor road (a hole)")
+        _check(up < 0.0, f"{when} the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    sound("after drawing")
+    j = next(j for j in MR.junctions(scene) if j.kind == "roundabout")
+    x, y = j.at
+    t0 = _time.perf_counter()
+    OR.change_junction(scene, j.id, at=(x - 3.0, y + 2.0))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.junction_drag", drag, "s")
+    sound("after moving the roundabout")
+    OR.change_junction(scene, j.id, at=(x, y))
+    t0 = _time.perf_counter()
+    for cid in ("DE", "GB", "FR", "US", "NL"):
+        words = OR.set_country(scene, cid)
+        _check(words == "", f"the look of {cid}: {words}")
+        _check(MR.seam_step(scene) < 1.0, f"the look of {cid} makes a step at a seam")
+    ctx.metric("roads.country", (_time.perf_counter() - t0) / 5, "s")
+    sound("after the other countries")
+    want = OR.snapshot(scene)
+    blend = os.path.join(ctx.work, "scene_road_junctions.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(OR.snapshot(scene) == want, "the roads and junctions differ after saving and opening")
+    _check(MR.ground_missing(scene) == 0, "after opening the project the ground under a road has a hole")
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check junctions", points=MR.junction_view(scene))
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_road_junctions.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_road_junctions", "A crossing and a roundabout on the ground (processor, draft)",
+                model_check=False)
+    return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
 
 
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
@@ -3513,3 +3633,43 @@ def place_pattern(ctx):
     ctx.metric("10 cranes, working copies", work, "s")
     return (f"4 layouts with both kinds; 100 cranes as light copies in {light:.2f} s (99 objects), 10 as working copies in "
             f"{work:.1f} s ({len(scene.objects) - n0} objects)")
+
+
+@line("scene.vehicle_lamps", "Vehicle lamps", "0.2.653",
+      what="A truck, its trailer and a van (boxes) at night: headlamps light the road, stop lamps come on with "
+           "Braking, indicators flash, a side light at sea is gone from the other side; Few, Normal and All; rendered "
+           "small (processor, draft)", order=2630)
+def scene_vehicle_lamps(ctx):
+    import bpy
+
+    from ...blender import lamps, lamps_bench
+    from ...core import lamps as core
+    scene = ctx.fresh(CRANE_A)
+    truck, trailer, _van = lamps_bench.set_up_test(scene)
+    _update()
+
+    def lit(word):
+        return sum(w > 0.0 for name, w in lamps.power_now(scene) if word in name)
+    _check(lit("Dipped") >= 2, "the headlamps do not light the road at night")
+    _check(lit("Stop") == 0, "a stop lamp is on while driving")
+    for ob in (truck, trailer):
+        lamps.set_state(ob, "BRAKING")
+    _update()
+    _check(lit("Stop") >= 2, "Braking lights no stop lamp")
+    flash = []
+    for f in range(1, 26):
+        scene.frame_set(f)
+        flash.append(lit("indicator") > 0)
+    _check(True in flash and False in flash, "the hazard lamps do not flash")
+    scene.frame_set(6)
+    _check(core.seen("side_red", (1, 0, 0), (1, 1, 0)) == 1.0 and core.seen("side_red", (1, 0, 0), (1, -1, 0)) == 0.0,
+           "the red side light is not seen from the ship's left side only")
+    n = {}
+    for v in ("FEW", "ALL", "NORMAL"):
+        scene.fresing.lamp_lights = v
+        n[v] = len(lamps.power_now(scene))
+    _check(n["FEW"] < n["NORMAL"] < n["ALL"], f"Few, Normal, All give {n}")
+    bpy.context.view_layer.update()
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "vehicle_lamps", "Vehicle lamps at night", False)
+    return f"real lights: Few {n['FEW']}, Normal {n['NORMAL']}, All {n['ALL']}; stop lamps and hazard lamps work"
