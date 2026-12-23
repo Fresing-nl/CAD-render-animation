@@ -529,6 +529,8 @@
 "machines.mechanism",
 "machines.vehicles",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -864,6 +866,8 @@
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -983,6 +987,8 @@
 "learn.window",
 "looks.light_look",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -9441,6 +9447,59 @@
 ],
 "headline": false,
 "short": "Proposed changes"
+},
+{
+"id": "motion.drive",
+"title": "Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_draw",
+"text": "",
+"prop": "",
+"guide": "drive-path",
+"tour": [
+"drive",
+"drive_dots"
+],
+"pccheck": [
+"motion.drive"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+300,
+"key the machine's place and heading by hand along the way, and its height on every slope"
+],
+"headline": true,
+"short": "Drive a path"
+},
+{
+"id": "motion.drive_step",
+"title": "The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_add_step",
+"text": "",
+"prop": "",
+"guide": "drive-step",
+"tour": [
+"drive"
+],
+"pccheck": [
+"motion.drive"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive step"
 },
 {
 "id": "view.measure",

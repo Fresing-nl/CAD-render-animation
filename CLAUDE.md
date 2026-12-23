@@ -1132,6 +1132,13 @@ fresing_render/            the Blender extension (Python package)
                            (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
                            Task 0852e: each shot has a purpose (``Shot.purpose``); the close one is judged with the machine open (``Motion``
                            = the moments of the film, ``_closest``); ``to_film`` = Use these in the film (``shot_rules.cuts``)
+    drive.py drive_view.py drive_dots.py ops_drive.py ui_drive.py  task 0846c: things that go along a path over the ground
+                           (``scene.fresing.drives``; 4 Motion > Drive along a path; the step kind ``steps/drive.py``): ``drive.py`` =
+                           the thing (its feet's middle follows the path), the ground walked along the way (``Underfoot``), the
+                           plan → a key per frame at Build, its own place kept in ``FRDrive.home`` for Stop, hooks for kinds of
+                           vehicles; ``drive_view.py`` = lines and dots in the view with no button first, for ANY lane (a
+                           ``Source``: hover, press-drag, wheel, X, right click, one undo step per edit); ``drive_dots.py`` = the
+                           drives' ``Source``. Hand-over note tasks/0846/APP-API.md
     ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
                            part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
                            per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before
@@ -2760,7 +2767,8 @@ the release → Delete); the next run on `main` publishes it again.
 - **A cable drawn in the app stands in the world; the wheels it runs over ride on the ship** (task 0845a). No joint lies
   between them, so `flex._movers` gave both the same empty answer and Build took them as one body: wheels were "touched" in
   60 – 67 % of the frames and turned that much too little. Whoever compares two places while a vessel moves asks
-  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A test at sea runs at least 10 s: in the first
+  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A machine that drives along a path carries its parts the
+  same way, with no joint in between: `ride` names it too while an animation is built (task 0846c). A test at sea runs at least 10 s: in the first
   5 s the ship hardly moves and the old code passed. And a cable's reading may start at either end: the payout happens at
   its first point, so a wire drawn from a winch is read from the click (`read_cad(starts=)`).
 - **The 3D view's drawing, picture by picture** (task 0852c): `render.opengl` called once per frame starts EEVEE anew each

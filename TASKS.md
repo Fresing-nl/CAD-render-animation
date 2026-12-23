@@ -779,12 +779,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0838b | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
-| 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | running (23 Dec); makes `drive_view.py` (0839e uses it); branch `claude/laughing-cori-4jg5i1` | tasks/0846-the-drive-tool.md |
-| 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846c (0846b done) | tasks/0846-the-drive-tool.md |
+| 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – can start (0846b done) | tasks/0846-the-drive-tool.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
 | 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – can start; the cranes after 0848 | tasks/0847-vehicles-on-their-wheels.md |
-| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – after 0846c | tasks/0847-vehicles-on-their-wheels.md |
+| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – can start | tasks/0847-vehicles-on-their-wheels.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – after 0847c, 0800, 0629d | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – after 0847c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c (0846b done) | tasks/0847-vehicles-on-their-wheels.md |
@@ -885,6 +884,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0846c | **Drive along a path** – a machine, a vehicle or a prop goes along a path drawn on the ground: drag points in the view with no button first, stops and speed dots, the real line where it cannot follow, the Drive step; the view code is shared with ships' lines (tasks/0846/APP-API.md); tasks/0846-the-drive-tool.md | train |
 | 0834f | **An older project keeps its background** – a visit to the Client view, a house bake, a brochure picture or a proposed shot's light no longer turns it Real; "Floor lower by" leaves no step round a terrain (`tasks/0834-places-keep-together.md`) | 0.2.649 |
 | 0839c | **Nine kinds of vessel, as numbers** – RIB, crew transfer vessel, tug, multicat, supply vessel, cable-layer, barge, jack-up, yacht: weight = the water she pushes away (within 0.5 %), roll stability stored, keel apart from the hull; a hull's waterline read from its mesh (public ship within 0.5 cm); own vessels in Locations; turning, stopping and side speed are estimates, nobody publishes them; the panel comes with 0839e; tasks/0839/KINDS-API.md, tasks/0839-vessels-that-sail.md | 0.2.649 |
 | 0852c | **Quick look with progress and Cancel** – "Quick look 120 of 526, about 2 min left", Cancel, Esc; longer than 2 min it says so and offers Solid; Solid by itself without a graphics card, the look is picked beside the button; cancelled = the older film stays; "Fast preview" says when it is slow here; graphics card not measured (PC check line "Quick look"); tasks/0852-a-film-to-send.md | 0.2.649 |

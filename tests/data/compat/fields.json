@@ -50,6 +50,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRAnimBlock.drive": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRAnimBlock.duration": {
    "default": 2.0,
    "file": "blender/props.py",
@@ -291,6 +297,7 @@
     "CAD": 13,
     "CAMERA": 2,
     "CYLINDER": 6,
+    "DRIVE": 18,
     "FADE_IN": 10,
     "FADE_OUT": 9,
     "GCODE": 8,
@@ -4374,6 +4381,93 @@
    "file": "blender/decals.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRDrive.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRDrive.dot_angle": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRDrive.dot_speed": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRDrive.dot_wait": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRDrive.front": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRDrive.home": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRDrive.measured": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRDrive.name": {
+   "default": "Drive",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRDrive.radius": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRDrive.ride": {
+   "default": "LEAN",
+   "file": "blender/props.py",
+   "items": {
+    "LEAN": 0,
+    "LEVEL": 2,
+    "UPRIGHT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRDrive.speed": {
+   "default": 1.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRDrive.speed_shown": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRDrive.thing": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
   },
   "FRExplodedPart.keep": {
    "default": false,
@@ -9555,6 +9649,18 @@
    "type": "COLLECTION"
   },
   "FRSceneSettings.cylinders_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRSceneSettings.drives": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRDrive",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.drives_index": {
    "default": 0,
    "file": "blender/props.py",
    "kind": "derived",
@@ -16254,6 +16360,12 @@
   "fr_how_decals": {
    "files": [
     "blender/ui_decals.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_drive": {
+   "files": [
+    "blender/ui_drive.py"
    ],
    "kind": "name"
   },

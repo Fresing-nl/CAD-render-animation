@@ -2610,3 +2610,53 @@ def proposals(ctx):
         _check("part of cylinder" in out.get("refused", ""), f"the cylinder moves its barrel, but the answer is {out}")
         bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
+
+
+@line("motion.drive", "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step", "next", (F,),
+      requires=("import.crane",),
+      what="The tool trolley drives off the crane's pad and up a made-up hillside: 2 s at its stop, faster from a speed dot "
+           "on, leaning with the slope, at the end of its path at the last frame; Stop puts it back where it stood; a "
+           "point moved in the view's own way; rendered small (processor, draft): judge the trolley on the slope", order=929)
+def motion_drive(ctx):
+    import time as _t
+
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, drive, drive_dots, render
+    from mathutils import Matrix, Vector
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    item, a, b = drive.set_up_test(scene)
+    ob = item.thing
+    _update()
+    home = np.array(ob.matrix_world)
+    t0 = _t.perf_counter()
+    said = animation.bake(scene, a)["warnings"]
+    ctx.metric("drive.build", _t.perf_counter() - t0, "s")
+    _check(not said, "Build says: " + "; ".join(said))
+    got = drive.test_check(scene, item, a, b)
+    _check(got["end"] < 0.05, f"the trolley ends {got['end']:.2f} m from the end of its path")
+    _check(got["lean"] > 2.0, f"it leans {got['lean']:.1f} degrees on the hillside: it must lean with the ground")
+    _check(got["stands"] > 1.9, f"it stands {got['stands']:.1f} s at its stop, not 2 s")
+    _check(got["step"] < 0.05, "the Drive step is not as long as the drive")
+    at = Vector(ob.matrix_world.translation)
+    eye = at + Vector((3.5, -4.5, 2.2))
+    cam = cameras.add_camera(scene, "FRONT", 35.0, "PC check drive")
+    cam.matrix_world = Matrix.LocRotScale(eye, (at + Vector((0.0, 0.0, 0.4)) - eye).to_track_quat("-Z", "Y"), None)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "drive.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "drive", "The trolley at the end of its path, on the slope (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _update()
+    _check(np.abs(np.array(ob.matrix_world) - home).max() < 1e-4, "Stop did not put the trolley back where it stood")
+    ln = drive_dots.line_of(scene, item, True)
+    w = drive_dots.SOURCE.work(bpy.context, ln)
+    dot = next(d for d in ln.dots if d.kind == "point" and d.id[2] == 1)
+    w.move(dot, (dot.at[0] + 1.0, dot.at[1], dot.at[2]))
+    w.keep(bpy.context)
+    now = drive.read(item).pieces[dot.id[1]].points[1]
+    _check(abs(float(now[0]) - dot.at[0] - 1.0) < 1e-4, "a point of the path did not move")
+    return f"{drive.summary(scene, item)}; leans {got['lean']:.1f}°, stands {got['stands']:.1f} s"

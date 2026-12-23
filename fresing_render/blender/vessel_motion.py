@@ -635,9 +635,15 @@ def ride(ob) -> tuple:
     """(the object nearest above ``ob`` – or itself – that the vessel or a lift moves, the names of everything that
     moves it so) – (None, ()) for a thing that stands in the world, as a cable or hose drawn in the app does: it has no
     parent. Two things with the same names keep their places to each other however the ship moves; with others they do
-    not, though no joint lies between them (task 0845a). Asked by structure: also inside ``at_rest``."""
+    not, though no joint lies between them (task 0845a). Asked by structure: also inside ``at_rest``. A machine a built
+    animation drives along its path carries its parts in the same way (task 0846c)."""
+    from . import drive
+    driven = drive.driven_names()
     near, names = None, []
     while ob is not None:
+        if ob.name in driven:
+            near = near or ob
+            names.append("drive:" + ob.name)
         for con in reversed(ob.constraints):
             if con.type == "CHILD_OF" and con.target is not None and con.name in ORDER:
                 near = near or ob

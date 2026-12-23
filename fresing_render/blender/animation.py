@@ -2370,7 +2370,8 @@ class Bake:
     ``seq_home``), the keys collected so far (``jkeys`` joints, ``okeys`` parts, ``vkeys`` visibility, ``fkeys`` /
     ``fxray`` fades, ``jumps``), the joints' busy frames (``busy_until``, ``jwin``, ``jsid``, ``cur_step``), the lists
     keyed after the loop (``cam_blocks``, ``wx_blocks``, ``vw_blocks``, ``lead_pos``), ``last_key`` (a program that ran
-    longer), ``warnings``, and the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
+    longer), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
+    the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
     ``place_now``, ``differs``, ``merge`` (= ``_merge``)."""
 
     def __init__(self, **kw):
@@ -2435,6 +2436,10 @@ def _bake(scene, anim) -> dict:
     resolve_times(anim)                                  # task 0480b: the steps' times from their rules …
     atc_blocks = gcode.prepare(scene, anim, warnings)    # G-code steps: their length from the program
     sequence.prepare(scene, anim)                        # Assembly sequence steps: their length from the parts
+    for b in anim.blocks:                                # task 0846c: a kind that works its own length out (a drive)
+        own = steps.get(b.kind)
+        if b.enabled and own is not None and own.prepare is not None:
+            own.prepare(scene, anim, b, warnings)
     resolve_times(anim)                                  # … again, now that programs and sequences have a length
     sequence.tidy_trails(scene)
     fps = fps_of(anim)
@@ -2526,7 +2531,7 @@ def _bake(scene, anim) -> dict:
              jwin=jwin, jsid=jsid, cur_step=cur_step, seq_home=seq_home, jumps=jumps, merge=_merge,
              joint_move=joint_move, object_move=object_move, free_joint=free_joint, place_now=place_now,
              differs=differs, cam_blocks=cam_blocks, wx_blocks=wx_blocks, vw_blocks=vw_blocks, lead_pos=lead_pos,
-             last_key=last_key)
+             last_key=last_key, driven={})
     for b in sorted(blocks + atc_blocks, key=lambda b: b.start):
         f0, f1 = frame_of(anim, b.start), frame_of(anim, b.start + b.duration)
         cur_step[0] = _step_id(b)
