@@ -139,4 +139,4 @@ TIME_LINE = OnTimeLine(PLAY, _track, covers=_covers, check=_check)
 
 KINDS = (Kind("MOTOR", 5, "Run motor", "Turns a motor (or slides a joint) at a set speed for a while; joints that follow "
               "it move along", "FORCE_VORTEX", motion=True, picks_joint=True,
-              label_of=label, bake=bake, ways=ways, draw=draw, draw_motion=draw_motion, add=add, time_line=TIME_LINE),)
+              label_of=label, bake=bake, ways=ways, own_speed=True, draw=draw, draw_motion=draw_motion, add=add, time_line=TIME_LINE),)

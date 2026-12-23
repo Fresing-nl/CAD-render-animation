@@ -1777,11 +1777,18 @@ def rules_of(anim, fresh: bool = False) -> list:
         for i, (b, st) in enumerate(zip(anim.blocks, out)):
             st.span = key_states._span(scene, i, b)
     if any(st.length_rule == "REAL" for st in out):
+        from ..core import step_times
         from . import real_speed
         now = real_speed.needs(scene, anim) if fresh else {}
-        for i, st in enumerate(out):
-            if st.length_rule == "REAL":
-                st.real = (now[i].seconds or None if i in now else None) if fresh else st.duration
+        for i, (b, st) in enumerate(zip(anim.blocks, out)):
+            if st.length_rule != "REAL":
+                continue
+            if b.kind in steps.ids(own_speed=True):
+                st.why = step_times.OWN_SPEED
+            elif not fresh:
+                st.real = st.duration
+            elif i in now:
+                st.real = now[i].seconds or None
     return out
 
 

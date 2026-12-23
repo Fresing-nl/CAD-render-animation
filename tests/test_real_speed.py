@@ -428,3 +428,31 @@ def test_the_3d_pages_machine_is_the_apps():
             return p * p / 0.255
         return 1 - (1 - p) * (1 - p) / 0.255 if p > 0.85 else (p - 0.075) / 0.85
     assert all(abs(page(i / 500) - R.machine(i / 500)) < 1e-12 for i in range(501))
+
+
+def test_a_motor_at_real_speed_keeps_its_time_whatever_changes(crane):
+    """Its length says how far it turns: no length follows from the machine's speed (it would grow at every change)."""
+    sc, a = crane
+    speeds(sc, boom=60.0)
+    b = add(a, "MOTOR", joint="Boom", speed_rpm=20.0, duration=2.0)
+    b.length_rule = "REAL"
+    for boom in (30.0, 60.0, 90.0):
+        speeds(sc, boom=boom)
+        assert b.duration == 2.0 and not animation.resolve_times(a)
+    assert animation.time_problem(a, b) == T.OWN_SPEED
+    assert real_speed.note(sc, a, b)[1]
+
+
+def test_real_lengths_settle_at_once(crane):
+    """Steps of every rule in one list: worked out once, nothing moves any more, and no Build changes them."""
+    sc, a = crane
+    speeds(sc, 20.0, 3.0)
+    for i, (rule, last) in enumerate((("AFTER", "REAL"), ("STATE", "REAL"), ("AFTER", "SAME"), ("STATE", "REAL"),
+                                      ("WITH", "WHOLE"), ("STATE", "OWN"))):
+        b = add(a, "POSE", pose=("Lifted", "Low reach", "Home", "Reached")[i % 4], easing=("MACHINE", "SMOOTH")[i % 2])
+        b.start_rule, b.length_rule = rule, last
+    animation.resolve_times(a)
+    was = rows(a)
+    assert not animation.resolve_times(a) and rows(a) == was
+    build(sc, a)
+    assert rows(a) == was

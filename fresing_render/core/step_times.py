@@ -43,6 +43,7 @@ AFTER_END = "Starts after the last step ends, so the whole animation leaves it n
 NO_ABOVE = "No step above to take the length from: it keeps its own time"
 NO_TRACK = "It moves nothing that another step moves too, so there is no state before it: it keeps the time it has"
 NO_SPEED = "No joint it moves has a real speed: it keeps its own time"
+OWN_SPEED = "It turns at the speed you gave it, for as long as you like: it keeps its own time"
 
 
 @dataclass
@@ -54,7 +55,8 @@ class Step:
     enabled: bool = True
     instant: bool = False               # Show / Hide / Cut to: no length (ends where it starts)
     own_length: bool = False            # its length follows from something else (a G-code program, the parts)
-    real: float | None = None           # REAL: the seconds the machine needs (None: no speed is known)
+    real: float | None = None           # REAL: the seconds the machine needs (None: no speed is known, or …
+    why: str = NO_SPEED                 # … this is why it has no such length)
     span: object = None                 # STATE: what it moves (a ``key_states.Span``; None: its kind does not say)
 
 
@@ -121,7 +123,7 @@ def _down(steps: list[Step]) -> list[Times]:
             a = above[i]
             out[i] = Times(s, out[a].duration) if a is not None else Times(s, max(0.0, float(st.duration)), NO_ABOVE)
         else:
-            out[i] = Times(s, max(0.0, float(st.duration)), NO_SPEED if rule == REAL else "")
+            out[i] = Times(s, max(0.0, float(st.duration)), st.why if rule == REAL else "")
     ends = [out[i].end for i, st in enumerate(steps) if out[i] is not None and st.enabled]
     last_end = max(ends) if ends else None
     for i, st in enumerate(steps):                # 2: the steps that last the whole animation

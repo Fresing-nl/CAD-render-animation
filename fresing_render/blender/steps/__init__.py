@@ -91,6 +91,7 @@ class Kind:
     add_label: str = ""                 # the + menu's words, when other than ``label``
     motion: bool = False                # moves joints or parts (a Back to CAD step looks past the steps that do not)
     picks_joint: bool = False           # works on one picked joint (Move joint, Run motor)
+    own_speed: bool = False             # moves at a speed typed on the step (Run motor): "At real speed" says nothing to it
     target: bool = False                # works on a subassembly picked with Use selected
     length: str = LASTS                 # LASTS: its own Lasts row; PROGRAM: from the program; PARTS: from the parts
     new_duration: float = 2.0           # the + gives a new step this length (s)
