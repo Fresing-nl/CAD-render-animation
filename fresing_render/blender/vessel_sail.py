@@ -34,12 +34,14 @@ from mathutils import Matrix, Vector
 from ..core import vessel_motion as core
 from ..core import vessel_track as track_core
 from ..core.thin_keys import thin
+from . import live_made
 from . import vessel_motion as VM
 
 SHIP = "fr_goes_with"                   # on a prop, a box or any object the user gave to a vessel: its uid, or ASHORE
 RIG = "fr_ship_rig"                # on a rig's empties: the vessel's uid
 KEYED = "fr_ship_keyed"            # on a rig's first empty: Build keyed it
 WAY = "fr_ship_way"                # on it: the fingerprint of the line it was keyed for
+END = "fr_ship_end"                # on it: the film's last frame at Build
 ASHORE = "ASHORE"
 TOL_M, TOL_RAD = 0.001, math.radians(0.01)
 MARGIN = 0.5                       # m: a thing this far over the hull's edge still stands on it
@@ -189,12 +191,9 @@ def _measure(scene, sh, water: float) -> bool:
     lead = members[0]
     pts, every, cache = [], [], {}
     with VM.at_rest(scene):
-        for ob in build.iter_parts(scene):
-            if ob.data is None or ob.get(build.PROP_EXCLUDED):
-                continue
-            r = build.model_root_of(ob, memo)
-            if r is None or r.name not in names:
-                continue
+        mine = [ob for ob in build.iter_parts(scene) if ob.data is not None and not ob.get(build.PROP_EXCLUDED)
+                and getattr(build.model_root_of(ob, memo), "name", None) in names]
+        for ob in _fixed(scene, mine):
             mw = np.array(logic.world(ob), float)
             if ob.modifiers and not len(ob.data.vertices):
                 continue
@@ -243,6 +242,10 @@ def _measure(scene, sh, water: float) -> bool:
         if math.hypot(d.x, d.y) > 0.9 * d.length:
             axes.append(math.atan2(d.y, d.x))
     mid, psi, length, beam = outline_box(ring, axes)
+    was = lead.matrix_basis.to_3x3() @ Vector(sh.m_bow)
+    if was.length > 0.1 and was.x * math.cos(psi) + was.y * math.sin(psi) < -0.7 * was.length \
+            and math.cos(outline_box(-ring, axes)[1] - psi) > 0.0:
+        psi += math.pi                             # both ends alike: the bow stays the end it was
     inv = lead.matrix_basis.inverted()
     from . import build as B
     sh.m_root = str(lead.get(B.PROP_UID, lead.name))
@@ -323,8 +326,32 @@ def forget() -> None:
     _TRIPS.clear()
 
 
-def _model_mid(scene, root) -> Vector:
-    from . import build
+def _fixed(scene, parts) -> list:
+    """The ``parts`` no joint, cylinder or mechanism moves (all of them when each is moved): what a model is or stands on
+    must not hang on where its boom points at this moment."""
+    held = {o.name for j in scene.fresing.joints for o in (j.motion, j.frame) if o is not None}
+    memo: dict = {}
+
+    def moves(ob) -> bool:
+        way = []
+        while ob is not None and ob.name not in memo:
+            way.append(ob.name)
+            ad = ob.animation_data
+            if ob.name in held or any(c.name not in VM.ORDER for c in ob.constraints) or (
+                    ob.type == "EMPTY" and ad is not None and len(ad.drivers)):
+                memo[ob.name] = True
+                break
+            ob = ob.parent
+        got = memo[ob.name] if ob is not None else False
+        memo.update((n, got) for n in way)
+        return got
+    out = [ob for ob in parts if not moves(ob)]
+    return out or list(parts)
+
+
+def _foot(scene, root) -> Vector:
+    """The middle of what a model stands on: its lowest parts that no joint moves, where the vessels were put."""
+    from . import build, logic
     key = (scene.name, root.name, str(root.get(build.PROP_UID, "")), str(root.get("fr_stats", "")))
     got = _MID.get(key)
     if got is None:
@@ -332,8 +359,15 @@ def _model_mid(scene, root) -> Vector:
         with VM.at_rest(scene):
             parts = [ob for ob in build.iter_parts(scene) if build.model_root_of(ob, memo) == root]
             if parts:
-                lo, hi = build.world_bounds(parts)
-                got = root.matrix_basis.inverted() @ Vector((np.asarray(lo) + np.asarray(hi)) / 2)
+                box = []
+                for ob in _fixed(scene, parts):
+                    M = logic.world(ob)
+                    w = np.array([M @ Vector(c) for c in ob.bound_box])
+                    box.append((w.min(axis=0), w.max(axis=0)))
+                lo, hi = np.array([b[0] for b in box]), np.array([b[1] for b in box])
+                low = lo[:, 2] <= lo[:, 2].min() + max(0.05, 0.05 * float(hi[:, 2].max() - lo[:, 2].min()))
+                mid = (lo[low].min(axis=0) + hi[low].max(axis=0)) / 2
+                got = root.matrix_basis.inverted() @ Vector(mid)
             else:
                 got = Vector((0.0, 0.0, 0.0))
         if len(_MID) > 400:
@@ -369,14 +403,9 @@ def assign(scene) -> dict:
     out: dict = {}
 
     def at(p) -> str | None:
-        best = None
-        for sh, h in fleet:
-            if h is not None:
-                d = h.inside(p.x, p.y)
-                if d <= MARGIN and (best is None or h.box[0] * h.box[1] < best[0]):
-                    best = (h.box[0] * h.box[1], sh.uid)            # (a tender on a ship's deck: the smaller hull)
-        if best is not None:
-            return best[1]
+        on = _under(fleet, p)
+        if on is not None:
+            return on
         if v.others != "NEAREST":
             return None
         near = min(((h.inside(p.x, p.y), i, sh.uid) for i, (sh, h) in enumerate(fleet) if h is not None), default=None)
@@ -389,9 +418,9 @@ def assign(scene) -> dict:
             c = chosen.get(ob.get(build.PROP_UID, ob.name))
             if c is None and ob.get(build.PROP_SCENERY):
                 c = ASHORE
-            uid = (None if c == ASHORE else c) if c is not None else at(_model_mid(scene, ob))
+            uid = (None if c == ASHORE else c) if c is not None else at(_foot(scene, ob))
             floating += uid is None
-        elif tag == "hull_foam":
+        elif tag == "hull_foam" or _carried(ob, out):
             continue
         elif tag is not None and ob.get(SHIP) is None and not _is_prop(ob):
             uid = mine.uid if mine is not None else None            # the Vessel deck's own objects
@@ -405,11 +434,35 @@ def assign(scene) -> dict:
         if ob.get(sur.TAG) == "hull_foam":
             out[ob.name] = next(iter(who)) if len(who) == 1 and not floating else None
     for ob in scene.objects:                       # a light, an empty … the user gave to a vessel himself
-        if ob.name not in out and ob.get(SHIP) is not None and ob.get(VM.TAG) is None:
+        if ob.name not in out and ob.get(SHIP) is not None and ob.get(VM.TAG) is None and not _carried(ob, out):
             c = _own_choice(ob, known)
             if c is not None:
                 out[ob.name] = None if c == ASHORE else c
     return out
+
+
+def _under(fleet, p) -> str | None:
+    """The vessel whose hull is under ``p``: of two the smaller (a tender on a ship's deck); beside them all, the nearest
+    within ``MARGIN``."""
+    best = None
+    for sh, h in fleet:
+        if h is not None:
+            d = h.inside(p.x, p.y)
+            if d <= MARGIN:
+                key = (0, h.box[0] * h.box[1]) if d <= 0.0 else (1, d)
+                if best is None or key < best[0]:
+                    best = (key, sh.uid)
+    return best[1] if best is not None else None
+
+
+def _carried(ob, by) -> bool:
+    """Something above ``ob`` in Blender's tree is in ``by``: it goes wherever that goes."""
+    up = ob.parent
+    while up is not None:
+        if up.name in by:
+            return True
+        up = up.parent
+    return False
 
 
 def _is_prop(ob) -> bool:
@@ -509,14 +562,9 @@ def layout(scene, owners: dict) -> tuple[dict, dict]:
 def _set_down_on(scene, emp, who: dict) -> str | None:
     """The vessel a load that was set down stands on: the one under it, else its crane's when it stands on what the crane
     stands on; None: ashore."""
-    p = emp.matrix_basis.translation
-    best = None
-    for sh in ships(scene):
-        h = hull(scene, sh)
-        if h is not None and h.inside(p.x, p.y) <= MARGIN and (best is None or h.box[0] * h.box[1] < best[0]):
-            best = (h.box[0] * h.box[1], sh.uid)
-    if best is not None:
-        return best[1]
+    on = _under([(sh, hull(scene, sh)) for sh in ships(scene)], emp.matrix_basis.translation)
+    if on is not None:
+        return on
     if str(emp.get(VM.ASHORE, "") or ""):
         return None
     root = VM._nearest_crane(scene, emp)
@@ -564,7 +612,7 @@ def _node(scene, sh, node: str, parent):
     name = _name(sh, node)
     ob = bpy.data.objects.get(name)
     if ob is None or ob.get(VM.TAG) != node or ob.library is not None:
-        ob = bpy.data.objects.new(name, None)
+        ob = live_made.made("objects", bpy.data.objects.new(name, None))
         ob[VM.TAG] = node
     if ob.get(RIG) != sh.uid:
         ob[RIG] = sh.uid
@@ -703,7 +751,13 @@ def _write_keys(scene, sh, h: Hull, roles, values: dict, only=None) -> None:
 
 def remove_rigs(scene, keep=()) -> bool:
     """Takes the rigs of vessels that are no longer in the list out (``keep``: the uids that stay)."""
+    keep = set(keep)
+    for sc in bpy.data.scenes:                     # (a copied scene has the same vessels on the same rigs)
+        if sc != scene and hasattr(sc, "fresing"):
+            keep |= {sh.uid for sh in VM.settings(sc).ships}
     gone = [ob for ob in bpy.data.objects if ob.get(RIG) is not None and ob.get(RIG) not in keep]
+    if scene is not None and any(ob.get(KEYED) for ob in gone):
+        line_changed(scene)                        # she sails in the built film no more
     for ob in gone:
         _drop_keys(ob)
         bpy.data.objects.remove(ob)
@@ -778,13 +832,19 @@ def _line_key(scene, sh, h: Hull) -> str:
                        round(ox, 4), round(oy, 4), round(_first_second(scene), 5), _leaves(scene, sh, h)])
 
 
+def _film(scene):
+    """The animation that is built, else the picked one, or None."""
+    s = scene.fresing
+    a = s.animations.get(s.anim_baked) if s.anim_baked else None
+    if a is None and 0 <= s.animations_index < len(s.animations):
+        a = s.animations[s.animations_index]
+    return a
+
+
 def _first_second(scene) -> float:
     """The sea's seconds at the animation's first frame (Build makes it frame 1)."""
     from . import animation
-    a = scene.fresing.animations.get(scene.fresing.anim_baked) if scene.fresing.anim_baked else None
-    if a is None:
-        i = scene.fresing.animations_index
-        a = scene.fresing.animations[i] if 0 <= i < len(scene.fresing.animations) else None
+    a = _film(scene)
     return 1.0 / animation.fps_of(a) if a is not None else scene.render.fps_base / max(scene.render.fps, 1)
 
 
@@ -852,7 +912,11 @@ def _thinned(frames, v: dict) -> dict:
 
 
 def _frames(scene) -> np.ndarray:
-    return np.arange(0.0, float(scene.frame_end) + 2.0)      # one more at each end: motion blur looks past the film
+    from . import animation
+    end = int(scene.frame_end)
+    if not animation._BAKING[0]:                   # (the scene's end set for a look since: the film stays whole)
+        end = max([end] + [int(_top(sh).get(END, 0)) for sh in ships(scene) if is_keyed(sh)])
+    return np.arange(0.0, float(end) + 2.0)        # one more at each end: motion blur looks past the film
 
 
 # =============================================================================
@@ -866,7 +930,13 @@ def _keys(scene, sh, h: Hull) -> tuple:
     ox, oy = _sea_place(scene)
     return (json.dumps([sea, round(h.length, 3), round(h.beam, 3), round(sh.roll_period, 3), round(ox, 4), round(oy, 4),
                         round(h.mid.z, 4)]),
-            json.dumps([[round(c, 4) for c in (*h.mid, *h.pivot)], round(h.psi, 6)]))
+            json.dumps([[round(c, 4) for c in (*h.mid, *h.pivot)], round(h.psi, 6), _leans(scene, sh)]))
+
+
+def _leans(scene, sh) -> list:
+    """How her model was put (turned, tilted, scaled)."""
+    lead = None if _deck_hull(scene, sh) else _roots(scene).get(sh.m_root)
+    return [round(c, 4) for r in lead.matrix_basis.to_3x3() for c in r] if lead is not None else []
 
 
 @reading
@@ -897,9 +967,9 @@ def sync(scene, owners: dict) -> bool:
         top = _top(sh)
         missing = [r for r in roles if _target(scene, sh, r) is None]
         if top is not None and top.get(KEYED) and built:
-            if not animation._BAKING[0] and top.get(WAY) not in ("lies", _way_key(scene, sh, h)):
-                line_changed(scene)                # she was put elsewhere: the built film is an older one
-            if top.get("fr_key") != k_sea or missing:
+            if not animation._BAKING[0] and top.get(WAY) != _way_key(scene, sh, h):
+                line_changed(scene)                # another line, or she was put elsewhere: the film stays as it was built
+            elif top.get("fr_key") != k_sea or missing:
                 key_ship(scene, sh, h, roles)      # the sea or a setting of her motion changed: along the same line
                 refine(scene, [sh])
                 changed = rekeyed = True
@@ -963,6 +1033,8 @@ def _still_rig(scene, sea: dict, mine) -> bool:
     top, piv = VM.rig("vessel"), VM.rig("pivot")
     if top is not None and piv is not None and top.get(RIG) is None and top.get("fr_ships") is not None:
         return changed
+    if top is not None and top.get(KEYED):
+        line_changed(scene)
     top = VM._empty(scene, "vessel")
     piv = VM._empty(scene, "pivot", top)
     for ob in (top, piv):
@@ -1003,7 +1075,7 @@ def key_ship(scene, sh, h: Hull, roles) -> None:
     top = _top(sh)
     top[KEYED] = 1
     top["fr_key"] = _keys(scene, sh, h)[0]
-    top[WAY] = _way_key(scene, sh, h)
+    top[WAY], top[END] = _way_key(scene, sh, h), int(frames[-1]) - 1
     dt = scene.render.fps_base / scene.render.fps
     deg = math.degrees
     top["fr_peaks"] = json.dumps(
@@ -1025,8 +1097,10 @@ def _roles(sh) -> list:
 def bake(scene) -> list[str]:
     """Build: every vessel with a line gets its keys (before the loads that swing, the camera, hoses and cables, which
     read where things are). Returns what the user should know."""
-    if not len(VM.settings(scene).ships) or not VM.effective(scene):
+    if not len(VM.settings(scene).ships):
         return []
+    if not VM.effective(scene):
+        return problems(scene)
     QUIET[0] += 1
     try:
         VM.sync(scene)                             # who stands on whom now
@@ -1092,7 +1166,7 @@ def refine(scene, only=None) -> bool:
             _write_keys(scene, sh, h, roles, v)
             top = _top(sh)
             top[KEYED], top["fr_key"] = 1, _keys(scene, sh, h)[0]
-            top[WAY] = "lies"
+            top[WAY], top[END] = _way_key(scene, sh, h), int(frames[-1]) - 1
         done = True
     if done and only is None:
         QUIET[0] += 1
@@ -1244,6 +1318,7 @@ def cannot(scene) -> list[str]:
 @reading
 def meets(scene, step: float = 0.5) -> list[str]:
     """Vessels that run into each other along their lines (their outlines, not the parts: the clash check does those)."""
+    from . import animation
     going = {sh.uid for sh in sailing(scene)}
     if not going:
         return []
@@ -1251,6 +1326,9 @@ def meets(scene, step: float = 0.5) -> list[str]:
     fleet = [(sh, h) for sh, h in fleet if h is not None]
     t0 = _first_second(scene)
     end = max(t0 + sh.wait + trip(scene, sh)[0].seconds for sh, _h in fleet if sh.uid in going)
+    a = _film(scene)
+    if a is not None and len(a.blocks):            # (what comes after the film's end never shows)
+        end = min(end, t0 + animation.length_seconds(a))
     t = np.arange(t0, min(end, t0 + 7200.0) + step, step)
     way = {}
     for sh, h in fleet:
@@ -1263,6 +1341,10 @@ def meets(scene, step: float = 0.5) -> list[str]:
             hit = _overlap(way[a.uid], ha, way[b.uid], hb)
             if hit.any():
                 at = float(t[int(np.argmax(hit))] - t0)
+                if at < step / 2:
+                    out.append(f"'{a.name}' and '{b.name}' overlap where they were put: move one of them. A boat that "
+                               "stands on the other's deck goes along when it is no vessel of its own")
+                    continue
                 out.append(f"'{a.name}' and '{b.name}' run into each other {at:.0f} s "
                            "after the start: give one another line, or let it start later")
     return out
@@ -1286,9 +1368,20 @@ def _overlap(ta, ha: Hull, tb, hb: Hull) -> np.ndarray:
 @reading
 def problems(scene) -> list[str]:
     """Everything to say before Build (Build says it as well): each a sentence with the thing's name."""
-    if not len(VM.settings(scene).ships) or not VM.effective(scene):
+    v = VM.settings(scene)
+    if not len(v.ships):
         return []
-    out = []
+    lines = [sh for sh in v.ships if sh.sails and len(sh.points)]
+    if not VM.effective(scene):
+        who = " and ".join(f"'{sh.name}'" for sh in lines[:3])
+        if not lines:
+            return []
+        if scene.fresing.background not in VM.KINDS:
+            return [f"{who} cannot sail without water: pick the Open sea or the Vessel deck under Background & "
+                    "surroundings"]
+        return [f"Vessel motion is off: {who} will not sail. Switch it on in 5 Scene & Render > Vessel motion"]
+    out = [f"The line of '{sh.name}' has one point only: she stays where she lies until it has a second one"
+           for sh in lines if len(sh.points) == 1]
     for sh in ships(scene):
         if has_line(sh) or hull(scene, sh) is None:
             got = notes(scene, sh)
@@ -1370,11 +1463,11 @@ def give(scene, objs, to: str) -> int:
     A part stands for its whole model. Returns how many changed. The caller syncs (``VM.changed``)."""
     from . import build
     v = VM.settings(scene)
-    n, seen = 0, set()
+    n, seen, other = 0, set(), {to}
     for ob in objs:
         root = build.model_root_of(ob) if ob.get(build.PROP_KIND) else None
         ob = root or ob
-        if ob.name in seen or ob.get(VM.TAG) is not None:
+        if ob.name in seen or ob.get(VM.TAG) is not None or (root is None and hangs_on(ob) is not None):
             continue
         seen.add(ob.name)
         if root is None:
@@ -1390,6 +1483,7 @@ def give(scene, objs, to: str) -> int:
         if to == (v.belongs[i].ship if i is not None else ""):
             continue
         n += 1
+        other.add(v.belongs[i].ship if i is not None else "")
         if i is not None and not to:
             v.belongs.remove(i)
             continue
@@ -1397,8 +1491,22 @@ def give(scene, objs, to: str) -> int:
         t.uid, t.label, t.ship = uid, _shown(ob), to
     if n:
         for sh in v.ships:                         # (its hull is made of other models now)
-            sh.m_length = 0.0
+            if len(other) > 1 and sh.uid in other:
+                sh.m_length = 0.0
+        if sailing(scene):
+            line_changed(scene)
     return n
+
+
+def hangs_on(ob):
+    """The model that ``ob`` (a light, a prop) hangs on in Blender's tree: it goes wherever that goes. Else None."""
+    from . import build
+    up = ob.parent
+    while up is not None:
+        if up.get(build.PROP_KIND):
+            return build.model_root_of(up)
+        up = up.parent
+    return None
 
 
 def add(scene, objs=(), name: str = ""):
@@ -1415,19 +1523,30 @@ def add(scene, objs=(), name: str = ""):
             roots.append(r)
     deck = s.background == "DECK"
     h = VM.hull(scene) if deck else None
-    on_deck = [r for r in roots if h is not None and _on(h, _model_mid(scene, r))]
+    on_deck = [r for r in roots if h is not None and _on(h, _foot(scene, r))]
     if not roots and not deck:
         raise ValueError("Select the vessel's model first: click it in the view or in 2 Structure")
     was_on = VM.effective(scene)
     mine = own(scene)
+    there = {sh.uid: sh for sh in v.ships for r in roots if sh.m_root == str(r.get(build.PROP_UID, r.name))
+             and not _deck_hull(scene, sh)}
+    if len(there) == 1 and all(t in there for t in _given(scene, roots)):
+        sh = next(iter(there.values()))
+        v.ships_index = list(v.ships).index(sh)
+        return sh
+    if there:
+        raise ValueError(f"'{next(iter(there.values())).name}' is a vessel already: select only models that are none yet, "
+                         "or remove it from the list first")
     others = [r for r in build.model_roots(scene) if r not in roots]
-    if mine is None and (deck and (not roots or on_deck) or (was_on and not len(v.ships) and (deck or others))):
-        mine = _row(scene, name if name and (not roots or on_deck) else ("Vessel" if deck else "My vessel"))
+    if mine is None and (deck and (not roots or on_deck) or (was_on and not len(v.ships))):
+        alone = not deck and not others            # what moved until now is just what was picked: that one it is
+        mine = _row(scene, name if name and (not roots or on_deck or alone) else
+                    _shown(roots[0]) if alone else ("Vessel" if deck else "My vessel"))
         mine.own = True
         mine.auto_size, mine.length, mine.beam, mine.roll_period = v.auto_size, v.length, v.beam, v.roll_period
         if was_on:
             give(scene, others, mine.uid)
-    if on_deck or not roots:
+    if on_deck or not roots or (mine is not None and not deck and not others):
         give(scene, roots, mine.uid)
         sh = mine
     else:
@@ -1439,6 +1558,13 @@ def add(scene, objs=(), name: str = ""):
     else:
         VM.changed(scene)
     return ship(scene, uid)
+
+
+def _given(scene, roots) -> list:
+    """Per root the vessel the user gave it to ("" = none)."""
+    from . import build
+    by = {t.uid: t.ship for t in VM.settings(scene).belongs}
+    return [by.get(str(r.get(build.PROP_UID, r.name)), "") for r in roots]
 
 
 def _on(h: dict, p) -> bool:
@@ -1536,6 +1662,7 @@ def signature(scene) -> tuple:
 
     def at(ob):
         m = ob.matrix_basis
-        return ob.name, round(m[0][3], 3), round(m[1][3], 3), round(m[2][3], 3), round(m[0][0], 4), round(m[1][0], 4)
+        return (ob.name, round(m[0][3], 3), round(m[1][3], 3), round(m[2][3], 3),
+                *(round(m[i][j], 4) for i in range(3) for j in range(3)))
     return (len(v.ships), len(v.belongs), tuple(at(r) for r in panel_cache.model_roots(scene)),
             tuple(at(o) for o in col.objects) if col is not None else ())

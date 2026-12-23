@@ -219,11 +219,15 @@ class FRESING_OT_ship_add(bpy.types.Operator):
         return True
 
     def execute(self, context):
+        before = len(vessel_sail.ships(context.scene))
         try:
             sh = vessel_sail.add(context.scene, _any_picked(context))
         except ValueError as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
+        if len(vessel_sail.ships(context.scene)) == before:
+            self.report({"INFO"}, f"'{sh.name}' is a vessel already")
+            return {"FINISHED"}
         h = vessel_sail.hull(context.scene, sh)
         self.report({"INFO"}, f"'{sh.name}' is a vessel now" + (f": {ut.m(h.length, 0)} long, {ut.m(h.beam, 1)} wide"
                                                                if h is not None else ""))
@@ -273,8 +277,13 @@ class FRESING_OT_ship_goes_with(bpy.types.Operator):
         if not objs:
             self.report({"WARNING"}, "Select a model or a prop first: click it in the view")
             return {"CANCELLED"}
+        hung = next((ob for ob in objs if not ob.get(build.PROP_KIND) and vessel_sail.hangs_on(ob) is not None), None)
         n = vessel_sail.give(context.scene, objs, "" if self.vessel == "NONE" else self.vessel)
         vessel_motion.changed(context.scene)
+        if hung is not None and not n:
+            on = vessel_sail.hangs_on(hung)
+            self.report({"WARNING"}, f"'{hung.name}' hangs on '{on.get(build.PROP_NAME, on.name)}' and goes where that goes")
+            return {"CANCELLED"}
         self.report({"INFO"}, f"{plural(n, 'thing')} changed" if n else "Nothing changed")
         _redraw(context)
         return {"FINISHED"}

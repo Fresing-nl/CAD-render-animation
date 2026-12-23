@@ -6,7 +6,7 @@ For **0839c** (kinds), **0839d** (foam, wake, waves per vessel), **0839e** (pane
 ## What a project keeps
 
 `scene.fresing.vessel` (`FRVessel`): `ships` (`FRShip`), `ships_index`, `belongs` (which model root goes with which vessel,
-by part id), `others` (STILL | NEAREST: what stands on no vessel). An **empty list = the one vessel of before**, to the byte.
+by part id; without a row a model goes with the hull its foot stands on – its lowest parts no joint moves), `others` (STILL | NEAREST: what stands on no vessel). An **empty list = the one vessel of before**, to the byte.
 
 | `FRShip` | |
 | --- | --- |
@@ -42,7 +42,7 @@ Keep a vessel's **uid**, not the `FRShip`, across `add` / `remove` (a list that 
 - **Build** (`VS.bake`, before swinging loads, camera, hoses, cables) keys the rig of every vessel that sails: x, y, z, roll,
   pitch, turn, each thinned to 1 mm / 0.01°, linear. Then the camera; then `VS.refine`: a vessel far from the camera rides
   only on the waves drawn out there (the camera's rides and the swing are worked out once more when that changed something).
-- **After:** strength, sea, size: keyed again at once along the same line. A line, speed, or a vessel put elsewhere: the
+- **After:** strength, sea: keyed again at once along the built line. A line, speed, size, or a vessel put elsewhere or removed: the
   film stays as built and asks for Build & play (`animation.STALE`). Stop: every vessel lies where she was put again.
 - The film's frame 1 = second 1 / fps of the sea; `wait` counts from there.
 

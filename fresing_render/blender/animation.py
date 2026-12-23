@@ -254,7 +254,8 @@ def _channelbag(id_block, id_type: str):
         if act is not None and id_block.get(USER_ACTION) is None:   # someone's own keys: kept aside, put back
             id_block[USER_ACTION] = act            # at Clear keys (an ID property holds it: it is never lost)
             id_block[USER_SLOT] = ad.action_slot.identifier if ad.action_slot is not None else ""
-        act = bpy.data.actions.new(f"FR {id_block.name}")
+        from . import live_made
+        act = live_made.made("actions", bpy.data.actions.new(f"FR {id_block.name}"))
         act[TAG] = True
         ad.action = act
     slot = ad.action_slot

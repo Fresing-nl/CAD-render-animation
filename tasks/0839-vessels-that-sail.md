@@ -120,6 +120,21 @@ from its waterline, line, speed. Build keys one rig per vessel; everything on bo
 Three vessels cost no more per frame than the scatter. Of a 7.3 s Build with three, 4.7 s are Blender's own update, which every film with
 keys pays; the vessels add ~2 s.
 
+**The independent tester** (a subagent that did not write the code; `tests/test_vessel_sail_breakers.py`) wrote 16 checks: 14 failed, all
+fixed. The worst: Ctrl+Z after dragging a crane with a Still part onto a vessel stopped Blender (rig empties made after the undo step; now
+told to `live_made`). Then: a crane counted as "on deck" by the middle of its box, so with its boom over the side it stayed behind (now: what
+it stands on, without what joints move); a light hanging on a part moved twice; a new strength after Build sailed the line that was not built;
+a shorter scene end cut the way off; four changes after Build did not ask for Build; add + remove switched vessel motion off. What held:
+12 changes undone and redone in a built film, 24 odd lines, deleted models, loads between two vessels.
+
+**Left open**
+- The foam round the hulls stays behind when two vessels sail (0839d). The 3D page: vessels lie still (0844b).
+- A boat lying on another vessel's deck goes along only when it is no vessel of its own (said by name).
+- The ocean type switched and switched back after Build: Build is asked for although the film is the same.
+- `sync` with 3 vessels: 0.12 s at 11,600, 0.4 s at 25,000 objects, 0.3 s after a thing was moved (today's one vessel: 0.09 / 0.2 s).
+- `test_web3d_film_blender::test_the_page_shows_blenders_camera` fails on this web machine, also on the code before this task (camera 0.07° off,
+  1° before; 0.05° allowed).
+
 ---
 
 # 0839c – Nine kinds of vessel

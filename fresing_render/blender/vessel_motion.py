@@ -309,7 +309,8 @@ def at_rest(scene):
 def _collection(scene) -> bpy.types.Collection:
     col = bpy.data.collections.get(COLLECTION)
     if col is None:
-        col = bpy.data.collections.new(COLLECTION)
+        from . import live_made
+        col = live_made.made("collections", bpy.data.collections.new(COLLECTION))
     if col.name not in scene.collection.children:
         scene.collection.children.link(col)
     return col
@@ -323,7 +324,8 @@ def rig(role: str = "pivot"):
 def _empty(scene, role: str, parent=None) -> bpy.types.Object:
     ob = rig(role)
     if ob is None:
-        ob = bpy.data.objects.new(NAMES[role], None)
+        from . import live_made
+        ob = live_made.made("objects", bpy.data.objects.new(NAMES[role], None))
         ob[TAG] = role
     col = _collection(scene)
     if ob.name not in col.objects:
@@ -431,6 +433,9 @@ def remove(scene=None) -> None:
     """Take vessel motion out of the project completely (constraints, rig, collection)."""
     for ob, con in list(_constraints(scene)):
         ob.constraints.remove(con)
+    top = rig("vessel")
+    if scene is not None and top is not None and top.get("fr_ship_keyed"):
+        _fleet().line_changed(scene)               # (she sails in the built film no more)
     _fleet().remove_rigs(scene)
     for role in ("still_pivot", "level_pivot", "pivot", "still", "level", "unheave", "vessel"):
         ob = rig(role)
@@ -922,10 +927,20 @@ def _resync():
     try:
         scene = bpy.context.scene
         if scene is not None and hasattr(scene, "fresing"):
-            sync(scene)
+            from . import live_made
+            if live_made.undoing():
+                return 0.05
+            with live_made.updating():          # (task 0839b: it comes after the last undo step – what it makes is told)
+                sync(scene)
     except Exception as exc:
         print("Fresing Render: vessel motion update failed:", exc)
     return None
+
+
+def _after_undo(scene) -> None:
+    """The empties a live update had made were taken out before the undo (``live_made``): made again where needed."""
+    if effective(scene) and scene == bpy.context.scene:
+        sync(scene)
 
 
 @persistent
@@ -967,6 +982,8 @@ def register():
                     (bpy.app.handlers.load_post, _on_load)):
         if fn not in lst:
             lst.append(fn)
+    from . import live_made
+    live_made.draw_again_after_undo(_after_undo)
 
 
 def unregister():

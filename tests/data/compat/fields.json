@@ -17994,8 +17994,15 @@
    ],
    "kind": "derived"
   },
+  "fr_ship_end": {
+   "files": [
+    "blender/vessel_sail.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ship_keyed": {
    "files": [
+    "blender/vessel_motion.py",
     "blender/vessel_sail.py"
    ],
    "kind": "derived"
