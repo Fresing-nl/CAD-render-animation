@@ -579,7 +579,8 @@ def test_part_names_are_the_parts_and_simple_is_the_shell(detail):
             assert part.kinds() <= set(W.KIND_IDS)
             assert part.tris() == sum(n - 2 for n in part.N)
             if detail == "simple":
-                assert part.kinds() <= shell, (name, pname, part.kinds() - shell)
+                glazed = {"glass"} if any(r.roof == "monitor" for r in ws.rooms) else set()      # task 0820a
+                assert part.kinds() <= shell | glazed, (name, pname, part.kinds() - shell)
                 assert pname.split(" ")[0] in ("wall", "node", "floor", "roof", "apron"), (name, pname)   # 0630a
         for r in ws.rooms:
             assert (f"roof {r.id}" in parts) == (r.roof != "open"), (name, r.id)
@@ -1104,8 +1105,11 @@ def test_changes_names_every_part_that_differs(detail):
             assert set(only) == named & set(after) and not differing(only, {n: after[n] for n in only})
             if what == "opening":
                 o = ws.opening(ident)
-                assert named == {f"wall {o.wall}", f"flashings {o.wall}", f"opening {o.id} frame",
+                T = W._Topo(ws)                         # task 0820a: a new roof's downpipes stand clear of the doors
+                pipes = {f"trim {sh.r.id}" for sh in T.rooms_at(o.wall) if sh.r.roof in W.ROOFS[5:]} & set(after)
+                assert named - pipes == {f"wall {o.wall}", f"flashings {o.wall}", f"opening {o.id} frame",
                                  f"opening {o.id} leaf", f"apron {o.id}"} & names           # 0630a: + its apron
+                assert pipes <= named
             trials += 1
     assert trials > (400 if detail == "full" else 130)
 

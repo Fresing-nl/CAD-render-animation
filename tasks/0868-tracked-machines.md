@@ -46,7 +46,7 @@ A heavy machine stands on several track sets. A set holds one or more tracks and
 
 # 0868b – Ready-made tracks and digging chains
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start**, beside 0868a · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (23 Dec), beside 0868a · **Branch:** `claude/beautiful-volta-u51gl6`
 **Area:** new `core/chain_make.py`, `blender/chain_make.py`; `tracks.py`, `ops_tracks.py`, `ui_tracks.py` (you own these three)
 
 Today a track needs every link and shoe as a CAD part. A concept model has none.
