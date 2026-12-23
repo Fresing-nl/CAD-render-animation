@@ -4891,7 +4891,7 @@
    "id": "find_joints_left",
    "group": "Motion",
    "set": "free_way",
-   "title": "Find joints: what touches nothing, and the doors",
+   "title": "Find joints: what is left out",
    "see": "4 Motion > Joints: click Find joints…. Each row says how far the joint goes and which parts meet there (Z: down until the end mill meets the table). The two sliding doors are there as a guess, not ticked. Below the list: 5 parts touch nothing – click RELEASE BUTTON: it shows in the view, and it goes along with the spindle housing.",
    "where": "4 Motion > Joints",
    "since": "next",
@@ -9751,7 +9751,7 @@
    }
   },
   "free_way": {
-   "fp": "3af22a01c1e30ebb",
+   "fp": "f1fa2b0893a2cf8d",
    "added": "next",
    "changed": "",
    "models": [
@@ -9767,7 +9767,7 @@
    ],
    "stops": {
     "find_joints_left": {
-     "fp": "fc7c5c32b647f3b1",
+     "fp": "25fd29f0f2708c0e",
      "since": "next",
      "changed": ""
     },

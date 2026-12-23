@@ -6898,7 +6898,7 @@
   {
    "id": "stress.free_way",
    "title": "Stress model: how far a joint goes until something touches",
-   "since": "next",
+   "since": "0.2.658",
    "modes": [
     "stress"
    ],

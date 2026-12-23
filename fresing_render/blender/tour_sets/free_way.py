@@ -90,7 +90,7 @@ def check_limits(scene) -> str:
     return said
 
 
-stop("find_joints_left", MOTION, "free_way", "Find joints: what touches nothing, and the doors",
+stop("find_joints_left", MOTION, "free_way", "Find joints: what is left out",
      "4 Motion > Joints: click Find joints…. Each row says how far the joint goes and which parts meet there (Z: down until "
      "the end mill meets the table). The two sliding doors are there as a guess, not ticked. Below the list: 5 parts touch "
      "nothing – click RELEASE BUTTON: it shows in the view, and it goes along with the spindle housing.",
