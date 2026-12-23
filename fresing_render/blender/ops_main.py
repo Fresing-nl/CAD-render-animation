@@ -936,9 +936,12 @@ class FRESING_OT_camera_add(bpy.types.Operator):
                                     name=f"{label} (selection)" if on_selection else None, points=pts,
                                     margin=cameras.SPACE.get(s.view_space, 1.06))
         scene.camera = ob
-        area = next((a for a in context.screen.areas if a.type == "VIEW_3D"), None) if context.screen else None
-        if area is not None:                     # look through it straight away
-            area.spaces.active.region_3d.view_perspective = "CAMERA"
+        from . import ops_render_view
+        # task 0851a: the main view, as "Where I look now" reads (not for a script without a window of its own, as
+        # the test tour's build: its view stays as it is)
+        rv3d = ops_render_view.the_view(context)[2] if context.screen else None
+        if rv3d is not None:                     # look through it straight away
+            rv3d.view_perspective = "CAMERA"
         return {"FINISHED"}
 
 

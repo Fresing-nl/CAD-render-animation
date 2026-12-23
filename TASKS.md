@@ -810,7 +810,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | running (23 Dec, `claude/elegant-hypatia-8rd6o6`) | tasks/0850-falling-water.md |
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
-| 0851a | **From file to film: cameras and film steps** (0830c C4; **owner 22 Dec: "Where I look now" keeps exactly his view**) – Cut to for a second camera, a copied step keeps its length, better camera names | worker | Sonnet · Medium | running (23 Dec) | tasks/0851-from-file-to-film-fixes.md |
 | 0851b | **From file to film: one Time test, one length** (0830c C5) | worker | Sonnet · Medium | running (23 Dec); beside 0849 (not `queue.py`) | tasks/0851-from-file-to-film-fixes.md |
 | 0851c | **From file to film: the ship floats** (0830c C6; **owner 22 Dec: the app suggests a water level**) – a third of the hull's height, said in words | worker | Opus · Medium | running (22 Dec) | tasks/0851-from-file-to-film-fixes.md |
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | brief later (lead) – after 0845b | tasks/0851-from-file-to-film-fixes.md |
@@ -832,6 +831,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | 0851d | **From file to film: tracks say what was clicked** (0830c C7) – a wrong click names the part and waits; the hover says what a click takes; no pads is said; Follow this cable; tasks/0851-from-file-to-film-fixes.md | train |
+| 0851a | **From file to film: cameras and film steps** – "Where I look now" keeps the view (also looking through a camera), a later Camera step cuts, a copied step keeps its length, better camera names, the list keeps its height | train |
 | 0834g | **Map links and height files** – a link with a pin gives the pin, more typed places are read; height files in feet by their height system are refused, an unknown unit is asked, unmarked -9999 makes no pits; no button uses it yet; tasks/0834-places-keep-together.md | train |
 | --- | --- | --- |
 | 0846a | **The drive tool, core: record, smooth, plan, drive a stretch again** – a take becomes a few points (car 32, every piece within 47.5 mm of what was driven), an unedited take plays exactly as driven, a changed one stays within the machine's limits; 0597's vessel runs behind it (51 tests); an independent tester's 11 findings fixed; for 0846b, c, 0843a: tasks/0846/CORE-API.md; tasks/0846-the-drive-tool.md | train (no version) |

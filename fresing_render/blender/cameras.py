@@ -419,25 +419,73 @@ def unit_of(part) -> str:
     return str(pick.get(build.PROP_NAME, pick.name)).strip()
 
 
-def looked_at(context, matrix=None, ortho: bool = False) -> str:
-    """What the view (or a camera placed by ``matrix``) looks at in its middle: ``unit_of`` the part there, ''."""
+# where to look for a name, as shares of the picture's half-width and half-height: the middle first
+_MIDDLE = [(0.0, 0.0)] + [(x * r, y * r) for r in (0.15, 0.3)
+                          for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1))]
+SMALL = 0.03          # a part smaller than this share of the biggest one names no camera (a bolt)
+
+
+def _size(ob) -> float:
+    return Vector(ob.dimensions).length
+
+
+def _names_of(part) -> list:
+    """What ``part`` can be called, the biggest first: its unit of the model, the sub-assemblies below that, itself."""
+    unit = unit_of(part)
+    chain = []
+    p = part
+    while p is not None:
+        chain.append(str(p.get(build.PROP_NAME, p.name)).strip())
+        if chain[-1] == unit:
+            break
+        p = build.logical_parent(p)
+    return chain[::-1] if chain[-1] == unit else [unit]
+
+
+def looked_at(context, matrix=None, view=None) -> str:
+    """What a camera placed by ``matrix`` looks at in its middle ('' for nothing). ``view`` = its ``tan`` (perspective)
+    or ``half`` (orthographic) half-sizes and ``shift``. Task 0851a: not the biggest part and not what a camera is
+    named after already – then the next smaller thing in the middle of the picture; nothing else there: the first."""
     from . import hover
     scene = context.scene
     if matrix is None:
         return ""
     m = Matrix(matrix)
-    direction = -(m.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()
-    origin = m.translation.copy()
-    if ortho:
-        origin = origin - direction * 1.0e4
+    view = view or {"tan": (0.36, 0.2)}
+    persp = "half" not in view
+    hx, hy = view["tan" if persp else "half"]
+    long = max(hx, hy)
+    cx, cy = (v * 2 * long for v in view.get("shift", (0.0, 0.0)))
+    turn = m.to_3x3().normalized()
+    parts = machine_parts(scene)
+    biggest = max(parts, key=_size, default=None)
+    big_names = set()
+    if biggest is not None and len(parts) > 1:
+        big_names = {unit_of(biggest), str(biggest.get(build.PROP_NAME, biggest.name)).strip()}
+    used = {c.name.split(NAME_DASH, 1)[1] for c in fr_cameras(scene) if NAME_DASH in c.name}
+    first = ""
     try:
-        part, _i, _loc, _n = hover.cast(scene, context.evaluated_depsgraph_get(), origin, direction)
+        deps = context.evaluated_depsgraph_get()
+        for u, v in _MIDDLE:
+            x, y = cx + u * hx, cy + v * hy
+            if persp:
+                origin, direction = m.translation.copy(), (turn @ Vector((x, y, -1.0))).normalized()
+            else:
+                direction = (turn @ Vector((0.0, 0.0, -1.0))).normalized()
+                origin = m.translation + turn @ Vector((x, y, 0.0)) - direction * 1.0e4
+            part = hover.cast(scene, deps, origin, direction)[0]
+            if part is None or part.get(build.PROP_KIND) != "part":
+                continue
+            names = _names_of(part)
+            first = first or names[0]
+            if biggest is not None and _size(part) < SMALL * _size(biggest):
+                continue
+            for name in names:
+                if name not in big_names and name not in used:
+                    return name
     except Exception as exc:                          # never stop adding a camera over its name
         print("Fresing Render: no name from the view:", exc)
-        return ""
-    if part is None or part.get(build.PROP_KIND) != "part":
-        return ""
-    return unit_of(part)
+    return first
 
 
 def new_name(scene, what: str = "") -> str:
@@ -538,26 +586,47 @@ def rename(scene, ob, name: str) -> str:
     return ""
 
 
+def frame_in_view(scene, cam_ob, rv3d) -> tuple:
+    """The part of a camera view that is the camera's picture (x0, y0, x1, y1 in the view's -1 … 1): the frame, cut
+    off where it is zoomed in beyond the view's edges. The whole view when the frame is not in it at all."""
+    whole = (-1.0, -1.0, 1.0, 1.0)
+    to_view = rv3d.view_matrix @ cam_ob.matrix_world.normalized()
+    xs, ys = [], []
+    for corner in cam_ob.data.view_frame(scene=scene):
+        p = rv3d.window_matrix @ (to_view @ corner).to_4d()
+        if p.w <= 0:
+            return whole
+        xs.append(p.x / p.w)
+        ys.append(p.y / p.w)
+    x0, y0, x1, y1 = max(min(xs), -1.0), max(min(ys), -1.0), min(max(xs), 1.0), min(max(ys), 1.0)
+    return (x0, y0, x1, y1) if x1 - x0 > 1e-3 and y1 - y0 > 1e-3 else whole
+
+
 def add_from_view(context, name: str = "") -> bpy.types.Object | None:
-    """Camera at the current 3D viewport view. No ``name``: "Camera 3 – <what it looks at>" (task 0767)."""
-    area = next((a for a in context.screen.areas if a.type == "VIEW_3D"), None) if context.screen else None
-    if area is None:
+    """A camera that keeps what the main 3D view shows (task 0851a), seen as Render this view sees it: the same eye,
+    the picture's shape fitted round the view. Looking through a camera (also zoomed or panned): what of that camera's
+    picture is on screen. No ``name``: "Camera 3 – <what it looks at>" (task 0767)."""
+    from . import ops_render_view
+    area, _region, r3d = ops_render_view.the_view(context)
+    if r3d is None:
         return None
-    r3d = area.spaces.active.region_3d
+    space = area.spaces.active
     scene = context.scene
-    if not name:
-        name = new_name(scene, looked_at(context, r3d.view_matrix.inverted(), ortho=r3d.view_perspective == "ORTHO"))
-    cam_data = bpy.data.cameras.new(name)
+    rect = (-1.0, -1.0, 1.0, 1.0)
+    if r3d.view_perspective == "CAMERA":
+        seen = space.camera if (space.use_local_camera and space.camera) else scene.camera
+        if seen is not None and seen.type == "CAMERA":
+            context.view_layer.update()
+            rect = frame_in_view(scene, seen, r3d)
+    cam_data = bpy.data.cameras.new(name or "Camera")
     cam_data.display_size = display_size(scene)
-    # the viewport's lens value assumes a 72 mm wide sensor; cameras use 36 mm
-    cam_data.lens = area.spaces.active.lens / 2
-    ob = bpy.data.objects.new(name, cam_data)
+    ob = bpy.data.objects.new(name or "Camera", cam_data)
     ob["fr_camera"] = True
+    spec = ops_render_view.place_camera(ob, space, r3d, *ops_render_view.picture_size(scene), keep=True, rect=rect)
+    if not name:
+        ob.name = new_name(scene, looked_at(context, ob.matrix_world, spec))
+        cam_data.name = ob.name
     collection(scene).objects.link(ob)
-    ob.matrix_world = r3d.view_matrix.inverted()
-    if r3d.view_perspective == "ORTHO":
-        cam_data.type = "ORTHO"
-        cam_data.ortho_scale = r3d.view_distance * 2
     scene.camera = ob
     return ob
 
