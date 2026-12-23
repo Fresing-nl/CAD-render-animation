@@ -759,7 +759,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834c | **Machine, building and ground keep one height; a move takes the hoses along** (0829b F1) | worker | Opus · High | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | open – after 0820a | tasks/0834-places-keep-together.md |
 | 0834f | **An older project keeps its background** (0829b F5) | worker | Sonnet · Medium | open – after 0805 and 0815 | tasks/0834-places-keep-together.md |
-| 0834g | **Map links and height files** (0829b F6) | worker | Sonnet · Medium | running (22 Dec, `claude/gallant-allen-ys9pj6`) | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
 | 0835b | **A picture is only "saved" when it can be opened; no silent overwrite** (0829c C2) | worker | Opus · Medium | running (22 Dec, branch `claude/vigilant-ride-6zbivu`) | tasks/0835-app-and-motion-fixes.md |
@@ -841,6 +840,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 ## Done
 
 | # | Task | Version |
+| 0834g | **Map links and height files** – a link with a pin gives the pin, more typed places are read; height files in feet by their height system are refused, an unknown unit is asked, unmarked -9999 makes no pits; no button uses it yet; tasks/0834-places-keep-together.md | train |
+| 0815 | **The ship and the quay, round 2** – a hull with plates, marks, rust and a name, a house with windows, stairs and rails; the quay breaks off into gravel, fence, ditch, trees and a road; More > Things around (0–100 %); Plain unchanged; the owner will improve more later; tasks/0815-ship-and-quay-round-2.md | train |
 | --- | --- | --- |
 | 0833c | **Sling tables: units, and no lost work when saving** – t, kg, lb and m, mm, ft are read as such, no unit or an impossible load is refused; Save asks before it writes over another table, other gear or a colleague's newer version; a changed name is a separate table; Open… and Start from EN 1492 ask first; Automatic = the first in the list; every size offered can be picked; tasks/0833-lifting-says-the-same-everywhere.md | train |
 | 0834d | **Saved workshops keep their yards and doors** – moved or added, a workshop takes its yards along at their height; doors in a wall two halls share keep their place and side (768 merges tried); an added hall never lands on a yard; a damaged file is refused in one sentence (1,500 damaged copies, no Python error); tasks/0834-places-keep-together.md | train |
