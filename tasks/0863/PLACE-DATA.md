@@ -50,7 +50,8 @@ pl.to_data()                                              # {"terrain", "scatter
 ## Good to know
 
 - A guess stays a guess: under 10 % of the roads have a width in the map, about a quarter of the buildings a height
-  (study 0636). `real_tables.py` holds every class with its source.
+  (study 0636). `real_tables.py` holds every class with the
+  guideline it follows; its first lines say which figures were found in public texts and which are the usual values, not checked.
 - Footpaths, cycle paths, driveways and car-park aisles are **painted** on the ground, not roads of their own.
 - A road runs over a brook or a river up to 20 m wide as it is; wider, or over a road or railway, it needs a bridge.
 - Railways: the gravel bed is painted, no rails. Fences and walls are counted in `left_out`.

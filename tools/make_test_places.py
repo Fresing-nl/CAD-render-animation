@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from fresing_render.core import geo                      # noqa: E402
+from fresing_render.core.words import plural             # noqa: E402
 
 LAT, LON = 44.0, -30.0
 FOLDER = ROOT / "tests" / "data" / "place"
@@ -239,7 +240,7 @@ def port() -> Map:
     for k in range(6):
         m.put(ring(410 + 32 * (k % 2), 0 + 38 * (k // 2) - 60, 13, 20)[::1], man_made="storage_tank")
     for k in range(5):
-        m.put(m.box(-440 + 78 * k + 210 * (k > 2), 300 + (k % 2) * 60, 46, 30, 0.05), building=("industrial", "yes", "office")[k % 3])
+        m.put(m.box(-440 + 78 * k + 180 * (k > 2), 300 + (k % 2) * 60 + 85 * (k > 2), 46, 30, 0.05), building=("industrial", "yes", "office")[k % 3])
     m.put(m.box(250, 300, 80, 45), building="industrial", roof__shape="sawtooth")
     m.put(m.box(370, 330, 60, 70), building="yes")
     return m
@@ -506,10 +507,10 @@ def sheet(path: Path, only=NAMES) -> None:
         c = pl.counts
         side = SIZE[name]
         lines = [f"{side} m x {side} m, invented · made in {sum(pl.seconds.values()):.1f} s",
-                 f"{c['roads']} streets ({c['road_m'] / 1000:.1f} km), {c['crossings']} crossings, {c['bridges']} bridges, "
-                 f"{c['tunnels']} tunnels",
-                 f"{c['buildings']} buildings, {c['waters']} waters + {c['rivers']} rivers, {c['trees']:,} trees, "
-                 f"{c['bushes']:,} bushes"]
+                 f"{plural(c['roads'], 'street')} ({c['road_m'] / 1000:.1f} km), {plural(c['crossings'], 'crossing')}, "
+                 f"{plural(c['bridges'], 'bridge')}, {plural(c['tunnels'], 'tunnel')}",
+                 f"{plural(c['buildings'], 'building')}, {plural(c['waters'], 'lake or sea', 'lakes or seas')}, "
+                 f"{plural(c['rivers'], 'river')}, {c['trees']:,} trees, {c['bushes']:,} bushes"]
         for i, s in enumerate(lines):
             d.text((x, y + head + cell + 10 + 34 * i), s, fill=(60, 60, 60), font=font(24))
         print(name, pl.counts, pl.warnings, pl.notes, pl.left_out, sep="\n  ")

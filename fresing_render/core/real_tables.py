@@ -3,12 +3,16 @@
 The map gives a width for under 10 % of its roads and a height for about a quarter of its buildings (study 0636). What
 the map says always wins; else the number comes from its class – a **guess**, marked as one on every piece made with it.
 
-Sources named in the tables:
-  RASt 06   German guideline for urban streets (lane 3.00 / 3.25 m, residential street 4.75-5.50 m, pavement 1.5-2.5 m)
-  RAL       German guideline for rural roads (RQ 11: 2 x 3.50 m lanes + edge strips; RQ 11.5+)
-  RAA       German guideline for motorways (RQ 31: 2 lanes 3.75 m + hard shoulder 3.00 m per direction)
-  CROW      Dutch design guides (erftoegangsweg 4.5-6 m, cycle path 2.5-3.5 m, footpath 1.8 m)
-  CEMT      waterway classes (class Va: 11.4 m beam, 2.5-4.5 m draught)
+The source beside a number says which guideline it follows. **The guidelines themselves are sold, not free: none was read
+at its source.** Checked on 23 Dec 2026 = found quoted by a public body; "not checked" = the usual value, from memory.
+  RAL       German guideline for rural roads: lanes of 3.50 m (checked: BASt, Bavarian RQ 11 drawings); widths of the
+            smaller classes and of slip roads: not checked
+  CROW      Dutch design guides: minor road out of town 4.5-6.2 m (checked: SWOV); cycle path 2.5 m, footpath 1.8 m: not
+            checked
+  CEMT      waterway classes: II-III 6.6-8.2 m beam, 2.5 m draught; Va 11.4 m, 2.5-4.5 m (checked: resolution 92/2 as
+            quoted, Flemish network data)
+  RASt 06   German guideline for urban streets: residential street 4.75-5.50 m, bus lane 3.25 m: not checked
+  RAA       German guideline for motorways: 2 lanes of 3.75 m + a hard shoulder of 3.00 m per direction: not checked
   OSM       the map's own wiki: what a tag is used for
   study     chosen in study 0636 by looking at seven real places
 """
