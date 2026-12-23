@@ -893,6 +893,13 @@ fresing_render/            the Blender extension (Python package)
                            shapes; `maker_roads_view` = editing with no button first (hover, drag, X, right click: `point_under` is
                            asked by the app's own X and right-click menu too); a ribbon keeps what it was written from on itself
                            (`fr_road_key`), so undo brings it back and nothing is written while a page draws
+                           **Crossings and roundabouts (task 0629d):** ``core/road_junctions.py`` = one stamp each (order 35, after
+                           the roads): its roads are those with a point exactly on its middle, its surface is ONE plane that every
+                           road blends into (``Road.nodes``) = no step at a seam, its outline exact arcs (``Geo.field``), its ribbon
+                           ``mesh``; every change goes through ``roads._change`` (settings written, the ground worked out once,
+                           refused = as it was), ``roads.state`` / ``restore``; the page's functions in ops_maker_roads.py
+                           ``core/road_look.py`` = how a junction looks per country (``COUNTRIES``: one row of values each; the
+                           page's Country row, ``J.dress``): cycle paths, zebras, islands, lorry strip, signs, lamps, flowers
     maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
     ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
     ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0

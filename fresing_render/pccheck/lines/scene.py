@@ -3035,8 +3035,8 @@ def roads_line(ctx):
 @line("scene.roads_edit", "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke", "0.2.631",
       what="The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test "
            "crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets "
-           "go) and dropped back on (joined again), a road that would cross the street refused in words with nothing "
-           "changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow "
+           "go) and dropped back on (joined again), an end just over the street refused in words with nothing changed "
+           "(no room for a crossing), a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow "
            "at the stroke's end), the kinds kept after saving and opening; the time of a drag", order=2589)
 def roads_edit_line(ctx):
     import time as _time
@@ -3062,11 +3062,11 @@ def roads_edit_line(ctx):
     _check(OR.road(scene, side).joins == ("", main), "the lane's end dropped on the street did not join it")
     was = OR.snapshot(scene)
     try:
-        OR.shift(scene, side, 0, at(-45, 10))
+        OR.shift(scene, side, 2, at(5, -16))
     except TerrainError as exc:
         words = str(exc)
     else:
-        raise RuntimeError("a lane across the street was not refused")
+        raise RuntimeError("a lane that ends just over the street was not refused")
     _check(OR.snapshot(scene) == was, f"a refused drag changed a road ({words})")
     OR.toggle_pin(scene, side, 0)
     _check(not OR.road(scene, side).follow and len(OR.road(scene, side).pins) == 2, "the lane's start is not pinned")
@@ -3084,7 +3084,68 @@ def roads_edit_line(ctx):
     bpy.ops.wm.open_mainfile(filepath=blend)
     kinds = [r.kind for r in MR.roads(bpy.context.scene)]
     _check(kinds == ["street", "lane"], f"after opening the project the roads are {kinds}, not a street and a lane")
-    return f"joined, let go and joined again; a crossing refused: \"{words}\"; a drag {drag:.2f} s"
+    return f"joined, let go and joined again; refused: \"{words}\"; a drag {drag:.2f} s"
+
+
+@line("scene.road_junctions", "Outdoor > Roads: two roads that cross, and a roundabout", "next",
+      what="The Roads step (task 0629d) through its own functions, on the test crane's terrain, as in the "
+           "Netherlands: a street drawn over a street makes a crossing (four arms, red cycle paths, green corner islands, "
+           "zebras), a third one over it is made a roundabout (flower bed, lorry strip, cycle path round it, signs). Every "
+           "other country's look and back. No step over 1 mm at a seam, no hole and no ground showing "
+           "through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, "
+           "draft): judge the crossing on the left and the roundabout on the right: red cycle paths, white zebras, "
+           "light kerbs round every corner and island, no green showing through the road", order=2594)
+def road_junctions_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_roads as MR, maker_terrain as M, ops_maker_roads as OR, render
+    scene = ctx.fresh(CRANE_A)
+    M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    MR.set_up_junctions(scene)
+    ctx.metric("roads.junctions", _time.perf_counter() - t0, "s")
+    note = MR.check_junctions(scene)
+
+    def sound(when):
+        step, miss, up = MR.seam_step(scene), MR.ground_missing(scene), MR.ground_through(scene)
+        _check(step < 1.0, f"{when} there is a step of {step} mm between a road and its crossing or roundabout")
+        _check(miss == 0, f"{when} {miss} places have neither ground nor road (a hole)")
+        _check(up < 0.0, f"{when} the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    sound("after drawing")
+    j = next(j for j in MR.junctions(scene) if j.kind == "roundabout")
+    x, y = j.at
+    t0 = _time.perf_counter()
+    OR.change_junction(scene, j.id, at=(x - 3.0, y + 2.0))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.junction_drag", drag, "s")
+    sound("after moving the roundabout")
+    OR.change_junction(scene, j.id, at=(x, y))
+    t0 = _time.perf_counter()
+    for cid in ("DE", "GB", "FR", "US", "NL"):
+        words = OR.set_country(scene, cid)
+        _check(words == "", f"the look of {cid}: {words}")
+        _check(MR.seam_step(scene) < 1.0, f"the look of {cid} makes a step at a seam")
+    ctx.metric("roads.country", (_time.perf_counter() - t0) / 5, "s")
+    sound("after the other countries")
+    want = OR.snapshot(scene)
+    blend = os.path.join(ctx.work, "scene_road_junctions.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(OR.snapshot(scene) == want, "the roads and junctions differ after saving and opening")
+    _check(MR.ground_missing(scene) == 0, "after opening the project the ground under a road has a hole")
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check junctions", points=MR.junction_view(scene))
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_road_junctions.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_road_junctions", "A crossing and a roundabout on the ground (processor, draft)",
+                model_check=False)
+    return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
 
 
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
