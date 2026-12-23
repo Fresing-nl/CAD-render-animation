@@ -31,7 +31,7 @@ the picture, and the camera stays above the floor, the quay, the water or the hi
   the machine, or that the part is gone after a model update (then the move shows the whole model). Rest the mouse on it
   for the whole sentence.
 - **Pace** (Quick, Normal, Calm) sets the length. A big machine gets a little more time. Type a **Duration** of your own
-  and it stays as you typed it. A new length needs a new Build, like any other step's.
+  and it stays as you typed it, whatever you change – until you pick another Pace. A new length needs a new Build, like any other step's.
 - **Blend in (s)**: 0 cuts to the move; more lets the camera glide into it from where it was.
 
 The step keeps your choices, not the way itself: after a model update the next Build makes a move that fits the new

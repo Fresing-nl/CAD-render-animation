@@ -294,11 +294,13 @@ def test_the_length_follows_the_pace_until_you_type_one(scene):
     b.mv_height = "HIGH"                              # (no option of the length)
     assert b.duration == pytest.approx(3.0 * normal, abs=0.11)
     b.duration_typed = 4.0
-    b.mv_pace = "QUICK"
+    b.mv_turn = 1.0
     camera_moves.choose(scene, a, b, "LOOP")
     assert b.duration == 4.0
     built(scene, a)
     assert b.duration == 4.0
+    b.mv_pace = "QUICK"                               # (picking a Pace is asking for its length)
+    assert camera_moves.follows_pace(b)
 
 
 def test_the_plus_and_the_ready_made_menu(scene):

@@ -561,15 +561,15 @@ def give_length(scene, anim, b) -> None:
 
 
 @contextmanager
-def changing(b):
-    """Round every change of a ready-made step's choices: its length follows the pace rule unless the user typed one,
-    and a built film's camera follows at once – its keys only, never a Build."""
+def changing(b, pace: bool = False):
+    """Round every change of a ready-made step's choices: its length follows the pace rule unless the user typed one
+    (``pace``: picking a Pace takes the rule's length again), and a built film's camera follows at once – its keys only, never a Build."""
     scene = b.id_data
     from . import animation
     if _DEPTH[0] or animation._BAKING[0] or b.kind != KIND or not isinstance(scene, bpy.types.Scene):
         yield
         return
-    paced = follows_pace(b)
+    paced = follows_pace(b) or (pace and b.length_rule == "OWN")
     _DEPTH[0] += 1
     try:
         yield

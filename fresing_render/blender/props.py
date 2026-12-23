@@ -1844,7 +1844,7 @@ def _mv(attr, default, lo=None, hi=None, kind=int):
         if get(self) == value:
             return
         from . import camera_moves
-        with camera_moves.changing(self):
+        with camera_moves.changing(self, pace=attr == "mv_pace"):
             put(self, value)
     return get, set_
 
@@ -2415,8 +2415,8 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                                                                  "picture")
     mv_look: EnumProperty(**_mv_choice("look"), description="Where the camera looks while it slides")
     mv_ends: EnumProperty(**_mv_choice("ends"), description="Which side of the machine the camera shows at its low end")
-    mv_pace: EnumProperty(**_mv_choice("pace"), description="How quickly it goes. The length of the step follows, unless "
-                                                             "you typed a Duration of your own")
+    mv_pace: EnumProperty(**_mv_choice("pace"), description="How quickly it goes. It sets the length of the step; a "
+                                                             "Duration you type after it stays")
     mv_side_on: BoolProperty(name="Own side", default=False, get=_MV_SIDE_ON[0], set=_MV_SIDE_ON[1],
                              description="The camera starts on the side you chose. Off: on the move's own side")
     mv_side: FloatProperty(name="Side", subtype="ANGLE", default=0.0, get=_MV_SIDE[0], set=_MV_SIDE[1],

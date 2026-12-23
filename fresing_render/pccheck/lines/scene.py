@@ -1458,7 +1458,9 @@ def camera_moves_line(ctx):
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
     note = tour._check_camera_moves(scene)
     b = next(x for x in a.blocks if x.kind == camera_moves.KIND and x.mv_kind == "ORBIT")
-    b.duration_typed = b.duration                  # (a length of its own: the film stays as long as it is)
+    b.duration_typed = 4.0                         # (a length of its own: the film stays as long as it is)
+    animation.resolve_times(a)
+    animation.bake(scene, a)
     slowest = 0.0
     for move in cm.KINDS:
         t0 = time.time()
