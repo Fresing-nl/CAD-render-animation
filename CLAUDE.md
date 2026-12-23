@@ -739,6 +739,10 @@ fresing_render/            the Blender extension (Python package)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
+                           parts/ (task 0859a: the parts library, mm – a **kind** (beam, bolt, pipe, wheel, gears) = one file with a line
+                           ``KINDS =``, found by name; ``__init__`` = the contract (``Field``, ``Kind.read / fix / parts / arrows / joints``),
+                           ``shapes`` = ``Turn, Plate, Bend, bar, Copies`` → mesh with round faces known, ``step`` = the same as solids,
+                           ``check`` = what is wrong with a kind; how to write one: tasks/0859/PARTS-API.md)
   importer/                STEP reader (OpenCascade via OCP) and the runner that starts it as a subprocess
     step_reader.py         reads STEP -> tree.json + meshes.npz cache; meshes on all cores with helper processes;
                            facets by size (task 0074, `FACETS`): big parts capped in mm, small standard parts lighter
@@ -1118,6 +1122,10 @@ fresing_render/            the Blender extension (Python package)
                            property ``fr_ground`` (JSON), ``changed`` / ``stand_again``; ops: the press-and-drag (CLICK_DRAG
                            in the select tools' keymaps; passes on what is not its own), ``Hold`` = the plain Python state the
                            drawing reads (Blender frees an operator by itself), ``set_up_test`` = tour + PC check
+    parts.py               task 0859a: a library part in the scene = a model root with its choices only (``fr_part``: kind, version,
+                           settings): ``make / change / attach / let_go / turn / to_step``; a resize writes the SAME mesh under a new name
+                           (a new mesh = 1.6 s at 25k parts): keep per-mesh results under ``build.mesh_id(me)``, never ``session_uid``
+                           alone; fixed to a machine = the constraint ``build.HOLD``: walk up with ``build.above(ob)``, not ``ob.parent``
     same_setup.py          task 0769: Use this set-up on… – ``find`` = the sub-assemblies the same as one (shapes by mesh
                            points / faces / size to 0.1 mm, places by the CAD matrices; the odd one named), ``apply`` =
                            the source's joints, cylinders, mechanisms, way covers, hoses, cables + drums onto each, placed

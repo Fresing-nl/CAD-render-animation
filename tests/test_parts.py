@@ -497,6 +497,33 @@ def test_the_page_shows_it_where_it_is(crane, tmp_path):
     assert {o.name for r in (root, gears) for o in parts.objects(r).values() if o.type == "MESH"} <= shown
 
 
+def test_on_the_page_it_moves_with_its_machine(crane, tmp_path):
+    """The boom's animation, exported: a pipe fixed to the boom goes up with it there as it does in the app."""
+    from fresing_render.blender import web3d
+    from fresing_render.core import web3d as core3d
+    scene, s = crane, crane.fresing
+    boom = named(scene, "BOOM")
+    root = parts.make(scene, "pipe", {"bolts": False}, at=boom.matrix_world @ Matrix.Translation((0.3, 0, 0.2)), on=boom)
+    pipe = next(o for o in parts.objects(root).values() if o.type == "MESH")
+    assert bpy.ops.fresing.anim_add() == {"FINISHED"}
+    s.joints_index = 0
+    assert bpy.ops.fresing.block_add(kind="JOINT") == {"FINISHED"}
+    a = s.animations[s.animations_index]
+    a.blocks[0].joint, a.blocks[0].duration, a.blocks[0].to_angle = "Boom", 1.0, math.radians(30)
+    animation.bake(scene, a)
+    job = web3d.Job(scene, str(tmp_path / "m.glb"), size=512, page=False, light="LIVE", animation=True)
+    doc, binary = core3d.read_glb(open(job.run()["path"], "rb").read())
+    node = next(n for ob, n in job._nodes if ob == pipe)
+    anim = doc["animations"][0]
+    last = {c["target"]["path"]: core3d.accessor_array(doc, binary, anim["samplers"][c["sampler"]]["output"])[-1]
+            for c in anim["channels"] if c["target"]["node"] == node}
+    start = pipe.matrix_world.copy()
+    scene.frame_set(scene.frame_end)
+    assert (pipe.matrix_world.translation - start.translation).length > 0.05
+    assert last["translation"] == pytest.approx(tuple(pipe.matrix_world.translation), abs=1e-4)
+    animation.clear_keys(scene)
+
+
 # ---------------------------------------------------------------------------------------------------- STEP out and in
 
 def cylinders(ob) -> set:
