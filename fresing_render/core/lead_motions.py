@@ -357,6 +357,53 @@ def show_every_function(names_and_seconds, start: float = 0.0, gap: float = 0.5,
     return out
 
 
+def there_and_back(steps, busy=(), at_rest: float = 0.5) -> list:
+    """"And back again" (task 0852e): the steps that take every lead motion back to where the film found it.
+
+    ``steps``: the film's Lead motion steps in time order, (name, from %, to %, start s, seconds, easing). ``busy``:
+    (start, end) of everything else that moves the machine. Returns (name, to %, start s, seconds, easing), each going
+    on from where its lead motion is: the same steps mirrored in time (the last one out is the first one back, two that
+    ran together run together), starting where the last movement ends. A lead motion that is back already is left out,
+    and a pause of the way out in which something else moved is not waited for again."""
+    out: list = []                                       # [name, from, to, start, end, easing] not gone back yet
+    for name, a, b, start, seconds, easing in steps:
+        end = start + seconds
+        for k in range(len(out) - 1, -1, -1):
+            n, p0, p1, t0, t1, _e = out[k]
+            if n != name or abs(p1 - a) > at_rest or (b - a) * (p1 - p0) >= 0.0:
+                continue                                 # (only a step the other way from there undoes it)
+            if abs(b - p0) <= at_rest or (b - p0) * (p1 - p0) < 0.0:
+                del out[k]                               # all of it undone, maybe an earlier one too
+                a = p0
+                if abs(b - p0) <= at_rest:
+                    break
+                continue
+            share = (b - p0) / (p1 - p0)                 # back part of the way: only the rest is left to undo
+            out[k][2], out[k][3] = b, t1 - (t1 - t0) * share
+            a = b
+            break
+        if abs(b - a) > at_rest:
+            out.append([name, a, b, start, end, easing])
+    if not out:
+        return []
+    out.sort(key=lambda x: x[3])
+    last = max(x[4] for x in out)
+    spans: list = []                                     # when the steps to undo ran, joined
+    for _n, _a, _b, t0, t1, _e in out:
+        if spans and t0 <= spans[-1][1] + 1e-6:
+            spans[-1][1] = max(spans[-1][1], t1)
+        else:
+            spans.append([t0, t1])
+    gaps = [(g0, g1) for (_x, g0), (g1, _y) in zip(spans, spans[1:]) if any(b0 < g1 and b1 > g0 for b0, b1 in busy)]
+    begin = max([last] + [b1 for _b0, b1 in busy])
+    plan = []
+    for name, a, _b, t0, t1, easing in out:
+        wait = last - t1 - sum(g1 - g0 for g0, g1 in gaps if g0 >= t1 - 1e-6)
+        plan.append((name, a, round(begin + wait, 3), t1 - t0, _MIRROR.get(easing, easing)))
+    plan.sort(key=lambda x: x[2])
+    return plan
+
+
 def samples(lm, n: int = 21, lib=None) -> dict:
     """{joint: [value at 0 %, …, at 100 %]} at n even positions (the web page's clip, task 0310)."""
     n = max(2, int(n))

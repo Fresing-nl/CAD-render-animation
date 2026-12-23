@@ -166,3 +166,15 @@ Hooks: `maker_terrain.AFTER_UPDATE` gets `maker_scatter.on_tiles`; `maker_terrai
 undo) and `_refill` / `refill_empty` call `_after(scene, t.tile_ids())`. `travel_check.GREY_HOOKS` (new list) gets
 `maker_scatter.grey_hook`. The terrain's META is written again on add / remove (`maker_terrain._put_meta`), so an
 undo's read-back keeps the channel.
+
+**Task 0814 / 0818a – more shapes, a far version, regions, variety** (the kinds' table and section 6 above show the first
+version; `S.KINDS` and `tasks/0818/PLANT-API.md` are up to date):
+
+- `LODS` = DETAILED, LIGHT, VIEW, **FAR** (≤ 1,500 triangles); `Kind.far` = from how many m (35 mm lens, a picture 1,280
+  points wide, the kind's own height). The node group measures by the size in the picture.
+- `points(t, layer, rect, mix=None, heights=None)` also gives `wide` (width × the scale, below 0 = mirrored), `age` (0 … 1)
+  and `tall` (height / the kind's). **x, y, yaw and scale are what they were**; `var` now goes by the cell, so that
+  no two neighbours share a shape – the plant's sort (oak, birch …) stayed.
+- `Layer.place` and `Layer.mix`, `Scatter.region`: written to the project only when set. `Scatter.set_region(t, region)`;
+  in Blender `maker_scatter.set_region(scene, region)` / `region(scene)` and `change_layer(scene, lid, place=, mix=)`.
+- `maker_scatter.HEIGHTS`: functions `scene -> None or heights(x, y)` in m (NaN or 0 = not known there).

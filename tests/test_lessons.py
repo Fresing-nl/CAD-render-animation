@@ -343,3 +343,29 @@ def test_a_job_of_another_project_is_not_this_lessons_picture(blender, tmp_path)
     finally:
         sc.fresing.queue.clear()
         queue.use_store("", pc=None)
+
+
+def test_a_lesson_that_is_left_takes_its_own_renders_out_of_the_queue(blender, tmp_path, monkeypatch):
+    """Task 0851b (0830c row 21): a lesson's renders stayed in the PC's one queue ("2 waiting" in a new project)."""
+    bpy = blender
+    from fresing_render.blender import lesson, queue
+    monkeypatch.setenv("FRESING_PRACTICE_DIR", str(tmp_path))
+    queue.use_store(str(tmp_path / "queue.json"), pc=True)
+    try:
+        sc = lesson.new_project("mill")
+        queue.add_job(sc, "STILL")                       # another project's job, waiting in the one queue
+        other = sc.fresing.queue[0].job_id
+        queue.qs.edit(queue.store_path(), lambda d: queue.qs.find(d, other).update(project="another.blend"))
+        queue.pull(sc, force=True)
+        lesson.start(sc, "mill", "SHOW")
+        _show_me_to_the_end(bpy, sc, lesson)
+        assert len(sc.fresing.queue) == 2                # the lesson's picture
+        queue.add_job(sc, "STILL")                       # his own, after the lesson's end
+        mine = sc.fresing.queue[-1].job_id
+        lesson.stop(forget=True)
+        assert [j.job_id for j in sc.fresing.queue] == [other, mine]
+        assert [j["id"] for j in queue.qs.view(queue.store_path())["jobs"]] == [other, mine]
+    finally:
+        lesson.stop(forget=True)
+        sc.fresing.queue.clear()
+        queue.use_store("", pc=None)

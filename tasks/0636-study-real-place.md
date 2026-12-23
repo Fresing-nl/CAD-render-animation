@@ -1,5 +1,7 @@
 # 0636 – Study: a real place from map data – pick an area, the app makes its terrain, roads, water, docks, trees and buildings, and you edit it (findings + prototype + pick page)
 
+**PICKED by the owner, 23 Dec 2026: all ★ → 0863.**
+
 **Who:** worker · **Status:** open – can start · **Branch:** the web session's branch
 **Started by:** lead, 10 Dec 2026 (owner's wishes 22:16 + his note on the 0571 picks, 22:22) · **Model:** Opus · effort High
 **Area:** findings only: this file's report, `tasks/0636/` (prototype scripts, tests, pictures, small samples), a pick

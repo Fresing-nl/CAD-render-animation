@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 from ._common import take_target, target_row
 
 
@@ -89,7 +89,17 @@ def add(context, a, b) -> None:
     take_target(context, b)
 
 
-_HOOKS = dict(label_of=label, bake=bake, draw=draw, add=add, target=True, new_duration=1.0)
+def _track(scene, b) -> tuple:
+    return ("fade", b.target_uid) if b.target_uid else ()
+
+
+def _check(scene, b) -> str:
+    return "" if b.target_uid else "pick a subassembly first"
+
+
+TIME_LINE = OnTimeLine(STATE, _track, fills=False, check=_check)
+
+_HOOKS = dict(label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE, target=True, new_duration=1.0)
 KINDS = (Kind("FADE_OUT", 9, "Fade out", "A subassembly fades away (or turns X-ray) over the step's duration, e.g. a "
               "housing that shows the mechanism inside", "MOD_OPACITY", add_label="Fade out subassembly", **_HOOKS),
          Kind("FADE_IN", 10, "Fade in", "A subassembly fades back in over the step's duration", "MATSHADERBALL",

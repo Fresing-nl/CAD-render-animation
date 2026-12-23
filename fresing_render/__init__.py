@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.647"
+__version__ = "0.2.656"
 
 _modules = []
 
@@ -173,6 +173,10 @@ def register():
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
     from .blender import ops_ground_drag
     ops_ground_drag.register()               # task 0797: press on a selected machine or prop and drag it over the ground
+    from .blender import drive, drive_dots, drive_view
+    drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
+    drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
+    drive_dots.register()                    # … the drives' own lines and dots
     from .blender import xview_trails
     xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
@@ -291,6 +295,8 @@ def register():
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import auto_joints
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
+    from .blender import vehicle_rig
+    vehicle_rig.register()                   # task 0847a: what was read of a vehicle is dropped on load / undo
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -435,6 +441,8 @@ def unregister():
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import auto_joints
     auto_joints.unregister()                 # task 0754
+    from .blender import vehicle_rig
+    vehicle_rig.unregister()                 # task 0847a
     from .blender import review_things
     review_things.unregister()               # task 0776
     from .blender import review_try
@@ -533,6 +541,10 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import drive, drive_dots, drive_view
+    drive_dots.unregister()                  # task 0846c
+    drive_view.unregister()
+    drive.unregister()
     from .blender import xviews
     xviews.unregister()                      # task 0480c
     from .blender import xview_trails

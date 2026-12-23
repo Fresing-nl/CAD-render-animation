@@ -56,17 +56,22 @@ KINDS: tuple[Kind, ...] = (
          "A tall assembly hall with an overhead crane, workbenches and frames being built"),
     Kind("WAREHOUSE", 10, "Warehouse", "workshop", "HOME",
          "A warehouse with pallet racks and pallets around the machine"),
+    Kind("WORKSHOP_CRANE", 11, "Workshop with overhead crane", "workshop", "HOME",
+         "A workshop made round the machine: an overhead crane that lifts and moves, welding bays, racks with steel and "
+         "an open door to the yard. You can change it in the Surroundings maker"),
 )
 KIND = {k.id: k for k in KINDS}
 # short names for the panel header (at most 12 characters: the panel title must stay readable)
 SHORT = {"COLOR": "Solid colour", "TRANSPARENT": "Transparent", "SKY": "Sky", "HDRI": "360° photo",
          "SEA": "Open sea", "DECK": "Vessel deck", "QUAY": "Quayside", "FACTORY": "Factory",
-         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse"}
+         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "WORKSHOP_CRANE": "Crane hall"}
 GROUP_LABELS = {"studio": "Studio", "photo": "Photo", "offshore": "Offshore", "workshop": "Workshop"}
 
 BUILT = tuple(k.id for k in KINDS if k.group in ("offshore", "workshop"))   # made in 3D by the app
 SEA_KINDS = ("SEA", "DECK", "QUAY")
 HALL_KINDS = ("FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE")
+CRANE_HALL = "WORKSHOP_CRANE"      # task 0639a: a workshop of the Surroundings maker (core/bg_workshop.py)
+INDOOR_KINDS = HALL_KINDS + (CRANE_HALL,)
 
 SEA_RADIUS = 20000.0      # metres: the sea reaches (almost) the horizon
 SEA_RIM = 400.0           # the outer edge of the sea rises this much: no gap under the horizon
@@ -547,6 +552,9 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
         _quay(lay, w, d, h, detailed, rng)
     elif kind in HALL_KINDS:
         _hall(lay, kind, w, d, h, detailed, rng)
+    elif kind == CRANE_HALL:
+        from . import bg_workshop
+        bg_workshop.layout(lay, (w, d, h), detailed)
     else:
         raise KeyError(kind)
     return lay

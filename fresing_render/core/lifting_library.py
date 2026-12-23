@@ -475,7 +475,9 @@ def _find(folder: str, exts, stem: str) -> str | None:
         names = sorted(os.listdir(folder))
     except OSError:
         return None
-    hits = [n for n in names if os.path.splitext(n)[1].lower() in exts and os.path.isfile(os.path.join(folder, n))]
+    from ..importer import packed              # task 0848: ``KB-20.step.gz`` is found as ``KB-20.step``
+    names = [packed.name_of(n) for n in names if os.path.isfile(os.path.join(folder, n))]
+    hits = [n for n in names if os.path.splitext(n)[1].lower() in exts]
     same = [n for n in hits if os.path.splitext(n)[0] == stem]
     pick = (same or hits or [None])[0]
     return os.path.join(folder, pick) if pick else None
@@ -720,13 +722,14 @@ def copy_item(item: Item, library: str, new_name: str, *, builtin_folder: str | 
         data["sample"] = True
         own = item.data.get("derived_from")
         data["derived_from"] = own if isinstance(own, str) and own else chart_hash(item)
+    from ..importer import packed
     os.makedirs(target)
     try:
         stem = os.path.splitext(os.path.basename(item.path))[0] if item.path else ""
         for p in (item.model, item.picture):
-            if p and os.path.isfile(p):
+            if p and packed.isfile(p):
                 base, ext = os.path.splitext(os.path.basename(p))
-                shutil.copy2(p, os.path.join(target, (name if base == stem else base) + ext))
+                packed.copy(p, os.path.join(target, (name if base == stem else base) + ext))
         write_item(data, library, builtin_folder=builtin_folder)
     except BaseException:
         shutil.rmtree(target, ignore_errors=True)

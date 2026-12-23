@@ -56,10 +56,10 @@ def test_block_kinds_and_the_plus_menu_come_from_the_registry():
 def test_the_flags_say_what_the_old_lists_said():
     steps = _registry()
     assert set(steps.ids(motion=True)) == {"JOINT", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "POSE", "SEQUENCE",
-                                           "CAD", "XVIEW"}
+                                           "CAD", "XVIEW", "DRIVE"}
     assert set(steps.ids(picks_joint=True)) == {"JOINT", "MOTOR"}
     assert set(steps.ids(instant_always=True)) == {"SHOW", "HIDE", "SCREEN"}
-    assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE"}
+    assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE", "DRIVE"}
     assert {k.id: k.new_duration for k in steps.all() if k.new_duration != 2.0} == {
         "SHOW": 0.0, "HIDE": 0.0, "SCREEN": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0}
     assert all(k.label_of and k.draw and (k.bake or k.after) for k in steps.all())    # SCREEN keys once, in after (0579d)
@@ -85,7 +85,7 @@ def test_every_kind_file_is_found_and_imports_only_the_registry_at_its_top():
     app module at its top could come back to a half-loaded ``props``."""
     steps = _registry()
     files = steps.found()
-    assert len(files) == 16 and "_common" not in files          # 15 of 0585g + screen (0579d)
+    assert len(files) == 17 and "_common" not in files          # 15 of 0585g + screen (0579d) + drive (0846c)
     for name in files + ["_common"]:
         with open(os.path.join(STEPS, name + ".py"), encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
@@ -225,9 +225,9 @@ def test_the_dump_equals_the_one_made_on_main_before_the_move(tmp_path):
                        timeout=900)
     assert r.returncode == 0 and os.path.isfile(out), r.stdout[-3000:] + r.stderr[-3000:]
     want, got = D.read(DUMP), D.read(out)
-    # the dump holds the kinds of 0585g; a kind added later (SCREEN, 0579d) is in the new dump only, and its fields
+    # the dump holds the kinds of 0585g; a kind added later (SCREEN 0579d, DRIVE 0846c) is in the new dump only, and its fields
     # (appended to FRAnimBlock) are compared only where the old dump has them
-    assert set(got["kinds_seen"]) == set(D.KINDS) == {k.id for k in _registry().all()} - {"SCREEN"}
+    assert set(got["kinds_seen"]) == set(D.KINDS) == {k.id for k in _registry().all()} - {"SCREEN", "DRIVE"}
     assert got["errors"] == {} and sorted(got["sets"]) == sorted(want["sets"])
     for set_id, anims in want["sets"].items():
         assert sorted(got["sets"][set_id]) == sorted(anims), set_id
@@ -254,7 +254,7 @@ def _same_build(got: dict, want: dict, why: str) -> None:
     """Build's warnings, frames and keys as in the dump. A key's hash is taken over its points rounded to 5 decimals,
     so a value lying on a rounding boundary flips it on another processor (task 0704: the lay set's camera x after task
     0716's model, -47.48219 on GitHub's runners and -47.48217 in the dump): such a key must keep its count and its
-    first and last point within 0.0001. Everything else stays exact."""
+    first and last point (and, since task 0853, what it does between them) within 0.0001. Everything else stays exact."""
     if set(got) != {"warnings", "frames", "keys"} or set(want) != set(got):
         assert got == want, why
         return
@@ -264,4 +264,5 @@ def _same_build(got: dict, want: dict, why: str) -> None:
         g = got["keys"][key]
         if g == w:
             continue
-        assert g[0] == w[0] and _near(g[2], w[2]) and _near(g[3], w[3]), f"{why}: {key} {g} != {w}"
+        mid = len(g) == 4 or len(w) == 4 or _near(g[4], w[4])      # what it does between its ends (task 0853)
+        assert g[0] == w[0] and _near(g[2], w[2]) and _near(g[3], w[3]) and mid, f"{why}: {key} {g} != {w}"

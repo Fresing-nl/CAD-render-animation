@@ -92,8 +92,9 @@ def file_state(head: dict, version: int) -> str:
     if head.get("version") != version:
         return OLD
     src = head.get("source") or ""
+    from ..importer import packed              # task 0848: a built-in crane's file is shipped packed
     try:
-        st = os.stat(src)
+        st = os.stat(packed.on_disk(src) if src else src)
     except (OSError, ValueError):
         return MOVED
     if int(st.st_size) != int(head.get("source_size", -1)):

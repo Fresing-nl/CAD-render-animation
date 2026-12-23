@@ -326,14 +326,14 @@ class Geo:
         self.read_shown()
         self._mesh: dict = {}
         self._buf = np.empty(self.n_all * 16, dtype=np.float64)
-        self.key = (scene.name, self.n_all, len(self.parts), _LOADS[0])
+        self.key = (scene.name, self.n_all, len(self.parts), _LOADS[0], scene.get("fr_shapes", ""))
 
     def read_shown(self) -> None:
         """Which parts are shown now (a part hidden after a check is no longer looked at)."""
         self.shown = np.array([not o.hide_render for o in self.parts], dtype=bool)
 
     def still_good(self, scene) -> bool:
-        return self.key == (scene.name, len(scene.objects), self.key[2], _LOADS[0]) and \
+        return self.key == (scene.name, len(scene.objects), self.key[2], _LOADS[0], scene.get("fr_shapes", "")) and \
             len(_app()[2].objects(scene)) == len(self.parts)
 
     def mats(self) -> np.ndarray:
@@ -561,7 +561,8 @@ def sweep(scene, jname: str, geo: Geo | None = None, fresh: bool = False, asks: 
     # is shown (a part moved or hidden by hand after a check is seen by the next one)
     places = hash(np.round(m_ref, 6).tobytes()) ^ hash(geo.shown.tobytes())
     sig = (print_now(scene, {"kind": "joint", "name": jname})["print"], tuple(round(v, 7) for v in vals),
-           round(ref_v, 7), len(scene.objects), _state_sig(scene, jname), bpy.data.filepath, _LOADS[0], places)
+           round(ref_v, 7), len(scene.objects), _state_sig(scene, jname), bpy.data.filepath, _LOADS[0], places,
+           scene.get("fr_shapes", ""))
     hit = _SWEEPS.get((scene.name, jname))
     if hit is not None and hit["sig"] == sig and not fresh:
         return hit
@@ -769,6 +770,17 @@ def sits_on_nothing(scene, j, sw: dict) -> list:
     return out
 
 
+def _own_model(scene, j, geo: Geo, moved: np.ndarray) -> np.ndarray:
+    """The ``moved`` parts that belong to the joint's own model(s) (task 0807b): a load of another model hanging on the
+    hook was never drawn beside the crane – with only the slew back at 0 it swings through the driver's cab."""
+    def top(ob):
+        while ob.parent is not None:
+            ob = ob.parent
+        return ob.name
+    roots = {top(o) for o in _app()[4].moved_objects(scene, j)}
+    return np.array([i for i in moved if top(geo.parts[int(i)]) in roots], dtype=np.int64)
+
+
 def check_left_behind(scene, j, sw: dict, asks: list | None = None) -> dict:
     """0593's rule on the test move: a part that stands (no motion moves it, the app does not draw it) within 150 mm
     of the moved parts in the pose the film starts from (the reference) that is more than 3 x + 100 mm away at the far
@@ -790,18 +802,20 @@ def check_left_behind(scene, j, sw: dict, asks: list | None = None) -> dict:
     # (value 0) where a part TOUCHES the moved parts (a slider left at its far end must not hide a wheel left behind;
     # in CAD many parts are packed close – a tyre beside a folded outrigger – so there only touching counts)
     cad = next((k for k, v in enumerate(vals) if abs(v) < 1e-9), None)
-    bases = [(sw["m_ref"], C.NEAR)]
+    bases = [(sw["m_ref"], C.NEAR, moved)]
     if cad is not None and abs(vals[cad] - sw["ref"]) > 1e-9:
-        bases.append((sw["mats"][cad], TOUCH))
-    for base, near_d in bases:
+        bases.append((sw["mats"][cad], TOUCH, _own_model(scene, j, geo, moved)))
+    for base, near_d, by in bases:                  # by: the moved parts that count as neighbours in that pose
+        if not len(by):
+            continue
         # the far moment = where the moved parts are furthest from that pose (a full turn ends where it started)
         shift = [float(np.abs(sw["mats"][k][moved, :3, 3] - base[moved, :3, 3]).max()) for k in range(len(vals))]
         far = max(ins or [0], key=lambda k: shift[k])
         far_all = int(np.argmax(shift))
-        mlo, mhi = geo.boxes(base, moved)
+        mlo, mhi = geo.boxes(base, by)
         slo, shi = geo.boxes(base, still) if len(still) else (np.zeros((0, 3)), np.zeros((0, 3)))
         near = still[_near_any(slo, shi, mlo, mhi, near_d)] if len(still) else still
-        g0 = _gaps(geo, base, moved, near)
+        g0 = _gaps(geo, base, by, near)
         close = np.array([c for c in near if g0.get(int(c), math.inf) < near_d], dtype=np.int64)
         for k in ([far] if ins else []) + ([far_all] if far_all != far or not ins else []):
             if not len(close):
@@ -967,14 +981,18 @@ def check_rod(scene, c, sw: dict | None, jname: str = "", asks: list | None = No
             now = float(cylinders.stroke_now(scene, c))
         except Exception:  # noqa: BLE001 – a broken cylinder: nothing to measure
             return C.fine("rod_stroke", f"'{c.name}': no motion to check")
-        return C.rod_stroke(c.name, c.full_stroke, [(0.0, now)])
+        return C.ball_rod(c.name, [(0.0, now)]) if c.one_part else C.rod_stroke(c.name, c.full_stroke, [(0.0, now)])
     pts = [(v, st[c.name]) for v, st in zip(sw["values"], sw["strokes"]) if c.name in st]
     j = scene.fresing.joints.get(jname)
     rng = asked_range(scene, j, asks) if j is not None else (-math.inf, math.inf)
     span = max(sw["values"]) - min(sw["values"]) if sw["values"] else 0.0
-    out = C.rod_stroke(c.name, c.full_stroke, [p for p in pts if C.inside(p[0], rng, span)], jname, sw["kind"])
+
+    def judge(p):
+        return (C.ball_rod(c.name, p, jname, sw["kind"]) if c.one_part            # task 0857a: no stroke, one length
+                else C.rod_stroke(c.name, c.full_stroke, p, jname, sw["kind"]))
+    out = judge([p for p in pts if C.inside(p[0], rng, span)])
     if out["level"] == C.FINE:
-        full = C.rod_stroke(c.name, c.full_stroke, pts, jname, sw["kind"])
+        full = judge(pts)
         if full["level"] != C.FINE:
             out = C.beyond(full, sw["kind"], rng)
     return out
@@ -1212,6 +1230,8 @@ def _cylinder_checks(scene, c, deep, geo) -> list:
         aj, why = cylinders.arm_joint(scene, c)
     except Exception as exc:  # noqa: BLE001
         aj, why = None, str(exc)
+    if aj is None and c.ends == "BALLS":
+        return _ball_checks(scene, c, deep, geo)
     if aj is None:
         kept = next((sw for (sn, _jn), sw in _SWEEPS.items() if sn == scene.name and _moves_rod(sw, c.name)), None)
         if kept is not None:                     # its arm follows another joint: that joint's test move works it
@@ -1223,6 +1243,19 @@ def _cylinder_checks(scene, c, deep, geo) -> list:
         top = _driver(scene, aj)          # an arm joint that follows another moves when its leader does
         out.append(check_rod(scene, c, sweep(scene, top.name, geo) if deep else None, top.name))
     return out
+
+
+def _ball_checks(scene, c, deep, geo) -> list:
+    """Task 0857a: a rod or cylinder with ball ends that no single joint drives (a platform tilts two ways, both ends of
+    a tie rod move): the test move of every joint above its two ends."""
+    cylinders = _app()[3]
+    tops = cylinders.tops_above(scene, c)
+    if not tops:
+        return [check_rod(scene, c, None), C.check("nothing_moves", C.LOOK, f"Nothing moves the ends of '{c.name}'")]
+    if not deep:
+        return [check_rod(scene, c, None)]
+    got = [check_rod(scene, c, sweep(scene, n, geo), n) for n in tops]
+    return [max(got, key=lambda x: C.LEVELS.index(x["level"]))]
 
 
 def _moves_rod(sw: dict, cname: str) -> bool:
@@ -1533,7 +1566,8 @@ def _places(members, kids: dict) -> list:
         seen.add(ob.name)
         basis = build.get_mat(ob, build.PROP_CAD_BASIS)
         out.append((str(ob.get(build.PROP_UID) or "@" + ob.name), _flat(basis if basis is not None else ob.matrix_basis),
-                    len(ob.data.vertices) if ob.type == "MESH" and ob.data is not None else 0))
+                    0 if ob.type != "MESH" or ob.data is None else len(ob.data.vertices) if "fr_part_key" not in ob
+                    else ob.data.name.split(".")[0]))        # task 0859a: a library part's mesh name tells its shape
         todo += kids.get(ob.name, [])
     return sorted(out, key=lambda r: r[0])
 

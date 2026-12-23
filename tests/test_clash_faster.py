@@ -15,6 +15,7 @@ Small scenes made here (no STEP file); the shapes come from ``tests/test_clash_t
 
 import math
 
+import numpy as np
 import pytest
 
 bpy = pytest.importorskip("bpy")
@@ -32,6 +33,7 @@ def thorough(monkeypatch):
     monkeypatch.setattr(clash.Check, "_separation", lambda self, p, q, rel, need=clash.SEP_NEED: 0.0)
     monkeypatch.setattr(clash.Check, "_maybe_window", lambda self, p, q, t: None)
     monkeypatch.setattr(clash.Check, "_still_pairs", lambda self: setattr(self, "windows", {}) or 0)
+    monkeypatch.setattr(clash.Check, "_box_gaps", lambda self, P, Q, rel: np.zeros(len(P)))            # (task 0848)
 
 
 def rows_of(r):
@@ -258,3 +260,28 @@ def test_one_odd_post_is_found_every_turn(sc, monkeypatch):
     assert r.stats["period_windows"] == 0
     thorough(monkeypatch)
     same_rows(r, run(sc))
+
+
+# ---------------------------------------------------------------------------
+# the parts' own boxes first, all pairs at once (task 0848)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("seed,near", [(1, 0.0), (2, 0.0), (3, 0.0), (4, 0.03), (5, 0.03)])
+def test_the_parts_own_boxes_first_give_the_same_rows(sc, monkeypatch, seed, near):
+    """Long thin parts lying slanting (as what a boom carries): their boxes meet in the world nearly all the time, the
+    parts themselves now and then. The same rows as the thorough check, with far fewer pairs worked out one by one."""
+    rng = np.random.default_rng(seed)
+    for i in range(9):
+        L, w = rng.uniform(0.6, 2.0), rng.uniform(0.02, 0.08)
+        ob = part(sc, f"BAR {i}", box((-L / 2, -w, -w), (L / 2, w, w)))
+        at, tilt = rng.uniform(-0.9, 0.9, 3), rng.uniform(-1.2, 1.2, 3)
+        keys(ob, "location", [tuple(at), tuple(at + rng.uniform(-0.5, 0.5, 3))])
+        keys(ob, "rotation_euler", [tuple(tilt), tuple(tilt + rng.uniform(-0.8, 0.8, 3))])
+    built(sc)
+    sc.fresing.clash.use_near, sc.fresing.clash.near_distance = near > 0, max(near, 0.01)
+    fast = run(sc)
+    thorough(monkeypatch)
+    slow = run(sc)
+    assert slow.rows, "bars that meet"
+    same_rows(fast, slow)
+    assert fast.stats["narrow"] < 0.8 * slow.stats["narrow"]

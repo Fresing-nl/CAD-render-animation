@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -100,5 +100,30 @@ def add(context, a, b) -> None:
         b.to_height = hi if now < (lo + hi) / 2 else lo
 
 
+def _drive(scene, b):
+    """(the joint that raises the lift, "") or (None, why not)."""
+    from .. import linkages
+    m = scene.fresing.mechanisms.get(b.mechanism) if b.mechanism else None
+    if m is None:
+        return None, f"there is no scissor lift '{b.mechanism}'" if b.mechanism else "pick a scissor lift first"
+    if not linkages.is_valid(m) or not linkages.has_height(m):
+        return None, f"'{m.name}' has no height to go to"
+    j = linkages.input_joint(scene, m)
+    if j is not None and j.follows:
+        return None, f"'{j.name}' (drives '{m.name}') follows '{j.follows}': move that one"
+    return (j, "") if j is not None else (None, f"the joint that drives '{m.name}' is gone")
+
+
+def _track(scene, b) -> tuple:
+    j, _why = _drive(scene, b)
+    return ("motion", j.name) if j is not None else ()
+
+
+def _check(scene, b) -> str:
+    return _drive(scene, b)[1]
+
+
+TIME_LINE = OnTimeLine(STATE, _track, check=_check)
+
 KINDS = (Kind("MECHANISM", 7, "Lift height", "Raises or lowers a scissor lift's platform (height from - to); every arm "
-              "follows", "SORT_DESC", motion=True, label_of=label, bake=bake, draw=draw, add=add),)
+              "follows", "SORT_DESC", motion=True, label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)

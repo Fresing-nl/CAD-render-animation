@@ -189,7 +189,16 @@ def test_place_gives_what_the_old_way_gave(monkeypatch):
 
     assert a["joints"] == b["joints"] and a["poses"] == b["poses"]
     assert (a["reeved"], a["falls"], a["pose"], a["cylinders"]) == (b["reeved"], b["falls"], b["pose"], b["cylinders"])
-    assert a["cables"] == b["cables"] == [] and a["hidden"] == b["hidden"] and a["part_groups"] == b["part_groups"]
+    assert a["cables"] == b["cables"] == [] and a["hidden"] == b["hidden"]
+    # the crane's own parts: the very same groups. The project's own: the old way sorted them again too and renamed the
+    # group of a part without a CAD colour once the crane brought coloured ones of its kind (its lamps, task 0807b);
+    # the new way leaves the project's groups alone
+    plain = lambda g: g.removeprefix("No CAD colour \u2013 ")  # noqa: E731
+    own = set(a["places"])
+    assert {n: g for n, g in a["part_groups"].items() if n in own} == {n: g for n, g in b["part_groups"].items() if n in own}
+    assert a["part_groups"].keys() == b["part_groups"].keys()
+    assert all(a["part_groups"][n] == plain(b["part_groups"][n]) for n in a["part_groups"] if n not in own)
+    b["groups"] = [plain(g) for g in b["groups"]]
     # the old way's throw-away rope cable left an empty "Power cables" group behind; the new way makes none
     assert set(b["groups"]) - set(a["groups"]) <= {"Power cables"} and set(a["groups"]) <= set(b["groups"])
     assert "Power cables" not in set(b["part_groups"].values())

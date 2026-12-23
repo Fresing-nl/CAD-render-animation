@@ -26,3 +26,16 @@ other click.
   and out': the step starts near 60 % and eases it on". With **From** typed in, such a joint jumps when the step starts:
   the line says so too, and so does Build.
 
+<a id="there-and-back"></a>
+#### And back again
+
+The film opens the doors, brings the table forward and lowers the spindle – and now all of it has to go back. Click
+**And back again**, in the Lead motions drop-down on the top bar or in the box of any Lead motion step. It adds the same
+steps the other way round after the film's last movement: the last one out is the first one back, and two that ran
+together go back together. Each starts **from where it is**, so nothing jumps.
+
+- A lead motion that is back already is left out; when all are, nothing is added.
+- The new steps are ordinary steps. Change the way out afterwards and the way back **stays as it is**: delete those steps
+  and click again.
+- **Make the way back** in the Lead motions window is something else: it makes a second slider, for a way back with an
+  order of its own.

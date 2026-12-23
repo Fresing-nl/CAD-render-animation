@@ -123,7 +123,7 @@ def _support_of(ob) -> np.ndarray:
     """``support`` of a part's points, world: worked out once per mesh in the mesh's own space (a bolt used 400 times
     once) and put in place – the corners of its outline stay corners when it is moved, turned or scaled."""
     me = ob.data
-    key = getattr(me, "session_uid", None) or me.name
+    key = build.mesh_id(me)
     n = len(me.vertices)
     got = _SUPPORT.get(key)
     if got is None or got[0] != n:
@@ -708,10 +708,8 @@ def write_pdf(scene, path: str | None = None, paper: str | None = None, with_pic
     data = LS.sheet_pdf(inf, st, paper)
     path = path or pdf_path(scene)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    tmp = path + ".part"
-    with open(tmp, "wb") as fh:
-        fh.write(data)
-    os.replace(tmp, path)
+    from ..core.picture_file import write_whole
+    write_whole(path, data)
     return {"path": path, "pages": data.count(b"/Type /Page "), "steps": len(st), "n_steps": _count(st), "picture": pic is not None,
             "seconds": round(time.perf_counter() - t0, 3), "bytes": len(data)}
 

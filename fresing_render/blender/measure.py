@@ -140,7 +140,7 @@ def data_of(me) -> MeshData | None:
     """The CAD faces and edges of a part's mesh (None: no CAD face data – a mesh model, a milled part)."""
     from ..core import web3d_faces as wf
     n = len(me.polygons)
-    hit = _DATA.get(me.session_uid)
+    hit = _DATA.get(build.mesh_id(me))
     if hit is not None and hit.n_poly == n:
         return hit
     t0 = time.perf_counter()
@@ -199,7 +199,7 @@ def data_of(me) -> MeshData | None:
     d.ms = (time.perf_counter() - t0) * 1000.0
     if len(_DATA) > 200:
         _DATA.clear()
-    _DATA[me.session_uid] = d
+    _DATA[build.mesh_id(me)] = d
     return d
 
 

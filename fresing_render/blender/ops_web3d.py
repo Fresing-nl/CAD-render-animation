@@ -8,6 +8,7 @@ import time
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, StringProperty
 
+from ..core import picture_file
 from . import longjob
 from . import web3d, web3d_env
 from . import travel_check                 # task 0512
@@ -22,17 +23,18 @@ def _redraw(context) -> None:
             area.tag_redraw()
 
 
-def _done(scene, out: dict) -> str:
-    web3d.remember(scene, out)
+def _done(scene, out: dict) -> tuple[set, str]:
+    """(the report's kind, the line). A copy that failed is said in the window and stays in the panel (task 0849)."""
     from ..core import customer as outputs
     send = out.get("send") or out.get("html") or out["path"]       # task 0516: the one file to send, where it went
     msg = "Web 3D model saved" + outputs.saved_words(send)[len("Saved"):] + f" ({out['text']})"
     from . import locations
-    copies = [locations.copy_also(scene, out.get(k, "")) for k in ("html", "zip") if out.get(k)]      # task 0272
-    if any(copies):
-        msg += f"; a copy went to {locations.also_name()}"
+    also, failed = locations.also_words(scene, [out.get(k, "") for k in ("html", "zip")])      # task 0272
+    if also:
+        msg += f"; {also}"
+    web3d.remember(scene, dict(out, text=f"{out['text']} · {also}") if failed else out)
     scene.fresing.last_message = msg
-    return msg
+    return {"WARNING"} if failed else {"INFO"}, msg
 
 
 class FRESING_OT_web3d_export(bpy.types.Operator):
@@ -153,11 +155,11 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
             try:
                 out = self._job.run()
             except Exception as exc:  # noqa: BLE001 - say what went wrong
-                self.report({"ERROR"}, f"The web 3D model could not be saved: {exc}")
+                self.report({"ERROR"}, f"The web 3D model could not be saved: {picture_file.words(exc)}")
                 return {"CANCELLED"}
             finally:
                 self._travel.restore()
-            self.report({"INFO"}, _done(scene, out))
+            self.report(*_done(scene, out))
             return {"FINISHED"}
         self._gen = self._job.steps()
         rt = web3d.runtime(scene)
@@ -200,14 +202,14 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
             try:
                 out = self._job.finish()
             except Exception as exc:  # noqa: BLE001 - say what went wrong
-                self.report({"ERROR"}, f"The web 3D model could not be written: {exc}")
+                self.report({"ERROR"}, f"The web 3D model could not be written: {picture_file.words(exc)}")
                 return {"CANCELLED"}
-            self.report({"INFO"}, _done(context.scene, out))
+            self.report(*_done(context.scene, out))
             return {"FINISHED"}
         except Exception as exc:  # noqa: BLE001 - never leave the panel "running"
             self._gen.close()
             self._stop(context)
-            self.report({"ERROR"}, f"The web 3D export failed: {exc}")
+            self.report({"ERROR"}, f"The web 3D export failed: {picture_file.words(exc)}")
             return {"CANCELLED"}
         _redraw(context)
         return {"RUNNING_MODAL"}

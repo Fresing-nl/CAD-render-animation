@@ -79,10 +79,10 @@ def _picker_material(sc, folder):
 
 
 def _slot_group(mat_terrain, look_id):
-    for n in mat_terrain.node_tree.nodes:
-        if n.bl_idname == "ShaderNodeGroup" and n.node_tree is not None and n.node_tree.get("fr_ground_look") == look_id:
-            return n.node_tree
-    return None
+    """The node group that draws a slot's look (task 0800: in the mixing group, or in the material of that ground alone)."""
+    from fresing_render.blender import ground_looks as BG
+    assert look_id in BG.slot_groups(mat_terrain)
+    return next((g for g in bpy.data.node_groups if g.get("fr_ground_look") == look_id and g.users), None)
 
 
 def test_a_slot_takes_the_picker_material_with_world_coordinates(tmp_path):
@@ -110,9 +110,9 @@ def test_a_slot_takes_the_picker_material_with_world_coordinates(tmp_path):
     assert ng["fr_ground_size"] == pytest.approx(2.0)
     sw = MT().slot_colour(sc, 1)
     assert 0.05 < sw[0] < 0.5 and sw[2] < sw[0]                          # a brown, from the colour picture
-    # the bsdf output is fed
+    # the group gives the ground's numbers, not a shader: they are mixed by height (task 0800)
     out = next(n for n in ng.nodes if n.bl_idname == "NodeGroupOutput")
-    assert out.inputs["BSDF"].is_linked
+    assert all(out.inputs[n].is_linked for n in ("Color", "Roughness", "Height", "Normal"))
 
 
 def test_ground_is_never_metal(tmp_path):
@@ -124,8 +124,13 @@ def test_ground_is_never_metal(tmp_path):
     src.node_tree.links.new(img.outputs["Alpha"], bsdf.inputs["Metallic"])     # an ARM-like metal map
     MT().set_look(sc, 2, KEY)
     ng = _slot_group(MT().tiles(sc)[0].data.materials[0], KEY)
-    p = next(n for n in ng.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
-    assert not p.inputs["Metallic"].is_linked and p.inputs["Metallic"].default_value == 0.0
+    assert not any(n.bl_idname.startswith("ShaderNodeBsdf") for n in ng.nodes)
+    mat = MT().tiles(sc)[0].data.materials[0]
+    from fresing_render.blender import ground_looks as GL
+    trees = [mat.node_tree, *(n.node_tree for tree in (mat.node_tree, GL.mixer(mat)) for n in tree.nodes
+                              if n.bl_idname == "ShaderNodeGroup")]
+    kinds = {n.bl_idname for tree in trees for n in tree.nodes if n.bl_idname.startswith("ShaderNodeBsdf")}
+    assert kinds == {"ShaderNodeBsdfDiffuse", "ShaderNodeBsdfAnisotropic"}       # matt, and a film of water: no metal
 
 
 def test_the_stamp_travels_as_one_row_and_its_stand_in_stays_grey_not_black(tmp_path):
@@ -142,9 +147,10 @@ def test_the_stamp_travels_as_one_row_and_its_stand_in_stays_grey_not_black(tmp_
     a = TC.Applied() if hasattr(TC, "Applied") else None
     stand = TC._stand_in(a, "node_group", ng)
     outs = [s.name for s in stand.interface.items_tree if getattr(s, "in_out", "") == "OUTPUT"]
-    assert outs == ["BSDF"]
+    assert outs == ["Color", "Roughness", "Height", "Normal", "Far Color", "Far Height"]
     go = next(n for n in stand.nodes if n.bl_idname == "NodeGroupOutput")
-    assert go.inputs["BSDF"].is_linked
+    assert tuple(go.inputs["Color"].default_value) == pytest.approx(tuple(TC.GREY))
+    assert go.inputs["Normal"].is_linked                                  # (a normal of 0 would draw black)
 
 
 def test_a_missing_copy_draws_the_kinds_look_and_says_so(tmp_path):

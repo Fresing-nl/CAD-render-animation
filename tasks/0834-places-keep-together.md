@@ -154,7 +154,7 @@ the session stood at); it was enough. No subagents. Branch `claude/sleepy-dijkst
 
 # 0834f – An older project keeps its background
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** B6, B18 and the suspected places (`house_bake`, `shot_proposals`, `sales`, `asset_use`) · **Waits:** 0805 and 0815 merged (`surroundings.py`)
+**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** B6, B18 and the suspected places (`house_bake`, `shot_proposals`, `sales`, `asset_use`) · **Can start** (0805, 0815 merged)
 **Area:** `blender/lock.py` (`_put_look`), `blender/props.py` (`_background_changed`), `blender/surroundings.py` (`_hole_key`), the suspected places if proven, tests
 
 1. Only a click of the user on a background sets "Real". Putting a look back, a bake, a proposal or a sales picture never does: save, visit the Client view, leave, compare every background field.
@@ -209,3 +209,29 @@ smaller copies); feet files by vertical system are refused. New tests fail on th
 
 **Model:** Sonnet · Medium – right. No subagent for review (pure functions, tests); one to read web pages.
 **Runs:** one `[full run]` (51194209994); one job re-run: `tourui` over its 600 s box, the known slow test, not this change.
+
+---
+
+## Report 0834f – An older project keeps its background (23 Dec 2026)
+
+**What changed**
+- One guard, `props.keep_look()`: a background the app sets itself is not the user's click. Used by the Client view's
+  putting back (`lock._put_look`, also round a save), the house bake and moment (`house_bake`, `house_import.set_weather`),
+  the brochure picture (`sales`), a proposed shot's light (`shot_proposals`) and a downloaded environment (`asset_use`).
+- The Client view now also remembers whether a Look was ever chosen, and takes a tried one away again.
+- A light look no longer sets the background it already has (that counted as a click on it).
+- "Floor lower by" with a terrain under Sky: the ground is made again, so it meets the terrain's edge
+  (`surroundings` key `gap`, only when there is a terrain or workshop hole and the gap is not 0).
+
+**Tested** (web machine): `tests/test_background_keeps_0834f.py`, 13 tests, 10 of them red on `main`'s code, all green.
+126 related test files, 2,883 passed. One `[full run]` (51281222340), green at the first try, 17.7 min. No picture,
+speed, Windows or graphics-card test by hand.
+
+**For the lead / the owner**
+- As the brief says ("only a click of the user on a background sets Real"): a **new** project where no background was
+  picked now keeps the plain look after a brochure picture or a proposed shot's light (before: Real). The guide says
+  to press Real.
+- Not changed, because they are the user's own actions and were not in the brief: importing a house, "Make the
+  terrain" and adding a building can still set Sky and with it the Real look in an older project.
+
+**Model · effort:** Sonnet · Medium as in the brief (the session stood at effort low); right. No subagents.

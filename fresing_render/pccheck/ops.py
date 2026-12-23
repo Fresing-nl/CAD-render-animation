@@ -56,7 +56,7 @@ def _model_of_project(context) -> str:
     from ..blender import build
     for root in build.model_roots(context.scene):
         src = bpy.path.abspath(root.get(build.PROP_SOURCE, "") or "")
-        if src and os.path.isfile(src):
+        if src and os.path.isfile(src):            # (a built-in crane, shipped packed, is no model of the user's)
             return src
     return ""
 
