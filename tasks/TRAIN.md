@@ -9,6 +9,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0840b · claude/upbeat-pasteur-v49yjb · 723279009c52252638df3f77bde9a601fe0a418c · run 51430763749 · queued 23 Dec 21:42
+task 0837b · claude/happy-knuth-4pvngw · c4879aba90109059e613586b208cbc561eb43884 · run 51428787586 · queued 23 Dec 21:44
+task 0643 · claude/sharp-franklin-tdvl1f · 318fdf7d6947f1f7b53360aa554c4915db8d3fc8 · run 51428415837 · queued 23 Dec 21:45
+
+## On the train
+
+train no version · train/no-version-23-Dec-2129 · 7193cffcbcff9d22eb1561407e6b34529d91984a · tasks 0820a · started 23 Dec 21:29
 task 0820a · claude/clever-faraday-i5pshy · e2c92ae2d486b077b0dd1afe62f7eee63ccadda1 · run 51428210927 · no version · queued 23 Dec 21:28
 
 ## Left the train
