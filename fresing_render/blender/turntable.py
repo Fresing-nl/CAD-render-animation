@@ -120,7 +120,7 @@ def make(scene) -> dict:
 def slow_note(s) -> str:
     """What to say about render time next to the turntable button ('' when nothing to say)."""
     from ..core import surroundings as env
-    if s.background in env.HALL_KINDS:
+    if s.background in env.INDOOR_KINDS:
         note = ("Halls take 1.4 to 2.8 times as long to render as the studio (measured on a test PC "
                 "without a graphics card)")
         if s.env_detail == "DETAILED":

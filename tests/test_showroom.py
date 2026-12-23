@@ -256,6 +256,29 @@ def test_things_around_and_styles(scene):
     assert not _objs() and not [m for m in bpy.data.meshes if m.get("fr_stand_plant")]
 
 
+def test_a_ready_made_tv_hangs_on_the_stands_wall(scene):
+    """What Add ready-made screen does with a click on the wall: it hangs there, and the stand keeps its size and it."""
+    from mathutils import Vector
+    from fresing_render.blender import hover, screen_models
+    s = scene.fresing
+    s.background = "SHOWROOM"
+    bpy.context.view_layer.update()
+    st = _objs("side")[0]
+    c = [st.matrix_world @ Vector(v) for v in st.bound_box]
+    x, y, z0 = max(v.x for v in c), sum(v.y for v in c) / 8, min(v.z for v in c)
+    away = Vector((-1.0, 0.0, 0.0))
+    hit, loc, normal, _i, ob, _m = hover.ray(scene, bpy.context.evaluated_depsgraph_get(), Vector((x + 1.0, y, z0 + 2.0)), away)
+    assert hit and ob.name == st.name and normal.x > 0.99
+    screen_models.put(scene, "MONITOR", tuple(loc), tuple(normal), tuple(away), style="TV")
+    bpy.context.view_layer.update()
+    tv = screen_models.models(scene)[0]
+    place, size = tv.matrix_world.copy(), dict(surroundings.root_object().items())["fr_max"][:]
+    assert abs(place.translation.x - x) < 0.2
+    s.env_stand_style = "DARK"
+    assert surroundings.root_object()["fr_max"][:] == size and tv.matrix_world == place
+    assert not surroundings.misfit(scene)
+
+
 def test_a_saved_scene_and_the_queue_know_the_stand(scene):
     from fresing_render.blender import queue
     s = scene.fresing

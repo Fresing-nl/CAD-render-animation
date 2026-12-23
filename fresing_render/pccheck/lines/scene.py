@@ -897,6 +897,42 @@ def scene_hall(ctx):
     return f"rendered in {info['seconds']} s"
 
 
+@line("scene.bg_workshop", "Surroundings: workshop with overhead crane", "0.2.651",
+      what="Task 0639a: the test mill, Background on Workshop with overhead crane: a hall of the Surroundings maker made "
+           "round it (its floor at the mill's lowest point), a crane whose hook comes 2 m over the mill, the end door "
+           "open, Lift and move from the door to over the mill; rendered small (processor, draft); then another "
+           "background: the hall, its crane and doors are gone and the mill never moved", order=1453)
+def scene_bg_workshop(ctx):
+    from ...blender import bg_workshop, maker_cranes, maker_workshop, workshop_crane
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    at = [tuple(r.matrix_world.translation) for r in maker_workshop.machine_roots(scene)]
+    n = len(s.joints), len(s.lead_motions)
+    t0 = time.perf_counter()
+    s.background = bg_workshop.KIND
+    ctx.metric("pick the workshop", time.perf_counter() - t0, "s")
+    bg_workshop.set_up_test(scene)
+    told = bg_workshop.check_test(scene)
+    _check(at == [tuple(r.matrix_world.translation) for r in maker_workshop.machine_roots(scene)], "the mill moved")
+    root = next(iter(maker_cranes.roots(scene).values()))
+    lm = s.lead_motions[-1]
+    lm.position = 100.0
+    _update()
+    hook, want = workshop_crane.hook_point(scene, root), maker_cranes.lift_points(scene, "k1")[1]
+    _check((hook - want).length < 0.02, "Lift and move does not end over the mill")
+    lm.position = bg_workshop.VIEW_AT
+    _update()
+    _small_output(s, 640, 360)
+    info = _cpu_still(ctx, scene, "bg_workshop", "The mill in a workshop: a yellow overhead crane, red welding curtains, a "
+                      "steel rack, benches (processor, draft)", model_check=False)
+    t0 = time.perf_counter()
+    s.background = "COLOR"
+    ctx.metric("pick another background", time.perf_counter() - t0, "s")
+    _check(not maker_workshop.has_workshop(scene) and not maker_cranes.roots(scene), "the hall or its crane stayed")
+    _check((len(s.joints), len(s.lead_motions)) == n, "joints or a lead motion of the hall stayed")
+    return f"{told}; rendered in {info['seconds']} s"
+
+
 @line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.475",
       what="The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the "
            "floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then "
@@ -1286,6 +1322,42 @@ def scene_shots(ctx):
     finally:
         SP.forget()
     return f"three shots in {seconds:.1f} s; the motion fills " + " and ".join(f"{100 * f:.0f} %" for f in fills)
+
+
+@line("scene.shots_film", "The proposed shots cut in the film", "0.2.649",
+      what="The enclosed test mill's film – doors, table, spindle, and back – with Use these in the film: the whole "
+           "machine first, close while the spindle moves (it is in the picture then, not behind a door), then from the "
+           "side; a film with Camera steps is not changed without asking; the close shot rendered with the doors open",
+      order=1528)
+def scene_shots_film(ctx):
+    import bpy
+
+    from ...blender import animation, shot_proposals as SP
+    from ...blender.tour_sets import film_shots as F
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    F.set_up(scene)
+    _check(bpy.ops.fresing.lead_and_back() == {"FINISHED"}, "And back again added nothing")
+    a = scene.fresing.animations[F.FILM_ANIM]
+    SP.forget()
+    try:
+        t0 = time.perf_counter()
+        SP.propose(scene)
+        seconds = time.perf_counter() - t0
+        _check(bpy.ops.fresing.shots_to_film() == {"FINISHED"}, "Use these in the film did not run")
+        n = len(a.blocks)
+        try:
+            again = bpy.ops.fresing.shots_to_film()
+        except RuntimeError:
+            again = {"CANCELLED"}
+        _check(again == {"CANCELLED"} and len(a.blocks) == n, "a film with Camera steps was changed without asking")
+        animation.bake(scene, a)
+        words = F._check_cuts(scene)
+        scene.frame_set(1 + round(6.0 * int(a.fps)))
+        _small_output(scene.fresing)
+        _cpu_still(ctx, scene, "shots_film", "The film at 6 s: the close shot sees the spindle between the open doors")
+    finally:
+        SP.forget()
+    return f"three shots in {seconds:.1f} s; {words}"
 
 
 @line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.330",

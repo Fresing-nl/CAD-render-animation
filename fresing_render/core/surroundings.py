@@ -56,7 +56,10 @@ KINDS: tuple[Kind, ...] = (
          "A tall assembly hall with an overhead crane, workbenches and frames being built"),
     Kind("WAREHOUSE", 10, "Warehouse", "workshop", "HOME",
          "A warehouse with pallet racks and pallets around the machine"),
-    Kind("SHOWROOM", 12, "Exhibition stand", "showroom", "HOME",          # (11 is task 0639a's)
+    Kind("WORKSHOP_CRANE", 11, "Workshop with overhead crane", "workshop", "HOME",
+         "A workshop made round the machine: an overhead crane that lifts and moves, welding bays, racks with steel and "
+         "an open door to the yard. You can change it in the Surroundings maker"),
+    Kind("SHOWROOM", 12, "Exhibition stand", "showroom", "HOME",
          "The machine on an exhibition stand in your company's colours: a raised floor, two walls with the logo, a light "
          "frame above and a soft light. Pick the style and the brand kit below"),
 )
@@ -64,7 +67,7 @@ KIND = {k.id: k for k in KINDS}
 # short names for the panel header (at most 12 characters: the panel title must stay readable)
 SHORT = {"COLOR": "Solid colour", "TRANSPARENT": "Transparent", "SKY": "Sky", "HDRI": "360° photo",
          "SEA": "Open sea", "DECK": "Vessel deck", "QUAY": "Quayside", "FACTORY": "Factory",
-         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse",
+         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "WORKSHOP_CRANE": "Crane hall",
          "SHOWROOM": "Stand"}
 GROUP_LABELS = {"studio": "Studio", "photo": "Photo", "offshore": "Offshore", "workshop": "Workshop",
                 "showroom": "Showroom"}
@@ -72,7 +75,8 @@ GROUP_LABELS = {"studio": "Studio", "photo": "Photo", "offshore": "Offshore", "w
 BUILT = tuple(k.id for k in KINDS if k.group in ("offshore", "workshop", "showroom"))   # made in 3D by the app
 SEA_KINDS = ("SEA", "DECK", "QUAY")
 HALL_KINDS = ("FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE")
-INDOOR_KINDS = HALL_KINDS + ("SHOWROOM",)      # task 0643: lit by the studio lights, no sky and no weather
+CRANE_HALL = "WORKSHOP_CRANE"      # task 0639a: a workshop of the Surroundings maker (core/bg_workshop.py)
+INDOOR_KINDS = HALL_KINDS + (CRANE_HALL, "SHOWROOM")      # lit by the studio lights, no sky and no weather
 
 SEA_RADIUS = 20000.0      # metres: the sea reaches (almost) the horizon
 SEA_RIM = 400.0           # the outer edge of the sea rises this much: no gap under the horizon
@@ -557,6 +561,9 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
         _quay(lay, w, d, h, detailed, rng)
     elif kind in HALL_KINDS:
         _hall(lay, kind, w, d, h, detailed, rng)
+    elif kind == CRANE_HALL:
+        from . import bg_workshop
+        bg_workshop.layout(lay, (w, d, h), detailed)
     elif kind == "SHOWROOM":
         from . import showroom
         showroom.build(lay, w, d, h, detailed, style, around, aspect, boxes)

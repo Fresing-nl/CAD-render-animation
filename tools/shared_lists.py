@@ -21,11 +21,15 @@ a plain ``git merge`` settles it as well). ``tests`` = the test files that judge
 """
 from __future__ import annotations
 
+import collections
 import functools
+import gzip
 import json
 import os
+import re
 import subprocess
 import sys
+import zlib
 from dataclasses import dataclass, field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,6 +52,7 @@ class Shared:
     merge: object = None         # rows: (base, ours, theirs) texts -> text; raises Conflict
     ordered: str = ""            # records whose order counts (order= in the code): the start of their names
     open: object = None          # rows: (base, ours, theirs) texts -> the records of a real conflict ``records`` do not show
+    same: object = None          # (field, one value, another; ``_GONE`` / ``NEW`` = none) -> alike? (None = exactly equal)
 
 
 # -------------------------------------------------------------------------------- what each file lists
@@ -104,6 +109,37 @@ def function_records(text: str) -> dict:
         elif table != "functions":
             _put(out, f"table {table} of the function list", v if isinstance(v, dict) else {"value": v})
     return out
+
+
+def step_records(text: str) -> dict:
+    """tests/data/steps_0585g/dump.json.gz (task 0853): every step and every Build of every animation, a field each –
+    the setting, the row of the drawn box, the keyed curve that differs is named."""
+    d, out = _load(text), {}
+    _put(out, "the step dump", {"kinds_seen": d["kinds_seen"], "errors": d["errors"]})
+    drawn = lambda log: [json.dumps([re.sub(r"\d+(?=/|$)", "", x[0]), *x[1:]], ensure_ascii=False, sort_keys=True)
+                         for x in log]                       # a path counts the calls before it: no part of the row
+    for sid, anims in d["sets"].items():
+        _put(out, f"steps of set {sid}", {})
+        for name, a in anims.items():
+            for i, st in enumerate(a["steps"]):
+                row = {k: v for k, v in st.items() if k not in ("settings", "box", "row")}
+                row.update({f"setting {k}": v for k, v in st["settings"].items()})
+                row.update({"list row~": drawn(st["row"]), "step box~": drawn(st["box"])})
+                _put(out, f"{sid} / {name} / step {i + 1} ({st['kind']})", row)
+            b = a["build"]
+            row = {k: v for k, v in b.items() if k not in ("keys", "warnings")}
+            row.update({f"curve {k}": v for k, v in b.get("keys", {}).items()})
+            _put(out, f"{sid} / {name} / Build", {**row, "warnings~": b.get("warnings", [])})
+    return out
+
+
+def _same_step(k: str, a, b) -> bool:
+    if a is NEW:                                           # a setting the app has since got: neither dump had it
+        return k.startswith("setting ")
+    if k.startswith("curve ") and _GONE not in (a, b):
+        from steps_dump_0585g import same_key
+        return same_key(a, b)
+    return _eq(a, b)
 
 
 def field_records(text: str) -> dict:
@@ -204,6 +240,7 @@ def words_open(base: str, ours: str, theirs: str) -> set:
 # -------------------------------------------------------------------------------- merging the rows
 
 _GONE = object()
+NEW = object()                   # ``Shared.same``'s first value: a field no side ever had
 
 
 def merge3(base, ours, theirs, both, name: str = ""):
@@ -349,6 +386,8 @@ LISTS = (
            command=("tests/test_pccheck_split.py", "--write"), blender=True, ordered="PC-check line "),
     Shared("tests/data/functions_dump.json", "written", function_records, ("tests/test_functions_split.py",),
            command=("tests/test_functions_split.py", "--write"), ordered="function "),
+    Shared("tests/data/steps_0585g/dump.json.gz", "written", step_records, ("tests/test_step_kinds_0585g.py",),
+           command=("tools/steps_dump_0585g.py", "--write"), blender=True, same=_same_step),
     Shared("tests/data/guide_questions.json", "rows", question_records,
            ("tests/test_user_guide.py", "tests/test_guide_search.py", "tests/test_app_search.py"),
            merge=merge_questions),
@@ -392,12 +431,31 @@ def _merged_list(b, o, t):
     return ("names", sorted({json.dumps(x, sort_keys=True) for x in keep}))
 
 
-def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False, person: bool = False) -> dict:
+def _drawn(b, o, t):
+    """Rows of a drawn box (or warnings) both sides changed: how often each row may stand in the merged one, (least,
+    most). A row neither side touched keeps its number; one both added may stand there once or twice."""
+    count = lambda x: collections.Counter(x if isinstance(x, list) else ())
+    b, t = count(b), count(t)
+    o = dict(o[1]) if isinstance(o, tuple) else {k: (n, n) for k, n in count(o).items()}
+    out = {}
+    for k in {*b, *o, *t}:
+        (lo, hi), nb, nt = o.get(k, (0, 0)), b[k], t[k]
+        if lo == hi == nb:
+            lo = hi = nt
+        elif nt != nb:
+            lo, hi = max(0, min(lo, nt, lo + nt - nb)), max(hi, nt, hi + nt - nb)
+        out[k] = (lo, hi)
+    return ("drawn", tuple(sorted(out.items())))
+
+
+def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False, person: bool = False,
+                     same=None) -> dict:
     """What the merge of three ``records`` has to list. ``ours`` may be an earlier answer of this function (a train's
     third task). A row one side took out and the other changed: Conflict. A field both sides changed: ``EITHER``
     (a written file: the merged code says), ``strict`` (a rows file: a person has to say) Conflict. ``person``: a
     person has said – only in place of such a conflict stands ``EITHER`` (the row may be there or not, the field may
-    be anything); every other row is asked for as ever."""
+    be anything); every other row is asked for as ever. ``same``: ``Shared.same``."""
+    alike = same or (lambda k, a, b: _eq(a, b))
     out = {}
     for name in list(ours) + [n for n in theirs if n not in ours]:
         b, o, t = base.get(name), ours.get(name), theirs.get(name)
@@ -408,7 +466,7 @@ def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False,
             side = t if o is None else o
             if b is None:
                 out[name] = side                                     # new on one side
-            elif _rows_eq(b, side):
+            elif _rows_eq(b, side, alike):
                 continue                                             # taken out on the other side
             elif person:
                 out[name] = EITHER
@@ -420,32 +478,56 @@ def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False,
             vb, vo, vt = (d.get(k, _GONE) if d is not None else _GONE for d in (b, o, t))
             if vo is EITHER:
                 row[k] = EITHER
+            elif isinstance(vo, tuple) and vo[0] == "drawn":
+                row[k] = vo if alike(k, vb, vt) else _drawn(vb, vo, vt)
             elif isinstance(vo, tuple):                              # ("names", …): this side adds and takes out too
                 vo_ = [json.loads(x) for x in vo[1]]
                 row[k] = vo if _eq(vb, vt) else _merged_list(vb, vo_, vt)
-            elif _eq(vo, vt) or _eq(vb, vt):
+            elif alike(k, vo, vt) or alike(k, vb, vt):
                 row[k] = vo
-            elif _eq(vb, vo):
+            elif alike(k, vb, vo):
                 row[k] = vt
+            elif k.endswith("~"):
+                row[k] = _drawn(vb, vo, vt)
             elif isinstance(vo, list) and isinstance(vt, list):
                 row[k] = _merged_list(vb, vo, vt)
             elif strict and not person:
                 raise Conflict(f"both sides changed {name}")
             else:
                 row[k] = EITHER
-        out[name] = {k: v for k, v in row.items() if v is not _GONE}
+        out[name] = row                                              # ``_GONE`` stays: a side took that field out
     return out
 
 
-def _rows_eq(a: dict, b: dict) -> bool:
-    return a.keys() == b.keys() and all(not isinstance(b[k], (tuple, _Either)) and _eq(a[k], b[k]) for k in a)
+def _rows_eq(a: dict, b: dict, alike=lambda k, a, b: _eq(a, b)) -> bool:
+    a, b = ({k: v for k, v in d.items() if v is not _GONE} for d in (a, b))
+    return a.keys() == b.keys() and all(not isinstance(b[k], (tuple, _Either)) and alike(k, a[k], b[k]) for k in a)
 
 
 ADDED = "there, but neither side has it"
 
 
-def compare(want: dict, have: dict) -> list[str]:
+def _short(v) -> str:
+    text = "nothing" if v is _GONE else json.dumps(v, ensure_ascii=False)
+    return text if len(text) <= 90 else text[:87] + "…"
+
+
+def _drawn_problems(name: str, k: str, w, h) -> list[str]:
+    """The rows of a drawn box that are gone or new against what it must have (a list, or ``_drawn``'s bounds)."""
+    have = collections.Counter(h if isinstance(h, list) else ())
+    exact = not isinstance(w, tuple)
+    want = {r: (n, n) for r, n in collections.Counter(w if isinstance(w, list) else ()).items()} if exact else dict(w[1])
+    out = [f"{name}: {k[:-1]} lost the row {_short(r)}" for r, (lo, _) in want.items() if have[r] < lo]
+    out += [f"{name}: {k[:-1]} has a row nobody's change explains: {_short(r)}" for r, n in have.items()
+            if n > want.get(r, (0, 0))[1]]
+    if exact and not out and not _eq(w, h):
+        out.append(f"{name}: the rows of {k[:-1]} stand in another order")
+    return out
+
+
+def compare(want: dict, have: dict, same=None) -> list[str]:
     """What the merged list lost, gained or changed against ``want`` (``expected_records``), in plain lines."""
+    alike = same or (lambda k, a, b: _eq(a, b))
     out = [f"{n} is lost" for n, row in want.items() if n not in have and row is not EITHER]
     out += [f"{n} is {ADDED}" for n in have if n not in want]
     for n, row in want.items():
@@ -453,7 +535,10 @@ def compare(want: dict, have: dict) -> list[str]:
             continue
         for k in sorted(set(row) | set(have[n])):
             w, h = row.get(k, _GONE), have[n].get(k, _GONE)
-            if w is EITHER:
+            if w is EITHER or w is _GONE and h is _GONE:
+                continue
+            if k.endswith("~"):                    # the rows of a drawn box
+                out += _drawn_problems(n, k, w, h)
                 continue
             if k.endswith("+"):                    # a list the code works out: more may stand in it, never less
                 asked = set(w[1]) if isinstance(w, tuple) else {json.dumps(x, sort_keys=True) for x in w or ()}
@@ -465,8 +550,9 @@ def compare(want: dict, have: dict) -> list[str]:
                 got = {json.dumps(x, sort_keys=True) for x in h} if isinstance(h, list) else set()
                 if got != set(w[1]):
                     out.append(f"{n}: {k} lost or gained {', '.join(sorted(got ^ set(w[1]))[:5])}")
-            elif not _eq(w, h):
-                out.append(f"{n}: {k} is not what the side that changed it has")
+            elif not alike(k, NEW if same and k not in row else w, h):
+                out.append(f"{n}: {k} is not what the side that changed it has" if same is None else
+                           f"{n}: {k} came out as {_short(h)}, not {_short(w)} as before the merge")
     return out
 
 
@@ -492,8 +578,9 @@ def check_merge(path: str, base: str, ours: str, theirs: str, merged: str) -> li
     text only (no Blender): the precheck runs it on GitHub."""
     x = BY_PATH[path]
     try:
-        want = expected_records(*(_records(x, t) for t in (base, ours, theirs)), strict=x.kind == "rows")
-        out = [f"{path}: {p}" for p in compare(want, x.records(merged))]
+        want = expected_records(*(_records(x, t) for t in (base, ours, theirs)), strict=x.kind == "rows",
+                                same=x.same)
+        out = [f"{path}: {p}" for p in compare(want, x.records(merged), x.same)]
         if not out and _other_order(x, base, ours, theirs, merged):
             out.append(f"{path}: the order one side gave them (order=) is lost")
         return out
@@ -547,14 +634,30 @@ def lost_by_hand(cwd: str, head: str, main: str) -> list[str]:
             except UNREADABLE:
                 continue                                                 # its own tests say so
             out += [f"{x.path}: {line}" for line in now if line in then and f"{x.path}: {line}" not in out]
+        out += [x for x in _tasks_by_hand(cwd, m, ours, theirs, head) if x not in out]
     return out
+
+
+def _tasks_by_hand(cwd: str, merge: str, ours: str, theirs: str, head: str) -> list[str]:
+    """The same for TASKS.md (task 0853): the task numbers the merge dropped that stand nowhere in ``head`` either."""
+    import merge_train
+    import task_list
+    texts = [blob(cwd, c, task_list.PATH) for c in (ours, theirs, merge, head)]
+    if None in texts:
+        return []
+    try:
+        base = merge_train.tasks_base(cwd, ours, theirs)
+        then, now = (task_list.lost(base, *texts[:2], x, by_hand=True) for x in texts[2:])
+    except UNREADABLE:
+        return []
+    return [f"{task_list.PATH}: {line}" for line in now if line in then]
 
 
 def _by_hand(x: Shared, b, o, t) -> dict:
     """What a merge a person settled has to list (nothing when a side has no such file)."""
     if o is None or t is None:
         return {}
-    want = expected_records(*(_records(x, v) for v in (b, o, t)), person=True)
+    want = expected_records(*(_records(x, v) for v in (b, o, t)), person=True, same=x.same)
     if x.open and b:
         want.update({n: EITHER for n in x.open(b, o, t)})
     return want
@@ -562,7 +665,7 @@ def _by_hand(x: Shared, b, o, t) -> dict:
 
 def _losses(want: dict, x: Shared, text: str | None) -> list[str]:
     """``compare`` without the rows a person added in the merge."""
-    return [ln for ln in compare(want, _records(x, text)) if not ln.endswith(ADDED)] if want else []
+    return [ln for ln in compare(want, _records(x, text), x.same) if not ln.endswith(ADDED)] if want else []
 
 
 # -------------------------------------------------------------------------------- a merge in a work tree
@@ -581,11 +684,15 @@ def settle_rows(path: str, base: str, ours: str, theirs: str) -> str | None:
         return None
 
 
+def _text(path: str, raw: bytes) -> str:
+    return (gzip.decompress(raw) if path.endswith(".gz") else raw).decode("utf-8")
+
+
 def blob(cwd: str, ref: str, path: str) -> str | None:
     r = subprocess.run(["git", "-C", cwd, "show", f"{ref}:{path}"], capture_output=True)
     try:
-        return None if r.returncode else r.stdout.decode("utf-8")
-    except UnicodeDecodeError:
+        return None if r.returncode else _text(path, r.stdout)
+    except (UnicodeDecodeError, OSError, EOFError, zlib.error):
         return "\0 not UTF-8"                       # no reader takes it: a real conflict, never a traceback
 
 
@@ -611,15 +718,16 @@ def base_text(cwd: str, base: str, x: Shared) -> str | None:
         if x.merge:
             text = x.merge(b if b else _empty(x), text, t)
         else:
-            rows = expected_records(*(_records(x, v) for v in (b, text, t)), person=True)
+            rows = expected_records(*(_records(x, v) for v in (b, text, t)), person=True, same=x.same)
             text = _Virtual("\0 several bases")
             text.records = rows
     return text
 
 
 def _write(cwd: str, path: str, text: str) -> None:
-    with open(os.path.join(cwd, path), "w", encoding="utf-8", newline="") as fh:
-        fh.write(text)
+    raw = text.encode("utf-8")
+    with open(os.path.join(cwd, path), "wb") as fh:
+        fh.write(gzip.compress(raw, mtime=0) if path.endswith(".gz") else raw)
 
 
 @functools.lru_cache(maxsize=None)
@@ -651,7 +759,7 @@ def can_settle(cwd: str, base: str, ours: str, theirs: str, path: str) -> bool:
         return False
     try:
         b = base_text(cwd, base, x)
-        expected_records(*(_records(x, v) for v in (b, o, t)), strict=x.kind == "rows")
+        expected_records(*(_records(x, v) for v in (b, o, t)), strict=x.kind == "rows", same=x.same)
         if x.merge:
             x.merge(b or _empty(x), o, t)
     except UNREADABLE:
@@ -713,7 +821,7 @@ class Expected:
                     want = _by_hand(x, b, o, t)
                 else:
                     want = expected_records(_records(x, b), self.want.get(x.path) or _records(x, o), _records(x, t),
-                                            strict=x.kind == "rows")
+                                            strict=x.kind == "rows", same=x.same)
                 if clash and (not person or x.path in stopped):
                     self.want[x.path] = want
                     raise clash
@@ -773,15 +881,16 @@ class Expected:
                 bad.append(f"{x.path} could not be written again ({' '.join(x.command)}): "
                            + " | ".join((said or "").strip().splitlines()[-3:]))
             else:
-                self.settled.append(f"{x.path}: written again ({' '.join(x.command)})")
+                last = ((said or "").strip().splitlines() or [""])[-1] if x.same else ""      # the step dump: what it kept
+                self.settled.append(f"{x.path}: written again ({' '.join(x.command)})" + (f" – {last}" if last else ""))
         return bad
 
     def _lost(self, x: Shared, want: dict) -> list[str]:
         """What the listed file in the work tree lacks against ``want``."""
         try:
-            with open(os.path.join(self.cwd, x.path), encoding="utf-8", newline="") as fh:
-                return compare(want, x.records(fh.read()))
-        except (OSError, *UNREADABLE) as exc:
+            with open(os.path.join(self.cwd, x.path), "rb") as fh:
+                return compare(want, x.records(_text(x.path, fh.read())), x.same)
+        except (OSError, EOFError, zlib.error, *UNREADABLE) as exc:
             return [f"cannot be read: {exc}"]
 
     def _on_purpose(self, x: Shared, want: dict, line: str) -> bool:

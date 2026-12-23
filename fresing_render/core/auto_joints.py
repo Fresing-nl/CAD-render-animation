@@ -21,7 +21,7 @@ interface: ``tasks/0751/AUTO-JOINTS-API.md``.
 from __future__ import annotations
 
 import heapq
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -404,8 +404,7 @@ def find(parts: list, chosen=None) -> Finding:
     t2 = time.perf_counter()
 
     fast = [fasteners.parse(p.name) is not None for p in work]
-    vol = np.array([AC.faces_of(p.shape).volume * abs(float(np.linalg.det(np.asarray(p.matrix)[:3, :3])))
-                    for p in work])
+    vol = np.array([AC.faces_of(p.shape).volume * AC.scale_of(p.matrix) ** 3 for p in work])
     U = _Bodies(vol)
 
     # 1. fasteners glue what they touch; a bolt, its washer and its nut are one thing. A part whose name says it is a
@@ -1074,6 +1073,34 @@ def _renumber(res: Finding, parts, back, chosen=None, t0=None) -> Finding:
     if t0 is not None:
         times["total"] = time.perf_counter() - t0
     return Finding(parts, chosen_t, contacts, bodies, props, times, list(res.notes))
+
+
+def along(M, d) -> np.ndarray:
+    """A direction carried by ``M``."""
+    return _unit(np.asarray(M, np.float64)[:3, :3] @ np.asarray(d, np.float64))
+
+
+def moved(p: Proposal, M) -> Proposal:
+    """``p`` carried by ``M`` (4 x 4, a place and a turn): its axis, pins and all – the parts stay the same ones."""
+    M = np.asarray(M, np.float64)
+
+    def at(o):
+        return M[:3, :3] @ np.asarray(o, np.float64) + M[:3, 3]
+    cyl = p.cylinder
+    if cyl is not None:
+        cyl = replace(cyl, barrel_pin=(at(cyl.barrel_pin[0]), along(M, cyl.barrel_pin[1])),
+                      rod_pin=(at(cyl.rod_pin[0]), along(M, cyl.rod_pin[1])))
+    return replace(p, origin=at(p.origin), direction=along(M, p.direction), cylinder=cyl)
+
+
+def placed(f: Finding, M) -> Finding:
+    """An answer found in a model's own coordinates, where the model stands: everything carried by ``M``."""
+    M = np.asarray(M, np.float64)
+    R, T = M[:3, :3], M[:3, 3]
+    cs = [replace(c, point=R @ c.point + T, direction=along(M, c.direction),
+                  normal=None if c.normal is None else along(M, c.normal)) for c in f.contacts]
+    parts = [Part(p.key, p.name, p.shape, M @ np.asarray(p.matrix, np.float64)) for p in f.parts]
+    return replace(f, parts=parts, contacts=cs, proposals=[moved(p, M) for p in f.proposals])
 
 
 def _only_chosen(props, bodies, wanted) -> list:

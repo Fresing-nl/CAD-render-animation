@@ -20,7 +20,8 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
   The **+** beside it is [+ Add my own…](#add-my-own): one of your own photos into your library in one click.
 - **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
   sun.
-- **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.
+- **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**, and
+  **Workshop with overhead crane** ([below](#bg-workshop-crane)).
 - **Showroom**: **Exhibition stand** – a stand in your company's colours, see [Exhibition stand](#showroom).
 
 The offshore and workshop surroundings are made by the app itself and grow with the machine. The
@@ -78,6 +79,10 @@ are real places. Under **Background & surroundings**, below the background:
 **With a terrain** of the Outdoor tab the ground under the sky and the land behind the quay leave its place free: the
 terrain is never covered, and the ground joins its edge. Under a workshop the ground lies just below its floor.
 
+**Real comes from a background you pick yourself** (or from a light look that changes a studio background into the
+sky). A brochure picture, a proposed shot's light, a house's moment or leaving the Client view never changes the Look:
+where the sky is put there for you and you have not picked a background yet, press **Real** if you want the places.
+
 **A project made before this** keeps its plain look. Pick a background again, or press **Real**, to change it. Its saved
 scenes keep the look they were saved with.
 
@@ -116,6 +121,25 @@ The **warehouse**'s racks are made of a few different bays – boxes, wrapped lo
 empty pallets, fuller and emptier – put together so that no two bays next to each other are the same. The same
 project always gets the same warehouse.
 
+<a id="bg-workshop-crane"></a>
+#### Workshop with overhead crane
+
+Pick it under **Background** and a complete workshop stands round the machine: at least 30 × 15 m, higher and longer for
+a bigger machine, its floor at the machine's lowest point. In it an overhead crane (5, 10, 20 or 32 t, by the
+machine's size; its hook comes at least 2 m over the machine), welding bays behind red curtains, a rack with steel,
+plates, gas bottles and workbenches. The big door at the end stands open to a yard. The machine is not moved.
+
+- **Move the crane:** top bar, **Lead motions ▾** → **Lift and move**: the hook goes from inside the open door to over the
+  machine. It starts at 0 %. Its three joints are in **4 Motion → Joints**.
+- **Look in from outside:** a camera outside the hall sees the machine through a round opening in the wall.
+- **Change it:** it is a workshop of the [Surroundings maker](#surroundings-maker) – open **Fresing → Surroundings maker…** and
+  change walls, doors, looks or the crane. From then on it is yours: it stays when you pick another background, and
+  **Fit surroundings to the model** leaves it as it is.
+- **Not changed?** Then it goes when you pick another background, and **Fit surroundings to the model** makes it to
+  size again. A hall whose crane is used in an animation stays too.
+- **You already have a workshop of your own:** it stays. The background puts the welding bays, racks and benches in it
+  where there is room, and a crane when the machine's room has none.
+
 <a id="showroom"></a>
 #### Exhibition stand
 
@@ -139,6 +163,12 @@ The logo goes where it shows best past the machine, seen from the app's own came
 would not stand out from the first colour gets a white or dark plate behind it. The light behind the logo does not
 change with **Brightness** and **Exposure**, so its colours stay your brand's; only very strong red, orange and yellow come out
 a little softer than on paper.
+
+**Make it your own.** Put a TV on a wall: **5 Scene & Render > Screens > Add ready-made screen > Monitor > Wall TV**
+(or a **Video wall…**), click the wall, then pick its video ([Screens](#screens-ready)). [Props](#props) such as people stand
+on it too, and you move them freely. The stand's own walls, counter and plants are made round the machine and cannot be
+moved one by one. After another **Style**, or **Fit surroundings to the model**, check that your screens still sit on
+the wall: they stay where you put them.
 
 A wall never hides the machine: seen from behind, it is not drawn. The logo is kept in the project, so the stand looks
 the same on a PC without the kit.

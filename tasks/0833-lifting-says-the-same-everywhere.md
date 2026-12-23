@@ -103,7 +103,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833b – A shackle pulled sideways, in the plan
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0813 merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
 **Findings:** 4 (plan) · row C
 **Area:** `blender/lifting_rig.py`, `core/lifting_hang.py`, tests, one guide line
 **Not:** the files of 0833a
@@ -162,7 +162,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833d – At sea: say what is left out, and follow the ship
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0833a and 0813 merged (`lifting_plan.py`, `lifting_path.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
 **Findings:** 7, 8 · row E
 **Area:** `core/lifting.py`, `blender/lifting_path.py`, `lifting_plan.py` (the note), the sheet, tests, guide
 **Not:** offshore checks and heave compensation (study 0616)

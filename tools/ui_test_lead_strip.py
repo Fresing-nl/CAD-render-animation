@@ -155,6 +155,7 @@ def ev(win, kind, value, x, y, **kw):
 
 @step
 def s_open():
+    mod("blender.prefs").get().window_places = ""           # (a test before this one may have made the window smaller)
     with override():
         r = bpy.ops.fresing.lead_edit("INVOKE_DEFAULT")       # (its invoke lays the strip out by itself)
     S["t_open"] = time.time()

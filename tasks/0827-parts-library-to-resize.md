@@ -1,5 +1,7 @@
 # 0827 – Study: a library of 3D parts you can resize (wheels and much more)
 
+**PICKED by the owner, 23 Dec 2026: all ★ → 0859.**
+
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** done – findings (22 Dec 2026), pick page `tasks/0827_page/index.html` · **Branch:** `claude/fervent-heisenberg-h5by4r`
 **Started by:** owner, 22 Dec 2026: "a library of 3d models like wheels and such and where fit resizable/parametric."
 **Area:** `tasks/0827/`, `tasks/0827_page/`; a prototype on the session's branch, never merged
