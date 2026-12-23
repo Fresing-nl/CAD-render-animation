@@ -116,6 +116,38 @@ of the lamp's mesh as the road. A camera cut by a timeline marker reaches the la
 5. Invented number plates in a plain European form, never a real one.
 6. **The van and the tractor of 0826** are the first two in it.
 
+## Report – 0836b (23 Dec 2026)
+
+**What is there.** `core/vehicles/` (the text of choices, what fits, legal sizes, random, paint, plates, the shape tools, a large van and a truck) and
+`blender/vehicles.py` (put down, change, remove, lamps, levels, logo, ready to drive). How to use it and add kinds: `tasks/0836/VEHICLE-API.md`.
+The van: doors closed / driver's door / open at the back, pallets, light bar. The truck: tractor or box, day / distribution / sleeper / high-roof cab, light bar,
+driver's door. Pictures: `tasks/img/0836b_day.jpg`, `0836b_lineup.jpg` (kinds held, the rest drawn by number), `0836b_dusk.jpg`.
+
+**0826's "not yet" points.** Against the measured outline: the van's nose and bumper within 40 mm (two slots, under the grille and in the lip, are 72 and
+96 mm deep), its roof within 32 mm; the tractor's front, roof and back wall within 24 mm, on the two steep roof corners 60 mm in height (under 30 mm square to the roof).
+The study's front doors swung into the cab: turned round, with a test.
+
+**Measured (web machine, 4 cores, no graphics card).**
+
+| | Van | Tractor | Box truck |
+| --- | --- | --- | --- |
+| Triangles near / light / far | 59,331 / 5,871 / 268 | 59,201 / 5,783 / 290 | 58,940 / 5,808 / 290 |
+| Made the first time | 5.5 s | 4.4 s | 4.8 s |
+
+| Vehicles drawn by number | Shapes | Put down (shapes made or read) | A frame | Project file | More memory |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 1.5 s | < 0.1 ms | 2.8 MB | 404 MB (Blender's render included) |
+| 50 | 9 | 16 s | 0.2 ms | 19 MB | 634 MB |
+| 200 | 14 | 25 s | 0.8 ms | 30 MB | 745 MB |
+
+**Changed in 0836a's files:** `Lamp.ahead` (new last field) and its use in `blender/lamps.py` `_light`: a pair of headlamps shines as one light between them, and
+that stood inside a curved nose, so the road stayed dark.
+
+**Not here:** a button, tour stop, PC-check line and guide (0836g), the 3D page (0836h; "2 vehicles" stands under what is left out).
+**Open:** how often a colour is seen: only the white and silver vans have a count behind them (Britain, 2012), the rest is an estimate. The plate form is unlike every ordinary
+series on the page read; Germany, Austria and Switzerland were not described there.
+**Model:** Opus · High, right for it (shapes, shading, sharing). **Subagents:** one, to read a web page; no independent tester (the second AI reviews after the merge).
+
 # 0836c – Trucks: one cab family, many set-ups
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits: 0836b · **Area:** new `core/vehicles/trucks.py`, `truck_bodies.py`

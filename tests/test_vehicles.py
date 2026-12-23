@@ -7,6 +7,7 @@ import bpy
 import numpy as np
 import pytest
 
+import fresing_render
 from fresing_render.blender import build, joints, lamps, vehicle_rig, vehicles as B
 from fresing_render.core import vehicles as V
 from fresing_render.core.vehicles import bake, spec as S
@@ -14,18 +15,18 @@ from fresing_render.core.vehicles import bake, spec as S
 
 @pytest.fixture(scope="module")
 def shapes(tmp_path_factory):
-    """Each shape is made once for all tests here."""
+    """The app switched on, and off again for the next file; each shape is made once for all tests here."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
     B.FOLDER[0] = str(tmp_path_factory.mktemp("vehicles"))
     yield B.FOLDER[0]
     B.FOLDER[0] = None
+    fresing_render.unregister()
 
 
 @pytest.fixture
 def scene(shapes):
-    import fresing_render
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    if not hasattr(bpy.types.Scene, "fresing"):
-        fresing_render.register()
     sc = bpy.context.scene
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
