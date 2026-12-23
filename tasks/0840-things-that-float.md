@@ -124,10 +124,13 @@ ship a thing lets go of the deck.
 **Left open**
 - Things go through each other and through a ship or quay: 0840c.
 - The waves do not feel the thing; the buoy's line is not drawn.
-- The tour test `ui_test_tour.py` needs ~9 of its 10 minutes and ran out of them once on a slow runner (green when run
-  again); `test_gear_rating_0833a_app.py` has no recorded time and took a piece past 15 minutes once. For the lead.
+- **For the lead:** the tour test `ui_test_tour.py` (real app r1) makes all 83 tour projects first: 545 s of its 600 on GitHub
+  (`main`'s own runs too: 9–11 min for the job). It was stopped twice with every check green; its box is now 13 min
+  (`ci_real_app.LONG_MIN`), the most its 15-minute job allows. **It needs a task of its own: split it.**
+- `test_gear_rating_0833a_app.py` has no recorded time and took a piece past 15 minutes once.
 
-**Runs:** 3 full runs so far – see the end of the task.
+**Runs:** 4 full runs: 1 red (Find in, a stop's group, the guide's contents, a time-out elsewhere), 2 red (a stored list), 3 red
+(the tour test's 10 minutes, again when run again), 4 with its longer box.
 **Model:** Opus · Medium – right.
 
 ---
