@@ -3884,7 +3884,7 @@
    "id": "lifting_two_hooks",
    "group": "Motion",
    "set": "lifting_two_hooks",
-   "title": "Lifting: a loader crane's two hooks",
+   "title": "Lifting: a loader's two hooks",
    "see": "The KB-50 with two boxes. Its rope runs in 2 falls and its hook carries 3.8 t; the largest loads hang on a second hook, fixed to the end of the boom. The box of 5 t hangs on that one: no rope is seen, and only the boom raises and lowers it. Pick the box of 2 t under The load and press Above the load (set the other one down first): the rope's hook comes back and the fixed one lies on the truck. 8 Lifting plan > Equipment says which hook hangs there – By the load, On the rope or Fixed.",
    "where": "8 Lifting plan > Equipment",
    "since": "next",
@@ -9235,7 +9235,7 @@
    }
   },
   "lifting_two_hooks": {
-   "fp": "7fb8618b09174ec1",
+   "fp": "00c9e4cff3830f80",
    "added": "next",
    "changed": "",
    "models": [
@@ -9246,7 +9246,7 @@
    ],
    "stops": {
     "lifting_two_hooks": {
-     "fp": "53c32c0d1217b1c6",
+     "fp": "9a12fc9b1da1448f",
      "since": "next",
      "changed": ""
     }

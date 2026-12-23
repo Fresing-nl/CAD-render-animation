@@ -221,7 +221,10 @@ def core_crane(scene, row, load) -> MM.Crane:
     c = _crane(scene, row.crane)
     if c is None or c.root is None:
         raise MM.LiftError(gone_words(row.crane))
+    from . import lifting_hook_choice as HC
     data = lifting.item_at(lifting.path_of(c)).data
+    if HC.in_use(c):                                 # task 0833e: the hook without rope: its hoist stands still
+        data = HC.rig_data(c, data)
     plan = lifting_path.numbers(scene, c, load, clearance=False)
     plan.hung = False                                # the lift's own legs, not a single-crane hang
     # task 0688: the core's Load already carries the contingency and every moment hands the crane its share of it –
@@ -474,10 +477,29 @@ def propose(scene, it, poses) -> MM.Proposal:
     pr = MM.propose(lift, poses)
     for r in it.cranes:
         r.drop = drop.get(r.crane, 0.0)
+    pr.notes += _small_hooks(scene, it, lift)
     t1 = time.perf_counter()
     write(scene, it, lift, pr, poses, got)
     TIMING.update(propose_s=t1 - t0, write_s=time.perf_counter() - t1)
     return pr
+
+
+def _small_hooks(scene, it, lift) -> list:
+    """Task 0833e: a loader crane whose share is more than the hook on its rope carries – here the user picks the hook."""
+    from ..core import lifting as CL
+    from ..core import units_text as ut
+    from . import lifting_hook_choice as HC
+    out = []
+    for r in it.cranes:
+        c = _crane(scene, r.crane)
+        if c is None or HC.fixed_block(c) is None or HC.in_use(c):
+            continue
+        most = HC.wll_kg(c)
+        got = max((lift.moment(float(p)).share.get(c.name, 0.0) for p in range(0, 101, 10)), default=0.0)
+        if most is not None and got > most:
+            out.append(f"{c.name} takes up to {ut.t(CL.tonnes(got), 1)}, the hook on its rope carries {ut.t(CL.tonnes(most))}: "
+                       "pick Fixed under 8 Lifting plan > Equipment and Propose again.")
+    return out
 
 
 def saved_poses(it) -> list | None:

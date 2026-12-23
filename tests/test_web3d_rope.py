@@ -138,7 +138,7 @@ def test_each_crane_has_its_rope_and_it_is_small(beam):
         assert len(e["p"]) == 3 * len(ob.data.vertices) == 3 * sum(n for _g, n in e["runs"])
         assert len(json.dumps(e, separators=(",", ":"))) <= BYTES
         assert 0.005 < e["r"] < 0.03 and e["sides"] == 8 and e["metal"] > 0.5
-        assert len(set(e["nodes"])) == 3
+        assert len(set(e["nodes"])) == 5                   # drum, the two rollers on the boom (0833e), head, block
 
 
 @pytest.mark.parametrize("p", PLACES)

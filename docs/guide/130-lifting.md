@@ -620,7 +620,8 @@ near, the app says from how far out it can be reached.
 - **On the rope** or **Fixed**: that one, always.
 
 The fixed hook lies on the truck while the rope's hook is in use. With a load on the hook the app does not change it: set the
-load down first. With the fixed hook the line pull is not checked (there is no rope in the lift), and the lift path raises,
+load down first. In a lift with several cranes you pick the hook yourself: **Propose** says so when a crane's share is more
+than the hook on its rope carries. With the fixed hook the line pull is not checked (there is no rope in the lift), and the lift path raises,
 carries and lowers the load with the boom.
 
 <a id="lifting-path"></a>

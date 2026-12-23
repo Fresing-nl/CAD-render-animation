@@ -592,7 +592,7 @@ def _rules_kb(v: dict, out: list) -> None:
 
 
 _GEOMETRY = (
-    ("keeps only", "sections_overlap", "The telescopic sections are too short for their stroke: each must keep 15 % of "
+    ("keeps only", "sections_overlap", "The telescopic sections are too short for their stroke: each must keep 12 % of "
                                        "itself in the one below. A shorter boom fully out or more sections."),
     ("outrigger stroke", "spreads_out", "The full spread is too narrow for the outrigger beams to move out."),
     ("too close to the outrigger", "axles_fit", "The axles do not fit between the outrigger boxes: fewer axles, "

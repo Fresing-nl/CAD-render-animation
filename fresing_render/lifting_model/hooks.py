@@ -358,7 +358,7 @@ def tip_sizes(c, s: Spec) -> tuple:
     from . import classes as C
     e = C.extension_sizes(c)
     t = max(12.0, 0.035 * c.boom_w)
-    gi = max((s.heads - 1) / 2 * s.head_pitch + s.dead + 2.5 * s.rope_d + 6.0, c.boom_w / 2 - e["d"][-1] - 14.0)
+    gi = max((s.heads - 1) / 2 * s.head_pitch + s.dead + 3.15 * s.rope_d + 4.0, c.boom_w / 2 - e["d"][-1] - 14.0)
     return gi, t, max(1.4 * s.rope_d, 0.16 * s.head_r), max(10.0, 0.025 * s.height)
 
 

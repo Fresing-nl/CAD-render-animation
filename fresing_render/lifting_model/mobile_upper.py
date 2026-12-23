@@ -595,7 +595,8 @@ def head(a: Asm, c, L, B: Boom, light: bool) -> None:
         back = g.prism(section_profile(2 * half, h, min(0.28 * h, 0.6 * half), 25.0), B.plate, D._face((xb, 0, B.zp)))
     ro = max(0.62 * rs, 3.2 * 0.12 * rs, 0.10 * h)
     far = rs + 48.0
-    tie = (xs + far * math.cos(math.radians(76)), zs + far * math.sin(math.radians(76)))
+    # in front: the rope's fixed end hangs plumb, so on a steep boom it turns over the top of the sheaves (task 0833e)
+    tie = (xs + far * math.cos(math.radians(30)), zs + far * math.sin(math.radians(30)))
     rt = max(12.0, 0.055 * rs)
     prof = D.convex([(xe - 1.0, zu + 0.06 * h), (xe - 1.0, zu + 0.62 * h)] + D.ring(ro, (xs, zs)) + D.ring(2.0 * rt, tie, 12))
     cheeks = [D.across(prof, y, y + tp) for y in (gi, -gi - tp)]
@@ -608,8 +609,9 @@ def head(a: Asm, c, L, B: Boom, light: bool) -> None:
     K.put(a, Part("BOOM HEAD", solid, K.BOOM_YELLOW))
     K.guide_rollers(a, p, p["head_joint"], d, lambda q: [(xe - 5.0, q["at"][1] - 0.30 * h), (xe - 5.0, min(q["at"][1], zu + h - 30.0))], s.ropes, light)
     zm = 0.30 * h                                                  # the wind meter and the red lamp, beside the head
+    wide = [B.xp + q["a1"] + 172.0 for q in B.secs[:-1] if q["w"] / 2 + 25.0 > half]      # (its arm behind a wider mouth)
     for q, m in S.head_mast(0.70 * h + 360.0, light):
-        both_sides(a, q, xe + 55.0, -1.0, half + 0.3, zu + zm)
+        both_sides(a, q, max([xe + 55.0] + [min(x, xe + 90.0) for x in wide if x < xe + 200.0]), -1.0, half + 0.3, zu + zm)
     e = half + (14.0 if not light else 0.0) + 16.0
     K.put(a, Part("HEAD SHEAVE PIN", _pin((xs, 0, zs), pin_r, e, light), K.STEEL))
     one = Part("HEAD SHEAVE", H.sheave_shape(s.head_r, d, 0.82 * s.head_pitch, pin_r + 0.5, 6, light, tip=s.head_r + 0.84 * d), K.STEEL)

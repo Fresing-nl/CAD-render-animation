@@ -653,6 +653,17 @@ class Extensions:
         c = B.o2 + a0 * B.uo + up * B.no + np.array([0.0, y, 0.0])
         K.put(asm, Part("EXTENSION ROD", g.cyl(self.rr, a1 - a0 - 0.2, c, B.uo), K.CHROME))
 
+    def _tie(self, far: float, R: float, d: float) -> tuple:
+        """Where the bar over the sheaves goes, (no, uo) from their axle: clear of the rope that comes down from the roller."""
+        B, q = self.B, self.B.p["rollers"][0]
+        v = np.array([q["at"][0], 0.0, q["at"][1]]) - B.tip
+        cx, cz, rr = float(v @ B.uo), float(v @ B.no), q["r"]                         # the roller's middle, the rope's bend
+        D = math.hypot(cx, cz)
+        n = math.atan2(cz, cx) - math.acos(max(-1.0, min(1.0, (R - rr) / D)))            # the straight's normal, front side
+        spots = [(far * math.sin(math.radians(a)), far * math.cos(math.radians(a))) for a in (70.0, 85.0, 100.0, 55.0, 115.0, 40.0)]
+        gap = lambda z, x: abs(x * math.cos(n) + z * math.sin(n) - R) - 1.05 * d                             # noqa: E731
+        return next((q_ for q_ in spots if gap(*q_) > 4.0), max(spots, key=lambda q_: gap(*q_)))
+
     def _tip(self, tube, a1: float, w: float, h: float, rs: float) -> tuple:
         """The head (task 0833e): a back plate on the last section, two cheeks outside the sheaves and the rope's fixed end
         down to their pin under the boom, a bar that keeps the rope on the sheaves, the rope's roller on top."""
@@ -667,14 +678,16 @@ class Extensions:
         ro = max(0.62 * rs, 2.3 * r_ax)
         # in the plane (no, uo) from the sheaves' axle
         far = rs + 8.0 + 0.6 * d
-        tie = (far * math.sin(math.radians(70.0)), far * math.cos(math.radians(70.0)))
+        tie = self._tie(far, s.head_r, d)
         prof = D.convex([(low + 0.04 * h, -back + 15.0), (low + 0.80 * h, -back + 15.0)] + D.ring(ro, n=20) + D.ring(1.5 * d, tie, 10))
         across = np.cross(no, uo)
         side = float(across[1])
         cheeks = []
         for y0 in (gi, -gi - t):
             cheeks.append(g.prism(prof, t, g.Frame(tip + np.array([0.0, y0 if side > 0 else y0 + t, 0.0]), no, across)))
-        bar = K.pin_across(tip + tie[0] * no + tie[1] * uo, 0.55 * d, gi + 2.0)
+        # (over the sheaves, not where the rope's end hangs plumb beside them and swings past it)
+        far_y = gi + 2.0 if s.kind == "ball" else (s.heads - 1) / 2 * s.head_pitch + s.dead - 2.1 * d
+        bar = g.cyl(0.55 * d, gi + 2.0 + far_y, tip + tie[0] * no + tie[1] * uo - np.array([0.0, gi + 2.0, 0.0]), (0, 1, 0))
         shape = g.cut(K.one(plate, *cheeks, bar), K.pin_across(tip, r_ax + 0.5, 2 * gi + 4 * t))
         out = [Part("BOOM TIP", K.largest(shape), K.BOOM_YELLOW)]
         out.append(Part("TIP SHEAVE PIN", K.pin_across(tip, r_ax, gi + t + 2.0 + ts + 8.0), K.STEEL))   # its ends carry the fixed hook

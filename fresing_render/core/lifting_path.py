@@ -810,7 +810,8 @@ def _boom_way(rig, now: dict, B, length: float | None, kind: str, label: str, kw
             if a.ok:
                 break
         if not a.ok:
-            return "The boom alone cannot bring the load there on a straight way." if length is None else a.reason
+            return ("The boom alone cannot bring the load there on a straight way (the hook is fixed to its end). Pick "
+                    "another set-down point or place the crane elsewhere.")
         nxt = {n: v for n, v in a.values.items() if abs(v - q.get(n, 0.0)) > 1e-3}
         ease = "EASE_IN" if k == 1 else ("EASE_OUT" if k == SUB else "LINEAR")
         if nxt:
@@ -832,7 +833,8 @@ def _propose_fixed(rig, cur: dict, T, pick, clearance: float, kw: dict, boom_m) 
     z = max(float(pick @ up), float(T @ up)) + max(clearance, 0.0)
     out = None
     for share in (1.0, 0.5, 0.25, 0.1):                     # as high as the boom gets there
-        zs = z - max(clearance, 0.0) * (1.0 - share)
+        # (never less than 0.1 m: between two pieces of the way the boom's arc dips a little)
+        zs = max(z - max(clearance, 0.0) * (1.0 - share), z - max(clearance, 0.0) + 100.0)
         steps, now, why = [], dict(cur), ""
         for what in ("clear", "slew", "over", "down"):
             if what == "slew":
@@ -865,7 +867,7 @@ def _propose_fixed(rig, cur: dict, T, pick, clearance: float, kw: dict, boom_m) 
             now = got[1]
         if not why:
             if share < 1.0:
-                notes.append(f"The boom raises the load {ut.m(max(clearance, 0.0) * share / 1000.0, 2)} clear, not "
+                notes.append(f"The boom raises the load {ut.m((zs - z + max(clearance, 0.0)) / 1000.0, 2)} clear, not "
                              f"{ut.m(clearance / 1000.0, 2)}: higher is out of its reach.")
             return Proposal(True, steps, end.reason, notes, now)
         out = out or why

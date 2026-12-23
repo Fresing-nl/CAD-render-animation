@@ -424,6 +424,9 @@ def _outrigger_joints(J, part, lead, word, leg_part, leg_lead, leg_word, out_x, 
                         rides_on=f"{word} {fr}{side} 2", **({} if first else {"follows": leg_lead, "ratio": 1.0})))
 
 
+OVERLAP = 0.14      # what a telescopic section keeps of itself in the one below, fully out
+
+
 def foot_outline(c) -> np.ndarray:
     """The rear end of a mobile crane's base section, side view: (along the boom, above the pin line) mm, closely spaced
     points – what swings over the winch when the boom goes up."""
@@ -489,6 +492,14 @@ def mobile_layout(c: Mobile) -> Layout:
         rear_k = -0.20 * c.boom_h if k == 1 else 290.0 + (k - 2) * 25.0
         secs.insert(0, {"k": k, "w": c.boom_w - 2 * (k - 1) * q, "h": c.boom_h - 2 * (k - 1) * q, "a0": rear_k,
                         "a1": c.L0 - back})
+    # a made crane with few long sections: what a section must keep in the one below comes first – its mouth stays as far in
+    # front as that wants; fully in and at its steepest the boom then stands closer to the falls (none of the 12)
+    ahead = 0.0
+    for sct in secs[1:-1]:
+        want = max(sct["a0"] + s / (1.0 - OVERLAP), ahead)
+        if want > sct["a1"]:
+            sct["a1"] = min(want, max(sct["a1"], secs[-1]["a1"] - 25.0 * (n - sct["k"])))
+        ahead = sct["a1"] + 25.0
     p["sections"] = secs
     # the hoist winch behind the boom's foot, low on the superstructure; moved back where the base section's rear end
     # would swing into it while the boom luffs (task 0204: found by the clash check of a made crane's own motion)
@@ -535,7 +546,7 @@ def mobile_layout(c: Mobile) -> Layout:
     p.update(winch_full=full, winch_w=w_one, winch_side=0.0 if ropes == 1 else (w_one + 100.0) / 2)
     for sct in secs[1:]:
         over = sct["a1"] - sct["a0"] - s
-        if over < 0.14 * (sct["a1"] - sct["a0"]):
+        if over < (OVERLAP - 0.02) * (sct["a1"] - sct["a0"]):
             raise ValueError(f"{c.name}: section {sct['k']} keeps only {over:.0f} mm in the one below at full stroke")
     # the luff cylinder: barrel pin low on the superstructure, rod pin under the base section
     a_q = 0.40 * c.L0
@@ -576,6 +587,8 @@ def mobile_layout(c: Mobile) -> Layout:
     drop = zp + c.boom_h - (n - 1) * q + max(2.0 * q + d / 2 + 30.0, 1.2 * rg)       # the rope's height over the head
     al = math.radians(8.0)
     x_t = sheave[0] + (R - rg - (drop - rg - zp) * math.sin(al)) / math.cos(al)
+    # small sheaves on a slim boom: in front of the head's back plate all the same
+    x_t = max(x_t, min(xp + secs[-1]["a1"] + 30.0 + rg + 0.75 * d + 4.0, sheave[0] + R - rg))
     p["rollers"] = [
         {"name": "boom foot", "joint": "Luff", "at": (xp + 0.10 * c.boom_h, top + up - rg), "r": rg, "y": first},
         {"name": "boom mouth", "joint": "Luff", "at": (xp + secs[0]["a1"] - 95.0, top + up - rg), "r": rg, "y": first},

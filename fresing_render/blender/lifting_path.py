@@ -319,6 +319,7 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     if animation.has_keys(scene):                  # the pick is the pose before Build, not a built frame
         animation.clear_keys(scene)
     from . import lifting_hook_choice as HC
+    was = HC.in_use(crane)
     other = HC.follow(scene, crane, load)                  # task 0833e: before the way is worked out
     world = hook_target(scene, crane, load, L.set_down)
     rig = lifting.rig_of(crane)
@@ -330,6 +331,7 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     if other:
         pr.notes.append(f"{other}.")
     if not pr.ok:
+        HC.back(scene, crane, was)
         L.message = f"Lift path: {pr.reason}"
         return pr
     a = _write(scene, crane, load, pr)
@@ -593,7 +595,8 @@ def _hook_part(scene, crane):
     from . import logic, sheet
     data = lifting.item_at(lifting.path_of(crane)).data
     m = sheet.Model(scene, lifting.sheet_of(data), root=crane.root, prefix=lifting.prefix(crane))
-    hits = m.by_name.get((data["rig"].get("hook") or {}).get("assembly", ""), [])
+    from . import lifting_hook_choice as HC
+    hits = m.by_name.get(HC.assembly(crane), [])               # (the hook in use: a loader crane has two, task 0833e)
     if not hits:
         return None
     ob = hits[0]

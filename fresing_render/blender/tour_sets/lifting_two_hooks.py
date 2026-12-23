@@ -99,7 +99,7 @@ def _check_lifting_two_hooks(scene):
         _check(False, str(exc))
 
 
-stop("lifting_two_hooks", MOTION, "lifting_two_hooks", "Lifting: a loader crane's two hooks",
+stop("lifting_two_hooks", MOTION, "lifting_two_hooks", "Lifting: a loader's two hooks",
      "The KB-50 with two boxes. Its rope runs in 2 falls and its hook carries 3.8 t; the largest loads hang on a second hook, "
      "fixed to the end of the boom. The box of 5 t hangs on that one: no rope is seen, and only the boom raises and lowers it. "
      "Pick the box of 2 t under The load and press Above the load (set the other one down first): the rope's hook comes back "

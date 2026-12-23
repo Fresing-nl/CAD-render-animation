@@ -1056,12 +1056,17 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
     plan's choice (``crane.boom_m``, task 0533) or the shortest that reaches."""
     check_joints(scene, crane)
     from . import lifting_hook_choice as HC
+    was = HC.in_use(crane)
     other = HC.follow(scene, crane, load)          # task 0833e: a loader crane's largest loads hang on its fixed hook
     rig = rig_of(crane)
     m = load_mass(scene, load) if load is not None else (0.0, "")
     contingency = float(load.contingency) if load is not None else 1.0
-    a = LR.hook_to(rig, to_model(crane, world_point), values(scene, crane), charts_of(crane), setup(scene, crane),
-                   load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
+    try:
+        a = LR.hook_to(rig, to_model(crane, world_point), values(scene, crane), charts_of(crane), setup(scene, crane),
+                       load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
+    except LR.ReachError:
+        HC.back(scene, crane, was)
+        raise
     if a.ok:
         set_values(scene, crane, a.values)
         crane.pose = ""                            # no longer one of the file's poses
@@ -1079,6 +1084,7 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
             msg += f" – {a.warning}"
         plan(scene).message = msg + (f" {other}." if other else "")
     else:
+        HC.back(scene, crane, was)
         plan(scene).message = a.reason
     return a
 

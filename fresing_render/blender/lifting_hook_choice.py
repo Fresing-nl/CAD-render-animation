@@ -21,6 +21,9 @@ from . import joints, lifting, logic
 STOWED = "STOWED "                       # before the fixed hook's name: the copy on the truck's bed
 
 
+GEAR_SHARE = 0.05
+
+
 def blocks(crane) -> list:
     try:
         return lifting.item_at(lifting.path_of(crane)).data.get("hook_blocks") or []
@@ -64,7 +67,20 @@ def rig_data(crane, data: dict) -> dict:
     for j in out["rig"]["joints"]:
         if j["name"] == name:
             j["limits"] = [float(b["hoist"]), float(b["hoist"])]
+    for p in out["rig"].get("poses") or ():
+        if name in (p.get("values") or {}):
+            p["values"][name] = float(b["hoist"])
     return out
+
+
+def stands(scene, name: str) -> bool:
+    """Is this joint the hoist of a crane whose fixed hook hangs there? It cannot move then, on purpose."""
+    for c in lifting.plan(scene).cranes:
+        if c.root is not None and name.startswith(lifting.prefix(c)) and in_use(c):
+            data = lifting.item_at(lifting.path_of(c)).data
+            if name == lifting.prefix(c) + (data["rig"].get("hook") or {}).get("joint", "Hoist"):
+                return True
+    return False
 
 
 def wll_kg(crane, b: dict | None = None) -> float | None:
@@ -75,10 +91,11 @@ def wll_kg(crane, b: dict | None = None) -> float | None:
 
 
 def on_rope_kg(scene, crane, load) -> float:
-    """What the rope's hook would carry, kg: the load with its contingency and its rigging."""
+    """What the rope's hook would carry, kg: the load with its contingency and its rigging (5 % of the load while no gear
+    is known yet: the hook is picked before the slings are)."""
     from . import lifting_rig
     m = lifting.load_mass(scene, load)[0] * float(load.contingency)
-    return m + lifting_rig.rigging_mass(load)
+    return m + (lifting_rig.rigging_mass(load) or GEAR_SHARE * m)
 
 
 def wanted(scene, crane, load) -> bool:
@@ -102,6 +119,19 @@ def follow(scene, crane, load) -> str:
         return ""
     hang(scene, crane, want)
     return words(crane)
+
+
+def back(scene, crane, was: bool) -> None:
+    """The hook that hung there before, when what ``follow`` was asked for could not be done."""
+    if in_use(crane) != was and not carrying(scene, crane):
+        hang(scene, crane, was)
+
+
+def show_all(scene) -> None:
+    """After Restore removed parts: each crane shows the hook in use again, not both."""
+    for c in lifting.plan(scene).cranes:
+        if c.root is not None and fixed_block(c) is not None:
+            show(scene, c)
 
 
 def carrying(scene, crane) -> bool:
@@ -173,6 +203,8 @@ def choice_changed(crane, context) -> None:
     if scene is None or crane.root is None:
         return
     if wanted(scene, crane, lifting.active_load(scene)) != in_use(crane) and carrying(scene, crane):
+        # refused: the row shows the hook that hangs there again (the raw value: this function is not called a second time)
+        crane["hook_choice"] = crane.bl_rna.properties["hook_choice"].enum_items["FIXED" if in_use(crane) else "ROPE"].value
         lifting.say(scene, f"{crane.name}: a load hangs on its hook. Set it down first, then change the hook.", "equip", warn=True)
         return
     said = follow(scene, crane, lifting.active_load(scene))

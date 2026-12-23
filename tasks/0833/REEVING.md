@@ -1,7 +1,9 @@
 # How real cranes reeve their largest loads (task 0833e)
 
-Looked up 22 – 23 Dec 2026 in the makers' load tables and data sheets, through a web search (the search's excerpts of these
-documents; the documents themselves are linked). The names of makers stay in this file: the app's cranes are invented.
+Looked up 22 – 23 Dec 2026 in the makers' load tables and data sheets, **through a web search only: the numbers come from the
+search's excerpts. None of the documents could be opened from the test machine** (its network does not allow the makers' and
+dealers' sites; tried again 23 Dec), so no number here was checked in the document itself. Where a link leads only to a site's
+front page, the excerpt named the file but not its address. The names of makers stay in this file: the app's cranes are invented.
 
 ## Mobile cranes
 
@@ -54,6 +56,27 @@ documents; the documents themselves are linked). The names of makers stay in thi
 - **Rope strength:** breaking force at least 4.5 x the line pull (ISO 4308-1, class M5; mobile cranes ISO 4308-2: 3.55 – 5.6).
   A compacted rotation-resistant rope is taken to break at 0.86 kN per mm² of diameter squared; check against a real crane: LTM
   1500-8.1's 25 mm rope at 126 kN gives 0.86 x 625 / 126 = 4.3.
+
+**Two of these are choices of this task, and the plates hang on them.** Finding 14 counted 4 % per sheave and an ordinary 6x36
+rope (it breaks at 0.63 kN/mm²). The same cranes counted both ways:
+
+| Crane | Before, 2 % / 4 % per sheave | Now, 2 % | Now, 4 % | Rope safety, compacted rope | Rope safety, 6x36 rope |
+| --- | --- | --- | --- | --- | --- |
+| AT-40 | 43 % / 41 % | 101 % | 91 % | 5.0 | 3.7 |
+| AT-100 | 48 % / 44 % | 103 % | 90 % | 5.0 | 3.7 |
+| AT-250 | 36 % / 32 % | 100 % | 80 % | 4.7 | 3.5 |
+| AT-500 | 27 % / 23 % | 100 % | 80 % | 4.7 | 3.5 |
+| CC-100 | 59 % / 54 % | 108 % | 97 % | 4.9 | 3.6 |
+| CC-300 | 48 % / 42 % | 103 % | 84 % | 4.5 | 3.3 |
+| CC-750 | 37 % / 31 % | 101 % | 81 % | 4.7 | 3.5 |
+| CC-1600 | 33 % / 26 % | 100 % | 80 % | 4.6 | 3.4 |
+| KB-20 | 15 % / 14 % | 101 % | 98 % | 4.7 | 3.4 |
+| KB-50 | 12 % / 12 % | 102 % | 99 % | 6.3 | 4.6 |
+| KB-100 | 11 % / 11 % | 100 % | 96 % | 4.9 | 3.6 |
+| KB-200 | 9 % / 9 % | 100 % | 96 % | 5.7 | 4.2 |
+
+(% = what the winch lifts of the load on the hook's plate; the KB cranes now: of the rope hook's own plate. Finding 14's script
+does not know two ropes: it counts 52 falls on one and says 54 – 55 % for AT-500, CC-750, CC-1600.)
 
 ## The 12 cranes, before and now
 

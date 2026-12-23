@@ -777,7 +777,7 @@ def build(c: C.Crawler, light: bool = False):
         more.append(g.box(Lb - 0.47 * W, -(yg + tp), 0.26 * W, 0.10 * W, 2 * (yg + tp), 0.07 * W))
     head = _head(W, Lb, e, rc, yg, tp, rs, r_ax, lug, max(1.6 * q + 20.0, 2.0 * q + 30.0), 60.0, 1.5 * q, 0.45 * q + 1.0, pend_y,
                  light, more, holes, drop)
-    K.put(boom, Part("BOOM HEAD", g.xform(head, F), YELLOW))
+    K.put(boom, Part("BOOM HEAD", head, YELLOW), F)            # (placed, not moved: 120 m up its own numbers round)
     if not jib:
         ys_ = max(e[0] + rc, yg + tp + 10.0)
         EX.on_head(boom, F, Lb - 0.75 * W, max(pend_y + max(1.6 * q + 20.0, 2.0 * q + 30.0) / 2 + 60.0, yg + tp + 10.0), e[1], ys_, -e[2], light)
@@ -847,14 +847,19 @@ def _jib(boom: Asm, c: C.Crawler, L, F, spec, rv, light: bool) -> Asm:
         s.append(g.box(st[0] - half, sy * jy - gap / 2 - tp, zb - hb, 2 * half, gap + 2 * tp, hb))
         s.append(X.bar((foot[0], sy * jy, foot[2]), (st[0], sy * jy, zb - 0.4 * hb), r, light))
     s.append(X.bar((st[0], -jy, zb - 0.5 * hb), (st[0], jy, zb - 0.5 * hb), 0.8 * r, light))
-    run = zb - hb - foot[2]
+    # the rope passes between the masts, close over the strut's foot: beside the middle the lowest tie starts above it
+    lead = next((g_ for g_ in p.get("rollers") or [] if g_["name"] == "boom head"), None)
+    low = foot[2]
+    if lead is not None and abs(lead["y"]) > 0.2 * jy:
+        low = max(low, min(float(loc((lead["at"][0], 0.0, lead["at"][1]))[2]) + lead["r"] + rv["rope_d"] + r + 60.0, zb - hb - 1.2 * jy))
+    run = zb - hb - low
     k_n = max(1, int(run // (2.4 * jy)))
     for k in range(k_n):                                  # cross ties and a zigzag between the two masts
-        z0, z1 = foot[2] + run * (k + 0.06) / k_n, foot[2] + run * (k + 0.94) / k_n
+        z0, z1 = low + run * (k + 0.06) / k_n, low + run * (k + 0.94) / k_n
         a, b = (jy, -jy) if k % 2 else (-jy, jy)
         s.append(X.bar((foot[0], a, z0), (foot[0], b, z1), 0.5 * r, light))
     strut = K.one(*s)
-    K.put(boom, Part("JIB STRUT", g.xform(strut if light else X.slim(strut), F), YELLOW))
+    K.put(boom, Part("JIB STRUT", strut if light else X.slim(strut), YELLOW), F)
     # ---- back stays: from the strut's head down to a beam on the boom's top chords
     xb = max(0.35 * c.boom_cad, foot[0] - 1.05 * (st[2] - foot[2]))
     zc = W / 2 + 0.045 * W + 1.0
@@ -863,7 +868,7 @@ def _jib(boom: Asm, c: C.Crawler, L, F, spec, rv, light: bool) -> Asm:
         beam = [g.box(xb - 1.6 * q, -(W / 2 + 0.05 * W), zc, 3.2 * q, 1.1 * W, 1.8 * q)]
         for sy in (-1, 1):
             beam += K.lug_pair((xb, sy * jy, zc + lz), (0, 0, -1), 1.2 * q + 6.0, 0.4 * q, 1.1 * q, lz - 1.0 * q, 0.42 * q + 1.0)
-        K.put(boom, Part("BACK STAY BEAM", g.xform(K.one(*beam), F), YELLOW))
+        K.put(boom, Part("BACK STAY BEAM", K.one(*beam), YELLOW), F)
         a = np.array([xb, 0.0, zc + lz])
         b = np.array([st[0] - half - 1.6 * q, 0.0, zb - 0.5 * hb])
         dirv = K.unit(b - a)
@@ -900,7 +905,7 @@ def _jib(boom: Asm, c: C.Crawler, L, F, spec, rv, light: bool) -> Asm:
     seat = [tuple((Fj @ np.array([v, 0.0, off + Wj / 2 + 0.1 * rcj, 1.0]))[[0, 2]]) for v in (x - 0.06 * Wj, x + 0.06 * Wj)]
     K.guide_rollers(jib, p, "Jib", d, lambda q_: seat if q_["name"] == "jib foot" else [top(Lj - 0.80 * Wj), top(Lj - 0.70 * Wj)],
                     spec.ropes, light)
-    K.put(jib, Part("JIB HEAD", g.xform(head, Fj), YELLOW))
+    K.put(jib, Part("JIB HEAD", head, YELLOW), Fj)
     EX.on_head(jib, Fj, Lj - 0.75 * Wj, max(jy + (1.6 * q + 20.0) / 2 + 40.0, yg + tpj + 10.0), e[1], max(e[0] + rcj, yg + tpj + 10.0), -e[2], light)
     _sheaves(jib, "JIB HEAD SHEAVE", np.array(p["jib_tip"]), rv, spec.heads, yg, tpj, r_ax, light)
     if not light:
