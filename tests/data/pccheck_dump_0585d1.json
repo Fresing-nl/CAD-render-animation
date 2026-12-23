@@ -1292,7 +1292,7 @@
   {
    "id": "cables.wheels_at_sea",
    "title": "A lay line's wheels turn the same on a moving ship as on a still one",
-   "since": "next",
+   "since": "0.2.643",
    "modes": [
     "full"
    ],

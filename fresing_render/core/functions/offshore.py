@@ -74,7 +74,7 @@ fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", 
 fn(id="offshore.vessel_motion", order=1160, title="Vessel motion at sea", family="offshore", panel="FRESING_PT_vessel_motion",
    prop="enabled", guide="vessel-motion", tour=("vessel", "vessel_type", "ship_at_sea"),
    pccheck=("scene.vessel_motion", "scene.vessel_on_type", "cables.wheels_at_sea", "app.lesson_ship_at_sea"),
-   lesson="ship_at_sea:3", since="0.2.65", changed="next")
+   lesson="ship_at_sea:3", since="0.2.65", changed="0.2.643")
 fn(id="offshore.vessel_work", order=1170, title="Vessel at work: wake, waves, thruster jets", family="offshore",
    panel="FRESING_PT_vessel_work", prop="mode", guide="vessel-work", tour=("vessel_work",),
    pccheck=("scene.vessel_work",), lesson="ship_at_sea:4", since="0.2.127")

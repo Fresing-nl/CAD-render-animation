@@ -874,7 +874,7 @@ def cables_lay_line(ctx):
             f"layer {sp.layer} of the carousel, {worst * 1000:.2f} mm off a station at most")
 
 
-@line("cables.wheels_at_sea", "A lay line's wheels turn the same on a moving ship as on a still one", "next",
+@line("cables.wheels_at_sea", "A lay line's wheels turn the same on a moving ship as on a still one", "0.2.643",
       what="The lay-line test model set up as in 'cables.lay_line' and built twice, without and with 'Move with the sea' "
            "at 100 %: at every frame each roller, the guide sheave and the carousel stand at the same angle, within 0.1° "
            "(before task 0845a the rollers turned up to 445° too little)", order=681)
