@@ -15789,6 +15789,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -18089,6 +18090,12 @@
     "blender/ground_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_real_place": {
+   "files": [
+    "blender/place_fetch.py"
+   ],
+   "kind": "choice"
   },
   "fr_reeved": {
    "files": [

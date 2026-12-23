@@ -681,6 +681,11 @@ fresing_render/            the Blender extension (Python package)
                            the class tables, real_shapes.py = outlines and masks in NumPy, real_roads / _water / _houses.py = the
                            parts; no network; samples: tools/make_test_places.py, any place's faults: tests/map_faults.py;
                            hand-over note tasks/0863/PLACE-DATA.md)
+                           place_store.py (task 0863b: a fetched real place – ``SOURCES`` = the ONE table of what is asked of whom
+                           (the question, docs/COMPANY-USE.md, the credits and the check on every address read it), ``Square``,
+                           the map's question, file names, ``policy`` = the set-up files' off / ask / on + own servers; the folder
+                           ``<project>_place/``: ``write`` (whole or not at all), ``load`` → ``Kept.make()`` without a network,
+                           ``from_files``; hand-over note tasks/0863/FETCH-API.md)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
@@ -1113,6 +1118,12 @@ fresing_render/            the Blender extension (Python package)
                            ``joints.axis_from_hit``), ``start``/``on_event``/``prompt``/``pick``/``end`` for a click
                            picker's modal; two draw handlers (POST_VIEW face + axis, POST_PIXEL text), nothing in
                            bpy.data; used by ops_motion (Add joint / Set axis), ops_cylinders, ops_doublearm
+    place_fetch.py         task 0863b: **the only file that fetches a real place** (map, heights, land cover) – ``question`` /
+                           ``agree`` (nothing is sent before a yes), ``start`` → ``Job`` (a thread; ``cancel`` closes the connection),
+                           ``_once`` = the one request, refuses an address outside ``place_store.SOURCES``; ``folder`` / ``kept`` /
+                           ``missing_words`` / ``credits``; the scene's ``fr_real_place``; Save As takes the folder along. A new file that
+                           reaches the network: ``tests/test_place_store.py`` ``MAY`` + a row in docs/COMPANY-USE.md; its test
+                           server: tests/place_server.py
     vessel_sail.py         several vessels, each on its line (task 0839b; tasks/0839/SCENE-API.md): the list ``scene.fresing.vessel.ships``
                            (empty = vessel_motion's one vessel, untouched), who goes along (``assign``: given, else what she
                            carries), a rig per vessel – sines before Build, thinned keys after (``bake``, ``refine`` = far from the
