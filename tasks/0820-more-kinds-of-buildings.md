@@ -156,7 +156,13 @@ faults, mostly things outside standing in each other. All the high and medium on
 a test before the push and settled; one more `[full run]` for the closer look, stopped by the next push; the last one, with the
 saw-tooth edge, 51315236646 green: first red only in the real-app test `tourui`, stopped at its 10 minutes on a machine
 about 1.3 x slower from its first step (its job took 9.9 min in the green run before), green when that piece ran again.
-**For the lead: `tourui` nearly fills its 10 minutes – split it.**
+`tourui` nearly filled its 10 minutes (task 0867 splits it now).
+
+**Sent back by the merge train** (23 Dec, 14:21; `tests/test_tour_split.py`, three trains): not a fault of the halls.
+`tests/test_there_and_back.py` (0852e) loaded the tour set `film_shots` before the tour, so its two stops were registered
+twice, and `test_tour_split.py` failed when both ran in one process; this task's new test files changed which files share a
+machine. Shown with `main`'s two files alone. Repaired there, with a guard test (`test_no_test_loads_a_set_file_before_the_tour`).
+`main` merged in, `TASKS.md` settled; full run 51428210927 green (the first try).
 
 **Left open**
 1. Older, not touched (older workshops must stay as they are): rafters and trusses under one pitched roof with a turned ridge
