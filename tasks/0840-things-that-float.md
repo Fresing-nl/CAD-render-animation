@@ -134,11 +134,11 @@ her deck then jumped 0.5 m. `floaters.again` works it out again too (`test_let_g
   (`ci_real_app.LONG_MIN`), the most its 15-minute job allows. **It needs a task of its own: split it.**
 - `test_gear_rating_0833a_app.py` has no recorded time and took a piece past 15 minutes once.
 
-**Runs:** 4 full runs: 1 red (Find in, a stop's group, the guide's contents, a time-out elsewhere), 2 red (a stored list), 3 red
+**Runs:** 7 full runs: 1 red (Find in, a stop's group, the guide's contents, a time-out elsewhere), 2 red (a stored list), 3 red
 (the tour test's 10 minutes, again when run again), 4 green with its
 longer box; then `main` merged (two test lists settled by hand) and run once more
 (red: the tour's cap of 260 stops, raised on `main` meanwhile), then `main` with the sailing vessels (0839b) merged: green;
-`main` had moved on again (two PC-check lines at one place): merged and run once more.
+`main` had moved on again (two PC-check lines at one place): merged and run once more: green (51322460030).
 **Model:** Opus · Medium – right.
 
 ---
