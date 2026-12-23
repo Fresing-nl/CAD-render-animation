@@ -815,7 +815,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after the owner's answer 1, 0851b, 0852c | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | open – after the owner's answer 3 | tasks/0852-a-film-to-send.md |
 | 0852j | **A film to send: Find joints says what it left out; the free way** | worker | Opus · High | brief later (lead) – after 0835i | tasks/0852-a-film-to-send.md |
-| 0852k | **A film to send: more words for looks** | worker | Sonnet · Medium | open – can start (brief 23 Dec) | tasks/0852-a-film-to-send.md |
+| 0852k | **A film to send: more words for looks** | worker | Sonnet · Medium | running (23 Dec) | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | brief later (lead) – after the owner's answer 4, 0852a | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after the owner's answer 6, 0813, 0656a | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | brief later (lead) – after the owner's answer 5, 0407; with 0738 | tasks/0852-a-film-to-send.md |
