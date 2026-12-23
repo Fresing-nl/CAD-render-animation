@@ -389,13 +389,13 @@ def _plant(i: int, x, y, z, height, variant, turn, side, detail, col, root):
 
 
 def _person(st, detail, col, root):
-    """The visitor's host: standing behind the counter, without the visitor's high-visibility vest and helmet."""
+    """The host behind the counter: the visitor's clothes without the vest, its reflective bands and the helmet."""
     from ..core import props_detail as D
     from ..core import surroundings as S
     from . import props_scale
     from . import surroundings as sur
     shapes = [sh for sh in D.model("PERSON", D.DETAILED if detail == "DETAILED" else D.LIGHT, outfit="OFFICE", helmet=False,
-                                   pose="STANDING", height=1.75, look=1) if not sh.mat.startswith("hivis")]
+                                   pose="STANDING", height=1.75, look=1) if not sh.mat.startswith(("hivis", "reflective"))]
     x, y, turn = st.person
     shapes = S.place(shapes, x, y, 0.0, turn)
     keys = sorted({sh.mat for sh in shapes})

@@ -37,4 +37,26 @@ One click puts the machine on an exhibition stand in the company's own colours a
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Model and effort used:** Opus · Medium – right for this task.
+
+**What changed.** Background **Exhibition stand** (`SHOWROOM`, number 12, own heading "Showroom"), at the end of `KINDS`.
+- `core/showroom.py` (no Blender): the stand's sizes from the machine, the logo's spot (`logo_spot`: the machine's own part
+  boxes against the app's four camera views, the hero shot first), the plate behind a logo that does not read
+  (`panel_colour`), `to_scene` = the light that shows as a brand colour under the app's look, from
+  `data/brand_light.npz` (made by `tools/make_brand_light.py` with Blender's own curve).
+- `blender/showroom_looks.py`: the kit (the project's own → a picked one → Fresing's, with a line saying so), the logo
+  packed in the project, looks, plants, person, the side rule "FR stand side" (a wall seen from behind is not drawn).
+- Four choices stored and nothing else: background, `env_stand_style`, `env_stand_kit`, `env_stand_things`; saved
+  scenes, templates and the queue's settings carry them only while the stand is the background.
+- Also: asset picker + picture, helper tools, shot rules, "hall background off" of the maker, guide, search word, tour set
+  "stand", PC-check line `scene.showroom`, function entry.
+
+**Brand colours in a rendered picture** (wanted → got, 0 … 255; `tasks/0643/colours.py`; the same at exposure 0 /
+brightness 1 and exposure 1 / brightness 2, measured on the earlier formula): blue #0057B8, green #00843D, grey #808080 within 1;
+white 251; dark #0B5D66 within 8 (a test holds it). **Not exact:** strong red #E4002B → 224, 25, 44; strong yellow
+#F2A900 → 220, 171, 80 – Blender's AgX curve cannot show them; the nearest colour to the eye is taken.
+
+**Measured** (4-core web machine, no graphics card): render times being measured.
+
+**Open.** A machine that is a solid block and fills the picture leaves no place for a whole logo in the hero view (it is then
+whole or partly seen in the other views); the test mill and the crane show it whole.

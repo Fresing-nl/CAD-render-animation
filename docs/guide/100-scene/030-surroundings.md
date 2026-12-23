@@ -124,7 +124,9 @@ stand**. The stand is made round your machine: a raised floor with a coloured ed
 light frame above and room to walk round. It fits machines from about 1 m to 40 m; a bigger one stands on the hall's
 floor without walls.
 
-<img class="panel" src="img/scene_showroom.png" alt="The test crane on a dark exhibition stand with the logo on the wall">
+<img src="img/scene_showroom.jpg" alt="A machine on a dark exhibition stand with the logo on the wall">
+
+<img class="panel" src="img/panel_5_showroom.png" alt="The exhibition stand's settings: Style, Brand kit, Things around">
 
 - **Style**: **Clean white**, **Dark with light lines** or **Wood and plants**.
 - **Brand kit**: whose colours and logo the stand has. It starts with this project's own kit (**6 Animation > Brand kit &

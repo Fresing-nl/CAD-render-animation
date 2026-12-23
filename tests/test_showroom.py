@@ -249,6 +249,7 @@ def test_things_around_and_styles(scene):
     assert not s.env_stand_things and not _objs("things") and not _objs("person") and not _objs("plants")
     s.env_stand_things = True
     assert len(_objs("things")) == 1 and len(_objs("person")) == 1
+    assert not [m.name for m in _objs("person")[0].data.materials if "hivis" in m.name or "reflective" in m.name]
     s.env_stand_style = "WOOD"
     assert len(_objs("plants")) >= 6
     s.background = "COLOR"
