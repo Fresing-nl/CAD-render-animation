@@ -25,6 +25,7 @@ SETS = ("welds", "cutaway", "cylinder", "mill", "hoses", "cables", "spool", "tra
 # lists none of those sets holds a row of: the test makes one (found, visibility) or the list is checked by the table
 NOT_ON_THE_TOUR = {"found", "visibility", "riders", "still", "trails",
                    "nozzles",           # the coolant set's nozzles are the tool's own (no nozzle row)
+                   "drives",            # the drive set drives a prop, no CAD part (tests/test_drive_app.py: a machine)
                    "actions"}           # the people set's actions work on no part (walk, greet, talk)
 
 

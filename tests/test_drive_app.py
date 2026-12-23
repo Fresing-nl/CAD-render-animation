@@ -189,6 +189,21 @@ def test_a_model_update_drives_on_and_a_copy_stands_still():
     assert not [t for t in animation.bake(scene, animation.active(scene))["warnings"] if "gone" in t]
 
 
+def test_its_row_and_step_show_the_machine_and_find_in_finds_them():
+    from fresing_render.blender import find_in, part_rows, part_show
+    scene, root = fresh("test_crane_a")
+    item = DR.add(scene, root, S_CURVE)
+    a, b = DR.add_step(scene, item)
+    n = len(part_show.meshes([root]))
+    assert n > 10
+    assert len(part_rows.parts_of(scene, "drives", item, 0)["main"]) == n
+    step = next(r.key for r in part_rows.ROWS if r.coll == "blocks")
+    assert len(part_rows.parts_of(scene, step, b, 0)["main"]) == n
+    part = part_show.meshes([root])[3]
+    got = {k for p in find_in.places(scene, part) for k, _i in p.path}
+    assert "drives" in got and step in got, got
+
+
 def test_the_front_and_the_thing_change():
     scene, _ = fresh()
     ob = trolley(scene)
