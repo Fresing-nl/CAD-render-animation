@@ -747,6 +747,27 @@ def render_saved(ctx):
         _check(len(a) == len(b) and max(abs(x - y) for x, y in zip(a, b)) < 0.03,
                "Save picture… gives another picture than the normal save")
         _check(last_picture.folder_to_show(scene)[0] == by_hand, "Show in folder does not find the last picture")
+        # task 0835b: that name is there – never over it unasked; open in another program (Windows): both are kept
+        finish(os.path.join(blocked, "sub"))
+        with open(by_hand, "rb") as fh:
+            before = fh.read()
+        bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=os.path.join(top, "by hand"))
+        with open(by_hand, "rb") as fh:
+            _check(fh.read() == before and last_picture.can_save(scene), "Save picture… wrote over a picture without asking")
+        with open(by_hand, "rb") as held:
+            bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=by_hand, over="REPLACE")
+            _check(held.read() == before, "a picture open in another program was changed")
+        second = last_picture.path(scene)
+        want = os.path.join(top, "by hand_002.png") if os.name == "nt" else by_hand
+        _check(second == want and len(pixels(second)) == len(b), f"replacing an open picture: '{second}', "
+               f"'{last_picture.note(scene)}'")
+        finish(os.path.join(blocked, "sub"))
+        deep = os.path.join(top, *["a folder with a rather long name of fifty letters"] * 6, "deep.png")
+        try:
+            bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=deep)
+            _check(os.path.isfile(last_picture.path(scene)), "a very long path: said to be saved, but it is not there")
+        except RuntimeError as exc:                      # (Windows without long paths: refused in words)
+            _check("too long" in str(exc) and last_picture.can_save(scene), f"a very long path: '{exc}'")
     finally:
         render.rescue_dir = keep
         ops_main._JOB.clear()
@@ -1012,11 +1033,11 @@ def queue_time_test(ctx):
       what="Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is "
            "measured before it starts; Quick look records the 3D view as an MP4, with its seconds a picture in Solid and "
            "in Material preview (task 0852c); 4:5 upright "
-           "is 1080 × 1350", order=1810)
+           "is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)", order=1810)
 def video_quick_look(ctx):
     import bpy
 
-    from ...blender import estimate, queue, quick_look
+    from ...blender import animation, cameras, estimate, queue, quick_look
     from ...core import estimate as E
     from ...core import presets
     size = presets.compute("upright", "hd")
@@ -1027,6 +1048,10 @@ def video_quick_look(ctx):
     j = _boom_joint(scene)
     a = _short_animation(scene, "PC check piece", j.name, seconds=1.0, quality="draft")
     a.video, a.fps = "MP4", "25"
+    animation.bake(scene, a)                          # task 0852b: the camera picked after the Build is the film's
+    mine = cameras.add_camera(scene, "FRONT", name="PC check picked")
+    animation.bake(scene, a)
+    _check(scene.camera == mine, f"Build went back to '{scene.camera.name}' from the camera picked after it")
     a.piece_on = True
     a.piece_from, a.piece_to = 0.4, 0.5
     _check(queue.piece_of(a) == (11, 13), f"0.4 – 0.5 s is not frames 11 – 13: {queue.piece_of(a)}")

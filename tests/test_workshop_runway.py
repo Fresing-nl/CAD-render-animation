@@ -120,6 +120,7 @@ def test_a_grid_runs_in_its_bay():
 
 def test_the_rail_height_the_user_types():
     ws = _hall()
+    ws.openings.clear()                                    # (doors: tests/test_crane_doors_0834.py)
     fit = _with(ws)[0].rail_fit
     ws.cranes[0]["rail_z"] = fit - 1.0
     p = R.plan(ws)[0]

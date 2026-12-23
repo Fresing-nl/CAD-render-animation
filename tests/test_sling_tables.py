@@ -423,3 +423,46 @@ def test_the_words_page_draws_the_size_and_length_rows_and_the_newer_line(librar
     assert ("label", "From: Example Lifting Ltd slings v3") in log
     assert ("op", "fresing.gear_slings_use_newer", "Use the new one") in log
     assert any(x[0] == "label" and x[1].startswith("Example Lifting Ltd slings v4 is newer") for x in log)
+
+
+def test_every_size_the_list_offers_the_button_takes(library):            # task 0833c, finding 20
+    GN, BL, _o, ST = _m()
+    lib, _f = library
+    lbs = [2650, 5000, 5300, 6300, 8400, 9000, 10600, 13200, 16800, 21200]
+    d = {**copy.deepcopy(TABLE), "name": "Example US", "id": "us", "units": {"mass": "lb", "length": "ft"}, "slings": {
+        "round_sling": {"rows": [{"wll": x, "colour": "green", "width": 60, "thickness": 9} for x in lbs],
+                        "lengths": [7, 10]}}}
+    _write(lib, d)
+    BL.library(force=True)
+    table = next(t for t in ST.tables() if t.name == "Example US")
+    keep, ST.in_use = ST.in_use, lambda force=False: table
+    try:
+        _sc, ld = _load()
+        s = _set_with_sling(ld)
+        seen = []
+
+        class Op:
+            node = wll = length = ""
+
+        class Lay:
+            def operator(self, _id, text="", icon=""):
+                seen.append(Op())
+                return seen[-1]
+
+            def separator(self):
+                pass
+
+        class Menu:
+            layout = Lay()
+        for cls in (bpy.types.FRESING_MT_gear_sling_size, bpy.types.FRESING_MT_gear_sling_length):
+            cls.draw(Menu(), bpy.context)
+        sizes, lengths = [o.wll for o in seen if o.wll], [o.length for o in seen if o.length]
+        assert len(sizes) == len(lbs) and len(lengths) == 2
+        for x, w in zip(lbs, sizes):
+            assert bpy.ops.fresing.gear_leg_set("EXEC_DEFAULT", node=s, wll=w) == {"FINISHED"}
+            assert _node(ld, s)["wll"] == pytest.approx(x * 0.45359237 / 1000, abs=1e-6)
+        for x in lengths:
+            assert bpy.ops.fresing.gear_leg_set("EXEC_DEFAULT", node=s, length=x) == {"FINISHED"}
+            assert ST.length_listed("round_sling", _node(ld, s), table)
+    finally:
+        ST.in_use = keep

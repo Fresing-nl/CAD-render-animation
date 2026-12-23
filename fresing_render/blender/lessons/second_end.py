@@ -1,15 +1,14 @@
-"""The lesson "The second end over the quadrant" (task 0772): the cable's last end carried over the stern and let down
-onto the seabed, on the public moving-cable model (test_moving.step, tools/make_test_moving.py: a gantry over the
-stern, a trolley with a tilting hanger and a block with a sheave – the stand-in for a quadrant), with the "reached
-later" rig (test_later.step, tools/make_test_later.py) beside it for the pulley the cable meets only after a frame has
-tilted.
+"""The lesson "The second end over the quadrant" (task 0772; task 0532g: on ONE cable): at the end of a lay the cable's
+second end comes off the carousel, runs through the lay line, is held on the quadrant, goes down with it and is let go on
+the seabed – on the invented workboat with its lay line (test_lay.step, tools/make_test_lay.py), whose quadrant hangs
+beside the stern chute.
 
-``arrange`` sets up what the Winch and Basics lessons already teach: the joints Travel, Tilt, Lower and "Frame tilt",
-and the animation "Over the stern" that moves them. The steps are the cable work: the end read and put into the sea
-(the hang-off moves from the horn to the sheave by itself), the lift wire kept tight by its winch, the end and the
-sheave let go so they lie down on the seabed, settling while the vessel sails on, and the pulley's tick "Only when
-the cable reaches it". Each step's ``do`` is the button's own call, or what the button's clicks end in. The test
-tour's set "second_end" (``tour_sets/second_end.py``) runs these steps.
+``arrange`` sets up what the lessons Lay vessel and Into the sea teach: the cable from the carousel into the sea, the
+quadrant's joints (across, aft, up, tip), the pose "End on the quadrant" and the animation "Second end" up to there. The
+steps are the second end's own work: when it comes off, the quadrant added as a wheel the cable reaches later, the end
+held on it, the step that lowers it, the let go, the settling. Each step's ``do`` is the button's own call, or what the
+button's clicks end in. The test tour's set "second_end" (``tour_sets/second_end.py``) runs these steps, the PC check's
+line "cables.second_end" measures the film.
 """
 
 from __future__ import annotations
@@ -22,478 +21,329 @@ from mathutils import Vector
 from ..lesson import Lesson, Step, lesson
 
 SET = "second_end"
-MOVING_ROOT, LATER_ROOT = "TEST.MOVING", "TEST.LATER"
-RIG_AT = (0.0, 9.0, 0.0)            # m: the pulley rig stands this far to port of the stern
-ANIM = "Over the stern"
+ROOT = "TEST.LAY"
+ANIM = "Second end"
+POSE = "End on the quadrant"
+CABLE = "Lay cable"
 FPS = 25
-LET_GO_FRAME = 231                  # 9.2 s: the block is near the seabed
-SETTLE, SPEED_KN = 2.0, 3.0
-DRAFT, DEPTH, LAYBACK, LAID = 2.0, 15.0, 25.0, 40.0
-FRAME_TILT = math.radians(7.0)      # (10° would dip the arm's back end into its pedestal)
-CABLE_MBR, WIRE_MBR = 0.35, 0.1     # m: the data sheets' smallest bends (the test model's sheaves are small)
-MM = 0.001
+OFF_AT = 5.0                        # m paid out when the second end comes off the carousel
+PAY = 27.9                          # m paid out when it lies on the quadrant
+SPEED = 2.5                         # m/s: a time-lapse of the lay
+DEPTH, LAYBACK = 20.0, 30.0
+ACROSS, AFT, LIFT = 2.0, 4.2, -3.2  # m: where the quadrant takes the cable
+DEEP = -24.5                        # m: how far down it goes
+LOWER_AT, LOWER_FOR = 12.0, 8.0     # s
+LET_GO = 20.4                       # s
+LET_GO_FRAME = int(round(LET_GO * FPS)) + 1
+SETTLE = 3.0                        # s
+END = 26.0                          # s
+PIVOT = Vector((1.2, 2.0, 3.7))     # m, in the model: the quadrant's own middle
+JOINTS = (("Quadrant across", "SLIDE", (0, -1, 0)), ("Quadrant aft", "SLIDE", (-1, 0, 0)),
+          ("Quadrant up", "SLIDE", (0, 0, 1)), ("Quadrant tip", "ROTATE", (0, -1, 0)))
+CLICK = math.radians(60.0)          # where the quadrant's groove is clicked: this far aft of its top
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# the two models and their motion
+# the model, the cable, the quadrant's joints and the film up to the hold
 # ---------------------------------------------------------------------------------------------------------------------
 
-def _root(scene, name):
+def _root(scene):
     from .. import build
-    return next((o for o in build.model_roots(scene) if o.get(build.PROP_NAME) == name), None)
+    return next((o for o in build.model_roots(scene) if o.get(build.PROP_NAME) == ROOT), None)
 
 
-def _part(scene, name, root_name=MOVING_ROOT):
+def part(scene, name):
     from .. import build
-    root = _root(scene, root_name)
-    hits = sorted((o for o in scene.objects if o.get(build.PROP_NAME) == name
-                   and (root is None or build.model_root_of(o) is root)),
-                  key=lambda o: str(o.get(build.PROP_UID, o.name)))
-    return hits[0] if hits else None
+    root = _root(scene)
+    return next((o for o in scene.objects if o.get(build.PROP_NAME) == name and build.model_root_of(o) is root), None)
+
+
+def cable(scene):
+    from .. import paths
+    return paths.find(scene, CABLE)
+
+
+def anim(scene):
+    return scene.fresing.animations.get(ANIM)
+
+
+def _joint_step(a, joint, start, dur, to, easing="SMOOTH", name=""):
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.easing, b.use_from = "JOINT", joint, start, dur, easing, True
+    b.to_dist = to
+    if name:
+        b.name = name
+    return b
+
+
+def pose(scene, values: dict) -> None:
+    from .. import joints
+    for name, v in values.items():
+        joints.set_value(joints.find(scene, name), v)
+    bpy.context.view_layer.update()
 
 
 def arrange(scene) -> None:
-    """The pulley rig beside the stern, the joints of both and the animation "Over the stern" (the Winch lesson and
-    Basics teach these; this one starts from them). Called by a new project and by step 1, once."""
-    from .. import joints, paths
-    moving, rig = _root(scene, MOVING_ROOT), _root(scene, LATER_ROOT)
-    if moving is None or rig is None:
+    """The lay as the earlier lessons make it, the quadrant on its joints, the pose and the animation up to the hold.
+    Called by a new project and by step 1, once."""
+    from .. import joints, paths, states
+    root = _root(scene)
+    if root is None or joints.find(scene, "Quadrant up") is not None:
         return
-    if not rig.get("fr_lesson_placed"):
-        rig.location = rig.location + Vector(RIG_AT)
-        rig["fr_lesson_placed"] = True
-        bpy.context.view_layer.update()
     s = scene.fresing
-    if joints.find(scene, "Travel") is not None:
-        return
-    m = moving.matrix_world.copy()
-
-    def at(x, y, z):
-        return m @ Vector((x * MM, y * MM, z * MM))
-
-    def way(x, y, z):
-        return (m.to_3x3() @ Vector((x, y, z))).normalized()
-
-    with joints._batch(scene):
-        joints.create(scene, "SLIDE", [_part(scene, "CARRIER.ASM")], at(8000, 0, 7300), way(-1, 0, 0), name="Travel")
-        joints.create(scene, "ROTATE", [_part(scene, "HANGER.ASM")], at(8000, 0, 6500), way(0, 1, 0), name="Tilt")
-        joints.create(scene, "SLIDE", [_part(scene, "LOWER.ASM")], at(8000, 0, 5150), way(0, 0, -1), name="Lower")
-        arm = _part(scene, "TILT ARM.ASM", LATER_ROOT)
-        joints.create(scene, "ROTATE", [arm], rig.matrix_world @ Vector((1.5, 0.0, 3.9)), Vector((0.0, -1.0, 0.0)),
-                      name="Frame tilt")
-    for jname, hi in (("Travel", 12.0), ("Tilt", math.radians(40.0)), ("Lower", 12.0),
-                      ("Frame tilt", FRAME_TILT * 2)):
-        j = joints.find(scene, jname)
-        if j.kind == "ROTATE":
-            j.rot_min, j.rot_max = 0.0, hi
-        else:
-            j.slide_min, j.slide_max = 0.0, hi
-        j.use_limits = True
-    a = s.animations.add()
+    s.env_detail = "SIMPLE"
+    s.background, s.sea_depth = "SEA", DEPTH
+    made = paths.set_up_lay_line(scene, depth=DEPTH, layback=LAYBACK)
+    m = root.matrix_world.copy()
+    q = part(scene, "QUADRANT.ASM")
+    for name, kind, ax in JOINTS:       # (each made on the one before: the last one carries the quadrant)
+        joints.create(scene, kind, [q], m @ PIVOT, (m.to_3x3() @ Vector(ax)).normalized(), name=name)
+    bpy.context.view_layer.update()
+    at = {"Quadrant across": ACROSS, "Quadrant aft": AFT, "Quadrant up": LIFT, made["joint"]: PAY}
+    pose(scene, at)
+    states.save_pose(scene, POSE, joints=list(at), places=False)
+    pose(scene, {k: 0.0 for k in at})
+    a = s.animations.get(paths.LAY_ANIMATION)
+    a.blocks.clear()
     a.name, a.tail, a.fps = ANIM, 0.0, str(FPS)
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
-    for jname, start, dur, to in (("Travel", 0.0, 4.0, 10.5), ("Tilt", 4.0, 1.0, math.radians(30.0)),
-                                  ("Lower", 5.0, 4.0, 9.0), ("Lower", 9.5, 2.0, 4.0)):
-        b = a.blocks.add()
-        b.kind, b.joint, b.start, b.duration, b.easing = "JOINT", jname, start, dur, "SMOOTH"
-        b.use_from = True
-        if jname == "Tilt":
-            b.to_angle = to
-        else:
-            b.to_dist = to
-    s.animations_index = len(s.animations) - 1
+    _joint_step(a, made["joint"], 0.0, PAY / SPEED, PAY, "LINEAR", "The lay goes on")
+    for name, start, dur, to, what in (("Quadrant up", 0.0, 1.0, 0.6, "The quadrant out of its saddle"),
+                                       ("Quadrant aft", 0.9, 2.1, AFT, "… goes aft"),
+                                       ("Quadrant up", 2.6, 1.8, -11.0, "… and under the cable"),
+                                       ("Quadrant across", 4.0, 1.5, ACROSS, "… over to the lay line"),
+                                       ("Quadrant up", 5.5, 3.0, LIFT, "It takes the cable"),
+                                       ("Quadrant up", LET_GO + 1.0, END - LET_GO - 1.0, -6.0, "It comes back empty")):
+        _joint_step(a, name, start, dur, to, name=what)
+    s.animations_index = list(s.animations).index(a)
     bpy.context.view_layer.update()
 
 
 def _import(scene):
-    """Import STEP… of the stern, then of the pulley rig (Draft); the rig put beside it, the joints and the motion."""
+    """Import STEP… of the lay vessel (Draft), then what the earlier lessons teach."""
     from .. import tour
-    for m in tour.SETS[SET].models:
-        want = MOVING_ROOT if "moving" in m else LATER_ROOT
-        if _root(scene, want) is not None:
-            continue
-        res = bpy.ops.fresing.import_step(filepath=m, quality="draft")
+    if _root(scene) is None:
+        res = bpy.ops.fresing.import_step(filepath=tour.SETS[SET].models[0], quality="draft")
         if res != {"FINISHED"}:
             raise RuntimeError(f"Import STEP returned {res}")
     arrange(scene)
 
 
 def _ready(scene) -> bool:
-    from .. import joints
-    return joints.find(scene, "Frame tilt") is not None
+    return anim(scene) is not None and cable(scene) is not None
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# the cable and the wire
+# the second end
 # ---------------------------------------------------------------------------------------------------------------------
-
-def _from_part(scene, part: str):
-    from .. import build
-    for it in scene.fresing.cables:
-        if it.part is not None and it.part.get(build.PROP_NAME) == part:
-            return it
-    return None
-
-
-def cable(scene):
-    return _from_part(scene, "CABLE")
-
-
-def wire(scene):
-    return _from_part(scene, "LIFT WIRE")
-
-
-def _active(scene, it) -> None:
-    names = [c.name for c in scene.fresing.cables]
-    if it is not None and it.name in names:
-        scene.fresing.cables_index = names.index(it.name)
-
-
-def _add_cable(scene, part: str):
-    if _from_part(scene, part) is not None:
-        return
-    ob = _part(scene, part)
-    res = bpy.ops.fresing.cable_add(part=ob.name)
-    if res != {"FINISHED"}:
-        raise RuntimeError(f"Add cable returned {res}")
-
-
-def _read(scene):
-    _add_cable(scene, "CABLE")
-    cable(scene).mbr = CABLE_MBR
-
-
-def _read_done(scene) -> bool:
-    it = cable(scene)
-    return it is not None and _near(it.mbr, CABLE_MBR, 0.005)
-
-
-def _read_why(scene) -> str:
-    return "" if cable(scene) is None else f"type the cable's Min. bend from its data sheet: {CABLE_MBR:g} m"
-
-
-def in_sea(scene) -> bool:
-    it = cable(scene)
-    return it is not None and it.b_kind == "SEA"
-
 
 def _near(a, b, tol=0.05) -> bool:
     return abs(float(a) - float(b)) <= tol
 
 
-def _sea(scene):
-    """5 Scene & Render > Background: Open sea, water level 2 m, 15 m deep; Cables and paths > Into the sea, layback
-    20 m, on the seabed 40 m."""
-    s = scene.fresing
-    if s.background != "SEA":
-        s.background = "SEA"
-    s.water_level, s.sea_depth = DRAFT, DEPTH
+def _active(scene) -> None:
+    from .. import paths
+    scene.fresing.cables_index = paths.index_of(scene, cable(scene))
+
+
+def _off(scene):
+    from .. import second_end
+    _active(scene)
+    second_end.comes_off(scene, cable(scene), OFF_AT)
+
+
+def _off_done(scene) -> bool:
     it = cable(scene)
-    _active(scene, it)
-    if it.b_kind != "SEA":
-        res = bpy.ops.fresing.cable_sea_add()
-        if res != {"FINISHED"}:
-            raise RuntimeError(f"Into the sea returned {res}")
+    return it is not None and _near(it.a_off_at, OFF_AT)
+
+
+def _off_why(scene) -> str:
     it = cable(scene)
-    it.sea_depth, it.sea_layback, it.sea_laid = DEPTH, LAYBACK, LAID
+    return "" if it is None or it.a_off_at < 0.0 else f"type {OFF_AT:g} m (it is {it.a_off_at:.1f})"
 
 
-def _sea_done(scene) -> bool:
-    s = scene.fresing
+def quadrant_index(scene) -> int:
     it = cable(scene)
-    return (in_sea(scene) and s.background == "SEA" and _near(s.water_level, DRAFT)
-            and _near(_depth(s, it), DEPTH) and _near(it.sea_layback, LAYBACK))
+    return next((k for k, c in enumerate(it.contacts) if c.name == "QUADRANT"), -1) if it is not None else -1
 
 
-def _depth(s, it) -> float:
-    """The water depth the cable lies in: its own Water depth, or (0) the sea's."""
-    return it.sea_depth if it.sea_depth > 0.0 else s.sea_depth
+def click(scene):
+    """(the part clicked, the point): the quadrant's groove, wherever the quadrant is."""
+    from .. import hover, joints
+    ob = part(scene, "QUADRANT")
+    m = _root(scene).matrix_world
+    shift = Vector((0.0, 0.0, 0.0))
+    for name, _kind, ax in JOINTS[:3]:
+        shift += Vector(ax) * joints.get_value(joints.find(scene, name))
+    out = Vector((-math.sin(CLICK), 0.0, math.cos(CLICK)))
+    got = hover.cast(scene, bpy.context.evaluated_depsgraph_get(), m @ (PIVOT + shift + out * 2.7),
+                     (m.to_3x3() @ -out).normalized())
+    return (got[0], got[2]) if got is not None and got[0] is not None else (ob, m @ (PIVOT + shift + out))
 
 
-def _sea_why(scene) -> str:
-    s = scene.fresing
+def _later(scene):
+    from .. import second_end
+    _active(scene)
+    if quadrant_index(scene) < 0:
+        second_end.add_later(scene, cable(scene), *click(scene))
+
+
+def _later_done(scene) -> bool:
+    return quadrant_index(scene) >= 0
+
+
+def _hold(scene):
+    from .. import second_end, states
+    states.apply_pose(scene, POSE)
+    bpy.context.view_layer.update()
+    second_end.hold(scene, cable(scene), quadrant_index(scene))
+    bpy.ops.fresing.pose_reset()                # (the film starts from the pose shown at Build: the CAD pose again)
+
+
+def _held(scene) -> bool:
+    from .. import second_end
     it = cable(scene)
-    if not in_sea(scene):
+    i = second_end.holder_index(it) if it is not None else -1
+    return i >= 0 and _near(it.contacts[i].holds_at, PAY, 0.3)
+
+
+def _hold_done(scene) -> bool:
+    from .. import joints
+    j = joints.find(scene, cable(scene).joint) if _held(scene) else None
+    return j is not None and (bool(scene.fresing.anim_baked) or abs(joints.get_value(j)) < 0.01)
+
+
+def _hold_why(scene) -> str:
+    from .. import second_end
+    it = cable(scene)
+    i = second_end.holder_index(it) if it is not None else -1
+    if i < 0:
         return ""
-    off = []
-    if s.background != "SEA":
-        off.append("Open sea in 5 Scene & Render > Background")
-    if not _near(s.water_level, DRAFT):
-        off.append(f"water level {DRAFT:g} m (it is {s.water_level:g})")
-    if not _near(_depth(s, it), DEPTH):
-        off.append(f"water depth {DEPTH:g} m (it is {_depth(s, it):g})")
-    if not _near(it.sea_layback, LAYBACK):
-        off.append(f"layback {LAYBACK:g} m (it is {it.sea_layback:g})")
-    return ("set " + ", ".join(off)) if off else ""
+    if _held(scene):
+        return "now press Reset pose: the film starts with the end still on the carousel"
+    return f"hold it in the pose '{POSE}' ({PAY:g} m paid out; it holds from {it.contacts[i].holds_at:.1f} m)"
 
 
-def _tight(scene):
-    _add_cable(scene, "LIFT WIRE")
-    it = wire(scene)
-    _active(scene, it)
-    it.look = "ROPE"
-    wire(scene).mbr = WIRE_MBR
-    wire(scene).keep_tight = True
+def lower_step(scene):
+    a = anim(scene)
+    return next((b for b in (a.blocks if a is not None else ()) if b.kind == "JOINT" and b.joint == "Quadrant up"
+                 and b.to_dist < -15.0), None)
 
 
-def _tight_done(scene) -> bool:
-    it = wire(scene)
-    return it is not None and bool(it.keep_tight) and it.look == "ROPE" and _near(it.mbr, WIRE_MBR, 0.005)
-
-
-def _tight_why(scene) -> str:
-    it = wire(scene)
-    if it is None:
-        return "select the thin grey lift wire over the trolley's head sheave, then Add cable"
-    off = []
-    if it.look != "ROPE":
-        off.append("look Wire rope")
-    if not _near(it.mbr, WIRE_MBR, 0.005):
-        off.append(f"Min. bend {WIRE_MBR:g} m (under More)")
-    if not it.keep_tight:
-        off.append("tick Winch keeps it tight")
-    return ("set " + ", ".join(off)) if off else ""
-
-
-def sheave_index(scene):
-    it = cable(scene)
-    return next((k for k, c in enumerate(it.contacts) if c.name == "SHEAVE"), None) if it is not None else None
-
-
-def _let_go(scene):
-    """Playhead at 9.2 s (frame 231): Let go here for the cable's start, then for the SHEAVE contact."""
-    from .. import paths
-    scene.frame_set(LET_GO_FRAME)
-    for which in ("a", str(sheave_index(scene))):
-        it = cable(scene)
-        if paths.let_go_frame(it, which) < 0:
-            paths.let_go(scene, it, which, LET_GO_FRAME)
-
-
-def _let_go_done(scene) -> bool:
-    from .. import paths
-    it = cable(scene)
-    k = sheave_index(scene)
-    return (it is not None and k is not None and abs(paths.let_go_frame(it, "a") - LET_GO_FRAME) <= 5
-            and abs(paths.let_go_frame(it, str(k)) - LET_GO_FRAME) <= 5)
-
-
-def _let_go_why(scene) -> str:
-    from .. import paths
-    it = cable(scene)
-    k = sheave_index(scene)
-    if it is None or k is None:
-        return ""
-    got = [paths.let_go_frame(it, w) for w in ("a", str(k))]
-    if got[0] < 0:
-        return "Let go here for the cable's start too (under the list, with nothing picked in the contacts)"
-    if got[1] < 0:
-        return "now pick SHEAVE in the list of what the cable touches, and Let go here again"
-    return f"let go at frame {LET_GO_FRAME} (9.2 s): move the playhead there, take back and Let go again"
-
-
-def _settle(scene):
-    w = scene.fresing.weather
-    w.enabled = True
-    w.vessel_speed = SPEED_KN
-    it = cable(scene)
-    it.sea_speed = "WEATHER"
-    it.sea_settle = SETTLE
-
-
-def _settle_done(scene) -> bool:
-    w = scene.fresing.weather
-    it = cable(scene)
-    return (it is not None and w.enabled and w.vessel_speed > 0.0 and it.sea_speed == "WEATHER"
-            and _near(it.sea_settle, SETTLE, 0.3))
-
-
-def _settle_why(scene) -> str:
-    w = scene.fresing.weather
-    it = cable(scene)
-    if it is None:
-        return ""
-    off = []
-    if not w.enabled:
-        off.append("tick Weather & time (5 Scene & Render)")
-    elif w.vessel_speed <= 0.0:
-        off.append(f"Vessel (kn) {SPEED_KN:g}")
-    if it.sea_speed != "WEATHER":
-        off.append("Vessel speed: from Weather & time")
-    if not _near(it.sea_settle, SETTLE, 0.3):
-        off.append(f"Settles in {SETTLE:g} s")
-    return "; ".join(off)
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# the pulley the cable reaches later
-# ---------------------------------------------------------------------------------------------------------------------
-
-def later_wire(scene):
-    from .. import build
-    rig = _root(scene, LATER_ROOT)
-    for it in scene.fresing.cables:
-        for c in it.contacts:
-            if c.name == "PULLEY" and c.carrier is not None and build.model_root_of(c.carrier) is rig:
-                return it
-    return next((it for it in scene.fresing.cables
-                 if it.part is None and any(c.name == "PULLEY" for c in it.contacts)), None)
-
-
-def pulley_index(scene):
-    it = later_wire(scene)
-    return next((k for k, c in enumerate(it.contacts) if c.name == "PULLEY"), None) if it is not None else None
-
-
-def clicks(scene):
-    """The clicks of Draw cable route on the pulley rig: the start post's face, the pulley (from above, flipped: round
-    its underside, the only way it can be drawn now), the end post's face."""
-    from .. import drawn, hover, paths
-    rig = _root(scene, LATER_ROOT)
-    off = rig.matrix_world.translation
-    dg = bpy.context.evaluated_depsgraph_get()
-
-    def cast(x, y, z, d):
-        return hover.cast(scene, dg, Vector((x * MM, y * MM, z * MM)) + off, Vector(d))
-
-    a = drawn.spot(*cast(8600, 0, 4500, (-1, 0, 0)))
-    b = drawn.spot(*cast(-1000, 0, 4500, (1, 0, 0)))
-    pulley = _part(scene, "PULLEY", LATER_ROOT)
-    hit = off + Vector((4500.0 * MM, 0.0, (3900.0 + 400.0 - 60.0) * MM))
-    return paths, a, (pulley, hit, True), b
-
-
-def _draw(scene):
-    if later_wire(scene) is not None:
-        return
-    paths, a, wheel, b = clicks(scene)
-    item, _notes = paths.draw_cable(scene, a, [wheel], b, name="Guide wire", diameter=0.12)
-    item.mbr = 0.1
-    _active(scene, later_wire(scene))
-
-
-def _draw_done(scene) -> bool:
-    return later_wire(scene) is not None
-
-
-def _tick(scene):
-    from .. import paths
-    it = later_wire(scene)
-    k = pulley_index(scene)
-    _active(scene, it)
-    if not paths.reaches_later(it.contacts[k]):
-        paths.set_reaches_later(scene, it, k, True)
-
-
-def _tick_done(scene) -> bool:
-    from .. import paths
-    it = later_wire(scene)
-    k = pulley_index(scene)
-    return it is not None and k is not None and paths.reaches_later(it.contacts[k])
-
-
-def frame_step(scene):
-    a = scene.fresing.animations.get(ANIM)
-    return next((b for b in (a.blocks if a is not None else ()) if b.kind == "JOINT" and b.joint == "Frame tilt"),
-                None)
-
-
-def _frame_step(scene):
-    """6 Animation: Add step > Move joint, Frame tilt to 10°, Starts At 0 s, 4 s."""
+def _lower(scene):
+    """6 Animation: Add step > Move joint, Quadrant up to -23 m, Starts at 12 s, 8 s."""
     s = scene.fresing
-    a = s.animations.get(ANIM)
+    a = anim(scene)
     s.animations_index = list(s.animations).index(a)
-    b = frame_step(scene)
+    b = lower_step(scene)
     if b is None:
         a.blocks_index = len(a.blocks) - 1
         res = bpy.ops.fresing.block_add(kind="JOINT")
         if res != {"FINISHED"}:
             raise RuntimeError(f"Add step returned {res}")
         b = a.blocks[len(a.blocks) - 1]
-        b.joint = "Frame tilt"
-    b.start_rule, b.start, b.duration, b.easing = "AT", 0.0, 4.0, "SMOOTH"
-    b.use_from, b.to_angle = True, FRAME_TILT
-    b.name = "The frame tilts"
+        b.joint = "Quadrant up"
+    b.start_rule, b.start, b.duration, b.easing = "AT", LOWER_AT, LOWER_FOR, "SMOOTH"
+    b.use_from, b.to_dist = True, DEEP
+    b.name = "The quadrant goes down"
 
 
-def _frame_done(scene) -> bool:
-    b = frame_step(scene)
-    return (b is not None and _near(b.to_angle, FRAME_TILT, math.radians(0.5)) and b.start < 0.05
-            and _near(b.duration, 4.0, 0.3))
+def _lower_done(scene) -> bool:
+    b = lower_step(scene)
+    return b is not None and _near(b.to_dist, DEEP, 0.5) and _near(b.start, LOWER_AT, 0.3) and _near(b.duration, LOWER_FOR, 0.3)
 
 
-def _frame_why(scene) -> str:
-    b = frame_step(scene)
-    if b is None:
+def _lower_why(scene) -> str:
+    if lower_step(scene) is None:
         return ""
-    return "set the step's Move to 7°, Starts At 0 s, Duration 4 s"
+    return f"set the step's Move to {DEEP:g} m, Starts At {LOWER_AT:g} s, Duration {LOWER_FOR:g} s"
+
+
+def _let_go(scene):
+    from .. import paths
+    scene.frame_set(LET_GO_FRAME)
+    if paths.let_go_frame(cable(scene), "a") < 0:
+        paths.let_go(scene, cable(scene), "a", LET_GO_FRAME)
+
+
+def _let_go_done(scene) -> bool:
+    from .. import paths
+    it = cable(scene)
+    return it is not None and _hold_done(scene) and abs(paths.let_go_frame(it, "a") - LET_GO_FRAME) <= 5
+
+
+def _let_go_why(scene) -> str:
+    from .. import paths
+    it = cable(scene)
+    if it is None or paths.let_go_frame(it, "a") < 0:
+        return ""
+    return f"let go at frame {LET_GO_FRAME} ({LET_GO:g} s): hold it again, move the playhead there and Let go"
+
+
+def _settle(scene):
+    cable(scene).sea_settle = SETTLE
+
+
+def _settle_done(scene) -> bool:
+    it = cable(scene)
+    return it is not None and _near(it.sea_settle, SETTLE, 0.3)
 
 
 def _build(scene):
     s = scene.fresing
-    s.animations_index = list(s.animations).index(s.animations.get(ANIM))
+    s.animations_index = list(s.animations).index(anim(scene))
     res = bpy.ops.fresing.anim_build()
     if res != {"FINISHED"}:
         raise RuntimeError(f"Build & play returned {res}")
 
 
 def _built(scene) -> bool:
-    return scene.fresing.anim_baked == ANIM and _frame_done(scene) and _tick_done(scene) and _let_go_done(scene)
+    return scene.fresing.anim_baked == ANIM and _lower_done(scene) and _let_go_done(scene)
 
 
 SECOND_END = lesson(Lesson(
     "second_end", "The second end over the quadrant",
-    "The cable's last end carried over the stern: into the sea with its hang-off moving, the lift wire kept tight, the "
-    "end let go onto the seabed, and a pulley the cable meets only after its frame has tilted",
+    "The end of a lay on one cable: the second end comes off the carousel, runs through the line, is held on the "
+    "quadrant, goes down with it and is let go on the seabed",
     [
-        Step("import.step", "The stern and a pulley rig",
-             "A gantry over the stern carries a trolley, a tilting hanger and a block with a sheave – it stands in for "
-             "the quadrant. Beside it a pulley rig. The joints and the motion \"Over the stern\" are ready.",
-             more="Joints and motions are made as in Winch and Basics; this lesson is about the cable.",
+        Step("import.step", "The workboat with its lay line",
+             "One cable from the carousel over the stern chute into 20 m of water, and a quadrant beside the chute. The "
+             "quadrant's joints and the motion \"Second end\" up to where it takes the cable are ready.",
+             more="Made as in the lessons Lay vessel and Into the sea; this lesson is about the cable's other end.",
              do=_import, done=_ready),
-        Step("offshore.cables", "The cable end",
-             "The black cable is selected for you: press Add cable (4 Motion > Cables and paths). It goes round the "
-             f"sheave and over the horn. Then open More in its box and type its data sheet's Min. bend {CABLE_MBR:g} m.",
-             more="Lost the selection? Click CABLE in 2 Structure.",
-             parts=("CABLE",), select=("CABLE",), do=_read, done=_read_done, why=_read_why,
-             point={"panel": "FRESING_PT_cables", "button": "fresing.cable_add"}),
-        Step("offshore.sea_cable", "Into the sea",
-             f"Open sea, water level {DRAFT:g} m, depth {DEPTH:g} m (5 Scene & Render > Background). In the cable's "
-             f"box: Into the sea, then Layback {LAYBACK:g} m there. The hang-off moves to the sheave past the horn.",
-             do=_sea, done=_sea_done, why=_sea_why,
-             point={"panel": "FRESING_PT_cables", "button": "fresing.cable_sea_add"}),
-        Step("offshore.moving_cable", "The winch keeps the lift wire tight",
-             "The grey lift wire is selected for you: press Add cable. In its box: look Wire rope, open More for "
-             f"Min. bend {WIRE_MBR:g} m, and tick Winch keeps it tight: its winch pays out as the trolley travels.",
-             parts=("LIFT WIRE",), select=("LIFT WIRE",), do=_tight, done=_tight_done, why=_tight_why,
-             point={"panel": "FRESING_PT_cables", "button": "fresing.cable_add"}),
-        Step("offshore.moving_cable", "Let go",
-             "Pick CABLE in the cable list and move the playhead to 9.2 s (frame 231). Press the broken-chain button "
-             "beside the start's end, then pick SHEAVE in what the cable touches and press Let go here.",
-             more="What is let go stays where it was at that frame and lies on the seabed; the block is lifted away.",
+        Step("paths.second_end", "The second end comes off",
+             f"4 Motion > Cables and paths, Lay cable: beside Second end press Set… and type {OFF_AT:g} m. After "
+             "that much paid out the end leaves the carousel, which then stands still.",
+             more="The rest of the cable stays wound on it, as if it was cut there.",
+             do=_off, done=_off_done, why=_off_why,
+             point={"panel": "FRESING_PT_cables", "button": "fresing.cable_end_off"}),
+        Step("paths.second_end", "A quadrant the cable reaches later",
+             "Press Add a wheel it reaches later and click the groove of the quadrant. The cable passes it by until "
+             "the quadrant comes up under it.",
+             parts=("QUADRANT",), do=_later, done=_later_done,
+             point={"panel": "FRESING_PT_cables", "button": "fresing.cable_wheel_later"}),
+        Step("paths.second_end", "Hold the end",
+             f"In 4 Motion > Saved poses go to \"{POSE}\". Pick QUADRANT in the list of what the cable touches and press "
+             "Hold the end here: from now on the end is fastened there.",
+             more="Told by the metres paid out, not by a frame: a changed animation still holds it at the right place.",
+             parts=("QUADRANT",), do=_hold, done=_hold_done, why=_hold_why,
+             point={"panel": "FRESING_PT_cables", "button": "fresing.cable_hold_end"}),
+        Step("animation.motor", "The quadrant goes down",
+             f"6 Animation, {ANIM}: Add step > Move joint, Quadrant up, {DEEP:g} m, Starts at {LOWER_AT:g} s, "
+             f"{LOWER_FOR:g} s. No step for the vessel: the app moves it on, so the cable's pull stays as it was.",
+             do=_lower, done=_lower_done, why=_lower_why,
+             point={"panel": "FRESING_PT_animation", "button": "fresing.block_add"}),
+        Step("paths.second_end", "Let go",
+             f"Move the playhead to {LET_GO:g} s (frame {LET_GO_FRAME}): the quadrant is near the seabed. Press the "
+             "broken-chain button beside the cable's start: the end and its quadrant let go together.",
              do=_let_go, done=_let_go_done, why=_let_go_why,
              point={"panel": "FRESING_PT_cables", "button": "fresing.cable_let_go"}),
         Step("offshore.settle", "It lies down on the seabed",
-             f"5 Scene & Render: tick Weather & time, Vessel (kn) {SPEED_KN:g}. In the cable's Into the sea fold: Vessel "
-             f"speed from Weather & time, Settles in {SETTLE:g} s: the bight lays itself flat as the vessel sails on.",
-             do=_settle, done=_settle_done, why=_settle_why,
-             point={"panel": "FRESING_PT_cables", "prop": "sea_settle"}),
-        Step("paths.draw_cable", "A guide wire past a pulley",
-             "Cables and paths > Draw cable route: click the post on the right, the pulley (click it twice: it goes "
-             "round the other side), then the post on the left, Enter.",
-             more="The pulley sits on a tilting arm, 20 cm under the wire: the wire cannot bend round it yet.",
-             parts=("START POST", "PULLEY", "END POST"), do=_draw, done=_draw_done,
-             point={"panel": "FRESING_PT_cables", "button": "fresing.cable_draw"}),
-        Step("paths.draw_cable", "Only when the cable reaches it",
-             "Pick PULLEY in the list of what the wire touches and tick Only when the cable reaches it: the wire runs "
-             "straight past until the pulley meets it.",
-             do=_tick, done=_tick_done, point={"panel": "FRESING_PT_cables", "button": "fresing.cable_contact_later"}),
-        Step("animation.motor", "The frame tilts",
-             "6 Animation, Over the stern: Add step > Move joint, Frame tilt, 7°, Starts at 0 s, 4 s.",
-             do=_frame_step, done=_frame_done, why=_frame_why,
-             point={"panel": "FRESING_PT_animation", "button": "fresing.block_add"}),
+             f"In the cable's Into the sea fold: Settles in {SETTLE:g} s. The last stretch sinks and lies down in line "
+             "with the cable before it.",
+             do=_settle, done=_settle_done, point={"panel": "FRESING_PT_cables", "prop": "sea_settle"}),
         Step("animation.build", "Build & play",
-             "Build & play: the trolley goes aft, the end goes over the stern and down, is let go and lies on the "
-             "seabed. Beside it the frame tilts and the pulley lifts the guide wire.",
-             parts=("GANTRY", "PULLEY", "START POST", "END POST"), do=_build, done=_built, play=True),
+             "Build & play: the end leaves the carousel, runs through both tensioners and over the chute, the quadrant "
+             "takes it down and comes up empty.",
+             parts=("QUADRANT",), do=_build, done=_built, play=True),
     ], arrange=arrange))

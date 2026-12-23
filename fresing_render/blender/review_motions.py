@@ -1702,7 +1702,10 @@ def marks_now(scene, store=None, all_steps: list | None = None) -> list:
     out = []
     for ln in latest.values():
         lk = ln.get("thing") or {}
-        st = step_of_link(scene, lk, all_steps) if T.is_link(lk) else None
+        try:
+            st = step_of_link(scene, lk, all_steps) if T.is_link(lk) else None
+        except Exception:  # noqa: BLE001 – a damaged line: this one mark, never the whole list (task 0835h)
+            continue
         who = str(ln.get("by", ""))
         row = {"thing": lk, "by": who, "when": ln.get("t", ""), "step": st, "scene": str(ln.get("scene", ""))}
         if st is None:
@@ -1713,7 +1716,11 @@ def marks_now(scene, store=None, all_steps: list | None = None) -> list:
             if p["print"] == ln.get("print"):
                 row.update(state="stands", says=f"checked by {who}")
             else:
-                why = C.why_fell(ln.get("parts") or {}, p["parts"])
+                was = ln.get("parts")
+                try:
+                    why = C.why_fell(was if isinstance(was, dict) else {}, p["parts"])
+                except Exception:  # noqa: BLE001 – the line's own parts are damaged
+                    why = ["its line in the review notes cannot be read whole"]
                 row.update(state="fell", says=f"The {st['words']} is no longer checked: " + " and ".join(why))
         out.append(row)
     TIMES["marks_ms"] = (time.perf_counter() - t0) * 1000.0

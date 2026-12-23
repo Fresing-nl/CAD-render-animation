@@ -31,6 +31,7 @@ PANEL_NOTE = ("The 3D view's own drawing through the camera as an MP4: not a rea
 NO_WINDOW = "Quick look needs the app's window: it records the 3D view (in a background run there is none)"
 NO_CAMERA = "Add a camera first: the quick look records the animation's camera"
 CHANGED = "Quick look stopped: the film was changed meanwhile. Press Quick look again"
+OTHER_CAMERA = "Quick look stopped: another camera was picked meanwhile. Press Quick look again"
 WENT_BACK = "Quick look stopped: the project was changed by Undo or Redo. Press Quick look again"
 SHORT_SIDE = 540                    # the quick look's size: the video's shape, 540 px on the short side
 
@@ -150,6 +151,7 @@ class Job:
         self.cancel = False
         self.gone = False                    # an undo, a redo or another project: the old references are dead
         self.built = False
+        self.camera = ""                     # the film's camera, once it is built
         self.piece = False
         self.result: dict = {}
         self._calmed: list = []              # (area pointer, the shading it had, the one it has meanwhile)
@@ -163,6 +165,9 @@ class Job:
         a = s.animations.get(self.name)
         if a is None or s.anim_baked != self.name or animation.is_stale(self.scene):
             raise Stopped(CHANGED)
+        cam = self.scene.camera
+        if cam is None or cam.name != self.camera:
+            raise Stopped(OTHER_CAMERA)                      # else the film would go on through another camera
         return a
 
     def _space(self):
@@ -306,7 +311,8 @@ class Job:
         if a is None:
             raise Stopped(CHANGED)
         self._stop_playing()
-        if s.anim_baked != self.name or animation.is_stale(scene):      # the film's keys first, as Build & play
+        # the film's keys first, as Build & play makes them; also when another camera than the film's is active (0852b)
+        if s.anim_baked != self.name or animation.is_stale(scene) or not animation.shows_film_camera(scene, a):
             self.text = "Quick look: building the film first"
             yield
             self._check()
@@ -319,6 +325,7 @@ class Job:
             frames = animation.frame_of(a, animation.length_seconds(a))
         if scene.camera is None:
             raise RuntimeError(NO_CAMERA)
+        self.camera = scene.camera.name
         first, last = queue.piece_of(a)
         if not first:
             first, last = 1, frames

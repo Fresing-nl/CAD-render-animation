@@ -16,7 +16,7 @@ guide's two pictures are made from ``0657d_1_size`` and ``0657d_3_table_window``
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "slingtable",
-    "checks": 14,
+    "checks": 16,
     "run": "app",
     "about": ("Real app: a company's own sling colours (task 0657d) – a size picked for a sling, its node picture in "
               "the company's colour, Ctrl+Z / Ctrl+Shift+Z, a newer table offered and taken, Put on drawing the "
@@ -455,6 +455,43 @@ def s_table_shot():
         H = int(subprocess.run(["identify", "-format", "%h", path], capture_output=True, text=True).stdout or 1440)
         subprocess.run(["convert", path, "-crop", f"{w.width}x{w.height}+{w.x}+{H - w.y - w.height}", "+repage",
                         os.path.join(IMG, "0657d_3_table_window_100.png")], check=False)
+    return 0.5
+
+
+@step
+def s_question():
+    """Task 0833c: changes no file has – Start from EN 1492 asks; Cancel keeps them."""
+    w = S.get("win")
+    if w is None:
+        return 0.1
+    OT = mod("blender.ops_sling_tables")
+    OT.draft().set_field("label", "one hour of work")
+    a = max(w.screen.areas, key=lambda x: x.width * x.height)
+    with bpy.context.temp_override(window=w, screen=w.screen, area=a, region=region(a, "TOOLS")):
+        bpy.ops.fresing.sling_table_new("EXEC_DEFAULT")
+    check("Start from EN 1492 asks before it drops changes that are not saved",
+          OT._S["ask"] is not None and OT.draft().field("label") == "one hour of work", OT._S["message"])
+    redraw()
+    return 1.0
+
+
+@step
+def s_question_shot():
+    w = S.get("win")
+    if w is None:
+        return 0.1
+    path = os.path.join(IMG, "0833c_question_screen.png")
+    subprocess.run(["import", "-window", "root", path], check=False)
+    H = int(subprocess.run(["identify", "-format", "%h", path], capture_output=True, text=True).stdout or 1440)
+    subprocess.run(["convert", path, "-crop", f"{w.width}x{w.height}+{w.x}+{H - w.y - w.height}", "+repage",
+                    os.path.join(IMG, "0833c_question_100.png")], check=False)
+    a = max(w.screen.areas, key=lambda x: x.width * x.height)
+    with bpy.context.temp_override(window=w, screen=w.screen, area=a, region=region(a, "TOOLS")):
+        bpy.ops.fresing.sling_table_answer("EXEC_DEFAULT", answer="CANCEL")
+    OT = mod("blender.ops_sling_tables")
+    check("Cancel keeps the table and its changes", OT._S["ask"] is None
+          and OT.draft().field("label") == "one hour of work")
+    OT._S["draft"] = None
     return 0.5
 
 

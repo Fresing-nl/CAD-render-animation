@@ -58,7 +58,9 @@ Inherit from `D.Model`, or give a class of your own the same names.
 - State's `own` keys the core reads: `reverse`, `hold`, `cannot_hold` (the flags), `applied` (go, steer, side, spin as really applied).
 - Piloted: `pilot(state, target) -> Controls` and `lookahead()`. **It must follow `target.astern` and `target.heading_off`**: the bow
   points along `path_heading` + half a turn when astern + `heading_off`. `target.to_end` = metres left (inf: it runs on),
-  `target.end` = there: stop. `target.speed` is over the ground. Optional `turn(state, heading, rate, place)` for a turn on the spot
+  `target.end` = there: stop. `target.speed` and `to_end` are **over the ground**: in a current, brake and judge "she lies still" by
+  the speed over the ground (0597's pilot brakes through the water and stops 150 m short in 2 m/s against her). The core lets her
+  go on from where she stopped as long as that brings her nearer, and says in a note how much is missing. Optional `turn(state, heading, rate, place)` for a turn on the spot
   (`place` None = lies still and drifts); without it the core's own is used.
 - `drive_models.register("car", make, "Car", ("Small car", …))` at the bottom of your module; `make(preset)` gives the model.
 
@@ -79,7 +81,15 @@ driven. Editing: `move_point`, `add_point`, `delete_point`, `edit(drive, i, spee
 `Drive`. A point two pieces share moves both. A path stops only at its ends: to stop on the way, split it.
 
 A speed key of 0 at an end = it stands there; no key at an end = it stands there too; a key above 0 at the last point **and** at the
-next piece's first = it runs on without stopping.
+next piece's first = it runs on without stopping. The next piece starts at the speed the one before really came in with (a bend can
+have kept it slower): it speeds up or brakes from there.
+
+An edited piece that starts a few centimetres or up to 2° beside where the last one ended is faded onto its path; further off it
+steers there and a note says so. A recorded piece that comes in elsewhere, turned (3°) or at another speed (8 % of the top speed)
+follows its smoothed path from then on, with a note.
+
+A path may bend tighter than the thing turns: it runs wide, with a note how far. One that turns straight back (within 1° of 180°) is
+refused: end the piece there and draw the way back as a new one.
 
 ## The track
 
@@ -103,6 +113,7 @@ reference point (behind it: negative).
 A device has `name`, `kind` ("keys", "pad", "wheel") and `read()` → {name: raw number}, or None when it is gone (then `map.lost`, its axes are
 0 and the keys go on). `Binding` = which number does what, with rest, end, dead zone; `pad_binding()`, `wheel_binding()` are the
 starting ones; `to_dict` / `from_dict` for the user's own – in the app's settings folder, never in a project.
+A device whose `read()` fails in any way counts as gone.
 Give `tick` the presses since the last tick in order (`pressed`): two quick taps in one slow tick are two notches.
 
 ## Driving a stretch again
@@ -117,3 +128,5 @@ drive, info = drive_fit.redrive(drive, model, i, at, rec.array())   # info["why"
 Only on a "drive" piece. The old part before the place, the take's own pieces, and – when the take ended within
 `join_distance(model)` of the old path and 20° of its direction – a short join and the rest of the old path. Recordings are kept.
 A take that never moves changes nothing.
+**When it does not rejoin, the drive ends where the take ends** (`info["dropped"]` = pieces of the old drive that went): it ended
+elsewhere, or too close to the old end to steer back, or too fast to stop where the old path stops. `info["why"]` says so – show it.

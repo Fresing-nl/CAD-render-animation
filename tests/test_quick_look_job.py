@@ -174,3 +174,40 @@ def test_a_finished_file_takes_the_place_of_the_older_one_in_one_go(tmp_path, mo
     out = quick_look._put(str(made), str(path))
     assert out.endswith("film_quick_look_2.mp4") and open(out, "rb").read() == b"newer" and path.read_bytes() == b"new"
     assert not (tmp_path / "film_quick_look.mp4.part").exists()
+
+
+def test_the_film_goes_through_the_camera_you_see(film, monkeypatch, tmp_path):
+    """Task 0852b's rule in the job: a camera picked after the Build is the film's, and one picked while it
+    draws stops it – never a film through two cameras."""
+    from fresing_render.blender import cameras
+    sc = bpy.context.scene
+    film.fps = "25"
+    bpy.ops.mesh.primitive_cube_add(size=1.0)
+    one = cameras.add_camera(sc, "FRONT", name="One")
+    two = cameras.add_camera(sc, "FRONT", name="Two")
+    sc.camera = one
+    animation.bake(sc, film)
+    sc.camera = two
+    seen = []
+
+    class _Area:
+        def as_pointer(self):
+            return 1
+
+    def draw(self, size, look):
+        seen.append(self.scene.camera.name)
+        return np.zeros((size[1], size[0], 4), np.uint8)
+
+    monkeypatch.setattr(quick_look, "_view", lambda c: (None, _Area(), None, None))
+    monkeypatch.setattr(quick_look.Job, "_draw", draw)
+    monkeypatch.setattr(quick_look, "output_path", lambda *a: str(tmp_path / "q.mp4"))
+    job = quick_look.Job(bpy.context, film, "SOLID", background=True)
+    steps = job.steps()
+    while len(seen) < 3:
+        next(steps)
+    assert set(seen) == {"Two"} and sc.camera == two
+    sc.camera = one
+    with pytest.raises(quick_look.Stopped, match="another camera"):
+        for _ in steps:
+            pass
+    assert set(seen) == {"Two"} and not list(tmp_path.iterdir())

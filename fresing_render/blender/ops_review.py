@@ -173,6 +173,39 @@ class FRESING_OT_review_close(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_review_notes(bpy.types.Operator):
+    """Settles whose review notes lie beside the project. Nothing is deleted: a folder of notes that is not this
+    project's stays, under another name"""
+
+    bl_idname = "fresing.review_notes"
+    bl_label = "The project's review notes"
+    bl_options = {"INTERNAL"}
+    fr_with_try = "it only settles which folder the review notes lie in; the model and the open try stay (task 0835h)"
+
+    action: EnumProperty(
+        items=[("TAKE", "Use them", "The notes beside the project are this project's: go on with them"),
+               ("ASIDE", "Start new notes", "The folder in the way gets another name; this project gets its own notes"),
+               ("BRING", "Copy them here", "This project gets its own copy of its notes, beside it"),
+               ("NEW", "Start new notes", "This project starts with no marks and cards")],
+        options={"HIDDEN", "SKIP_SAVE"}, description="What to do with the notes")
+
+    def execute(self, context):
+        from ..core.review_store import Refused
+        from . import review_things as R
+        if M.locked(context.scene):
+            return _say_no(self, "In the Client view the motions can only be looked at")
+        try:
+            said = R.solve(context.scene, self.action)
+        except Refused as exc:
+            M.changed()
+            return _say_no(self, str(exc))
+        M.changed()
+        M.S["said"] = said
+        self.report({"INFO"}, said)
+        M.redraw()
+        return {"FINISHED"}
+
+
 # ------------------------------------------------------------------------------------------------ the test move
 
 class FRESING_OT_review_move(bpy.types.Operator):
@@ -729,7 +762,7 @@ class FRESING_OT_review_key(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRReviewRow, FRESING_OT_review_go, FRESING_OT_review_next_open, FRESING_OT_review_close,
+CLASSES = (FRReviewRow, FRESING_OT_review_notes, FRESING_OT_review_go, FRESING_OT_review_next_open, FRESING_OT_review_close,
            FRESING_OT_review_move, FRESING_OT_review_card_try, FRESING_OT_review_card_end, FRESING_OT_review_mark,
            FRESING_OT_review_check, FRESING_OT_review_check_stop, FRESING_OT_review_type, FRESING_OT_review_press,
            FRESING_OT_review_hover, FRESING_OT_review_key, FRESING_OT_proposal_open, FRESING_OT_proposal_accept,
