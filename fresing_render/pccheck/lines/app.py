@@ -2022,12 +2022,12 @@ def _lesson_built(ctx, lid: str, steps: tuple, check: str) -> str:
                 k += 1
                 _check(lesson.state()["step"] == k or lesson.step() is None,
                        f"{lid}: the lesson did not go on after step {k}")
+            took = time.time() - t0
+            stop = next(s for s in tour.STOPS if s.id == check)
+            said = stop.check(scene)             # before Stop: it takes the lesson's renders out of the queue (0851b)
         finally:
             lesson.stop(forget=True)
-        took = time.time() - t0
         ctx.metric(f"{lid} lesson, every step", took, "s")
-        stop = next(s for s in tour.STOPS if s.id == check)
-        said = stop.check(scene)
         _check(practice.ticked(practice.read(folder), lid), f"the practice path did not tick '{lid}'")
     finally:
         os.environ.pop("FRESING_PRACTICE_DIR", None)

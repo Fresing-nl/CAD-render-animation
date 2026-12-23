@@ -16016,6 +16016,12 @@
    ],
    "kind": "choice"
   },
+  "fr_lesson_jobs": {
+   "files": [
+    "blender/lesson.py"
+   ],
+   "kind": "derived"
+  },
   "fr_lesson_marks": {
    "files": [
     "blender/lesson.py"
@@ -17205,6 +17211,7 @@
    "files": [
     "blender/maker_doors.py",
     "blender/maker_looks_openings.py",
+    "blender/web3d_doors.py",
     "core/workshop_doors.py"
    ],
    "kind": "derived"
