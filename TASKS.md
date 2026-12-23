@@ -869,7 +869,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0866e | **Vessel kinds: legs, skegs, save and load, small boats** (0865a findings 9, 10, 14) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening); before 0839e, 0843a | tasks/0866-fixes-from-review-0865a.md |
 | 0866f | **Floating things: a ship's waves in a current** (0865a finding 8) | worker | Opus · Medium | open – after 0840b (same file `core/floaters.py`) | tasks/0866-fixes-from-review-0865a.md |
 | 0866g | **Small ones: a missing wheel, the second end's lesson, "Vessel goes on by itself"** (0865a findings 11 – 13) | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
-| 0867 | **Two tests that turn other tasks' runs red** – `tourui` split, the clock test, two slow files | worker | Sonnet · Medium | open – **can start** (early: many full runs come) | tasks/0867-two-tests-that-stop-others.md |
+| 0867 | **Two tests that turn other tasks' runs red** – `tourui` split, the clock test, two slow files | worker | Sonnet · Medium | running (23 Dec) | tasks/0867-two-tests-that-stop-others.md |
 
 ## Done
 
