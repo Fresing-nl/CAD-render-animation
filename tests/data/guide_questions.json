@@ -270,5 +270,7 @@
  ["the output folder is empty", ["save-picture", "renders-folder"]],
  ["accept what the ai proposes", ["review-proposed"]],
  ["lower the cable end with the quadrant", ["second-end", "learn-second-end"]],
- ["the second end comes off the carousel", ["second-end", "learn-second-end"]]
+ ["the second end comes off the carousel", ["second-end", "learn-second-end"]],
+ ["what if the disk is full", ["queue", "image-size"]],
+ ["room on the disk for a long render", ["queue"]]
 ]

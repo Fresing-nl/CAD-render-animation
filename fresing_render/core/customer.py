@@ -86,9 +86,14 @@ def needs_zip(page_bytes: int) -> bool:
 def zip_page(page: str, zip_path: str) -> str:
     """Packs the one-file page into ``zip_path`` (deflate; written beside, then put in place). Returns the path."""
     tmp = zip_path + ".part"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        zf.write(page, os.path.basename(page))
-    os.replace(tmp, zip_path)
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+            zf.write(page, os.path.basename(page))
+        os.replace(tmp, zip_path)
+    except BaseException:                                  # task 0849: nothing half is left behind
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     return zip_path
 
 

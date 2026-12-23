@@ -1076,14 +1076,30 @@ def free_name(folder: str, name: str) -> str:
 
 
 def copy_output(src: str, folder: str) -> str:
-    """Copy a finished output (a file, or a folder of frames) into ``folder``. Returns the copy's path."""
+    """Copy a finished output (a file, or a folder of frames) into ``folder``. Returns the copy's path. Whole or not at
+    all (task 0849): a copy that is refused half way is taken away again, and the error raised."""
     import shutil
-    os.makedirs(folder, exist_ok=True)
+
+    from . import picture_file
+    picture_file.make_folder(folder)
     dst = free_name(folder, os.path.basename(src.rstrip("\\/")))
-    if os.path.isdir(src):
-        shutil.copytree(src, dst)
-    else:
-        shutil.copy2(src, dst)
+    if not os.path.isdir(src):
+        dst = picture_file.put(src, dst)
+        try:
+            shutil.copystat(src, dst)
+        except OSError:                                   # (a share that keeps no dates)
+            pass
+        return dst
+    os.mkdir(dst)
+    try:
+        for at, _dirs, files in os.walk(src):
+            to = os.path.join(dst, os.path.relpath(at, src))
+            os.makedirs(to, exist_ok=True)
+            for f in files:
+                shutil.copyfile(os.path.join(at, f), os.path.join(to, f))
+    except BaseException:
+        shutil.rmtree(dst, ignore_errors=True)
+        raise
     return dst
 
 

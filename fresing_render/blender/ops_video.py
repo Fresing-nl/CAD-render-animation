@@ -141,9 +141,10 @@ class FRESING_OT_make_quick_look(bpy.types.Operator):
             return {"CANCELLED"}
         try:
             info = quick_look.make(context, a)
-        except RuntimeError as exc:
-            s.last_message = str(exc)
-            self.report({"WARNING"}, str(exc))
+        except (RuntimeError, OSError) as exc:           # (task 0849: a full disk, in plain words)
+            from ..core import picture_file
+            s.last_message = picture_file.refused(exc, "The quick look")
+            self.report({"WARNING"}, s.last_message)
             return {"CANCELLED"}
         s.last_quick_look = info["path"]
         msg = (f"Quick look saved in {info['seconds']:.0f} s ({info['frames']} frames"

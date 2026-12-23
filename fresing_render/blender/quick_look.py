@@ -19,6 +19,7 @@ import time
 import bpy
 
 from ..core import estimate as E
+from ..core import picture_file
 from ..core import presets
 from . import render
 
@@ -134,9 +135,7 @@ def make(context, a) -> dict:
         fin, steps = _finishing(scene, a, first, last, frames, (w, h))
         made = os.path.join(work, "quick.mp4")
         queue.encode_mp4(work, made, w, h, int(a.fps), finishing=fin, steps=steps, last=last, first=first)
-        if os.path.exists(path):
-            os.remove(path)
-        shutil.move(made, path)
+        path = picture_file.put(made, path, replace=True)   # task 0849: the older one stays until then
     finally:
         if media is not None:                         # the kind of file first: PNG is no video format
             try:
