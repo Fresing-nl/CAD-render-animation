@@ -2893,3 +2893,8 @@ the release → Delete); the next run on `main` publishes it again.
 - **NumPy's `@` on big arrays starts threads that wait for each other when several programs calculate at once** (task 0861a,
   the pytest workers: a 25 ms picture took seconds). Many points times one small matrix: write the three products out
   (`core/soil._along`), or run with `OPENBLAS_NUM_THREADS=1`.
+- **A film with markers: Blender asks the keymap "Markers" before "Dopesheet" in the lower ~40 px of the time line** (task
+  0856c, found by its independent tester): Build makes a marker per step, so a press on the second row of bars never
+  arrived and X asked "Delete selected markers?". A key over the time line goes in both keymaps. And a modal operator's
+  event handler clears its own state in every way out, errors too, and only when that state is still its own (another
+  window's drag may have begun).

@@ -42,7 +42,8 @@ MOVES, STATES = "MOVES", "STATES"       # the two ways to draw the steps (``FRSc
 
 KEY_R = 5.0             # px: half a key's width as drawn (never more than half its row)
 KEY_HIT = 7.0           # px: a press this near a key's middle is on it
-START_W = 10.0          # px at a move's left end: a press there changes when the move starts
+KEY_HIT_NEXT = 3.0      # px: … at its right side, where the next move starts at that very moment
+START_W = 11.0          # px at a move's left end: a press there changes when the move starts
 EDGE_PX = 28.0          # px: a drag this near the time line's side scrolls it
 
 # what a step whose length is not its own says when its end is dragged (CLAUDE.md: refuse in words)
@@ -408,7 +409,9 @@ def _hit_states(lay: Layout, x: float, y: float):
     """KEY first (the nearest one; of two on one spot the later in the list), then the parts of the bars."""
     s = lay.scale
     row = [p for p in lay.placed if p.y0 <= y <= p.y1]
-    keys = [(abs(p.key - x), -n, p) for n, p in enumerate(row) if p.key is not None and abs(p.key - x) <= KEY_HIT * s]
+    moves = [p.x0 for p in row if p.bar.is_key and not p.bar.instant]
+    keys = [(abs(p.key - x), -n, p) for n, p in enumerate(row) if p.key is not None and abs(p.key - x) <= s * (
+        KEY_HIT_NEXT if x > p.key and any(abs(x0 - p.key) < 1.0 for x0 in moves) else KEY_HIT)]
     if keys:
         return min(keys)[2], KEY
     for p in reversed(row):

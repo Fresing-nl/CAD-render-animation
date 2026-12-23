@@ -44,6 +44,11 @@ def _anim(scene, name):
     return scene.fresing.animations.get(name)
 
 
+def _mark(b) -> tuple:
+    """What a step is told by while it is dragged (a row number alone is another step after one above it went)."""
+    return b.kind, b.name, b.start, b.duration, b.start_rule, b.length_rule, b.enabled
+
+
 class Drag:
     """One press on a bar until its release: ``to`` (mouse moved), ``finish``, ``cancel``. Works on the step's list
     row; the step is looked up again at every move (a collection item held across a change may go stale)."""
@@ -62,6 +67,7 @@ class Drag:
         self.problem = ""
         self.scrub = None
         a.blocks_index = index                    # a press on a bar selects its step in 6 Animation
+        self.mark, self.rows = _mark(b), len(a.blocks)
         if part == core.END:
             if b.kind in core.FIXED_LENGTH:
                 self.problem = core.FIXED_LENGTH[b.kind]
@@ -72,8 +78,18 @@ class Drag:
 
     @property
     def block(self):
+        """The step that is held, also when a step above it went or came meanwhile (from another window); None when it
+        cannot be told any more: then nothing is written, never another step."""
         a = _anim(self.scene, self.anim)
-        return a.blocks[self.index] if a is not None and 0 <= self.index < len(a.blocks) else None
+        if a is None:
+            return None
+        if len(a.blocks) == self.rows and self.index < self.rows and _mark(a.blocks[self.index]) == self.mark:
+            return a.blocks[self.index]
+        those = [i for i, b in enumerate(a.blocks) if _mark(b) == self.mark]
+        if len(those) != 1:
+            return None
+        self.index, self.rows = those[0], len(a.blocks)
+        return a.blocks[self.index]
 
     def to(self, dx_px: float, shift: bool = False, frame: float | None = None) -> None:
         """The mouse is ``dx_px`` right of where it was pressed (``frame``: the frame under it, for a scrub)."""
@@ -102,6 +118,7 @@ class Drag:
                 b.length_rule = "OWN"
             if abs(b.duration - new) > 1e-9:
                 b.duration = new
+        self.mark = _mark(b)
 
     def said(self) -> str:
         """What the step is now, for the hover line while dragging and the message row after."""
@@ -132,6 +149,8 @@ class Drag:
             if self.scrub is not None:
                 self.scrub.end(keep=True)
             return self.said(), False
+        if self.block is None:
+            return GONE, False
         if self.problem:
             return self.problem, True
         if not self.moved:
@@ -156,8 +175,9 @@ class Drag:
             b.start = start
         if abs(b.duration - duration) > 1e-9:
             b.duration = duration
+        self.mark = _mark(b)
         a = _anim(self.scene, self.anim)
-        if a is not None:
+        if a is not None and len(a.blocks) > sel:
             a.blocks_index = sel
         from . import animation
         if not self.was_stale and animation.STALE in self.scene:
@@ -329,6 +349,11 @@ class KeyDrag:
         if self.result is None or not self.result.ok:
             return self.said(), False
         words = self.ghost.words
+        if not self.copy and self._stays():                    # back where it was, or stopped at once: no undo step
+            changed = a.blocks_index != self.index
+            if changed:
+                a.blocks_index = self.index
+            return " · ".join(self.result.said[1:]), changed
         if self.copy:
             got = ks.drop(self.scene, a, self._thing, self.want)
         elif self.part in (core.START, core.END):
@@ -344,6 +369,11 @@ class KeyDrag:
         if build and (got.changed or self.copy or (got.start, got.end) != (self.bar.start, self.bar.end)):
             text += rebuild(self.scene, a)
         return text, True
+
+    def _stays(self) -> bool:
+        """The release would leave every step where it is."""
+        r, half = self.result, 0.5 / self.fps
+        return not r.changed and abs(r.start - self.bar.start) < half and abs(r.end - self.bar.end) < half
 
     def cancel(self) -> None:
         """Esc: nothing was written; the scrubbed frame goes back."""
@@ -393,7 +423,7 @@ def remove_step(scene, a, index: int, build: bool = True):
         if row < len(a.blocks):
             text += f" · '{_label(scene, a.blocks[row])}' starts at {core.short(start)}"
     text = " · ".join([text, *got.said])
-    return text + (rebuild(scene, a) if build and len(a.blocks) else ""), True
+    return text + (rebuild(scene, a) if build else ""), True
 
 
 def _instant(b) -> bool:
@@ -416,6 +446,9 @@ def rebuild(scene, a) -> str:
         return " · Build & play to carry your own keys along (it asks first)"
     if animation.object_count(scene) > BIG:
         return " · Build & play to see it"
+    if not len(a.blocks):                                  # the last step went: nothing left to play
+        animation.clear_keys(scene)
+        return " · nothing is left to play: the machine is back as it was"
     f = scene.frame_current
     animation.bake(scene, a)
     scene.frame_set(min(max(f, scene.frame_start), scene.frame_end))
@@ -485,11 +518,14 @@ class FRESING_OT_anim_bar_drag(bpy.types.Operator):
         if h is None:
             return {"PASS_THROUGH"}
         a, placed, part, lay, view, bars = h
-        if part != core.SCRUB and key_under(context, region, x, y):
-            return {"PASS_THROUGH"}
+        ours = part in (core.START, core.END) or part == core.KEY and abs(placed.key - x) <= core.KEY_HIT * lay.scale
+        if part != core.SCRUB and not (states and ours) and key_under(context, region, x, y):
+            return {"PASS_THROUGH"}                        # (as States a moving part's keys lie under ours: ours first)
+        if ACTIVE[0] is not None:                          # another window's drag that lost its release
+            _put_back(ACTIVE[0])
         self.x0, self.pressed, self.timer = x, view.seconds_of_x(x), None
         self.fps = int(a.fps)
-        self.area = context.area.as_pointer()
+        self.area, self.states = context.area.as_pointer(), states
         if states:
             self.drag = KeyDrag(context.scene, a, placed.bar.index, part, self.pressed, view.px_per_s, lay.scale, bars,
                                 anim_bars.rows_now(region, context.scene, a))
@@ -534,9 +570,23 @@ class FRESING_OT_anim_bar_drag(bpy.types.Operator):
                 st["said"] = self.drag.said()
 
     def modal(self, context, event):
-        area, region = context.area, context.region
-        if self.live != LIVE[0]:                           # an undo, another project: what was held is gone
+        """One event of the drag; whatever goes wrong in it, the drag is over then and nothing of it stays."""
+        try:
+            return self._modal(context, event)
+        except ReferenceError:                             # its scene was removed meanwhile
             self._clear(context)
+            return {"CANCELLED", "PASS_THROUGH"}
+        except Exception:
+            self._clear(context)
+            raise
+
+    def _modal(self, context, event):
+        area, region = context.area, context.region
+        if self.live != LIVE[0]:                           # an undo, another project, a drag in another window: it is over
+            self._clear(context)
+            return {"CANCELLED", "PASS_THROUGH"}
+        if not anim_bars.is_on(context.scene) or anim_bars.is_states(context.scene) != self.states:
+            self._cancel(context)                          # switched off, or drawn the other way, meanwhile
             return {"CANCELLED", "PASS_THROUGH"}
         if area is None or region is None or area.as_pointer() != self.area or not anim_bars.is_timeline(area):
             self._cancel(context)
@@ -599,6 +649,8 @@ class FRESING_OT_anim_bar_drag(bpy.types.Operator):
 
     def _clear(self, context) -> None:
         self._no_timer(context)
+        if self.live != LIVE[0] and ACTIVE[0] is not None:     # what is held now is another window's
+            return
         ACTIVE[0] = None
         anim_bars.STATE.update(busy=None, part=None, frame=None, said="", ghost=None, hover=None, why="")
         anim_bars.redraw_timelines()
@@ -707,9 +759,13 @@ ACTIVE = [None]        # the ``Drag`` / ``KeyDrag`` that is going on
 def _before(*_args) -> None:
     """Just before an undo, a redo or another project (from another window): what the drag changed for a moment goes
     back, so that the project in memory is its last undo step again (Blender's undo counts on that)."""
-    d, ACTIVE[0] = ACTIVE[0], None
-    if d is None:
-        return
+    if ACTIVE[0] is not None:
+        _put_back(ACTIVE[0])
+
+
+def _put_back(d) -> None:
+    """The drag ``d`` is over without its release: what it changed for a moment goes back."""
+    ACTIVE[0] = None
     try:
         if d.scrub is not None:
             d.scrub._unmute()
@@ -734,7 +790,8 @@ _HANDLERS = (*((n, _before) for n in ("undo_pre", "redo_pre", "load_pre")),
 
 
 def register() -> None:
-    """The press on a bar and X / Delete first in "Dopesheet" (before Blender's own); the hover in "Window"."""
+    """The press on a bar and X / Delete first in "Dopesheet" and "Markers" (before Blender's own); the hover in
+    "Window"."""
     for name, fn in _HANDLERS:
         those = getattr(bpy.app.handlers, name)
         if fn not in those:
@@ -743,12 +800,15 @@ def register() -> None:
     kc = wm.keyconfigs.addon if wm is not None else None
     if kc is None:
         return
-    km = kc.keymaps.new(name="Dopesheet", space_type="DOPESHEET_EDITOR")
-    _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_anim_bar_drag.bl_idname, "LEFTMOUSE", "PRESS", head=True)))
-    _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_anim_bar_drag.bl_idname, "LEFTMOUSE", "PRESS", ctrl=True,
-                                             head=True)))
-    for key in ("X", "DEL"):
-        _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_anim_bar_remove.bl_idname, key, "PRESS", head=True)))
+    # A built film has a marker per step, and Blender asks "Markers" first in the lower ~40 px of the time line, where the
+    # second row lies: ours stand there too, and pass on what is not over a step.
+    for name, space in (("Dopesheet", "DOPESHEET_EDITOR"), ("Markers", "EMPTY")):
+        km = kc.keymaps.new(name=name, space_type=space)
+        for ctrl, shift in ((False, False), (True, False), (False, True), (True, True)):
+            _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_anim_bar_drag.bl_idname, "LEFTMOUSE", "PRESS",
+                                                     ctrl=ctrl, shift=shift, head=True)))
+        for key in ("X", "DEL"):
+            _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_anim_bar_remove.bl_idname, key, "PRESS", head=True)))
     km = kc.keymaps.new(name="Window", space_type="EMPTY")
     _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_anim_bar_hover.bl_idname, "MOUSEMOVE", "ANY")))
 

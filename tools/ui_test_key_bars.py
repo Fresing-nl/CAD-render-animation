@@ -18,7 +18,7 @@ pictures of the guide too; KEY_BARS_BIG=<n>: the redraw time beside n objects.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "key_bars",
-    "checks": 25,
+    "checks": 29,
     "run": "app",
     "about": ("Real app: keys on the bars (task 0856c) – the time line as States: a key dragged with the mouse, Ctrl + "
               "drag, X, Esc, a lost release, an undo in the middle, scrolling at the side, the redraw time with 60 steps "
@@ -440,6 +440,53 @@ def s_edge_dropped():
     check("no timer of it is left", bars_mod().STATE["busy"] is None)
     undo()
     return 1.0
+
+
+@step
+def s_second_row():
+    """The camera's row of a built film: in a low time line it lies where Blender asks its markers' keys first."""
+    STATE["was"], STATE["markers"] = times(), [(m.name, m.frame) for m in bpy.context.scene.timeline_markers]
+    x, y = STATE["at"] = key_at(3)
+    move(x, y, shift=True)
+    ev("LEFTMOUSE", "PRESS", x, y, shift=True)                    # (Shift already held: it drags all the same)
+    move(x - px(0.5), y, shift=True)
+    move(x - px(1.0), y)
+    return 0.5
+
+
+@step
+def s_second_row_dropped():
+    g = ghost()
+    check("the camera's key in the second row is dragged too, beside the markers of the film", g is not None and g.at == 3.0
+          and len(STATE["markers"]) >= 4, f"{g and (g.at, g.words)} {STATE['markers']} region {timeline()[2].height} px")
+    x, y = STATE["at"]
+    ev("LEFTMOUSE", "RELEASE", x - px(1.0), y)
+    return 1.0
+
+
+@step
+def s_second_row_x():
+    check("released: Front at 3 s", times()[3] == (0, 3), f"{times()}")
+    x, y = key_at(4)
+    move(x, y)
+    ev("X", "PRESS", x, y)
+    ev("X", "RELEASE", x, y)
+    return 1.0
+
+
+@step
+def s_second_row_gone():
+    check("X over the orbit takes the step off, no question about markers", len(times()) == 4, f"{times()} {said()}")
+    grab("tl_second_row.png")
+    undo()
+    undo()
+    return 1.0
+
+
+@step
+def s_second_row_back():
+    check("Ctrl+Z twice: as before", times() == STATE["was"], f"{times()}")
+    return 0.1
 
 
 @step

@@ -78,7 +78,8 @@ def test_where_a_press_lands():
     lay = C.lay_out_states([state(0, 1, 3), state(1, 3, 6), play(2, 0, 4), mark(3, 5)], x_of, 90.0)
     rows = {p.bar.index: (p.y0 + p.y1) / 2 for p in lay.placed}
     hit = lambda x, i: (lambda h: h and (h[0].bar.index, h[1]))(C.hit(lay, x, rows[i]))     # noqa: E731
-    assert hit(190, 0) == (0, C.KEY) and hit(196, 0) == (0, C.KEY)         # its key, also over the next one's move
+    assert hit(190, 0) == (0, C.KEY) and hit(193, 0) == (0, C.KEY)         # its key, also over the next one's move
+    assert hit(196, 0) == (1, C.START) and hit(184, 0) == (0, C.KEY)       # … whose start has room beside it
     assert hit(92, 0) == (0, C.START) and hit(200, 0) == (1, C.START)
     assert hit(105, 0) == (0, C.SCRUB) and hit(140, 0) == (0, C.KEY)       # its move drags its key
     assert hit(338, 1) == (1, C.KEY)
@@ -217,6 +218,77 @@ def test_it_stops_at_its_neighbours(film):
     assert d.ghost.at == pytest.approx(3.04)
     d.finish()
     assert times(a)[1:3] == [(3.0, 3.04), (3.04, 10.0)] and len(a.blocks) == 5
+
+
+def test_a_key_put_back_makes_no_undo_step(film):
+    """(found by the independent tester: one Ctrl+Z seemed to do nothing)"""
+    sc, a = film
+    a.blocks_index = 1
+    was = raw(a)
+    d = grab(sc, a, 1)
+    d.to(8.0)
+    d.to(6.0)
+    assert d.finish() == ("", False) and raw(a) == was
+    a.blocks_index = 0
+    d = grab(sc, a, 1)
+    d.to(8.0)
+    d.to(6.0)
+    assert d.finish()[1] and a.blocks_index == 1 and raw(a) == was       # (the step is selected: that is a change)
+
+
+def test_moves_never_writes_into_another_step(film):
+    """A step above the held one goes meanwhile (another window): the held one is still the one that is dragged."""
+    sc, a = film
+    sc.fresing.bars_view = "MOVES"
+    d = ops_anim_bars.Drag(sc, a, 1, C.BODY, 40.0)
+    d.to(20.0)
+    assert times(a)[1] == (3.52, 6.52)
+    a.blocks.remove(0)
+    d.to(40.0)
+    assert d.index == 0 and times(a)[:2] == [(4.0, 7.0), (6.0, 10.0)]
+    d.cancel()
+    assert times(a)[:2] == [(3.0, 6.0), (6.0, 10.0)]
+    a.blocks.remove(0)                                                   # the held one itself is gone
+    was = raw(a)
+    d.to(80.0)
+    assert d.finish() == (ops_anim_bars.GONE, False) and raw(a) == was
+    d.cancel()
+    assert raw(a) == was
+
+
+def test_an_error_ends_the_drag(film, monkeypatch):
+    """Whatever goes wrong in an event of the drag: nothing of it stays on the time line (its own error is still seen)."""
+    sc, a = film
+    op = ops_anim_bars.FRESING_OT_anim_bar_drag
+
+    class Held:
+        live, timer = ops_anim_bars.LIVE[0], None
+        _clear, _no_timer = op._clear, op._no_timer
+
+        def _modal(self, _context, _event):
+            raise self.error
+    held = Held()
+    for error, left in ((RuntimeError("x"), None), (ReferenceError("StructRNA of type Scene has been removed"), "ends")):
+        held.error = error
+        ops_anim_bars.ACTIVE[0] = d = grab(sc, a, 1)
+        d.to(8.0)
+        anim_bars.STATE.update(busy=1, ghost=d.ghost)
+        if left:
+            assert op.modal(held, bpy.context, None) == {"CANCELLED", "PASS_THROUGH"}
+        else:
+            with pytest.raises(RuntimeError):
+                op.modal(held, bpy.context, None)
+        assert anim_bars.STATE["busy"] is None and anim_bars.STATE["ghost"] is None and ops_anim_bars.ACTIVE[0] is None
+
+
+def test_the_last_step_off_a_built_film_takes_the_film_off(film):
+    sc, a = film
+    T.build(sc, a)
+    for _ in range(4):
+        ops_anim_bars.remove_step(sc, a, 0, build=False)
+    assert sc.fresing.anim_baked == a.name
+    said, gone = ops_anim_bars.remove_step(sc, a, 0)
+    assert gone and "nothing is left to play" in said and not sc.fresing.anim_baked, said
 
 
 def test_a_click_selects_and_moves_nothing(film):
@@ -400,7 +472,7 @@ def test_ten_random_films_edited_by_drags_play_their_states(crane):
             if not moved:
                 done["said no"] += 1
                 continue
-            assert changed
+            assert changed or raw(a) == was
             # what the ghost showed is what is there now
             want = sorted((x.label, round(x.start, 2), round(x.end, 2)) for x in ghost.bars)
             got = sorted((x.label, round(x.start, 2), round(x.end, 2)) for x in anim_bars.state_bars(sc, a))
