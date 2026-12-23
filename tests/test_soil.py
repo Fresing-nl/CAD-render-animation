@@ -42,7 +42,7 @@ def share(depth=0.8, half=0.4, k=1.0, top=0.7):
 
 
 def skid(side):
-    v, f = prism([(-1.5, -0.04), (1.2, -0.04), (1.6, 0.25), (1.55, 0.3), (1.15, 0.05), (-1.5, 0.05)], -0.2, 0.2)
+    v, f = prism([(1.2, -0.04), (1.6, 0.25), (1.55, 0.3), (1.15, 0.05), (-1.5, 0.05), (-1.5, -0.04)], -0.2, 0.2)
     return v + np.array((0, side * 1.15, 0)), f
 
 
@@ -385,7 +385,7 @@ def test_a_tool_that_takes_the_soil_away():
     assert s.taken == pytest.approx(-f.volume(), rel=1e-4) and s.taken > 0.5
 
 
-def fell(share_, seconds=8.0, time_=6.0, dt=0.04, kind="Wet sand"):
+def fell(share_, seconds=12.0, time_=6.0, dt=0.04, kind="Wet sand"):
     f = soil.Field(kind, falls=share_, falls_time=time_)
     s = soil.Sim(f, [soil.Tool(*share())])
     drive(s, 60)

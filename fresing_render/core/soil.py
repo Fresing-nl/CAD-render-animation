@@ -1041,7 +1041,8 @@ class Sim:
         L -= firm
         S -= firm * F(1 - 1 / f.soil.swell)
         big = np.maximum(np.abs(d), firm).max((1, 2))
-        on = round_((np.maximum(want, 0).max((1, 2)) > 0.001).astype(float)) > 0
+        pace = np.maximum(-dug, 0).sum((1, 2), dtype=np.float64) * p * a       # done where hardly any of it comes any more
+        on = round_(((np.maximum(want, 0).max((1, 2)) > 0.001) & (up.sum((1, 2)) > 0.05 * pace)).astype(float)) > 0
         for q, k in enumerate(keys):
             if big[q] > 0:
                 f.put(*k, S[q].copy(), L[q].copy(), D[q].copy())
