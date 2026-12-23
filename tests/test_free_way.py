@@ -105,6 +105,9 @@ def test_the_words_and_the_limits_of_a_way():
     assert w.text() == "−60.0 mm (SPINDLE meets STOCK) … +500.0 mm (the end of RAIL Z)"
     assert w.text(W.GAP) == "−55.0 mm (SPINDLE meets STOCK) … +500.0 mm (the end of RAIL Z)"      # no gap at a rail's end
     assert w.limits(W.GAP, 0.1) == pytest.approx((0.045, 0.6))                    # from where it stands
+    assert w.text(at=0.1).startswith("+40.0 mm (SPINDLE") and "+600.0 mm" in w.text(at=0.1)        # the joint's own values
+    assert W.Ways(FW.SLIDE, W.Side(0.1, "A", "B"), W.Side(0.05996, "A", "B")).text(at=0.1) == \
+        "0.0 mm (A meets B) … +159.9 mm (A meets B)"                              # rounded back, never farther
     assert w.flipped().limits() == pytest.approx((-0.5, 0.06))
     assert W.Ways(FW.TURN, W.Side(0.5, "A", "B", "", 1.0), W.Side(0.5, "A", "B", "", 0.1)).limits(0.005) == \
         pytest.approx((-0.495, 0.45))                                             # 5 mm at the place where they meet

@@ -91,27 +91,28 @@ class Ways:
         return (min(now[0], at) if self.minus.open else at - self.minus.left(self.kind, gap),
                 max(now[1], at) if self.plus.open else at + self.plus.left(self.kind, gap))
 
-    def text(self, gap: float = 0.0) -> str:
-        """"−20.0 mm (END MILL D10 meets STOCK) … +592.0 mm (SPINDLE MOTOR meets ENCLOSURE)"."""
+    def text(self, gap: float = 0.0, at: float = 0.0) -> str:
+        """In the joint's own values (it stands at ``at`` now): "−20.0 mm (END MILL D10 meets STOCK) … +592.0 mm (SPINDLE MOTOR meets ENCLOSURE)"."""
         if self.free:
             return "nothing in the way, all the way round" if self.kind == FW.TURN else "nothing in the way"
         if self.held:
             s = min((self.minus, self.plus), key=lambda s: s.way)
             return f"cannot move: {s.words()} where they stand"
-        return f"{self._one(self.minus, '−', gap)} … {self._one(self.plus, '+', gap)}"
+        return f"{self._one(self.minus, -1, gap, at)} … {self._one(self.plus, 1, gap, at)}"
 
-    def _one(self, s: Side, sign: str, gap: float) -> str:
+    def _one(self, s: Side, way: int, gap: float, at: float) -> str:
         if s.open:
-            return f"{sign} nothing in the way"
-        n = amount(s.left(self.kind, gap), self.kind)
-        return f"{'' if n.startswith('0.0') else sign}{n} ({s.words()})"
+            return f"{'−' if way < 0 else '+'} nothing in the way"
+        v = at + way * s.left(self.kind, gap)
+        return f"{amount(v, self.kind, way)} ({s.words()})"
 
 
-def amount(v: float, kind: str) -> str:
-    """"592.0 mm" / "21.3°" (rounded towards nothing: never farther than it goes)."""
-    if kind == FW.TURN:
-        return f"{math.floor(math.degrees(v) * 10 + 0.01) / 10:.1f}°"
-    return f"{math.floor(v * 10_000 + 0.01) / 10:.1f} mm"
+def amount(v: float, kind: str, way: int) -> str:
+    """"+592.0 mm" / "−21.3°", the end of the way in this direction (rounded back: never farther than it goes)."""
+    n = (math.degrees(v) if kind == FW.TURN else v * 1000.0) * 10 * way
+    n = way * math.floor(n + 0.01)
+    sign = "" if n == 0 else "+" if n > 0 else "−"
+    return f"{sign}{abs(n) / 10:.1f}{'°' if kind == FW.TURN else ' mm'}"
 
 
 def side(end, moving_names, still_names) -> Side:

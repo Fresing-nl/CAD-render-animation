@@ -24,7 +24,7 @@ from bpy.app.handlers import persistent
 from ..core import free_way as FW
 from ..core import joint_ways as W
 from ..core.words import plural
-from . import build, joints, linkages, logic, own_chain
+from . import build, joints, linkages, logic
 
 _S: dict = {"job": None, "found": {}}           # "found": {(scene, joint): (Ways, the value it stood at, left out)}
 
@@ -36,8 +36,9 @@ class Stopped(Exception):
     """Raised in the thread by Stop."""
 
 
-def gives(scene, j) -> list:
-    """The parts that do not stand in the way of ``j``: the app moves them itself, or they bend."""
+def gives(scene, j) -> set:
+    """The names of what does not stand in the way of ``j``, with all that rides on it: the app moves it itself, or it
+    bends."""
     from . import auto_joints, cylinders
     names = auto_joints._left_out(scene)
     out = [ob for ob in (scene.objects.get(n) for n in names) if ob is not None]
@@ -45,9 +46,22 @@ def gives(scene, j) -> list:
         out += cylinders.members(c)
     for m in scene.fresing.mechanisms:
         out += linkages.members(m)
-    for f in joints.all_followers(scene, j):
-        out += joints.moved_objects(scene, f)
-    return own_chain.parts_below(out)
+    out += [f.motion for f in joints.all_followers(scene, j)]
+    return {ob.name for ob in out if ob is not None}
+
+
+def _rides(parts, names: set) -> set:
+    """The names of the ``parts`` that ride on one of ``names``: by what really carries them (a joint that sits on a part of
+    this one too), not by the CAD tree."""
+    memo: dict = {}
+    for ob in parts:
+        chain, p = [], ob
+        while p is not None and p.name not in memo and p.name not in names:
+            chain.append(p.name)
+            p = build.above(p)
+        on = p is not None and (p.name in names or memo[p.name])
+        memo.update(dict.fromkeys(chain, on))
+    return {ob.name for ob in parts if ob.name in names or memo.get(ob.name)}
 
 
 class Reading:
@@ -60,8 +74,8 @@ class Reading:
         self.kind = FW.TURN if j.kind == "ROTATE" else FW.SLIDE
         self.at = joints.get_value(j)
         parts = clash.objects(scene)
-        moving = {ob.name for ob in own_chain.parts_below(joints.moved_objects(scene, j))}
-        out = {ob.name for ob in gives(scene, j)}
+        moving = _rides(parts, {j.motion.name})
+        out = _rides(parts, gives(scene, j))
         name = {ob.name: str(ob.get(build.PROP_NAME) or ob.name) for ob in parts}
         bends = {n: W.gives_way(n) for n in set(name.values())}
         self.left = sum(1 for ob in parts if ob.name in out or bends[name[ob.name]])
@@ -160,9 +174,9 @@ def apply(scene, j, leave: float = 0.0) -> str:
     w, at, _left = _S["found"][(scene.name, j.name)]
     lim = w.limits(leave, at, joints.limits(j) if j.use_limits else None)
     if lim is None:
-        return f"'{j.name}': {w.text()}. " + ("Its limits stay as they were" if j.use_limits else "It got no limits")
+        return f"'{j.name}': {w.text(at=at)}. " + ("Its limits stay as they were" if j.use_limits else "It got no limits")
     joints.set_limits(j, *lim)
-    return f"Limits of '{j.name}': {w.text(leave)}"
+    return f"Limits of '{j.name}': {w.text(leave, at)}"
 
 
 def found(scene, j):
@@ -228,7 +242,7 @@ def take() -> tuple:
 
 
 def left_words(n: int) -> str:
-    return f"{plural(n, 'part')} left out: cylinders, links, hoses, cables, covers and joints that follow it" if n else ""
+    return f"{plural(n, 'part')} left out (they bend, or move by themselves)" if n else ""
 
 
 # ------------------------------------------------------------------------------------------------ register

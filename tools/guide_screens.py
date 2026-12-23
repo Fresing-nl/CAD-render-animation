@@ -863,6 +863,10 @@ if MODE == "panels":
             elif name in ("panel_4_motion", "panel_4_poses"):
                 mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
+                if name == "panel_4_motion":            # task 0852j: the active joint's limits found from the shapes
+                    j, fw = sc.fresing.joints[sc.fresing.joints_index], mod("blender.free_way")
+                    fw.find(sc, j)
+                    fw.apply(sc, j)
             elif name == "panel_5_scene":               # a light look picked: its button pressed
                 with override():
                     bpy.ops.fresing.light_look(look="PRODUCT")

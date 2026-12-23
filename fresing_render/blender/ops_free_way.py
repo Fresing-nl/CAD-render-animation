@@ -126,6 +126,8 @@ class FRESING_OT_free_way_option(bpy.types.Operator):
 
 
 def tick(layout, what: str, text: str) -> None:
+    layout = layout.row()
+    layout.alignment = "LEFT"
     layout.operator("fresing.free_way_option", text=text, depress=False, emboss=False,
                     icon="CHECKBOX_HLT" if auto_joints.OPTIONS[what] else "CHECKBOX_DEHLT").what = what
 
@@ -140,15 +142,13 @@ def draw(box, context, j) -> None:
         row.operator("fresing.free_way_stop", text="", icon="CANCEL")
     else:
         row.operator("fresing.free_way", icon="DRIVER_DISTANCE")
-        sub = row.row(align=True)
-        sub.alignment = "RIGHT"
-        tick(sub, "leave", "Leave 5 mm")
+        tick(row, "leave", "Leave 5 mm")
     got = free_way.found(scene, j)
     if got is None:
         hint(box, context, "How far it goes until something touches, as its Min and Max", inset=12)
         return
-    w, _at, left = got
-    hint(box, context, w.text(auto_joints.gap()) + (f". {free_way.left_words(left)}" if left else ""), inset=12)
+    w, at, left = got
+    hint(box, context, w.text(auto_joints.gap(), at) + (f". {free_way.left_words(left)}" if left else ""), inset=12)
 
 
 CLASSES = (FRESING_OT_free_way, FRESING_OT_free_way_stop, FRESING_OT_free_way_option)

@@ -98,6 +98,7 @@ def draw(layout, context) -> None:
     _loose(layout, context)
     gap(layout)
     row = layout.row()
+    row.alignment = "LEFT"
     tick(row, "limits", "Set these ways as the limits")
     sub = row.row()
     sub.enabled = A.OPTIONS["limits"]

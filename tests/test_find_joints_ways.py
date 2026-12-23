@@ -119,6 +119,27 @@ def test_a_mechanisms_drive_keeps_its_own_limits():
         free_way.find(scene, j)
 
 
+def test_what_sits_on_the_joints_parts_goes_along():
+    """A trolley made to sit on the boom's sub-assembly (not on its joint) stood in the boom's way: 0°."""
+    from mathutils import Vector
+    scene = project("crane_a")
+    f = A.look(scene)
+    p = next(p for p in f.proposals if p.kind == "turn")
+    M = A.Reading(scene).frame
+    origin, direction = Vector(M[:3, :3] @ p.origin + M[:3, 3]), Vector((0, 1, 0))
+    ob = {str(o.get("fr_name") or o.name): o for o in scene.objects}
+    boom = joints.create(scene, "ROTATE", [ob["BOOM.ASM"]], origin, direction, ref=ob["BOOM.PIN"], name="Boom")
+    bpy.context.view_layer.update()
+    before = free_way.find(scene, boom).text()
+    joints.create(scene, "SLIDE", [ob["TROLLEY.ASM"]], Vector((3.5, 1.5, 2.65)), Vector((1, 0, 0)), name="Trolley",
+                  base=ob["BOOM.ASM"])
+    bpy.context.view_layer.update()
+    boom = next(j for j in scene.fresing.joints if j.kind == "ROTATE")
+    r = free_way.Reading(scene, boom)
+    assert "TROLLEY" in r.names[0] and "TROLLEY" not in r.names[1]
+    assert free_way.find(scene, boom).text() == before
+
+
 def test_the_free_way_agrees_with_the_clash_check():
     """Along the way nothing is a clash by the clash check's own measure; just past its end something is."""
     import numpy as np

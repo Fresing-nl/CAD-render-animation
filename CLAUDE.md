@@ -765,6 +765,11 @@ fresing_render/            the Blender extension (Python package)
                            river; ``Thing`` = a mesh, how much of every cell it takes up; ``picture`` = height, foam, cloud, spray;
                            ``Film`` = the same film from the same input, jumps, a memory limit; its twin on the graphics card
                            blender/moving_water_gpu.py – change both; hand-over note tasks/0862/WATER-API.md)
+                           free_way.py + joint_ways.py (task 0852j: how far a slide or a turn goes each way until something touches,
+                           from the shapes – corners on faces and edges on edges solved for the moment they meet, an end is where
+                           the clash check would call it a clash; ``joint_ways`` = the words, the limits, the end of the rail,
+                           a cutter through its workpiece, what gives way), loose_parts.py (task 0852j: the finder's parts that touch
+                           nothing go with the nearest part up to 5 cm off; a pair of sliding doors as a guess)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
@@ -1107,7 +1112,11 @@ fresing_render/            the Blender extension (Python package)
     ops_auto_joints.py     already, arrow lines (no Blender); ``blender/auto_joints.py`` = the model read for the finder
     ui_auto_joints.py      (``core/auto_joints.find``, in a thread with Stop; a built animation is never taken off by looking),
                            arrows (draw handlers), ``make`` = joints / cylinders / mechanisms through their own create
-                           functions in one undo step + a review run "app:find joints"; nothing is saved for the proposals
+                           functions in one undo step + a review run "app:find joints"; nothing is saved for the proposals;
+                           task 0852j: ``way`` = how far each row goes (worked out in the same thread; Make sets it as limits),
+                           ``loose`` = the parts that touch nothing
+    free_way.py ops_free_way.py  task 0852j: **Find the limits** of a joint that exists: ``Reading`` (main thread: what rides on
+                           the joint by its real parents, what gives way left out) → ``work`` (thread, no bpy) → ``apply``
     hover.py               hover highlight while picking an axis (task 0088): ``look`` = the work of one mouse move
                            (``scene.ray_cast`` + ``decals.through`` = ``cast``, the CAD face from ``fr_face_starts``,
                            ``joints.axis_from_hit``), ``start``/``on_event``/``prompt``/``pick``/``end`` for a click
