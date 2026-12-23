@@ -48,7 +48,7 @@ One green `[full run]` each, `changes/<part>.md`, pictures for the owner's OK be
 
 **GitHub runs:** three lane runs while building (one red: a tour title 2 letters too long, and the row shown in the Client view where Random cannot work), then ONE `[full run]` on 70fcf466 (51317088270): green after one re-run of its only red job, real-app `tourui` over its 600 s box on an AMD EPYC 7763. Not from this task: its tour part takes 1.2 s of that test (measured on the web machine); the test is at its limit for every task and needs a split (0839b said so too).
 
-**Sent back by the train (23 Dec 12:53) and queued again:** one conflict with main in `blender/outdoor_looks.py` (0800's ground colours and the ship's looks at the same lines): both kept, looks version 3. The shared lists settled by the tool. Then a second `[full run]` on c4879aba (51428787586): 170 jobs, one red: real-app `startupdate` over its 600 s box (313 – 502 s on eight other runs that day; it builds nearly the whole tour); that job is running again.
+**Sent back by the train (23 Dec 12:53) and queued again:** one conflict with main in `blender/outdoor_looks.py` (0800's ground colours and the ship's looks at the same lines): both kept, looks version 3. The shared lists settled by the tool. Then a second `[full run]` on c4879aba (51428787586): 170 jobs, one red: real-app `startupdate` over its 600 s box (313 – 502 s on eight other runs that day; it builds nearly the whole tour); one re-run of that job on the same code: 340 s, the run green. A test for the lead to watch or split, as `tourui`.
 
 **Model and effort:** Opus · Medium was right for paint and set-ups; the first cranes show that drawn things need a close-up look at each part, not only pictures of the whole ship.
 
