@@ -81,7 +81,7 @@ stop("drive_dots", MOTION, "drive", "Drive: change it in the view",
      "wheel over the green speed dot, right-click for a stop. Every change is one Ctrl+Z.",
      where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="0.2.652", check=_check_drive_dots, order=988)
 
-stop("drive_live", MOTION, "drive", "Drive it yourself: five things to try",
+stop("drive_live", MOTION, "drive", "Drive it yourself: five things",
      "Press Drive it yourself… and try: 1. the arrow keys – the view goes with the trolley, its keys light up on the screen; "
      "2. Shift for slow, Space to stop; 3. C to look from above, the mouse wheel for nearer; 4. Backspace – the last 5 s never "
      "happened; 5. Enter – the panel lists Drawn path and Take 1: click one, then Build & play. Esc throws a drive away.",

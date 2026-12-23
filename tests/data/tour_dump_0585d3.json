@@ -4448,7 +4448,7 @@
    "id": "drive_live",
    "group": "Motion",
    "set": "drive",
-   "title": "Drive it yourself: five things to try",
+   "title": "Drive it yourself: five things",
    "see": "Press Drive it yourself… and try: 1. the arrow keys – the view goes with the trolley, its keys light up on the screen; 2. Shift for slow, Space to stop; 3. C to look from above, the mouse wheel for nearer; 4. Backspace – the last 5 s never happened; 5. Enter – the panel lists Drawn path and Take 1: click one, then Build & play. Esc throws a drive away.",
    "where": "4 Motion > Drive along a path",
    "since": "next",
@@ -9337,7 +9337,7 @@
    }
   },
   "drive": {
-   "fp": "f31544f216d8d78e",
+   "fp": "5ab70674fa5bfadf",
    "added": "0.2.652",
    "changed": "",
    "models": [
@@ -9360,7 +9360,7 @@
      "changed": ""
     },
     "drive_live": {
-     "fp": "eea51ba46c99ab39",
+     "fp": "cd7f22de47009e65",
      "since": "next",
      "changed": ""
     }
