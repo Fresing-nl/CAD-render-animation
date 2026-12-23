@@ -23,7 +23,8 @@ STEP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "test_la
 O = bpy.ops.fresing
 WHOLE = [("SPOOL", "CABLE COIL"), ("SHEAVE", "GUIDE SHEAVE"), ("TENSIONER", "TENSIONER"), ("TENSIONER", "TENSIONER"),
          ("ROLLER", "DECK ROLLER"), ("ROLLER", "DECK ROLLER"), ("CHUTE", "STERN CHUTE")]
-NINE = 25.7766                          # m: 0715's nine clicks
+NINE = 25.7766                          # m: 0715's nine clicks, from the first click on the coil
+LINE = 24.9719                          # m: the same cable once made, from where it comes off the coil (task 0835d)
 
 
 @pytest.fixture(scope="module")
@@ -102,7 +103,7 @@ def test_the_list_gives_the_nine_clicks_route(scene):
     start, wheels = paths.lay_clicks(scene)
     path = paths._lay(scene, start, wheels, None, 0.06)[0]
     assert float(path.s[-1]) == pytest.approx(NINE, abs=0.001)
-    assert got.length == pytest.approx(NINE, abs=0.010)
+    assert got.length == pytest.approx(LINE, abs=0.010)             # (what still lies on the coil is the reel's)
     assert got.reel == pytest.approx(227.7, abs=0.5)
 
 
@@ -232,6 +233,52 @@ def test_the_list_of_a_made_cable_and_of_a_clicked_one(scene):
     assert not O.lay_make.poll()                                 # it is as the list says
 
 
+@pytest.mark.parametrize("sea", [False, True])
+def test_the_length_is_the_same_before_and_after_make(scene, sea):
+    """Task 0835d (finding 16): 25.777 m before Make, 24.972 m after – the 0.81 m still lying on the coil were counted
+    before only. Every one of its numbers is measured from where the cable comes off its reel."""
+    p = W.plan(scene)
+    p.rows = W.find(scene, 0.12).rows + ([W.sea_row()] if sea else [])
+    before = W.check(scene, p)
+    assert before.fault is None
+    assert O.lay_make() == {"FINISHED"}
+    item, after = paths.active(scene), W.check(scene, W.plan(scene))
+    W.touched(W.plan(scene))
+    again = W.check(scene, W.plan(scene))
+    lengths = [c.length + c.sea for c in (before, after, again)] + [float(item.length)]
+    assert max(lengths) - min(lengths) < 0.020, lengths
+    assert float(item.length) == pytest.approx(119.50 if sea else LINE, abs=0.010)
+    if not sea:
+        assert before.length == pytest.approx(after.length, abs=0.005)
+
+
+def test_a_roller_taken_out_that_the_cable_lies_on_says_why_it_is_back(scene):
+    """Task 0835d (finding 29): it came back at Update as if it were a new find."""
+    made(scene, sea=False)
+    p = W.plan(scene)
+    p.picked = 4
+    assert p.rows[4].name == "DECK ROLLER"
+    assert O.lay_remove() == {"FINISHED"} and len(W.plan(scene).rows) == len(WHOLE) - 1
+    assert O.lay_make() == {"FINISHED"}
+    assert kinds(scene) == WHOLE
+    assert UW.view(scene)["note"] == \
+        "You took out 'DECK ROLLER' (row 5), but the cable still lies on it: it is back in the list."
+    W.plan(scene).picked = 6                                     # the chute: the line ends before it, nothing comes back
+    O.lay_remove()
+    assert O.lay_make() == {"FINISHED"}
+    assert UW.view(scene)["note"] == "" and len(kinds(scene)) == len(WHOLE) - 1
+
+
+def test_a_drawn_cable_whose_chute_is_deleted_names_a_button_it_has(scene):
+    item = made(scene, sea=False)                                # ("From CAD cable again" is not there for a drawn one)
+    bpy.data.objects.remove(scene.objects["STERN CHUTE"])
+    text, level = paths.status(scene, paths.find(scene, "Lay cable"))
+    assert level == "ERROR" and "'STERN CHUTE'" in text and "draw the cable again" in text and "CAD" not in text
+    item = paths.find(scene, "Lay cable")
+    paths.remove_contact(scene, item, next(i for i, c in enumerate(item.contacts) if c.name == "STERN CHUTE"))
+    assert paths.status(scene, paths.find(scene, "Lay cable"))[1] != "ERROR"
+
+
 def test_a_cable_clicked_by_hand_opens_in_the_list(scene):
     paths.set_up_lay_line(scene)
     item = paths.active(scene)
@@ -312,7 +359,7 @@ def test_made_tracks_stay_one_row(scene):
     assert any(c.kind == "GRIP" for c in paths.find(scene, item.name).contacts)
     assert kinds(scene) == WHOLE
     W.touched(W.plan(scene))
-    assert W.check(scene, W.plan(scene)).length == pytest.approx(NINE, abs=0.010)
+    assert W.check(scene, W.plan(scene)).length == pytest.approx(LINE, abs=0.010)
 
 
 def test_the_new_line_is_empty_after_its_cable_was_made_and_back_when_it_is_gone(scene):
@@ -342,7 +389,7 @@ def test_nine_clicks_make_the_list(scene):
             p.picked = L.put(p.rows, p.picked, row)
     assert kinds(scene) == WHOLE
     W.touched(p)
-    assert W.check(scene, p).length == pytest.approx(NINE, abs=0.002)
+    assert W.check(scene, p).length == pytest.approx(LINE, abs=0.002)
 
 
 def test_a_click_on_a_tensioners_frame_is_the_tensioner(scene):

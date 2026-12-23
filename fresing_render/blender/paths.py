@@ -231,11 +231,13 @@ def broken(scene, item) -> str:
     """'' when the cable can be drawn, else what is missing (plain words, for a list row)."""
     if not _alive(scene, item.part):
         return "its part is gone" if item.part_uid else "no path yet: use 'From CAD cable'"
+    again = "draw the cable again or take it out of the list" if item.drawn else "use 'From CAD cable' again"
     for c in _wheels(item):
         if not _alive(scene, c.carrier):
-            return f"what '{c.name}' sat on is gone: use 'From CAD cable' again"
+            return f"what '{c.name}' sat on is gone: {again}"
     if not _alive(scene, item.a_part) or (item.b_kind != "SEA" and not _alive(scene, item.b_part)):
-        return "the part an end sat on is gone: use 'From CAD cable' again"
+        return "the part an end sat on is gone: " + ("pick another part for that end or draw the cable again" if
+                                                     item.drawn else again)
     return ""
 
 
