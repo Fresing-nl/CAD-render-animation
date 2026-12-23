@@ -15,7 +15,7 @@
 
 # 0868a – Track sets that tilt with the ground
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/funny-dijkstra-bo2y6a`
 **Area:** new `core/track_ride.py`, `blender/track_ride.py`, `ops_track_ride.py`, `ui_track_ride.py`, one flow in `ui_setup.py`; hooks through `drive.MODELS`, `BAKE_HOOKS`, `joint_keys`. **Not:** wheels on the ground (0847c), wheels in a drive (0847g), keys by hand (0846d), how tracks are drawn (0868b)
 
 A heavy machine stands on several track sets. A set holds one or more tracks and hangs on the frame at a pivot near its middle: it tilts forwards and backwards, and a little left to right.
