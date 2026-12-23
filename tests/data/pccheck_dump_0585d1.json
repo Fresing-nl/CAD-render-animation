@@ -2844,7 +2844,7 @@
   {
    "id": "scene.bg_workshop",
    "title": "Surroundings: workshop with overhead crane",
-   "since": "next",
+   "since": "0.2.651",
    "modes": [
     "full"
    ],
@@ -6228,7 +6228,7 @@
   {
    "id": "heavy.bg_workshop",
    "title": "Big machine: Background: Workshop with overhead crane picked and taken away",
-   "since": "next",
+   "since": "0.2.651",
    "modes": [
     "heavy"
    ],

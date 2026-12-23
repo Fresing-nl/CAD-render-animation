@@ -897,7 +897,7 @@ def scene_hall(ctx):
     return f"rendered in {info['seconds']} s"
 
 
-@line("scene.bg_workshop", "Surroundings: workshop with overhead crane", "next",
+@line("scene.bg_workshop", "Surroundings: workshop with overhead crane", "0.2.651",
       what="Task 0639a: the test mill, Background on Workshop with overhead crane: a hall of the Surroundings maker made "
            "round it (its floor at the mill's lowest point), a crane whose hook comes 2 m over the mill, the end door "
            "open, Lift and move from the door to over the mill; rendered small (processor, draft); then another "

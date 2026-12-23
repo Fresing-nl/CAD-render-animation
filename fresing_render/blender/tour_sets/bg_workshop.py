@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("bg_workshop", "Workshop with overhead crane", "test_mill.step", added="next", order=496.7)
+@tour_set("bg_workshop", "Workshop with overhead crane", "test_mill.step", added="0.2.651", order=496.7)
 def build_bg_workshop(b: Build):
     """The mill's import, the background picked round it, seen at eye height from the load bay."""
     from .. import bg_workshop
@@ -30,5 +30,5 @@ stop("bg_workshop", LOOK, "bg_workshop", "Workshop with overhead crane",
      "door stands open to the yard. On the top bar, Lead motions > Lift and move takes the hook from inside the "
      "open door to over the mill. Pick another Background and the workshop goes again; change it in Fresing > "
      "Surroundings maker… and it stays yours.",
-     where="5 Scene & Render > Background & surroundings > Background", shot="@bg_workshop", since="next",
+     where="5 Scene & Render > Background & surroundings > Background", shot="@bg_workshop", since="0.2.651",
      check=_check_bg_workshop, models=ALL, order=298.7)

@@ -1980,7 +1980,7 @@ def heavy_maker_crane(ctx):
             f"own part {max(own):.2f} s (slowest of 5)")
 
 
-@line("heavy.bg_workshop", "Big machine: Background: Workshop with overhead crane picked and taken away", "next", (H,),
+@line("heavy.bg_workshop", "Big machine: Background: Workshop with overhead crane picked and taken away", "0.2.651", (H,),
       requires=("heavy.import",), expected=60,
       what="Task 0639a: beside the 3,000-part machine the background Workshop with overhead crane is picked, fitted again "
            "with nothing changed, and another background picked",
