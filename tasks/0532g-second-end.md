@@ -144,4 +144,7 @@ every existing cable test is green): please let the lead ask for **one run of th
 **Owner's check:** Learning hub > "The second end over the quadrant" > Show me, then Build & play: the cable's end leaves the
 carousel, the blue quadrant takes it, goes down with it, lets go and comes up empty; the cable lies in line on the seabed.
 
+**Seen on the way (for the lead):** the motions' review (0779) judges a step by its target only: "The quadrant comes up"
+from −24.5 m to −6 m reads as "goes down" there; the film's step got another name.
+
 **Left open:** the first-end pull-in (0532h); a winch wire on the quadrant and a curved route (not asked).

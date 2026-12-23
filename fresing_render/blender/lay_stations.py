@@ -290,14 +290,14 @@ def _pull(out: dict, item) -> None:
         if x.held is not None:
             x.held = np.where(hangs, x.held, math.nan)
         if x.extra.get("pull_in") is not None and end is not None:
-            x.extra["pull_in"] = np.where(hangs, x.extra["pull_in"], math.nan)
+            x.extra.update(pull_in=np.where(hangs, x.extra["pull_in"], math.nan))
     out["back"] = float(item.back_tension)
     if end is not None:                     # the pull at the cable's own start: the carousel, its free end, the quadrant
         at = np.where(end["free"], 0.0, out["pulls"][0])           # (an end let go is a free end too)
         for i, x in enumerate(st):
             if x.past is not None and end["held"].any():
                 at = np.where(end["held"] & x.past, out["pulls"][min(i + 1, len(st) - 1)], at)
-        out["start"] = np.where(hangs, at, math.nan)
+        out.update(start=np.where(hangs, at, math.nan))
 
 
 def _show(r: float) -> str:

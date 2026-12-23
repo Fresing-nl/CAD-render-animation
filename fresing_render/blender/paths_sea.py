@@ -639,7 +639,7 @@ def _sagged(scene, item, a, idx, h: int, wheels, hr: dict, prev, F: int, first) 
     def leave(d):                               # where it leaves wheel h - 1 along d, at most at that wheel's end
         w = C._wrap_of(d, k1, t1)
         w = was + (w - was + math.pi) % (2.0 * math.pi) - math.pi        # (the turn next to the straight's)
-        got["wrap"] = np.clip(w, 0.0, max(w_max, float(was.max())))
+        got.update(wrap=np.clip(w, 0.0, max(w_max, float(was.max()))))
         return C.wheel_point(c1, k1, r1, 1.0, came, got["wrap"])[0]
 
     bottom = bottom_z(scene, item)

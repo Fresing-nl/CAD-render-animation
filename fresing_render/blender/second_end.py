@@ -160,12 +160,12 @@ def solve(scene, item, rel, slots, parts, first) -> dict:
         out["first"], out["counts"] = b["first"], b["counts"]
     else:
         ld = lead_of[id(b)]
-        out["first"] = np.concatenate([np.zeros(q, int), np.asarray(b["first"]) + ld])
-        out["counts"] = np.concatenate([np.ones(q, int), np.asarray(b["counts"])])
+        out.update(first=np.concatenate([np.zeros(q, int), np.asarray(b["first"]) + ld]),
+                   counts=np.concatenate([np.ones(q, int), np.asarray(b["counts"])]))
     out["sea_notes"] = ps._notes(item, out["sea"], out["ok"])
     ps._STATE["sea"][paths._k(scene, item)] = {k: np.array(v) for k, v in out["sea"].items()}
     if "grip_kink" in b:
-        out["grip_kink"] = np.zeros((F,) + np.asarray(b["grip_kink"]).shape[1:])
+        out.update(grip_kink=np.zeros((F,) + np.asarray(b["grip_kink"]).shape[1:]))
         for idx, _q, r, h in pieces:
             if not h:
                 out["grip_kink"][idx] = r["grip_kink"]
@@ -203,15 +203,14 @@ def _aside(parts):
 def _trimmed(res, tail) -> dict:
     tail = np.minimum(np.asarray(tail, float), np.maximum(np.asarray(res["s"])[:, -1] * 0.999, 0.0))
     if (np.asarray(tail) > 0.0).any():
-        res["s_whole"] = np.array(res["s"])             # (as if the end were still on the spool)
+        res.update(s_whole=np.array(res["s"]))          # (as if the end were still on the spool)
         gone = E.passed(res["first"], res["counts"], res["s"], tail) & (np.asarray(tail) > 0.0)[:, None]
         res["loose"] = (gone | np.asarray(res["released"], bool)).all(axis=1) & np.asarray(res["ok"], bool)
         res["points"], res["s"] = E.trim(res["points"], res["s"], tail)
-        res["released"] = np.asarray(res["released"], bool) | gone
-        res["lifted"] = np.asarray(res["lifted"], bool) & ~gone
-        res["wrap"] = np.where(gone, 0.0, res["wrap"])
+        res.update(released=np.asarray(res["released"], bool) | gone, lifted=np.asarray(res["lifted"], bool) & ~gone,
+                   wrap=np.where(gone, 0.0, res["wrap"]))
         res["length"] = res["s"][:, -1] - res["s"][:, 0]
-    res["tail"] = np.broadcast_to(np.asarray(tail, float), res["ok"].shape).copy()
+    res.update(tail=np.broadcast_to(np.asarray(tail, float), res["ok"].shape).copy())
     return res
 
 

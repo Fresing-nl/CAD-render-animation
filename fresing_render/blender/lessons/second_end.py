@@ -113,7 +113,7 @@ def arrange(scene) -> None:
                                        ("Quadrant up", 2.6, 1.8, -11.0, "… and under the cable"),
                                        ("Quadrant across", 4.0, 1.5, ACROSS, "… over to the lay line"),
                                        ("Quadrant up", 5.5, 3.0, LIFT, "It takes the cable"),
-                                       ("Quadrant up", LET_GO + 1.0, END - LET_GO - 1.0, -6.0, "It comes up empty")):
+                                       ("Quadrant up", LET_GO + 1.0, END - LET_GO - 1.0, -6.0, "It comes back empty")):
         _joint_step(a, name, start, dur, to, name=what)
     s.animations_index = list(s.animations).index(a)
     bpy.context.view_layer.update()
