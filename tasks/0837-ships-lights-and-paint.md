@@ -30,6 +30,31 @@ One green `[full run]` each, `changes/<part>.md`, pictures for the owner's OK be
 3. Choose, **Random**, change later: the same page and words as 0836g if it is there.
 4. Today's ship is the start value; older projects are unchanged.
 
+## Report 0837b (23 Dec 2026)
+
+**What changed**
+- **Row Ship** in Background & surroundings (Vessel deck, Harbour quay, Look Real): eight schemes + Company colours + Own colours, **Random** beside it, a lock for the paint and one for the set-up; the fold **Ship: paint and set-up** with every colour, name, home port, logo and the set-ups. What does not fit is left out and said there. Hidden in the Client view.
+- `core/ship_setup.py` = the settings, schemes, company scheme and Random without Blender; `core/ship_hull.py` draws the set-ups; `blender/ship.py` = settings, paint (object properties read by the materials: no new build), logo, panel, Random. Saved settings `props.FRShipLook` (`scene.fresing.ship`); saved scenes and templates remember her.
+- **Deck cranes drawn twice:** the owner found the first ones wrong (a thin boom, the jib a loose stick over it). Now a folded knuckle boom: pedestal, slew ring, king with cab and winch, a deep level boom, the jib under it, a boom rest. Cargo rail, bollards and containers stop at a crane's foot (`Layout.standing`, `surroundings.runs_into`).
+- Tour stop `ship_setup`, PC-check line `scene.ship_setup`, function `scene.ship`, guide section + two pictures, `changes/0837b.md`, 28 tests in `tests/test_ship_setup.py`.
+- Pictures: `tasks/0837/b1` – `b4*.jpg` (`tasks/0837/pictures.sh`); the owner's OK 23 Dec, on the second drawing of the cranes.
+
+**Tested and measured (4-core web machine, small test crane, no graphics card)**
+- Today's ship: all 46,608 shapes of the compared layouts equal to `main`'s; render time unchanged.
+- A new paint 0.0 s (nothing is built), a new set-up 0.2 – 0.7 s (the first ship with cranes in a fresh project up to ~2 s).
+- 240 combinations of ship, machine size and background: nothing on deck runs through a crane; 160: nothing outside the hull, no broken numbers.
+
+**Merging `main`:** task 0839b had brought another `FRShip` and another `_ship_changed` into `props.py`. Git merged both names without a word; the second one silently took over (a set-up choice no longer built the ship). Mine are now `FRShipLook` / `_ship_look_changed`. `--settle` therefore names the renamed saved fields: on purpose (`--as-merged`).
+
+**GitHub runs:** three lane runs while building (one red: a tour title 2 letters too long, and the row shown in the Client view where Random cannot work), then the `[full run]` on 70fcf466 (still going when this was written).
+
+**Model and effort:** Opus · Medium was right for paint and set-ups; the first cranes show that drawn things need a close-up look at each part, not only pictures of the whole ship.
+
+**Open**
+- Random was run as a command and in the tests, not clicked in the real app.
+- The gap round the letter I in the ship's name is a bit wide; it was so before and stays, so today's ship does not change.
+- `core/ship_setup.py` and `blender/ship.py` are not yet in CLAUDE.md's section 3 (the lead's file).
+
 # 0837c – More ships and boats, drawn from real ones
 
 **Who:** workers, one per set · **Model:** Opus · effort High · the lead splits it once b is merged
