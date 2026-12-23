@@ -15,14 +15,8 @@ task 0846c · claude/laughing-cori-4jg5i1 · 2795e9368ea1170b94ef04fedda879414e1
 task 0626a · claude/confident-rubin-r5mrty · a342822a76060b4fcea4fce69976bdeec4604271 · run 51178315631 · no version · queued 23 Dec 10:51
 task 0849 · claude/wizardly-ramanujan-4ikr32 · 9dab9b017b75ee26aa139767b590755dc0958ccc · run 51301984975 · queued 23 Dec 11:15
 
-## On the train
-
-train 0.2.651 · train/0.2.651 · d813d42d5dae7ea4598056b815c15b2b2d5a589c · tasks 0639a · started 23 Dec 11:00
-task 0639a · claude/trusting-hamilton-s79rl7 · cad99bc5e921641cb4150724e2a2fc38b4952edf · run 51290157521 · queued 23 Dec 10:00
-
 ## Left the train
 
-- 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
 - 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
 - 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
 - 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
@@ -52,3 +46,4 @@ task 0639a · claude/trusting-hamilton-s79rl7 · cad99bc5e921641cb4150724e2a2fc3
 - 23 Dec 10:23 train 0.2.650 landed on main: tasks 0813, 0846b, 0804, 0853 (6f00e76)
 - 23 Dec 10:24 task 0846c sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, THIRD-PARTY-NOTICES.md) – wait for that run, then queue again
 - 23 Dec 10:57 train 0.2.651 (tasks 0639a, 0845b) red in run 51297712679 (tests/test_tour.py::test_every_stop_is_complete), no single task named: the next train takes at most 1
+- 23 Dec 11:16 train 0.2.651 landed on main: tasks 0639a (0d32ec3)
