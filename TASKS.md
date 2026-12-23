@@ -818,7 +818,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0857a | **Joints and mechanisms the app cannot do yet: Ball ends for cylinders and rods** | worker | Opus · High | **running** (branch `claude/affectionate-hawking-d3uy8r`) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
 | 0857c | **Joints and mechanisms the app cannot do yet: Ready joints in one click** | worker | Opus · Medium | open – after 0857a, 0857b; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0857d | **Joints and mechanisms the app cannot do yet: The solver for loops, no Blender** | worker | Opus · High | **running** (23 Dec, claude/amazing-keller-pcksj0) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – after 0857a; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | open – after 0857a, 0857d; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857g | **Joints and mechanisms the app cannot do yet: Swashplate** | worker | Opus · Medium | open – after 0857f; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
@@ -879,6 +878,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0857d | **The solver for loops, no Blender** – parts that hold each other in a ring in 3D (swashplate, platform on six cylinders, delta robot): closed within 0.000001 mm, 0.3 – 0.4 ms a frame (web machine), never jumps to another way of assembling, says which rod is how many mm too short or long; for 0857f and 0857g (`tasks/0857/LOOPS-API.md`) | train |
 | 0851b | **From file to film: one Time test, one length** – the length counts the title and end card everywhere, each Time test button names its film and never makes a product video, a stopped or left lesson takes its own renders out of the queue; tasks/0851-from-file-to-film-fixes.md | 0.2.653 |
 | 0849 | **A video is only "made" when it can be played** – made beside its place, read back whole, then put in place; the older film stays until then; every frame checked, broken ones rendered again; the room said before; a full disk stops the job with the reason and it goes on later; PDFs, lists and copies whole or not there (before: a full disk gave a 307 kB piece of a 1.6 MB film, called made); not tried on Windows with a full disk | 0.2.652 |
 | 0846c | **Drive along a path** – a machine, a vehicle or a prop goes along a path drawn on the ground: drag points in the view with no button first, stops and speed dots, the real line where it cannot follow, the Drive step; the view code is shared with ships' lines (tasks/0846/APP-API.md); tasks/0846-the-drive-tool.md | 0.2.652 |

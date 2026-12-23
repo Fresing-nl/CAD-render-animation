@@ -511,6 +511,10 @@ fresing_render/            the Blender extension (Python package)
                            brand.py (brand kits, title/end cards, captions, time line of a finished video),
                            linkages.py (planar mechanisms: pins, tracks, sliders; exact steps + Newton, the
                            assembly mode kept by walking; pins from shared round faces; scissor layout)
+                           loops.py (task 0857d: parts that hold each other in a ring in 3D, any number of inputs – joints
+                           with given and worked-out values, ties (``Rod``, ``Ball``, ``OnLine``, ``OnPlane``), smallest groups by
+                           Newton, walked in steps so it never jumps to another assembly; ``Unreachable`` = which rod, how many mm;
+                           ``film(…).at(k)`` = the same whichever frame came first; hand-over note tasks/0857/LOOPS-API.md),
                            gcode.py (G-code reader, LinuxCNC/RS274NGC: moves in machine coordinates, arcs,
                            cycles, o-words, parameters, Fusion tool comments; rotary axes A/B/C in degrees with
                            G93 and LinuxCNC's mixed feed rule, task 0066; Schedule = program time -> video),
