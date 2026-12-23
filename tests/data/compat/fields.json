@@ -17104,7 +17104,9 @@
   },
   "fr_part_key": {
    "files": [
-    "blender/parts.py"
+    "blender/lifting_zones.py",
+    "blender/parts.py",
+    "blender/review_motions.py"
    ],
    "kind": "name"
   },
@@ -17948,6 +17950,14 @@
     "blender/ui_setup.py"
    ],
    "kind": "name"
+  },
+  "fr_shapes": {
+   "files": [
+    "blender/clash.py",
+    "blender/parts.py",
+    "blender/review_motions.py"
+   ],
+   "kind": "stamp"
   },
   "fr_shift": {
    "files": [

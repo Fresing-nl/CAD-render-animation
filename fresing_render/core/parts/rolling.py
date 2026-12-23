@@ -94,7 +94,8 @@ class Wheel(Kind):
         return [Arrow("d", (s["d"] / 2, 0, 0), (1, 0, 0), s["d"], 2.0, "Diameter"), Arrow("w", (0, 0, s["w"] / 2), (0, 0, 1), s["w"], 2.0, "Width")]
 
     def pull(self, s, key, value):
-        return super().pull({**s, "rim": 0}, key, value)                 # pulled by hand: no tyre size any more
+        t = super().pull({**s, "rim": 0}, key, value)                    # pulled by hand: no tyre size any more
+        return t if math.isfinite(value) else Typed(s)
 
     def fit(self, s, dia):
         return self.with_(s, bore=dia)
