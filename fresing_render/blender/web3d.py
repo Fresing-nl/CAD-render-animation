@@ -2617,10 +2617,12 @@ class SeaRest:
 
     def __call__(self, ob, co: np.ndarray, dg) -> np.ndarray:
         bed = self.beds.get(ob.name, self.bed)
-        if self.rig is None or bed is None or self.water is None or not len(co):
+        from . import vessel_motion
+        rig = vessel_motion.rig_of(ob) or self.rig           # (task 0839b: each vessel has its own)
+        if rig is None or bed is None or self.water is None or not len(co):
             return co
         W = np.array(ob.evaluated_get(dg).matrix_world, np.float64)
-        V = np.array(self.rig.evaluated_get(dg).matrix_world, np.float64)
+        V = np.array(rig.evaluated_get(dg).matrix_world, np.float64)
         rest = co @ W[:3, :3].T + W[:3, 3]
         world = rest @ V[:3, :3].T + V[:3, 3]
         w = np.clip((world[:, 2] - bed) / max(self.water - bed, 1e-6), 0.0, 1.0)[:, None]

@@ -532,6 +532,7 @@ fresing_render/            the Blender extension (Python package)
                            vessel_motion.py ``ride`` / ``ride_trip`` (task 0839a: the same hull met by the waves along a track –
                            still = today's sums, straight = the encounter frequency –, her way before the film worked out,
                            far away only the waves drawn there; hand-over note tasks/0839/TRACK-API.md),
+                           thin_keys.py (task 0839b: ``thin(t, v, tol)`` = the few keys that keep a curve within tol),
                            weld_pool.py (task 0368: helper processes for the welds – the finder's contacts / measures
                            and the beads + heat zones as jobs, the master works jobs too, a failing or hanging helper
                            hands its jobs back; started as liquid_pool's; FRESING_WELD_HELPERS=<n>),
@@ -1034,6 +1035,11 @@ fresing_render/            the Blender extension (Python package)
                            ``joints.axis_from_hit``), ``start``/``on_event``/``prompt``/``pick``/``end`` for a click
                            picker's modal; two draw handlers (POST_VIEW face + axis, POST_PIXEL text), nothing in
                            bpy.data; used by ops_motion (Add joint / Set axis), ops_cylinders, ops_doublearm
+    vessel_sail.py         several vessels, each on its line (task 0839b; tasks/0839/SCENE-API.md): the list ``scene.fresing.vessel.ships``
+                           (empty = vessel_motion's one vessel, untouched), who goes along (``assign``: given, else what she
+                           carries), a rig per vessel – sines before Build, thinned keys after (``bake``, ``refine`` = far from the
+                           camera only the waves drawn there) –, ``problems`` = what cannot follow, said before Build; ask
+                           ``vessel_motion.rig_of(ob)`` which rig moves an object, never ``rig("pivot")`` alone
     vessel_motion.py       vessel motion at sea (task 0085): a rig of empties ("FR Vessel", "FR Vessel pivot") whose
                            channels are a driver giving the time in seconds + built-in sine modifiers (no Python, any
                            fps); model roots, deck objects and props get a Child Of "FR vessel motion" (set_inverse_pending
