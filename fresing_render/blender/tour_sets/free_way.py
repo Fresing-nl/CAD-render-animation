@@ -13,7 +13,8 @@ from .findjoints import clear
 @tour_set("free_way", "How far a joint goes", "test_mill_cabinet.step", added="next", order=658)
 def build_free_way(b: Build):
     """The mill as it is imported: nothing moves yet."""
-    _shot(b, "@free_way")
+    _shot(b, "@find_joints_left")
+    _shot(b, "@joint_limits")
 
 
 def _open(scene):
