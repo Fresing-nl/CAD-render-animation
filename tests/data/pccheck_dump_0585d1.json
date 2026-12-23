@@ -5330,6 +5330,22 @@
    "code": "b8b16449a4f7d6b6"
   },
   {
+   "id": "maker.ground_edges",
+   "title": "Surroundings maker: painted grounds run into each other",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the render and not in a saved project. Rendered small (processor, draft) from a person's height: judge sand between lumps of mud, mud in the rock's cracks, grass ending in tufts – no straight lines, no stair steps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_ground_edges",
+   "code": "4413d3a31a53144a"
+  },
+  {
    "id": "scene.plants",
    "title": "Surroundings maker: trees, bushes, rocks and grass painted on the ground",
    "since": "0.2.569",
@@ -7050,6 +7066,7 @@
   "maker_buildings",
   "maker_crane",
   "maker_doors",
+  "maker_ground_edges",
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
@@ -7571,6 +7588,7 @@
    "maker.roofs",
    "maker.mezzanine",
    "maker.terrain_photo",
+   "maker.ground_edges",
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
@@ -8093,6 +8111,7 @@
     "maker.roofs",
     "maker.mezzanine",
     "maker.terrain_photo",
+    "maker.ground_edges",
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
@@ -8185,6 +8204,7 @@
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
+    "tour.outdoor_edges",
     "tour.outdoor_photo",
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
@@ -8737,6 +8757,7 @@
    "maker.roofs",
    "maker.mezzanine",
    "maker.terrain_photo",
+   "maker.ground_edges",
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",

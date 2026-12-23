@@ -5,7 +5,8 @@
 ``E`` fewer look-ups alone (a near and a far level) · ``C`` E + real things on the border · ``D`` E + real relief close by ·
 ``CDE`` what round 3 builds · ``B`` the mix painted once into pictures (4 cm a point) · ``F`` ready-made border strips.
 ``A`` is round 2: ``pictures.py`` run in a worktree of commit 4f7716f. Prints render times (best of FR_TIMES), Cycles' own
-memory and the saved project's size. Prototypes for the comparison only: nothing here is the app's."""
+memory and the saved project's size. Prototypes for the comparison only: nothing here is the app's. They were built on round 3's
+shader (commit 4f7716f's next ones) and were not run again on the finished one."""
 
 import importlib.util
 import os

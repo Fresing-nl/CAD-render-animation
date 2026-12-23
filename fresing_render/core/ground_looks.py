@@ -235,6 +235,7 @@ def levels(shares: np.ndarray, win, kinds, step: float, xy=None, noise=None) -> 
     near = shares[:, J[0]:J[-1] + 1, I[0]:I[-1] + 1]
     out = shares[:, rows, cols].astype(np.float32)
     near_by = {}                                                    # per ground that is not made: its spread share
+    raw = {}                                                        # per frayed ground: its level before 0 and 1 cut it off
     lo, hi = near.min(axis=(1, 2)), near.max(axis=(1, 2))
     w = _spread(n)
     h, b = out.shape[1:]
@@ -257,6 +258,7 @@ def levels(shares: np.ndarray, win, kinds, step: float, xy=None, noise=None) -> 
         if not made:
             near_by[k] = z
         v = KEEP * a[n:n + h, n:n + b] + (1.0 - KEEP) * z
+        full = v
         if xy is not None and noise is None:
             noise = border(*xy)
         if noise is not None:
@@ -267,14 +269,30 @@ def levels(shares: np.ndarray, win, kinds, step: float, xy=None, noise=None) -> 
             n01 *= 1.0 - thin
             wide = noise[2] * (MADE_SHARP if made else 1.0)
             wide = wide + (np.maximum(noise[2], 1.0) - wide) * thin       # (nor sharp: it would show the points)
-            v = np.where((v < PURE) | (v > 1.0 - PURE), v, np.clip(0.5 + (v - 0.5 + FRAY * n01) / wide, 0.0, 1.0))
+            there = (v >= PURE) & (v <= 1.0 - PURE)
+            full = np.where(there, 0.5 + (v - 0.5 + FRAY * n01) / wide, v)
+            v = np.where(there, np.clip(full, 0.0, 1.0), v)
+            full = np.where(there | (v > 0.5), full, -np.inf)            # (a ground the paint does not reach stays away)
         v[v < PURE] = 0.0
         v[v > 1.0 - PURE] = 1.0
         if made:                                       # its painted edge – but loose ground drifts over it, and wanders
             loose = sum(near_by[j] for j in near_by if group_of(kinds[j]) == "loose")
             share = np.clip(loose / np.maximum(sum(near_by.values()), 1e-9), 0.0, 1.0)
             v = out[k] + share * (v - out[k])
+            full = np.where(share > 0.0, out[k] + share * (np.maximum(full, -1e6) - out[k]), out[k])
+        raw[k] = full
         out[k] = v
+    # the noise may push every ground back at one point: nothing would be left there (black). All are lifted alike, so
+    # which one stands higher does not change
+    if raw and out.max(axis=0).min() < 0.5:
+        for k in order:
+            if k not in raw:
+                raw[k] = np.where(out[k] > 0.0, out[k], -np.inf)
+        top = np.max([raw[k] for k in raw], axis=0)
+        low = (top < 0.5) & np.isfinite(top)
+        for k in raw:
+            v = np.clip(raw[k] + 0.5 - np.where(low, top, 0.5), 0.0, 1.0)
+            out[k] = np.where(low, np.where(v < PURE, 0.0, v), out[k])
     return out
 
 

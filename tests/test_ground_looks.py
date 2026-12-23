@@ -201,6 +201,30 @@ def test_levels_do_not_depend_on_the_window(placed):
         assert np.array_equal(G.levels(s, win, KINDS, 0.5, at(*win)), whole[(slice(None), *win)])
 
 
+def test_every_point_of_a_border_has_a_ground():
+    """The noise once pushed grass and sand back at the same point: a black spot. Three grounds on 400 x 400 points, in
+    pairs and together, and each tile alone gives the same."""
+    n = 400
+    Y, X = np.mgrid[0:n, 0:n] * 0.5
+    whole = (slice(0, n), slice(0, n))
+    rng = np.random.default_rng(3)
+    for kinds in ((0, 2), (0, 1, 2), (5, 6), (3, 2, 0)):
+        s = np.zeros((T.SLOTS, n, n), np.float32)
+        s[kinds[0]] = 1.0
+        for j in range(60):                                         # round patches with a soft rim
+            k = kinds[1 + j % (len(kinds) - 1)]
+            cx, cy, r = rng.uniform(0, 200), rng.uniform(0, 200), rng.uniform(3, 14)
+            a = np.clip((r - np.hypot(X - cx, Y - cy)) / 2.0, 0.0, 1.0)
+            s *= 1.0 - a
+            s[k] += a
+        lv = G.levels(s, whole, KINDS, 0.5, (X, Y))
+        assert lv.max(axis=0).min() >= 0.499, kinds
+        part = (slice(60, 190), slice(130, 260))
+        assert np.array_equal(G.levels(s, part, KINDS, 0.5, (X[part], Y[part])), lv[:, part[0], part[1]])
+        tone = G.tints(lv, KINDS, G.vary(X, Y))
+        assert tone[..., :3].min() > 0.4
+
+
 def test_made_ground_keeps_its_painted_edge_and_loose_ground_lies_over_it():
     Y, X = np.mgrid[0:80, 0:80] * 0.5
     whole = (slice(0, 80), slice(0, 80))

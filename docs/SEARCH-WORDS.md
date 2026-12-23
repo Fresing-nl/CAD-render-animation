@@ -32,7 +32,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | parked cars, vans, forklift on the quay, fence, clutter, empty quay, fewer, fewer things, less on the quay | #quay-things |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
-| gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
+| gravel, grass, sand, asphalt, mud, ground texture, paint the ground, border between grounds, edge, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
 | road, street, kerb, pavement, sidewalk, path, lane, track, driveway, junction, crossroads | #outdoor-roads, #roads-join, #roads-pin |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |

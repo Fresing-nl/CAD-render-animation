@@ -69,8 +69,18 @@ The same drag always gives the same ground – on any PC.
 **3 Ground** shows eight swatches: **Grass**, **Gravel**, **Sand**, **Asphalt**, **Concrete**, **Rock**, **Mud** and
 **Snow**. Click one and drag over the ground to paint it; **Erase** takes paint off again (back to the first kind,
 grass). The paint's edge is a little ragged so it does not look stamped (**Ragged edge** in More). In **More** you can
-change what a swatch is (its **Kind**), or give it a [photo ground](#terrain-photo). More realistic edges where two
-grounds meet follow in a later update. Rain and snow from [Weather](#weather) show on the terrain too.
+change what a swatch is (its **Kind**), or give it a [photo ground](#terrain-photo). Rain and snow from [Weather](#weather) show on the terrain too.
+
+**Where two grounds meet** the picture shows a real border; you do nothing for it. Loose ground fills the low places of the
+other: sand lies between the lumps of the mud, mud in the cracks of the rock. Grass ends in tufts, with loose stones between
+them. **Asphalt** and **Concrete** keep the edge you painted, but sand, gravel, mud and snow drift a little way over them.
+The border wanders a metre or two to either side of what you painted (3.5 m at most); a narrow painted path stays in one piece. What you
+painted is not changed: plants, vehicles and the map follow the paint.
+
+<img src="img/ground_edges.jpg" alt="Four borders close up beside the test crane: gravel running into grass, sand blown over asphalt, sand between lumps of mud, and mud in the cracks of rock">
+
+The tufts, stones and lumps near the camera are made when a render starts. The window's view shows the borders without them,
+and the plain (solid) view shows them in the grounds' plain colours.
 
 <a id="terrain-photo"></a>
 #### Photo grounds
