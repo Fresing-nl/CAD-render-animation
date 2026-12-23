@@ -8554,6 +8554,7 @@
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
+    "tour.moving_water",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -8777,8 +8778,7 @@
     "tour.fr_mark",
     "tour.learn",
     "tour.lessons",
-    "tour.backups",
-    "tour.moving_water"
+    "tour.backups"
    ]
   },
   "functions.read_repo.lines": [
