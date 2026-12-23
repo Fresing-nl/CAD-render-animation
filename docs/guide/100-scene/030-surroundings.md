@@ -175,7 +175,7 @@ new kind of sea takes a few seconds; switching back and forth after that about a
 **A camera under water.** Put a camera under the surface – with the mouse, by typing its height, or along a path in a
 film – and it sees the sea from inside, by itself:
 
-![Under the hull: the surface overhead, the hull mirrored in it, dancing light](img/under_water.jpg)
+<img class="wide" src="img/under_water.jpg" alt="Under the hull: the surface overhead, the hull mirrored in it, dancing light">
 
 - the water has the ocean type's colour and hides what is far away; it gets darker the deeper you go, and at night it
   is black except where your work lights shine;

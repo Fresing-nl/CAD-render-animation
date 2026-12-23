@@ -36,4 +36,51 @@ Put a camera under the ship and it looks like the sea: the bright window overhea
 
 ## Report
 
-(being filled in)
+**Status 23 Dec 2026:** built; waits for the owner's OK to the pictures (`tasks/0841/`), and for 0805 (its floor goes in first). Not
+queued, no `[full run]` yet.
+
+**What changed**
+- New `core/underwater.py` (numbers, no Blender) and `blender/underwater.py` (the look). A camera under the surface switches it on
+  by itself, frame by frame; above the surface the sea's material draws what it drew before.
+- The water's body fades and colours by the ocean type; the surface from below is glass with the window overhead and the
+  hull mirrored; daylight falls with depth; specks; the foam lets light through (80 % clear).
+- 5 Scene & Render > Background & surroundings > More: **Dancing light** (on), **Light shafts (slow)** (off), and the grey line
+  "A hull shows up to … away" beside Water clarity.
+- Half in, half out: no black band. The far sea ends in a wall of water colour 150 m from the camera, so it is no longer pale.
+- EEVEE: a likeness of its own. It lacks the bend of the light at the surface, the mirrored hull, the dancing light and the shafts.
+- Function entry, tour set "under_water" (2 stops), PC-check line `scene.under_water`, guide section with picture, search words.
+
+**Pictures** (`tasks/0841/`, all on one sheet: `all_pictures.jpg`; 1280 x 720, 16 samples, processor, one thread each, four at a time on the 4-core web machine)
+
+| Picture | Render time |
+| --- | --- |
+| `hull_today` – the same view with today's sea | 154 / 167 s |
+| `hull` – under the hull, North Sea | 297 s |
+| `half_in` – half in, half out (clarity 20 m) | 227 s |
+| `pile` (clarity 20 m) | 360 s |
+| `floor_10m` / `floor_30m` | 292 s / 311 s |
+| `tropical` | 339 s |
+| `night` with three work lights | 348 s |
+| `shafts_off` / `shafts` – the same view without and with light shafts | 345 s / 566 s |
+
+`half_in`, `pile`, `floor_30m`, `night` and the shafts pair were made before the last change to the dancing light (wider,
+softer lines); the others after it.
+
+**Tested and measured**
+- Tests on the web machine, `main` with 0815 merged in: all sea tests, the underwater tests (11), guide, functions, undo rule, colours,
+  saved fields, the two tour stops with 0 clashes, the PC-check line (32 s): all pass. GitHub's `[full run]` follows the owner's OK.
+- Speed: 297 s against the mean of 154 and 167 s = **1.85 x** (limit 1.9); an earlier pair 317 / 171 s = 1.86 x. Against the faster of the
+  two runs it is 1.94 x, so there is no room to spare. With shafts 1.6 x on top of that.
+- Camera above the water: 13.4 s new, 13.7 s today; the two pictures differ by noise only (PSNR 49 dB).
+- A film frame by frame through the surface: right on both sides. Undo / redo in real Blender 5.2.3 (background): no dangling data.
+- EEVEE in software drawing (no graphics card here): 480 x 270 in ~30 s. A fault found on the way: the 40 km sheet in its
+  shadows kept it from finishing; the sheet casts none in EEVEE now. Speed on the owner's RTX 3090 is not measured.
+
+**Open points**
+- Light shafts are drawn, not worked out: they also shine through a hull. Work lights light the hull, but show no beams in the water.
+- At night a line one pixel high, about 3 of 255 steps brighter, stays at the horizon; cause not found (not the far
+  sea's wall, the floor or the sky).
+- The 3D view turned by hand under the surface, not through the camera, shows the sheet as before.
+- The floor is today's plain sand. Merge 0805 first, then look at its floor from an underwater camera.
+
+**Model and effort:** Opus · Medium, right for it.

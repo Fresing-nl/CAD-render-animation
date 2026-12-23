@@ -142,4 +142,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | walkway, floor marking, yellow lines, zone on the floor, hatched area, keep clear, painted lines, road markings in the hall | #workshop-markings |
 | picture not saved, did not save, render not saved, it didn't save, lost my render, output folder is empty, empty folder | #save-picture, #renders-folder |
 | array, row of machines, several machines in a row, grid of pallets, copies in a circle, duplicate along a line, many copies, multiple copies, repeat | #pattern |
-| underwater, under the sea, below the surface, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot | #under-water |
+| underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot | #under-water |

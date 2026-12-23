@@ -267,5 +267,5 @@
  ["the output folder is empty", ["save-picture", "renders-folder"]],
  ["accept what the ai proposes", ["review-proposed"]],
  ["put the camera under water", ["under-water"]],
- ["see the thrusters from below the surface", ["under-water"]]
+ ["look at the ship from under water", ["under-water"]]
 ]
