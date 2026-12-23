@@ -108,7 +108,7 @@ came from `main` moving during the merge.
 
 # 0846c – Paths in the app and the "Drive" step (V3)
 
-**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** open – **can start** (0846a merged) · **Area:** new `blender/drive.py`, `ops_drive.py`, `ui_drive.py`, `drive_view.py`, `blender/steps/drive.py`; additive: `props.py`, functions, places, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort High (saved projects) · **Status:** **done** 23 Dec 2026, on the merge train · **Area:** new `blender/drive.py`, `ops_drive.py`, `ui_drive.py`, `drive_view.py`, `blender/steps/drive.py`; additive: `props.py`, functions, places, tour, PC check, guide
 
 1. **Draw a path…**: click points on the ground, Enter. Then press a point and drag it, no button first; click the line = a new point; X deletes. As roads do (0629c).
 2. Speed and heading as dots **on** the line: drag along, wheel = value. Stop with a waiting time.
@@ -118,6 +118,51 @@ came from `main` moving during the merge.
 6. **`drive_view.py` is shared:** ships' lines (0839e) use the same dots and drags. Whoever comes first makes it, the other uses it.
 7. Clash check, 3D page, model update, copy, Save As, undo: each tried; what does not work says so.
 8. Build of a 1 km drive with a 28-part car and with an 11,000-part machine: times in the report.
+
+## Report 0846c (23 Dec 2026)
+
+**4 Motion > Drive along a path**: select a machine or a prop, **Draw a path…**, click along the ground, Enter. In the view: press a
+point and drag, press the line for a new point, X deletes, wheel over a dot = value, right click = stop / speed dot. **Add to
+animation** gives the step "Drive" with the plan's length.
+
+| Item | How it is |
+| --- | --- |
+| 1, 2 | Done. A heading dot shows only for a vehicle that can look another way than it goes; the plain thing cannot, so nothing uses it yet (0846b's crab steering). C closes a loop, Backspace takes the last click back |
+| 3 | An orange line where it really goes, "0.8 m wide: turns no tighter than 6 m"; the thing's outline under the mouse |
+| 4 | A key per frame. Two steps that move one thing at one time, a jump or a sudden turn between two drives, a step in the ground: Build says which |
+| 5 | Any machine, unlocked sub-assembly or prop. Hooks for wheels: `tasks/0846/APP-API.md` |
+| 6 | `drive_view.py` knows nothing about drives; how 0839e uses it is in `APP-API.md` |
+| 7 | Tried: clash check (finds a car driving through a crane's base, clean beside it), 3D page (the drive goes along), model update, Save As + open while built, undo (one Ctrl+Z per edit, in the real app), a load on the hook swings when its crane drives and brakes, cables and hoses, Ride / Watch cameras, a rolling deck, the Client view (look only) |
+
+**What does not work, and says so:** a drive is not copied with its machine (the copy window says it) · a thing that hangs on another
+moving thing is carried off its path (Build says so) · a thing on nothing or over a step higher than 25 cm (Build says where).
+**Not tried by hand:** a queued render of a drive (saved, opened and built again gives the same places), a lead motion together with
+a drive, a person who walks and drives.
+
+**Build of a 1 km drive** (987 m, 109 s, 2,730 frames, hilly ground; 4-core web machine, no graphics card, Blender as a module):
+
+| | 28-part car | 11,228-part stress model (11,542 objects) |
+| --- | --- | --- |
+| Build & play | 0.2 s | 1.7 s the first time, 2.7 s again |
+| Stop | 0.01 s | 1.1 s |
+| One frame | 0.1 ms | 111 ms (Blender moves every part) |
+| A point dragged, per mouse move | – | 13 ms (the first 60 ms) |
+
+No Heavy PC-check line: Build's time hardly grows with the model.
+
+**Independent test** (a subagent that did not write the code; 134 tests, now `tests/test_drive_break.py`): 13 faults, all fixed. The
+worst: a hanging load climbed 4 m per mouse move while its first point was dragged; a drum under a drawn cable turned wrongly on a
+driving machine (`vessel_motion.ride` now names a driving machine too – 0845a's fault again); after Stop a person could no longer be
+turned; a bend radius of 1000 froze the view for 20 s; mirrored things drove backwards; damaged saved data raised errors.
+
+**Checks:** new `tests/test_drive_app.py`, `test_drive_break.py`, `test_drive_edit.py`, real app `ui_test_drive.py` (24 checks), tour set
+"Drive along a path" (2 stops, 0 clashes), PC-check line `motion.drive`, guide section with two pictures.
+
+**Runs on GitHub:** two full runs (the second green: 51291479438, 13.6 min). The first was red in 6 of 170 pieces: the usage tracker
+counted the watcher under the mouse as clicks (a real fault, fixed), the 1000 radius took 2.4 s there (now 0.5 s here), and four list
+rules (guide file name, tour title length, last step number). **Model:** Opus · High was right (saved projects, a new kind of step, the shared view code).
+
+**For the next tasks:** 0846d, 0847a, 0839e start from `APP-API.md`. For the owner's PC: how the drag feels with a big machine.
 
 ---
 

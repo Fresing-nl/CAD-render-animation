@@ -789,13 +789,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
 | 0845b | **The whole winch turns, not only its wire** (0830c rows 2, 3) | worker | Opus · High | running (23 Dec, branch claude/peaceful-galileo-ewc0f8) | tasks/0845-winches-turn-right.md |
 | 0846b | **How each kind drives: car, truck, rear steer, crab, tracked, trailer** (V2) | worker | Opus · Medium | open – can start | tasks/0846-the-drive-tool.md |
-| 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | running (23 Dec); makes `drive_view.py` (0839e uses it); branch `claude/laughing-cori-4jg5i1` | tasks/0846-the-drive-tool.md |
-| 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846b, c | tasks/0846-the-drive-tool.md |
+| 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846b | tasks/0846-the-drive-tool.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
 | 0847a | **Set up a vehicle: wheels, steering, suspension** (V1) | worker | Opus · High | built, full run green; sent back by the train 23 Dec (`tools/guide_screens.py`): merge `main`, then queue again | tasks/0847-vehicles-on-their-wheels.md |
 | 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – after 0847a; the cranes after 0848 | tasks/0847-vehicles-on-their-wheels.md |
-| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – after 0847a, 0846c | tasks/0847-vehicles-on-their-wheels.md |
+| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – after 0847a | tasks/0847-vehicles-on-their-wheels.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – after 0847c, 0800, 0629d | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – after 0847c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c, 0846b | tasks/0847-vehicles-on-their-wheels.md |
@@ -826,6 +825,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0846c | **Drive along a path** – a machine, a vehicle or a prop goes along a path drawn on the ground: drag points in the view with no button first, stops and speed dots, the real line where it cannot follow, the Drive step; the view code is shared with ships' lines (tasks/0846/APP-API.md); tasks/0846-the-drive-tool.md | train |
 | 0834a | **The overhead crane keeps clear of the doors** – runway, brackets, columns and the crane over its whole travel against every door, shut, open and between; the Simple page's hall comes out right by itself; Add crane twice = two on one runway; Runs along / across the hall. 500 random halls: 149 called clear, 0 with a crane part in a door (`tasks/0834-places-keep-together.md`) | 0.2.646 (23 Dec) |
 | 0842a | **Waves on a shore, core** – waves turn, grow, break and run up on the terrain's own coast, and go round islands, headlands and breakwaters; 1 km² in 8–11 s on one core (web machine); nothing to see yet, 0842b draws it; tasks/0842-waves-on-a-shore.md | – |
 | 0840a | **Things that float, the core** – containers, buoys, pallets and parts float, roll, drift, sink and hang on a line, all in one go (`core/floaters.py`; nothing to see in the app yet): the container rolls within ±11° at Beaufort 4, drifts 0.10 m/s without wind (the study 0.28: a rough cut at the waterline, mended), 0.4 ms per body per frame (web machine); how to use it: tasks/0840/FLOAT-API.md; tasks/0840-things-that-float.md | – |
