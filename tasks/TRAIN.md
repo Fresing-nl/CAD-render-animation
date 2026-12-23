@@ -9,21 +9,23 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
-task 0837b · claude/happy-knuth-4pvngw · dfae493608636f55f46b4162b41de3f5826fa162 · run 51453495116 · queued 24 Dec 00:22
-task 0873b · claude/kind-galileo-g1rgsh · ded6c73bccf83b1d67acc604e2722f4a3224ef45 · run 51453699642 · no version · queued 24 Dec 00:23
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 00:24
-task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
-task 0873a · claude/blissful-galileo-iauq7y · 0d97a36dc2a7a45aa2aa837bf31fac881abe3328 · run 51453777905 · queued 24 Dec 00:33
-task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
 task 0856e · claude/gracious-cerf-kczixn · 280e195f53b2b59940b718935dae24279ca43999 · run 51461599231 · queued 24 Dec 00:40
 task 0859f · claude/nice-feynman-s3ckyv · 5959389390f6b9a3df8efa606f902010701093d4 · run 51458088182 · no version · queued 24 Dec 00:43
 task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
 task 0863e · claude/quirky-meitner-ixrqe1 · 83c0abb18a1705ddf2eb13358993603cbdb96e33 · run 51459752028 · queued 24 Dec 00:50
 
+## On the train
+
+train 0.2.661 · train/0.2.661 · 0484d1ffdcf208c7d082381c7efa9ca1435037ed · tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c · started 24 Dec 00:49
+task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
+task 0837b · claude/happy-knuth-4pvngw · dfae493608636f55f46b4162b41de3f5826fa162 · run 51453495116 · queued 24 Dec 00:22
+task 0873b · claude/kind-galileo-g1rgsh · ded6c73bccf83b1d67acc604e2722f4a3224ef45 · run 51453699642 · no version · queued 24 Dec 00:23
+task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 00:24
+task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
+task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
+
 ## Left the train
 
-- 23 Dec 11:17 task 0626a sent back: a conflict with main in fresing_render/blender/workshop_crane.py – merge main into your branch, push, queue again
 - 23 Dec 11:50 train 0.2.652 landed on main: tasks 0845b, 0839b, 0846c, 0849 (89a9288)
 - 23 Dec 12:24 train 0.2.653 landed on main: tasks 0836a, 0851b, 0629d (fe47ac9)
 - 23 Dec 12:52 train 0.2.654 landed on main: tasks 0851c, 0857d, 0800, 0854a, 0856a (3fcb38d)
@@ -53,3 +55,4 @@ task 0863e · claude/quirky-meitner-ixrqe1 · 83c0abb18a1705ddf2eb13358993603cbd
 - 24 Dec 00:22 task 0857f sent back: a conflict with main in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py – merge main into your branch, push, queue again
 - 24 Dec 00:43 train 0.2.660 landed on main: tasks 0863b, 0856c, 0867 (6acb220)
 - 24 Dec 00:44 task 0854b sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / Every function / step 2 (LEAD): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[9]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Every function / step 2 (LEAD): list row has a row nobody's change explains: "[\"L\", \"op.set\", \"path\", \"fresing.animations[10]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Finished video / step 1 (JOINT): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[11]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Finished video / step 1 (JOINT): list row has a row nobody's change explains: "[\"L\", \"op.set\", \"path\", \"fresing.animations[12]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Queue video / step 1 (JOINT): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[12]\"]" (and 23 more)
+- 24 Dec 00:49 task 0873a sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
