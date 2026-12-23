@@ -65,7 +65,7 @@ It looks right; it is no calculation of forces. **An independent tester:** a ver
 
 ### Report (23 Dec 2026)
 
-**What there is:** `fresing_render/core/cable_lift.py` (NumPy only), the hand-over note for d `tasks/0870/LIFT-API.md`, the picture sheet `tasks/0870/lift.jpg` (made from the numbers by `tasks/0870/make_lift_sheet.py`), 93 tests (`tests/test_cable_lift.py`, `tests/test_cable_lift_independent.py`; about 35 s together). Nothing in the app yet, so no version, no guide text, no tour stop. **It looks right; it is no calculation of forces.**
+**What there is:** `fresing_render/core/cable_lift.py` (NumPy only), the hand-over note for d `tasks/0870/LIFT-API.md`, the picture sheet `tasks/0870/lift.jpg` (made from the numbers by `tasks/0870/make_lift_sheet.py`), 94 tests (`tests/test_cable_lift.py`, `tests/test_cable_lift_independent.py`; about 35 s together). Nothing in the app yet, so no version, no guide text, no tour stop. **It looks right; it is no calculation of forces.**
 
 | Asked | Measured (4-core web machine, 150 mm cable of about 30 m) |
 | --- | --- |
@@ -96,10 +96,10 @@ Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 
 
 **Left open**
 - Supports stand still during the film (no quadrant on a moving crane; on a ship work in the ship's frame).
-- Thin cables (20 – 40 mm) are the least sure: they may end up to a few cm off, said in words, and another computer can give a slightly different film on the way.
+- Thin cables (20 – 40 mm) are the least sure: they may end up to a few cm off, said in words, and another processor can give another film: a 40 mm cable in 60 pictures ended on the path here and 45 mm beside it on GitHub (said in words).
 - Forces, twist and a cable that touches itself are not in it.
 
-**Runs:** 1 lane run and 1 full run (51451740021). **Model:** Opus · High – right: a new solver, and the tester's findings needed the most work.
+**Runs:** 1 lane run and 2 full runs. The first full run (51451740021) was red on one test of mine that expected that thin, hurried cable on the path on every processor; the module was right, the test now holds the promise (on the path, or said). All 94 tests pass here with 5 processor settings. **Model:** Opus · High – right: a new solver, and the tester's findings needed the most work.
 
 ---
 

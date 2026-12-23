@@ -211,13 +211,17 @@ def test_moved_and_turned_it_is_the_same_film():
 
 # -- after the independent test (23 Dec 2026) -----------------------------------------------------------------------------
 
-def test_the_last_bit_settles_while_the_hook_goes_away():
-    """A film too short to get there in time: what is left goes down with the hook's going away, never in one picture."""
-    d = scenes.standard(r=0.02, pictures=60, take=3, let_go=40)
-    f = scenes.make(d).run()
+@pytest.mark.parametrize("r", [0.02, 0.06])
+def test_the_last_bit_settles_while_the_hook_goes_away(r):
+    """A film too short to get there in time: what is left goes down with the hook's going away, never in one picture. A
+    thin cable in such a hurry may miss the path (by the last bit of its numbers, so by the processor): then it is said."""
+    f = scenes.make(scenes.standard(r=r, pictures=60, take=3, let_go=40)).run()
+    x = f.all()
     assert not any("In the last picture" in w for w in f.words())
-    go = np.sqrt(((f.points(41) - f.points(40)) ** 2).sum(axis=1)).max()
-    assert go <= 1.5 * f.go[41] + HAIR and np.abs(f.points(59) - f.goal)[f.aimed].max() < 1e-9
+    go = np.sqrt(((x[1:] - x[:-1]) ** 2).sum(axis=2)).max(axis=1)
+    assert (go <= 1.5 * f.go[1:] + HAIR).all()
+    off = np.abs(x[59] - f.goal)[f.aimed].max()
+    assert off < 1e-9 or r < 0.03 and any("In the end the cable lies" in w for w in f.words()), f"{1e3 * off:.1f} mm off"
 
 
 def test_settling_goes_at_the_pace_of_the_hook():
