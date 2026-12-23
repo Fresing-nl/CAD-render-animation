@@ -815,7 +815,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after the owner's answer 1, 0851b, 0852c | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | open – after the owner's answer 3 | tasks/0852-a-film-to-send.md |
 | 0852j | **A film to send: Find joints says what it left out; the free way** | worker | Opus · High | brief later (lead) – after 0835i | tasks/0852-a-film-to-send.md |
-| 0852k | **A film to send: more words for looks** | worker | Sonnet · Medium | running (23 Dec) | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | brief later (lead) – after the owner's answer 4, 0852a | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after the owner's answer 6, 0813, 0656a | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | brief later (lead) – after the owner's answer 5, 0407; with 0738 | tasks/0852-a-film-to-send.md |
@@ -826,6 +825,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0852k | **More words for looks** – *Describe the looks* knows "bare steel", takes every rail for "rails", the enclosure for "cabinet" and the part SPINDLE for "spindle", and says what it left; tasks/0852-a-film-to-send.md | train |
 | 0834a | **The overhead crane keeps clear of the doors** – runway, brackets, columns and the crane over its whole travel against every door, shut, open and between; the Simple page's hall comes out right by itself; Add crane twice = two on one runway; Runs along / across the hall. 500 random halls: 149 called clear, 0 with a crane part in a door (`tasks/0834-places-keep-together.md`) | 0.2.646 (23 Dec) |
 | 0842a | **Waves on a shore, core** – waves turn, grow, break and run up on the terrain's own coast, and go round islands, headlands and breakwaters; 1 km² in 8–11 s on one core (web machine); nothing to see yet, 0842b draws it; tasks/0842-waves-on-a-shore.md | – |
 | 0840a | **Things that float, the core** – containers, buoys, pallets and parts float, roll, drift, sink and hang on a line, all in one go (`core/floaters.py`; nothing to see in the app yet): the container rolls within ±11° at Beaufort 4, drifts 0.10 m/s without wind (the study 0.28: a rough cut at the waterline, mended), 0.4 ms per body per frame (web machine); how to use it: tasks/0840/FLOAT-API.md; tasks/0840-things-that-float.md | – |
