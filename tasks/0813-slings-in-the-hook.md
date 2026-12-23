@@ -106,7 +106,13 @@ Left open (small, or outside this task):
 - Dragging a hook with a load: 0.85 ms more a step (1.2 → 2.1 ms). `test_lifting_path_app.py`'s drag check gave another answer on a busy machine
   (also with the old code): it now counts a look's share of the time between two looks, limit 4 % instead of 5 %; it fails with looks 2.5 x as often.
 
-**Model:** Opus · High – right (new shapes, the sums). **Subagents:** one, the tester above. **Runs:** two full ones. The first (a push meant as a lane run, but shared files made it full) was red: four checks still wanted 2 lines
+**Model:** Opus · High – right (new shapes, the sums). **Subagents:** one, the tester above. **Sent back twice (22 and 23 Dec), queued again 23 Dec:** first the train was red in the crash-restart test (not this task's; 0832 has made
+it steady since), then a conflict with 0803a (swinging loads) in `lifting_rig.py`. `main` merged in twice (0803a, 0824, 0833a, 0818a …); the
+guide keeps both texts about a lift with more than one crane (the slings are drawn; Check does not check them). Found and fixed on the merged code: Propose
+on a leaning deck could turn a shackle over an upright leg 60 – 95 degrees round, off the padeye's hole (new test, red before). The speed check
+of a hang now leaves out Python's tidying up after earlier tests: 132 ms, limit 170. 108 lifting / gear / swing test files green locally, then a third `[full run]`, green at 94ad5ca51 (22 min).
+
+**Runs before that:** two full ones. The first (a push meant as a lane run, but shared files made it full) was red: four checks still wanted 2 lines
 on the 3D page of a two-crane lift (now 2 hoist ropes + 2 slings), one page check 6 pieces of gear (now 8: a shackle at each top eye of the spreader), one
 rule on how numbers are stored; and `quiet`, a known flaky one. The second, `[full run]`, green. Found while merging 0817: a model update that draws the slings round a
 part again forgot their place in the hook – kept with the sling now, tested both in the hook and under a spreader.
