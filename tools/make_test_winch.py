@@ -1,6 +1,6 @@
 """Write the "whole winch" test model as a STEP assembly (task 0845b; generic, invented – no maker's equipment).
 
-    python tools/make_test_winch.py out.step [split | whole | flat]      TEST.HOIST (test_winch.step = split)
+    python tools/make_test_winch.py out.step [split | whole | flat | double]      TEST.HOIST (test_winch.step = split)
 
 A small hoist without a wire route: a winch whose wound wire is a part of its own, a head sheave and a load. The wire is
 drawn in the app, from the wound wire over the sheave to the load. mm, Z up; the drum's axis along Y through (WX, *, WZ),
@@ -11,6 +11,7 @@ the sheave's through (0, *, HZ).
           MOTOR 22 KW, BEARING BLOCK, WINCH FRAME (stand still)
   whole   WINCH.ASM: WINCH DRUM (barrel, flanges and shaft in one), WIRE ON DRUM, WINCH FRAME
   flat    split without the sub-assembly
+  double  a second drum with a wire of its own on the same shaft
 """
 
 from __future__ import annotations
@@ -56,6 +57,12 @@ def model(kind: str = "split"):
                   ("BEARING BLOCK", G.cut(G.box(-120.0, -120.0, -430.0, 240.0, 240.0, 80.0),
                                           G.cyl(51.0, 200.0, (0.0, 0.0, -500.0))))]
     parts.append(("WINCH FRAME", G.box(-450.0, WZ - 40.0, -450.0, 900.0, 40.0, 900.0)))
+    if kind == "double":                                # a second drum with its own wire on the same shaft
+        parts = [p for p in parts if p[0] not in ("DRUM SHAFT", "BRAKE DISC", "DRIVE", "MOTOR 22 KW")]
+        parts += [("DRUM SHAFT", rod(50.0, -450.0, 1150.0)), ("BARREL 2", G.tube(200.0, 50.0, 600.0, (0.0, 0.0, 400.0))),
+                  ("DRUM FLANGE 2", G.tube(400.0, 50.0, 20.0, (0.0, 0.0, 380.0))),
+                  ("DRUM FLANGE 2", G.tube(400.0, 50.0, 20.0, (0.0, 0.0, 1000.0))),
+                  ("HOIST ROPE 2", G.tube(OUT, 200.0, 600.0, (0.0, 0.0, 400.0)))]
     if kind == "flat":
         for n, s in parts:
             root.add(G.Part(n, s, steel), lies)

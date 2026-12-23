@@ -44,7 +44,7 @@ def registered():
 @pytest.fixture(scope="module")
 def steps(tmp_path_factory):
     out, folder = {}, tmp_path_factory.mktemp("winch")
-    for kind in ("whole", "split", "flat"):
+    for kind in ("whole", "split", "flat", "double"):
         out[kind] = str(folder / f"{kind}.step")
         W.write(kind, out[kind])
     return out
@@ -421,6 +421,15 @@ def test_the_question_puts_the_ticked_parts_on_the_joint(tmp_path, steps):
     ticks[0] = True
     assert bpy.ops.fresing.drum_turns("EXEC_DEFAULT", joint=turners(sc)[0], turns=ticks) == {"FINISHED"}
     one_angle(angles(sc), SPLIT + ["DRIVE", "BRAKE DISC"], 0.2 / MID)
+
+
+def test_a_second_drum_on_the_shaft_is_asked_about_and_stands(tmp_path, steps):
+    sc = load(tmp_path, steps["double"])
+    route(sc)
+    tight(sc)
+    asked = {n: on for n, _obs, on in winch.question(sc, turners(sc)[0])}
+    assert asked == {"BARREL 2": False, "DRUM FLANGE 2": False, "HOIST ROPE 2": False}
+    one_angle(angles(sc), SPLIT, 0.2 / MID)
 
 
 @pytest.mark.parametrize("name, wire", [("WIRE ON DRUM", True), ("DRUM WIRE", True), ("Hoist rope 20 mm", True),

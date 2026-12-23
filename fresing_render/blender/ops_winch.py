@@ -105,7 +105,12 @@ class FRESING_OT_drum_turns(bpy.types.Operator):
             return {"CANCELLED"}
         self.turns = [k < len(rows) and rows[k][2] for k in range(MOST)]
         _show(context, [ob for _n, obs, _on in rows for ob in obs])
-        return form_window.open(self, context, width=440, height=170 + 24 * len(rows),
+        from . import ops_make
+        high, sizes = 215 + 24 * len(rows), ops_make._kept()["sizes"]
+        key = "form:fresing.drum_turns"
+        if (sizes.get(key) or (0, high))[1] < high:     # (kept from a shorter list: OK would lie out of sight)
+            sizes.pop(key)
+        return form_window.open(self, context, width=440, height=high,
                                 title="What turns with the drum?", confirm="OK", icon="DRIVER_ROTATIONAL_DIFFERENCE")
 
     def draw(self, context):

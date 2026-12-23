@@ -242,6 +242,10 @@ def look(scene, part, origin, axis, place=None) -> Found:
             out.unsure.append((s.ob, True))     # a flange that is not round (a square plate, one with lugs)
         else:
             out.still.append(s.ob)
+    others = [w for w in (shape(ob) for ob, _yes in out.unsure) if is_wire(w)]
+    if others:                                  # (a second drum on the shaft, with its own wire: its flanges are its own)
+        out.unsure = [(ob, yes and not any(shape(ob).lo - tol <= w.hi and shape(ob).hi + tol >= w.lo for w in others))
+                      for ob, yes in out.unsure]
     out.turns = [s.ob for s in core]
     barrels = [s for s in bare if s.r > 0.2 * r and s.over(z0, z1) > 0.8 and s.length >= 0.4 * (z1 - z0)]
     if barrels:
