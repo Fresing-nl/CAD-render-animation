@@ -263,7 +263,9 @@ too big to move for real are shown moved, but hoses and cables on it are not dra
 lead motion at the same time.
 
 **Model:** Opus · High – right: the 25,000-part answer needed several measurements. **Runs:** 2 full runs – the first was red
-for one thing, the tour stop's title was 5 characters too long for the panel; no lane runs.
+for one thing, the tour stop's title was 5 characters too long for the panel; no lane runs. In the second (51440057142) the real-app
+test `welds` ("Cancel stops the picker") went red once: no welding code changed, green in the first run and 23/23 on the web
+machine; that one job run again: green. 0791 fixed this test at its cause, so it is worth a look.
 
 ---
 
