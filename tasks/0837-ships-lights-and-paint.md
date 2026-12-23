@@ -50,6 +50,8 @@ One green `[full run]` each, `changes/<part>.md`, pictures for the owner's OK be
 
 **Sent back by the train (23 Dec 12:53) and queued again:** one conflict with main in `blender/outdoor_looks.py` (0800's ground colours and the ship's looks at the same lines): both kept, looks version 3. The shared lists settled by the tool. Then a second `[full run]` on c4879aba (51428787586): 170 jobs, one red: real-app `startupdate` over its 600 s box (313 – 502 s on eight other runs that day; it builds nearly the whole tour); one re-run of that job on the same code: 340 s, the run green. A test for the lead to watch or split, as `tourui`.
 
+Queued with `--as-merged`: the check names 26 rows, all this task's own changes since the first merge – 23 settings renamed `FRShip` → `FRShipLook`, `FRSceneSettings.ship` pointing at them, the tour title shortened, `scene.ship` added to the Client view's hidden list. Compared with main: every saved field and hidden function of main is there.
+
 **Model and effort:** Opus · Medium was right for paint and set-ups; the first cranes show that drawn things need a close-up look at each part, not only pictures of the whole ship.
 
 **Open**
