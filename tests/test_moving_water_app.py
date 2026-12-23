@@ -451,6 +451,27 @@ def test_a_shape_that_changes_is_the_same_from_every_frame(site):
     assert got[0] == got[1] == got[2]
 
 
+def test_the_graphics_are_not_started_where_that_stops_blender(site, monkeypatch):
+    """A project made with a card, rendered on a Windows PC without one: ``gpu.init`` crashes Blender there – not called."""
+    import gpu
+
+    from fresing_render.blender import moving_water as MW
+    from fresing_render.blender import moving_water_gpu as G
+    from fresing_render.blender import render
+    scene, pile = site
+    called = []
+    monkeypatch.setattr(gpu, "init", lambda: called.append(1), raising=False)
+    monkeypatch.setattr(render, "cycles_devices", lambda *a, **k: [])
+    monkeypatch.setattr("sys.platform", "win32")
+    assert G.start() == (False, "no graphics card and no window in this run") and not called
+    tick(pile)
+    MW.forget()
+    scene.fresing.moving_water.laid = json.dumps({"card": True})
+    MW.plan(scene, read=True)
+    assert MW.runtime(scene).areas and not MW.runtime(scene).card and not called
+    assert any("graphics card cannot be used here" in t for t in MW.runtime(scene).left)
+
+
 def test_a_film_from_picture_0_and_one_of_one_picture(site):
     from fresing_render.blender import moving_water as MW
     scene, pile = site

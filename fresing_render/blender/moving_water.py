@@ -788,13 +788,7 @@ def _card(scene, rt) -> bool:
     if rt.card is None:
         want = _laid(scene).get("card")
         if bpy.app.background:
-            if want:
-                try:
-                    import gpu
-                    gpu.init()
-                except Exception:  # noqa: BLE001 - no graphics here: the processor
-                    pass
-            rt.card = bool(want) and _ready(G)
+            rt.card = bool(want) and G.start()[0] and _ready(G)
         else:
             from . import quick_look
             rt.card = (SOFTWARE_TOO or quick_look.window_kind() != "software") and _ready(G)
@@ -938,10 +932,10 @@ def plan(scene, read=None) -> None:
             p.path = rt.paths.get(p.ob.session_uid)
             if p.path is None:
                 p.path = np.array(logic.world(p.ob), float)[None]
-    for p in list(rt.parts):
-        if _too_thin(p):
-            rt.why[p.ob.name] = f"'{shown_name(p.ob)}' is too thin to move the water"
-            rt.parts.remove(p)
+    thin = [p.ob for p in rt.parts if _too_thin(p)]
+    for ob in thin:
+        rt.why[ob.name] = f"'{shown_name(ob)}' is too thin to move the water"
+    rt.parts = [p for p in rt.parts if p.ob not in thin]
     boxes = [(shown_name(p.ob), P.boxes_of(p.lo, p.hi, p.path)) for p in rt.parts]
     s = settings(scene)
     card = _card(scene, rt)

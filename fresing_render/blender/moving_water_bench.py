@@ -213,10 +213,9 @@ def compare(scene, n: int = 24, frame: int = 60) -> tuple:
     why = ""
     kinds = [core.Patch]
     try:
-        import gpu
-        if bpy.app.background:
-            gpu.init()
-        ok, why = G.ready()[:2]
+        ok, why = G.start()
+        if ok:
+            ok, why = G.ready()[:2]
         if ok:
             kinds.append(G.CardPatch)
     except Exception as exc:  # noqa: BLE001 - no graphics at all

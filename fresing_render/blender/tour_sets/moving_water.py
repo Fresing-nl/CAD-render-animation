@@ -4,7 +4,7 @@ scene is ``moving_water_bench.set_up``'s, shared with the PC check's scene.movin
 from __future__ import annotations
 
 from ...core import places
-from ..tour import Build, LOOK, _check, _shot, _update, stop, tour_set
+from ..tour import ALL, Build, LOOK, _check, _shot, _update, stop, tour_set
 
 
 @tour_set("moving_water", "Water that moves round parts", "test_crane_a.step", added="next", order=661)
@@ -25,10 +25,10 @@ def _check_moving_water(scene):
         _check(False, str(exc))
 
 
-stop("moving_water", LOOK, "moving_water", "Water moves round a pile, a rock and a wheel",
+stop("moving_water", LOOK, "moving_water", "Water moves round your parts",
      "Press Build & play. The river rises before the pile and the rock and flows round them, and the wheel that drives "
      "through throws drops and leaves foam behind it. No line shows where the moving water meets the river. Select the "
-     "pile, press on it and drag it in the river: the water follows while you drag. The first time through it works each picture out, so it "
-     "plays slowly once; the bar in the panel shows how far it is.",
+     "pile, press on it and drag it in the river: the water follows while you drag. The first time through it works each "
+     "picture out, so it plays slowly once; the bar in the panel shows how far it is.",
      where=places.where("FRESING_PT_moving_water"), animation="Wheel through the river", play=True, since="next",
-     check=_check_moving_water, order=1810)
+     check=_check_moving_water, models=ALL, order=296.95)
