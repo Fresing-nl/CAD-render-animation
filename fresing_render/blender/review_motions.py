@@ -326,14 +326,14 @@ class Geo:
         self.read_shown()
         self._mesh: dict = {}
         self._buf = np.empty(self.n_all * 16, dtype=np.float64)
-        self.key = (scene.name, self.n_all, len(self.parts), _LOADS[0])
+        self.key = (scene.name, self.n_all, len(self.parts), _LOADS[0], scene.get("fr_shapes", ""))
 
     def read_shown(self) -> None:
         """Which parts are shown now (a part hidden after a check is no longer looked at)."""
         self.shown = np.array([not o.hide_render for o in self.parts], dtype=bool)
 
     def still_good(self, scene) -> bool:
-        return self.key == (scene.name, len(scene.objects), self.key[2], _LOADS[0]) and \
+        return self.key == (scene.name, len(scene.objects), self.key[2], _LOADS[0], scene.get("fr_shapes", "")) and \
             len(_app()[2].objects(scene)) == len(self.parts)
 
     def mats(self) -> np.ndarray:
@@ -561,7 +561,8 @@ def sweep(scene, jname: str, geo: Geo | None = None, fresh: bool = False, asks: 
     # is shown (a part moved or hidden by hand after a check is seen by the next one)
     places = hash(np.round(m_ref, 6).tobytes()) ^ hash(geo.shown.tobytes())
     sig = (print_now(scene, {"kind": "joint", "name": jname})["print"], tuple(round(v, 7) for v in vals),
-           round(ref_v, 7), len(scene.objects), _state_sig(scene, jname), bpy.data.filepath, _LOADS[0], places)
+           round(ref_v, 7), len(scene.objects), _state_sig(scene, jname), bpy.data.filepath, _LOADS[0], places,
+           scene.get("fr_shapes", ""))
     hit = _SWEEPS.get((scene.name, jname))
     if hit is not None and hit["sig"] == sig and not fresh:
         return hit
@@ -1533,7 +1534,8 @@ def _places(members, kids: dict) -> list:
         seen.add(ob.name)
         basis = build.get_mat(ob, build.PROP_CAD_BASIS)
         out.append((str(ob.get(build.PROP_UID) or "@" + ob.name), _flat(basis if basis is not None else ob.matrix_basis),
-                    len(ob.data.vertices) if ob.type == "MESH" and ob.data is not None else 0))
+                    0 if ob.type != "MESH" or ob.data is None else len(ob.data.vertices) if "fr_part_key" not in ob
+                    else ob.data.name.split(".")[0]))        # task 0859a: a library part's mesh name tells its shape
         todo += kids.get(ob.name, [])
     return sorted(out, key=lambda r: r[0])
 

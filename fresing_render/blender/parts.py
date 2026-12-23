@@ -18,9 +18,9 @@ joints, animations and a ship's motion; a model update hands it to the new part 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
-import uuid
 
 import bpy
 import numpy as np
@@ -33,6 +33,7 @@ from ..core.parts import shapes
 
 TAG = "fr_part"                          # on a root: {"kind", "v", "s"} as JSON
 KEY = "fr_part_key"                      # on every object below it: "Gear 1" (a sub-assembly) or "Gear 1/Gear" (a part)
+SHAPES = "fr_shapes"                     # on the scene: tells another shape of any library part (``_changed``)
 LOOK = "fr_part_look"                    # on a part: the kind's look it was given
 MM = 0.001
 
@@ -60,7 +61,7 @@ def root_of(ob):
 
 def objects(root) -> dict:
     """{key: object}: "Gear 1" = that sub-assembly, "Gear 1/Gear" or "/Beam" = a part."""
-    return {ob[KEY]: ob for col in root.users_collection for ob in col.objects if KEY in ob and build.model_root_of(ob) == root}
+    return {ob[KEY]: ob for ob in bpy.data.objects if KEY in ob and build.model_root_of(ob) == root}
 
 
 def data(root) -> dict:
@@ -171,14 +172,17 @@ def _write(me, m: shapes.Mesh) -> None:
 
 def _mesh(ob, kind, m: shapes.Mesh) -> list:
     """The shape on the object: written into the mesh it has (another mesh would make Blender go over the whole scene: 1.6 s
-    at 25,000 parts), or into one of its own when a copy shares it. The mesh gets a **new name each time**: everything the
-    app keeps per mesh is kept under its name or ``build.mesh_id``. Painted faces stay when the shape has the same faces;
+    at 25,000 parts), or into one of its own when a copy shares it. **Its name tells the shape** (a hash of it): everything
+    the app keeps per mesh is kept under the name or ``build.mesh_id``. Painted faces stay when the shape has the same faces;
     stickers when their spot is still there. Returns notes."""
-    from . import decals, faces, materials
+    from . import decals, faces, finishes, materials
     notes, me = [], ob.data
     if me.users > 1:
         me = me.copy()
-    me.name = f"{kind.label} #{uuid.uuid4().hex[:8]}"
+    was, name = me.name, f"{kind.label} #{hashlib.blake2b(m.v.tobytes() + m.t.tobytes(), digest_size=5).hexdigest()}"
+    if was.split(".")[0] != name:
+        me.name = name
+        _changed(bpy.context.scene, ob, was, me.name)
     count = len(me.get("fr_face_starts", ()))
     _write(me, m)
     sets = faces.get_sets(me)
@@ -195,6 +199,8 @@ def _mesh(ob, kind, m: shapes.Mesh) -> list:
         ob.data = me
     faces.link_slots(ob)
     materials.ensure_axes(me)
+    if any(finishes.needs_faces(sl.material) for sl in ob.material_slots):
+        finishes.ensure_faces(me)                                        # (a knurl follows the new round face)
     stuck = [*getattr(me, "fresing_decals", ()), *getattr(ob, "fresing_decals", ())]
     for it in stuck:
         found = decals.relocate(it, me)
@@ -206,6 +212,16 @@ def _mesh(ob, kind, m: shapes.Mesh) -> list:
     if stuck:
         decals.sync([ob])
     return notes
+
+
+def _changed(scene, ob, *names) -> None:
+    """``scene["fr_shapes"]``: another text as soon as a library part has another shape, the old one when it has its old shape
+    again. What was worked out from the shapes with no other way to see that (a clash check) keeps it beside its result."""
+    n = int(scene.get(SHAPES, "0"), 16)
+    for name in names:
+        if "#" in name:
+            n ^= int(hashlib.blake2b(f"{ob.name}/{name.split('.')[0]}".encode(), digest_size=8).hexdigest(), 16)
+    scene[SHAPES] = f"{n:x}"
 
 
 def _group(scene, look: core.Look) -> str:
@@ -410,14 +426,20 @@ def take_new(scene, root) -> str:
 
 
 def _draw(scene, root, kind, s) -> str:
-    had = any(_joint(scene, root, j) is not None for j in kind.joints(s))
+    was, now, have = kind.joints(settings(root)), kind.joints(s), objects(root)
+    had = any(_joint(scene, have, j) is not None for j in was)
+    same = {(j.moves, j.type) for j in was} & {(j.moves, j.type) for j in now}
+    for j in reversed(was):                                              # one the new settings do not have
+        it = _joint(scene, have, j)
+        if it is not None and (j.moves, j.type) not in same:
+            joints.remove(scene, it)
     new, gone, notes = _sync(scene, root, kind, s)
     root[TAG] = json.dumps({"kind": kind.id, "v": kind.version, "s": s})
     if new or gone:
         _settled_in(scene, root, new)
         bpy.context.view_layer.update()
     if had:
-        _turn(scene, root, kind, s, only_there=True)
+        _turn(scene, root, kind, s, {j.name for j in now if (j.moves, j.type) not in same})
     scene.fresing.bounds_valid = False
     return core.say(*notes)
 
@@ -450,9 +472,12 @@ def hold_by(root, on, inverse) -> None:
 
 
 def _rest_world(root) -> Matrix:
-    """Where it is on a still sea, whether held or not."""
-    from . import vessel_motion
-    return vessel_motion.moved(root).inverted() @ root.matrix_world
+    """Where it is on a still sea, whether held or not; also when it or what it is fixed to is hidden."""
+    from . import logic, vessel_motion
+    c, on = root.constraints.get(build.HOLD), host(root)
+    if on is None:
+        return root.matrix_basis.copy()
+    return vessel_motion.moved(on).inverted() @ logic.world(on) @ c.inverse_matrix @ root.matrix_basis
 
 
 def attach(scene, root, on) -> None:
@@ -537,9 +562,9 @@ def hold_of(root):
 
 # ---- joints: "Make it turn" -------------------------------------------------------------------------------------------
 
-def _joint(scene, root, j: core.Joint):
-    """The joint that moves what ``j`` moves (found by the part: the user may rename it), or None."""
-    ob = objects(root).get(j.moves)
+def _joint(scene, have: dict, j: core.Joint):
+    """The joint that moves what ``j`` moves (found by the part: the user may rename it), or None. ``have``: ``objects(root)``."""
+    ob = have.get(j.moves)
     return joints.joint_of_object(scene, ob) if ob is not None else None
 
 
@@ -550,7 +575,8 @@ def can_turn(root) -> bool:
 
 def turns(scene, root) -> list:
     """The names of the joints it has now, in the kind's order."""
-    found = [_joint(scene, root, j) for j in kind_of(root).joints(settings(root))]
+    have = objects(root)
+    found = [_joint(scene, have, j) for j in kind_of(root).joints(settings(root))]
     return [j.name for j in found if j is not None]
 
 
@@ -561,7 +587,7 @@ def turn(scene, root, on: bool = True) -> None:
         if not kind.joints(s):
             raise PartError(f"Nothing on a {kind.label.lower()} moves")
         return _turn(scene, root, kind, s)
-    for name in reversed(turns(scene, root)):
+    for name in reversed(turns(scene, root)):                            # (a rider before what it rides on)
         joints.remove(scene, joints.find(scene, name))
 
 
@@ -570,36 +596,46 @@ def _limits(j: core.Joint) -> tuple:
     return tuple(None if v is None else f(v) for v in (j.low, j.high))
 
 
-def _turn(scene, root, kind, s, only_there: bool = False) -> None:
-    """The kind's joints made, or put right for new settings: axis, ratio, limits. ``only_there``: a joint the user took
-    away stays away."""
+def _turn(scene, root, kind, s, new=None) -> None:
+    """The kind's joints made, or put right for new settings: axis, ratio, limits. ``new``: the names of those that may be
+    made (a joint the user took away stays away); None = all."""
+    from . import logic
     want, have, made = kind.joints(s), objects(root), []
-    missing = [j for j in want if _joint(scene, root, j) is None]
+    by = {j.name: j for j in want}
+    there = {j.name for j in want if _joint(scene, have, j) is not None}
+    missing = [j for j in want if j.name not in there and (new is None or j.name in new)]
+    for j in want:                                                       # one that has to ride on a joint made only now
+        if j.name in there and j.on in {x.name for x in missing}:
+            joints.remove(scene, _joint(scene, have, j))
+            missing.append(j)
+    missing.sort(key=want.index)
 
     def follow(news: bool) -> None:
-        names = {j.name: getattr(_joint(scene, root, j), "name", "") for j in want}
+        names = {j.name: getattr(_joint(scene, have, j), "name", "") for j in want}
         for j in want:
-            it, lead = _joint(scene, root, j), names.get(j.follows, "")
+            it, lead = _joint(scene, have, j), names.get(j.follows, "")
             if it is None or not lead or (j.name in made) != news:
                 continue
             if news or (it.follows == lead and abs(it.couple_ratio - j.ratio) > 1e-6):
                 joints.set_follows(scene, it, lead, ratio=j.ratio)
 
-    if missing and not only_there:
-        M = root.matrix_world.copy()
+    if missing:
+        M = logic.world(root)
         with joints._batch(scene, objs=[root, *(have[j.moves] for j in missing)]):       # (one update for all of it)
             for j in missing:
+                on = _joint(scene, have, by[j.on]) if j.on else None
                 joints.create(scene, j.type, [have[j.moves]], M @ (Vector(j.at) * MM), M.to_3x3() @ Vector(j.along),
-                              name=f"{_name(root)} {j.name}", base=root)
+                              name=f"{_name(root)} {j.name}", base=on.motion if on is not None else root, ref=root)
                 made.append(j.name)
             follow(True)
     for j in want:
-        it = _joint(scene, root, j)
+        it = _joint(scene, have, j)
         if it is None:
             continue
         name = it.name
         if j.name not in made:
-            _set_axis(scene, root, it, j)
+            on = _joint(scene, have, by[j.on]) if j.on else None
+            _set_axis(scene, root, it, j, on)
             it = joints.find(scene, name)
         lo, hi = _limits(j)
         if lo is not None and hi is not None:
@@ -610,19 +646,23 @@ def _turn(scene, root, kind, s, only_there: bool = False) -> None:
     follow(False)
 
 
-def _set_axis(scene, root, it, j: core.Joint) -> None:
+def _set_axis(scene, root, it, j: core.Joint, on=None) -> None:
     """The joint's arrow where the new size wants it; what it moves and what rides on it stay. Worked out in the part's own
     frame, so it holds in any pose and leaves a built animation alone."""
+    from . import logic
     at, along = Vector(j.at) * MM, Vector(j.along).normalized()
     f = it.frame
-    if f.parent != root:                                                 # (the user gave it another base)
+    seat = Matrix.Identity(4)                                            # what it sits on, as the part is drawn
+    if on is not None and f.parent == on.motion and on.frame.parent == root:
+        seat = on.frame.matrix_parent_inverse @ on.frame.matrix_basis
+    elif f.parent != root:                                               # (the user gave it another base)
         o, d = joints.axis_world(it)
-        M = root.matrix_world
+        M = logic.world(root)
         want, w = M @ at, (M.to_3x3() @ along).normalized()
         if (o - want).length > 1e-6 or d.dot(w) < 1 - 1e-9:
             joints.set_axis(scene, it, want, w, ref=root)
         return
-    old = f.matrix_parent_inverse @ f.matrix_basis
+    old = seat @ f.matrix_parent_inverse @ f.matrix_basis
     z = (old.to_3x3() @ Vector((0, 0, 1))).normalized()
     if (old.translation - at).length < 1e-7 and z.dot(along) > 1 - 1e-12:
         return
@@ -636,7 +676,7 @@ def _set_axis(scene, root, it, j: core.Joint) -> None:
             build.set_mat(ob, build.PROP_REST_BASIS, back @ rest)
     for r in joints.riders(scene, it):
         r.frame.matrix_basis = back @ r.frame.matrix_basis
-    f.matrix_basis = f.matrix_parent_inverse.inverted() @ new
+    f.matrix_basis = f.matrix_parent_inverse.inverted() @ seat.inverted() @ new
 
 
 # ---- out to CAD -------------------------------------------------------------------------------------------------------

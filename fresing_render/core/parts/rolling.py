@@ -15,7 +15,7 @@ import re
 
 import numpy as np
 
-from . import Arrow, Field, Joint, Kind, Look, Typed, nearest, num, numbers, say
+from . import Arrow, Field, Joint, Kind, Look, Typed, nearest, num, numbers, say, unused
 from .fasteners import nut_on
 from .shapes import Copies, Plate, R, T, Turn, arc, circle, curve, line, poly, ring
 
@@ -48,19 +48,25 @@ class Wheel(Kind):
         if o["w"] > o["d"]:
             o["w"] = o["d"]
             notes.append("Width: held at the diameter")
-        big = round((0.35 if o["style"] == "solid" else 0.3) * o["d"], 2)
+        if o["style"] == "truck":
+            if o["w"] < 0.08 * o["d"]:
+                o["w"] = round(0.08 * o["d"] + 0.005, 2)
+                notes.append(f"Width: held at {num(o['w'])} mm, the least for a truck wheel of this size")
+            if o["rim"]:
+                lo, hi = round(0.35 * o["d"], 1), round(0.85 * o["d"], 1)
+                o["rim"] = min(max(o["rim"], lo), hi)
+        big = round(0.35 * o["d"] if o["style"] == "solid" else 0.27 * (o["rim"] or 0.56 * o["d"]), 2)
         if o["bore"] > big:
             o["bore"] = big
             notes.append(f"Bore: held at {num(big)} mm, the most in this wheel")
-        if o["style"] == "truck" and o["rim"]:
-            lo, hi = round(0.35 * o["d"], 1), round(0.85 * o["d"], 1)
-            o["rim"] = min(max(o["rim"], lo), hi)
         return Typed(o, say(*notes))
 
     def read(self, text, s):
         t = tyre_code(text)
         if t:
             return self.with_(s, d=t[0], w=t[1], rim=t[2], style="truck")
+        if re.search(r"\d\s*R\s*\d", str(text), re.I):                 # 11R22.5: no height in it
+            return Typed(s, "Type a tyre size with its height: 295/80 R22.5")
         ns = numbers(text)
         if not ns:
             return Typed(s, self.hint())
@@ -76,7 +82,8 @@ class Wheel(Kind):
             typed["bore"] = round(s["bore"] / s["d"] * typed["d"], 1) if v[0] < s["bore"] / 0.3 else s["bore"]
         low = str(text).lower()
         typed["style"] = "truck" if "truck" in low else "solid" if "solid" in low else s["style"]
-        return self.with_(s, **typed)
+        t = self.with_(s, **typed)
+        return Typed(t.s, say(t.note, unused(ns, 3)), t.anyway)
 
     def text(self, s):
         if s["style"] == "truck" and s["rim"]:
@@ -110,7 +117,7 @@ class Wheel(Kind):
         web = Plate(circle(0.72 * r), -t, t, holes=holes, inner=[circle(0.5 * (bore + hub))])
         rim = Turn(poly((0.67 * r, -0.86 * b), (ri, -0.92 * b), (ri, 0.92 * b), (0.67 * r, 0.86 * b), (0.70 * r, 0.3 * b, 0.02 * r),
                         (0.70 * r, -0.3 * b, 0.02 * r)))
-        e = 0.08 * (hub - bore)
+        e = min(0.08 * (hub - bore), 0.3 * b)
         boss = Turn(poly((bore, -b), (hub - e, -b), (hub, -b + e), (hub, b - e), (hub - e, b), (bore, b)))
         return {"Tyre": ("rubber", [tyre]), "Centre": ("cast", [web, rim, boss])}
 
@@ -266,7 +273,7 @@ class GearPair(Kind):
         """What still leaves 1.2 x module of ring (and its keyway) under the teeth."""
         room = m * (z / 2 - FOOT - 1.2 + mesh.x[i])
         d = 2 * room
-        while d / 2 + keyway(d)[1] > room:
+        while math.hypot(d / 2 + keyway(d)[1], keyway(d)[0] / 2) > room:
             d *= 0.98
         return d
 
@@ -284,6 +291,8 @@ class GearPair(Kind):
         t = re.sub(r"(\d),(\d)", r"\1.\2", str(text).lower())
         g = re.search(r"\bm(?:odule?)?\s*(\d+(?:\.\d+)?)", t)
         p = re.search(r"(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)", t)
+        if not p and g:                                                  # m4 17 51
+            p = re.match(r"\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?![\d.])", t[g.end():])
         w = re.search(r"(?:^|[\s\d])x\s*(.+)$", t)
         if not g and not p:
             return Typed(s, self.hint())
@@ -299,6 +308,8 @@ class GearPair(Kind):
                 notes.append(f"{num(a)}:{num(b)} with {s['z1']} teeth: {s['z1']}:{typed['z2']}")
             else:
                 typed["z1"], typed["z2"] = round(a), round(b)
+                if (a, b) != (typed["z1"], typed["z2"]):
+                    notes.append(f"A gear has whole teeth: {typed['z1']}:{typed['z2']}")
         width = numbers(w[1]) if w else []
         if width:
             typed["w"] = width[0].mm

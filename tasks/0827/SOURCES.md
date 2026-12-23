@@ -53,6 +53,11 @@ Everything in the five kinds on `main` was read, nothing is from memory; each fi
 | Bends, radius 1.5 x size | the same, `Elbow_DIN_1626_90.csv`, up to DN 300 | above DN 300: the same rule |
 | Gear teeth: 1 / 1.25 / 0.38 x module, 20°, shift under 17 teeth, centre distance | khkgears.net, "Involute Gear Profile" and "Calculation of Gear Dimensions" 4.3 | its worked example to 0.001 mm |
 
+**Doubted by the independent tester (from its own knowledge, not looked up):** raised faces of the flanges 1 – 5 mm (DN 15: 47, it knows
+45; DN 250: 325 / 320; DN 600: 730 / 725), whole flange height at DN 450 – 600 (87 / 90 / 95, it knows 83 / 84 / 88), the bend of DN 15
+(no row in the source: drawn 22 mm, it knows 28), M14 across flats (22 in the source for ISO 4014 and 4017 alike, it knows 21 for ISO).
+0859c and 0859e hold these against a maker's table.
+
 **Still open for the sets:** DN 65 PN 16 (8 holes in this table, 4 also in use): EN 1092-1 decides (0859e). For 0859d: UPN and angles in
 `structuralcodes` (`_upn.py` – its flange slope is disputed –, `_l.py`); tubes in PyPI `eurocodepy` (`rhs_`, `shs_`, `chs_profiles_euro.json`).
 Refused in this session: wermac.org, steel-sections.com, de.wikipedia.org, engineersedge.com, roymech.org, amesweb.info.

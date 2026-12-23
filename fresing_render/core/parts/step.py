@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from .shapes import FULL, Bend, Copies, Impossible, Plate, R, Turn, circle
+from .shapes import FULL, Bend, Copies, Impossible, Plate, R, Turn, circle, flat, mesh_of, volume, welded
 
 GREY, BLACK = (0.45, 0.45, 0.46), (0.03, 0.03, 0.03)
 
@@ -84,7 +84,59 @@ def solid(pieces):
         raise TypeError(f"{type(p).__name__} is no piece of a part")
 
     every = [s for p in (pieces if isinstance(pieces, (list, tuple)) else [pieces]) for s in shapes(p)]
-    return every[0] if len(every) == 1 else G.fuse(*every)
+    return every[0] if len(every) == 1 else _melted(every, pieces)
+
+
+def _melted(every, pieces):
+    """The solids as one. OpenCascade now and then loses half of a shape without a word (a pipe with a bend of 65°, found by
+    0859a's independent tester), another order of the same solids does not: so what comes out is held against the mesh's
+    own union, and when no order is right the solids stay apart."""
+    from ...demo_model import geom as G
+
+    def one_by_one(*s):
+        out = s[0]
+        for x in s[1:]:
+            out = G.fuse(out, x)
+        return out
+    each = [G.volume(s) for s in every]
+    lo, hi = _box(every)
+    want = union_volume(pieces, sum(each))
+    ways = [one_by_one, lambda *s: G.fuse(*s[::-1]), G.fuse]
+    for way in ways if len(every) <= 12 else ways[:0:-1]:
+        try:
+            s = way(*every)
+            v = G.volume(s)
+        except (RuntimeError, ValueError):
+            continue
+        a, b = _box([s])
+        if np.abs(np.concatenate((a - lo, b - hi))).max() < 0.05 + 1e-4 * np.abs(hi - lo).max() and (
+                abs(v - want) < 0.01 * want if want else max(each) * 0.999 <= v <= sum(each) * 1.001):
+            return s
+    return G.compound(*every)
+
+
+def _box(solids):
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    box = Bnd_Box()
+    for s in solids:
+        BRepBndLib.AddOptimal_s(s, box, False, False)
+    a, b = box.CornerMin(), box.CornerMax()
+    return np.array((a.X(), a.Y(), a.Z())), np.array((b.X(), b.Y(), b.Z()))
+
+
+def union_volume(pieces, exact):
+    """The volume of the pieces melted together, from their meshes (``exact`` = the sum of the solids' volumes: it takes the
+    facets' share off); None when it cannot be told."""
+    try:
+        from manifold3d import Manifold, Mesh, OpType
+    except ImportError:
+        return None
+    ms = [mesh_of(p) for p in flat(pieces)]
+    solid_ = [Manifold(Mesh(vert_properties=v.astype(np.float32), tri_verts=t.astype(np.uint32))) for v, t in (welded(m) for m in ms)]
+    if any(s.is_empty() for s in solid_):
+        return None
+    return float(Manifold.batch_boolean(solid_, OpType.Add).volume()) * exact / sum(volume(m) for m in ms)
 
 
 def assembly(kind, s, name=""):

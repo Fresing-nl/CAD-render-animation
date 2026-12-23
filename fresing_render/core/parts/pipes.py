@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 import re
 
-from . import Arrow, Field, Kind, Typed, between, nearest, num, numbers
+from . import Arrow, Field, Kind, Typed, between, nearest, num, numbers, say, unused
 from .fasteners import for_hole, nut_on
 from .shapes import EYE, Bend, Copies, Plate, T, Turn, along, circle, poly, ring
 
@@ -133,6 +133,12 @@ class Pipe(Kind):
             pass                                                         # only an angle was typed
         else:
             typed["dn"] = first.raw
+        if "DN" not in up and first.raw in ods and len(ns) > 1 and ns[1].mm < 0.2 * first.mm:        # 114.3 x 3.6 x 2000
+            note = say(note, f"its wall is {num(Row(typed['dn']).wall)} mm")
+            ns = [first, *ns[2:]]
+        pn = re.search(r"\bPN\s*-?\s*(\d+)", up)
+        if pn and pn[1] != "16":
+            note = say(note, f"Its flanges are PN 16, there is no PN {pn[1]}")
         if len(ns) > 1:
             typed["a"], typed["run"] = ns[1].mm, "straight"
         if len(ns) > 2:
@@ -140,7 +146,7 @@ class Pipe(Kind):
         if deg:
             typed["run"] = "bend"
         t = self.with_(s, **typed)
-        return Typed(t.s, " · ".join(x for x in (note, t.note) if x), t.anyway)
+        return Typed(t.s, say(note, t.note, unused(ns, 3)), t.anyway)
 
     def text(self, s):
         out = f"DN {s['dn']} x {num(s['a'])}"

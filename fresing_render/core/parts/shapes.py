@@ -22,6 +22,7 @@ two of them show a face in the same plane at the same place: that flickers in a 
 """
 from __future__ import annotations
 
+import copy
 import math
 
 import numpy as np
@@ -472,6 +473,44 @@ def volume(m: Mesh) -> float:
     """mm3, of the pieces one by one (where two run into each other it counts twice)."""
     a, b, c = m.v[m.t[:, 0]], m.v[m.t[:, 1]], m.v[m.t[:, 2]]
     return float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6)
+
+
+def flat(pieces) -> list:
+    """The pieces with every ``Copies`` opened up: a list of ``Turn``, ``Plate`` and ``Bend``, each in its own place."""
+    out = []
+    for p in pieces if isinstance(pieces, (list, tuple)) else [pieces]:
+        if isinstance(p, Copies):
+            out += [_moved(q, m) for m in p.mats for q in flat(p.pieces)]
+        else:
+            out.append(p)
+    return out
+
+
+def _moved(p, m):
+    q = copy.copy(p)
+    q.m = np.asarray(m, float) @ p.m
+    return q
+
+
+def welded(m: Mesh) -> tuple:
+    """(points, triangles) with the points of neighbouring faces made one."""
+    _u, at, i = np.unique(_cells(m.v, 1e-3), axis=0, return_index=True, return_inverse=True)
+    t = i.ravel()[m.t]
+    return m.v[at], t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]
+
+
+def crossed(p) -> bool:
+    """Whether a closed outline runs through itself."""
+    a = np.asarray(p, float)
+    a = a[np.linalg.norm(np.roll(a, -1, 0) - a, axis=1) > 1e-7]
+    b, n = np.roll(a, -1, 0), len(a)
+    side = lambda p, q, r: ((q[..., 0] - p[..., 0]) * (r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (r[..., 0] - p[..., 0]))
+    A, B = a[:, None], b[:, None]
+    s1, s2 = side(A, B, a[None]), side(A, B, b[None])
+    apart = np.abs(np.arange(n)[:, None] - np.arange(n)[None])
+    far = (apart > 1) & (apart < n - 1)
+    hit = (s1 * s2 < 0) & far
+    return bool((hit & hit.T).any())
 
 
 def open_edges(m: Mesh) -> int:

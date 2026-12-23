@@ -43,7 +43,7 @@ Check it (seconds, no Blender), then in the app's own tests:
 ```
 
 The checker tries your settings, ends and middles of every range, nonsense texts, every arrow and joint, closed shapes, weight in
-triangles, and the STEP solid against the mesh. Both test files run over every kind by themselves.
+triangles, and outlines that run through themselves, 16 settings nobody thought of, and the STEP solid against the mesh. Both test files run over every kind by themselves.
 
 ## The settings: `fields`
 
@@ -55,15 +55,18 @@ triangles, and the STEP solid against the mesh. Both test files run over every k
 | `choices=(("a", "Words"), …)` | one of a few |
 | `lo` and `choices` left out | a plain value: a tick, a text, a list. It keeps the type of the start value |
 
-- `parts(s)` is also asked for sizes **between** the table's (Make it anyway): `between(TABLE, size)` works a row out.
+- `parts(s)` is also asked for sizes **between** the table's (Make it anyway): `between(TABLE, size)` works a row out (in between the
+  neighbours; beyond the ends the end row scaled).
 - What `lo` … `hi` cannot say (a bore smaller than its wheel) goes in `fix(s)`: return `Typed(new settings, "what was changed")`; the
-  same settings again must give no change and no note. `Typed(s)` when all is well. Never change the dict you got.
+  same settings again must give no change and no note. `Typed(s)` when all is well. Never change the dict you got. Set the values in a
+  copy yourself; do not call `with_` there (it calls `fix`).
+- A list setting (points): only its being a list is looked after. Rubbish inside it (`[None]`, nan) is yours: put it right in `fix`.
 
 ## What is typed: `read`
 
 As it stands the numbers go to the number fields in their order. Names of your own ("M12 x 40", "DN 200") = override `read(text, s)`
 **and** `text(s)`; `read(text(s), s)` must give `s` back. Helpers: `numbers(text)` → `.mm`, `.raw`, `.unit` (comma, inches, feet,
-fractions done); `self.with_(s, key=value, …)` = the settings with those numbers, moved to sizes that exist, limits kept, notes said –
+fractions, "6 000", numbers of standards left out); `unused(ns, 2)` says which numbers you did not use; `self.with_(s, key=value, …)` = the settings with those numbers, moved to sizes that exist, limits kept, notes said –
 end `read`, `pull` and `fit` in it. `called(key, v, s)` = the size by name in the notes ("DN 200"). `return Typed(s, self.hint())` when
 the text says nothing.
 
@@ -73,24 +76,34 @@ the text says nothing.
 its own. **Names stay the same whatever the size** – looks, joints and stickers hang on them. Something there only sometimes (a flange)
 simply is or is not in the dict.
 
+- Sub-assemblies are one level deep: none inside another. Something that moves on something that moves = two of them and a joint `on`
+  the other (below).
 - **Origin and direction:** the face it stands on is z = 0, z comes out of that face / along the shaft / along the drawn line.
 - Pieces (`shapes.py`, its head explains each): `Turn` (outline r, z turned), `Plate` (outline x, y from z0 to z1, holes), `Bend`,
-  `bar`, `Copies`; outlines `poly`, `circle`, `line`, `arc`, `curve`; frames `T`, `R`, `ring`, `along`. Closed pieces only.
+  `bar`, `Copies`; outlines `poly`, `line`, `arc`, `curve`, `circle(r, (x, y))`. Closed pieces only.
+- Frames (4 x 4, mm) for `m=` and `Copies`: `T(x, y, z)`, `R("x" | "y" | "z", degrees)`, `along(point, direction, side)` (z along the
+  direction, x towards `side`), `ring(n, radius, z, first angle)` (a list of n on a circle). Join them with `@`.
 - Pieces of one part may run into each other, but never two faces in one plane at one place (flickers).
-- A nut, washer, stud or bolt hole: `fasteners.nut_on`, `stud`, `for_hole`.
+- A nut, washer, stud or bolt hole: `fasteners.nut_on(thread, z, out, under)` (washer and nut standing on height z, the thread
+  `under` mm below and `out` mm past it; a list of pieces), `stud(thread, z0, z1)`, `for_hole(diameter)` → the thread for it.
 - Looks: `LOOKS` in `__init__.py` (steel, galvanised, machined, bolts, pipe, cast, rubber, rail) or your own `looks = {"x": Look(group,
-  material, RAL, wear)}`.
+  material, RAL, wear)}` – the material is an id of `core/materials_lib.MATERIALS` (`"rubber_black"`, not `"rubber"`).
 - Sizes that give no shape: say no in `fix`, not in `parts`.
 
 ## The rest, only when you need it
 
+Points and frames are mm in the part's own frame, every `along` has length 1.
+
 - `arrows(s)`: `Arrow(key, at, along, value, per, label)`; `value` = the setting now, `per` 2.0 for a diameter pulled at its rim.
   `pull(s, key, value)` when the arrow's value is not the setting itself (a beam pulled at its height).
-- `joints(s)`: `Joint(name, moves, at, along, type="ROTATE" | "SLIDE", follows=, ratio=, low=, high=)`; `moves` = a sub-assembly;
-  a leader before its follower; `ratio` = follower's turn ÷ leader's (minus = the other way round).
-- `places`: `"face"` (always possible), `"round"` (on a shaft or in a hole: write `fit(s, dia)`), `"line"` (drawn: a field `"length"` is
-  enough, or override `drawn(s, points)` → `(Typed, frame)`).
-- `notes(s)`: what to say about the settings as they stand.
+- `joints(s)`: `Joint(name, moves, at, along, type="ROTATE" | "SLIDE", follows=, ratio=, low=, high=, on=)`; `moves` = a sub-assembly;
+  a leader before its follower; `ratio` = follower's turn ÷ leader's (minus = the other way round); `on` = the name of the joint it rides
+  on, listed before it (a castor: the wheel's joint is `on` the fork's). Lines as the part is drawn, nothing turned. A joint may depend on
+  a setting: it goes and comes with it.
+- `places`: `"face"` (always possible), `"round"` (on a shaft or in a hole: write `fit(s, dia)` → `Typed`; `dia` may be 0, nan or huge –
+  `with_` copes), `"line"` (drawn: a field `"length"` is enough, or override `drawn(s, points)` → `(Typed, frame)`; two points may be the
+  same one).
+- `notes(s)`: what to say about the settings as they stand: one text, `say(a, b)` joins several.
 - `version`: raise it by one when the **same settings** draw another shape. Parts placed before keep the shape they have until the user
   takes the new one or changes a size. Settings renamed or re-meant: `upgrade(s, version)`. A new setting needs neither.
 - **Sizes from a source you opened, never from memory**; the file's head names it with the day. LGPL / GPL tables: numbers only, no code.
@@ -118,8 +131,11 @@ simply is or is not in the dict.
 - A part is a model root like an imported one: 2 Structure, groups, looks, joints, clash check, web page, Place, Copy. Fixed to a machine
   = the constraint `build.HOLD`; walk up with `build.above(ob)`, never `ob.parent` alone. Hiding a machine does not hide a part fixed to
   it. Copied with its machine it sits on the copy; copied alone it stands free. Host gone after an update: it stays, free, and is said.
-- **A resize writes the same mesh datablock again, under a new name.** Whatever keeps something per mesh keeps it under
-  `build.mesh_id(me)` (or the name), never under `session_uid` alone.
+- **A resize writes the same mesh datablock again, under a name that tells its shape.** Whatever keeps something per mesh keeps it under
+  `build.mesh_id(me)` (or the name), never under `session_uid` alone. A result for the whole scene (a check) keeps
+  `scene.get("fr_shapes", "")` beside it: that text is another one when any library part has another shape.
+- A machine deleted with **Blender's own** Delete (All of Blender only) leaves its part at the place it had when the machine stood in its CAD
+  pose; the app's Remove leaves it where it was.
 - Not carried along at a resize: labels and screens put on it (decals and painted faces are).
 
 ## Measured (25,000-part ship, 4-core web machine, without a window)

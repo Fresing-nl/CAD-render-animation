@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from . import Arrow, Field, Kind, Typed, between, nearest, num, numbers
+from . import Arrow, Field, Kind, Typed, between, nearest, num, numbers, say, unused
 from .shapes import Plate, poly
 
 SECTIONS = {
@@ -81,7 +81,8 @@ class Beam(Kind):
         typed = {"family": family, "size": ns[0].raw if ns else s["size"]}
         if len(ns) > 1:
             typed["length"] = ns[1].mm
-        return self.with_(s, **typed)
+        t = self.with_(s, **typed)
+        return Typed(t.s, say(t.note, unused(ns, 2)), t.anyway)
 
     def text(self, s):
         return f"{s['family']} {s['size']} x {num(s['length'])}"

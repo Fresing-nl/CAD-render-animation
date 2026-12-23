@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from . import Arrow, Field, Kind, Typed, between, nearest, num, numbers
+from . import Arrow, Field, Kind, Typed, between, nearest, num, numbers, say, unused
 from .shapes import Copies, Plate, T, Turn, hexagon, poly
 
 # thread: (pitch, across flats, head height, nut height)
@@ -75,9 +75,12 @@ class Bolt(Kind):
         return f"M{num(v)}" if key == "d" else super().called(key, v, s)
 
     def read(self, text, s):
-        ns = numbers(text)
+        ns, note = numbers(text), ""
         if not ns:
             return Typed(s, self.hint())
+        if re.search(r"\bM\s*\d", str(text), re.I) and len(ns) > 1 and ns[1].mm <= 6:      # M16 x 1.5 x 60
+            note = f"{num(ns[1].mm)} is the thread's pitch: threads are drawn as plain cylinders"
+            ns = [ns[0], *ns[2:]]
         typed = {"d": ns[0].mm}
         if len(ns) > 1:
             typed["length"] = ns[1].mm
@@ -88,7 +91,8 @@ class Bolt(Kind):
             typed["nut"] = "washers"
         elif "nut" in low:
             typed["nut"] = "nut"
-        return self.with_(s, **typed)
+        t = self.with_(s, **typed)
+        return Typed(t.s, say(note, t.note, unused(ns, 2)), t.anyway)
 
     def text(self, s):
         return f"M{s['d']} x {num(s['length'])}"

@@ -10,6 +10,7 @@ shape is worked out from them (``shapes.py``) and put in the scene by ``blender/
 """
 from __future__ import annotations
 
+import copy
 import importlib
 import math
 import os
@@ -59,7 +60,8 @@ class Arrow(NamedTuple):
 
 class Joint(NamedTuple):
     """How the part moves ("Make it turn"): the sub-assembly ``moves``, about / along a line; ``follows`` another of these
-    joints by its name with ``ratio``; ``low`` / ``high`` its limits (degrees or mm), None = free."""
+    joints by its name with ``ratio``; ``on`` = the joint it rides on (a wheel in a fork that swivels: the wheel's joint is
+    on the fork's); ``low`` / ``high`` its limits (degrees or mm), None = free. Lines as the part is drawn."""
     name: str
     moves: str
     at: tuple
@@ -69,6 +71,7 @@ class Joint(NamedTuple):
     ratio: float = 1.0
     low: Optional[float] = None
     high: Optional[float] = None
+    on: str = ""
 
 
 class Look(NamedTuple):
@@ -105,22 +108,38 @@ UNITS = {"mm": 1.0, "cm": 10.0, "dm": 100.0, "m": 1000.0, "in": 25.4, "inch": 25
 _UNIT = r"(?:\s*(?P<unit>mm|cm|dm|m|inches|inch|in|feet|foot|ft|''|\"|”|″|'|′)(?![A-Za-z0-9]))?"
 _NUM = re.compile(r"(?P<minus>(?<![A-Za-z0-9.,\"'”″′)])[-−–]\s*)?"
                   r"(?:(?:(?P<whole>\d+)[ -])?(?P<top>\d+)\s*/\s*(?P<bottom>\d+)(?=\s*(?:in\b|inch|''|\"|”|″))"
+                  r"|(?:(?P<whole2>\d+)[ -])?(?P<top2>[1-9]|[1-5]\d|6[0-3])/(?P<bottom2>2|4|8|16|32|64)(?![\d.,/:]|\s*(?:R|mm|cm|dm|m)\b)"
+                  r"|(?P<thousand>[1-9]\d{0,2})[ .,]000(?![\d.,]|\s*(?:m|cm|dm|in|inch|ft|\"|')(?![a-z]))"
                   r"|(?P<num>\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?|[.,]\d+))" + _UNIT, re.I)
 
 
+_NORM = re.compile(r"\b(?:DIN|ISO|EN|NEN|ASME|ANSI|PN)(?:[\s-]*(?:EN|ISO))*[\s-]*[A-Z]?\d+(?:[-:.]\d+)*\b", re.I)
+
+
 def numbers(text) -> list:
-    """Every number in a text, in order: "400 x 100", "2,5 m", '1 1/2"', "HEB 200 x 3000". A comma is a decimal point;
-    a bare number is mm. "DN-200" and "M12-40" are no negative numbers, "-5" and "x -5" are."""
+    """Every number in a text, in order: "400 x 100", "2,5 m", '1 1/2"', "HEB 200 x 3000". A comma is a decimal point –
+    but 6.000, 6,000 and 6 000 are six thousand –; a bare number is mm, a bare 5/8 inches. "DN-200" and "M12-40" are no
+    negative numbers, "-5" and "x -5" are. The number of a standard ("ISO 4017", "PN 16") is no size: left out."""
     out = []
-    for m in _NUM.finditer(str(text)[:200]):
+    for m in _NUM.finditer(_NORM.sub(" ", str(text)[:200])):
+        unit = (m["unit"] or "").lower()
         if m["num"]:
             v = float(m["num"].replace(",", "."))
+        elif m["thousand"]:
+            v = 1000.0 * float(m["thousand"])
+        elif m["top2"]:
+            v, unit = float(m["whole2"] or 0) + float(m["top2"]) / float(m["bottom2"]), unit or "in"
         else:
             v = float(m["whole"] or 0) + float(m["top"]) / (float(m["bottom"]) or math.inf)
-        unit = (m["unit"] or "").lower()
         v = -v if m["minus"] else v
         out.append(Num(v * UNITS.get(unit, 1.0), v, unit))
     return out
+
+
+def unused(ns, count) -> str:
+    """What to say when more numbers were typed than a kind reads: ``ns`` from ``numbers``, the first ``count`` were used."""
+    more = [num(n.raw) + (n.unit if n.unit != "in" else '"') for n in ns[count:]]
+    return f"Not used: {', '.join(more)}" if more else ""
 
 
 def say(*notes) -> str:
@@ -197,13 +216,13 @@ class Kind:
 
     def settle(self, s) -> Typed:
         """Settings made whole and possible, whatever came in."""
-        s, notes, out = s if isinstance(s, dict) else {}, [], dict(self.start)
+        s, notes, out = s if isinstance(s, dict) else {}, [], copy.deepcopy(self.start)
         for f in self.fields:
             v, was = s.get(f.key, self.start[f.key]), self.start[f.key]
             if f.choices:
                 out[f.key] = v if v in [c[0] for c in f.choices] else was
             elif f.lo is None:
-                out[f.key] = v if type(v) is type(was) else was
+                out[f.key] = copy.deepcopy(v) if type(v) is type(was) else was
             else:
                 try:
                     v = float(v)
@@ -265,7 +284,8 @@ class Kind:
         order = [f for f in self.fields if f.lo is not None]
         if not ns:
             return Typed(s, self.hint())
-        return self.with_(s, **{f.key: (n.mm if f.unit == "mm" else n.raw) for f, n in zip(order, ns)})
+        t = self.with_(s, **{f.key: (n.mm if f.unit == "mm" else n.raw) for f, n in zip(order, ns)})
+        return Typed(t.s, say(t.note, unused(ns, len(order))), t.anyway)
 
     def hint(self) -> str:
         """What to type, when what was typed says nothing."""

@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import json
 import math
+import random
 
 import numpy as np
 
 from . import LOOKS, Kind, get, kinds
-from .shapes import Copies, mesh_of, open_edges, volume
+from .shapes import Plate, Turn, crossed, flat, mesh_of, open_edges, outline_points, volume
 
 NONSENSE = ("", "   ", "abc", "0", "-5", "0 x 0", "-1 x -1 x -1", "1e30", "9" * 60, "0,0001", "x x x", "½", "٣", "1/0\"", "nan", "inf",
             "400 x", "x 400", "1:0", "12,5 x 7,25", "3 in", "2' 6\"", "1 1/2\" x 4\"", "DN", "M", "🙂 200", "200" * 80, "1;2;3")
@@ -20,8 +21,11 @@ BAD = (None, {}, [], {"nothing": 1}, math.nan, math.inf, -math.inf, "text", None
 MOST = 150_000                                                           # triangles in one part, whatever its size
 
 
-def _pieces(p):
-    return [q for x in p.pieces for q in _pieces(x)] if isinstance(p, Copies) else [p]
+def _outlines(p) -> list:
+    """The outlines of a piece."""
+    if isinstance(p, Turn):
+        return [p.segs]
+    return [*(c for c in p.cuts()), *([p.segs] if p.turns == 1 else [])] if isinstance(p, Plate) else []
 
 
 def shape_problems(kind: Kind, s, at="") -> list:
@@ -40,12 +44,14 @@ def shape_problems(kind: Kind, s, at="") -> list:
             if look not in kind.looks and look not in LOOKS:
                 out.append(f"{who}: there is no look {look!r}")
             try:
-                for p in [q for x in (pieces if isinstance(pieces, (list, tuple)) else [pieces]) for q in _pieces(x)]:
+                for p in {id(q.segs) if hasattr(q, "segs") else id(q): q for q in flat(pieces)}.values():      # (a copy once)
                     m = mesh_of(p)
                     if open_edges(m):
                         out.append(f"{who}: a {type(p).__name__} is not closed")
                     elif volume(m) <= 0:
                         out.append(f"{who}: a {type(p).__name__} is inside out")
+                    if any(crossed(outline_points(o, p.sides)) for o in _outlines(p)):
+                        out.append(f"{who}: the outline of a {type(p).__name__} runs through itself")
                 m = mesh_of(pieces)
             except Exception as e:
                 out.append(f"{who}: its shape stopped with {type(e).__name__}: {e}")
@@ -170,6 +176,16 @@ def problems(kind: Kind) -> list:
             t = kind.settle({**s0, f.key: v})
             settings(f"{f.label} at {v:g}", t.s)
 
+    # -- sizes nobody thought of, always the same ones
+    rnd = random.Random(kind.id)
+    for i in range(16):
+        s = {f.key: rnd.choice(f.choices)[0] if f.choices else rnd.choice((rnd.uniform(f.lo, f.hi), f.lo * (f.hi / f.lo) ** rnd.random()
+                                                                         if f.lo > 0 else f.lo)) if f.lo is not None
+             else rnd.random() < 0.5 if isinstance(s0[f.key], bool) else s0[f.key] for f in kind.fields}
+        t = tried(f"settle({s})", lambda: kind.settle(s))
+        if t:
+            settings(f"{t.s}", t.s)
+
     # -- arrows
     for a in tried("arrows", lambda: kind.arrows(s0)) or []:
         who = f"arrow {a.key}"
@@ -212,6 +228,8 @@ def problems(kind: Kind) -> list:
             out.append(f"joint {j.name}: moves {j.moves!r}, which is no sub-assembly of it")
         if j.follows and j.follows not in seen:
             out.append(f"joint {j.name}: follows {j.follows!r}, which does not stand before it")
+        if j.on and j.on not in seen:
+            out.append(f"joint {j.name}: rides on {j.on!r}, which does not stand before it")
         if j.type not in ("ROTATE", "SLIDE") or abs(math.hypot(*j.along) - 1) > 1e-3:
             out.append(f"joint {j.name}: {j.type}, along {j.along}")
         seen.add(j.name)
@@ -221,7 +239,7 @@ def problems(kind: Kind) -> list:
 
 
 def step_problems(kind: Kind, s=None) -> list:
-    """The STEP solids against the mesh: the same outside sizes, no more volume than the mesh's pieces add up to."""
+    """The STEP solids against the mesh: the same outside sizes, the volume of the mesh's pieces melted together."""
     from . import step
     from ...demo_model import geom as G
     out = []
@@ -234,8 +252,8 @@ def step_problems(kind: Kind, s=None) -> list:
             off = max(np.abs(lo - m.v.min(0)).max(), np.abs(hi - m.v.max(0)).max())
             if off > 0.01 * size:
                 out.append(f"{kind.id} {asm} {name}: the solid is {off:.2f} mm off the mesh")
-            v, w = G.volume(sh), volume(m)
-            if v <= 0 or v > 1.03 * w or not G.solids(sh):
+            v, w = G.volume(sh), step.union_volume(pieces, volume(m)) or volume(m)
+            if not 0.95 * w < v < 1.03 * w or not G.solids(sh):
                 out.append(f"{kind.id} {asm} {name}: the solid has {v:.0f} mm3, the mesh {w:.0f}")
     return out
 

@@ -67,9 +67,66 @@ def test_every_kind_is_in_a_file_of_its_own_and_needs_no_blender():
 @pytest.mark.parametrize("text, want", [
     ("400 x 100", [400, 100]), ("2,5 m", [2500]), ("12.5x7,25", [12.5, 7.25]), ('1 1/2"', [38.1]), ("3 in", [76.2]),
     ("HEB 200 x 3000", [200, 3000]), ("DN-200", [200]), ("-5", [-5]), ("x -5", [-5]), ("", []), ("abc", []),
-    ("1/0\"", [0]), ("2' 6\"", [609.6, 152.4]), ("20 cm", [200])])
+    ("1/0\"", [0]), ("5/8", [15.875]), ("1 1/2 x 4", [38.1, 4]), ("315/80 R22.5", [315, 80, 22.5]), ("6.000 x 6,000 x 6 000", [6000] * 3),
+    ("6.000 m", [6000]), ("12.500", [12.5]), ("DIN 933 M16x60", [16, 60]), ("ISO 4017 - M16 x 60", [16, 60]), ("DN100 PN16", [100]),
+    ("EN ISO 4014 M8", [8]), ("2' 6\"", [609.6, 152.4]), ("20 cm", [200])])
 def test_reading_sizes(text, want):
     assert [n.mm for n in parts.numbers(text)] == pytest.approx(want)
+
+
+@pytest.mark.parametrize("kind, text, want, note", [
+    ("bolt", "DIN 933 M16x60", {"d": 16, "length": 60}, ""), ("bolt", "M16 x 1.5", {"d": 16, "length": 50}, "pitch"),
+    ("bolt", "M16x1.5x60", {"d": 16, "length": 60}, "pitch"), ("beam", "HEA 200 x 6 000 x 5", {"size": 200, "length": 6000}, "Not used: 5"),
+    ("pipe", "DN100 PN16", {"dn": 100, "a": 800}, ""), ("pipe", "DN 100 PN40", {"dn": 100}, "no PN 40"),
+    ("pipe", "114.3 x 3.6", {"dn": 100, "a": 800}, "wall is 3.6"), ("pipe", "1 1/2", {"dn": 40}, "DN 40"),
+    ("wheel", "11R22.5", {"d": 400}, "with its height"), ("gears", "m4 17 51", {"z1": 17, "z2": 51}, ""),
+    ("gears", "m4 17:50.6", {"z1": 17, "z2": 51}, "whole teeth")])
+def test_what_people_type(kind, text, want, note):
+    """What 0859a's independent tester typed and got something else for, without a word."""
+    t = KINDS[kind].read(text, dict(KINDS[kind].start))
+    assert {k: t.s[k] for k in want} == want and (note in t.note if note else not t.note), t
+
+
+def test_the_start_of_a_kind_stays_as_it_is():
+    class Line(parts.Kind):
+        id, label, set = "line", "Line", "Test"
+        start = {"points": [[0, 0, 0], [0, 0, 100]]}
+        fields = (parts.Field("points", "Points"),)
+    k = Line()
+    k.settle({}).s["points"].append([1, 2, 3])
+    mine = [[5, 5, 5]]
+    k.settle({"points": mine}).s["points"].append([1, 2, 3])
+    assert len(k.start["points"]) == 2 and mine == [[5, 5, 5]]
+
+
+@pytest.mark.parametrize("s", [dict(dn=200, a=2000, b=1500, deg=65), dict(dn=200, a=2000, b=1500, deg=160),
+                               dict(dn=50, a=1807.86, b=957, deg=113.67, ends="none")])
+def test_nothing_of_a_bend_gets_lost_in_the_step_file(s):
+    """OpenCascade left out half of these pipes, without a word."""
+    pytest.importorskip("OCP")
+    from fresing_render.core.parts import step
+    from fresing_render.demo_model import geom as G
+    k = KINDS["pipe"]
+    pieces = k.parts(k.settle({"run": "bend", **s}).s)[""]["Pipe"][1]
+    sh = step.solid(pieces)
+    assert G.solids(sh) == 1 and G.volume(sh) == pytest.approx(step.union_volume(pieces, shapes.volume(shapes.mesh_of(pieces))), rel=0.03)
+
+
+def test_sizes_at_the_edge_can_be_drawn():
+    k = KINDS["gears"]
+    for z in (271, 300):
+        k_s = k.settle({"m": 1, "z1": 24, "z2": z, "bore2": 1e9}).s
+        assert check.shape_problems(k, k_s) == []
+    k = KINDS["wheel"]
+    for s in ({"d": 1000, "w": 20, "style": "truck"}, {"d": 1000, "w": 300, "bore": 300, "style": "truck"}, {"d": 4500, "w": 8, "bore": 1500}):
+        assert check.shape_problems(k, k.settle(s).s) == []
+
+
+def test_an_outline_through_itself_is_seen():
+    P = lambda *p: shapes.outline_points(shapes.poly(*p))
+    assert shapes.crossed(P((0, 0), (10, 10), (10, 0), (0, 10)))
+    assert not shapes.crossed(P((0, 0), (10, 0), (10, 10, 3), (5, 2), (0, 10)))
+    assert not shapes.crossed(shapes.outline_points(shapes.circle(5)))
 
 
 def test_a_size_that_does_not_exist_becomes_the_nearest_and_can_be_made_anyway():

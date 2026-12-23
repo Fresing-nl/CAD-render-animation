@@ -20,6 +20,7 @@ import fresing_render  # noqa: E402
 from fresing_render.blender import (animation, build, clash, copy, decals, faces, joints, logic, parts,  # noqa: E402
                                     place, remove, vessel_motion, workspaces)
 from fresing_render.core import parts as core  # noqa: E402
+from fresing_render.core.parts import shapes  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CRANE_A, CRANE_B = (os.path.join(HERE, "data", f"test_crane_{x}.step") for x in "ab")
@@ -495,6 +496,132 @@ def test_the_page_shows_it_where_it_is(crane, tmp_path):
     update()
     shown = {o.name for o in web3d.objects(scene)[0]}
     assert {o.name for r in (root, gears) for o in parts.objects(r).values() if o.type == "MESH"} <= shown
+
+
+# ---------------------------------------------------------------------------- what the independent tester found
+
+class Castor(core.Kind):
+    """A fork that swivels and a wheel that rolls in it."""
+    id, label, set, tries = "test_castor", "Castor", "Test", ("125",)
+    start = {"d": 125, "kind": "swivel"}
+    fields = (core.Field("d", "Wheel", 50, 400), core.Field("kind", "Kind", choices=(("swivel", "Swivels"), ("fixed", "Fixed"))))
+
+    def parts(self, s):
+        d = s["d"]
+        return {"Fork": {"Fork": ("galvanised", [shapes.Plate(shapes.circle(20), 0, 0.4 * d)])},
+                "Wheel": {"Wheel": ("rubber", [shapes.Turn(shapes.poly((5, -15), (d / 2, -15), (d / 2, 15), (5, 15)),
+                                                           m=shapes.T(0.3 * d, 0, d) @ shapes.R("x", 90))])}}
+
+    def joints(self, s):
+        roll = core.Joint("roll", "Wheel", (0.3 * s["d"], 0, s["d"]), (0, 1, 0), on="swivel" if s["kind"] == "swivel" else "")
+        return [core.Joint("swivel", "Fork", (0, 0, 0), (0, 0, 1)), roll] if s["kind"] == "swivel" else [roll]
+
+
+@pytest.fixture()
+def castor():
+    core.add(Castor())
+    yield
+    core._KINDS.pop("test_castor")
+
+
+def test_a_joint_rides_on_another(empty, castor):
+    scene = empty
+    root = parts.make(scene, "test_castor", at=(1, 2, 0), turns=True)
+    wheel = parts.objects(root)["Wheel/Wheel"]
+    swivel, roll = parts.turns(scene, root)
+
+    def middle():
+        update()
+        co = [wheel.matrix_world @ v.co for v in wheel.data.vertices]
+        return sum(co, Vector()) / len(co)
+    assert (middle() - Vector((1.0375, 2, 0.125))).length < 1e-4
+    joints.set_value(joints.find(scene, swivel), math.pi / 2)
+    joints.set_value(joints.find(scene, roll), 0.7)
+    assert (middle() - Vector((1, 2.0375, 0.125))).length < 1e-4
+    parts.change(scene, root, {"d": 200})                                # while it stands turned
+    assert (middle() - Vector((1, 2.06, 0.2))).length < 1e-4
+    o, d = joints.axis_world(joints.find(scene, roll))
+    assert abs(abs(d.x) - 1) < 1e-5 and (o - Vector((o.x, 2.06, 0.2))).length < 1e-5
+    joints.set_value(joints.find(scene, swivel), 0)
+    assert (middle() - Vector((1.06, 2, 0.2))).length < 1e-4
+    joints.set_value(joints.find(scene, swivel), 1.0)
+    parts.change(scene, root, {"kind": "fixed"})                         # its joint goes, and what it did
+    assert parts.turns(scene, root) == [roll] and len(scene.fresing.joints) == 1
+    assert (middle() - Vector((1.06, 2, 0.2))).length < 1e-4
+    parts.change(scene, root, {"kind": "swivel"})
+    assert len(parts.turns(scene, root)) == 2
+    joints.set_value(joints.find(scene, parts.turns(scene, root)[0]), math.pi / 2)
+    assert (middle() - Vector((1, 2.06, 0.2))).length < 1e-4
+    parts.turn(scene, root, False)
+    assert not len(scene.fresing.joints) and (middle() - Vector((1.06, 2, 0.2))).length < 1e-4
+
+
+def test_a_hidden_part_stays_where_it_is(crane):
+    """Its place is not worked out by Blender while it is hidden."""
+    scene = crane
+    boom = named(scene, "BOOM")
+    root = parts.make(scene, "gears", at=boom.matrix_world @ Matrix.Translation((0.3, 0, 0.2)), on=boom)
+    rel = boom.matrix_world.inverted() @ root.matrix_world
+    logic.set_hidden_many([root], True)
+    for step in (parts.let_go, lambda sc, r: parts.attach(sc, r, boom)):
+        boom_up(scene, 30 if step is parts.let_go else 50)
+        at = logic.world(boom) @ rel if parts.host(root) else root.matrix_basis.copy()
+        assert close(logic.world(root), at)
+        step(scene, root)
+        assert close(logic.world(root), at)
+        rel = boom.matrix_world.inverted() @ at
+    parts.turn(scene, root)
+    logic.set_hidden_many([root], False)
+    update()
+    assert close(root.matrix_world, at)
+    o, d = joints.axis_world(joints.find(scene, parts.turns(scene, root)[0]))
+    assert (at.inverted() @ o).xy.length < 1e-5 and abs(d.dot(at.to_3x3() @ Vector((0, 0, 1)))) > 1 - 1e-6
+
+
+def test_a_knurl_follows_the_new_size(empty):
+    from fresing_render.blender import finishes
+    scene = empty
+    root = parts.make(scene, "wheel", {"d": 200})
+    ob = parts.objects(root)["Wheel/Centre"]
+    g = logic.ensure_group(scene.fresing, "Knurled")
+    g.material = "knurl_diamond"
+    ob["fr_group_manual"] = "Knurled"
+    logic.apply_rules(scene, objs=[ob])
+    assert finishes.has_faces(ob.data)
+    parts.change(scene, root, {"d": 300})
+    assert finishes.has_faces(ob.data)
+
+
+def test_a_check_of_the_old_size_no_longer_counts(empty):
+    """The clash check, a motion's mark and a lifting check: another size is another answer, the old size the old one."""
+    from fresing_render.blender import lifting_zones, review_motions
+    scene = empty
+    root = parts.make(scene, "gears", turns=True)
+    ob = parts.objects(root)["Gear 1/Gear"]
+
+    def seen():
+        update()
+        return (clash.build_signature(scene), str(review_motions._places([ob], {})), lifting_zones._walk(scene)[0])
+    was = seen()
+    geo = review_motions.Geo(scene)
+    assert geo.still_good(scene) and seen() == was
+    parts.change(scene, root, {"w": 90})
+    assert all(a != b for a, b in zip(was, seen())) and not geo.still_good(scene)
+    parts.change(scene, root, {"w": 40})
+    assert seen() == was and geo.still_good(scene)
+
+
+def test_moved_to_another_collection_it_is_still_one_part(empty):
+    scene = empty
+    root = parts.make(scene, "gears")
+    col = bpy.data.collections.new("Mine")
+    scene.collection.children.link(col)
+    for ob in (root, parts.objects(root)["Gear 1/Gear"]):
+        ob.users_collection[0].objects.unlink(ob)
+        col.objects.link(ob)
+    n = len(bpy.data.objects)
+    parts.change(scene, root, {"w": 60})
+    assert len(bpy.data.objects) == n and len(parts.objects(root)) == 4
 
 
 def test_on_the_page_it_moves_with_its_machine(crane, tmp_path):
