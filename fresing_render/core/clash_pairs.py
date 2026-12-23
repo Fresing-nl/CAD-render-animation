@@ -283,6 +283,7 @@ def _inside_box(pts: np.ndarray, lo, hi, margin: float) -> np.ndarray:
     return np.all((pts >= lo - margin) & (pts <= hi + margin), axis=1)
 
 
+BOX_GAP = 1e-4                       # m: parts whose boxes are this far apart need no test (task 0848)
 TRI_SPACING = 3.0 * core.MM
 MAX_TRI_POINTS = 400
 
@@ -813,6 +814,18 @@ class Pairs:
                 p, q = int(P[i]), int(Q[i])
                 d = float(d_l[k] - moved[k])                 # at least this deep (a lower bound)
                 self._hit(p, q, t, d, d0[i], rel[i])
+        idx = np.flatnonzero(todo)
+        if len(idx):
+            # task 0848: the parts' own boxes first, all pairs at once: a crane drawn in detail has a thousand pairs a
+            # moment whose boxes meet in the world (a long boom lies slanting) but not in the parts' own directions
+            gaps = self._box_gaps(P[idx], Q[idx], rel[idx])
+            for k in np.flatnonzero(gaps >= max(BOX_GAP, self.near)):
+                i = int(idx[k])
+                p, q = int(P[i]), int(Q[i])
+                self.last[(p, q)] = (0.0, math.inf, rel[i], float(gaps[k]))
+                self.apart += 1
+                self._maybe_window(p, q, t)
+                todo[i] = False
         for i in np.flatnonzero(todo):
             p, q = int(P[i]), int(Q[i])
             # look for a gap first, unless they were found touching a moment ago (task 0110: every pair, not only big
@@ -839,6 +852,18 @@ class Pairs:
                 self._seen(p, q)
             else:
                 self._maybe_window(p, q, t)
+
+    def _box_gaps(self, P: np.ndarray, Q: np.ndarray, rel: np.ndarray) -> np.ndarray:
+        """How far apart part pairs (P[i], Q[i]) are at least, by their boxes: q's box seen from p against p's own, and
+        the other way round (0 = the boxes meet both ways). ``rel`` takes q's space to p's."""
+        def gap(m, lo, hi, blo, bhi):
+            c = core.transform(m, core.corners(blo, bhi))
+            g = np.maximum(c.min(axis=1) - hi, lo - c.max(axis=1))
+            return np.linalg.norm(np.maximum(g, 0.0), axis=1)
+        one = gap(rel, self.lo[P], self.hi[P], self.lo[Q], self.hi[Q])
+        two = gap(np.linalg.inv(rel), self.lo[Q], self.hi[Q], self.lo[P], self.hi[P])
+        rigid = np.abs(np.abs(np.linalg.det(rel[:, :3, :3])) - 1.0) < 1e-4            # (a scaled part: p's lengths only)
+        return np.where(rigid, np.maximum(one, two), one)
 
     def _hit(self, p: int, q: int, t: float, d: float, d0: float, rel: np.ndarray) -> None:
         """Parts p, q are in each other deeper than allowed at moment t: a hit; a window ``_maybe_window`` opened for the
