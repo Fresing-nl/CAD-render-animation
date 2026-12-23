@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0820b · claude/optimistic-hawking-172ocz · 5c90bf3e6c5f0278e16eb8ce12e9cb1b07536d65 · run 51186471655 · queued 23 Dec 00:15
-task 0835j · claude/relaxed-ritchie-o2k7ge · 741947fd320c88f07c1b5116fa8a8fc16005012a · run 51192412418 · no version · queued 23 Dec 00:19
-task 0835h · claude/friendly-bardeen-gz2606 · fb3574acff5f9a4c899e679ea0be8d985f387af1 · run 51193319238 · queued 23 Dec 00:29
-task 0835g · claude/trusting-galileo-3n9h0k · 6ebadcad6aeffdbe1df834c8d18d29b81ed798bf · run 51194177516 · queued 23 Dec 00:33
-task 0838a · claude/sleepy-planck-4x2zkw · f02af411f64e288bd423eba7cccc6ef644d993bf · run 51192645493 · no version · queued 23 Dec 00:37
-task 0845a · claude/peaceful-dijkstra-hqdaxs · dae97b12c0c5127a615d7854f04055abc1c21b55 · run 51194261856 · queued 23 Dec 00:42
 task 0833c · claude/determined-fermat-ekp7yq · bc70052a0c833396c7454ba5bc8347f0509174c0 · run 51194541548 · queued 23 Dec 00:45
 task 0835e · claude/amazing-volta-9kwmdj · 9d98d4e013042966580e82c1eed433541fb2de58 · run 51194964814 · queued 23 Dec 00:47
 task 0839a · claude/kind-mayer-k0a9hz · c425ffbba7ab34d3e3a0e3954470609cf694c6c2 · run 51195346497 · no version · queued 23 Dec 00:49
@@ -25,6 +19,16 @@ task 0835i · claude/loving-heisenberg-aqrylf · 1478cf46939825f1e3b5f16cf4afb44
 task 0851d · claude/dazzling-edison-03211j · bdb07059caca9bcfaf8a9c42d8d9e00f3b3a124f · run 51200319396 · queued 23 Dec 00:59
 task 0805 · claude/sweet-brown-s71x0m · 78910f62d57f9ca01df90e24421e739eee2475b1 · run 51198193134 · queued 23 Dec 00:59
 task 0833a · claude/quirky-gauss-s7s2bc · 33ff41550d902c1bf88d80027f3eec50e9d41418 · run 51196513959 · queued 23 Dec 01:01
+
+## On the train
+
+train 0.2.643 · train/0.2.643 · f248610cce975a9eefcd841a0fe2f9c8258cdbdd · tasks 0820b, 0835j, 0835h, 0835g, 0838a, 0845a · started 23 Dec 01:03
+task 0820b · claude/optimistic-hawking-172ocz · 5c90bf3e6c5f0278e16eb8ce12e9cb1b07536d65 · run 51186471655 · queued 23 Dec 00:15
+task 0835j · claude/relaxed-ritchie-o2k7ge · 741947fd320c88f07c1b5116fa8a8fc16005012a · run 51192412418 · no version · queued 23 Dec 00:19
+task 0835h · claude/friendly-bardeen-gz2606 · fb3574acff5f9a4c899e679ea0be8d985f387af1 · run 51193319238 · queued 23 Dec 00:29
+task 0835g · claude/trusting-galileo-3n9h0k · 6ebadcad6aeffdbe1df834c8d18d29b81ed798bf · run 51194177516 · queued 23 Dec 00:33
+task 0838a · claude/sleepy-planck-4x2zkw · f02af411f64e288bd423eba7cccc6ef644d993bf · run 51192645493 · no version · queued 23 Dec 00:37
+task 0845a · claude/peaceful-dijkstra-hqdaxs · dae97b12c0c5127a615d7854f04055abc1c21b55 · run 51194261856 · queued 23 Dec 00:42
 
 ## Left the train
 
