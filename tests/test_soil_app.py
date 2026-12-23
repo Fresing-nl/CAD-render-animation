@@ -190,6 +190,22 @@ def test_a_changed_movement_starts_from_its_first_changed_picture(sc):
     assert all(same(at(sc, f), before[f]) for f in (10, 40))
 
 
+def test_the_path_from_the_keys_is_the_path_read(sc, monkeypatch):
+    r = ready(sc)
+    tops = [sh.top for sh in r.shapes]
+    n = r.pictures()
+    keys = soil._from_keys(sc, tops, 1, n)
+    from fresing_render.blender import flex
+    read = flex.read_places(sc, tops, 1, n)
+    assert keys is not None and max(np.abs(keys[k] - read[k]).max() for k in read) < 1e-5
+    a = at(sc, 40)
+    monkeypatch.setattr(soil, "_from_keys", lambda *_a: None)                 # (something else moves the machine)
+    r.key = None
+    soil.prepare(sc)
+    b = at(sc, 40)
+    assert a.keys() == b.keys() and max(float(np.abs(a[q][0] - b[q][0]).max()) for q in a) < 0.01
+
+
 def test_nothing_of_the_ground_is_saved_and_another_program_makes_the_same(sc, tmp_path):
     ready(sc)
     want = at(sc, 40)

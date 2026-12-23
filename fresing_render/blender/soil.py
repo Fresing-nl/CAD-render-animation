@@ -858,18 +858,42 @@ def _motion_sig(scene, shs) -> str:
     return h.hexdigest()
 
 
+def _from_keys(scene, tops, first: int, n: int) -> dict | None:
+    """{name: (n, 4, 4) world} worked out from the joints' keys alone (no pass through the frames: 3 s for 100 pictures
+    beside a model of 11,500 parts); None when anything else moves one of them."""
+    from . import swing
+    if first < 1:
+        return None
+    js = {x.motion.name: x for x in scene.fresing.joints if x.motion is not None}
+    kept, out = {}, {}
+    for top in tops:
+        W = np.eye(4)[None]
+        for ob in swing._chain(top):
+            if ob.name not in kept:
+                L = swing._local(scene, ob, js, first + n - 1)
+                if L is None:
+                    return None
+                kept[ob.name] = L[first - 1:] if len(L) > 1 else L
+            W = W @ kept[ob.name]
+        out[top.name] = np.broadcast_to(W, (n, 4, 4))
+    return out
+
+
 def read_path(scene, run: Run) -> list:
-    """The tools' places in every picture of the animation (one pass through the frames, or what Build read)."""
+    """The tools' places in every picture of the animation: from the joints' keys, else one pass through the frames (or
+    what Build read)."""
     from . import flex
     first, n = int(scene.frame_start), max(int(scene.frame_end) - int(scene.frame_start) + 1, 1)
     ride = _ride(scene)
     tops = list(dict.fromkeys([sh.top for sh in run.shapes] + ([ride] if ride is not None else [])))
-    _STATE["guard"] += 1
-    try:
-        with live_made.updating():
-            got = flex.read_places(scene, tops, first, n)
-    finally:
-        _STATE["guard"] -= 1
+    got = _from_keys(scene, tops, first, n)
+    if got is None:
+        _STATE["guard"] += 1
+        try:
+            with live_made.updating():
+                got = flex.read_places(scene, tops, first, n)
+        finally:
+            _STATE["guard"] -= 1
     hide = [None if sh.hide is None else _hide_curve(sh.hide) for sh in run.shapes]
     out = []
     for k in range(n):
