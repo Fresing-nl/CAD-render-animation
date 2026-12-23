@@ -31,7 +31,7 @@ def test_stored_numbers_never_change():
     assert numbers["COLOR"] == 0 and numbers["HDRI"] == 1 and numbers["SKY"] == 2 and numbers["TRANSPARENT"] == 3
     assert len(set(numbers.values())) == len(numbers)
     ids = [it[0] for it in S.enum_items() if it]
-    assert ids.count("") == 4                      # four headings: studio, photo, offshore, workshop
+    assert ids.count("") == 5                      # headings: studio, photo, offshore, workshop, showroom
     assert set(ids) - {""} == set(numbers)
 
 
@@ -44,7 +44,7 @@ def test_layout_keeps_machine_space_and_view_free(kind, detail, size):
     assert kx > size[0] / 2 and ky > size[1] / 2 and kh > size[2]
     for role, shapes in lay.parts.items():
         for sh in shapes:
-            if role != "floor":
+            if role not in ("floor", "backdrop"):          # (the stand's backdrop is a dome round everything)
                 assert not S.overlaps_keepout(sh, lay.keepout), (role, sh)
             if role == "contents":
                 assert not S.blocks_view(sh, lay), (role, sh)

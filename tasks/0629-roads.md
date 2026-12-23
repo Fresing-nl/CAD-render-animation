@@ -483,7 +483,7 @@ follows the mouse and the ground follows when the mouse rests. Set-up of the tes
 
 # 0629e – Roads O3 P4: the motorway with full interchanges (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0629e-motorway`
+**Who:** worker · **Status:** running (23 Dec) · **Branch:** `claude/zealous-lovelace-6tem3w` (the session's branch)
 **Model:** Opus · effort High · **Area:** findings first (≤ 1 h, a section `## Findings` here before any code); then
 `core/roads.py` (the motorway section, ramps), new `core/road_decks.py` (decks above the ground), `blender/maker_roads.py`
 (+ new `blender/maker_road_decks.py`), the Roads step, tests, visible bits.

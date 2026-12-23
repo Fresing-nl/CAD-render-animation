@@ -81,7 +81,7 @@ yet); that job run again: green on the third go · **Model · effort:** Opus · 
 
 # 0862b – The tick "Moves the water" (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec 2026) · **Branch:** `claude/jolly-ride-zmcm7u`
 **Area:** new `blender/moving_water.py`, `ops_moving_water.py`, `ui_moving_water.py`; `props.py` (adds), `fields.json`; small hooks in `handlers.py`, `maker_water.py` (the river's own mesh with its hole: `without`), `places.py`; tests, tour, PC check, guide. **Not:** foam, ripples and spray beyond a plain white (0862c), hulls in harbours (0862e), 0861b's files
 
 `tasks/0862/WATER-API.md` sections 1 – 4 give every call; study 0796 section 7 the clicks.

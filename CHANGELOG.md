@@ -5,6 +5,29 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.657 – 23 Dec 2026 – The machine on an exhibition stand (0643) · Let it float (0840b)
+
+### The machine on an exhibition stand (task 0643)
+
+- **5 Scene & Render > Background & surroundings > Background: Exhibition stand** puts the machine on a stand at a trade
+  fair, made round it: floor, back wall, side wall, a light frame above. For machines from about 1 m to 40 m.
+- **Style**: Clean white, Dark with light lines, Wood and plants.
+- **Brand kit**: your logo on the wall, your first colour as a band on the walls, the second on the edge of the floor, the
+  contact line under the logo. It starts with this project's own kit; the list also has your saved kits.
+- **Things around** (off at the start): a counter with a person, two stools and a leaflet stand.
+- The logo stands where it shows past the machine and keeps its colours whatever the exposure. A wall seen from behind is
+  not drawn, so it never hides the machine.
+
+### Let it float (task 0840b)
+
+- **Let it float** (5 Scene & Render, or right-click a part, a sub-assembly or a prop): a container, a buoy or a pallet lies in
+  the water as deep as its weight makes it and rides on the waves you see. The panel says how deep it lies, or that it sinks.
+- Its weight comes from its material and size, or you type it. **Watertight** is for a box, a tank or a boat made of plates.
+- **Build & play** makes it bob, lean, turn and drift. **Let go later**: it hangs in a crane or stands on the deck first and
+  floats from the moment you type. **Line** keeps a buoy near its place.
+- A small ring of foam and a wet band show where it lies in the water (left out for more than 20 things).
+- Right-click on a prop now opens a menu for that prop.
+
 ## 0.2.656 – 23 Dec 2026 – The cranes made again (task 0848)
 
 - **8 Lifting plan > Equipment**: all 12 cranes – mobile AT-40 to AT-500, crawler CC-100 to CC-1600, knuckle-boom KB-20 to KB-200 – are drawn again and hold up in a close shot: cabs with seats behind the glass, wheels with tread, winches, steps, hoses at every hinge, a boom head with a sheave for every loop of rope, tracks with rollers and shoes, a lattice boom of pinned sections with its pendants.

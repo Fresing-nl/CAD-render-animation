@@ -87,7 +87,7 @@ Tick **Real sun for this place**: paste a map link or type coordinates, a date a
 
 # 0863b – Fetching (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's (network and Windows)
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/fervent-mccarthy-r0v9rf` (network and Windows)
 **Area:** new `blender/place_fetch.py` (**the only new file that may reach the network**), new `core/place_store.py`, `core/locations.py` (kind "Places", at the end), `docs/COMPANY-USE.md`, tests. **Not:** the Outdoor tab (0863c), the satellite photo (0863d), Dutch data (0863f), weather (0863h)
 
 Study 0636 section 2 has the table of what is sent to whom; 0801, 0802 and 0863a give the readers. No button yet: `--no-version`; 0863c brings the page.
