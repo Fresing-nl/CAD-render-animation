@@ -16,18 +16,8 @@ task 0859a · claude/nice-babbage-pc4qre · 67cf9b37163370990d30620df33b79e3d243
 task 0861a · claude/zealous-newton-a6dn3l · 98952932efc3cac406be01010073fb9ce52d99a6 · run 51320664444 · no version · queued 23 Dec 12:44
 task 0862a · claude/great-pascal-b1f2cj · 2b9a08f59e18767ba263dfd0ddcb827c64ed307b · run 51316094842 · no version · queued 23 Dec 12:47
 
-## On the train
-
-train 0.2.654 · train/0.2.654 · 7efe15612e68b520b54f55238dfdc6d977437796 · tasks 0851c, 0857d, 0800, 0854a, 0856a · started 23 Dec 12:26 · re-runs 1
-task 0851c · claude/modest-knuth-hap0o2 · 017224aa8d8d5d474a51265aa65cf84c820fc925 · run 51309732794 · queued 23 Dec 12:03
-task 0857d · claude/amazing-keller-pcksj0 · 29ae5ae04d1cb1ecc8d3b49b71995896d9ef5a17 · run 51312369483 · no version · queued 23 Dec 12:05
-task 0800 · claude/serene-wozniak-zvdq5s · aad94e8943061068bad10905bc65d24d9b6e23ab · run 51312224936 · queued 23 Dec 12:10
-task 0854a · claude/ecstatic-franklin-6hc7un · 4966486a0c7923740d1a2aff685eadf8c7a2af06 · run 51312455185 · no version · queued 23 Dec 12:15
-task 0856a · claude/quirky-pascal-qd7u54 · 2dc0f199d1c34575d15cc16e6e2b9aba3c1cf6a5 · run 51314773150 · no version · queued 23 Dec 12:15
-
 ## Left the train
 
-- 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
 - 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
 - 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
 - 22 Dec 23:58 train 0.2.641 landed on main: tasks 0815 (75dd3f4)
@@ -57,3 +47,4 @@ task 0856a · claude/quirky-pascal-qd7u54 · 2dc0f199d1c34575d15cc16e6e2b9aba3c1
 - 23 Dec 11:17 task 0626a sent back: a conflict with main in fresing_render/blender/workshop_crane.py – merge main into your branch, push, queue again
 - 23 Dec 11:50 train 0.2.652 landed on main: tasks 0845b, 0839b, 0846c, 0849 (89a9288)
 - 23 Dec 12:24 train 0.2.653 landed on main: tasks 0836a, 0851b, 0629d (fe47ac9)
+- 23 Dec 12:52 train 0.2.654 landed on main: tasks 0851c, 0857d, 0800, 0854a, 0856a (3fcb38d)
