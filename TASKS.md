@@ -740,7 +740,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0833d | **Lifting at sea: say what is left out; the path check follows the ship** (0829a row E) | worker | Opus · Medium | open – **can start** (0813, 0833a merged) | tasks/0833-lifting-says-the-same-everywhere.md |
 | 0833e | **Ropes that can carry what the hook's plate says** (0829a row I; **owner 22 Dec: more ropes**) – falls as on real cranes, a loader crane's heaviest loads on its fixed hook; pictures for his OK | worker | Opus · High | open – can start | tasks/0833-lifting-says-the-same-everywhere.md |
 | 0834b | **Lift and move follows the hall** (0829a row G) – before 0831a, 0803c | worker | Opus · Medium | open – after 0626a | tasks/0834-places-keep-together.md |
-| 0834c | **Machine, building and ground keep one height; a move takes the hoses along** (0829b F1) | worker | Opus · High | open – can start | tasks/0834-places-keep-together.md |
+| 0834c | **Machine, building and ground keep one height; a move takes the hoses along** (0829b F1) | worker | Opus · High | running – 23 Dec, `claude/magical-ritchie-rkn0od` | tasks/0834-places-keep-together.md |
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | open – after 0820a | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – can start | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
