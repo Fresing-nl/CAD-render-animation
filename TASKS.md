@@ -799,8 +799,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – **can start** (brief 23 Dec, together with 0738; answer 5: ★) | tasks/0852-a-film-to-send.md |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
-| 0854a | **Ready-made camera moves: The moves, no Blender** | worker | Opus · High | running | tasks/0854-ready-camera-moves.md |
-| 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | open – after 0854a; brief later (lead) | tasks/0854-ready-camera-moves.md |
+| 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | open – 0854a done; brief later (lead); `tasks/0854/MOVES-API.md` | tasks/0854-ready-camera-moves.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – after 0854b; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | open – **can start** | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
@@ -877,6 +876,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0854a | **Ready-made camera moves: the moves, no Blender** – Orbit, Loop, Push in, Pull out, Crane up / down, Hero, Slide, Top-down worked out from a few choices, the size and the ground; the machine stays in the picture on 0.2, 8 and 130 m in every picture shape, or it is said in words; "Move to" as an arc; nothing to see yet, 0854b brings the step; tasks/0854/MOVES-API.md, tasks/0854-ready-camera-moves.md | train (no version) |
 | 0800 | **Painted grounds that run into each other** – sand between lumps of mud, blown over asphalt; mud in the rock's cracks; grass ending in tufts; all eight grounds new, sharp at 1 m, no repeat from a crane; tufts, stones and clods near the camera in a render; the solid view without stair steps; snow and puddles no longer cut off at tile borders; 0.61 – 1.12 x the render time of before (4-core web machine, no graphics card); `tasks/0800-ground-edges.md` | train |
 | 0857d | **The solver for loops, no Blender** – parts that hold each other in a ring in 3D (swashplate, platform on six cylinders, delta robot): closed within 0.000001 mm, 0.3 – 0.4 ms a frame (web machine), never jumps to another way of assembling, says which rod is how many mm too short or long; for 0857f and 0857g (`tasks/0857/LOOPS-API.md`) | train |
 | 0851b | **From file to film: one Time test, one length** – the length counts the title and end card everywhere, each Time test button names its film and never makes a product video, a stopped or left lesson takes its own renders out of the queue; tasks/0851-from-file-to-film-fixes.md | 0.2.653 |

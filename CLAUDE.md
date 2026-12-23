@@ -529,6 +529,10 @@ fresing_render/            the Blender extension (Python package)
                            `bpy`; FRESING_CLASH_HELPERS=<n>; jobs one at a time, ticks, Stop kills),
                            vessel_motion.py (task 0085: heave / pitch / roll from the sea's own waves + a long swell;
                            hull averaging, a damped roll at its natural period, scaled so each sea state has its table),
+                           camera_moves.py (task 0854a: ready-made camera moves – ``make(choices, model, part, aspect)`` → ``Move``:
+                           place, aim and lens at any moment from the box and the ground; ``_closest`` = the nearest the whole
+                           way keeps the subject in the picture; ``ground_of``, ``swing`` = "Move to" as an arc, ``shake_at``;
+                           hand-over note tasks/0854/MOVES-API.md),
                            drive_curve.py (task 0839a: the C2 curve through a path's points by metres – place, direction, bend,
                            ``locate``, ``too_tight``; for everything that drives, nothing about ships), vessel_track.py (task
                            0839a: ``sail(points, ship, current)`` → ``Trip`` → ``track(times)``: her pivot on the line, never
