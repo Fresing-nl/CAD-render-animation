@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import difflib
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 
 PATH = "TASKS.md"
@@ -131,7 +132,7 @@ def _pair(base: dict, *sides: dict) -> None:
         for side in (s[name] for s in sides if name in s):
             gone = [k for k, r in tb.rows.items() if not number(r) and k not in side.rows]
             for k in [k for k, r in side.rows.items() if not number(r) and k not in tb.rows]:
-                alike = [(difflib.SequenceMatcher(None, tb.rows[g], side.rows[k], autojunk=False).ratio(), g) for g in gone]
+                alike = [(difflib.SequenceMatcher(None, tb.rows[g].split(), side.rows[k].split(), autojunk=False).ratio(), g) for g in gone]
                 if alike and max(alike)[0] >= 0.6:
                     was = max(alike)[1]
                     gone.remove(was)
@@ -248,9 +249,10 @@ def lost(base: str, ours: str, theirs: str, merged: str, by_hand: bool = False) 
             had = [whole(d[name], d[name].rows[k]) for d in (o, t) if name in d and k in d[name].rows]
             if had and all(had) and not whole(tab, r):
                 out.append(f"{number(r) or k[:60]} under {name} has not the cells of its table (a column came or went)")
-    times = lambda d, n: sum(any(number(r) == n for r in x.rows.values()) for s, x in d.items() if s != DONE)
-    for n in sorted({number(r) for s, x in m.items() if s != DONE for r in x.rows.values()} - {""}):
-        if times(m, n) > max(times(o, n), times(t, n)):
+    tables = lambda d: Counter(n for s, x in d.items() if s != DONE for n in {number(r) for r in x.rows.values()} - {""})
+    in_o, in_t, in_m = tables(o), tables(t), tables(m)
+    for n in sorted(in_m):
+        if in_m[n] > max(in_o[n], in_t[n]):
             out.append(f"the row of {n} stands in more tables than on either side (a section renamed, or the row moved?)")
     return list(dict.fromkeys(out))
 
