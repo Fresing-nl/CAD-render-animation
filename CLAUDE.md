@@ -2757,6 +2757,11 @@ the release → Delete); the next run on `main` publishes it again.
   still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
   Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
   (`first_interval=0.2`), as ``ops_copy._open_place`` and "Add model from project" do.
+- **A file a brief calls "new" may exist already** (task 0863a: the brief named `core/place.py`, which is 2 Structure > Place;
+  writing the new module there replaced it, seen only in `git diff --stat` before the commit): `git ls-files` first.
+- **A terrain's stamps are asked tile by tile, never all for every tile** (task 0863a: a village's 300 building pads made opening
+  it 61 s, now 1.7 s, the same ground bit for bit). A new kind of stamp says in `areas()` where it works (small boxes along
+  a line, not one round it all) and `keep_near = True` when it keeps plants off only near those boxes.
 - **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
   missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
   refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
@@ -2802,8 +2807,3 @@ the release → Delete); the next run on `main` publishes it again.
 - **A modal operator hears only its own window** (task 0852c): Esc and Ctrl+Z pressed in the Make window never reached a
   job started in the main one. Quick look puts a small listener in every other window (`fresing.quick_look_keys`), and
   ends itself when Undo is picked in the Edit menu (`undo_pre`: the old scene references are dead).
-- **A file a brief calls "new" may exist already** (task 0863a: the brief named `core/place.py`, which is 2 Structure > Place;
-  writing the new module there replaced it, seen only in `git diff --stat` before the commit): `git ls-files` first.
-- **A terrain's stamps are asked tile by tile, never all for every tile** (task 0863a: a village's 300 building pads made opening
-  it 61 s, now 1.7 s, the same ground bit for bit). A new kind of stamp says in `areas()` where it works (small boxes along
-  a line, not one round it all) and `keep_near = True` when it keeps plants off only near those boxes.
