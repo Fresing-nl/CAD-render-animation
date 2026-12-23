@@ -95,7 +95,7 @@ def _master(scene):
     return it, m
 
 
-@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="0.2.575", changed="0.2.616", order=607)
+@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="0.2.575", changed="0.2.650", order=607)
 def build_multi_lift(b: Build):
     """Task 0613a: 0610's tandem lift on the quayside yard, its slider at 50 % (the beam half way); the camera from
     the beam's side with both cranes in the picture."""
@@ -167,7 +167,9 @@ def _check_multi_lift_page(scene):
         if not ob.name.startswith("FR drum"):
             worst = max(worst, float(e))
     ropes, lines = st.get("ropes") or [], web3d_rope.ropes(scene)
-    _check(len(ropes) == len(lines) == 2, f"{len(ropes)} hoist ropes on the page (want 2)")
+    n = job.result["ropes"], job.result["slings"]        # task 0813: each crane's sling to the beam is a line too
+    _check(n == (2, 2) and len(ropes) == 4 and len(lines) == 2,
+           f"{n[0]} hoist ropes and {n[1]} slings on the page (want 2 and 2)")
     place = {n: g for (_o, n), g in zip(nodes, got)}
     for e, ob in zip(ropes, lines):
         d = float(np.linalg.norm(rope_core.points(e, [place[n] for n in e["nodes"]]) - web3d_rope.line(ob)[0],
@@ -187,9 +189,9 @@ stop("multi_lift_page", MOTION, "multi_lift", "Multi-crane lift on the 3D page",
      "plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' "
      "moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); "
       "the beam, the head and block sheaves, the drums and both hoist ropes in their falls are on the page – the falls "
-      "get shorter as the hooks go up; under it each crane's share of the load "
+      "get shorter as the hooks go up –, and a line for each sling to the beam; under it each crane's share of the load "
       "(a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
-      where="5 Scene & Render > Web 3D model", since="0.2.575", changed="0.2.611", check=_check_multi_lift_page, setup=None,
+      where="5 Scene & Render > Web 3D model", since="0.2.575", changed="0.2.650", check=_check_multi_lift_page, setup=None,
      models=ALL, order=813)
 
 

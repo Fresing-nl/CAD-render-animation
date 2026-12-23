@@ -9,15 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0839b · claude/gracious-faraday-pg95no · 86b7029ac4a480b98fd13e194f7dd7584c977f8f · run 51290936372 · queued 23 Dec 10:33
+
+## On the train
+
+train 0.2.651 · train/0.2.651 · 477b771a2413aaa491469db8ebac1dbec783f583 · tasks 0639a, 0845b · started 23 Dec 10:24
+task 0639a · claude/trusting-hamilton-s79rl7 · cad99bc5e921641cb4150724e2a2fc38b4952edf · run 51290157521 · queued 23 Dec 10:00
+task 0845b · claude/peaceful-galileo-ewc0f8 · 8ac405d1104a3b0c0ed44e9773938a4f1f5a73d6 · run 51290428751 · queued 23 Dec 10:02
 
 ## Left the train
 
-- 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
-- 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
-- 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
-- 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
-- 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
-- 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
 - 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
 - 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
 - 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
@@ -42,3 +43,9 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)
+- 23 Dec 09:33 train 0.2.648 landed on main: tasks 0835i (b6dafdc)
+- 23 Dec 10:02 train 0.2.649 landed on main: tasks 0852e, 0852k, 0847a, 0834f, 0839c, 0852c (883d9bd)
+- 23 Dec 10:03 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
+- 23 Dec 10:03 task 0849 sent back: a conflict with main in fresing_render/blender/ops_video.py, fresing_render/blender/quick_look.py – merge main into your branch, push, queue again
+- 23 Dec 10:23 train 0.2.650 landed on main: tasks 0813, 0846b, 0804, 0853 (6f00e76)
+- 23 Dec 10:24 task 0846c sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, THIRD-PARTY-NOTICES.md) – wait for that run, then queue again

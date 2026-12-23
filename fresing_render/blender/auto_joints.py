@@ -4,16 +4,20 @@ One click in 4 Motion > Joints reads the parts (the whole model, or what is sele
 joints, cylinders and mechanisms, shows them as arrows over the model and as a tick list in a function window. **Nothing
 is made and nothing is saved until Make**: the proposals live in this module (``_S``) while the window is open.
 
-* **Reading** (``read``): every part of the model in its CAD pose, whatever joints are moved – one ``Shape`` per mesh,
-  copies share it. Left out: parts taken out for good, hoses, cables and track parts (the app moves those itself), the
-  workshop's own doors and scenery.
+* **Reading** (``Reading``): every part of the model in its CAD pose, whatever joints are moved – one ``Shape`` per mesh,
+  copies share it. The finder gets the places in the **model's own coordinates**, worked out from the file's own
+  places in 64 bits: the same numbers, so the same answer, wherever the model stands (task 0835i). Left out: parts taken out for
+  good, hoses, cables and track parts (the app moves those itself), the workshop's own doors and scenery.
 * **The job** (``start``): the reading in steps on a timer, then ``core/auto_joints.find`` in a thread of its own (it
   knows nothing of Blender), so the window stays alive on a big model; Stop ends the thread. ``look`` = the same at
   once (tests, a script, the lesson, the PC check).
 * **Make** (``make``, the caller's one undo step): the ticked rows as ordinary joints, cylinders and mechanisms by the
   app's own create functions, in walk order, then one review record each (task 0776's store, a run "by the app") –
-  "not checked yet" until somebody looks. A joint whose support was not made stands on the base, and the answer says so.
-* **Already there**: a proposal with the same axis and mostly the same parts as a joint of the project gets no row.
+  "not checked yet" until somebody looks. A model moved or turned since the look carries its proposals along
+  (``_carried_on``: made where the arrows show); a part drawn elsewhere, a changed shape or other parts = look again. A
+  joint whose support was not made stands on the base, and the answer says so.
+* **Already there**: a proposal with the same axis and mostly the same parts as a joint of the project gets no row; one
+  such a joint already moves part of says so and starts not ticked.
 
 The arrows are a POST_VIEW drawing of the 3D view, only while a finding is shown: green ticked, amber ticked with a
 doubt, red not ticked.
@@ -23,8 +27,10 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import hashlib
 import threading
 import time
+from dataclasses import replace
 
 import bpy
 import numpy as np
@@ -43,7 +49,7 @@ STATES = ("", "reading", "looking", "done", "stopped", "failed")
 
 _S: dict = {"state": "", "scene": "", "job": None, "finding": None, "rows": [], "names": [], "there": {}, "text": "",
             "chosen": 0, "size": 1.0, "anchors": {}, "dirs": {}, "handles": [], "lines": {}, "picked": "", "t0": 0.0,
-            "seconds": 0.0, "made": None}
+            "seconds": 0.0, "made": None, "then": None, "partly": {}}
 
 
 class Stopped(Exception):
@@ -115,14 +121,14 @@ class Reading:
             raise RuntimeError("The selection holds no part to look at: click a part or a sub-assembly of the model")
         if scene.fresing.anim_baked:     # the CAD pose would take the built animation off: worked out
             with vessel_motion.at_rest(scene):
-                memo: dict = {}
-                self.world = [np.array(_cad_world(ob, memo), np.float64) for ob in self.objs]
-                self.there = self._there(scene, memo)
+                self._places(None)
+                self.there = self._there(scene, {})
         else:
             with vessel_motion.at_rest(scene), joints.cad_pose(scene, objs=self.objs):
-                self.world = [np.array(logic.world(ob), np.float64) for ob in self.objs]
+                self._places([np.array(logic.world(ob), np.float64) for ob in self.objs])
                 self.there = self._there(scene)
         self.shapes: dict = {}
+        self.marks: dict = {}                                 # mesh name -> its points' fingerprint
         self.todo = []
         seen = set()
         for ob in self.objs:
@@ -130,6 +136,29 @@ class Reading:
                 seen.add(ob.data.name)
                 self.todo.append(ob.data.name)
         self.total = len(self.todo)
+
+    def _places(self, stands) -> None:
+        """``frame``: the biggest model's own coordinates in the world; ``local``: every part's place in them;
+        ``world`` = both. ``stands``: where Blender says the parts stand (None: a built animation, worked out alone)."""
+        memo: dict = {}
+        own = [_own_place(ob, memo) for ob in self.objs]      # (the model's top, the place in it)
+        self.tops = [top.name for top, _L in own]
+        tops = {top.name: np.array(logic.world(top), np.float64) for top, _L in own}
+        main = max(tops, key=self.tops.count)                 # (of equals the first in the parts' order)
+        F_ = tops[main]
+        if AC.scale_of(F_) != 1.0:                            # a scaled model keeps its real size: only place and turn
+            u, _s, vt = np.linalg.svd(F_[:3, :3])
+            F_ = F_.copy()
+            F_[:3, :3] = u @ vt
+        inv = np.linalg.inv(F_)
+        into = {n: np.eye(4) if n == main and F_ is W else inv @ W for n, W in tops.items()}
+        self.frame, self.top_world = F_, tops
+        self.local = [into[top.name] @ L for top, L in own]
+        if stands is not None:                                # something stands off the file's own place (moved by hand)
+            for i, W in enumerate(stands):
+                if _far_off(self.frame @ self.local[i], W):
+                    self.local[i] = inv @ W
+        self.world = [self.frame @ L for L in self.local]
 
     def _indices(self, objs) -> set:
         return {self.index[o.name] for o in own_chain.parts_below([o for o in objs if o is not None])
@@ -164,6 +193,7 @@ class Reading:
             me = bpy.data.meshes.get(name)
             if me is not None:
                 self.shapes[name] = shape_of(me)
+                self.marks[name] = _mark(me)
             if time.perf_counter() - t0 > seconds:
                 break
         return not self.todo
@@ -172,15 +202,44 @@ class Reading:
         """The finder's input (after the last ``step``); raises when the model changed meanwhile."""
         out, taken = [], set()
         try:
-            for ob, name, W in zip(self.objs, self.names, self.world):
+            for ob, name, L in zip(self.objs, self.names, self.local):
                 key = str(ob.get(build.PROP_UID) or name)
                 if key in taken:                              # a copy of the model holds the same CAD path
                     key = f"{key}\x1f{name}"
                 taken.add(key)
-                out.append(AC.Part(key, str(ob.get(build.PROP_NAME) or name), self.shapes[ob.data.name], W))
+                out.append(AC.Part(key, str(ob.get(build.PROP_NAME) or name), self.shapes[ob.data.name], L))
         except (ReferenceError, KeyError) as exc:
             raise RuntimeError("The model changed while it was read: press Look again") from exc
         return out
+
+
+def _mark(me) -> str:
+    """A fingerprint of a mesh's points ('' for the milled workpiece: it changes with the frame)."""
+    from . import machining
+    if machining.CUT_TAG in me:
+        return ""
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    return hashlib.blake2b(co.tobytes(), digest_size=12).hexdigest()
+
+
+def _far_off(A: np.ndarray, B: np.ndarray) -> bool:
+    """Two places that differ by more than the rounding of Blender's 32-bit numbers."""
+    return bool(np.abs(A - B).max() > 1e-5 + 1e-6 * float(np.abs(B[:3, 3]).max()))
+
+
+def _own_place(ob, memo: dict) -> tuple:
+    """(the model's top, ``ob``'s place in the top's coordinates) from the file's own places, in 64 bits: the same
+    numbers wherever the model stands."""
+    if ob.name not in memo:
+        up = build.logical_parent(ob)
+        if up is None:
+            memo[ob.name] = (ob, np.eye(4))
+        else:                                        # carried by a joint: its rest place is the joint's, not the file's
+            local = build.cad_basis(ob) if build.PROP_CAD_PARENT in ob else build.rest_basis(ob)
+            top, L = _own_place(up, memo)
+            memo[ob.name] = (top, L @ np.array(local, np.float64))
+    return memo[ob.name]
 
 
 def _cad_world(ob, memo: dict) -> Matrix:
@@ -253,7 +312,7 @@ def forget() -> None:
     stop(quiet=True)
     hide()
     _S.update(state="", scene="", finding=None, rows=[], names=[], there={}, text="", chosen=0, anchors={}, dirs={},
-              lines={}, picked="")
+              lines={}, picked="", then=None, partly={})
 
 
 def _begin(scene, chosen) -> Reading:
@@ -271,9 +330,7 @@ def look(scene, chosen=()):
     r = _begin(scene, chosen)
     while not r.step(1.0):
         pass
-    f = AJ.find(r.parts(), chosen=r.chosen or None)
-    _take(scene, r, f)
-    return f
+    return _take(scene, r, AJ.find(r.parts(), chosen=r.chosen or None))
 
 
 def start(scene, chosen=()) -> None:
@@ -375,12 +432,18 @@ def _box(r: Reading, idx) -> tuple:
     return lo, hi
 
 
-def _take(scene, r: Reading, f) -> None:
-    """The finder's answer into the rows, without what is there already."""
+def _take(scene, r: Reading, f):
+    """The finder's answer (in the model's own coordinates) into the rows, without what is there already. Returns it where the
+    model stands."""
     names = r.names
     _S["names"] = names
     F.selection_moves(f)
+    f = AJ.placed(f, r.frame)
     there_ = F.already(f, *r.there)
+    partly_ = F.partly(f, r.there[0], there_)
+    _S["partly"] = {k: v[0] for k, v in partly_.items()}
+    _S["then"] = {"names": names, "world": r.world, "tops": r.tops, "top_world": r.top_world,
+                  "marks": [r.marks.get(ob.data.name, "") for ob in r.objs]}
     _S["there"] = {k: v for k, v in there_.items() if not f.get(k).part_of}
     counts = _Counts(r.objs)
 
@@ -402,7 +465,7 @@ def _take(scene, r: Reading, f) -> None:
         carrier = p.against or (p.mechanism.base if p.mechanism is not None else ()) or p.moving
         k = max(carrier, key=lambda i: (f.bodies and _volume(r, i), -i))
         _S["anchors"][p.id] = (names[k], np.linalg.inv(r.world[k]))
-    _S["rows"] = F.rows_of(f, name_of, there_)
+    _S["rows"] = F.rows_of(f, name_of, there_, partly_)
     _S["lines"] = {row.id: F.arrows(f, row.id, size[row.id], _S["dirs"][row.id]) for row in _S["rows"]}
     f.parts[:] = [AC.Part(p.key, p.name, None, p.matrix) for p in f.parts]    # the meshes read are not kept
     n = len(_S["rows"])
@@ -410,6 +473,7 @@ def _take(scene, r: Reading, f) -> None:
     say = F.summary(_S["rows"]) if n else ("Nothing new found that can move" if _S["there"]
                                            else "Nothing found that can move")
     _S.update(finding=f, state="done", chosen=len(r.chosen), seconds=secs, text=say, seen=scene.name)
+    return f
 
 
 def _volume(r: Reading, i: int) -> float:
@@ -713,6 +777,45 @@ def _order(f, rows_: list) -> list:
     return out
 
 
+CHANGED = "The model changed since it was looked at: press Look again"
+
+
+def _carried_on(scene, f, ticked) -> tuple:
+    """The finding with the ticked proposals carried along with a model that was moved or turned since the look (their
+    axes go where the arrows show), their directions, and what the project has now (``Reading.there``). RuntimeError when the
+    parts of one no longer stand to each other as they did, or have another shape."""
+    then, now = _S["then"], Reading(scene)
+    if now.names != then["names"]:
+        raise RuntimeError(CHANGED)
+    carry = {n: now.top_world[n] @ np.linalg.inv(W) for n, W in then["top_world"].items() if n in now.top_world
+             and not np.array_equal(now.top_world[n], W)}
+    marks: dict = {}
+    want = {r.id for r in ticked}
+    props, dirs = list(f.proposals), dict(_S["dirs"])
+    for k, p in enumerate(props):
+        if p.id not in want:
+            continue
+        idx = {*p.moving, *p.against, *_stands_on(p)}
+        M = carry.get(then["tops"][p.moving[0]])
+        for i in idx:
+            was = then["world"][i] if M is None else M @ then["world"][i]
+            me = now.objs[i].data
+            if me.name not in marks:
+                marks[me.name] = _mark(me)
+            if _far_off(was, now.world[i]) or (then["marks"][i] and marks[me.name] and marks[me.name] != then["marks"][i]):
+                raise RuntimeError(CHANGED)
+        if M is not None:
+            props[k] = AJ.moved(p, M)
+            dirs[p.id] = AJ.along(M, dirs[p.id])
+    return replace(f, proposals=props), dirs, now.there
+
+
+def _stands_on(p) -> tuple:
+    if p.cylinder is not None:
+        return (*p.cylinder.barrel_carrier, *p.cylinder.rod_carrier)
+    return p.mechanism.base if p.mechanism is not None else ()
+
+
 def make(scene, record: bool = True) -> dict:
     """Make every ticked row (one undo step is the caller's). Returns {"made": [(row id, kind, name)], "failed": [(row
     id, why)], "notes": [...], "record": '' or why no review record was written}. ``record`` False: no review records (the test
@@ -727,10 +830,22 @@ def make(scene, record: bool = True) -> dict:
     wanted = {_S["names"][i] for r in ticked for i in f.get(r.id).moving}
     gone = wanted - set(_by_name(wanted))
     if gone:
-        raise RuntimeError("The model changed since it was looked at: press Look again")
-    order = _order(f, ticked)
-    res = {"made": [], "failed": [], "notes": [], "record": ""}
+        raise RuntimeError(CHANGED)
     sequence.end_preview(scene)
+    f, dirs, have = _carried_on(scene, f, ticked)
+    res = {"made": [], "failed": [], "notes": [], "record": ""}
+    there_ = F.already(f, *have)                              # a joint made by hand while the window was open
+    partly_ = {k: v for k, v in F.partly(f, have[0], there_).items() if _S["partly"].get(k) != v[0]}
+    for r in ticked:
+        if r.id in there_:
+            res["failed"].append((r.id, f"'{there_[r.id]}' moves it already"))
+        elif r.id in partly_:
+            res["failed"].append((r.id, f"'{partly_[r.id][0]}', made since the look, already moves part of it: press Look again"))
+    out = {rid for rid, _why in res["failed"]}
+    ticked = [r for r in ticked if r.id not in out]
+    if not ticked:
+        raise RuntimeError(f"Nothing was made: {res['failed'][0][0]} ({res['failed'][0][1]})")
+    order = _order(f, ticked)
     if animation.has_keys(scene):
         animation.clear_keys(scene)
         res["notes"].append("The built animation was taken off: Build again")
@@ -749,7 +864,7 @@ def make(scene, record: bool = True) -> dict:
             if run:
                 with joints._batch(scene, objs=every):        # one scene update for all of them
                     for p in run:
-                        _one(scene, f, p, did, res, lambda p=p: _joint(scene, f, p, counts, apart, did, res))
+                        _one(scene, f, p, did, res, lambda p=p: _joint(scene, f, p, dirs[p.id], counts, apart, did, res))
             if k < len(order):
                 p = order[k]
                 k += 1
@@ -757,7 +872,7 @@ def make(scene, record: bool = True) -> dict:
         _give_back(scene, f, order, did, res)
     bpy.context.view_layer.update()
     if record:
-        _records(scene, f, order, did, res)
+        _records(scene, f, order, dirs, did, res)
     _S["made"] = res
     return res
 
@@ -790,7 +905,7 @@ def _one(scene, f, p, did, res, fn) -> None:
     res["made"].append((p.id, kind, name))
 
 
-def _joint(scene, f, p, counts, apart, did, res) -> tuple:
+def _joint(scene, f, p, direction, counts, apart, did, res) -> tuple:
     keep = [i for i in p.moving if i not in apart]
     if not keep:
         raise RuntimeError("a cylinder or mechanism of this list moves all its parts")
@@ -800,11 +915,11 @@ def _joint(scene, f, p, counts, apart, did, res) -> tuple:
     if below is not None and below.part_of in did:            # it rides on a cylinder's rod or a mechanism's link
         base = max(_objects(p.against), key=lambda o: len(o.data.vertices), default=None)
     j = joints.create(scene, "ROTATE" if p.kind == AJ.TURN else "SLIDE", objs, Vector(p.origin.tolist()),
-                      Vector(_S["dirs"][p.id].tolist()), base=base,
+                      Vector(direction.tolist()), base=base,
                       name=f"{_label([_named(p, f, counts)])} {'rotate' if p.kind == AJ.TURN else 'slide'}")
     name = j.name
     if below is not None and base is None:
-        want = did.get(below.id, ("", ""))[1] or _S["there"].get(below.id, "")
+        want = did.get(below.id, ("", ""))[1] or _S["there"].get(below.id, "") or _S["partly"].get(below.id, "")
         if not _carried(scene, j):
             why = f"'{want}' does not carry it" if want else f"{below.part_of or below.id} was not made"
             res["notes"].append(f"{p.id} '{name}' stands on the base: {why}")
@@ -884,7 +999,7 @@ def _pin(pin) -> tuple:
     return Vector(np.asarray(pin[0], float).tolist()), Vector(np.asarray(pin[1], float).tolist())
 
 
-def _records(scene, f, order, did, res) -> None:
+def _records(scene, f, order, dirs, did, res) -> None:
     """One review record per made thing (task 0776): op "make", applied, no check yet. The joints stay when the folder
     cannot be written – the answer says why."""
     from ..core import review_store as S
@@ -912,7 +1027,7 @@ def _records(scene, f, order, did, res) -> None:
             body = S.record_body(run, step, f"{F.WORDS[p.kind]}: {name}", thing, "make", system="motion",
                                  function=F.FUNCTION, why=row.why + (f" – but: {row.doubts}" if row.doubts else ""),
                                  parts={"n": len(objs), "uids": [str(o.get(build.PROP_UID) or "") for o in objs[:5]]},
-                                 needs=needs, state="applied", how=F.how(p, _S["dirs"].get(p.id)))
+                                 needs=needs, state="applied", how=F.how(p, dirs.get(p.id)))
             ids[p.id] = S.new_id("c")
             store.append("record", ids[p.id], body)
         res["run"], res["records"] = run, ids

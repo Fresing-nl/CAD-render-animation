@@ -503,7 +503,8 @@ while you click parts in the main window.
 
 1. Press **Set-up window…** (under the section tabs, in 4 Motion > CNC machine or in 4 Motion > Mechanisms).
 2. Pick what to set up at the top: **Set up a CNC mill** (axes X, Y, Z → spindle → tool and workpiece →
-   work zero → G-code program) or **Set up a mechanism** (type → base → moving links → add it).
+   work zero → G-code program), **Set up a mechanism** (type → base → moving links → add it) or **Set up a vehicle**
+   (the vehicle → wheels → steering → suspension → check and try: [Vehicles on their wheels](#vehicles-on-wheels)).
 3. Do what the step says – its buttons are the same ones as in the side panel, so what you do here shows
    there too – and press the blue **Next**. **Back** goes back; the numbers at the top jump to a step. A
    green tick marks a step that is done.
