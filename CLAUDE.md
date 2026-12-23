@@ -1023,6 +1023,12 @@ fresing_render/            the Blender extension (Python package)
                            = (cos φ, sin φ, length along the cable) and the object's ``fr_cable_pay`` (metres paid out
                            + 2.0, a simple-expression driver on the cable joint) and ``fr_cable_look``; ``pattern`` =
                            the same formula in plain Python for the tests
+    winch.py ops_winch.py  task 0845b: which parts turn with a drum – ``look`` = the round parts on the clicked part's axis
+                           that touch (sure / unsure with a guess / still, by shape, place and name), ``take`` = they go on ONE
+                           joint (the drum's own is kept, the cable's gives way), ``Undo``; the window "What turns with the
+                           drum?" (``fresing.drum_turns``, asked from a timer); ``say_old`` = an older Build's split winch said
+                           once; ``spool.add`` puts everything back when it fails (``spool._Before``); test_winch.step from
+                           tools/make_test_winch.py
     spool.py               drums and carousels (task 0080): a cable of paths.py starts on a spool (``a_kind`` SPOOL); the
                            spool's joint and its layer followers (level wind ACROSS, loading arm ARM, guide swivel ALONG)
                            follow the cable joint "by table" (``joints.set_table``); the rope on it is an object of its

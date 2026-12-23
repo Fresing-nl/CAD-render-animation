@@ -75,7 +75,9 @@ fn(id="offshore.settle", order=1130, title="A let-go cable settles onto the seab
 fn(id="offshore.swivel", order=1140, title="A sheave on a swivel turns to its wire", family="offshore", panel="FRESING_PT_cables",
    prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), lesson="winch:10", since="0.2.103")
 fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", family="offshore", panel="FRESING_PT_spools",
-   button="fresing.spool_add", guide="drums", tour=("spool", "drums"), pccheck=("motion.spool", "app.lesson_drums"), lesson="drums:5", since="0.2.85", changed="0.2.607")
+   button="fresing.spool_add", guide="drums", tour=("spool", "drums"), pccheck=("motion.spool", "app.lesson_drums"), lesson="drums:5", since="0.2.85", changed="next")
+fn(id="offshore.drum_turns", order=1155, short="What turns", title="What turns with the drum", family="offshore", panel="FRESING_PT_spools",
+   button="fresing.drum_turns", guide="drum-turns", tour=("drum_turns",), pccheck=("cables.whole_winch",), since="next")
 fn(id="offshore.vessel_motion", order=1160, title="Vessel motion at sea", family="offshore", panel="FRESING_PT_vessel_motion",
    prop="enabled", guide="vessel-motion", tour=("vessel", "vessel_type", "ship_at_sea"),
    pccheck=("scene.vessel_motion", "scene.vessel_on_type", "cables.wheels_at_sea", "app.lesson_ship_at_sea"),

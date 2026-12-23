@@ -4594,11 +4594,35 @@
 ],
 "lesson": "drums:5",
 "since": "0.2.85",
-"changed": "0.2.607",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Drums"
+},
+{
+"id": "offshore.drum_turns",
+"title": "What turns with the drum",
+"family": "offshore",
+"panel": "FRESING_PT_spools",
+"fold": "",
+"button": "fresing.drum_turns",
+"text": "",
+"prop": "",
+"guide": "drum-turns",
+"tour": [
+"drum_turns"
+],
+"pccheck": [
+"cables.whole_winch"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "What turns"
 },
 {
 "id": "offshore.vessel_motion",

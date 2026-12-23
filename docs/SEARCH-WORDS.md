@@ -52,6 +52,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | bellows, telescopic cover, chip cover | #way-covers |
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
 | winch, reel, spool, hoist drum | #drums |
+| what turns with the drum, flange stands still, brake disc, only the wire turns | #drum-turns |
 | conveyor, crawler, caterpillar, sprocket | #tracks |
 | tensioner, tensioners, caterpillar, squeeze, pads, grip, grips | #grip |
 | mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |

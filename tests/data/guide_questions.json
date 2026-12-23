@@ -29,6 +29,7 @@
  ["boulders and mud on the sea floor", ["ocean-floor"]],
  ["update", ["updates"]],
  ["wire rope drum", ["drums", "learn-drums"]],
+ ["only the wire turns, the drum stands still", ["drum-turns"]],
  ["joint", ["motion", "move-joints"]],
  ["label arrow", ["labels"]],
  ["stl export", ["export-mesh"]],
