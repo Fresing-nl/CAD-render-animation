@@ -14,8 +14,8 @@ LIFT = {"a": (-.6, 0, .25), "b": (.6, 0, .25), "c": (.6, 0, .95), "d": (-.6, 0, 
         "lever": (-.9, .7, .78), "length": math.hypot(1.2, .7)}                                # m (make_test_loops.lift_numbers)
 
 
-def _named(scene, name: str):
-    ob = next((o for o in scene.objects if o.get(build.PROP_NAME) == name), None)
+def _named(scene, name: str, root=None):
+    ob = next((o for o in scene.objects if o.get(build.PROP_NAME) == name and (root is None or joints._root(o) == root)), None)
     if ob is None:
         raise RuntimeError(f"the test model has no part '{name}'")
     return ob
@@ -67,20 +67,21 @@ def set_up_test_lift(scene) -> dict:
     return {"said": said}
 
 
-def test_lift_errors(scene) -> dict:
+def test_lift_errors(scene, root=None) -> dict:
     """The pose shown, read from the parts' own places (mm, degrees): how far arm B's foot and arm A's head are from their
     slots' middle, the push rod from its length, the platform from level and from right above the base."""
-    N = lambda n: logic.world(_named(scene, n))               # noqa: E731
+    N = lambda n: logic.world(_named(scene, n, root))               # noqa: E731
     P = {n: N(n) for n in ("BASE", "ARM A", "ARM B", "PLATFORM", "LEVER")}
     v = {k: Vector(LIFT[k]) for k in "abcd"}
     horn, ball = Vector((-.9, .34, .25)), Vector((-.9, .43, .78))
-    t = math.asin(max(-1.0, min(1.0, ((P["ARM A"] @ v["c"]).z - v["a"].z) / LIFT["length"])))
+    t = math.asin(max(-1.0, min(1.0, ((P["BASE"].inverted() @ (P["ARM A"] @ v["c"])).z - v["a"].z) / LIFT["length"])))
     head = P["PLATFORM"].inverted() @ (P["ARM A"] @ v["c"])
     want = v["a"] + Vector((0, 0, LIFT["length"] * math.sin(t)))
-    return {"foot": abs((P["ARM B"] @ v["b"]).z - v["b"].z) * 1000, "head": abs(head.z - v["c"].z) * 1000,
-            "rod": abs(((P["LEVER"] @ ball) - (P["ARM A"] @ horn)).length - (ball - horn).length) * 1000,
-            "above": ((P["PLATFORM"] @ v["d"]) - want).length * 1000,
-            "level": math.degrees((P["PLATFORM"].to_3x3() @ Vector((0, 0, 1))).angle(Vector((0, 0, 1)), 0.0)),
+    out = {"foot": abs((P["BASE"].inverted() @ (P["ARM B"] @ v["b"])).z - v["b"].z) * 1000, "head": abs(head.z - v["c"].z) * 1000,
+           "rod": abs(((P["LEVER"] @ ball) - (P["ARM A"] @ horn)).length - (ball - horn).length) * 1000,
+           "above": ((P["PLATFORM"] @ v["d"]) - P["BASE"] @ want).length * 1000}
+    return {"worst": max(out.values()), **out,
+            "level": math.degrees(((P["BASE"].inverted() @ P["PLATFORM"]).to_3x3() @ Vector((0, 0, 1))).angle(Vector((0, 0, 1)), 0.0)),
             "height": (P["PLATFORM"] @ v["d"]).z * 1000}
 
 
@@ -140,10 +141,10 @@ def set_up_test_swashplate(scene) -> dict:
     return {"said": said}
 
 
-def test_swash_errors(scene) -> dict:
+def test_swash_errors(scene, root=None) -> dict:
     """The pose shown, read from the parts' own places (mm): the worst pitch link's length, the scissor's ball, the pin beside
     its slot's middle; and each blade's angle (degrees)."""
-    N = lambda n: logic.world(_named(scene, n))               # noqa: E731
+    N = lambda n: logic.world(_named(scene, n, root))               # noqa: E731
     ring, base = N("SWASH.TURNING RING"), N("HOUSING")
     out, blades = {}, []
     for k in range(1, 5):

@@ -529,6 +529,7 @@
 "looks.light_look",
 "machines.ball_ends",
 "machines.cylinder",
+"machines.loops",
 "machines.mechanism",
 "machines.vehicles",
 "make.parts_list",
@@ -864,6 +865,7 @@
 "machines.chains",
 "machines.cylinder",
 "machines.hoses",
+"machines.loops",
 "machines.mechanism",
 "machines.tracks",
 "machines.vehicles",
@@ -3837,6 +3839,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "machines.loops",
+"title": "Closed rings: the app works out the joints that follow",
+"family": "machines",
+"panel": "FRESING_PT_loops",
+"fold": "",
+"button": "fresing.loop_hold",
+"text": "",
+"prop": "",
+"guide": "closed-rings",
+"tour": [
+"ring_lift"
+],
+"pccheck": [
+"joints.closed_ring"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"bones and inverse kinematics, or every joint keyed by hand, frame by frame"
+],
+"headline": false,
+"short": "Closed rings"
 },
 {
 "id": "machines.waycover",

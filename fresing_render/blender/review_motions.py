@@ -1313,6 +1313,7 @@ def _mechanism_checks(scene, m, deep, geo) -> list:
 
 
 def _lead_checks(scene, lm) -> list:
+    from . import loops
     joints, lead_motions = _app()[4], _app()[5]
     from ..core import lead_motions as LC
     out = []
@@ -1339,6 +1340,8 @@ def _lead_checks(scene, lm) -> list:
         lo, hi = (j.rot_min, j.rot_max) if j.kind == "ROTATE" else (j.slide_min, j.slide_max)
         if j.follows:
             out.append(C.against_follower(f"the lead motion '{lm.name}'", j.name, j.follows))
+        elif loops.is_worked(j):
+            out.append(C.against_ring(f"the lead motion '{lm.name}'", j.name, loops.why_not(scene, j)))
         else:
             out += C.limits_wanted(j.name, j.kind, j.use_limits and not joints.is_motor(j), lo, hi,
                                    [(f"the lead motion '{lm.name}'", float(row.v0), None),
@@ -1349,6 +1352,7 @@ def _lead_checks(scene, lm) -> list:
 
 
 def _step_checks(scene, step, b, windows) -> list:
+    from . import loops
     animation, build, clash, cylinders, joints, lead_motions, linkages, logic = _app()
     out = []
     a = scene.fresing.animations.get(step["anim"])
@@ -1367,6 +1371,8 @@ def _step_checks(scene, step, b, windows) -> list:
             wants = [(who, float(to), None)] + ([] if b.use_from else [(who + " (its From)", float(frm), None)])
             if j.follows:
                 out.append(C.against_follower(who, j.name, j.follows))
+            elif loops.is_worked(j):
+                out.append(C.against_ring(who, j.name, loops.why_not(scene, j)))
             else:
                 out += C.limits_wanted(j.name, j.kind, j.use_limits and not joints.is_motor(j), lo, hi, wants)
     elif b.kind == "MECHANISM":

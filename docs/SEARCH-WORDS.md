@@ -56,6 +56,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | hydraulic, ram, piston | #cylinders |
 | tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
 | linkage, scissor, four bar, lever | #mechanisms |
+| closed loop, closed chain, swashplate, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
 | bellows, telescopic cover, chip cover | #way-covers |
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
 | winch, reel, spool, hoist drum | #drums |

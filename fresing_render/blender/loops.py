@@ -887,6 +887,25 @@ def bake_keys(scene, jkeys: dict, f_end: int) -> list:
     return warnings
 
 
+def corners(scene) -> set:
+    """The moments between two frames at which a built ring has keys: a fast one turns too far in a frame for its parts'
+    places to be guessed from the frames alone (the clash check reads them there too)."""
+    from . import animation
+    out: set = set()
+    if not active(scene):
+        return out
+    for j in scene.fresing.joints:
+        ad = j.motion.animation_data if is_worked(j) else None
+        if ad is None or ad.action is None:
+            continue
+        for fc in animation._channelbag(j.motion, "OBJECT").fcurves:
+            co = np.empty(2 * len(fc.keyframe_points), np.float32)
+            fc.keyframe_points.foreach_get("co", co)
+            t = co[0::2].astype(float)
+            out |= {round(float(x), 6) for x in t[np.abs(t - np.round(t)) > 1e-3]}
+    return out
+
+
 # ---------------------------------------------------------------------------
 # a model update, a copy: the ties as plain data
 # ---------------------------------------------------------------------------

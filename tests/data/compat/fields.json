@@ -6305,6 +6305,78 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLoop.a": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRLoop.along": {
+   "default": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLoop.b": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRLoop.kind": {
+   "default": "PIN",
+   "file": "blender/props.py",
+   "items": {
+    "BALL": 1,
+    "PIN": 2,
+    "ROD": 0,
+    "SLOT": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRLoop.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLoop.point": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLoop.rod": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLoop.seat": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLoop.size": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRMaker.collection": {
    "file": "blender/props.py",
    "kind": "derived",
@@ -10185,6 +10257,24 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRSceneSettings.loops": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRLoop",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.loops_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRSceneSettings.loops_note": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
   },
   "FRSceneSettings.maker": {
    "file": "blender/props.py",
@@ -14681,6 +14771,7 @@
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/linkages.py",
+    "blender/loops.py",
     "blender/machining.py",
     "blender/material_pictures.py",
     "blender/measure.py",
@@ -14721,6 +14812,7 @@
     "blender/ground_drag.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
+    "blender/loops.py",
     "blender/machining.py",
     "blender/material_pictures.py",
     "blender/measure.py",
@@ -15488,7 +15580,8 @@
   "fr_cylinder": {
    "files": [
     "blender/cylinders.py",
-    "blender/handlers.py"
+    "blender/handlers.py",
+    "blender/loops.py"
    ],
    "kind": "derived"
   },
@@ -15789,6 +15882,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -16621,6 +16715,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_loops": {
+   "files": [
+    "blender/ui_loops.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_mechanisms": {
    "files": [
     "blender/ui_motion.py"
@@ -17302,6 +17402,12 @@
     "blender/weld_looks.py"
    ],
    "kind": "stamp"
+  },
+  "fr_loop": {
+   "files": [
+    "blender/loops.py"
+   ],
+   "kind": "choice"
   },
   "fr_m": {
    "files": [

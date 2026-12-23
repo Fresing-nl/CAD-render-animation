@@ -294,5 +294,8 @@
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
  ["turn the headlights on", ["vehicle-lamps"]],
- ["how many lamps light the ground", ["vehicle-lamps"]]
+ ["how many lamps light the ground", ["vehicle-lamps"]],
+ ["parts that hold each other in a ring", ["closed-rings"]],
+ ["let the app work out the other joints", ["closed-rings"]],
+ ["set up a swashplate", ["closed-rings"]]
 ]
