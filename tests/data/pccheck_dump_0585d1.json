@@ -2924,6 +2924,22 @@
    "code": "25482938ea121067"
   },
   {
+   "id": "scene.wake",
+   "title": "The wake: live, through a stop, the Trail slider",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail (white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a map that is gone from the cache folder is made again. One small picture just after the stop (processor, draft): judge a white-to-turquoise trail that no longer grows",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_wake",
+   "code": "f9f414d6c1e937c6"
+  },
+  {
    "id": "scene.hall",
    "title": "Surroundings: CNC hall",
    "since": "0.2.12",
@@ -7491,6 +7507,7 @@
   "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
+  "scene_wake",
   "screen_step_line",
   "screens_line",
   "screens_pause_line",
@@ -7741,6 +7758,7 @@
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.float",
+   "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
    "scene.hall_floor",
@@ -8290,6 +8308,7 @@
     "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.float",
+    "scene.wake",
     "scene.hall",
     "scene.bg_workshop",
     "scene.hall_floor",
@@ -8965,6 +8984,7 @@
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.float",
+   "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
    "scene.hall_floor",

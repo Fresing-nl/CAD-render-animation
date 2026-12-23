@@ -4583,6 +4583,17 @@ def _vessel_trail_changed(self, context):
         print("Fresing Render: wake update failed:", exc)
 
 
+def _wake_trail_changed(self, context):
+    """Vessel at work > Trail (task 0838b): a number the water reads – nothing is built again, a built animation stays."""
+    if context is None or context.scene is None:
+        return
+    from . import wake
+    try:
+        wake.sync(context.scene)
+    except Exception as exc:                 # never break the UI over a preview update
+        print("Fresing Render: wake update failed:", exc)
+
+
 def _vessel_work_layout_changed(self, context):
     """A thruster's kind or joints changed: the sea's jets are worked out again."""
     if context is None or context.scene is None:
@@ -4650,6 +4661,12 @@ class FRVesselWork(bpy.types.PropertyGroup):
         description="On an ocean type with a current: from this current on, a vessel lying still shows a faint trail "
                     "of foam drifting downstream from its stern. Raise it to keep a still vessel's water clean; "
                     "lower it to show the trail in a weaker current")
+    trail: FloatProperty(
+        name="Trail", default=100.0, min=0.0, max=200.0, subtype="PERCENTAGE", precision=0,
+        update=_wake_trail_changed,
+        description="How long the water shows where the vessel sailed. 100% is as at sea: white water for about half a "
+                    "minute, milky turquoise for a few minutes, a calm lane for about ten. Lower it for a short trail, "
+                    "0% for none; it also works after Build animation")
 
 
 class FRVesselStill(bpy.types.PropertyGroup):

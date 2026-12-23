@@ -214,6 +214,8 @@ def register():
     liquid_lab.register()                    # task 0347: the liquid's six checks (test tour)
     from .blender import sea_detail
     sea_detail.register()                    # task 0404: the finer sea follows its bake at load
+    from .blender import wake
+    wake.register()                          # task 0838b: a film's wake map, made again where the cache lacks it
     linkages.register()
     clash.register()
     from .blender import finishes
@@ -510,6 +512,8 @@ def unregister():
     linkages.unregister()
     from .blender import sea_detail
     sea_detail.unregister()
+    from .blender import wake
+    wake.unregister()
     from .blender import liquid_lab
     liquid_lab.unregister()
     from .blender import liquid

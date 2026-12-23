@@ -4804,11 +4804,35 @@
 ],
 "lesson": "ship_at_sea:4",
 "since": "0.2.127",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "offshore.wake_trail",
+"title": "The trail behind the vessel",
+"family": "offshore",
+"panel": "FRESING_PT_vessel_work",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "trail",
+"guide": "vessel-work-trail",
+"tour": [
+"vessel_work"
+],
+"pccheck": [
+"scene.wake"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Trail"
 },
 {
 "id": "offshore.float",

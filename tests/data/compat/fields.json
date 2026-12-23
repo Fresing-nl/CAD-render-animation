@@ -13445,6 +13445,12 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRVesselWork.trail": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRVesselWork.trail_from": {
    "default": 0.5,
    "file": "blender/props.py",
@@ -15837,6 +15843,7 @@
     "blender/tagged.py",
     "blender/tour_sets/vessel.py",
     "blender/vessel_work.py",
+    "blender/wake.py",
     "blender/weather_fx.py",
     "blender/weather_look.py",
     "blender/weather_sky.py",
@@ -20039,7 +20046,8 @@
   },
   "fr_wake": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/wake.py"
    ],
    "kind": "derived"
   },
@@ -20049,9 +20057,28 @@
    ],
    "kind": "derived"
   },
+  "fr_wake_map": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wake_node": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wake_tree": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wake_v": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/wake.py"
    ],
    "kind": "derived"
   },
@@ -20353,6 +20380,18 @@
   "fr_with_try": {
    "files": [
     "blender/review_try.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wk_": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wk_film": {
+   "files": [
+    "blender/wake.py"
    ],
    "kind": "derived"
   },
