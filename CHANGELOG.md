@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.658 – 23 Dec 2026 – Cables: rollers, free ends and the length of a lay line (task 0835d)
+
+- **4 Motion > Cables and paths:** a roller or sheave now turns by the cable that really runs over it at each moment –
+  dragged by a moving part, paid out, or both. 3 m of drag gives 3 m on the roller, also when a later step pays out, and
+  whichever end of the cable you clicked first. The sheave of a trolley that travels with its load no longer turns
+  twice as far. Press **Build & play** once more in an older project.
+- A **free end** of a cable over plain rollers now comes along when you move the machine. Before, it stayed behind in the
+  view.
+- **Lay line…** says the same length before and after **Make the cable**: from where the cable comes off its reel. A roller
+  you take out that the cable still lies on comes back, and the window now says why.
+- A drawn cable whose chute or sheave was deleted now tells you what to do: draw it again, or take that part out of the
+  list.
+
 ## 0.2.657 – 23 Dec 2026 – The machine on an exhibition stand (0643) · Let it float (0840b)
 
 ### The machine on an exhibition stand (task 0643)
