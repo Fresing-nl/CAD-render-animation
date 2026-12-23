@@ -132,6 +132,10 @@ Hand-over note for 0862c – f and 0861: **`tasks/0862/APP-API.md`**. Tour set a
 **Item 9** – `test_real_undo_redo_and_open_in_a_real_blender`: the app was right, the test counted refreshes as they were before a later
 task. The test is put right.
 
+**Two full runs.** The first was red for four reasons: Blender crashed in the new PC-check line on GitHub's Windows, which has no graphics
+card (starting the graphics without a window does that; the render queue on such a PC would have crashed too: now guarded, with a
+test), the tour stop's title and place, and a list changed while it was read.
+
 **The independent tester** (a helper that did not write it, 43 minutes) found 14 faults after the author's 27 tests and 21 real-app checks had
 passed: no crash of Blender, no wrong edge. Most were one kind: an edit the app did not notice (the film's range, a turn beside the
 keys, a constraint, a modifier, a part resized or deleted) while the panel said "Ready". The app now compares what the water was made
