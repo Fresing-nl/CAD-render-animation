@@ -538,6 +538,10 @@ fresing_render/            the Blender extension (Python package)
                            hands its jobs back; started as liquid_pool's; FRESING_WELD_HELPERS=<n>),
                            look_words.py (task 0785: the words table – RAL codes, colour, material and part words EN / NL /
                            DE -> which parts, which look; what is not certain is reported)
+                           lamps.py (task 0836a: lamps that work – ``KINDS`` = colour, arc, beam, function and the rule
+                           each follows (UN R48, R65, COLREG, read at the source), ``STATES`` / ``SEA_STATES`` = a level
+                           per function, flashing as a formula of the time, ``real_lights`` = which lamps light the
+                           ground, ``places`` = where R48 does not allow one, ``shape``; note tasks/0836/LAMPS-API.md)
                            finishes.py (task 0274: the 23 finishes of study 0270 – knurls, spun / faced ends, honed
                            bores, cross-hatch, fabric, grille, tread / perforated / expanded plate, scraped ways, blasted,
                            hammertone, wrinkle, anti-skid, VDI, leather, spangle, as-cast: settings, metal bases, kinds,
@@ -803,6 +807,11 @@ fresing_render/            the Blender extension (Python package)
                            ``materials.assign`` when the mesh's ``signature`` changed); the far fade reads the scene's
                            ``fr_pixel_angle`` (Attribute node, View Layer) kept up by ``cameras.update_pixel_angle``
                            (render_init / depsgraph / load handlers); a group's settings ``fin_size/angle/amount/base/kind``
+    lamps.py lamps_bench.py  task 0836a: a lamp's state = the object property ``fr_lamp_<function>`` (read by the
+                           materials, also from an instance), real lights + beams in mist by simple-expression drivers,
+                           the distance from the empty "FR lamp eye"; ``after_weather`` keeps the beams in front of the
+                           fog (pass ``fr_lamp_air``); lamps_bench.py = truck, trailer, van, ship of plain boxes
+                           (``set_up_test`` = tour stop, PC check)
     toolmarks.py           the node group "FR tool marks" (shader nodes only: reads the attributes, draws the marks as a
                            lean of the normal + the anisotropic tangent; inputs Size, Strength, Pixel angle), wired into a
                            material by ``materials.build_nodes`` when its spec has ``toolmarks``
@@ -884,6 +893,13 @@ fresing_render/            the Blender extension (Python package)
                            shapes; `maker_roads_view` = editing with no button first (hover, drag, X, right click: `point_under` is
                            asked by the app's own X and right-click menu too); a ribbon keeps what it was written from on itself
                            (`fr_road_key`), so undo brings it back and nothing is written while a page draws
+                           **Crossings and roundabouts (task 0629d):** ``core/road_junctions.py`` = one stamp each (order 35, after
+                           the roads): its roads are those with a point exactly on its middle, its surface is ONE plane that every
+                           road blends into (``Road.nodes``) = no step at a seam, its outline exact arcs (``Geo.field``), its ribbon
+                           ``mesh``; every change goes through ``roads._change`` (settings written, the ground worked out once,
+                           refused = as it was), ``roads.state`` / ``restore``; the page's functions in ops_maker_roads.py
+                           ``core/road_look.py`` = how a junction looks per country (``COUNTRIES``: one row of values each; the
+                           page's Country row, ``J.dress``): cycle paths, zebras, islands, lorry strip, signs, lamps, flowers
     maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
     ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
     ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0

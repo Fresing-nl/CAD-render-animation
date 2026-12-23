@@ -1048,7 +1048,8 @@ class FRESING_UL_anims(bpy.types.UIList):
         row.prop(item, "name", text="", emboss=False, icon="RENDER_ANIMATION")
         sub = row.row()
         sub.alignment = "RIGHT"
-        sub.label(text=f"{animation.length_seconds(item):.1f} s")
+        from . import video                        # task 0851b: the film's one length, cards included
+        sub.label(text=f"{video.film_length(item)[0]:.1f} s")
 
 
 def _secs(t: float) -> str:
@@ -1133,7 +1134,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
 
     def draw_header_preset(self, context):
         a = animation.active(context.scene)
-        header_status(self.layout, f"{animation.length_seconds(a):.1f} s" if a is not None else "none")
+        from . import video
+        header_status(self.layout, f"{video.film_length(a)[0]:.1f} s" if a is not None else "none")
 
     def draw(self, context):
         layout = self.layout
@@ -1248,14 +1250,14 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.prop(a, "video", text="File")
         from . import quick_look                                 # task 0852c: where Fast preview is the slow one
         quick_look.draw_quality(col, a)
-        secs = animation.length_seconds(a)
-        frames = animation.frame_of(a, secs)
+        from . import video
+        secs, frames, _cards = video.film_length(a)
         box.label(text=f"{secs:.1f} s · {frames} frames", icon="TIME")
         box.label(text=animation.camera_words(scene, a, ui._chars_per_line(context, 40)), icon="VIEW_CAMERA")  # 0852b
         from . import ui_video                                          # task 0559: progress, Stop, the offer
         ui_video.draw_time_test(box, context, a)
         gap(box, size=0.5)
-        op = box.operator("fresing.queue_add", text="Time test (2 frames)", icon="SORTTIME")
+        op = box.operator("fresing.queue_add", text=f"Time test: {a.name}", icon="SORTTIME")
         op.kind, op.name, op.start = "TEST", a.name, True
         op = big(box, "fresing.queue_add", "Render animation", "RENDER_ANIMATION")
         op.kind, op.name, op.start = "ANIMATION", a.name, True
@@ -1423,7 +1425,15 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             if job.status == "WAITING":
                 wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
             if job.message and not (job.status == "WAITING" and job.message == "Waiting"):
-                wrap(box, context, job.message, inset=12)
+                text = job.message
+                film = s.animations.get(job.animation) if job.kind == "TEST" else None
+                if film is not None and queue.is_own(context.scene, job) and not job.piece_first:
+                    from ..core import estimate as E
+                    from . import video
+                    facts = E.test_facts(text)
+                    if facts is not None:
+                        text = E.test_line(text, facts[0], cards=video.film_length(film)[2])
+                wrap(box, context, text, inset=12)
             if job.output:
                 row = box.row(align=True)
                 row.scale_y = MEDIUM

@@ -5467,13 +5467,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), a road that would cross the street refused in words with nothing changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
+   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), an end just over the street refused in words with nothing changed (no room for a crossing), a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "roads_edit_line",
-   "code": "6b9e171bbd133d47"
+   "code": "c560b1d1d3b4dfdc"
   },
   {
    "id": "app.switch",
@@ -5554,6 +5554,22 @@
    "limit": 0.0,
    "fn": "screens_shape_line",
    "code": "7588432e7fd075f4"
+  },
+  {
+   "id": "scene.road_junctions",
+   "title": "Outdoor > Roads: two roads that cross, and a roundabout",
+   "since": "0.2.653",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain, as in the Netherlands: a street drawn over a street makes a crossing (four arms, red cycle paths, green corner islands, zebras), a third one over it is made a roundabout (flower bed, lorry strip, cycle path round it, signs). Every other country's look and back. No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the crossing on the left and the roundabout on the right: red cycle paths, white zebras, light kerbs round every corner and island, no green showing through the road",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_junctions_line",
+   "code": "d7ccf5d7addb0e04"
   },
   {
    "id": "scene.screens_ready",
@@ -5666,6 +5682,22 @@
    "limit": 0.0,
    "fn": "lifting_in_hook",
    "code": "e01dc9e267655322"
+  },
+  {
+   "id": "scene.vehicle_lamps",
+   "title": "Vehicle lamps",
+   "since": "0.2.653",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A truck, its trailer and a van (boxes) at night: headlamps light the road, stop lamps come on with Braking, indicators flash, a side light at sea is gone from the other side; Few, Normal and All; rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicle_lamps",
+   "code": "6aae4dcd9dd6f804"
   },
   {
    "id": "heavy.scene",
@@ -7253,6 +7285,7 @@
   "render_saved",
   "render_stop",
   "review",
+  "road_junctions_line",
   "roads_edit_line",
   "roads_line",
   "rules_switch",
@@ -7279,6 +7312,7 @@
   "scene_shots_film",
   "scene_showroom",
   "scene_turntable",
+  "scene_vehicle_lamps",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -7691,13 +7725,15 @@
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
+   "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.in_hook"
+   "lifting.in_hook",
+   "scene.vehicle_lamps"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8225,13 +8261,15 @@
     "scene.screen_step",
     "scene.screens_pause",
     "scene.screens_shape",
+    "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
     "lifting.hooks",
-    "lifting.in_hook"
+    "lifting.in_hook",
+    "scene.vehicle_lamps"
    ],
    "heavy": [
     "heavy.scene",
@@ -8305,6 +8343,7 @@
     "tour.wx_mist",
     "tour.wx_hail",
     "tour.wx_heat",
+    "tour.vehicle_lamps",
     "tour.props",
     "tour.maker_plan",
     "tour.maker_workshop",
@@ -8313,6 +8352,7 @@
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.road_junctions",
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
@@ -8880,13 +8920,15 @@
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
+   "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.in_hook"
+   "lifting.in_hook",
+   "scene.vehicle_lamps"
   ]
  }
 }

@@ -113,6 +113,22 @@ def _music_of(anim):
                        fade_in=anim.music_fade_in, fade_out=anim.music_fade_out)
 
 
+def film_length(anim) -> tuple[float, int, int]:
+    """(seconds, frames, card frames) of the film as it is saved: the animation and its title and end card (MP4
+    only). Task 0851b: every line that says how long the film is asks this; a render's time counts the frames
+    without the cards, which take none."""
+    from . import animation
+    fps = animation.fps_of(anim)
+    secs = animation.length_seconds(anim)
+    body = animation.frame_of(anim, secs)
+    cards = 0
+    if anim.video == "MP4":
+        cards = sum(brand.seconds_to_frames(sec, fps)
+                    for on, sec in ((anim.fin_title_on, anim.fin_title_seconds), (anim.fin_end_on, anim.fin_end_seconds))
+                    if on)
+    return secs + cards / fps, body + cards, cards
+
+
 def finishing_for_animation(scene, anim, watermark: bool = False) -> Finishing:
     s = scene.fresing
     logo = _logo_path(s)

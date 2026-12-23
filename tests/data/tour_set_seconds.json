@@ -81,8 +81,10 @@
  "findjoints": 1.5,
  "maker_presets": 4.0,
  "outdoor_buildings": 4.0,
+ "road_junctions": 3.0,
  "film_shots": 4.0,
  "drive": 5.0,
  "bg_workshop": 5.0,
+ "lamps": 6.0,
  "stand": 3.0
 }

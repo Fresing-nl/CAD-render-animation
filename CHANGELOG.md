@@ -5,6 +5,43 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.653 – 23 Dec 2026 – Crossings and roundabouts, as in your country (0629d) · Lamps that work (0836a) · One Time test, one length (0851b)
+
+### Crossings and roundabouts, as in your country (task 0629d)
+
+- **Surroundings maker > Outdoor > 6 Roads**: draw a road over another one and a **crossing** makes itself – both roads level,
+  the kerbs round the corners.
+- New button **Roundabout**: click its middle (on a crossing, where a side road joins, or on open ground), move for its size,
+  click.
+- New list **Country**: Netherlands, Germany, United Kingdom, France, United States or Plain. The Dutch ones have red cycle
+  paths right round, green islands, shark teeth and zebras; the British ones drive on the left; the American ones have yellow
+  lines and stop signs. Road signs, lamps and a
+  flower bed with a small tree come with them.
+- Click a crossing or roundabout in the view: drag its middle and its roads come along, drag a roundabout's edge for its size.
+- What cannot be is said in words and changes nothing: a road that ends too soon past a crossing, two that touch, a sharp
+  angle.
+- New roads look used: grey asphalt with wheel tracks and a crack here and there, worn white paint, concrete kerbs, pavements
+  that show their paving. Your own grass (5 Plants and rocks) also grows on the green islands. Roads you already made keep their look.
+
+### Lamps that work (task 0836a)
+
+- **Lamps for vehicles, ships and machines** (the vehicles that use them come next): headlamps with a soft cut-off on
+  the road, indicators that flash, stop lamps, beacons that turn, work lights, a ship's lights that are seen from their
+  own side only, lit windows, reflectors that shine only when light falls on them. By day they look like glass and
+  mirrors; lit, they keep their colour.
+- They follow **Weather & time**: on at dusk, off at dawn, as the floodlights do. In mist, fog and rain the beams show in
+  the air.
+- **5 Scene & Render > Weather & time > Vehicle lamps that light the ground**: Few, Normal or All. The row shows when a
+  project has such lamps.
+- Look at it: test tour, "Vehicle lamps at night" – a truck, a trailer and a van made of plain boxes; press Play.
+
+### One Time test, one length (task 0851b)
+
+- Every place that says how long your film is now counts the title and end card: the 6 Animation header and list, the Video box and Finishing all say the same seconds and frames.
+- The Time test result says the film's frames and how many are rendered (the cards take no render time).
+- The Time test buttons name their film, for example "Time test: Hoist film". The one for the product video only shows once you made a product video, tests it as it is and leaves your active animation alone.
+- Ending or leaving a lesson takes the renders it put in the queue out again. Your own renders stay.
+
 ## 0.2.652 – 23 Dec 2026 – Several vessels, each on its own line – the groundwork (0839b) · The whole winch turns, not only its wire (0845b) · Drive along a path (0846c) · A video is only "made" when it can be played (task 0849) (0849)
 
 ### Several vessels, each on its own line – the groundwork (task 0839b)
