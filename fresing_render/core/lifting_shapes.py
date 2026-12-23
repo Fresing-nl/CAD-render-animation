@@ -515,7 +515,9 @@ def chain_leg(diameter_mm: float, length: float, end: str = "hook") -> Mesh:
     d = diameter_mm / 1000.0
     parts = [chain_link(d).moved(M) for M in chain_along((0, 0, 0), (0, 0, -length), d)]
     if end == "hook":
-        parts.append(hook(2.2 * d, True, "clevis_self_locking").moved(_at(0, 0, -length - 3.25 * 2.2 * d)))
+        from . import gear_hardware as HW
+        h = HW.hook_for(d)
+        parts.append(hook(h, True, "clevis_self_locking").moved(_at(0, 0, -length - 3.25 * h)))
     return join(*parts)
 
 
@@ -533,12 +535,14 @@ def group_set(legs: int = 4, diameter_mm: float = 10.0, length: float = 0.30) ->
     top = top.moved(_at(0, 0, -5.0 * d))
     parts = [top]
     spread = 0.55 * length
+    from . import gear_hardware as HW
+    h = HW.hook_for(d)
     for i, p in enumerate(seats):
         a = np.asarray(p, float) + np.array([0, 0, -5.0 * d])
         f = (i - (n - 1) / 2) / max((n - 1) / 2, 1.0)
         b = a + np.array([f * spread, 0.0, -length])
         parts += [chain_link(d).moved(M) for M in chain_along(a, b, d)]
-        parts.append(hook(2.2 * d, True, "clevis_self_locking", 2).moved(_at(*(b + np.array([0, 0, -3.25 * 2.2 * d])))))
+        parts.append(hook(h, True, "clevis_self_locking", 2).moved(_at(*(b + np.array([0, 0, -3.25 * h])))))
     m = join(*parts)
     m.points = {"top": np.zeros(3)}
     return m
@@ -553,8 +557,8 @@ def items() -> dict:
         "chain tube 1 m, 10 mm": chain_tube(1.0, 0.010),
         "master link (10 mm chain)": master_link(0.016, 0.100, 0.056),
         "quad set (10 mm chain)": quad_set(0.019, 0.100, 0.056, 0.014, 0.060, 0.032),
-        "self-locking clevis hook (10 mm)": hook(0.022, True, "clevis_self_locking"),
-        "eye hook with latch (10 mm)": hook(0.022, True, "eye_latch"),
+        "self-locking clevis hook (10 mm)": hook(0.038, True, "clevis_self_locking"),
+        "eye hook with latch (10 mm)": hook(0.038, True, "eye_latch"),
         "eye bolt M20": eye_bolt(0.020),
         "swivel lift point M20": swivel_point(0.020),
         "beam clamp (150 mm flange)": beam_clamp(0.150, 0.016),

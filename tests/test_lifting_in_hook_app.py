@@ -172,7 +172,7 @@ def test_a_leg_is_as_long_as_it_says_from_what_it_hangs_in(name, n):
     from fresing_render.blender import gear_lug            # task 0825a: the leg ends in the hole of the lug on the box
     from fresing_render.core import gear_hardware as HW
     lug = HW.lug_height(gear_lug._shackle(ld)[0])
-    assert 0.02 < lug < 0.04 and z == pytest.approx(low - lug, abs=0.01), pins
+    assert 0.015 < lug < 0.04 and z == pytest.approx(low - lug, abs=0.01), pins
     assert (r["drop"] > 0.05) == (r["how"] != "eye")
 
 

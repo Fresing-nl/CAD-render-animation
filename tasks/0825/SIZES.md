@@ -1,0 +1,84 @@
+# Sizes of the lifting hardware and where they come from (task 0825a)
+
+**How the sources were read.** The web machine cannot open maker or shop pages (blocked). Every number marked *read* was
+quoted word for word in a search result of the page named; the page itself was not opened. *Fits* = checked against a
+read number. *Proportion* = drawn by eye, no source found: change it when somebody has a table.
+
+## Eye bolts – DIN 580 (read)
+Source: Elesa+Ganter, DIN 580 data sheet (`elesa-ganter.com/siteassets/PDF/EN/DIN 580.pdf`; also ganternorm.com). mm.
+Which letter is which size is taken from the usual drawing (the table's drawing could not be seen); McMaster's M20 eye
+bolt (eye 40, shank 30, overall 101) agrees.
+
+| Thread | Collar Ø | Ring outside Ø | Ring inside Ø | Foot | Height | Bar | Thread length |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M8 | 20 | 36 | 20 | 6 | 36 | 8 | 13 |
+| M10 | 25 | 45 | 25 | 8 | 45 | 10 | 17 |
+| M12 | 30 | 54 | 30 | 10 | 53 | 12 | 20.5 |
+| M16 | 35 | 63 | 35 | 12 | 62 | 14 | 27 |
+| M20 | 40 | 72 | 40 | 14 | 71 | 16 | 30 |
+| M24 | 50 | 90 | 50 | 18 | 90 | 20 | 36 |
+| M30 | 65 | 108 | 60 | 22 | 109 | 24 | 45 |
+| M36 | 75 | 126 | 70 | 26 | 128 | 28 | 54 |
+
+Between two threads: in line between the rows. Below M8 and above M36 (no row found): the nearest row, scaled.
+**Reported, not changed:** the library's own eye bolts (`core/lifting_gear.py`) say ring inside 1.75 x thread and bar
+0.64 x thread; DIN 580 is 2.0 x and 0.8 x at M20. Nothing in the app reads these two numbers today, so correcting them
+moves no sum; it belongs to a task that shows them.
+
+## Shackles
+The app's own rule (`shackle_numbers`: pin 9.8 x √WLL) is followed, as the brief says. Against the Green Pin G-4163
+tables (greenpin.co.uk product pages, canflexinc.com PDF; bow, pin and eye Ø read – inside width and length were not
+found, so not compared):
+
+| WLL | Pin: app / table | Bow bar: app / table | Eye Ø: drawn / table |
+| --- | --- | --- | --- |
+| 4.75 t | 21.4 / 22 | 18.2 / 19 | 45 / 46 |
+| 8.5 t | 28.6 / 28 | 24.3 / 25 | 60 / 59 |
+| 55 t | 72.7 / 70 | 61.8 / 65 | 153 / 145 |
+
+Eye Ø drawn = 2.1 x pin. The bow is wider than the jaw by a proportion. Nut, split pin, collar: proportion.
+
+## Hooks for grade 8 chain
+Source: Hi-Sea clevis self-locking hook, EN 1677-3 (chinahisea.com; read). Its length R (pin to seat): 95 mm for 7 / 8 mm
+chain, 125 for 10, 157 for 13, 189 for 16. `hook_for(chain)` = 3.8 x chain gives 94 (8 mm: 99), 124, 161, 198 mm: within 5 %.
+The ready-made chain sets drew hooks of 2.2 x chain (72 mm for 10 mm chain): corrected, only a picture, no sum reads it.
+The choke hook round a part stays 3.6 x chain (117 mm for 10 mm; 6 % short): changing it would move the path – for 0825b.
+Section and tip: proportion.
+
+## Master links
+Lengths and widths come from the app (10 x and 5.6 x bar), as before. Real ones, grade 8, EN 1677-4 (read;
+theliftingstore.co.uk, bwlifting.co.uk, certsassuredtechnology.com):
+
+| Link | Bar | Inside | Inside ÷ bar |
+| --- | --- | --- | --- |
+| 10 mm, 4.2 t | 16 | 140 x 70 | 8.8 x 4.4 |
+| 13 mm, 6.7 t | 20 | 160 x 90 | 8.0 x 4.5 |
+| 16 mm, 11.8 t | 25.5 | 200 x 110 | 7.8 x 4.3 |
+
+**Reported, not changed:** the app's links are 14 – 28 % longer and wider for their bar. Making them real would let
+fewer links go round a big hook and hang loads up to a few centimetres higher: every hang and its heights move. A task of its own.
+
+## Padeyes and the lug on a box
+Rules read (mermaid-consultants.com "Padeye design and calculation", ook-calculator.com/PadEye): hole = pin + 2 mm or 3 %
+(at most 6 mm); plate at least 75 % of the shackle's inside width; round top at least one hole Ø in radius; cheek plates above 2 t, none thicker
+than the plate. The **lug** follows them: 78 % of the jaw, bore = pin + 3 % (2 – 6 mm), radius 1.15 x pin; its hole
+1.35 x pin over the face so that the shackle's eyes turn free. Weld size: no rule found, proportion.
+
+## In-line swivel, swivel lift point
+Overall sizes from the app, as before. The form is a proportion; no table read.
+
+## Bolt, nut, washer (kit)
+Hexagon bolts ISO 4014: head M8 5.3, M12 7.5, M16 10, M20 12.5, M24 15; across flats 13, 18, 24, 30, 36 (read;
+boellhoff data sheets, wermac.org) → drawn 0.62 x and 1.5 x thread. Nut height 0.85 x, washer 2 x Ø and 0.16 x thick: proportion.
+
+## What moved: a box load hangs lower by its lug
+Measured on the web machine, box loads on 3 m chain legs, "Hang on the hook". Why: the leg ended in the box's face, now it
+ends at the shackle's pin in the lug, `1.35 x pin` over the face. Loads made of model parts, and points in a real hole, do not move.
+
+| Lift | Force per leg, old = new | Angle, old = new | Box top under the hook, old | new | Lower by |
+| --- | --- | --- | --- | --- | --- |
+| AT-40, 1 leg, 4 t | 3.999 t | 0.0° | 3206 mm | 3235 mm | 29 mm |
+| AT-40, 2 legs, 4 t | 2.218 t | 25.7° | 2881 mm | 2905 mm | 24 mm |
+| AT-40, 4 legs, 4 t | 1.161 t | 30.6° | 2861 mm | 2884 mm | 24 mm |
+| CC-300, 4 legs, 4 t | 1.122 t | 27.0° | 2990 mm | 3014 mm | 24 mm |
+| KB-20, 2 legs, 1 t | 0.555 t | 25.7° | 2863 mm | 2882 mm | 19 mm |

@@ -78,10 +78,11 @@ def _round(n: int, e=2.0, phase: float = 0.0) -> tuple:
 
 
 def bar(path, deep, wide, e=2.0, n: int = 12, closed: bool = False, ends: tuple = (0.0, 0.0), wide_out=None,
-        look: int = BODY) -> SH.Mesh:
+        look: int = BODY, phase: float = 0.0) -> SH.Mesh:
     """A forged bar along ``path`` (m, 2: x, z) in the x-z plane. Per point: ``deep`` = half its size in the plane,
     ``wide`` = half its size across (y) – on the left of the way –, ``wide_out`` on the right (default the same), ``e``
-    the section (2 round … 4 a rounded box). ``ends``: how far the two ends bulge out."""
+    the section (2 round … 4 a rounded box). ``ends``: how far the two ends bulge out. ``phase``: where the section's first
+    point lies (0 = straight to the left)."""
     P = np.asarray(path, float)
     m = len(P)
     if closed:
@@ -92,7 +93,7 @@ def bar(path, deep, wide, e=2.0, n: int = 12, closed: bool = False, ends: tuple 
     left = np.stack([-t[:, 1], t[:, 0]], 1)
     deep, wide = np.broadcast_to(deep, m).astype(float), np.broadcast_to(wide, m).astype(float)
     out = wide if wide_out is None else np.broadcast_to(wide_out, m).astype(float)
-    c, s = _round(n, np.broadcast_to(np.asarray(e, float), m))
+    c, s = _round(n, np.broadcast_to(np.asarray(e, float), m), phase)
     w = 0.5 * (wide + out)[:, None] + 0.5 * (wide - out)[:, None] * c
     R = np.empty((m, n, 3))
     R[:, :, 0] = P[:, :1] + left[:, :1] * deep[:, None] * c
@@ -186,7 +187,8 @@ def _whole(parts) -> SH.Mesh:
 
 
 def _copy(m: SH.Mesh) -> SH.Mesh:
-    return SH.Mesh(m.verts.copy(), m.tris.copy(), dict(m.points), dict(m.attrs), None if m.look is None else m.look.copy())
+    return SH.Mesh(m.verts.copy(), m.tris.copy(), {k: np.array(p) for k, p in m.points.items()},
+                   {k: np.array(a) for k, a in m.attrs.items()}, None if m.look is None else m.look.copy())
 
 
 def _made_once(fn):
@@ -300,6 +302,11 @@ _STROKES = {
     "W": ["0,6 1,0 2,4 3,0 4,6"], "L": ["0,6 0,0 4,0"], "S": ["4,5 3,6 1,6 0,5 0,4 4,2 4,1 3,0 1,0 0,1"],
     "N": ["0,0 0,6 4,0 4,6"], "M": ["0,0 0,6 2,3 4,6 4,0"], "K": ["0,0 0,6", "4,6 0,2.5 4,0"], "G": ["4,5 3,6 1,6 0,5 0,1 1,0 3,0 4,1 4,3 2,3"],
     "T": ["0,6 4,6", "2,6 2,0"], "D": ["0,0 0,6 2,6 4,4 4,2 2,0 0,0"], "E": ["4,6 0,6 0,0 4,0", "0,3 3,3"], "O": ["0,1 0,5 1,6 3,6 4,5 4,1 3,0 1,0 0,1"],
+    "A": ["0,0 2,6 4,0", "0.7,2 3.3,2"], "B": ["0,0 0,6 3,6 4,5 4,4 3,3 0,3", "3,3 4,2 4,1 3,0 0,0"], "C": ["4,5 3,6 1,6 0,5 0,1 1,0 3,0 4,1"],
+    "F": ["4,6 0,6 0,0", "0,3 3,3"], "H": ["0,0 0,6", "4,0 4,6", "0,3 4,3"], "I": ["2,0 2,6"], "J": ["4,6 4,1 3,0 1,0 0,1"],
+    "P": ["0,0 0,6 3,6 4,5 4,4 3,3 0,3"], "Q": ["0,1 0,5 1,6 3,6 4,5 4,1 3,0 1,0 0,1", "2.5,1.5 4,0"], "R": ["0,0 0,6 3,6 4,5 4,4 3,3 0,3", "2,3 4,0"],
+    "U": ["0,6 0,1 1,0 3,0 4,1 4,6"], "V": ["0,6 2,0 4,6"], "X": ["0,0 4,6", "0,6 4,0"], "Y": ["0,6 2,3 4,6", "2,3 2,0"], "Z": ["0,6 4,6 0,0 4,0"],
+    "°": ["1,5 1,6 2,6 2,5 1,5"], "%": ["0,0 4,6", "0,5 1,6", "3,0 4,1"], "+": ["0.5,3 3.5,3", "2,1.5 2,4.5"], "(": ["2,6 1,4.5 1,1.5 2,0"], ")": ["1,6 2,4.5 2,1.5 1,0"],
     "t": ["1,5.5 1,1 2,0 3,0", "0,4 3,4"], "k": ["0,0 0,6", "3,4 0,2 3,0"], "g": ["3,4 1,4 0,3 0,1 1,0 3,0", "3,4 3,-1 2,-2 0,-2"],
     "m": ["0,0 0,4 2,4 2,0", "2,4 4,4 4,0"], ".": ["1,0 1,0.6"], ",": ["1,0.6 0.5,-0.8"], "-": ["0.5,3 3.5,3"], "/": ["0,0 4,6"], ":": ["1,1 1,1.6", "1,3.6 1,4.2"],
 }
@@ -540,7 +547,7 @@ def link(length: float, width: float, d: float, lv: int = NEAR, weld: bool = Tru
     P, k = np.vstack(rows), np.concatenate(thick) * d / 2
     if h < 1e-9:                                                     # a round ring: no point twice
         P, k = np.delete(P, (na, 2 * na + 1), 0), np.delete(k, (na, 2 * na + 1))
-    return bar(P, k, k, n=n, closed=True)
+    return bar(P, k, k, n=n, closed=True, phase=math.pi / n)         # (a flat to its inside: it lies ON what it hangs in)
 
 
 def master_link(d: float, length: float, width: float, lv: int = NEAR) -> SH.Mesh:
@@ -644,6 +651,12 @@ def _gate(a: float, at: float, lv: int) -> list:
         parts.append(bar(trig, np.array([.05, .045, .035, .025]) * a, np.array([.13, .12, .11, .09]) * a, 3.0, 8,
                          ends=(0, .01 * a), look=FITTING))
     return parts
+
+
+def hook_for(chain: float) -> float:
+    """``hook``'s size for a grade 8 chain ``chain`` (m): its reach from the pin to the seat is that of real ones
+    (95 mm for 7 / 8, 125 for 10, 157 for 13, 189 for 16: ``tasks/0825/SIZES.md``)."""
+    return 3.8 * chain
 
 
 @_made_once

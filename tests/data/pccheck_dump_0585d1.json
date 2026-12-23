@@ -5716,6 +5716,22 @@
    "code": "e01dc9e267655322"
   },
   {
+   "id": "lifting.gear_real",
+   "title": "Lifting plan: shackles, hooks, links and eye bolts as they are built",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0825a: the smallest and the largest shackle, hook, master link, swivel, eye bolt, lift point and padeye made close and far (closed shapes, few triangles far away); a box load on two chains: a lug welded on the box under each shackle, the shackle's pin in its hole; a picture of one shackle from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_gear_real",
+   "code": "9cc92be94d0c9c08"
+  },
+  {
    "id": "lifting.mobile_look",
    "title": "Lifting plan: the mobile cranes up close",
    "since": "0.2.656",
@@ -7236,6 +7252,7 @@
   "libraries_travel_check",
   "lifting_crawlers",
   "lifting_gear_fold",
+  "lifting_gear_real",
   "lifting_gear_window",
   "lifting_ground",
   "lifting_hang",
@@ -7838,6 +7855,7 @@
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
+   "lifting.gear_real",
    "lifting.mobile_look",
    "lifting.crawlers",
    "looks.condition",
@@ -8380,6 +8398,7 @@
     "looks.words",
     "lifting.hooks",
     "lifting.in_hook",
+    "lifting.gear_real",
     "lifting.mobile_look",
     "lifting.crawlers",
     "looks.condition",
@@ -9047,6 +9066,7 @@
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
+   "lifting.gear_real",
    "lifting.mobile_look",
    "lifting.crawlers",
    "looks.condition",

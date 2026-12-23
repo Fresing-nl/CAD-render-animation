@@ -629,6 +629,10 @@ fresing_render/            the Blender extension (Python package)
                            -> ``Plan`` (eye / link / quad / horns / hole, ``drop`` = the hook point to where the legs' length
                            starts, the words of a link too small), ``hang_on`` = links, legs, shackles near + far;
                            blender/lifting_inhook.py = the same in the scene, blender/lifting_multi_gear.py = more than one crane)
+                           gear_hardware.py (task 0825a: shackles, hooks, links, eye bolts, swivels, padeyes as they are built, ``lv`` near /
+                           far – ``lifting_shapes`` hands over to it – and the kit for the other gear: weld, bolt, plate, tag, stripes;
+                           tasks/0825/GEAR-KIT.md; blender/gear_looks.py = its materials, blender/gear_lug.py = the lug under a
+                           shackle on a box load: ask ``lifting_rig.pin_world(load, p)`` where a leg ends, not ``point_world``)
                            lifting_path.py (task 0348: the checks at one moment of a lift – `Checks.at(values)`: C1, C10,
                            Set-up (beams, jacks), C5 / C6 from the file's masses + CoGs (`Supports`), backward stability
                            above the chart's counterweight, C2–C4 from the hang –; `search` = keys + grid + golden

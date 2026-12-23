@@ -236,6 +236,8 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
 - **A double hook**: the legs are shared over both horns, and the hook stays the way it stands. One leg hangs from a
   shackle through the hole in its middle.
 - **At the load**: every leg ends round the bow of its shackle; the shackle's pin goes through the lift point.
+- **A box load** (Load > a box) has no lifting eyes of its own: a point on its face gets a **lug** welded there, and the
+  shackle's pin goes through the lug's hole. The leg ends at that hole, so the box hangs a few centimetres lower.
 
 A link or an eye too small for the hook's steel is shown in the next size that fits, and the box says that this hook needs
 a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
