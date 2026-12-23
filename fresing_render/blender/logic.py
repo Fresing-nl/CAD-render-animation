@@ -972,11 +972,14 @@ def _driven_children(ob) -> list:
                 ad = o.animation_data
                 if ad is not None and len(ad.drivers):
                     m.setdefault(p.name, []).append(o.name)
+                    w = o.get("fr_hide_with")          # task 0868b: a made chain hides with its first wheel
+                    if w is not None and w != p:
+                        m.setdefault(w.name, []).append(o.name)
         _driven = m
     out = []
     for name in _driven.get(ob.name, ()):
         c = objs.get(name)
-        if c is not None and c.parent == ob:
+        if c is not None and (c.parent == ob or c.get("fr_hide_with") == ob):
             out.append(c)
     return out
 

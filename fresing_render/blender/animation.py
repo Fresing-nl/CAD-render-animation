@@ -2239,9 +2239,11 @@ def bake(scene, anim) -> dict:
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
     _NOTED.append({"obs": set(), "cams": set()})
-    from . import clamps
+    from . import chain_make, clamps
     try:
+        moved = chain_make.refresh(scene)        # task 0868b: made chains whose wheels ride on other joints now
         info = _bake(scene, anim)
+        info["warnings"] += moved
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera

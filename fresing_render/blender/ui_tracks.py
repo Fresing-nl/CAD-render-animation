@@ -8,7 +8,7 @@ import bpy
 
 from ..core import units_text as ut
 from ..core.words import plural
-from . import joints, tracks
+from . import chain_make, joints, tracks
 from .ui import BIG, _has_model, _Panel, big, gap, header_status, list_rows, split_props, steps, where, wrap
 
 ICON = "MOD_ARRAY"
@@ -67,6 +67,45 @@ class FRESING_UL_track_wheels(bpy.types.UIList):
         sub.label(text=wheel_text(item))
 
 
+def _new(layout, scale=None) -> None:
+    """The panel's three ways to a track: two the app makes, one from the CAD file's own links."""
+    kw = {} if scale is None else {"scale": scale}
+    big(layout, "fresing.track_make", "Make a track", "ADD", **kw)
+    big(layout, "fresing.digging_chain_make", "Make a digging chain", "ADD", **kw)
+    big(layout, "fresing.track_add", "Add track", "ADD", **kw)
+
+
+def _made(layout, context, it) -> None:
+    """The settings of a track or digging chain the app makes (task 0868b). The rows stay where they are: a warning is
+    written on the line it belongs to."""
+    scene, mk = context.scene, it.make
+    col = layout.column(align=True)
+    col.label(text=f"{plural(it.links, 'link')} of {ut.mm(it.pitch, 1 if it.pitch < 0.1 else 0)}, "
+                   f"{mk.teeth} round the sprocket")
+    if mk.boom:
+        text, open_ = chain_make.boom_text(scene, it)
+        wrap(col, context, text, icon="INFO" if open_ else "CHECKMARK")
+    gap(layout)
+    col = split_props(layout)
+    if mk.what == "TRACK":
+        col.prop(mk, "kind")
+    else:
+        col.prop(mk, "pattern")
+        col.prop(mk, "scraper", text="Scraper every")
+    col.prop(mk, "width")
+    col.prop(mk, "shoe", text="Shoe length" if mk.what == "TRACK" else "Link length")
+    sub = col.row()
+    sub.active = mk.what != "TRACK" or mk.kind != "FLAT"
+    sub.prop(mk, "height", text=("Lugs" if mk.kind == "RUBBER" else "Grousers") if mk.what == "TRACK" else "Tooth height")
+    col = layout.column(align=True)
+    col.prop(mk, "rollers")
+    if mk.block is None:
+        col.prop(mk, "sprocket")
+        col.operator("fresing.track_read_again", icon="FILE_REFRESH")
+    else:
+        col.prop(mk, "swap")
+
+
 class FRESING_PT_tracks(_Panel, bpy.types.Panel):
     bl_label = "Tracks and belts"
     bl_parent_id = "FRESING_PT_motion"
@@ -90,15 +129,16 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
         layout = self.layout
         scene = context.scene
         s = scene.fresing
-        steps(layout, context, ["Press 'Add track', then click the wheels round the loop and press Enter",
-                                "Click one link of the chain, then a pad or plate if it has them, and press "
-                                "Enter",
+        steps(layout, context, ["Only wheels or a plain block in the model: press 'Make a track' (or 'Make a digging "
+                                "chain') and click the wheel at each end, or the block; the app makes the links",
+                                "Links in the model: press 'Add track', click the wheels round the loop, Enter, one link, "
+                                "then a pad or plate if it has them, Enter",
                                 "The pads run with the cable through the track; else give its speed joint a "
                                 f"Run motor step in {where('animation')}, then press Build & play"],
               key="fr_how_tracks", used=bool(len(s.tracks)))
         gap(layout)
         if not len(s.tracks):                   # (bigger while the list is empty: the panel's one action; grey)
-            big(layout, "fresing.track_add", "Add track", "ADD", BIG)
+            _new(layout, BIG)
             return
 
         row = layout.row()
@@ -108,7 +148,7 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
         col.operator("fresing.track_remove", text="", icon="REMOVE")
         col.operator("fresing.track_select", text="", icon="RESTRICT_SELECT_OFF")
         gap(layout)
-        big(layout, "fresing.track_add", "Add track", "ADD")
+        _new(layout)
 
         it = tracks.active(scene)
         if it is None:
@@ -117,8 +157,8 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
         wrap(layout, context, tracks.label(it), icon=ICON)
         text, level = tracks.status(scene, it)
         if level == "OFF":
-            wrap(layout, context, "Off: it shows as in the CAD file and stands still. Tick it in the list to "
-                 "switch it on.", icon="INFO")
+            wrap(layout, context, "Off: it is not drawn. Tick it in the list to switch it on." if it.make.on else
+                 "Off: it shows as in the CAD file and stands still. Tick it in the list to switch it on.", icon="INFO")
         else:
             wrap(layout, context, text[:1].upper() + text[1:], icon=LEVEL_ICONS[level],
                  alert=level in ("WARN", "ERROR"))
@@ -129,13 +169,19 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
         row.enabled = bool(grip or near)
         row.label(text=grip or (f"Grips no cable: nearest {ut.mm(near[1], 0)} away" if near else "Grips no cable"),
                   icon="AUTOMERGE_ON" if grip else "BLANK1")
-        col.label(text=f"{plural(it.links, 'link')} of {ut.mm(it.pitch, 0)}")
+        if it.make.on:
+            _made(layout, context, it)
+        else:
+            col.label(text=f"{plural(it.links, 'link')} of {ut.mm(it.pitch, 0)}")
         if it.parts > it.links:
             col.label(text=f"{plural(it.parts - it.links, 'pad or plate', 'pads and plates')} ride on them")
-        col.label(text=f"Loop {ut.m(it.length, 3)}, chain {ut.m(it.chain_length, 3)}")
+        if not it.make.on:
+            col.label(text=f"Loop {ut.m(it.length, 3)}, chain {ut.m(it.chain_length, 3)}")
         # -- its speed
         gap(layout)
         col = split_props(layout)
+        if it.make.on:
+            col.prop(it.make, "speed", text="Runs at")
         sub = col.row()
         sub.active = not it.drive                      # (kept for when Follows is cleared)
         sub.prop_search(it, "joint", s, "joints", text="Speed")
@@ -155,6 +201,8 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
         lead = tracks.lead_name(it)
         if lead and joints.find(scene, lead) is not None:
             layout.operator("fresing.track_motor_step", text="Add a Run motor step", icon="ADD")
+        if not len(it.wheels):                         # (a track in place of a block has its own)
+            return
         # -- its wheels
         gap(layout)
         layout.label(text=f"Wheels ({len(it.wheels)})", icon="MESH_CYLINDER")

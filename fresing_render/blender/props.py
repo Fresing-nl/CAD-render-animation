@@ -4250,6 +4250,104 @@ class FRTrackWheel(bpy.types.PropertyGroup):
     note: StringProperty(default="")
 
 
+# ---------------------------------------------------------------------------
+# tracks and digging chains the app makes itself (task 0868b). See blender/chain_make.py.
+# ---------------------------------------------------------------------------
+
+def _chain_track(self):
+    """The track these settings belong to."""
+    s = self.id_data.fresing
+    return next((t for t in s.tracks if t.make == self), None)
+
+
+def _chain_changed(self, context):
+    """A size or the kind of a made chain changed: it is drawn again at once."""
+    if context is None or self.get("_busy"):
+        return
+    from . import chain_make
+    item = _chain_track(self)
+    if item is not None:
+        chain_make.rebuild(self.id_data, item)
+
+
+def _chain_kind_changed(self, context):
+    """Another kind of shoe: its grousers get the height that kind has."""
+    if context is None or self.get("_busy"):
+        return
+    self["height"] = 0.0
+    _chain_changed(self, context)
+
+
+def _chain_speed_changed(self, context):
+    """Its Run motor steps run at the new speed."""
+    if context is None or self.get("_busy"):
+        return
+    from . import ops_tracks
+    item = _chain_track(self)
+    if item is not None:
+        ops_tracks.speed_to_steps(self.id_data, item)
+
+
+class FRChainMake(bpy.types.PropertyGroup):
+    """How a track or digging chain the app makes looks (task 0868b); ``on`` False = a track of CAD links."""
+    on: BoolProperty(default=False)
+    what: EnumProperty(items=[("TRACK", "Track", "", 0), ("CHAIN", "Digging chain", "", 1)], default="TRACK")
+    kind: EnumProperty(
+        name="Shoes", default="TRIPLE", update=_chain_kind_changed,
+        description="What the track's shoes look like. Pick one: the track is drawn with it at once",
+        items=[("SINGLE", "Single grouser", "Steel shoes with one high bar each: soft ground, much grip", 0),
+               ("DOUBLE", "Double grouser", "Steel shoes with two bars each", 1),
+               ("TRIPLE", "Triple grouser", "Steel shoes with three low bars each: excavators, most machines", 2),
+               ("FLAT", "Flat pads", "Flat shoes without bars: hard floors and roads", 3),
+               ("RUBBER", "Rubber track", "One rubber belt with lugs in a chevron", 4)])
+    width: FloatProperty(
+        name="Width", unit="LENGTH", default=0.0, min=0.0, soft_min=0.02, soft_max=5.0, precision=1,
+        update=_chain_changed,
+        description="How wide the shoes, or the digging chain's bars and teeth, are. 0 = what fits the wheels")
+    shoe: FloatProperty(
+        name="Shoe length", unit="LENGTH", default=0.0, min=0.0, soft_min=0.01, soft_max=1.0, precision=1,
+        update=_chain_changed,
+        description="How long one shoe or link is, from pin to pin. The app takes the nearest length that gives whole "
+                    "links round the loop and whole teeth on the sprocket. 0 = what fits the wheels")
+    height: FloatProperty(
+        name="Height", unit="LENGTH", default=0.0, min=0.0, soft_max=0.5, precision=1, update=_chain_changed,
+        description="How far the grousers or lugs stand out of the shoe, or the teeth out of the digging chain. 0 = what "
+                    "fits its length")
+    pattern: EnumProperty(
+        name="Teeth", default="LMR", update=_chain_changed,
+        description="Where the teeth stand, one link after the other",
+        items=[("LMR", "Left, middle, right", "One link cuts left, the next in the middle, the next right", 0),
+               ("SPIRAL", "One by one", "One tooth a link, each a step further across", 1),
+               ("V", "V shape", "From the middle to both sides", 2),
+               ("FULL", "All across", "Every link has teeth over the whole width", 3)])
+    scraper: IntProperty(
+        name="Scraper bar every", default=6, min=0, max=100, update=_chain_changed,
+        description="A bar over the whole width that carries the soil out, on every so many links. 0 = none")
+    rollers: BoolProperty(
+        name="Rollers", default=True, update=_chain_changed,
+        description="On: the app makes the rollers the chain runs over between the wheels. Untick it when your model has "
+                    "its own")
+    sprocket: BoolProperty(
+        name="Sprocket teeth", default=True, update=_chain_changed,
+        description="On: the drive wheel gets teeth that fit between the links. Untick it when your wheel has its own")
+    swap: BoolProperty(
+        name="Sprocket at the other end", default=False, update=_chain_changed,
+        description="Puts the sprocket of a track made from a block at its other end")
+    speed: FloatProperty(
+        name="Speed", unit="VELOCITY", default=0.5, soft_min=-5.0, soft_max=10.0, precision=2,
+        update=_chain_speed_changed,
+        description="How fast the chain runs. 'Add a Run motor step' uses it, and the Run motor steps this chain has "
+                    "follow it. Minus: backwards")
+    block: PointerProperty(type=bpy.types.Object)          # the plain part it stands in for
+    # ---- state (written by blender/chain_make.py) ----
+    boom: StringProperty(default="")                       # the slide joint that makes the loop longer
+    shapes: PointerProperty(type=bpy.types.Object)         # the hidden shapes object
+    state: StringProperty(default="")                      # JSON: the wheels / the block as read, the loop's lengths
+    teeth: IntProperty(default=0)                          # links round the sprocket
+    reach: FloatProperty(default=0.0)                      # m: pin line to the outermost point
+    problem: StringProperty(default="")
+
+
 class FRTrack(bpy.types.PropertyGroup):
     """A track or belt: a chain of CAD links (with pads, plates) running round its wheels (task 0079)."""
     name: StringProperty(name="Name", description="Name of this track. Double-click to rename it")
@@ -4298,6 +4396,7 @@ class FRTrack(bpy.types.PropertyGroup):
     data: StringProperty(default="")                       # JSON: each part's name, ID, phase c0, local matrix
     problem: StringProperty(default="")
     notes: StringProperty(default="")                      # what Add track had to say, one per line
+    make: PointerProperty(type=FRChainMake)                # task 0868b: how the app makes this one (``on``)
 
 
 # ---------------------------------------------------------------------------
@@ -8871,7 +8970,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
-           FRTrackWheel, FRTrack,
+           FRTrackWheel, FRChainMake, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
            FRLiftWrap,                      # task 0604a (before FRLiftLoad, which holds them)
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
