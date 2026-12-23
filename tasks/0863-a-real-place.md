@@ -15,7 +15,7 @@
 | **c** (R5) | "Real place" in the Outdoor tab | Opus · High | a, b, 0629d |
 | **d** (R6) | The far land | Opus · High | c, 0819 |
 | **e** (R7) | The real sun for a place and a date | Opus · Medium | **now** |
-| **f** (R8) | The Netherlands in detail | Opus · High | c |
+| **f** (R8) | The Netherlands in detail: roofs, the photo from above, the ground inland (**the coast and its sea bed: 0873b**) | Opus · High | c, 0873b |
 | **g** (R9) | The map page in the browser | Sonnet · Medium | after the new website is decided |
 | **h** (R10) | Real weather for a day | Opus · Medium | b |
 
