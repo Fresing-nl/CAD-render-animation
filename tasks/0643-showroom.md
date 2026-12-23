@@ -77,3 +77,6 @@ whole or partly seen in the other views); the test mill and the crane show it wh
 was not in the Animator workspace, which must have everything Video producer has; fixed. 2 (51315005174): green, 29.6 min; meanwhile
 train 0.2.653 brought the lamps, which store another thing under the same name `fr_lamp` – a conflict the train would have
 sent back. 3: the stand's own is called `fr_stand_lamp` now.
+Run 3 (51321516261): all green but the real-app `tourui`, three times over its 600 s on an EPYC 7763 (hub built in 564 / 560 s, then not finished; the same
+job took 475 – 508 s in runs 1 and 2). Each project was 1.2 – 1.5 x slower than in run 2, those without the stand too; the stand's set takes 3 of
+the hub's 468 s. Only that job was run again. For the lead: the test needs a split (TASKS.md, "Problems found").
