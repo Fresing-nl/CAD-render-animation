@@ -94,9 +94,9 @@ class Context:
     def __init__(self, scene, anim, blocks, uids: dict, centre: Vector, warnings: list, places: dict | None = None,
                  first: int = 1, camera=None, old=None):
         """``places`` (task 0238): world matrices already read in a pass through the frames – name -> (n, 4, 4) from
-        frame ``first`` (the re-bake's pass, ``flex.read_steps``); the frames they hold are not set again. Task 0854b: ``camera`` = the
-        camera's data the film's keys are for (its sensor, its near and far clip), ``old`` = the Context of the last Build:
-        what it measured is taken from it (an option changed, nothing moved)."""
+        frame ``first`` (the re-bake's pass, ``flex.read_steps``); the frames they hold are not set again. Task 0854b:
+        ``camera`` = the camera's data the film's keys are for (its sensor, its near and far clip), ``old`` = the
+        Context of the last Build: what it measured is taken from it (an option changed, nothing moved)."""
         from . import animation, camera_moves
         self.film = anim.name
         self.shape = camera_moves.Shape(anim, camera) if camera is not None else None
@@ -105,6 +105,8 @@ class Context:
         self.corners: dict[str, np.ndarray] = {}      # the corners of the part's boxes, in its own coordinates
         self._seen = dict(old._seen) if old is not None else {}
         self._shell = old._shell if old is not None else None
+        self._moves = old._moves if old is not None else None      # does the film move the machine?
+        self._old = old is not None
         self._anim = anim
         self.scene = scene
         self.centre = Vector(centre)
@@ -146,9 +148,10 @@ class Context:
                 frames.setdefault(uid, set()).update(span)
         for fs in frames.values():
             fs.add(1)                       # frame 1: the model as it stands at Build (the same in the queue)
-        if old is not None:                 # task 0854b: what the last Build read is not read again
+        if old is not None:                 # task 0854b: what the last Build read is not read again – nor what a longer
+            late = animation.is_stale(scene)          # step needs besides: such a film has to be built again anyway
             for uid in list(frames):
-                if uid in old.corners and frames[uid] <= set(old.mats.get(uid, ())):
+                if uid in old.corners and (late or frames[uid] <= set(old.mats.get(uid, ()))):
                     self.mats[uid], self.corners[uid] = old.mats[uid], old.corners[uid]
                     self.middle[uid], self.at_build[uid] = old.middle[uid], old.at_build[uid]
                     del frames[uid]
@@ -201,10 +204,17 @@ class Context:
     # ---- a ready-made move (task 0854b) ----
 
     def seen(self, sid: str, f0: int, f1: int):
-        """The machine as the step shows it, measured once per Build (``camera_moves.Seen``)."""
+        """The machine as the step shows it, measured once per Build (``camera_moves.Seen``): once for all steps of a
+        film that moves nothing."""
         from . import camera_moves
-        key = (sid, f0, f1)
+        if self._moves is None:
+            self._moves = camera_moves.machine_moves(self.scene, self._anim)
+        key = (sid, f0, f1) if self._moves else ()
         if key not in self._seen:
+            if self._old:                      # its length changed since the Build, which has to be made again anyway:
+                was = next((v for k, v in self._seen.items() if k and k[0] == sid), None)     # as that one saw it
+                if was is not None:            # (a slider: reading the frames takes 0.5 s each on a big machine)
+                    return was
             self._seen[key] = camera_moves._look_at(self.scene, self._anim, f0, f1)
         return self._seen[key]
 

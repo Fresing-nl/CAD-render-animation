@@ -125,6 +125,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
 | collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
 | rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |
+| orbit, loop, push in, zoom in, pull out, crane shot, hero shot, slide past, top down, camera preset, ready made camera, endless video, repeats without a jump, camera goes round the machine | #camera-moves |
 | camera flying around the machine, fly, flying, fly around, camera flight, drone shot, camera move, camera moving | #camera-path, #how-camera-move |
 | where is my video, where did my video go, output folder, my renders, finished video, saved video, output | #renders-folder |
 | new version, revision, new revision of the step, changed step file, new version of the step file, new step file | #update-model, #how-new-revision |

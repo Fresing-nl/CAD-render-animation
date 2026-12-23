@@ -225,6 +225,8 @@
  ["run gcode from fusion", ["cnc", "milling-cnc", "run-gcode"]],
  ["see inside the housing", ["xray", "slice", "how-see-inside", "fade"]],
  ["bill of materials", ["parts-list"]],
+ ["ready-made camera moves", ["camera-moves"]],
+ ["camera orbit round a part", ["camera-moves"]],
  ["camera flying around the machine", ["camera-path", "how-camera-move"]],
  ["render the video overnight", ["queue", "how-render-overnight", "render-pace"]],
  ["text arrows pointing at parts", ["labels", "how-labels"]],

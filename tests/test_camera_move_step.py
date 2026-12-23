@@ -258,6 +258,26 @@ def test_an_option_never_reads_the_frames_again(scene, monkeypatch):
     monkeypatch.setattr(camera_path, "reading", lambda *_a: pytest.fail("the frames were set again"))
     b.mv_height = "HIGH"
     b.mv_distance = "CLOSE"
+    assert not animation.is_stale(scene)
+    camera_moves.give_length(scene, a, b)              # (its length follows the pace: Turn as a slider)
+    assert animation.is_stale(scene)
+    b.mv_turn = 2 * math.pi
+    assert animation.is_stale(scene)
+
+
+def test_the_machine_is_measured_once_when_nothing_moves(scene, monkeypatch):
+    cameras.add_camera(scene, "ISO", name="Start")
+    a = film(scene)
+    b = ready(scene, a, "ORBIT")
+    ready(scene, a, "HERO", start=b.duration)
+    n = []
+    real = camera_moves._look_at
+    monkeypatch.setattr(camera_moves, "_look_at", lambda *x: (n.append(1), real(*x))[1])
+    built(scene, a)
+    b = a.blocks[0]
+    b.mv_turn = 1.0                                     # (another length: another part of the film)
+    b.mv_height = "HIGH"
+    assert len(n) == 1
 
 
 def test_the_length_follows_the_pace_until_you_type_one(scene):
