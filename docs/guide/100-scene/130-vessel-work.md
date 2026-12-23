@@ -23,7 +23,8 @@ surroundings). Without a sea the panel shows one line and the button **Use the O
    - **Still**: no wake, no jets, the propellers stop.
    - **Ahead** at **Speed (kn)** (the same vessel speed as in Weather & time): a wake behind the stern (**Trail**,
      below), the waves of a ship – a wedge of about 19.5° each side behind the bow, their crests
-     2πV²/g apart (about 10 m at 8 knots) – white water rolling off the bow and along the sides. The propellers
+     2πV²/g apart (about 10 m at 8 knots) – white water rolling off the bow and along the sides,
+     as wide as suits the size of the hull. The propellers
      push, the azimuths point aft.
    - **Sideways** (DP: holding or shifting the vessel's place): **Push to** port or starboard with **Thrust** (1 = full
      power). The azimuths swing round, the tunnel thrusters run; white jets stream out on the other side, where the

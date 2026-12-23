@@ -26,6 +26,7 @@ import os
 import bpy
 import numpy as np
 
+from ..core import finishes as FIN
 from ..core import vessel_work as VW
 from ..core import wake as W
 
@@ -165,7 +166,7 @@ def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist):
     from it, height()). The slope is exact – each of the two waves a place sees is a cosine whose phase k0 √(1 + t²) (xb - y t)
     is stationary in t there, so its gradient is k0 √(1 + t²) (1, -t) – and is worked out once; a Bump node would work the
     height out three times (a film with a map: 20 % of the render). ``height`` makes the nodes of the height (the tests).
-    ``dist``: metres from the camera – a wave smaller than about a pixel fades out, as the sea's own waves do."""
+    ``dist``: metres from the camera – a wave only some pixels long fades out (``VW.KELVIN_SEEN``)."""
     xp = b.math("MAXIMUM", xb, 1e-3)
     y = b.math("ABSOLUTE", d)
     ta = b.math("DIVIDE", y, xp)
@@ -183,8 +184,14 @@ def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist):
         k = b.math("MULTIPLY", k0, b.math("SQRT", b.math("MULTIPLY_ADD", t, t, 1.0)))
         return k, b.math("MULTIPLY", k, b.math("MULTIPLY_ADD", y, b.math("MULTIPLY", t, -1.0), xp))
 
+    # task 0804: a wave only some pixels long in the picture fades out – the size of a pixel from the scene's
+    # ``fr_pixel_angle`` (picture size and lens, ``cameras.update_pixel_angle``), so a small picture has no moiré either
+    pa = b.new("ShaderNodeAttribute", attribute_type="VIEW_LAYER", attribute_name=FIN.PIXEL_PROP).outputs["Fac"]
+    pa = b.math("MULTIPLY_ADD", b.math("LESS_THAN", pa, 1e-9), FIN.PIXEL_ANGLE, pa)       # (not set yet)
+    px = b.math("MAXIMUM", b.math("MULTIPLY", dist, pa), 1e-9)
+
     def pixel(length):
-        return b.ramp(dist, b.math("MULTIPLY", length, 150.0), b.math("MULTIPLY", length, 400.0), 1.0, 0.0)
+        return b.ramp(b.math("DIVIDE", length, px), *VW.KELVIN_SEEN)
     fr = b.math("MULTIPLY", U, hull["fr"])
     narrow = _up(b, fr, *W.FAST)
     tp = _angle(b, fr)
@@ -195,7 +202,7 @@ def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist):
     wd = _lerp(b, wd, fast, narrow)
     wt = b.math("MULTIPLY_ADD", narrow, -(1.0 - VW.DIVERGENT) * (1.0 - W.FAST_TRANSVERSE), 1.0 - VW.DIVERGENT)
     ld = b.math("DIVIDE", lam, b.math("MULTIPLY_ADD", td, td, 1.0))
-    wt, wd = b.math("MULTIPLY", wt, pixel(lam)), _mul(b, wd, pixel(ld), _up(b, ld, *W.KELVIN_SHORT))
+    wt, wd = b.math("MULTIPLY", wt, pixel(lam)), b.math("MULTIPLY", wd, pixel(ld))
     (kt, pt), (kd, pd) = wave(tt), wave(td)
     near = b.math("SQRT", b.math("DIVIDE", VW.KELVIN_NEAR, b.math("ADD", xp, VW.KELVIN_NEAR)))
     far = b.math("EXPONENT", b.math("DIVIDE", b.math("MULTIPLY", xp, -1.0),

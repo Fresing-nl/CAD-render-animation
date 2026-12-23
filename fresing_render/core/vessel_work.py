@@ -76,8 +76,13 @@ KELVIN_NEAR = 20.0                          # m: the waves fall off as sqrt(NEAR
 KELVIN_FADE = (80.0, 30.0)                  # ... and exp(-x / (a + b * knots)) (the pattern dies out far behind)
 KELVIN_EDGE = 0.12                          # soft edge of the wedge, in units of 1 - 8 tan^2 alpha
 DIVERGENT = 0.4                             # share of the divergent waves (the transverse ones: 1 - DIVERGENT)
-DIVERGENT_FROM = (0.1, 0.4)                 # the divergent waves grow in between these shares of the wedge's angle
-                                            # (on the track they are infinitely short and flat)
+DIVERGENT_FROM = (0.35, 0.75)               # the divergent waves grow in between these shares of the wedge's angle:
+                                            # towards the track they get ever shorter. Task 0804: from (0.1, 0.4) they
+                                            # stood at full height where they are 0.7 m long at 10 knots – steeper
+                                            # (slope 0.8) than water can stand, and a comb of fine lines in a picture
+KELVIN_SEEN = (13.0, 35.0)                  # pixels a wave in the picture: gone below, whole above (task 0804: a few
+                                            # pixels apart these regular crests read as drawn lines, unlike the sea's
+                                            # mixed waves; before, by the distance alone: 14 to 5 px at 2560 px)
 TAN_MIN = 1e-3
 
 # a thruster's jet

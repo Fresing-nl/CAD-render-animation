@@ -191,9 +191,7 @@ def test_below_froude_045_the_waves_are_todays(length):
     h = W.Hull(length, length / 8)
     x, y = np.meshgrid(np.linspace(-10, 600, 150), np.linspace(-150, 150, 61))
     for U in np.linspace(0.3, 0.4499 * math.sqrt(9.81 * length), 8):
-        off = np.abs(W.kelvin(x, y, U, h) - VW.kelvin(x, y, U / W.KNOT))
-        td = VW.kelvin_roots(np.abs(y) / np.maximum(x, 1e-6))[1]          # (task 0838b: the waves of 3.5 m and longer)
-        assert off[2 * math.pi * U * U / 9.81 / (1 + td * td) > 3.5].max(initial=0.0) < 1e-4
+        assert np.abs(W.kelvin(x, y, U, h) - VW.kelvin(x, y, U / W.KNOT)).max() < 1e-4
 
 
 def test_a_current_that_turns_carries_the_wake():

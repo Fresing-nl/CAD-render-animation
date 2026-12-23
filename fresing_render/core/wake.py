@@ -76,7 +76,6 @@ WIDTH_C = 0.83           # half width = beam * max(1, WIDTH_C * (U age / beam) *
 WIDTH_P = 0.2            # Milgram 1993
 FRONT = 0.5              # a hull that goes sideways starts a trail wider than she is: it grows in over this x the extra
 ASIDE_FAINT = (2.0, 5.0)  # knots: a drifting hull's white and bubbles are spread thin below, her propellers' as ahead above
-KELVIN_SHORT = (1.2, 3.5)    # m: her waves shorter than this do not form a comb beside the stern (by eye, task 0838b)
 SPEED_ON = (0.5, 2.0)    # knots: nothing below, everything above (the app's wake: smoothstep(0, 2 kn))
 
 FOAM_BAND = (0.55, 1.0)  # x half width: white inside, gone outside (the app's wake band)
@@ -1285,7 +1284,7 @@ def kelvin_now(knots_now):
 def kelvin(xb, y, U, hull: Hull):
     """Height (m) of the vessel's waves ``xb`` m behind her leading end along the way and ``y`` off it:
     ``core/vessel_work.kelvin`` below Froude number FAST[0]; above it the transverse waves fade and the divergent ones
-    gather in the narrow V at ``wake_angle``. Waves shorter than ``KELVIN_SHORT`` fade out."""
+    gather in the narrow V at ``wake_angle``."""
     xb, y, U = np.asarray(xb, float), np.abs(np.asarray(y, float)), np.asarray(U, float)
     kn = U / KNOT
     k0 = G / np.maximum(U * U, 1e-4)
@@ -1303,7 +1302,6 @@ def kelvin(xb, y, U, hull: Hull):
     wd_slow = VW.DIVERGENT * smoothstep(VW.DIVERGENT_FROM[0], VW.DIVERGENT_FROM[1], ta * math.sqrt(8.0))
     z = np.minimum(np.abs(ta - tp) / (FAST_SIGMA * tp), 1e3)
     wd = wd_slow + (FAST_GAIN * np.exp(-z * z) - wd_slow) * narrow
-    wd = wd * smoothstep(KELVIN_SHORT[0], KELVIN_SHORT[1], 2.0 * math.pi / k0 / (1.0 + td * td))
     h = kelvin_amp(U, hull) * fade * inside * (wt * np.cos(pt) + wd * np.cos(pd))
     return np.where((xb > 0.0) & (U > 0.05), h, 0.0)
 

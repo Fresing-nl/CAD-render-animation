@@ -131,7 +131,7 @@ Not here: thruster wash when holding place, and "Trail from" (`vessel_work.trail
 - `front`, `thin`: a trail wider than the hull (she goes sideways, or lies still in a current) grows in along the way and its
   white and bubbles are fainter; ahead nothing changes.
 - `kelvin`: the phase is `x − y tan θ` (it was `+` since task 0154: waves up to 2.8 x too short, a comb beside the stern);
-  waves shorter than `KELVIN_SHORT` fade out.
+  in the shader they fade by the picture's pixels (`KELVIN_SEEN`, task 0804).
 - In the shader: one group node `wake.call(b, x, y, time, dist, lay, fade)` → `White, Turquoise, Calm, Slope X, Slope Y`
   (her waves as an exact slope, worked out once; no Bump node). Change a formula in `core/wake.py` and in
   `blender/wake.py` together: `tests/test_wake_nodes.py` compares them.

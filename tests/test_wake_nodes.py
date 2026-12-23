@@ -123,6 +123,14 @@ def test_a_film_reads_the_map_as_the_core_does(case, t, tmp_path):
     assert np.abs(got["slick"]).max() > 0.1
 
 
+def _behind(p, x, y, t):
+    """Where her waves' size changes slowly: from two wavelengths behind the bow on (nearer is beside the hull), inside the
+    wedge's rim (there they fall off within a wave; the slope leaves that step out: no hard stripe along the V)."""
+    q = p.read(*(np.add(a, o) for a, o in zip((x, y), p.shift_at(t))))
+    xb = W.fields(p, x, y, t, W.Hull(length=2 * SHIP[0], hb=SHIP[1]))["xs"] + p.lead
+    return (xb > 34.0) & (8 * (q.d / np.maximum(xb, 1e-3)) ** 2 < 0.8)
+
+
 def _slope(p, x, y, t, hull, e=0.05):
     return [(W.fields(p, x + a, y + c, t, hull)["kelvin"] - W.fields(p, x - a, y - c, t, hull)["kelvin"]) / (2 * e)
             for a, c in ((e, 0.0), (0.0, e))]
@@ -139,13 +147,11 @@ def test_her_waves_slope_is_the_heights(sign, cur):
     x, y = 3.0 + sign * x, y - 2.0
     got = wk.wake_nodes(Num({"ahead": 10.0}), _ins(x, y, *SHIP, 0.0, (3.0, -2.0), sign, cur, 1.0), plain=True)["slope"]
     want = _slope(p, x, y, 0.0, hull)
-    f = W.fields(p, x, y, 0.0, hull)
-    ta = np.abs(p.read(*(np.add(q, o) for q, o in zip((x, y), p.shift_at(0.0)))).d) / np.maximum(f["xs"] + p.lead, 1e-3)
-    ok = 8 * ta * ta < 0.8                                    # (the wedge's rim: the waves' size falls off within a wave)
+    ok = _behind(p, x, y, 0.0)
     size = np.sqrt(np.mean(np.square(want)[:, ok]))
     assert size > 0.005 and ok.mean() > 0.3
     for g, w in zip(got, want):
-        assert np.sqrt(np.mean((g - w)[ok] ** 2)) < 0.2 * size and np.corrcoef(g[ok], w[ok])[0, 1] > 0.97
+        assert np.sqrt(np.mean((g - w)[ok] ** 2)) < 0.1 * size and np.corrcoef(g[ok], w[ok])[0, 1] > 0.99
 
 
 def test_her_waves_slope_in_a_film(tmp_path):
@@ -160,11 +166,32 @@ def test_her_waves_slope_in_a_film(tmp_path):
     x, y = tr.x[i] + rng.normal(0, 40, 5000), tr.y[i] + rng.normal(0, 40, 5000)
     got = wk.wake_nodes(b, _ins(x, y, *SHIP, t=t), meta, plain=True)["slope"]
     want = _slope(p, x, y, t, hull)
-    ok = np.hypot(*want) < 0.3                                # (not where the picture jumps from one passage to another)
+    ok = _behind(p, x, y, t) & (np.hypot(*want) < 0.3)        # (not where the picture jumps from one passage to another)
     size = np.sqrt(np.mean(np.square(want)[:, ok]))
-    print(ok.mean(), size, [np.corrcoef(g[ok], w[ok])[0, 1] for g, w in zip(got, want)])
+    assert ok.mean() > 0.2 and size > 0.002
     for g, w in zip(got, want):
         assert np.corrcoef(g[ok], w[ok])[0, 1] > 0.9 and np.median(np.abs(g - w)[ok]) < 0.2 * size
+
+
+@pytest.mark.parametrize("pixel", [0.0, 1.2 / 2560, 1.2 / 640])
+def test_a_wave_only_some_pixels_long_is_not_drawn(pixel):
+    """Task 0804's fine lines near a low camera, on the nodes that draw her waves now: 60 m from a 30 mm lens a wave
+    shorter than ``KELVIN_SEEN[0]`` pixels is gone, one longer than ``KELVIN_SEEN[1]`` is whole."""
+    from fresing_render.core.finishes import PIXEL_ANGLE, PIXEL_PROP
+    wk, kn, xb = _wk(), 10.0, 120.0
+    hull = W.Hull(length=2 * SHIP[0], hb=SHIP[1])
+    ta = np.linspace(0.02, 0.3, 200)
+    ins = dict(_ins(SHIP[0] - xb, ta * xb, *SHIP), Distance=60.0)
+    got = wk.wake_nodes(Num({"ahead": kn, PIXEL_PROP: pixel}), ins, plain=True)["kelvin"]
+    tt, td = VW.kelvin_roots(ta)
+    lam = VW.wavelength(kn)
+    lam_d, px = lam / (1.0 + td * td), 60.0 * (pixel or PIXEL_ANGLE)
+    every = W.kelvin(xb, ta * xb, kn * W.KNOT, hull)
+    env = VW.kelvin_envelope(xb, kn) * VW.smoothstep(0.0, VW.KELVIN_EDGE, 1.0 - 8.0 * ta * ta)
+    long_only = env * (1.0 - VW.DIVERGENT) * np.cos(2 * math.pi / lam * np.sqrt(1.0 + tt * tt) * xb * (1.0 - ta * tt))
+    short, whole = lam_d < VW.KELVIN_SEEN[0] * px, lam_d > VW.KELVIN_SEEN[1] * px
+    assert short.any() and whole.any() and lam > VW.KELVIN_SEEN[1] * px
+    assert np.allclose(got[short], long_only[short], atol=1e-6) and np.allclose(got[whole], every[whole], atol=1e-6)
 
 
 def test_after_a_stop_the_waves_lie_down_and_the_trail_stays(tmp_path):
