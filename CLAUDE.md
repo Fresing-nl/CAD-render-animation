@@ -1614,7 +1614,7 @@ run; runs on `main` always finish. **Since task 0583d (10 Dec 2026) a full run i
 all start at once** – GitHub Enterprise gives the organization 500 jobs at a time – and takes about 11 minutes (10.7–10.8 measured, ~8 planned): as
 long as its longest piece plus the precheck (~1 min) and the verdict, on whatever runner that piece draws (task 0583a: ~50
 jobs, ~16 min). The planner `tools/ci_layout.py` (run inside the precheck) packs
-every piece up to `TARGET_MIN` (6 since task 0848; 12 in task 0583a) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
+every piece up to `TARGET_MIN` (6.5 since task 0848; 12 in task 0583a) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
 files (with pytest-xdist, `-n 4 --dist loadfile`; a file longer than the target is cut by test with the `ci_shard`
 plugin), real-app tests, the PC check Full and Heavy and the test tour cut into pieces of lines / stops (each tour piece
 builds only the sets its stops use; a line that `requires=` another runs with it), and the Windows parts. Every matrix
