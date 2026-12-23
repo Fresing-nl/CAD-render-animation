@@ -26,9 +26,11 @@ WINDOWS_PATH = 259                       # the longest path most Windows program
 FULL = "the disk is full"
 LOST = "the drive or share is not there any more"
 WINDOWS = os.name == "nt"
+# a drive or share that knows no flush (Windows says EBADF for each): the comparison judges
+_NO_FLUSH = (errno.EINVAL, errno.ENOTSUP, errno.ENOSYS, errno.EBADF)
 
 
-class Broken(Exception):
+class Broken(RuntimeError):
     """The file is there but is no whole picture."""
 
 
@@ -166,8 +168,8 @@ def _write(made: str, path: str) -> None:
         dst.flush()
         try:
             os.fsync(dst.fileno())
-        except OSError as exc:            # (a drive or share that knows no flush; Windows says EBADF for each: the
-            if exc.errno not in (errno.EINVAL, errno.ENOTSUP, errno.ENOSYS, errno.EBADF):     # comparison judges)
+        except OSError as exc:
+            if exc.errno not in _NO_FLUSH:
                 raise
     if not _same(made, path):
         raise Broken("the folder did not keep the whole picture")
@@ -228,13 +230,37 @@ def _remove(path: str) -> None:
             return
 
 
-def put(made: str, final: str, replace: bool = False) -> str:
+def when_free(fn, *args):
+    """``fn(*args)``; a file that a virus scan or an indexer holds for a moment is tried again for ~2 s (task 0849)."""
+    for i in range(TRIES):
+        try:
+            return fn(*args)
+        except OSError as exc:
+            if i == TRIES - 1 or not _held(exc):
+                raise
+            time.sleep(PAUSE)
+
+
+def _part_of(final: str) -> str:
+    return os.path.join(os.path.dirname(final), f".fr{uuid.uuid4().hex[:6]}")   # (short: a deep folder stays possible)
+
+
+def put(made: str, final: str, replace: bool = False, move: bool = False) -> str:
     """Bring the checked picture ``made`` to ``final``; returns where it is. ``replace``: over an older picture of that
-    name (else, and when that one cannot be replaced, the next free name). Raises when the folder refuses it; the older
+    name (else, and when that one cannot be replaced, the next free name). ``move`` (a video, task 0849): on the same
+    drive the file itself goes there, so no second one needs room. Raises when the folder refuses it; the older
     picture is untouched then and nothing half is left behind."""
-    part = os.path.join(os.path.dirname(final), f".fr{uuid.uuid4().hex[:6]}")   # (short: a deep folder stays possible)
+    part = _part_of(final)
     try:
-        _write(made, part)
+        moved = False
+        if move:
+            try:
+                os.rename(made, part)
+                moved = True
+            except OSError:                               # another drive, or a virus scan holds it: a copy
+                pass
+        if not moved:
+            _write(made, part)
         for i in range(TRIES if replace and os.path.lexists(final) else 0):
             try:
                 os.replace(part, final)
@@ -243,9 +269,62 @@ def put(made: str, final: str, replace: bool = False) -> str:
                 if not _held(exc):
                     raise
                 time.sleep(PAUSE)
-        return _as_new(made, part, final)                 # an older one that is held stays as it is
+        return _as_new(part if moved else made, part, final)     # an older one that is held stays as it is
+    except OSError as exc:
+        if exc.filename is None:                          # (a full disk names no file: say whose folder it was)
+            exc.filename = final
+        raise
     finally:
         _remove(part)
+
+
+class Held(OSError):
+    """The older file of that name cannot be replaced: open in another program, or write-protected."""
+
+
+def _straight(path: str, data: bytes) -> str:
+    try:
+        with open(path, "xb") as fh:
+            fh.write(data)
+    except FileExistsError:
+        raise
+    except BaseException:
+        _remove(path)
+        raise
+    return path
+
+
+def write_whole(path: str, data: bytes) -> str:
+    """Write a PDF or a list (task 0849): beside its place, read back, swapped in. When it is refused the older file is
+    as it was and nothing half is left behind."""
+    part = _part_of(path)
+    try:
+        with open(part, "xb") as fh:
+            fh.write(data)
+            fh.flush()
+            try:
+                os.fsync(fh.fileno())
+            except OSError as exc:
+                if exc.errno not in _NO_FLUSH:
+                    raise
+        with open(part, "rb") as fh:
+            if fh.read() != data:
+                raise Broken("the folder did not keep the whole file")
+        for i in range(TRIES):
+            try:
+                os.replace(part, path)
+                return path
+            except OSError as exc:
+                if not _held(exc):
+                    raise
+                if i == TRIES - 1:
+                    if not os.path.lexists(path):         # a share where files may be made but not renamed
+                        return _straight(path, data)
+                    raise Held(errno.EACCES, "it is open in another program, or write-protected", path) from exc
+                time.sleep(PAUSE)
+    finally:
+        _remove(part)
+    return path
 
 
 def make_folder(folder: str) -> None:
@@ -306,6 +385,8 @@ def _there(path: str) -> bool:
 
 def words(exc) -> str:
     """Why a save failed, in a few plain words – never the system's own text (Windows gives it in its own language)."""
+    if isinstance(exc, Held):
+        return exc.strerror
     if isinstance(exc, OSError):
         win = getattr(exc, "winerror", None)
         for text, codes in _WINDOWS.items():
@@ -330,3 +411,8 @@ def words(exc) -> str:
             return "the PC refused to write there"
     text = " ".join(str(exc).split())
     return text[len("Error: "):] if text.startswith("Error: ") else (text or type(exc).__name__)
+
+
+def refused(exc, what: str) -> str:
+    """"The parts list could not be saved: the disk is full"; an error that is no file's says its own words."""
+    return f"{what} could not be saved: {words(exc)}" if isinstance(exc, (OSError, Broken)) else str(exc)

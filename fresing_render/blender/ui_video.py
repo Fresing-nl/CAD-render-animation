@@ -172,11 +172,8 @@ class FRESING_PT_finishing(_Panel, bpy.types.Panel):
         gap(layout)
         draw_in_view(layout, context)                                    # task 0514 (V4)
         gap(layout)
-        fps = animation.fps_of(a)
-        body = animation.frame_of(a, animation.length_seconds(a))      # the animation's own frames
-        fin = video.finishing_for_animation(scene, a)
-        pl = brand.plan(fin, body, fps)
-        layout.label(text=f"Video: {pl.total / fps:.1f} s ({plural(pl.total, 'frame')})", icon="TIME")
+        secs, frames, _cards = video.film_length(a)
+        layout.label(text=f"Video: {secs:.1f} s ({plural(frames, 'frame')})", icon="TIME")
 
 
 def draw_piece(layout, context, a) -> None:
@@ -312,15 +309,16 @@ def draw_time_test(box, context, a, expect=None) -> None:
         piece = queue.piece_of(a)
         n = (piece[1] - piece[0] + 1) if piece and piece[0] else frames
     # task 0698 (0663 #7): a test of the whole film holds for its From – to piece, said for the piece's frames
+    cards = 0 if piece and piece[0] else video.film_length(a)[2]        # task 0851b: a piece has no cards
     changed = E.test_changed(test.quality, test.message, quality, w, h, n, film_frames=frames,
                              test_piece=(test.piece_first, test.piece_last), piece=piece)
     if changed:
         col = box.column()
         col.enabled = False                                      # greyed: it is about another setting
-        wrap(col, context, test.message, icon="CHECKMARK", inset=12)
+        wrap(col, context, E.test_line(test.message, n, cards=cards), icon="CHECKMARK", inset=12)
         box.label(text=E.CHANGED, icon="INFO")
     else:
-        wrap(box, context, E.test_line(test.message, n), icon="CHECKMARK", inset=12)
+        wrap(box, context, E.test_line(test.message, n, cards=cards), icon="CHECKMARK", inset=12)
     if expect is None and E.test_is_long(test.message) and (not changed or a.piece_on):
         row = box.row(align=True)
         row.label(text="Too long?")
@@ -341,13 +339,17 @@ def time_test_running(scene) -> bool:
 
 def draw_output_time_test(layout, context, a, output: str, expect) -> None:
     """Task 0566: the Time test of the Turntable / Product video – its button, then 0559's progress, Stop and result.
-    ``a`` = the output's animation (None before its first Make: the button makes it first, as Make does)."""
+    ``a`` = the output's animation. Task 0851b: the button names the film it tests; the Product video's is only there
+    once a product video is, the Turntable's makes its animation first."""
     from . import queue
+    if a is None and output == "PRODUCT":
+        return
     running = a is not None and queue.last_time_test(context.scene, a.name) is not None and \
         queue.last_time_test(context.scene, a.name).status in ("WAITING", "RUNNING")
     row = layout.row(align=True)
     row.enabled = not running
-    op = row.operator("fresing.output_time_test", text="Time test (2 frames)", icon="SORTTIME")
+    op = row.operator("fresing.output_time_test", text=f"Time test: {a.name if a is not None else 'Turntable'}",
+                      icon="SORTTIME")
     op.output = output
     if a is not None:
         draw_time_test(layout, context, a, expect)

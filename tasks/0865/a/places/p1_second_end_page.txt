@@ -1,0 +1,23 @@
+vessel off frame 1 points 1033 1033 on the bed (653) worst 0.79 m
+vessel off frame 150 points 1033 1033 on the bed (649) worst 3.476 m
+vessel off frame 300 points 1033 1033 on the bed (120) worst 4.639 m
+vessel off frame 420 points 1033 1033 on the bed (151) worst 2.16 m
+vessel off frame 508 points 1033 1033 on the bed (194) worst 4.252 m
+vessel off frame 514 points 1033 1033 on the bed (193) worst 4.292 m
+vessel off frame 551 points 1033 1033 on the bed (605) worst 2.613 m
+vessel off frame 651 points 1033 1033 on the bed (1033) worst 3.609 m
+vessel on page frame 1 points 1033 1033 all worst 0.799 m
+vessel on page frame 150 points 1033 1033 all worst 4.423 m
+vessel on page frame 300 points 1033 1033 all worst 7.25 m
+vessel on page frame 420 points 1033 1033 all worst 2.451 m
+vessel on page frame 508 points 1033 1033 all worst 6.077 m
+vessel on page frame 514 points 1033 1033 all worst 6.2 m
+vessel on page frame 551 points 1033 1033 all worst 2.613 m
+vessel on page frame 651 points 1033 1033 all worst 4.572 m
+bed -22.0 water -2.0
+frame 1 app ring z -21.98 4.48 | shape_now z -21.98 4.48 | ring centres to shape_now worst 0.0 | V z -0.011
+   page z -21.88 4.45 page to shape_now, nearest 0.799 without vessel matrix 0.0
+frame 300 app ring z -21.98 3.69 | shape_now z -21.98 3.69 | ring centres to shape_now worst 0.0 | V z 0.734
+   page z -19.0 4.61 page to shape_now, nearest 7.25 without vessel matrix 0.0
+frame 651 app ring z -21.98 -21.98 | shape_now z -21.98 -21.98 | ring centres to shape_now worst 0.0 | V z 0.399
+   page z -21.51 -17.77 page to shape_now, nearest 4.572 without vessel matrix 0.0

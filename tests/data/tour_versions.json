@@ -16,6 +16,11 @@
    "changed": "0.2.349",
    "fp": "b576886cebf9a215"
   },
+  "bg_workshop": {
+   "added": "0.2.651",
+   "changed": "",
+   "fp": "5b1f70a7a463017e"
+  },
   "bodies": {
    "added": "0.2.594",
    "changed": "",
@@ -80,6 +85,11 @@
    "added": "0.2.51",
    "changed": "0.2.303",
    "fp": "9b31f79d832c2166"
+  },
+  "drive": {
+   "added": "0.2.652",
+   "changed": "",
+   "fp": "e928da73a5b67ec2"
   },
   "drums": {
    "added": "0.2.603",
@@ -160,6 +170,11 @@
    "added": "0.2.603",
    "changed": "",
    "fp": "d21f7faa2a41a95b"
+  },
+  "lamps": {
+   "added": "0.2.653",
+   "changed": "",
+   "fp": "dbee1754a612d5c9"
   },
   "lay": {
    "added": "0.2.523",
@@ -298,8 +313,8 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.631",
-   "fp": "4b20b9ded2d45c39"
+   "changed": "0.2.654",
+   "fp": "295a07473e38e677"
   },
   "outdoor_buildings": {
    "added": "0.2.626",
@@ -340,6 +355,11 @@
    "added": "0.2.124",
    "changed": "0.2.370",
    "fp": "a09ce2cb18646d98"
+  },
+  "road_junctions": {
+   "added": "0.2.653",
+   "changed": "",
+   "fp": "dcd1c147968bcdba"
   },
   "rotary4": {
    "added": "0.2.52",
@@ -393,8 +413,8 @@
   },
   "spool": {
    "added": "0.2.85",
-   "changed": "0.2.321",
-   "fp": "ae68f21a0786548d"
+   "changed": "0.2.652",
+   "fp": "e666282e6f03578a"
   },
   "swivel": {
    "added": "0.2.138",

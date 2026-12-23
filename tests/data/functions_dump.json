@@ -531,6 +531,8 @@
 "machines.mechanism",
 "machines.vehicles",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -575,6 +577,7 @@
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
+"scene.vehicle_lamps",
 "scene.weather",
 "scene.weather_presets",
 "settings.assets",
@@ -866,6 +869,8 @@
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -985,6 +990,8 @@
 "learn.window",
 "looks.light_look",
 "make.parts_list",
+"motion.drive",
+"motion.drive_step",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -1023,6 +1030,7 @@
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
+"scene.vehicle_lamps",
 "scene.weather",
 "scene.weather_presets",
 "settings.assets",
@@ -1110,6 +1118,7 @@
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
+"scene.vehicle_lamps",
 "scene.weather",
 "scene.weather_presets",
 "settings.assets",
@@ -4654,11 +4663,35 @@
 ],
 "lesson": "drums:5",
 "since": "0.2.85",
-"changed": "0.2.607",
+"changed": "0.2.652",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Drums"
+},
+{
+"id": "offshore.drum_turns",
+"title": "What turns with the drum",
+"family": "offshore",
+"panel": "FRESING_PT_spools",
+"fold": "",
+"button": "fresing.drum_turns",
+"text": "",
+"prop": "",
+"guide": "drum-turns",
+"tour": [
+"drum_turns"
+],
+"pccheck": [
+"cables.whole_winch"
+],
+"lesson": "",
+"since": "0.2.652",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "What turns"
 },
 {
 "id": "offshore.vessel_motion",
@@ -5376,6 +5409,7 @@
 ],
 "pccheck": [
 "scene.sea",
+"scene.sea_floats",
 "scene.hall",
 "scene.sea_spec"
 ],
@@ -5410,6 +5444,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.bg_workshop_crane",
+"title": "Background: a workshop with an overhead crane round the machine, in one click",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "background",
+"guide": "bg-workshop-crane",
+"tour": [
+"bg_workshop"
+],
+"pccheck": [
+"scene.bg_workshop"
+],
+"lesson": "",
+"since": "0.2.651",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+7200,
+"model a workshop with an overhead crane round the machine"
+],
+"headline": false,
+"short": "Crane workshop"
 },
 {
 "id": "scene.outdoor_look",
@@ -6314,11 +6376,15 @@
 "text": "",
 "prop": "",
 "guide": "terrain-paint",
-"tour": [],
-"pccheck": [],
+"tour": [
+"outdoor_edges"
+],
+"pccheck": [
+"maker.ground_edges"
+],
 "lesson": "",
 "since": "0.2.474",
-"changed": "0.2.537",
+"changed": "0.2.654",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6579,6 +6645,104 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Pin a height"
+},
+{
+"id": "scene.road_crossings",
+"title": "Roads: a road drawn over another makes a crossing with round corners and stop lines",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_draw",
+"text": "",
+"prop": "",
+"guide": "roads-crossings",
+"tour": [
+"road_junctions"
+],
+"pccheck": [
+"scene.road_junctions"
+],
+"lesson": "",
+"since": "0.2.653",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crossings"
+},
+{
+"id": "scene.roundabout",
+"title": "Roads: a roundabout on a crossing, a side road or open ground, its size dragged in the view",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.roundabout_draw",
+"text": "",
+"prop": "",
+"guide": "roads-roundabouts",
+"tour": [
+"road_junctions"
+],
+"pccheck": [
+"scene.road_junctions"
+],
+"lesson": "",
+"since": "0.2.653",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"model a roundabout with its island, kerbs and markings and shape the ground to it"
+],
+"headline": false,
+"short": "Roundabouts"
+},
+{
+"id": "scene.road_country",
+"title": "Roads: how junctions look per country - cycle paths, zebras, islands, signs, driving side",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "road_country",
+"guide": "roads-country",
+"tour": [
+"road_junctions"
+],
+"pccheck": [
+"scene.road_junctions"
+],
+"lesson": "",
+"since": "0.2.653",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"look up a country's markings and signs, model and place them at every junction"
+],
+"headline": false,
+"short": "Road country"
 },
 {
 "id": "scene.water_pond",
@@ -7118,6 +7282,33 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Night shift"
+},
+{
+"id": "scene.vehicle_lamps",
+"title": "Lamps of vehicles and ships that work",
+"family": "scene",
+"panel": "FRESING_PT_weather",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "lamp_lights",
+"guide": "vehicle-lamps",
+"tour": [
+"vehicle_lamps"
+],
+"pccheck": [
+"scene.vehicle_lamps"
+],
+"lesson": "",
+"since": "0.2.653",
+"changed": "",
+"workspaces": [
+"offshore",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle lamps"
 },
 {
 "id": "scene.camera",
@@ -9420,6 +9611,59 @@
 "short": "Proposed changes"
 },
 {
+"id": "motion.drive",
+"title": "Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_draw",
+"text": "",
+"prop": "",
+"guide": "drive-path",
+"tour": [
+"drive",
+"drive_dots"
+],
+"pccheck": [
+"motion.drive"
+],
+"lesson": "",
+"since": "0.2.652",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+300,
+"key the machine's place and heading by hand along the way, and its height on every slope"
+],
+"headline": true,
+"short": "Drive a path"
+},
+{
+"id": "motion.drive_step",
+"title": "The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_add_step",
+"text": "",
+"prop": "",
+"guide": "drive-step",
+"tour": [
+"drive"
+],
+"pccheck": [
+"motion.drive"
+],
+"lesson": "",
+"since": "0.2.652",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive step"
+},
+{
 "id": "view.measure",
 "title": "Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
 "family": "scene",
@@ -9861,7 +10105,7 @@
 "panel": "FRESING_PT_turntable",
 "fold": "",
 "button": "fresing.output_time_test",
-"text": "Time test (2 frames)",
+"text": "Time test:",
 "prop": "",
 "guide": "queue-time-test",
 "tour": [],
@@ -9916,12 +10160,13 @@
 ],
 "pccheck": [
 "queue.video",
+"queue.video_whole",
 "queue.eevee",
 "queue.words"
 ],
 "lesson": "film:12",
 "since": "0.2.0",
-"changed": "0.2.322",
+"changed": "0.2.652",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9934,7 +10179,7 @@
 "panel": "FRESING_PT_queue",
 "fold": "",
 "button": "fresing.queue_add",
-"text": "Time test (2 frames)",
+"text": "Time test:",
 "prop": "",
 "guide": "queue",
 "tour": [],

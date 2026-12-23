@@ -108,6 +108,11 @@ def test_a_click_on_a_wire_with_no_drum_under_it_is_refused(tmp_path):
     sc = load(tmp_path)
     it = paths.add_cable(sc, "Carried")
     paths.read_cad(sc, it, named(sc, "WINCH WIRE"))
+    # (task 0845b: the click's axis may be a bad one – the drum its start lies on is found all the same)
+    assert spool.add(sc, "DRUM", named(sc, "WINCH WIRE"), "Carried", axis=(Vector((0, 0, 0)), Vector((0, 0, 1)))).part \
+        == named(sc, "WINCH BARREL")
+    spool.remove(sc, 0)
+    named(sc, "WINCH BARREL")[build.PROP_NAME] = "WOUND WIRE"   # … and only a coil, no drum in it
     with pytest.raises(spool.SpoolError, match="is the wire, not the drum"):
         spool.add(sc, "DRUM", named(sc, "WINCH WIRE"), "Carried", axis=(Vector((0, 0, 0)), Vector((0, 0, 1))))
 

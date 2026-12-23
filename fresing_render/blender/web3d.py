@@ -35,6 +35,7 @@ import mathutils
 import numpy as np
 
 from ..core import web3d as core
+from ..core.picture_file import write_whole
 from ..core import web3d_keys as keys_core
 from ..core import web3d_tubes as tubes_core
 from . import build, decals
@@ -449,10 +450,24 @@ def is_pack_material(mat) -> bool:
         return False
 
 
+def _lamp_level(ob, mat) -> float | None:
+    """Task 0836a: how far a vehicle's lamps with this material are on (None: no lamp)."""
+    if not mat.get("fr_lamp"):
+        return None
+    from . import lamps
+    return lamps.web_level(ob, mat)
+
+
+def look_key(ob, mat) -> str:
+    """The name a material goes by here: a lamp's look also depends on the vehicle's own state."""
+    v = _lamp_level(ob, mat)
+    return mat.name if v is None else f"{mat.name} {v:g}"
+
+
 class Look:
     """One Blender material read for the web: each channel a number or a source to bake."""
 
-    def __init__(self, mat, decal: bool = False):
+    def __init__(self, mat, decal: bool = False, lamp: float | None = None):
         self.mat = mat
         self.decal = decal
         self.own = False                       # task 0161: baked on the part's own UVs (not tiled, not a decal)
@@ -466,6 +481,12 @@ class Look:
         self.tile = None                       # task 0737: a size of its own (core/web3d_size.Tile), not 20 cm
         self.finish = ""                       # task 0274: a finish too fine for a 0.2 m tile goes as its average
         b = self.bsdf
+        if lamp is not None:                   # task 0836a: a lamp glows as far as it is on, and lights nothing
+            from . import lamps
+            n = lamps.web_numbers(mat, lamp)
+            self.extra = {k: n[k] for k in ("emission", "emission_strength") if k in n}
+            self.const = {k: v for k, v in n.items() if k not in self.extra}
+            return
         if b is None:
             c = tuple(mat.diffuse_color) if mat is not None else (0.8, 0.8, 0.8, 1.0)
             self.const = {"color": c[:3], "alpha": c[3], "rough": float(getattr(mat, "roughness", 0.5)),
@@ -1644,8 +1665,8 @@ class Job:
             for i, slot in enumerate(ob.material_slots):
                 if used is not None and i not in used:
                     continue
-                if slot.material is not None and slot.material.name not in looks:
-                    looks[slot.material.name] = Look(slot.material)
+                if slot.material is not None and look_key(ob, slot.material) not in looks:
+                    looks[look_key(ob, slot.material)] = Look(slot.material, lamp=_lamp_level(ob, slot.material))
         decal_looks = {}
         for ob in marks:
             mat = ob.material_slots[0].material if ob.material_slots else None
@@ -1903,7 +1924,7 @@ class Job:
             elif own is not None:              # task 0161: its own looks, on its own UVs
                 mats = tuple(mat_index.get(n, -1) if n is not None else -1 for n in own[1])
             else:
-                mats = tuple(mat_index.get(s.material.name, -1) if s.material is not None else -1
+                mats = tuple(mat_index.get(look_key(ob, s.material), -1) if s.material is not None else -1
                              for s in ob.material_slots) or (-1,)
                 tone = condition.web_tone(ob)          # task 0848: a worn machine: its looks in its parts' tones
                 if tone is not None:
@@ -2512,10 +2533,7 @@ class Job:
         """Writes ``<name>.glb`` (and ``<name>.html``) next to each other; returns the numbers."""
         data = self.gltf.glb()
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        tmp = self.path + ".part"
-        with open(tmp, "wb") as fh:
-            fh.write(data)
-        os.replace(tmp, self.path)
+        write_whole(self.path, data)                   # task 0849: whole or not at all
         page = self.page_path or os.path.splitext(self.path)[0] + ".html"
         extra = 0
         if self.page:
@@ -2563,9 +2581,7 @@ class Job:
                                    env_pictures=sum(len(b) for _m, b in pictures.values()))
             self.result["views"] = len(st["views"])
             os.makedirs(os.path.dirname(page), exist_ok=True)
-            with open(page + ".part", "w", encoding="utf-8") as fh:
-                fh.write(text)
-            os.replace(page + ".part", page)
+            write_whole(page, text.replace("\n", os.linesep).encode("utf-8"))
             from ..core import customer as outputs   # task 0516 (S2): one file; a big page also as a .zip
             page_bytes = os.path.getsize(page)
             zipped = os.path.splitext(page)[0] + ".zip"
@@ -2647,10 +2663,12 @@ class SeaRest:
 
     def __call__(self, ob, co: np.ndarray, dg) -> np.ndarray:
         bed = self.beds.get(ob.name, self.bed)
-        if self.rig is None or bed is None or self.water is None or not len(co):
+        from . import vessel_motion
+        rig = vessel_motion.rig_of(ob) or self.rig           # (task 0839b: each vessel has its own)
+        if rig is None or bed is None or self.water is None or not len(co):
             return co
         W = np.array(ob.evaluated_get(dg).matrix_world, np.float64)
-        V = np.array(self.rig.evaluated_get(dg).matrix_world, np.float64)
+        V = np.array(rig.evaluated_get(dg).matrix_world, np.float64)
         rest = co @ W[:3, :3].T + W[:3, 3]
         world = rest @ V[:3, :3].T + V[:3, 3]
         w = np.clip((world[:, 2] - bed) / max(self.water - bed, 1e-6), 0.0, 1.0)[:, None]

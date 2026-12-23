@@ -1079,6 +1079,9 @@
   "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[3]": 94.2,
   "tests/test_find_in.py::test_every_row_is_found_from_its_part_and_its_jump_picks_it[welds]": 63.2,
   "tests/test_flex_avoid.py::test_a_via_point_in_the_block_is_a_clash_row": 27.5,
+  "tests/test_floaters.py::test_a_still_sea_ends_still": 30.1,
+  "tests/test_floaters.py::test_the_container_at_beaufort_4[107]": 34.6,
+  "tests/test_floaters.py::test_the_container_at_beaufort_4[7]": 25.5,
   "tests/test_house_blender.py::test_checker_passes_with_no_error": 180.2,
   "tests/test_house_independent.py::test_blender_one_moment_after_importing_twice": 22.0,
   "tests/test_lessons.py::test_view_show_me_and_build_it_yourself_make_the_same_project[into_sea]": 59.4,
@@ -1094,6 +1097,7 @@
   "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[AT-100]": 88.7,
   "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[KB-20]": 130.6,
   "tests/test_lifting_drawing_independent.py::test_app_6_drawings_of_each_step": 170.9,
+  "tests/test_lifting_in_hook_app.py::test_nothing_stands_in_another[CC-1600-1-chain]": 25.4,
   "tests/test_lifting_make.py::test_random_sets_are_made[AT]": 66.9,
   "tests/test_lifting_make.py::test_random_sets_are_made[CC]": 20.2,
   "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[0]": 141.0,
@@ -6986,6 +6990,18 @@
    "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": [
     25.1,
     31.3
+   ],
+   "tests/test_floaters.py::test_a_still_sea_ends_still": [
+    30.1
+   ],
+   "tests/test_floaters.py::test_the_container_at_beaufort_4[107]": [
+    34.6
+   ],
+   "tests/test_floaters.py::test_the_container_at_beaufort_4[7]": [
+    25.5
+   ],
+   "tests/test_lifting_in_hook_app.py::test_nothing_stands_in_another[CC-1600-1-chain]": [
+    25.4
    ]
   }
  }

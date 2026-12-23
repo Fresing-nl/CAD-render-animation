@@ -1,0 +1,16 @@
+Car out and back 25.0 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.006, -0.003, -0.001, 0.003] rad of 110.6; notes [] []
+Car out and back 29.97 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.006, -0.003, -0.001, 0.003] rad of 110.6; notes [] []
+Car out and back 1.0 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.005, -0.001, -0.009, -0.005] rad of 110.6; notes [] []
+  a wait of 0 s: 1 frames; wheels (array([0.]), array([0.]))
+Truck, three axles out and back 25.0 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.018, -0.015, -0.002, 0.002] rad of 77.6; notes ['Piece 1: bends slow it down on 48 % of the way, to 23 km/h at 24.8 m.'] []
+Truck, three axles out and back 29.97 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.017, -0.014, -0.002, 0.002] rad of 77.6; notes ['Piece 1: bends slow it down on 48 % of the way, to 23 km/h at 24.8 m.'] []
+Truck, three axles out and back 1.0 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [0.019, 0.029, -0.003, 0.0] rad of 77.5; notes ['Piece 1: bends slow it down on 48 % of the way, to 23 km/h at 24.8 m.'] []
+  a wait of 0 s: 1 frames; wheels (array([0.]), array([0.]))
+Crane, five axles out and back 25.0 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.023, -0.02, -0.013, -0.01] rad of 58.6; notes ['Piece 2: bends slow it down on 7 % of the way, to 2.2 km/h at 38.1 m.'] []
+Crane, five axles out and back 29.97 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.023, -0.02, -0.013, -0.01] rad of 58.6; notes ['Piece 2: bends slow it down on 7 % of the way, to 2.2 km/h at 38.1 m.'] []
+Crane, five axles out and back 1.0 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.008, -0.004, -0.004, -0.001] rad of 58.6; notes ['Piece 2: bends slow it down on 7 % of the way, to 2.2 km/h at 38.1 m.'] []
+  a wait of 0 s: 1 frames; wheels (array([0.]), array([0.]))
+Forklift out and back 25.0 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.001, 0.001, -0.007, -0.004] rad of 146.1; notes [] []
+Forklift out and back 29.97 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.001, 0.001, -0.007, -0.004] rad of 146.1; notes [] []
+Forklift out and back 1.0 fps: ends 0.00 m, heading 0.05 deg from the start; wheels end at [-0.001, 0.002, 0.004, 0.008] rad of 146.1; notes [] []
+  a wait of 0 s: 1 frames; wheels (array([0.]), array([0.]))

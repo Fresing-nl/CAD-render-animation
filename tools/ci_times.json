@@ -875,6 +875,8 @@
   "tests/test_find_joints.py": 21.8,
   "tests/test_review_motions.py": 480.0,
   "tests/test_review_motions_break.py": 89.1,
+  "tests/test_floaters.py": 280.3,
+  "tests/test_lifting_in_hook_app.py": 318.5,
   "tests/test_ground_drag.py": 28.3,
   "tests/test_maker_roads_step.py": 14.1,
   "tests/test_web3d_lifting.py": 120.7,
@@ -5455,6 +5457,12 @@
   ],
   "tests/test_review_motions_break.py": [
    89.1
+  ],
+  "tests/test_floaters.py": [
+   280.3
+  ],
+  "tests/test_lifting_in_hook_app.py": [
+   318.5
   ],
   "tests/test_ground_drag.py": [
    28.3

@@ -20,7 +20,8 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
   The **+** beside it is [+ Add my own…](#add-my-own): one of your own photos into your library in one click.
 - **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
   sun.
-- **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.
+- **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**, and
+  **Workshop with overhead crane** ([below](#bg-workshop-crane)).
 
 The offshore and workshop surroundings are made by the app itself and grow with the machine. The
 machine's lowest point stands on the floor, deck or quay, centred; the machine itself is not moved.
@@ -37,7 +38,11 @@ Their settings appear under the choice:
   as many as measured at sea (hardly any at Beaufort 3, a few per cent at 6, much more in a gale; foam streaks
   along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel – round each floating model (a second boat gets its own); things that stand on the seabed (monopiles, jacket legs, a park marked as scenery or Still in Vessel motion) get none.
   **Waves**: **Foam** (white caps and hull foam), **Moving** waves in videos (off: the sea stands still).
-  **Water level** (open sea only) raises or lowers the water. **Water depth**: down to the seabed (it shows through
+  **Water level** (open sea only) raises or lowers the water, counted from the model's lowest point. **A ship
+  floats:** the first time you pick the open sea for a model shaped like a hull, the app puts in a third of the
+  hull's height (keel to main deck; house, masts and cranes do not count; anything hanging under the keel comes on
+  top) and says so under the row: type the real draught over it. A machine, a crane or a frame stays at 0, a level
+  you typed is never changed, and **Ctrl+Z** takes the sea and the level back together. **Water depth**: down to the seabed (it shows through
   the cut-away; a cable into the sea lies on it). **Cut-away behind the stern** and **Water clarity**: see
   [Into the sea](#into-the-sea).
 - **Detail**: **Simple** (fewer things around the machine, renders fastest) or **Detailed** (more
@@ -118,6 +123,25 @@ choices.
 The **warehouse**'s racks are made of a few different bays – boxes, wrapped loads, crates, bins, drums, stacks of
 empty pallets, fuller and emptier – put together so that no two bays next to each other are the same. The same
 project always gets the same warehouse.
+
+<a id="bg-workshop-crane"></a>
+#### Workshop with overhead crane
+
+Pick it under **Background** and a complete workshop stands round the machine: at least 30 × 15 m, higher and longer for
+a bigger machine, its floor at the machine's lowest point. In it an overhead crane (5, 10, 20 or 32 t, by the
+machine's size; its hook comes at least 2 m over the machine), welding bays behind red curtains, a rack with steel,
+plates, gas bottles and workbenches. The big door at the end stands open to a yard. The machine is not moved.
+
+- **Move the crane:** top bar, **Lead motions ▾** → **Lift and move**: the hook goes from inside the open door to over the
+  machine. It starts at 0 %. Its three joints are in **4 Motion → Joints**.
+- **Look in from outside:** a camera outside the hall sees the machine through a round opening in the wall.
+- **Change it:** it is a workshop of the [Surroundings maker](#surroundings-maker) – open **Fresing → Surroundings maker…** and
+  change walls, doors, looks or the crane. From then on it is yours: it stays when you pick another background, and
+  **Fit surroundings to the model** leaves it as it is.
+- **Not changed?** Then it goes when you pick another background, and **Fit surroundings to the model** makes it to
+  size again. A hall whose crane is used in an animation stays too.
+- **You already have a workshop of your own:** it stays. The background puts the welding bays, racks and benches in it
+  where there is room, and a crane when the machine's room has none.
 
 <a id="ocean-types"></a>
 #### Ocean types
