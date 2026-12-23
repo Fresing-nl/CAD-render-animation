@@ -464,14 +464,18 @@ class _Maker:
             known = PW.Known(self.coast.sea, self.coast.measured, sea_level)
         self.w = PW.make(self.g, self.h, [(th, r) for th, r in self.by["water"] if r], coast, self.lines, self.quay,
                          self.port, self.built, sea_level, self.place.notes, known)
-        for b in self.w.bodies:
+        for n, b in enumerate(self.w.bodies):
             if b.sea:
                 self.place.sea = b.level
             else:
                 b.id = self.names("", "lake")              # (a street may be called "lake 1")
             self.place.water_areas[b.id] = self.place.water_areas.get(b.id, 0.0) + b.area
-            if b.sea and self.coast is not None:
-                continue                                   # (measured: its facts come below)
+            if b.sea and self.coast is not None:           # (measured: its facts come below, but for basins without soundings)
+                dug = (self.w.own == n + 1) & ~self.coast.measured
+                if dug.any():
+                    self.fact(b.id, "depth where nothing was measured", f"{b.row.depth:g} m", "guess",
+                              f"{dug.sum() * self.g.step ** 2:,.0f} m² of water by the map: {b.row.words} ({b.row.source})")
+                continue
             if b.what != "sea" or b.sea:
                 self.fact(b.id, "level", f"{b.level:+.2f} m", "guess" if self.flat else "heights", b.level_from,
                           b.things[0].id if b.things else "")

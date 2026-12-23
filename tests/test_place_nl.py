@@ -189,6 +189,14 @@ def test_numbers_that_cannot_be_heights_in_metres_are_refused():
         N.join(p.area, None, np.full(p.area.shape, np.nan))
     with pytest.raises(N.CoastError, match="another square"):
         N.join(p.area, land[:-1], bed)
+    for wrong in ("heights", {"z": 1}):
+        with pytest.raises(N.CoastError, match="not numbers"):
+            N.join(p.area, wrong, bed)
+    for spacing in (float("nan"), None, 0):
+        with pytest.raises(N.CoastError, match="distance"):
+            N.join(p.area, land, bed, bed_spacing=spacing)
+    with pytest.raises(N.CoastError, match="three heights"):
+        N.join(p.area, land, bed, tide=N.Tide("nowhere", float("nan"), -1.0, 1.0, "typed"))
 
 
 # ------------------------------------------------------------------------------------------------------------ the plan
@@ -260,6 +268,11 @@ def test_a_basin_neither_sheet_knows_is_dug_by_the_map():
     basin = C._in(x, y, (C.BASIN[0] + 12, C.BASIN[1] - 12, C.BASIN[2] + 5, C.BASIN[3] - 12))
     assert not np.isin(pl.coast.kind[basin], (N.LAND, N.BED, N.MOVED)).any()
     assert h[basin].max() < pl.coast.level - 1.0
+    said = [f for f in pl.facts if f.what == "depth where nothing was measured"]
+    if (~pl.coast.measured & (h < pl.coast.level) & basin).any():
+        assert len(said) == 1 and said[0].source == "guess"
+    alone = N.make(street_map(), p, land, None)            # no soundings at all: the whole sea is the map's
+    assert any(f.what == "depth where nothing was measured" and f.source == "guess" for f in alone.facts)
     quay = C._in(x, y, (C.HARBOUR[0] + 4, C.BASIN[0] - 4, -220, 0))
     assert np.abs(h - C.QUAY)[quay].max() < 0.05
 
