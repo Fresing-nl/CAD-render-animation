@@ -262,6 +262,9 @@ def _step(scene, it, i):
         return _lead(scene, lm, 0) if lm is not None else []
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return _by_uid(scene, [it.target_uid])
+    if k == "DRIVE":                              # task 0846c
+        dr = s.drives.get(it.drive)
+        return _drive(scene, dr, 0) if dr is not None else []
     return []
 
 
@@ -363,6 +366,11 @@ def _thruster(scene, it, i) -> dict:
     return _joint(scene, it.joint)
 
 
+def _drive(scene, it, i) -> list:
+    from . import drive
+    return _objs(drive.thing_of(scene, it))
+
+
 def _part(scene, it, i) -> list:
     return _objs(it.part)
 
@@ -429,6 +437,7 @@ ROWS = (
     Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
+    Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
     Row("cuts", "FRSceneSettings", "cuts", "cuts_index", "cuts", _cut),
     Row("cranes", "FRLifting", "cranes", "crane_index", "lifting", _crane,
         lambda it, i: it.item_name or f"Crane {i + 1}"),
@@ -867,6 +876,10 @@ def _list_rows(scene, P: _Part):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):
                 found.append(([("waycovers", i), ("sections", k)], f"{_label(wc, i)}{_SEP}{_label(sec, k)}"))
+    # drives (task 0846c)
+    for i, dr in each(s.drives):
+        if P.holds(dr.thing):
+            hit([("drives", i)], dr, i)
     # cut-aways
     for i, cut in each(s.cuts):
         if any((t.kind == "GROUP" and t.name in P.groups) or (t.kind != "GROUP" and P.holds(t.obj))
@@ -941,4 +954,7 @@ def _step_holds(scene, b, P: _Part, cache: dict) -> bool:
         return bool(P.joint_how(cache[b.lead]))
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return bool(b.target_uid) and b.target_uid in P.uids
+    if k == "DRIVE":                              # task 0846c
+        dr = s.drives.get(b.drive)
+        return dr is not None and P.holds(dr.thing)
     return False

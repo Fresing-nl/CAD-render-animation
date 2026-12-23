@@ -58,6 +58,7 @@ LISTS = {
     "vehicles": ListInfo("Vehicles", "FRESING_PT_vehicles"),
     "waycovers": ListInfo("Way covers", "FRESING_PT_waycover"),
     "sections": ListInfo("Way-cover sections", "FRESING_PT_waycover", parent="waycovers"),
+    "drives": ListInfo("Drives", "FRESING_PT_drive"),
     "cuts": ListInfo("Cut-aways", "FRESING_PT_cutaway"),
     "cranes": ListInfo("Cranes", "FRESING_PT_lifting_equipment"),
     "loads": ListInfo("Loads", "FRESING_PT_lifting_load"),

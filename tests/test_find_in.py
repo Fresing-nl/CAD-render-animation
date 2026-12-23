@@ -388,7 +388,8 @@ SETS = ("float", "welds", "cutaway", "cylinder", "mill", "linkage", "hoses", "ca
         "vessel_work", "lifting", "sequence", "faces", "vehicles")
 _COVERED: dict = {}
 # lists none of those sets holds a row of (as tests/test_part_rows.py) – and a lead motion's rows: found as the motion
-NOT_ON_THE_TOUR = {"found", "visibility", "riders", "still", "trails", "nozzles", "actions", "lead_rows"}
+NOT_ON_THE_TOUR = {"found", "visibility", "riders", "still", "trails", "nozzles", "actions", "lead_rows",
+                   "drives"}             # a prop drives there (tests/test_drive_app.py: a machine)
 
 
 @pytest.fixture(scope="module")

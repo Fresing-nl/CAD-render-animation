@@ -237,6 +237,41 @@ def test_let_go_off_a_ships_deck():
         assert crate.matrix_world.translation.z == pytest.approx(2.6, abs=1e-3)
 
 
+def test_let_go_off_a_ship_that_sails_far_from_the_camera():
+    """Task 0839b's vessels: Build works a far ship's motion out once more after the camera – the thing leaves her deck
+    where she really is then (no jump), stays behind, and what floats beside her never goes along."""
+    import sail_scenes as S
+    from fresing_render.blender import cameras, vessel_sail
+    sc = S.fleet("NORTH_SEA", seconds=8.0)[0]
+    on, off = surroundings.add_prop(sc, "PALLET"), surroundings.add_prop(sc, "PALLET")
+    on.matrix_basis, off.matrix_basis = Matrix.Translation((12.0, 3.0, 3.0)), Matrix.Translation((60.0, -30.0, 0.0))
+    sc.camera = cameras.add_camera(sc, "ISO", name="Far")
+    sc.camera.matrix_world = Matrix.Translation((-900.0, -900.0, 60.0)) @ sc.camera.matrix_world.to_3x3().to_4x4()
+    bpy.context.view_layer.update()
+    F.add(sc, [on], start="RELEASE", release=3.0)
+    F.add(sc, [off])
+    seen, real = [], vessel_sail.refine
+    vessel_sail.refine = lambda *a, **k: seen.append(real(*a, **k)) or seen[-1]
+    try:
+        info = animation.bake(sc, sc.fresing.animations[0])
+    finally:
+        vessel_sail.refine = real
+    assert not [w for w in info["warnings"] if "float" in w], info["warnings"]
+    assert seen == [True]                                    # (she is far enough for a second look)
+    first = F.release_frame(sc, F.item_of(sc, on))
+    rig = vessel_motion.rig_of(on)
+    M = _where(sc, range(1, info["frames"] + 1), [on, off, rig])
+    aboard = np.array([np.linalg.inv(m[2]) @ m[0] for m in M[:first - 1]])
+    assert np.allclose(aboard, aboard[0], atol=2e-3)         # goes with her until it is let go
+    p = M[:, 0, :3, 3]
+    step = np.linalg.norm(np.diff(p, axis=0), axis=1)
+    assert step[first - 2] < 1.3 * step[first - 3] + 0.01    # no jump the moment it is let go
+    ship = np.linalg.norm(M[-1, 2, :2, 3] - M[first, 2, :2, 3])
+    assert on.constraints[F.CON].influence == 1.0
+    assert ship > 15.0 and np.linalg.norm(p[-1, :2] - p[first, :2]) < 0.8 * ship
+    assert np.linalg.norm(M[-1, 1, :2, 3] - M[0, 1, :2, 3]) < 12.0
+
+
 def test_place_moves_the_thing_not_the_wave():
     scene = _new()
     assert bpy.ops.fresing.import_step(filepath=STEP, quality="draft") == {"FINISHED"}

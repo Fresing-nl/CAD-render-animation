@@ -5,6 +5,52 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.652 – 23 Dec 2026 – Several vessels, each on its own line – the groundwork (0839b) · The whole winch turns, not only its wire (0845b) · Drive along a path (0846c) · A video is only "made" when it can be played (task 0849) (0849)
+
+### Several vessels, each on its own line – the groundwork (task 0839b)
+
+- **Groundwork, no buttons yet:** a scene can hold several vessels, each with its own models, size and line. At Build & play each sails along its line on the waves it meets, and everything on board goes along: parts, joints, cranes and their loads, hoses, props and riding cameras. The panel to draw the lines comes in a later update.
+- What cannot follow a vessel that sails – a cable down to the seabed, a hose to something ashore – is named before Build.
+- A project with one vessel, or none, looks and moves as before.
+
+### The whole winch turns, not only its wire (task 0845b)
+
+- **4 Motion > Cables and paths > Draw cable route** from a winch whose wire is a part of its own: drum, flanges, shaft
+  and wire now turn as one. The frame, the motor and the bearings stand still. Before, only the wire turned.
+- When the app is not sure of a part (a brake disc, a coupling), it asks: **What turns with the drum?** Tick what turns,
+  press OK. Later: **Drums and carousels > What turns…**
+- **Add drum** afterwards keeps one joint and one angle, also for a wire that comes off the underside. When it does not
+  work out, the winch, its joint and your animation stay as they were.
+- An animation built before, where only the wire turned, says so once when you open the project: press **Add drum**, click the drum, build again.
+
+### Drive along a path (task 0846c)
+
+- **4 Motion > Drive along a path**: select a machine, a vehicle or a prop, press **Draw a path…** and click along the ground.
+  It goes along that path, up and down with the ground, brakes for bends and speeds up again.
+- **Change the path in the view, no button first:** press on a point and drag it, press on the line for a new point, **X**
+  takes a dot away. A right click gives a stop or a speed dot; the mouse wheel over a dot changes how fast or how long. Every
+  change is one Ctrl+Z.
+- The box beside the mouse says how far a place is, when it comes there and how fast it goes. Where the path bends tighter
+  than the thing can turn, an orange line shows where it really goes.
+- **Drives as**: a car, a truck, a forklift, a crane on wheels (it can crab) or a tracked machine steers with its own turning
+  circle; anything else goes along the bends you draw. The wheels themselves do not turn yet.
+- **Add to animation** gives a **Drive** step, as long as the drive takes. When two steps move the same thing at the same
+  time, Build says which two.
+
+### A video is only "made" when it can be played (task 0849) (task 0849)
+
+- **7 Render queue:** a video is made beside its place, opened again (length, pictures, sound) and only then put in place.
+  Before, a full disk could give a film that no player opens, and the job said it was made. The older video stays until
+  the new one is good; one that is open in a player stays, and the new one gets the next number.
+- Every frame is checked after it is saved. A frame that was cut off is rendered again when the job goes on, also in jobs
+  you started before this version.
+- **Room on the disk** is looked at before a long render: "about 3 GB needed, 1.2 GB free". A warning; it never stops you.
+- When the disk gets full in the middle, the job stops and says so. It keeps the frames it has; make room, click **Start
+  queue**, and it goes on.
+- **Web 3D model:** when the copy (**Also save a copy to**) did not get there, the window says so.
+- PDF sheets and lists (parts list, lifting plan, welds …): a full disk or a file that is open in Excel no longer spoils the
+  older file, and the message says why.
+
 ## 0.2.651 – 23 Dec 2026 – Background: a workshop with an overhead crane (task 0639a)
 
 - **5 Scene & Render → Background & surroundings → Background → Workshop with overhead crane**: one click makes a

@@ -937,6 +937,15 @@ def bake(scene, frames: int) -> list[str]:
     return notes
 
 
+def again(scene, frames: int) -> None:
+    """The film worked out once more in the same Build: a vessel moves otherwise now (``vessel_sail.refine``, task 0839b),
+    so what is let go from her leaves her at another height. What starts in the water never saw her."""
+    if not any(it.start == "RELEASE" for it in items(scene)):
+        return
+    after_clear(scene)
+    bake(scene, frames)
+
+
 def _take_over(scene, it, frame: int) -> None:
     """From ``frame`` on the water holds it: a driver on the constraint (it works with scripts off)."""
     cog = body_empty(it)

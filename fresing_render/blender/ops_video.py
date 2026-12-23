@@ -181,8 +181,9 @@ class FRESING_OT_make_quick_look(bpy.types.Operator):
         try:
             for _ in job.steps():
                 pass
-        except RuntimeError as exc:
-            self._say(context, str(exc), "WARNING")
+        except (RuntimeError, OSError) as exc:
+            from ..core import picture_file
+            self._say(context, picture_file.refused(exc, "The quick look"), "WARNING")
             return {"FINISHED"} if job.built else {"CANCELLED"}
         return self._done(context, job.result)
 
@@ -246,7 +247,9 @@ class FRESING_OT_make_quick_look(bpy.types.Operator):
             if not isinstance(exc, RuntimeError):
                 import traceback
                 traceback.print_exc()
-            self._say(context, str(exc) if isinstance(exc, RuntimeError) else f"Quick look stopped: {exc}", "WARNING")
+            from ..core import picture_file              # task 0849: a full disk, in plain words
+            self._say(context, str(exc) if isinstance(exc, RuntimeError) else
+                      f"Quick look stopped: {picture_file.words(exc)}", "WARNING")
             return {"FINISHED"} if job.built and not job.gone else {"CANCELLED"}
         if context.workspace is not None:
             context.workspace.status_text_set(job.text + "  ·  Esc stops it")
