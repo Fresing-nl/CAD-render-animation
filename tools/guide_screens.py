@@ -87,6 +87,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       lays it on the trolley (toolchange_person_trolley.jpg), task 0156; Cycles on the processor, as "render".
   house_panel   5 Scene & Render > House from House Planner (panel_5_house; as "panels", the made-up sample house
       imported and one moment baked, task 0114).
+  float_panel         5 Scene & Render > Let it float (panel_5_let_it_float; as "panels", on test_float.step, task 0840b)
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
@@ -1474,7 +1475,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel"):
+              "second_end_panel", "float_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1493,6 +1494,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"),
+                "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
@@ -1638,6 +1640,20 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_vw_setup)
         _grab("panel_5_vessel_work", [("FRESING_PT_vessel_work", False, True)])
+
+    elif MODE == "float_panel":
+        # task 0840b: 5 Scene & Render > Let it float on its example, the crate that is let go picked
+        def _float_setup():
+            sc = bpy.context.scene
+            with override():
+                mod("blender.workspaces").use_all(sc)
+                mod("blender.float_example").set_up(sc)
+            sc.fresing.floating.index = 3
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.0
+        step(_float_setup)
+        _grab("panel_5_let_it_float", [("FRESING_PT_floaters", False, True)])
 
     elif MODE == "spools_panel":
         # task 0080: 4 Motion > Drums and carousels on the spooling test model, the drum chosen, More open

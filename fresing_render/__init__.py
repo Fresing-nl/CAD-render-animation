@@ -231,6 +231,8 @@ def register():
     pattern.register()                       # task 0798: light copies follow their original when it is moved
     ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
+    from .blender import floaters                # task 0840b
+    floaters.register()
     from .blender import flex
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
     from .blender import paths
@@ -487,6 +489,8 @@ def unregister():
     flex.unregister()
     from .blender import vessel_motion
     vessel_motion.unregister()
+    from .blender import floaters
+    floaters.unregister()
     clash.unregister()
     from .blender import web3d
     web3d.unregister()

@@ -206,6 +206,8 @@ PLACES = {
         "(primary() = Blender's accent = the app colour)."),
     B + "ui_left.py": row("Left panel (TOOLS region) layout; `col.alert` for an ERROR line (l.438)", "on the side panel", "no", FINE,
         "Theme-driven. Its width / region tricks are not colour."),
+    B + "ui_floaters.py": row("Let it float (task 0840b): `alert` on the line that says a thing sinks or cannot float", "on the side panel",
+        "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "client_pin.py": row("The PIN dialogs (task 0733): `row.alert` for the one-line note 'That is not the PIN.' / 'The two PINs are not the same'",
         "on the side panel", "no", FINE,
         "Theme-driven alert red, as every problem line; no colour of its own."),

@@ -59,7 +59,8 @@ CON_OFF = "FR vessel off"         # Child Of on a load in a lift: the motion of 
 CONSTRAINTS = (CON, CON_STILL, CON_LEVEL, CON_OFF)
 CON_ROLE = {CON: "pivot", CON_STILL: "still_pivot", CON_LEVEL: "level_pivot"}
 HANGS = ("FR hang", "FR multi hang")   # the lifts' own Child Of (``lifting_rig.CON``, ``lifting_multi_table.CON``)
-ORDER = {CON: 0, CON_OFF: 1, HANGS[0]: 2, HANGS[1]: 2, CON_STILL: 3, CON_LEVEL: 3}
+ORDER = {CON: 0, CON_OFF: 1, HANGS[0]: 2, HANGS[1]: 2, CON_STILL: 3, CON_LEVEL: 3,
+         "FR float": 9}                # task 0840b (``floaters.CON``): what floats goes its own way, whatever moved it before
 ASHORE = "fr_ashore"              # on the empty of a load set down: "STILL" / "LEVEL" = what it stands on (none: rides)
 KINDS = ("SEA", "DECK")           # surroundings a vessel can move in
 NAMES = {"vessel": "FR Vessel", "pivot": "FR Vessel pivot", "still": "FR Vessel still",
@@ -243,10 +244,11 @@ def _motion(scene, st: core.Settings) -> core.Motion:
 # =============================================================================
 
 
-def _constraints(scene=None):
+def _constraints(scene=None, floats: bool = False):
+    """(object, its constraint) for the vessel's own; ``floats``: and what the water holds (task 0840b)."""
     for ob in (scene.objects if scene is not None else bpy.data.objects):
         for con in ob.constraints:
-            if con.name in CONSTRAINTS and con.type == "CHILD_OF":
+            if con.name in CONSTRAINTS and con.type == "CHILD_OF" or floats and con.name == "FR float":
                 yield ob, con
 
 
@@ -258,7 +260,7 @@ def at_rest(scene):
     muted = []
     try:
         if _STATE["resting"] == 1:
-            for ob, con in _constraints(scene):
+            for ob, con in _constraints(scene, floats=True):
                 if not con.mute:
                     con.mute = True
                     muted.append((ob.name, con.name))     # names: an object may be deleted inside (model update)
@@ -588,8 +590,12 @@ def modes(scene) -> dict:
 def moved(ob) -> Matrix:
     """What the vessel (and a lift the object is in) adds to its place now: world = moved(ob) @ its place on a still sea,
     not lifted. Every such constraint is a Child Of with an identity inverse: a matrix in front."""
+    from . import floaters
     M = Matrix.Identity(4)
     while ob is not None:
+        F = floaters.added(ob)
+        if F is not None:                   # task 0840b: the water holds it, nothing above it moves it
+            return M @ F
         for con in reversed(ob.constraints):
             if con.type == "CHILD_OF" and con.target is not None and not con.mute and con.name in ORDER:
                 M = M @ con.target.matrix_world
@@ -605,7 +611,10 @@ def ride(ob) -> tuple:
     near, names = None, []
     while ob is not None:
         for con in reversed(ob.constraints):
-            if con.type == "CHILD_OF" and con.target is not None and con.name in ORDER:
+            if con.name == "FR float" and con.target is not None:       # task 0840b (one let go rides on both)
+                near = near or ob
+                names.append(con.target.name)
+            elif con.type == "CHILD_OF" and con.target is not None and con.name in ORDER:
                 near = near or ob
                 names.append(con.target.name)
         ob = ob.parent
@@ -767,7 +776,8 @@ def follow(scene, force: bool = True) -> None:
         flex.motion_changed(scene, force=force)
         paths.motion_changed(scene, force=force)
         cameras_changed(scene, force=force)
-    from . import swing
+    from . import floaters, swing
+    floaters.changed(scene)                     # task 0840b: what floats lies on the new sea, or asks for Build again
     swing.motion_changed(scene)                 # task 0803a: a load that swings on the ship: "changed – Build & play"
 
 
@@ -846,6 +856,8 @@ def after_model_update(scene, mapping: dict) -> list[str]:
         else:
             m.uid = new
     sync(scene)
+    from . import floaters
+    floaters.after_model_update(scene, mapping, notes)
     return notes
 
 

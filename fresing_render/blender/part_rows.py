@@ -425,6 +425,7 @@ ROWS = (
     Row("points", "FRLiftLoad", "points", "points_index", "lifting", _point),
     Row("visibility", "FRSceneSettings", "visibility_sets", "visibility_index", "visibility", _visibility),
     Row("still", "FRVessel", "still", "still_index", "visibility", _still),
+    Row("floating", "FRFloating", "items", "index", "visibility", lambda scene, it, i: [it.obj] if it.obj else []),
     Row("thrusters", "FRVesselWork", "thrusters", "thrusters_index", "visibility", _thruster),
     Row("callouts", "FRSceneSettings", "callouts", "callouts_index", "single", _part),
     Row("trails", "FRSceneSettings", "trails", "trails_index", "single", _part),

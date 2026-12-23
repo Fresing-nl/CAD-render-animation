@@ -4654,6 +4654,35 @@
 "short": ""
 },
 {
+"id": "offshore.float",
+"title": "Let it float: things ride on the waves",
+"family": "offshore",
+"panel": "FRESING_PT_floaters",
+"fold": "",
+"button": "fresing.float_add",
+"text": "",
+"prop": "",
+"guide": "let-it-float",
+"tour": [
+"float",
+"float_let_go"
+],
+"pccheck": [
+"scene.float"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"key by hand how each thing rises, tilts, turns and drifts on the waves you see, so it neither sinks into them nor hovers over them"
+],
+"headline": false,
+"short": ""
+},
+{
 "id": "offshore.thrusters",
 "title": "The vessel's thrusters",
 "family": "offshore",

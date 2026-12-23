@@ -4478,6 +4478,63 @@ class FRVessel(bpy.types.PropertyGroup):
     still_index: IntProperty(name="Still part row", default=0, **_row_shows("still", "still_index"), description="Subassemblies that keep their place while the vessel moves")
 
 
+def _floats_changed(self, context):
+    """5 Scene & Render > Let it float (task 0840b): the thing lies in the water as it is set now."""
+    if context is None or context.scene is None:
+        return
+    from . import floaters
+    try:
+        floaters.changed(context.scene)
+    except Exception as exc:                 # never break the UI over a preview update
+        print("Fresing Render: what floats was not updated:", exc)
+
+
+class FRFloater(bpy.types.PropertyGroup):
+    """One thing that floats (task 0840b, ``blender/floaters.py``)."""
+    key: StringProperty()                # which rig is its own ("FR float …")
+    obj: PointerProperty(type=bpy.types.Object)
+    uid: StringProperty()                # its part ID (stays right through a model update); '' = a prop
+    name: StringProperty()               # its name in the list
+    weight_mode: EnumProperty(
+        name="Weight", default="AUTO", update=_floats_changed,
+        description="Where its weight comes from",
+        items=[("AUTO", "From its material", "Its size times what its material weighs (3 Looks). A prop for scale has the "
+                                             "weight of the real one"),
+               ("TYPED", "Typed", "You type the weight: use it for a thing that is drawn solid but hollow in reality, or "
+                                  "one with something in it")])
+    weight: FloatProperty(
+        name="Weight", default=1000.0, min=0.01, soft_max=100000.0, unit="MASS", precision=1, update=_floats_changed,
+        description="Its weight with everything in it. The line below says how deep it lies then")
+    watertight: BoolProperty(
+        name="Watertight", default=False, update=_floats_changed,
+        description="On: no water gets inside – everything its outside closes in keeps it up (a container with its doors "
+                    "shut, a tank, a pontoon). Off: only what is drawn as solid material does")
+    start: EnumProperty(
+        name="Starts", default="WATER", update=_floats_changed,
+        description="Where it is when the film begins",
+        items=[("WATER", "In the water", "It floats from the first picture on, where it stands now"),
+               ("RELEASE", "Let go later", "It first goes with what carries it – a crane's hook, the deck, its own steps. "
+                                           "At the moment you type it is let go: it falls or slides in and floats")])
+    release: FloatProperty(
+        name="Let go at", default=5.0, min=0.0, soft_max=120.0, precision=2, unit="TIME_ABSOLUTE", update=_floats_changed,
+        description="The moment of the film it is let go, in seconds. Before it, it moves with what carries it")
+    line: FloatProperty(
+        name="Line", default=0.0, min=0.0, soft_max=100.0, unit="LENGTH", precision=1, update=_floats_changed,
+        description="A line that keeps it near its place, like a buoy's: it drifts no farther than this. 0: it drifts "
+                    "freely with the wind and the waves. The line itself is not drawn")
+
+
+class FRFloating(bpy.types.PropertyGroup):
+    """5 Scene & Render > Let it float (task 0840b)."""
+    items: CollectionProperty(type=FRFloater)
+    index: IntProperty(name="Floating thing", default=0, **_row_shows("floating", "index"),
+                       description="The things that float. A click shows a thing's settings below")
+    wet: BoolProperty(
+        name="Foam and wet band", default=True, update=_floats_changed,
+        description="A small ring of foam round each thing and a dark, wet band just above the water. Left out by itself "
+                    "with more than 20 things")
+
+
 _TP_TOOL_ITEMS = []                      # kept: Blender needs the strings of dynamic items to stay alive
 
 
@@ -8282,6 +8339,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     toolpath: PointerProperty(type=FRToolpath)
     # ---- vessel motion at sea (task 0085) ----
     vessel: PointerProperty(type=FRVessel)
+    floating: PointerProperty(type=FRFloating)           # task 0840b
     vessel_work: PointerProperty(type=FRVesselWork, description="What the vessel does: still, ahead, sideways or "
                                                                  "turning (5 Scene & Render > Vessel at work)")
     # ---- hoses, cables and drag chains (task 0058) ----
@@ -8391,6 +8449,7 @@ _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")
 _uf.twin(FRSpool, "wound", "distance", "m")
 _uf.twins(FRVessel, "distance", None, "length", "beam")
+_uf.twins(FRFloater, "distance", None, "line")                              # task 0840b
 _uf.twins(FRLiftPoint, "distance", None, "length")
 _uf.twins(FRLiftLoad, "distance", None, "clearance", "leg_length", "top_length")
 _uf.twin(FRLiftLoad, "mass_t", "mass", "t")
@@ -8432,7 +8491,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
-           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
+           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRFloater, FRFloating, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,

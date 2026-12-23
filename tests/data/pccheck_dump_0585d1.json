@@ -2794,6 +2794,22 @@
    "code": "0b9e17572b316f79"
   },
   {
+   "id": "scene.float",
+   "title": "Let it float: weights, waves, a crate let go",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The float test model on the open sea at Beaufort 4: how deep the buoy, the pallet and the crate lie and that the steel block sinks; Build of a 10 s film in which a davit lowers the crate and lets go after 4 s; the same Build again gives the same film; Stop puts everything back. One frame rendered small (processor, draft): judge that the buoy lies in the waves with a thin ring of foam and nothing hovers over the water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_float",
+   "code": "25482938ea121067"
+  },
+  {
    "id": "scene.hall",
    "title": "Surroundings: CNC hall",
    "since": "0.2.12",
@@ -6128,6 +6144,24 @@
    "code": "b6829c69c29a8784"
   },
   {
+   "id": "heavy.float",
+   "title": "Big machine: 100 things float on the sea beside it",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "The open sea at Beaufort 5 round the 3,000-part machine with 100 props in it (containers, pallets, tanks): put in the water at once, then a film of 10 s built; no foam and no wet band (more than 20 things)",
+   "expected": 90,
+   "shows": "How long 100 floating things take to work out, how much room their keys take in the project, and a step of the time line with them in it",
+   "not_shown": "Rendering, foam (off for more than 20 things), your own parts as floating things",
+   "limit": 0.0,
+   "fn": "heavy_float",
+   "code": "2ed4bebe3515e4b5"
+  },
+  {
    "id": "heavy.maker_crane",
    "title": "Big machine: an overhead crane in the workshop round it follows the hall",
    "since": "0.2.622",
@@ -6743,6 +6777,7 @@
   "FLEX_AVOID",
   "FLEX_CHAINS",
   "FLEX_HOSES",
+  "FLOAT",
   "FOUR_AXIS",
   "GANTRY",
   "GCODE_FUSION",
@@ -7088,6 +7123,7 @@
   "rules_switch",
   "scene_blur",
   "scene_camera_names",
+  "scene_float",
   "scene_format_fit",
   "scene_hall",
   "scene_hall_floor",
@@ -7351,6 +7387,7 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.float",
    "scene.hall",
    "scene.hall_floor",
    "scene.outdoor_look",
@@ -7550,6 +7587,7 @@
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.move_building",
+   "heavy.float",
    "heavy.maker_crane",
    "heavy.crane_drag"
   ],
@@ -7684,6 +7722,9 @@
     "heavy.import"
    ],
    "heavy.move_building": [
+    "heavy.import"
+   ],
+   "heavy.float": [
     "heavy.import"
    ],
    "heavy.maker_crane": [
@@ -7869,6 +7910,7 @@
     "web3d.sea",
     "scene.vessel_on_type",
     "scene.vessel_work",
+    "scene.float",
     "scene.hall",
     "scene.hall_floor",
     "scene.outdoor_look",
@@ -8068,6 +8110,7 @@
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.move_building",
+    "heavy.float",
     "heavy.maker_crane",
     "heavy.crane_drag"
    ],
@@ -8176,6 +8219,8 @@
     "tour.lay_touchdown",
     "tour.lay_whole",
     "tour.vessel_work",
+    "tour.float",
+    "tour.float_let_go",
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
@@ -8505,6 +8550,7 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.float",
    "scene.hall",
    "scene.hall_floor",
    "scene.outdoor_look",

@@ -424,6 +424,24 @@ def _swap_floor(scene, s, root, key: str) -> None:
     root["fr_key"] = key
 
 
+def outline_again(scene) -> bool:
+    """Task 0840b: what counts as the hull changed (a part floats by itself now, or no longer): the hull foam, the wake and
+    the spray are made for the new waterline. True: the sea was built again."""
+    s, root = scene.fresing, root_object()
+    if root is None or root.get("fr_kind") != "SEA" or wanted(s) != "SEA" or not _wants_outline(s) or WL not in root:
+        return False
+    sea_ob = next((ob for ob in _objects(scene) if ob.get(TAG) == "sea"), None)
+    if sea_ob is None:
+        return False
+    was = (np.asarray(root[WL], float), list(root.get(WL_N, [])))
+    _waterlines(scene, s, "SEA", root, float(sea_ob.location.z))
+    now = (np.asarray(root[WL], float), list(root.get(WL_N, [])))
+    if was[1] == now[1] and was[0].shape == now[0].shape and np.allclose(was[0], now[0], atol=1e-4):
+        return False
+    _rebuild_sea(scene, s, "SEA", root)
+    return True
+
+
 def _rebuild_sea(scene, s, kind: str, root) -> None:
     """The sea's objects (the water, hull foam, spray, seabed, cut-away) made again where they were."""
     objs = [ob for ob in _objects(scene) if ob.get(TAG) in SEA_ROLES]
@@ -2708,6 +2726,7 @@ def _waterline_key(scene, s, kind: str, root, level: float) -> str:
             vals.append(None)
     try:
         still = sorted([m.uid, m.mode] for m in vessel_motion.settings(scene).still)
+        still += [["float", it.uid] for it in scene.fresing.floating.items if it.uid]         # task 0840b
     except Exception:
         still = []
     return json.dumps({"kind": kind, "level": round(float(level), 4), "frame": int(scene.frame_current),
@@ -2779,11 +2798,11 @@ def _waterlines(scene, s, kind: str, root, level: float) -> list:
 def _still_names(scene) -> set:
     """Objects that keep their place in the world while the vessel moves (vessel motion's Still marks, with
     everything under them in the CAD structure): they do not float."""
-    from . import vessel_motion
+    from . import floaters, vessel_motion
     try:
-        if not len(vessel_motion.settings(scene).still):
-            return set()
-        marks = {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
+        marks = floaters.names(scene)                  # task 0840b: what floats by itself has its own ring of foam
+        if len(vessel_motion.settings(scene).still):
+            marks |= {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
     except Exception:
         return set()
     return marks

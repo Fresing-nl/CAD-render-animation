@@ -3441,3 +3441,50 @@ def place_pattern(ctx):
     ctx.metric("10 cranes, working copies", work, "s")
     return (f"4 layouts with both kinds; 100 cranes as light copies in {light:.2f} s (99 objects), 10 as working copies in "
             f"{work:.1f} s ({len(scene.objects) - n0} objects)")
+
+
+@line("scene.float", "Let it float: weights, waves, a crate let go", "next",
+      what="The float test model on the open sea at Beaufort 4: how deep the buoy, the pallet and the crate lie and that the "
+           "steel block sinks; Build of a 10 s film in which a davit lowers the crate and lets go after 4 s; the same Build "
+           "again gives the same film; Stop puts everything back. One frame rendered small (processor, draft): judge that "
+           "the buoy lies in the waves with a thin ring of foam and nothing hovers over the water", order=1442)
+def scene_float(ctx):
+    import numpy as np
+
+    from ..checks import FLOAT
+    from ...blender import animation, float_example as X, floaters
+    from ...blender.tour_sets import float as tour_float
+    scene = ctx.fresh(FLOAT)
+    t0 = time.time()
+    o = X.set_up(scene)
+    _update()
+    ctx.metric("set up (with the sea)", time.time() - t0, "s")
+    said = tour_float._check_float(scene)
+    obs = [o["buoy"], o["pallet"], o["crate"], o["block"]]
+    rest = [np.array(ob.matrix_basis) for ob in obs]
+
+    def places(frames):
+        out = []
+        for f in frames:
+            scene.frame_set(f)
+            out.append([np.array(ob.matrix_world) for ob in obs])
+        return np.array(out)
+    t0 = time.time()
+    r = animation.bake(scene, o["animation"])
+    ctx.metric("build", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"]))
+    moved = tour_float._check_let_go(scene)
+    cost = floaters.cost(scene)
+    ctx.metric("size in the project", cost["bytes"] / 1000.0, "kB")
+    frames = range(1, r["frames"], 31)
+    first = places(frames)
+    animation.bake(scene, o["animation"])
+    _check(np.array_equal(first, places(frames)), "the same Build gave another film")
+    X.camera(scene, "PC check afloat")
+    scene.frame_set(170)
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "float", "Let it float: Beaufort 4 (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(all(np.allclose(np.array(ob.matrix_basis), m, atol=1e-5) for ob, m in zip(obs, rest)),
+           "Stop did not put everything back")
+    return f"{said}; {moved}"

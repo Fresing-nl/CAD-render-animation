@@ -715,6 +715,9 @@ fresing_render/            the Blender extension (Python package)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
+                           float_body.py (task 0840b: a part, sub-assembly or prop as a body for ``floaters`` – weight, buoyant
+                           volume, centre of gravity from its shapes and materials or the ``PROPS`` table; ``thin`` = the
+                           film's keys to 1 mm / 0.1°; how deep it lies, in words)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -1093,6 +1096,12 @@ fresing_render/            the Blender extension (Python package)
                            cables; where the rope hangs from comes from the joints' keys (``_from_keys``), or from a pass
                            through the frames when a ship, a mechanism or a cylinder moves the crane; ``straight`` = the
                            loads hang straight for a moment (the 3D page's sliders)
+    floaters.py            things that float (task 0840b): ``scene.fresing.floating`` (``FRFloater``); per thing a rig – an empty at
+    float_wet.py           its centre of gravity (live: lying on the water; Build: ``core.floaters.Sim``, keyed thinned) and a
+    float_example.py       constraint "FR float" on the thing, so its own place, joints and steps stay; let go = the constraint
+                           comes on; a live update writes places only (``sync`` makes and clears up, from a button or
+                           Build); float_wet.py = foam ring + wet band (looked through by hover / pattern rays, none above 20
+                           things); float_example.py = the set-up tour, PC check and tests share (test_float.step)
     sequence.py            Assembly sequence step (task 0100): the parts of a subassembly (hoses, chain links left
                            out; parts a joint puts on another part ride along), their places at the step's start
                            (``_WorldAt`` sets the earlier steps' joints and moves for a moment), keys as Go to pose writes
