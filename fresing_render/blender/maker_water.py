@@ -420,6 +420,8 @@ def refresh(scene, new: bool = True) -> int:
     t = MT.current(scene)
     if t is None:
         clear(scene)
+        for fn in CHANGED:
+            fn(scene, [])
         return 0
     tc = MT.collection(scene)
     key = _key(tc)
@@ -494,6 +496,10 @@ def clear(scene=None) -> int:
         n += len(obs)
         if obs:
             _remove(obs)
+        rest = list(c.objects)                          # (what else was drawn over this water: moving_water's, task 0862b)
+        if rest:
+            from . import moving_water
+            moving_water.take_away(rest)
         bpy.data.collections.remove(c)
     return n
 

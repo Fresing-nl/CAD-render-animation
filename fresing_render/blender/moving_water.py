@@ -124,7 +124,14 @@ class Runtime:
         self.parts: list = []
         self.first = 1
         self.sig = None               # what the movement was read from
-        self.paths: list = []         # the places read then, part by part
+        self.paths: dict = {}         # the places read then: a part's ``session_uid`` -> (frames, 4, 4)
+        self.last = 1                 # the last frame of the range the film was made for
+        self.look = None              # what the plan was made from (``_look``): a check compares it now and then
+        self.check, self.check_ms = None, 0.0      # when to compare it next, and what that took
+        self.out: set = set()         # parts a hidden collection hides
+        self.shapes: dict = {}        # ``session_uid`` -> (what the shape was made from, points, triangles)
+        self.varies: set = set()      # parts whose shape is another one at another frame
+        self.here = 0                 # ticked objects in the scene
         self.stale = False            # the movement changed and is not read yet (it would take long)
         self.dirty, self.due = True, 0.0
         self.mode = "film"            # "live" = moved by hand now, "held" = moved by hand without a key, calm
@@ -159,11 +166,15 @@ def _on(scene) -> bool:
 
 def nodes(scene) -> list:
     """The ticked objects that are in the scene."""
-    out = []
+    out, have = [], None
     for it in settings(scene).parts:
         ob = it.part
         try:
-            if ob is not None and scene.objects.get(ob.name) == ob and ob not in out:
+            if ob is None or ob in out:
+                continue
+            if have is None:                            # (asked once by name: ``scene.objects.get`` walks the scene)
+                have = set(scene.objects.keys())
+            if ob.name in have and ob.library is None:
                 out.append(ob)
         except ReferenceError:
             continue
@@ -171,7 +182,9 @@ def nodes(scene) -> list:
 
 
 def count(scene) -> int:
-    return sum(1 for it in settings(scene).parts if it.part is not None)
+    """How many ticked objects there are (the panel asks: counted by the last look)."""
+    rt = _RT.get(scene.name)
+    return rt.here if rt is not None and rt.look is not None and not rt.dirty else len(nodes(scene))
 
 
 def _above(ob):
@@ -220,9 +233,10 @@ def add(scene, obs) -> list:
 
 
 def _drop(scene, names) -> None:
-    ps = settings(scene).parts
+    """Entries called ``names`` taken off, and with them those whose object is gone from the scene."""
+    ps, here = settings(scene).parts, {o.name for o in nodes(scene)}
     for i in reversed(range(len(ps))):
-        if ps[i].part is None or ps[i].part.name in names:
+        if ps[i].part is None or ps[i].part.name in names or ps[i].part.name not in here:
             ps.remove(i)
 
 
@@ -252,7 +266,8 @@ def names_in(scene, names) -> list:
 
 def meshes_of(scene, node, below=None) -> list:
     """The mesh objects that are ``node``: its parts, or what hangs under a prop – no decals, nothing taken out."""
-    from . import decals
+    from . import decals, tree_maps
+    below = below or tree_maps.Maps()                   # (``ob.children`` walks the whole file at every call)
     if node.get(build.PROP_KIND):
         obs = [node] + list(logic.cached_tree(scene).descendants(node))
     else:
@@ -260,7 +275,7 @@ def meshes_of(scene, node, below=None) -> list:
         while todo:
             o = todo.pop()
             obs.append(o)
-            todo += below.children(o) if below is not None else o.children
+            todo += below.children(o)
     return [o for o in obs if o.type == "MESH" and o.data is not None and not o.get(build.PROP_EXCLUDED)
             and o.get(decals.PROP_KEY) is None and o.get(TAG) is None]
 
@@ -346,14 +361,14 @@ def _turning(scene, ob, V, T) -> tuple:
     return r * scale, tuple(np.round(a, 5))
 
 
-def _gather(scene, rt) -> list:
-    """Every part below a tick, with its shape (kept by what it is, so four equal wheels are one)."""
+def _meshes(scene, rt) -> list:
+    """Every mesh object below a tick."""
     from . import tree_maps
-    dg = bpy.context.evaluated_depsgraph_get() if bpy.context.scene == scene else None
     below = tree_maps.Maps()
-    wheels = _wheels(scene)
     seen, obs = set(), []
-    for node in nodes(scene):
+    tops = nodes(scene)
+    rt.here = len(tops)
+    for node in tops:
         got = [o for o in meshes_of(scene, node, below) if o.name not in seen]
         if len(got) > MOST_READ:
             size = {o.name: max(o.dimensions) for o in got}
@@ -361,16 +376,106 @@ def _gather(scene, rt) -> list:
             rt.left.append(f"'{shown_name(node)}': its {MOST_READ} largest parts are looked at")
         seen |= {o.name for o in got}
         obs += got
+    return obs
+
+
+def _raw(me) -> tuple:
+    V, T = np.empty(len(me.vertices) * 3, F), np.empty(len(me.loop_triangles) * 3, np.int32)
+    me.vertices.foreach_get("co", V)
+    me.loop_triangles.foreach_get("vertices", T)
+    return V.reshape(-1, 3), T.reshape(-1, 3)
+
+
+def _made_from(ob) -> str:
+    """Changes when the part's shape is edited: its own mesh and its modifiers' settings, whatever frame is shown."""
+    h = hashlib.blake2b(digest_size=16)
+    me = ob.data
+    V = np.empty(len(me.vertices) * 3, F)
+    me.vertices.foreach_get("co", V)
+    h.update(V.tobytes() + f"{len(me.polygons)}:{len(me.loops)}:{ob.hide_viewport}".encode())
+    if len(ob.modifiers):
+        keyed = _animated(ob)
+        for m in ob.modifiers:
+            _hash_rna(h, m, {}, {p for p, _i in keyed}, f'modifiers["{m.name}"].')
+            if m.type == "NODES" and m.node_group is not None:
+                for it in m.node_group.interface.items_tree:
+                    try:
+                        v = getattr(m.properties.inputs, it.identifier).value
+                    except AttributeError:
+                        continue
+                    h.update(f"{it.identifier}{_plain(v, {})}".encode())
+    keys = getattr(me, "shape_keys", None)
+    if keys is not None and keys.animation_data is None:
+        h.update(repr([round(k.value, 6) for k in keys.key_blocks]).encode())
+    return h.hexdigest()
+
+
+def _changes_shape(ob) -> bool:
+    """May this part have another shape at another frame: a modifier or a shape key with keys, nodes, another object?"""
+    keys = getattr(ob.data, "shape_keys", None)
+    if keys is not None and keys.animation_data is not None:
+        return True
+    if not any(m.show_viewport for m in ob.modifiers):
+        return False
+    if any(p.startswith("modifiers[") for p, _i in _animated(ob)):
+        return True
+    for m in ob.modifiers:
+        if m.type == "NODES":
+            return True
+        for p in m.bl_rna.properties:
+            if p.type == "POINTER" and isinstance(getattr(m, p.identifier, None), bpy.types.Object):
+                return True
+    return False
+
+
+def _shapes(scene, rt, obs, made, sig: str, may_step: bool) -> None:
+    """``rt.shapes`` for these parts. One whose shape may change in the film is looked at on the first, the middle and the last
+    picture and keeps its largest: so a render started at another picture takes the same."""
+    dg = bpy.context.evaluated_depsgraph_get() if bpy.context.scene == scene else None
+    have, todo = {}, []
+    for ob in obs:
+        varies = dg is not None and _changes_shape(ob)
+        key = (made[ob.session_uid], sig if varies else "")
+        got = rt.shapes.get(ob.session_uid)
+        if got is not None and got[0] == key:
+            have[ob.session_uid] = got
+        elif varies and may_step:
+            todo.append((ob, key))
+        elif varies and got is not None:
+            have[ob.session_uid] = got                  # (the movement is not read yet: the shape it had)
+        else:
+            have[ob.session_uid] = ((key[0], None) if varies else key, *(_shape(ob, dg) if dg is not None else _raw(ob.data)))
+    if todo:
+        at = (scene.frame_current, scene.frame_subframe)
+        first, last = int(scene.frame_start), max(int(scene.frame_start), int(scene.frame_end))
+        best: dict = {}
+        _BUSY[0] += 1
+        try:
+            for f in sorted({first, (first + last) // 2, last}):
+                scene.frame_set(f)
+                dg = bpy.context.evaluated_depsgraph_get()
+                for ob, key in todo:
+                    V, T = _shape(ob, dg)
+                    size = float(np.prod(np.ptp(V[np.unique(T)], axis=0) + 1e-3)) if len(T) else 0.0
+                    old = best.get(ob.session_uid)
+                    if old is None or size > old[0] * (1 + 1e-6):
+                        best[ob.session_uid] = (size, (key, V.copy(), T.copy()), old is not None or None)
+                    elif abs(size - old[0]) > 1e-6 * old[0]:
+                        best[ob.session_uid] = (*old[:2], True)
+        finally:
+            scene.frame_set(at[0], subframe=at[1])
+            _BUSY[0] -= 1
+        have.update({k: b[1] for k, b in best.items()})
+        rt.varies = {k for k, b in best.items() if b[2]} | (rt.varies & set(have))
+    rt.shapes = have
+
+
+def _gather(scene, rt, obs) -> list:
+    """The parts with their shapes (kept by what they are, so four equal wheels are one)."""
+    wheels = _wheels(scene)
     out, used = [], {}
     for ob in obs:
-        if dg is not None:
-            V, T = _shape(ob, dg)
-        else:
-            me = ob.data
-            V, T = np.empty(len(me.vertices) * 3, F), np.empty(len(me.loop_triangles) * 3, np.int32)
-            me.vertices.foreach_get("co", V)
-            me.loop_triangles.foreach_get("vertices", T)
-            V, T = V.reshape(-1, 3), T.reshape(-1, 3)
+        _key, V, T = rt.shapes[ob.session_uid]
         if not len(T):
             rt.why[ob.name] = f"'{shown_name(ob)}' has no surface: nothing to move the water"
             continue
@@ -388,15 +493,19 @@ def _gather(scene, rt) -> list:
         ok = np.isfinite(X).all(1)
         if not ok.any():
             continue
-        lo, hi = X[ok].min(0).astype(float), X[ok].max(0).astype(float)
-        size = np.sort((hi - lo) * np.abs(np.array(ob.matrix_world.to_scale())))
-        if size[1] < SMALLEST:
-            rt.why[ob.name] = f"'{shown_name(ob)}' is too thin to move the water"
-            continue
-        out.append(Part(ob, th, lo, hi))
+        out.append(Part(ob, th, X[ok].min(0).astype(float), X[ok].max(0).astype(float)))
+        if ob.session_uid in rt.varies:
+            rt.left.append(f"'{shown_name(ob)}' changes its shape in the film: the water takes its largest")
     _THINGS.clear()
     _THINGS.update(used)
     return out
+
+
+def _too_thin(p) -> bool:
+    """Judged at its largest size in the film (a part that grows is not judged by the picture shown)."""
+    P_ = p.path[np.isfinite(p.path[:, 0, 0])]
+    scale = np.linalg.norm(P_[:, :3, :3], axis=1).max(0) if len(P_) else np.abs(np.array(p.ob.matrix_world.to_scale()))
+    return float(np.sort((p.hi - p.lo) * scale)[1]) < SMALLEST
 
 
 # ---------------------------------------------------------------------------------------------------- where they are
@@ -406,12 +515,31 @@ def _hidden(ob) -> bool:
     return bool(ob.hide_render) or (float(ob.get(fade.FADE, 0.0) or 0.0) > 0.5 and not ob.get(fade.XRAY, 0.0))
 
 
+def _hidden_with(scene, obs) -> set:
+    """Of these objects, the ones no render shows because every collection they are in is hidden or left out."""
+    off, on = [], []
+
+    def walk(lc, shown):
+        shown = shown and not lc.exclude and not lc.collection.hide_render
+        (on if shown else off).append(lc.collection)
+        for c in lc.children:
+            walk(c, shown)
+    for vl in scene.view_layers:
+        if vl.use:
+            walk(vl.layer_collection, True)
+    if not off:
+        return set()
+    names = {o.name for o in obs}
+    gone = names & {n for c in off for n in c.objects.keys()}
+    return gone - {n for c in on for n in c.objects.keys()} if gone else gone
+
+
 def now_of(rt) -> list | None:
     """Every part's place now (None: hidden or faded away). None altogether: a part is gone – look again."""
     out = []
     try:
         for p in rt.parts:
-            out.append(None if _hidden(p.ob) else np.array(logic.world(p.ob), np.float64))
+            out.append(None if _hidden(p.ob) or p.ob.name in rt.out else np.array(logic.world(p.ob), np.float64))
     except ReferenceError:
         return None
     return out
@@ -443,46 +571,158 @@ def _moves(chain) -> bool:
     return False
 
 
-def _signature(scene, rt, chain, moving: bool) -> str:
-    """Changes when the movement may have changed; names do not count (a part renamed is the same part)."""
+def _curves(ob) -> list:
+    """The F-curves that move an object: its action's, and those of the strips on its NLA tracks."""
+    from . import machining as M
+    out = list(M._fcurves(ob))
+    ad = ob.animation_data
+    for tr in ad.nla_tracks if ad is not None else ():
+        for st in tr.strips:
+            for la in st.action.layers if st.action is not None else ():
+                for x in la.strips:
+                    for bag in x.channelbags:
+                        out += list(bag.fcurves)
+    return out
+
+
+def _animated(ob) -> set:
+    """{(data path, index)} that keys, strips or drivers write: their value now is only the frame shown."""
+    ad = ob.animation_data
+    if ad is None:
+        return set()
+    return {(fc.data_path, fc.array_index) for fc in [*_curves(ob), *ad.drivers]}
+
+
+def _plain(v, num: dict) -> str:
+    if isinstance(v, bpy.types.ID):
+        return f"#{num.get(v.name, v.session_uid)}"
+    if isinstance(v, float):
+        return repr(round(v, 6))
+    if isinstance(v, (bool, int, str)) or v is None:
+        return repr(v)
+    try:
+        return repr([_plain(x, num) for x in v])
+    except TypeError:
+        return ""
+
+
+NO_CHOICE = {"rna_type", "name", "show_expanded", "is_active", "active", "is_override_data", "show_in_editmode", "select"}
+
+
+def _hash_rna(h, thing, num: dict, animated=(), base: str = "", deep: int = 1) -> None:
+    """Every setting of a constraint, a modifier, a strip – but what is animated and what Blender works out itself."""
+    for p in thing.bl_rna.properties:
+        k = p.identifier
+        if k in NO_CHOICE or base + k in animated:
+            continue
+        if p.type == "COLLECTION":
+            for x in (getattr(thing, k) if deep and k == "targets" else ()):
+                _hash_rna(h, x, num, deep=0)
+        elif p.type == "POINTER":
+            v = getattr(thing, k)
+            if v is None or isinstance(v, bpy.types.ID):
+                h.update(f"{k}{_plain(v, num)}".encode())
+        elif not p.is_readonly:
+            h.update(f"{k}{_plain(getattr(thing, k), num)}".encode())
+
+
+PLACE = ("location", "rotation_euler", "rotation_quaternion", "rotation_axis_angle", "scale", "delta_location",
+         "delta_rotation_euler", "delta_rotation_quaternion", "delta_scale")
+
+
+def _signature(scene, rt, obs, chain, moving: bool, made: dict) -> str:
+    """Changes when the movement or a shape may have changed, never by the frame shown alone; names do not count (a part
+    renamed is the same part)."""
     from . import fade, machining as M
     h = hashlib.blake2b(digest_size=16)
     h.update(f"{scene.frame_start}:{scene.frame_end}:{moving}".encode())
-    num = {o.name: i for i, o in enumerate(chain)} if not moving else {}
-    for p in rt.parts:
-        h.update(M._mat_bytes(p.lo.reshape(1, 3)) + M._mat_bytes(p.hi.reshape(1, 3)))
+    for ob in obs:
+        h.update(f"{made[ob.session_uid]}{ob.name in rt.out}".encode())
     if not moving:
-        for p in rt.parts:
-            h.update(M._mat_bytes(logic.world(p.ob)) + str(_hidden(p.ob)).encode())
+        for ob in obs:
+            h.update(M._mat_bytes(logic.world(ob)) + str(_hidden(ob)).encode())
         return h.hexdigest()
     order = sorted(chain, key=lambda o: (o.session_uid))
     num = {o.name: i for i, o in enumerate(order)}
     for o in order:
         h.update(f"o{num.get(o.parent.name, -1) if o.parent else -1}".encode())
         h.update(M._mat_bytes(o.matrix_parent_inverse))
-        fcs = M._fcurves(o)
-        for fc in fcs:
+        animated = _animated(o)
+        for fc in _curves(o):
             M._hash_fcurve(h, fc)
-            h.update(str(fc.mute).encode())
+            h.update(f"{fc.mute}{fc.extrapolation}".encode())
+            for m in fc.modifiers:
+                _hash_rna(h, m, num)
         ad = o.animation_data
+        for tr in ad.nla_tracks if ad is not None else ():
+            h.update(f"n{tr.mute}{tr.is_solo}".encode())
+            for st in tr.strips:
+                _hash_rna(h, st, num)
         for fc in (ad.drivers if ad is not None else ()):
             dr = fc.driver
             h.update(f"{fc.data_path}[{fc.array_index}]{dr.type}{dr.expression}{fc.mute}".encode())
+            M._hash_fcurve(h, fc)
             for v in dr.variables:
-                h.update(repr([(num.get(getattr(tg.id, "name", ""), -2), tg.data_path, tg.transform_type)
-                               for tg in v.targets]).encode())
+                h.update(v.type.encode())
+                for tg in v.targets:
+                    h.update(repr((num.get(getattr(tg.id, "name", ""), -2), tg.data_path, tg.transform_type)).encode())
+                    if isinstance(tg.id, bpy.types.Object) and tg.data_path.startswith("[") \
+                            and not any(p == tg.data_path for p, _i in _animated(tg.id)):
+                        try:
+                            h.update(_plain(tg.id.path_resolve(tg.data_path), num).encode())
+                        except (ValueError, KeyError):
+                            pass
         for c in o.constraints:
-            t = getattr(c, "target", None)
-            h.update(f"{c.type}{round(c.influence, 6)}{c.mute}{num.get(t.name, -2) if t is not None else -1}".encode())
-        if not fcs:                                     # (keyed: its place is only the frame shown)
-            h.update(M._mat_bytes(o.matrix_basis))
-        if "fr_value" in o and not any(fc.data_path == '["fr_value"]' for fc in fcs) and not (
-                ad is not None and any(fc.data_path == '["fr_value"]' for fc in ad.drivers)):
+            _hash_rna(h, c, num, {p for p, _i in animated}, f'constraints["{c.name}"].')
+            h.update(c.type.encode())
+        h.update(o.rotation_mode.encode())
+        for k in PLACE:                                 # (what has keys or a driver is only the frame shown)
+            h.update(repr([round(v, 6) for i, v in enumerate(getattr(o, k)) if (k, i) not in animated]).encode())
+        if "fr_value" in o and not any(p == '["fr_value"]' for p, _i in animated):
             h.update(f"v{round(float(o['fr_value']), 9)}".encode())
-    for p in rt.parts:
-        h.update(f"{num.get(p.ob.name)}{_hidden(p.ob) if not _shown_curves(p.ob) else ''}".encode())
-        h.update(str(bool(p.ob.get(fade.XRAY, 0.0))).encode())
+    for ob in obs:
+        h.update(f"{num.get(ob.name)}{_hidden(ob) if not _shown_curves(ob) else ''}".encode())
+        h.update(str(bool(ob.get(fade.XRAY, 0.0))).encode())
     return h.hexdigest()
+
+
+def _look(scene, rt) -> tuple:
+    """(the mesh objects, how each is made, does anything move, the movement's signature): what a plan is made from."""
+    obs = _meshes(scene, rt)
+    rt.out = _hidden_with(scene, obs)
+    made = {ob.session_uid: _made_from(ob) for ob in obs}
+    chain = _movers(obs)
+    moving = _moves(chain)
+    return obs, made, moving, _signature(scene, rt, obs, chain, moving, made)
+
+
+def _asks(scene) -> tuple:
+    return (int(scene.frame_start), int(max(scene.frame_start, scene.frame_end)), *_choices(scene).values())
+
+
+def _changed(scene, rt) -> bool:
+    """Is anything else now than the plan was made from: the range, a movement, a shape, a part gone, a drawn mesh gone?"""
+    if rt.look is None:
+        return True
+    if rt.look[0] != _asks(scene):
+        return True
+    left = rt.left
+    rt.left = []
+    try:
+        obs, _made, _moving, sig = _look(scene, rt)
+    finally:
+        rt.left = left
+    if rt.look[1:] != ([o.session_uid for o in obs], sig):
+        return True
+    have = objects(scene) if rt.drawn else {}
+    for bid in list(rt.drawn):
+        if bid not in have or not len(have[bid].data.vertices):
+            rt.drawn.pop(bid)                           # (deleted or emptied by somebody else: drawn again)
+            for a in rt.areas:
+                if a.win.body == bid:
+                    a.at = None
+            return True
+    return False
 
 
 def _shown_curves(ob) -> list:
@@ -490,11 +730,11 @@ def _shown_curves(ob) -> list:
     return [fc for fc in M._fcurves(ob) if fc.data_path == "hide_render" or fc.data_path == f'["{fade.FADE}"]']
 
 
-def _shown_at(ob, frames) -> np.ndarray:
+def _shown_at(ob, frames, gone: bool = False) -> np.ndarray:
     """(frames,): is the part there? Hidden or faded out (not to X-ray): it moves no water."""
     from . import fade
     curves = {fc.data_path: fc for fc in _shown_curves(ob) if not fc.mute}
-    out = np.ones(len(frames), bool)
+    out = np.full(len(frames), not gone)
     fc = curves.get("hide_render")
     if fc is not None:
         out &= np.array([fc.evaluate(f) < 0.5 for f in frames])
@@ -512,10 +752,10 @@ def _shown_at(ob, frames) -> np.ndarray:
 def _read(scene, rt, moving: bool) -> None:
     """Every part's place at every frame of the scene's range (steps through the frames when something moves them)."""
     from . import flex
-    first, last = int(scene.frame_start), int(max(scene.frame_start, scene.frame_end))
+    first, last = _asks(scene)[:2]
     n = last - first + 1
     frames = list(range(first, last + 1))
-    rt.first = first
+    rt.first, rt.last = first, last
     if moving:
         t0 = time.perf_counter()
         _BUSY[0] += 1
@@ -527,17 +767,17 @@ def _read(scene, rt, moving: bool) -> None:
         STATS["reads"] += 1
         for p in rt.parts:
             M = np.array(got[p.ob.name], float)
-            M[~_shown_at(p.ob, frames)] = np.nan
+            M[~_shown_at(p.ob, frames, p.ob.name in rt.out)] = np.nan
             p.path = M
         return
     for p in rt.parts:
         M = np.array(logic.world(p.ob), float)
         if _shown_curves(p.ob):
             A = np.repeat(M[None], n, 0)
-            A[~_shown_at(p.ob, frames)] = np.nan
+            A[~_shown_at(p.ob, frames, p.ob.name in rt.out)] = np.nan
             p.path = A
         else:
-            p.path = (np.full((4, 4), np.nan) if _hidden(p.ob) else M)[None]
+            p.path = (np.full((4, 4), np.nan) if _hidden(p.ob) or p.ob.name in rt.out else M)[None]
 
 
 # ---------------------------------------------------------------------------------------------------- the plan
@@ -663,38 +903,45 @@ def plan(scene, read=None) -> None:
     STATS["plans"] += 1
     rt.dirty, rt.failed = False, ""
     rt.why, rt.left = {}, []
+    rt.look, rt.check = None, None
     if not _on(scene):
+        rt.here = 0
         _empty(scene, rt)
         return
     t = maker_terrain.current(scene)
     w = maker_water.water(scene) if t is not None else None
-    rt.parts = _gather(scene, rt)
-    waters = P.Waters(t, w) if t is not None else None
-    if waters is None or not waters.bodies or not rt.parts:
+    waters = P.Waters(t, w) if t is not None and w is not None else None
+    obs, made, moving, sig = _look(scene, rt)
+    look = (_asks(scene), [o.session_uid for o in obs], sig)
+    wet = waters is not None and bool(waters.bodies) and bool(obs)
+    fresh = sig != rt.sig or any(o.session_uid not in rt.paths for o in obs)
+    frames = max(scene.frame_end - scene.frame_start, 0) + 1
+    guess = (rt.ms or 2.0 + 0.0015 * len(bpy.data.objects)) * frames / 1000
+    now = bool(not moving or read or (guess < READ_BY_ITSELF and not bpy.app.background))
+    _shapes(scene, rt, obs, made, sig, now and wet)
+    rt.parts = _gather(scene, rt, obs)
+    if not wet or not rt.parts:
         for p in rt.parts:
             rt.why[p.ob.name] = P.none_words(shown_name(p.ob), "")
         parts = rt.parts
         _empty(scene, rt)
-        rt.parts = parts
+        rt.parts, rt.look = parts, look
         rt.now = now_of(rt)
-        rt.sig = None
+        rt.sig, rt.stale = None, False
         return
-    chain = _movers([p.ob for p in rt.parts])
-    moving = _moves(chain)
-    sig = _signature(scene, rt, chain, moving)
-    if sig != rt.sig or len(rt.paths) != len(rt.parts):
-        frames = max(scene.frame_end - scene.frame_start, 0) + 1
-        guess = (rt.ms or 2.0 + 0.0015 * len(bpy.data.objects)) * frames / 1000
-        if not moving or read or (read is None and guess < READ_BY_ITSELF and not bpy.app.background):
-            _read(scene, rt, moving)
-            rt.sig, rt.stale, rt.paths = sig, False, [p.path for p in rt.parts]
-        else:
-            rt.stale = True
-    else:
-        rt.stale = False
-    for i, p in enumerate(rt.parts):                    # (the same movement: the places read before)
+    rt.stale = fresh and not now
+    if fresh and now:
+        _read(scene, rt, moving)
+        rt.sig, rt.paths = sig, {p.ob.session_uid: p.path for p in rt.parts}
+    for p in rt.parts:                                  # (the same movement: the places read before)
         if p.path is None:
-            p.path = rt.paths[i] if len(rt.paths) == len(rt.parts) else np.array(logic.world(p.ob), float)[None]
+            p.path = rt.paths.get(p.ob.session_uid)
+            if p.path is None:
+                p.path = np.array(logic.world(p.ob), float)[None]
+    for p in list(rt.parts):
+        if _too_thin(p):
+            rt.why[p.ob.name] = f"'{shown_name(p.ob)}' is too thin to move the water"
+            rt.parts.remove(p)
     boxes = [(shown_name(p.ob), P.boxes_of(p.lo, p.hi, p.path)) for p in rt.parts]
     s = settings(scene)
     card = _card(scene, rt)
@@ -732,13 +979,15 @@ def plan(scene, read=None) -> None:
                                                      for a in areas]}, separators=(",", ":"))
     if s.laid != text:
         s.laid = text
-    rt.now = now_of(rt)
+    rt.now, rt.look = now_of(rt), look
     if rt.mode != "film":
         rt.mode = "film" if _same(rt.now, _film_now(scene, rt)) else "held"
-    for bid in {b for b in rt.drawn} - {a.win.body for a in areas}:
+    for bid in _drawn(scene, rt) - {a.win.body for a in areas}:
         _write(scene, rt, bid)
     for a in areas:
         _sheet(scene, a.win.body)
+        if a.pic is not None and a.win.body not in rt.drawn:    # (after an undo: the last picture until the new one is there)
+            _write(scene, rt, a.win.body)
     if areas:
         _spray_object(scene)
     TIMES["plan"] = time.perf_counter() - t0
@@ -757,16 +1006,33 @@ def _film_now(scene, rt) -> list:
 def _empty(scene, rt) -> None:
     """No water moves: every river is whole again (the objects stay, empty: a live update never removes one)."""
     rt.areas, rt.parts, rt.mode, rt.now = [], [], "film", None
-    for bid in list(rt.drawn):
+    for bid in _drawn(scene, rt):
         _write(scene, rt, bid)
     _write_spray(scene, rt)
+
+
+def _drawn(scene, rt) -> set:
+    """The waters whose moving mesh shows something – also one an undo brought back, which ``rt.drawn`` does not know."""
+    return set(rt.drawn) | {b for b, ob in objects(scene).items() if b != "spray" and len(ob.data.vertices)}
 
 
 def sweep(scene) -> None:
     """In a button's own undo step: the objects of a scene where nothing moves water any more are taken away."""
     if _on(scene):
         return
-    gone = list(objects(scene).values())
+    take_away(list(objects(scene).values()))
+    settings(scene).laid = ""
+    for name, rt in _RT.items():                        # (a linked copy of the scene drew with the same meshes)
+        sc = bpy.data.scenes.get(name)
+        if sc is not None and sc != scene and _on(sc):
+            rt.drawn = {}
+            for a in rt.areas:
+                a.at = None
+            soon(sc, 0.0)
+
+
+def take_away(gone) -> None:
+    """These drawn objects, and what only they used."""
     meshes = [o.data for o in gone]
     if gone:
         bpy.data.batch_remove(gone)
@@ -774,7 +1040,6 @@ def sweep(scene) -> None:
         rest = [d for d in ids if d.users == 0 and (ids is meshes or d.get(TAG) is not None)]
         if rest:
             bpy.data.batch_remove(rest)
-    settings(scene).laid = ""
 
 
 # ---------------------------------------------------------------------------------------------------- what is drawn
@@ -861,6 +1126,7 @@ def _write(scene, rt, bid: str) -> bool:
     if not here:
         if len(me.vertices):
             me.clear_geometry()
+            rt.drawn.setdefault(bid, None)              # (also one an undo or a copy of the scene left: its river is cut)
         _whole(scene, rt, bid)
         return True
     STATS["writes"] += 1
@@ -899,7 +1165,8 @@ def _pair(a, one: str, two: str | None) -> np.ndarray:
 
 
 def _whole(scene, rt, bid: str) -> None:
-    if rt.drawn.pop(bid, None) is not None:
+    if bid in rt.drawn:
+        del rt.drawn[bid]
         maker_water.cut(scene, bid)
 
 
@@ -970,6 +1237,9 @@ def _show(scene, rt, seconds: float) -> bool:
     """The frame shown now: worked out as far as ``seconds`` allow, drawn where it is there. True = all there."""
     f = int(scene.frame_current)
     here, done = set(), True
+    if rt.look is not None and rt.look[0][:2] != _asks(scene)[:2] and not bpy.app.background:
+        soon(scene, 0.0)                                # (the film's range changed: its places are not read yet)
+        return False
     for a in rt.areas:
         if a.film is None:
             continue
@@ -993,14 +1263,14 @@ def frames(scene) -> tuple:
     rt = _RT.get(scene.name)
     if rt is None or not rt.areas:
         return 0, 0
-    n = max(int(scene.frame_end) - rt.first, 0) + 1
+    n = max(rt.last - rt.first, 0) + 1
     got = min((0 if a.reach is None else min(a.reach - rt.first + 1, n)) for a in rt.areas)
     return got, n
 
 
 def _ahead(scene, rt) -> bool:
     """One bite of the film ahead of the frame shown. True = nothing left to do."""
-    last = max(int(scene.frame_end), rt.first)
+    last = max(rt.last, rt.first)
     todo = [a for a in rt.areas if a.film is not None and (a.reach is None or a.reach < last)]
     if not todo:
         return True
@@ -1041,7 +1311,9 @@ def _live(scene, rt) -> float | None:
     """One picture of the water while a part is moved by hand; None = calm."""
     t0 = time.perf_counter()
     mats = now_of(rt)
-    if mats is None:
+    t = maker_terrain.current(scene)
+    if mats is None or t is None or maker_water.water(scene) is None:
+        rt.mode = "film"                                # (the part, the ground or the water is gone: look again)
         soon(scene, 0.0)
         return 0.0
     if not _same(mats, rt.now):
@@ -1118,6 +1390,14 @@ def soon(scene, wait: float = 0.3) -> None:
     wake(scene)
 
 
+def _check_later(scene, rt) -> None:
+    """Something was edited; the places alone do not say what (a modifier, a constraint, the film's range, a part deleted):
+    compared a moment later, and seldom enough to cost less than a tenth of the time."""
+    if rt.check is None and not rt.dirty:
+        rt.check = time.perf_counter() + max(0.3, rt.check_ms / 100)
+        wake(scene)
+
+
 def wake(scene=None) -> None:
     if not bpy.app.background and not bpy.app.timers.is_registered(_timer):
         bpy.app.timers.register(_timer, first_interval=0.01, persistent=True)
@@ -1157,6 +1437,7 @@ def _timer():
 
 
 def _turn(scene, rt) -> float | None:
+    wait = None                                         # until the next check, when nothing else is to do
     if _held_back():
         return 0.2
     if rt.mode == "live":
@@ -1168,6 +1449,17 @@ def _turn(scene, rt) -> float | None:
         for a in rt.areas:
             a.live = False
         return 0.0
+    if rt.check is not None and not rt.dirty:
+        left = rt.check - time.perf_counter()
+        if left > 0:
+            wait = left
+        elif _playing():
+            wait = 0.3
+        else:
+            t0, rt.check, wait = time.perf_counter(), None, None
+            if _changed(scene, rt):
+                rt.dirty, rt.due = True, 0.0
+            rt.check_ms = (time.perf_counter() - t0) * 1000
     if rt.dirty:
         left = rt.due - time.perf_counter()
         if left > 0:
@@ -1179,7 +1471,7 @@ def _turn(scene, rt) -> float | None:
         _redraw(True)
         return 0.0
     if not rt.areas or rt.paused:
-        return None
+        return wait
     if _playing():
         return 0.2
     if rt.mode == "film" and not _show(scene, rt, BITE):
@@ -1189,7 +1481,7 @@ def _turn(scene, rt) -> float | None:
     if done or time.perf_counter() - _PANEL_AT[0] > 0.4:
         _PANEL_AT[0] = time.perf_counter()
         _redraw(True)
-    return None if done else 0.008
+    return wait if done else 0.008
 
 
 # ---------------------------------------------------------------------------------------------------- renders
@@ -1211,7 +1503,7 @@ def sync(scene) -> None:
     if not _on(scene) or _held_back():
         return
     rt = runtime(scene)
-    if rt.dirty or rt.stale:
+    if rt.mode != "live" and (rt.dirty or rt.stale or _changed(scene, rt)):
         plan(scene, read=True)
     if rt.mode == "live":
         return                                          # (the picture by hand is the picture)
@@ -1281,12 +1573,13 @@ def _on_depsgraph(scene, depsgraph=None):
         if depsgraph.id_type_updated("ACTION"):
             soon(scene)
             return
+        if not rt.dirty and rt.look is not None and rt.look[0] != _asks(scene):
+            soon(scene)
+            return
+        _check_later(scene, rt)
         if rt.dirty or not (depsgraph.id_type_updated("OBJECT") or depsgraph.id_type_updated("SCENE")):
             return
         if _playing():
-            return
-        if rt.first != int(scene.frame_start) or rt.areas and _choices(scene) != dict(rt.areas[0].key[2]):
-            soon(scene)
             return
         mats = now_of(rt)
         if mats is None:
@@ -1311,7 +1604,10 @@ def _again(scene) -> None:
     if rt is None and not _on(scene):
         return
     rt = runtime(scene)
-    rt.drawn, rt.mode = {}, "film"
+    rt.drawn, rt.mode, rt.look = {}, "film", None
+    for bid in _drawn(scene, rt):                       # a mesh of another moment over a river that is whole now
+        objects(scene)[bid].data.clear_geometry()
+        maker_water.cut(scene, bid)
     for a in rt.areas:
         a.live = False
         a.at = None
@@ -1322,7 +1618,7 @@ def _again(scene) -> None:
 @persistent
 def _on_undo_post(*_args):
     for rt in _RT.values():                             # (every object and mesh known here is another one now)
-        rt.drawn, rt.parts, rt.now, rt.dirty, rt.due = {}, [], None, True, 0.0
+        rt.drawn, rt.parts, rt.now, rt.look, rt.dirty, rt.due = {}, [], None, None, True, 0.0
         rt.mode = "film"
 
 
@@ -1358,6 +1654,8 @@ def save_pre(*_args) -> None:
         for ob in objects(sc).values():
             if len(ob.data.vertices):
                 ob.data.clear_geometry()
+        if _on(sc) and not live_made.undoing():
+            _drop(sc, ())                               # (a deleted part is not kept in the file by its tick)
 
 
 @persistent
@@ -1490,6 +1788,8 @@ def state_words(scene) -> tuple:
         return rt.failed, "ERROR"
     if rt.stale:
         return "The movement changed", "FILE_REFRESH"
+    if rt.look is not None and rt.look[0] != _asks(scene):
+        soon(scene)                                     # (Blender tells nobody that the film's range changed)
     if rt.mode == "live":
         return f"By hand · {how}", "HAND"
     got, n = frames(scene)

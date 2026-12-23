@@ -15,7 +15,7 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_moving_wat
 
 META = {
     "key": "movingwater",
-    "checks": 22,
+    "checks": 21,
     "run": "app",
     "about": ("Real app: Moves the water – the tick, the film worked out by its timer, playing and jumping, the pile "
               "dragged, undo and redo past the tick, Build, a save meanwhile, the Client view (ui_test_moving_water.py)"),

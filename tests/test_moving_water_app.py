@@ -378,6 +378,95 @@ def test_a_new_part_after_a_model_update_keeps_the_tick(site):
     assert MW.nodes(scene) == [new] and MW.names_in(scene, {"Pile B"}) == [new]
 
 
+def test_every_edit_is_noticed_and_a_frame_alone_is_not(site):
+    """Found by the independent tester: places alone do not say that a movement, a shape or the film's range changed."""
+    import bpy
+
+    from fresing_render.blender import moving_water as MW
+    scene, pile = site
+    lead = bpy.data.objects.new("Leader", None)
+    scene.collection.objects.link(lead)
+    for x, f in ((0.0, 1), (3.0, 24)):
+        lead.location.x = x
+        lead.keyframe_insert("location", index=0, frame=f)
+    c = pile.constraints.new("COPY_LOCATION")
+    c.target, c.use_offset = lead, True
+    m = pile.modifiers.new("Row", "ARRAY")
+    m.count = 1
+    d = lead.driver_add("scale", 0).driver
+    d.expression = "1.0"
+    tick(pile)
+    MW.plan(scene, read=True)
+    rt = MW.runtime(scene)
+    for f in (7, 24, 1):                                # another picture is no edit
+        scene.frame_set(f)
+        assert not MW._changed(scene, rt), f
+
+    def edit(what, do):
+        do()
+        bpy.context.view_layer.update()
+        assert MW._changed(scene, rt), what
+        MW.plan(scene, read=True)
+        assert not MW._changed(scene, rt), what
+
+    edit("a constraint's setting", lambda: setattr(c, "invert_x", True))
+    edit("a modifier's setting", lambda: setattr(m, "count", 2))
+    edit("a mesh", lambda: pile.data.vertices[0].co.__setitem__(2, 3.0))
+    edit("a channel without keys", lambda: setattr(lead, "location", (lead.location.x, 0.5, 0.0)))
+    edit("a driver", lambda: setattr(d, "expression", "1.5"))
+    edit("the film's range", lambda: setattr(scene, "frame_end", 30))
+    edit("hidden in renders by its collection", lambda: hide_collection(scene, pile))
+    assert not rt.areas, "a part no render shows moves no water"
+
+
+def hide_collection(scene, ob):
+    import bpy
+    c = bpy.data.collections.new("Hidden")
+    scene.collection.children.link(c)
+    c.objects.link(ob)
+    scene.collection.objects.unlink(ob)
+    c.hide_render = True
+
+
+def test_a_shape_that_changes_is_the_same_from_every_frame(site):
+    from fresing_render.blender import moving_water as MW
+    scene, pile = site
+    m = pile.modifiers.new("Row", "ARRAY")
+    m.use_relative_offset, m.use_constant_offset = False, True
+    m.constant_offset_displace = (0.0, 0.0, 2.0)
+    for n, f in ((1, 1), (3, 24)):
+        m.count = n
+        m.keyframe_insert("count", frame=f)
+    tick(pile)
+    got = []
+    for f in (1, 24, 12):
+        MW.forget()
+        scene.frame_set(f)
+        MW.plan(scene, read=True)
+        rt = MW.runtime(scene)
+        assert scene.frame_current == f, "the frame is put back"
+        got.append((len(rt.parts[0].thing.V) if hasattr(rt.parts[0].thing, "V") else rt.parts[0].hi[2], rt.areas[0].rect))
+        assert any("changes its shape" in t for t in rt.left)
+        assert not MW._changed(scene, rt)
+    assert got[0] == got[1] == got[2]
+
+
+def test_a_film_from_picture_0_and_one_of_one_picture(site):
+    from fresing_render.blender import moving_water as MW
+    scene, pile = site
+    for x, f in ((-1.0, 0), (1.0, 10)):
+        pile.location.x = x
+        pile.keyframe_insert("location", index=0, frame=f)
+    tick(pile)
+    for a, b in ((0, 4), (3, 3)):
+        scene.frame_start, scene.frame_end = a, b
+        scene.frame_set(b)
+        MW.prepare(scene)
+        rt = MW.runtime(scene)
+        assert rt.areas[0].at == b and (rt.first, rt.last) == (a, b)
+        assert abs(rt.parts[0].at(b - a)[0, 3] - pile.matrix_world.translation.x) < 1e-4
+
+
 def test_the_test_scene_builds_and_moves(blender_app):
     """The tour's and the PC check's scene: built as a user builds it, a wheel that is known as one, its own check."""
     import bpy
