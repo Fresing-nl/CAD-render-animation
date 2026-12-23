@@ -40,7 +40,7 @@ One click puts the machine on an exhibition stand in the company's own colours a
 **Model and effort used:** Opus · Medium – right for this task.
 
 **Pictures** (made with `tasks/0643/shots.py`): three styles x test mill and test crane, with Fresing's kit and an
-invented one ("Nordwerk"); shown to the owner in the session.
+invented one ("Nordwerk"); shown to the owner, **OK on 23 Dec** ("this looks good").
 
 **What changed.** Background **Exhibition stand** (`SHOWROOM`, number 12, own heading "Showroom"), at the end of `KINDS`.
 - `core/showroom.py` (no Blender): the stand's sizes from the machine, the logo's spot (`logo_spot`: the machine's own part
@@ -64,5 +64,14 @@ else running, each once: Solid colour 17 s · Clean factory hall 43 s · stand C
 40 s · Wood with Things around 41 s. Building the stand takes 0.7 – 2.2 s; 2,700 triangles (white), 306,000 with the
 wooden stand's plants.
 
+**The owner's question (23 Dec): can the user change the stand by hand, add screens easily?** By settings: style, brand kit,
+things around, light. Screens: **yes, tested** – Add ready-made screen > Monitor > Wall TV or Video wall, one click on a
+wall of the stand (`test_a_ready_made_tv_hangs_on_the_stands_wall`; on the dark style click on the coloured band: hung on the
+bare wall a TV that reaches over the band has a line of light across it). Props stand on it and move freely. **Not possible:** moving or
+removing the stand's own walls, counter, plants or logo box one by one, or its width and depth – a follow-up for the lead to weigh.
+
 **Open.** A machine that is a solid block and fills the picture leaves no place for a whole logo in the hero view (it is then
 whole or partly seen in the other views); the test mill and the crane show it whole.
+
+**Runs.** One `[full run]` (after merging `main` with task 0639a's background 11: conflicts in the kinds' lists settled by
+hand, the dumps by `merge_train.py --settle`). `tests/test_tour.py`'s bound of 260 stops was reached with this stop: now 500.
