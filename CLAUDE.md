@@ -680,6 +680,11 @@ fresing_render/            the Blender extension (Python package)
                            depth, round islands and breakwaters by Fresnel's knife edge), breaking, white water, run-up, the
                            fade into the open sea; ``Maps.height`` = what the scene must draw, ``save`` / ``load`` = the cache
                            file, ``key`` = its name; hand-over note tasks/0842/SHORE-API.md)
+                           soil.py (task 0861a: the live ground that moving parts cut, push and heap, no Blender – ``Field`` (soil, cell,
+                           hard ground, "falls in again") in tiles that come as a tool goes, never changed in place, ``Tool``
+                           (any mesh; ``press``, ``takes``), ``Sim.step(places, dt)``, ``amount()`` = the soil's books (0),
+                           ``Film`` = a jump gives what playing gives, to the bit; looks right, is no calculation;
+                           hand-over note tasks/0861/SOIL-API.md; pictures: tasks/0861/make_sheet.py)
                            workshop.py (task 0618: the workshop maker's geometry – a workshop is ONE settings dict
                            (corners, walls, rooms' settings, openings, columns; ``to_data`` / ``from_data``, ``FORMAT``);
                            rooms = the closed faces of the wall graph (``sync_rooms``), mitred corners, walls cut round
@@ -2838,3 +2843,6 @@ the release → Delete); the next run on `main` publishes it again.
 - **A modal operator hears only its own window** (task 0852c): Esc and Ctrl+Z pressed in the Make window never reached a
   job started in the main one. Quick look puts a small listener in every other window (`fresing.quick_look_keys`), and
   ends itself when Undo is picked in the Edit menu (`undo_pre`: the old scene references are dead).
+- **NumPy's `@` on big arrays starts threads that wait for each other when several programs calculate at once** (task 0861a,
+  the pytest workers: a 25 ms picture took seconds). Many points times one small matrix: write the three products out
+  (`core/soil._along`), or run with `OPENBLAS_NUM_THREADS=1`.
