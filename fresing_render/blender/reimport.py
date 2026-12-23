@@ -1344,7 +1344,8 @@ def _roll_back(scene, st) -> None:
 
 def _repoint(scene, by_name: dict, notes: list[str]) -> None:
     """Labels and cameras' sharp spots on parts of the old model go to the matching new part (task 0052)."""
-    from . import cameras
+    from . import cameras, parts
+    parts.repoint(scene, by_name, notes)             # task 0859a: library parts fixed to one of them
     for sc in bpy.data.scenes:
         for c in sc.fresing.callouts:
             part = c.part

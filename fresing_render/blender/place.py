@@ -262,7 +262,8 @@ def refused(context, objs=None) -> str:
 def _pw(ob) -> Matrix:
     """The world matrix of what ``ob``'s own matrix is relative to."""
     if ob.parent is None:
-        return Matrix.Identity(4)
+        on = build.held_on(ob)                  # task 0859a: fixed to a part of a machine
+        return on.matrix_world @ ob.constraints[build.HOLD].inverse_matrix if on is not None else Matrix.Identity(4)
     return ob.parent.matrix_world @ ob.matrix_parent_inverse
 
 
@@ -409,11 +410,25 @@ def _elsewhere_children(scene, objs) -> bool:
     return False
 
 
+def not_carried(objs) -> list:
+    """Without the library parts that ride along because what they are fixed to is moved too (task 0859a)."""
+    names = {o.name for o in objs}
+
+    def carried(ob) -> bool:
+        p = build.held_on(ob)
+        while p is not None:
+            if p.name in names:
+                return True
+            p = build.above(p)
+        return False
+    return [o for o in objs if not carried(o)]
+
+
 def move(scene, objs, D: Matrix) -> str:
     """Move models, subassemblies or parts by the world matrix ``D`` (as they stand now). Returns a note ('' or
     "Build again" …). The rules: the top of this file."""
     from . import joints
-    objs = [o for o in objs if o is not None and o.name in scene.objects]
+    objs = not_carried([o for o in objs if o is not None and o.name in scene.objects])
     if not objs:
         return ""
     note = "The built animation was taken off: Build again" if _take_build_off(scene) else ""

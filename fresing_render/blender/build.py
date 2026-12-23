@@ -760,6 +760,27 @@ def path_of(ob) -> str:
     return unscoped(ob.get(PROP_UID, ob.name))
 
 
+def mesh_id(me) -> tuple:
+    """What to keep something worked out from a mesh under. Not its ``session_uid`` alone: a library part's mesh is written
+    again in place when its size changes (task 0859a; a new mesh costs 1.6 s in a project of 25,000 parts) and gets a new
+    name each time – so the pair is never the same for two shapes, and Ctrl+Z brings the old pair back with the old shape."""
+    return me.session_uid, me.name
+
+
+HOLD = "FR on part"             # task 0859a: the Child Of that fixes a library part (``parts.py``) to a part of a machine
+
+
+def held_on(ob):
+    """The part of a machine this model root is fixed to (a library part, task 0859a), or None."""
+    c = ob.constraints.get(HOLD) if ob is not None and len(ob.constraints) else None
+    return c.target if c is not None else None
+
+
+def above(ob):
+    """What carries ``ob``: its parent, and for a model fixed to a part of a machine that part (task 0859a)."""
+    return ob.parent if ob.parent is not None else held_on(ob)
+
+
 def model_root_of(ob, memo: dict | None = None):
     """The model root above ``ob`` in the CAD structure (``None`` when it has none)."""
     chain = []

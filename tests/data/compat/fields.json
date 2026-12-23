@@ -14669,6 +14669,7 @@
     "blender/measure.py",
     "blender/ops_paths.py",
     "blender/own_gear.py",
+    "blender/parts.py",
     "blender/paths.py",
     "blender/round_parts.py",
     "blender/setup_crane.py",
@@ -14706,6 +14707,7 @@
     "blender/material_pictures.py",
     "blender/measure.py",
     "blender/own_gear.py",
+    "blender/parts.py",
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
@@ -15662,7 +15664,8 @@
   "fr_face_sets": {
    "files": [
     "blender/compat.py",
-    "blender/faces.py"
+    "blender/faces.py",
+    "blender/parts.py"
    ],
    "json": true,
    "kind": "choice",
@@ -15677,6 +15680,7 @@
     "blender/machining.py",
     "blender/material_pictures.py",
     "blender/measure.py",
+    "blender/parts.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -16313,6 +16317,7 @@
     "blender/ops_looks_words.py",
     "blender/ops_main.py",
     "blender/part_rows.py",
+    "blender/parts.py",
     "blender/paths.py",
     "blender/props.py",
     "blender/reimport.py",
@@ -17781,6 +17786,26 @@
    ],
    "kind": "derived"
   },
+  "fr_part": {
+   "files": [
+    "blender/parts.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_part_key": {
+   "files": [
+    "blender/lifting_zones.py",
+    "blender/parts.py",
+    "blender/review_motions.py"
+   ],
+   "kind": "name"
+  },
+  "fr_part_look": {
+   "files": [
+    "blender/parts.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_pass_on": {
    "files": [
     "core/libraries.py"
@@ -18661,6 +18686,14 @@
     "blender/ui_setup.py"
    ],
    "kind": "name"
+  },
+  "fr_shapes": {
+   "files": [
+    "blender/clash.py",
+    "blender/parts.py",
+    "blender/review_motions.py"
+   ],
+   "kind": "stamp"
   },
   "fr_shift": {
    "files": [
