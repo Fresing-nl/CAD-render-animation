@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from . import Kind
+from . import PLAY, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -110,6 +110,22 @@ def add(context, a, b) -> None:
     b.easing = "SMOOTH"
 
 
+def _track(scene, b) -> tuple:
+    return ("motor", b.joint) if b.joint else ()
+
+
+def _covers(scene, b) -> tuple:
+    """A motor runs on while the machine goes to a pose; a Move joint step of the same joint is in its way."""
+    return (("motion", b.joint),) if b.joint else ()
+
+
+def _check(scene, b) -> str:
+    from .joint import check_joint
+    return check_joint(scene, b)
+
+
+TIME_LINE = OnTimeLine(PLAY, _track, covers=_covers, check=_check)
+
 KINDS = (Kind("MOTOR", 5, "Run motor", "Turns a motor (or slides a joint) at a set speed for a while; joints that follow "
               "it move along", "FORCE_VORTEX", motion=True, picks_joint=True,
-              label_of=label, bake=bake, draw=draw, draw_motion=draw_motion, add=add),)
+              label_of=label, bake=bake, draw=draw, draw_motion=draw_motion, add=add, time_line=TIME_LINE),)

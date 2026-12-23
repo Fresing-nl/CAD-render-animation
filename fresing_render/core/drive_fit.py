@@ -170,6 +170,8 @@ def path_points(xy, d0=None, d1=None, tol=0.05, r_min=0.0, gap=1.0, course=None)
     def along(cv, step):
         per = np.maximum(2, np.ceil(h / step)).astype(int)
         td = np.concatenate([[0.0]] + [tau[i] + h[i] * np.arange(1, m + 1) / m for i, m in enumerate(per)])
+        if len(td) != len(cv.grid):                           # points a hair apart, that the curve took as one
+            return np.maximum.accumulate(np.interp(w, [0.0, max(td[-1], 1e-9)], [0.0, cv.length]))
         return np.maximum.accumulate(np.interp(w, td, cv.grid))
     return K, along
 
@@ -508,6 +510,17 @@ def _spin_piece(a, i, j, i0, piloted):
     return p, {"kind": "spin", "turned_deg": round(math.degrees(h[-1]), 1), "heading_keys": len(k), "seconds": round(p.seconds, 2)}
 
 
+def _onwards(b, keep, step, slides) -> np.ndarray:
+    """The rows that get further. A few centimetres to and fro (too little for a piece of its own, ``_cut``) would else make a path that
+    turns straight back, which nobody can drive again."""
+    ahead = np.r_[0.0, (np.diff(b[:, 1:3], axis=0) * np.column_stack([np.cos(b[:-1, 3]), np.sin(b[:-1, 3])])).sum(1)]
+    sense = -1.0 if ahead.sum() < (-0.5 if slides else 0.0) * step.sum() else 1.0
+    way = np.r_[0.0, step]
+    q = np.cumsum(np.where(sense * ahead < -0.5 * way, -way, way))[keep]
+    far = np.r_[True, q[1:] > np.maximum.accumulate(q)[:-1] + 1e-5]
+    return keep[far] if far.sum() > 1 else keep
+
+
 def _drive_piece(a, i, j, i0, model, tol):
     b = a[i:j + 1]
     piloted = model.follows == "piloted"
@@ -519,14 +532,20 @@ def _drive_piece(a, i, j, i0, model, tol):
         keep[-1] = len(b) - 1
     if len(keep) < 2:
         keep = np.array([0, len(b) - 1])
-    c = b[keep]
+    if not piloted:
+        keep = _onwards(b, keep, step, D._can_slide(model))
+    c = b[keep].copy()
+    c[-1, 0] = b[-1, 0]
     xy = c[:, 1:3]
     g = _ground(c)
     sp = np.sqrt((g * g).sum(1))
-    fast = np.nonzero(sp > max(1e-4, 0.02 * sp.max()))[0]
     mean = float(((np.diff(xy, axis=0) * np.column_stack([np.cos(c[:-1, 3]), np.sin(c[:-1, 3])])).sum(1)).sum())
     way = float(np.sqrt((np.diff(xy, axis=0) ** 2).sum(1)).sum())
     reverse = mean < (-0.5 if D._can_slide(model) else 0.0) * way
+    moves = sp > max(1e-4, 0.02 * sp.max())
+    if not piloted and (moves & ((c[:, 4] < 0.0) == reverse)).any():      # a last millimetre the other way is no direction to end in
+        moves &= (c[:, 4] < 0.0) == reverse
+    fast = np.nonzero(moves)[0]
     slides = "side" in model.axes
     r_min = 0.0 if piloted or slides else model.limits(0.0).r_min
     d0 = d1 = course = None
@@ -542,7 +561,15 @@ def _drive_piece(a, i, j, i0, model, tol):
     gap = 0.15 * D._of(model, "length") if piloted else 1.0
     if r_min > 0.0:
         gap = min(gap, 0.4 * r_min)                            # something small that turns tightly: points closer together
-    K, along = path_points(xy, d0, d1, tol, r_min, min(gap, 0.45 * way), None if piloted else course)
+    ends = math.hypot(*(xy[-1] - xy[0]))
+    if not piloted and 1e-9 < ends and way <= 2.0 * tol:           # a hand's width: a straight line – its bends are only rounding
+        K, share = np.array([0, len(xy) - 1]), np.r_[0.0, np.cumsum(np.sqrt((np.diff(xy, axis=0) ** 2).sum(1)))]
+        d0 = d1 = tuple((xy[-1] - xy[0]) / ends)
+
+        def along(cv, _step):
+            return share / share[-1] * cv.length
+    else:
+        K, along = path_points(xy, d0, d1, tol, r_min, min(gap, 0.45 * way), None if piloted else course)
     p = Piece(points=xy[K].copy(), start_dir=d0, end_dir=d1, reverse=bool(reverse), wait=float(b[0, 0] - a[i0, 0]),
               samples=_rebased(a[i0:j + 1]))
     cv = D.curve_of(p, model)

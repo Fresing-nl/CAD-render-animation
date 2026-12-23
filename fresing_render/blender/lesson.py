@@ -33,6 +33,8 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 import bpy
+
+from ..core.words import plural
 from bpy.app.handlers import persistent
 
 from ..core import functions
@@ -489,6 +491,8 @@ def _point(scene) -> None:
     """Point at the current step: select what it acts on, the button and the parts glow (highlight.py)."""
     from . import highlight
     st = step()
+    _note_jobs(scene)                                   # what the step before added to the queue
+    _S["jobs_before"] = _own_ids(scene) if st is not None and st.function.startswith("queue.") else None
     _S["more"] = False
     _S["scrolls"] = 0
     _S["shown"] = False
@@ -535,8 +539,12 @@ def start(scene, lesson_id: str, mode: str = "SHOW", at: int | None = None) -> N
     les = LESSONS[lesson_id]
     if mode not in MODES:
         raise ValueError(f"mode {mode!r}: one of {', '.join(MODES)}")
+    _note_jobs(scene)                                   # (a lesson started over a running one)
+    _S["jobs_before"] = None
     if at is not None and at > 0:
+        had = _own_ids(scene)
         run(scene, lesson_id, until=at, all_steps=True)
+        _note_jobs(scene, had)
     _S.update(lesson=lesson_id, mode=mode, note="", history=[], failed="", from_step=None, why="", told="",
               framed=None, started=time.time(), finished=False)
     if at is not None:
@@ -565,7 +573,11 @@ def stop(forget: bool = False) -> None:
         except Exception:  # noqa: BLE001
             pass
     was = _S["lesson"] is not None
-    _S.update(lesson=None, phase="", card=None, failed="", note="", hold=False)
+    scene = getattr(bpy.context, "scene", None)
+    if scene is not None:
+        _note_jobs(scene)
+        _take_jobs_out(scene)
+    _S.update(lesson=None, phase="", card=None, failed="", note="", hold=False, jobs_before=None)
     _remove_handlers()
     if was:
         try:
@@ -1251,6 +1263,11 @@ def _after_undo(_dummy=None):
 def _before_load(_dummy=None):
     """Another project opens: the lesson ends (the project keeps ``fr_lesson``: its Lesson panel offers to go on).
     The handler takes itself off a moment later (not while Blender walks its list)."""
+    scene = getattr(bpy.context, "scene", None)         # the project being left
+    if scene is not None:
+        _note_jobs(scene)
+        _take_jobs_out(scene)
+    _S["jobs_before"] = None
     _S.update(lesson=None, phase="", card=None)
     for h, region in _S["handles"]:
         try:
@@ -1319,6 +1336,48 @@ def own_jobs(scene) -> list:
     lesson queued in another project must not count as this lesson's step."""
     from . import queue
     return [j for j in scene.fresing.queue if queue.is_own(scene, j)]
+
+
+# task 0851b (0830c row 21): the queue is the PC's one list, so the jobs a lesson's queue steps add would render with
+# the user's own film. A lesson that is ended or left takes them out again; his other jobs are never touched.
+KEY_JOBS = "fr_lesson_jobs"      # scene property: the ids of the jobs this project's lesson added, ";" between
+
+
+def _own_ids(scene) -> set:
+    return {j.job_id for j in own_jobs(scene)}
+
+
+def _note_jobs(scene, before=None) -> None:
+    """Remember the jobs added since ``before`` (default: since the queue step was pointed at)."""
+    before = _S.get("jobs_before") if before is None else before
+    if before is None:
+        return
+    try:
+        new = _own_ids(scene) - before
+        if new:
+            scene[KEY_JOBS] = ";".join(sorted(new | set(str(scene.get(KEY_JOBS, "")).split(";")) - {""}))
+    except Exception:  # noqa: BLE001 - a scene that cannot be read or written: nothing is taken out later
+        pass
+
+
+def _take_jobs_out(scene) -> int:
+    """The lesson's jobs that have not rendered leave the queue (one that renders, or is done, stays)."""
+    from . import queue
+    try:
+        ids = set(str(scene.get(KEY_JOBS, "")).split(";")) - {""}
+        if not ids:
+            return 0
+        queue.pull(scene, force=True)
+        ids = {j.job_id for j in own_jobs(scene) if j.job_id in ids and j.status in ("WAITING", "STOPPED", "FAILED")}
+        if ids:
+            queue.remove_jobs(scene, ids)
+            scene.fresing.last_message = (f"The lesson's {plural(len(ids), 'waiting render')} left the queue "
+                                          "(your own stay)")
+        del scene[KEY_JOBS]
+        return len(ids)
+    except Exception as e:  # noqa: BLE001 - a busy queue file: the lesson still ends
+        print(f"Fresing Render: the lesson's renders stay in the queue: {e}")
+        return 0
 
 
 def new_project(lesson_id: str):

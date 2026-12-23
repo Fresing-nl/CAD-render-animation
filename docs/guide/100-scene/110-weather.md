@@ -99,8 +99,8 @@ pole at the stern (or the back of the machine) that flies in the wind. For the w
 wake of foam behind the stern; leave it at 0 for a vessel laying cable or lying still. **Bow**: which way the bow
 points. It is the one direction everything uses: the wake trails behind the stern, the bow throws up the spray, the
 wind **From the bow** blows from it and the swell of Vessel motion comes in at the heading you picked against it.
-**From the hull** reads it from the waterline (the bow is the narrower end; a hull as wide at both ends, like the
-Vessel deck's, has its bow at -x); set **+x** or **-x** when your model says otherwise.
+**From the hull** reads it from the waterline (the bow is the narrower end, also on a small boat with
+outboards; the Vessel deck's bow is at -x, and so is that of a hull alike at both ends); set **+x** or **-x** when your model says otherwise.
 
 **Night lights** (the fold): **Floodlights** on masts round the deck or the quay, set up for you: **Auto** (on from
 dusk to dawn), **On**, **Off**, and their **Strength**. The picture opens up at dusk and night the way a camera (or
@@ -109,6 +109,17 @@ your eye) does, on top of your own Exposure.
 **Work lights** (the fold, also with Weather & time off): click a lamp part on the machine, then **Spot** or
 **Flood**: light shines from it and moves with it. Each work light has its colour, **Power** and **Beam**; × takes
 it away. Work lights stay through a model update.
+
+<a id="vehicle-lamps"></a>
+**Vehicle lamps**: vehicles, ships and machines the app makes can have lamps that work – headlamps, indicators, stop
+lamps, beacons, work lights, a ship's lights. They follow the clock: **Auto** and **Driving** come on at dusk, as the
+floodlights do; indicators flash and beacons turn when you play, and a picture of one frame shows them as they are at
+that frame. In mist, fog and rain the headlamps' beams show in the air. A ship's side light is seen from its own side
+only. Every lamp glows by itself; the row **Vehicle lamps that light the ground** (it shows when the project has such
+lamps) sets how many of them also throw real light on the road and on what stands near: **Few** (headlamps, work
+lights and beacons near the camera – for many vehicles), **Normal**, or **All** (also the small ones – for a close
+picture). More real light takes longer to render and gives more grain. On the 3D page the lamps glow and light nothing.
+The test tour's stop "Vehicle lamps at night" shows a truck, a trailer and a van.
 
 **Where it works:** on the **Open sea**, the **Vessel deck**, the **Quayside** and **Sky** everything works. With a
 **360° photo** the photo keeps its own sun and sky; rain, snow, wind and the wet look work. Indoors (halls,

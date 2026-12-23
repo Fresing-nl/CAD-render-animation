@@ -1,10 +1,10 @@
 # 0848 – The new cranes go in together: one Condition, small files
 
-**Who:** worker · **Status:** open – waits: the owner's OK to the pictures of 0807b, c, d · **Branch:** the session's
+**Who:** worker · **Status:** open – can start (the owner's OK to the pictures of 0807b, c, d is there, 23 Dec) · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026, on reading the three reports side by side · **Model:** Opus · effort High (three branches into one; saved projects)
 **Area:** everything 0807b, c and d changed. It lands all three; their own sessions do not queue.
 **Before the first merge:** `git fetch`, and look at `tasks/TRAIN.md`: if one of the three was queued or has landed after all, take it out of the queue with a word to the owner, or start from the `main` that has it.
-**State, 23 Dec 00:2x (lead):** b OK (23 Dec, after new wire slings), c OK (22 Dec). d made a round 3 after its last full run (real chain, round and web slings on the bed): **its pictures still need the owner's OK**, and neither its clash time nor "Worn out" on the new gear was looked at. b's last full run (51191807739) is red only in `crashstart`, the restart test of 0832.
+**State, 23 Dec 00:2x (lead):** b OK (23 Dec, after new wire slings), c OK (22 Dec). d made a round 3, full run 51193106331 on it green (real chain, round and web slings on the bed): **its pictures are OK too (owner, 23 Dec)**; its clash time, made cranes of unusual sizes and "Worn out" on the new gear were not looked at and are yours. Since 0813 (0.2.650) slings hang in the hook's steel: check the hooks of all 12 new cranes with it. b's last full run (51191807739) is red only in `crashstart`, the restart test of 0832.
 **Branches, each with a green full run:** 0807b `claude/funny-franklin-8vno1q` · 0807c `claude/laughing-maxwell-ugvhnv` · 0807d `claude/focused-fermi-5rn3oq`
 
 ## Why

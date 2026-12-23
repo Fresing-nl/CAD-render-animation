@@ -310,3 +310,272 @@ def test_the_tour_check():
     scene = _model("crane_a")
     assert "2 joints and 1 cylinder" in findjoints.check_crane(scene)
     assert not len(scene.fresing.joints) and not len(scene.fresing.cylinders)
+
+
+# ------------------------------------------------------------------------------------------------ where the model stands (task 0835i)
+
+def _root(scene):
+    from fresing_render.blender import build
+    return build.model_roots(scene)[0]
+
+
+def _put(ob, at=(0.0, 0.0, 0.0), deg=0.0, axis="Z", scale=1.0):
+    from mathutils import Matrix
+    ob.matrix_basis = Matrix.Translation(at) @ Matrix.Rotation(math.radians(deg), 4, axis) @ Matrix.Scale(scale, 4)
+    bpy.context.view_layer.update()
+
+
+def _seen(A, scene):
+    """The list as the user reads it, with what each row moves and its axis in the model's own coordinates."""
+    f = A.look(scene)
+    inv = np.linalg.inv(np.array(_root(scene).matrix_world, float))
+    out = []
+    for r in A.rows():
+        p = f.get(r.id)
+        out.append((r.id, r.kind, r.name, r.count, r.ticked, r.why, r.doubts, r.rides_on,
+                    tuple(sorted(o.name for o in A._objects(p.moving)))))
+        assert np.isfinite(inv @ [*p.origin, 1.0]).all()
+    axes = {r.id: (inv @ [*f.get(r.id).origin, 1.0], inv[:3, :3] @ f.get(r.id).direction) for r in A.rows()}
+    return out, axes
+
+
+@pytest.mark.parametrize("name, places", [
+    ("mill", [((x, 0.66 * x, 0), 0, "Z") for x in (2, 5, 10, 5000)] + [((5, -3, 1), 33, "X")]),
+    ("linkage_a", [((0, 0, 0), a, "Z") for a in range(10, 91, 10)]),
+    ("gantry", [((0, 0, 0), 10, "Z"), ((5000, 0, 0), 45, "Y")])])
+def test_the_same_rows_wherever_the_model_stands(name, places):
+    """Review 0829c, finding 24: the mill at 0 – 5,000 m, the slider-crank at 0 – 90°."""
+    from fresing_render.blender import auto_joints as A
+    scene = _model(name)
+    rows, axes = _seen(A, scene)
+    assert len(rows) == len(MODELS[name][0].split())
+    for at, deg, axis in places:
+        _put(_root(scene), at, deg, axis)
+        rows2, axes2 = _seen(A, scene)
+        assert rows2 == rows, (at, deg)
+        for rid, (o, d) in axes.items():
+            o2, d2 = axes2[rid]
+            assert np.abs(o2 - o).max() < 1e-5 + 1e-6 * max(map(abs, at)) and np.abs(d2 - d).max() < 1e-5, (rid, at, deg)
+    A.forget()
+
+
+def _axes(scene):
+    out = {}
+    for j in scene.fresing.joints:
+        M = np.array(j.frame.matrix_world, float)
+        out[j.name] = (M[:3, 3], M[:3, 2] / np.linalg.norm(M[:3, 2]))
+    return out
+
+
+@pytest.mark.parametrize("name", ["mill", "crane_a", "linkage_a"])
+def test_a_model_moved_between_look_and_make_gets_its_joints_where_the_arrows_show(name):
+    """Review 0829c, finding 15: joints, a cylinder's pins, mechanisms – as if the model had been moved after Make."""
+    from fresing_render.blender import auto_joints as A
+    scene = _model(name)
+    root = _root(scene)
+    A.look(scene)
+    first = A.make(scene, record=False)
+    assert first["made"]
+    _put(root, (2.0, -1.0, 0.5), 30)
+    want, parts = _axes(scene), _places(scene)
+
+    scene = _model(name)
+    root = _root(scene)
+    f = A.look(scene)
+    _put(root, (2.0, -1.0, 0.5), 30)
+    arrows = {r.id: np.array(A.place(r.id)) @ [*f.get(r.id).origin, 1.0] for r in A.rows()}
+    res = A.make(scene, record=False)
+    assert [m[:2] for m in res["made"]] == [m[:2] for m in first["made"]] and not res["failed"], res
+    got = _axes(scene)
+    assert got.keys() == want.keys()
+    for k, (o, d) in want.items():
+        assert np.abs(got[k][0] - o).max() < 1e-4 and np.abs(got[k][1] - d).max() < 1e-4, k
+    by_row = {m[0]: m[2] for m in res["made"] if m[1] == "joint"}
+    for rid, jn in by_row.items():
+        assert np.abs(got[jn][0] - arrows[rid][:3]).max() < 1e-4, rid
+    assert _off(parts, _places(scene)) < 1e-4                                       # no part jumped
+    A.forget()
+
+
+def test_a_part_moved_or_a_shape_changed_since_the_look_asks_to_look_again():
+    from fresing_render.blender import auto_joints as A
+    from fresing_render.blender import build
+    from mathutils import Matrix
+    scene = _model("mill")
+
+    def refused():
+        with pytest.raises(RuntimeError, match="press Look again"):
+            A.make(scene, record=False)
+        assert not len(scene.fresing.joints)
+    table = next(o for o in scene.objects if o.get("fr_name") == "TABLE")
+    A.look(scene)
+    was = table.matrix_basis.copy()
+
+    def drawn(at):                                                     # its place in the file (what a model update writes)
+        table.matrix_basis = at
+        table[build.PROP_CAD_BASIS] = table[build.PROP_REST_BASIS] = [v for row in at for v in row]
+        bpy.context.view_layer.update()
+    drawn(Matrix.Translation((0.05, 0, 0)) @ was)
+    refused()
+    drawn(was)
+    me = table.data
+    table.data = me.copy()
+    table.data.vertices[0].co.x += 0.002                               # another shape under the same name (a model update)
+    refused()
+    table.data = me
+    table[build.PROP_EXCLUDED] = True                                  # taken out for good
+    refused()
+    del table[build.PROP_EXCLUDED]
+    assert len(A.make(scene, record=False)["made"]) == 4               # all as it was: made
+    A.forget()
+
+
+def test_a_part_moved_by_hand_changes_neither_the_arrows_nor_the_joints():
+    """The search and Make read the CAD places: a part dragged aside in between keeps its hand move, the joint stands at
+    its arrow."""
+    from fresing_render.blender import auto_joints as A
+    scene = _model("mill")
+    f = A.look(scene)
+    table = next(o for o in scene.objects if o.get("fr_name") == "TABLE")
+    table.location.x += 0.05
+    bpy.context.view_layer.update()
+    before = _places(scene)
+    res = A.make(scene, record=False)
+    assert len(res["made"]) == 4 and not res["failed"]
+    got = _axes(scene)
+    for rid, _, jn, *_ in res["made"]:
+        assert np.abs(got[jn][0] - f.get(rid).origin).max() < 1e-4, rid
+    assert _off(before, _places(scene)) < 1e-4
+    A.forget()
+
+
+def test_a_model_update_while_the_window_is_open_asks_to_look_again():
+    from fresing_render.blender import auto_joints as A
+    scene = _model("crane_a")
+    A.look(scene)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_crane_b.step"), quality="draft",
+                                        update_root=_root(scene).name) == {"FINISHED"}
+    with pytest.raises(RuntimeError, match="press Look again"):
+        A.make(scene, record=False)
+    assert not len(scene.fresing.joints)
+    A.look(scene)
+    assert A.rows() and A.make(scene, record=False)["made"]
+    A.forget()
+
+
+def test_a_joint_on_part_of_a_movement_is_named_and_its_row_not_ticked():
+    """Review 0829c, finding 25: 'Mine' holds the spindle's housing; the row for the whole head says so."""
+    from fresing_render.blender import auto_joints as A
+    from fresing_render.blender import joints
+    from mathutils import Vector
+    scene = _model("mill")
+    f = A.look(scene)
+    p = f.get("J1")
+    big = max(A._objects(p.moving), key=A._size)
+    joints.create(scene, "SLIDE", [big], Vector(p.origin.tolist()), Vector((0, 0, 1)), name="Mine")
+    for deg in (0, 30):
+        _put(_root(scene), (3, 0, 0), deg)
+        A.look(scene)
+        r = A.row_of("J1")
+        assert "'Mine' already moves part of it (1 of 5 parts)" in r.doubts and r.partly and not r.ticked, r
+        assert [(q.id, q.ticked, q.partly) for q in A.rows() if q.id != "J1"] == [(k, True, False) for k in ("J2", "J3", "J4")]
+        A.tick_all(True)
+        assert not A.row_of("J1").ticked                               # All leaves it out; a click on it does not
+        A.tick("J1")
+        assert A.row_of("J1").ticked
+    A.forget()
+
+
+def test_a_joint_that_carries_or_rides_is_no_part_of_the_movement():
+    """Two slides one way, one on the other: the joint of the one is never called part of the other."""
+    bodies = [AJ.Body(0, (0,), 1.0, True), AJ.Body(1, (1, 2), 1.0), AJ.Body(2, (3, 4), 1.0)]
+    z, o = np.array([0, 0, 1.0]), np.zeros(3)
+    ps = [AJ.Proposal("J1", AJ.SLIDE, o, z, (1, 2, 3, 4), (0,), bodies=(1, 0)),
+          AJ.Proposal("J2", AJ.SLIDE, o, z, (3, 4), (1, 2), "J1", bodies=(2, 1))]
+    f = AJ.Finding([None] * 5, (0, 1, 2, 3, 4), [], bodies, ps)
+
+    def said(*parts, d=z):
+        js = [F.There("Mine", AJ.SLIDE, o, d, set(parts))]
+        return sorted(F.partly(f, js, F.already(f, js)))
+    assert said(3, 4) == [] and said(1, 2, 3, 4) == []                 # there already, and the other is another movement
+    assert said(3) == ["J2"]
+    assert said(1) == ["J1"] and said(1, 3) == ["J1"]
+    assert said(1, d=np.array([1.0, 0, 0])) == []
+    rows = F.rows_of(f, lambda p: p.id, {}, {"J2": ("Mine", "words")})
+    assert [(r.ticked, r.doubts) for r in rows] == [(True, ""), (False, "words")]
+
+
+def test_a_joint_made_while_the_window_is_open_is_not_made_twice():
+    from fresing_render.blender import auto_joints as A
+    from fresing_render.blender import joints
+    from mathutils import Vector
+    scene = _model("mill")
+    f = A.look(scene)
+    x = f.get("J4")
+    joints.create(scene, "SLIDE", [next(o for o in scene.objects if o.get("fr_name") == "X.ASM")],
+                  Vector(x.origin.tolist()), Vector((1, 0, 0)), name="Mine")
+    z = f.get("J1")
+    joints.create(scene, "SLIDE", [max(A._objects(z.moving), key=A._size)], Vector(z.origin.tolist()), Vector((0, 0, 1)),
+                  name="Part")
+    res = A.make(scene, record=False)
+    assert [m[0] for m in res["made"]] == ["J2", "J3"], res
+    assert "'Part'" in dict(res["failed"])["J1"] and "'Mine' moves it already" in dict(res["failed"])["J4"], res
+    A.forget()
+
+
+def test_two_models_each_keep_their_own_place():
+    """Of two models only one is moved after the look: each gets its joints where it stands now."""
+    from fresing_render.blender import auto_joints as A
+    from fresing_render.blender import build
+    scene = _model("mill")
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_crane_a.step"), quality="draft") == {"FINISHED"}
+    mill, crane = build.model_roots(scene)
+    if len(mill.children_recursive) < len(crane.children_recursive):
+        mill, crane = crane, mill
+    _put(crane, (20, 0, 0))
+    f = A.look(scene)
+    rows = {r.id: r.name for r in A.rows()}
+    assert len(rows) == 7, rows
+    old = {r.id: f.get(r.id).origin.copy() for r in A.rows()}
+    _put(crane, (20, 4, 0))
+    A.tick_all(True)
+    res = A.make(scene, record=False)
+    assert len(res["made"]) == 7 and not res["failed"], res
+    got = _axes(scene)
+    off = {n: got[n][0] - old[rid] for rid, k, n in res["made"] if k == "joint"}
+    assert sorted(round(float(v[1]), 4) for v in off.values()) == [0, 0, 0, 0, 4, 4], off
+    A.forget()
+
+
+def test_a_scaled_model_is_read_at_its_real_size():
+    """A model made twice as big stands as it is shown: a 1.5 mm gap is 3 mm there."""
+    from fresing_render.blender import auto_joints as A
+    scene = _model("mill")
+    _put(_root(scene), (1, 2, 3), 20, scale=2.0)
+    f = A.look(scene)
+    assert A.rows()
+    W = _places(scene)
+    assert max(np.abs(p.matrix - W[n]).max() for p, n in zip(f.parts, A._S["names"])) < 1e-5
+    A.forget()
+
+
+def test_a_moved_model_with_a_built_animation_gives_the_same_rows():
+    from fresing_render.blender import animation, joints, tour
+    from fresing_render.blender import auto_joints as A
+    scene = _model("mill")
+    A.look(scene)
+    for k in ("J2", "J3", "J4"):
+        A.tick(k)
+    assert len(A.make(scene, record=False)["made"]) == 1
+    rows, _x = _seen(A, scene)
+    j = scene.fresing.joints[0]
+    a = scene.fresing.animations.add()
+    a.name = "Test"
+    tour._joint_step(a, j.name, 0.0, 1.0, 0.1)
+    animation.bake(scene, a)
+    _put(_root(scene), (5, 3.3, 0), 10)
+    scene.frame_set(scene.frame_end)
+    assert scene.fresing.anim_baked
+    rows2, _x = _seen(A, scene)
+    assert rows2 == rows and scene.fresing.anim_baked
+    A.forget()

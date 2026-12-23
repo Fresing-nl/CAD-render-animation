@@ -31,7 +31,7 @@ def _light_look(scene, look: str) -> None:
 def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
     """Set the weather (or the studio look) and a camera fitted to the whole model (``camera`` False: the light and
     weather only – the e-mail clip fits its own). Returns {"camera", "fitted"}. Raises RuntimeError in plain words."""
-    from . import animation, cameras, weather, world
+    from . import animation, cameras, props, weather, world
     s = scene.fresing
     if s.model_count <= 0:
         raise RuntimeError("Import a model first")
@@ -41,6 +41,8 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
         animation.clear_keys(scene)
     live = s.live_update
     s.live_update = False                        # one rebuild of the world, not one per setting
+    keep = props.keep_look()                     # task 0834f: a sales picture never changes the outdoor Look
+    keep.__enter__()
     try:
         if b.look:
             if s.weather.enabled:
@@ -61,6 +63,7 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
                 del w["_busy"]
             weather.write_channels(scene, weather.channels(scene))
     finally:
+        keep.__exit__(None, None, None)
         s.live_update = live
     world.apply(scene, s)
     if not camera:

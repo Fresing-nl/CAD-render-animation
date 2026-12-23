@@ -110,6 +110,7 @@ def draw_menu(layout, context, in_window: bool = False) -> None:
         row.operator("fresing.lead_keep_open", text="Keep open", icon="WINDOW")
     if locked:
         return
+    col.operator("fresing.lead_and_back", text="And back again", icon="LOOP_BACK")       # task 0852e
     row = col.row(align=True)
     row.operator("fresing.lead_show_all", text="Show every function", icon="SEQUENCE")
     row.operator("fresing.lead_edit", text="Edit lead motions…", icon="PREFERENCES")
@@ -490,6 +491,7 @@ def draw_step(context, box, scene, a, b) -> None:
     if others:
         wrap(box, context, f"'{others[0]}' moves the same joints at the same time: the later-starting step takes "
              "over from its start", icon="ERROR", alert=True, inset=12)
+    box.operator("fresing.lead_and_back", text="And back again", icon="LOOP_BACK")       # task 0852e
 
 
 def _same_joint_steps(anim, b, names: set) -> list:

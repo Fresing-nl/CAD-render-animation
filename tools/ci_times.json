@@ -873,7 +873,9 @@
   "tests/test_rope_dd_0768.py": 6.0,
   "tests/test_look_words.py": 1.9,
   "tests/test_review_motions.py": 480.0,
-  "tests/test_review_motions_break.py": 89.1
+  "tests/test_review_motions_break.py": 89.1,
+  "tests/test_floaters.py": 280.3,
+  "tests/test_lifting_in_hook_app.py": 318.5
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -5410,6 +5412,12 @@
   ],
   "tests/test_review_motions_break.py": [
    89.1
+  ],
+  "tests/test_floaters.py": [
+   280.3
+  ],
+  "tests/test_lifting_in_hook_app.py": [
+   318.5
   ]
  }
 }

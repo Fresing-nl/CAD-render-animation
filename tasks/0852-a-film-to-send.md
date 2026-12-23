@@ -21,7 +21,7 @@
 | **n** | The quay and the ship on the 3D page | B rows 3, 10 | Opus · Medium | his answer 5 · after 0407; together with 0738 |
 | **o** | Placing with numbers | B rows 9, 12, the ✕ of 16 | Sonnet · Medium | after l |
 
-**His six choices** (★ = recommended by the testers' reports): 1 the app checks clashes by itself before a render ★ · 2 Stop now stops only the running job ★ · 3 the end card picks light or dark by itself ★ · 4 ship and deck cargo count in the clearance check ★ · 5 quay and ship go along on the 3D page ★ · 6 one field Film length ★. **Open.**
+**His six choices** (★ = recommended by the testers' reports): 1 the app checks clashes by itself before a render ★ · 2 Stop now stops only the running job ★ · 3 the end card picks light or dark by itself ★ · 4 ship and deck cargo count in the clearance check ★ · 5 quay and ship go along on the 3D page ★ · 6 one field Film length ★. **Answered 23 Dec 2026: all ★.**
 
 **Every part:** repeat the fault first (scripts in `tasks/0830/a/`, `b/`) · a test that failed before · one green `[full run]`, `changes/<part>.md`, guide text where a button changed, report, queued. **j – o are for the lead to write out when they can start**; g – i are complete.
 
@@ -83,7 +83,7 @@
 
 # 0852c – Quick look with progress and Cancel
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** **done** (23 Dec; report below) · **Branch:** the session's
 **Area:** `blender/quick_look.py`, its operator in `ops_video.py`, `draw_quick_look` in `ui_video.py` (that function only: 0851b works in the rest)
 
 1. "Quick look (MP4 in seconds)" is one blocking call: the app stood still for 21 minutes, no progress, no Esc. Make it a job in steps: "Quick look 120 of 526, about 2 min left", Esc or Cancel stops it. What the user must not do meanwhile is kept away as for the other long jobs (`longjob.py`).
@@ -92,6 +92,45 @@
 4. Cancelled: no half film on the disk, the older one still there, view, frame and shading as before.
 5. "Fast preview (EEVEE)" is slower than Draft without a graphics card (22 – 31 s against 14 s a picture): its tooltip and row say so there.
 6. Times before and after in Solid and Material preview, on a small and a big model. Windows and the graphics card: his PC check line gives the number.
+
+## Report 0852c (23 Dec 2026)
+
+**What changed**
+- Quick look is a job in steps: "Quick look 120 of 526, about 2 min left" in its own row, Cancel under it, Esc and Ctrl+Z / Undo in every window of the app. The queue waits and a save warns while it runs (`queue.busy_job`, one line).
+- Longer than about 2 minutes: it says so after the first pictures and offers the quick way with its time ("Solid: about 3 min").
+- Solid | Material preview beside the button. Without a graphics card it starts on Solid; what the user picks stays for the session.
+- Cancelled or failed: no half film, the older film still there; view, frame, shading and overlays as before. The film is written beside the old one and put in its place at the end; when Windows refuses that (the film is open in a player) it gets the next free name.
+- "Fast preview (EEVEE)": "Slow here" in its row and the reason in its tooltip when there is no graphics card (video and turntable).
+- Why it was slow in Material preview: every picture started EEVEE anew (~3.4 s each). One drawing buffer for the whole job now.
+- Outside the brief's area, a line or two each: `queue.py`, `ui_top.py`, `ui_motion.py` (Quality row), `props.py` (tooltips).
+
+**Times, 4-core web machine without a graphics card, seconds a picture**
+
+| Model | Look | Before | After |
+| --- | --- | --- | --- |
+| Test crane | Solid | 0.20 – 0.23 | 0.13 – 0.15 in one go; ~0.27 as the clicked job (the app draws itself in between) |
+| Test crane | Material preview | 2.5 | 2.1 as the clicked job |
+| Stress model, 11,543 objects | Solid | 2.9 | ~3.2 as the clicked job |
+| Stress model, 11,543 objects | Material preview | 14.0 (3 pictures, start included) | ~11 (worked out from what the app said: 9 min for 49 pictures) |
+
+A 97-picture film of the crane in one go: 15.1 → 12.4 s. As the clicked job, Solid is a little slower than before: that is the price of seeing progress and being able to stop.
+**Not measured:** Windows and the graphics card. The PC check line "Quick look" (`video.quick_look`) now gives seconds a picture in Solid and, with a card, in Material preview.
+
+**Tests:** `tests/test_quick_look_job.py` (11, new); the real-app test `ui_test_quick_look.py` with 33 checks (Cancel, Esc, the long offer, Undo from the menu, what is put back) – on the app before this task it passed 15 of its then 23. Two full runs on GitHub: 51207568564 red (one tooltip of mine too short), 51210190408 green after one job was run again (`crashstart`, the random failure 0832 repaired on `main`).
+
+**Left open**
+- A view in Wireframe is drawn as Solid.
+- Writing the MP4 at the end, and the Build before it, are still one step each without progress.
+- Undo from the Edit menu, and keys in another window, still reach the app's *other* long jobs; only Quick look handles both.
+- A PC with built-in graphics starts on Solid but gets no "Slow here" (never measured there).
+- No Claude reviewer was used (the second AI reviews after the merge).
+
+**Sent back by the train, 23 Dec (conflict with `main`), merged and queued again**
+- With 0852b: Quick look goes through the camera you see, also one picked after the Build. When another camera is picked while it draws, it stops and says so: never a film through two cameras (new test in `tests/test_quick_look_job.py`, 12 now).
+- Real-app test on the merged code: 33 of 33. The times above were measured before the merge.
+- One more full run, 51278592573: red once on `tourui` only ("did not finish within 10 minutes", no check failed), that job run again. **For the lead:** `tourui` is planned at 8.9 min of its 10, and its job took 500 – 680 s in several other runs that day: split it, or it will stop other tasks too.
+
+Opus · Medium was right.
 
 ---
 
@@ -110,7 +149,7 @@
 
 # 0852e – There and back; shots that say what they are for
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** **done** (train) · **Branch:** the session's
 **Area:** `blender/steps/lead.py`, the + beside a slider in the Lead motions menu, `core/shot_rules.py`, `blender/shot_proposals.py`, tests, guide, one lesson line
 
 1. **"And back again":** one click after the film's steps of one or more lead motions adds the same steps the other way round, in reverse order, starting where the last one ends (*From where it is*, To 0 %). No red "jumps" line. Later edits of the first half do not change the second half; say so in the tooltip.
@@ -118,6 +157,44 @@
 3. **Shots with a purpose:** each of the three proposals says what it is for: "Whole machine", "Close: what moves", "From the side: how far it goes". The close one is judged with the machine **open**, at the moment most of the moving part is seen: in one test the half-open door hid the spindle.
 4. **"Use these in the film":** two or three kept shots become Camera steps with cuts at the moments that fit: the whole first, close when the close thing moves. Everything can be changed afterwards. Nothing is added to a film that already has Camera steps without asking.
 5. Pictures of the proposals on three models before and after, for the report.
+
+### Report 0852e (23 Dec 2026)
+
+**Faults repeated first** (old code): a film's way back had to be made step by step, and *Make the way back* made a
+second slider; the close shot was judged on the machine as it stands – on the test gantry the spindle was cut off at the
+picture's edge, on the enclosed mill the doors hid it. The tests of the button, the purposes and the cuts could not be
+run on the old code: what they call did not exist; the pictures below are the before.
+
+**What changed**
+- **And back again** (`fresing.lead_and_back`): in the Lead motions drop-down and in a Lead motion step's box. The way
+  out mirrored in time, each step *from where it is*; what is back already is left out; a second click adds nothing.
+  Its tooltip says that later edits of the way out leave the way back; *Make the way back*'s tooltip points here.
+- **Shots with a purpose:** "whole machine", "how far it goes" (across the longest travel), "close: what moves"; the full
+  sentence is under the camera list (in the list "from the side: how far it goes" was cut off). A machine without
+  movements keeps "other side" and "a detail".
+- **The close shot** poses the machine at the moments of its film (or its lead motions) and takes the side that sees
+  most of the part; what the film moves last goes first. The machine is put back exactly.
+- **Use these in the film** (`fresing.shots_to_film`): whole first, close while that part moves, then from the side; no
+  shot under 1.5 s. A film with Camera steps asks before it replaces them.
+- Tour set "There and back, three shots" (2 stops, 0 clashes), 2 PC-check lines, 2 function entries, guide + 4 pictures,
+  one line in the film lesson.
+
+**Pictures** (before left, after right; every lead motion at 100 %): ![](0852/img/e_before_after.jpg)
+
+**Measured (web machine, 4 cores, no graphics card):** Propose on the small test models 0.02–0.08 s → 0.1–0.9 s. On the
+invented ship with 24,900 objects: without movements 7.4 → 6.8 s, with four moving joints 26 → 32 s (both timed at
+the same moment on one machine, so rough; most of it was there before).
+
+**Runs:** one lane run and two full runs. Lane: the new tour stops stood in the wrong group, and the lead-strip test met a window size left by another test in its job (it now forgets it first). First full run: two frozen lists (the step dump differs from before in the one new button only). Second: green after one re-run of a failed job (`test_local_run`, which measures processor use and has nothing to do with this task).
+
+**Sent back by the train once** (23 Dec, the step dump, against 0851a): `main` merged, the dump and the lists written again; it differs from `main`'s only in the *And back again* button (12 lead steps). One more full run.
+
+**Open**
+- A G-code film that is not built yet is not read for the close shot (it is then "a detail"): Build first.
+- Propose on a very big moving model is slow (above); three quarters of it is older than this task.
+- Not tried by hand on Windows.
+
+**Model/effort:** Opus · Medium was right.
 
 ---
 
@@ -135,7 +212,7 @@
 
 # 0852g – The queue does what you think
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: the owner's answer 2, 0849, 0851b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0849, 0851b (answer 2: ★) · **Branch:** the session's
 **Area:** `blender/queue.py`, the queue's store and words, `queue_runner.py`, 7 Render queue, `estimate.py`
 
 1. **★ Stop now stops only the running job.** The others stay "waiting". A stopped or failed job stays so until he starts it himself (*Render again* on its row); *Start queue* leaves it out and says "2 stopped jobs are left out". Today it renders them again, before his film, in a night.
@@ -148,7 +225,7 @@
 
 # 0852h – Clashes are seen before the render
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: the owner's answer 1, 0851b, 0852c · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0851b (0852c is merged; answer 1: ★) · **Branch:** the session's
 **Area:** `blender/estimate.py`, `clash.py` (called, not changed), `ui_video.py`
 
 1. **★ Render animation and Start queue / Start later check by themselves** when the film was not checked since the last change, with progress and "Render without the check". Clashes: "3 clashes, worst 38 mm: tool in the workpiece – Look / Render anyway". None: it goes on without a click.
@@ -160,7 +237,7 @@
 
 # 0852i – Cards that read, one font
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: the owner's answer 3 · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (answer 3: ★) · **Branch:** the session's
 **Area:** `core/brand.py`, `blender/video.py`, `blender/finish_view.py`, guide
 
 1. **★ The card picks a light or dark ground by itself** so that logo and text read: judged from the logo's own pixels where it is not see-through. A colour he chose stays; when logo or text would not read on it, a line says so beside the colour.
@@ -182,3 +259,71 @@
 6. The same words in Dutch and German where they exist (rail / Schiene, blank staal / blanker Stahl, kast / Schrank, spil / Spindel).
 7. 20 sentences with what they must and must not paint, beside 0835g's 60; all 60 stay green. A word that is not certain is reported, never guessed.
 8. One green `[full run]`, `changes/0852k.md`, report, queued.
+
+## Report (0852k, 23 Dec 2026)
+
+**Fixed.** The words of the testers' mail now paint what the customer meant, on the 51 parts of the test mill.
+
+| Words (row 10 of 0830a) | Before 0835g | Before this task | Now |
+| --- | --- | --- | --- |
+| rails … | no part is called that | no part is called that | DOOR RAIL and the linear rails |
+| bare steel / steel | no colour or material | no colour or material | unpainted steel (*Steel, machined*) |
+| cabinet | no part is called that | no part is called that | ENCLOSURE, and the list says so |
+| door rail blue / sliding door blue | the sliding doors also took the rail | each its own | each its own |
+| doors blue | doors and DOOR RAIL | doors and DOOR RAIL | the doors; the list names DOOR RAIL |
+| spindle | housing and motor, not SPINDLE | the same | SPINDLE; the list names housing and motor |
+
+- **0835g had mended** only "door rail" / "sliding door". "Before this task" for the rails was tried on "rails chrome" and on the mail's sentence.
+- **Choices made here:** "steel" alone counts as a material only when its piece has no colour or other material, and never with "don't" or "leave". A part called exactly what was written is taken alone. "Spil" and "Spindel" find a part called SPINDLE. SPINDLE was never painted before because the app takes the name for a rod.
+- **One file outside the area:** `blender/ops_looks_words.py`, so that the preview line and the message after an import show what was taken instead or left.
+- **Tests:** 20 sentences in `tests/data/look_sentences_0852k.json` and ten further checks in `tests/test_look_words.py`; 0835g's 60 stay green unchanged. The 20 sentences were written by the author of the change, not by someone else.
+- **Run:** one `[full run]` (51279365544), green, 21 min.
+- **Not tried:** the line in the real app by hand. The PC check's `looks.words` line passes on the web machine.
+- The "running" line never reached `main`: its push was refused and was not sent again.
+- Sonnet · Medium was right. No subagents.
+
+---
+
+# 0852j – Find joints says what it left out; the free way
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0835i is merged) · **Branch:** the session's
+**Area:** `core/auto_joints.py`, `core/find_joints.py`, `blender/auto_joints.py`, `ops_auto_joints.py`, `ui_auto_joints.py`; new `core/free_way.py`; tests, guide. **Not:** `core/look_words.py` (0852k)
+
+Report 0830a, rows 7 and 8; repeat them first on the test mill.
+1. **The window lists what it could not place:** "6 parts touch nothing: Sliding door left …" with a click that shows the part, and what the user can do. Today the finder knows and never says it.
+2. **Both sliding doors are proposed:** two parts that touch only each other, mirrored, beside an opening or a rail. A guess is marked as a guess and not ticked.
+3. A small part on a moving one goes along (the release button stayed behind when the spindle moved: 55 mm clash).
+4. **The free way:** for a slide or a turn, how far it goes each way until something touches, from the shapes. Proposed as its limits, with the part it would hit by name; also a button in the joint's box for joints that exist. A tick for "leave 5 mm". What rides on the joint is taken along.
+5. The free way on the stress model in under 2 s; with Stop.
+
+**An independent tester** compares the free way with the clash check on 200 joints.
+
+---
+
+# 0852l – The clearance check sees the ship
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
+**Area:** `blender/lifting_zones.py`, the plan and side views of the sheet, `core/lifting_drawing.py`, tests, guide
+
+Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
+1. Today "nothing within 4.47 m" with a container 1.52 m away. **Quay, hull, rails, house and deck cargo count,** and the vessel deck, a maker workshop, yards, fences, trees and vehicles too. What stands under the load or the crane because it carries it is no obstacle: say the rule.
+2. What is not checked stands on the sheet by name. Never green for something not looked at.
+3. The plan and side views draw the quay's edge, the ship and her deck; the load no longer seems to stand in the air.
+4. "worst: grey" becomes what is missing: "not entered: ground pressure".
+5. Older plans: "check again" once, with the reason.
+**An independent tester** places 100 random containers and compares the distance by hand.
+
+---
+
+# 0852n + 0738 – The quay, the ship and the surroundings on the 3D page
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0407 is merged) · **Branch:** the session's
+**Area:** `blender/web3d_env.py`, `core/web3d_env.py`, `blender/ui_web3d.py`, `props.py` (adds), tests, guide
+
+Report 0830b, rows 3 and 10; answer 5; and 0738 (study 0678 B3, choice 4 ★).
+1. **Quay and ship go along** when the scene has them. Today the crane stands on open sea.
+2. **Ticks that start off:** Ground (terrain, roads, plants near by), Hall, People and props. Each says what it adds in MB and in seconds before Export.
+3. What cannot go along is said **before** Export, in the settings, not after it.
+4. **An honest time:** "about 2 min" took 22. Worked out from this PC's own last export; without one, a range.
+5. The page stays within its size (say the limit) and draws at 30 pictures a second on a plain laptop's number of triangles; far things in their light form.
+6. A page without these ticks stays the same, byte for byte.

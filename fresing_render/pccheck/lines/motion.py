@@ -24,6 +24,7 @@ TRACKS = os.path.join(DATA, "test_tracks.step")
 LAY_LINE = os.path.join(DATA, "test_lay.step")
 MOVING_CABLE = os.path.join(DATA, "test_moving.step")
 SWIVEL = os.path.join(DATA, "test_swivel.step")
+WINCH = os.path.join(DATA, "test_winch.step")
 
 
 @line("joints.rotate", "Joint: rotate", "0.2.0", (Q, F), requires=("import.crane",),
@@ -950,6 +951,80 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
+@line("cables.whole_winch", "A wire drawn from a winch turns the whole drum, and Add drum keeps one angle", "0.2.652",
+      what="A small hoist whose wound wire is a part of its own: the wire is drawn from it over a sheave to the load, and "
+           "drum, flanges, shaft, bolts and wire turn the same angle when the load goes up, frame and motor stand still; "
+           "Add drum afterwards keeps one joint and one angle, off the top and off the underside; a failure on purpose "
+           "leaves the winch as it was (task 0845b)", order=683)
+def cables_whole_winch(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build, drawn, hover, joints, paths, spool
+    wx, wz, hz = 3.0, 0.8, 3.5                      # the drum's axle, the sheave's height (m; tools/make_test_winch.py)
+    turning = ("BARREL", "DRUM FLANGE", "DRUM SHAFT", "FLANGE BOLT", "HOIST ROPE")
+    still = ("DRIVE", "MOTOR 22 KW", "BEARING BLOCK", "WINCH FRAME")
+    said = []
+    for under in (False, True):
+        scene = ctx.fresh(WINCH)
+
+        def cast(o, d):
+            _update()
+            return hover.cast(scene, bpy.context.evaluated_depsgraph_get(), Vector(o), Vector(d))
+        a = cast((wx, 0.1, wz - 0.33), (0, 0, 1)) if under else cast((wx + 1.0, 0.1, wz), (-1, 0, 0))
+        s, e = cast((0.0, 0.0, hz + 1.0), (0, 0, -1)), cast((-0.25, 0.0, 2.0), (0, 0, -1))
+        _check(a[0].get(build.PROP_NAME) == "HOIST ROPE", f"the click for the wire lands on '{a[0].name}'")
+        t0 = time.time()
+        paths.draw_cable(scene, drawn.spot(*a), [(s[0], np.array(s[2]), False)], drawn.spot(*e), name="Hoist",
+                         look="ROPE", diameter=0.02, wind=False)
+        ctx.metric("draw the wire and find the drum", time.time() - t0, "s")
+        joints.create(scene, "SLIDE", [e[0]], Vector((-0.25, 0.0, 0.7)), Vector((0, 0, 1)), name="Load")
+        paths.set_keep_tight(scene, paths.find(scene, "Hoist"), True)
+
+        def turned(when):
+            parts = [o for o in scene.objects if o.get(build.PROP_NAME) in turning + still]
+            joints.set_value(joints.find(scene, "Load"), 0.0)
+            _update()
+            was = {o.name: np.array(o.matrix_world) for o in parts}
+            joints.set_value(joints.find(scene, "Load"), 0.2)
+            _update()
+            _update()
+            got = {}
+            for o in parts:
+                m = (np.array(o.matrix_world) @ np.linalg.inv(was[o.name]))[:3, :3]
+                got[o.name] = math.degrees(math.atan2(0.5 * (m[0, 2] - m[2, 0]), 0.5 * (np.trace(m) - 1.0)))
+            drum = [got[o.name] for o in parts if o.get(build.PROP_NAME) in turning]
+            rest = [got[o.name] for o in parts if o.get(build.PROP_NAME) in still]
+            _check(max(drum) - min(drum) < 0.02, f"{when}: drum and wire turn {min(drum):.1f}° and {max(drum):.1f}°")
+            _check((drum[0] < -20.0) if under else (drum[0] > 20.0), f"{when}: the drum turns {drum[0]:.1f}° (the wrong way)")
+            _check(max(map(abs, rest)) < 0.02, f"{when}: the frame or the motor turns {max(map(abs, rest)):.1f}°")
+            joints.set_value(joints.find(scene, "Load"), 0.0)
+            _update()
+            return drum[0]
+        first = turned("drawn")
+        count = len(scene.fresing.joints)
+        barrel = next(o for o in scene.objects if o.get(build.PROP_NAME) == "BARREL")
+        axis = (Vector((wx, 0.0, wz)), Vector((0.0, 1.0, 0.0)))
+        real = spool._read
+
+        def fault(*_a, **_k):
+            raise spool.SpoolError("on purpose")
+        try:
+            spool._read = fault
+            spool.add(scene, "DRUM", barrel, "Hoist", axis=axis)
+        except spool.SpoolError:
+            pass
+        finally:
+            spool._read = real
+        _check(len(scene.fresing.joints) == count and not len(scene.fresing.spools), "a failed Add drum left something behind")
+        _check(abs(turned("after a failed Add drum") - first) < 0.02, "a failed Add drum changed the winch")
+        spool.add(scene, "DRUM", barrel, "Hoist", axis=axis)
+        _check(len(scene.fresing.joints) == count, "Add drum made a second joint")
+        said.append(f"{'underside' if under else 'top'} {first:.1f}°, with its layers {turned('after Add drum'):.1f}°")
+    return "load 0.2 m up: " + "; ".join(said)
+
+
 @line("motion.lay_window", "Lay line window: the stations found, a forgotten tensioner marked, the cable made", "0.2.624",
       what="The lay-line test model: Find stations lists carousel, guide sheave, both tensioners, two deck rollers and the "
            "chute, Into the sea adds the seabed. Without the tensioners the list marks the two rows the cable runs into "
@@ -1357,6 +1432,55 @@ def motion_tracks(ctx):
     ctx.picture(path, "tracks", "The tensioner with its pads running and the top track lifted, the belt behind "
                                 "(processor, draft)")
     return note
+
+
+@line("motion.vehicles", "A car and a truck set up on their wheels", "0.2.649",
+      what="The invented test car and test truck, each set up from its shapes alone as the Set-up window does: four wheels on two "
+           "axles, double wishbones, trailing arms and rigid axles found; the car drives 5 m along a curve with its wheels "
+           "rolling and goes back to where it stood; then an animation steers and lifts the wheels, every wheel in its place",
+      order=715)
+def motion_vehicles(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, joints, ops_vehicle_rig, render, vehicle_rig
+    from ...blender.tour_sets import vehicles as tour_vehicles
+    notes = []
+    for name, model, kinds in (("Test car", "test_car.step", ["DOUBLE_WISHBONE", "TRAILING_ARM"]),
+                               ("Test truck", "test_truck.step", ["RIGID", "RIGID"])):
+        scene = ctx.fresh(os.path.join(DATA, model))
+        s = scene.fresing
+        t0 = time.time()
+        rig = ops_vehicle_rig.example(scene, build.model_roots(scene)[0])
+        rig.name = name
+        ctx.metric(f"set up the {name.lower()}", time.time() - t0, "s")
+        got = [a["suspension"] for a in vehicle_rig.spec(rig)["axles"]]
+        _check(got == kinds, f"{name}: the suspension read as {got}")
+        start = rig.top.matrix_world.copy()
+        joints.set_value(vehicle_rig.joint(scene, rig, "steer"), 0.3)
+        t0 = time.time()
+        for k in range(1, 51):
+            rig.forward = 0.1 * k
+        ctx.metric(f"drive the {name.lower()} by hand, per step", (time.time() - t0) / 50 * 1000.0, "ms")
+        bpy.context.view_layer.update()
+        went = (rig.top.matrix_world.translation - start.translation).length
+        roll = joints.get_value(vehicle_rig.joint(scene, rig, "1R.roll"))
+        _check(3.0 < went < 6.0 and roll > 8.0, f"{name}: it went {went:.2f} m, its wheel turned {roll:.1f} rad")
+        vehicle_rig.at_rest(scene, rig)
+        bpy.context.view_layer.update()
+        back = (rig.top.matrix_world.translation - start.translation).length
+        _check(back < 1e-5, f"{name}: Back to start leaves it {back * 1000:.2f} mm off")
+        a = tour_vehicles.animate_scene(scene, rig, name)
+        info = animation.bake(scene, a)
+        _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+        notes.append(f"{name}: " + tour_vehicles.check_vehicle(scene, name))
+        scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Vehicle view")
+        scene.frame_set(16)
+        _small_output(s)
+        s.use_gpu = False
+        path = os.path.join(ctx.work, model.replace(".step", ".png"))
+        render.render_still(scene, s, "draft", filepath=path)
+        ctx.picture(path, model.replace(".step", ""), f"{name}: steered left, a wheel up, a wheel down (processor, draft)")
+    return "; ".join(notes)
 
 
 @line("motion.track_drive", "A belt that follows a motor", "0.2.374",
@@ -2367,6 +2491,23 @@ def lead_bars(ctx):
     return f"bars 0–60 / 60–100 %; a drag step {max(times):.2f} ms; the way back starts where it ends"
 
 
+@line("motion.there_and_back", "And back again: a film's way back in one click", "0.2.649",
+      what="Three lead motions out on the enclosed test mill, one click for the way back: the last one out is the first "
+           "one back, nothing jumps, the built film ends where it began, a second click adds nothing", order=924)
+def there_and_back(ctx):
+    import bpy
+
+    from ...blender import animation
+    from ...blender.tour_sets import film_shots as F
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    F.set_up(scene)
+    a = scene.fresing.animations[F.FILM_ANIM]
+    _check(bpy.ops.fresing.lead_and_back() == {"FINISHED"} and len(a.blocks) == 6, "And back again did not add 3 steps")
+    _check(bpy.ops.fresing.lead_and_back() == {"CANCELLED"} and len(a.blocks) == 6, "a second click added more steps")
+    animation.bake(scene, a)
+    return F._check_back(scene)
+
+
 @line("motion.review", "Review: the motions checked one by one", "0.2.631",
       what="The crane's motions in the review's order; the Boom's card opened, its test move run (the model exactly back), "
            "another highest angle tried and put back, every motion checked, the Boom marked – and the mark falls off "
@@ -2469,3 +2610,53 @@ def proposals(ctx):
         _check("part of cylinder" in out.get("refused", ""), f"the cylinder moves its barrel, but the answer is {out}")
         bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
+
+
+@line("motion.drive", "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step", "0.2.652", (F,),
+      requires=("import.crane",),
+      what="The tool trolley drives off the crane's pad and up a made-up hillside: 2 s at its stop, faster from a speed dot "
+           "on, leaning with the slope, at the end of its path at the last frame; Stop puts it back where it stood; a "
+           "point moved in the view's own way; rendered small (processor, draft): judge the trolley on the slope", order=929)
+def motion_drive(ctx):
+    import time as _t
+
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, drive, drive_dots, render
+    from mathutils import Matrix, Vector
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    item, a, b = drive.set_up_test(scene)
+    ob = item.thing
+    _update()
+    home = np.array(ob.matrix_world)
+    t0 = _t.perf_counter()
+    said = animation.bake(scene, a)["warnings"]
+    ctx.metric("drive.build", _t.perf_counter() - t0, "s")
+    _check(not said, "Build says: " + "; ".join(said))
+    got = drive.test_check(scene, item, a, b)
+    _check(got["end"] < 0.05, f"the trolley ends {got['end']:.2f} m from the end of its path")
+    _check(got["lean"] > 2.0, f"it leans {got['lean']:.1f} degrees on the hillside: it must lean with the ground")
+    _check(got["stands"] > 1.9, f"it stands {got['stands']:.1f} s at its stop, not 2 s")
+    _check(got["step"] < 0.05, "the Drive step is not as long as the drive")
+    at = Vector(ob.matrix_world.translation)
+    eye = at + Vector((3.5, -4.5, 2.2))
+    cam = cameras.add_camera(scene, "FRONT", 35.0, "PC check drive")
+    cam.matrix_world = Matrix.LocRotScale(eye, (at + Vector((0.0, 0.0, 0.4)) - eye).to_track_quat("-Z", "Y"), None)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "drive.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "drive", "The trolley at the end of its path, on the slope (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _update()
+    _check(np.abs(np.array(ob.matrix_world) - home).max() < 1e-4, "Stop did not put the trolley back where it stood")
+    ln = drive_dots.line_of(scene, item, True)
+    w = drive_dots.SOURCE.work(bpy.context, ln)
+    dot = next(d for d in ln.dots if d.kind == "point" and d.id[2] == 1)
+    w.move(dot, (dot.at[0] + 1.0, dot.at[1], dot.at[2]))
+    w.keep(bpy.context)
+    now = drive.read(item).pieces[dot.id[1]].points[1]
+    _check(abs(float(now[0]) - dot.at[0] - 1.0) < 1e-4, "a point of the path did not move")
+    return f"{drive.summary(scene, item)}; leans {got['lean']:.1f}°, stands {got['stands']:.1f} s"
