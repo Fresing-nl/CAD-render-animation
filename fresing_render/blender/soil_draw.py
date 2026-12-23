@@ -335,6 +335,12 @@ def wipe(im) -> None:
     im.generated_height = h
 
 
+def own(im):
+    """The picture, when only one object shows it: a full copy of a scene copies the objects, not their pictures, and two
+    grounds would be drawn into one. None = it needs one of its own."""
+    return im if im is not None and im.users <= 1 else None
+
+
 def fit(im, w: int, h: int) -> None:
     if tuple(im.size) != (w, h):
         wipe(im)
@@ -458,8 +464,8 @@ class Pool:
             ids = _ids(m.node_group) if m.node_group is not None else {}
             p = getattr(m.properties.inputs, ids["Picture"]).value if "Picture" in ids else None
             q = getattr(m.properties.inputs, ids["Look"]).value if "Look" in ids else None
-            self.pics.append(p if p is not None else picture(TILE_NAME, N, N))
-            self.looks.append(q)
+            self.pics.append(own(p) or picture(TILE_NAME, N, N))
+            self.looks.append(own(q))
         self.mesh = self.obs[0].data if self.obs else None
 
     def _mesh(self, kind: str, mats) -> None:
@@ -728,7 +734,7 @@ class Holes:
                 m = ob.modifiers.new(HOLE, "NODES")
                 m.show_expanded = False
             ids = _ids(m.node_group) if m.node_group == g else {}
-            im = getattr(m.properties.inputs, ids["Picture"]).value if ids else None
+            im = own(getattr(m.properties.inputs, ids["Picture"]).value) if ids else None
             if im is None:
                 im = picture(f"{TILE_NAME} hole {tid[0]} {tid[1]}", T.TILE, T.TILE)
             w = T.TILE * self.t.step
@@ -747,6 +753,26 @@ class Holes:
                 m = want.setdefault(tid, np.zeros((T.TILE, T.TILE), bool))
                 x, y = tid[0] * T.TILE, tid[1] * T.TILE
                 m[max(c - y, 0):max(d - y, 0), max(a - x, 0):max(b - x, 0)] = True
+        self.write(want, again)
+
+    def show_box(self, box) -> None:
+        """A bed of its own lies on this terrain: the faces wholly inside ``box`` (x0, x1, y0, y1) are gone; None: none."""
+        from . import maker_terrain as MT
+        coll = MT.collection(self.scene)
+        want = {tid: np.zeros((T.TILE, T.TILE), bool) for tid, ob in (MT._tile_map(coll) if coll is not None else {}).items()
+                if ob.modifiers.get(HOLE) is not None}
+        if box is not None:
+            st = self.t.step
+            a, c = (int(math.ceil(v / st - 1e-6)) for v in (box[0], box[2]))
+            b, d = (int(math.floor(v / st + 1e-6)) for v in (box[1], box[3]))
+            for tx in range(a // T.TILE, (b - 1) // T.TILE + 1) if b > a and d > c else ():
+                for ty in range(c // T.TILE, (d - 1) // T.TILE + 1):
+                    m = want.setdefault((tx, ty), np.zeros((T.TILE, T.TILE), bool))
+                    x, y = tx * T.TILE, ty * T.TILE
+                    m[max(c - y, 0):max(d - y, 0), max(a - x, 0):max(b - x, 0)] = True
+        self.write(want)
+
+    def write(self, want, again: bool = False) -> None:
         if any(t not in self.dark for t in want):
             self.prepare(want)
         wrote = False
@@ -796,7 +822,7 @@ class Bed:
         if m is None:
             m = self.ob.modifiers.new(HOLE, "NODES")
             m.show_expanded = False
-        im = getattr(m.properties.inputs, _ids(g)["Picture"]).value if m.node_group == g else None
+        im = own(getattr(m.properties.inputs, _ids(g)["Picture"]).value) if m.node_group == g else None
         self.im = im if im is not None else picture(TILE_NAME + " bed hole", 8, 8)
         self.mod = m
         self.materials(kind)
@@ -853,7 +879,15 @@ class Bed:
                                       "Nudge": self.holes.nudger()})
         return True
 
+    def alive(self) -> bool:
+        try:
+            return bool(self.ob.name) and self.ob.data is not None and bool(self.im.name)
+        except ReferenceError:
+            return False
+
     def show(self, tiles, again: bool = False) -> None:
+        if self.rect is None:                                 # (nothing was drawn yet)
+            return
         a, _b, c, _d = self.rect[:4]
         new = np.zeros(self.px.shape[:2], bool)
         h, w = new.shape

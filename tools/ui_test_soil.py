@@ -547,7 +547,7 @@ def s_end():
 def done():
     bpy.context.preferences.system.use_region_overlap = S["overlap"]
     failed = [r for r in RESULTS if not r[1]]
-    log(f"UITEST DONE: {len(RESULTS) - len(failed)} passed, {len(failed)} failed of {len(RESULTS)}")
+    log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
     os._exit(1 if failed else 0)
 

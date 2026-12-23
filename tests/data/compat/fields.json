@@ -14985,7 +14985,8 @@
   "fr_box": {
    "files": [
     "blender/asset_use.py",
-    "blender/props_place.py"
+    "blender/props_place.py",
+    "blender/soil_draw.py"
    ],
    "kind": "derived",
    "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
@@ -19001,6 +19002,12 @@
   "fr_soil_outlines": {
    "files": [
     "blender/soil_draw.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_soil_step": {
+   "files": [
+    "blender/soil.py"
    ],
    "kind": "derived"
   },

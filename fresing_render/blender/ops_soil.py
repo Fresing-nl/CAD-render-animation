@@ -148,7 +148,7 @@ class FRESING_OT_soil_smooth(bpy.types.Operator):
     """Makes the ground smooth again, as it was before you dug by hand"""
     bl_idname = "fresing.soil_smooth"
     bl_label = "Smooth again"
-    bl_options = {"INTERNAL"}                    # (nothing in the project changes: what was dug is never stored)
+    bl_options = {"UNDO", "INTERNAL"}            # (the scene's number for this moment: Ctrl+Z gives back what was dug)
 
     def execute(self, context):
         run = soil.run_of(context.scene, new=False)

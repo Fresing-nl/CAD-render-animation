@@ -119,13 +119,13 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
             layout.progress(factor=k / n, text=f"Ground: picture {k} of {n}" if k < n else f"Ground worked out: {plural(n, 'picture')}")
             if k >= n:
                 hint(layout, context, f"A render of this film first works the ground out again: about {seconds(run.worked)}")
-        for text in run.said:
+        for text in (*run.said, *run.fault):
             wrap(layout, context, text, icon="ERROR", alert=True)
         far = run.far()
         if far:
             wrap(layout, context, far, icon="INFO")
         elif run.film is None:
-            hint(layout, context, "Dug by hand: it stays until you close the project. Build & play works it out for the film")
+            hint(layout, context, "Dug by hand: it stays until you close the project, and is not in a render from the queue. For a film: Build & play")
         hint(layout, context, soil.SAY + ".")
 
 

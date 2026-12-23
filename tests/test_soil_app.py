@@ -98,6 +98,11 @@ def looks_right(sc) -> None:
         assert len(r.bed.ob.data.polygons) - len(r.bed.ob.evaluated_get(dg).data.polygons) == len(r.pool.of)
 
 
+def drawn(sc) -> dict:
+    r = soil.run_of(sc)
+    return {q: pixels(r.pool.pics[i]).tobytes() for q, i in r.pool.of.items()}
+
+
 def joint(sc, name, value):
     joints.set_value(sc.fresing.joints[name], value)
     bpy.context.view_layer.update()
@@ -519,3 +524,271 @@ def test_what_a_click_means(sc):
     named(sc, "BUCKET").select_set(True)
     assert sorted(soil.shown_name(o) for o in ops_soil.picked(bpy.context)) == ["BUCKET", "TRENCHER.ASM"]
     assert Vector is not None
+
+
+def test_the_example_knows_the_models_pins():
+    import make_test_soil
+    assert {k: tuple(1000.0 * v for v in p) for k, p in soil_example.PINS.items()} == make_test_soil.PINS
+
+
+def test_a_machine_that_drives_along_a_path_digs(sc):
+    """Its place is keyed on the machine itself, not on a joint: the movement is read from the frames."""
+    from fresing_render.blender import drive
+    joints.create(sc, "SLIDE", [named(sc, "SHARE")], Vector((0, 0, 0)), Vector((0, 0, 1)), name="Share")
+    joint(sc, "Share", -0.9)
+    ops_soil.tick(sc, [named(sc, "SHARE")])
+    ops_soil.tick(sc, [named(sc, "SKID L"), named(sc, "SKID R")], press=True)
+    item = drive.add(sc, build.model_roots(sc)[0], [(0.0, 0.0), (4.0, 0.0)])
+    a, _b = drive.add_step(sc, item)
+    animation.bake(sc, a)
+    soil.prepare(sc)
+    r = soil.run_of(sc)
+    assert soil._from_keys(sc, [sh.top for sh in r.shapes], 1, 3) is None
+    sc.frame_set(sc.frame_end)
+    got = soil_example.result(sc)
+    way = r.film.path[-1][0][0, 3] - r.film.path[0][0][0, 3]
+    assert way > 3.5 and got["deep"] > 0.6 and got["lost"] < 1e-5
+
+
+# ---- what the independent tester found ---------------------------------------------------------------------------------
+
+def _heights(sc):
+    r = soil.run_of(sc)
+    return {q: t[0].copy() for q, t in r.sim.f.tiles.items()}
+
+
+def _alike(a, b):
+    return max((float(np.abs(a.get(q, 0.0) - b.get(q, 0.0)).max()) for q in set(a) | set(b)), default=0.0)
+
+
+def _undone(sc, mark, **values):
+    """As Ctrl+Z leaves the scene: the joints and the scene's own number are the older ones."""
+    for name, v in values.items():
+        joints.set_value(sc.fresing.joints[name], v)
+    bpy.context.view_layer.update()
+    if mark is None:
+        sc.pop(soil.STAMP, None)
+    else:
+        sc[soil.STAMP] = mark
+    soil._after_undo(sc)
+    soil.refresh(sc)
+
+
+def _slide(sc):
+    joints.create(sc, "SLIDE", [named(sc, "SHARE")], Vector((0, 0, 0)), Vector((0, 0, 1)), name="Share")
+    joints.create(sc, "SLIDE", [named(sc, "TRENCHER.ASM")], Vector((0, 0, 0)), Vector((1, 0, 0)), name="Trencher")
+    ops_soil.tick(sc, [named(sc, "SHARE")])
+    soil.refresh(sc)
+
+
+def test_undo_gives_the_ground_of_that_moment(sc):
+    """The same places twice, over different ground: every step back and forth gives exactly what was there."""
+    _slide(sc)
+    seen = [(sc.get(soil.STAMP), {"Share": 0.0, "Trencher": 0.0}, _heights(sc))]
+    at = dict(seen[0][1])
+    for name, v in (("Share", -0.9), ("Trencher", 0.8), ("Trencher", 1.6), ("Trencher", 0.8), ("Trencher", 0.0), ("Share", 0.0)):
+        at[name] = v
+        before = sc.get(soil.STAMP)                             # (an undo step holds the number from before the move)
+        joint(sc, name, v)
+        soil.refresh(sc)
+        seen.append((before, dict(at), _heights(sc)))
+    for mark, values, h in [*reversed(seen[1:-1]), *seen[2:]]:
+        _undone(sc, mark, **values)
+        assert _alike(_heights(sc), h) == 0.0, values
+
+
+def test_a_moment_that_was_not_at_rest_is_worked_out_again(sc):
+    _slide(sc)
+    joint(sc, "Share", -0.9)
+    soil.refresh(sc)
+    mark = sc[soil.STAMP]
+    joint(sc, "Trencher", 0.8)
+    soil.run_of(sc).live(sc, 0.0)                               # two quick moves: the first never came to rest
+    joint(sc, "Trencher", 1.6)
+    soil.refresh(sc)
+    _undone(sc, mark, Trencher=0.8)
+    f = soil.run_of(sc).sim.f
+    assert float(f.at(np.array([0.6]), np.array([0.0]))[0]) < -0.3 and float(f.at(np.array([1.6]), np.array([0.0]))[0]) > -0.05
+
+
+def test_smooth_again_and_ctrl_z(sc):
+    _slide(sc)
+    joint(sc, "Share", -0.9)
+    joint(sc, "Trencher", 1.5)
+    soil.refresh(sc)
+    was, mark = _heights(sc), sc[soil.STAMP]
+    bpy.ops.fresing.soil_smooth()
+    soil.refresh(sc)
+    smooth, mark2 = _heights(sc), sc[soil.STAMP]
+    assert _alike(smooth, was) > 0.3
+    _undone(sc, mark)
+    assert _alike(_heights(sc), was) == 0.0
+    _undone(sc, mark2)
+    assert _alike(_heights(sc), smooth) == 0.0
+
+
+def test_what_is_dug_by_hand_stays_when_a_choice_changes(sc):
+    _slide(sc)
+    s = sc.fresing.soil
+    joint(sc, "Share", -0.9)
+    joint(sc, "Trencher", 1.5)
+    soil.refresh(sc)
+    was, mark, level = _heights(sc), sc[soil.STAMP], s.level
+    behind = soil.run_of(sc).sim.f.at(np.arange(-0.5, 1.1, 0.1), np.zeros(16))
+    s.show = False
+    soil.refresh(sc)
+    s.show = True
+    soil.refresh(sc)
+    assert _alike(_heights(sc), was) == 0.0
+    s.level = level + 0.01
+    soil.refresh(sc)
+    x = np.arange(-0.5, 1.1, 0.1)                               # (it moved along with the bed; the share cuts 1 cm deeper)
+    assert np.abs(soil.run_of(sc).sim.f.at(x, np.zeros(len(x))) - behind).max() < 0.05 and behind.min() < -0.15
+    s.kind = "CLAY"
+    soil.refresh(sc)
+    s.kind = "DRY"
+    soil.refresh(sc)
+    f = soil.run_of(sc).sim.f
+    assert float(f.at(np.array([0.4]), np.array([0.0]))[0]) < -0.15
+    s.level = level
+    _undone(sc, mark)
+    assert _alike(_heights(sc), was) == 0.0
+
+
+def test_another_soil_undone_at_once(sc):
+    _slide(sc)
+    joint(sc, "Share", -0.9)
+    joint(sc, "Trencher", 1.5)
+    soil.refresh(sc)
+    mark = sc[soil.STAMP]
+    s, f = sc.fresing.soil, lambda: float(soil.run_of(sc).sim.f.at(np.array([0.4]), np.array([0.0]))[0])
+    soil.run_of(sc).history[-1].after = None                    # (nothing at rest is known of the clay)
+    s.kind = "CLAY"
+    soil.changed(sc)
+    _undone(sc, mark)
+    assert f() < -0.15
+
+
+def test_a_save_that_failed_leaves_the_ground_drawn(sc, tmp_path):
+    ready(sc)
+    want = drawn(sc)
+    with pytest.raises(RuntimeError):
+        bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "no such folder" / "x.blend"))
+    assert drawn(sc) == want
+
+
+def test_all_parts_hidden_leaves_the_floor_whole_and_comes_to_rest(sc):
+    from fresing_render.blender import logic, world
+    sc.fresing.background = "SKY"
+    world.apply(sc, sc.fresing)
+    ready(sc)
+    floor = bpy.data.objects["FR Open ground: floor"]
+    assert floor.modifiers.get(soil_draw.CUT) is not None
+    obs = [it.part for it in sc.fresing.soil.parts]
+    for ob in obs:
+        logic.set_visible_flags(ob, True)
+    soil.run_of(sc).stale = True
+    soil.refresh(sc)
+    r = soil.run_of(sc)
+    assert floor.modifiers.get(soil_draw.CUT) is None and r.said and not r.stale
+    writes = []
+    old = soil._show
+    try:
+        soil._show = lambda ob, on: writes.append(ob) if (ob.hide_viewport == on or ob.hide_render == on) else None
+        r.stale = True
+        soil.refresh(sc)
+    finally:
+        soil._show = old
+    assert not writes                                          # nothing is told to Blender again
+
+
+def test_saving_before_the_first_picture(sc, tmp_path):
+    ready(sc)
+    sc.frame_set(40)
+    sc.fresing.soil.kind = "CLAY"
+    r = soil.run_of(sc)
+    r.stale = True
+    soil.sync(sc, 0.0)
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "x.blend"))
+    assert not r.fault
+    soil.refresh(sc)
+    assert not r.said and not r.fault
+
+
+def test_a_full_copy_of_the_scene_has_pictures_of_its_own(sc):
+    ready(sc)
+    want = drawn(sc)
+    with bpy.context.temp_override(scene=sc):
+        bpy.ops.scene.new(type="FULL_COPY")
+    two = next(x for x in bpy.data.scenes if x != sc)
+    for x in (two, sc):
+        soil.changed(x)
+        soil.refresh(x)
+    a, b = soil.run_of(sc), soil.run_of(two)
+    assert a is not b and not {p.name for p in a.pool.pics} & {p.name for p in b.pool.pics}
+    assert a.bed.im != b.bed.im and drawn(sc) == want
+
+
+def test_a_renamed_scene_keeps_its_ground(sc):
+    r = ready(sc)
+    sc.name = "Another name"
+    assert soil.run_of(sc, new=False) is r
+
+
+def test_a_long_move_in_one_go_leaves_one_trench(sc):
+    _slide(sc)
+    joint(sc, "Share", -0.9)
+    soil.refresh(sc)
+    joint(sc, "Trencher", 25.0)
+    soil.refresh(sc)
+    f = soil.run_of(sc).sim.f
+    x = np.arange(1.0, 24.0, 0.25)
+    assert (f.at(x, np.zeros(len(x))) < -0.2).mean() > 0.95
+
+
+def test_other_frames_or_speed_after_build(sc):
+    r = ready(sc)
+    n = r.pictures()
+    sc.frame_start += 5
+    soil.refresh(sc)
+    assert r.pictures() == n - 5 and r.first == sc.frame_start
+    sc.render.fps = 50
+    soil.refresh(sc)
+    assert r.film.fps == 50
+
+
+def test_hard_ground_at_the_surface_is_said(sc):
+    _slide(sc)
+    s = sc.fresing.soil
+    s.hard_on, s.hard = True, 0.0
+    soil.refresh(sc)
+    assert "hard ground lies at the surface" in soil.run_of(sc).far()
+
+
+def test_a_bed_of_its_own_opens_the_terrain_under_it(sc):
+    from fresing_render.blender import maker_terrain
+    maker_terrain.set_up_test(sc)
+    sc.fresing.soil.place = "BED"
+    r = ready(sc)
+    sc.frame_set(sc.frame_end)
+    dg = bpy.context.evaluated_depsgraph_get()
+    f = r.sim.f
+    deep = min(((float(t[0].min()), q) for q, t in f.tiles.items()))[1]
+    j, i = np.unravel_index(int(f.tiles[deep][0].argmin()), f.tiles[deep][0].shape)
+    x, y = (deep[0] * soil_draw.C.TILE + i) * f.cell, (deep[1] * soil_draw.C.TILE + j) * f.cell
+
+    def terrain_there(px, py):
+        got = False
+        for ob in maker_terrain.tiles(sc):
+            M = ob.matrix_world.inverted()
+            got |= ob.evaluated_get(dg).ray_cast(M @ Vector((px, py, 500.0)), Vector((0.0, 0.0, -1.0)))[0]
+        return got
+    a, b, c, d = r.bed.rect[:4]
+    k = r.bed.size
+    assert r.kind == "BED" and not terrain_there(x, y)
+    assert terrain_there(a * k - 3.0, c * k - 3.0) and terrain_there(b * k + 3.0, d * k + 3.0)
+    sc.fresing.soil.show = False
+    soil.refresh(sc)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    assert terrain_there(x, y)

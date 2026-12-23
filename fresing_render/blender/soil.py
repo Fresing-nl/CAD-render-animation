@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import random
 import time
 
 import bpy
@@ -40,15 +41,18 @@ STANDS = {"WHEEL", "TRACK", "TYRE", "TIRE", "SKID", "RUNNER", "WIEL", "RUPS", "B
 BUDGET = 0.020                     # s of work per tick (and per picture while playing) before the view gets its turn
 SETTLE_DT = 0.04                   # s of soil time per tick while it comes to rest
 REST = 40                          # … for at most this many ticks: what still creeps then is a millimetre or two
-HOP = 1.0                          # m: a drag's longer steps are cut into pieces this long
+HOP = 1.0                          # m: a drag's longer steps are cut into pieces this long (12 at most, or as long as LEAP)
+LEAP = 1.2                         # m: … never longer: from 1.5 m on the core lowers a tool in anew, nothing in between is cut
+PAUSE = 0.15                       # s without a move: the next one is another
+LEAPS = 60                         # … up to this many; what goes farther in one go is a jump
 LIFT = 0.003                       # m: a bed lies this much over its level, so a floor at the same height never flickers
 SINK = 0.02                        # m: what presses stands this deep in a bed when its height is measured (so it leaves a mark)
 BED_EDGE = 1.0                     # m: at least this much bed round the movement
 PACK_AFTER = 1.0                   # s without a change: the pictures are packed (``soil_draw.settle``)
 MEMORY_MB = 500
-HISTORY = 60
+HISTORY = 100
 
-_RUNS: dict = {}                   # scene name -> Run
+_RUNS: dict = {}                   # scene.session_uid -> Run (a name can be changed)
 _STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0}
 TIMES: dict = {}                   # the last measurements (s), for the PC check and the tests
 
@@ -322,6 +326,30 @@ def _ride(scene):
 
 # ---------------------------------------------------------------------------------------------------- a run
 
+class Was:
+    """The ground at rest at one moment. ``mark``: the number the scene carried from then on (``STAMP``), ``after``: the
+    one it carried before. Blender puts the scene's number back with an undo, so the ground knows which moment is meant:
+    the same places can have been reached twice, over different ground. ``state`` None = smooth."""
+    __slots__ = ("mark", "after", "key", "h0", "places", "state")
+
+    def __init__(self, mark, after, key=None, h0=None, places=None, state=None):
+        self.mark, self.after, self.key, self.h0, self.places, self.state = mark, after, key, h0, places, state
+
+
+STAMP = "fr_soil_step"               # on the scene: which moment of the hand-dug ground (a plain number, nothing of the ground)
+
+
+def _mark() -> int:
+    """A number no scene carries yet (a project saved earlier holds one of another day)."""
+    _STATE["mark"] = _STATE.get("mark") or random.SystemRandom().randrange(1, 2 ** 30)
+    _STATE["mark"] += 1
+    return _STATE["mark"]
+
+
+def _span(scene) -> tuple:
+    return int(scene.frame_start), int(scene.frame_end), int(scene.render.fps), round(float(scene.render.fps_base), 6)
+
+
 class Run:
     """A scene's ground while the app is open."""
 
@@ -341,8 +369,12 @@ class Run:
         self.moved = False
         self.done = 0                     # how many pictures of the film are worked out
         self.worked = 0.0                 # s it took
-        self.history: list = []           # (places, state) at rest: Ctrl+Z puts the ground back as well
+        self.history: list = []           # ``Was`` at rest: Ctrl+Z puts the ground back as well
         self.said: list = []
+        self.fault: list = []             # what went wrong at the last try (gone when the next one works)
+        self.span = None                  # the frames and pictures per second the film was read for
+        self.under = None                 # a bed of its own over a terrain: the hole in that terrain
+        self.gone_at = 0.0                # when a part was moved last
         self.cutter = None
         self.rest = 0                     # steps since a part moved
         self.h0 = None                    # the terrain's heights it was worked out for
@@ -360,7 +392,7 @@ class Run:
         """Shapes, soil and ground as the choices say. True when the ground was made anew."""
         s = settings(scene)
         self.stale = False
-        self.said = []
+        self.said, self.fault = [], []
         new = shapes(scene)
         kind = ground_kind(scene)
         t = self.terrain(scene) if kind == "TERRAIN" else None
@@ -387,7 +419,7 @@ class Run:
             if not self.said:
                 self.said.append("Nothing that moves the ground is shown")
             self.shapes = []
-            self.stop_drawing()
+            self.stop_drawing(scene)
             self.key = None
             return False
         cell = CELLS.get(s.detail) or C.cell_for([(sh.verts, sh.press) for sh in good])
@@ -399,36 +431,41 @@ class Run:
         if key == self.key and self.sim is not None and same_t:
             self.shapes = good
             return False
-        keep = self.sim.f if (self.key is not None and self.key[0] == ground and same_t and not self.filming(scene, good)
-                              and self.sim is not None) else None
+        hand = not self.filming(scene, good)
+        old, before, same_tools = None, self.key, False   # what was dug by hand stays when another part is ticked, or the soil
+        if self.key is not None and self.sim is not None and self.film is None and same_t and hand:       # or height is changed
+            if _fits(self.key, key):
+                old, same_tools = self.sim.keep(), self.key[1] == key[1]
         self.shapes, self.key, self.kind, self.level = good, key, kind, level
         c = cell
-        if keep is not None:
-            field = keep                              # another part ticked while digging by hand: what was dug stays
+        h = 0.5 * c
+        if t is None:
+            field = C.Field(KINDS[s.kind], None, c, None if hard is None else level - hard, level,
+                            s.falls / 100.0, s.falls_time)
         else:
-            h = 0.5 * c
-            if t is None:
-                field = C.Field(KINDS[s.kind], None, c, None if hard is None else level - hard, level,
-                                s.falls / 100.0, s.falls_time)
-            else:
-                at = _np(_world(good[0].top))[:3, 3]
-                z0 = float(np.round(t.height(at[0], at[1])))
+            z0 = float(np.round(t.height(0.0, 0.0)))      # (one place, wherever the machine stands: the same numbers everywhere)
 
-                def base(x, y):
-                    return t.height(x - h, y - h)
-                field = C.Field(KINDS[s.kind], base, c, None if hard is None else (lambda x, y: base(x, y) - hard), z0,
-                                s.falls / 100.0, s.falls_time)
+            def base(x, y):
+                return t.height(x - h, y - h)
+            field = C.Field(KINDS[s.kind], base, c, None if hard is None else (lambda x, y: base(x, y) - hard), z0,
+                            s.falls / 100.0, s.falls_time)
         tools = [C.Tool(sh.verts, sh.tris, press=sh.press, takes=sh.takes, cell=c, name=sh.name) for sh in good]
         self.sim = C.Sim(field, tools, crumbs=False)
+        was_at = self.last_places if old is not None and same_tools else None
+        if old is not None:
+            self.bring(old, before)
         self.film = None
         self.path_sig = None
         self.check_path = True
-        self.last_places = None
+        self.last_places = was_at
+        self.rest = 0
+        self.moved = old is not None                      # (it comes to rest in the new soil, and that is remembered)
         self.done, self.worked = 0, 0.0
-        self.history = []
         self.film_rect = None
         self.h0 = None if t is None else t.h.copy()
         self.drawing(scene, t)
+        if old is None and hand:
+            self.recall(scene)
         return True
 
     def drawing(self, scene, t) -> None:
@@ -456,12 +493,9 @@ class Run:
             self.holes.show((), again=True)
         else:
             self.holes = None
-            from . import maker_terrain as MT
-            if MT.collection(scene) is not None:
-                D.Holes(scene, None, size).remove()
+            self.under = None
             self.bed = D.Bed(scene, size, f.z0 + LIFT, KINDS[settings(scene).kind])
-            for ob in (self.bed.ob,):
-                ob.hide_viewport = ob.hide_render = False
+            _show(self.bed.ob, True)
         self.rides(scene)
 
     def rides(self, scene) -> None:
@@ -479,16 +513,21 @@ class Run:
         c = D.home(scene, new=False)
         for ob in list(c.objects) if c is not None else ():
             if ob.get(D.TAG) == "bed":
-                ob.hide_viewport = ob.hide_render = True
-        self.bed = None
+                _show(ob, False)
+        self.bed = self.under = None
 
-    def stop_drawing(self) -> None:
+    def stop_drawing(self, scene) -> None:
+        """The machine without its ground: floors and terrain are whole again."""
         if self.pool is not None and self.pool.alive():
             self.pool.clear()
             if self.holes is not None:
                 self.holes.show(())
             if self.bed is not None:
-                self.bed.ob.hide_viewport = self.bed.ob.hide_render = True
+                _show(self.bed.ob, False)
+            if self.under is not None:
+                self.under.show_box(None)
+        D.make_room(scene, None, 0.0)
+        self.under = None
         self.drawn = {}
         self.sim = self.film = None
 
@@ -532,8 +571,9 @@ class Run:
             self.last_places = now
             self.moved = True
         elif not _same(now, self.last_places):
-            if not self.moved:
-                self.remember()
+            if not self.moved or t0 - self.gone_at > PAUSE:              # (a second move before it came to rest)
+                self.remember(scene)
+            self.gone_at = t0
             hops = _hops(self.last_places, now)
             for k in range(1, hops + 1):
                 self.sim.step(now if k == hops else _between(self.last_places, now, k / hops), SETTLE_DT / hops)
@@ -549,30 +589,76 @@ class Run:
         more = bool(self.sim.awake) and self.rest < REST
         if not more and self.moved:
             self.moved = False
-            self.remember()
+            self.remember(scene)
         TIMES["sim"] = time.perf_counter() - t0
         self.draw(scene)
         return more
 
-    def remember(self) -> None:
+    def remember(self, scene) -> None:
+        """The ground as it is now belongs to this moment; the scene carries its number into the next undo step."""
         if self.last_places is None:
             return
-        if self.history and _same(self.history[-1][0], self.last_places):
-            self.history.pop()
-        self.history.append((self.last_places, self.sim.keep()))
+        now = scene.get(STAMP)
+        w = next((w for w in reversed(self.history) if w.mark == now), None)
+        if w is not None and (w.places is None or (w.key == self.key and _same(w.places, self.last_places))):
+            w.key, w.h0, w.places, w.state = self.key, self.h0, self.last_places, self.sim.keep()
+            return
+        w = Was(_mark(), now, self.key, self.h0, self.last_places, self.sim.keep())
+        self.history.append(w)
         del self.history[:-HISTORY]
+        scene[STAMP] = w.mark
 
-    def back_to(self, places) -> bool:
-        """After Ctrl+Z / redo: the parts stand where they stood before – so does the ground."""
-        got = next((st for p, st in reversed(self.history) if _same(p, places)), None)
-        if got is None:
-            return False
-        self.sim.back(got)
-        self.last_places = places
-        return True
+    def bring(self, st, key) -> None:
+        """Ground dug in another soil, or with other parts (``key``), into this one: there it comes to rest again."""
+        mine = self.sim.keep()
+        self.sim.back((st[0], frozenset(st[0]), st[2], st[3], st[4] if key[1] == self.key[1] else mine[4], *st[5:]))
+
+    def recall(self, scene) -> None:
+        """The ground of the moment the scene is at (Ctrl+Z, redo, the ground shown again): exactly it when it was at rest
+        there, else worked out from the moment before."""
+        mark, now = scene.get(STAMP), self.now(scene)
+
+        def fits(w):
+            return w.state is not None and _fits(w.key, self.key) and (w.h0 is self.h0 or (
+                w.h0 is not None and self.h0 is not None and np.array_equal(w.h0, self.h0)))
+        there = [w for w in reversed(self.history) if fits(w)]
+        mine = [w for w in there if w.key == self.key]
+        known = any(mark in (w.mark, w.after) for w in self.history)
+        got = next((w for w in mine if w.mark == mark and _same(w.places, now)), None)
+        got = got or next((w for w in mine if w.after == mark and _same(w.places, now)), None)
+        got = got or next((w for w in mine if w.mark == mark), None)
+        if got is None and not known:                         # (too long ago)
+            got = next((w for w in mine if _same(w.places, now)), None)
+        self.rest, self.moved = 0, False
+        if got is None:                                       # another soil was chosen and undone before it came to rest
+            got = next((w for w in there if w.mark == mark), None)
+            if got is not None:
+                self.bring(got.state, got.key)
+                self.last_places = got.places if got.key[1] == self.key[1] else None
+                self.moved = True
+                return
+        if got is None:                                       # nothing was dug yet at that moment
+            self.fresh()
+            self.last_places = None
+            return
+        self.sim.back(got.state)
+        self.last_places = got.places
+        if _same(got.places, now):
+            self.rest = REST                                  # (it was at rest: nothing creeps on)
+            scene[STAMP] = got.mark
+
+    def fresh(self) -> None:
+        """The same ground and the same tools, nothing dug."""
+        f = self.sim.f
+        f.tiles = {}
+        self.sim = C.Sim(f, [C.Tool(sh.verts, sh.tris, press=sh.press, takes=sh.takes, cell=f.cell, name=sh.name)
+                             for sh in self.shapes], crumbs=False)
 
     def smooth(self, scene) -> None:
         """The ground as it was before anything was dug."""
+        w = Was(_mark(), scene.get(STAMP))
+        self.history.append(w)
+        scene[STAMP] = w.mark
         self.key = None
         self.stale = True
 
@@ -591,16 +677,13 @@ class Run:
             k = self.film.change(path)
             self.done = min(self.done, k)
         else:
-            field = self.sim.f
-            field.tiles = {}
-            self.sim = C.Sim(field, [C.Tool(sh.verts, sh.tris, press=sh.press, takes=sh.takes, cell=field.cell, name=sh.name)
-                                     for sh in self.shapes], crumbs=False)
+            self.fresh()
             self.film = C.Film(self.sim, path, fps, every=1, limit_mb=MEMORY_MB)
             self.done = 0
         self.worked = self.worked if self.done else 0.0
         self.path_sig = sig
         self.film_rect = self.reach(path)
-        self.history = []
+        self.span = _span(scene)
         self.last_places = None
         TIMES["path"] = time.perf_counter() - t0
 
@@ -746,13 +829,23 @@ class Run:
         """Floors under the bed get a hole as large as it: a trench is never hidden by them."""
         a, b, c, d = self.bed.rect[:4]
         s = self.bed.size
-        D.make_room(scene, (a * s, b * s, c * s, d * s), self.level)
+        box = (a * s, b * s, c * s, d * s)
+        D.make_room(scene, box, self.level)
+        t = self.terrain(scene)
+        if t is None:
+            self.under = None
+        elif self.kind == "BED":                              # a bed of its own on a terrain: that is open under it
+            if self.under is None or self.under.t is not t:
+                self.under = D.Holes(scene, t, s)
+            self.under.show_box(box)
         if self.kind == "SEABED":
             from . import ocean_floor
             ocean_floor.refresh_ways(scene)
 
     def far(self) -> str:
         """Why nothing is dug, when nothing is: no part comes down to the ground. "" when one does."""
+        if self.sim is not None and self.key is not None and self.key[0][4] is not None and self.key[0][4] < 0.005:
+            return "Nothing can be dug: the hard ground lies at the surface. Give it a depth, or untick Hard ground below"
         if self.sim is None or self.sim.f.tiles or (self.film is not None and self.done < self.pictures()):
             return ""
         path = self.film.path if self.film is not None else [self.last_places] if self.last_places is not None else []
@@ -794,9 +887,23 @@ def _same(p, q) -> bool:
                                     for a, b in zip(p, q))
 
 
+def _fits(a, b) -> bool:
+    """Can ground dug under the one key lie under the other? The same cells, place and hard ground; the soil may differ."""
+    return (a[0][1], a[0][2], a[0][4]) == (b[0][1], b[0][2], b[0][4])
+
+
+def _show(ob, on: bool) -> None:
+    """Only when it changes: every write tells Blender that something was shown or hidden."""
+    if ob.hide_viewport == on:
+        ob.hide_viewport = not on
+    if ob.hide_render == on:
+        ob.hide_render = not on
+
+
 def _hops(p, q) -> int:
     far = max((float(np.linalg.norm(a[:3, 3] - b[:3, 3])) for a, b in zip(p, q) if a is not None and b is not None), default=0.0)
-    return min(max(int(math.ceil(far / HOP)), 1), 12)
+    n = max(min(int(math.ceil(far / HOP)), 12), int(math.ceil(far / LEAP)), 1)
+    return n if n <= LEAPS else 1
 
 
 def _between(p, q, k: float) -> list:
@@ -906,28 +1013,27 @@ def read_path(scene, run: Run) -> list:
 # ---------------------------------------------------------------------------------------------------- the engine
 
 def run_of(scene, new: bool = True):
-    run = _RUNS.get(scene.name)
+    run = _RUNS.get(scene.session_uid)
     if run is None and new:
-        run = _RUNS[scene.name] = Run(scene)
+        run = _RUNS[scene.session_uid] = Run(scene)
     return run
 
 
 def sync(scene, budget=None) -> bool:
     """Everything as it should be now. ``budget`` None: worked out to the picture shown. True = there is more to do."""
     if not wanted(scene):
-        run = _RUNS.get(scene.name)
+        run = run_of(scene, new=False)
         if run is not None:
-            run.stop_drawing()
+            run.stop_drawing(scene)
             run.key = None
-            D.make_room(scene, None, 0.0)
         return False
     run = run_of(scene)
-    if run.pool is not None and not run.pool.alive():
+    if run.pool is not None and not (run.pool.alive() and (run.bed is None or run.bed.alive())):
         run.key = None                                       # (its objects were deleted, or an undo took them)
         run.stale = True
     if run.stale:
         run.setup(scene)
-        if run.bed is not None and run.bed.rect is not None:
+        if run.sim is not None and run.bed is not None and run.bed.rect is not None:
             run.make_room(scene)                             # (other surroundings may lie there now)
     if run.sim is None:
         return False
@@ -936,7 +1042,7 @@ def sync(scene, budget=None) -> bool:
             run.key = None
             run.setup(scene)
         return run.live(scene, BUDGET if budget is None else budget)
-    if run.check_path or run.film is None:
+    if run.check_path or run.film is None or run.span != _span(scene):
         run.sync_path(scene)
     k = run.picture_of(scene)
     if not run.work(k, budget):
@@ -992,15 +1098,17 @@ def _tick():
     if editors.busy():                                       # (a view's settings are left alone until it was drawn)
         return 0.2
     for scene in _shown_scenes():
-        if not hasattr(scene, "fresing") or (not wanted(scene) and scene.name not in _RUNS):
+        if not hasattr(scene, "fresing") or (not wanted(scene) and run_of(scene, new=False) is None):
             continue
         try:
             with live_made.updating():
                 more |= bool(sync(scene, BUDGET))
-            run = _RUNS.get(scene.name)
+            run = run_of(scene, new=False)
+            if run is not None:
+                run.fault = []
             D.outlines(scene, run is not None and run.sim is not None)
         except ReferenceError:
-            _RUNS.pop(scene.name, None)
+            _anew(scene)
             more = True
         except Exception as exc:                             # never break the app over the ground
             _fault(scene, exc)
@@ -1015,11 +1123,18 @@ def _tick():
     return None
 
 
+def _anew(scene) -> None:
+    """The run holds something Blender took away: another one, that knows what was dug."""
+    old = _RUNS.pop(scene.session_uid, None)
+    if old is not None:
+        run_of(scene).history = old.history
+
+
 def _fault(scene, exc) -> None:
     import traceback
     traceback.print_exc()
     run = run_of(scene)
-    run.said = [f"The ground could not be worked out ({exc})"]
+    run.fault = [f"The ground could not be worked out ({exc})"]
     run.stale = False
 
 
@@ -1051,7 +1166,7 @@ def redraw(regions=()) -> None:
 
 def changed(scene) -> None:
     """A choice was changed (or the parts, or what is shown)."""
-    run = _RUNS.get(scene.name)
+    run = run_of(scene, new=False)
     if run is not None:
         run.stale = True
     if bpy.app.background:
@@ -1071,8 +1186,12 @@ def refresh(scene) -> None:
 
 @persistent
 def _on_frame(scene, _dg=None):
-    run = _RUNS.get(scene.name) if scene is not None else None
-    if run is None or run.film is None or _STATE["guard"] or _STATE["undone"] or live_made.undoing():
+    if scene is None or _STATE["guard"] or _STATE["undone"] or live_made.undoing():
+        return
+    run = run_of(scene, new=False)
+    if run is None and not bpy.app.background and wanted(scene):
+        schedule()                                           # (a scene shown for the first time)
+    if run is None or run.film is None:
         return
     if _off_main_thread() and not scene.render.use_lock_interface and not bpy.app.background:
         return                                               # a render in the window that may read these pictures meanwhile
@@ -1084,7 +1203,7 @@ def _on_frame(scene, _dg=None):
         if run.work(k, None if whole else BUDGET):
             with live_made.updating():
                 run.draw(scene, make=False)
-        if not whole and (run.done < run.pictures() or run.film.k != k or run.__dict__.pop("short", False)):
+        if not whole and (run.span != _span(scene) or run.done < run.pictures() or run.film.k != k or run.__dict__.pop("short", False)):
             schedule(0.05)
     except ReferenceError:
         run.stale = True
@@ -1096,13 +1215,18 @@ def _on_frame(scene, _dg=None):
 def _on_update(scene, dg=None):
     if scene is None or bpy.app.background or _waits():
         return
-    run = _RUNS.get(scene.name)
-    if run is None or not wanted(scene):
+    if not wanted(scene):
+        return
+    run = run_of(scene, new=False)
+    if run is None:                                          # (a scene shown for the first time)
+        schedule()
         return
     if dg is not None and (dg.id_type_updated("COLLECTION") or dg.id_type_updated("MESH")):
         run.stale = True                                     # something was hidden, shown, deleted, or got another shape
     elif dg is not None and dg.id_type_updated("ACTION"):
         run.check_path = True                                # keys changed by hand
+    elif run.film is not None and run.span != _span(scene):
+        pass                                                 # other frames, another speed
     elif run.film is None:
         try:
             if run.sim is None or run.last_places is None or _same(run.now(scene), run.last_places):
@@ -1135,33 +1259,23 @@ def _after_undo(scene) -> None:
     try:
         _again_after_undo(scene)
     except ReferenceError:                                   # (it holds something the undo took: all of it anew)
-        _RUNS.pop(scene.name, None)
+        _anew(scene)
         schedule()
 
 
 def _again_after_undo(scene) -> None:
-    run = _RUNS.get(scene.name)
+    run = run_of(scene, new=False)
     if run is None and not wanted(scene):
         return
     run = run_of(scene)
-    film = run.film is not None
-    kept, key, sim, hist = run.sim is not None, run.key, run.sim, run.history
     run.stale = run.check_path = True
-    if not kept or not wanted(scene):
+    if run.sim is None or not wanted(scene):
         schedule()
         return
-    run.setup(scene)
-    if run.sim is not sim or run.key != key:
-        schedule()
-        return
-    t = run.terrain(scene) if run.kind == "TERRAIN" else None
-    run.drawing(scene, t)                                    # its objects may be older ones now: every tile is written again
-    if not film and run.sim is not None:
-        run.history = hist
-        now = run.now(scene)
-        if run.last_places is None or not _same(now, run.last_places):
-            if not run.back_to(now):
-                run.last_places = None
+    if not run.setup(scene) and run.sim is not None:         # its objects may be older ones now: every tile is written again
+        run.drawing(scene, run.terrain(scene) if run.kind == "TERRAIN" else None)
+    if run.film is None and run.sim is not None and not run.filming(scene):
+        run.recall(scene)
     schedule()
 
 
@@ -1183,7 +1297,7 @@ def _save_pre(*_args):
     if not D.collections() or _blocked():
         return
     D.blank()
-    _STATE["blank"] = [n for n in _RUNS]
+    _STATE["blank"] = list(_RUNS)
 
 
 @persistent
@@ -1191,8 +1305,9 @@ def _save_post(*_args):
     if not _STATE["blank"]:
         return
     _STATE["blank"] = []
-    for name, run in list(_RUNS.items()):
-        scene = bpy.data.scenes.get(name)
+    scenes = {sc.session_uid: sc for sc in bpy.data.scenes}
+    for uid, run in list(_RUNS.items()):
+        scene = scenes.get(uid)
         if scene is None or run.sim is None or run.pool is None or not run.pool.alive():
             continue
         try:
@@ -1229,7 +1344,7 @@ def _blocked() -> bool:
 
 def on_terrain(scene, ids) -> None:
     """``maker_terrain.AFTER_UPDATE``: the terrain was changed (or only painted) – or made, or taken away."""
-    run = _RUNS.get(scene.name)
+    run = run_of(scene, new=False)
     if run is None:
         return
     t = run.terrain(scene)
@@ -1285,7 +1400,7 @@ def after_build(scene) -> list:
 
 
 def after_clear(scene) -> None:
-    run = _RUNS.get(scene.name)
+    run = run_of(scene, new=False)
     if run is not None:
         run.check_path = True
         schedule()
@@ -1332,7 +1447,7 @@ def sync_for_render(scene) -> None:
 
 def after_world(scene) -> None:
     """The end of ``world.apply``: a floor, a hall or a sea may have been made anew – it makes room for the bed at once."""
-    run = _RUNS.get(scene.name)
+    run = run_of(scene, new=False)
     if run is None or not wanted(scene):
         return
     changed(scene)
@@ -1358,7 +1473,7 @@ def carry_over(scene, ob_old, ob_new) -> None:
 def height_at(scene, x, y):
     """The ground's height as it is now at world places, for what drives over it or lies in it; None = no live ground.
     ``x``, ``y``: arrays."""
-    run = _RUNS.get(scene.name)
+    run = run_of(scene, new=False)
     if run is None or run.sim is None:
         return None
     f, h = run.sim.f, 0.5 * run.sim.f.cell
@@ -1375,7 +1490,8 @@ WEB_LEFT = web_left_out
 
 HANDLERS = (("frame_change_pre", _on_frame), ("depsgraph_update_post", _on_update), ("load_post", _on_load),
             ("render_init", _on_render_init), ("render_complete", _on_render_done), ("render_cancel", _on_render_done),
-            ("undo_pre", _before_undo), ("redo_pre", _before_undo), ("save_pre", _save_pre), ("save_post", _save_post))
+            ("undo_pre", _before_undo), ("redo_pre", _before_undo), ("save_pre", _save_pre), ("save_post", _save_post),
+            ("save_post_fail", _save_post))
 
 
 def register():

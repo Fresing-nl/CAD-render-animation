@@ -40,3 +40,11 @@ window: `sync_for_render(scene)`.
 - Same choices + same movement = the same ground to the bit, on every PC: places are rounded (1e-6 m) before the solver sees
   them, shapes are taken from stored numbers (`_chain`), never from where things stand now.
 - A deep narrow trench (0869a) needs nothing here: a new `Tool` option is one more field on `Shape` + its `key`.
+
+## Ctrl+Z and the hand-dug ground
+
+Nothing of the ground is stored, but the scene carries one number, `fr_soil_step` (`soil.STAMP`): which moment of the ground it
+is at. `Run.history` holds a `Was` per moment at rest (its number, the number before it, soil + parts, places, the core's
+state); Blender puts the number back with an undo, and `Run.recall` finds the ground of exactly that moment (a moment that never
+came to rest is worked out from the one before). A button that changes the ground by itself writes a new number inside its own
+undo step, as `Run.smooth` does. Runs are kept under `scene.session_uid`, never under the scene's name.

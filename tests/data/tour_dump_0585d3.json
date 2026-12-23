@@ -4458,7 +4458,7 @@
    "id": "soil",
    "group": "Motion",
    "set": "soil",
-   "title": "Live ground: a trencher and an excavator dig",
+   "title": "Live ground: two machines dig",
    "see": "Press Build & play. The share goes down and is pulled along: it leaves an open trench with the soil heaped up beside it, the skids leave their marks. Behind it the excavator's bucket digs a hole and heaps the soil up in front of it (it does not lift soil along yet). A bar in the panel counts the pictures that are worked out; then the film jumps to any moment at once.",
    "where": "4 Motion > Live ground",
    "since": "next",
@@ -4480,7 +4480,7 @@
    "group": "Motion",
    "set": "soil",
    "title": "Live ground: dig by hand",
-   "see": "Nothing is built here. Open 4 Motion > Joints, pick Trencher and drag its slider: the share digs on while you drag. Ctrl+Z puts the machine and the ground back. Smooth again takes away all you dug.",
+   "see": "Nothing is built here. Open 4 Motion > Joints, pick Trencher and drag its slider: the share digs on while you drag. Ctrl+Z puts the machine and the ground back. Smooth again takes away all you dug by hand.",
    "where": "4 Motion > Live ground",
    "since": "next",
    "changed": "",
@@ -9409,7 +9409,7 @@
    }
   },
   "soil": {
-   "fp": "d3bf26c30ccf59b8",
+   "fp": "3253327b0d3a7fe9",
    "added": "next",
    "changed": "",
    "models": [
@@ -9418,12 +9418,12 @@
    "helpers": [],
    "stops": {
     "soil": {
-     "fp": "2589821ceccdf1a9",
+     "fp": "302f01f4386d427c",
      "since": "next",
      "changed": ""
     },
     "soil_hand": {
-     "fp": "842da5d7007c071b",
+     "fp": "0b84381e6d5d7a1c",
      "since": "next",
      "changed": ""
     }
