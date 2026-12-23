@@ -196,7 +196,7 @@ def _span(scene, i: int, b, f0: int = 0, f1: int = 0):
         return None
     role = line.role_of(scene, b)
     return core.Span(i, role, tuple(line.track_of(scene, b)), f0, f1, tuple(tuple(c) for c in line.covers_of(scene, b)),
-                     role == core.STATE and k.is_instant(b))
+                     role == core.STATE and k.is_instant(b), b.length_rule == step_times.REAL)
 
 
 class _Read:
@@ -205,8 +205,8 @@ class _Read:
     def __init__(self, scene, anim):
         self.scene, self.anim, self.fps = scene, anim, animation.fps_of(anim)
         self.blocks = list(anim.blocks)
-        self.rules = [animation._step_of(b) for b in self.blocks]
-        self.times = [(t.start, t.duration) for t in step_times.work_out(self.rules)]
+        self.rules = animation.rules_of(anim)
+        self.times = [(t.start, t.duration) for t in step_times.work_out(self.rules, self.fps)]
         self.spans, self.silent = {}, []
         for i, b in enumerate(self.blocks):
             if not self.rules[i].enabled:
@@ -289,7 +289,7 @@ class _Edit:
         """``me``: the step itself (its row, or ``core.NEW``). ``seconds``: a play's own length. ``gone``: the row
         that is taken out. ``dropped``: a new state on ``me`` (a key that is replaced too)."""
         self.r, self.said = r, []
-        fps = r.fps
+        fps, slowed = r.fps, None
         rows = [i for i in range(len(r.blocks)) if i != gone]          # row in the list before, in its new order
         rules = {i: r.rules[i] for i in rows}
         self.spans = dict(r.spans)
@@ -317,9 +317,13 @@ class _Edit:
             self.spans[me.index] = replace(me, f0=plan.f0, f1=plan.f1)
             if me.index == core.NEW:
                 rows.append(core.NEW)
-                rules[core.NEW] = step_times.Step(start, dur, instant=me.instant or me.role == core.MARK)
+                rules[core.NEW] = step_times.Step(start, dur, instant=me.instant or me.role == core.MARK, span=me)
             else:
-                rules[me.index] = replace(rules[me.index], instant=me.instant or me.role == core.MARK)
+                new = {"instant": me.instant or me.role == core.MARK, "span": me}
+                if dropped and rules[me.index].length_rule == step_times.REAL:     # (another way, other seconds)
+                    new["length_rule"] = step_times.OWN
+                    slowed = me.index
+                rules[me.index] = replace(rules[me.index], **new)
         touched = {me.index} | set(plan.spans)
         exact = self._order(rows, want, None if gone is not None else me.index, touched)
         self.rows, self.want = rows, want
@@ -332,7 +336,7 @@ class _Edit:
         loose = [k for k, i in enumerate(rows) if i in touched and i not in exact]
         while True:
             self.steps, gave = core.settle([rules[i] for i in rows], wanted, fps, free, loose)
-            self.times = [(t.start, t.duration) for t in step_times.work_out(self.steps)]
+            self.times = [(t.start, t.duration) for t in step_times.work_out(self.steps, fps)]
             grown = {rows[k]: replace(self.spans[rows[k]], f0=f0, f1=f1) for k in free if rows[k] in self.spans
                      for f0, f1 in [r.frames(r.blocks[rows[k]].kind, *self.times[k])]}
             now = {**self.spans, **grown}
@@ -349,6 +353,10 @@ class _Edit:
         for i, what in pinned.items():
             words = {"start": "“Starts” is now At a time", "length": "“Lasts” is now Own time"}
             self.said.append(f"'{r.label(i)}' stays where it was: its " + " and its ".join(words[w] for w in what))
+        real = [rows[k] for k, what in gave if what == "length" and rows[k] in touched
+                and rules[rows[k]].length_rule == step_times.REAL] + ([slowed] if slowed is not None else [])
+        for i in real:                                          # (task 0856e: the time it has now is no longer the real one)
+            self.said.append(f"'{r.label(i)}' no longer goes at real speed: its “Lasts” is now Own time")
         for k in free:
             i = rows[k]
             was, now = sum(r.times[i]), sum(self.times[k])

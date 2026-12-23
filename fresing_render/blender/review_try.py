@@ -368,9 +368,9 @@ def _why_not(scene, kind: str, ref, field: str) -> str:
             return f"'{j.name}' follows no other joint: it has no ratio or offset"
     if kind == "step":
         if field == "start" and ref.start_rule != "AT":
-            return "Nothing to try: this step starts after / with the step above it – the app works its start out"
+            return "Nothing to try: this step starts after / with another step (its Starts rule) – the app works its start out"
         if field == "duration" and ref.length_rule != "OWN":
-            return "Nothing to try: this step lasts as long as the step above it or the whole film (its Lasts rule)"
+            return "Nothing to try: this step's length follows from other steps or the real machine (its Lasts rule)"
         if field == "to" and not _target_field(scene, ref):
             return "This kind of step has no target to try"
     if kind == "lead_row" and field in ("v0", "v1", "easing") and _app()[3].is_child(ref):

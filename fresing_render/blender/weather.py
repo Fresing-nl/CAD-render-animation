@@ -439,7 +439,7 @@ def _scene_curves(scene) -> list:
     return out
 
 
-def bake(scene, anim, blocks, frame_of, ease, f_end: int = 0) -> list[str]:
+def bake(scene, anim, blocks, frame_of, f_end: int = 0) -> list[str]:
     """Keys of the Weather & time steps: every channel, every frame of a step (the clock, the sun and the fog
     change non-linearly), constant before and after. Lightning (task 0299): the flashes of the whole animation
     (``f_end``) – at random while lightning is above 0 (the panel's or a step's), and at a step's set moments. Returns
@@ -463,17 +463,18 @@ def bake(scene, anim, blocks, frame_of, ease, f_end: int = 0) -> list[str]:
     steps = []
     for b in sorted(blocks, key=lambda x: x.start):
         f0, f1 = frame_of(b.start), frame_of(b.start + b.duration)
-        steps.append((b, f0, max(f1, f0 + 1)))
-    last = max(f1 for _b, _f0, f1 in steps)
+        f1 = max(f1, f0 + 1)
+        steps.append((b, f0, f1, animation.ease_of(b, (f1 - f0) / animation.fps_of(anim))))
+    last = max(f1 for _b, _f0, f1, _go in steps)
 
     def at(f):
         """The weather at frame ``f``: each step leads from the weather of that moment (the steps before it, also
         while they still run: overlapping steps blend, never jump) to its own values."""
         st = base
-        for b, f0, f1 in steps:
+        for b, f0, f1, go in steps:
             if f <= f0:
                 continue
-            st = core.mix(st, step_state(st, b), ease(b.easing, (f - f0) / (f1 - f0)))
+            st = core.mix(st, step_state(st, b), go((f - f0) / (f1 - f0)))
         return st
 
     end = max(last, int(f_end or 0))

@@ -136,8 +136,8 @@ def ramp_shares(easing: str, ramp: float, duration: float) -> tuple[float, float
     if duration <= 0.0:
         return 0.0, 0.0
     r = max(0.0, ramp) / duration
-    up = r if easing in ("SMOOTH", "EASE_IN") else 0.0
-    down = r if easing in ("SMOOTH", "EASE_OUT") else 0.0
+    up = r if easing in ("SMOOTH", "EASE_IN", "MACHINE") else 0.0
+    down = r if easing in ("SMOOTH", "EASE_OUT", "MACHINE") else 0.0
     if up + down > 1.0:
         k = 1.0 / (up + down)
         up, down = up * k, down * k

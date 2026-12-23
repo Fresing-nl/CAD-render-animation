@@ -44,6 +44,9 @@ longer).
 
 - Drag its slider in the list, or the big **Angle** / **Distance** field, or type a value. 0 is the
   position in the CAD file.
+- **Real speed** is how fast the real machine moves this joint at most (0 = not known; the arrow beside it has usual
+  values): an animation step can then take as long as the machine needs – see
+  [As fast as the real machine](#real-speed).
 - **CAD (0)**, **Min** and **Max** jump to those positions. **Limits** keeps the joint between the two
   values next to it.
 - **Click a joint in the list** to see what it moves: its arrow shows in the view (also when the arrows are

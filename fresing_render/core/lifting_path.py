@@ -23,7 +23,7 @@ import numpy as np
 
 from . import lifting
 from . import lifting_reach as LR
-from . import units
+from . import real_speed, units
 from . import units_text as ut
 
 GREY, GREEN = "grey", "green"
@@ -744,14 +744,24 @@ SUB = 6                            # a luff / telescope move in this many pieces
 STRAIGHT_MM = 10.0                 # a set-down point this close (level) to the hook: only the hoist moves
 
 
-def _seconds(rig: LR.Rig, before: dict, after: dict) -> float:
+def _seconds(rig: LR.Rig, before: dict, after: dict, speeds: dict | None = None) -> float:
     s = MIN_S
     roles = {v: k for k, v in rig.role.items()}
     for n, v in after.items():
+        if speeds and speeds.get(n, 0.0) > 0.0:
+            continue
         role = roles.get(n, "travel")
         sp = SPEEDS.get(role, SPEEDS["hoist"])
         s = max(s, abs(float(v) - float(before.get(n, 0.0))) / sp)
-    return round(min(s, MAX_S), 1)
+    return _known(before, after, speeds, "SMOOTH", round(min(s, MAX_S), 1))
+
+
+def _known(before: dict, after: dict, speeds: dict | None, easing: str, seconds: float) -> float:
+    """``seconds``, or as long as the joints whose real speed is known need (task 0856e; never cut short, a tenth of a
+    second up): the plan's steps are then no faster than the crane."""
+    need = real_speed.needed([(n, [float(before.get(n, 0.0)), float(v)], float(speeds.get(n, 0.0)))
+                              for n, v in after.items()], easing)[0] if speeds else 0.0
+    return seconds if need <= seconds else round(math.ceil(need * 10.0 - 1e-6) / 10.0, 1)
 
 
 def _hoist_for(rig: LR.Rig, values: dict, z: float) -> float:
@@ -793,11 +803,12 @@ def _travel_for(rig: LR.Rig, data: dict, values: dict, target, radius_mm: float)
 
 def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float = 2000.0, charts=(),
             setup: dict | None = None, load_kg: float = 0.0, hook_block_kg: float = 0.0,
-            boom_m: float | None = None) -> Proposal:
+            boom_m: float | None = None, speeds: dict | None = None) -> Proposal:
     """Steps from the hook where it is (the pick) to ``target`` (model frame, mm: where the hook ends). The hook goes
     up ``clearance_mm`` above the higher of the two first (the boom helps when the hoist is at its top) and keeps that
     height while the crane slews, luffs and telescopes (in ``SUB`` pieces) and travels, then lowers. A target straight
-    below or above the hook: the hoist only."""
+    below or above the hook: the hoist only. ``speeds``: joint (file name) -> the real crane's speed (°/s, mm/s) where it
+    is known; the others go at the usual ``SPEEDS``."""
     cur = {k: float(v) for k, v in values.items()}
     T = np.asarray(target, float)
     up = rig.up
@@ -816,7 +827,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             return Proposal(False, reason="The hoist cannot reach the set-down point straight "
                                           + ("above" if v < lo else "below") + " the hook.")
         nxt = {hoist: v}
-        st = Step("lower" if zt < h0 else "hoist", "Lower" if zt < h0 else "Hoist", nxt, _seconds(rig, cur, nxt))
+        st = Step("lower" if zt < h0 else "hoist", "Lower" if zt < h0 else "Hoist", nxt, _seconds(rig, cur, nxt, speeds))
         now = dict(cur, **nxt)
         return Proposal(True, [st] if abs(v - cur.get(hoist, 0.0)) > 1.0 else [], "", notes, now)
     z_clear = max(h0, zt) + max(float(clearance_mm), 0.0)
@@ -827,7 +838,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
     if v_up >= lo - 1e-6:
         if abs(v_up - now.get(hoist, 0.0)) > 1.0:
             nxt = {hoist: v_up}
-            steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt)))
+            steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt, speeds)))
             now.update(nxt)
     else:
         a0 = LR.hook_to(rig, pick + (z_clear - h0) * up, now, charts, setup, load_kg=load_kg,
@@ -840,7 +851,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             notes.append(f"The hook goes up only {ut.m((z_clear - h0) / 1000.0, 2)}: the hoist is at its top.")
             nxt = {hoist: lo}
         if nxt:
-            steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt)))
+            steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt, speeds)))
             now.update(nxt)
     # 2. where the hook goes, at the clearance height
     T_clear = T + (z_clear - zt) * up
@@ -866,7 +877,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
     vals = a.values
     if abs(vals.get(slew, now.get(slew, 0.0)) - now.get(slew, 0.0)) > 0.05:
         nxt = {slew: vals[slew]}
-        steps.append(Step("slew", "Slew", nxt, _seconds(rig, now, nxt)))
+        steps.append(Step("slew", "Slew", nxt, _seconds(rig, now, nxt, speeds)))
         now.update(nxt)
     # 3. luff / telescope in pieces, the hoist keeping the hook at the clearance height
     boom = {}
@@ -876,7 +887,8 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             boom[n] = vals[n]
     words = "Luff / telescope" if "tele" in role else ("Luff / fold" if "second" in role else "Luff")
     if boom:
-        total = _seconds(rig, now, dict(boom, **({hoist: vals[hoist]} if hoist in vals else {})))
+        total = _seconds(rig, now, dict(boom, **({hoist: vals[hoist]} if hoist in vals else {})),
+                         speeds)
         start = dict(now)
         for k in range(1, SUB + 1):
             f = k / SUB
@@ -885,15 +897,15 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             hv = vals[hoist] if k == SUB and hoist in vals else _hoist_for(rig, q, z_clear)
             nxt[hoist] = min(max(hv, lo), hi)
             ease = "EASE_IN" if k == 1 else ("EASE_OUT" if k == SUB else "LINEAR")
-            steps.append(Step("luff", f"{words} {k}/{SUB}", nxt, round(max(total / SUB, 0.3), 2), ease))
+            steps.append(Step("luff", f"{words} {k}/{SUB}", nxt, _known(now, nxt, speeds, ease, round(max(total / SUB, 0.3), 2)), ease))
             now.update(nxt)
     elif hoist in vals and abs(vals[hoist] - now.get(hoist, 0.0)) > 1.0:
         nxt = {hoist: vals[hoist]}
-        steps.append(Step("luff", words, nxt, _seconds(rig, now, nxt)))
+        steps.append(Step("luff", words, nxt, _seconds(rig, now, nxt, speeds)))
         now.update(nxt)
     if travel is not None:
         nxt = {travel[0]: travel[1]}
-        steps.append(Step("travel", "Travel", nxt, _seconds(rig, now, nxt)))
+        steps.append(Step("travel", "Travel", nxt, _seconds(rig, now, nxt, speeds)))
         now.update(nxt)
     # 4. lower onto the set-down point
     v_down = _hoist_for(rig, now, zt)
@@ -903,7 +915,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
                                       f"{ut.m((v_down - hi) * dz2 / 1000.0, 2)} above it.", notes=notes)
     if abs(v_down - now.get(hoist, 0.0)) > 1.0:
         nxt = {hoist: v_down}
-        steps.append(Step("lower", "Lower", nxt, _seconds(rig, now, nxt)))
+        steps.append(Step("lower", "Lower", nxt, _seconds(rig, now, nxt, speeds)))
         now.update(nxt)
     err = float(np.linalg.norm(rig.hook(now) - T))
     if err > 50.0:

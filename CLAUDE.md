@@ -778,6 +778,10 @@ fresing_render/            the Blender extension (Python package)
                            (STATE / PLAY / MARK, track, what it covers), ``drop`` / ``move`` / ``remove`` → ``Plan`` in Build's
                            whole frames, ``settle`` = which "Starts" / "Lasts" rules give way; hand-over note
                            tasks/0856/KEYS-API.md)
+                           real_speed.py (task 0856e: how long a move takes at a joint's real speed, whatever its motion –
+                           ``seconds``, ``needed`` = the slowest joint –, Motion "Machine" as a formula and as exact curve
+                           pieces (``machine``, ``bezier``), ``USUAL`` = the usual speeds; ``step_times``: "At real speed",
+                           "From the state before")
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -1243,6 +1247,10 @@ fresing_render/            the Blender extension (Python package)
     key_states.py          task 0856a: ``drop(scene, anim, thing, t)``, ``move``, ``remove``, their previews, ``keys`` = the bars –
                            ordinary steps, nothing new saved, no undo step of its own (the button's); a kind says what it is
                            with ``steps.OnTimeLine``
+    real_speed.py          task 0856e: ``FRJoint.real_turn`` / ``real_slide`` (0 = not known) → what each step needs: ``needs`` walks
+                           the steps in time order, each kind says how far its joints go (``ways`` in its file), kept until
+                           something changes; ``too_fast``, ``note`` = "Faster than real"; ops_real_speed.py = the usual values;
+                           the lifting plan reads the same fields
     sequence.py            Assembly sequence step (task 0100): the parts of a subassembly (hoses, chain links left
                            out; parts a joint puts on another part ride along), their places at the step's start
                            (``_WorldAt`` sets the earlier steps' joints and moves for a moment), keys as Go to pose writes

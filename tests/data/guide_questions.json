@@ -294,5 +294,7 @@
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
  ["turn the headlights on", ["vehicle-lamps"]],
- ["how many lamps light the ground", ["vehicle-lamps"]]
+ ["how many lamps light the ground", ["vehicle-lamps"]],
+ ["how fast can the real crane move", ["real-speed"]],
+ ["make a step as fast as the machine", ["real-speed"]]
 ]

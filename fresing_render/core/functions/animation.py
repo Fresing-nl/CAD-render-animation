@@ -32,7 +32,10 @@ fn(id="animation.graph_keys", order=2170, short="Edit keys", title="Edit keys in
    pccheck=("animation.user_keys", "animation.edits_kept"), since="0.2.284", changed="0.2.315")     # task 0387 (0380 row 17); 0422
 fn(id="animation.starts_with", order=2180, short="Starts / Lasts", title="Steps that start together and last to the end",
    family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole", "film"),
-   pccheck=("animation.together",), lesson="film:8", since="0.2.375", changed="0.2.597")     # task 0480b (study 0480 pick A)
+   pccheck=("animation.together",), lesson="film:8", since="0.2.375", changed="next")     # task 0480b (study 0480 pick A)
+fn(id="animation.real_speed", order=2185, short="Real speed", title="Steps as fast as the real machine", family="animation",
+   panel="FRESING_PT_joints", button="fresing.usual_speed", guide="real-speed", tour=("real_speed",),
+   pccheck=("animation.real_speed",), lesson="crane:16", since="next")     # task 0856e
 fn(id="animation.bars", order=2190, short="Step bars", title="Steps on the time line", family="animation",
    panel="FRESING_PT_animation", prop="anim_bars", guide="steps-on-the-time-line", tour=("step_bars",),
    pccheck=("anim.bars",), since="0.2.401")     # task 0480d (study 0480 picks D + E)

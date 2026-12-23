@@ -20,6 +20,29 @@ def bake(k, b, f0, f1) -> None:
                                                  k.warnings, k.merge))
 
 
+def ways(w, b):
+    """A program has its own feeds: only where it leaves the axes counts for the steps after it."""
+    from .. import gcode
+    from ..real_speed import Way
+    try:
+        mach = gcode.Machine(w.scene)
+        ends = dict(w.at)
+        _leaves(w.scene, w.anim, mach, b, ends)
+    except (gcode.SetupError, FileNotFoundError):
+        return None
+    return Way(ends={n: float(v) for n, v in ends.items()})
+
+
+def _leaves(scene, anim, mach, b, jstate: dict) -> None:
+    """``jstate`` as program step ``b`` leaves it (``FileNotFoundError``: no program)."""
+    from .. import gcode
+    if not b.gcode_file:
+        return
+    start, rot = gcode.step_start(mach, jstate)
+    prog, _note = gcode.read_program(scene, b, mach, start=start, rot=rot)
+    gcode._end_state(scene, mach, gcode.core.Schedule(prog, gcode.timing(scene, anim, b, mach)), jstate)
+
+
 def draw(context, box, col, scene, a, b) -> None:
     from ..ui_gcode import draw_step
     draw_step(context, box, scene, a, b)
@@ -51,13 +74,11 @@ def _read(scene, b, before) -> None:
         for x in before:
             if x.kind != "GCODE":
                 gcode._walk(scene, x, jstate)
-            elif x.gcode_file:
-                start, rot = gcode.step_start(mach, jstate)
+            else:
                 try:
-                    prog, _note = gcode.read_program(scene, x, mach, start=start, rot=rot)
+                    _leaves(scene, anim, mach, x, jstate)
                 except FileNotFoundError:
                     continue
-                gcode._end_state(scene, mach, gcode.core.Schedule(prog, gcode.timing(scene, anim, x, mach)), jstate)
         b[gcode.FROM] = {j.name: float(jstate.get(j.name, joints.get_value(j)))
                          for j in mach.joints + [ax.joint for ax in mach.axes.values()]}
     gcode.step_changed(scene, b, path=False)
@@ -67,4 +88,4 @@ TIME_LINE = OnTimeLine(PLAY, ("motion",), check=_check, read=_read)
 
 KINDS = (Kind("GCODE", 8, "Run G-code program", "Moves the CNC machine's X, Y and Z joints (and its spindle) exactly as a "
               "CNC program would (set the machine up in 4 Motion > CNC machine)", "FILE_SCRIPT", motion=True,
-              length="PROGRAM", label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              length="PROGRAM", label_of=label, bake=bake, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)

@@ -31,6 +31,9 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
   ``retimed(scene, a)``                  the steps of animation ``a`` got other starts, were switched on / off, removed
                                          or moved (``animation.steps_changed``; every kind with the hook is told)
 
+  ``ways(w, b)``                         a kind that moves joints: how far each goes, as a ``real_speed.Way`` (or None);
+                                         ``w`` = the ``real_speed.Walk`` that knows where the joints stand (task 0856e)
+
 - ``time_line`` (task 0856a) = an ``OnTimeLine``: what the kind is when it is put on the time line at a moment, and on
   which track (``blender/key_states.py``; tasks/0856/KEYS-API.md). A kind without one cannot be put there or dragged:
   it is refused in words, never guessed.
@@ -105,6 +108,7 @@ class Kind:
     after: Optional[Callable] = None
     cleared: Optional[Callable] = None
     retimed: Optional[Callable] = None
+    ways: Optional[Callable] = None             # task 0856e: how it moves the joints (``real_speed.Way``)
     time_line: Optional[OnTimeLine] = None      # task 0856a: how it sits on the time line, pose to pose
 
     def is_instant(self, b) -> bool:

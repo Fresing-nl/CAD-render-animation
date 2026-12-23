@@ -1964,6 +1964,22 @@
    "code": "3e65d090ede09f97"
   },
   {
+   "id": "animation.real_speed",
+   "title": "Steps as fast as the real machine",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856e: the boom 0.5 rad at 20 °/s takes 1.43 s at a steady speed and 1.69 s with ramps (Motion: Machine), and is never faster in the built film; another real speed changes the length at once and the step after it follows; a shorter time you type is kept and the step says 'Faster than real'; a step that starts from the state before begins where that one ends",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "real_speed_line",
+   "code": "688863e3e1174c7c"
+  },
+  {
    "id": "animation.edits_kept",
    "title": "Your own keys survive a rename, a lead slider and a new duration",
    "since": "0.2.315",
@@ -7381,6 +7397,7 @@
   "queue_video",
   "queue_video_whole",
   "queue_words",
+  "real_speed_line",
   "render_cpu",
   "render_eevee",
   "render_gpu",
@@ -7610,6 +7627,7 @@
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
+   "animation.real_speed",
    "animation.edits_kept",
    "states.poses",
    "motion.exploded_views",
@@ -8152,6 +8170,7 @@
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
+    "animation.real_speed",
     "animation.edits_kept",
     "states.poses",
     "motion.exploded_views",
@@ -8497,6 +8516,7 @@
     "tour.fade",
     "tour.camera",
     "tour.ride_whole",
+    "tour.real_speed",
     "tour.step_bars",
     "tour.hand_key",
     "tour.camera_curve",
@@ -8819,6 +8839,7 @@
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
+   "animation.real_speed",
    "animation.edits_kept",
    "states.poses",
    "motion.exploded_views",

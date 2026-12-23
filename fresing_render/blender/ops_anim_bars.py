@@ -106,11 +106,13 @@ class Drag:
         if self.part == core.BODY:
             text = f"'{name}' starts at {core.seconds_text(b.start)}"
             if start_rule != "AT" and self.moved:
-                text += " (it started " + ("after" if start_rule == "AFTER" else "with") + " the one above)"
+                text += " (it started " + {"AFTER": "after the one above", "WITH": "with the one above"}.get(
+                    start_rule, "from the state before") + ")"
             return text
         text = f"'{name}' lasts {core.seconds_text(b.duration)}"
         if length_rule != "OWN" and self.moved:
-            text += " (it lasted " + ("to the end" if length_rule == "WHOLE" else "as the one above") + ")"
+            text += " (it lasted " + {"WHOLE": "to the end", "SAME": "as the one above"}.get(
+                length_rule, "as long as the real machine needs") + ")"
         return text
 
     def finish(self, build: bool = True) -> tuple[str, bool]:

@@ -94,6 +94,7 @@ def build_crane(b: Build):
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
     ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
     step_bars(sc, _animation(b, BARS_ANIM, "Tour view"))         # task 0480d
+    real_speed_steps(sc, _animation(b, REAL_ANIM, "Tour view"))  # task 0856e
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
@@ -474,6 +475,48 @@ def ride_whole(scene, a) -> None:
     ride.name = "The camera rides on the boom to the end"
     ride.start_rule, ride.length_rule = "WITH", "WHOLE"
     animation.resolve_times(a)
+
+
+REAL_ANIM = "As fast as the real crane"
+REAL_BOOM, REAL_TROLLEY = 30.0, 12.0      # °/s, m/min: this small crane's joints
+
+
+def real_speed_steps(scene, a) -> None:
+    """Task 0856e: the boom goes up and the trolley runs out as fast as the crane can (Motion: Machine), then both go
+    back in half a second – faster than it can, which the step says."""
+    from .. import animation, joints
+    joints.find(scene, "Boom").real_turn = REAL_BOOM
+    joints.find(scene, "Trolley").real_slide = REAL_TROLLEY
+    up = _joint_step(a, "Boom", 0.0, 1.0, math.radians(30), label="The boom at real speed")
+    out = _joint_step(a, "Trolley", 0.0, 1.0, TROLLEY_RUN, slide=True, label="The trolley at real speed")
+    for b in (up, out):
+        b.easing, b.start_rule, b.length_rule = "MACHINE", "AFTER", "REAL"
+    down = _joint_step(a, "Boom", 0.0, 0.5, 0.0, label="The boom back, too fast")
+    down.easing, down.start_rule = "MACHINE", "STATE"
+    animation.resolve_times(a)
+    a.blocks_index = 0
+
+
+def _check_real_speed(scene):
+    """The boom needs its way / its speed + one ramp; in the built keys it is never faster than that; the step back says
+    it is faster than the crane and starts where the boom's state before it ended."""
+    from ...core import real_speed as core
+    from .. import animation, joints, real_speed
+    a = scene.fresing.animations.get(REAL_ANIM) or animation.active(scene)
+    up, out, down = a.blocks
+    need = 30.0 / REAL_BOOM / (1.0 - core.RAMP)
+    _check(abs(up.duration - need) < 0.002, f"30° at {REAL_BOOM:.0f} °/s with ramps lasts {up.duration:.3f} s, not {need:.3f}")
+    j = joints.find(scene, "Boom")
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    n = int(up.duration * 200)
+    v = [math.degrees(fc.evaluate(1 + i * up.duration * 25 / n)) for i in range(n + 1)]
+    top = max(abs(q - p) for p, q in zip(v, v[1:])) * n / up.duration
+    _check(0.95 * REAL_BOOM < top < 1.03 * REAL_BOOM, f"the boom's fastest moment is {top:.1f} °/s, not {REAL_BOOM:.0f}")
+    text, fast = real_speed.note(scene, a, down)
+    _check(fast and text.startswith("Faster than real: Boom needs"), f"the step back says '{text}'")
+    _check(abs(down.start - (up.start + up.duration)) < 1e-3, f"the step back starts at {down.start:.2f} s, the boom's state "
+           f"before it ends at {up.start + up.duration:.2f} s")
+    return f"boom {up.duration:.2f} s, at most {top:.1f} °/s; trolley {out.duration:.2f} s; the step back: {text}"
 
 
 BARS_ANIM = "Drag the boom step"
@@ -1203,6 +1246,14 @@ stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
      "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
      where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
      check=_check_ride_whole, auto="clip", order=420)
+
+stop("real_speed", MOTION, HUB_SET, "Steps as fast as the machine",
+     "The boom goes up as fast as this crane can – it speeds up evenly, keeps its speed and slows down evenly –, and the "
+     "trolley runs out at its own speed. In 6 Animation both steps say Lasts 'At real speed' and Motion 'Machine'; the "
+     "line under them names the seconds and the joint. While the trolley still runs, the boom goes back in half a second: "
+     "that step says, in amber, 'Faster than real'. The speeds are in 4 Motion > Joints: Real speed.",
+     where="6 Animation (a step's Lasts / Motion), 4 Motion > Joints (Real speed)", since="next", animation=REAL_ANIM,
+     play=True, check=_check_real_speed, auto="clip", order=425)
 
 stop("step_bars", MOTION, HUB_SET, "Steps as bars on the time line",
      "The boom goes up, then the trolley runs out. On the time line under the 3D view each step is a bar: 'The boom "

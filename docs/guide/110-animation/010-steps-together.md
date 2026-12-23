@@ -6,9 +6,12 @@
 Each step has two choices beside its times, so you rarely type a time:
 
 - **Starts**: **After above** – when the step above it ends (a new step starts so); **With above** – together with
-  the step above it, so the two play at the same time; **At a time** – at the time you type.
+  the step above it, so the two play at the same time; **At a time** – at the time you type; **From state before** –
+  when the last step before it that moves the same ends, wherever that one stands in the list: a camera after the camera
+  before it, the boom after the boom. Make that one longer and this one moves along.
 - **Lasts**: **Own time** – the time you type; **To the end** – from its start to the end of the last other step (the
-  whole animation); **As above** – as long as the step above it.
+  whole animation); **As above** – as long as the step above it; **At real speed** – as long as the real machine needs
+  (below).
 
 A time set by a choice is grey: it shows the worked-out number and follows by itself. **Type a time there anyway**
 and the step takes it: Starts changes to **At a time** (Lasts to **Own time**) by itself – no click on the choice
@@ -24,6 +27,33 @@ rides on the boom to the last frame.
 Projects made before version 0.2.375 open with every step **At a time** and **Own time**: nothing moves by itself.
 
 <img src="img/steps_together.jpg" alt="The whole window at 2560 px: the crane, and 6 Animation with a camera step that starts with the boom and lasts to the end">
+
+<a id="real-speed"></a>
+#### As fast as the real machine
+
+<img src="img/real_speed_crop.png" alt="Left: a step that lasts At real speed with Motion Machine, the line under it names the seconds and the joint; right: a step of 1 s that is faster than the machine, with its amber mark">
+
+Tell the app once how fast the machine's joints are, and the steps can take as long as the real machine would.
+
+1. **4 Motion > Joints**: pick a joint and type its **Real speed** (°/s for a joint that turns, m/min for one that
+   slides). The small arrow beside it has **usual values** – boom, slew, rotary axis, hinged door, hoist, machine axis,
+   sliding door – to start with; your machine's data sheet counts. 0 = not known. Cylinders, mechanisms and lead motions
+   work theirs out from the joints they move.
+2. **6 Animation**: on a step choose **Lasts: At real speed**. The slowest joint sets the time and the others arrive with
+   it. Another pose or another speed changes the length at once, and the steps that follow it move along. Joints without a
+   speed, and parts you moved by hand, arrive with the rest.
+3. **Motion: Machine** moves as a real drive does: it speeds up evenly, keeps its speed and slows down evenly. **Ramp (s)**
+   is how long each of the two takes: 15 % of the step until you type a time (type 0 to go back to that).
+
+Example: a boom that turns 28.6° at 20 °/s needs 1.43 s at a steady speed, and 1.69 s with its ramps.
+
+The line under a step's label says **At real speed: 1.69 s (Boom)** – how long the machine needs and for which joint. Type a
+shorter time and it says, in amber, **Faster than real: Boom needs 1.69 s**. Nothing is refused: a film may be faster than the
+machine. Without a known speed the line is not there.
+
+The other motions have a faster moment in the middle than a steady move: **Smooth** needs 2.25 s for the same boom. A
+**lifting plan** (Lifting > Propose) takes the crane's Real speeds too, where you gave them: its steps are then never faster
+than the crane.
 
 <a id="steps-on-the-time-line"></a>
 #### Steps on the time line

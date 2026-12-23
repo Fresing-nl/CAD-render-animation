@@ -23,14 +23,7 @@ def bake(k, b, f0, f1) -> None:
         return
     values, objs = got
     scope = None if b.cad_whole else uids.get(b.target_uid)
-
-    def inside(uid, scope=scope):
-        ob = uids.get(uid)
-        while ob is not None and scope is not None:
-            if ob == scope:
-                return True
-            ob = ob.parent
-        return False
+    inside = _inside(uids, scope)
     apart = animation.apart_before(anim, b, inside)
     if apart is not None:
         # the Take apart right before it, backwards (task 0132); joints and other parts after it
@@ -56,6 +49,31 @@ def bake(k, b, f0, f1) -> None:
             stack[:] = [(u, ident.copy()) for u, _d in stack if not inside(u)]
         if not stack:
             seq_home.pop(name, None)
+
+
+def _inside(uids, scope):
+    """uid -> does it lie in ``scope`` (or is it that sub-assembly)?"""
+    def inside(uid):
+        ob = uids.get(uid)
+        while ob is not None and scope is not None:
+            if ob == scope:
+                return True
+            ob = ob.parent
+        return False
+    return inside
+
+
+def ways(w, b):
+    """Every joint back to 0; with a Take apart played backwards first, in the last part of the step."""
+    from .. import animation, logic, states
+    from ..real_speed import Way
+    uids = None if b.cad_whole else states.by_uid(w.scene)
+    got = animation.cad_targets(w.scene, b, w.at, {}, None if b.cad_whole else logic.cached_tree(w.scene), uids)
+    if got is None:
+        return None
+    apart = animation.apart_before(w.anim, b, None if b.cad_whole else _inside(uids, uids.get(b.target_uid)))
+    return Way({n: [w.at[n], v] for n, v in got[0].items()},
+               part=1.0 if apart is None else 1.0 - animation.REVERSE_SHARE)
 
 
 def draw(context, box, col, scene, a, b) -> None:
@@ -96,5 +114,5 @@ TIME_LINE = OnTimeLine(STATE, ("motion",), covers=(("xview",), ("parts",)), chec
 
 KINDS = (Kind("CAD", 13, "Back to CAD", "Brings every joint (of the whole model or of one subassembly) back to where the "
               "CAD file has it, and moved parts back to their places, over the step's duration: undoes a pose",
-              "LOOP_BACK", motion=True, label_of=label, bake=bake, draw=draw, add=add, picked=picked,
+              "LOOP_BACK", motion=True, label_of=label, bake=bake, ways=ways, draw=draw, add=add, picked=picked,
               time_line=TIME_LINE),)

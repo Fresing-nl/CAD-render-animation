@@ -1027,8 +1027,11 @@ def bake_step(scene, anim, b, f0: int, f1: int, jstate: dict, jkeys: dict, busy_
                                 "there when the step starts")
     keep = off if b.lead_use_from else {}       # From %: the step starts at the slider's own values (a jump)
     per_frame = {n: [] for n in names}
+    easing, go = b.easing, (lambda p: p)
+    if easing == "MACHINE":                     # (its ramp may be typed in seconds: the way done is worked out here)
+        easing, go = "LINEAR", animation.ease_of(b, span / animation.fps_of(anim))
     for f in range(f0, f0 + span + 1):
-        v = core.step_values_from(c, p0, p1, b.easing, (f - f0) / span, keep, lib)
+        v = core.step_values_from(c, p0, p1, easing, go((f - f0) / span), keep, lib)
         for n in names:
             per_frame[n].append((f, v[n]))
     from . import clamps

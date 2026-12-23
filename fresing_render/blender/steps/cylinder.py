@@ -49,11 +49,31 @@ def bake(k, b, f0, f1) -> None:
     s0, s1 = min(max(s0, 0.0), full), min(max(s1, 0.0), full)
     keys = k.jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
     v = jstate[j.name]
+    go = animation.ease_of(b, span / animation.fps_of(k.anim))
     for f in range(f0, f0 + span + 1):
-        stroke = s0 + (s1 - s0) * animation.ease(b.easing, (f - f0) / span)
+        stroke = s0 + (s1 - s0) * go((f - f0) / span)
         v = joints.clamp(j, d.value_for(closed + stroke))
         k.merge(keys, f, v, "LINEAR" if f < f0 + span else "CONSTANT")
     jstate[j.name] = v
+
+
+def ways(w, b):
+    """The arm's joint while the rod goes its way (its angle is no straight line of the stroke)."""
+    from ...core.real_speed import PIECES
+    from .. import cylinders, joints
+    from ..real_speed import Way
+    c = cylinders.find(w.scene, b.cylinder) if b.cylinder else None
+    j = cylinders.arm_joint(w.scene, c)[0] if c is not None else None
+    if j is None or w.free(j.name) is None:
+        return None
+    try:
+        d = cylinders.drive(w.scene, c, j)
+    except RuntimeError:
+        return None
+    closed, full = c.closed_length, c.full_stroke
+    s0 = d.length_at(w.at[j.name]) - closed if b.use_from else b.from_stroke
+    s0, s1 = min(max(s0, 0.0), full), min(max(b.to_stroke, 0.0), full)
+    return Way({j.name: [joints.clamp(j, d.value_for(closed + s0 + (s1 - s0) * i / PIECES)) for i in range(PIECES + 1)]})
 
 
 def draw(context, box, col, scene, a, b) -> None:
@@ -113,4 +133,4 @@ def _check(scene, b) -> str:
 TIME_LINE = OnTimeLine(STATE, _track, check=_check)
 
 KINDS = (Kind("CYLINDER", 6, "Move cylinder", "Moves a cylinder's rod in or out (stroke from - to); the arm moves with "
-              "it", "CON_STRETCHTO", motion=True, label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              "it", "CON_STRETCHTO", motion=True, label_of=label, bake=bake, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)

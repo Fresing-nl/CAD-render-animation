@@ -1094,7 +1094,7 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
         nb = a.blocks.add()
         b = a.blocks[src]                       # task 0809: add() may move the list, the step is taken again
         for key in b.bl_rna.properties.keys():
-            if key in ("rna_type", "start_typed", "duration_typed"):    # other views of start / duration: setting
+            if key in ("rna_type", "start_typed", "duration_typed", "ramp_typed"):    # other views of start / duration: setting
                 continue                                                 # one switches the rule it follows (0809)
             try:
                 setattr(nb, key, getattr(b, key))

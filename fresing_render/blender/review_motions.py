@@ -1682,7 +1682,7 @@ def print_inputs(scene, step: dict, kids: dict | None = None) -> dict:
                            b.start_rule, b.length_rule, b.start, b.duration, b.easing, bool(b.use_from), b.from_angle,
                            b.to_angle, b.from_dist, b.to_dist, b.from_height, b.to_height, b.mechanism, b.pose,
                            b.cylinder, b.lead, b.from_stroke, b.to_stroke, bool(b.lead_use_from), b.lead_from,
-                           b.lead_to]}
+                           b.lead_to] + ([b.machine_ramp] if b.easing == "MACHINE" else [])}
     return {"kind": k}
 
 

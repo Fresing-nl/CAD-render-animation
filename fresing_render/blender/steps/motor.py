@@ -56,6 +56,17 @@ def _run(k, j, b, f0, f1) -> None:
         k.warnings.append(f"'{animation.block_label(b)}': '{j.name}' reaches its limit and stops there{hint}")
 
 
+def ways(w, b):
+    from .. import animation, joints
+    from ..real_speed import Way
+    j = w.free(b.joint)
+    if j is None or b.duration <= 0.0:
+        return None
+    lo, hi = joints.limits(j)
+    z = w.at[j.name] + animation.motor_total(j, b)
+    return Way({j.name: [w.at[j.name], min(max(z, lo), hi)]}, pace={j.name: animation.motor_speed(j, b)})
+
+
 def draw(context, box, col, scene, a, b) -> None:
     from ...core import units
     from ...core.words import plural
@@ -128,4 +139,4 @@ TIME_LINE = OnTimeLine(PLAY, _track, covers=_covers, check=_check)
 
 KINDS = (Kind("MOTOR", 5, "Run motor", "Turns a motor (or slides a joint) at a set speed for a while; joints that follow "
               "it move along", "FORCE_VORTEX", motion=True, picks_joint=True,
-              label_of=label, bake=bake, draw=draw, draw_motion=draw_motion, add=add, time_line=TIME_LINE),)
+              label_of=label, bake=bake, ways=ways, draw=draw, draw_motion=draw_motion, add=add, time_line=TIME_LINE),)

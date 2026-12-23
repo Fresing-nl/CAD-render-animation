@@ -29,6 +29,9 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
 
   cutaway  the crane with a hatched cut through its pedestal and boom (cutaway.jpg, task 0086; as "decals").
 
+  real_speed   6 Animation with a step at real speed and one faster than the machine, 4 Motion > Joints with Real speed
+      (task 0856e; as "panels").
+
   ball_ends   4 Motion > Cylinders with ball ends and rods of one part (task 0857a; as "panels").
 
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
@@ -2239,6 +2242,37 @@ elif MODE == "clash":
         save_png(im[int(h * 0.455):int(h * 0.535), int(w * 0.15):int(w * 0.80)], "view_clash")
         return 0.5
     step(_clash_view_shot)
+
+elif MODE == "real_speed":
+    # task 0856e: a step at real speed, one faster than the machine, the joint's Real speed
+    step(_start)
+    step(lambda: _import(CRANE))
+    step(_wait_import)
+
+    def _speeds():
+        T, A, J = mod("blender.tour"), mod("blender.animation"), mod("blender.joints")
+        sc = bpy.context.scene
+        T._boom_joint(sc)
+        sc.fresing.joints_index = 0
+        J.find(sc, "Boom").real_turn = 20.0
+        a = sc.fresing.animations.add()
+        a.name, a.fps, a.tail = "Lift", "25", 0.0
+        sc.fresing.animations_index = len(sc.fresing.animations) - 1
+        up = T._joint_step(a, "Boom", 0.0, 2.0, 0.5, label="The boom goes up")
+        down = T._joint_step(a, "Boom", 0.0, 1.0, 0.0, label="The boom goes back")
+        up.easing, up.length_rule = "MACHINE", "REAL"
+        down.easing, down.start_rule = "MACHINE", "STATE"
+        A.resolve_times(a)
+        a.blocks_index = 0
+        show_only([("FRESING_PT_animation", False, True)])
+        wiggle()
+        return 2.0
+    step(_speeds)
+    step(lambda: (shoot_sidebar("panel_6_real_speed"), 0.5)[1])
+    step(lambda: (setattr(bpy.context.scene.fresing.animations[-1], "blocks_index", 1), wiggle(), 2.0)[2])
+    step(lambda: (shoot_sidebar("panel_6_real_speed_fast"), 0.5)[1])
+    step(lambda: (show_only([("FRESING_PT_joints", False, True)]), wiggle(), 2.0)[2])
+    step(lambda: (shoot_sidebar("panel_4_real_speed"), 0.5)[1])
 
 elif MODE == "ball_ends":
     # task 0857a: 4 Motion > Cylinders on the ball ends' test model, the platform tilted, the tie rod's row picked

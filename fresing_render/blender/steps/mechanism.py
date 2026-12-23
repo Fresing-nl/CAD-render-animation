@@ -47,8 +47,9 @@ def bake(k, b, f0, f1) -> None:
     keys = k.jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
     short = ""
     v = sign * sol.value
+    go = animation.ease_of(b, span / animation.fps_of(k.anim))
     for f in range(f0, f0 + span + 1):
-        target = h0 + (b.to_height - h0) * animation.ease(b.easing, (f - f0) / span)
+        target = h0 + (b.to_height - h0) * go((f - f0) / span)
         try:
             v = sign * sol.value_for(h, target, lo, hi)
         except K.Unreachable as exc:
@@ -60,6 +61,32 @@ def bake(k, b, f0, f1) -> None:
         warnings.append(f"'{block_label(b)}': the platform cannot reach "
                         f"{units.show(b.to_height, 'size', mdec=0)} ({short}); it stops at "
                         f"{units.show(h.of(sol.poses), 'size', mdec=0)}")
+
+
+def ways(w, b):
+    """The lift's drive joint while its platform goes up or down."""
+    from ...core import linkages as K
+    from ...core.real_speed import PIECES
+    from .. import joints, linkages
+    from ..real_speed import Way
+    m = linkages.find(w.scene, b.mechanism) if b.mechanism else None
+    if m is None or not linkages.is_valid(m) or not linkages.has_height(m):
+        return None
+    j = linkages.input_joint(w.scene, m)
+    if w.free(j.name) is None:
+        return None
+    _lk, h, sign = linkages.linkage_of(m)
+    lo, hi = sorted(sign * x for x in joints.limits(j))
+    sol = linkages.solver(m).copy()
+    values = []
+    try:
+        sol.solve(sign * w.at[j.name])
+        h0 = h.of(sol.poses) if b.use_from else b.from_height
+        for i in range(PIECES + 1):
+            values.append(sign * sol.value_for(h, h0 + (b.to_height - h0) * i / PIECES, lo, hi))
+    except K.Unreachable:
+        values += [sign * sol.value] * (PIECES + 1 - len(values))      # (it stops there)
+    return Way({j.name: values})
 
 
 def draw(context, box, col, scene, a, b) -> None:
@@ -126,4 +153,4 @@ def _check(scene, b) -> str:
 TIME_LINE = OnTimeLine(STATE, _track, check=_check)
 
 KINDS = (Kind("MECHANISM", 7, "Lift height", "Raises or lowers a scissor lift's platform (height from - to); every arm "
-              "follows", "SORT_DESC", motion=True, label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              "follows", "SORT_DESC", motion=True, label_of=label, bake=bake, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)

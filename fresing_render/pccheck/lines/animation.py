@@ -367,6 +367,43 @@ def steps_together(ctx):
     return f"camera {cam.start:.0f}–{cam.start + cam.duration:.0f} s with the lift, keyed to frame {end:.0f}, own key kept"
 
 
+@line("animation.real_speed", "Steps as fast as the real machine", "next",
+      what="Task 0856e: the boom 0.5 rad at 20 °/s takes 1.43 s at a steady speed and 1.69 s with ramps (Motion: Machine), "
+           "and is never faster in the built film; another real speed changes the length at once and the step after it "
+           "follows; a shorter time you type is kept and the step says 'Faster than real'; a step that starts from the "
+           "state before begins where that one ends", order=955)
+def real_speed_line(ctx):
+    from ...blender import animation, joints, real_speed
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    scene.fresing.joints_index = list(scene.fresing.joints).index(j)
+    j.real_turn = 20.0
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Real speed", "25", 0.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    from ...blender import tour
+    up = tour._joint_step(a, "Boom", 0.0, 9.0, 0.5)
+    back = tour._joint_step(a, "Boom", 0.0, 1.0, 0.0)
+    up.easing, up.length_rule, back.start_rule = "LINEAR", "REAL", "STATE"
+    animation.resolve_times(a)
+    _check(abs(up.duration - 1.4324) < 1e-3 and abs(back.start - up.duration) < 1e-3,
+           f"0.5 rad at 20 °/s lasts {up.duration:.3f} s, the step after it starts at {back.start:.3f} s")
+    up.easing = "MACHINE"
+    r = animation.bake(scene, a)
+    _check(abs(up.duration - 1.6852) < 1e-3, f"with ramps it lasts {up.duration:.3f} s, not 1.685 s: {r['warnings']}")
+    j = joints.find(scene, "Boom")
+    fc = animation._bag(j.motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    v = [math.degrees(fc.evaluate(1 + i / 8)) for i in range(int(up.duration * 25) * 8)]
+    top = max(q - p for p, q in zip(v, v[1:])) * 200
+    _check(19.0 < top < 20.6, f"the boom's fastest moment in the film is {top:.2f} °/s, not 20")
+    text, fast = real_speed.note(scene, a, back)
+    _check(fast and text.startswith("Faster than real: Boom needs"), f"the 1 s step back says '{text}'")
+    j.real_turn = 40.0
+    _check(abs(up.duration - 1.6852 / 2) < 1e-3 and abs(back.start - up.duration) < 1e-3,
+           f"at 40 °/s it lasts {up.duration:.3f} s, the step after it starts at {back.start:.3f} s")
+    return f"1.43 s steady, 1.69 s with ramps, at most {top:.1f} °/s; '{text}'"
+
+
 @line("animation.edits_kept", "Your own keys survive a rename, a lead slider and a new duration", "0.2.315",
       what="Task 0422: a key changed by hand stays after the joint is renamed; a key added by hand and a changed one "
            "stay after a lead slider moved the joint's start; a step's new duration carries the changed key along; a "

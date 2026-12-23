@@ -2304,6 +2304,10 @@
     if (kind === 'LINEAR') return p;
     if (kind === 'EASE_IN') return 1 - Math.cos(p * Math.PI / 2);
     if (kind === 'EASE_OUT') return Math.sin(p * Math.PI / 2);
+    if (kind === 'MACHINE') {              // core/real_speed.machine, ramps of 15 %
+      if (p < 0.15) return p * p / 0.255;
+      return p > 0.85 ? 1 - (1 - p) * (1 - p) / 0.255 : (p - 0.075) / 0.85;
+    }
     return 0.5 - 0.5 * Math.cos(Math.PI * p);
   }
   function rowWindow(r) {

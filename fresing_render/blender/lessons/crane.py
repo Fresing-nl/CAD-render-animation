@@ -244,6 +244,19 @@ def _step(scene):
     b.name = "Boom goes up"
 
 
+def _real_speed(scene) -> None:
+    """Task 0856e: what typing 30 in the boom's Real speed does."""
+    j = joint_on(scene, "BOOM.ASM", "ROTATE")
+    if j is not None:
+        scene.fresing.joints_index = list(scene.fresing.joints).index(j)
+        j.real_turn = 30.0
+
+
+def _has_speed(scene) -> bool:
+    j = joint_on(scene, "BOOM.ASM", "ROTATE")
+    return j is not None and j.real_turn > 0.0
+
+
 def _has_joint_step(scene) -> bool:
     """A Move joint step on the boom's joint that lifts it (pilot row 1: a step on the trolley's joint counted)."""
     j = joint_on(scene, "BOOM.ASM", "ROTATE")
@@ -559,4 +572,11 @@ CRANE = lesson(Lesson(
              more="Stops are also chips in the Client view and on the 3D page: one click plays the whole machine to "
                   "that place.",
              parts=("BOOM.ASM", "TROLLEY.ASM"), do=_stop, done=_at_stop, why=_stop_why),
+        Step("animation.real_speed", "How fast the real crane is",
+             "In 4 Motion > Joints, pick the boom's joint and type 30 in Real speed (°/s): how fast this crane's boom turns "
+             "at most.",
+             more="An animation step can then last as long as the machine needs (Lasts: At real speed), and a step says when "
+                  "it is faster than that. The small arrow beside the field has usual values for a boom, a slew, a hoist.",
+             parts=("BOOM.ASM",), do=_real_speed, done=_has_speed,
+             point={"panel": "FRESING_PT_joints", "text": "Real speed"}),
     ]))

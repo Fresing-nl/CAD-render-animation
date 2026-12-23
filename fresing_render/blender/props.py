@@ -955,6 +955,23 @@ def _joint_motor_changed(self, context):
         _BUSY.discard(key)
 
 
+def _real_speed_changed(self, context):
+    """Task 0856e: how fast the real machine is – the steps that go at real speed get their new length at once."""
+    from . import real_speed
+    real_speed.speeds_changed(self.id_data)
+
+
+def _real_speed_of(attr):
+    """(get, set) of one of the two: no ``update=``, which would work the whole scene out at every set (task 0498)."""
+    def set_(self, value):
+        self[attr] = max(0.0, float(value))
+        _real_speed_changed(self, bpy.context)
+    return (lambda self: float(self.get(attr, 0.0))), set_
+
+
+_RS_TURN, _RS_SLIDE = _real_speed_of("real_turn"), _real_speed_of("real_slide")
+
+
 class FRJoint(bpy.types.PropertyGroup):
     name: StringProperty(name="Name", update=_joint_renamed,
                          description="Name of the joint, used in animation steps and couplings. Double-click to "
@@ -1030,6 +1047,17 @@ class FRJoint(bpy.types.PropertyGroup):
     swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
                              description="How far above the joint's start the rope comes off its sheave: the point "
                                          "the load swings about")
+    # task 0856e: how fast the real machine moves this joint (°/s or m/min, by its type); 0 = not known
+    real_turn: FloatProperty(name="Real speed", default=0.0, min=0.0, soft_max=360.0, step=100, precision=2,
+                             get=_RS_TURN[0], set=_RS_TURN[1],
+                             description="How fast the real machine turns this joint at most. 0: not known. An "
+                                         "animation step can then last as long as the machine needs (Lasts: At real "
+                                         "speed), and a step says when it is faster than the machine")
+    real_slide: FloatProperty(name="Real speed", default=0.0, min=0.0, soft_max=100.0, step=100, precision=2,
+                              get=_RS_SLIDE[0], set=_RS_SLIDE[1],
+                              description="How fast the real machine slides this joint at most. 0: not known. An "
+                                          "animation step can then last as long as the machine needs (Lasts: At real "
+                                          "speed), and a step says when it is faster than the machine")
 
 
 class FRPoseJoint(bpy.types.PropertyGroup):
@@ -1269,7 +1297,9 @@ class FRShot(bpy.types.PropertyGroup):
 EASE_ITEMS = [("SMOOTH", "Smooth", "Slow start and slow stop (a motor speeds up and slows down: Ramp)"),
               ("LINEAR", "Constant speed", "The same speed from start to end, no slowing down"),
               ("EASE_IN", "Slow start", "Starts slowly, stops at full speed"),
-              ("EASE_OUT", "Slow stop", "Starts at full speed, slows down to a stop")]
+              ("EASE_OUT", "Slow stop", "Starts at full speed, slows down to a stop"),
+              ("MACHINE", "Machine", "As a real drive moves: it speeds up evenly, keeps its speed, and slows down "
+                                     "evenly (Ramp: how long each takes)")]          # task 0856e
 
 WEATHER_PRESET_ITEMS = [("CUSTOM", "Own settings", "The settings below, as you set them", 0)] + [
     (k, weather_core.PRESETS[k][0], weather_core.PRESETS[k][1] + ". Sets the controls below",
@@ -1578,7 +1608,7 @@ class FRLeadRow(bpy.types.PropertyGroup):
                                    "its 100 % value")
     easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", get=_LR_EASING[0], set=_LR_EASING[1],
                          description="How this joint starts and stops inside its part of the slider: smooth, "
-                                     "constant speed, slow start or slow stop")
+                                     "constant speed, slow start, slow stop or as a machine")
     stage: IntProperty(name="Stage", default=1, min=1, max=9,
                        description="Which stage this joint moves in (1 first, then 2, 3 …). Set the stages, then "
                                    "Order by stages gives every stage its part of the slider")
@@ -1781,19 +1811,19 @@ def _path_ease_set(self, start: bool, stop: bool) -> None:
 
 
 def _slow_start_get(self):
-    return self.easing in ("SMOOTH", "EASE_IN")
+    return self.easing in ("SMOOTH", "EASE_IN", "MACHINE")
 
 
 def _slow_start_set(self, value):
-    _path_ease_set(self, value, self.easing in ("SMOOTH", "EASE_OUT"))
+    _path_ease_set(self, value, _slow_stop_get(self))
 
 
 def _slow_stop_get(self):
-    return self.easing in ("SMOOTH", "EASE_OUT")
+    return self.easing in ("SMOOTH", "EASE_OUT", "MACHINE")
 
 
 def _slow_stop_set(self, value):
-    _path_ease_set(self, self.easing in ("SMOOTH", "EASE_IN"), value)
+    _path_ease_set(self, _slow_start_get(self), value)
 
 
 def _path_closed_changed(self, context):
@@ -1825,6 +1855,16 @@ def _typed_dur_get(self):
     return self.duration
 
 
+def _ramp_typed_get(self):
+    from ..core import real_speed
+    dur = float(self.duration)
+    return real_speed.ramp_share(float(self.machine_ramp), dur) * dur
+
+
+def _ramp_typed_set(self, value):
+    self.machine_ramp = value
+
+
 def _typed_dur_set(self, value):
     if self.length_rule != "OWN":
         self.length_rule = "OWN"
@@ -1848,8 +1888,12 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                ("WITH", "With above", "With the one above: starts together with the step above it, so the two play at the same "
                 "time (a camera that rides along a lift)", 1),
                ("AT", "At a time", "Starts at the time you type in Start (seconds from the beginning of the video)",
-                2)],
-        description="When this step starts: after the step above it, together with it, or at a time you type. "
+                2),
+               ("STATE", "From state before", "Starts when the last step before it that moves the same ends: a camera "
+                "after the camera before it, a view after that view – wherever that step stands in the list. When that one "
+                "gets longer or moves, this one moves along", 3)],                    # task 0856e
+        description="When this step starts: after the step above it, together with it, at a time you type, or when "
+                    "the step before it that moves the same ends. "
                     "Steps that are off and steps that last the whole animation are skipped as 'the one above'")
     length_rule: EnumProperty(
         name="Lasts", default="OWN", update=_anim_block_timing,
@@ -1857,9 +1901,12 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                ("WHOLE", "To the end", "The whole animation: lasts from its start to the end of the last other step, and follows "
                 "when the animation gets longer (a camera that rides along to the end)", 1),
                ("SAME", "As above", "As long as the one above: lasts as long as the step above it, and follows when that step "
-                "gets longer or shorter", 2)],
+                "gets longer or shorter", 2),
+               ("REAL", "At real speed", "As long as the real machine needs: the slowest joint sets the time and the others "
+                "arrive with it. Each joint's speed is its Real speed in 4 Motion > Joints. Another pose or another speed "
+                "changes the length", 3)],                                             # task 0856e
         description="How long this step lasts: the time you type, the whole animation (it follows when the "
-                    "animation gets longer), or as long as the step above it")
+                    "animation gets longer), as long as the step above it, or as long as the real machine needs")
     start: FloatProperty(name="Start (s)", default=0.0, min=0.0, soft_max=120.0, step=10, precision=2,
                          get=_AB_START[0], set=_AB_START[1],
                          description="When this step starts, in seconds from the beginning of the video")
@@ -1868,7 +1915,8 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                             description="How long this step takes, in seconds")
     easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", update=_anim_block_timing,
                          description="How the motion starts and stops: smooth (slow start and stop), constant "
-                                     "speed, slow start or slow stop")
+                                     "speed, slow start, slow stop, or as a machine (speeds up evenly, keeps its "
+                                     "speed, slows down evenly)")
     joint: StringProperty(name="Joint", description="The joint this step moves (made in 4 Motion)")
     pose: StringProperty(name="Pose", description="The saved pose everything moves to (made in 4 Motion)")
     use_from: BoolProperty(name="From where it is", default=True,
@@ -2301,6 +2349,13 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                                               "long: Lasts changes to Own time by itself")
     drive: StringProperty(name="Drive", update=_anim_block_timing,
                           description="Which drive of 4 Motion > Drive along a path this step plays")
+    # task 0856e: Motion "Machine" – one ramp in seconds; 0 = 15 % of the move (a motor and a camera's path keep ``ramp``)
+    machine_ramp: FloatProperty(default=0.0, min=0.0, update=_anim_block_timing)
+    ramp_typed: FloatProperty(name="Ramp (s)", min=0.0, soft_max=10.0, step=10, precision=2,
+                              get=_ramp_typed_get, set=_ramp_typed_set,
+                              description="How long it takes to get up to speed, and to stop, in seconds. It starts at "
+                                          "15 % of the step and follows the step's length until you type a time; type 0 "
+                                          "to go back to that. Never more than half the step")
 
 
 def _piece_switched(self, context):
@@ -8816,6 +8871,8 @@ _uf.twin(FRCable, "sea_depth", "distance", as_="sea_depth_m", name="Water depth"
 _uf.twin(FRCable, "sea_laid", "distance", as_="sea_laid_m", name="On the seabed")
 _uf.twin(FRCable, "mbr", "distance", as_="mbr_m", name="Smallest bend", precision=2)
 _uf.twins(FRCable, "distance", None, "a_free", "b_free")
+_uf.twins(FRJoint, "turning", "°/s", "real_turn")
+_uf.twins(FRJoint, "speed", "m/min", "real_slide")
 _uf.twins(FRDrive, "distance", "m", "radius")
 _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")

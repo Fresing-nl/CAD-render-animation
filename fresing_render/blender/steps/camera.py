@@ -4,6 +4,7 @@ steps (``animation._bake``: the camera track of all camera steps at once)."""
 from __future__ import annotations
 
 from . import PLAY, STATE, Kind, OnTimeLine
+from ._common import easing_row
 
 NEW_MODES = ("RIDE", "PATH", "AIM")       # a ride, a path or an aim follows its part (task 0087)
 
@@ -89,7 +90,7 @@ def draw_motion(col, b) -> None:
         sub.active = b.easing != "LINEAR"               # (always drawn: the rows under it stay still)
         sub.prop(b, "ramp", text="Ramp (s)")
     elif not new_cam:                                  # a ride or a turn follows its part
-        col.prop(b, "easing", text="Motion")
+        easing_row(col, b)
     if new_cam:
         col.prop(b, "cam_blend", text="Blend in (s)")
 

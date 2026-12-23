@@ -23,3 +23,5 @@ def take_target(context, b) -> None:
 def easing_row(col, b) -> None:
     """The default rows under Lasts: how it moves."""
     col.prop(b, "easing", text="Motion")
+    if b.easing == "MACHINE":                 # task 0856e: its ramp, 15 % of the step until a time is typed
+        col.prop(b, "ramp_typed", text="Ramp (s)")

@@ -9098,11 +9098,35 @@
 ],
 "lesson": "film:8",
 "since": "0.2.375",
-"changed": "0.2.597",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Starts / Lasts"
+},
+{
+"id": "animation.real_speed",
+"title": "Steps as fast as the real machine",
+"family": "animation",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.usual_speed",
+"text": "",
+"prop": "",
+"guide": "real-speed",
+"tour": [
+"real_speed"
+],
+"pccheck": [
+"animation.real_speed"
+],
+"lesson": "crane:16",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Real speed"
 },
 {
 "id": "animation.bars",

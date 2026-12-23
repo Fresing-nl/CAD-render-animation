@@ -16,6 +16,26 @@ def bake(k, b, f0, f1) -> None:
                            k.lead_pos)
 
 
+def ways(w, b):
+    """Every joint of the lead motion while its slider goes from → to (each in its own part of the slider)."""
+    from ...core import lead_motions as core
+    from .. import lead_motions
+    from ..real_speed import LEAD_PIECES, Way
+    lm = lead_motions.find(w.scene, b.lead)
+    if lm is None:
+        return None
+    lib = lead_motions.lib_of(w.scene)
+    names = {j.name for j in lead_motions.usable(w.scene, lm, lib) if j.name in w.at}
+    if not names:
+        return None
+    p0, off = lead_motions.step_start(w.scene, lm, b, {n: w.at[n] for n in names}, w.lead_pos)
+    p1, c = lead_motions.step_to(w.scene, b, lm)[0], lead_motions.to_core(lm)
+    rows = [core.step_values_from(c, p0, p1, "LINEAR", i / LEAD_PIECES, off if b.lead_use_from else {}, lib)
+            for i in range(LEAD_PIECES + 1)]
+    w.lead_pos[lm.name] = p1
+    return Way({n: [r[n] for r in rows] for n in names if n in rows[0]})
+
+
 def draw(context, box, col, scene, a, b) -> None:
     from ..ui_lead_motions import draw_step
     draw_step(context, box, scene, a, b)
@@ -61,4 +81,4 @@ TIME_LINE = OnTimeLine(_role, ("motion",), check=_check)
 
 KINDS = (Kind("LEAD", 15, "Lead motion", "Moves a whole function of the machine – one of its lead motions (Boom up, "
               "Outriggers) – from one slider position to another: every joint in it moves, each in its own part of the "
-              "slider", "CON_ACTION", label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              "slider", "CON_ACTION", label_of=label, bake=bake, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)

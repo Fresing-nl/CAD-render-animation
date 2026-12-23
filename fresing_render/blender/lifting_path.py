@@ -324,7 +324,7 @@ def propose(scene, crane=None, load=None, point=None) -> P.Proposal:
     m = lifting.load_mass(scene, load)[0] * float(load.contingency) if load is not None else 0.0
     pr = P.propose(rig, data, lifting.values(scene, crane), lifting.to_model(crane, world),
                    L.path_clearance * 1000.0, lifting.charts_of(crane), lifting.setup(scene, crane), load_kg=m,
-                   hook_block_kg=lifting.hook_block_kg(crane), boom_m=lifting.boom_kept(crane))
+                   hook_block_kg=lifting.hook_block_kg(crane), boom_m=lifting.boom_kept(crane), speeds=speeds_of(scene, crane))
     if not pr.ok:
         L.message = f"Lift path: {pr.reason}"
         return pr
@@ -385,6 +385,18 @@ def _write(scene, crane, load, pr):
     return a
 
 
+def speeds_of(scene, crane) -> dict:
+    """{joint (file name): °/s or mm/s} of the crane's joints whose Real speed is known (4 Motion > Joints; task 0856e)."""
+    from . import real_speed
+    p = lifting.prefix(crane)
+    out = {}
+    for j in scene.fresing.joints:
+        v = real_speed.speed_of(j) if j.name.startswith(p) else 0.0
+        if v > 0.0:
+            out[j.name[len(p):]] = math.degrees(v) if j.kind == "ROTATE" else v * 1000.0
+    return out
+
+
 def use_animation(scene, name: str) -> None:
     """Check along one of the project's own animations (poses, steps) instead of a proposed path."""
     L = lifting.plan(scene)
@@ -402,9 +414,11 @@ def _fp(anim) -> str:
     for b in anim.blocks:
         row = []
         for p in b.bl_rna.properties:
-            if p.identifier in ("rna_type",) or p.type in ("POINTER", "COLLECTION"):
+            if p.identifier in ("rna_type", "ramp_typed") or p.type in ("POINTER", "COLLECTION"):
                 continue
             v = getattr(b, p.identifier)
+            if p.identifier == "machine_ramp" and not v:       # (task 0856e: not there when older checks were made)
+                continue
             row.append(round(v, 6) if isinstance(v, float) else (tuple(v) if hasattr(v, "__len__") and
                                                                   not isinstance(v, str) else v))
         rows.append(row)

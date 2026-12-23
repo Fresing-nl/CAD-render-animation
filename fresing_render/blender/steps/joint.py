@@ -19,6 +19,16 @@ def bake(k, b, f0, f1) -> None:
     k.joint_move(j, v_from, joints.clamp(j, z), f0, f1, b.easing)
 
 
+def ways(w, b):
+    from .. import animation, joints
+    from ..real_speed import Way
+    j = w.free(b.joint)
+    if j is None:
+        return None
+    a, z = animation._block_values(j, b)
+    return Way({j.name: [w.at[j.name] if b.use_from else joints.clamp(j, a), joints.clamp(j, z)]})
+
+
 def draw(context, box, col, scene, a, b) -> None:
     from .. import joints
     from ..ui import MEDIUM, wrap
@@ -83,4 +93,4 @@ TIME_LINE = OnTimeLine(STATE, _track, check=check_joint)
 
 KINDS = (Kind("JOINT", 0, "Move joint", "Moves one joint from where it is (or a set value) to a value", "CON_PIVOT",
               motion=True, picks_joint=True, own_limits_line=True,
-              label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              label_of=label, bake=bake, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)
