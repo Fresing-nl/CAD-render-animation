@@ -30,7 +30,8 @@ def build_tracksets(b: Build):
 def _check_track_sets(scene):
     from .. import ops_track_ride as OPS, track_ride as TR
     rig = TR.active(scene)
-    _check(rig is not None and TR.why_not(scene, rig) == "", "the machine is not set up")
+    _check(rig is not None and TR.is_made(rig) and not TR.is_stale(rig) and not TR.incomplete(scene, rig),
+           "the machine is not set up")
     keep = scene.frame_current
     try:
         got = OPS.test_check(scene, rig)
