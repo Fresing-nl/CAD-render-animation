@@ -104,9 +104,14 @@ shapes of the parts, and names such as hinge, slewing bearing, rail, carriage, r
 <img class="panel" src="img/window_find_joints.png" alt="The Find joints window: the boom's joint with a doubt and the cylinder are ticked, the trolley seen by its name is not">
 
 Nothing is made or saved until you click Make; **Cancel** or <kbd>Esc</kbd> ends it. Joints you already have are not
-proposed again. **Limits are not found**: type each joint's Min and Max afterwards. When you do not tick a joint that
+proposed again. Has a joint of yours only **part** of a movement, the row says so – "'Mine' already moves part of it" –
+and is not ticked: made as well, the two add up. **Limits are not found**: type each joint's Min and Max afterwards. When you do not tick a joint that
 another one rides on, the other one stands on the base – the line at the bottom of the main window says so. On a very big
 model it takes some seconds; you can go on working, and **Stop** ends it.
+
+The answer is the same wherever the model stands and however it is turned. Move or turn the whole model while the window
+is open and its joints come along, where the arrows show. When its parts changed meanwhile (a model update), Make
+makes nothing and asks you to click **Look again**.
 
 **Two or more joints on one subassembly**
 

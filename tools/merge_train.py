@@ -43,7 +43,8 @@ DRIVER_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py", "fresing_re
                 "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py",
                 # task 0792: the lists every task adds rows to (tools/shared_lists.py ROWS)
                 "tests/data/guide_questions.json", "docs/SEARCH-WORDS.md", "tests/data/tour_set_seconds.json",
-                "tests/data/compat/fields.json", "tools/ci_times.json", "tools/ci_layout_times.json")
+                "tests/data/compat/fields.json", "tools/ci_times.json", "tools/ci_layout_times.json",
+                "TASKS.md")                       # task 0853: row by row (tools/task_list.py)
 #: the files ``recount`` looks at (counts, not version lines)
 COUNT_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py")
 
@@ -205,8 +206,21 @@ def merge_driver(o: str, a: str, b: str, path: str = "") -> int:
             with open(a, "w", encoding="utf-8", newline="") as fh:
                 fh.write(merge_files(base, ours, theirs)[0])
             return 1
+    elif path == "TASKS.md":                                                # task 0853: row by row
+        import task_list
+        clashes = []
+
+        def words(*three):
+            got = merge_lines(*three)
+            if got is None:
+                clashes.append("the text round the tables")
+            return got if got is not None else three[1]
+        text = task_list.merge(base, ours, theirs, words, side="ours", clashes=clashes)
+        if clashes:                                  # who is the task? --settle knows (ours), the train too
+            text = None
     if text is None:
         text, left = merge_files(base, ours, theirs)
+        left = max(left, path == "TASKS.md")
     with open(a, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
     return 1 if left else 0
@@ -268,12 +282,13 @@ def settle(cwd: str = ROOT, log=print) -> int:
     ours, theirs = git("rev-parse", "HEAD", "MERGE_HEAD", cwd=cwd).stdout.split()[:2]
     lists = shared_lists.Expected(cwd)
     lists.add(shared_lists.bases(cwd, ours, theirs), ours, theirs, person=True)
+    rows = settle_tasks(cwd, ours, theirs, "ours", person=True)            # task 0853
     left = _unmerged(cwd)
     if left:
         log("\n".join(lists.settled + ["For you to settle: " + ", ".join(left)
                                        + " – then git add, and --settle once more."]))
         return 1
-    bad = lists.write_again() or [x for x, _ in lists.problems()]
+    bad = rows + (lists.write_again() or [x for x, _ in lists.problems()])
     if lists.want:
         git("add", "-u", "--", *lists.want, cwd=cwd, check=False)
     log("\n".join(lists.settled + (["NOT settled: " + x for x in bad] + [MEANT] * bool(bad) or
@@ -321,7 +336,7 @@ TRAIN_HEAD = (
 #: liftdrawing and lessoni checks steady and took them out; left: a segfault at teardown (project files) and two
 #: real-app pieces no task has looked at yet
 FLAKY = ("tests/test_project_files.py", "switch", "quiet")
-DOC_PATHS = ("TASKS.md", "tasks/")                # a conflict only here is settled for the task (its own row)
+DOC_PATHS = ("TASKS.md", "tasks/")                # a conflict only here is settled for the task
 VERSION_ONLY = re.compile(r"\d+\.\d+\.\d+\Z")
 
 
@@ -437,9 +452,86 @@ def green_commit(env, branch: str, head: str) -> tuple[str, dict | None]:
 
 # ------------------------------------------------------------------ the batch (a local git worktree; no network)
 
+def merge_words_of(base: str, ours: str, theirs: str, task_side: str = "theirs") -> str:
+    """The text of a document both sides changed: neighbouring lines both kept; the same line: the task's words win."""
+    text = merge_lines(base, ours, theirs)
+    if text is not None:
+        return text
+    with tempfile.TemporaryDirectory() as d:
+        paths = []
+        for n, txt in (("ours", ours), ("base", base), ("theirs", theirs)):
+            paths.append(os.path.join(d, n))
+            with open(paths[-1], "w", encoding="utf-8", newline="") as fh:
+                fh.write(txt)
+        return subprocess.run(["git", "merge-file", "-p", f"--{task_side}", *paths], capture_output=True, text=True,
+                              encoding="utf-8").stdout
+
+
+def settle_tasks(cwd: str, ours: str, theirs: str, task_side: str = "theirs", person: bool = False) -> list[str]:
+    """Task 0853: in (or right after) the merge of ``theirs`` into ``ours``: TASKS.md, when both sides changed it, is
+    merged row by row (``tools/task_list.py``) and staged – also when git called it clean. ``person``: a person makes
+    this merge; a list git has no conflict in (any more) is theirs and only compared. [] or the rows that are lost."""
+    import task_list
+    from shared_lists import UNREADABLE, blob
+    o, t = (blob(cwd, r, task_list.PATH) for r in (ours, theirs))
+    if o is None or t is None:
+        return []                                                 # no such file on one side: git's / _settle_docs' work
+    try:
+        b = tasks_base(cwd, ours, theirs)
+        for text in (o, t):
+            task_list.parse(text)                                 # not UTF-8: said, never a list without rows
+        if o == t or b in (o, t):
+            return []
+        if person and task_list.PATH not in _unmerged(cwd):
+            with open(os.path.join(cwd, task_list.PATH), encoding="utf-8", newline="") as fh:
+                return [f"{task_list.PATH}: {x}" for x in task_list.lost(b, o, t, fh.read(), by_hand=True)]
+        text = task_list.merge(b, o, t, lambda *x: merge_words_of(*x, task_side), side=task_side)
+        gone = task_list.lost(b, o, t, text)
+    except UNREADABLE as exc:
+        gone, text = [str(exc)], None
+    if gone:
+        return [f"{task_list.PATH}: {x}" for x in gone]
+    with open(os.path.join(cwd, task_list.PATH), "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+    git("add", "--", task_list.PATH, cwd=cwd)
+    return []
+
+
+def tasks_base(cwd: str, ours: str, theirs: str) -> str:
+    """TASKS.md where the two commits parted; with several such places, their own merge (as git makes one)."""
+    import task_list
+    from shared_lists import bases, blob
+    commits = bases(cwd, ours, theirs).split()
+    text = (blob(cwd, commits[0], task_list.PATH) or "") if commits else ""
+    for c in commits[1:]:
+        other = blob(cwd, c, task_list.PATH) or ""
+        if other != text:
+            text = task_list.merge(tasks_base(cwd, commits[0], c), text, other, merge_words_of)
+    return text
+
+
+def landed_rows(cwd: str, tasks, version: str, titles: dict | None = None) -> bool:
+    """TASKS.md in the work tree: every task that lands gets its one row under Done, with ``version`` ('' = none)."""
+    import stamps
+    import task_list
+    path = os.path.join(cwd, task_list.PATH)
+    if not os.path.exists(path):
+        return False
+    try:
+        with open(path, encoding="utf-8", newline="") as fh:
+            old = fh.read()
+    except UnicodeDecodeError:
+        raise TrainError(f"{task_list.PATH} is not UTF-8 text – save it as UTF-8", list(tasks)[:1]) from None
+    new = task_list.landed(old, tasks, version, stamps._read(cwd, stamps.CHANGELOG), titles)
+    if new != old:
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(new)
+    return new != old
+
+
 def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
-    """In a merge stopped on conflicts: every conflicted file under DOC_PATHS is settled – edits of neighbouring lines
-    (two tasks' rows in TASKS.md) both kept, an edit of the same line takes the TASK's words (``task_side``: "theirs"
+    """In a merge stopped on conflicts: every conflicted file under DOC_PATHS is settled (TASKS.md by ``settle_tasks``
+    before this, row by row) – edits of neighbouring lines both kept, an edit of the same line takes the TASK's words (``task_side``: "theirs"
     when a task is merged into the train, "ours" when main is merged into the first task – git merge-file --ours /
     --theirs; the rest of the other side's edits stay). Returns the conflicted files left (not documents)."""
     left = []
@@ -460,18 +552,8 @@ def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
                     fh.write(own.stdout)
                 git("add", f, cwd=cwd)
             continue
-        base = stages[1].stdout if not stages[1].returncode else ""
-        text = merge_lines(base, stages[2].stdout, stages[3].stdout)      # neighbouring rows: both kept
-        if text is None:                                                  # the same row: the task's own words win
-            with tempfile.TemporaryDirectory() as d:
-                paths = []
-                for n, txt in ((2, stages[2].stdout), (1, base), (3, stages[3].stdout)):
-                    p_ = os.path.join(d, str(n))
-                    with open(p_, "w", encoding="utf-8", newline="") as fh:
-                        fh.write(txt)
-                    paths.append(p_)
-                text = subprocess.run(["git", "merge-file", "-p", f"--{task_side}", *paths], capture_output=True,
-                                      text=True).stdout
+        text = merge_words_of(stages[1].stdout if not stages[1].returncode else "", stages[2].stdout, stages[3].stdout,
+                              task_side)
         with open(os.path.join(cwd, f), "w", encoding="utf-8", newline="") as fh:
             fh.write(text)
         git("add", f, cwd=cwd)
@@ -505,7 +587,9 @@ def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=No
         raise Later(f"git could not merge {sha[:8]} at all: {(r.stderr or r.stdout).strip()[-300:]}")
     before = lists.copy() if lists else None
     clash = lists.add(bases(cwd, head, sha), head, sha, task=tasks[1], ours_task=tasks[0]) if lists else []
-    left = _settle_docs(cwd, task_side) if r.returncode else []
+    gone = settle_tasks(cwd, head, sha, task_side)
+    left = _settle_docs(cwd, task_side) if r.returncode and not gone else []
+    left += gone
     left += [f for f in clash if f not in left]
     if left or _unmerged(cwd):
         git("merge", "--abort", cwd=cwd, check=False)
@@ -573,6 +657,18 @@ def fragment_problem(env, sha: str, task: str) -> str:
     return ""
 
 
+def _titles(cwd: str, tasks) -> dict[str, str]:
+    """{task: the first line of its changes/<task>.md} – for a task with no row in TASKS.md."""
+    import stamps
+    out = {}
+    for t in tasks:
+        try:
+            out[t] = "**" + stamps._read(cwd, f"{stamps.CHANGES}/{t}.md").splitlines()[0].lstrip("# ").strip() + "**"
+        except (OSError, IndexError):
+            pass
+    return out
+
+
 def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: str = "") -> dict:
     """Merge the entries' green commits with ``main`` in the worktree ``cwd`` (detached). The first task that merges
     with main is the base (so a train of one is shaped exactly like ``stamps.py --land``: G, main merged in, the
@@ -623,6 +719,7 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     # version, as stamps.py --land does with its own fork point – the oldest fork of the batch covers every task's
     forks = [stamps.fork_version(e.get("head") or e["sha"], main, cwd) for e in entries if e["task"] in merged]
     since_v = min(forks, key=stamps.vtuple)
+    titles = _titles(cwd, merged)
     version = version_of() if _versioned(cwd, main) else ""
     landed = None
     if version:
@@ -645,6 +742,7 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
         raise TrainError("the lists every task writes again: " + "; ".join(x for x, _ in bad[:5])
                          + (f" (and {len(bad) - 5} more)" if len(bad) > 5 else ""),
                          sorted({t for _, t in bad if t in merged}))
+    landed_rows(cwd, merged, version, titles)
     git("add", "-u", "--", ".", cwd=cwd)
     tasks = ", ".join(merged)
     if version:
@@ -1696,6 +1794,8 @@ def _land_once(env, state, t, main_sha, now, log) -> int:
             if left:
                 return _send_all_back(env, t, now, f"main moved and conflicts with the train in "
                                       f"{', '.join(left[:3])}", log)
+            if landed_rows(wt, t["tasks"], t["version"]):     # main has a row of them again
+                git("commit", "-q", "-a", "--amend", "--no-edit", cwd=wt)
             head = git("rev-parse", "HEAD", cwd=wt).stdout.strip()
         ok, err = env.push_branch(head, t["branch"])
         if not ok:

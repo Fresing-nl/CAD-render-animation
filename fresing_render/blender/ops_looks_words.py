@@ -99,7 +99,8 @@ def line_text(line) -> str:
     names = ", ".join(sorted(set(line.names))[:3])
     more = ", …" if len(set(line.names)) > 3 else ""
     asm = (f", {line.by_assembly} of them for the sub-assembly they sit in" if line.by_assembly else "")
-    return f"{line.subject} – {plural(len(line.keys), 'part')} – {look}  ({names}{more}{asm})"
+    says = f". {line.says[0].upper()}{line.says[1:]}" if line.says else ""
+    return f"{line.subject} – {plural(len(line.keys), 'part')} – {look}  ({names}{more}{asm}){says}"
 
 
 def _group_for(s, material: str, colour: str):
@@ -150,7 +151,8 @@ def apply_words(scene, text: str, root=None) -> dict:
     if painted:
         problems.append(f"painted faces on {plural(painted, 'part')} keep their own look")
     return {"parts": n, "problems": problems, "notes": list(got.notes),
-            "lines": [line_text(ln) for ln in got.lines], "own": own}
+            "lines": [line_text(ln) for ln in got.lines], "own": own,
+            "says": [f"{ln.subject}: {ln.says}" for ln in got.lines if ln.says]}
 
 
 def preview(scene, text: str) -> None:
@@ -170,6 +172,8 @@ def after_import(scene, root, words: str) -> None:
     res = apply_words(scene, words, root)
     keep_words(words)
     note = f"Looks from your words: {plural(res['parts'], 'part')}"
+    if res["says"]:
+        note += f". {'; '.join(res['says'])}"
     if res["notes"]:
         note += f". Left out: {'; '.join(res['notes'])}"
     if res["problems"]:

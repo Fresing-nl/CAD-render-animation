@@ -278,7 +278,7 @@ def s_opened():
     grab("lead_motions_menu_full.png")
     w = int(ui_lm.UNITS_X * 20 * bpy.context.preferences.system.ui_scale) + 140      # the drop-down hangs centred
     x0 = max(0, (cols[0] + cols[1]) // 2 - w // 2)                                  # under its button
-    grab("lead_motions_menu.png", (x0, 0, w, 330))
+    grab("lead_motions_menu.png", (x0, 0, w, 375))
     esc()
     return 1.0
 

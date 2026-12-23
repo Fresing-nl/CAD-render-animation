@@ -77,6 +77,10 @@ are real places. Under **Background & surroundings**, below the background:
 **With a terrain** of the Outdoor tab the ground under the sky and the land behind the quay leave its place free: the
 terrain is never covered, and the ground joins its edge. Under a workshop the ground lies just below its floor.
 
+**Real comes from a background you pick yourself** (or from a light look that changes a studio background into the
+sky). A brochure picture, a proposed shot's light, a house's moment or leaving the Client view never changes the Look:
+where the sky is put there for you and you have not picked a background yet, press **Real** if you want the places.
+
 **A project made before this** keeps its plain look. Pick a background again, or press **Real**, to change it. Its saved
 scenes keep the look they were saved with.
 

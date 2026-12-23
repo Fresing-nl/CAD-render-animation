@@ -99,8 +99,8 @@ pole at the stern (or the back of the machine) that flies in the wind. For the w
 wake of foam behind the stern; leave it at 0 for a vessel laying cable or lying still. **Bow**: which way the bow
 points. It is the one direction everything uses: the wake trails behind the stern, the bow throws up the spray, the
 wind **From the bow** blows from it and the swell of Vessel motion comes in at the heading you picked against it.
-**From the hull** reads it from the waterline (the bow is the narrower end; a hull as wide at both ends, like the
-Vessel deck's, has its bow at -x); set **+x** or **-x** when your model says otherwise.
+**From the hull** reads it from the waterline (the bow is the narrower end, also on a small boat with
+outboards; the Vessel deck's bow is at -x, and so is that of a hull alike at both ends); set **+x** or **-x** when your model says otherwise.
 
 **Night lights** (the fold): **Floodlights** on masts round the deck or the quay, set up for you: **Auto** (on from
 dusk to dawn), **On**, **Off**, and their **Strength**. The picture opens up at dusk and night the way a camera (or

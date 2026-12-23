@@ -31,3 +31,52 @@ A task that lands keeps its line under Done, and finished tasks are no longer se
 - [ ] one green `[full run]`, report, queued with `--no-version`
 
 ## Report
+
+**Done (23 Dec 2026). Nothing in the app changed: no version.** Model · effort: Opus · High, right for this (the
+tester's two worst finds were in code that all of my own tests passed).
+
+**What changed**
+- `TASKS.md` is merged **row by row** (`tools/task_list.py`, new): a row = its number in its table. What one side changed
+  stays, cell by cell; both changed the same cell → the riding task's words; a row goes only when one side took it out; a
+  landed task never returns to the open list; a version never turns back into "train". The text between the tables: as before.
+- **A lost row stops the train** and is named. The same rules in the train, `--settle`, `stamps.py --land`, git's merge
+  driver and `--queue` (a merge made by hand that dropped a task's row is refused, `--as-merged` lets it through).
+- **A landed task has one row**, under Done, below the table's line, with the train's version ("no version" when the
+  train has none). The first train with this code also fills the ~36 older rows that still say "train" from the CHANGELOG.
+- **The step dump** (`dump.json.gz`) is written again from the merged code and compared with both sides, field by field:
+  what no side changed must come out as before, else the train stops and names set, step and field.
+- The dump now also keeps what a curve does between its first and last key (lowest, highest, mean); before, a boom that
+  went to 90° instead of 50° and back looked like rounding. The first train that writes the dump adds it.
+- `CLAUDE.md` section 2 says what a worker still settles by hand.
+
+**Measured (4-core web machine)**
+
+| | Before | Now |
+| --- | --- | --- |
+| Merge `6fadfc622` made again | 17 rows gone under Done | 0 |
+| All 453 merges on `main` since 15 Dec | 31 rows lost or put back, in 8 merges | 0; none refused; ≤ 0.18 s a merge |
+| 0852e with 0851b on `main` of 23 Dec 02:47 | both sent back over the step dump | both merged, 73 s; both tasks' changes in the dump |
+| A label changed without a new dump (made up) | – | train stopped: "crane / Steps 0585g / step 6 (MOTOR): label came out as …" |
+| Writing the step dump | 2 min 03 s (one program) | 36 s alone, 45–58 s in a train (4 programs) |
+
+The step dump stays under the ~1 min of the brief, on 4 cores; the train's step has 20 minutes.
+
+**Tests:** `tests/test_task_list.py` (19), `tests/test_task_list_breaker.py` (28, the independent tester's), one more for
+`--land`; the merge, stamps and list tests together 326, green.
+
+**Subagent:** one, the breaker; it did not write the code. 17 findings. Fixed: a list saved in a Windows code page
+emptied the whole list without a word, or would have stopped the train for everybody (now refused by name); "no version"
+turned back into "train"; a task stayed open when the lead added its row while the train rode; the check missed a setting
+the second task brings; the curve's middle; a row without a number stood twice; the lead's new order was dropped; `--` as
+a first cell; `|` in a title; "0.2.500, train"; a new column or a renamed section (refused, not guessed).
+
+**Left open (small)**
+- Lines between the tables that touch each other (the lanes) still merge as before: both sides changed lane B and only
+  `main` changed lane A above it → lane A's change can go unsaid. Did not happen in the 150 newest merges compared.
+- The dump check does not see a row drawn in another box in the same order; and a step put **in front** of a tour
+  animation while another task changes that kind's box is refused (that task goes back). Both rare.
+- A plain commit that deletes many rows by accident counts as "taken out on purpose".
+- Old rows under "Open and running" of tasks that landed long ago are left for the lead.
+- **This task itself still lands with the old train code**: look once whether every row is there after it.
+
+**Runs:** one `[full run]`: 51285481871, green at the first try, 21.6 min, 177 jobs. No lane run.

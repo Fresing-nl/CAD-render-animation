@@ -163,14 +163,15 @@ class HouseBake:
             ob = bpy.data.objects.get(name)
             if ob is not None:
                 ob.hide_render, ob.hide_viewport = hr, hv
-        from . import weather, world
+        from . import props, weather, world
         s = sc.fresing
         live = s.live_update
         s.live_update = False
         try:
             weather.put_state(sc, sv["state"])
             s.weather.enabled = sv["enabled"]
-            s.background = sv["background"]
+            with props.keep_look():                  # task 0834f: a bake never changes the outdoor Look
+                s.background = sv["background"]
         finally:
             s.live_update = live
         if sv["enabled"]:

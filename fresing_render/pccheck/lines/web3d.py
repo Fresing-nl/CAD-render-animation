@@ -414,7 +414,9 @@ def web3d_multi_lift(ctx):
     _check(len(lifts) == 1 and lifts[0]["m"] == k, "the page holds no share bars for the lift")
     ropes = st.get("ropes") or []
     lines = web3d_rope.ropes(scene)
-    _check(len(ropes) == len(lines) == 2, f"{len(ropes)} hoist ropes on the page, {len(lines)} in the app (want 2)")
+    n = job.result["ropes"], job.result["slings"]        # task 0813: each crane's sling to the beam is a line too
+    _check(n == (2, 2) and len(ropes) == 4 and len(lines) == 2,
+           f"{n[0]} hoist ropes and {n[1]} slings on the page (want 2 and 2)")
     ids = [n for _ob, n in nodes]
     worst, worst_drum, worst_rope = 0.0, 0.0, 0.0
     for p in (25.0, 50.0, 100.0):
@@ -487,8 +489,8 @@ def web3d_lifting(ctx):
     got = TS.page(scene, os.path.join(ctx.work, "web3d"), 512)
     ctx.metric("export + compare", round(time.perf_counter() - t0, 2), "s")
     ctx.metric("page", round(os.path.getsize(got["out"]["html"]) / 1e6, 2), "MB")
-    _check(len(got["pieces"]) == 6, f"{len(got['pieces'])} pieces of lifting gear on the page (want 6: two slings, the "
-           "spreader, its two legs, the link)")
+    _check(len(got["pieces"]) == 8, f"{len(got['pieces'])} pieces of lifting gear on the page (want 8: two slings, the "
+           "spreader, its two legs with a shackle each, the link)")
     text = f"{len(got['pieces'])} pieces, worst {got['worst'] * 1000:.2f} mm off the app"
     browser = env.find_browser()
     if not browser:
