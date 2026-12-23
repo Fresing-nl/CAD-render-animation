@@ -839,7 +839,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860b; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860g | **A generator for workshops and yards: Outdoor pieces: surface in an outline, pads, quay edge, fence line** | worker | Opus · High | running (23 Dec, `claude/exciting-cerf-of74uv`) | tasks/0860-workshop-generator.md |
 | 0860h | **A generator for workshops and yards: Generated yards, quays and fields** | worker | Opus · Medium | open – after 0860a, 0860g; brief later (lead) | tasks/0860-workshop-generator.md |
-| 0861b | **Sand and soil that move: In the app** | worker | Opus · High | open – **can start** (brief 23 Dec evening); a clip for his OK | tasks/0861-sand-that-moves.md |
+| 0861b | **Sand and soil that move: In the app** | worker | Opus · High | running (23 Dec) – `claude/peaceful-ptolemy-3kq2eg`; a clip for his OK | tasks/0861-sand-that-moves.md |
 | 0861c | **Sand and soil that move: The look: five kinds, crumbs, dust, wet, cloud** | worker | Opus · Medium | open – after 0861b; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level, bucket that lifts soil** | worker | Opus · High | open – after 0861d; brief later (lead) | tasks/0861-sand-that-moves.md |
