@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.649", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.660", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1279,7 +1279,7 @@ stop("key_bars", MOTION, HUB_SET, "Drag a pose on the time line",
      "lands on half seconds (Shift: free) and stops at its neighbours. Ctrl + drag puts the same pose there once "
      "more; X with the mouse over a key takes it away; Ctrl+Z puts it back. Moves / States at the right end of the time "
      "line's header changes the drawing.",
-     where="the time line (6 Animation > Steps on the time line, Drawn as: States)", since="next", animation=KEYS_ANIM,
+     where="the time line (6 Animation > Steps on the time line, Drawn as: States)", since="0.2.660", animation=KEYS_ANIM,
      play=True, setup=_as_states, check=_check_key_bars, auto="clip", order=435)
 
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",

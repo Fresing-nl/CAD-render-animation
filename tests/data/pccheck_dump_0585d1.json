@@ -5142,7 +5142,7 @@
   {
    "id": "anim.key_bars",
    "title": "Keys on the time line: poses dragged, copied, taken off",
-   "since": "next",
+   "since": "0.2.660",
    "modes": [
     "full"
    ],

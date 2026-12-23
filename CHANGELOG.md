@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.660 – 24 Dec 2026 – Drag poses and cameras on the time line (task 0856c)
+
+- **The time line has a second way to draw your steps: States.** A saved pose, a camera or an exploded view is a key
+  with its name at the moment it is there; the bar before it is the move to it. Switch between **Moves** and
+  **States** at the right end of the time line's header. New projects start with States; your older projects open with
+  Moves, as before.
+- **Drag a key** to another moment: the moves before and after it follow by themselves, and the words beside the mouse
+  say the new time. It lands on half seconds, on the ends of other bars and on the playhead (Shift: any frame).
+- **Ctrl + drag** puts the same pose there once more; dropped on another key it takes that key's place. **X** or
+  **Delete** with the mouse over a step takes it off the time line, also with Moves.
+- Hold a key at the left or right end of the time line and the time line moves on.
+- A drag ends by itself when the mouse button was let go outside the window.
+
 ## 0.2.659 – 23 Dec 2026 – The water remembers where the vessel sailed (0838b) · Cams, Geneva wheels, planetary gears and stops (0857b)
 
 ### The water remembers where the vessel sailed (task 0838b)

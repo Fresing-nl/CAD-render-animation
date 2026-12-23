@@ -1508,7 +1508,7 @@ def anim_bars(ctx):
            f"scrub held the camera; 30 bars {ms:.3f} ms"
 
 
-@line("anim.key_bars", "Keys on the time line: poses dragged, copied, taken off", "next",
+@line("anim.key_bars", "Keys on the time line: poses dragged, copied, taken off", "0.2.660",
       what="Task 0856c: the time line drawn as States; a pose's key dragged (nothing written before the release), stopped by "
            "its neighbour, put down once more with Ctrl, taken off again; built, the crane stands in each pose at its "
            "key; 60 keys laid out in well under 2 ms", order=2515)
