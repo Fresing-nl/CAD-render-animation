@@ -75,3 +75,68 @@ of their own; where only the parts could tell (two views on one part, a pose wit
 
 **GitHub:** one `[full run]`, green at the first try (run 51314773150: 18.1 min, 181 jobs).
 **Model:** Opus · effort High – right: the rules are short, the cases between two frames and between tracks are not.
+
+---
+
+# 0856b – The list, Add at the playhead, Add here ▸ (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `blender/ui_add_list.py`, new `blender/ops_key_states.py`; `quiet.py` (the time line's right-click menu and header), `core/places.py`, functions, tour, PC check, a crane lesson step, guide. **Not:** `anim_bars.py` and its two neighbours (0856c), `key_states.py` (0856g)
+
+Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the owner "pose to pose" with plain buttons.
+1. **"Add to the animation"** in the left panel: poses, cameras, exploded views, lead motions with their stops, weather, the selected part's joints. Each row: click = add at the playhead. Lists that are empty say in grey how to get one. Long lists stay short, with a search field past ten rows.
+2. **Add here ▸** in the time line's right-click menu, at the place of the mouse; **Add ▾** in its header. The same list, one code.
+3. What was refused or `said` is shown beside the row that was clicked, not in a window. One undo step per click.
+4. **Room past the end:** after a Build the time line shows about a quarter more than the film, so there is a place "after the last step". Zoom chosen by the user stays.
+5. Under 20,000 objects the app builds by itself after a click, as the bars do; above it the film is marked "Out of date".
+6. At 200 % text size and at 1080p: nothing cut off.
+7. The Client view: not there.
+
+**Done when:** a crane film of four poses and two cameras is made with at most ten clicks and no typed number (a real-app test does it) · one green `[full run]`, `changes/0856b.md`, report, queued.
+
+---
+
+# 0856c – Keys on the bars (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `core/anim_bars.py`, `blender/anim_bars.py`, `ops_anim_bars.py`, tests (0480d's too), tour, PC check, guide. **Not:** the list (0856b), dragging out of it (0856d), `key_states.py`
+
+1. **A state is drawn as a key** at its end with its name ("Lifted … Reached … Home"), the move into it as the bar before it, a hold as a thin line. What plays stays a bar, a mark a tick. Colour per track; the app's own colours through `ui_colours`.
+2. **Drag a key:** the neighbour's move follows, it stops at its neighbours; ghost, time in words beside the mouse, snap to half seconds, bar ends and playhead, Shift = free. `preview_move` while dragging, `move` once at the release.
+3. **Drop on a key** replaces it; **Ctrl + drag** = the same state again later; **X** or Delete removes and closes the chain; right-click keeps today's entries.
+4. **A switch "Moves / States"** in the header. Today's drawing stays as "Moves" and is what an older project opens with.
+5. A bar whose length follows a rule, a bar with role "", steps "after" and "with" another one: as KEYS-API says; what cannot be dragged says why in the hover.
+6. The five rules of FINDINGS section 4 for every drag; edge scrolling near the right end.
+7. 60 steps beside 25,000 parts: at most 2 ms a redraw.
+
+**An independent tester** (a subagent that did not write it) drags at random in the real app, also with a lost release, Esc, a second window and undo in between.
+**Done when:** ten random films edited by drags, each built and compared with the states · one green `[full run]`, `changes/0856c.md`, report with the ghost bar's calls for 0856d, queued.
+
+---
+
+# 0856e – Real speed, "Machine", "From the state before" (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `props.py` (adds: a speed on `FRJoint`; one item at the END of `EASE_ITEMS`, `start_rule` and `length_rule`), `core/step_times.py`, `animation.py`, the step's box and the joint's row in `ui_motion.py`, `fields.json`, tests, tour, PC check, guide. **Not:** the coupling box (0857b), the bars' drawing (0856c)
+
+1. **A speed per joint** (°/s or m/min, in the user's units), empty = unknown. Ready values to pick from, marked as usual values: boom, slew, hoist, axis, door. Cylinders and lead motions work theirs out from their joints.
+2. **Length "At real speed":** a move takes as long as its slowest joint needs; the others arrive with it. Changed poses or speeds change the length at the next Build; later steps that follow it move along.
+3. **"Faster than real"** on the step when a typed length is shorter than the machine needs, with the seconds it needs. Amber, never refused; nothing when no speed is known.
+4. **Motion "Machine":** ramp up, steady speed, ramp down; the ramp in seconds, 15 % of the way as the start value. Exact at both ends; it joins the ways the other motions work (motors, camera path, lead-motion rows where it makes sense).
+5. **Starts "From the state before":** the move begins where the state before it on the same track ended, also after a length was typed. The rules of 0856a stay the only judge.
+6. Older projects: nothing changes, to the bit.
+7. The lift plan's speeds and the Checks (0778) read the same field where they already ask for a speed; no second place.
+
+**Done when:** crane numbers by hand (boom 0.5 rad at 20 °/s = 1.43 s plus its ramps) · an older project's keys unchanged · one green `[full run]`, `changes/0856e.md`, report, queued.
+
+---
+
+# 0856g – More kinds on the time line (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0856b (its list) · **Branch:** the session's
+**Area:** `blender/key_states.py` (adds), `ui_add_list.py` (rows), `video.py` and `callouts.py` where a label, card or music needs a time, tests, guide
+
+1. **A saved scene** = its pose, camera, exploded view, weather and sea arrive together: preview all, then drop all, one undo step. What it holds that cannot be keyed (paint scheme, light look) is named. At the film's start it becomes the start scene.
+2. **A visibility set** = Show / Hide or Fade for what differs from the state before.
+3. **A label "only during this step"**, picture cards, title and end card, music: rows with a start and an end that can be dragged when 0856c is there.
+4. Nothing new saved where a setting exists.
