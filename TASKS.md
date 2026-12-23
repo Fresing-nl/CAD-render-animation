@@ -850,7 +850,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | open – after 0862b, 0839b; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | worker | Opus · Medium | open – after 0862b, 0850a; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
-| 0863b | **A real place from map data: Fetching** | worker | Opus · High | open – **can start** (brief 23 Dec evening) | tasks/0863-a-real-place.md |
+| 0863b | **A real place from map data: Fetching** | worker | Opus · High | running – `claude/fervent-mccarthy-r0v9rf` | tasks/0863-a-real-place.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | open – after 0863a, 0863b, 0629d; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863d | **A real place from map data: The far land** | worker | Opus · High | open – after 0863c, 0819; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863e | **A real place from map data: The real sun for a place and a date** | worker | Opus · Medium | open – **can start** | tasks/0863-a-real-place.md |
