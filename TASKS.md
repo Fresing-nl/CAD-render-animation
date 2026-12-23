@@ -773,7 +773,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0838b | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
-| 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – can start (0846b done) | tasks/0846-the-drive-tool.md |
+| 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | running (23 Dec) | tasks/0846-the-drive-tool.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
 | 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – can start | tasks/0847-vehicles-on-their-wheels.md |
