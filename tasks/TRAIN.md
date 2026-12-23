@@ -18,14 +18,8 @@ task 0852c · claude/affectionate-pasteur-0g3kmk · c0e0d7ac0bd689a9ca14d264c4d2
 task 0813 · claude/exciting-pasteur-l57zkh · 94ad5ca51f8c12ab8fb850510572d982b598f4f1 · run 51283307264 · queued 23 Dec 09:32
 task 0846b · claude/pensive-gauss-tvi61r · 437a4ca548c0ee851e917a7531fb3a288f76c2cd · run 51284792011 · no version · queued 23 Dec 09:33
 
-## On the train
-
-train 0.2.648 · train/0.2.648 · 32529599e8c570957699efa057c7d8b8fc3caf29 · tasks 0835i · started 23 Dec 09:02 · re-runs 1
-task 0835i · claude/loving-heisenberg-aqrylf · c650f2dbf0bcfd2614ab43fce6b64ab19e896957 · run 51278019482 · queued 23 Dec 09:00
-
 ## Left the train
 
-- 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
 - 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
 - 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
@@ -55,3 +49,4 @@ task 0835i · claude/loving-heisenberg-aqrylf · c650f2dbf0bcfd2614ab43fce6b64ab
 - 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)
+- 23 Dec 09:33 train 0.2.648 landed on main: tasks 0835i (b6dafdc)
