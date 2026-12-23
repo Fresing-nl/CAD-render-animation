@@ -103,7 +103,8 @@ Blender (11 checks more). `test_maker_water.py::test_real_undo_redo_and_open_in_
 same way on untouched `main`** (4d232ac and cd34271, `undo_core`): not from this task, needs a fix of its own.
 **GitHub runs:** two full runs. The first (2322f6e89, run 51306191355) was red for the crash above, and for the real-app
 piece `tourui`, which ran out of its 10 minutes on an AMD EPYC 7763 (561 s of it the hub's build; 404 – 751 s and one more
-time-out in other branches' runs that morning; this task's set takes about 1 s longer than before). The second holds the repair.
+time-out in other branches' runs that morning; this task's set takes about 1 s longer than before). The second
+(run 51312224936, with the repair) is green: 179 jobs, 26 min.
 
 **Not done or not looked at yet:** the other four pairs, wet / rain / snow, the solid view, EEVEE, the fly-over; a render started
 by Blender's own menu in the app window (that render runs beside the window, so it only has pieces if they were made before);
