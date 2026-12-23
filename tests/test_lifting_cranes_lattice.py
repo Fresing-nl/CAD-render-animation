@@ -223,7 +223,7 @@ def test_the_apps_drum_has_its_place(cranes, name):
     assert (rv.drum_r * 1000.0, rv.drum_w * 1000.0) == pytest.approx((0.22 * c.boom_w, 0.9 * c.boom_w), abs=0.2)
 
 
-@pytest.mark.parametrize("name", ["CC-100", "CC-300", "CC-750", "CC-1600"])
+@pytest.mark.parametrize("name", list(C.CLASSES))
 def test_the_shipped_files_read_back_sound(name, tmp_path):
     """Every shape where it is drawn: placed 100 m up the check's own rounding finds a face of the hook wanting."""
     from OCP.TopAbs import TopAbs_SOLID

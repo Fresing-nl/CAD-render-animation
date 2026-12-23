@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import re
 
-POINT_DIGITS = 7            # mm: OpenCascade's own closeness; the volumes stay the same to 1e-10 (0807d)
-OTHER_DIGITS = 12           # directions, knots, radii: 1e-7 mm at the end of a line 100 m long
+POINT_DIGITS = 9            # mm: a hundredth of OpenCascade's own closeness (at 7 a few curved faces read back faulty, 0848)
+OTHER_DIGITS = 13           # directions, knots, radii
 SHARED = frozenset((
     "CARTESIAN_POINT", "DIRECTION", "VECTOR", "AXIS2_PLACEMENT_3D", "AXIS1_PLACEMENT", "LINE", "CIRCLE", "ELLIPSE", "PLANE",
     "CYLINDRICAL_SURFACE", "CONICAL_SURFACE", "TOROIDAL_SURFACE", "SPHERICAL_SURFACE", "B_SPLINE_CURVE_WITH_KNOTS",

@@ -226,7 +226,8 @@ def _stabilisers(root: Asm, c, p, light: bool) -> None:
             if not light:
                 if GEAR.level(c.moment):       # a flashing lamp on the cap (0807d)
                     q = 0.20 * jr
-                    lamp = g.revolve([(0, 0), (q, 0), (q, 0.9 * q), ("arc", (0.7 * q, 1.6 * q), (0, 1.9 * q))])
+                    lamp = g.revolve([(0, 0), (q, 0), (q, 0.9 * q), ("arc", (0.7 * q, 1.6 * q), (0.12 * q, 1.9 * q)), (0, 1.9 * q)])   # (a flat crown: an arc
+                    # that ends on the axis reads back from a STEP file as a faulty shape, 0848)
                     K.put(a2, Part("FLASH LAMP", lamp, D.AMBER), g.T(x, yj - sy * 0.68 * jr, top + 0.5))
                 K.put(a2, stripes[sy], g.T(x + sy * sw / 2, yj + sy * (jr + 5.2), 0.5 * (top + bottom) - sh / 2))
             a3 = Asm(f"STABILISER LEG {fr}{side}.ASM")
