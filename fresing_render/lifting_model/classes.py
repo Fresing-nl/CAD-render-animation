@@ -603,6 +603,25 @@ def crawler_track(c: Crawler) -> dict:
             "contact": c.run_links * c.pitch}
 
 
+LATTICE_BASE, LATTICE_HEAD, LATTICE_END = 2.6, 2.3, 0.95      # widths: a boom's base and head section, where its head piece begins
+
+
+def lattice_lean(W: float, length: float, R: float, clear: float, lo: float, hi: float, neck: bool) -> tuple:
+    """(offset mm, lean rad) of a lattice boom behind the line foot pin - head sheaves, so that the falls hang ``clear`` mm
+    in front of its front chords between the boom angles ``lo`` and ``hi`` (deg). A boom leans a degree or two; a jib that
+    may stand upright (``neck``) starts beside its foot pin and leans one degree."""
+    deg = np.radians(np.linspace(max(lo, 5.0), min(hi, 89.4), 60))
+    x = np.linspace(LATTICE_BASE * W, length - 0.67 * W, 80)
+    a = length - x
+    full, slim = 0.545 * W, 0.325 * W                  # half the lattice with its chords: whole, at the head piece
+    half = np.clip(slim + (full - slim) * (a / W - LATTICE_END) / LATTICE_HEAD, slim, full)
+    need = np.max((R - np.outer(np.cos(deg), a)) / np.sin(deg)[:, None], axis=0) + clear + half
+    if not neck:
+        return 0.0, math.atan(max(0.0, float(np.max(need / x))))
+    lean = math.radians(1.0)
+    return max(0.0, float(np.max(need - x * math.tan(lean)))), lean
+
+
 def crawler_layout(c: Crawler) -> Layout:
     L = Layout(c)
     p = L.pts
@@ -619,6 +638,16 @@ def crawler_layout(c: Crawler) -> Layout:
     pv = np.array([xp, 0.0, zp])
     head = pv + c.boom_cad * u
     p["boom_head"] = head.tolist()
+    jib = c.jib_cad > 0
+    d = rope_d(c.line_pull)
+    rh = head_sheave_r(c, rs * (0.55 if jib else 1.0))
+    R = rope_middle(rh)
+    ropes = ropes_of(c.hook_falls)
+    p.update(head_sheave_r=rh, head_r=R)
+    # task 0833e: the lattice stands a little behind the line foot pin - head sheaves, the falls hang free in front of it
+    lean = 0.0 if jib else lattice_lean(W, c.boom_cad, R, d / 2 + 30.0, c.luff_min, c.luff_max, False)[1]
+    p["boom_lean"] = lean
+    ul, nl = boom_dir(th0 + math.degrees(lean)), boom_up(th0 + math.degrees(lean))
     J = L.joints
     J.append(_j("Travel", "SLIDE", ["CRANE.ASM"], (0, 0, 0), (1, 0, 0), (-30000.0, 30000.0)))
     J.append(_j("Slew", "ROTATE", ["UPPER WORKS.ASM"], (0, 0, turn_top), UP, (-180.0, 180.0), rides_on="Travel"))
@@ -626,7 +655,7 @@ def crawler_layout(c: Crawler) -> Layout:
                 rides_on="Slew"))
     # gantry top (the pendants' upper pins) and the boom tip lugs (their lower pins)
     gantry = np.array([-0.55 * c.cw_x, 0.0, zp + 0.9 * W + 2600.0])
-    tip_lug = pv + (c.boom_cad - 0.75 * W) * u + (0.5 * W + 0.06 * W + 150.0) * n_up
+    tip_lug = pv + (c.boom_cad - 0.75 * W) * ul + (0.5 * W + 0.06 * W + 150.0) * nl
     p.update(gantry=gantry.tolist(), tip_lug=tip_lug.tolist())
     pend_y = 0.5 * W + 0.1 * W + 140.0
     pr = max(40.0, 0.025 * W)
@@ -648,8 +677,10 @@ def crawler_layout(c: Crawler) -> Layout:
         jib_rng = (-55.0 - c.jib_angle, 5.0 - c.jib_angle)      # jib from 55° below the boom's line to 5° above it
         J.append(_j("Jib", "ROTATE", ["LUFFING JIB.ASM"], jp, LUFF_AXIS, jib_rng, rides_on="Luff"))
         strut = head + (0.9 * W + 0.12 * c.jib_cad) * n_up - 0.6 * W * u          # the jib strut's top (on the boom)
-        jlug = jp + (c.jib_cad - 0.75 * Wj) * ju + (0.5 * Wj + 120.0) * boom_up(th0 + c.jib_angle)
-        p.update(strut=strut.tolist(), jib_lug=jlug.tolist())
+        off, jl = lattice_lean(Wj, c.jib_cad, R, d / 2 + 30.0, 5.0, c.luff_max + 5.0, True)
+        jul, jnl = boom_dir(th0 + c.jib_angle + math.degrees(jl)), boom_up(th0 + c.jib_angle + math.degrees(jl))
+        jlug = jp + (c.jib_cad - 0.75 * Wj) * jul + (off + 0.5 * Wj + 120.0) * jnl
+        p.update(strut=strut.tolist(), jib_lug=jlug.tolist(), jib_offset=off, jib_lean=jl)
         jy = 0.5 * Wj + 0.1 * Wj + 120.0
         for side, y in (("L", jy), ("R", -jy)):
             b, r = strut + (0, y, 0), jlug + (0, y, 0)
@@ -679,6 +710,28 @@ def crawler_layout(c: Crawler) -> Layout:
     hmax = zp + reach - d0 + 3000.0
     J.append(_j("Hoist", "SLIDE", ["HOOK BLOCK.ASM"], sheave, DOWN, (0.0, hmax), rides_on=last))
     p.update(sheave=sheave.tolist(), hook_sheave_r=rs, d0=d0, hmax=hmax)
+    # the hoist winch behind the boom's foot (two side by side for two ropes): high enough for all its rope
+    from .equipment import full_drum                   # (it reads this module)
+    wr = 0.22 * W
+    w_one = 0.9 * W if ropes == 1 else (0.9 * W - 100.0) / 2
+    full = full_drum(d, wr, w_one, c.hook_falls // ropes, hmax)
+    p.update(winch=(xp - 1.3 * W - wr, turn_top + max(wr + 300.0, full), wr), winch_full=full, winch_w=w_one,
+             winch_side=0.0 if ropes == 1 else (w_one + 100.0) / 2)
+    # the rope's rollers (task 0833e): over the boom's upper side, over the jib's strut foot, down in front of the head
+    rg = 4.0 * d
+    first = -(heads_of(c) - 1) / 2 * PITCH * d if ropes == 1 else 0.5 * PITCH * d
+    over = 0.545 * W + max(0.06 * W + 0.5 * d + 30.0, 2.0 * rg + d + 20.0)       # the rope above the boom's middle
+    rows = [("boom foot", "Luff", pv + (LATTICE_BASE * W + 0.12 * W) * ul + (over - rg) * nl)]
+    if jib:
+        rows.append(("boom head", "Luff", pv + (c.boom_cad - 0.30 * W) * u + (over - rg) * n_up))
+        lift = off + 0.545 * Wj + max(0.06 * Wj + 0.5 * d + 30.0, 2.0 * rg + d + 20.0)              # (a jib hanging down)
+        rows.append(("jib foot", "Jib", jp + (LATTICE_BASE * Wj + 0.12 * Wj) * jul + (lift - rg) * jnl))
+        high, un, nn, jn_, w = off + c.jib_cad * math.sin(jl) + 0.5 * Wj + 120.0, jul, jnl, "Jib", Wj
+    else:
+        high, un, nn, jn_, w = c.boom_cad * math.sin(lean) + 0.56 * W + 150.0, ul, nl, "Luff", W
+    rows.append(("hook head", jn_, sheave - 0.72 * w * un + (high + rg + 0.8 * d + 30.0) * nn))       # on the head's top beam
+    p["rollers"] = [{"name": nm, "joint": j, "at": (float(q[0]), float(q[2])), "r": rg, "y": first} for nm, j, q in rows]
+    p["head_joint"] = jn_
     L.hook_point = (float(sheave[0]), 0.0, float(sheave[2] - d0))
     L.poses = [{"name": "Working", "values": {"Hoist": round(0.4 * hmax, 1)}},
                {"name": "Steep", "values": {"Luff": c.luff_max - th0 - 4.0, "Hoist": round(0.6 * hmax, 1)}},

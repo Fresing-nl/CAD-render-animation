@@ -48,7 +48,7 @@ def way(c, L, drum: dict, head_r: float) -> dict:
     rollers = p.get("rollers")
     if not rollers:
         return {}
-    head = np.asarray(p["hook_sheave"] if c.kind == "CC" else p["tip"] if c.kind == "KB" else p["sheave"], float)
+    head = [float(v) for v in (p["tip"] if c.kind == "KB" else p["sheave"])]
     row = ([(drum["joint"], (drum["centre"][0], drum["centre"][2]), drum["r"])]
            + [(q["joint"], q["at"], q["r"]) for q in rollers] + [(p["head_joint"], (head[0], head[2]), head_r)])
     off, on = [[] for _ in row], [[] for _ in row]     # where it leaves each, where it comes onto each: in its own frame
@@ -73,7 +73,7 @@ def way(c, L, drum: dict, head_r: float) -> dict:
             a += 360.0
         if a < b:                                      # it only passes: one point
             a = b = 0.5 * (a + b)
-        out.append({"name": q["name"], "joint": q["joint"], "centre": [round(q["at"][0], 1), 0.0, round(q["at"][1], 1)],
+        out.append({"name": q["name"], "joint": q["joint"], "centre": [round(float(q["at"][0]), 1), 0.0, round(float(q["at"][1]), 1)],
                     "r": round(q["r"], 1), "from": round(a, 2), "to": round(b, 2), "y": round(q["y"], 1)})
     # the lead sheave: from where the lead comes onto it (it turns with the boom) and on into the plumb arc
     a = mid(on[-1])
