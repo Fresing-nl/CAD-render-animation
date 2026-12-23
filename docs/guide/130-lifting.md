@@ -587,15 +587,41 @@ size, and fits a 1080p screen.
 
 A crane you place gets its hoist rope **reeved**: from the winch drum up to the boom head, over the head's lead
 sheave, down and up through the hook block's sheaves to the **dead end** – on the head when the falls are even, on the
-block when they are odd. The AT-100's hook block hangs in 8 falls over 4 head and 4 block sheaves. Raising the hook
-1 m winds 8 m onto the drum, which turns as the joint "<crane> · Hoist drum" (4 Motion > Joints), layer by layer.
-Cranes placed with an older version keep their rope in one piece until you press **Reeve the rope** under Equipment.
+block when they are odd. The AT-100's hook block hangs in 14 falls over 7 head and 7 block sheaves. Raising the hook
+1 m winds 14 m onto the drum, which turns as the joint "<crane> · Hoist drum" (4 Motion > Joints), layer by layer.
+
+**What the plate says, the rope carries.** Every crane of the library has as many falls, a winch and a rope as a real crane
+of its size: falls x line pull, less the friction of the sheaves, is at least the load on the hook block's plate, and the
+rope breaks at 4.5 times the line pull or more. The largest hang on **two ropes** from two winches side by side: AT-500,
+CC-750 and CC-1600, 2 x 26 falls each. On the boom's upper side the rope runs over guide rollers.
+
+A crane placed with an older version keeps the rope it has; its line pull then reads "not checked". Remove it and place it
+again to get the new falls. (Cranes from before the reeving keep their rope in one piece until you press **Reeve the rope**
+under Equipment.)
 
 **Line pull (C10)** = gross load / (falls x E). E is the reeving efficiency of API RP 9B (14th ed., 2015):
 E = (K^N − 1) / (K^S · N · (K − 1)) with N falls, S sheaves the rope runs over (here as many as the falls) and the
-sheave friction factor K = 1.04 for roller bearings (1.09 for plain bushings). Example: 10 t on 8 falls: E = 84.2 %,
-line pull 1.49 t – 22.9 % of the AT-100's winch (6.5 t). It leaves out the rope's own weight, acceleration and the
-drum's layers.
+sheave friction factor K. The library's cranes have K = 1.02 (2 % per sheave on roller bearings, DIN 15020-1); a crane file
+without one counts 1.04 (API RP 9B). Example: 10 t on 14 falls: E = 86.2 %, line pull 0.83 t – 9.7 % of the AT-100's winch
+(8.5 t). It leaves out the rope's own weight, acceleration and the drum's layers.
+
+<a id="lifting-two-hooks"></a>
+### A loader crane's two hooks
+
+The rope of a loader crane (KB-20 – KB-200) runs in 2 or 4 falls and carries a part of what the crane lifts: 2.3, 3.8, 13.3
+and 19 t. The largest loads – 8, 16, 30 and 52 t – hang on a second hook, **fixed to the end of the boom**. No rope runs
+then: the boom itself raises and lowers the load, so this hook does not come low close to the truck. When a load stands too
+near, the app says from how far out it can be reached.
+
+**Which hook hangs there** stands under 8 Lifting plan > Equipment, with what its plate says:
+
+- **By the load** (the start): the rope's hook while it can carry the load with its contingency and its rigging, else the
+  fixed one. The app looks at **Above the load**, **Hook to here** and the lift path.
+- **On the rope** or **Fixed**: that one, always.
+
+The fixed hook lies on the truck while the rope's hook is in use. With a load on the hook the app does not change it: set the
+load down first. With the fixed hook the line pull is not checked (there is no rope in the lift), and the lift path raises,
+carries and lowers the load with the boom.
 
 <a id="lifting-path"></a>
 ### Lift path & checks: the whole lift, its worst moment
@@ -919,7 +945,7 @@ numbers, and lands in your library like any other item.
    boom lengths typed as a list like `24, 30, 36`, and an optional luffing jib), **Carrier** / **Tracks** /
    **Truck** (axles, wheels, width; a crawler's track pitch, links, shoes and gauge), **Outriggers** /
    **Stabilisers** (spreads full, middle, narrow; front to rear; the **Pad size**), **Counterweight** (the steps of
-   the charts, how far behind the slew axis), **Hoist & hook** (falls, line pull, hook block) and **Masses**. Lengths
+   the charts, how far behind the slew axis), **Hoist & hook** (falls, line pull, hook block; the line under them says what the rope then carries beside the plate) and **Masses**. Lengths
    are in m (small sizes in mm), masses in t.
    <a id="lifting-make-form"></a>
    Three helps in the folds: the **Outriggers** / **Stabilisers** fold shows a small drawing of the words (spread

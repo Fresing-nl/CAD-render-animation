@@ -691,10 +691,11 @@ def _head_gap(spec, pitch: float, d: float) -> float:
     return (spec.heads - 1) / 2 * pitch + spec.dead + 3.2 * d if spec.heads else 0.0
 
 
-def _guide_beam(F, x: float, W: float, off: float):
+def _guide_beam(x: float, W: float, off: float):
     """The beam across a lattice boom's rear chords that a rope's guide roller stands on (``x`` along the boom)."""
     rc = 0.045 * W
-    return g.xform(g.box(x - 0.05 * W, -W / 2, off + W / 2 - 0.5 * rc, 0.10 * W, W, 0.8 * rc), F)
+    y = W / 2 - 1.1 * rc                               # from chord to chord, a hair clear of the tubes (cut round them it was no
+    return g.box(x - 0.05 * W, -y, off + W / 2 - 0.5 * rc, 0.10 * W, 2 * y, 0.8 * rc)                # sound solid)
 
 
 def weight(name: str) -> float:
@@ -792,7 +793,7 @@ def build(c: C.Crawler, light: bool = False):
             return [world(Lb - 0.46 * W, 0.30 * W), world(Lb - 0.38 * W, 0.30 * W)]
         return [world(Lb - 0.80 * W, e[1]), world(Lb - 0.70 * W, e[1])]
     x = X.split(Lb - 0.95 * W, W)[0] + 0.12 * W
-    K.put(boom, Part("ROPE GUIDE BEAM", _guide_beam(F, x, W, 0.0), YELLOW))
+    K.put(boom, Part("ROPE GUIDE BEAM", _guide_beam(x, W, 0.0), YELLOW), F)
     K.guide_rollers(boom, p, "Luff", d, stands, spec.ropes, light)
     if jib:
         g_d = 0.06 * rs
@@ -895,7 +896,7 @@ def _jib(boom: Asm, c: C.Crawler, L, F, spec, rv, light: bool) -> Asm:
     head = _head(Wj, Lj, e, rcj, yg, tpj, rsj, r_ax, lug, 1.6 * q + 20.0, 40.0, 1.5 * q, 0.45 * q + 1.0, jy, light, drop=drop)
     top = lambda x: tuple((Fj @ np.array([x, 0.0, e[1], 1.0]))[[0, 2]])                                 # noqa: E731
     x = X.split(Lj - 0.95 * Wj, Wj)[0] + 0.12 * Wj
-    K.put(jib, Part("ROPE GUIDE BEAM", _guide_beam(Fj, x, Wj, off), YELLOW))
+    K.put(jib, Part("ROPE GUIDE BEAM", _guide_beam(x, Wj, off), YELLOW), Fj)
     seat = [tuple((Fj @ np.array([v, 0.0, off + Wj / 2 + 0.1 * rcj, 1.0]))[[0, 2]]) for v in (x - 0.06 * Wj, x + 0.06 * Wj)]
     K.guide_rollers(jib, p, "Jib", d, lambda q_: seat if q_["name"] == "jib foot" else [top(Lj - 0.80 * Wj), top(Lj - 0.70 * Wj)],
                     spec.ropes, light)

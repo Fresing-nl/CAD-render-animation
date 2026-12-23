@@ -301,9 +301,21 @@ def seat(root: Asm) -> None:
         near = [rows[k][2] for k in range(len(rows)) if k != i and np.all(np.minimum(mine[1], boxes[k][1]) - np.maximum(mine[0], boxes[k][0]) > 0.1)
                 and not (rows[k][0].name in order and order.index(rows[k][0].name) >= order.index(n.name)) and "ROLLER" not in rows[k][0].name]
         if near:
-            s = largest(g.cut(s, *near))
-            n.shape = g.xform(s, np.linalg.inv(W))
-            rows[i] = (n, W, s)
+            # cut in the part's own place (a crane's head is 100 m from the drawing's origin: the rounding there leaves faces
+            # that do not close), a hair further on when the library still makes no sound solid of it
+            back, own = np.linalg.inv(W), n.shape
+            near = [g.xform(q, back) for q in near]
+            for hair in (0.0, 0.3, -0.3, 0.7, -0.7, 1.5):
+                cut = largest(g.cut(own, *(near if not hair else [g.xform(q, g.T(hair, 0.0, 0.7 * hair)) for q in near])))
+                if _sound(cut):
+                    break
+            n.shape = cut
+            rows[i] = (n, W, g.xform(cut, W))
+
+
+def _sound(shape) -> bool:
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    return g.solids(shape) == 1 and BRepCheck_Analyzer(shape).IsValid()
 
 
 def _bounds(shape) -> tuple:

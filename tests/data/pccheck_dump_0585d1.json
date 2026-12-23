@@ -536,19 +536,35 @@
   },
   {
    "id": "lifting.reeve",
-   "title": "Lifting plan: the AT-100's rope reeved in 8 falls",
+   "title": "Lifting plan: the AT-100's rope reeved in 14 falls",
    "since": "0.2.192",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook 1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown",
+   "what": "The AT-100 placed: its hoist rope runs from the drum over 7 head and 7 block sheaves in 14 falls; the hook 1 m up winds 14 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_reeve",
    "code": "3b09478435383774"
+  },
+  {
+   "id": "lifting.two_hooks",
+   "title": "Lifting plan: a loader crane's two hooks, two ropes on the CC-1600",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The KB-50 with boxes of 2 t and 5 t: the light one is given the rope's hook, the heavy one the hook fixed to the boom's end, the rope hidden, its load following the boom; a lift path with the boom alone; then the CC-1600, whose block hangs on two ropes in 52 falls: both drawn, 1 m of hook winds 26 m on each winch",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_two_hooks",
+   "code": "1174012841f94ef6"
   },
   {
    "id": "lifting.path",
@@ -7256,6 +7272,7 @@
   "lifting_setup",
   "lifting_sling_table",
   "lifting_truck_cranes",
+  "lifting_two_hooks",
   "lifting_user_tests",
   "lifting_wrap",
   "lifting_wrap_across",
@@ -7522,6 +7539,7 @@
    "lifting.multi_sheet",
    "lifting.multi_window",
    "lifting.reeve",
+   "lifting.two_hooks",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",
@@ -8064,6 +8082,7 @@
     "lifting.multi_sheet",
     "lifting.multi_window",
     "lifting.reeve",
+    "lifting.two_hooks",
     "lifting.path",
     "lifting.zones",
     "lifting.plan",
@@ -8562,6 +8581,7 @@
     "tour.multi_lift_page",
     "tour.lifting_page",
     "tour.multi_lift_film",
+    "tour.lifting_two_hooks",
     "tour.lifting_wrap_across",
     "tour.lifting_multi_window",
     "tour.lifting_own_gear",
@@ -8731,6 +8751,7 @@
    "lifting.multi_sheet",
    "lifting.multi_window",
    "lifting.reeve",
+   "lifting.two_hooks",
    "lifting.path",
    "lifting.zones",
    "lifting.plan",

@@ -5695,6 +5695,23 @@
    "kind": "choice",
    "type": "INT"
   },
+  "FRLiftCrane.hook_choice": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "FIXED": 2,
+    "ROPE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRLiftCrane.hook_fixed": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRLiftCrane.item_name": {
    "default": "",
    "file": "blender/props.py",
@@ -15789,6 +15806,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"

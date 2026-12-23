@@ -728,11 +728,11 @@ def random_values(kind: str, rng, start: str | None = None, spread: float = 0.25
         base = of_class(st)
         v = dict(base)
         for f in FIELDS[kind]:
-            if f.key in MASS_KEYS[kind]:
+            if f.key in MASS_KEYS[kind] or (kind == "KB" and f.key == "hook_falls"):
                 continue
             x = base[f.key]
             if f.integer:
-                step = (4 if x > C.ONE_ROPE - 4 else 2) if f.key == "hook_falls" and kind != "KB" else 2 if f.key == "teeth" else 1
+                step = (4 if x > C.ONE_ROPE - 4 else 2) if f.key == "hook_falls" else 2 if f.key == "teeth" else 1
                 v[f.key] = int(min(f.hi, max(f.lo, x + step * rng.choice((-1, 0, 0, 1)))))
             elif f.is_list:
                 continue
@@ -744,6 +744,8 @@ def random_values(kind: str, rng, start: str | None = None, spread: float = 0.25
                              "knuckle_min", "knuckle_max", "jib_angle"):
                     y = x + rng.uniform(-4.0, 4.0)
                 v[f.key] = round(min(f.hi * f.scale, max(f.lo * f.scale, y)), f.digits)
+        if kind == "KB":                               # (not drawn from rng: a seed's other numbers stay what they were)
+            v["hook_falls"] = (1, 2, 4)[int(v["line_pull"] * 1000) % 3]
         if kind == "CC":
             k = v["boom_cad"] / 1000.0
             step = rng.choice((6.0, 6.0, 12.0))

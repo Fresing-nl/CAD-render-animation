@@ -1897,18 +1897,23 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
     up = sum(lg["force"] for lg in r["legs"] if lg["taut"] and lg["at_hook"])
     if up < m * core.G * (1 - rel):
         raise ValueError("the legs at the hook carry less than the load")
-    # it follows the hook: lower it 0.5 m and look again
+    # it follows the hook: lower it 0.5 m and look again (the hook without rope, task 0833e: the boom moves it)
+    from . import lifting_hook_choice
     rig = lifting.rig_of(crane)
-    hoist = rig.role["hoist"]
-    was = lifting.values(scene, crane)
+    fixed = lifting_hook_choice.in_use(crane)
+    name = rig.role["luff" if fixed else "hoist"]
+    was = float(lifting.values(scene, crane).get(name, 0.0))
+    before = lifting.hook_world(scene, crane)
+    hi = rig.solve_range(name)[1] if fixed else 0.0
     try:
-        lifting.set_values(scene, crane, {hoist: float(was.get(hoist, 0.0)) + 500.0})
+        lifting.set_values(scene, crane, {name: was + ((1.0 if was + 1.0 <= hi else -1.0) if fixed else 500.0)})
         lifting._update()
         moved = lifting.cog_world(load) - cog
+        want = lifting.hook_world(scene, crane) - before if fixed else np.array([0, 0, -0.5])
     finally:
-        lifting.set_values(scene, crane, {hoist: float(was.get(hoist, 0.0))})
+        lifting.set_values(scene, crane, {name: was})
         lifting._update()
-    if np.linalg.norm(moved - np.array([0, 0, -0.5])) > 0.002:
+    if np.linalg.norm(moved - want) > 0.002 or np.linalg.norm(want) < 0.01:
         raise ValueError(f"the load did not follow the hook ({moved})")
     forces = ", ".join(f"{lg['name']} {core.tonnes(lg['force'] / core.G):.2f} t at {lg['angle']:.0f}°"
                        for lg in r["legs"])

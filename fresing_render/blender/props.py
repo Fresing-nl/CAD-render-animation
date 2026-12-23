@@ -5983,7 +5983,7 @@ class FRCraneSetup(bpy.types.PropertyGroup):
     hook_set: BoolProperty(default=False, description="The hook point is set")
     hook_part: StringProperty(name="Hook block", default="",
                               description="The hook block's sub-assembly (or part), by name")
-    falls: IntProperty(name="Falls", default=1, min=1, max=40,
+    falls: IntProperty(name="Falls", default=1, min=1, max=64,
                        description="How many falls of rope the hook block hangs on (stored; drawing them comes "
                                    "later)")
     rope_part: StringProperty(name="Rope", default="",

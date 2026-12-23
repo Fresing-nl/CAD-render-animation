@@ -783,7 +783,7 @@ def _fixed_hook(tr: Asm, c: C.Knuckle, t, light: bool) -> None:
         K.put(fx, p, m)
     w = 1.6 * s.head_r                                  # on two timbers: under the bowl and under the straps
     a = H.fixed_hook_size(s)
-    for at, up in ((-0.30 * a, half - 0.32 * a), (0.76 * s.height, half - gi - tk - 2.0 - ts)):
+    for at, up in ((-0.30 * a, half - 0.32 * a), (0.76 * s.height, half - gi - tk - 4.0 - ts)):      # (2 mm under the nameplate)
         K.put(tr, Part("HOOK TIMBER", g.box(0.0, 0.0, 0.0, 60.0, w, up), GEAR.WOOD), g.T(x + at - 30.0, y - w / 2, zf + 0.5))
 
 

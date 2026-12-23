@@ -200,6 +200,8 @@ def _frames(scene, crane, rig, sp, vals):
 def reeve(scene, crane) -> dict:
     """Reeve the crane's rope (again): the objects, the drum joint and its table. Returns a summary dict."""
     from . import lifting_hook_choice as HC
+    if lifting.old_rope(crane):                          # task 0833e: the new falls do not fit through its old head
+        raise ValueError(lifting.old_rope(crane))
     fixed = HC.in_use(crane)
     if fixed:                                            # task 0833e: the rope is drawn with its own hook on it
         HC.hang(scene, crane, False)

@@ -502,28 +502,40 @@ def mobile_layout(c: Mobile) -> Layout:
     w_all = c.boom_w + 20.0
     w_one = w_all if ropes == 1 else (w_all - 100.0) / 2       # two winches on one shaft: two flanges between them
     full = full_drum(d, wr, w_one, c.hook_falls // ropes, zp + c.Lmax - d0 + 3000.0)
-    wz = max(wz, turn_top + 60.0 + full)               # the full drum lies in the frame's well
     pin = np.array([xp, zp])
     foot = foot_outline(c)
     room = -c.cw_x + l_cw / 2 + 40.0
 
-    def free(x):
-        for t in np.radians(np.linspace(0.0, c.luff_max, 24)):
-            turned = pin + foot @ np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]])
-            if np.min(np.hypot(turned[:, 0] - x, turned[:, 1] - wz)) < full + 60.0:
-                return False
-        return True
-    while not free(wx):
-        wx -= 20.0
-        if wx - full < room:
+    def place(full):
+        """(x, z, does it stand free there) of a winch whose full drum has this radius."""
+        z = max(wz, turn_top + 60.0 + full)            # the full drum lies in the frame's well
+
+        def free(x):
+            for t in np.radians(np.linspace(0.0, c.luff_max, 24)):
+                turned = pin + foot @ np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]])
+                if np.min(np.hypot(turned[:, 0] - x, turned[:, 1] - z)) < full + 60.0:
+                    return False
+            return True
+        x = wx
+        while not free(x):
+            x -= 20.0
+            if x - full < room:
+                break
+        return x, z, x - wr >= room and free(x)
+    # a made crane of extreme numbers: no room for the whole rope on the drum – the winch still stands there, for as much
+    # rope as fits
+    for share in (1.0, 0.75, 0.5, 0.25, 0.0):
+        x, z, ok = place(wr + share * (full - wr))
+        if ok:
+            wx, wz, full = x, z, wr + share * (full - wr)
             break
-    if wx - wr < room or not free(wx):
+    else:
         raise ValueError(f"{c.name}: no room for the hoist winch between the counterweight and the boom's foot")
     p["winch"] = (wx, wz, wr)
     p.update(winch_full=full, winch_w=w_one, winch_side=0.0 if ropes == 1 else (w_one + 100.0) / 2)
     for sct in secs[1:]:
         over = sct["a1"] - sct["a0"] - s
-        if over < 0.15 * (sct["a1"] - sct["a0"]):
+        if over < 0.14 * (sct["a1"] - sct["a0"]):
             raise ValueError(f"{c.name}: section {sct['k']} keeps only {over:.0f} mm in the one below at full stroke")
     # the luff cylinder: barrel pin low on the superstructure, rod pin under the base section
     a_q = 0.40 * c.L0

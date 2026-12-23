@@ -799,12 +799,18 @@ def _boom_way(rig, now: dict, B, length: float | None, kind: str, label: str, kw
     A = rig.hook(now)
     L0 = rig.boom_length(now)
     L1 = L0 if length is None else length
+    lo, hi = LR.boom_range(rig, now)
     steps, q = [], dict(now)
     for k in range(1, SUB + 1):
         f = k / SUB
-        a = LR.hook_to(rig, A + (B - A) * f, q, boom_m=L0 + (L1 - L0) * f, **kw)
+        even, at = L0 + (L1 - L0) * f, A + (B - A) * f
+        near = np.unique(np.clip(even + np.linspace(-0.25, 0.25, 21) * (hi - lo), lo, hi))
+        for boom in [even] + sorted(near, key=lambda v: abs(v - even)):      # the joints' limits may want it a little longer
+            a = LR.hook_to(rig, at, q, boom_m=float(boom), **kw)
+            if a.ok:
+                break
         if not a.ok:
-            return a.reason
+            return "The boom alone cannot bring the load there on a straight way." if length is None else a.reason
         nxt = {n: v for n, v in a.values.items() if abs(v - q.get(n, 0.0)) > 1e-3}
         ease = "EASE_IN" if k == 1 else ("EASE_OUT" if k == SUB else "LINEAR")
         if nxt:
