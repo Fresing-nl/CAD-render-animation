@@ -514,7 +514,7 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
     if tail:
         more, X2, load2 = run(body, np.repeat(_quiet(body, Q, along, across), int(TAIL * fps) * sub + 1, 0),
                               np.repeat(left[-1:], int(TAIL * fps) * sub + 1, 0), dt, X)
-        more, load2 = more[sub::sub], load2[sub::sub]
+        more, load2 = more[sub - 1::sub], load2[sub - 1::sub]          # (its first row is one moment after the drive's last)
         away = np.nonzero(np.abs(more[:, :body.n] - more[-1, :body.n]).max(1) > STILL)[0]
         end = min(int(away[-1]) + 2, len(more)) if len(away) else 0
         q, load = np.concatenate([q, more[:end]]), np.concatenate([load, load2[:end]])

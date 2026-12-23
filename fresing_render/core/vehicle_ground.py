@@ -282,8 +282,8 @@ def rest(ground, x, y, heading, z, r: float, width: float, bank=0.0, across: int
     ``ground.height(x, y, z)``."""
     x, y, h, z = (np.asarray(v, float).ravel() for v in (x, y, heading, z))
     bank = np.broadcast_to(np.asarray(bank, float), x.shape)
-    n = max(int(np.ceil(2 * 0.98 * r / 0.03)) | 1, 13)
-    dx = np.linspace(-0.98 * r, 0.98 * r, n)
+    n = max(int(np.ceil(2.75 * r / 0.03)) | 1, 13)
+    dx = r * np.sin(np.linspace(-1.37, 1.37, n))                       # (closer together where the round is steep)
     dw = np.linspace(-width / 2, width / 2, across) * 0.9 if across > 1 and width > 0 else np.zeros(1)
     up = np.sqrt(np.maximum(r * r - dx * dx, 0.0))
     out = np.empty(len(x))
