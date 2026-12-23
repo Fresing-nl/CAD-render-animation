@@ -368,7 +368,7 @@ def test_the_swing_warns_in_step():
     for rope, status in ((30.0, L.AMBER), (17.0, L.AMBER), (46.0, L.AMBER), (100.0, L.OK), (5.0, L.OK), ((5.0, 100.0), L.AMBER)):
         r = L.swing_in_step(rope, d.periods)
         assert r.status == status, r.message
-    assert d.periods == {"roll": pytest.approx(11.0, abs=0.01)}
+    assert list(d.periods) == ["roll"] and d.periods["roll"] == pytest.approx((11.0, 11.0), abs=0.2)
 
 
 def test_a_deck_of_her_own_does_not_move_against_the_hook(rough):
@@ -397,7 +397,8 @@ def test_a_boat_alongside_and_constant_tension(rough):
 def test_a_passive_unit_hangs_from_the_tip_whatever_is_below(rough):
     quay = K.fixed(rough)
     world = K.work_out(rough, lift(mode=K.PASSIVE))
-    assert K.work_out(rough, lift(mode=K.PASSIVE, against=quay, stiffness=1e6)).left == pytest.approx(world.left)
+    on_quay = lift(mode=K.PASSIVE, against=quay, at=(TIP[0], TIP[1], 0.0), stiffness=1e6)
+    assert K.work_out(rough, on_quay).left == pytest.approx(world.left)
     on_own = K.work_out(rough, lift(mode=K.PASSIVE, against=rough, at=(TIP[0], TIP[1], 5.0), stiffness=1e6))
     assert on_own.left > 1.5                                     # the load hangs still, the deck under it does not
 
@@ -423,3 +424,51 @@ def test_words_and_json(rough):
             assert r.leaves_out
             for t in texts(r):
                 assert not any(re.search(rf"\b{re.escape(w)}\b", t, re.I) for w in L.FORBIDDEN_WORDS), t
+
+
+# ---- 8 · after the independent tester (its own cases: test_lifting_ship_independent.py) ------------------------------------
+
+def test_the_place_on_the_other_deck_is_never_guessed(rough):
+    """A load on another deck without its place there: every row that follows it says so, the tip's own numbers stay."""
+    boat = K.still(cv95("CALM"))
+    r = by_id(rough, lift(against=boat, stiffness=1e6))
+    for c in ("C12", "C13", "C14", "C15"):
+        assert r[c].status in (L.NOT_CHECKED, L.RED), r[c].message
+        assert "where on the other deck" in r[c].message + " ".join(r[c].notes)
+    n = K.work_out(rough, lift(against=boat, stiffness=1e6))
+    assert n.left is None and n.factor == pytest.approx(1 + n.accel / L.G)
+
+
+def test_hoisting_takes_its_part_of_the_rope_speed():
+    """Hook speed asked 2π · 1 / 8 = 0.785 m/s. Two falls, rope 3 m/s: 1.5 at the hook; hoisting at 0.5 leaves 1.0 (enough), at
+    1.2 leaves 0.3 (not), at 1.5 nothing: the hook goes with the tip."""
+    d = heaving(1.0, 8.0)
+    left = [K.work_out(d, lift(winch=K.Winch(3.0, 9.0, 0.0, 2), hoisting=h)).left for h in (0.0, 0.5, 1.2, 1.5, 9.0)]
+    assert left[0] < 0.01 and left[1] < 0.01
+    assert left[2] >= 1.0 - 0.3 * 8 / 4 - 1e-3               # (what a triangle of 0.3 m/s cannot take away)
+    assert left[3] == left[4] == pytest.approx(1.0, abs=1e-3)
+
+
+def test_a_change_of_a_limit_needs_no_new_numbers(rough):
+    lf = lift()
+    n = K.work_out(rough, lf)
+    lf.off_limit, lf.daf, lf.charts = 1.0, 1.5, []
+    assert K.rows(rough, lf, n)[1].status == L.RED
+    with pytest.raises(ValueError, match="another ship or lift"):
+        K.rows(K.still(cv95("CALM")), lf, n)
+
+
+def test_periods_show_a_swell_under_the_wind_sea():
+    t = np.arange(0.0, 600.0, 0.02)
+    short, long = K.energy_periods(2 * np.sin(2 * math.pi * t / 6) + np.sin(2 * math.pi * t / 16), 0.02)
+    assert short == pytest.approx(6.0, abs=0.1) and long == pytest.approx(16.0, abs=0.5)
+
+
+def test_one_set_up_only_for_the_wave_height_column():
+    col = lambda cap, **c: L.Chart([10, 20], [cap, cap], c)
+    charts = [col(9e3, boom=20.0, hs=1.5), col(5e3, boom=40.0, hs=2.0), col(8e3, boom=40.0)]
+    row = lambda **k: L.chart_at_sea(4000, 12, charts, 1.0, **k)
+    assert row().status == L.NOT_CHECKED and "Several charts fit" in row().message
+    assert row(boom=20).limit == 9e3 and row(boom=30).limit == 5e3
+    assert row(boom=50).status == L.RED                      # no boom that long
+    assert L.chart_at_sea(4000, 12, charts[:1] + [col(8e3, boom=40.0)], 1.0, boom=40).status == L.NOT_CHECKED   # still water only

@@ -30,7 +30,9 @@ Slew: 0 = the boom points to the stern, 90 = to starboard, 180 = to the bow.
 - `sailing(track, ride, counts_from=, pivot=)` – `vm.ride_trip(...)` with times in equal steps of 0.1 s or less; start them 10
   minutes before `counts_from`.
 - `fixed(like)` – a quay at the same moments. Two decks in one lift need the same times.
-- `deck.place(p)`, `deck.rates(p)` = (speed, acceleration), `deck.into(d)` = world directions in her frame, `deck.periods`.
+- `deck.place(p)`, `deck.rates(p)` = (speed, acceleration), `deck.into(d)` = world directions in her frame, `deck.periods`
+  = roll, pitch, heave, each (shortest, longest) period that carries 90 % of its energy – a swell under the wind sea shows.
+- **Never make a `Deck` from the film's own ride** (`ride_trip(…, eye=, near=)`): far from the camera it leaves small waves out.
 - **Less than 600 s that count, or too short a lead: the rows are never green** (a short stretch shows smaller peaks).
 
 ## The winch
@@ -39,6 +41,10 @@ Slew: 0 = the boom points to the stern, 90 = to starboard, 180 = to the bow.
   tip than in the middle (m; the hoist joint's value to add, + = down), `line` = rope off the drum, `left`, `speed`, `accel`.
 - Constant tension = `active` against a deck: `Lift(mode=K.TENSION, against=boat_deck, at=(x, y, z))`. Active and passive take
   `against` too: the hook's height is then measured over that deck. `against=None` = the seabed, the world.
+- `at` = where the load stands on that deck, in its own frame; without it the rows say "not checked". How far it stands **beside
+  the tip counts** as lean of the rope (C12): put the boat (`still(…, origin=)`) where she lies.
+- `hoisting` (m/s of the hook, up or down alike, never below 0) takes its part of the rope speed: the rest follows the motion;
+  nothing left = the hook goes with the tip (`n.held` is None then).
 - An unknown number is `None`, never a default: `winch.missing()` / `unit.missing()` name it, the rows say "not checked".
 - Assumed, said in the code: 2 % swing damping, 15 % for a passive unit without its maker's number, the way a winch catches up.
 - For 0858g: `gas_spring`, `gas_period`, `gas_volume`, `transmissibility`; a unit's period holds with the gas charged for the load.
@@ -47,19 +53,22 @@ Slew: 0 = the boom points to the stern, 90 = to starboard, 180 = to the bow.
 
 | Row | Compares | Needs (else "not checked") |
 | --- | --- | --- |
-| C11 Chart at this wave height | load + rigging + block on the chart's `hs` column (next higher). **No factor on top.** No such chart: the still-water chart × the larger of factor and DAF at the leaning lever arm, shown, never green | `hs`, a chart with `hs` |
-| C12 Off-lead and side-lead | the ship's lean + the load's swing (standing on a deck: that deck's sideways motion) against the crane's limits | both limits, `rope` |
+| C11 Chart at this wave height | load + rigging + block on the chart's `hs` column (next higher, within one set-up: several booms or duties and none picked = "not checked"). **No factor on top.** No such chart: the still-water chart × the larger of factor and DAF at the leaning lever arm, shown, never green | `hs`, a chart with `hs` |
+| C12 Off-lead and side-lead | the ship's lean + the load's swing (standing on a deck: also where that place is from the tip) against the crane's limits | both limits, `rope` |
 | C13 Winch speed | what is **asked** × falls (+ `hoisting`) against rope speed and acceleration; compensation off / passive: "not checked" | speed, acceleration, falls |
 | C14 Left at the hook | ± m left against `allowed`; passive: stroke (end stop = red), load range | `allowed`, the winch's or unit's numbers |
 | C15 Weight for a moment | (factor − 1) / (DAF − 1); the factor is never less than the tip's own motion gives; lifting off a moving deck adds the jerk | `daf`; with `against`: `stiffness` |
-| C16 Swing | the rope's swing period against the ship's: within 25 % of them or between them = amber | `rope` or `ropes=(shortest, longest)` |
+| C16 Swing | the rope's swing period against the ship's: within 25 % of them or between them = amber | `rope` and / or `ropes=(shortest, longest)` |
 
-- A number over its limit is red also when something else is missing.
+- A number over its limit is red also when something else is missing: without the winch's data `n.factor` is the tip's own ("at least").
+- `load`, `rigging`, `hook_block`, `tip`, `foot` must be there: without them a sentence (ValueError), no rows. Everything else may be None.
+- `rows(deck, lift, n)` refuses numbers of another ship or lift. Limits, charts, `hs`, `daf` and `allowed` may change without new numbers.
 - `hs` must be the wave height of the sea the `Deck` was made with: the core cannot see that they differ (only `hs` = 0 on a ship
   that moves is caught).
 - C12 is for the rope length of this moment; C16 takes the whole lift's range.
-- Not in it, printed as `leaves_out`: wind on the load, drifting apart, the heel the load gives the ship, water, rope stretch while
-  hanging, picking up from the seabed.
+- Not in it, printed as `leaves_out`: wind on the load, drifting apart, the ship's surge and sway (the app's motion has none), the
+  heel the load gives the ship, water, rope stretch while hanging, picking up from the seabed or a quay, a swinging load's harder
+  pull, a swing that heave alone builds up in a long regular swell.
 - Plan sentences rest on mechanics and on HSE HSG221 paragraphs 23, 25, 79, 189 (read). The study's search excerpts (DNV, EN, API)
   are not used anywhere.
 
@@ -67,7 +76,8 @@ Slew: 0 = the boom points to the stern, 90 = to starboard, 180 = to the bow.
 
 `Slewing(first, last, areas=[Area("House", 150, 210), Area("Mast", 350, 20)])`: angles run the way they rise, across 360.
 `blocked(slew)` → names; `crossed(a, b)` = straight on in numbers (350 → 370 goes over the stern, 350 → 10 all the way back);
-`way(a, b)` = the turn that stays clear, or None. An area's edges are blocked, the range's ends allowed. `area_round(name, foot,
+`way(a, b)` = the turn that stays clear, or None. An area's edges are blocked, the range's ends allowed. 360 degrees or
+more = all round; a hard stop is a range a little under a full turn (−179.9 to 179.9). A `Slewing` never changes: make a new one. `area_round(name, foot,
 corners, margin)` = the area something takes up, for 0858b's "Propose from the ship".
 
 ## Not taken over from the prototype
