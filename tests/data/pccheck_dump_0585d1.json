@@ -2636,7 +2636,7 @@
   {
    "id": "web3d.look_size",
    "title": "Web 3D model: a picture material repeats at its real size",
-   "since": "next",
+   "since": "0.2.647",
    "modes": [
     "full"
    ],

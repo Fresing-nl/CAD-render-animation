@@ -5,6 +5,33 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.647 – 23 Dec 2026 – The 3D page shows wood, bricks and sheets at their real size (0737) · Cameras and film steps (0851a) · The film uses the camera you see (0852b)
+
+### The 3D page shows wood, bricks and sheets at their real size (task 0737)
+
+- **5 Scene & Render > Web 3D model**: a look that repeats at a size of its own now does so on the page too. Before, every
+  look was one square of 20 x 20 cm, repeated.
+- A picture material of your own (wood, tiles, a chequer) comes out at its real size and the right way up on every side.
+- The workshop's walls, roof, floor, doors and floor markings look on the page as in the app: bricks and sheets at their
+  size, dirt at the foot of the wall, the wear of the floor where it is.
+- All other looks (paint, steel, plastic …) are as they were. **Texture size** still decides how sharp the looks are.
+
+### Cameras and film steps (task 0851a)
+
+- **Where I look now** keeps exactly your view, also while you look through a camera and have zoomed in. Before, it could give you the previous camera's whole-model picture, or cut off the edges in an upright picture.
+- A new Camera step after the first one now comes as **Cut to** (pick **Move to** for a flight). Steps in your projects stay as they are.
+- A copied animation step keeps its length (it lasted 0 s).
+- Cameras get better names: not the biggest part, and not a name another camera has already.
+- The camera list keeps its height, so the buttons under it stay where they are.
+
+### The film uses the camera you see (task 0852b)
+
+- **6 Animation**: add or pick another camera after Build & play and the film uses it: the next Build & play, Render
+  animation, Quick look, the Time test and **Fit camera to the whole motion** no longer go back to the old one.
+- A film with Camera steps or a start scene keeps its own camera. The **Video** box has a line that names it: "The film uses
+  Camera 1 (start scene)".
+- Projects you built before give the same film as before until you pick a camera.
+
 ## 0.2.646 – 23 Dec 2026 – The 3D page draws your own sea (0407) · The cable's second end over the quadrant, on one cable (0532g) · The overhead crane keeps clear of the doors (0834a)
 
 ### The 3D page draws your own sea (task 0407)

@@ -551,7 +551,7 @@ def web3d_workshop(ctx):
     return f"{text}; {seen} door parts in {os.path.basename(browser)} the same at 50 %"
 
 
-@line("web3d.look_size", "Web 3D model: a picture material repeats at its real size", "next",
+@line("web3d.look_size", "Web 3D model: a picture material repeats at its real size", "0.2.647",
       what="Task 0737: a 1 m chequer of 4 x 4 squares put on the test crane as a picture material, saved as a web 3D "
            "model: the page's picture holds all 16 squares and repeats every metre, not every 20 cm", order=1372)
 def web3d_look_size(ctx):
