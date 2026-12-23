@@ -817,7 +817,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
 | 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
-| 0856a | **Put things on the time line, pose to pose: Key states, the rules** | worker | Opus · High | open – **can start** | tasks/0856-pose-to-pose-time-line.md |
+| 0856a | **Put things on the time line, pose to pose: Key states, the rules** | worker | Opus · High | running (23 Dec, `claude/quirky-pascal-qd7u54`) | tasks/0856-pose-to-pose-time-line.md |
 | 0856b | **Put things on the time line, pose to pose: The list, Add at the playhead, Add here ▸** | worker | Opus · Medium | open – after 0856a; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856c | **Put things on the time line, pose to pose: Keys on the bars** | worker | Opus · High | open – after 0856a; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856d | **Put things on the time line, pose to pose: Drag from the list with the ghost bar** | worker | Opus · High | open – after 0856b, 0856c; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
