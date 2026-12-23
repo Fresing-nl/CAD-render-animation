@@ -60,6 +60,7 @@ PLACES = {
     "FRESING_PT_weather": ("FRESING_PT_scene", "Weather & time"),
     "FRESING_PT_vessel_motion": ("FRESING_PT_scene", "Vessel motion"),
     "FRESING_PT_vessel_work": ("FRESING_PT_scene", "Vessel at work"),
+    "FRESING_PT_floaters": ("FRESING_PT_scene", "Let it float"),          # task 0840b
     "FRESING_PT_props": ("FRESING_PT_scene", "Props for scale"),
     "FRESING_PT_screens": ("FRESING_PT_scene", "Screens"),                # task 0579b1
     "FRESING_PT_house": ("FRESING_PT_scene", "House from House Planner"),

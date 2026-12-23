@@ -20,11 +20,14 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from . import animation, joints, steps
 from ..core import real_speed as core
 from ..core.words import plural
 
 LEAD_PIECES = 200                    # a lead motion's joints move in windows of its slider: read finer
+CURVE_PIECES = 512                   # a follower by a curve or a table (a cam may go to and fro many times): finer still
 JUMP = 0.9                           # one piece of so many with this share of the way = a jump (a row without a window)
 _KEPT: dict = {}
 
@@ -54,12 +57,16 @@ class Walk:
         self.at = lead_motions._start_state(scene, anim)
         self.lead_pos: dict = {}
         self.speed = {j.name: speed_of(j) for j in self.s.joints}
-        self.with_it: dict = {}                    # joint -> [(follower with a speed, how it follows)]
+        self.with_it: list = []                    # (follower with a speed, the joints it goes with, its values from theirs)
         for j in self.s.joints:
             if j.follows and self.speed[j.name] > 0.0:
-                top, m = joints.chain_map(scene, j)
-                if top is not None:
-                    self.with_it.setdefault(top.name, []).append((j.name, m))
+                if joints.has_more(scene, j):      # (task 0857b: a curve, two leaders, a stop)
+                    self.with_it.append((j.name, [t.name for t in joints.tops(scene, j)],
+                                         lambda at, j=j: joints.worked_out(scene, j, at)))
+                else:
+                    top, m = joints.chain_map(scene, j)
+                    if top is not None:
+                        self.with_it.append((j.name, [top.name], lambda at, m=m, n=top.name: m(at[n])))
 
     def free(self, name: str):
         """The joint, when a step can move it."""
@@ -85,22 +92,32 @@ class Walk:
                 known.append((n, values, self.speed[n]))
             else:
                 unknown.append(n)
-            for f, m in self.with_it.get(n, ()):
-                v = values
-                if m.is_table and len(v) == 2:                 # (a drum: no straight line of the cable's metres)
-                    v = [v[0] + (v[1] - v[0]) * i / core.PIECES for i in range(core.PIECES + 1)]
-                known.append((f, [float(m(x)) for x in v], self.speed[f]))
+        share = np.linspace(0.0, 1.0, CURVE_PIECES + 1)
+        for f, names, value in self.with_it:
+            if any(n in way.values for n in names):            # (its other leader may stand still)
+                v = value({n: np.interp(share, np.linspace(0.0, 1.0, len(g)), g)
+                           for n in names for g in (way.values.get(n) or [self.at.get(n, 0.0)] * 2,)})
+                if v is not None:
+                    known.append((f, _straight(np.broadcast_to(v, share.shape)), self.speed[f]))
         if way.pace:                                           # a motor has a speed of its own: that one is asked
             best, who = 0.0, ""
             for n, pace in way.pace.items():
-                gone = way.values[n][-1] - way.values[n][0]
-                for f, values, speed in known:
-                    share = abs((values[-1] - values[0]) / gone) if abs(gone) > 1e-12 else 0.0
-                    if share * abs(pace) / speed > best:
-                        best, who = share * abs(pace) / speed, f
+                gone = abs(way.values[n][-1] - way.values[n][0])
+                for f, values, speed in known if gone > 1e-12 else ():
+                    ratio = core.seconds(values, speed, "LINEAR") * abs(pace) / gone      # (needed / the time it has)
+                    if ratio > best:
+                        best, who = ratio, f
             return Need(best * float(b.duration), who, tuple(unknown))
         seconds, who = core.needed([(n, _no_jumps(v), s) for n, v, s in known], b.easing, animation.machine_ramp(b))
         return Need(seconds / way.part, who, tuple(unknown))
+
+
+def _straight(values) -> list:
+    """The values as a list; an even way as its two ends (then its numbers are exact, not the sum of small pieces)."""
+    v = [float(x) for x in values]
+    n, way = len(v) - 1, v[-1] - v[0]
+    even = all(abs(x - v[0] - way * i / n) <= 1e-7 * (1.0 + abs(way)) for i, x in enumerate(v))
+    return [v[0], v[-1]] if even else v
 
 
 def _no_jumps(values: list) -> list:
@@ -141,7 +158,8 @@ def _key(scene, anim) -> tuple:
     leads = any(b.kind == "LEAD" for b in on)
     return (scene.session_uid, anim.name, tuple((i,) + tuple(getattr(b, k, None) for k in _STEP)
                                          for i, b in enumerate(anim.blocks) if b.enabled),
-            tuple((j.name, j.kind, speed_of(j), j.follows, j.couple_ratio, joints.limits(j)) for j in s.joints),
+            tuple((j.name, j.kind, speed_of(j), j.follows, joints.limits(j),
+                   joints._signature(scene, j) if j.follows and speed_of(j) > 0.0 else None) for j in s.joints),
             tuple(lead_motions._start_state(scene, anim).items()),
             tuple((p.name, tuple((v.joint, v.value) for v in p.joints)) for p in s.poses if p.name in poses),
             repr(lead_motions.all_core(scene)) if leads else "",

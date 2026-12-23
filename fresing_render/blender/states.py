@@ -305,10 +305,11 @@ WEATHER_KEYS = ("enabled", "preset", "hour", "use_date", "day", "latitude", "nor
                 "lightning", "flash_still", "mist", "hail", "heat")
 # task 0299: what a scene saved before these existed means by them (none of it): a start scene puts them back too
 WEATHER_LATER = {"lightning": 0.0, "flash_still": False, "mist": 0.0, "hail": 0.0, "heat": 0.0}
-VESSEL_WORK_NAMES = {"mode": "The vessel", "side": "Push / turn to", "thrust": "Thrust"}    # (task 0154)
+VESSEL_WORK_NAMES = {"mode": "The vessel", "side": "Push / turn to", "thrust": "Thrust",
+                     "trail": "Trail"}    # (task 0154)
 
 
-VESSEL_WORK_KEYS = ("mode", "side", "thrust")      # what the vessel does (task 0154): saved with the scene
+VESSEL_WORK_KEYS = ("mode", "side", "thrust", "trail")      # what the vessel does (task 0154): saved with the scene
 
 # what Build puts back from the start scene and says so when it differs (task 0160, bug hunt 0147 row 12): the sea,
 # the water and Weather & time (vessel speed included). Key -> its name in a warning.
@@ -495,11 +496,16 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
     return [name for _k, name, _n, _t in changes]
 
 
+STAND_KEYS = ("env_stand_style", "env_stand_kit", "env_stand_things")      # the exhibition stand's own (task 0643)
+
+
 def settings_json(s, keys) -> str:
     if "background" in keys and s.is_property_set("env_look"):
         keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
     if "background" in keys and s.background == "QUAY" and s.env_look == "REAL":
         keys = tuple(keys) + ("env_things",)     # task 0815
+    if "background" in keys and s.background == "SHOWROOM":
+        keys = tuple(keys) + STAND_KEYS          # task 0643
     return json.dumps({k: ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
                            else {w: _plain(getattr(s.vessel_work, w)) for w in VESSEL_WORK_KEYS}
                            if k == "vessel_work" else _plain(getattr(s, k))) for k in keys})

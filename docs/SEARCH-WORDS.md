@@ -88,6 +88,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
+| float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
 | current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
 | small boat, workboat, big ship, harbour, ocean type motion, waves from | #vessel-on-type |
 | person, human, worker, mannequin, scale figure | #props |
@@ -121,6 +122,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | step sheets, step by step, assembly manual, build instructions, fitting instructions, bill of materials per step, assembly drawing | #assembly-instructions |
 | level, assembly level, select parent, select the whole assembly, select sub-assembly, pick level, breadcrumb, page up, page down | #pick-row |
 | imperial, inch, inches, feet, foot, metric, millimetres, decimal comma, comma, knots, kn, kt, company units, department units, standard units, copy to mine, unit in brackets, in my units | #units, #units-organisation, #setup-units |
+| exhibition, trade fair, fair stand, booth, showroom, stand, messe, messestand, beurs, beursstand, logo on the wall | #showroom |
 | worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |
 | make the machine look old, old machine, aged, weathered, old crane, rusty crane, dirty crane, used crane, worn crane, crane condition, crane age, dirty rope, rusty rope, worn paint, faded paint | #condition |
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
@@ -135,6 +137,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colour, customer color, client colour, ral colour of the customer | #how-customer-colour, #schemes |
 | company logo on the machine, sticker, our logo, logo on the machine, aufkleber | #how-customer-logo, #decals |
 | vessel at work step, vessel work step, the vessel step, step of the vessel at work | #vessel-work-step |
+| wake, trail, water behind the ship, turquoise water, churned water, calm lane, length of the wake | #vessel-work-trail |
 | second end, other end, last end, end of the lay, cable end over the stern, quadrant, quadrant lowering, second end lay | #second-end |
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
@@ -160,3 +163,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
+| cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |

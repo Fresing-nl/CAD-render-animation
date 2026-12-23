@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.656"
+__version__ = "0.2.659"
 
 _modules = []
 
@@ -214,6 +214,8 @@ def register():
     liquid_lab.register()                    # task 0347: the liquid's six checks (test tour)
     from .blender import sea_detail
     sea_detail.register()                    # task 0404: the finer sea follows its bake at load
+    from .blender import wake
+    wake.register()                          # task 0838b: a film's wake map, made again where the cache lacks it
     linkages.register()
     clash.register()
     from .blender import finishes
@@ -235,6 +237,8 @@ def register():
     pattern.register()                       # task 0798: light copies follow their original when it is moved
     ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
+    from .blender import floaters                # task 0840b
+    floaters.register()
     from .blender import flex
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
     from .blender import paths
@@ -495,6 +499,8 @@ def unregister():
     flex.unregister()
     from .blender import vessel_motion
     vessel_motion.unregister()
+    from .blender import floaters
+    floaters.unregister()
     clash.unregister()
     from .blender import web3d
     web3d.unregister()
@@ -506,6 +512,8 @@ def unregister():
     linkages.unregister()
     from .blender import sea_detail
     sea_detail.unregister()
+    from .blender import wake
+    wake.unregister()
     from .blender import liquid_lab
     liquid_lab.unregister()
     from .blender import liquid

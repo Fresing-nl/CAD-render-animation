@@ -189,6 +189,9 @@ FIXED = {
     "roof_concrete": Look("roof_concrete", "Concrete roof slab", (), "cast_concrete", "#a3a099",
                           {"board": 0.12, "lift": 2.5, "width": 5.0, "tie": 1.25}),
     "deck": Look("deck", "Galvanised chequer plate", (), "chequer", "galvanised", {"pitch": 0.03}),
+    # task 0820a: concrete roof beams, a loading dock's concrete and rubber (timber arches: 0820b's "glulam")
+    "precast": Look("precast", "Precast concrete", (), "concrete_plinth", "", {}),
+    "rubber": Look("rubber", "Black rubber", (), "powder", "RAL 9005", {}),
 }
 
 # task 0630b: what lies outside (the core's parts "apron …" and "yard …"): their surfaces, no choice for a room's floor
@@ -312,7 +315,11 @@ def resolve(kind: str, choice: str = "", eaves: float | None = None, roof: str =
     fixed = {"frame": "frame", "hardware": "hardware", "column": "column", "column_base": "column_base",
              "lamp_body": "lamp_body", "lamp_glow": "lamp_glow",
              "steel": "steel", "handrail": "handrail", "tread": "tread", "deck": "deck",      # task 0624a
-             "deck_under": "deck_liner"}
+             "deck_under": "deck_liner",
+             "concrete": "precast", "rubber": "rubber"}                                        # task 0820a
+    if kind == "timber":                              # task 0820a: timber arches wear 0820b's laminated timber
+        own = LOOK["glulam"]
+        return Resolved(kind, own, colour_of("", own), _key(own, colour_of("", own)) + "/frame")
     if kind in fixed:
         lk = FIXED[fixed[kind]]
         if choice and kind in ("steel", "column"):    # task 0820b: a structure of another material says so

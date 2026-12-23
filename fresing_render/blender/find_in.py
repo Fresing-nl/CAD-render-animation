@@ -191,6 +191,7 @@ class FRESING_MT_find_in(bpy.types.Menu):
 
 _TOP = {"FRSceneSettings": lambda sc: sc.fresing, "FRWeldSettings": lambda sc: getattr(sc, "fresing_welds", None),
         "FRLifting": lambda sc: sc.fresing.lifting, "FRVessel": lambda sc: sc.fresing.vessel,
+        "FRFloating": lambda sc: sc.fresing.floating,
         "FRVesselWork": lambda sc: sc.fresing.vessel_work, "FRMilling": lambda sc: sc.fresing.milling,
         "FRCnc": lambda sc: sc.fresing.cnc, "FRCoolant": lambda sc: sc.fresing.coolant}
 

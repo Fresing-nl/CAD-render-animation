@@ -98,7 +98,7 @@ Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the ow
 
 # 0856c – Keys on the bars (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/peaceful-ramanujan-lnyyce`
 **Area:** `core/anim_bars.py`, `blender/anim_bars.py`, `ops_anim_bars.py`, tests (0480d's too), tour, PC check, guide. **Not:** the list (0856b), dragging out of it (0856d), `key_states.py`
 
 1. **A state is drawn as a key** at its end with its name ("Lifted … Reached … Home"), the move into it as the bar before it, a hold as a thin line. What plays stays a bar, a mark a tick. Colour per track; the app's own colours through `ui_colours`.
@@ -156,10 +156,13 @@ last two are no straight line of the angle), within 3 % for the boom alone.
 **Older projects** – every keyed curve of the 16 tour sets with every kind of step is the same as on `main` (the frozen step
 dump: only the two new, unset fields and the new tour film differ). 60,000 random lists without the new rules: the same times.
 
-**Tested** (4-core web machine): `tests/test_real_speed.py` (34), the lifting plan on every built-in crane (12), 59 test files of
+**Tested** (4-core web machine): `tests/test_real_speed.py` (36), the lifting plan on every built-in crane (12), 59 test files of
 the area, the real-app tests "steps" and "lesson"; PC-check line, tour stop, the crane lesson's 16th step, guide with pictures.
 **Measured** (same machine, 40 steps): the line under a step 0.4 ms a redraw, 1.1 ms when something changed, nothing without a
 speed.
+
+**After merging `main` (0857b):** a follower with a curve, two leaders or a stop at its limits counts at its fastest moment too –
+checked on that task's test model against its own formulas (carrier between two leaders, bolt at its stop, Geneva wheel).
 
 **Not as in the brief / open**
 - The review's Checks (0778) ask for no speed anywhere today, so nothing reads the field there yet.
@@ -176,7 +179,8 @@ speed.
 tooltip the checker could not trace: only the documentation check looks at that – run `tools/tooltip_report.py --strict` before
 the `[full run]`; I had, and read past it) after one red (51440320645: the PC check still counted 15 steps
 in the crane lesson; "Start here after an update" passed its 10-minute limit – it normally takes ~8, the tour builds were no
-slower than on `main`, and it was green the next time in 8.9 min for the piece) and two stopped early by a newer push.
+slower than on `main`, and it was green the next time in 8.9 min for the piece) and two stopped early by a newer push;
+a last one because `main` had changed the followers and two files clashed.
 
 ---
 

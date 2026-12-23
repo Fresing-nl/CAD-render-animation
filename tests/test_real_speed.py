@@ -11,6 +11,7 @@ import os
 import random
 import sys
 
+import numpy as np
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -456,3 +457,56 @@ def test_real_lengths_settle_at_once(crane):
     assert not animation.resolve_times(a) and rows(a) == was
     build(sc, a)
     assert rows(a) == was
+
+
+def test_a_follower_by_a_curve_and_with_two_leaders(crane):
+    """Task 0857b's followers: the trolley goes out and back while the boom goes up (its ends are the same place), or adds
+    up two leaders; its fastest moment sets the time."""
+    sc, a = crane
+    t = joints.find(sc, "Trolley")
+    joints.set_follows(sc, t, "Boom", ratio=1800.0)
+    speeds(sc, boom=0.0, trolley=3.0)
+    b = add(a, "JOINT", joint="Boom", to_angle=math.radians(30), easing="LINEAR", length_rule="REAL")
+    animation.resolve_times(a)
+    plain = b.duration
+    assert plain == pytest.approx(0.15 / 0.05, rel=1e-3)                      # 30° at 1800 mm a turn = 150 mm at 50 mm/s
+    joints.put_more(t, {"curve": [[0.0, 0.0], [15.0, 150.0], [30.0, 0.0]]})
+    joints.write_coupling(sc, t)
+    animation.resolve_times(a)
+    assert b.duration > 1.9 * plain, (b.duration, plain)                      # twice the way in one step
+    v = joints.worked_out(sc, t, {"Boom": np.linspace(0.0, math.radians(30), 2001)})
+    assert np.max(np.abs(np.diff(v))) * 2000 / b.duration == pytest.approx(0.05, rel=0.03)      # its fastest moment
+    build(sc, a)
+
+
+def test_two_leaders_a_stop_and_a_geneva_wheel(addon):
+    """Task 0857b's test model: a carrier between two leaders, a bolt that stops at 60 mm, a Geneva wheel that stands
+    most of the turn and is quick for a quarter of it."""
+    from fresing_render.blender import follow_example
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    model = os.path.join(os.path.dirname(HERE), "fresing_render", "data", "test_cams.step")
+    assert bpy.ops.fresing.import_step(filepath=model, quality="draft") == {"FINISHED"}
+    sc = bpy.context.scene
+    follow_example.set_up_test_model(sc)
+    a = sc.fresing.animations.add()
+
+    def lasts(leader, to, follower, speed):
+        for j in sc.fresing.joints:
+            j.real_turn = j.real_slide = 0.0
+        f = joints.find(sc, follower)
+        setattr(f, "real_turn" if f.kind == "ROTATE" else "real_slide", speed)
+        b = add(a, "JOINT", joint=leader, to_angle=to, to_dist=to, easing="LINEAR", length_rule="REAL")
+        animation.resolve_times(a)
+        assert follower in real_speed.note(sc, a, b)[0], real_speed.note(sc, a, b)
+        got, n = b.duration, len(a.blocks)
+        a.blocks.remove(n - 1)
+        return got
+
+    ring = follow_example.wanted(0.0, 0.0, 90.0, 0.0)["Carrier"]
+    assert lasts("Ring", math.radians(90.0), "Carrier", 10.0) == pytest.approx(ring / 10.0, abs=2e-3)
+    assert lasts("Pusher", 0.1, "Bolt", 3.0) == pytest.approx(0.1 / 0.05, rel=0.02)      # 50 mm/s until it stops
+    j = joints.find(sc, "Shaft")
+    joints.set_motor(sc, j, False)
+    f = [follow_example.wanted(d / 4.0, 0.0, 0.0, 0.0)["Geneva wheel"] for d in range(4 * 360 + 1)]
+    top = max(abs(q - p) for p, q in zip(f, f[1:])) * 4 * 360                            # its fastest, per turn of the shaft
+    assert lasts("Shaft", 2 * math.pi, "Geneva wheel", 30.0) == pytest.approx(top / 30.0, rel=0.05)
