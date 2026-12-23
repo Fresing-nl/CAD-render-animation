@@ -14,7 +14,7 @@ from . import _WORK, fn
 # ----- 4 Motion: joints, poses -----
 fn(id="joints.find", short="Find joints", order=735, task_ws=('animator', 'builder'), title="Find joints: the app looks for what "
    "can move", family="motion", panel="FRESING_PT_joints", button="fresing.find_joints", text="Find joints…",
-   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="0.2.623", changed="next")     # task 0754
+   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="0.2.623", changed="0.2.648")     # task 0754
 fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
    pccheck=("joints.rotate",), lesson="crane:4", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value

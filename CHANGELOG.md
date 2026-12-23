@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.648 – 23 Dec 2026 – Find joints… the same wherever the model stands (task 0835i)
+
+- **4 Motion > Joints > Find joints…** finds the same joints wherever your model stands and however it is turned. Before,
+  a machine a few metres from the middle, or turned, could give other parts and fewer or more rows.
+- Move or turn the model while the window is open: the joints are made where the arrows show. When the parts themselves
+  changed meanwhile (a model update), nothing is made and the app asks you to click **Look again**.
+- Already a joint of your own on part of a movement? The row names it ("'Mine' already moves part of it") and is not
+  ticked, also not with **All**: made as well, the two would add up.
+
 ## 0.2.647 – 23 Dec 2026 – The 3D page shows wood, bricks and sheets at their real size (0737) · Cameras and film steps (0851a) · The film uses the camera you see (0852b)
 
 ### The 3D page shows wood, bricks and sheets at their real size (task 0737)
