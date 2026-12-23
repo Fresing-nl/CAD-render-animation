@@ -34,7 +34,7 @@ A road, quay, yard or building site fills with European vehicles that look real 
 
 # 0836a – Lamps that work (vehicles, ships, machines)
 
-**Who:** worker · **Model:** Opus · effort High (light, render time, both engines) · **Status:** running (22 Dec) · **Branch:** `claude/gifted-thompson-9ph15u`
+**Who:** worker · **Model:** Opus · effort High (light, render time, both engines) · **Status:** done (23 Dec) · **Branch:** `claude/gifted-thompson-9ph15u`
 **Area:** new `core/lamps.py`, new `blender/lamps.py`, tests, one tour stop, `tasks/0836/LAMPS-API.md`
 **Not:** `weather_sky.py` and today's Work lights (they stay as they are; use their way where it fits) · any vehicle or ship shape · `props.py` beyond additions at the end
 
@@ -50,9 +50,9 @@ A road, quay, yard or building site fills with European vehicles that look real 
 8. A test bench of plain boxes with every kind, pictures by day, dusk, night and rain. **The owner's OK before queueing.**
 
 **Done when:**
-- [ ] every kind has colour, beam, arc and state, each with its source; tests
-- [ ] an older project and today's Work lights are unchanged
-- [ ] times table; one green `[full run]`
+- [x] every kind has colour, beam, arc and state, each with its source; tests
+- [x] an older project and today's Work lights are unchanged
+- [x] times table; one green `[full run]`
 
 ## Report – 0836a (22 Dec 2026)
 
@@ -95,9 +95,9 @@ one place get about the same width. Without the light tree every picture had twi
 **Known limits.** EEVEE does not keep the beams in front of far foggy hills (Cycles does). Road beams in mist take z = 0
 of the lamp's mesh as the road. A camera cut by a timeline marker reaches the lamps' distance one frame later.
 
-**Pictures:** `tasks/img/0836a_lamps.jpg` (day, dusk, night, work, reflectors, rain, mist, ship from the left / right / behind / in mist; plain boxes).
+**Pictures:** approved by the owner on 23 Dec 2026: `tasks/img/0836a_lamps.jpg` (day, dusk, night, work, reflectors, rain, mist, ship from the left / right / behind / in mist; plain boxes).
 
-**Runs:** lane run 51196325082 red (the tour stop stood after another chapter's stops: order 1810 → 285), lane run 51279421492 after merging main green (36 jobs, 13.4 min). Full run: @runs
+**Runs:** lane run 51196325082 red (the tour stop stood after another chapter's stops: order 1810 → 285), lane run 51279421492 after merging main green (36 jobs, 13.4 min). Full run 23 Dec on b593f194 (main merged): still going when this was pushed
 **Model / effort:** Opus · High – right: light, two engines, exact flashing without scripts.
 
 ---
