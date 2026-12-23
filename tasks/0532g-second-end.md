@@ -1,6 +1,6 @@
 # 0532g – Cable-lay: the second end over the quadrant, on the one cable
 
-**Who:** worker · **Model:** Opus · effort High (pieces as subagents: B Sonnet · Medium, C and D Opus · Medium) · **Status:** running · **Branch:** `claude/zen-rubin-zit66o`
+**Who:** worker · **Model:** Opus · effort High (pieces as subagents: B Sonnet · Medium, C and D Opus · Medium) · **Status:** done 23 Dec 2026 – full run green, on the merge train · **Branch:** `claude/zen-rubin-zit66o`
 **Started by:** lead, 22 Dec 2026 (study 0532: pick 1 A one cable, pick 3 warn, pick 4 pull at stations, note n3; prep P0532g)
 **Private vessel:** no. The invented lay line (`tools/make_test_lay.py`) is the only model.
 **Area:** new `core/second_end.py`, new `blender/second_end.py`; `blender/paths.py`, `paths_sea.py`, `spool.py`, `props.py` (four fields), `lay_stations.py`, `core/lay_line.py`, `core/lay_list.py`, `lay_window.py`, `ops_lay_window.py`, `ui_lay_window.py`, `ui_paths.py`, `ops_paths.py`; tests; tour, PC check, functions, guide
@@ -47,7 +47,7 @@ At the end of a lay the cable's second end comes off the carousel, runs through 
 - [x] all of it with clicks, from the panel and from the Lay line window; every refusal says what to do
 - [x] Build never refuses because of a bend or a pull
 - [x] the existing cable, drum, lay and grip tests green; the four fields in `fields.json`; `since="next"`
-- [ ] one green `[full run]`, `changes/0532g.md`, report with an "Owner's check" line (it also says whether his private demo kit must be run by hand), queued for the merge train
+- [x] one green `[full run]`, `changes/0532g.md`, report with an "Owner's check" line (it also says whether his private demo kit must be run by hand), queued for the merge train
 - [x] a clip of the whole job in `tasks/0532g/` for the owner (no OK needed before queueing)
 
 ## Design (fixed before any subagent starts, 22 Dec 2026)
@@ -146,5 +146,9 @@ carousel, the blue quadrant takes it, goes down with it, lets go and comes up em
 
 **Seen on the way (for the lead):** the motions' review (0779) judges a step by its target only: "The quadrant comes up"
 from −24.5 m to −6 m reads as "goes down" there; the film's step got another name.
+
+**GitHub runs:** two full runs. The first (51197858342) was red in 4 of ~170 pieces: two of ours (number arrays stored by the
+house rule; the motions' review did not know the quadrant leaves its stand), two not ours (`crashstart`, git's worktree
+lock in `test_merge_train_breaker_0584e`; both passed here and in the next run). The second (51204477902) is green, 25 min.
 
 **Left open:** the first-end pull-in (0532h); a winch wire on the quadrant and a curved route (not asked).
