@@ -803,16 +803,15 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0842a | **Waves on a shore, core** (0597 E; on the user's own terrain) | worker | Opus · High | running (22 Dec, `claude/tender-mayer-go85w7`) | tasks/0842-waves-on-a-shore.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – after 0842a, 0838b, 0805 and the owner's 0646 picks | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
-| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – after 0846a, 0839a, c | tasks/0843-driving-a-vessel.md |
+| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – after 0839a, c (0846a done) | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0407, 0838b | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
 | 0845a | **Wheels turn right on a moving ship** (0830c row 1) – with Move with the sea on, Build turns drums, sheaves and rollers too little and not back | worker | Opus · High | running (22 Dec, `claude/peaceful-dijkstra-hqdaxs`) | tasks/0845-winches-turn-right.md |
 | 0845b | **The whole winch turns, not only its wire** (0830c rows 2, 3) | worker | Opus · High | open – after 0845a, 0532g | tasks/0845-winches-turn-right.md |
-| 0846a | **The drive tool, core: record, smooth, plan, drive a stretch again** (0598 V0; owner 22 Dec, all ★) – for vehicles and ships | worker | Opus · High | **running** (22 Dec, branch `claude/awesome-hamilton-0zsy9j`) | tasks/0846-the-drive-tool.md |
-| 0846b | **How each kind drives: car, truck, rear steer, crab, tracked, trailer** (V2) | worker | Opus · Medium | open – after 0846a | tasks/0846-the-drive-tool.md |
-| 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | open – after 0846a; shares `drive_view.py` with 0839e | tasks/0846-the-drive-tool.md |
+| 0846b | **How each kind drives: car, truck, rear steer, crab, tracked, trailer** (V2) | worker | Opus · Medium | open – can start | tasks/0846-the-drive-tool.md |
+| 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | open – can start; shares `drive_view.py` with 0839e | tasks/0846-the-drive-tool.md |
 | 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846b, c | tasks/0846-the-drive-tool.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
@@ -852,6 +851,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0846a | **The drive tool, core: record, smooth, plan, drive a stretch again** – a take becomes a few points (car 32, every piece within 47.5 mm of what was driven), an unedited take plays exactly as driven, a changed one stays within the machine's limits; 0597's vessel runs behind it (51 tests); an independent tester's 11 findings fixed; for 0846b, c, 0843a: tasks/0846/CORE-API.md; tasks/0846-the-drive-tool.md | train (no version) |
 | 0834d | **Saved workshops keep their yards and doors** – moved or added, a workshop takes its yards along at their height; doors in a wall two halls share keep their place and side (768 merges tried); an added hall never lands on a yard; a damaged file is refused in one sentence (1,500 damaged copies, no Python error); tasks/0834-places-keep-together.md | train |
 | 0798 | **Copies in a row, a grid, a circle or along a line** – Pattern… (right-click, 2 Structure > Patterns): light copies that follow the original (99 of a 1,000-part machine: 0.2 s, 99 objects) or working copies with their own joints (10: 2.8 s; 99: 38 s), outlines and arrows in the view, changeable afterwards; each on the ground waits for 0797's height code | train |
 | 0732 | **The terrain brush follows the mouse on a big model** – a stroke is drawn over the view as a see-through skin and written when the mouse rests 0.25 s and at the release; a mouse point 779 → 1.2 ms at 100,000 made-up objects (web machine; the view's own redraw not measured), the write ~0.8 s; small models stay live; the same ground number for number for all 8 brushes; undo, Remove, another project and a closed window in the middle of a stroke leave nothing half-written; tasks/0732-terrain-brush-overlay.md | train |
