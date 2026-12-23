@@ -21,7 +21,7 @@
 
 # 0639a – Plan and build
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0805, 0815, 0820b, 0834a merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/trusting-hamilton-s79rl7`
 **Area:** new `core/bg_workshop.py`, new `blender/bg_workshop.py`; additive in `core/surroundings.py`, `blender/surroundings.py`, `blender/maker_looks.py`, `blender/maker_simple.py`
 **Not:** `workshop_runway.py`, `maker_cranes.py`, `core/workshop.py` beyond calling them · looks of the contents and the doll's house (b) · panel rows and guide (c)
 
