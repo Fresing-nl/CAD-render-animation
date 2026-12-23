@@ -296,6 +296,20 @@ def test_land_end_to_end_reads_the_claim_merges_writes_and_pushes(repo, remote, 
     assert S.land(args(), root=repo) == 0 and "Nothing to write" in capsys.readouterr().out
 
 
+def test_land_keeps_everybodys_task_rows_and_writes_the_number_in_its_own(repo, remote, capsys):
+    """Task 0853: TASKS.md row by row, on the claim path as in the train."""
+    text = ("# Tasks\n\n## Open and running\n\n| # | Task | Status |\n| --- | --- | --- |\n{}\n## Done\n\n"
+            "| # | Task | Version |\n| --- | --- | --- |\n{}")
+    write(repo, "TASKS.md", text.format("", "| 0700 | mine | train |\n| 0001 | old | 0.2.10 |\n"))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "report")
+    main_moves_on_origin(repo, extra={"TASKS.md": text.format("| 0700 | mine | running |\n",
+                                                             "| 0002 | other | 0.2.11 |\n| 0001 | old | 0.2.10 |\n")})
+    assert S.land(args(), root=repo) == 0
+    rows = [x for x in read(repo, "TASKS.md").splitlines() if x.startswith("| 0")]
+    assert rows == ["| 0002 | other | 0.2.11 |", "| 0700 | mine | 0.2.12 |", "| 0001 | old | 0.2.10 |"]
+
+
 def test_land_with_no_claim_exits_3_and_writes_nothing(repo, remote, capsys):
     main_moves_on_origin(repo, claim="")
     before = git(repo, "rev-parse", "HEAD").strip()

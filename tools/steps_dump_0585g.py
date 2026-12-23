@@ -6,10 +6,16 @@ step: its settings, label, ``is_instant``, the list row and the step box as draw
 animation what Build & play gives (warnings, the frame range, every keyed curve: its owner, path, index, key count and
 a hash of its keys rounded to 5 decimals).
 
-    ~/venv/bin/python tools/steps_dump_0585g.py <out.json> [--sets crane,linkage,...]
+    ~/venv/bin/python tools/steps_dump_0585g.py --write                       # tests/data/steps_0585g/dump.json.gz again
+    ~/venv/bin/python tools/steps_dump_0585g.py <out.json.gz> [--sets crane,linkage,...] [--jobs 1]
 
-Run once on ``main`` before the move (``tests/data/steps_0585g/dump.json``); ``tests/test_steps_dump_0585g.py`` runs it
-on the moved code and compares.
+Made once on ``main`` before the move; ``tests/test_step_kinds_0585g.py`` runs it on the code as it is and compares. It
+is the proof that a change left the steps alone. A change that means to change a step (a new row in its box) writes it
+again with ``--write``; the merge train does too, where two tasks changed it (task 0853, ``tools/shared_lists.py``),
+and compares the result with both tasks' dumps: what neither changed has to come out as before. ``--write`` keeps the
+old entry of a keyed curve that differs only by rounding (another processor) and names it.
+
+The sets are built in ``JOBS`` programs side by side (task 0853; one program took ~95 s on the 4-core web machine).
 """
 
 from __future__ import annotations
@@ -29,6 +35,10 @@ KINDS = ("JOINT", "POSE", "CAMERA", "SHOW", "HIDE", "MOTOR", "CYLINDER", "MECHAN
 # the sets whose projects hold steps (and, between them, a step of every kind the tour uses)
 SETS = ("crane", "basics", "linkage", "cylinder", "mill", "tools", "flex_drawn", "tracks", "lay", "sequence",
         "sequenceframe", "productvideo", "weather", "vessel_work", "workshop_crane", "maker_doors")
+FILE = os.path.join(ROOT, "tests", "data", "steps_0585g", "dump.json.gz")
+#: how long a set takes on the 4-core web machine (build + dump); only for sharing them out
+SECONDS = {"flex_drawn": 20, "lay": 17, "weather": 13, "vessel_work": 10, "mill": 7, "tracks": 7, "workshop_crane": 6}
+JOBS = min(4, os.cpu_count() or 1)
 ADDED = "Steps 0585g"          # the animation the dump adds in every set: one step of every kind
 
 
@@ -241,16 +251,21 @@ def text_of(data: dict) -> str:
 
 
 def write(data: dict, path: str) -> None:
-    """The dump to ``path`` (gzip when it ends in .gz)."""
+    """The dump to ``path`` (gzip when it ends in .gz: the same bytes for the same dump, whatever the file's name). A
+    file that says the same already is left alone."""
     import gzip
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     raw = text_of(data).encode("utf-8")
-    if path.endswith(".gz"):
-        with gzip.GzipFile(path, "wb", mtime=0) as fh:
-            fh.write(raw)
-    else:
-        with open(path, "wb") as fh:
-            fh.write(raw)
+    opener = gzip.open if path.endswith(".gz") else open
+    if os.path.isfile(path):
+        try:
+            with opener(path, "rb") as fh:
+                if fh.read() == raw:
+                    return
+        except (OSError, EOFError):
+            pass
+    with open(path, "wb") as fh:
+        fh.write(gzip.compress(raw, mtime=0) if path.endswith(".gz") else raw)
 
 
 def read(path: str) -> dict:
@@ -260,15 +275,99 @@ def read(path: str) -> dict:
         return json.loads(fh.read().decode("utf-8"))
 
 
+def near(a, b, tol=1e-4) -> bool:
+    """Two key points (frame, value, interpolation, easing) alike but for rounding noise."""
+    if a is None or b is None or len(a) != len(b):
+        return a == b
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+    return all(abs(x - y) <= tol if num(x) and num(y) else x == y for x, y in zip(a, b))
+
+
+def same_key(a, b) -> bool:
+    """Two entries of a keyed curve [count, hash, first, last] alike but for rounding: the hash is taken over values
+    rounded to 5 decimals, so one on a rounding boundary flips it on another processor (task 0704)."""
+    return a == b or (isinstance(a, list) and isinstance(b, list) and len(a) == len(b) == 4 and a[0] == b[0]
+                      and near(a[2], b[2]) and near(a[3], b[3]))
+
+
+def keep_rounding(new: dict, old: dict) -> list[str]:
+    """Put the old entry of every curve that differs only by rounding back into ``new``; the curves' names."""
+    out = []
+    for s, anims in new["sets"].items():
+        for n, a in anims.items():
+            keys = a["build"].get("keys", {})
+            was = old.get("sets", {}).get(s, {}).get(n, {}).get("build", {}).get("keys", {})
+            for k, v in keys.items():
+                if k in was and v != was[k] and same_key(v, was[k]):
+                    keys[k] = was[k]
+                    out.append(f"{s} / {n}: {k}")
+    return out
+
+
+def shares(sets, jobs: int) -> list[list[str]]:
+    """The sets in ``jobs`` heaps of about the same seconds (``SECONDS``)."""
+    heaps = [[] for _ in range(max(1, min(jobs, len(sets))))]
+    for s in sorted(sets, key=lambda x: -SECONDS.get(x, 5)):
+        min(heaps, key=lambda h: sum(SECONDS.get(x, 5) for x in h)).append(s)
+    return heaps
+
+
+def dump_side_by_side(sets, jobs: int) -> dict:
+    """``dump`` in ``jobs`` programs of their own, put together in the order of ``sets``."""
+    import subprocess
+    out = {"errors": {}, "sets": {}, "kinds_seen": [], "folder": "<folder>"}
+    with tempfile.TemporaryDirectory(prefix="steps0585g_") as tmp:
+        parts = []
+        for i, heap in enumerate(shares(sets, jobs)):
+            part, log = os.path.join(tmp, f"{i}.json"), open(os.path.join(tmp, f"{i}.log"), "w+", encoding="utf-8")
+            parts.append((part, log, subprocess.Popen([sys.executable, os.path.abspath(__file__), part, "--jobs", "1",
+                                                       "--sets", ",".join(heap)], stdout=log, stderr=log, cwd=ROOT)))
+        try:
+            for part, log, p in parts:
+                if p.wait() or not os.path.isfile(part):
+                    log.seek(0)
+                    raise RuntimeError("the step dump failed: " + log.read()[-3000:])
+                got = read(part)
+                out["errors"].update(got["errors"])
+                out["sets"].update(got["sets"])
+                out["kinds_seen"] = sorted({*out["kinds_seen"], *got["kinds_seen"]})
+        finally:
+            for _, log, p in parts:
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
+                log.close()
+    out["sets"] = {s: out["sets"][s] for s in sets if s in out["sets"]}
+    return out
+
+
 def main(argv=None) -> int:
     import argparse
-    ap = argparse.ArgumentParser()
-    ap.add_argument("out")
+    import time
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("out", nargs="?", default="")
+    ap.add_argument("--write", action="store_true", help="write tests/data/steps_0585g/dump.json.gz again")
     ap.add_argument("--sets", default=",".join(SETS))
+    ap.add_argument("--jobs", type=int, default=JOBS)
     args = ap.parse_args(argv)
-    data = dump(tuple(x for x in args.sets.split(",") if x))
-    write(data, args.out)
-    print(f"{len(data['sets'])} sets, kinds {len(data['kinds_seen'])}, errors {sorted(data['errors'])}")
+    if bool(args.out) == args.write:
+        ap.error("give a file to write to, or --write")
+    if args.write and args.sets != ",".join(SETS):
+        ap.error("--write writes every set")
+    t0 = time.monotonic()
+    sets = tuple(x for x in args.sets.split(",") if x)
+    data = dump(sets) if args.jobs <= 1 else dump_side_by_side(sets, args.jobs)
+    kept = []
+    if args.write:
+        if data["errors"]:
+            print(f"Not written – these sets could not be built: {data['errors']}")
+            return 1
+        if os.path.isfile(FILE):
+            kept = keep_rounding(data, read(FILE))
+    write(data, args.out or FILE)
+    print(f"{len(data['sets'])} sets, kinds {len(data['kinds_seen'])}, errors {sorted(data['errors'])}, "
+          f"{time.monotonic() - t0:.0f} s" + (f"; only rounding, kept as it was: {len(kept)} curves ("
+                                               + "; ".join(kept[:5]) + (" …" if len(kept) > 5 else "") + ")" if kept else ""))
     return 0
 
 
