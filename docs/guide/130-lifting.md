@@ -57,6 +57,16 @@ and thick mats on 500 t. A small crane carries less. This gear is only for the p
 **Condition** under the crane makes it **New**, **Slightly worn** or **Worn out** – see
 [New, Slightly worn, Worn out](#condition).
 
+You can film the **crawler cranes** (CC) from a few metres: boom and jib in sections pinned at the
+corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a
+machinery house, walkways with handrails, winches, and tracks with rollers, a sprocket and an idler whose shoes run when
+the crane drives. A crawler crane from your own numbers (**Make a crane…**) is built the same way.
+They carry what real ones carry: tool lockers and a fuel tank under the walkways, a fire extinguisher, a load-status lamp and
+work lamps at the cab, cameras on the machinery house, a wind meter and an aircraft light on the boom's head, jacks and ballast
+on the carbody, steps on the track frames. The bigger the crane, the more: from 200 t a platform with a rack for slings and
+shackles and a walkway on the boom; from 500 t storage lockers and rails round the roof; from 1,000 t two engines, more lockers
+and a portable power pack.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc

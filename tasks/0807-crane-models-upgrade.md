@@ -49,7 +49,7 @@ Carrier with frame, both cabs, engine house, mudguards and decks; steered axles;
 
 # 0807c – Crawler cranes (CC-100, 300, 750, 1600)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0807a · **Area:** `lifting_model/crawler.py`, `data/lifting/CC-*`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (22 Dec) · **Area:** `lifting_model/crawler.py`, `data/lifting/CC-*`
 Lattice boom of sections with pin joints, tapered foot and head; pendant ropes or bars; A-frame and mast; winches; cab, machine house, walkways; track frames with rollers, sprockets and shoes that still run (`tracks` in the crane file); jib on 750 and 1600. Lattice bars are the most triangles: measure early.
 
 # 0807d – Knuckle-boom cranes on a truck (KB-20, 50, 100, 200)
@@ -244,3 +244,92 @@ against 10 (no crane in it, a slow runner; not changed). Second `[full run]` 511
 After the owner's additions: 51180054282 red in one piece (the test tour's real-app test over its 10 minutes; 5 – 11 minutes on other
 branches). The gear was made much lighter after it (AT-40 374,000 → 284,000 triangles): 51183451176 (commit 472379c) all green after its one red
 piece (`ui_test_crash_start.py`, below) was run again.
+
+## Report – 0807c
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · High (right: solids that must join at every size, and a tester that found eight faults).
+
+**Owner, 22 Dec 2026:** pictures OK. Not queued for the merge train on the owner's word: task 0848 takes this branch (`claude/laughing-maxwell-ugvhnv`, green run
+51176816787 on a8fc1a3) and lands the three crane tasks together.
+
+**What changed:**
+- **The four crawler cranes and every crawler crane from "Make a crane…"**: boom and jib in lattice sections pinned at the
+  corners, a real boom head and jib head with a sheave per loop of rope and the rope's fixed end, pendant bars that slide in
+  their ropes, A-frame, cab with glass, seat and wiper, machinery house, walkways, handrails, ladder, winches, slabs of
+  counterweight, track frames with rollers, sprocket and idler; the shoes still run. New `lifting_model/lattice.py`.
+- **The hoist drum has its real size.** The app drew the same small drum on every crawler (the crane file's numbers were never
+  read): on the CC-1600 it stood 76 cm through the deck, hidden by the old house. It now turns in a well of its own.
+- **Smaller files:** `lifting_model/step_small.py` keeps equal geometry in a STEP file once. The mobile and knuckle-boom cranes get
+  it when 0807b and d write their files.
+- PC-check line `lifting.crawlers`, a paragraph in the guide, `changes/0807c.md`, `tasks/0807/KIT-API.md` ("Added by 0807c").
+- Charts, masses, joints, axes, limits, poses and names are the same. The four crane files differ only in two new lines each (the
+  drum's size).
+
+**Pictures** (`tasks/0807/c/`, before beside now, quay): `whole`, `head`, `hook`, `works` for CC-300 and CC-1600, `cab` and `rear` for CC-300,
+`works` for CC-100 and CC-750. The hook is 0807a's and looks the same on purpose.
+
+**Measured** (4-core web machine, no graphics card, one crane at a time, nothing else running, picture quality Normal; draw = Cycles on
+the processor, 960 px, 16 samples):
+
+| Crane | STEP KB | Triangles placed | Place first / again s | Draw s |
+| --- | --- | --- | --- | --- |
+| CC-100 | 2,199 → 4,229 | 165,176 → 344,620 | 4.1 / 2.5 → 7.7 / 3.9 | 13 → 9 |
+| CC-300 | 2,624 → 5,465 | 189,650 → 496,261 | 6.6 / 3.8 → 8.1 / 3.2 | 11 → 9 |
+| CC-750 | 3,057 → 6,670 | 228,754 → 610,438 | 16.8 / 12.6 → 11.6 / 4.0 | 10 → 8 |
+| CC-1600 | 3,143 → 7,190 | 252,496 → 676,469 | 28.1 / 26.2 → 12.8 / 5.4 | 10 → 9 |
+
+All 12 crane files: 24.7 → 37.2 MB (test limit 40 MB, unchanged; **0807b and d must fit in what is left or shrink with `step_small`**). The two smaller
+cranes take longer to place the first time (bigger file), the two big ones are much quicker. "Now" = with the accessories below, condition New.
+
+**Added on the owner's answer to the first pictures (22 Dec: worn versions, more accessories such as storage, look at real cranes, rust in the
+right places, a dirty / slightly rusty cable):**
+- **Condition** under every placed crane (also mobile, knuckle-boom and made ones): New · Slightly worn · Worn out. `core/crane_wear.py` says which
+  part wears how: rust at boom feet, lugs, pins, slabs, ballast, exhausts and pendants; mud on tracks, frames and steps; grease at sheaves and
+  winches; chipped, faded paint; a dark, rusty hoist rope that moves with the hook. It works on copies of the materials ("FR … (worn)"), so
+  the user's own machine and other cranes stay clean; New gives the first look back.
+- **Accessories by size** (`lifting_model/extras.py`; also on made cranes). All: fuel tank, extinguisher, status lamp, work lamps, cameras, wind meter,
+  aircraft light, jacks and ballast on the carbody, steps on the track frames. From 200 t: storage platform with slings and shackles, boom walkway.
+  From 500 t: lockers, rails round the roof. From 1,000 t: two engines, more lockers, a power pack.
+- **What real cranes showed** (maker's brochures, facts only, nothing copied): Kobelco CKE900G (~90 t:
+  deldencranes.co.uk/wp-content/uploads/2017/10/CKE900G.pdf) – carbody ballast already at this size, numbered slabs, fuel tank; Link-Belt 348
+  HYLAB 5 (272 t: storage.bigge.com/webstorage/crane-charts/Link-Belt-LS348H5B.pdf) – storage box, catwalks both sides, steps on the track frames,
+  bar pendants; SANY SCC16000A (1,600 t: hareket.com/uploads/vinc/sany-crane-brochure-scc16000a.pdf) – two engines, jack cylinders, power
+  pack, aircraft lamp and wind meter, camera monitoring.
+- Tour stop `lifting_condition`, PC-check line `lifting.condition`, guide section "Condition", `tests/test_crane_wear.py` (25 tests).
+- **Pictures:** `condition_CC-300.jpg` (new, slightly worn, worn out: works, hook, head, storage), `sizes_new_worn.jpg` (CC-100, 750, 1600),
+  `store_CC-1600.jpg`. The before / now pairs were made before the accessories were added.
+- **Measured:** changing the condition 0.3 – 1.0 s the first time, ~0 s after; a worn crane draws slower: CC-300 close shots 1.3 – 2.3 x (one very close shot
+  2.2 x, 52 → 113 s; two renders ran side by side). 3D web page of a CC-100: 13 s new, 49 s worn, same file size.
+
+**Tested:** the crane, "Make a crane", "Set up a crane", rigging, rope, web 3D, tour and pose-clash tests that touch crawlers; new
+`tests/test_lifting_cranes_lattice.py` (24 tests). `tools/model_overlaps.py`: no part inside another on the four classes, near and light, and at
+every awkward size tried but the one named under Open points.
+One test helper was changed, not its limits: `tests/lifting_rig.py` read track shoes where their object stands, not where they are drawn, and so
+saw a clash with the turning sprocket that is not there.
+
+**Independent tester** (a subagent that did not write the code; 63 whole builds, 15 cranes over their luff range). Fixed, each with a test or
+a repeated build of its cases: (1) "Make a crane" stopped with a narrow boom or 44 and more falls; (2) the hoist drum above; (3) the rope
+through the house roof on a short tail → the house then stands beside the deck; (4) the weight centre of a made crane jumped by metres
+against its class → heavy hollow parts counted right, now within 0.2 m along the upper works, 2.5 % along the boom; (5) wide shoes on a short
+pitch had no solid; (6) the winch and house in the counterweight on a very short tail; (7) shoes 2 mm in the slewing ring on a very narrow
+gauge. Not a fault: "the hook's face is invalid in the file" – sound where it is drawn, only OpenCascade's check rounds when it hangs 100 m up.
+
+**Open points / follow-up tasks:**
+- **Boom backstops** (the struts that stop the boom going over backwards; every real crane has them) are not drawn: they need moving parts.
+- **On the 3D web page a worn crane shows clean**; chips do not show in EEVEE (both said in the guide). No lesson step for Condition.
+- A rope reeved before this version turns rusty, but its rust does not travel with the rope until it is reeved again.
+- A made crane with a very short tail: the full hoist drum reaches into the counterweight (30 – 37 cm at a CC-750 with 3 m instead of 7.8 m).
+- **The hoist rope still runs through steel near the boom's head** when the boom is steep, and through some lattice bars (the app's rope
+  goes straight from drum to head sheave; older than this task). It needs guide rollers in the rope's path: rigging lane.
+- The height of a made crane's upper-works weight centre is 0.8 – 2.3 m lower than the class's fixed number (the old solid house stood in for the
+  A-frame). The charts do not use it.
+- A CC-1600 with a boom only 0.8 m wide: the full drum reaches the boom's foot (54 cm). No sensible crane; "Make a crane" does not refuse it.
+- A crane name with an accent ("Käfig") comes back garbled from the STEP file (`demo_model/geom.py`; older).
+- The light version is made and tested, but nothing in the app picks it yet (as in 0807a). List pictures: 0807e.
+- **For the merge with 0807d** (its branch has a STEP packer of its own, `common.compact`, and a branch in `make.cogs_of`): keep both
+  `cogs_of` branches and one packer – `step_small` also shares curved surfaces and rounds.
+
+**GitHub runs:** four. (1) 51073298954, meant as a run in between, became a full one by itself: one red test, a real fault – "Set up a crane"
+found no hook swing on the CC-750, because the rope's fixed end was one part too many there. (2) 51087298898, the `[full run]`: one red test –
+my guide paragraph came before the workshop's walls in the guide's search. (3) 51090793490 (commit 1112274): green, all 169 jobs.
+(4) 51176816787 (commit a8fc1a3), after the owner's additions and with `main` of 22 Dec merged: green, all 171 jobs, 13.8 min.

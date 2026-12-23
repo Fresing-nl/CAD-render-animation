@@ -120,8 +120,27 @@ def _tube_tree(name: str, radius: float):
     circle = b.new("GeometryNodeCurvePrimitiveCircle")
     circle.inputs["Resolution"].default_value = 8
     circle.inputs["Radius"].default_value = float(radius)
+    # task 0807c: each point knows its metres from the rope's fixed end (the line's last point): a worn rope's rust
+    # and dirt stay where they are on the rope while the hook goes up and down
+    from ..core import condition as CO
+    par, length = b.new("GeometryNodeSplineParameter"), b.new("GeometryNodeSplineLength")
+    back = b.new("ShaderNodeMath")
+    back.operation = "SUBTRACT"
+    b.link(length.outputs["Length"], back.inputs[0])
+    b.link(par.outputs["Length"], back.inputs[1])
+    one = b.new("ShaderNodeMath")
+    one.operation = "ADD"
+    b.link(back.outputs[0], one.inputs[0])
+    one.inputs[1].default_value = 1.0
+    vec = b.new("ShaderNodeCombineXYZ")
+    b.link(one.outputs[0], vec.inputs[0])
+    keep = b.new("GeometryNodeStoreNamedAttribute")
+    keep.data_type, keep.domain = "FLOAT_VECTOR", "POINT"
+    keep.inputs["Name"].default_value = CO.ROPE_ATTR
+    b.link(curve.outputs[0], keep.inputs["Geometry"])
+    b.link(vec.outputs[0], keep.inputs["Value"])
     tube = b.new("GeometryNodeCurveToMesh")
-    b.link(curve.outputs[0], tube.inputs["Curve"])
+    b.link(keep.outputs[0], tube.inputs["Curve"])
     b.link(circle.outputs["Curve"], tube.inputs["Profile Curve"])
     tube.inputs["Fill Caps"].default_value = True
     b.link(flex._slot(b, flex._shade(b, tube.outputs[0])), gout.inputs[0])

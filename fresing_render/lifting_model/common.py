@@ -309,11 +309,11 @@ def hook_tree(parent: Asm, sheave_c, sheave_r: float, d0: float, block_h: float,
         inner = Asm("HOOK SWING 2.ASM")
         put(swing, inner)
     put(inner, rope)
-    if fixed:                             # one sub-assembly: the set-up window knows a hook's swing by its few children
-        fe = Asm("ROPE FIXED END.ASM")
-        put(inner, fe)
+    if fixed:                                              # one group: Set up a crane takes a swing's sub-assembly for
+        end = Asm("WEDGE SOCKET.ASM")                      # the hook's only while it holds no more than three things
+        put(inner, end)
         for p, M in fixed:
-            put(fe, p, M)
+            put(end, p, M)
     hb = Asm("HOOK BLOCK.ASM")
     put(inner, hb)
     for p, M in rows:
@@ -426,10 +426,10 @@ def _weight(name: str) -> float:
     return HOLLOW_SHARE if any(w in name.upper().split() for w in HOLLOW) else 1.0
 
 
-def group_cogs(root: Asm, groups: dict) -> dict:
+def group_cogs(root: Asm, groups: dict, weight=_weight) -> dict:
     """Group -> centre of mass [x, y, z] in m of the parts under the group's ``parts`` (sub-assembly or part names
     on their path), less those under its ``exclude``: every part's volume, a cab's or a bonnet's at ``HOLLOW_SHARE``
-    (``_weight``)."""
+    (``weight``: a part's name -> its share)."""
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
     acc = {k: [0.0, np.zeros(3)] for k in groups}
@@ -444,7 +444,7 @@ def group_cogs(root: Asm, groups: dict) -> dict:
                     gp = GProp_GProps()
                     BRepGProp.VolumeProperties_s(node.shape, gp)
                     c = gp.CentreOfMass()
-                    props[id(node)] = (gp.Mass() * _weight(node.name), np.array([c.X(), c.Y(), c.Z(), 1.0]))
+                    props[id(node)] = (gp.Mass() * weight(node.name), np.array([c.X(), c.Y(), c.Z(), 1.0]))
                 v, c = props[id(node)]
                 acc[k][0] += v
                 acc[k][1] += v * (W @ c)[:3]
@@ -463,9 +463,11 @@ def count_parts(root: Asm) -> int:
 
 def write_step(root: Asm, path: str) -> None:
     """The STEP file, without the faces' 2D parameter curves (OpenCascade's reader makes them again; the file is half
-    the size) and with equal points, directions and lines written once (``step_compact``, task 0807b: a third less)."""
+    the size), without spare digits and with equal points, directions and curves written once (``step_small``: a third
+    less again)."""
     from OCP.Interface import Interface_Static
     from OCP.STEPControl import STEPControl_Controller
+    from . import step_small
     STEPControl_Controller.Init_s()          # sets the defaults once; the setting below must come after it
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     was = Interface_Static.IVal_s("write.surfacecurve.mode")
@@ -474,5 +476,4 @@ def write_step(root: Asm, path: str) -> None:
         g.write_step(root, path)
     finally:
         Interface_Static.SetIVal_s("write.surfacecurve.mode", was)
-    from . import step_compact
-    step_compact.compact_file(path)
+    step_small.shrink(path)

@@ -271,6 +271,7 @@
  ["my picture was not saved", ["save-picture"]],
  ["the output folder is empty", ["save-picture", "renders-folder"]],
  ["accept what the ai proposes", ["review-proposed"]],
+ ["make the crane look old and rusty", ["lifting-condition"]],
  ["make the machine look old", ["condition"]],
  ["rusty crane", ["condition"]],
  ["lower the cable end with the quadrant", ["second-end", "learn-second-end"]],

@@ -110,3 +110,22 @@ wire); `sling_frame`, `shackle_rack` (heavy gear), `wooden_mats`, `outrigger_mat
 nine times the triangles. A new kind of gear adds its name to `common.STOWED` (its weight is not counted).
 **Condition** (New / Slightly worn / Worn out) works on every crane by the parts' names: `core/condition.py` `RUST` says how much each rusts;
 a new part name that should rust more, or not at all, gets its word there.
+
+## Added by 0807c
+
+- **The rope's fixed end** hangs in a sub-assembly of its own, `WEDGE SOCKET.ASM`, inside the hook swing: "Set up a crane" takes a
+  sub-assembly for a hook swing only while it holds three things at most (rope, fixed end, block) – keep it so.
+- **Is a shape sound in a STEP file?** Look at it where it is drawn (its location taken off): placed 100 m up, OpenCascade's check can
+  call a face of the hook wrong because of its own rounding.
+- **`lattice.py`**: a lattice boom's pieces, x along the boom: `section(L, e0, e1, rc, rl)` (one welded solid between its pins; `e0` / `e1` =
+  half across, up, down), `coupling(rc)` (the pin joint between two chords), `split(length, W)` (base, inserts, head), `slim(shape)`
+  (simpler curves where round tubes meet: a quarter of the file size, within 0.3 mm) and `sound(shape)` (repairs a faulty edge).
+- **`step_small.py`**: `write_step` keeps every point, direction and curve once: the same model, a third smaller.
+- **The rope's fixed end** hangs on a link on the side away from the sheaves (`hooks.fixed_point`): between a head's cheek
+  plates it needs `(heads + 1) / 2 x pitch + 3.6 x rope` from the middle.
+- **`extras.py`**: accessories, each a list of `Part`s standing on its own origin: `locker`, `sling_rack`, `shackle`, `fuel_tank`, `extinguisher`,
+  `status_lamp`, `camera`, `wind_meter`, `tools_on_rail`, `cooler`, `jack`, `power_pack`, `catwalk`; `tier(rated)` = the size class 1 – 4. Their names are in `NAMES`
+  (they weigh nothing in the weight centre).
+- **Part names choose the look twice:** `core/part_types.py` sorts by whole words ("SLING" becomes bare steel, so the textile ones are `SOFT LOOP`) and
+  `core/crane_wear.py` `RULES` gives the wear (first match wins). A new part: check both, `crane_wear.place_of(name)`.
+- **`tools/crane_pictures.py --condition NEW,USED,WORN`**, shots `store` and `rack` (the storage platform).
