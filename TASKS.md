@@ -884,6 +884,10 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0875a | **A quicker interface: measure what the user waits for, mend the worst five** (owner 23 Dec) | worker | Opus · High | open – **can start** | tasks/0875-interface-speed.md |
 | 0876a | **Test and render machine: the rented day, prepared** – scripts, prices of today, the owner's sheet; nothing is rented or bought | worker | Opus · Medium | open – **can start** | tasks/0876-test-and-render-machine-next.md |
 | 0876b | **Tests that fail by chance, by clock or by date** (0788 T1) | worker | Sonnet · Medium | open – after 0867 | tasks/0876-test-and-render-machine-next.md |
+| 0877a | **Shorter test pieces**: the five longest files at most 5 minutes each (0788 T2) | worker | Sonnet · Medium | open – after 0867 | tasks/0877-tests-that-skip-what-cannot-have-changed.md |
+| 0877b | **Tests that skip what cannot have changed: on trial** – says what it would skip, everything still runs (0788 T3) | worker | Opus · High | open – after 0876b | tasks/0877-tests-that-skip-what-cannot-have-changed.md |
+| 0878a | **Render on the server: send, receive, share the film over the cards** (0789 R1) | worker | Opus · High | open – after 0837b, 0852g (same file `queue.py`) | tasks/0878-render-server.md |
+| 0878b | **Render on the server: in the app** (0789 R3) | worker | Opus · Medium | open – after 0878a; brief later (lead) | tasks/0878-render-server.md |
 
 ## Done
 
