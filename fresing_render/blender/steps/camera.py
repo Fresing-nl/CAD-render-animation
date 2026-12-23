@@ -3,7 +3,7 @@ steps (``animation._bake``: the camera track of all camera steps at once)."""
 
 from __future__ import annotations
 
-from . import Kind
+from . import PLAY, STATE, Kind, OnTimeLine
 
 NEW_MODES = ("RIDE", "PATH", "AIM")       # a ride, a path or an aim follows its part (task 0087)
 
@@ -128,6 +128,24 @@ def duplicate(context, a, src, nb) -> None:
         camera_path.copy_path(context.scene, src, nb)
 
 
+def _role(scene, b) -> str:
+    return STATE if b.camera_mode in ("CUT", "MOVE") else PLAY
+
+
+def _check(scene, b) -> str:
+    mode = b.camera_mode
+    if mode in ("CUT", "MOVE") and b.camera is None:
+        return "pick a camera first"
+    if mode == "RIDE" and not b.target_uid:
+        return "pick the part the camera rides on first"
+    if mode == "PATH" and not len(b.path_points):
+        return "give the path its points first"
+    return "pick the part to keep in the middle first" if mode == "AIM" and not b.aim_uid else ""
+
+
+TIME_LINE = OnTimeLine(_role, ("camera",), check=_check)
+
 KINDS = (Kind("CAMERA", 2, "Camera", "Cuts to a camera, flies to it, or turns around the model", "VIEW_CAMERA",
               label_of=label, instant=instant, bake=bake, draw=draw, draw_motion=draw_motion, add=add,
+              time_line=TIME_LINE,
               duplicate=duplicate),)

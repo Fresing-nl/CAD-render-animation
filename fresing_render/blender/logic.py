@@ -1001,8 +1001,9 @@ def app_disabled(ob) -> bool:
 
 def world(ob) -> Matrix:
     """``ob``'s world matrix as Blender would work it out now, also for a part disabled in viewports (whose
-    ``matrix_world`` is stale once what carries it moved): from the nearest evaluated parent down. Constraints on a
-    disabled object are not applied (the app puts none on parts; a model root rides the vessel by its own)."""
+    ``matrix_world`` is stale once what carries it moved): from the nearest evaluated parent down. Of the constraints on a
+    disabled object only the ones on a model's top count: what it is fixed to (a library part, task 0859a), or the
+    vessel and lift it rides on."""
     chain = []
     x = ob
     while x is not None and x.hide_viewport and not _anim_keyed(x):
@@ -1010,7 +1011,14 @@ def world(ob) -> Matrix:
         x = x.parent
     if not chain:
         return ob.matrix_world.copy()
-    M = x.matrix_world.copy() if x is not None else Matrix.Identity(4)
+    if x is not None:
+        M = x.matrix_world.copy()
+    elif len(chain[-1].constraints):
+        from . import vessel_motion
+        on = build.held_on(chain[-1])
+        M = vessel_motion.moved(chain[-1]) if on is None else world(on) @ chain[-1].constraints[build.HOLD].inverse_matrix
+    else:
+        M = Matrix.Identity(4)
     for y in reversed(chain):
         M = M @ y.matrix_parent_inverse @ y.matrix_basis
     return M

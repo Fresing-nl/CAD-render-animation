@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -53,6 +53,8 @@ def add(context, a, b) -> None:
     weather.step_init(context.scene, a, b)
 
 
+TIME_LINE = OnTimeLine(STATE, ("weather",))
+
 KINDS = (Kind("WEATHER", 12, "Weather & time", "Changes the weather and the time of day over the step: day to dusk, the "
               "rain starting, the fog lifting (5 Scene & Render > Weather & time)", "OUTLINER_DATA_LIGHTPROBE",
-              label_of=label, bake=bake, draw=draw, add=add),)
+              label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)

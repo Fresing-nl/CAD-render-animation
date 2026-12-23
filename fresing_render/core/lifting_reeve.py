@@ -89,10 +89,11 @@ def from_data(d: dict, falls: int) -> Reeving:
     rope = float(d.get("rope_d", 16.0)) * mm
     head_r = float(d["head_r"]) * mm
     block_r = float(d["block_r"]) * mm
+    drum = d.get("drum") if isinstance(d.get("drum"), dict) else {}      # its own size (task 0848: it was never read)
     return Reeving(falls=int(falls), head_r=head_r, block_r=block_r,
                    head_pitch=float(d.get("head_pitch", max(2.5 * rope * 1000, 40.0))) * mm,
                    block_pitch=float(d.get("block_pitch", max(2.5 * rope * 1000, 40.0))) * mm,
-                   rope_d=rope, drum_r=float(d.get("drum_r", 300.0)) * mm, drum_w=float(d.get("drum_w", 800.0)) * mm,
+                   rope_d=rope, drum_r=float(drum.get("r") or 300.0) * mm, drum_w=float(drum.get("w") or 800.0) * mm,
                    k=float(d.get("k", lifting.K_ROLLER)))
 
 

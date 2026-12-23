@@ -11,7 +11,7 @@ A video of the camera going once round the machine, as it looks now – in one c
    close the app. The line under the button shows how far it is.
 3. The video loops: its end joins its start without a jump, so it can play on repeat on a screen or
    a website.
-4. **Time test (2 frames)**, under the button, renders two frames of this turntable with the length, quality and size set
+4. **Time test: Turntable**, under the button (it is named after the film it tests), renders two frames of this turntable with the length, quality and size set
    here and says how long the whole video will take (the same test as in [Video](#queue-time-test): progress, **Stop**,
    a grey "Changed – test again" when you change the quality, size or length). It makes the turntable first, as the
    button does. A finished test of the same settings is what "about N min on this PC" then uses.

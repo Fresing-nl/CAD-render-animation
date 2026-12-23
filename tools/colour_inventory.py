@@ -249,6 +249,9 @@ PLACES = {
     "fresing_render/pccheck/runner.py": row("PC check runner (pixels of pictures)", "n/a", "no", OUT_, "Test content."),
     "fresing_render/pccheck/orbit_child.py": row("Stress orbit: reads ONE framebuffer pixel (fb.read_color, l.87) only to make the card finish drawing; plain bpy/gpu",
         "n/a", "no", FINE, "The pixel's value is never judged: not theme dependent."),
+    "fresing_render/blender/moving_water_gpu.py": row("Task 0862a: numbers worked out by compute shaders (water); nothing is drawn",
+                                                       "n/a", "no", OUT_,
+                                                       "numbers, no colour of the app's own"),
     "fresing_render/blender/quick_look.py": row("Quick look's pictures, read back from the 3D view", "n/a", "no", OUT_,
                                                 "The film's own picture: no colour of the app's own."),
     "fresing_render/pccheck/stress_scene.py": row("Stress scene part colours (STEEL, GREY ... RED)", "n/a", "no", OUT_, "Model colours."),
@@ -393,6 +396,10 @@ PLACES = {
     B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
         "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,
         "Every line and point carries its own dark under-line: readable on a light 3D view too."),
+    B + "maker_roads.py": row("The lines, cycle paths, setts, verges of roads and junctions (materials' colours)", "n/a", "no", OUT_,
+        "Task 0629d: render content."),
+    K + "road_look.py": row("Road signs, bollards, lamps and flower beds of a junction (their colours in the render)", "n/a", "no",
+        OUT_, "Task 0629d: render content."),
     B + "ops_maker_roads.py": row("The roads on the Map picture: a colour per kind of road, dark edges", "on the 3D view",
         "no", FINE, "A map's legend colours over the map's own picture (content)."),
     B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
@@ -422,6 +429,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
     ("fresing_render/core/flex_kinds.py", "hose / cable looks (22 hex): render colours"),
+    ("fresing_render/core/lamps.py", "the colours of vehicles' and ships' lamps (linear): render colours"),
     ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
     ("fresing_render/core/workshop_sets.py", "the workshop maker's sets of looks (hex): render colours"),
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),

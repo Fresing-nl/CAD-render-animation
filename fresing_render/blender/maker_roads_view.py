@@ -8,8 +8,10 @@
 * while a point moves **a light form follows the mouse** (the road's two edges); the real road, its banks and the side
   roads joined to it come after as fast as the ground can be worked out: at once on a small area, when the mouse rests on
   a big one (``Hold.due``), and always at the release. An end dropped on another road joins it, one pulled off lets go;
-* Esc puts everything back. A place that cannot be (the road would cross another one) is said in words, the light form
-  is red and the road stays where it was.
+* Esc puts everything back. A place that cannot be is said in words, the light form is red and the road stays where it
+  was;
+* a **crossing or roundabout** (task 0629d) is picked by a click too: drag its middle (its roads come along) or a
+  roundabout's edge (its size), right click on the middle pins its height, X there takes a roundabout away.
 
 **One undo step per edit**, pushed at the release (``ops_panels.undo_step``; no ``UNDO`` flag, task 0565); Ctrl+Z is
 swallowed while a point is held. The mouse handling, the drawing's lines and the help line's manners (only one tool
@@ -23,6 +25,7 @@ import time
 
 import bpy
 
+from ..core import road_junctions as J
 from ..core import terrain as T
 from . import maker_roads as MR
 from . import maker_window
@@ -40,13 +43,16 @@ PINNED = (1.0, 0.85, 0.2)
 BAD = (1.0, 0.25, 0.2)
 WHITE = (1.0, 1.0, 1.0)
 
-STATE: dict = {"hover": None, "hold": None, "mine": "", "mouse": (0, 0)}  # hover = ("point", i) | ("line", s) | ("road", id)
+# hover = ("point", i) | ("line", s) | ("road", id: a road, crossing or roundabout to pick) | ("middle", id) | ("ring", id)
+STATE: dict = {"hover": None, "hold": None, "mine": "", "mouse": (0, 0)}
 _SHAPE: dict = {}
 _H: list = []
 _KEYS: list = []
 WORDS = {"point": "Point {n} of {road}: drag to move it · X deletes it · right click pins its height",
          "line": "Press on {road}'s line to put a point in, and drag it",
-         "road": "Click to pick {road}"}
+         "road": "Click to pick {road}",
+         "middle": "{road}: drag to move it, its roads come along · right click pins its height",
+         "ring": "{road}'s edge: drag it for its size"}
 DRAG = "Let go to keep it · Esc puts it back"
 
 
@@ -79,7 +85,7 @@ def ready(scene) -> bool:
         return False
     if STATE["hold"] is not None or _site().STATE["hold"] is not None or _others() or _site()._lock_on():
         return False
-    return bool(MR.roads(scene))
+    return bool(MR.roads(scene) or MR.junctions(scene))
 
 
 # ------------------------------------------------------------------------------------------------- what is under it
@@ -103,6 +109,22 @@ def shape(r) -> dict:
         _SHAPE.update(key=key, line=[(float(p[0]), float(p[1]), float(h)) for p, h in zip(xy, z)],
                       knots=[(float(p[0]), float(p[1]), float(h)) for p, h in zip(r.points, kz)])
     return _SHAPE
+
+
+def rings(j) -> list:
+    """The circles that show a picked crossing (round its middle) or roundabout (its ring): (x, y, radius)."""
+    if j.kind == "roundabout":
+        return [(*j.at, j.radius), (*j.at, j.radius - j.ring)]
+    return [(*j.at, 1.5)]
+
+
+def circle(t, x: float, y: float, r: float) -> list:
+    """A circle on the ground as points in the world, ``OR.LIFT`` over it."""
+    import numpy as np
+    k = np.linspace(0.0, 2.0 * math.pi, max(24, int(4 * r)) + 1)
+    X, Y = x + r * np.cos(k), y + r * np.sin(k)
+    Z = t.height(X, Y) + OR.LIFT
+    return [(float(a), float(b), float(c)) for a, b, c in zip(X, Y, Z)]
 
 
 def _ground(scene, spot):
@@ -130,7 +152,16 @@ def find(scene, event, area):
     g = _ground(scene, spot)
     if g is None:
         return None, None
-    r = OR.picked(scene)
+    r, on, j = OR.picked(scene), J.over(OR.terrain(scene), g[0], g[1]), OR.picked_junction(scene)
+    if j is not None:
+        q = _site()._pixel(area, (*j.at, j.z + OR.LIFT))
+        if q is not None and math.dist((q.x, q.y), spot[2:]) <= POINT_PX:
+            return ("middle", j.id), g
+        far = LINE_PX * _site().metres_per_px(area, g)
+        if j.kind == "roundabout" and abs(math.dist(j.at, g[:2]) - j.radius) <= max(far, 0.3):
+            return ("ring", j.id), g
+        if on is j:
+            return None, g
     if r is not None:
         best = None
         for i, k in enumerate(knots(r)):
@@ -140,6 +171,9 @@ def find(scene, event, area):
                 best = (d, i)
         if best is not None:
             return ("point", best[1]), g
+    if on is not None:                                   # on a crossing or roundabout: it, not a road's line through it
+        return ("road", on.id), g
+    if r is not None:
         far = min(LINE_PX * _site().metres_per_px(area, g), max(r.half, 1.0))
         s, o, a, near = r.locate(np.array([g[0]]), np.array([g[1]]), far=far + 0.5)
         if near[0] and a[0] <= 0.0 and abs(o[0]) <= far:
@@ -168,7 +202,7 @@ def hover(context, event):
         elif was is None or was[0] != now[0] or now[0] != "line":
             r = OR.picked(scene)
             _say(WORDS[now[0]].format(n=now[1] + 1 if now[0] == "point" else "",
-                                      road=now[1] if now[0] == "road" else r.id))
+                                      road=r.id if now[0] in ("point", "line") else now[1]))
         maker_window.redraw()
     return now
 
@@ -266,6 +300,66 @@ class Hold:
         return True
 
 
+class JunctionHold(Hold):
+    """A crossing's or roundabout's middle (``what`` "middle") or a roundabout's edge ("ring") taken hold of."""
+
+    def __init__(self, scene, jid: str, what: str, g):
+        j = OR.junction(scene, jid)
+        super().__init__(scene, jid, 0, tuple(j.at) if what == "middle" else g[:2], g)
+        self.what, self.at0, self.was = what, tuple(j.at), rings(j)
+        self.size = float(j.radius)
+        self.grip = float(j.radius) - math.dist(self.at0, g[:2])     # the edge against the ground under the press
+
+    def _radius(self) -> float:
+        r = math.dist(self.at0, self.xy) + self.grip
+        return round(2.0 * min(max(r, J.RADIUS_MIN), J.RADIUS_MAX)) / 2.0
+
+    def light(self) -> None:
+        if self.what == "middle":
+            c = [(*self.xy, q[2]) for q in self.was]
+        else:
+            c = [(*self.at0, self._radius())]
+        OR.LIGHT.update(road=None, dots=[], bad=bool(self.bad), rings=c)
+
+    def follow(self) -> None:
+        t0 = time.perf_counter()
+        self.changed = True
+        try:
+            if self.what == "middle":
+                OR.change_junction(self.scene, self.rid, self.snap, at=self.xy)
+            else:
+                r = self._radius()
+                ring = self.snap[self.rid]["ring"]
+                OR.change_junction(self.scene, self.rid, self.snap, radius=r,
+                                   ring=max(min(ring, r - J.ISLAND_MIN), J.RING_MIN))
+            self.bad = ""
+        except T.TerrainError as exc:
+            self.bad = " ".join(str(exc).split())
+        self.shown = self.xy
+        self.done_at = time.perf_counter()
+        self.cost = self.done_at - t0
+        self.light()
+
+    def words(self) -> None:
+        if self.bad:
+            _say(f"{self.bad} · {DRAG}", bad=True)
+        else:
+            _say((f"{OR._show(2 * self._radius())} across · " if self.what == "ring" else "") + DRAG)
+
+    def drop(self) -> bool:
+        if self.shown != self.xy:
+            self.follow()
+        if self.bad:
+            OR.say(self.bad, bad=True)
+            if self.changed:
+                OW._push("Road put back")
+            return False
+        OW._push("Move a junction" if self.what == "middle" else "Resize a roundabout")
+        words = OR.problems(self.scene, OR.junction(self.scene, self.rid))
+        OR.say(words[0] if words else "", bad=bool(words))
+        return True
+
+
 def take(scene, event, area):
     """The press: a Hold, "picked" (another road was picked) or None (not ours)."""
     what, g = find(scene, event, area)
@@ -275,6 +369,10 @@ def take(scene, event, area):
         OR.pick(scene, what[1], 0)
         OR.say("")
         return "picked"
+    if what[0] in ("middle", "ring"):
+        h = JunctionHold(scene, what[1], what[0], g)
+        h.pressed = (event.mouse_x, event.mouse_y)
+        return h
     r = OR.picked(scene)
     if what[0] == "point":
         h = Hold(scene, r.id, what[1], r.points[what[1]], g)
@@ -351,7 +449,8 @@ class FRMAKER_OT_road_grab(bpy.types.Operator):
     def modal(self, context, event):
         h = self._hold
         try:
-            gone = maker_window.window() is None or not self._area.spaces or OR.road(context.scene, h.rid) is None
+            gone = maker_window.window() is None or not self._area.spaces or (
+                OR.road(context.scene, h.rid) is None and OR.junction(context.scene, h.rid) is None)
         except ReferenceError:
             gone = True
         if gone or STATE["hold"] is not h:
@@ -386,6 +485,8 @@ def on_point(scene, action: str) -> bool:
     mouse is not on a point – the key is somebody else's."""
     h = STATE["hover"]
     r = OR.picked(scene)
+    if ready(scene) and h is not None and h[0] == "middle" and OR.picked_junction(scene) is not None:
+        return _on_middle(scene, action)
     if not ready(scene) or h is None or h[0] != "point" or r is None or h[1] >= len(r.points):
         return False
     i = h[1]
@@ -408,11 +509,34 @@ def on_point(scene, action: str) -> bool:
     return True
 
 
+def _on_middle(scene, action: str) -> bool:
+    """X / a right click on the picked crossing's or roundabout's middle."""
+    j = OR.picked_junction(scene)
+    try:
+        if action == "PIN":
+            jid = j.id
+            on = not j.follow
+            OR.change_junction(scene, jid, **({"follow": True} if on else {"z": round(float(j.z), 3)}))
+            words = f"{jid} follows the ground again" if on else \
+                f"{jid} is pinned at {OR._show(OR.junction(scene, jid).z)} – Follow the ground is off"
+        else:
+            words = OR.remove_junction(scene, j.id)
+            STATE["hover"] = None
+            _quiet()
+        OW._push("Pin a junction's height" if action == "PIN" else "Remove the roundabout")
+        OR.say(words)
+    except T.TerrainError as exc:
+        OR.say(str(exc), bad=True)
+        _say(" ".join(str(exc).split()), bad=True)
+    maker_window.redraw()
+    return True
+
+
 def point_under(context) -> bool:
-    """The mouse is over one of the picked road's points: X and the right mouse button are the road's there (the app's
+    """The mouse is over one of the picked road's points (or the picked junction's middle): X and the right mouse button are the road's there (the app's
     own X and right-click menu ask this in their poll – which add-on key Blender looks at first is not ours to say)."""
     h = STATE["hover"]
-    return h is not None and h[0] == "point" and maker_window.is_view(context) and ready(context.scene)
+    return h is not None and h[0] in ("point", "middle") and maker_window.is_view(context) and ready(context.scene)
 
 
 class FRMAKER_OT_road_point(bpy.types.Operator):
@@ -459,6 +583,8 @@ def _draw_light(scene) -> None:
         for e in OR.edge_lines(r):
             z = t.height(e[:, 0], e[:, 1]) + OR.LIFT
             _site()._lines([(float(p[0]), float(p[1]), float(h)) for p, h in zip(e, z)], c, 2.0, "LINE_STRIP")
+    for x, y, k in OR.LIGHT["rings"]:
+        _site()._lines(circle(t, x, y, k), (*(BAD if OR.LIGHT["bad"] else LIGHT), 1.0), 2.0, "LINE_STRIP")
     _dots(OR.LIGHT["dots"], LIGHT, 7.0)
 
 
@@ -472,17 +598,26 @@ def draw_view() -> None:
         gpu.state.blend_set("ALPHA")
         gpu.state.depth_test_set("NONE")
         h = STATE["hold"]
-        if OR.LIGHT["road"] is not None or OR.LIGHT["dots"]:
+        if OR.LIGHT["road"] is not None or OR.LIGHT["dots"] or OR.LIGHT["rings"]:
             _draw_light(scene)
         r = OR.picked(scene) if scene.fresing.maker.tab == "OUTDOOR" else None
         if r is not None and (h is not None or not _others()):
             sh = shape(r)
             _site()._lines(sh["line"], (*LIGHT, 1.0), 1.5, "LINE_STRIP")
-            pinned = {i for i, _z in r.pins}
+            pinned = {i for i, _z in r.pins} | {i for i in range(len(r.points)) if OR.pinned(scene, r, i)}
             on = STATE["hover"][1] if STATE["hover"] is not None and STATE["hover"][0] == "point" else -1
             _dots([k for i, k in enumerate(sh["knots"]) if i not in pinned], LIGHT, 8.0)
             _dots([k for i, k in enumerate(sh["knots"]) if i in pinned], PINNED, 8.0)
             _dots([k for i, k in enumerate(sh["knots"]) if i == on], WARM, 11.0)
+        j = OR.picked_junction(scene) if scene.fresing.maker.tab == "OUTDOOR" else None
+        if j is not None and (h is not None or not _others()):
+            t = OR.terrain(scene)
+            on = STATE["hover"][0] if STATE["hover"] is not None else ""
+            for k, (x, y, q) in enumerate(rings(j)):
+                _site()._lines(circle(t, x, y, q), (*(WARM if on == "ring" and k == 0 else LIGHT), 1.0), 1.5,
+                               "LINE_STRIP")
+            _dots([(*j.at, j.z + OR.LIFT)], WARM if on == "middle" else (LIGHT if j.follow else PINNED),
+                  11.0 if on == "middle" else 9.0)
         gpu.state.blend_set("NONE")
     except Exception as exc:  # noqa: BLE001 – drawing must never break the view
         if not _SHAPE.get("said"):

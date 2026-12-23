@@ -13,6 +13,7 @@ from bpy.props import BoolProperty, StringProperty
 from mathutils import Vector
 
 from ..core.words import plural
+from ..importer import packed
 from . import build, xviews
 
 WINDOW = xviews.WINDOW
@@ -365,7 +366,7 @@ class FRESING_OT_xv_import_settings(bpy.types.Operator):
         from . import ops_setup
         win, area, region = ops_setup.main_view(context)
         with context.temp_override(window=win, screen=win.screen, area=area, region=region):
-            if src and os.path.isfile(src):
+            if packed.isfile(src):
                 bpy.ops.fresing.import_settings("INVOKE_DEFAULT", filepath=src, update_root=root.name, more=True)
             else:
                 bpy.ops.fresing.import_step("INVOKE_DEFAULT", update_root=root.name)

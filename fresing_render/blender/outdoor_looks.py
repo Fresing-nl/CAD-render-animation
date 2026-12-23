@@ -1,7 +1,7 @@
 """The materials of the outdoor backgrounds (task 0638): the open ground, far trees, the ship's paint, the quay.
 
-``surroundings._make`` asks here for the keys in ``KEYS``. The ground's colours are ``core/ground_looks``' own, so the
-horizon's grass is the terrain's grass. What makes the ground end nowhere is the **haze**: far off it turns into the
+``surroundings._make`` asks here for the keys in ``KEYS``. The ground's two colours per kind are ``COLOURS``; beside a terrain
+it takes the terrain's own colour at its border (``fr_hole_tint``). What makes the ground end nowhere is the **haze**: far off it turns into the
 sky seen just above the horizon in the same direction (a mirror whose normal is worked out per ray), so it fits any
 sky, weather or photo without knowing its colour; rays going up through the far hills see the sky itself.
 """
@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import bpy
 
-from ..core import ground_looks as G
 from . import floor_looks as F
 
 KEYS = ("open_ground", "far_trees", "riprap", "hull_sea", "hull_red_sea", "hull_boot", "ship_white", "deck_sea", "line_worn",
         "quay_used", "quay_wall", "rope", "raft", "lifeboat", "roof_out", "gate", "plinth", "quay_land", "funnel",
         "ship_glass", "fence_wire", "weeds", "ship_gear", "ship_mark", "ship_band", "ship_crane", "ship_heli", "ship_logo")
+# two linear colours a kind's pattern mixes between (the terrain's grounds read tile pictures since task 0800)
+COLOURS = {"grass": {"a": (0.080, 0.160, 0.035), "b": (0.160, 0.220, 0.060)},
+           "gravel": {"a": (0.300, 0.280, 0.250), "b": (0.450, 0.430, 0.400)},
+           "mud": {"a": (0.100, 0.070, 0.045), "b": (0.170, 0.120, 0.080)}}
 VERSION = 3                 # of these looks (2: the ship and the quay, round 2 – task 0815; 3: the ship's paint read from
 #                             her objects, task 0837b): an older one is made again
 POROUS = {"open_ground": 0.5, "riprap": 0.45, "deck_sea": 0.45, "quay_used": 0.55, "quay_wall": 0.5, "far_trees": 0.3,
@@ -138,7 +141,7 @@ def _ground(t, quay: bool = False):
     x, y, _z = b.xyz(p)
     d = t.node("ShaderNodeCameraData").outputs["View Distance"]
     close = b.step(d, 12.0, 70.0, 1.0, 0.0)
-    grass, gravel, mud = (G.look("ground:" + k) for k in ("grass", "gravel", "mud"))
+    grass, gravel, mud = (COLOURS[k] for k in ("grass", "gravel", "mud"))
     n_huge = b.noise(p, 1 / 170.0, 2.0)
     n_big = b.noise(p, 1 / 23.0, 2.0)
     n_mid = b.noise(p, 1 / 2.3, 3.0)

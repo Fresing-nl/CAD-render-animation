@@ -160,7 +160,7 @@ def plan(scene, objs) -> dict:
            or carrier_gone(c.pin) or carrier_gone(c.frame)]
     for c in s.cylinders:
         if c.name not in cyl and (any_gone(_refs(c.barrel)) or any_gone(_refs(c.rod))):
-            loses.append(f"Cylinder '{c.name}' loses some of its parts")
+            loses.append(f"{'Rod' if c.one_part else 'Cylinder'} '{c.name}' loses some of its parts")
     out["cylinders"], out["_cylinders"] = len(cyl), cyl
     mech = [m.name for m in s.mechanisms if any(any_gone(_refs(lk.objs)) for lk in m.links)]
     out["mechanisms"], out["_mechanisms"] = len(mech), mech
@@ -423,6 +423,8 @@ def remove(scene, objs) -> dict:
     if welds.lost_parts(scene):
         notes.append("Welds to a removed part are listed in 3 Looks > Welds: pick their faces again or remove them")
     _tidy(scene)
+    from . import condition                   # task 0848: no wear left in looks that only a removed machine's parts used
+    condition.tidy()
     p["notes"] = notes
     LAST.clear()
     LAST.update(p)

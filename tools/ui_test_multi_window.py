@@ -568,13 +568,26 @@ def s_undone():
     check("Ctrl+Z four times after the page's buttons: the app runs on, the lift is still readable",
           it is not None and len(it.cranes) == 2, it.name if it is not None else None)
     x, y = S["undo_main"]
+    S["redos"] = 0
+    bpy.app.handlers.redo_post.append(_redone)
     for _k in range(4):
         key("Z", x, y, win0(), ctrl=True, shift=True)
     return 1.0
 
 
+def _redone(*_a):
+    S["redos"] += 1
+
+
 @step
 def s_close():
+    # all four redos first (one still waiting would bring the window's things back after the close): without a graphics
+    # card a picture of the two cranes takes seconds
+    if S["redos"] < 4 and S.get("again", 0) < 118:
+        return "again"
+    bpy.app.handlers.redo_post.remove(_redone)
+    it = MW().the_lift()                    # what the lift holds now (the redone Add pose makes it "Poses by hand")
+    S["at_close"] = (MW().draft(it)["recipe"], [p.name for _i, p in MW().shown_poses(it)])
     with ov(part("page"), "TOOLS"):
         bpy.ops.fresing.multi_window_close("EXEC_DEFAULT", True)
     return 1.0
@@ -582,6 +595,8 @@ def s_close():
 
 @step
 def s_reopen():
+    if gwin() is not None and S.get("again", 0) < 60:       # (the close runs from a timer of its own, after a picture)
+        return "again"
     check("Close: the window goes, the pose handle with it", gwin() is None and
           not [o for o in bpy.data.objects if o.name.startswith(MW().GHOST)])
     with ov():
@@ -596,8 +611,8 @@ def s_reopened():
     it = MW().the_lift()
     names = [p.name for _i, p in MW().shown_poses(it)]
     f = bpy.context.window_manager.fresing_multi_window
-    check("opened again: the recipe and its poses are back", f.recipe == "UPEND" and names[:2] == ["Lift off", "Upend"],
-          (f.recipe, names))
+    check("opened again: the recipe and its poses are back", (f.recipe, names) == S["at_close"] and names[:2] == ["Lift off", "Upend"],
+          (f.recipe, names, S["at_close"]))
     return 0.3
 
 

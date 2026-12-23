@@ -23,7 +23,7 @@ from . import ground_looks as G
 from . import terrain as T
 
 PREFIX = "own:"                 # a picker material's entry key (0273: ``own:lib…`` / ``own:<id>``)
-VERSION = 1                     # raise when the slot group's build changes: groups are made again
+VERSION = 2                     # raise when the slot group's build changes: groups are made again
 
 # the repeat breaker: the twin look-up is turned by ANGLE (degrees, about the vertical) and shifted by SHIFT pictures;
 # a noise of NOISE_PICTURES pictures across decides where it shows (BLEND = how soft the change is, 0 … 0.5)
@@ -34,6 +34,7 @@ BLEND = 0.25
 
 SIZE_SMALL = 0.5                # m: a picture smaller than this repeats visibly on ground – a warning line
 SIZE_LARGE = 20.0               # m: larger – a wall or an aerial photo, not a ground texture – a warning line
+COLOUR_RELIEF = 0.01            # no height picture: the relief from the colour, as a share of the picture's size
 DEFAULT_SIZE = 2.0              # m: a ground picture with no size (Poly Haven's grounds: mostly 2–4 m)
 
 # words in a material's name or tags -> the kind it looks like (first match wins; English, Dutch, German)

@@ -286,12 +286,15 @@ def _one_rebake(fn):
 @_one_rebake
 def _sea_water_changed(self, context):
     """Water depth or water level changed: the surroundings, then a cable into the sea lies on the new seabed (0081)."""
+    if QUIET_LEVEL[0]:              # task 0851c: the app's own suggestion: the background's pick does both itself
+        return
     _world_changed(self, context)
     if context is not None and context.scene is not None and len(context.scene.fresing.cables):
         from . import paths_sea
         paths_sea.water_changed(context.scene)
 
 
+QUIET_LEVEL = [False]        # task 0851c: a water level written while a background is picked: the sea is made once
 KEEP_LOOK = [False]          # a saved scene or an old project's own background is put back: its look stays as it is
 
 
@@ -306,6 +309,7 @@ def keep_look():
         KEEP_LOOK[0] = keep
 
 
+@_one_rebake
 def _background_changed(self, context):
     """Task 0638: the first background picked in a project gives the outdoor ones their real look. A project saved
     before has none stored: it keeps the plain shapes until a background is picked in it (a new project, a click)."""
@@ -317,7 +321,19 @@ def _background_changed(self, context):
             self.env_look = "REAL"
         finally:
             self.live_update = live
+    level = self.water_level
+    if not KEEP_LOOK[0]:
+        from . import draught               # task 0851c: a hull gets a water level suggested on its first sea
+        QUIET_LEVEL[0] = True
+        try:
+            draught.background_picked(self)
+        finally:
+            QUIET_LEVEL[0] = False
     _world_changed(self, context)
+    if self.water_level != level and context is not None and context.scene is not None \
+            and len(context.scene.fresing.cables):
+        from . import paths_sea
+        paths_sea.water_changed(context.scene)     # … and a cable into the sea follows the new level
 
 
 @_one_rebake
@@ -1104,6 +1120,13 @@ class FRCylinder(bpy.types.PropertyGroup):
         name="Stroke", unit="LENGTH", get=_stroke_get, set=_stroke_set, soft_min=0.0,
         description="How far the rod is out (0 = fully in). Drag it or type a number: the arm moves to "
                     "match, within the cylinder's stroke")
+    # task 0857a: ball ends, and a rod of one part between two of them
+    ends: EnumProperty(name="Ends", default="PINS", items=[
+        ("PINS", "Pins", "It turns about the pin at each end, in one plane"),
+        ("BALLS", "Balls", "A ball at each end: it points any way, and does not spin about its own line")])
+    one_part: BoolProperty(
+        name="Rod of one part", default=False,
+        description="A tie rod or stabiliser: one part between two ball ends, with no barrel and no stroke")
 
 
 # ---- mechanisms (task 0014) ----
@@ -5181,6 +5204,12 @@ class FRWeb3D(bpy.types.PropertyGroup):
 # ---------------------------------------------------------------------------
 
 @_one_rebake
+def _lamp_lights_changed(self, context):
+    """Task 0836a: the real lights of the lamps made anew."""
+    from . import lamps
+    lamps.refresh(self.id_data)
+
+
 def _weather_changed(self, context):
     """A weather setting changed: the scene's weather channels, sky, lamps, looks and rain/snow follow."""
     if context is None or context.scene is None or self.get("_busy"):
@@ -7392,6 +7421,18 @@ def _rd_set(setting):
     return put
 
 
+def _jn(setting, default):
+    """Task 0629d: a field of the picked crossing or roundabout (Outdoor > Roads)."""
+    def get(self):
+        from . import ops_maker_roads as OR
+        return OR.junction_get(self.id_data, setting, default)
+
+    def put(self, value):
+        from . import ops_maker_roads as OR
+        OR.junction_set(self.id_data, setting, value)
+    return {"get": get, "set": put}
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -7862,6 +7903,19 @@ class FRMaker(bpy.types.PropertyGroup):
                ("street", "Street with kerbs and pavements", "6.5 m wide with kerbs and pavements", 3),
                ("track", "Gravel track", "5 m wide, painted into the ground", 4),
                ("farm", "Farm track", "Two gravel wheel tracks with grass between them", 5)])
+    road_country: EnumProperty(
+        name="Country", get=_rd_get("country", 1), set=_rd_set("country"),
+        description="Which country the roads look like: the side driven on, lines, zebras, cycle paths, islands and signs. "
+                    "It changes every road, crossing and roundabout here, and the ones you add",
+        items=[("PLAIN", "Plain", "White lines only: no signs, zebras or cycle paths", 0),
+               ("NL", "Netherlands", "Red cycle paths, green corner islands, shark teeth, zebras", 1),
+               ("DE", "Germany", "White blocks at a roundabout, zebras, a strip of setts round the island", 2),
+               ("GB", "United Kingdom", "Driving on the left, dashed give-way lines, arrow boards on the island", 3),
+               ("FR", "France", "White blocks, zebras, a red strip round the island", 4),
+               ("US", "United States", "Yellow centre lines, stop signs, wide crosswalks, a red strip round the island", 5)])
+    road_cycle: BoolProperty(
+        name="Cycle lanes", get=_rd_get("cycle", False), set=_rd_set("cycle"),
+        description="Ticked: a red cycle lane along both edges, with a dashed white line beside it")
     road_width: FloatProperty(
         name="Width", min=1.0, max=60.0, subtype="DISTANCE", unit="LENGTH", precision=2,
         get=_rd_get("width", 6.0), set=_rd_set("width"),
@@ -7893,6 +7947,56 @@ class FRMaker(bpy.types.PropertyGroup):
         get=_rd_get("height", 0.0), set=_rd_set("height"),
         description="The road's height at this point. Typing one pins it there. The end of a side road has the height "
                     "of the road it joins")
+    # ---- task 0629d: the picked crossing or roundabout (the same list: road_pick holds its name)
+    junction_kind: EnumProperty(
+        name="Kind", **_jn("kind", 0),
+        description="A crossing, or a roundabout in its place. The roads stay as they are",
+        items=[("CROSSING", "Crossing", "The roads cross, with rounded kerbs and stop lines", "ADD", 0),
+               ("ROUNDABOUT", "Roundabout", "A ring round an island; traffic coming in gives way", "MESH_CIRCLE", 1)])
+    junction_size: FloatProperty(
+        name="Diameter", min=16.0, max=120.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("size", 28.0),
+        description="How large the roundabout is across, from outer kerb to outer kerb (16–120 m; cycle paths lie "
+                    "outside it). Dragging its edge in the view does the same")
+    junction_ring: FloatProperty(
+        name="Ring width", min=4.0, max=30.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("ring", 6.5),
+        description="How wide the road round the island is (4 m or more; the island needs 2 m of radius)")
+    junction_corner: FloatProperty(
+        name="Corner radius", min=0.0, max=40.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("corner", 0.0),
+        description="How round the kerbs are between one road and the next. 0 = by the kinds of road (4–10 m)")
+    junction_splitters: BoolProperty(
+        name="Splitter islands", **_jn("splitters", True),
+        description="A small island on each road between the traffic coming in and going out, where the road has two "
+                    "lanes and room for it")
+    junction_cycle: BoolProperty(
+        name="Cycle paths", **_jn("cycle", False),
+        description="Ticked: a red cycle path goes round it, apart from the cars, with green islands between. Every road "
+                    "on it needs kerbs, and it takes about 7 m more room on each side of a roundabout")
+    junction_zebra: BoolProperty(
+        name="Zebra crossings", **_jn("zebra", False),
+        description="Ticked: a zebra on every road here that has pavements")
+    junction_signs: BoolProperty(
+        name="Signs and lamps", **_jn("signs", False),
+        description="Ticked: the country's road signs, the bollards on the small islands and street lamps")
+    junction_plants: BoolProperty(
+        name="Shrubs on the island", **_jn("plants", False),
+        description="Ticked: low shrubs and flowers in the middle of the roundabout")
+    junction_apron: FloatProperty(
+        name="Lorry strip", min=0.0, max=5.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_jn("apron", 0.0),
+        description="The paved strip round the island that the back wheels of a long lorry may drive over. 0 = none")
+    junction_stops: EnumProperty(
+        name="Stop lines", **_jn("stops", 0),
+        description="Which roads stop or give way before the crossing",
+        items=[("ALL", "On every road", "A stop line on every road; none when no road here has lines", 0),
+               ("SIDE", "Side roads only", "The crossing's first road has the right of way; the others give way, with the "
+                "country's own marks", 1),
+               ("NONE", "None", "No stop lines", 2)])
+    junction_follow: BoolProperty(
+        name="Follow the ground", **_jn("follow", True),
+        description="Ticked: its height is fitted to the ground again when you change the ground there. It goes off "
+                    "when you type a height")
+    junction_height: FloatProperty(
+        name="Height", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_jn("height", 0.0),
+        description="The height of its middle. Typing one pins it there and the roads on it come along")
     # ---- task 0630b: the Outdoor tab's Buildings step (ops_maker_site.py): the picked building or yard, its settings
     site_pick: StringProperty(
         name="Picked building", default="",
@@ -8283,6 +8387,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
+    water_suggested: FloatProperty(default=0.0, options={"HIDDEN"})   # task 0851c: the level the app put in (0 = none)
+    water_keel: FloatProperty(default=0.0, options={"HIDDEN"})        # … and how much of it lies under the keel
     sea_floor: BoolProperty(
         name="Detailed ocean floor", default=False, update=_world_changed,
         description="Draws the seabed in the cut-away as a real one: sand waves, coarser patches, hollows, shells, "
@@ -8769,6 +8875,18 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     bounds_valid: BoolProperty(default=False)
     bounds_min: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))
     bounds_max: FloatVectorProperty(size=3, default=(1.0, 1.0, 1.0))
+    # ---- lamps that work (task 0836a) ----
+    lamp_lights: EnumProperty(
+        name="Vehicle lamps", default="NORMAL", update=_lamp_lights_changed,
+        description="How many lamps of vehicles, ships and machines throw real light on the ground and on what stands "
+                    "near. Every lamp glows whatever you pick; more real light takes longer to render and gives more "
+                    "grain",
+        items=[("FEW", "Few", "Only headlamps, work lights and beacons near the camera (60 m) light the scene: for "
+                              "many vehicles in one picture", 1),
+               ("NORMAL", "Normal", "Headlamps, work lights and beacons to 150 m; indicators, stop and reversing "
+                                    "lamps close by", 2),
+               ("ALL", "All", "Every lamp lights the scene, also the small ones and at any distance: for a close "
+                              "picture of one vehicle", 3)])
 
 
 REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
@@ -8812,6 +8930,7 @@ _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b
 _uf.twins(FRMaker, "distance", None, "road_width", "road_kerb_h", "road_walk", "road_height")   # task 0629c
+_uf.twins(FRMaker, "distance", None, "junction_size", "junction_ring", "junction_corner", "junction_height")   # 0629d
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
 _uf.twins(FRPattern, "distance", None, "dist", "dist2", "radius", "offset")
 _uf.twin(FRPlaceSettings, "ground_height", "distance")

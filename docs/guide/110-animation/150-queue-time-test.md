@@ -12,8 +12,9 @@
 2. First check the motion with [Quick look](#quick-look), or with Quality **Fast preview (EEVEE)**: minutes instead of
    hours on a PC with a graphics card. Without one Fast preview is slower than **Draft**: the row then says
    **Slow here**, and a click on that picks Draft. Render the real video with **Preview** or **Final**.
-3. **Time test (2 frames)** renders the first frame and a typical one with these settings, then shows
-   how long the whole video will take. The test frame is kept, so you can check the look. While it renders the box
+3. **Time test:** and the film's name renders the first frame and a typical one with these settings, then shows
+   how long the whole video will take. The length and frames count the title and end card everywhere; the cards take no
+   render time, so the result also says how many frames are rendered. The test frame is kept, so you can check the look. While it renders the box
    says "frame 1 of 2" with the time left, and **Stop the Time test** (or Esc over the side panel) ends it. If you
    change Quality, Size or the piece afterwards, the old result turns grey with "Changed – test again". When it says
    more than half an hour, **Too long?** offers **Quick look** and **From – to** right beside it.

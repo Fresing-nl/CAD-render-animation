@@ -24,7 +24,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0857a – Ball ends for cylinders and rods
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** the session's
 **Area:** new `core/ball_ends.py`; `blender/cylinders.py`, `ops_cylinders.py`, the Cylinders box in `ui_motion.py`; `props.py` (`FRCylinder.ends`, `.one_part`), tests, a test model from the study's bench
 
 1. A cylinder whose ends are **balls** instead of pins points any way. Today's are up to 2.9° off under a platform that tilts two ways. Aim: both balls within 0.001 mm on every frame.
@@ -36,6 +36,39 @@ Parts without a section below are briefed by the lead when they can start; the s
 7. An older cylinder stays as it is, bit for bit.
 
 **An independent tester** tries to break it: ends on one line, ends that meet, a platform turned upside down, ship motion on.
+
+## Report (0857a)
+
+**What there is now**
+- 4 Motion > Cylinders: a click on a ball (or its socket) at both ends makes a cylinder with **ball ends**, a pin or a hole a cylinder on pins as before. One of each, a small piece of a ball, or a round shape with no socket round it: a menu asks. **Add rod**: one click on a tie rod, its two balls and the parts they sit in are found by themselves. No switch in the panel: "Pins again" with two balls turns a cylinder on pins into one with balls, and back.
+- **The rule of the way up:** the rod turns the shortest way from how it was drawn, seen from the part of its first end (for a rod: the end on the part that stands still). It never spins about its own line.
+- **Too long / too short** with the name and the mm: list, row, after Build animation (24 moments of the film and every step's start, middle and end; with the frame) and Review.
+- How: two DAMPED_TRACK constraints instead of today's LOCKED_TRACK; no Python while playing. One alone was 0.005 mm off at 3 m, the second takes that rounding away; a third adds nothing.
+- Works: telescopic stages, drive mode (one joint below the end; under two tilts it says why not), lead motions, copy, Use this set-up on…, model update (a moved ball is said in mm), clash check (tour animation: 0 clashes), save and reopen, crane sheet, queue (nothing of it runs in Python).
+- **3D page:** the animation and the film are exact. The sliders put each joint's own motion on top of the other's: a cylinder moved by two joints was 1.3 mm off at 3° + 3°, 5.3 at 6° + 6°, 21 at 12° + 12° (page's sum worked out, test model). The line under Export… names such cylinders.
+
+**Measured** (4-core web machine, test model, balls fitted from the parts' own points)
+- 60 random poses, tilts ±12° both ways, steering ±25°: worst 0.0013 mm (cylinders 0.0009 / 0.0013 / 0.0008, drag link 0.0009, tie rod 0.0008). **So "within 0.001 mm" is met to 32-bit rounding, not strictly**: Blender's stored places alone are 0.0011 off in the CAD pose once the parts are set up. About 0.004 mm at 40 m from the origin.
+
+**The independent tester** (a subagent that did not write the code; `tests/test_ball_ends_independent.py`). The geometry held everywhere: ends on one line and through 180°, ends that meet (0 – 0.01 mm), root turned, mirrored and upside down, 20 s at sea, chains of three rods, drive mode, Build twice, undo, copy, clash 0 rows. **Cylinders on pins: bit for bit as at b9de4d06a** (constraints, drivers, places, saved numbers). Its six faults, all mended:
+1. Add rod took the rod's whole sub-assembly along, neighbours too, without a word. Now only what sits on the rod's own line, named in the message.
+2. A round pin head counted as a ball. Now a ball counts only with a socket round it; else it asks.
+3. After a model update a ball outside its socket, gone, or moved far was not said. Now it is, with the mm.
+4. Pins turned into balls kept the wrong stroke. Now it is read again, unless the user typed it.
+5. A short misfit in a long film was not said by Build. Now it also looks at every step's start, middle and end (at most 96 frames).
+6. Two unclear notes.
+
+**The real-app test** (`tools/ui_test_ball_ends.py`, 13 checks) found one more: the question menu was answered by letting go of the click that opened it. It now opens when the button comes up.
+
+**Open**
+- OpenCascade's mesher once gave a whole ball instead of a cut one (106 – 122 % of a ball's surface) where the cut crossed the ball's seam. The test model draws around it; a supplier's file could show it. An importer matter, not touched.
+- A rod marked "Level" by hand under Vessel motion leaves its balls by 4 – 9 mm, unsaid.
+- A ball seat drawn as a cone or a plain hole asks at Add cylinder (Add rod finds it).
+- For 0857e: `cylinders.create(..., ends="BALLS")`, `create_rod`, `ball_pick.rod_ends`, `reach_problem`, `tops_above`.
+
+**Model · effort:** Opus · High, right for this. **Subagents:** one (the tester). **Runs:** two full runs: the first red on a tour title of 48 characters (at most 32; my fault, `test_tour.py` as a whole was not run locally), the second green after its two red pieces were run again twice. Neither red piece was this task's:
+- **`tourui`** ran out of its 600 s in four runs looked at (two of them other branches): three on an AMD EPYC 7763, one on an Intel Xeon 8573C. This task's code took 369 s in one run and 583 s in its green one; other branches 461 – 534 s. The new tour set adds one small project (~4 s). **It is at its limit and will turn other runs red: it needs a split.**
+- **`test_gear_window_wrap.py::test_the_hover_shows…`** checks clock time (limit 20 ms): 27 ms in two runs on GitHub, 2.4 – 5 ms on the web machine with and without this task; it passed in the first run on the same code. It should be written steady (`tests/steady.py`).
 
 ---
 
@@ -57,7 +90,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0857d – The solver for loops, no Blender
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/amazing-keller-pcksj0`
 **Area:** new `core/loops.py`, `tests/test_loops.py`, `tasks/0857/LOOPS-API.md`
 
 1. Parts that hold each other in a ring (swashplate, delta robot, steering): joints with free values, rods of a fixed length, balls. From `loops.py` of the prototype, written clean.
@@ -67,3 +100,35 @@ Parts without a section below are briefed by the lead when they can start; the s
 5. Tests against exact formulas: four-bar linkage, slider-crank, swashplate, platform on six cylinders (both ways), delta robot.
 
 **An independent tester** tries to break it: random mechanisms, dead points, huge and tiny sizes, a start that does not close.
+
+## Report 0857d (23 Dec 2026)
+
+**What there is now:** `core/loops.py`, the hand-over note `tasks/0857/LOOPS-API.md` (for 0857f and 0857g), 64 tests. Nothing in the
+app yet, so no version.
+
+**Measured** (web machine, 4 cores):
+
+| Asked | Result |
+| --- | --- |
+| Within 0.001 mm | every rod and ball closed within 0.000001 mm; the swashplate's angles match the exact formula within 1e-10 rad |
+| At most 1 ms a frame, swashplate | 0.3 – 0.4 ms (12 joints, 6 of them worked out) |
+| Same result from the same input | bit for bit, whichever frame is asked first |
+| Never jumps | it walks in steps that rule out a jump; `jump(500)` gives what playing gives, or says it must be walked |
+| Cannot be reached | names the rod and the millimetres: "'Pitch link 1' is 50.0 mm too long to get there: it stops at 76 % of the way" (takes 20 – 45 ms) |
+| Exact formulas | four-bar, slider-crank, swashplate, platform on six cylinders both ways, delta robot |
+
+**Independent tester** (a subagent that did not write the code; 31 tests in `tests/test_loops_break.py`): 1,500 random mechanisms
+against a fine walk, 12,000 big steps against small ones, 5,000 films, sizes from 0.03 mm to 3 km. It found six faults that my own 33 tests
+had missed, all fixed: a big step could go right over a dead point into the other way of assembling (the serious one); a jump
+in a film that moves no rod stopped with an error; missing millimetres too high with two or more rods; very slow or endless
+for a ship that sails far or a senseless number; a saved place of a changed machine was taken; a tiny loop beside a far one
+was refused for nothing.
+
+**Good to know:** it stops 1.1° before a dead point and says so, so a crank driven by its piston does not go round (drive the
+crank). A refusal speaks of the way the machine is assembled now. 5000 steps (139 turns) is the most in one go.
+
+**GitHub:** two runs, both green: one lane run while building, one full run (51312369483, 21 min).
+
+**Model · effort:** Opus · High – right: the step rule needed it, and so did the tester.
+
+**Open:** nothing for d. 0857f still waits for 0857a.

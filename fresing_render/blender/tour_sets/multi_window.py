@@ -9,6 +9,7 @@ at their place in the tour."""
 
 from __future__ import annotations
 
+import math
 import os
 
 from ..tour import (  # noqa: F401
@@ -20,8 +21,8 @@ TANDEM = {"lift_by": 1.5, "dx": 0.0, "dy": 3.0, "turn": 0.0, "set_down": 0.5}
 
 
 def set_up(scene, limit_by: str = "Test tour", at=(0.0, 0.0)):
-    """The window's steps without the window: two AT-100s at (∓6, −10) in 'Set up', the beam on two lift points 4 m
-    either side of its middle, a lift made as New does (each point on its nearest crane), the tandem recipe in the
+    """The window's steps without the window: two AT-100s at (∓6, −10), back to back, in 'Set up', the beam on two
+    lift points 4 m either side of its middle, a lift made as New does (each point on its nearest crane), the tandem recipe in the
     draft, the limits entered by ``limit_by``, Propose and Check; ``at``: all of it moved by (x, y) m (the tour's yard
     has its own model at the origin). Returns (load, lift, Propose's result)."""
     import bpy
@@ -34,7 +35,7 @@ def set_up(scene, limit_by: str = "Test tour", at=(0.0, 0.0)):
     lifting.forget()
     lib = os.path.join(DATA, "lifting", "AT-100")
     ax, ay = at
-    c1 = lifting.place(bpy.context, lib, (ax - 6.0, ay - 10.0, 0.0), 0.0, "West")
+    c1 = lifting.place(bpy.context, lib, (ax - 6.0, ay - 10.0, 0.0), math.pi, "West")
     c2 = lifting.place(bpy.context, lib, (ax + 6.0, ay - 10.0, 0.0), 0.0, "East")
     for c in (c1, c2):
         lifting.apply_pose(scene, c, "Set up")
