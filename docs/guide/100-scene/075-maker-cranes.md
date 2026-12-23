@@ -8,6 +8,14 @@ at first): a runway along the room on its columns, or on brackets on its walls, 
 be. Its size follows the room – 5 t with one girder up to 12 m span, else 10 t with two. When the room's lamps hang in
 the crane's way they are raised above it. The **Overhead crane** tick on the Simple page does the same.
 
+**The crane and the doors.** The app checks the runway, its brackets and columns, and the crane over its whole travel
+against every door: shut, open and on the way. A roller door needs room for its roll above it, a sectional door lies
+under the roof when it is open, a gate swings into the hall. When something is in the way, the line under the buttons
+says what, and how much height stays free; it says **Fits.** only when all of this was checked. The brackets step aside for a door
+or a window by themselves. On the Simple page the app finds a way that fits by itself, in this order: the runway across
+the hall on the other two walls, the hall higher (never when you typed the eaves height), the doors in the end walls. The line on the page
+says what it did.
+
 <img src="img/maker_crane_step.png" alt="The Surroundings maker's step 6 Cranes: Add crane, the crane's row and its settings, the line that says it fits">
 
 Each crane has a row; pick one there, or with **Pick** by a click inside its runway in the view, to change:
@@ -15,6 +23,8 @@ Each crane has a row; pick one there, or with **Pick** by a click inside its run
 - its **Name**, **Capacity**, **Girders** and how low the hook goes;
 - its **Room**, and the rail's height: **As high as fits**, or untick it and type one;
 - what carries the runway, and in a room with a grid of columns the bay it runs in;
+- **Along the hall** or **Across**: which way the runway runs. Across, it hangs on the other two walls – use it when it
+  would cross a big door. The bridge gets longer, so the hook may stay lower;
 - **Control** (a pendant, or radio with the remote standing in the scene) and the **Walkway**;
 - the colour of the bridge, trolley, hook block and runway: the search button, then a few letters or the RAL number.
 
@@ -23,7 +33,8 @@ joints, its moves and what you typed. While you drag a corner it stands still an
 under the buttons always says whether it fits, or why it cannot stand – a crane that no longer fits is hidden, and
 comes back when the hall is big enough again. Every change is one Ctrl+Z.
 
-**Second crane** puts another on the same runway: it waits at the far end. **Remove** takes the picked one out. A yard
+**Second crane** puts another on the same runway: it waits at the far end. **Add crane** in a room that has a crane does
+the same; when no more fits, it says why. **Remove** takes the picked one out. A yard
 (a room without a roof) takes no crane.
 
 **Lift and move** makes the crane's move for you: the hook goes up just inside the room's largest door, travels at its
