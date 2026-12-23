@@ -830,7 +830,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | open – after 0859b; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | open – after 0859b and the sets so far; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0860a | **A generator for workshops and yards: The generator, no Blender** | worker | Opus · High | open – **can start** | tasks/0860-workshop-generator.md |
+| 0860a | **A generator for workshops and yards: The generator, no Blender** | worker | Opus · High | running (23 Dec 2026, `claude/sharp-turing-kdx9g1`) | tasks/0860-workshop-generator.md |
 | 0860b | **A generator for workshops and yards: Generate… in the Workshop tab** | worker | Opus · Medium | open – after 0860a, 0639a; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860c | **A generator for workshops and yards: Small fittings outside: vents, door lamps, bollards, sign** | worker | Opus · Medium | open – after 0860a, 0820a; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860d | **A generator for workshops and yards: Things inside** | worker | Opus · Medium | open – after 0860a; brief later (lead) | tasks/0860-workshop-generator.md |
