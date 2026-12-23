@@ -777,7 +777,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – after 0846d | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
 | 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – after 0833e (same file `lifting_model/classes.py`) | tasks/0847-vehicles-on-their-wheels.md |
-| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | open – **can start**; beside 0847g; clip for his OK | tasks/0847-vehicles-on-their-wheels.md |
+| 0847c | **Ground and ride: wheels on any surface** (V5) – clip for his OK | worker | Opus · High | running (23 Dec, branch `claude/funny-archimedes-n19ynl`); beside 0847g; clip for his OK | tasks/0847-vehicles-on-their-wheels.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – after 0847c, 0800, 0629d | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – after 0847c | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c (0846b done) | tasks/0847-vehicles-on-their-wheels.md |
