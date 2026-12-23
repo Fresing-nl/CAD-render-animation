@@ -41,7 +41,7 @@ class Rules:
     wall: float = 0.8           # nothing thinner than this
     hole: float = 1.0           # holes and gaps under this are filled
     detail: float = 1.0         # things smaller than this are left out
-    smooth: float = 0.015       # how far a surface may move to need fewer triangles
+    smooth: float = 0.025       # how far a surface may move to need fewer triangles
 
 
 @dataclass
@@ -84,7 +84,9 @@ def union(ms: list):
     ms = [m for m in ms if m is not None and not m.is_empty()]
     if not ms:
         return mf.Manifold()
-    return ms[0] if len(ms) == 1 else mf.Manifold.batch_boolean(ms, mf.OpType.Add)
+    # ``as_original``: manifold3d carries a row for every body a solid was ever made of through each later step; a railing
+    # of a thousand little hulls made one cut of 12 triangles take 0.6 s instead of 1 ms
+    return ms[0] if len(ms) == 1 else mf.Manifold.batch_boolean(ms, mf.OpType.Add).as_original()
 
 
 def box_of(m) -> tuple:
@@ -652,7 +654,45 @@ def thicken(m, wall: float) -> tuple:
     if new is not None and new.volume() > m.volume() and not pierced(new):
         return new, float(least), False
     rows = np.flatnonzero(d > 0)
-    return union([m, thick_triangles(V, T[rows], np.maximum(d[rows], 1e-4))]), float(least), True
+    same = float(np.percentile(d[rows], 90))                   # one thickness: neighbours then share their corners
+    return union([m, thick_faces(m, V, T, rows, groups, same)]), float(least), True
+
+
+def thick_faces(m, V, T, rows, groups, r: float):
+    """As ``thick_triangles``, but a whole face at once where that is the same: a flat face without holes or notches,
+    and a straight round bar (its skin's hull is the bar itself). A railing then stays a few hundred triangles."""
+    mf = _mf()
+    want = np.zeros(len(T), bool)
+    want[rows] = True
+    solids, rest = [], []
+    for g in groups:
+        g = g[want[g]] if want[g].mean() < 0.5 else g
+        if not len(g) or not want[g].any():
+            continue
+        if len(g) < 2:
+            rest.append(g)
+            continue
+        P = V[np.unique(T[g])]
+        n = np.cross(V[T[g, 1]] - V[T[g, 0]], V[T[g, 2]] - V[T[g, 0]])
+        area = np.linalg.norm(n, axis=1).sum() / 2
+        mean = n.sum(0)
+        whole = False
+        if np.linalg.norm(mean) > 1.999 * area:                # flat: its outline's hull has the same area?
+            mean = mean / np.linalg.norm(mean)
+            thin = mf.Manifold.hull_points(np.concatenate([P - mean * 0.01, P + mean * 0.01]))
+            whole = not thin.is_empty() and thin.volume() / 0.02 < 1.03 * area
+        else:
+            h = mf.Manifold.hull_points(P)
+            whole = not h.is_empty() and h.volume() > 0 and (h ^ m).volume() > 0.85 * h.volume()
+            if whole:
+                P = as_mesh(h.simplify(min(0.05, 0.25 * r)))[0]
+        if whole:
+            solids.append(mf.Manifold.hull_points((P[:, None, :] + _BALL[None] * r).reshape(-1, 3)))
+        else:
+            rest.append(g)
+    if rest:
+        solids.append(thick_triangles(V, T[np.concatenate(rest)], r))
+    return union(solids)
 
 
 def _calm(V, T, rows, miss) -> np.ndarray:
@@ -671,11 +711,13 @@ def _calm(V, T, rows, miss) -> np.ndarray:
 
 # ---- a part --------------------------------------------------------------------------------------------------------
 
-def lighter(m, tol: float):
-    """Fewer triangles, no point further than ``tol`` – and never more than a tenth of how thick the body is."""
+def lighter(m, tol: float, wall: float = 0.0):
+    """Fewer triangles, no point further than ``tol`` – and never more than a tenth of how thick the body is. What is
+    thinner than ``wall`` gets thicker anyway: there the round of a pipe needs only a few faces."""
     a = m.surface_area()
     mean = 2.0 * m.volume() / a if a > 0 else 0.0
-    out = m.simplify(min(tol, 0.1 * mean)) if mean > 0 else m
+    most = min(tol, 0.1 * mean) if mean >= 0.5 * wall else min(0.06, 0.3 * mean)
+    out = m.simplify(most).as_original() if mean > 0 else m
     return out if not out.is_empty() and out.volume() > 0.8 * m.volume() else m
 
 
@@ -698,12 +740,13 @@ def shape(pos, tri, rules: Rules, tol: float = 1e-6) -> Shape:
             continue
         m = lighter(m, rules.smooth)
         m, n = fill_holes(m, rules.hole)
+        m = lighter(m, rules.smooth, rules.wall)
         out.holes += n
         m, thin, rough = thicken(m, rules.wall)
         if thin:
             least = min(least, thin)
         out.rough += rough
-        done.append(lighter(m, rules.smooth))
+        done.append(lighter(m, 2 * rules.smooth if rough else rules.smooth))
     for v, t in sheets:
         if float(np.ptp(v, axis=0).max()) < rules.detail:
             out.crumbs += 1

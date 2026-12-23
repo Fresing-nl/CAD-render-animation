@@ -1,0 +1,830 @@
+"""A scale model for a 3D printer (task 0871): the whole way from the machine's parts to the files. No Blender.
+
+``blender/print_model.py`` writes a job (``job.json`` + ``meshes.npz``: parts, places, groups, joints, settings) and
+starts this file as a program of its own (``main``), which says how far it is as JSON lines and writes the files; Cancel
+stops the program. The steps:
+
+1. ``wanted`` – bolts and crumbs under the set size go, each named;
+2. ``print_solid.shape`` – every different part once as closed solids no thinner than the printer's wall;
+3. ``joints`` – the ticked joints rebuilt so that they work in the print (``print_joints``); one that cannot is fused in
+   the pose shown and named with the scale at which it would work;
+4. ``print_pieces.build`` – the pieces, their pockets, cuts and dowels;
+5. the joints are turned through their whole range once more, now with the **finished pieces**; ``stands`` = does it
+   tip over with the crane out or the digging boom down;
+6. every piece laid down and put on the beds, written as 3MF + STL, read back and checked, and the picture sheet.
+
+Sizes: mm on the print; the job's places are metres of the real machine.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import time
+from dataclasses import dataclass
+
+import numpy as np
+
+if __package__ in (None, ""):                                  # started as a program: the package round it by its path
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    __package__ = "core"
+
+from . import print_files as files                              # noqa: E402
+from . import print_joints as pj                                # noqa: E402
+from . import print_pieces as pp                                # noqa: E402
+from .print_solid import Rules, _mf, as_mesh, box_of, shape, union  # noqa: E402
+
+SCALES = (50, 100, 150, 200)
+JOB, MESHES, LIST = "job.json", "meshes.npz", "print.json"
+
+
+# ---- printers ------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Printer:
+    """What a printer can do, from its maker's published numbers (the links are in tasks/0871's report)."""
+
+    name: str
+    space: tuple                     # x, y, z mm
+    wall: float                      # nothing thinner
+    hole: float                      # holes under this are closed
+    fit: float                       # glued pieces: room round them
+    gap: float                       # joints: before the gap test says better
+    kind: str                        # FILAMENT, RESIN, POWDER
+    keep_off: tuple = ()             # corners of the bed the maker keeps free (x0, y0, x1, y1)
+    say: str = ""
+
+
+PRINTERS = {
+    "H2S": Printer("Bambu Lab H2S, 0.4 mm nozzle", (340.0, 320.0, 340.0), 0.8, 1.0, 0.2, 0.2, "FILAMENT",
+                   ((172.0, 302.0, 233.0, 322.0),), "340 × 320 × 340 mm, one nozzle"),
+    "H2S_FINE": Printer("Bambu Lab H2S, 0.2 mm nozzle", (340.0, 320.0, 340.0), 0.4, 0.6, 0.15, 0.15, "FILAMENT",
+                        ((172.0, 302.0, 233.0, 322.0),), "the same printer with the fine nozzle: for small parts, slower"),
+    "FILAMENT": Printer("Filament printer, 0.4 mm nozzle", (220.0, 220.0, 250.0), 0.8, 1.0, 0.2, 0.25, "FILAMENT", (),
+                        "a common size; set the build space of yours with Own numbers"),
+    "RESIN": Printer("Resin printer", (200.0, 125.0, 210.0), 0.4, 0.5, 0.15, 0.25, "RESIN", (),
+                     "fine detail, brittle: thin eyes break sooner"),
+    "POWDER": Printer("Powder (SLS / MJF), from a print service", (300.0, 300.0, 300.0), 0.8, 1.0, 0.25, 0.4, "POWDER",
+                      (), "strong nylon, no supports"),
+}
+DENSITY = {"FILAMENT": (1.24, "PLA"), "RESIN": (1.15, "resin"), "POWDER": (1.01, "PA 12")}
+
+DEFAULTS = {
+    "ratio": 100.0, "printer": "H2S", "space": None, "keep_off": None, "wall": None, "hole": None, "small": 2.0,
+    "fit": None, "gap": None, "pin": "SCREW", "how": pp.GROUP, "name": "Model",
+    "base": False, "letters": "RAISED", "ground": False, "trench": 20.0, "strip": True, "infill": 15.0,
+}
+
+
+def settings(given: dict) -> dict:
+    """The choices, with the printer's own numbers where nothing was typed."""
+    s = {**DEFAULTS, **{k: v for k, v in given.items() if v is not None}}
+    p = PRINTERS.get(s["printer"], PRINTERS["H2S"])
+    for k in ("space", "wall", "hole", "fit", "gap"):
+        if s[k] is None:
+            s[k] = getattr(p, k)
+    if s["keep_off"] is None:
+        s["keep_off"] = p.keep_off
+    s["kind"] = s.get("kind") or p.kind
+    s["printer_name"] = s.get("printer_name") or p.name
+    return s
+
+
+# ---- before anything is made ---------------------------------------------------------------------------------------
+
+def mean_thickness(V, T) -> float:
+    """2 x volume / surface: a plate's own thickness, a round bar's radius. 0 = no volume (a sheet). Units as given."""
+    if not len(T):
+        return 0.0
+    P = np.asarray(V, float)[np.asarray(T)]
+    P = P - P.reshape(-1, 3).mean(0)
+    c = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    area = np.linalg.norm(c, axis=1).sum() / 2
+    vol = abs(np.einsum("ij,ij->", P[:, 0], np.cross(P[:, 1], P[:, 2])) / 6.0)
+    return 0.0 if area <= 0 else 2.0 * vol / area
+
+
+def round_scale(r: float) -> int:
+    """The next round scale at which something that needs 1 : r works (a bigger model = a smaller number)."""
+    for n in (200, 175, 150, 125, 100, 90, 80, 75, 70, 60, 50, 40, 35, 30, 25, 20, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1):
+        if n <= r + 1e-9:
+            return n
+    return 1
+
+
+def size_words(size_m, ratio: float) -> str:
+    s = [x * 1000.0 / ratio for x in size_m]
+    return f"{s[0]:.0f} × {s[1]:.0f} × {s[2]:.0f} mm on the print (the machine: {size_m[0]:.1f} × {size_m[1]:.1f} × {size_m[2]:.1f} m)"
+
+
+# ---- 1: what goes in -----------------------------------------------------------------------------------------------
+
+def wanted(parts: list, boxes: list, k: float, st: dict) -> tuple:
+    """(rows of the parts that go in, [(name, how many)] of the ones too small). ``boxes``: a mesh's size (m)."""
+    keep, out = [], {}
+    for i, p in enumerate(parts):
+        M = np.asarray(p["at"], float)
+        s = np.sort(boxes[p["mesh"]] * np.linalg.norm(M[:3, :3], axis=0) * k)
+        crumb = s[1] < st["small"] if p.get("bolt") else s[2] < max(st["small"], st["wall"])
+        if crumb:
+            out[p["name"]] = out.get(p["name"], 0) + 1
+        else:
+            keep.append(i)
+    return keep, sorted(out.items(), key=lambda e: -e[1])
+
+
+# ---- 2: closed solids ----------------------------------------------------------------------------------------------
+
+class Shapes:
+    """Every different mesh once, at the print's size; a part's place then only turns and moves it."""
+
+    def __init__(self, meshes, k: float, rules: Rules):
+        self.meshes, self.k, self.rules = meshes, k, rules
+        self.made: dict = {}
+
+    def get(self, mesh: int, M) -> tuple:
+        """(the solid at its place, the Shape)."""
+        M = np.asarray(M, float)
+        s = np.linalg.norm(M[:3, :3], axis=0)
+        s = np.where(s < 1e-12, 1.0, s)
+        key = (mesh, *np.round(s, 5))
+        if key not in self.made:
+            V, T = self.meshes[mesh]
+            sh = shape(np.asarray(V, float) * (s * self.k), T, self.rules, 1e-5)
+            self.made[key] = (union(sh.bodies), sh)
+        solid, sh = self.made[key]
+        if solid.is_empty():
+            return solid, sh
+        R = np.eye(4)
+        R[:3, :3] = M[:3, :3] / s
+        u, _s, vt = np.linalg.svd(R[:3, :3])                    # float32 places: a clean turn (or mirror)
+        if np.abs(u @ vt - R[:3, :3]).max() < 1e-3:
+            R[:3, :3] = u @ vt
+        R[:3, 3] = M[:3, 3] * self.k
+        return pj.moved(solid, R), sh
+
+
+# ---- 3: the joints -------------------------------------------------------------------------------------------------
+
+def link_of(j: dict, k: float) -> pj.Link:
+    f = 1.0 if j["kind"] == "TURN" else k
+    return pj.Link(j["name"], j["kind"], tuple(np.asarray(j["origin"], float) * k), tuple(j["axis"]), j["parent"],
+                   j["child"], None if j.get("lo") is None else j["lo"] * f, None if j.get("hi") is None else j["hi"] * f,
+                   j.get("style", "AUTO"), j.get("side", 0.0))
+
+
+def _pass_box(link: pj.Link, C, room: float) -> tuple:
+    """The box everything the moving side passes lies in."""
+    a, b = box_of(C)
+    cor = np.array([[x, y, z] for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])])
+    if link.kind == "SLIDE":
+        d = np.asarray(link.axis, float) / np.linalg.norm(link.axis)
+        cor = np.concatenate([cor + d * v for v in (link.lo or 0.0, link.hi or 0.0)])
+        return cor.min(0) - room, cor.max(0) + room
+    M = pj.frame(link.origin, link.axis)
+    q = (cor - M[:3, 3]) @ M[:3, :3]
+    r = np.linalg.norm(q[:, :2], axis=1).max()
+    ring = np.array([[r * math.cos(t), r * math.sin(t), z] for t in np.linspace(0, 2 * math.pi, 25)
+                     for z in (q[:, 2].min(), q[:, 2].max())]) @ M[:3, :3].T + M[:3, 3]
+    return ring.min(0) - room, ring.max(0) + room
+
+
+def through_empty(links: list, has: set) -> list:
+    """Two turning joints on top of each other with nothing between them (a ball drawn as two hinges) are one loose
+    joint: the wider one with the other's play to the side."""
+    links = list(links)
+    again = True
+    while again:
+        again = False
+        for a in links:
+            up = [b for b in links if b.parent == a.child]
+            if a.child in has or len(up) != 1 or a.kind != "TURN" or up[0].kind != "TURN":
+                continue
+            b = up[0]
+            wa, wb = ((x.hi - x.lo) if x.lo is not None and x.hi is not None else 9.0 for x in (a, b))
+            main, other = (a, b) if wa >= wb else (b, a)
+            w = min(math.radians(6), max(abs(other.lo or 0.0), abs(other.hi or 0.0)))
+            links = [q for q in links if q is not a and q is not b]
+            links.append(pj.Link(main.name, "TURN", main.origin, main.axis, a.parent, b.child, main.lo, main.hi, "LOOSE", w))
+            again = True
+            break
+    return links
+
+
+def rocks(link: pj.Link, C, ground: float, tall: float) -> bool:
+    """Does this moving part stand on the ground under its own axis (a track set)? Then it is a loose one."""
+    a, b = box_of(C)
+    d = np.asarray(link.axis, float) / np.linalg.norm(link.axis)
+    if link.kind != "TURN" or abs(d[2]) > 0.3 or a[2] > ground + 0.02 * tall or link.lo is None or link.hi is None:
+        return False
+    if link.hi - link.lo > math.radians(80):
+        return False
+    along = np.cross(d, (0, 0, 1.0))
+    along /= np.linalg.norm(along)
+    cor = np.array([[x, y, 0] for x in (a[0], b[0]) for y in (a[1], b[1])]) @ along
+    o = np.asarray(link.origin, float) @ along
+    return cor.min() + 0.2 * np.ptp(cor) < o < cor.max() - 0.2 * np.ptp(cor)
+
+
+def is_pin(m, link: pj.Link, most: float = 3.2) -> bool:
+    """A round bar on the joint's own axis: the CAD's pin. The print gets a bought one instead."""
+    if m.is_empty() or link.kind != "TURN" and link.style != "THREAD":
+        return False
+    if link.style == "THREAD":                                 # the rope: the thread takes its place
+        most = 1.6
+    a, b = box_of(m)
+    o, d = np.asarray(link.origin, float), np.asarray(link.axis, float) / np.linalg.norm(link.axis)
+    mid = (a + b) / 2 - o
+    if np.linalg.norm(mid - d * (mid @ d)) > most:
+        return False
+    V = as_mesh(m)[0] - o
+    along = V @ d
+    far = np.linalg.norm(V - along[:, None] * d, axis=1).max()
+    return bool(far <= most and np.ptp(along) >= (1.5 if link.style != "THREAD" else 4.0) * far and (link.style == "THREAD" or along.min() - far < 0 < along.max() + far))
+
+
+def joints(links: list, solids: dict, sz: pj.Sizes, say, notes: list) -> tuple:
+    """(what was made, body -> the body it is fused into, [(link, why, factor)] refused). ``solids`` is changed."""
+    into = {b: b for b in solids}
+
+    def top(b):
+        while into[b] != b:
+            b = into[b]
+        return b
+    for q in links:
+        for b in (q.parent, q.child):
+            if b not in into:
+                into[b] = b
+                solids[b] = _mf().Manifold()
+    lo = min((box_of(m)[0][2] for m in solids.values() if not m.is_empty()), default=0.0)
+    hi = max((box_of(m)[1][2] for m in solids.values() if not m.is_empty()), default=1.0)
+    depth: dict = {}
+
+    def deep(b, n=0):
+        up = next((q for q in links if q.child == b), None)
+        return 0 if up is None or n > 50 else 1 + deep(up.parent, n + 1)
+    for q in links:
+        depth[id(q)] = deep(q.child)
+    done, refused = [], []
+    for n, q in enumerate(sorted(links, key=lambda q: depth[id(q)])):
+        say(n / max(1, len(links)), f"Making the joint {q.name}")
+        a, b = top(q.parent), top(q.child)
+        link = pj.Link(**{**q.__dict__, "parent": a, "child": b})
+        P, C = solids[a], solids[b]
+        why = None
+        if P.is_empty() or C.is_empty():
+            why = pj.TooSmall("nothing is left of " + ("the part it sits on" if P.is_empty() else "what it moves"))
+        else:
+            if link.style == "AUTO" and rocks(link, C, lo, hi - lo):
+                link.style = "LOOSE"
+                link.side = link.side or math.radians(3.0)
+            box = _pass_box(link, C, 6.0 if link.style != "THREAD" else 40.0)
+            try:
+                made, _p, c1 = pj.make(link, pj.cut_to(P, *box), C, sz)
+            except pj.TooSmall as e:
+                why = e
+            except Exception as e:                              # a shape nobody thought of: said, never a stop
+                why = pj.TooSmall(f"it could not be worked out ({type(e).__name__})")
+        if why is not None:
+            refused.append((q, str(why), why.factor))
+            if a != b:
+                solids[a] = P + C
+                solids[b] = _mf().Manifold()
+                into[b] = a
+            continue
+        for d in done:                                          # what this joint clears is cleared from earlier ones too
+            for side in (a, b):
+                if side in d.add and side in made.clear and not made.clear[side].is_empty():
+                    d.add[side] = d.add[side] - made.clear[side]
+        solids[a], solids[b] = pj.finish(P, made, a), c1
+        done.append(made)
+    return done, {b: top(b) for b in into}, refused
+
+
+def pose(M, link: pj.Link, v: float) -> np.ndarray:
+    """What the joint's value does to a point of the moving side."""
+    F = pj.frame(link.origin, link.axis)
+    if link.kind == "SLIDE":
+        S = np.eye(4)
+        S[2, 3] = v
+    else:
+        c, s = math.cos(v), math.sin(v)
+        S = np.array([[c, -s, 0, 0], [s, c, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1.0]])
+    return M @ F @ S @ np.linalg.inv(F)
+
+
+def places(made: list, values: dict) -> dict:
+    """body -> 4 x 4 for joint values by name (bodies no joint moves stay)."""
+    by_child = {m.link.child: m.link for m in made}
+
+    def at(b, n=0):
+        q = by_child.get(b)
+        if q is None or n > 50:
+            return np.eye(4)
+        return pose(at(q.parent, n + 1), q, values.get(q.name, 0.0))
+    return {b: at(b) for b in set(by_child) | {m.link.parent for m in made}}
+
+
+def under(made: list, body: int) -> set:
+    out, todo = {body}, [body]
+    while todo:
+        b = todo.pop()
+        for m in made:
+            if m.link.parent == b and m.link.child not in out:
+                out.add(m.link.child)
+                todo.append(m.link.child)
+    return out
+
+
+def recheck(made: list, bodies: dict) -> list:
+    """Every joint again, with the finished pieces: [(made, smallest distance, where)]."""
+    out = []
+    for m in made:
+        q = m.link
+        P, C = bodies.get(q.parent), bodies.get(q.child)
+        if m.style == "THREAD" or P is None or C is None:
+            out.append((m, None, None))
+            continue
+        back = np.linalg.inv(pj.frame(q.origin, q.axis))
+        P = pj.cut_to(P, *_pass_box(q, C, 2.0))
+        least, where = pj.check(q, m, pj.moved(P, back), pj.moved(C, back))
+        m.least = least
+        out.append((m, least, where))
+    return out
+
+
+def bumps(made: list, bodies: dict, most: float = 1.0) -> list:
+    """Where the machine itself is in its own way: each joint through its range, against everything it does not sit on.
+    [(joint, 'at 40°')] – the CAD's own limits then reach too far for this pose of the others."""
+    out = []
+    light = {b: m.simplify(0.05) for b, m in bodies.items()}
+    for m in made:
+        q = m.link
+        mine = under(made, q.child)
+        rest = [b for b in bodies if b not in mine and b != q.parent]
+        if not rest or q.lo is None or q.hi is None:
+            continue
+        for v in np.linspace(q.lo, q.hi, 9):
+            at = places(made, {q.name: float(v)})
+            hit = 0.0
+            for c in mine:
+                if c not in light:
+                    continue
+                X = pj.moved(light[c], at.get(c, np.eye(4)))
+                a, b = box_of(X)
+                for r in rest:
+                    c0, c1 = box_of(light[r])
+                    if (a < c1).all() and (b > c0).all():
+                        w = X ^ light[r]
+                        hit = max(hit, 0.0 if w.is_empty() else w.volume())
+            if hit > most:
+                out.append((q.name, f"at {math.degrees(v):.0f}°" if q.kind == "TURN" else f"at {v:.0f} mm"))
+                break
+    return out
+
+
+# ---- 5: does it stand ----------------------------------------------------------------------------------------------
+
+def grams(m, st: dict) -> float:
+    """About what a piece weighs as it is printed: solid walls (three lines), the rest filled ``infill`` %."""
+    v = m.volume()
+    rho = DENSITY[st["kind"]][0] / 1000.0
+    if st["kind"] != "FILAMENT":
+        return v * rho
+    shell = min(v, m.surface_area() * 1.2)
+    return (shell + (v - shell) * st["infill"] / 100.0) * rho
+
+
+def stands(made: list, bodies: dict, st: dict) -> dict:
+    """The worst place of the centre of weight over all poses against the outline of what stands on the ground."""
+    mass, com, feet = {}, {}, []
+    low = min(box_of(m)[0][2] for m in bodies.values())
+    for b, m in bodies.items():
+        V, T = as_mesh(m)
+        P = V[T]
+        w = np.einsum("ij,ij->i", P[:, 0], np.cross(P[:, 1], P[:, 2]))
+        mass[b] = grams(m, st)
+        com[b] = (P.sum(1) * w[:, None]).sum(0) / (4 * w.sum())
+        if box_of(m)[0][2] < low + 0.6:
+            feet.append(V[V[:, 2] < low + 0.6][:, :2])
+    poly = pj.hull2(np.concatenate(feet))
+    total = sum(mass.values())
+    turn = [m for m in made if m.style not in ("LOOSE", "THREAD")]
+    rng = np.random.default_rng(1)
+    grid = []
+    for m in turn:
+        q = m.link
+        lo, hi = (q.lo, q.hi) if q.lo is not None and q.hi is not None else (-math.pi, math.pi)
+        n = 13 if hi - lo > math.radians(100) and q.kind == "TURN" else 3
+        grid.append((q.name, np.unique(np.append(np.linspace(lo, hi, n), 0.0 if lo <= 0 <= hi else lo))))
+    many = int(np.prod([len(g) for _n, g in grid])) if grid else 1
+    if many <= 3000:
+        import itertools
+        poses = [dict(zip([n for n, _g in grid], c)) for c in itertools.product(*[g for _n, g in grid])]
+    else:
+        poses = [{n: float(rng.choice(g)) for n, g in grid} for _ in range(3000)]
+    worst = (math.inf, None, None)
+    for v in poses:
+        at = places(made, v)
+        c = sum(mass[b] * (at.get(b, np.eye(4)) @ np.append(com[b], 1.0))[:3] for b in bodies) / total
+        d = pj.inside_by(poly, c[:2])
+        if d < worst[0]:
+            worst = (d, v, c)
+    need = pj.weight_needed(poly, total, worst[2][:2])
+    return {"room": worst[0], "pose": worst[1], "weight": need, "total": total, "low": low, "outline": poly,
+            "mass": mass}
+
+
+def below_ground(made: list, bodies: dict, low: float) -> dict:
+    """For each joint that reaches under the tracks: how deep (mm) and where (x, y)."""
+    out = {}
+    for m in made:
+        q = m.link
+        if m.style in ("LOOSE", "THREAD") or q.lo is None or q.hi is None:
+            continue
+        lo, hi, deep = np.full(3, np.inf), np.full(3, -np.inf), 0.0
+        mine = [b for b in under(made, q.child) if b in bodies]
+        for v in np.linspace(q.lo, q.hi, 13):
+            at = places(made, {q.name: float(v)})
+            for b in mine:
+                P = as_mesh(bodies[b])[0]
+                A = at.get(b, np.eye(4))
+                P = P @ A[:3, :3].T + A[:3, 3]
+                if P[:, 2].min() < low - 0.3:
+                    cut = as_mesh(pj.moved(bodies[b], A).trim_by_plane((0, 0, -1.0), -low))[0]
+                    if len(cut):
+                        lo, hi = np.minimum(lo, cut.min(0)), np.maximum(hi, cut.max(0))
+                        deep = max(deep, low - float(cut[:, 2].min()))
+        if deep > 0.3:
+            out[q.name] = (lo, hi, deep)
+    return out
+
+
+# ---- all of it -----------------------------------------------------------------------------------------------------
+
+def work(job: dict, meshes: list, say=None) -> dict:
+    """The job's pieces, joints, notes and numbers (nothing is written yet)."""
+    say = say or (lambda share, text="": None)
+    t0 = time.perf_counter()
+    times: dict = {}
+
+    def lap(name):
+        times[name] = round(time.perf_counter() - t0 - sum(times.values()), 2)
+
+    def part_of(a, b):
+        return lambda share, text="": say(a + (b - a) * share, text)
+    st = settings(job["settings"])
+    k = 1000.0 / st["ratio"]
+    notes: list = []
+    say(0.01, "Looking at the parts")
+    parts = job["parts"]
+    boxes = [np.ptp(np.asarray(V, float), axis=0) if len(V) else np.zeros(3) for V, _t in meshes]
+    keep, small = wanted(parts, boxes, k, st)
+    for name, n in small:
+        notes.append(("small", name, f"{n} × {name}: smaller than {st['small']:g} mm on the print, left out"))
+    for name, why in job.get("left", []):
+        notes.append(("left", name, f"{name}: {why}"))
+    rules = Rules(wall=st["wall"], hole=st["hole"], detail=min(1.0, st["small"]))
+    shapes = Shapes(meshes, k, rules)
+    items, thin, sheets, lost, holes, turned = [], {}, {}, {}, {}, {}
+    for n, i in enumerate(keep):
+        p = parts[i]
+        if n % 10 == 0:
+            say(0.02 + 0.28 * n / max(1, len(keep)), f"Making closed bodies: {n} of {len(keep)} parts")
+        m, sh = shapes.get(p["mesh"], p["at"])
+        name = p["name"]
+        if m.is_empty():
+            lost.setdefault(name, [0, sh.lost or "nothing is left of it"])[0] += 1
+            continue
+        if sh.thin:
+            t = thin.setdefault(name, [0, sh.thin])
+            t[0], t[1] = t[0] + 1, min(t[1], sh.thin)
+        for d, v in ((sheets, sh.sheets), (holes, sh.holes), (turned, sh.turned + sh.closed)):
+            if v:
+                d[name] = d.get(name, 0) + v
+        items.append(pp.Item(name, m, p.get("group") or "Model", p.get("assembly") or "Model",
+                             tuple(p.get("colour") or (0.7, 0.7, 0.7)), int(p.get("body", 0))))
+    if not items:
+        raise ValueError("nothing is left to print at this scale: choose a bigger model")
+    for name, (n, t) in sorted(thin.items(), key=lambda e: e[1][1]):
+        notes.append(("thick", name, f"{name}: {t:.2f} mm on the print at its thinnest, made {st['wall']:g} mm"))
+    for name, n in sheets.items():
+        notes.append(("sheet", name, f"{name}: a surface without thickness, made {st['wall']:g} mm thick"))
+    for name, (n, why) in lost.items():
+        notes.append(("lost", name, f"{n} × {name}: {why}, left out"))
+    for name, n in holes.items():
+        notes.append(("hole", name, f"{name}: {n} hole{'s' if n > 1 else ''} under {st['hole']:g} mm closed"))
+    for name, n in turned.items():
+        notes.append(("mend", name, f"{name}: open or inside-out faces mended"))
+    lap("bodies")
+
+    links = through_empty([link_of(j, k) for j in job.get("joints", [])], {it.body for it in items})
+    pins: dict = {}
+    for q in links:
+        got = [it for it in items if it.body in (q.parent, q.child) and is_pin(it.solid, q)]
+        if got and len(got) < len(items):
+            for it in got:
+                pins.setdefault(it.name, []).append(q.name)
+            items = [it for it in items if not any(it is x for x in got)]
+    for name, of in pins.items():
+        notes.append(("pin", name, f"{name}: on the axis of {', '.join(dict.fromkeys(of))} – a bought pin or a thread takes its place"))
+    bodies: dict = {}
+    for it in items:
+        bodies.setdefault(it.body, []).append(it.solid)
+    solids = {b: union(ms) for b, ms in bodies.items()}
+    sz = pj.Sizes(gap=st["gap"], pin=st["pin"], eye=1.4 if st["kind"] == "FILAMENT" else 1.2,
+                  tongue=2.0 if st["pin"] != "PLACE" else 2.4, cheek=max(1.6, 2 * st["wall"]))
+    made, into, refused = joints(links, solids, sz, part_of(0.30, 0.55), notes)
+    for q, why, f in refused:
+        text = f"{q.name}: fixed in the pose shown – {why}"
+        if f > 1.0:
+            text += f". It would work from about 1 : {round_scale(st['ratio'] / f)}"
+        notes.append(("joint", q.name, text))
+    for it in items:
+        it.body = into.get(it.body, it.body)
+    lap("joints")
+
+    extras = []
+    for m in made:
+        for b in (m.link.parent, m.link.child):
+            extras.append(pp.Extra(b, m.link.name, m.clear.get(b), m.add.get(b), m.holes.get(b), m.lie))
+    bed = pp.Bed(tuple(st["space"]), tuple(tuple(q) for q in st["keep_off"]))
+    room = pp.room(bed)
+    reach = max(0.15, 0.25 * st["wall"])
+    how = pp.ONE if st["how"] == pp.SPACE else st["how"]
+    pieces, dowels, notes = pp.build(items, extras, how, room, st["fit"], reach, part_of(0.55, 0.85), notes)
+    lap("pieces")
+
+    say(0.86, "Moving every joint through its whole range")
+    whole: dict = {}
+    for p in pieces:
+        whole.setdefault(p.body, []).append(p.solid)
+    whole = {b: union(ms) for b, ms in whole.items()}
+    table = []
+    for m, least, where in recheck(made, whole):
+        q = m.link
+        row = {"name": q.name, "style": m.style, "least": least, "eye": m.eye, "was": m.was, "how": m.how,
+               "bought": m.bought, "lo": q.lo, "hi": q.hi, "kind": q.kind, "stops": m.stops, "note": m.note}
+        table.append(row)
+        if least is not None and least <= 0.0:
+            notes.append(("joint", q.name, f"{q.name}: the finished pieces touch on the way – check it before you print"))
+    for name, where in bumps(made, whole):
+        notes.append(("bump", name, f"{name}: runs against another part of the machine {where} (the others as shown now)"))
+    stand = stands(made, whole, st) if whole else None
+    deep = below_ground(made, whole, stand["low"]) if stand else {}
+    lap("check")
+
+    for m in made:                                               # printed in place: both sides are one print
+        if not m.place:
+            continue
+        side = []
+        for b in (m.link.parent, m.link.child):
+            add = m.add.get(b)
+            here = [p for p in pieces if p.body == b or getattr(p, "with_", None) == b]
+            side.append(max(here, key=lambda p: _shared(p.solid, add)) if here and add is not None else None)
+        if None not in side and side[0] is not side[1]:
+            a, b = side
+            a.solid = union([a.solid, b.solid])
+            a.parts += b.parts
+            a.lies += b.lies
+            a.name = f"{a.name} + {b.name}"
+            for p in pieces:
+                if p.into == b.name:
+                    p.into = a.name
+            for p in pieces:
+                if p.body == b.body and p is not b:
+                    p.with_ = b.body
+            a.with_ = b.body
+            pieces = [p for p in pieces if p is not b]
+    base = _plate(job, st, whole, stand, deep, made, notes)
+    say(0.90, "Laying the pieces on the printer")
+    more = []
+    for name, m in base:
+        p = pp.Piece(name, m, -1, colour=(0.35, 0.37, 0.38))
+        x, d = pp.cut_to_space(p, room, st["fit"], notes)
+        if len(x) > 1:
+            for i, q in enumerate(x, 1):
+                q.name = f"{name} {i}"
+        more += x
+        dowels += d
+    pegs: dict = {}
+    for d, length in dowels:
+        pegs[(d, round(length, 1))] = pegs.get((d, round(length, 1)), 0) + 1
+    from .print_joints import disc
+    for (d, length), n in sorted(pegs.items()):
+        if d == 1.75:
+            continue
+        for i in range(n):
+            more.append(pp.Piece(f"Dowel {d:g} x {length:g}" + (f" no. {i + 1}" if n > 1 else ""),
+                                 disc(d / 2, 0, length, 32), -2, colour=(0.8, 0.8, 0.8)))
+    pieces += more
+    for p in pieces:
+        s = p.solid.simplify(0.004)
+        if not s.is_empty() and abs(s.volume() - p.solid.volume()) < 0.01 * p.solid.volume():
+            p.solid = s
+    beds = pp.pack(pieces, bed)
+    lap("laying")
+    bought: dict = {}
+    for m in made:
+        for what, n in m.bought:
+            bought[what] = bought.get(what, 0) + n
+    for (d, length), n in pegs.items():
+        if d == 1.75:
+            what = f"1.75 mm filament, {length:.0f} mm long (dowel)"
+            bought[what] = bought.get(what, 0) + n
+    _stand_words(stand, deep, st, notes, bool(base))
+    return {"settings": st, "pieces": pieces, "made": made, "joints": table, "notes": notes, "bought": bought,
+            "beds": beds, "stand": stand, "deep": deep, "times": times, "bodies": whole, "refused": refused,
+            "parts": len(parts), "printed": len(items), "seconds": time.perf_counter() - t0}
+
+
+def _shared(m, add) -> float:
+    v = m ^ add
+    return 0.0 if v.is_empty() else v.volume()
+
+
+def _plate(job, st, whole, stand, deep, made, notes) -> list:
+    if not st["base"] or stand is None:
+        return []
+    from . import print_plate
+    low = stand["low"]
+    lo = np.min([box_of(m)[0] for m in whole.values()], 0)
+    hi = np.max([box_of(m)[1] for m in whole.values()], 0)
+    # the plate carries what stands on the ground, not a boom far out
+    poly = stand["outline"]
+    lo[:2], hi[:2] = poly.min(0), poly.max(0)
+    lanes, trench = [], None
+    if st["ground"]:
+        sets = [m for m in made if m.style == "LOOSE"]
+        if sets:
+            side = max((np.asarray(m.link.origin, float) @ np.abs(np.asarray(m.link.axis, float)) for m in sets))
+            for n, m in enumerate(sorted(sets, key=lambda m: m.link.origin[0])):
+                q = m.link
+                ax = np.abs(np.asarray(q.axis, float))
+                if np.asarray(q.origin, float) @ ax < side - 5.0:
+                    continue
+                a, b = box_of(whole[q.child])
+                d = np.array([ax[1], ax[0]])
+                half = float((b - a)[:2] @ d) / 2 + 2.0
+                wide = float((b - a)[:2] @ d[::-1]) / 2 + 2.0
+                tilt = 0.6 * min(abs(q.lo or 0.0), abs(q.hi or 0.0), math.radians(12))
+                lanes.append((((a + b) / 2)[:2], half, wide, d, tilt * (1 if n % 2 else -1)))
+        if deep:
+            name, (a, b, down) = max(deep.items(), key=lambda e: e[1][2])
+            trench = (a - 1.5, b + 1.5, min(down + 0.8, st["trench"]))
+            if down + 0.8 > st["trench"]:
+                notes.append(("deep", name, f"{name}: reaches {down:.0f} mm under the tracks, the trench is {st['trench']:g} mm "
+                                            "deep: it stops on the bottom"))
+    texts = [(np.asarray(v, float), np.asarray(t, int)) for v, t in job.get("texts", [])]
+    logo = np.asarray(job["logo"], bool) if job.get("logo") is not None else None
+    got = print_plate.base_plate(lo[:2], hi[:2], {"letters": st["letters"], "letter": 7.0}, texts, logo, st["wall"], lanes,
+                                 trench, notes)
+    return [(n, m.translate((0, 0, low))) for n, m in got]
+
+
+def _stand_words(stand, deep, st, notes, plate: bool) -> None:
+    if stand is None:
+        return
+    where = ", ".join(f"{n} {math.degrees(v):.0f}°" for n, v in (stand["pose"] or {}).items() if abs(v) > 0.01)[:140]
+    if stand["weight"] > 0:
+        w = max(5.0, math.ceil(stand["weight"] / 5) * 5)
+        notes.append(("stand", "Standing", f"It would tip over with {where}. Glue about {w:.0f} g (steel balls, nuts, "
+                                           "fishing lead) low in the middle of the machine, or fill the lowest pieces "
+                                           "100 %"))
+    else:
+        notes.append(("stand", "Standing", f"It stands by itself in every pose: {max(0.0, stand['room']):.0f} mm to spare in the worst one"
+                      + (f" ({where})" if where else "")))
+    if deep and not (plate and st["ground"]):
+        name, (_a, _b, down) = max(deep.items(), key=lambda e: e[1][2])
+        notes.append(("deep", name, f"{name}: goes {down:.0f} mm under the tracks – put the model at the edge of a table or "
+                                    "tick Ground with a trench"))
+
+
+# ---- 6: the files --------------------------------------------------------------------------------------------------
+
+def write(res: dict, folder: str, say=None) -> dict:
+    """The files of ``work``'s result in ``folder``; each read back and checked. Returns the list for the app."""
+    from . import print_plate, print_sheet
+    say = say or (lambda share, text="": None)
+    st = res["settings"]
+    os.makedirs(os.path.join(folder, "STL"), exist_ok=True)
+    before = []
+    try:
+        with open(os.path.join(folder, LIST), encoding="utf-8") as fh:
+            before = [str(f) for f in json.load(fh).get("files", [])]
+    except (OSError, ValueError, AttributeError):
+        pass
+    name = files.plain_name(st["name"])
+    out, wrong, table = [], [], []
+    by_bed: dict = {}
+    used: dict = {}
+    n = len(res["pieces"])
+    dens = DENSITY[st["kind"]][0] / 1000.0
+    for i, p in enumerate(res["pieces"]):
+        if i % 5 == 0:
+            say(0.92 + 0.05 * i / max(1, n), f"Writing {i} of {n} pieces")
+        V, T = as_mesh(pj.moved(p.solid, p.turn))
+        size = V.max(0) - V.min(0)
+        f = files.plain_name(p.name)
+        used[f.lower()] = used.get(f.lower(), 0) + 1
+        if used[f.lower()] > 1:
+            f += f" ({used[f.lower()]})"
+        path = os.path.join("STL", f + ".stl")
+        a = V.min(0)
+        files.write_stl(os.path.join(folder, path), V - a, T, p.name)
+        bad = files.check(*files.read_stl(os.path.join(folder, path)), size, p.solid.volume(), st["space"])
+        if bad:
+            wrong.append((p.name, "STL", bad))
+        out.append(path)
+        by_bed.setdefault(p.plate, []).append((p.name, V, T, files.screen(p.colour)))
+        table.append({"name": p.name, "file": path, "plate": p.plate + 1, "size": [round(float(x), 1) for x in size],
+                      "grams": round(grams(p.solid, st), 1), "solid": round(p.solid.volume() * dens, 1),
+                      "colour": files.hex_colour(files.screen(p.colour)), "into": p.into, "notes": p.notes,
+                      "parts": len(p.parts), "order": i + 1})
+    for b, got in sorted(by_bed.items()):
+        path = f"{name} plate {b + 1}.3mf"
+        files.write_3mf(os.path.join(folder, path), got, f"{st['name']} 1:{st['ratio']:g} plate {b + 1}")
+        back = files.read_3mf(os.path.join(folder, path))
+        if len(back) != len(got):
+            wrong.append((path, "3MF", "pieces are missing"))
+        for (nm, V, T, _c), (nm2, V2, T2, _c2) in zip(got, back):
+            bad = "its name changed" if nm != nm2 else files.check(V2, T2, V.max(0) - V.min(0), files.volume(V, T), st["space"])
+            if bad:
+                wrong.append((nm, "3MF", bad))
+        out.append(path)
+    if st["strip"]:
+        got = [(nm, *as_mesh(m.translate((10, 10, 0))), (0.95, 0.6, 0.1)) for nm, m in print_plate.gap_strip()]
+        files.write_3mf(os.path.join(folder, "Gap test - print this first.3mf"), got, "Gap test")
+        out.append("Gap test - print this first.3mf")
+    say(0.97, "Drawing the picture sheet")
+    path = f"{name} - how to build it.pdf"
+    print_sheet.write(os.path.join(folder, path), res, table)
+    out.append(path)
+    listing = {"files": [f.replace(os.sep, "/") for f in out], "name": st["name"], "ratio": st["ratio"], "pieces": table,
+               "joints": [{k: v for k, v in j.items() if k != "bought"} for j in res["joints"]],
+               "bought": sorted(res["bought"].items()), "notes": [list(x) for x in res["notes"]], "wrong": wrong,
+               "beds": res["beds"], "times": res["times"], "parts": res["parts"], "printed": res["printed"],
+               "seconds": round(res["seconds"], 1)}
+    with open(os.path.join(folder, LIST), "w", encoding="utf-8") as fh:
+        json.dump(listing, fh, indent=1, default=float)
+    new = set(listing["files"])
+    for f in before:                                            # a piece of the last time that is no more
+        full = os.path.normpath(os.path.join(folder, f))
+        if f not in new and full.startswith(os.path.normpath(folder) + os.sep) and full.lower().endswith((".stl", ".3mf", ".pdf")):
+            try:
+                os.remove(full)
+            except OSError:
+                pass
+    return listing
+
+
+# ---- a program of its own ------------------------------------------------------------------------------------------
+
+def save_job(folder: str, job: dict, meshes: list) -> None:
+    os.makedirs(folder, exist_ok=True)
+    data = {}
+    for i, (V, T) in enumerate(meshes):
+        data[f"v{i}"], data[f"t{i}"] = np.asarray(V, np.float32), np.asarray(T, np.int32)
+    np.savez(os.path.join(folder, MESHES), **data)
+    with open(os.path.join(folder, JOB), "w", encoding="utf-8") as fh:
+        json.dump({**job, "meshes": len(meshes)}, fh, default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))
+
+
+def load_job(folder: str) -> tuple:
+    with open(os.path.join(folder, JOB), encoding="utf-8") as fh:
+        job = json.load(fh)
+    with np.load(os.path.join(folder, MESHES)) as z:
+        meshes = [(z[f"v{i}"].astype(np.float64), z[f"t{i}"].astype(np.int64)) for i in range(job["meshes"])]
+    return job, meshes
+
+
+def main(argv: list) -> int:
+    """``python print_model.py <job folder> <out folder>`` – JSON lines on stdout: {"share", "text"} … {"done": listing}
+    or {"error": words}."""
+    def tell(d):
+        sys.stdout.write(json.dumps(d, default=float) + "\n")
+        sys.stdout.flush()
+    try:
+        job, meshes = load_job(argv[0])
+        say = (lambda share, text="": tell({"share": round(float(share), 4), "text": text}))
+        res = work(job, meshes, say)
+        got = write(res, argv[1], say)
+        tell({"done": got})
+        return 0
+    except ValueError as e:
+        tell({"error": str(e)})
+        return 2
+    except MemoryError:
+        tell({"error": "the computer's memory is full: choose a bigger scale number or fewer parts"})
+        return 2
+    except Exception as e:                                      # noqa: BLE001 – told to the user in words, the rest to the log
+        import traceback
+        traceback.print_exc()
+        tell({"error": f"it stopped by a fault in the app ({type(e).__name__}: {e})"})
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

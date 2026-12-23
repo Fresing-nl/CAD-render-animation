@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .print_solid import _mf, box_of, union
+from .print_solid import _mf, as_mesh, box_of, union
 
 STEP = math.radians(5.0)           # a way round is made of hulls this far apart
 ARC = 0.6                          # mm between two poses that are tried
@@ -91,6 +91,7 @@ class Made:
     note: str = ""
     how: str = ""                                    # how to put it together
     least: float = 0.0                               # the smallest distance found over the range
+    neck: float = 0.0                                # rad: which way the tongue points, in the joint's frame
     place: bool = False                              # printed in place: the two sides are printed together
 
 
@@ -216,6 +217,17 @@ def fatter(m, g: float):
     return union([m] + [m.translate(tuple(v * g)) for v in _MORE])
 
 
+def swell(m, g: float):
+    """A body at least ``g`` bigger along x, y and z (up to 1.7 g over its corners): three short steps instead of
+    fourteen copies at once, for bodies with many faces."""
+    for k in range(3):
+        v = [0.0, 0.0, 0.0]
+        v[k] = g
+        w = [-x for x in v]
+        m = union([m, m.translate(tuple(v)), m.translate(tuple(w))]).simplify(0.1 * g).as_original()
+    return m
+
+
 def cut_to(m, lo, hi):
     """The part of a body inside a box."""
     size = np.maximum(np.asarray(hi, float) - np.asarray(lo, float), 1e-6)
@@ -232,58 +244,84 @@ def _poses_turn(X, Y, lo: float, hi: float) -> list:
         c = np.maximum(np.abs(a), np.abs(b))
         return float(math.hypot(c[0], c[1]))
     r = max(1.0, min(far(X), far(Y)))
-    n = int(min(720, max(2, math.ceil((hi - lo) * r / ARC))))
+    n = int(min(180, max(2, math.ceil((hi - lo) * r / ARC))))
     return list(np.linspace(lo, hi, n + 1))
 
 
-def _spread(n: int) -> list:
-    """0 … n-1 with the far apart ones first (both ends, the middle, the quarters …)."""
-    out, seen = [], set()
-    k = 1
-    while len(out) < n:
-        for i in range(k + 1):
-            q = int(round(i * (n - 1) / k)) if n > 1 else 0
-            if q not in seen:
-                seen.add(q)
-                out.append(q)
-        k *= 2
-    return out
+def _levels(X, z0: float, z1: float, most: int = 28) -> np.ndarray:
+    """Where to cut a body into slabs along z: at its own steps first (CAD parts are mostly straight that way)."""
+    V, T = as_mesh(X)
+    P = V[T]
+    n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    A = np.linalg.norm(n, axis=1)
+    flat = np.abs(n[:, 2]) > 0.98 * np.maximum(A, 1e-12)
+    z, w = np.round(P[flat, :, 2].mean(1), 2), A[flat]
+    z, inv = np.unique(z, return_inverse=True)
+    w = np.bincount(inv, w, minlength=len(z)) if len(z) else np.zeros(0)
+    ok = (z > z0 + 0.05) & (z < z1 - 0.05)
+    z, w = z[ok], w[ok]
+    cuts = [z0, z1]
+    for i in np.argsort(-w)[:most - 8]:
+        if min(abs(z[i] - c) for c in cuts) > 0.05:
+            cuts.append(float(z[i]))
+    cuts = sorted(cuts)
+    out = [cuts[0]]
+    step = max(1.0, (z1 - z0) / 10)                            # slanted things: no slab much thicker than this
+    for c in cuts[1:]:
+        k = max(1, int(math.ceil((c - out[-1]) / step - 1e-6))) if len(cuts) < most - 6 else 1
+        out += list(np.linspace(out[-1], c, k + 1)[1:])
+    return np.array(out)
 
 
-def make_room(X, Y, poses, move, g: float):
-    """What to take from Y so that X passes at ``g`` in every pose (an empty body when it does already). The poses are
-    tried far apart first and what is found is taken away at once: most of the ones between then pass."""
+def _joined(cs: list):
+    mf = _mf()
+    return mf.CrossSection.batch_boolean(cs, mf.OpType.Add) if len(cs) > 1 else cs[0]
+
+
+def turn_way(X, Y, lo: float, hi: float, g: float, tilts=None):
+    """What to take from Y so that X turns from ``lo`` to ``hi`` about z at a distance ``g``: slab by slab along the
+    axis its outline, turned through the whole range in the plane (exact there, and quick)."""
     mf = _mf()
     if X.is_empty() or Y.is_empty():
         return mf.Manifold()
-    lo, hi = box_of(Y)
-    taken, hit = [], []
-    left = Y
-
-    def take():
-        nonlocal left
-        if hit:
-            t = cut_to(fatter(union(hit), 1.12 * g), lo - 0.01, hi + 0.01).simplify(0.01)
-            taken.append(t)
-            left = left - t
-            hit.clear()
-    for _round in range(3):
-        found = False
-        for k in _spread(len(poses)):
-            q = move(X, poses[k])
-            a, b = box_of(q)
-            if (a > hi + g).any() or (b < lo - g).any():
-                continue
-            q = cut_to(q, lo - 2 * g, hi + 2 * g)
-            if not q.is_empty() and q.min_gap(left, g) < 0.88 * g:
-                hit.append(q)
-                found = True
-                if len(hit) >= 6:
-                    take()
-        take()
-        if not found or left.is_empty():
-            break
-    return union(taken)
+    if tilts is not None and len(tilts) > 1:
+        X = union([moved(X, t) for t in tilts])
+    c, d = box_of(Y)
+    a, b = box_of(X)
+    z0, z1 = max(a[2], c[2] - g), min(b[2], d[2] + g)
+    if z1 <= z0:
+        return mf.Manifold()
+    zs = _levels(X, z0, z1)
+    whole, out = Y.volume(), []
+    for u, v in zip(zs[:-1], zs[1:]):
+        s = X.trim_by_plane((0, 0, 1), u + 1e-4).trim_by_plane((0, 0, -1), -(v - 1e-4))
+        y = Y.trim_by_plane((0, 0, 1), u - g).trim_by_plane((0, 0, -1), -(v + g))
+        if s.is_empty() or y.is_empty():
+            continue
+        there = mf.CrossSection(y.project().to_polygons(), mf.FillRule.Positive)
+        flat = mf.CrossSection(s.project().to_polygons(), mf.FillRule.Positive).simplify(0.01)
+        P = np.concatenate([np.asarray(q) for q in there.to_polygons()])
+        r1 = float(np.linalg.norm(P, axis=1).max()) + g + 0.1
+        flat = flat ^ mf.CrossSection.circle(r1, 64)
+        if flat.is_empty():
+            continue
+        r = max(float(np.linalg.norm(np.concatenate([np.asarray(q) for q in flat.to_polygons()]), axis=1).max()), 1.0)
+        n = int(min(720, max(1, math.ceil((hi - lo) * r / 0.8))))
+        slack = r * (1 - math.cos((hi - lo) / n / 2)) + 0.01  # between two steps the outline bulges this much
+        there = there.offset(2 * g, mf.JoinType.Miter, 2.0)
+        turns = [flat.rotate(math.degrees(q)) for q in np.linspace(lo, hi, n + 1)]
+        while len(turns) > 1:                                  # joined in small lots, each cut to where Y is
+            turns = [_joined(turns[i:i + 6]).simplify(0.004) ^ there for i in range(0, len(turns), 6)]
+        w = turns[0].offset(1.03 * g + slack, mf.JoinType.Miter, 2.0).simplify(0.015)
+        if w.is_empty():
+            continue
+        out.append(w.extrude(v - u + 2 * g).translate((0, 0, u - g)))
+    cut = cut_to(union(out), c - 0.01, d + 0.01) if out else mf.Manifold()
+    if not cut.is_empty():
+        left = Y - cut
+        if left.is_empty() or left.volume() < 0.4 * whole:
+            raise TooSmall("the moving part runs through the fixed one between its limits")
+    return cut
 
 
 def round_way(X, g: float):
@@ -355,10 +393,19 @@ def biggest(m) -> tuple:
     return parts[int(np.argmax(v))], max(v) / sum(v)
 
 
+def tidy(m):
+    """Without the slivers a cut leaves beside a surface it nearly touches (thinner than any printer makes)."""
+    cs = m.decompose()
+    if len(cs) < 2:
+        return m
+    keep = [c for c in cs if c.volume() > 0.05 and 2 * c.volume() > 0.06 * c.surface_area()]
+    return m if len(keep) == len(cs) else _mf().Manifold.compose(keep) if keep else _mf().Manifold()
+
+
 def finish(m, made: Made, body: int):
     """A side of the joint with everything done to it."""
     if body in made.clear:
-        m = m - made.clear[body]
+        m = tidy(m - made.clear[body])
     if body in made.add:
         m = m + made.add[body]
     if body in made.holes:
@@ -379,13 +426,13 @@ def hinge(link: Link, parent, child, sz: Sizes, loose: bool = False) -> Made:
     grow = re * math.tan(side)
     rs = re + g + 1.2                                          # the cheeks and the stop between them
     _fits(parent, child, 2 * re)
-    near = 1.5 * rs
-    # which body has its material between the other one's? It gets the tongue
+    # which body has its material between the other one's? It gets the tongue. Looked at as close to the axis as there is
+    # material of both, or what lies further off would hide the CAD's own eyes
+    near = 0.6 * re
     sp, sc = spans(parent, near), spans(child, near)
-    k = 1.0
-    while (not sp or not sc) and k < 5:
-        k *= 1.6
-        sp, sc = sp or spans(parent, near * k), sc or spans(child, near * k)
+    while (not sp or not sc) and near < 7.5 * rs:
+        near *= 1.3
+        sp, sc = sp or spans(parent, near), sc or spans(child, near)
     if not sp or not sc:
         raise TooSmall(f"there is no part of {'the fixed side' if not sp else 'the moving side'} near its axis")
     best = None
@@ -455,9 +502,8 @@ def hinge(link: Link, parent, child, sz: Sizes, loose: bool = False) -> Made:
     made = Made(link, "LOOSE" if loose else "HINGE", eye=2 * re, place=sz.pin == "PLACE")
     made.was = _eye_now(T, 0.0)
     # the rest of the tongue's body on its way past the cheeks' body
-    mats = [(q, t) for q in _poses_turn(T1, Y, lo, hi) for t in tilt]
-    move = _mover_turn
-    rest = make_room(T1, (Y + yoke), mats, move, g)
+    lean = [_tilt(u, q) for q in np.linspace(-side, side, 7)] if side else None
+    rest = turn_way(T1, Y + yoke, lo, hi, g, lean)
     cut = union([slot, rest])
     hole_y, hole_t = _pin_holes(sz, g, wt, W, side, u, Y, loose)
     if made.place:
@@ -515,12 +561,12 @@ def _pin_holes(sz: Sizes, g: float, wt: float, W: float, side: float, u: float, 
     return union(out), union(waist)
 
 
-def _fits(parent, child, eye: float, factor: float = 0.62) -> None:
+def _fits(parent, child, eye: float, factor: float = 0.62, long: float = 1.6) -> None:
     """The joint may not be bigger than the parts it joins."""
     for m, who in ((child, "the moving part"), (parent, "the fixed part")):
         lo, hi = box_of(m)
         size = np.sort(hi - lo)
-        need = max(eye * factor / max(size[1], 1e-9), 2.0 * eye / max(size[2], 1e-9))
+        need = max(eye * factor / max(size[1], 1e-9), long * eye / max(size[2], 1e-9))
         if need > 1.0:
             raise TooSmall(f"{who} is {size[1]:.1f} x {size[2]:.1f} mm on the print, its eye needs {eye:.1f} mm", need)
 
@@ -607,7 +653,7 @@ def turntable(link: Link, parent, child, sz: Sizes) -> Made:
         near = cut_to(body, (-big, -big, a_[2] - 2 * g), (big, big, b_[2] + 2 * g))
         rest = round_way(near, g)
     else:
-        rest = make_room(body, base, [(q, np.eye(4)) for q in _poses_turn(C1, P, lo, hi)], _mover_turn, g)
+        rest = turn_way(body, base, lo, hi, g)
     # the screw or pin in the middle
     up = _depth(C, h + 0.6, 1)
     dn = _depth(P, h - 0.6, -1)
@@ -850,6 +896,8 @@ def make(link: Link, parent, child, sz: Sizes) -> tuple:
         if after.is_empty() or biggest(after)[0].volume() < 0.55 * biggest(before)[0].volume() or after.volume() < 0.4 * v:
             raise TooSmall(f"making room for it would cut {who} apart")
     if style != "THREAD":
+        if link.child in made.add:
+            made.neck = _neck_of(made, link)
         made.least, where = check(link, made, p1, c1)
         if made.least < 0.35 * sz.gap:
             what = f"{math.degrees(where[0]):.0f}°" if isinstance(where, tuple) else f"{where:.1f} mm" if where is not None else ""
@@ -870,11 +918,9 @@ def check(link: Link, made: Made, P, C) -> tuple:
     lo, hi = (link.lo, link.hi) if link.lo is not None and link.hi is not None and made.stops else (-math.pi, math.pi)
     side = link.side if made.style == "LOOSE" else 0.0
     turns = _poses_turn(C, P, lo, hi)
-    if len(turns) > 180:
-        turns = list(np.linspace(lo, hi, 181))
     tilts = [np.eye(4)]
     if side:
-        u = _neck_of(made, link)
+        u = made.neck
         tilts += [_tilt(u, -side), _tilt(u, side)]
     return free(C, P, [(q, t) for t in tilts for q in turns], _mover_turn)
 
