@@ -282,6 +282,8 @@ def register():
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
+    from .blender import maker_scatter_view
+    maker_scatter_view.register()            # task 0819: big woods, after the plants
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_site, maker_site_view
@@ -459,6 +461,8 @@ def unregister():
     maker_roads.unregister()
     from .blender import ocean_floor
     ocean_floor.unregister()
+    from .blender import maker_scatter_view
+    maker_scatter_view.unregister()
     maker_scatter.unregister()
     maker_map.unregister()
     maker_terrain.unregister()
