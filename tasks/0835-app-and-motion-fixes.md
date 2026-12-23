@@ -112,6 +112,34 @@
 3. The window names all that is lost before OK: workpiece, screen, a body moved by hand, labels, decals, joints on one body. "Nothing is lost" only when a comparison of before and after agrees.
 4. Split and One part again say when they take the film off.
 
+## Report 0835e (23 Dec 2026)
+
+**Changed** (`blender/bodies.py`, `ops_bodies.py`, guide 1 Import, `tests/test_split_bodies_back.py`)
+1. **Look:** the one part gets a body's hand-picked group only when all bodies have the same one; else the group from
+   before the split (the sub-assembly already kept it: no new saved field).
+2. **Painted faces:** paint on one copy comes back on that copy. Two bodies with different groups for one CAD colour each
+   keep theirs (the last one won before).
+3. **The window** names all of it, for every copy, without "and N more". It reads every saved field that can hold an
+   object or a part ID from the property classes, so a list added later is found too; plus cameras, lights and own
+   objects on a body, and what is stored on the body (moved, hidden, group, screen, review notes). After the click the
+   painted faces, logos and labels are compared with before; what did not come back is said in the message and the report.
+4. **The film:** both windows and both messages say that the built animation comes off.
+5. **Found on the way, not in the review:** Split dropped a group picked for a CAD colour when a whole body has that
+   colour (test model: 19 faces in the group before, 1 after). Fixed, both ways. All bodies hidden one by one: the part
+   is hidden too.
+
+**Tested:** 16 new tests; the six on the look and painted faces fail on the old code. With the older tests of 0760 and
+the real app's `splitbodies` green on the web machine. One `[full run]`, green the first time (run 51194964814, 34 min).
+
+**Not covered / open**
+- The comparison after the click covers painted faces, logos and labels; the rest of the window's list is what it finds
+  before the click, not checked again afterwards.
+- Looks that the sorting rules gave a body by its own name (a bolt among the bodies) go: the window says so in general.
+- Split's own window was not searched the same way: it names screens, welds, milling and CNC as before.
+- Ctrl+Z after both buttons and Windows were not pressed by hand. No independent breaker (the brief asks for none).
+
+**Model:** Opus · Medium asked. Right for the work.
+
 # 0835f – The motion check walks the film as Build does
 
 **Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** 8, 9, and "Hold down lever" of 29 · **Waits:** 0807b merged
