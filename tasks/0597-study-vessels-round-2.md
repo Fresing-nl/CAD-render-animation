@@ -1,6 +1,6 @@
 # 0597 – Study: vessels on the sea round 2 – on today's sea, 0396's hand-over, the wake round 2 (findings only)
 
-**Who:** worker · **Status:** done – findings (10 Dec) · **picked 22 Dec 2026 (all seven parts)** – briefs: next lead · **Branch:** `claude/stoic-mendel-yw08un`
+**Who:** worker · **Status:** done – findings (10 Dec) · **picked 22 Dec 2026 (all seven parts)** – briefs written 22 Dec: 0838 – 0844 · **Branch:** `claude/stoic-mendel-yw08un`
 **Started by:** lead, 10 Dec 2026 (owner 19:25: "Don't publish the old pages 0303, 0306, 0312: write round-2 studies for
 them instead (0312 on today's sea with 0396's hand-over and the wake round 2 …)"; 19:26: some studies on Fable)
 · **Model:** Fable · effort High
@@ -35,7 +35,7 @@ pictures) · 0583d (CI files), 0585c / 0585d3 (operators, tour sets) · studies 
 | kinds all | all nine kinds; first repair the three faults in their numbers |
 | **note on G** | **it can be switched off.** Lead's reading: a tick at Export… for the wake and the sailing vessels, and a button on the page itself; off = the page as light as today |
 
-**For the lead who writes the briefs:** the page of 22 Dec says A, B, D and F have nothing left to wait for · C also needs the owner's 0598 picks · G needs A, B and the web page drawing the new sea (0407) · 0805 and 0815 run in `blender/surroundings.py`: check before the first sentence · 0837a – c (ships' lights, paint, more ships) belong beside these · 0804 (parallel lines near a low camera; foam that grows with speed) may ride with A · 0646's picks (water at the edge) touch the same files.
+**Briefs (22 Dec):** A = `0838` (wake; with 0804) · B = `0839` (sailing) · C = `0843` (driving, waits for the 0598 picks) · D = `0840` (floating) · E = `0842` (shore) · F = `0841` (under water) · G = `0844` (web page; with 0407).
 
 ## Goal
 

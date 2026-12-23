@@ -36,7 +36,7 @@ PATH = (
     ("lay", "BUILD", 12, "a cable from a carousel into the sea"),
     ("into_sea", "BUILD", 11, "layback, MBR, the current, the touch-down in view"),
     ("ship_at_sea", "BUILD", 11, "ocean type, vessel motion, the wake, the sea changed after Build"),
-    ("second_end", "BUILD", 10, "keep tight, the moving hang-off, let go onto the seabed, a pulley reached later"),
+    ("second_end", "BUILD", 10, "the end of a lay on one cable: off the carousel, held on the quadrant, let go"),
     ("lay_film", "BUILD", 14, "a lay as a client film: lead motion, cameras, captions, logo, the 3D page"),
 )
 

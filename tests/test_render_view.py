@@ -73,7 +73,7 @@ import addon_utils  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import ops_make, ops_render_view, ops_settings, ops_setup  # noqa: E402
+from fresing_render.blender import build, cameras, ops_make, ops_render_view, ops_settings, ops_setup  # noqa: E402
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -444,3 +444,114 @@ def test_the_windows_choice_renders_and_is_kept(crane, view, tmp_path, monkeypat
 def test_the_picture_setting_window_is_a_function_window():
     from fresing_render.blender import form_window
     assert "fresing.render_view" in form_window.WINDOWS
+
+
+# ---------------------------------------------------------------------------
+# task 0851a: "Where I look now" keeps exactly the view; cameras, their names and the list
+# ---------------------------------------------------------------------------
+
+def _edges_of_view(rv3d, distance=10.0):
+    """World points on the corners of what a stand-in view shows."""
+    w = rv3d.window_matrix
+    eye = rv3d.view_matrix.inverted()
+    out = []
+    for x in (-1.0, 1.0):
+        for y in (-1.0, 1.0):
+            if rv3d.is_perspective:
+                p = Vector(((x + w[0][2]) / w[0][0] * distance, (y + w[1][2]) / w[1][1] * distance, -distance))
+            else:
+                p = Vector(((x - w[0][3]) / w[0][0], (y - w[1][3]) / w[1][1], -distance))
+            out.append(eye @ p)
+    return out
+
+
+def _in_picture(scene, cam, points):
+    from bpy_extras.object_utils import world_to_camera_view
+    bpy.context.view_layer.update()
+    return np.array([world_to_camera_view(scene, cam, p)[:2] for p in points])
+
+
+@pytest.mark.parametrize("perspective", [True, False])
+@pytest.mark.parametrize("shape", [(64, 36), (48, 48), (36, 64)])
+@pytest.mark.parametrize("view_aspect", [1.2, 2.1])
+def test_where_i_look_now_keeps_the_edges_of_the_view(crane, view, perspective, shape, view_aspect):
+    s = crane.fresing
+    s.out_custom_w, s.out_custom_h = shape
+    s.view_frame = "MODEL"
+    shot = _shot_camera(crane)
+    view["area"], view["rv3d"] = _view_like(shot, view_aspect, perspective=perspective)
+    assert bpy.ops.fresing.camera_add(view="VIEW") == {"FINISHED"}
+    cam = crane.camera
+    assert cam is not shot and view["rv3d"].view_perspective == "CAMERA"
+    seen = _in_picture(crane, cam, _edges_of_view(view["rv3d"]))
+    assert seen.min() > -1e-3 and seen.max() < 1 + 1e-3, seen               # nothing the view showed is cut off
+    assert min(abs(seen.min(axis=0)).max(), abs(seen.min(axis=0)).min()) < 1e-3   # and it fits it on one axis
+    assert np.ptp(seen, axis=0).max() == pytest.approx(1.0, abs=1e-3)
+
+
+@pytest.mark.parametrize("zoom", [2.0, 0.5])
+def test_where_i_look_now_while_looking_through_a_camera(crane, view, zoom):
+    """The app leaves the view looking through each new camera; zooming there does not move that camera."""
+    shot = _shot_camera(crane)
+    crane.camera = shot
+    area, rv3d = _view_like(shot, 1.5, view_perspective="CAMERA")
+    tx = shot.data.sensor_width / 2 / shot.data.lens
+    # the camera's frame shown `zoom` times as wide as the region, a little to the side
+    rv3d.window_matrix[0][0] = zoom / tx
+    rv3d.window_matrix[1][1] = zoom * 1.5 / tx
+    rv3d.window_matrix[0][2] = -0.1
+    view["area"], view["rv3d"] = area, rv3d
+    assert bpy.ops.fresing.camera_add(view="VIEW") == {"FINISHED"}
+    cam = crane.camera
+    on_screen = _in_picture(crane, shot, _edges_of_view(rv3d))       # where the region's corners lie in that camera
+    lo, hi = on_screen.min(axis=0).clip(0, 1), on_screen.max(axis=0).clip(0, 1)
+    pts = []
+    frame = shot.data.view_frame(scene=crane)
+    xs, ys = [c.x for c in frame], [c.y for c in frame]
+    for u in (lo[0], hi[0]):
+        for v in (lo[1], hi[1]):
+            p = Vector((min(xs) + u * (max(xs) - min(xs)), min(ys) + v * (max(ys) - min(ys)), frame[0].z))
+            pts.append(shot.matrix_world @ p)
+    seen = _in_picture(crane, cam, pts)
+    assert seen.min() > -1e-3 and seen.max() < 1 + 1e-3, seen
+    assert np.ptp(seen, axis=0).max() == pytest.approx(1.0, abs=1e-3)
+    if zoom < 1:                                                     # zoomed out: the same picture as that camera
+        assert cam.data.lens == pytest.approx(shot.data.lens, rel=1e-3)
+
+
+def test_a_camera_is_not_named_after_the_hull_or_twice_the_same(crane, view):
+    shot = _shot_camera(crane)
+    view["area"], view["rv3d"] = _view_like(shot, 64 / 36)
+    names = []
+    for _k in range(3):
+        view["rv3d"].view_perspective = "PERSP"
+        assert bpy.ops.fresing.camera_add(view="VIEW") == {"FINISHED"}
+        names.append(crane.camera.name.split(cameras.NAME_DASH, 1)[-1])
+    big = max(cameras.machine_parts(crane), key=lambda o: o.dimensions.length)
+    assert names[0] not in (big.get(build.PROP_NAME), cameras.unit_of(big)), names
+    assert names[0] != names[1], names
+
+
+def test_every_kind_of_step_keeps_its_length_when_copied(crane):
+    from fresing_render.blender import steps
+    bpy.ops.fresing.anim_add()
+    a = crane.fresing.animations[0]
+    for kind in steps.all():
+        a.blocks.clear()
+        assert bpy.ops.fresing.block_add(kind=kind.id) == {"FINISHED"}
+        a.blocks[0].duration = 3.5
+        assert bpy.ops.fresing.block_duplicate() == {"FINISHED"}
+        assert a.blocks[1].duration == pytest.approx(a.blocks[0].duration), kind.id
+
+
+def test_the_camera_list_keeps_one_height(crane):
+    from unittest.mock import MagicMock
+    from fresing_render.blender import ui
+    rows = []
+    for _k in range(2):
+        layout = MagicMock()
+        ui.FRESING_PT_camera.draw(SimpleNamespace(layout=layout), bpy.context)
+        kw = layout.template_list.call_args.kwargs
+        rows.append((kw["rows"], kw["maxrows"]))
+        cameras.add_camera(crane, "FRONT")
+    assert rows == [(ui.CAMERA_ROWS,) * 2] * 2

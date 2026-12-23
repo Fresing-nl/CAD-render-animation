@@ -143,9 +143,9 @@ def export(tmp_path, name, monkeypatch, size="2048"):
     asked = []
     real = web3d.Baker.tiles
 
-    def spy(self, jobs, px, full=None):
+    def spy(self, jobs, px, full=None, **kw):
         asked.append((px, [web3d.is_pack_material(j[1]) for j in jobs]))
-        return real(self, jobs, px, full)
+        return real(self, jobs, px, full, **kw)
 
     monkeypatch.setattr(web3d.Baker, "tiles", spy)
     out = tmp_path / f"{name}.glb"

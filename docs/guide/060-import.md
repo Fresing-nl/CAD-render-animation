@@ -97,7 +97,8 @@ first) and click **Continue**. A new revision keeps the model's choices; a colou
 is named in the update report.
 
 **Describe the looks** (optional): words such as `frame RAL 5010, cylinders chrome` give those parts their look on
-this import; **Use last words** puts in what you typed last (see [Describe the looks](#looks-words)).
+this import, without a list first: the message after the import says what was left out or not understood. **Use last
+words** puts in what you typed last (see [Describe the looks](#looks-words)).
 
 <a id="import-options"></a>
 ### Import options – leave out small parts, bolts or sub-assemblies; very large models
@@ -185,11 +186,19 @@ other part. A part of more than 1,000 bodies asks first: the 1,000 biggest becom
 "NAME small pieces".
 
 What hangs on the part moves with it: its **joint, cylinder, cable, pose and animation steps** stay on the new
-sub-assembly; **labels, decals and painted faces** go to the body they sit on. What cannot be carried (a weld bead on
-the part; a part that is a milling bit, the workpiece or a CNC tool – pick one of its bodies again) is named in the
-window **before** you click OK, for every copy. **One part again…** (same places) puts the bodies back together; what
-hangs on one body alone – a joint, a cylinder, a pose's move of a body, a camera step aiming at it – is named first, as
-it cannot stay.
+sub-assembly; **labels, decals and painted faces** go to the body they sit on, and so does a group you picked for a CAD
+colour. What cannot be carried (a weld bead on the part; a part that is a milling bit, the workpiece or a CNC tool –
+pick one of its bodies again) is named in the window **before** you click OK, for every copy.
+
+**One part again…** (same places) puts the bodies back together. Painted faces (also those painted on one copy only),
+logos and labels go back onto the part. The part gets a **material group** you gave its bodies only when all bodies have
+the same one; otherwise it gets the group it had as one part. What hangs on one body alone cannot stay, and the
+window names all of it first: a joint, a cylinder, a hose end, a camera that rides on it, a pose's move, the milling
+workpiece, a screen, a group of its own, a body you moved or hid. "Nothing of your work is lost" stands there only when
+there is nothing of the kind. Afterwards the app compares the painted faces, logos and labels and says so if one did not
+come back.
+
+Both take a **built animation** off (its steps stay): the window says so, press **Build** again afterwards.
 
 A **model update** to a new revision keeps the split and finds the same bodies again – also when the supplier added or
 removed a body (they show as new or missing in the update report): a body with its own name in the file by that name,

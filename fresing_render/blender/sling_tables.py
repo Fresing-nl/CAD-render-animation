@@ -8,7 +8,7 @@
   read with its folder's level; an item the library refused is left out (its reason shows in the library's list);
 * **the table in use** (``in_use``) = the setting ``sling_table`` (kept in ``fresing_settings.json`` like every
   Fresing setting; a set-up file's ``settings`` may set it): "" = Automatic (the first Company table, then Department,
-  then Mine, else the built-in EN 1492 colour code), a table's id, or ``sling_standard.BUILTIN_ID``;
+  then Mine, else the built-in EN 1492 colour code), a table's id (``sling_standard.key_of``), or ``sling_standard.BUILTIN_ID``;
 * **the stamp**: a sling picked in the Lifting gear window (the Size / Length rows – ``stamp_node``) is written into
   its node with its table's row, so a project keeps its look on a PC without the company folder and a newer table
   changes nothing by itself (``newer_line`` says so; ``use_newer`` takes it for every sling of that table – one undo
@@ -261,27 +261,27 @@ def newer_line(ld, nid: str) -> tuple[str, str]:
     w = float(n.get("wll", 0) or 0)
     row = best.row(n["kind"], w)
     if row is None:
-        return f"{best.name} v{best.version} is newer – it has no {w:g} t any more", best.id
+        return f"{best.name} v{best.version} is newer – it has no {w:g} t any more", SS.key_of(best, tables())
     parts = [colour_words(row.colour) or row.colour]
     old = SS.look(n["kind"], n)
     if abs(float(old.get("width", 0)) - row.width) > 1e-6:
         parts.append(f"{row.width:g} mm")
-    return f"{best.name} v{best.version} is newer – {w:g} t is now {', '.join(parts)}", best.id
+    return f"{best.name} v{best.version} is newer – {w:g} t is now {', '.join(parts)}", SS.key_of(best, tables())
 
 
 def use_newer(ld, sid: str) -> str:
     """Every sling of the load's set stamped from the table ``sid`` takes its newest version's row (its WLL and length
     kept). Returns the words; raises ValueError in words. The undo step is the caller's."""
     from . import gear_nodes as GN
-    best = [s for s in tables() if s.id == sid]
-    if not best:
+    std = SS.find(tables(), sid)
+    if std is None:
         raise ValueError("That sling table is not in your library any more.")
-    std = max(best, key=lambda s: s.version)
     g = GN.graph(ld)
     done, left = 0, 0
     for n in g.nodes:
         s = n.get("std")
-        if n.get("kind") not in TEXTILE or not isinstance(s, dict) or s.get("id") != sid:
+        if n.get("kind") not in TEXTILE or not isinstance(s, dict) \
+                or not SS.same_table(std, s.get("id"), s.get("name") or ""):
             continue
         if std.row(n["kind"], float(n.get("wll", 0) or 0)) is None:
             left += 1

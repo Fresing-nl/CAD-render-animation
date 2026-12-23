@@ -27,8 +27,9 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
     - **Camera**: **Cut to** a camera, **Move to** a camera (a smooth flight) or **Orbit** (turn around
       the model by an angle); **Ride along** a moving part, **Fly a path** through points, or **Watch part**
       (see **Camera that rides along, flies a path or watches a part** below). The first Camera step of an
-      animation cuts to the camera you look through (a film opens on a view); the next one flies (**Move to**) to
-      the camera you look through then – or, when that is the one before, to the next camera in the camera list.
+      animation cuts to the camera you look through (a film opens on a view); the next one cuts too, to the camera
+      you look through then – or, when that is the one before, to the next camera in the camera list. Pick **Move to**
+      for a flight from one to the other.
     - **Show** / **Hide**: a subassembly appears or disappears (select it, then **Use selected**).
     - **Fade out** / **Fade in**: a subassembly fades away (or turns X-ray) or comes back, over the
       step's duration (see **Fade a housing away** below).

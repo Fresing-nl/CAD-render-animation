@@ -337,6 +337,11 @@ def s_hall():
     rs = rooms()
     check("the hall 40.0 x 22.0 m from the plan's layers", r1 == r2 == {"FINISHED"} and len(rs) == 1
           and abs(size_of(rs[0])[0] - 40.0) < 0.05, f"{r1} {r2} {size_of(rs[0]) if rs else None}")
+    sc, W = bpy.context.scene, mod("blender.maker_workshop")  # task 0834a: the runway passes over its door, open too
+    W.set_room(sc, W.get(sc).rooms[0].id, eaves=W.TEST_EAVES)
+    for o in W.get(sc).openings:
+        W.set_opening(sc, o.id, height=W.TEST_DOOR)
+    bpy.ops.ed.undo_push(message="Hall")
     redraw()
     return 1.0
 

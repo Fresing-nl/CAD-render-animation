@@ -179,13 +179,15 @@ def set_add_room(rid: str) -> None:
     _ADD["room"] = rid
 
 
-def by_size(ws: W.Workshop, room: str) -> dict:
+def by_size(ws: W.Workshop, room: str, along: str = "") -> dict:
     """The crane Add crane makes in ``room`` (Q7): 5 t with one girder when its span comes to 12 m or less, else
-    10 t with two girders."""
+    10 t with two girders. ``along`` "cross": on a runway across the room."""
     trial = W.from_data(W.to_data(ws))
     if not isinstance(trial.cranes, list):
         trial.cranes = []
     e = R.new_entry(trial, room, **SMALL)
+    if along:
+        e["along"] = along
     trial.cranes.append(e)
     try:
         p = next((q for q in R.plan(trial) if q.runway == e["id"]), None)
@@ -197,12 +199,30 @@ def by_size(ws: W.Workshop, room: str) -> dict:
 
 
 def add_by_size(scene, room: str) -> str:
-    """A crane by the room's size in ``room`` (one workshop change); picks it. Returns its id."""
+    """A crane by the room's size in ``room`` (one workshop change); picks it. Returns its id. Task 0834a: in a room
+    that has a crane it goes on the same runway, at the far end; when that is full, in a free bay of the room's
+    columns; else it is refused with the reason."""
     from . import maker_cranes
     ws = MW.get(scene)
     if ws is None:
         raise MW.WorkshopError("There is no workshop yet: make one first.")
-    rid = maker_cranes.add(scene, room, **by_size(ws, room))
+    own = by_size(ws, room)
+    how, where = R.place_for(ws, room, own)
+    if how == "no":
+        raise MW.WorkshopError(where.sentence(MW._show))
+    if how == "second":
+        e = next(x for x in entries(scene) if x["id"] == where)
+        rid = maker_cranes.add_second(scene, where, name=f"{name_of(e['cranes'][0])} 2", **own)
+    elif how == "bay":
+        ws = MW.copy(scene)
+        e = R.new_entry(ws, room, **own)
+        e["bay"], rid = where, e["id"]
+        ws.cranes.append(e)
+        p = next((q for q in R.plan(ws) if q.id == rid), None)
+        names = W.changes(ws, room=room, detail=MW.detail(scene)) if p is not None and R.lamps_clear(ws, p) else set()
+        MW.rebuild(scene, ws, names)
+    else:
+        rid = maker_cranes.add(scene, room, **own)
     MW.state(scene).pick = f"{PICK} {rid}"
     SAID["line"] = ""
     return rid
@@ -251,6 +271,23 @@ def set_runway(scene, **settings) -> None:
         return
     try:
         maker_cranes.set_runway(scene, e["id"], **settings)
+        SAID["line"] = ""
+    except W.WorkshopError as exc:
+        said(scene, exc)
+
+
+def set_along(scene, along: str) -> None:
+    """Task 0834a: the picked crane's runway along the room ("") or across it ("cross"), as one workshop change."""
+    got = picked(scene)
+    if got is None or got[1].get("along", "") == along:
+        return
+    ws = MW.copy(scene)
+    e = next(x for x in ws.cranes if isinstance(x, dict) and x.get("id") == got[1]["id"])
+    e["along"] = along
+    if not along:
+        del e["along"]
+    try:
+        MW.rebuild(scene, ws, set())
         SAID["line"] = ""
     except W.WorkshopError as exc:
         said(scene, exc)
@@ -327,7 +364,8 @@ def _refused(op, exc) -> set:
 class FRESING_OT_ws_crane_add(bpy.types.Operator):
     """Puts an overhead crane in the room chosen beside this button: a runway along the room, as wide and as high as
     the room lets it be. Its size follows the room (5 t with one girder up to 12 m span, else 10 t with two) – change
-    it below afterwards. Ctrl+Z takes it away again"""
+    it below afterwards. In a room that has a crane it goes on the same runway, at the far end. Ctrl+Z takes it away
+    again"""
 
     bl_idname = "fresing.ws_crane_add"
     bl_label = "Add crane"

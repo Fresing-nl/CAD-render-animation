@@ -74,8 +74,8 @@ import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import (build, clip_file, copy, joints, ops_copy, paths, place,  # noqa: E402
-                                    workspaces)
+from fresing_render.blender import (animation, build, clip_file, copy, joints, lesson, logic, ops_copy,  # noqa: E402
+                                    paths, place, workspaces)
 
 DATA = os.path.join(os.path.dirname(__file__), "data")
 CRANE = os.path.join(DATA, "test_crane_a.step")
@@ -346,3 +346,111 @@ def test_a_paste_adds_its_rows_and_reads_the_boxes_once(tmp_path, monkeypatch):
         for j in range(i + 1, 3):
             (a, b), (c, d) = boxes[i], boxes[j]
             assert b.x <= c.x or d.x <= a.x
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0835a: paint schemes come along; every type of saved field goes through once
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _plain(v):
+    if isinstance(v, bpy.types.ID):
+        return str(v.get(build.PROP_NAME, v.name)).split(" (")[0]
+    if isinstance(v, float):
+        return round(v, 4)
+    if hasattr(v, "__len__") and not isinstance(v, str):
+        return tuple(_plain(x) for x in v)
+    return v
+
+
+def _fields(item, seen: set, skip=()) -> dict:
+    """Every saved setting of a property group item as plain values; ``seen`` collects the types met."""
+    out = {}
+    for p in item.bl_rna.properties:
+        k = p.identifier
+        if k == "rna_type" or k in skip or p.is_readonly and p.type != "COLLECTION":
+            continue
+        seen.add(p.type)
+        v = getattr(item, k)
+        out[k] = [_fields(x, seen, skip) for x in v] if p.type == "COLLECTION" else _plain(v)
+    return out
+
+
+SCHEMES = ("Standard", "Night", "Kunde Müller")
+
+
+def _scheme_project(path, names):
+    """The crane with its joints, a label, a way cover and group looks of its own, saved with the paint schemes."""
+    scene = _fresh(CRANE)
+    lesson.run(scene, "crane")
+    animation.clear_keys(scene)
+    s = scene.fresing
+    boom = next(o for o in scene.objects if o.get(build.PROP_NAME) == "BOOM")
+    gname = boom[build.PROP_GROUP]
+    entry = s.project_materials.add()
+    entry.name, entry.title, entry.data, entry.listed = "own:test", "Test paint", "{}", True
+    g = s.groups[gname]
+    g.wear, g.rust, g.fin_size, g.fin_angle, g.fin_amount = 0.4, 0.3, 0.004, 0.5, 0.6
+    g["mat_key"] = "own:test"
+    c = s.callouts.add()
+    c.text, c.part, c.local, c.enabled = "Boom", boom, (0.1, 0.2, 0.3), False
+    w = s.waycovers.add()
+    w.name, w.axis, w.total, w.drawn_at, w.flip, w.housing_counts = "Cover", "Trolley", 0.7, 0.1, True, True
+    sec = w.sections.add()
+    sec["joint"], sec["uids"] = "Trolley", boom[build.PROP_UID]
+    for i, name in enumerate(names):
+        g = s.groups[gname]
+        g.color = ("#112233", "RAL 5010", "#AA5500")[i]
+        logic.save_scheme(s, name).queue_on = i != 1
+    s.groups[gname].color = "#112233"
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    return scene, gname
+
+
+def _state(scene, gname, group_here=None):
+    s = scene.fresing
+    seen: set = set()
+    boom = [o for o in scene.objects if o.get(build.PROP_NAME) == "BOOM"][-1]
+    schemes = {sch.name: (sch.queue_on, _fields(next(lk for lk in sch.looks if lk.group == (group_here or gname)),
+                                                seen, skip=("group",))) for sch in s.schemes}
+    out = {"group": _fields(s.groups[group_here or gname], seen, skip=("name", "count", "faces", "by_rules")),
+           "material": _fields(s.project_materials["own:test"], seen),
+           "schemes": schemes,
+           "label": _fields(next(c for c in s.callouts if c.part == boom), seen, skip=("part",)),
+           "joint": _fields(joints.find(scene, "Boom"), seen, skip=("name", "frame", "motion", "members")),
+           "cover": _fields(s.waycovers[0], seen, skip=("uids",))}
+    return out, seen
+
+
+@pytest.mark.parametrize("names", [SCHEMES[:1], SCHEMES])
+@pytest.mark.parametrize("how", ["paste", "bring"])
+def test_paint_schemes_come_along(tmp_path, names, how):
+    """Task 0835a (review 0829c C1): a project with a saved paint scheme could not be pasted into another project or
+    added to it ("FRSchemeLook.color expected a string type, not tuple")."""
+    path = str(tmp_path / "Farben.blend")
+    scene, gname = _scheme_project(path, names)
+    want, _seen = _state(scene, gname)
+    root = build.model_roots(scene)[0]
+    assert bpy.ops.fresing.copy(names=root.name) == {"FINISHED"}
+    scene = _fresh()
+    if how == "paste":
+        assert bpy.ops.fresing.paste(open_place=False) == {"FINISHED"}
+    else:
+        copy.bring(scene, path)
+    got, seen = _state(scene, gname)
+    assert got == want
+    types = {r["type"] for r in json.load(open(os.path.join(DATA, "compat", "fields.json")))["fields"].values()}
+    assert types <= seen, types - seen
+
+
+def test_a_scheme_of_the_same_name_gets_the_looks_it_lacks(tmp_path):
+    """The other project has a scheme "Standard" of its own and its group looks different: both looks stand in it."""
+    path = str(tmp_path / "Farben.blend")
+    scene, gname = _scheme_project(path, SCHEMES[:1])
+    scene = _fresh(CRANE)
+    s = scene.fresing
+    s.groups[gname].color = "#00FF00"
+    logic.save_scheme(s, "Standard")
+    copy.bring(scene, path)
+    looks = {lk.group: lk.color for lk in s.schemes["Standard"].looks}
+    assert [sch.name for sch in s.schemes] == ["Standard"]
+    assert looks[gname] == "#00FF00" and looks[gname + " (2)"] == "#112233"

@@ -500,7 +500,8 @@ every frame when you build the animation. Three things help with that.
 when they come back. Tick **Winch keeps it tight** under the cable's speed: the app sets the cable speed itself so
 the free length (from where the wire leaves its drum, or its start, to its end – or to where it arrives on the horn
 it hangs from into the sea) stays as in the CAD file. The panel says how much the winch has paid out now; the drum,
-the sheaves and the stripes turn and run with it. Build & play writes that payout for every frame. Do not move
+the sheaves and the stripes turn and run with it. Draw the wire from the drum to the load: the cable is paid out at
+the end you click first, and that decides which way the wheels turn. Build & play writes that payout for every frame. Do not move
 that cable's speed with a step in 6 Animation as well: the app then leaves it to the step and says so.
 
 **The cable hangs on from the next sheave.** A cable into the sea hangs from the last contact it still bends
@@ -565,6 +566,53 @@ a renamed cable keeps its drum or carousel.
 A project saved built after a Build at a late frame with 0.2.104 – 0.2.112 opens with its touch-down set again at the
 first frame (it was set in the pose of the frame shown then): Build it once more and the video is right. If such a
 project was saved with Clear keys, type its layback again once.
+
+<a id="second-end"></a>
+#### The second end: off the carousel, over the quadrant, let go
+
+At the end of a lay the cable's other end leaves the carousel, runs through the line, goes over a quadrant and is lowered
+to the seabed. It stays **one cable** all the way: you do not swap it for another one.
+
+<img src="img/second_end.jpg" alt="The quadrant takes the cable's second end down to the seabed behind the workboat">
+
+You need a cable that comes off a carousel or drum and ends **Into the sea** ([a lay line](#lay-line)), and joints on the
+quadrant (aft, across, up).
+
+1. **Say when it comes off.** In the cable's box, at its start: **Second end** > type the metres paid out. From there on
+   the carousel stands still and the end runs through the line. The rest stays wound, as if the cable was cut there.
+2. **Add the quadrant.** Press **Add a wheel it reaches later** and click the quadrant's groove, wherever the quadrant is
+   now. The cable passes it by until the quadrant comes up under it.
+3. **Hold the end.** Pose the quadrant under the cable and pay out until the end lies on it. Pick the quadrant in the list
+   of what the cable touches and press **Hold the end here**. When it cannot, the app says what to do ("The end is still
+   0.80 m before 'QUADRANT': pay out that much more").
+4. **Put everything back to its CAD position**, then make the steps in 6 Animation: the cable pays out, the quadrant comes
+   up under it, the quadrant goes down.
+5. **Let go here** near the seabed (in the quadrant's box, or the broken-chain button at the cable's start). The end and its
+   quadrant let go together, and the last stretch [settles](#settle).
+
+<img class="panel" src="img/panel_second_end.png" alt="The quadrant's box with Holds the end, Vessel goes on by itself and Let go here, and under it The end comes off after">
+
+**The vessel goes on by itself.** While the quadrant goes down the app moves the vessel on just as far as it takes to keep
+the cable's pull at the seabed as it was: nothing piles up, nothing is pulled straight. **Vessel goes on** shows how far.
+Untick **Vessel goes on by itself** to do it with your own step on the cable's speed.
+
+Good to know:
+
+- The hold is told by the **metres paid out**, not by a frame: when you move steps in time, the end is still held at the
+  right moment. Only the let go is a frame.
+- The end is held where it lay when you pressed the button. When the quadrant stands somewhere else at the moment the hold
+  comes, the end jumps to it and the cable's line says how far: move the quadrant's steps, or press **Hold the end here**
+  again in the new pose.
+- Type another number of metres for **Second end** and the end lies somewhere else: the hold is taken off, and the app says
+  so. Press **Hold the end here** again.
+- Keep the quadrant's top **lower than the chute's top** while the cable runs over both. A higher one lifts the cable clear
+  of the chute, and the cable's line says it "no longer touches" the chute.
+- Bring the quadrant in **below** the cable and lift it. When it swings in from the side the cable jumps onto it; the
+  cable's line then says so.
+- When the end runs past the quadrant with nothing holding it, one line says "nothing holds the end here". Build goes on.
+- With more than one cable into the sea, the one whose second end comes off its carousel moves the vessel along.
+- In the **Lay line window** the quadrant is a row of its own, **Quadrant – second end**, with the same three choices
+  under the list. **Find stations** proposes it.
 
 **Learn it:** [The second end over the quadrant](#learn-second-end).
 

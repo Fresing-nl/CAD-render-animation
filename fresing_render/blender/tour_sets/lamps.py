@@ -41,4 +41,4 @@ stop("vehicle_lamps", LOOK, "lamps", "Vehicle lamps at night",
      "(Space): the van's four indicators flash together. The row under Work lights sets how many lamps light the "
      "ground: Few, Normal or All.",
      where=places.where("FRESING_PT_weather") + " > Vehicle lamps that light the ground", since="next",
-     check=_check_vehicle_lamps, order=1810)
+     check=_check_vehicle_lamps, order=285)
