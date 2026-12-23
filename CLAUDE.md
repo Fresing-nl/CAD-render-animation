@@ -516,6 +516,13 @@ fresing_render/            the Blender extension (Python package)
                            `bpy`; FRESING_CLASH_HELPERS=<n>; jobs one at a time, ticks, Stop kills),
                            vessel_motion.py (task 0085: heave / pitch / roll from the sea's own waves + a long swell;
                            hull averaging, a damped roll at its natural period, scaled so each sea state has its table),
+                           drive_curve.py (task 0839a: the C2 curve through a path's points by metres – place, direction, bend,
+                           ``locate``, ``too_tight``; for everything that drives, nothing about ships), vessel_track.py (task
+                           0839a: ``sail(points, ship, current)`` → ``Trip`` → ``track(times)``: her pivot on the line, never
+                           tighter than she can, stops, astern, steered into a current; ``notes`` in words),
+                           vessel_motion.py ``ride`` / ``ride_trip`` (task 0839a: the same hull met by the waves along a track –
+                           still = today's sums, straight = the encounter frequency –, her way before the film worked out,
+                           far away only the waves drawn there; hand-over note tasks/0839/TRACK-API.md),
                            weld_pool.py (task 0368: helper processes for the welds – the finder's contacts / measures
                            and the beads + heat zones as jobs, the master works jobs too, a failing or hanging helper
                            hands its jobs back; started as liquid_pool's; FRESING_WELD_HELPERS=<n>),
