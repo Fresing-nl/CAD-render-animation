@@ -73,6 +73,7 @@ removing the stand's own walls, counter, plants or logo box one by one, or its w
 **Open.** A machine that is a solid block and fills the picture leaves no place for a whole logo in the hero view (it is then
 whole or partly seen in the other views); the test mill and the crane show it whole.
 
-**Runs.** Two `[full run]`s, each after merging `main` (0639a's background 11 settled by hand, the dumps by
-`merge_train.py --settle`). The first (51311771567) was red on one test of 179 jobs: the stand was not in the Animator workspace, which must
-have everything Video producer has; it is now.
+**Runs.** Three `[full run]`s, each after merging `main` (dumps by `merge_train.py --settle`). 1 (51311771567): red on one test – the stand
+was not in the Animator workspace, which must have everything Video producer has; fixed. 2 (51315005174): green, 29.6 min; meanwhile
+train 0.2.653 brought the lamps, which store another thing under the same name `fr_lamp` – a conflict the train would have
+sent back. 3: the stand's own is called `fr_stand_lamp` now.

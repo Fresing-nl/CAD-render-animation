@@ -420,7 +420,7 @@ def update(scene, s, root) -> None:
         plane = ob.get("fr_plane")
         vals = {"fr_exp": exp}
         if ob[sur.TAG] == "soft_light":
-            vals["fr_lamp"] = LAMP[s.env_stand_style] * float(s.light_strength)
+            vals["fr_stand_lamp"] = LAMP[s.env_stand_style] * float(s.light_strength)
         if plane is not None:
             nx, ny, far, top = plane
             vals.update({SIDE + "_x": nx, SIDE + "_y": ny, SIDE + "_d": far + nx * x + ny * y, SIDE + "_z": top + z})
@@ -572,7 +572,7 @@ def make(t, key: str):
 
     if what == "st_lamp":                                   # downwards only
         geo = t.node("ShaderNodeNewGeometry")
-        return glow((1.0, 0.985, 0.965), b.mul(b.sub(1.0, geo.outputs["Backfacing"]), attr("fr_lamp", "Fac")))
+        return glow((1.0, 0.985, 0.965), b.mul(b.sub(1.0, geo.outputs["Backfacing"]), attr("fr_stand_lamp", "Fac")))
     if what in ("st_box", "st_ink"):
         return glow(attr("fr_box" if what == "st_box" else "fr_ink", "Color"), attr("fr_exp", "Fac"))
     if what == "st_logo":
