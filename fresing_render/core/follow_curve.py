@@ -12,7 +12,7 @@ Three layers, each usable alone:
 
 * **``Fn``** – a function of one number as straight pieces (``xs`` rising, ``ys``), straight on beyond its ends, or
   repeating: then ``xs`` spans one round and every round starts where the last one ended (``rise``; 0 for a cam, 90°
-  for a Geneva wheel). It is what a Blender driver curve with linear keys and a Cycles modifier draws, so what is
+  for a Geneva wheel). It is what a Blender driver curve with straight keys and a Cycles modifier draws, so what is
   worked out here and what Blender plays is the same sum. ``through`` puts one behind another, ``plus`` adds two.
 
 * **``Value``** – a follower's value from the joints that move by themselves (its *tops*), through its whole chain of
