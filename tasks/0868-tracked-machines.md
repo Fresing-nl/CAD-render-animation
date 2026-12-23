@@ -83,8 +83,11 @@ terrain ends high above it. The test model's pivot pins sit in slots of ±110 mm
 - The live ground (0861b) is not on `main` yet: it adds one function to `track_ride.GROUNDS` (`tasks/0868/TRACKSET-API.md`).
 - Tracks are not copied with a machine (Tracks and belts, 0868b's area).
 - Not tried: your PC, the graphics card, a real machine model.
+- **For the lead, not from this task:** the real-app test `startupdate` is at its 10-minute limit. It makes the tour's "new and changed" sets since
+  0.2.150, by now all of them (100 of 100 in 532 s on another branch without this task, run 51450030709; stopped at 600 s here on a slower
+  runner). It will go red now and then on any branch or train until it starts from a newer version (then it also proves "only the changed ones" again).
 
-**Runs:** the full run 51451711721 was still going when this was written (result follows). **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
+**Runs:** 4. Three while building (all in full mode, because shared files changed), each stopped by my next push; the second showed three list tests that did not know the new function yet. Then the `[full run]` 51451711721 on bab59019: every piece green but `startupdate`, stopped at its 10 minutes (above); that piece is being run once more. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
 
 # 0868b – Ready-made tracks and digging chains
 
