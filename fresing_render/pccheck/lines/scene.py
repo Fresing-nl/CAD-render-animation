@@ -884,6 +884,54 @@ def scene_vessel_work(ctx):
     return f"ahead rendered in {a['seconds']} s, sideways in {b['seconds']} s; azimuths steer to -90°"
 
 
+@line("scene.wake", "The wake: live, through a stop, the Trail slider", "next",
+      what="A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail "
+           "(white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a "
+           "map that is gone from the cache folder is made again. One small picture just after the stop (processor, "
+           "draft): judge a white-to-turquoise trail that no longer grows", order=1445)
+def scene_wake(ctx):
+    import bpy
+
+    from ...blender import animation, vessel_work, wake
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    s = scene.fresing
+    vessel_work.set_up_test_model(scene)
+    s.weather.vessel_speed = 10.0
+    _check(wake.shown(scene) == "straight", f"sailing ahead the water shows \"{wake.shown(scene)}\", not her live wake")
+    anim = s.animations.add()
+    anim.name, anim.tail = "PC check wake", 6.0
+    blk = anim.blocks.add()
+    blk.kind, blk.start, blk.duration, blk.vw_mode = "VESSEL", 6.0, 6.0, "STILL"
+    t0 = time.time()
+    r = animation.bake(scene, anim)
+    ctx.metric("build with the wake's map", time.time() - t0, "s")
+    _check(not [w for w in r["warnings"] if "wake" in w], "; ".join(r["warnings"]))
+    _check(wake.shown(scene) == "map", "the film with a stop did not make the wake's map")
+    maps = [i for i in bpy.data.images if i.get("fr_wake_map")]
+    _check(maps and all(os.path.isfile(bpy.path.abspath(i.filepath)) for i in maps), "the wake's map is not in the cache folder")
+    s.vessel_work.trail = 50.0
+    _check(s.anim_baked and wake.shown(scene) == "map", "moving Trail took the built animation off")
+    s.vessel_work.trail = 100.0
+    scene.frame_set(scene.frame_end)
+    _check(abs(float(scene[wake.PREFIX + "kn"])) < 1e-6, "after the stop her waves still follow a sailing vessel")
+    t0 = time.time()
+    scene.frame_set(scene.frame_start)
+    scene.frame_set(scene.frame_end)
+    ctx.metric("frame change", (time.time() - t0) / 2 * 1000, "ms")
+    from mathutils import Matrix, Vector
+    cam = bpy.data.objects.new("PC check wake", bpy.data.cameras.new("PC check wake"))
+    scene.collection.objects.link(cam)
+    at, look = Vector((-90.0, -45.0, 45.0)), Vector((-25.0, 0.0, 0.0))
+    cam.matrix_world = Matrix.Translation(at) @ (look - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.lens, cam.data.clip_end = 28.0, 5000.0
+    scene.camera = cam
+    _small_output(s)
+    _cpu_still(ctx, scene, "wake_stop", "The wake after a stop (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(wake.shown(scene) == "straight", "Clear keys did not bring the live wake back")
+    return "live, a stop, Trail and Clear keys all show the right water"
+
+
 @line("scene.hall", "Surroundings: CNC hall", "0.2.12", what="The crane in the CNC hall (Simple), rendered small", order=1450)
 def scene_hall(ctx):
     from ...blender import surroundings

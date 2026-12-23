@@ -270,5 +270,6 @@
  ["the output folder is empty", ["save-picture", "renders-folder"]],
  ["accept what the ai proposes", ["review-proposed"]],
  ["lower the cable end with the quadrant", ["second-end", "learn-second-end"]],
- ["the second end comes off the carousel", ["second-end", "learn-second-end"]]
+ ["the second end comes off the carousel", ["second-end", "learn-second-end"]],
+ ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]]
 ]

@@ -124,3 +124,18 @@ rooster tail only where she went ahead (`goes_ahead(lead)`), and churn only wher
 `wob` (metres, the shader's noise, up to 0.3 x beam) lets the bands' edges wander.
 
 Not here: thruster wash when holding place, and "Trail from" (`vessel_work.trail_knots`): 0838c.
+
+## What 0838b added (the sea draws it: `blender/wake.py`)
+
+- `Track.seen_at`, `shown_speed`, `shown`: "Trail from current" (0403) – a vessel that lies still in a weaker current shows no trail.
+- `front`, `thin`: a trail wider than the hull (she goes sideways, or lies still in a current) grows in along the way and its
+  white and bubbles are fainter; ahead nothing changes.
+- `kelvin`: the phase is `x − y tan θ` (it was `+` since task 0154: waves up to 2.8 x too short, a comb beside the stern);
+  waves shorter than `KELVIN_SHORT` fade out.
+- In the shader: one group node `wake.call(b, x, y, time, dist, lay, fade)` → `White, Turquoise, Calm, Slope X, Slope Y`
+  (her waves as an exact slope, worked out once; no Bump node). Change a formula in `core/wake.py` and in
+  `blender/wake.py` together: `tests/test_wake_nodes.py` compares them.
+- **0839b (a vessel that sails):** put `fn(scene, frames, seconds) -> Track` (in the sea object's coordinates) into
+  `blender/wake.TRACKS`; Build then makes the map from it. Per hull more than one wake (0839d): one group node each.
+- **0838c (churn, thruster wash) / 0838d (hollow, rooster tail):** `fields` has them; add an output to `OUTPUTS`, raise `VERSION`
+  in `blender/wake.py`. **0844 (3D page):** `core/wake` gives the map; nothing of the wake goes on the page yet.

@@ -311,8 +311,9 @@ def kelvin(xb, y, knots: float):
     ta = y / xp
     inside = smoothstep(0.0, KELVIN_EDGE, 1.0 - 8.0 * ta * ta)
     tt, td = kelvin_roots(ta)
-    pt = k0 * np.sqrt(1.0 + tt * tt) * (xp + y * tt)
-    pd = k0 * np.sqrt(1.0 + td * td) * (xp + y * td)
+    # (task 0838b: x - y tan θ, the stationary phase; it was +, waves up to 2.8 x too short that no water has)
+    pt = k0 * np.sqrt(1.0 + tt * tt) * (xp - y * tt)
+    pd = k0 * np.sqrt(1.0 + td * td) * (xp - y * td)
     fade = np.sqrt(KELVIN_NEAR / (KELVIN_NEAR + xp)) * np.exp(-xp / (KELVIN_FADE[0] + KELVIN_FADE[1] * knots))
     wd = DIVERGENT * smoothstep(DIVERGENT_FROM[0], DIVERGENT_FROM[1], ta * math.sqrt(8.0))
     h = amplitude(knots) * fade * inside * ((1.0 - DIVERGENT) * np.cos(pt) + wd * np.cos(pd))

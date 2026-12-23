@@ -523,6 +523,8 @@ fresing_render/            the Blender extension (Python package)
                            ``locate``, ``too_tight``; for everything that drives, nothing about ships), vessel_track.py (task
                            0839a: ``sail(points, ship, current)`` → ``Trip`` → ``track(times)``: her pivot on the line, never
                            tighter than she can, stops, astern, steered into a current; ``notes`` in words),
+                           wake.py (task 0838a: the water behind a vessel – track, passage map, fields; hand-over note
+                           tasks/0838/WAKE-API.md),
                            vessel_motion.py ``ride`` / ``ride_trip`` (task 0839a: the same hull met by the waves along a track –
                            still = today's sums, straight = the encounter frequency –, her way before the film worked out,
                            far away only the waves drawn there; hand-over note tasks/0839/TRACK-API.md),
@@ -752,6 +754,11 @@ fresing_render/            the Blender extension (Python package)
                            Custom = the older ``sea_state``, drawn as before), a type switch rebuilds only the sea's own
                            objects (``surroundings._sea_only`` / ``_rebuild_sea``); the rows in Background & surroundings,
                            the fold More, Sea presets (Locations kind ``sea_presets``)
+    wake.py                task 0838b: ``core/wake.py`` in the water's material – ONE group node (``fr_wake_node``) that shows one of
+                           three small trees: none (still) / straight (one speed: live from the speed channel) / map (a film in
+                           which her speed changes: pictures in ``<cache_root>/wake`` + keys ``fr_wk_…`` made at Build, derived,
+                           made again at load when missing); Trail = ``fr_wk_less``, no Build; ``TRACKS`` = where a vessel that
+                           sails (0839) puts her track in; the nodes = the core's numbers (``tests/num_nodes.py``: change both)
     queue.py               render queue: background Blender runs queue_runner.py; a job's paint scheme is set only in
                            the background copy (task 0074, ops_queue_schemes.py: 7 Render queue > Every paint scheme)
     project_lock.py        "in use by" lock for shared projects

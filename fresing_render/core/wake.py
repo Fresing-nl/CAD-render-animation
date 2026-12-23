@@ -38,7 +38,7 @@ import struct
 import time as _time
 import uuid
 import zlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
 import numpy as np
@@ -74,6 +74,9 @@ ASIDE = (math.sin(math.radians(10.0)), math.sin(math.radians(45.0)))   # sine of
 
 WIDTH_C = 0.83           # half width = beam * max(1, WIDTH_C * (U age / beam) ** WIDTH_P): 1.1 beam at 4 beam (by eye)
 WIDTH_P = 0.2            # Milgram 1993
+FRONT = 0.5              # a hull that goes sideways starts a trail wider than she is: it grows in over this x the extra
+ASIDE_FAINT = (2.0, 5.0)  # knots: a drifting hull's white and bubbles are spread thin below, her propellers' as ahead above
+KELVIN_SHORT = (1.2, 3.5)    # m: her waves shorter than this do not form a comb beside the stern (by eye, task 0838b)
 SPEED_ON = (0.5, 2.0)    # knots: nothing below, everything above (the app's wake: smoothstep(0, 2 kn))
 
 FOAM_BAND = (0.55, 1.0)  # x half width: white inside, gone outside (the app's wake band)
@@ -91,7 +94,7 @@ SLICK_TAU = 400.0        # s: e-fold of the calm lane: 22 % after 10 min (by eye
 LIFE = (600.0, 900.0)    # s: … and its last rest goes between these, so a trail has an end (x Trail)
 SLICK_FULL = 0.92        # the lane's strength right behind the stern (by eye)
 
-WOBBLE = (0.30, 20.0)    # the band's edge wanders by up to a x beam, grown in over b s (the shader's noise; by eye)
+WOBBLE = (0.45, 20.0)    # the band's edge wanders by up to a x beam, grown in over b s (the shader's noise; by eye)
 
 ARM_FOAM = 0.22          # the app's ARMS
 ARM_WIDTH = (1.5, 0.03)  # m + share of the distance behind the stern (the app's)
@@ -182,11 +185,12 @@ class Track:
     oy: np.ndarray
     wx: np.ndarray
     wy: np.ndarray
+    seen_at: np.ndarray | None = None        # m/s the trail is drawn at, when that is less (``shown``)
 
     @property
     def speed(self):
-        """m/s through the water."""
-        return np.hypot(self.u, self.v)
+        """m/s through the water (as the trail is drawn)."""
+        return np.hypot(self.u, self.v) if self.seen_at is None else self.seen_at
 
 
 def _numbers(**named):
@@ -304,6 +308,21 @@ def ahead(t, knots, heading: float = 0.0, x: float = 0.0, y: float = 0.0, curren
     wx, wy = u * c - v * s, u * s + v * c
     ox, oy = _summed(wx, tt), _summed(wy, tt)
     return Track(tt, x + ox, y + oy, np.full(len(tt), float(heading)), u, v, ox, oy, wx, wy)
+
+
+def shown_speed(speed, knots, trail: bool = False):
+    """m/s the trail of a vessel in a current is drawn at (task 0838b): her ``speed`` through the water – but one that lies
+    still (``knots`` over the ground, ahead) in a current weaker than "Trail from current" (``trail`` False) shows none."""
+    speed, knots = np.asarray(speed, float), np.asarray(knots, float)
+    if trail:
+        return speed
+    low = np.minimum(speed, np.maximum(knots, 0.0) * KNOT)
+    return low + (speed - low) * smoothstep(SPEED_ON[0], SPEED_ON[1], knots)
+
+
+def shown(tr: Track, knots) -> Track:
+    """The track with its trail drawn at ``shown_speed`` (``knots``: ahead over the ground, one a point)."""
+    return replace(tr, seen_at=shown_speed(np.hypot(tr.u, tr.v), knots))
 
 
 # ---------------------------------------------------------------------------
@@ -963,7 +982,7 @@ def fingerprint(tr: Track, hull: Hull, texel: float = TEXEL) -> str:
     """What a map was made from, as text: the way through the water (to 0.1 mm), the hull's size, Trail, the version."""
     h = hashlib.sha256(json.dumps([VERSION, round(hull.length, 4), round(hull.hb, 4), round(hull.trail, 4),
                                    round(texel, 4), len(tr.t)]).encode())
-    for a in (tr.t, tr.x, tr.y, tr.psi, tr.u, tr.v):
+    for a in (tr.t, tr.x, tr.y, tr.psi, tr.u, tr.v) + ((tr.seen_at,) if tr.seen_at is not None else ()):
         h.update((np.round(np.asarray(a, np.float64), 4 if a is not tr.psi else 6) + 0.0).astype("<f8").tobytes())
     return h.hexdigest()
 
@@ -1183,8 +1202,24 @@ def _fades(age, tau: float, hull: Hull):
     return np.exp(-np.maximum(age, 0.0) / (tau * max(hull.trail, 1e-6)))
 
 
-def _gate(d, age, U, reach):
-    return np.where(np.asarray(age) > 0.0, 1.0, 0.0) * edge(d, reach) * speed_on(U)
+def front(age, U, hull: Hull, beam=None):
+    """The trail's start: at once behind a hull as wide as it (ahead); where it is wider – she goes sideways, or swings
+    to it – it grows in along the way, or it would begin with a straight cut in the open water beside her (0838b)."""
+    wider = np.maximum(_beam(hull, beam) - hull.hb, 0.0)
+    return np.where(np.asarray(age) > 0.0, smoothstep(0.0, FRONT * wider + 1e-6, np.asarray(U, float) * np.maximum(age, 0.0)),
+                    0.0)
+
+
+def thin(U, hull: Hull, beam=None):
+    """The white and the bubbles of a hull that goes sideways, spread over a trail as wide as she is long: fainter by as much
+    as it is wider (a vessel that lies still in a current: a faint trail). Sailing with a current from the side her propellers
+    make it: as ahead."""
+    share = hull.hb / np.maximum(_beam(hull, beam), hull.hb)
+    return share + (1.0 - share) * smoothstep(ASIDE_FAINT[0], ASIDE_FAINT[1], np.asarray(U, float) / KNOT)
+
+
+def _gate(d, age, U, reach, hull, beam):
+    return front(age, U, hull, beam) * edge(d, reach) * speed_on(U)
 
 
 def band_distance(d, age, wob=0.0):
@@ -1202,8 +1237,8 @@ def foam(d, age, U, hull: Hull, wob=0.0, beam=None, reach: float = REACH):
     """White foam (0 … 1): the band of the turbulent wake, fading in tens of seconds."""
     xe = np.asarray(U, float) * np.maximum(age, 0.0)
     near = FOAM_NEAR[0] + (1.0 - FOAM_NEAR[0]) * smoothstep(0.0, FOAM_NEAR[1] * hull.hb, xe)
-    return _band(d, age, U, hull, wob, beam, FOAM_BAND) * near * np.exp(-np.maximum(age, 0.0) / foam_tau(U, hull)) \
-        * _gate(d, age, U, reach)
+    return _band(d, age, U, hull, wob, beam, FOAM_BAND) * thin(U, hull, beam) * near * np.exp(-np.maximum(age, 0.0) / foam_tau(U, hull)) \
+        * _gate(d, age, U, reach, hull, beam)
 
 
 def foam_late(age, U, hull: Hull):
@@ -1214,7 +1249,8 @@ def foam_late(age, U, hull: Hull):
 def bubbles(d, age, U, hull: Hull, wob=0.0, beam=None, reach: float = REACH):
     """The lighter turquoise (0 … 1): fine bubbles under the surface, strongest in the middle of the trail."""
     life = BUB_NEAR[0] * _fades(age, BUB_NEAR[1], hull) + BUB_FAR[0] * _fades(age, BUB_FAR[1], hull)
-    return _band(d, age, U, hull, wob, beam, BUB_BAND) * life * _gate(d, age, U, reach)
+    return _band(d, age, U, hull, wob, beam, BUB_BAND) * thin(U, hull, beam) * life \
+        * _gate(d, age, U, reach, hull, beam)
 
 
 def slick(d, age, U, hull: Hull, wob=0.0, beam=None, reach: float = REACH):
@@ -1222,7 +1258,7 @@ def slick(d, age, U, hull: Hull, wob=0.0, beam=None, reach: float = REACH):
     k = max(hull.trail, 1e-6)
     end = 1.0 - smoothstep(LIFE[0] * k, LIFE[1] * k, age)
     return SLICK_FULL * _band(d, age, U, hull, wob, beam, SLICK_BAND) * _fades(age, SLICK_TAU, hull) * end \
-        * _gate(d, age, U, reach)
+        * _gate(d, age, U, reach, hull, beam)
 
 
 def arms(d, xs, age, U, hull: Hull, beam=None, reach: float = REACH):
@@ -1231,7 +1267,8 @@ def arms(d, xs, age, U, hull: Hull, beam=None, reach: float = REACH):
     ta = np.tan(wake_angle(hull.froude(U)))
     arm_d = np.abs(np.abs(d) - (_beam(hull, beam) + xp * ta))
     core = 1.0 - smoothstep(0.0, ARM_WIDTH[0] + ARM_WIDTH[1] * xp, arm_d)
-    return ARM_FOAM * core * np.exp(-np.maximum(age, 0.0) / (0.7 * foam_tau(U, hull))) * _gate(d, age, U, reach) \
+    return ARM_FOAM * core * thin(U, hull, beam) * np.exp(-np.maximum(age, 0.0) / (0.7 * foam_tau(U, hull))) \
+        * _gate(d, age, U, reach, hull, beam) \
         * np.where(np.asarray(xs) > 0.0, 1.0, 0.0)
 
 
@@ -1248,7 +1285,7 @@ def kelvin_now(knots_now):
 def kelvin(xb, y, U, hull: Hull):
     """Height (m) of the vessel's waves ``xb`` m behind her leading end along the way and ``y`` off it:
     ``core/vessel_work.kelvin`` below Froude number FAST[0]; above it the transverse waves fade and the divergent ones
-    gather in the narrow V at ``wake_angle``."""
+    gather in the narrow V at ``wake_angle``. Waves shorter than ``KELVIN_SHORT`` fade out."""
     xb, y, U = np.asarray(xb, float), np.abs(np.asarray(y, float)), np.asarray(U, float)
     kn = U / KNOT
     k0 = G / np.maximum(U * U, 1e-4)
@@ -1256,8 +1293,8 @@ def kelvin(xb, y, U, hull: Hull):
     ta = y / xp
     inside = smoothstep(0.0, VW.KELVIN_EDGE, 1.0 - 8.0 * ta * ta)
     tt, td = VW.kelvin_roots(ta)
-    pt = k0 * np.sqrt(1.0 + tt * tt) * (xp + y * tt)
-    pd = k0 * np.sqrt(1.0 + td * td) * (xp + y * td)
+    pt = k0 * np.sqrt(1.0 + tt * tt) * (xp - y * tt)
+    pd = k0 * np.sqrt(1.0 + td * td) * (xp - y * td)
     fade = np.sqrt(VW.KELVIN_NEAR / (VW.KELVIN_NEAR + xp)) * np.exp(-xp / (VW.KELVIN_FADE[0] + VW.KELVIN_FADE[1] * kn))
     fr = hull.froude(U)
     narrow = smoothstep(FAST[0], FAST[1], fr)
@@ -1266,6 +1303,7 @@ def kelvin(xb, y, U, hull: Hull):
     wd_slow = VW.DIVERGENT * smoothstep(VW.DIVERGENT_FROM[0], VW.DIVERGENT_FROM[1], ta * math.sqrt(8.0))
     z = np.minimum(np.abs(ta - tp) / (FAST_SIGMA * tp), 1e3)
     wd = wd_slow + (FAST_GAIN * np.exp(-z * z) - wd_slow) * narrow
+    wd = wd * smoothstep(KELVIN_SHORT[0], KELVIN_SHORT[1], 2.0 * math.pi / k0 / (1.0 + td * td))
     h = kelvin_amp(U, hull) * fade * inside * (wt * np.cos(pt) + wd * np.cos(pd))
     return np.where((xb > 0.0) & (U > 0.05), h, 0.0)
 

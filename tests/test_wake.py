@@ -240,6 +240,12 @@ def test_the_closed_form_and_the_map_give_the_same_water(knots, heading, current
             assert np.abs(f[k] - g[k])[~edge_on].max() < 0.02, k
 
 
+def _long_waves(xb, y, kn, least=None):
+    """Where her divergent waves are longer than ``KELVIN_SHORT`` (shorter ones fade out since task 0838b)."""
+    td = VW.kelvin_roots(np.abs(y) / np.maximum(xb, 1e-6))[1]
+    return 2 * math.pi * (kn * KN) ** 2 / W.G / (1 + td * td) > (W.KELVIN_SHORT[1] if least is None else least)
+
+
 def test_the_slider_works_live_without_a_build():
     """One key, one speed: the water in the scene stands still behind the vessel at any time, and is today's pattern."""
     for kn in (3.0, 10.0, 14.0):
@@ -251,7 +257,7 @@ def test_the_slider_works_live_without_a_build():
             assert np.allclose(a[k], b[k], atol=1e-6), k
         assert np.allclose(a["xs"], 5.0 - HL - x, atol=1e-6)
         want = VW.kelvin(5.0 + HL - x, 7.0, kn)
-        assert np.abs(a["kelvin"] - want * W.kelvin_now(kn))[np.abs(x) < 1e9].max() < 1e-6
+        assert np.abs(a["kelvin"] - want * W.kelvin_now(kn))[_long_waves(5.0 + HL - x, 7.0, kn)].max(initial=0.0) < 1e-6
 
 
 def test_ahead_with_a_changing_speed_needs_a_map_and_stands_still_in_the_scene():
@@ -454,7 +460,10 @@ def test_the_waves_are_todays_below_froude_045_and_narrow_above():
     xb, y = rng.uniform(-20, 900, 3000), rng.uniform(-200, 200, 3000)
     top = 0.45 * math.sqrt(W.G * SHIP.length) / KN
     for kn in (0.05, 0.09, 0.3, 1.0, 3.0, 10.0, 0.999 * top):
-        assert np.abs(W.kelvin(xb, y, kn * KN, SHIP) - VW.kelvin(xb, y, kn)).max() < 1e-9, kn
+        off, ok = np.abs(W.kelvin(xb, y, kn * KN, SHIP) - VW.kelvin(xb, y, kn)), _long_waves(xb, y, kn)
+        assert off[ok].max(initial=0.0) < 1e-9 and (kn < 5.0 or ok[xb > 0].mean() > 0.2), kn
+        # … the short ones only lose height
+        assert off.max() <= VW.DIVERGENT * W.kelvin_amp(kn * KN, SHIP) + 1e-9
     assert math.degrees(W.wake_angle(0.15)) == pytest.approx(math.degrees(W.KELVIN), abs=1e-6)
     for length, fr, deg in ((9.0, 1.369, 8.35), (24.0, 0.838, 13.63)):
         f = 25 * KN / math.sqrt(W.G * length)

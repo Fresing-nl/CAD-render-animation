@@ -5,8 +5,8 @@
 
 **Learn it:** [The ship at sea](#learn-ship-at-sea) sails ahead with a wake.
 
-What the vessel does shows in the water: sailing ahead it leaves a white wake behind the stern and its waves fan out
-behind the bow, holding its place on its thrusters it throws white, boiling jets out beside the hull – and the
+What the vessel does shows in the water: sailing ahead it leaves a white wake that turns milky turquoise and then into
+a calm lane, and its waves fan out behind the bow, holding its place on its thrusters it throws white, boiling jets out beside the hull – and the
 propellers turn with it. It works on the **Open sea** and the **Vessel deck**, with **Foam** ticked (Background &
 surroundings). Without a sea the panel shows one line and the button **Use the Open sea**.
 
@@ -21,8 +21,8 @@ surroundings). Without a sea the panel shows one line and the button **Use the O
      backwards.
 2. Pick what the vessel does:
    - **Still**: no wake, no jets, the propellers stop.
-   - **Ahead** at **Speed (kn)** (the same vessel speed as in Weather & time): a white wake behind the stern that
-     fades and breaks up, the waves of a ship – a wedge of about 19.5° each side behind the bow, their crests
+   - **Ahead** at **Speed (kn)** (the same vessel speed as in Weather & time): a wake behind the stern (**Trail**,
+     below), the waves of a ship – a wedge of about 19.5° each side behind the bow, their crests
      2πV²/g apart (about 10 m at 8 knots) – white water rolling off the bow and along the sides. The propellers
      push, the azimuths point aft.
    - **Sideways** (DP: holding or shifting the vessel's place): **Push to** port or starboard with **Thrust** (1 = full
@@ -33,6 +33,13 @@ surroundings). Without a sea the panel shows one line and the button **Use the O
 
 The line under it says what the water shows; the panel's header shows "Ahead 8 kn", "Sideways to starboard 60%" or
 "Still". The steer joints turn at once; the propellers' turning is seen in a video.
+
+<a id="vessel-work-trail"></a>
+**Trail** (under Speed) sets how long the water shows where the vessel sailed. At 100% it is as at sea: white water for
+about half a minute, milky turquoise for one to three minutes, then a calm lane – smaller waves, no white caps – for
+about ten minutes, far behind her. Lower it for a short trail, 0% shows none, 200% doubles it. It works at once, also
+after **Build & play**. In a video where the vessel slows down, stops or sails on, the water behind her stays as it was
+left: the trail no longer grows after a stop, and her waves lie down.
 
 <a id="vessel-work-step"></a>
 **In a video:** add a **Vessel at work** step in 6 Animation. It starts from what the vessel did before it (the
