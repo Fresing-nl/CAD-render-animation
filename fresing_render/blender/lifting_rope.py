@@ -28,7 +28,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import lifting_reeve as RV
-from . import joints, lifting, logic
+from . import joints, lifting, logic, swing
 
 ROPE = "FR rope "
 HEAD = "FR head sheaves "
@@ -164,6 +164,7 @@ def _frames(scene, crane, rig, sp, vals):
     return out
 
 
+@swing.hangs_straight
 def reeve(scene, crane) -> dict:
     """Reeve the crane's rope (again): the objects, the drum joint and its table. Returns a summary dict."""
     rig = lifting.rig_of(crane)
@@ -349,9 +350,9 @@ def unreeve(scene, crane, keep_cad: bool = False) -> int:
         data = lifting.item_at(lifting.path_of(crane)).data
         from . import sheet
         m = sheet.Model(scene, lifting.sheet_of(data), root=crane.root, prefix=lifting.prefix(crane))
-        for cab in (data.get("rig") or {}).get("cables") or []:
-            for ob in m.by_name.get(cab.get("part", ""), []):
-                logic.exclude([ob], excluded=False)
+        back = [ob for cab in (data.get("rig") or {}).get("cables") or [] for ob in m.by_name.get(cab.get("part", ""), [])]
+        if back:
+            logic.exclude(back, excluded=False)
     crane.reeved = False
     return n
 
@@ -458,3 +459,13 @@ def check(scene, crane, travel: float = 1.0) -> str:
         raise ValueError(f"the drum turned {math.degrees(turned):.0f}° for {want:g} m of rope")
     return (f"{crane.name}: {falls} falls over {hs} + {bs} sheaves, dead end on the {rv.dead_end}; hook "
             f"{travel:g} m: rope {dl:.3f} m, drum {math.degrees(abs(a1 - a0)):.0f}°")
+
+
+def web_objects(scene) -> list:
+    """Task 0613a / 0735, for the web 3D page (``web3d.hooks``): the sheaves and the drum with its rope. The rope between
+    them hangs on hook modifiers: ``web3d_rope`` draws it."""
+    return [ob for ob in scene.objects if ob.get(TAG) and ob.type == "MESH"
+            and not any(m.type == "HOOK" for m in ob.modifiers)]
+
+
+WEB_PARTS = web_objects

@@ -83,6 +83,36 @@ In the workspace **Sales** the Joints fold shows only the list, the selected joi
 **Max**: you can pose the machine for a client, and **Poses** (Go to pose) and **Everything back to CAD position** are
 there too. Adding, removing and setting up joints is not shown – pick **Machine builder** or **All functions** for that.
 
+<a id="find-joints"></a>
+**Find joints: let the app look**
+
+The app can look for joints itself: pins in holes, slides, hydraulic cylinders, scissor lifts and linkages. It reads the
+shapes of the parts, and names such as hinge, slewing bearing, rail, carriage, rod or shaft in English, Dutch and German.
+
+1. Open **4 Motion > Joints** and click **Find joints…**. With parts selected it looks only at those and what touches
+   them; with nothing selected, at the whole model.
+2. A window lists what it found, and every row has an arrow on the model: a **ring** turns, a **straight arrow** slides.
+   **Green** = ticked, **yellow** = ticked, but with a doubt (the row says which), **red** = not ticked. Click a row to
+   see the parts it moves.
+3. Tick what is right and take the tick off what is not. A joint that only a **name** speaks for is not ticked: look at it
+   first. Where it has two answers for one place they stand side by
+   side: only one can be ticked.
+4. Click **Make the ticked**. All joints, cylinders and mechanisms are made in one go; one <kbd>Ctrl</kbd>+<kbd>Z</kbd>
+   takes them all away again.
+
+<img class="small" src="img/view_find_joints.png" alt="The test crane with the arrows of Find joints: a yellow ring round the boom's pin, green arrows on the luffing cylinder, a red arrow on the trolley">
+<img class="panel" src="img/window_find_joints.png" alt="The Find joints window: the boom's joint with a doubt and the cylinder are ticked, the trolley seen by its name is not">
+
+Nothing is made or saved until you click Make; **Cancel** or <kbd>Esc</kbd> ends it. Joints you already have are not
+proposed again. Has a joint of yours only **part** of a movement, the row says so – "'Mine' already moves part of it" –
+and is not ticked: made as well, the two add up. **Limits are not found**: type each joint's Min and Max afterwards. When you do not tick a joint that
+another one rides on, the other one stands on the base – the line at the bottom of the main window says so. On a very big
+model it takes some seconds; you can go on working, and **Stop** ends it.
+
+The answer is the same wherever the model stands and however it is turned. Move or turn the whole model while the window
+is open and its joints come along, where the arrows show. When its parts changed meanwhile (a model update), Make
+makes nothing and asks you to click **Look again**.
+
 **Two or more joints on one subassembly**
 
 A subassembly can have several joints, and their moves add up: a carriage that slides 1000 mm in Y

@@ -7,6 +7,9 @@ exactly those empties, the drum's point rides on any part of the superstructure 
 part's coordinates (``core/web3d_rope.entry``). So the rope follows on the page whatever moves the crane there: lead
 motions, a multi-crane lift, the animation, the Film. A rope one of whose hooks has no part on the page (its
 superstructure hidden) is left out and counted.
+
+Task 0813: a leg of a multi-crane lift (``lifting_multi_gear``) turns between a hook and the load, which move against
+each other: it goes on the page the same way, a line from what hangs in the hook to the lift point.
 """
 
 from __future__ import annotations
@@ -19,12 +22,13 @@ from ..core import web3d_rope as core
 MOVES = ("location", "rotation", "scale", "delta_")      # channels that move an object by itself
 
 
-def ropes(scene) -> list:
-    """The reeved ropes shown in the view."""
-    from . import lifting_rope, web3d
+def ropes(scene, film: bool = False) -> list:
+    """The reeved ropes shown in the view; ``film``: those the built animation shows later too (task 0735)."""
+    from . import animation, lifting_rope, web3d
+    film = film and animation.has_keys(scene)
     return [ob for ob in scene.objects
             if ob.get(lifting_rope.TAG) and ob.type == "MESH" and any(m.type == "HOOK" for m in ob.modifiers)
-            and web3d._visible(ob)]
+            and (web3d._visible(ob) or (film and web3d.appears(scene, ob)))]
 
 
 def _by_itself(ob) -> bool:
@@ -62,6 +66,10 @@ def _riders(obs: list, targets: set) -> dict:
                 found = carrier[x]
                 break
             chain.append(x)
+            hung = [c.target for c in x.constraints if not c.mute]
+            if len(hung) == 1 and hung[0] in targets and x.constraints[0].type == "CHILD_OF":
+                found = hung[0]                 # (a multi-crane lift's load on its hang empty)
+                break
             if _by_itself(x) or _joint_empty(x):
                 break
             x = x.parent
@@ -127,14 +135,17 @@ def _look(ob) -> tuple:
 
 def read(job) -> list:
     """``ST.ropes`` for the page of ``job`` (a ``web3d.Job`` whose parts are placed, at the pose the file holds)."""
-    found = ropes(job.scene)
-    if not found:
+    from . import lifting_multi_gear
+    found = ropes(job.scene, film=job.animation)
+    legs = lifting_multi_gear.web_legs(job.scene)
+    if not found and not legs:
         return []
     bpy.context.view_layer.update()
     pairs = [(ob, node) for ob, node in job._nodes if not job._drawn.kind(ob)]
     obs = [ob for ob, _n in pairs]
     lines = [(ob, *line(ob)) for ob in found]
-    riders = _riders(obs, {m.object for _ob, _w, _g, hooks in lines for m in hooks})
+    riders = _riders(obs, {m.object for _ob, _w, _g, hooks in lines for m in hooks}
+                     | {e for lg in legs for e in lg.on})
     out, left = [], []
     for ob, world, group, hooks in lines:
         at = [_best(obs, riders.get(m.object, ()), world[group == k], job) for k, m in enumerate(hooks)]
@@ -145,7 +156,16 @@ def read(job) -> list:
         color, metal, rough = _look(ob)
         out.append(core.entry(world, group, [pairs[a][1] for a in at],
                               [np.array(obs[a].matrix_world, np.float64) for a in at], r, sides, color, metal, rough))
-    job.result["ropes"] = len(out)
+    job.result["ropes"] = len(out)          # the hoist ropes first, a multi-crane lift's slings after them
+    for lg in legs:
+        at = [_best(obs, riders.get(e, ()), lg.points[lg.group == k], job) for k, e in enumerate(lg.on)]
+        if any(a is None for a in at):
+            left.append(lg.ob.name)
+            continue
+        color, metal, rough = _look(lg.ob)
+        out.append(core.entry(lg.points, lg.group, [pairs[a][1] for a in at],
+                              [np.array(obs[a].matrix_world, np.float64) for a in at], lg.r, 8, color, metal, rough))
+    job.result["slings"] = len(out) - job.result["ropes"]
     if left:
         job.result["ropes_left"] = left
     return out

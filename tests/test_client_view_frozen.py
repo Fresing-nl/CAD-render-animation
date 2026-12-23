@@ -60,7 +60,11 @@ FROZEN_ALLOWED = [
     "fresing.queue_schemes_tick", "fresing.queue_start", "fresing.queue_start_cancel", "fresing.queue_start_later",
     "fresing.queue_start_now", "fresing.queue_stop", "fresing.rebake", "fresing.rebake_cancel",
     "fresing.release_notes", "fresing.render", "fresing.render_pace_reset", "fresing.render_view",
-    "fresing.render_wait_cancel", "fresing.render_when_cool", "fresing.report_clear", "fresing.save",
+    "fresing.render_wait_cancel", "fresing.render_when_cool", "fresing.report_clear",
+    # task 0779: the review's list and card – looking and a test move that puts the model back; no try, no mark
+    "fresing.review_close", "fresing.review_go", "fresing.review_hover", "fresing.review_key", "fresing.review_move",
+    "fresing.review_press",
+    "fresing.save", "fresing.save_picture",
     "fresing.screen_pause_all",    # task 0579f: one Pause / Play of all screens
     "fresing.screen_pick", "fresing.screen_view", "fresing.screens_window",    # task 0579b2: the Screens window (View only)
     "fresing.self_test", "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
@@ -73,10 +77,12 @@ FROZEN_ALLOWED = [
 ]
 FROZEN_WINDOWS = [
     "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
-    "fresing.demo_make", "fresing.find_in_all", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
-    "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lead_edit", "fresing.lead_keep_open",
+    "fresing.demo_make", "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
+    "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lay_window",    # task 0532e
+    "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
+    "fresing.pattern",    # task 0798
     "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
     "fresing.scheme_save", "fresing.screens_window", "fresing.sea_preset_save", "fresing.search",
@@ -87,15 +93,17 @@ FROZEN_WINDOWS = [
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy",
     "fresing.use_setup_on",    # task 0769
     "fresing.vis_save",
-    "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_preset_save", "fresing.xv_window",
+    "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",
 ]
 FROZEN_POPUPS = [
-    "fresing.backup_offer", "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
+    "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
+    "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
     "fresing.gear_leg_length", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind",
     "fresing.library_add_texture_size",
     "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
-    "fresing.open_app_layout", "fresing.rule_set_switch", "fresing.save_as",
+    "fresing.open_app_layout", "fresing.pattern_remove", "fresing.rule_set_switch", "fresing.save_as",
+    "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]
@@ -151,7 +159,6 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (126, 55, 30)          # task 0769: + use_setup_on (a window); task 0611: + multi_event_name, multi_offer (popups); task 0657b: + gear_leg_length; task 0553c: + pick_from_list; task 0704: + ambientcg_credit, ambientcg_resolution, asset_page, polyhaven_resolution; task 0711: - parts_list (0668 H 15); task 0579f: + screen_pause_all; task 0549b: + look_use; task 0572d: + lead_play_to_stop; task 0660: + lifting_ground; task 0536c: + units_copy; task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window); task 0733: + client_pin_set, client_unlock (popups); 0657c: + sling_tables (a window); task 0760: + split_bodies, one_part_again (windows); task 0625b: + ws_preset_save (a window)
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 

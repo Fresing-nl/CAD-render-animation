@@ -92,12 +92,12 @@ def opens(o: W.Opening) -> bool:
 
 def frame(spec: dict) -> list:
     """The door's frame as a 4 x 4 matrix (rows, world = M @ local): x = inner x up, y = inner, z = up, origin = the
-    opening's middle on the wall's centre line at its sill."""
+    opening's middle on the wall's centre line at its sill, on its building's floor level (task 0630b)."""
     (cx, cy), (ix, iy) = spec["centre"], spec["inner"]
     xx, xy = iy, -ix                                             # inner x up
     return [[xx, ix, 0.0, cx],
             [xy, iy, 0.0, cy],
-            [0.0, 0.0, 1.0, max(spec["sill"], 0.0)],
+            [0.0, 0.0, 1.0, max(spec["sill"], 0.0) + float(spec.get("level", 0.0))],
             [0.0, 0.0, 0.0, 1.0]]
 
 
@@ -449,6 +449,91 @@ def model(spec: dict, d: Door | None = None) -> Model:
 
 def words(kind: str) -> str:
     return W.OPENINGS[kind].words
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the room a door takes (task 0834a)
+# ----------------------------------------------------------------------------------------------------------------------
+
+PASSAGE = 1.5           # m: this far from the wall's faces nothing may hang lower than the door's head
+
+
+@dataclass
+class Taken:
+    """One upright box a door needs, in the door's own frame (``frame(spec)``: x along the wall, y into the room from
+    the wall's centre line, z up from the sill)."""
+    what: str                   # "way", "leaf", "gate", "roll", "track" or "hole" – see ``room_taken``
+    lo: tuple
+    hi: tuple
+
+
+def room_taken(spec: dict, d: Door | None = None) -> list:
+    """**The room the opening of ``spec`` takes, shut, open and on the way between** – the one call for everything
+    that must stay clear of a door (the overhead crane and its runway today, ``core/workshop_runway.py``; cranes of
+    other kinds and ready-made backgrounds ask the same). ``spec`` = ``core.workshop.opening_spec``, ``d`` =
+    ``door_of(opening)``. ``[Taken, …]``, boxes in the door's frame; ``taken_in(spec, d)`` gives them in the world.
+
+    * ``"way"`` – the way through: the opening's width and height, through the wall and ``PASSAGE`` on both its sides
+      (a leaf on the other side – ``flip`` – leaves the way into the room as it is).
+      Only what **stands still** may not be in it (a beam, a bracket, a column); a crane that drives past is no fault.
+    * ``"leaf"`` – hinged leaves (door, double door, swing gate) over their whole turn, up to the angle they open to.
+    * ``"gate"`` – a sliding gate over its whole run, with its floor rail.
+    * ``"roll"`` – a roller door: its guides with the curtain, and the full roll with its end plates or hood.
+    * ``"track"`` – a sectional door: the upright tracks, the bend, and the level tracks the whole door lies on when
+      it is open.
+    * ``"hole"`` – a window: nothing can be fixed to the wall there (it does not open, so it takes no more).
+
+    Nothing at all may be in the last five, moving or not. The boxes hold the shapes of ``model`` at every position
+    and of the still frame ``core.workshop`` builds (``tests/test_crane_doors_0834.py``); keep them in step."""
+    d = d or Door(spec["kind"])
+    t, wd, ht = spec["thickness"], spec["width"], clear_height(spec)
+    w2, face = wd / 2.0, t / 2.0
+    if d.kind not in KINDS:
+        return [Taken("hole", (-w2, -face, 0.0), (w2, face + 0.05, ht))]
+    out = [Taken("way", (-w2, -face - PASSAGE, 0.0), (w2, face + PASSAGE, ht))]
+    if d.kind in ("door", "double") or (d.kind == "gate" and d.style == "swing"):
+        lt = LEAF_T[d.kind]
+        n = 2 if d.kind in ("double", "gate") else 1
+        lw = (wd - 2 * FRAME) / n - 0.006
+        turn = math.radians(min(max(d.swing, 30.0), 180.0, max_swing(spec, d)))
+        side = lt + 0.05                                         # the leaf's thickness and its handle
+        deep = lw * math.sin(min(turn, math.pi / 2.0))
+        past = max(0.0, -lw * math.cos(turn)) + side             # beyond 90 degrees: beside the opening
+        left = w2 + (past if n == 2 or d.hand == "right" else 0.0)
+        right = w2 + (past if n == 2 or d.hand != "right" else 0.0)
+        out.append(Taken("leaf", (-left, -face - 0.02, 0.0), (right, face + deep + side, ht)))
+    elif d.kind == "gate":
+        far = slide_reach(spec, d)
+        near = w2 + 0.2
+        lo, hi = (-near, far) if d.hand == "left" else (-far, near)
+        out.append(Taken("gate", (lo, -face - 0.02, -0.02), (hi, face + 0.16, ht)))
+    elif d.kind == "roller":
+        c = coil(spec)
+        back = face + TRACK_GAP + c["axle_y"] + c["full"] + 0.06
+        out.append(Taken("roll", (-w2 - 0.09, -face, 0.0), (w2 + 0.09, face + TRACK_GAP + 0.06, c["guide"])))
+        out.append(Taken("roll", (-w2 - 0.15, face, c["guide"] - 0.02),
+                         (w2 + 0.15, back, c["axle_z"] + c["full"] + 0.06)))
+    else:
+        rise, radius, run = track(spec)
+        y0 = face + TRACK_GAP
+        x = w2 + 0.08
+        out.append(Taken("track", (-x, -face, 0.0), (x, y0 + 0.08, rise)))
+        out.append(Taken("track", (-x, face, rise - 0.03), (x, y0 + radius + 0.06, rise + radius + 0.06)))
+        out.append(Taken("track", (-x, y0 + radius, rise + radius - 0.05),
+                         (x, y0 + radius + run + 0.03, rise + radius + 0.06)))
+    return out
+
+
+def taken_in(spec: dict, d: Door | None = None) -> list:
+    """``room_taken`` in the world: ``[(what, ((x, y) four corners), z0, z1), …]``."""
+    m = frame(spec)
+    out = []
+    for k in room_taken(spec, d):
+        (x0, y0, z0), (x1, y1, z1) = k.lo, k.hi
+        pts = tuple((m[0][0] * x + m[0][1] * y + m[0][3], m[1][0] * x + m[1][1] * y + m[1][3])
+                    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
+        out.append((k.what, pts, z0 + m[2][3], z1 + m[2][3]))
+    return out
 
 
 # ----------------------------------------------------------------------------------------------------------------------

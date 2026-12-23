@@ -7,7 +7,7 @@ import bpy
 
 from ..core import brand
 from ..core.words import plural
-from . import animation, video
+from . import animation, video, video_lift
 from .ui import _has_model, _Panel, big_row, gap, header_status, hint, split_props, where, wrap
 
 
@@ -122,7 +122,8 @@ class FRESING_PT_finishing(_Panel, bpy.types.Panel):
         a = animation.active(context.scene)
         if a is None:
             return
-        n = sum((a.fin_logo != "NONE", a.fin_title_on, a.fin_end_on, a.fin_captions))
+        n = sum((a.fin_logo != "NONE", a.fin_title_on, a.fin_end_on, a.fin_captions,
+                 a.fin_lift and video_lift.has_lift(context.scene, a)))
         header_status(self.layout, f"{n} on" if n else "off")
 
     def draw(self, context):
@@ -165,6 +166,9 @@ class FRESING_PT_finishing(_Panel, bpy.types.Panel):
             n = len(video.steps_of(a))
             wrap(col, context, f"{plural(n, 'step')} with a label will get a caption. Type labels in 6 Animation "
                                "> the selected step.", icon="INFO", inset=12)
+        if video_lift.has_lift(scene, a):                                # task 0613d
+            layout.column(align=True).prop(a, "fin_lift", text="Each crane's share (multi-crane lift)", toggle=True,
+                                           icon="MOD_LENGTH")
         gap(layout)
         draw_in_view(layout, context)                                    # task 0514 (V4)
         gap(layout)
@@ -191,15 +195,31 @@ def draw_piece(layout, context, a) -> None:
 
 
 def draw_quick_look(layout, context, a) -> None:
-    """Task 0513 (V1): Quick look and its note; Open once one was made."""
+    """Task 0513 (V1): Quick look and its note; Open once one was made. Task 0852c: which look it draws; while it runs
+    the same rows hold the progress with Cancel, the quick way and what it says about the time."""
+    from ..core import quick_look as Q
     from . import quick_look
     s = context.scene.fresing
+    job = quick_look.RUN["job"]
     row = layout.row(align=True)
     row.scale_y = 1.2
-    row.operator("fresing.make_quick_look", text="Quick look (MP4 in seconds)", icon="PLAY").name = a.name
-    if s.last_quick_look:
-        row.operator("fresing.open_file", text="", icon="FILE_MOVIE").path = s.last_quick_look
-    hint(layout, context, quick_look.PANEL_NOTE)
+    if job is not None:
+        row.progress(factor=job.progress, text=job.text)              # the whole width: its words are long
+    else:
+        look = quick_look.look_now(context)
+        row.operator("fresing.make_quick_look", text=f"Quick look (MP4, {Q.LOOKS[look]})", icon="PLAY").name = a.name
+        if s.last_quick_look:
+            row.operator("fresing.open_file", text="", icon="FILE_MOVIE").path = s.last_quick_look
+    row = layout.row(align=True)
+    if job is not None:
+        if job.solid_seconds is not None:
+            row.operator("fresing.quick_look_solid", text=f"Solid: {Q.time_words(job.solid_seconds)}",
+                         icon="SHADING_SOLID")
+        row.operator("fresing.quick_look_cancel", text="Cancel", icon="CANCEL")
+    else:
+        for key, icon in ((Q.SOLID, "SHADING_SOLID"), (Q.MATERIAL, "MATERIAL")):
+            row.operator("fresing.quick_look_look", text=Q.LOOKS[key], icon=icon, depress=key == look).look = key
+    hint(layout, context, job.offer if job is not None and job.offer else quick_look.PANEL_NOTE)
 
 
 def time_line(scene, a) -> tuple[str, str]:

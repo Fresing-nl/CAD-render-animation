@@ -5,8 +5,9 @@
   workshop of the Surroundings folders (a menu, each with its picture from above, name and badge), the picked one's
   line, its size – a ready-made hall's follows the machine until the user types one (the owner's Q4), a saved one's is
   greyed – and the crane tick. **Make the workshop** (``maker_simple``) calls ``make``.
-* **More page** (``draw_more``): **Save as my workshop…** (a window: Name, Save in ▾, Keep the floor plan in it) and
-  **Use a saved workshop ▾**; when a workshop stands, **Replace it | Add to it** says what the menu does. Added = to the
+* **More page** (``draw_more``): **Save as my workshop…** (a window: Name, Save in ▾, Keep the floor plan in it),
+  **Save as environment…** (task 0625d: the hall as an asset of the Environments library, for people and PCs without
+  the maker) and **Use a saved workshop ▾**; when a workshop stands, **Replace it | Add to it** says what the menu does. Added = to the
   right of the one there (``core.workshop_presets.beside``).
 
 What a page draws often is kept: the list 3 s (``rows``), a file's line and size as long (``about``) – the folders may
@@ -223,6 +224,9 @@ def draw_more(col, context, scene) -> None:
     row.menu("FRESING_MT_ws_presets", text="Use a saved workshop", icon="FILE_FOLDER")
     row = col.row(align=True)
     row.enabled = there
+    row.operator("fresing.ws_environment_save", icon="WORLD")
+    row = col.row(align=True)
+    row.enabled = there
     row.label(text="The workshop here")
     row.prop(f, "how", expand=True)
 
@@ -273,7 +277,7 @@ def _tip(key: str) -> str:
         return ""
     if e.builtin:
         return e.note + ". "
-    return line_of(about(e)) + ". "
+    return line_of(about(e)).rstrip(".") + ". "
 
 
 class FRESING_OT_ws_preset_pick(bpy.types.Operator):
@@ -427,6 +431,69 @@ class FRESING_OT_ws_preset_save(bpy.types.Operator):
         return {"FINISHED"}
 
 
+_LEVELS: list = []                   # Blender needs the enum's items kept alive
+
+
+def _levels(self, context):
+    from . import ops_library_keep as LK
+    try:
+        found = LK.levels_for(("environments",))
+    except Exception:  # noqa: BLE001 - the lists may not be read yet
+        found = []
+    _LEVELS[:] = found or [("mine", "Mine", "Your own folder of that kind (Fresing Settings > Locations)")]
+    return _LEVELS
+
+
+class FRESING_OT_ws_environment_save(bpy.types.Operator):
+    """Saves this workshop as an environment in your asset library: a finished hall that others put round their
+    machine from the Environments list, without the Surroundings maker. Its walls and doors can no longer be changed
+    there; to keep it changeable use Save as my workshop"""
+
+    bl_idname = "fresing.ws_environment_save"
+    fr_form = "window"
+    bl_label = "Save as environment…"
+    bl_options = {"REGISTER"}
+
+    name: StringProperty(name="Name", description="The environment's name in the list, e.g. 'Hall 3'")
+    level: EnumProperty(name="Save in", items=_levels,
+                        description="Your own Environments folder, or your department's or company's when you may "
+                                    "write to it (Fresing Settings > Locations)")
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and MW.has_workshop(context.scene)
+
+    def invoke(self, context, event):
+        ws = MW.get(context.scene)
+        first = (ws.name if ws is not None else "").strip()
+        self.name = "My workshop" if not first or first == "Workshop" else first
+        from . import form_window
+        return form_window.open(self, context, width=440, height=230, title="Save as environment", confirm="Save",
+                                icon="WORLD")
+
+    def draw(self, context):
+        from .ui import hint
+        layout = self.layout
+        layout.prop(self, "name")
+        layout.prop(self, "level")
+        hint(layout, context, "It is saved as it stands now: doors, cranes and lamps.")
+        hint(layout, context, "Nothing is overwritten: a name that is taken gets a number.")
+
+    def execute(self, context):
+        if not self.name.strip():
+            self.report({"ERROR"}, "Give the environment a name")
+            return {"CANCELLED"}
+        try:
+            path, note = MS.save_environment(context.scene, self.name, self.level)
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.report({"ERROR"}, "Not saved: " + (" ".join(str(exc).split()) or exc.__class__.__name__))
+            return {"CANCELLED"}
+        self.report({"WARNING" if note else "INFO"},
+                    f"Environment saved in {os.path.dirname(os.path.dirname(path))}" + (f". {note}" if note else ""))
+        _redraw()
+        return {"FINISHED"}
+
+
 def _redraw() -> None:
     try:
         from . import maker_window
@@ -436,4 +503,4 @@ def _redraw() -> None:
 
 
 CLASSES = (FRESING_MT_ws_start, FRESING_MT_ws_presets, FRESING_OT_ws_preset_pick, FRESING_OT_ws_preset_use,
-           FRESING_OT_ws_preset_save)
+           FRESING_OT_ws_preset_save, FRESING_OT_ws_environment_save)

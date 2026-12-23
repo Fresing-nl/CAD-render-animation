@@ -18,6 +18,7 @@ from ..core import surroundings as S
 from ..core import vessel_motion as core_vm
 from ..core import web3d as core
 from ..core import web3d_env as env
+from ..core import web3d_sea
 from ..core import assets_caps
 
 CHOICE_KEYS = tuple(env.default_choice())
@@ -42,6 +43,11 @@ def project_sea(scene) -> bool:
     return scene.fresing.background in S.SEA_KINDS
 
 
+def own_type(scene) -> bool:
+    """Task 0407: the project's sea is an ocean type (not Custom): the page can draw it."""
+    return _sur().sea_spec(scene.fresing) is not None
+
+
 def light_kind(s) -> str:
     """What lights the project, as ``world.apply`` decides: SKY, OVERCAST, HDRI or a studio look."""
     kind = s.lighting
@@ -55,8 +61,11 @@ def light_kind(s) -> str:
 
 
 def page_sea_state(s) -> str:
-    """The page's sea knows Calm and Rough. A project whose sea is "From the wind" gives the one nearer to its
+    """The page draws the project's own ocean type (``web3d_sea.STATE``, task 0407), or the old Calm and Rough of type
+    Custom. A Custom project whose sea is "From the wind" gives the one nearer to its
     wind (found by the panel pass of task 0062: the choice raised an error and the ticks were not filled in)."""
+    if _sur().sea_spec(s) is not None:
+        return web3d_sea.STATE
     if s.sea_state in ("CALM", "ROUGH"):
         return s.sea_state
     from ..core import sea as sea_core
@@ -81,7 +90,7 @@ def fill_from_project(scene) -> None:
     """Set the panel's ticks from the project (the project itself does not change)."""
     w = scene.fresing.web3d
     for k, v in from_project(scene).items():
-        if k in ("quality", "auto", "haze_strength", "rain_strength", "haze", "rain"):
+        if k in ("quality", "auto", "haze_strength", "rain_strength", "haze", "rain", "sea_detail"):
             continue
         setattr(w, "env_" + k, v)
 
@@ -94,6 +103,8 @@ def choice(scene) -> dict | None:
     out = {k: getattr(w, "env_" + k) for k in CHOICE_KEYS}
     out["haze_strength"] = float(w.env_haze_strength) / 100.0
     out["rain_strength"] = float(w.env_rain_strength) / 100.0
+    if out["sea_state"] == web3d_sea.STATE:          # (type Custom since: its own state)
+        out["sea_state"] = page_sea_state(scene.fresing)
     if not _vm().effective(scene):
         out["vessel"] = False
     if not out["sea"]:
@@ -116,15 +127,16 @@ def vessel_modes(scene) -> dict:
     vm = _vm()
     if not vm.effective(scene):
         return {}
-    owners = vm._still_owners(scene, vm.marked(scene))
-    if not owners:
+    owners = vm.modes(scene)                 # task 0817: and how the load of a lift moves (with its crane)
+    if not any(owners.values()):
         return {}
     out = {}
     for ob in scene.objects:
         p = ob
         while p is not None:
             if p.name in owners:
-                out[ob.name] = owners[p.name]
+                if owners[p.name]:
+                    out[ob.name] = owners[p.name]
                 break
             p = p.parent
     return out
@@ -157,9 +169,12 @@ def sea_block(scene, ch: dict, model_min, model_max) -> dict | None:
     s = scene.fresing
     sur = _sur()
     state = ch.get("sea_state", "CALM")
+    spec = sur.sea_spec(s) if state == web3d_sea.STATE else None         # task 0407: the project's own ocean type
+    if spec is None and state == web3d_sea.STATE:
+        state = "CALM"
     p = sur.SEA.get(state, sur.SEA["CALM"])
     swell = []
-    if ch.get("vessel") and _sur().sea_spec(s) is None:      # (task 0403: an ocean type adds no swell)
+    if ch.get("vessel") and spec is None:                    # (task 0403: an ocean type adds no swell)
         swell = [w.as_tuple() for w in core_vm.swell(state, s.vessel.heading, None, _sur().bow_az(scene))]
     waves = sur._waves(state, swell)
     own = len(sur._waves(state))
@@ -183,6 +198,11 @@ def sea_block(scene, ch: dict, model_min, model_max) -> dict | None:
         moving, foam = True, True
     size = np.maximum(mx - mn, 0.05)
     near = max(40.0, 5.0 * float(max(size[0], size[1])))
+    if spec is not None:
+        from . import sea_settings
+        out = web3d_sea.block(spec, near, foam)
+        out.update(level=level, origin=list(origin), moving=moving, title=sea_settings.title(scene))
+        return out
     fades = []
     for w in waves:
         lam = 2 * math.pi / w[3]
@@ -204,14 +224,16 @@ def vessel_block(scene, ch: dict, sea: dict | None) -> dict | None:
     h = vm.hull(scene)
     if st is None or p is None or h is None:
         return None
-    if st.sea:                       # task 0403: an ocean type – the app's own motion (the page's sea: S7, 0407)
+    if st.sea and sea.get("rows"):   # tasks 0403, 0407: an ocean type – the app's own motion on the app's own waves
         mo = vm.motion(scene)
-    else:
+    else:                            # the page's own Calm / Rough
+        st.sea = ""
         st.state = sea["state"]
         mo = core_vm.motion(st, core_vm.waves_from_tuples(_sur()._waves(sea["state"])))
 
     def ch_(c):
-        return [float(c.base), [[float(a), float(w), float(ph)] for a, w, ph in c.terms]]
+        base = 0.0 if sea.get("rows") else float(c.base)          # (as the app's rig: it plays the terms alone)
+        return [base, [[float(a), float(w), float(ph)] for a, w, ph in c.terms]]
 
     mx, my = h["middle"]
     return {"pivot": [float(p.x), float(p.y), float(p.z)], "heave": ch_(mo.heave), "roll": ch_(mo.roll),
@@ -300,6 +322,9 @@ def floor_albedo(s) -> list | None:
     """Task 0382: the colour of the app's floor (Shadow or Visible floor, ``world.update_floor``) when the project has
     one, else None (Floor None, or surroundings / a 360° photo's ground are the floor)."""
     from . import surroundings
+    if surroundings.wanted(s) == "GROUND":            # task 0638: the gravel under the machine lights it from below
+        from ..core import ground_looks
+        return [0.7 * float(c) for c in ground_looks.swatch("ground:gravel")]
     if s.floor == "NONE" or surroundings.wanted(s):
         return None
     colour = s.floor_color if s.floor_use_own_color else s.background_color
@@ -409,6 +434,12 @@ def block(scene, ch: dict, model_min, model_max, floor: float) -> tuple[dict, di
     st = env.settings(ch, model_min, model_max, sea=sea, vessel=vessel, sky=sky,
                       time_start=_seconds(scene, frame))
     st["floor"] = float(floor)
+    if sea is not None and sea.get("rows") and ch.get("sea_detail", True):      # task 0407: the short waves' loop
+        fine = web3d_sea.detail(_sur().sea_spec(scene.fresing))
+        if fine is not None:
+            st["sea"]["detail"], sheet = fine
+            pictures[web3d_sea.DETAIL_PICTURE] = ("image/jpeg", web3d.jpeg(
+                np.repeat(np.flipud(sheet)[..., None], 3, axis=2), web3d_sea.DETAIL_QUALITY))
     under = under_block(scene, ch, sea)
     if under is not None:                   # task 0143: only with it (older pages stay as they were)
         st["under"] = under

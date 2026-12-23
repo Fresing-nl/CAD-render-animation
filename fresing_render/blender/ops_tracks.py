@@ -105,14 +105,29 @@ class FRESING_OT_track_add(_Op, bpy.types.Operator):
             return "Click one link of the chain (a part with a pin or hole at each end)."
         n = len(self._riders)
         return (f"Click a pad or plate that rides on the links ({n} so far), or press Enter: done." if n else
-                "Click a pad or plate that rides on the links, or press Enter if it has none.")
+                "No pad yet: click one, or press Enter for a track without pads.")
 
     def _note(self, ob, name):
         if self._phase == "WHEELS":
             return f"Wheel {len(self._wheels) + 1}: {name}"
         if self._phase == "LINK":
-            return f"Link: {name}"
+            links = self._link(ob)[0]
+            return f"Link: {len(links)} like it · {name}" if links else f"Link: {name}"
         return f"Rides on the links: {name}"
+
+    def _link(self, ob):
+        """(the links a click on ``ob`` would take, '' | why it is no link (hover), the whole sentence (click)).
+        Kept per part while the picker runs: finding the copies goes over the model."""
+        got = self._found.get(ob.name)
+        if got is None:
+            scene = bpy.context.scene
+            wheels = [bpy.data.objects.get(n) for n in self._wheels]
+            try:
+                got = (tracks.links_of_click(scene, wheels, ob), "", "")
+            except tracks.TrackError as exc:
+                got = ([], str(getattr(exc, "short", exc)), str(exc))
+            self._found[ob.name] = got
+        return got
 
     def _refuse(self, ob):
         taken = {o.name for o in tracks.track_parts(bpy.context.scene)}
@@ -124,8 +139,10 @@ class FRESING_OT_track_add(_Op, bpy.types.Operator):
             return "has no round face: click a sprocket, idler or roller"
         if self._phase == "WHEELS" and not tracks.wheel_round(ob):
             return "is not round all the way (a plate behind a wheel's hole?): click the wheel itself"
-        if self._phase == "LINK" and tracks.link_hinges(ob) is None:
-            return "has no pin or hole at each end: click a link of the chain"
+        if self._phase == "LINK" and self._link(ob)[1]:
+            return f"Not a link – {self._link(ob)[1]}"
+        if self._phase == "RIDERS" and ob.name in self._links:
+            return "is a link of the chain, not a pad or plate"
         return ""
 
     def invoke(self, context, event):
@@ -135,6 +152,7 @@ class FRESING_OT_track_add(_Op, bpy.types.Operator):
             self.report({"WARNING"}, "Use this from the 3D view")
             return {"CANCELLED"}
         self._phase, self._wheels, self._chain, self._riders = "WHEELS", [], "", []
+        self._found, self._links = {}, set()
         context.window.cursor_modal_set("EYEDROPPER")
         hover.start(context, self, self._prompt() + _KEYS, point=True,
                     note=lambda ob, name, *_a: self._note(ob, name),
@@ -178,12 +196,14 @@ class FRESING_OT_track_add(_Op, bpy.types.Operator):
         ob = res[0]
         why = self._refuse(ob)
         if why:
-            hover.prompt(context, f"'{_name(ob)}' {why}. " + self._prompt() + _KEYS)
+            said = self._link(ob)[2] if why.startswith("Not a link") else ""
+            hover.prompt(context, (said or f"'{_name(ob)}' {why}. " + self._prompt()) + _KEYS)
             return {"RUNNING_MODAL"}
         if self._phase == "WHEELS":
             self._wheels.append(ob.name)
         elif self._phase == "LINK":
             self._chain = ob.name
+            self._links = set(self._link(ob)[0])
             self._phase = "RIDERS"
         else:
             self._riders.append(ob.name)
@@ -228,8 +248,10 @@ class FRESING_OT_track_add(_Op, bpy.types.Operator):
         notes = [n for n in item.notes.split("\n") if n]
         for n in notes[1:4]:
             self.report({"INFO"}, n)
-        text = (f"Track '{tracks.label(item)}': {plural(item.links, 'link')} and {plural(item.parts - item.links, 'part')}"
-                f" riding on them run round {plural(len(item.wheels), 'wheel')} with '{item.joint}'")
+        pads = item.parts - item.links
+        what = (f"{plural(item.links, 'link')} and {plural(pads, 'part')} riding on them run" if pads else
+                f"{plural(item.links, 'link')} (no pads) run")
+        text = f"Track '{tracks.label(item)}': {what} round {plural(len(item.wheels), 'wheel')} with '{item.joint}'"
         _say(context, self, text + (f". {notes[0]}" if notes else ""))
         return {"FINISHED"}
 
@@ -290,6 +312,31 @@ class FRESING_OT_track_motor_step(_NeedsItem, bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_track_follow_cable(_NeedsItem, bpy.types.Operator):
+    """Makes the chosen track run with the cable that runs beside it, instead of its own speed. Its pads then move
+    with the cable, exactly as fast. Clear Follows to go back to its own speed"""
+
+    bl_idname = "fresing.track_follow_cable"
+    bl_label = "Follow this cable"
+
+    @classmethod
+    def poll(cls, context):
+        return super().poll(context) and not _item(context).drive
+
+    def execute(self, context):
+        scene = context.scene
+        item = _item(context)
+        near = tracks.own_speed_beside(scene, item)
+        if near is None:
+            _say(context, self, "No cable runs beside this track", "WARNING")
+            return {"CANCELLED"}
+        cable, name = near[0], tracks.label(item)
+        label = tracks._cable_label(cable)
+        item.drive = cable.joint
+        _say(context, self, f"Track '{name}' now runs with cable '{label}'")
+        return {"FINISHED"}
+
+
 class FRESING_OT_track_drive_radius(_NeedsItem, bpy.types.Operator):
     """Takes the radius of the wheel selected in the list below as the radius of the joint the track follows. Use it
     when that joint turns a sprocket of the same size as this wheel (a motor on another shaft)"""
@@ -314,4 +361,4 @@ class FRESING_OT_track_drive_radius(_NeedsItem, bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_track_add, FRESING_OT_track_remove, FRESING_OT_track_select, FRESING_OT_track_motor_step,
-           FRESING_OT_track_drive_radius)
+           FRESING_OT_track_follow_cable, FRESING_OT_track_drive_radius)

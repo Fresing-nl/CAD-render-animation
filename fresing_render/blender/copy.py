@@ -111,7 +111,7 @@ def next_name(base: str, taken) -> str:
     """``base`` numbered: "Boom" -> "Boom (2)"; "Boom (2)" -> "Boom (3)" – the lowest number not in ``taken``."""
     m = _NUM.match(base or "")
     stem = m.group(1) if m else (base or "Copy")
-    taken = set(taken)
+    taken = taken if isinstance(taken, (set, frozenset, dict)) else set(taken)
     n = 2
     while f"{stem} ({n})" in taken:
         n += 1
@@ -210,6 +210,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
             if riders and all(r.name in j_in for r in riders):
                 j_in.append(j.name)
                 changed = True
+    from . import vehicle_rig               # task 0847a: a vehicle whose parts are all in the copy, with its Steer
+    out["_rigs"] = vehicle_rig.for_copy(scene, names, j_in, left, onto)
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
@@ -311,7 +313,7 @@ def plan(scene, objs) -> dict:
     """What a paste of ``objs`` makes: per copy its name, parts and set-up, and the lines of what is left out."""
     tree = logic.cached_tree(scene)                # task 0488a: the kept part tree (no walk of the whole scene)
     out = {"copies": [], "left": [], "parts": 0, "joints": 0, "cylinders": 0, "mechanisms": 0, "way_covers": 0,
-           "hoses": 0, "labels": 0, "welds": 0, "cables": 0, "drums": 0}
+           "hoses": 0, "labels": 0, "welds": 0, "cables": 0, "drums": 0, "vehicles": 0}
     for g in groups(scene, objs):
         objs_in = _objects(scene, g, tree)
         names = {o.name for o in objs_in}
@@ -325,12 +327,18 @@ def plan(scene, objs) -> dict:
             out["left"].append(f"'{_name(g['root'])}' is a crane of the lifting plan: add another in 8 Lifting plan")
             continue
         _select(scene, objs_in, names, one)
+        from . import pattern                      # task 0798: here and in another project
+        for pt in pattern.patterns(scene):
+            n = pattern.tally(pt)[pattern.LIGHT]
+            if n and pt.source is not None and any(o == pt.source for o in objs_in):
+                one["left"].append(f"Pattern '{pt.name}': its {plural(n, 'light copy', 'light copies')} "
+                                   f"{'stays' if n == 1 else 'stay'} with the original")
         out["copies"].append(one)
         out["left"] += one["left"]
         out["parts"] += one["parts"]
         for k, key in (("joints", "_joints"), ("cylinders", "_cylinders"), ("mechanisms", "_mechanisms"),
                        ("way_covers", "_covers"), ("hoses", "_flex"), ("labels", "_labels"), ("welds", "_welds"),
-                       ("cables", "_cables"), ("drums", "_spools")):
+                       ("cables", "_cables"), ("drums", "_spools"), ("vehicles", "_rigs")):
             out[k] += len(one[key])
     return out
 
@@ -341,7 +349,7 @@ def summary(p: dict, short: bool = False) -> list:
     bits = [plural(p.get("parts", 0), "part")]
     for key, word in (("joints", "joint"), ("cylinders", "cylinder"), ("mechanisms", "mechanism"),
                       ("way_covers", "way cover"), ("hoses", "hose"), ("labels", "label"), ("welds", "weld"),
-                      ("cables", "cable"), ("drums", "drum")):
+                      ("cables", "cable"), ("drums", "drum"), ("vehicles", "vehicle on its wheels")):
         n = int(p.get(key, 0) or 0)
         if n:
             bits.append(plural(n, word))
@@ -405,9 +413,9 @@ def _taken_names(scene) -> set:
     return {o.get(build.PROP_NAME, "") for o in build.model_roots(scene)} | own
 
 
-def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=None) -> tuple:
+def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=None, pool=None) -> tuple:
     """The copied objects in the CAD pose. Returns (copy root, {original name: copy}, {original uid: copy uid}).
-    ``layer``: the view layer the originals are hidden in (a bring's other project's)."""
+    ``layer``: the view layer the originals are hidden in (a bring's other project's). ``pool``: ``_pool``'s copies."""
     root = g["root"]
     col = bpy.data.collections.new(name)    # (into the scene once it holds the copies: linking 1,700 objects into a
     copies: dict = {}                       # collection the scene shows cost 2.4 ms each on a 25k model – task 0551c)
@@ -445,7 +453,7 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=
         new_root.lock_location = new_root.lock_rotation = new_root.lock_scale = (True,) * 3
         uids[_uid(root)] = new_root[build.PROP_UID]
     for o in objs_in:
-        c = o.copy()                        # shares the mesh: the project hardly grows
+        c = pool[o.name].pop() if pool else o.copy()        # shares the mesh: the project hardly grows
         _clean(c)
         c.parent = None
         col.objects.link(c)
@@ -477,8 +485,7 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=
         for d in getattr(c, "fresing_decals", ()):        # a decal on this copy only: its own key
             d.key = "d-" + uuid.uuid4().hex[:10]
     scene.collection.children.link(col)
-    for c in hidden:
-        c.hide_set(True)
+    logic.set_eyes(hidden, True)
     top = new_root if new_root is not None else copies[root.name]
     if g["whole"]:
         for k in _ROOT_STRIP:
@@ -556,16 +563,19 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
     return out, names_j
 
 
-def paste(scene, objs, at=None) -> dict:
+def paste(scene, objs, at=None, places=None) -> dict:
     """Copy ``objs`` (models, subassemblies, parts) with what comes along; each copy beside its original, or with its
-    box's middle over the world point ``at`` (standing on it). Returns the plan with ``"roots"`` (the copies' root
+    box's middle over the world point ``at`` (standing on it). ``places`` (task 0798, a pattern): world matrices – one
+    copy per matrix, moved by it from where the original stands; read once, built together. Returns the plan with ``"roots"`` (the copies' root
     names), ``"names"`` and ``"notes"``. One undo step is the operator's. A paste that fails half-way takes back what it
     made and raises RuntimeError."""
     p = plan(scene, objs)
     p["roots"], p["names"], p["notes"] = [], [], []
-    if not p["copies"]:
+    if not p["copies"] or (places is not None and not len(places)):
         return _public(p)
     before = _snapshot(scene, p)
+    if places is not None:
+        p["_places"] = [Matrix(m) for m in places]
     try:
         return _paste(scene, p, at)
     except Exception as exc:
@@ -578,7 +588,7 @@ def paste(scene, objs, at=None) -> dict:
 
 
 _REFS = ("_obs", "_root_ob", "_top_obs", "_copies", "_top", "_by_uid", "_csrc", "_worlds", "_jspecs", "_cspecs",
-         "_mspecs", "_uids")
+         "_mspecs", "_uids", "_place")
 
 
 def _public(p: dict) -> dict:
@@ -587,7 +597,7 @@ def _public(p: dict) -> dict:
     for one in p.get("copies", ()):
         for k in _REFS:
             one.pop(k, None)
-    for k in ("_looks", "_local"):
+    for k in ("_looks", "_local", "_places"):
         p.pop(k, None)
     return p
 
@@ -617,7 +627,7 @@ def _snapshot(scene, p) -> dict:
             "joints": [j.name for j in s.joints], "cylinders": [c.name for c in s.cylinders],
             "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
-            "cables": len(s.cables), "spools": len(s.spools),
+            "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
             "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
@@ -641,7 +651,8 @@ def _roll_back(scene, before: dict, local=None) -> None:
         paths.remove(scene, i)
     for i in reversed(range(before["flex"], len(s.flex))):
         flex.remove(scene, i)
-    for coll, n in ((s.callouts, before["callouts"]), (s.waycovers, before["waycovers"])):
+    for coll, n in ((s.callouts, before["callouts"]), (s.waycovers, before["waycovers"]),
+                    (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs)))):
         for i in reversed(range(n, len(coll))):
             coll.remove(i)
     from . import welds
@@ -681,6 +692,64 @@ def _pose_objs(scene, p):
     return objs
 
 
+def _replicate(p: dict) -> bool:
+    """Task 0798: the plan's copies once per place of ``p["_places"]`` (what was read of the original is shared: it is
+    only read from here on). True when there are places."""
+    places = p.get("_places")
+    if places is None:
+        return False
+    p["copies"] = [dict(one, _place=D) for D in places for one in p["copies"]]
+    for k in ("parts", "joints", "cylinders", "mechanisms", "way_covers", "hoses", "labels", "welds", "cables",
+              "drums", "vehicles"):
+        p[k] *= len(places)
+    return True
+
+
+def _pool(p: dict) -> dict:
+    """{original's name: its copies, one per place} for a batch, made part by part in name order: Blender keeps the
+    objects in one list sorted by name and a new one walks from the end to its place – past all the copies made
+    before it when they are made machine by machine (99 copies of 1,000 parts: minutes)."""
+    out: dict = {}
+    n: dict = {}
+    obs: dict = {}
+    for one in p["copies"]:
+        for o in one["_obs"]:
+            n[o.name] = n.get(o.name, 0) + 1
+            obs[o.name] = o
+    for k in sorted(obs, key=str.lower):
+        out[k] = [obs[k].copy() for _i in range(n[k])][::-1]
+    return out
+
+
+def _mechanism_specs(one, taken: set) -> list:
+    out = []
+    uids, names_j = one["_uids"], one["names_j"]
+    for sp in one["_mspecs"]:
+        sp = dict(sp)
+        sp["name"] = _free_name(one, sp["name"], taken)
+        taken.add(sp["name"])
+        sp["base"] = uids.get(sp["base"]) if sp.get("base") else None
+        sp["links"] = [[uids.get(u, "@-") for u in ln] for ln in sp["links"]]
+        sp["joint"] = names_j.get(sp.get("joint") or "", "")
+        out.append(sp)
+    return out
+
+
+def _cylinder_specs(one, taken: set) -> list:
+    out = []
+    uids = one["_uids"]
+    for sp in one["_cspecs"]:
+        sp = dict(sp)
+        sp["name"] = _free_name(one, sp["name"], taken)
+        taken.add(sp["name"])
+        for k in ("barrel", "rod", "stages"):
+            sp[k] = [uids.get(u, "@-") for u in sp.get(k, [])]
+        for k in ("barrel_carrier", "rod_carrier"):
+            sp[k] = uids.get(sp[k]) if sp.get(k) else None
+        out.append(sp)
+    return out
+
+
 def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dict:
     """Make the copies of the plan ``p`` in ``scene``. ``src`` is the scene the originals are in: ``scene`` itself (a
     paste), or a scene of another project linked in for the moment (task 0523, ``bring``: its set-up is read there –
@@ -718,6 +787,9 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                         sp.pop("id", None)      # task 0776: a pasted joint / cylinder / mechanism is another one
         if src is not scene:
             logic.drop_tree_cache()         # (a part tree kept while reading was the other project's)
+        batch = _replicate(p)               # task 0798: one ``one`` per place, all read above only once
+        taken_n = _taken_names(scene) if batch else None
+        pool = _pool(p) if batch else None
         used = build.used_uids(None if src is scene else _own_objects())
         taken_j = {j.name for j in s.joints}
         # 2. the copies' objects, and the set-up that comes along as data (way covers, hoses, labels, welds, cables)
@@ -735,10 +807,13 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 label = _name(g["top"][0])
             else:
                 label = f"Parts of {_name(root)}"
-            name = _free_name(one, label, _taken_names(scene))
+            name = _free_name(one, label, _taken_names(scene) if taken_n is None else taken_n)
             top, copies, uids = _make_objects(scene, g, objs_in, one["_worlds"], scope, name,
-                                              None if src is scene else src.view_layers[0])
+                                              None if src is scene else src.view_layers[0], pool)
             used |= set(uids.values())
+            if taken_n is not None:
+                taken_n.add(name)
+                taken_n.update(o.name for o in copies.values())
             by_uid = joints.PartLookup({uids[_uid(o)]: copies[o.name] for o in objs_in if _uid(o)})
             if not one["whole"]:
                 by_uid[top[build.PROP_UID]] = top
@@ -766,37 +841,25 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
         # 3. joints, mechanisms, cylinders, hoses, logos and welds built on the copy (the model update's own code)
         notes = p["notes"]
         hoses = False
-        for one in p["copies"]:
-            copies, uids, by_uid, names_j = one["_copies"], one["_uids"], one["_by_uid"], one["names_j"]
-            jspecs = one.pop("_jspecs_made")
+        taken_m, taken_c = {m.name for m in s.mechanisms}, {c.name for c in s.cylinders}
+        for lot in ([p["copies"]] if batch else [[one] for one in p["copies"]]):
+            by_uid, jspecs, mspecs, cspecs = joints.PartLookup(), [], [], []
+            for one in lot:
+                by_uid.update(one["_by_uid"])
+                jspecs += one.pop("_jspecs_made")
+                mspecs += _mechanism_specs(one, taken_m)
+                cspecs += _cylinder_specs(one, taken_c)
             if jspecs:                      # (its batch poses the whole model: only when there are joints to copy)
                 notes += joints.rebuild_from_specs(scene, jspecs, by_uid)
-            taken = {m.name for m in s.mechanisms}
-            mspecs = []
-            for sp in one["_mspecs"]:
-                sp = dict(sp)
-                sp["name"] = _free_name(one, sp["name"], taken)
-                taken.add(sp["name"])
-                sp["base"] = uids.get(sp["base"]) if sp.get("base") else None
-                sp["links"] = [[uids.get(u, "@-") for u in ln] for ln in sp["links"]]
-                sp["joint"] = names_j.get(sp.get("joint") or "", "")
-                mspecs.append(sp)
             notes += linkages.rebuild_from_specs(scene, mspecs, by_uid)
-            taken = {c.name for c in s.cylinders}
-            cspecs = []
-            for sp in one["_cspecs"]:
-                sp = dict(sp)
-                sp["name"] = _free_name(one, sp["name"], taken)
-                taken.add(sp["name"])
-                for k in ("barrel", "rod", "stages"):
-                    sp[k] = [uids.get(u, "@-") for u in sp.get(k, [])]
-                for k in ("barrel_carrier", "rod_carrier"):
-                    sp[k] = uids.get(sp[k]) if sp.get(k) else None
-                cspecs.append(sp)
             notes += cylinders.rebuild_from_specs(scene, cspecs, by_uid)
-            hoses = hoses or bool(one["_flex"])
-            _decals(copies)
-            welds.rebuild_copied(scene, one["weld_keys"])   # task 0320: the welds on the copied parts
+            for one in lot:
+                hoses = hoses or bool(one["_flex"])
+                if one.get("_rigs"):        # task 0847a
+                    from . import vehicle_rig
+                    vehicle_rig.copy_to(scene, one["_rigs"], one["_uids"], one["_by_uid"], one["names_j"])
+            _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
+            welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:
             flex.forget()
             notes += flex._rebuild(scene) or []
@@ -808,9 +871,14 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
     # 4. beside the original (or where the mouse was), or where it stands in its own project; Back to where it was
     # imported = here
     from . import place
-    boxes = _boxes(scene) if land == "beside" and at is None else None   # every model's box once (task 0708)
+    boxes = _boxes(scene) if land == "beside" and at is None and not batch else None  # every model's box once (0708)
     for one in p["copies"]:
         top = one["_top"]
+        if batch:                           # task 0798: straight to its place, the view updated once below
+            up = place._pw(top)
+            top.matrix_basis = up.inverted() @ one["_place"] @ up @ top.matrix_basis
+            build.set_mat(top, build.PROP_REST_BASIS, top.matrix_basis)
+            continue
         D = _landing(scene, top, at, boxes) if land == "beside" else None
         if D is not None:
             place.move(scene, [top], D)
@@ -818,6 +886,8 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 lo, hi = boxes[top.name]
                 boxes[top.name] = (lo + D.translation, hi + D.translation)
         build.set_mat(top, build.PROP_REST_BASIS, top.matrix_basis)
+    if batch:
+        place._after(scene)
     # 5. cables and drums (task 0374): read again on the copied parts once the copy stands beside the original (the
     # reading looks for the round parts near the cable: on top of the original it would find the original's too)
     for one in p["copies"]:
@@ -1058,7 +1128,7 @@ def _labels(scene, one, copies, from_scene=None) -> None:
 
 def _decals(copies) -> None:
     from . import decals
-    parts = [c for c in copies.values() if c.type == "MESH" and c.get(build.PROP_KIND) == "part"]
+    parts = [c for c in copies if c.type == "MESH" and c.get(build.PROP_KIND) == "part"]
     try:
         decals.sync(parts)
     except Exception as exc:  # noqa: BLE001 - a logo that cannot be drawn never stops a paste
@@ -1560,7 +1630,7 @@ def _looks_of(src, p) -> dict:
             mats[pm.name] = {"raw": _raw(pm), "blend_mat": pm.blend_mat}
     schemes = []
     for sch in ss.schemes:
-        looks = [{"group": lk.group, "material": lk.material, "color": tuple(lk.color), "key": lk.key}
+        looks = [{"group": lk.group, "material": lk.material, "color": lk.color, "key": lk.key}
                  for lk in sch.looks if lk.group in names]
         if looks:
             schemes.append({"name": sch.name, "queue_on": bool(sch.queue_on), "looks": looks})
@@ -1851,6 +1921,8 @@ def carry_root(old_root, new_root) -> dict:
     for k in (GROUP, COPY_OF):
         if old_root.get(k):
             new_root[k] = old_root[k]
+    from . import pattern
+    pattern.repoint(old_root, new_root)              # task 0798: the original or a working copy of a pattern
     if old_root.get(COPY_OF):
         new_root[build.PROP_NAME] = old_root.get(build.PROP_NAME, new_root.get(build.PROP_NAME, ""))
         return {"name": old_root.name}

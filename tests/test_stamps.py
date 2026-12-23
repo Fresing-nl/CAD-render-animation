@@ -296,6 +296,20 @@ def test_land_end_to_end_reads_the_claim_merges_writes_and_pushes(repo, remote, 
     assert S.land(args(), root=repo) == 0 and "Nothing to write" in capsys.readouterr().out
 
 
+def test_land_keeps_everybodys_task_rows_and_writes_the_number_in_its_own(repo, remote, capsys):
+    """Task 0853: TASKS.md row by row, on the claim path as in the train."""
+    text = ("# Tasks\n\n## Open and running\n\n| # | Task | Status |\n| --- | --- | --- |\n{}\n## Done\n\n"
+            "| # | Task | Version |\n| --- | --- | --- |\n{}")
+    write(repo, "TASKS.md", text.format("", "| 0700 | mine | train |\n| 0001 | old | 0.2.10 |\n"))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "report")
+    main_moves_on_origin(repo, extra={"TASKS.md": text.format("| 0700 | mine | running |\n",
+                                                             "| 0002 | other | 0.2.11 |\n| 0001 | old | 0.2.10 |\n")})
+    assert S.land(args(), root=repo) == 0
+    rows = [x for x in read(repo, "TASKS.md").splitlines() if x.startswith("| 0")]
+    assert rows == ["| 0002 | other | 0.2.11 |", "| 0700 | mine | 0.2.12 |", "| 0001 | old | 0.2.10 |"]
+
+
 def test_land_with_no_claim_exits_3_and_writes_nothing(repo, remote, capsys):
     main_moves_on_origin(repo, claim="")
     before = git(repo, "rev-parse", "HEAD").strip()
@@ -330,6 +344,51 @@ def test_a_conflict_stops_with_exit_4_and_the_second_run_lands(repo, remote, cap
     assert S.land(args(), root=repo) == 0
     assert S.version_of(read(repo, S.MANIFEST)) == "0.2.12" and S.next_problems(repo) == []
     assert git(remote, "rev-parse", "task/0700-x").strip() == git(repo, "rev-parse", "HEAD").strip()
+
+
+Q = "tests/data/guide_questions.json"
+
+
+def _questions(**rows):
+    return "[\n" + ",\n".join(f' ["{k}", ["{v}"]]' for k, v in rows.items()) + "\n]\n"
+
+
+def _question_on_the_branch(r, base, ours):
+    """Task 0792: main had ``base`` before the branch left it, the branch made ``ours`` of it."""
+    git(r, "checkout", "-q", "main")
+    write(r, Q, base)
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "questions")
+    git(r, "push", "-q", "origin", "main")
+    git(r, "checkout", "-q", "task/0700-x")
+    git(r, "merge", "-q", "--no-edit", "main")
+    write(r, Q, ours)
+    git(r, "commit", "-qam", "my question")
+
+
+def test_land_settles_a_list_both_sides_added_to(repo, remote, capsys):
+    _question_on_the_branch(repo, _questions(a="1", b="1"), _questions(a="1", b="1", ours="1"))
+    main_moves_on_origin(repo, extra={Q: _questions(a="1", b="1", theirs="1")})
+    assert S.land(args(), root=repo) == 0, capsys.readouterr().out
+    text = read(repo, Q)
+    assert '"ours"' in text and '"theirs"' in text and "<<<<" not in text
+    assert git(repo, "status", "--porcelain").strip() == ""
+
+
+@pytest.mark.parametrize("answer, code", [("mine", 0), ("", 2)])
+def test_land_compares_a_merge_settled_by_hand(repo, remote, capsys, answer, code):
+    """One question, two answers: a person settles it. Theirs or ours is fine; the row gone is not."""
+    _question_on_the_branch(repo, _questions(a="1", b="1"), _questions(a="mine", b="1"))
+    main_moves_on_origin(repo, extra={Q: _questions(a="yours", b="1")})
+    assert S.land(args(no_push=True), root=repo) == 4
+    assert Q in capsys.readouterr().out
+    write(repo, Q, _questions(a=answer, b="1") if answer else _questions(b="1"))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "--no-edit")
+    before = git(repo, "rev-parse", "HEAD")
+    assert S.land(args(no_push=True), root=repo) == code
+    if code:
+        assert "is lost" in capsys.readouterr().out and git(repo, "rev-parse", "HEAD") == before
 
 
 def test_a_versioned_claim_without_whats_new_is_refused_before_anything_is_written(repo, remote, capsys):

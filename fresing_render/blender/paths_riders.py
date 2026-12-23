@@ -327,6 +327,13 @@ def _hang_mark(scene, item) -> float:
     ``at`` metres are paid out has the mark s − at (marks do not depend on what is paid out when they are set)."""
     paths = _paths()
     wheels = paths._wheels(item)
+    if wheels and (paths._later_last(item) is not None or item.a_kind == "SPOOL" and item.a_off_at >= 0.0):
+        # (task 0532g: the quadrant comes and goes, and what the second end has run past has no place any more: the CAD pose's)
+        res = paths.cad_solve(scene, item)
+        k = len(res["first"]) - 1                   # (where it comes onto that contact + its wrap in the CAD pose: how far
+        if res["ok"][0] and wheels[k].wrap_cad >= 0.0:  # it bends round it now goes with the hang)
+            return float(res["s"][0][int(res["first"][k])]) * float(res["scale"]) + \
+                float(wheels[k].wrap_cad) * paths.radius_of(item, wheels[k])
     return float(wheels[-1].s) + 0.5 * float(wheels[-1].wrap) * paths.radius_of(item, wheels[-1]) if wheels else 0.0
 
 

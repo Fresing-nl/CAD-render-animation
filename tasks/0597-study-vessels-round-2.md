@@ -1,6 +1,6 @@
 # 0597 – Study: vessels on the sea round 2 – on today's sea, 0396's hand-over, the wake round 2 (findings only)
 
-**Who:** worker · **Status:** done – findings (10 Dec); waits for the owner's picks · **Branch:** `claude/stoic-mendel-yw08un`
+**Who:** worker · **Status:** done – findings (10 Dec) · **picked 22 Dec 2026 (all seven parts)** – briefs written 22 Dec: 0838 – 0844 · **Branch:** `claude/stoic-mendel-yw08un`
 **Started by:** lead, 10 Dec 2026 (owner 19:25: "Don't publish the old pages 0303, 0306, 0312: write round-2 studies for
 them instead (0312 on today's sea with 0396's hand-over and the wake round 2 …)"; 19:26: some studies on Fable)
 · **Model:** Fable · effort High
@@ -17,6 +17,25 @@ Fresing 400; outside code (Ocean Physics Pro = ideas only, 0312's notes); the ow
 people round 2 · **0578** hull foam per floating model (`surroundings.py`, `fields.json` – waits for the owner's OK on
 pictures) · 0583d (CI files), 0585c / 0585d3 (operators, tour sets) · studies 0594 / 0595 / 0596. Prep branch
 `prep/0403-sea-s3` = 0403's vessel motion on a Spec (read, don't change).
+
+## The owner's picks (22 Dec 2026)
+
+`0597 pick: tasks A,B,C,D,E,F,G; first wake; moves both; trail tuned; far drawn; roll 11; shore wait; shafts off; kinds all; notes: G · The same on the 3D web page---Able to toggle of.`
+
+| Pick | Means for the build |
+| --- | --- |
+| tasks A – G | all seven groups, also **E** (waves on a shore) and **G** (the 3D page), which the lead had not advised |
+| first wake | group A goes first; until B is there it works with "Ahead" on a straight course |
+| moves both | a vessel can sail along a line; "Ahead" stays as the quick way, older projects unchanged |
+| trail tuned | white ½ min, turquoise 1 – 3 min, calm lane ~10 min; a slider "Trail" |
+| far drawn | waves drawn out to the farthest vessel; beyond that she moves only as the water shown |
+| roll 11 | a floating container ±11° at Bft 4 (95 % of the time) |
+| shore wait | on the user's **own terrain** (it is in the app now) |
+| shafts off | a tick "Light shafts (slow)", off from the start |
+| kinds all | all nine kinds; first repair the three faults in their numbers |
+| **note on G** | **it can be switched off.** Lead's reading: a tick at Export… for the wake and the sailing vessels, and a button on the page itself; off = the page as light as today |
+
+**Briefs (22 Dec):** A = `0838` (wake; with 0804) · B = `0839` (sailing) · C = `0843` (driving, waits for the 0598 picks) · D = `0840` (floating) · E = `0842` (shore) · F = `0841` (under water) · G = `0844` (web page; with 0407).
 
 ## Goal
 

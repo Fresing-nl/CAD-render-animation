@@ -19,6 +19,7 @@ class FRESING_OT_lifting_plan_dxf(bpy.types.Operator):
     clearance measured. They go into a folder next to the project's outputs, which then opens. For a load in a
     multi-crane lift: a plan and a side view at each of the lift's events"""
     bl_idname = "fresing.lifting_plan_dxf"
+    fr_try_gate = "writes the model out to a file"  # task 0777
     bl_label = "Drawings (DXF)…"
     bl_options = {"REGISTER"}
 

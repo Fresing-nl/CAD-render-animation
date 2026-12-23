@@ -704,6 +704,9 @@ def update_bounds(scene, roots=None):
         mn, mx = np.zeros(3), np.ones(3)
     else:
         mn, mx = got
+        from . import pattern                 # task 0798: a pattern's light copies are part of what is shown
+        for lo, hi in pattern.light_boxes(scene) if pattern.has_light(scene) else ():
+            mn, mx = np.minimum(mn, lo), np.maximum(mx, hi)
     s.bounds_min, s.bounds_max = mn.tolist(), mx.tolist()
     s.bounds_valid = got is not None
     _BOXES[scene.name] = {"roots": entries, "loose": loose, "rest": rest, "rest_roots": rest_roots,
@@ -751,7 +754,9 @@ def set_visible_flags(ob, hidden: bool) -> None:
     Task 0381a: a part the app hides is also "disabled in viewports" (``hide_viewport``) – Blender then leaves it out of
     every scene update (11,500 objects with half hidden: 19.4 ms per update with the eye, 8.4 ms disabled). The eye is
     kept in step for the Outliner. A disabled object's ``matrix_world`` is NOT updated when what carries it moves: read
-    hidden parts' places with ``world(ob)`` or inside ``awake(scene)``."""
+    hidden parts' places with ``world(ob)`` or inside ``awake(scene)``.
+
+    For ONE object: more than one goes through ``set_visible_flags_many`` (task 0811)."""
     try:
         if ob.hide_get() != hidden:
             ob.hide_set(hidden)
@@ -766,6 +771,188 @@ def set_visible_flags(ob, hidden: bool) -> None:
 
 
 _driven = None                             # {parent name: [names of its children with drivers]}
+
+
+# ---------------------------------------------------------------------------
+# many parts in one go (task 0811)
+# ---------------------------------------------------------------------------
+#
+# Every ``hide_set``, ``hide_render =`` and ``hide_viewport =`` makes Blender go over ALL objects of the scene again (2-9
+# ms each at 25,000 objects): hiding a block of 11,058 parts took two minutes. In one go: the switches are written with
+# ``foreach_set`` (Blender looks at the scene once, after the last one) and the eye by Blender's own Hide on a selection.
+
+EYES_FEW = 100          # up to this many eyes one by one (1-8 ms each at 25,000 objects; in one go ~0.4 s however many)
+FLAGS_FEW = 8           # the same for the other switches
+
+
+def _nudge(ob) -> None:
+    """What a normal write of a switch tells Blender (go over the scene, its relations and the view), once."""
+    ob.hide_viewport = ob.hide_viewport
+
+
+def _write_switches(rows: dict) -> int:
+    """Write ``hide_viewport`` / ``hide_render`` / ``hide_select`` of many objects in one go. ``rows``: switch -> [(object,
+    value)]; only what differs is written. Returns how many objects changed."""
+    import numpy as np
+    rows = {k: [(o, bool(v)) for o, v in r if getattr(o, k) != bool(v)] for k, r in rows.items()}
+    changed = {o.as_pointer(): o for r in rows.values() for o, _v in r}
+    if not changed:
+        return 0
+    if len(changed) <= FLAGS_FEW:
+        for k, r in rows.items():
+            for o, v in r:
+                setattr(o, k, v)
+        return len(changed)
+    objs = bpy.data.objects
+    at = {o.as_pointer(): i for i, o in enumerate(objs)}
+    for k, r in rows.items():
+        if r:
+            vals = np.empty(len(objs), dtype=bool)
+            objs.foreach_get(k, vals)
+            for o, v in r:
+                vals[at[o.as_pointer()]] = v
+            objs.foreach_set(k, vals)
+    for o in changed.values():
+        o.pass_index = o.pass_index         # its evaluated copy is made again (drivers read it), nothing else
+    _nudge(o)
+    return len(changed)
+
+
+def _view3d_context(vl) -> dict | None:
+    """A 3D view for Blender's Hide (its operators want one), whichever window has it. None: no window shows ``vl``. (One
+    that shows another scene will not do: while a crane is put down the app works in a scene of its own, and Blender's
+    operator crashed in such a mix of a window and another scene.)"""
+    wm = bpy.context.window_manager
+    wins = list(wm.windows) if wm is not None else []
+    here = bpy.context.window
+    for win in ([here] if here is not None else []) + wins:
+        if win.scene != vl.id_data or win.view_layer != vl:
+            continue
+        for area in win.screen.areas:
+            if area.type == "VIEW_3D":
+                region = next((r for r in area.regions if r.type == "WINDOW"), None)
+                if region is not None:
+                    return {"window": win, "screen": win.screen, "area": area, "region": region,
+                            "scene": vl.id_data, "view_layer": vl}
+    return None
+
+
+def _in_view(vl):
+    """The objects a selection can reach in ``vl``: in a collection that is shown and can be clicked (pointers), or None
+    for all of them."""
+    out, bad = set(), False
+    todo = [(vl.layer_collection, True)]
+    while todo:
+        lc, ok = todo.pop()
+        if lc.exclude:
+            continue
+        ok = ok and not (lc.hide_viewport or lc.collection.hide_viewport or lc.collection.hide_select)
+        bad = bad or not ok
+        todo += [(c, ok) for c in lc.children]
+    if not bad:
+        return None
+    todo = [vl.layer_collection]
+    while todo:
+        lc = todo.pop()
+        if not (lc.exclude or lc.hide_viewport or lc.collection.hide_viewport or lc.collection.hide_select):
+            out.update(o.as_pointer() for o in lc.collection.objects)
+            todo += lc.children
+    return out
+
+
+def _one_eye(ob, hidden: bool, vl) -> None:
+    try:
+        if ob.hide_get(view_layer=vl) != hidden:
+            ob.hide_set(hidden, view_layer=vl)
+    except RuntimeError:                               # not in this view layer
+        pass
+
+
+def _eyes_in_one_go(vl, show: list, hide: list) -> None:
+    """Blender's own Show hidden / Hide selected. Show hidden opens EVERY eye, so those that stay shut are shut again
+    with ``hide``. What Hide selected cannot reach (disabled, not clickable) is made reachable for the moment."""
+    from .handlers import pause_live
+    ctx = _view3d_context(vl)
+    if ctx is None or bpy.context.mode != "OBJECT":
+        return
+    if show:
+        opened = {o.as_pointer() for o in show}
+        shut = hide + [o for o in vl.objects if o.as_pointer() not in opened and o.hide_get(view_layer=vl)]
+        reach = _in_view(vl)
+        if (len(show) <= 4 * EYES_FEW and any(o.hide_viewport for o in shut)      # enabling those for the moment: ~2 s
+                or reach is not None and sum(o.as_pointer() not in reach for o in shut) >= len(show)):   # to shut by hand
+            show = []                                  # opening one by one is quicker: set_eyes does it
+        else:
+            hide = shut
+    if not show and len(hide) <= EYES_FEW:
+        return
+    vl.update()                                        # what is waiting reaches the live handlers before they pause
+    selected, active = list(vl.objects.selected), vl.objects.active
+    was = {k: [(o, True) for o in hide if getattr(o, k)] for k in ("hide_viewport", "hide_select")}
+    with pause_live():                                 # these updates are half-way states: no live handler acts on them
+        try:
+            _write_switches({k: [(o, False) for o, _v in r] for k, r in was.items()})
+            with bpy.context.temp_override(**ctx):
+                if show:
+                    bpy.ops.object.hide_view_clear(select=False)
+                if hide:
+                    for o in selected:
+                        o.select_set(False, view_layer=vl)
+                    for o in hide:
+                        o.select_set(True, view_layer=vl)
+                    bpy.ops.object.hide_view_set(unselected=False)
+        except RuntimeError as exc:                    # Blender would not (a render, a drawing): one by one below
+            print("Fresing Render: hiding in one go was refused, part by part instead:", exc)
+        finally:
+            for o in hide:
+                if o.select_get(view_layer=vl):
+                    o.select_set(False, view_layer=vl)
+            _write_switches(was)
+            for o in selected:
+                o.select_set(True, view_layer=vl)      # (a hidden one stays unselected, as Blender does it)
+            if vl.objects.active != active:
+                vl.objects.active = active
+    if show:
+        for o in hide:                                 # usually none: a hidden or unclickable collection's
+            _one_eye(o, True, vl)
+
+
+def set_eyes(objs, hidden, view_layer=None) -> int:
+    """The eye in the Outliner (``hide_set``) of many objects in one go; ``hidden`` for all of them, or one each. The
+    selection and the active object stay. Returns how many eyes changed. (Task 0811)"""
+    vl = view_layer if view_layer is not None else bpy.context.view_layer
+    objs = list(objs)
+    todo = {}
+    for ob, h in zip(objs, [hidden] * len(objs) if isinstance(hidden, bool) else hidden):
+        try:
+            if ob.hide_get(view_layer=vl) != bool(h):
+                todo[ob.as_pointer()] = (ob, bool(h))
+        except RuntimeError:                           # not in this view layer
+            pass
+    if len(todo) > EYES_FEW:
+        _eyes_in_one_go(vl, [o for o, h in todo.values() if not h], [o for o, h in todo.values() if h])
+        ob = next(iter(todo.values()))[0]
+        ob.hide_set(ob.hide_get(view_layer=vl), view_layer=vl)     # the next update says "an eye changed", as always
+    for ob, h in todo.values():
+        _one_eye(ob, h, vl)
+    return len(todo)
+
+
+def set_visible_flags_many(objs, hidden, select=None) -> None:
+    """``set_visible_flags`` for many objects in one go, with the same result for each (tests/test_hide_in_one_go.py
+    compares them): the eye, the render and "disabled in viewports", parts keyed by a Build left to their keys, decals told.
+    ``hidden``: for all of them, or one value each. ``select`` (exclude): also makes them unclickable (True) / clickable."""
+    objs = list(objs)
+    each = [bool(hidden)] * len(objs) if isinstance(hidden, (bool, int)) else [bool(h) for h in hidden]
+    set_eyes(objs, each)
+    view = [(o, h) for o, h in zip(objs, each) if o.hide_viewport != h and not _anim_keyed(o)]
+    rows = {"hide_render": list(zip(objs, each)), "hide_viewport": view}
+    if select is not None:
+        rows["hide_select"] = [(o, select) for o in objs]
+    _write_switches(rows)
+    for o, _h in view:
+        for c in _driven_children(o):
+            c.update_tag()
 
 
 def _driven_children(ob) -> list:
@@ -849,8 +1036,7 @@ class awake:
             return self
         pool = self.objs if self.objs is not None else self.scene.objects
         self.woken = [ob for ob in pool if app_disabled(ob)]
-        for ob in self.woken:
-            ob.hide_viewport = False
+        _write_switches({"hide_viewport": [(ob, False) for ob in self.woken]})      # in one go (task 0811)
         if self.woken:
             bpy.context.view_layer.update()
         return self
@@ -860,12 +1046,14 @@ class awake:
         awake._depth[key] = max(0, awake._depth.get(key, 1) - 1)
         if awake._depth[key]:
             return False
+        back = []
         for ob in self.woken:
             try:
                 if ob.hide_render and not ob.hide_viewport:      # still hidden by the app (not shown meanwhile)
-                    ob.hide_viewport = True
+                    back.append((ob, True))
             except ReferenceError:                               # deleted inside the block
                 pass
+        _write_switches({"hide_viewport": back})
         self.woken = []
         return False
 
@@ -886,7 +1074,7 @@ def reads_hidden(fn):
 def sync_disabled(scene) -> int:
     """Projects saved before task 0381a hid parts with the eye only: every part the app hid (eye shut and not
     rendered) is disabled in viewports too. Returns how many changed."""
-    n = 0
+    todo = []
     for ob in scene.objects:
         if ob.get(build.PROP_KIND) not in build.MODEL_KINDS or ob.hide_viewport or not ob.hide_render \
                 or _anim_keyed(ob):
@@ -896,17 +1084,35 @@ def sync_disabled(scene) -> int:
                 continue
         except RuntimeError:
             continue
-        ob.hide_viewport = True
-        n += 1
-    return n
+        todo.append((ob, True))
+    _write_switches({"hide_viewport": todo})
+    return len(todo)
 
 
 def set_hidden(ob, hidden: bool, tree: Tree | None = None) -> None:
-    for target in [ob] + descendants(ob, tree):
-        if target.get(build.PROP_EXCLUDED) and not hidden:
-            continue
-        set_visible_flags(target, hidden)
-    ob["fr_hidden"] = hidden
+    set_hidden_many([ob], hidden, tree)
+
+
+def set_hidden_many(objs, hidden: bool, tree: Tree | None = None) -> None:
+    """Hide or show parts and sub-assemblies with everything in them, in one go (task 0811)."""
+    objs = list(objs)
+    targets = {}
+    for ob in objs:
+        for t in [ob] + descendants(ob, tree):
+            if hidden or not t.get(build.PROP_EXCLUDED):
+                targets[t.as_pointer()] = t
+    set_visible_flags_many(targets.values(), hidden)
+    for ob in objs:
+        ob["fr_hidden"] = hidden
+
+
+def show_every(scene) -> None:
+    """Show all: every hidden model part shows again; what Clean-up removed stays out."""
+    obs = [o for o in scene.objects if o.get(build.PROP_KIND) in build.MODEL_KINDS and not o.get(build.PROP_EXCLUDED)]
+    set_visible_flags_many(obs, False)
+    for o in obs:
+        if o.get("fr_hidden"):
+            o["fr_hidden"] = False
 
 
 def is_hidden(ob) -> bool:
@@ -918,20 +1124,15 @@ EXCLUDE_GEN = [0]   # task 0786: + 1 at every Remove / Restore – Clean-up's he
 
 def exclude(objs, excluded: bool = True) -> int:
     EXCLUDE_GEN[0] += 1
-    n = 0
     tree = Tree()
-    seen = set()
+    seen = {}
     for ob in objs:
-        targets = [ob] + tree.descendants(ob)
-        for t in targets:
-            if t.get(build.PROP_KIND) not in ("part", "assembly") or t.name in seen:
-                continue
-            seen.add(t.name)
-            t[build.PROP_EXCLUDED] = excluded
-            set_visible_flags(t, excluded)
-            t.hide_select = excluded
-            n += 1
-    return n
+        for t in [ob] + tree.descendants(ob):
+            if t.get(build.PROP_KIND) in ("part", "assembly") and t.name not in seen:
+                seen[t.name] = t
+                t[build.PROP_EXCLUDED] = excluded
+    set_visible_flags_many(seen.values(), excluded, select=excluded)
+    return len(seen)
 
 
 def restore_excluded(scene) -> int:
@@ -940,8 +1141,7 @@ def restore_excluded(scene) -> int:
             and not ob.get("fr_weld_off")]   # task 0340: weld bodies of a model imported with Welds off stay out
     for ob in objs:
         ob[build.PROP_EXCLUDED] = False
-        ob.hide_select = False
-        set_visible_flags(ob, False)
+    set_visible_flags_many(objs, False, select=False)
     EXCLUDE_GEN[0] += 1
     return len(objs)
 

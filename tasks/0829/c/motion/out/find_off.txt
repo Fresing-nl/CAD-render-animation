@@ -1,0 +1,13 @@
+0 m: Y moves 17 extra [] missing [] ticked True doubt: 
+2 m: Y moves 17 extra [] missing [] ticked True doubt: 
+5 m: Y moves 23 extra ['WAY COVER Y FRONT 0/WAY COVER Y FRONT 0', 'WAY COVER Y FRONT 1/WAY COVER Y FRONT 1', 'WAY COVER Y FRONT 2/WAY COVER Y FRONT 2', 'WAY COVER Y FRONT 3/WAY COVER Y FRONT 3', 'WAY COVER Y FRONT 4/WAY COVER Y FRONT 4', 'WAY COVER Y FRONT 5/WAY COVER Y FRONT 5'] missing [] ticked True doubt: 
+10 m: Y moves 23 extra ['WAY COVER Y FRONT 0/WAY COVER Y FRONT 0', 'WAY COVER Y FRONT 1/WAY COVER Y FRONT 1', 'WAY COVER Y FRONT 2/WAY COVER Y FRONT 2', 'WAY COVER Y FRONT 3/WAY COVER Y FRONT 3', 'WAY COVER Y FRONT 4/WAY COVER Y FRONT 4', 'WAY COVER Y FRONT 5/WAY COVER Y FRONT 5'] missing [] ticked True doubt: 
+20 m: Y moves 17 extra [] missing [] ticked True doubt: 
+30 m: Y moves 20 extra ['WAY COVER Y FRONT 0/WAY COVER Y FRONT 0', 'WAY COVER Y FRONT 2/WAY COVER Y FRONT 2', 'WAY COVER Y FRONT 4/WAY COVER Y FRONT 4'] missing [] ticked True doubt: 
+50 m: Y moves 18 extra ['WAY COVER Y FRONT 3/WAY COVER Y FRONT 3'] missing [] ticked True doubt: 
+linkage turned 0 deg: 7 ['J11 turn CRANK.CRANK.ASM 6', 'J12 turn CRANK.ROD.ASM 4', 'J13 turn CRANK.PISTON.ASM 2', 'J14 slide CRANK.GUIDE 1', 'C1 cylinder LIFT.BASE.CYL.PIN 4', 'M1 mechanism LIFT.ARM.OUT.1, LIFT.ARM.IN.1 … 24', 'M2 mechanism FOURBAR.ROCKER.ASM, FOURBAR.CRANK.ASM … 7']
+linkage turned 1 deg: 7 ['J11 turn CRANK.CRANK.ASM 6', 'J12 turn CRANK.ROD.ASM 4', 'J13 turn CRANK.PISTON.ASM 2', 'J14 slide CRANK.GUIDE 1', 'C1 cylinder LIFT.BASE.CYL.PIN 4', 'M1 mechanism LIFT.ARM.OUT.1, LIFT.ARM.IN.1 … 24', 'M2 mechanism FOURBAR.ROCKER.ASM, FOURBAR.CRANK.ASM … 7']
+linkage turned 10 deg: 5 ['J11 turn CRANK.CRANK.ASM 5', 'J12 turn CRANK.ROD.ASM 3', 'C1 cylinder LIFT.BASE.CYL.PIN 4', 'M1 mechanism LIFT.ARM.OUT.1, LIFT.ARM.IN.1 … 24', 'M2 mechanism FOURBAR.ROCKER.ASM, FOURBAR.CRANK.ASM … 7']
+linkage turned 33 deg: 5 ['J11 turn CRANK.CRANK.ASM 5', 'J12 turn CRANK.ROD.ASM 3', 'C1 cylinder LIFT.BASE.CYL.PIN 4', 'M1 mechanism LIFT.ARM.OUT.1, LIFT.ARM.IN.1 … 24', 'M2 mechanism FOURBAR.ROCKER.ASM, FOURBAR.CRANK.ASM … 7']
+linkage turned 90 deg: 7 ['J11 turn CRANK.CRANK.ASM 6', 'J12 turn CRANK.ROD.ASM 4', 'J13 turn CRANK.PISTON.ASM 2', 'J14 slide CRANK.GUIDE 1', 'C1 cylinder LIFT.BASE.CYL.PIN 4', 'M1 mechanism LIFT.ARM.OUT.1, LIFT.ARM.IN.1 … 24', 'M2 mechanism FOURBAR.ROCKER.ASM, FOURBAR.CRANK.ASM … 7']
+linkage turned 120 deg: 5 ['J11 turn CRANK.CRANK.ASM 5', 'J12 turn CRANK.ROD.ASM 3', 'C1 cylinder LIFT.BASE.CYL.PIN 4', 'M1 mechanism LIFT.ARM.OUT.1, LIFT.ARM.IN.1 … 24', 'M2 mechanism FOURBAR.ROCKER.ASM, FOURBAR.CRANK.ASM … 7']

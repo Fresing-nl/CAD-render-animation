@@ -5,6 +5,688 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.650 – 23 Dec 2026 – Calmer water round a ship, foam that fits a small boat (0804) · Slings and links that really hang in the hook (0813)
+
+### Calmer water round a ship, foam that fits a small boat (task 0804)
+
+- **Water close to a low camera** no longer shows a comb of fine parallel lines behind and beside a sailing ship. They
+  were the ship's own smallest waves, drawn steeper than water can stand. Her larger waves are as before; small pictures
+  have no such lines either.
+- **The white water round the hull** now fits the hull's length and beam: about 1 m round a 9 m boat at 20 knots (it was
+  9 m), and each boat in the scene has its own. Ships of about 120 m and more look as before.
+- **Bow: From the hull** (Weather & time) reads a small boat with outboard engines the right way round.
+
+### Slings and links that really hang in the hook (task 0813)
+
+- **8 Lifting plan > Rigging > Hang on the hook**: the load now hangs as it does on site. One leg or two soft slings lie
+  with their own eyes in the hook; chains, and three or four legs, hang from a steel link in the hook (four legs: two on
+  each of two links in it); on a double hook the legs are shared over both horns. Every leg ends in the bow of a shackle
+  whose pin goes through the lift point, also at the eyes of a spreader. In the usual sizes nothing runs through steel any more.
+- A link too small for the hook's steel is drawn in the next size that fits, and the box says that this hook needs a
+  longer link or a shackle. The box also says what hangs in the hook and how far under it the legs start.
+- **Changed numbers:** the length of the link now counts. The legs start under it, so the load hangs lower by that length
+  (an 8 t load on four chains on the AT-40: 0.37 m), and Above the load lifts the hook that much higher. Leg angles and forces are as
+  before on a single hook; on a double hook they change a little, because the horns are
+  apart (16 t on four chains on the CC-300: 27.0° and 4.49 t per leg, was 30.6° and 4.64 t).
+- **Multi-crane lift**: the slings and shackles of a lift with two or three cranes are drawn too, and go along on the 3D
+  page as plain lines. Press Propose again in a lift made before; when you change its slings
+  or leg lengths, the lift says so.
+- Close to the camera you see every chain link and strand; further away a light shape is drawn.
+
+## 0.2.649 – 23 Dec 2026 – An older project keeps its background (0834f) · Your own vessels get a place in Locations (0839c) · Set up a vehicle: wheels, steering, suspension (0847a) · Quick look with progress and Cancel (0852c) · There and back, and shots that say what they are for (0852e) · Describe the looks knows more words (0852k)
+
+### An older project keeps its background (task 0834f)
+
+- A visit to the **Client view** and back no longer changes an older project from the plain look to the real one, and a background tried there is not kept.
+- A brochure picture, a proposed shot's light, a house bake and a light look that keeps the sky leave the Look as it is. In a project where you have not picked a background yet, press **Real** under the background if you want the real places there.
+- **Floor lower by** with a terrain under the sky: no more step round the terrain.
+
+### Your own vessels get a place in Locations (task 0839c)
+
+- **Fresing > Settings… > Locations** has a new row **Vessels**: folders for vessels you save (size, weight, speed,
+  turning). A company's set-up file can bring them too.
+- Nine kinds of vessel – RIB, crew transfer vessel, harbour tug, multicat, platform supply vessel, cable-layer, barge,
+  jack-up and yacht – are ready as numbers. You will pick them in the panel for sailing vessels, which comes in a later
+  update.
+
+### Set up a vehicle: wheels, steering, suspension (task 0847a)
+
+- **Set up a vehicle…** (4 Motion > Vehicles on their wheels, and in the Set-up window): click any part of a car, truck or trailer. The app finds its wheels, which axles steer and the suspension; you look at five short steps and press **Set it up**.
+- **Wheels**: ticked wheels roll. Untick what is no wheel, or click a wheel's parts and press **Add clicked as a wheel**. Any number of axles, twin tyres count as one wheel.
+- **Suspension** per axle: None, Up and down, or read from your model: double wishbone, strut, trailing arm, rigid axle. A kind that does not fit says why.
+- **Steering**: every front wheel gets its own angle, so no steered wheel slides in a curve. The steering wheel and the rack move along.
+- **Try it**: drag **Forward** and **Steer**, and move each wheel up and down. **Back to start** puts everything back.
+- They are normal joints: poses, lead motions, animation steps, the clash check and the 3D page know them. A copy of the vehicle and a model update keep the set-up.
+- Springs ride along but do not get shorter yet. Driving along a path comes next.
+
+### Quick look with progress and Cancel (task 0852c)
+
+- **Quick look** (Make > Animation) no longer lets the app stand still: the row says "Quick look 120 of 526, about
+  2 min left", and **Cancel** or **Esc** stops it. No half film is written then, the last one stays, and your 3D view is
+  as before.
+- **Two buttons under it pick what it draws:** Solid or Material preview; the button's name says which. On a PC without
+  a graphics card it starts with Solid, which is 6 to 8 times quicker there.
+- **Longer than about 2 minutes?** It says so after the first pictures and offers to start again in Solid, with the time.
+- **Fast preview (EEVEE)** says so where it is slower than Draft: on a PC without a graphics card.
+
+### There and back, and shots that say what they are for (task 0852e)
+
+- **And back again** (Lead motions on the top bar, or a Lead motion step): one click adds the way back to your film –
+  the same steps the other way round, the last one out first, each from where it is. Nothing jumps.
+- **Propose three shots** now says what each shot is for: the whole machine; from the side, how far it goes; close, what
+  moves. The close one is chosen with the machine open, from the side where the moving part is seen best.
+- **Use these in the film** (under the camera list) cuts between those shots: the whole machine first, close while that
+  part moves, then from the side. The cuts are ordinary Camera steps. A film that has Camera steps already asks first.
+
+### Describe the looks knows more words (task 0852k)
+
+- "Bare steel" (blank staal, blanker Stahl) and "steel" give unpainted steel; beside a colour ("steel frame red") the
+  colour still counts.
+- "Rails" now means every rail, also linear rails and a door rail.
+- "Cabinet" takes the enclosure when no part is called a cabinet, and the list says so.
+- "Spindle" paints the part called SPINDLE; the list says that its housing and motor are left.
+- "Doors" and "sliding door" leave the door rail alone.
+
+## 0.2.648 – 23 Dec 2026 – Find joints… the same wherever the model stands (task 0835i)
+
+- **4 Motion > Joints > Find joints…** finds the same joints wherever your model stands and however it is turned. Before,
+  a machine a few metres from the middle, or turned, could give other parts and fewer or more rows.
+- Move or turn the model while the window is open: the joints are made where the arrows show. When the parts themselves
+  changed meanwhile (a model update), nothing is made and the app asks you to click **Look again**.
+- Already a joint of your own on part of a movement? The row names it ("'Mine' already moves part of it") and is not
+  ticked, also not with **All**: made as well, the two would add up.
+
+## 0.2.647 – 23 Dec 2026 – The 3D page shows wood, bricks and sheets at their real size (0737) · Cameras and film steps (0851a) · The film uses the camera you see (0852b)
+
+### The 3D page shows wood, bricks and sheets at their real size (task 0737)
+
+- **5 Scene & Render > Web 3D model**: a look that repeats at a size of its own now does so on the page too. Before, every
+  look was one square of 20 x 20 cm, repeated.
+- A picture material of your own (wood, tiles, a chequer) comes out at its real size and the right way up on every side.
+- The workshop's walls, roof, floor, doors and floor markings look on the page as in the app: bricks and sheets at their
+  size, dirt at the foot of the wall, the wear of the floor where it is.
+- All other looks (paint, steel, plastic …) are as they were. **Texture size** still decides how sharp the looks are.
+
+### Cameras and film steps (task 0851a)
+
+- **Where I look now** keeps exactly your view, also while you look through a camera and have zoomed in. Before, it could give you the previous camera's whole-model picture, or cut off the edges in an upright picture.
+- A new Camera step after the first one now comes as **Cut to** (pick **Move to** for a flight). Steps in your projects stay as they are.
+- A copied animation step keeps its length (it lasted 0 s).
+- Cameras get better names: not the biggest part, and not a name another camera has already.
+- The camera list keeps its height, so the buttons under it stay where they are.
+
+### The film uses the camera you see (task 0852b)
+
+- **6 Animation**: add or pick another camera after Build & play and the film uses it: the next Build & play, Render
+  animation, Quick look, the Time test and **Fit camera to the whole motion** no longer go back to the old one.
+- A film with Camera steps or a start scene keeps its own camera. The **Video** box has a line that names it: "The film uses
+  Camera 1 (start scene)".
+- Projects you built before give the same film as before until you pick a camera.
+
+## 0.2.646 – 23 Dec 2026 – The 3D page draws your own sea (0407) · The cable's second end over the quadrant, on one cable (0532g) · The overhead crane keeps clear of the doors (0834a)
+
+### The 3D page draws your own sea (task 0407)
+
+- A web 3D page of a project with an ocean type (North Sea, Storm …) now shows that sea: all 64 waves with sharp crests, the type's water colours and white caps. The water stands as high as in your renders, and a ship moves on it as in the app.
+- **Fine waves** (5 Scene & Render > Web 3D model > Surroundings on the page): the short waves between the big ones, about 1.2 MB, loaded after the page opens and only on bigger screens. Untick it for a smaller page.
+- On a slow phone or PC the page draws fewer waves by itself; the ship's motion stays the same.
+- Projects with a Custom sea (Calm, Rough, From the wind) and pages without a sea export as before.
+
+### The cable's second end over the quadrant, on one cable (task 0532g)
+
+- **4 Motion > Cables and paths**: a cable from a carousel or drum into the sea can now do the end of the lay too. Type after how many metres its **second end comes off** the carousel, add the quadrant with **Add a wheel it reaches later**, press **Hold the end here**, lower it, **Let go**. One cable all the way.
+- **The vessel goes on by itself** while the quadrant goes down, so the cable's pull at the seabed stays as it was: nothing piles up and nothing is pulled straight. Untick it to do it by hand.
+- **Lay line window**: a row **Quadrant – second end** with the same choices; **Find stations** proposes the quadrant.
+- The pull reads "–" as soon as the cable lies on the seabed (it shot up for a moment while a let-go cable came to rest).
+- A quadrant let go beside the lay line is drawn with its full length (it was up to 2 cm short).
+- The lesson **The second end over the quadrant** now teaches this on the workboat with its lay line.
+
+### The overhead crane keeps clear of the doors (task 0834a)
+
+- **Workshop, Simple page**: with **Overhead crane** ticked, the hall now comes out with its runway clear of the doors by itself: across the hall on the other two walls, else with higher eaves, else with the doors in the end walls. The line on the page says what it did. An eaves height you typed is never changed.
+- **Workshop, 6 Cranes**: the runway, its brackets and columns and the crane over its whole travel are checked against every door, shut, open and on the way. The line under the buttons says what is in the way and how much height stays free; it says "Fits." only when all of this was checked.
+- **Along the hall / Across**: a new choice in the crane's settings for the way its runway runs. Brackets step aside for a door or a window.
+- **Add crane** in a room that has a crane puts the second one on the same runway, apart from the first; when there is no room it says why. Before, the two stood in each other.
+- The Simple page puts its doors between the hall's columns.
+- A hall of an older project stays as it is; a crane in a door's way is now said there too.
+
+## 0.2.645 – 23 Dec 2026 – A detailed ocean floor (0805) · Lifting: the gear window, the gear list and the plan say the same (0833a) · Add track says what was clicked (0851d) · The lift's check stays valid after reopening (0852a)
+
+### A detailed ocean floor (task 0805)
+
+- **5 Scene & Render > Background & surroundings**, open sea, under Water depth: **Detailed ocean floor**. The seabed in
+  the cut-away is a real one now, and it changes every few metres: smooth sand, ripples, gravel, shell banks, dark
+  patches, clay. On it lie pebbles, shells and stones of all shapes and colours, bits of wood and dead weed, and four
+  kinds of seaweed (kelp, bushy brown weed, red weed, green turf) grow on the boulders and on bare rock, each down to its own
+  depth.
+- Pick the floor – **Sand, Gravel and stones, Stones and boulders, Mud** or **Rock** – and **how much lies on it**. Tick
+  **Things people left behind** for old anchors, rope, chain, a fishing net, an oil drum, a crate and more, here and there.
+- **Shuffle** lays the same floor out in another way.
+- The cable's way and the ground round everything that stands on the seabed stay clear by themselves, also while the
+  cable is laid. A pile stands in the hollow the current digs round it.
+- New projects have it on. Your older projects keep their plain sand until you tick it.
+- The sand in the cut-away no longer glows orange: the seabed gets the light that is left at its depth.
+
+### Lifting: the gear window, the gear list and the plan say the same (task 0833a)
+
+- **The Lifting gear window** (its dots, its % and the line under the canvas) **and the plan sheet's gear list** now rate a set with the plan's own numbers: the load's mass x its contingency, each sling's real angle and pull, its hitch round a part, a shackle pulled sideways. 6 t with 1.3 contingency on two 5 t slings says 111 % and red in all three; the window said 86 % before.
+- **A spreader's or hoist's own mass counts** for every sling, hook and link above it, and a spreader's own top slings are rated too.
+- **Said beside the rating, in amber or red:** the crane hook's own WLL, and 3 or 4 legs with the centre of gravity beside the middle, where one leg can have to carry more than "two legs carry".
+- **Never an old tick:** change the mass, the contingency, the 3 / 4 legs rule, the set or the load's place and the numbers are worked out again, also with the window closed. **Put on the load** says when its words are old.
+- **"Not checked" in plain words, without a tick,** for a piece without a WLL, a spreader without a mass, points not picked yet, a set on two hooks – and, on the sheets of a multi-crane lift, for its slings and shackles.
+- Some sets you made before may now show a higher % or red: nothing in your project changed, the rating counts what it left out.
+
+### Add track says what was clicked (task 0851d)
+
+- A click that is not a link of the chain now names the part ("'FRAME PLATE' is no link: only one part like it") and waits for the next click. Your wheels stay picked.
+- Before you click, the words say what a click would take: "Link: 22 like it", or "Not a link".
+- Until a pad is clicked it says "No pad yet", and the result says "(no pads)" when the track is made without.
+- A track with its own speed beside a cable says so, with a button **Follow this cable**.
+
+### The lift's check stays valid after reopening (task 0852a)
+
+- **Check along the path** is no longer "Changed since the check" just because you closed and opened the project.
+- Adding or moving a camera, a light or an empty helper does not make the check out of date any more. A moved obstacle, model or load still does.
+- A lift project checked before this update shows the line once: press **Check along the path** again.
+
+## 0.2.644 – 23 Dec 2026 – Sling tables: units, and no lost work (0833c) · Map links and height files (0834g) · One part again keeps or names everything (0835e)
+
+### Sling tables: units, and no lost work (task 0833c)
+
+- **Units:** a company's sling table is read in the unit it says – t, kg or lb, and m, mm or ft. 500 kg is 0.5 t; before,
+  it was read as 500 t. A table without units, or with a load that cannot be right for the sling's size, is refused in
+  words.
+- **Save asks first:** another table or other lifting gear of the same name, or your table saved by a colleague after
+  you opened it: **Replace**, **Save under another name** or **Cancel**. It says when it was saved and by whom. New tables
+  get a free name ("My slings 2").
+- **A changed name makes a separate table** that is never offered as a newer version of the old one.
+- **Open…** and **Start from EN 1492** ask before they drop changes that are not saved; closing the window keeps them.
+- **Automatic** takes the first table in the list, as Settings says – not the one saved most often.
+- Every size in the **Size** list can be picked, also from a table in lb, and a row always shows its own load.
+
+### Map links and height files (task 0834g)
+
+- **A map link with a pin** now gives the pin, not the middle of what was on the screen (Google, Apple, Bing and
+  OpenStreetMap links). Coordinates in brackets, with "/" between them, or with Dutch "Z" for south are read too.
+- **Height files in feet** are refused also when only their height system says feet. A file whose unit cannot be told
+  raises the question instead of being taken as metres.
+- **Height files with unmarked empty places** (-9999) no longer get deep pits when the area is large.
+- These are the groundwork for making a real place; there is no button for it yet.
+
+### One part again keeps or names everything (task 0835e)
+
+- **One part again…** (right-click a body): one body's material group no longer becomes the look of the whole part. The
+  part gets a group only when all its bodies have it, else the look it had before the split.
+- Faces painted on one copy only come back on that copy, and two bodies with different groups for one CAD colour each
+  keep their own.
+- The window now names all that is lost before you click: also the milling workpiece, a screen, a body you moved or hid,
+  a hose end, a measurement, a camera that rides on a body. "Nothing of your work is lost" only when that is so.
+- **Split into its bodies…**: a group picked for a CAD colour stays when a whole body has that colour (it was dropped).
+- Both windows say when they take the built animation off.
+
+## 0.2.643 – 23 Dec 2026 – More looks for the workshop (0820b) · Looks from words: whole names, and words that leave parts out (0835g) · Review notes stay with their project (0835h) · Winches, sheaves and rollers turn right on a moving ship (0845a)
+
+### More looks for the workshop (task 0820b)
+
+- **Walls:** smooth metal panels in one colour or in three shades, perforated panels, standing seam, larch boards,
+  plaster, old painted brick and concrete cast on site. **Inside:** bare cladding on its steel rails, a painted lower half,
+  whitewashed brick, larch, plaster and concrete.
+- **Roofs:** standing seam, clay tiles on boards, a planted roof, and solar panels – real modules in rows, clear of the
+  roof lights and the edges.
+- **Floors:** worn, stained and patched concrete, tiles and wood blocks. **Doors:** upright boards, in every colour.
+- You find them in the lists that were there: click a wall, the floor, a roof or a door and pick its look.
+- Workshops you made before keep their looks, exactly.
+- Prepared, not yet a button: seven sets that belong together (old brick works, 1970s concrete, logistics, shipyard, farm
+  shed, clean assembly, timber) and Shuffle.
+
+### Looks from words: whole names, and words that leave parts out (task 0835g)
+
+- **3 Looks > Describe the looks** reads words side by side as one name: "boom cover red" paints the boom cover only, "wheel nuts" no longer paints the wheel. When no part has that name, the words are used one by one and the list says so.
+- "Except", "don't", "never", "leave", "behalve", "uitgezonderd", "niet", "bis auf", "ausgenommen", "nicht" and the like now leave those parts out; a line **Left out** names them. Before, they were painted.
+- The last word of a part's name says what it is: "motors blue" leaves MOTOR GUARD alone, whatever the order of your words. "Tables" no longer paints an ADJUSTABLE FOOT.
+- "All parts" means everything, and the Dutch "wit" is white. An unknown word beside "everything" paints nothing and asks.
+
+### Review notes stay with their project (task 0835h)
+
+- **Save As takes the marks along**: the project under the new name gets a review folder of its own, and from then on each
+  project keeps its own marks. When the folder cannot be copied, **Review** says so until it is solved, with a button that
+  tries again.
+- **Marks, applied values and cards are never written into another project's review folder.** When one is there already – of
+  an earlier project with the same name, for example – Review asks whose notes they are. Nothing is deleted.
+- **A value you are only trying does not leave the project** by Copy and Paste, and another scene that shows the same parts
+  waits for it too.
+- **A proposed change that cannot be done changes nothing** – a film you built stays built. A helper's conversation ends
+  when you open another project.
+- **One damaged line in the review notes hides one mark**, no longer the whole list.
+
+### Winches, sheaves and rollers turn right on a moving ship (task 0845a)
+
+- **Move with the sea**: after Build & play every drum, sheave and roller turns as far as on a still ship and comes back
+  to where it began. Before, wheels under a cable you drew yourself turned too little.
+- **A hoist wire drawn from the drum to the load**: with **Winch keeps it tight** the wheels now wind in when the load goes
+  up, in the view and after Build & play. Before, they turned the wrong way in the view and stood still after a Build. A
+  wire drawn before keeps its old direction: draw it again from the drum.
+- **The sea switched on or changed after a Build** now also moves the wires you drew yourself; they stayed behind the ship.
+- **An older project** whose wheels were built wrong says so once when you open it: press **Build & play**.
+
+## 0.2.642 – 23 Dec 2026 – Saved workshops keep their yards and doors (0834d) · Paint schemes paste along; a damaged library file is skipped (0835a) · A picture is only "saved" when it can be opened (0835b) · Use this set-up on…: the right way, only what is really the same (0835c)
+
+### Saved workshops keep their yards and doors (task 0834d)
+
+- **Surroundings maker, Workshop**: a saved workshop that is put round your machine or added to the one you have now
+  brings its yards along, in the right place and at the right height. Before, **Add to it** dropped them, and round a
+  machine further away the hall moved but its yard stayed behind.
+- **Add to it**: doors in a wall the two halls share stay where they were and open to the same side. Before, they stood
+  mirrored in that wall. An added hall no longer lands on a yard: it goes to the right of it.
+- A damaged saved workshop is refused in one plain sentence, and nothing of it is brought in.
+
+### Paint schemes paste along; a damaged library file is skipped (task 0835a)
+
+- **Paste** and **Add model from project** work again for a project that has a saved paint scheme; the scheme comes along.
+- **Lifting equipment**: one damaged file no longer stops the whole library. That item is listed with what is wrong; the others and the cranes work as before.
+
+### A picture is only "saved" when it can be opened (task 0835b)
+
+- **Render image, Render this view, Save picture…**: a finished picture is read back whole before the app says
+  "Saved". When the disk is full it says so ("the disk is full") and the picture goes to `Pictures\Fresing Render`; before,
+  a cut-off file could be called saved. A picture that was there already is only replaced once the new one is good.
+- **Save picture…** asks when a picture of that name is there already: **Keep both** or **Replace it** – also when you
+  type the name without its ending. A picture that is open in another program is kept, and the new one gets the next
+  number behind its name.
+- When a picture cannot be saved the reason is in plain words: no permission, the drive or share is not there any more,
+  the folder and the name together are too long.
+
+### Use this set-up on…: the right way, only what is really the same (task 0835c)
+
+- **Every copy goes the right way.** All four jaws of a chuck go in together (the one opposite went out), and a guide roller that stands upside down over the cable runs with it (it turned against it).
+- **What the place does not say, it asks.** For a clamp at a quarter turn from the one you set up, the window shows **Same way | Other way** behind its name. Left open, it goes as on the one you set up and the message names it.
+- **The lowest and highest limit swap** when a copy turns the other way, so it stops at the same place of the cable.
+- **A mirrored part is not the same.** A right-hand door is no longer listed with the left-hand ones; the window names it ("is mirrored there").
+- **Pressing it twice no longer gives two hoses**: hoses, cables, drums, way covers and tracks count as a set-up too.
+- **Many copies are much quicker** and the bottom line of the window counts them; **Esc** stops, one Ctrl+Z takes everything away.
+
+## 0.2.641 – 22 Dec 2026 – The ship and the quay, round 2 (task 0815)
+
+- **5 Scene & Render > Background & surroundings**, Look on **Real**: the ship now has her name and port, draught marks,
+  a load line, anchors in their pockets, welds and a slight waviness in her plates, and rust under the scuppers. Her
+  house has windows set back in their frames, doors, stairs, railings, a mast with radar and lifeboats.
+- **Quayside, Real**: slabs of different age, joints, a drain and tyre tracks. The concrete no longer stops at a straight
+  line: it breaks off into gravel and weeds, then come a fence with a gate, a ditch with trees and a road into the fields.
+- **More > Things around**: how many vehicles, pallets, light poles and fences stand on the quay (60 % is the standard,
+  0 % none). They keep clear of the machine and of the camera's side.
+- Look on **Plain** is exactly as before.
+
+## 0.2.640 – 22 Dec 2026 – The workshop and its doors on the 3D page (task 0736)
+
+- **5 Scene & Render > Web 3D model**: a machine in a workshop made with the Surroundings maker now stands in that hall on
+  the web page: walls, roof, roof steel, floor, markings, columns, windows, lamps, mezzanine and stairs with their looks.
+- The slider **Open the doors** opens them there as in the app: a roller curtain winds onto its roll, the panels of a
+  sectional door run up under the roof. The same in the animation and the Film.
+- The hoist rope of an overhead crane gets longer and shorter with its hook on the page.
+- A page with a workshop opens where your 3D view stands; walls and roof you hid stay hidden.
+- With **baked** light the hall's lamps light the page. With Live only they do not, and the line under Export… says so.
+
+## 0.2.639 – 22 Dec 2026 – Copies in a row, a grid, a circle or along a line (task 0798)
+
+- **Pattern…** (right-click a machine, 2 Structure > Place or > Patterns): copies in a **row**, a **grid**, a **circle** or **along a line** (drawn by clicks, a part's edge, a road or a curve). Outlines show where they come; type the number and distance or drag the arrows.
+- **Light copies** show the original – its looks, its pose, also in an animation – and are one object each: a hundred cost almost nothing. **Working copies** have their own joints and looks. **Make this one a working copy** turns one into the other.
+- It **stays a pattern**: 2 Structure > Patterns > **Change…** sets another number, distance or layout later. Copies you worked on are kept, and one with your work never goes unasked.
+- Leave single copies out by clicking their outline; take one out of the pattern to use it on its own.
+- Pasting many copies of a machine at once is one pass now, not one per copy.
+
+## 0.2.638 – 22 Dec 2026 – The terrain brush follows the mouse on a big model (0732) · Two slings in one line: some sets now get a lower rating (0824)
+
+### The terrain brush follows the mouse on a big model (task 0732)
+
+- **Surroundings maker > Outdoor, Shape and Paint:** on a big model a stroke follows the mouse at once. While you drag,
+  the change lies over the ground as a light see-through skin (paint: in the ground's own colour); the ground itself is
+  written when the mouse stands still for a moment and when you let go. A small model works as before. The finished
+  ground is the same.
+
+### Two slings in one line: some sets now get a lower rating (task 0824)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a leg made of **two slings in one line** (sling – shackle – sling) is now
+  rated by its weaker sling **at the leg's angle**. The app forgot the angle for the lower sling. Example, two legs of a
+  50 t sling with a 1 t sling below it: it read 2 t at any angle; it now reads 1.4 t up to 45° from the vertical and 1 t up
+  to 60°. With 3 or 4 legs it read 2 t too; it now reads 1.7 t at 30° and 1 t at 60°.
+- After **Put on the load** the upper sling gets the leg's real angle too; before, it counted as hanging straight down.
+- The shackles at the two ends of a sling in a basket on **two padeyes of a spreader** now count the sling's angle also when
+  the spreader itself hangs below another sling: 1 t shackles at 60° read 2 t, now 1 t.
+- Slings straight down from a **spreader** stay as they were.
+- The gear window names the slings that limit the set, for example "limited by the 2 lower round slings".
+- **Check your plans again** when a leg has two slings in line. The gear window and the sheet's gear list could be green
+  where they now turn amber or red. Press **Hang on the hook** again for such a load; most of them show the red line that
+  asks for it.
+
+## 0.2.637 – 22 Dec 2026 – No more crash when windows and panels open or close (task 0821)
+
+- **Fixed:** the app could stop at the next mouse move after a window (Lead motions, Settings, Lifting gear …) was opened
+  or closed while a function in the side panel was still sliding open or shut.
+- **Windows follow when you make them larger or smaller**, at any moment: the page always fills the window, and the Lead
+  motions window always has its strip of bars.
+- **After a crash, one click less:** press **Restart** in Blender's crash box and Fresing Render opens again by itself,
+  with your project – and asks about a newer backup if there is one.
+
+## 0.2.636 – 22 Dec 2026 – Proposed changes on cards (task 0780)
+
+- **Review** (left panel) has a new part **Proposed**: what a helper wants to change waits there, grouped by what was
+  asked. Click one: its parts light up and its card over the model says what would change, what stands now and what the
+  checks say.
+- **Accept** writes it, reads it back and checks it – one Ctrl+Z takes the whole card back and it waits again. **Skip**
+  leaves the project as it is. **Accept all** takes the rest of a request one by one and stops at a problem.
+- Groundwork for the link to an AI app: its tools now work on the open project, and never change anything without a card.
+  There is no link yet; the test tour (Proposed changes on cards) shows the cards with an example.
+
+## 0.2.635 – 22 Dec 2026 – A finished picture always says where it went (task 0822)
+
+- **The picture's window** says what is true: **Saving the picture…**, **Saved: …**, **Not saved: why**, or
+  **Stopped – nothing saved**. Before, it could say only "The rendered picture" while a big picture was still being saved.
+- **Save picture…** is new, in the picture's window and under **Render image**. It appears when the picture on the screen
+  is in no file yet, and gives it the same logo, labels and background as the normal save.
+- When the folder does not take the picture (rights, a drive that is gone), it goes to `Pictures\Fresing Render` and the
+  line says so.
+- The save no longer waits for one timer only: when that does not come, your next mouse move or key saves the picture.
+- **Show in folder** under Files & graphics card opens the folder of your last picture or video, with the file selected.
+  Before, it opened the (often empty) `Renders` folder while finished pictures go to "*project* – for the customer". It
+  makes no empty folders any more, and the line above it names both folders.
+- **7 Render queue**: a Time test is called **Time test** in its row, and its box says that it makes no video.
+
+## 0.2.634 – 22 Dec 2026 – Two rare faults found by the tests (task 0791)
+
+- **Import**: bringing in a second model could freeze the app for good while Blender was still drawing the small
+  material pictures. It no longer does.
+- **File > Save** on a new project: when you closed the save window and opened it again, it could show Blender's own
+  "Untitled" instead of the first model's name. Now every save window gets the name.
+
+## 0.2.633 – 22 Dec 2026 – Workshop: saw-tooth roof, roof steel, mezzanine and floor markings in the tour and the guide (task 0624d)
+
+- The Learning hub has four new stops in your workshop: a saw-tooth roof, steel under the roof, a mezzanine with a
+  stair, and floor markings.
+- The user guide has a section for each, with pictures.
+- The PC check draws the four kinds of roof outside and inside, and a mezzanine with floor markings.
+- Fixed: the workshop floor could show black in a picture when the machine's lowest point sat exactly on the floor.
+
+## 0.2.632 – 22 Dec 2026 – Lifting on a ship at sea (task 0817)
+
+- **8 Lifting plan with Vessel motion**: crane, hook, slings, load, spreader, lifting gear of your own and crane mats now move together with the deck. Before, a load on one crane swung through the ship's motion twice, and the beam of a two-crane lift and the crane mats stood still (up to about 0.6 m off).
+- A load **set down on the deck** rides with the ship; set down on something that does not move with it (a part kept Still, a quay, the seabed) it stays there from then on.
+- The 3D page and its Film show the same places.
+- After a **model update** there is one spreader with its top legs and link, no longer two, and slings that still fit stay exactly as they hang.
+- **A film of a lift at sea made before may look different when you render it again**: the load is now in the right place. If a load was hung on the hook while the ship was moving, press **Hang on the hook** once more.
+
+## 0.2.631 – 22 Dec 2026 – Draw roads on the outdoor ground (0629c) · Review the motions of your machine (0779)
+
+### Draw roads on the outdoor ground (task 0629c)
+
+- **Surroundings maker > Outdoor > 6 Roads**: **Add road** – pick a kind (yard road, lane, country road, street with
+  kerbs, gravel track, farm track), then click along it in the view; **Enter** ends it. The road stands on the ground
+  from the second click on, its banks cut and filled at every click.
+- **No button first**: click a road in the view and its points show. Drag a point, press on the line to add one, **X**
+  deletes one. Banks, kerbs and side roads follow the mouse; **Esc** puts it back, **Ctrl+Z** takes one change back.
+- **Join**: start or end a road on another one, or drop its end there. The kerb opens for it; pull the end away and it
+  lets go.
+- **Pin the height** of a point with a right click, or type it on the page. With **Follow the ground** on, the road
+  fits itself to the ground again after a brush stroke beside it.
+- The **Map** shows the roads, a colour per kind.
+- Fixed: a road kept its shape but forgot its kind (street, lane …) when the project was opened again.
+
+### Review the motions of your machine (task 0779)
+
+- **Review** in the left panel: every motion of the project in one list, from the base outwards – joints, cylinders,
+  mechanisms, lead motions and the steps of your animations. **Unchecked**, **Remarks** or **All**.
+- **Click a motion:** its parts light up, its row in 4 Motion is picked and its **card** opens over the 3D view, on the
+  side with the fewest moving parts. The card says what the checks found, in words.
+- **Test move** runs the model through that motion once and puts it back exactly as it stood; or drag the slider.
+- **Try a value on the card:** click one (a limit, the travel, the seconds), type another and press Enter. Nothing
+  counts until **Apply**; **Reset**, Esc or going to another motion puts it back.
+- **Checked – next** (Enter) marks the motion and opens the next one. Change something about it later and the mark falls
+  off by itself and says why: "Its limits changed since it was checked on 12 Dec".
+- **Check all motions** moves each one through and looks for clashes on the way, with progress and Stop.
+- In the **Client view** a visitor can look through the motions and run a test move; nothing can be tried, applied or marked.
+- The crane lesson has a new step: Check the motions.
+- Fixed: Ctrl+V of a model with joints stopped the app when 4 Motion > Joints was open.
+
+## 0.2.630 – 22 Dec 2026 – Two slings on shackles: some sets now get a lower rating (task 0816)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: **two slings from one hook or ring** that hang through a shackle (or a
+  hook, a swivel, a link, a hoist) now get the **same rating as without the shackles**. The app forgot the slings'
+  angle there and always counted two full slings. Example with 1 t slings: it read 2 t at any angle; it now reads 1.4 t up
+  to 45° from the vertical and 1 t up to 60°. That was 43 % too high up to 45° and double at 60°.
+- The shackles and other pieces on top of the two slings count the same pull as the sling under them.
+- With **a shackle on one of the two slings only**, the rating was too low (1 t); it now reads the same 1.4 t / 1 t.
+- Two slings straight down from a **spreader** stay as they were: each carries half.
+- Shackles on top of slings that themselves hang **below another sling or a frame** now count the slings' angle too:
+  before, such a shackle could carry double its share unseen.
+- A sling in a basket **straight on two padeyes** of a spreader now counts as one drop, not half a drop, in the rating
+  of the set.
+- **Check your plans again** when they use such a set. The plan's C2 row was right all along, but the gear window and the
+  sheet's gear list could be green where they now turn amber or red. A load already on the hook with such a set shows the
+  red line "… Hang on the hook again": press it once to get the new numbers.
+
+## 0.2.629 – 22 Dec 2026 – Drag anything over the ground (0797) · Plants that look real (0814)
+
+### Drag anything over the ground (task 0797)
+
+- **Take hold of a machine, a subassembly or a prop and drag it over the background; let go and it stands on what is under it** – the terrain, a workshop floor, the quay, a ship's deck, a road, another machine's platform. Nothing sinks into the ground, nothing floats above it. Select it first, then press on it and drag; **Ctrl+Z** takes the whole drag back.
+- **Stay upright or Follow the ground**, one click per machine (2 Structure > Place, or **L** while you drag): a crane stays level and the app says the largest gap under it; what has wheels or tracks leans with the slope.
+- The button **Drag over the ground** in Place and in the right-click menu does the same without holding the mouse button. A part that is locked in place offers its whole machine.
+- While you drag: **R** turns 15° (R 9 0 = 90°), a number is the distance in metres, the arrow keys step, **H** sets a height above the ground, **Page Up / Down** goes to the next level, **Ctrl** switches the catching on edges off, **Esc** puts it back.
+- Joints, cylinders, cables, hoses, labels and cameras come along; the workshop's own doors stay in their wall. When the ground is changed later nothing moves by itself: Place then says **The ground under it changed: stand on it again**.
+
+### Plants that look real (task 0814)
+
+- **Surroundings maker › Outdoor › 5 Plants and rocks**: bushes, trees and grass look like real ones. Every leaf sits on
+  a twig, bushes branch from the ground and are dense outside and dark inside, and crowns have gaps.
+- **More kinds**: oak, birch and alder; spruce and Scots pine; hawthorn, dogwood and grey willow – each in several shapes,
+  so a hedge is no row of copies.
+- **Leaves** let the light through, are paler underneath and differ in shade from plant to plant, with a few dry ones;
+  grass stands at different heights with dry blades between.
+- **Far plants** keep their shape: fewer, larger leaves instead of a ball or a cone.
+- A project you already made keeps every plant in its place and gets the new shapes when you open it.
+
+## 0.2.628 – 22 Dec 2026 – Real hooks on the cranes (0807a) · Milling: undo after a model update no longer stops the app (0810) · Hiding a big part of a model takes seconds, not minutes (0811)
+
+### Real hooks on the cranes (task 0807a)
+
+- **8 Lifting plan > Equipment**: the 12 cranes from the library and every crane you make from numbers have a real hook block: a forged single hook with a latch, a double hook from 160 t, a ball with a small hook on one fall of rope; sheaves for every loop of rope, striped cheek plates, pins with keeper plates and a plate with the crane's own rated load.
+- The slings now hang in the hook. Before, the hook was too short and they started a hand's breadth under it.
+- **Overhead crane** (5 Scene & Render > Workshop): its hook block is round in a close shot, with warning stripes and a better hook.
+- Load charts, reach and masses are the same as before. A crane you placed earlier stays as it was: Remove it and place it again for the new hook.
+
+### Milling: undo after a model update no longer stops the app (task 0810)
+
+- **Milling**: Update model, then Ctrl+Z a few times and Ctrl+Shift+Z in a project with milling stopped the app. Fixed; the same for projects with tool changes, coolant or a rotary axis, also while the animation plays.
+- The cut, the chips and the coolant are drawn again right after every undo and redo, and look as before.
+
+### Hiding a big part of a model takes seconds, not minutes (task 0811)
+
+- **Hide, Show all, Remove for good and Restore** now do all their parts in one go. On a ship of 25,000 parts, one block of 11,000 takes about 3 seconds, where it took half a minute to two minutes. What is hidden, what you have selected and Ctrl+Z work as before.
+- **Update model** no longer waits minutes when a big part of the model is hidden: it hides those parts again in one go too.
+- The same goes for **Show only this**, for poses and saved scenes that show or hide many parts, and for **Stop** after a built animation.
+
+## 0.2.627 – 22 Dec 2026 – A company's own sling colours and sizes (0657d) · Duplicate step no longer stops the app, and Ctrl+Z takes back only what you did (0809)
+
+### A company's own sling colours and sizes (task 0657d)
+
+- **8 Lifting plan**: make your own table of round and web sling colours and sizes (Fresing Settings > General > Sling colours and sizes), then pick a sling's Size and Length in the Lifting gear window. The Size list now opens the table too.
+- Test tour: a new stop shows a company's blue 3.2 t sling beside a green EN one.
+- The **Sling colours and sizes** window now opens at full size from the Lifting gear window and from Fresing Settings.
+
+### Duplicate step no longer stops the app, and Ctrl+Z takes back only what you did (task 0809)
+
+- Duplicate step could close the app without a word, above all in a project with many animation steps. It no longer does.
+- A copied step now also keeps how long it lasts ("To the end", "As above").
+- After leaving the Client view, Ctrl+Z no longer puts the project back in the Client view and locks it.
+- After opening a project that was saved with an exploded view shown, the first Ctrl+Z takes back only your change: the
+  exploded view stays.
+- The same kind of fault as in Duplicate step was repaired in a few other places.
+
+## 0.2.626 – 22 Dec 2026 – Buildings on the ground: drag them where you want them (0630b) · Lifting gear with shackled drops: some sets now get a lower rating (0812)
+
+### Buildings on the ground: drag them where you want them (task 0630b)
+
+- **Surroundings maker, Outdoor, step 8 Buildings**: put a shed, a store, a hall or an office on the ground round the
+  machine. Each gets its own level ground, a gravel strip along its walls and a sloped apron before every outside door.
+- **Move a building without a button first**: press on it in the window's view and drag. A light form follows the
+  mouse, **R** turns it, a typed number is an exact distance; when you let go the building and its ground are made
+  there. Ctrl+Z puts both back at once. The same drag works on the Workshop tab.
+- The building your machine stands in takes the machine along; its floor always stays at 0.
+- **Fit to the ground** finds the floor height that needs the least digging, and says how much earth that is.
+- **Draw yard** (More): concrete, asphalt or gravel, sloped a little, meeting the doors' aprons.
+
+### Lifting gear with shackled drops: some sets now get a lower rating (task 0812)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a set with **three or more** slings that hang through a shackle (or a hook, a
+  swivel, a hoist) from a spreader or a ring now gets a **lower rating** than before. A stiff load can hang on two of its
+  slings, so two of them must be able to carry it. The app already counted so for slings hung straight on the
+  spreader or ring, but a shackle on top made it count a third or a quarter of the load per sling – and from a ring it
+  forgot the slings' angle too. Example: four 1 t slings on shackles under a spreader read 4 t and now read 2 t; four
+  from a ring at 45° read 4 t and now read 1.41 t.
+- The shackles, hooks and rings in such a drop now count the same share as its sling.
+- **The plan's C4 rows** for three or more slings under a spreader, or three or more slings round a part, count the
+  same way: two carry. Their use % can be higher than before, and matches the gear window and the sheet.
+- **Check your plans again** when they use such a set: a lift that was green can now be amber or red. A load already on
+  the hook with such drops shows the red line "… Hang on the hook again": press it once to get the new numbers.
+
+## 0.2.625 – 22 Dec 2026 – Workshops: save as environment, and a tour stop (0625d) · Outdoors as a real place (0638) · The lifting gear on the 3D page (0735) · Cranes step: small points (0748)
+
+### Workshops: save as environment, and a tour stop (task 0625d)
+
+On the Surroundings maker's Workshop tab (More, 10 Building), **Save as environment…** puts your hall in the
+Environments list, so others can set it round their machine without using the maker.
+The test tour now shows **A ready-made hall**, and the user guide has a section on ready-made and saved workshops.
+
+### Outdoors as a real place (task 0638)
+
+- **5 Scene & Render > Background & surroundings**: a new row **Look: Real / Plain** for the outdoor backgrounds. New
+  projects start on Real; a project made before keeps its look until you pick a background again or press Real.
+- **Sky**: a gravel pad under the machine, grass, fields and trees to a hazy horizon instead of a grey plane. A terrain
+  of the Outdoor tab and a workshop keep their place.
+- **Vessel deck**: a real ship under the deck, with a bow, a stern, a house and red paint below the waterline.
+- **Quayside**: used concrete, a vessel moored alongside, land behind the quay; the shed no longer stands in the
+  camera's way.
+
+### The lifting gear on the 3D page (task 0735)
+
+- **5 Scene & Render > Web 3D model**: a lift sent as a 3D page now shows everything between the hook and the load –
+  shackles, chain and wire rope legs, slings round a part in the colour of their capacity, spreaders, your own lifting
+  gear. Before, the load hung in the air.
+- They move with the crane: the sliders of **Motions**, the exploded views, the animation and the **Film**.
+- What is hidden in the app stays off the page. What the page cannot show (the slings of a lift with more than one
+  crane, which the app does not draw) is named in the line under Export….
+
+### Cranes step: small points (task 0748)
+
+- **Girders** has its own row.
+- The notice about lamps hanging in a crane's way is shown whole, once, with a **Set it** button.
+- **Lift and move** pressed again makes that crane's motion again instead of adding "Lift and move 2, 3 …"; a motion you
+  changed yourself is kept.
+- **Play** and a slider under the button move the crane in the Surroundings maker's own view.
+- With two cranes on one runway, a sentence says when the motion would run into the other one.
+
+## 0.2.624 – 22 Dec 2026 – The Lay line window: name the stations in order, the cable follows (0532e) · Updates from any address (0790)
+
+### The Lay line window: name the stations in order, the cable follows (task 0532e)
+
+- **4 Motion > Cables and paths > Lay line…** opens a window with the stations of a lay line in a list, from the carousel
+  to the seabed, each with its bend and pull. No need to know where to click.
+- **Find stations** lists what the app is sure of: the coil in the carousel, the tensioners, and the sheaves, rollers
+  and chutes on their line. Add others with **Pick in the view** or **From the list…**; a tensioner is one row.
+- **The check** is always in view: a green tick when the line fits, a warning sign when it bends tighter than allowed, and
+  two red rows when the cable would run into something between them – with a button that adds a forgotten station.
+- **Into the sea**, water depth and layback, the route's length beside the length on the reel, then **Make the cable**:
+  one cable, one Ctrl+Z. A cable you drew by clicking opens in the window too; **Update the cable** changes it.
+- **Draw cable route** checks a drawn route faster on big models.
+
+### Updates from any address (task 0790)
+
+- **Updates work from the place the app is told to look in** – a folder on your network, your own web server or GitHub. The
+  update now lies beside its list and is taken from there: a PC that looks in a network folder needs no internet access to
+  update.
+- **Clearer words when an update cannot be fetched**: a file that is missing, incomplete or not the one the list names is
+  refused in plain words and nothing is installed. **Try again** first looks which version is the newest now.
+- For IT: `tools/release_folder.py` puts the files of one version in a folder, ready for `Install.bat -UpdateUrl`
+  (docs/COMPANY-USE.md, "Holding one approved version").
+
+## 0.2.623 – 22 Dec 2026 – Find joints: the app looks for what can move (task 0754)
+
+- **4 Motion > Joints > Find joints…**: the app reads the shapes of the parts and their names – pins in holes, slides, cylinders, scissor
+  lifts and linkages – and shows what can move as arrows on the model and in a list. Tick what is right and press **Make
+  the ticked**: all joints, cylinders and mechanisms are made in one go, and one Ctrl+Z takes them away again.
+- Green arrow = ticked, yellow = ticked but with a doubt (the list says which), red = not ticked. A joint that
+  only a name speaks for (a trolley, a hinge drawn as one piece) waits for your tick. A click on a row shows
+  its parts. With something selected it looks only there and at what touches it.
+- Joints you already have are not proposed again. Limits are not found yet: type each joint's Min and Max yourself.
+
+## 0.2.622 – 22 Dec 2026 – An overhead crane in your workshop (task 0623d)
+
+- **Fresing > Surroundings maker…, Workshop**: step **6 Cranes** puts an overhead crane in your hall – as wide and as
+  high as the hall lets it be, 5 t or 10 t by its size. Change its capacity, girders, rail height, control and the
+  colour of its bridge, trolley, hook block and runway; add a second crane on the same runway.
+- The crane **follows the hall**: higher eaves raise its rail, a moved corner changes its span, and it keeps its moves.
+- **Lift and move** makes the motion for you: from the largest door to over your machine, on one slider in Lead motions.
+- On the Simple page, tick **Overhead crane** before Make the workshop.
+- New in the Learning hub: "An overhead crane in your workshop". The test mill in that hall now stands on the floor (it
+  stood 0.9 m deep in it).
+
+## 0.2.621 – 22 Dec 2026 – Two cable-lay lessons: the second end, and a lay as a client film (task 0772)
+
+- **Learn…**: new lesson **The second end over the quadrant** – keep tight, the moving hang-off, let go onto the seabed, a
+  pulley the cable reaches only later.
+- New lesson **A lay as a client film** – lead motion, cameras, the tensioner opening, captions, logo, a Draft video and
+  the 3D page with the Film.
+- Both are at the end of the practice path's Cable lay part.
+
+## 0.2.620 – 22 Dec 2026 – One sling under a part, its two ends on two padeyes (task 0655e)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a round or web sling round a part can now go up to **two padeyes of the
+  spreader**, one end each. Select the end on the canvas and press **Hitch > 2 padeyes**; Choke or Basket brings it back
+  to one.
+- **Put on the load** hangs the part level in the sling and shows what each end pulls. Friction holds the sling where it
+  lies; when it cannot, the sling slides round the part until it does, and the words say how far.
+- The words warn when the ends run more than 5° off the plumb, when one sling alone holds a long part, and when the part
+  would roll over in it.
+- Lifting gear sets you made before open as they were.
+
+## 0.2.619 – 22 Dec 2026 – Water on the ground: ponds, rivers and lakes (task 0631d)
+
+- **Surroundings maker > Outdoor > 7 Water**: draw a **pond** (click its outline), draw a **river** (click along its way, Enter) or fill a **lake** (one click in a hollow). Change the level, depth and width of each; Ctrl+Z takes it back.
+- The water has small waves and a darker, wet strip of ground round it; with a sea background the strip runs up the beach.
+- A river never runs uphill: where you draw it over a hill its channel cuts through, and the step says where.
+- Test tour: the new set "Water on the ground". User guide: 5 Scene & Render > Surroundings maker.
+
+## 0.2.618 – 22 Dec 2026 – Trying a value before it counts (groundwork) (task 0777)
+
+- Groundwork for the motion review (nothing new to click yet – the review card comes with a later update): a value
+  can be **tried** on the model – a joint's limit, its axis, a step's target, a cylinder's stroke, a lead motion's row
+  – and nothing counts until **Apply**; **Reset** puts the old value back exactly.
+- While a try is open, **Save**, **Build & play**, a render, the render queue, every export, a backup and every button
+  that changes the project wait, and say which try is open with **Apply** and **Reset** beside it. Looking, hiding and
+  posing still work.
+- A tried value never reaches a saved file: a save Blender makes itself writes the old value, and a file that still
+  carries a try (Blender's autosave, a file kept after a crash) opens with the old value and one line saying so.
+- **Ctrl+Z** takes a try and its value back together; opening a try, Apply and Reset are one undo step each. Apply
+  writes a record of the change with the value read back into the project's review notes.
+
+## 0.2.617 – 22 Dec 2026 – Review: the motion checks (groundwork) (task 0778)
+
+- **Review (groundwork, no button yet)**: every motion in a project – joints, couplings, cylinders, mechanisms, lead
+  motions and the animations' motion steps – can now be checked without AI, from the base outwards, with the result in
+  plain words: parts left behind, limits too small or the wrong way round, clashes on the way, a rod past its stroke,
+  two motions working against each other, a motion going the other way than its name or step says, and a motion that
+  moves nothing. Each says whether it is a problem (inside what the film uses) or something to look at (only beyond it).
+- A motion can be marked "checked"; the mark falls off by itself, saying why, when the motion or anything it hangs on
+  changes. The list and its cards come in a later update (task 0779).
+
+## 0.2.616 – 22 Dec 2026 – Each crane's share over a video (task 0613d)
+
+- **A video of a multi-crane lift now shows who carries what:** a panel at the bottom left with one line per crane – its
+  share of the load (*West 6.0 t · 50 %*), the use of its limit, its rope off plumb – and a bar. The numbers are the ones
+  under the lift's slider in **Lead motions**.
+- It appears by itself when a **Lead motion** step plays such a lift, from the moment the lift starts. To leave it out:
+  6 Animation > **Finishing** > untick **Each crane's share (multi-crane lift)**.
+- The camera view (**Show in the camera view**) and the **Time test** picture show it too. PNG frames do not have it.
+
 ## 0.2.615 – 22 Dec 2026 – Propose three shots (task 0784)
 
 - **5 Scene & Render > Camera > Propose three shots**: three cameras for your machine in one click – three-quarter, the

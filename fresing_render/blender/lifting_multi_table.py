@@ -565,6 +565,8 @@ def attach(scene, it) -> None:
             c.target = emp
             c.set_inverse_pending = False
             c.inverse_matrix = Matrix.Identity(4)
+    from . import vessel_motion
+    vessel_motion.lift_changed(scene)                    # task 0817: the empties ride on the ship, the parts on them
 
 
 def detach_objects(objs) -> None:
@@ -579,12 +581,16 @@ def detach(scene, it) -> None:
     from . import lifting_multi as ML
     for objs in ML.body_objects(scene, it):
         detach_objects(objs)
+    from . import vessel_motion
+    vessel_motion.lift_changed(scene)
 
 
 def remove_objects(scene, it, keep=()) -> None:
     """Remove the lift's own objects, but those in ``keep`` (the slider joint's empties: ``joints.remove`` takes them)."""
     cancel(it.uid)
     keep = {o.name for o in keep if o is not None}
+    from . import lifting_multi_gear
+    lifting_multi_gear.remove(it)
     for o in tagged(it):
         if o.name not in keep:
             bpy.data.objects.remove(o, do_unlink=True)

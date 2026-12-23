@@ -42,7 +42,8 @@ Updates
 - The check needs internet access to github.com (and its download servers). It can be
   switched off: Edit > Preferences > Add-ons > Fresing Render > "Check for updates at
   start-up". Without internet: run the new installer over the old one.
-- Another update address (for example a network folder with the files of a release):
+- Another update address (a network folder or your own web server with the files of a release;
+  the PC then needs no internet access for updates):
       Install.bat -UpdateUrl "\\SERVER\share\fresing\index.json"
   (keep the quotes; -UpdateUrl default goes back to GitHub).
 - Company proxy that asks for a login: the check may not get through (the self-test line

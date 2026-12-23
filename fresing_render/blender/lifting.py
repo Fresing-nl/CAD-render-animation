@@ -703,7 +703,8 @@ def remove(scene, crane) -> dict:
         animation.clear_keys(scene)
     gone["animations"] = _remove_lift_paths(scene, crane)        # 0380 row 25: the proposed lift goes with its crane
     from . import lifting_rig, lifting_rope           # task 0232: a load on its hook is set down, its rope goes
-    lifting_rig.on_crane_removed(scene, crane)
+    with on_still_sea(scene):                         # (task 0817: set down where the ship rests)
+        lifting_rig.on_crane_removed(scene, crane)
     from . import lifting_multi                       # task 0610: a lift on it stays, says so and plays nothing
     lifting_multi.crane_removed(scene, crane)
     # task 0687: the rope's objects go in the one removal below (unreeve took them out one by one: each a look through
@@ -1075,6 +1076,8 @@ def forget() -> None:
         lifting_zones.forget()
         from . import lifting_wrap              # task 0604a: the part meshes read for slings round a part
         lifting_wrap.forget()
+        from . import lifting_inhook            # task 0813: the hooks measured
+        lifting_inhook.forget()
         from . import lifting_plan              # task 0661: the support points kept per mesh and per obstacle
         lifting_plan.forget_meshes()
     except ImportError:
@@ -1384,7 +1387,8 @@ def new_box(scene, size, mass_t: float, location=None, name: str = ""):
 def remove_load(scene, load) -> None:
     L = plan(scene)
     name = load.name
-    from . import lifting_rig
+    from . import lifting_multi, lifting_rig
+    lifting_multi.load_removed(scene, load)
     lifting_rig.remove(scene, load)                  # task 0232: its rigging goes, its parts stand where they stood
     for ob in (load.marker, load.box):
         if ob is not None and ob.name in bpy.data.objects:
@@ -1454,6 +1458,71 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
     return notes
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# lifting on a moving ship (task 0817)
+
+@contextlib.contextmanager
+def on_still_sea(scene):
+    """Inside: ship, crane and load stand as on a still sea, so a hang is worked out plumb and a place measured there is
+    right at every moment; afterwards what is in a lift moves with the ship again. Nothing without vessel motion."""
+    from . import vessel_motion
+    if not vessel_motion.effective(scene) or vessel_motion.rig("pivot") is None:
+        yield
+        return
+    try:
+        with vessel_motion.at_rest(scene):
+            yield
+    finally:
+        vessel_motion.sync(scene)
+
+
+def hang(scene, crane, load):
+    """``lifting_rig.hang`` with the ship held still: the button Hang on the hook."""
+    from . import lifting_rig, vessel_motion
+    with on_still_sea(scene):
+        h = lifting_rig.hang(scene, crane, load)
+        if load.hang is not None and vessel_motion.ASHORE in load.hang:
+            del load.hang[vessel_motion.ASHORE]
+    return h
+
+
+def set_down(scene, load, crane=None) -> str:
+    """``lifting_rig.set_down`` with the ship held still: the button Set down. On the deck (or bare ground, the level the
+    crane stands on) the load rides with the ship from then on; on something that does not ride along – a quay marked
+    Still, the seabed – it stays there."""
+    from . import lifting_rig, vessel_motion
+    with on_still_sea(scene):
+        words = lifting_rig.set_down(scene, load, crane)
+        mode = vessel_motion.surface_mode(scene, _stands_on(scene, load))
+        if mode:
+            load.hang[vessel_motion.ASHORE] = mode
+    return words
+
+
+def _stands_on(scene, load):
+    """The object under the load's lowest point (None: nothing drawn there)."""
+    from . import lifting_rig as RG
+    P = RG._lowest(RG.load_points(load))
+    ign = RG.ignored(scene, load)
+    dg = bpy.context.evaluated_depsgraph_get()
+    best = (-1e9, None)
+    for p in P[:RG.MOST]:
+        o, d = Vector((float(p[0]), float(p[1]), float(p[2]) + 0.05)), Vector((0.0, 0.0, -1.0))
+        for _ in range(64):
+            hit, loc, _n, _i, ob, _m = scene.ray_cast(dg, o, d)
+            if not hit:
+                break
+            ob = getattr(ob, "original", ob)
+            if ob.name in ign:
+                o = loc + d * 1e-4
+                continue
+            gap = float(loc.z) - float(p[2])
+            if gap > best[0] + 1e-4:
+                best = (gap, ob)
+            break
+    return best[1]
+
+
 def above_load(scene, load, rigging: bool = False, crane=None) -> np.ndarray | None:
     """Where Above the load puts the hook (world, m): plumb over the CoG, the clearance above the load's top – both
     measured where the load rests (on the hook: where it stood before it was hung; task 0490, 0483 B7 row 1).
@@ -1480,6 +1549,11 @@ def load_changed(scene, recompute: bool = True) -> None:
         if ld is not None:
             r = compute(scene, ld)
             ld.volume_mass = r["mass"] if ld.kind == "PARTS" else lifting.kg(ld.mass_t)
+    try:                                            # task 0833a: the Lifting gear window never keeps the old numbers
+        from . import gear_rating
+        gear_rating.again()
+    except Exception as exc:  # noqa: BLE001 – a setting is changed: never stopped by a drawing's numbers
+        print("Fresing Render: the lifting gear could not be rated again:", exc)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1619,6 +1693,12 @@ def _mm(a, b) -> str:
 
 def _hook_block_world(scene, crane):
     """Where the hook block's hook point is now, read from the block's own place (not from the kinematics)."""
+    F = _hook_frame_world(scene, crane)
+    return None if F is None else F[:3, 3]
+
+
+def _hook_frame_world(scene, crane):
+    """The hook's frame now (4 x 4, world, m; task 0813): the origin = the hook point, the axes = the block's."""
     from . import sheet
     data = item_at(path_of(crane)).data
     hook = data["rig"]["hook"]
@@ -1633,8 +1713,9 @@ def _hook_block_world(scene, crane):
     R = np.array(crane.root.matrix_world)
     C0 = np.array(cad).reshape(4, 4)                            # the block in the CAD pose, model frame
     now = np.linalg.inv(R) @ np.array(ob.matrix_world)          # the block now, model frame
-    p = np.r_[np.asarray(hook["point"], float) / 1000.0, 1.0]   # the CAD hook point, model frame (m)
-    return (R @ now @ np.linalg.inv(C0) @ p)[:3]
+    P = np.eye(4)
+    P[:3, 3] = np.asarray(hook["point"], float) / 1000.0        # the CAD hook point, model frame (m)
+    return R @ now @ np.linalg.inv(C0) @ P
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1750,3 +1831,14 @@ def _load_post(_dummy=None):
 
 def _update():
     bpy.context.view_layer.update()
+
+
+MAT_TAG = "fr_crane_mat"                  # on a crane mat drawn under an outrigger pad (the test tour's)
+
+
+def web_objects(scene) -> list:
+    """Task 0735, for the web 3D page (``web3d.hooks``): the loads made as a box and the crane mats."""
+    return [ob for ob in scene.objects if ob.type == "MESH" and (ob.get("fr_load_box") or ob.get(MAT_TAG))]
+
+
+WEB_PARTS = web_objects

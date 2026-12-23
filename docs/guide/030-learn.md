@@ -18,7 +18,7 @@ projects** (the projects of the [Learning hub](#tour), each one small model with
 At the top of the window the **Practice path** lists the lessons to do, in this order, before you set up a machine of
 your own: **Animate a camera** (Basics), **Crane**, **A short film with three cameras** and **Milling a slot** (its steps
 1 to 5 are the slide axes – you may stop after them); then the part **Cable lay**: **Winch, sheaves and a moving end**,
-**Drums and carousels**, **Tensioners**, **Lay vessel**, **Cable into the sea** and **The ship at sea**. Each row
+**Drums and carousels**, **Tensioners**, **Lay vessel**, **Cable into the sea**, **The ship at sea**, **The second end over the quadrant** and **A lay as a client film**. Each row
 says about how long it takes – the time a new user needed when the lessons were checked – and its button starts the
 lesson in **Build it yourself**; the line above the list says how many minutes are left. When you finish a lesson in
 Build it yourself its box gets a tick and its button says **Again**; Show me alone gives no tick. Under the lessons, **Then look at** opens four samples to look at with
@@ -59,7 +59,7 @@ or a project that is already in that workspace.
 <a id="learn-samples"></a>
 ### Sample projects
 
-**Crane** (12 steps: a light look, a rotate joint and a joint on it, a camera, a saved scene, an animation with a step,
+**Crane** (15 steps: a light look, Find joints…, a rotate joint and a joint on it, the review of the motions, a camera, a saved scene, an animation with a step,
 Build & play, an exploded view, a picture in the render queue and a lead motion), **Milling a slot** (13 steps: three
 slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
 the cut), **Weather and time of day**, **Lay vessel**, **Winch, sheaves and a moving end**, **A short film with
@@ -141,6 +141,17 @@ work** Ahead at 4 knots (the wake), the lay built and played, then the sea chang
 built cable is worked out again as a job with a progress line and **Cancel** – Cancel takes the Build off, and Build &
 play makes it again for the new sea –, a Draft picture and the video **At sea** in the render queue. The stern has no
 thrusters: the Learning hub's workboat (Vessel at work) shows those.
+
+<a id="learn-second-end"></a>
+**The second end over the quadrant** – lesson (8 steps) on the workboat with its lay line: the cable's
+[second end](#second-end) comes off the carousel after 5 m, the quadrant is added as **a wheel it reaches later**, **holds
+the end**, goes down 20 m of water and **lets go** at 20.4 s; the end settles on the seabed, Build & play. One cable all the
+way; the app moves the vessel on by itself.
+
+<a id="learn-lay-film"></a>
+**A lay as a client film** – lesson (12 steps) on the finished lay of **Lay vessel**: a lead motion that pays the cable out,
+an animation of it, a cut to the whole lay and a glide to the touch-down, the first tensioner opening, a caption, a label
+on the stern chute, the Fresing logo, Build & play, the Draft video in the render queue and the 3D page with its Film.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
 project is not changed – save it first. The new project is not saved until you save it.

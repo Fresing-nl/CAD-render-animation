@@ -102,6 +102,7 @@ class FRESING_OT_lead_play(bpy.types.Operator):
     back to 0 %. Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_play"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Play"
     bl_options = {"REGISTER", "UNDO"}
@@ -184,6 +185,7 @@ class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
     pick 6). Click the stop's chip under the slider. Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_play_to_stop"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "a stop chip plays the lead motion's slider to a named place, like ▶ – the model is only moved (task 0572d)"
     bl_label = "Go to stop"
     bl_options = {"REGISTER", "UNDO"}
@@ -251,6 +253,7 @@ class FRESING_OT_lead_test(bpy.types.Operator):
     so a built animation comes off first (Build & play brings it back). Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_test"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Test"
     bl_options = {"REGISTER", "UNDO"}
@@ -270,6 +273,7 @@ class FRESING_OT_lead_back_to_start(bpy.types.Operator):
     """Puts every lead motion back to 0 %: the machine stands where all its functions start"""
 
     bl_idname = "fresing.lead_back_to_start"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Back to start"
     bl_options = {"REGISTER", "UNDO"}
@@ -336,6 +340,33 @@ class FRESING_OT_lead_show_all(bpy.types.Operator):
             self.report({"WARNING"}, "No lead motion has a joint it can move")
             return {"CANCELLED"}
         self.report({"INFO"}, f"Added {n} steps to '{anim.name}': Build & play shows every function")
+        return {"FINISHED"}
+
+
+class FRESING_OT_lead_and_back(bpy.types.Operator):
+    """Adds the way back to the film: after its last movement every lead motion step runs the other way round, the last
+    one first, each from where it is, so nothing jumps. The new steps are steps of their own: change the way out
+    afterwards and the way back stays as it is (delete it and click again)"""
+
+    bl_idname = "fresing.lead_and_back"
+    bl_label = "And back again"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        a = lead_motions._active_anim(context.scene) if context.scene is not None else None
+        if a is None or not any(b.kind == "LEAD" and b.enabled for b in a.blocks):
+            cls.poll_message_set("Add a lead motion to the animation first: + beside its slider")
+            return False
+        return True
+
+    def execute(self, context):
+        anim = lead_motions._active_anim(context.scene)
+        new = lead_motions.and_back(context.scene, anim)
+        if not new:
+            self.report({"INFO"}, f"Every lead motion of '{anim.name}' is back where it started: nothing added")
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Added {plural(len(new), 'step')} to '{anim.name}': the way back. Build & play shows it")
         return {"FINISHED"}
 
 
@@ -688,7 +719,7 @@ class FRESING_OT_lead_stages(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_lead_play, FRESING_OT_lead_test, FRESING_OT_lead_back_to_start, FRESING_OT_lead_add_step,
+CLASSES = (FRESING_OT_lead_play, FRESING_OT_lead_test, FRESING_OT_lead_back_to_start, FRESING_OT_lead_add_step, FRESING_OT_lead_and_back,
            FRESING_OT_lead_play_to_stop, FRESING_OT_lead_show_all, FRESING_OT_lead_keep_open, FRESING_OT_lead_edit, FRESING_OT_lead_make_one,
            FRESING_OT_lead_new, FRESING_OT_lead_remove, FRESING_OT_lead_move, FRESING_OT_lead_from_poses,
            FRESING_OT_lead_record_start, FRESING_OT_lead_record_end, FRESING_OT_lead_row_add,

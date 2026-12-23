@@ -60,7 +60,9 @@ def test_files_are_up_to_date_and_small():
     assert tool.check() == []
     total = sum(os.path.getsize(os.path.join(dp, f)) for dp, _d, fs in os.walk(DATA) for f in fs)
     # 11.4 MB before task 0425, 11.7 MB after it (parts cut round each other instead of drawn into each other)
-    assert total < 12.0e6, f"{total / 1e6:.1f} MB: make the classes on first use instead (task 0191 brief)"
+    # task 0807 (cranes made again, owner 22 Dec 2026: "good in close shots"): 20.5 MB with the new hooks (0807a); all 12
+    # together about 40 MB when 0807b - d are in, never above 45 MB without asking him
+    assert total < 40.0e6, f"{total / 1e6:.1f} MB: the owner's size for the 12 cranes is about 40 MB (task 0807)"
 
 
 @pytest.mark.parametrize("name", NAMES)

@@ -54,6 +54,7 @@ PREFIX = "FR ws "                   # object names: "FR ws wall w1"
 DETAIL = {"SHELL": "simple", "FULL": "full"}
 
 LOOKS: list = []                    # 0621: [fn(kind, choice) -> Material | None]
+PART_LOOKS: list = []              # task 0630b: fn(part name, kind, choice) -> material or None, asked before LOOKS
 LOOK_CHOICES: dict = {}             # 0621: {kind: [(choice id, words), …]} – the page's material choices
 LEAF_HOOKS: list = []               # 0622: [obj with claims / make / update / remove]
 AFTER: list = []                    # 0623: [fn(scene, ws, names)] – ws None: the workshop was removed
@@ -318,6 +319,16 @@ def _look_for(kind: str, choice: str):
 material = _look_for                 # the prototype's name
 
 
+def _look_of_part(name: str, kind: str, choice: str):
+    """Task 0630b: the material of a surface whose look depends on its part (an apron, a yard), or None. Asked when the
+    mesh is written: a slot added after the object stands costs Blender a second whole update (~1.6 s at 25k objects)."""
+    for fn in PART_LOOKS:
+        m = fn(name, kind, choice)
+        if m is not None:
+            return m
+    return None
+
+
 HAND = "fr_ws_hand"                 # on a part's mesh: {"kind\tchoice": material name} – the user's own materials
 FACE_KEYS = "fr_ws_keys"            # on a part's mesh: the (kind, choice) keys its faces were written with (JSON)
 FACE_KEY = "fr_ws_k"                # FACE attribute: each face's index into FACE_KEYS
@@ -371,6 +382,9 @@ def hand_materials(me) -> dict:
     return out
 
 
+FLOOR_LIFT = 0.001                  # m: a workshop's floor mesh above its level (markings lie at 2 mm)
+
+
 def write_mesh(me, part: W.Part) -> None:
     """A part into a mesh with foreach_set (CLAUDE.md 8: fast enough while the mouse moves). The slots are kept: only
     a material the mesh has no slot for yet (a new choice) rewrites them. A material the user put on a surface by hand
@@ -380,14 +394,18 @@ def write_mesh(me, part: W.Part) -> None:
     n = len(a["co"])
     me.clear_geometry()
     me.vertices.add(n)
-    me.vertices.foreach_set("co", a["co"].ravel())
+    co = a["co"]
+    if part.group == "floor":                    # task 0624d: the background's shadow floor lies at the same height
+        co = co + np.array((0.0, 0.0, FLOOR_LIFT), dtype=co.dtype)      # as this one and turned it black
+    me.vertices.foreach_set("co", co.ravel())
     me.loops.add(n)
     me.loops.foreach_set("vertex_index", np.arange(n, dtype=np.int32))
     me.polygons.add(len(a["loop_total"]))
     me.polygons.foreach_set("loop_start", a["loop_start"])
     uv = me.uv_layers.new(name="metres")
     uv.data.foreach_set("uv", a["uv"].ravel())
-    want = [hand.get((kind, choice)) or _look_for(kind, choice) for kind, choice in a["slots"]]
+    want = [hand.get((kind, choice)) or _look_of_part(part.name, kind, choice) or _look_for(kind, choice)
+            for kind, choice in a["slots"]]
     have = list(me.materials)
     if set(want) - set(have):                    # a new material: Blender rebuilds relations (~1.5 s at 25k objects)
         if have:                                 # so every mesh holds a slot for every kind's default from the start
@@ -663,6 +681,87 @@ def lamp_positions(scene, ws: W.Workshop) -> list:
         if info.room.lamps != "none":
             pts += [(p[0], p[1], p[2] - 0.05) for p in W.lamp_points(ws, info.room.id)]
     return pts
+
+
+def lamp_lights(scene) -> list:
+    """Task 0736: the hall's lamps as (light data, place) – what "FR ws lamps" puts there – for a baked web 3D page;
+    [] when they are hidden or there are none."""
+    from mathutils import Matrix, Vector
+    ob = lamp_object(scene)
+    try:
+        if ob is None or ob.hide_render or not ob.visible_get() or not len(ob.data.vertices):
+            return []
+    except RuntimeError:
+        return []
+    light = next((o.data for o in _lamp_light().objects if o.type == "LIGHT"), None)
+    if light is None:
+        return []
+    return [(light, Matrix.Translation(ob.matrix_world @ Vector(v.co))) for v in ob.data.vertices]
+
+
+# ----------------------------------------------------------------------------------- the web 3D page (task 0736)
+
+def web_objects(scene) -> list:
+    """The workshop's parts for the web 3D page (the doors' own parts are a model's and are there already); what the
+    app hides stays hidden (``web3d.objects`` drops it)."""
+    return list(objects(scene).values())
+
+
+WEB_PARTS = web_objects
+
+
+def web_left_out(scene) -> list:
+    """The ground the buildings stand on is not on the page (task 0738): named under Export…."""
+    from . import maker_terrain
+    return ["the terrain the buildings stand on"] if any(ob.visible_get() for ob in maker_terrain.tiles(scene)) else []
+
+
+WEB_LEFT = web_left_out
+
+
+def used_slots(ob):
+    """The material slots a workshop part's faces really use (its mesh holds one for every surface kind); None for
+    any other part."""
+    me = ob.data
+    if me is None or FACE_KEYS not in me:
+        return None
+    mi = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get("material_index", mi)
+    return set(np.unique(mi).tolist())
+
+
+def start_view(scene) -> dict | None:
+    """Where the web 3D page of a machine in its hall opens: where the app's 3D view stands now – {eye, target, vfov,
+    hfov} (metres, degrees) – else what the scene's camera sees; None without either (the page then opens outside,
+    with all of it in view)."""
+    from . import ops_setup, web3d
+    area = None if bpy.app.background else ops_setup.main_view()[1]      # (a background run has no view of the user's)
+    rv = area.spaces.active.region_3d if area is not None else None
+    if rv is None or rv.view_perspective == "CAMERA":
+        return web3d.view_of(scene, scene.camera) if scene.camera is not None else None
+    return view_from(rv)
+
+
+def view_from(rv) -> dict:
+    """``start_view`` of a 3D view's ``RegionView3D``; an orthographic view: the same frame, 30° wide."""
+    from mathutils import Vector
+    from ..core import view_camera
+    inv = rv.view_matrix.inverted()
+    fwd = -inv.to_3x3().col[2].normalized()
+    target = rv.view_location.copy()
+    if rv.is_perspective:
+        t = [1.0 / rv.window_matrix[i][i] for i in (0, 1)]
+        eye = inv.translation
+        dist = max((target - eye).dot(fwd), 0.05)
+        target = eye + fwd * dist
+    else:
+        h = view_camera.fit_halves(1.0 / rv.window_matrix[0][0], 1.0 / rv.window_matrix[1][1],
+                                   rv.window_matrix[1][1] / rv.window_matrix[0][0])
+        dist = max(h) / math.tan(math.radians(15.0))
+        t = [v / dist for v in h]
+        eye = target - fwd * dist
+    return {"eye": [round(float(v), 4) for v in Vector(eye)], "target": [round(float(v), 4) for v in target],
+            "hfov": round(math.degrees(2 * math.atan(t[0])), 3), "vfov": round(math.degrees(2 * math.atan(t[1])), 3)}
 
 
 def lamps(scene, ws: W.Workshop) -> int:
@@ -1409,6 +1508,7 @@ def travel_item(scene):
 # ------------------------------------------------------------------------------------------- the tour and the PC check
 
 TEST_EAVES = 7.0                    # m: the tour's / PC check's hall (task 0620e, DESIGN §8)
+TEST_DOOR = 3.2                     # m: its roller door's height, so its roll stays under the crane's runway (0834a)
 
 
 def _inside(pt, poly) -> bool:
@@ -1445,6 +1545,8 @@ def set_up_test(scene, folder: str) -> dict:
     t_walls = time.perf_counter() - t0
     t0 = time.perf_counter()
     doors = doors_from_layer(scene, "A-DOOR")
+    for o in get(scene).openings:
+        set_opening(scene, o.id, height=TEST_DOOR)
     t_doors = time.perf_counter() - t0
     t0 = time.perf_counter()
     set_room(scene, get(scene).rooms[0].id, lamps="highbay")
@@ -1452,7 +1554,22 @@ def set_up_test(scene, folder: str) -> dict:
     x, y = room_middle(scene)
     place_machine(scene, x, y)
     bpy.context.view_layer.update()
+    _feet_on_floor(scene)
     return {"walls": t_walls, "doors": t_doors, "room": t_room, "said": f"{walls} {doors}"}
+
+
+def _feet_on_floor(scene) -> None:
+    """The test mill's origin lies 0.9 m above its feet: its roots go up until the lowest part stands on the hall's
+    floor (z = 0; task 0623d – before it the example's mill stood 0.9 m deep in the floor)."""
+    from . import maker_cranes
+    box = maker_cranes._machine_box(scene)
+    if box is None:
+        return
+    for r in machine_roots(scene):
+        m = r.matrix_world.copy()
+        m.translation.z -= float(box[0][2])
+        r.matrix_world = m
+    bpy.context.view_layer.update()
 
 
 def check_test(scene) -> str:
@@ -1515,6 +1632,119 @@ def test_cameras(scene) -> tuple:
     inside.matrix_world = m
     scene.camera = keep
     return out, inside
+
+
+W4_PITCH = {"pitched": 6.0, "mono": 10.0, "sawtooth": 25.0, "flat": 6.0}     # 6°: set_up_test's own pitched roof
+
+
+def set_up_w4(scene, roof: str = "pitched", steel: str = "none", mezzanine: bool = False,
+              markings: bool = False) -> None:
+    """The tour stops' and the PC check's W4 hall (task 0624d), on ``set_up_test``'s workshop: the room's ``roof`` and
+    roof ``steel``; with ``mezzanine`` one along the back wall with its stair (Add along a wall); with ``markings`` a
+    walkway from the roller door towards the mill, a zone round the mill and a hatched area inside the door. Each
+    change only when it is not so yet, so it can be asked again at every Go."""
+    ws = get(scene)
+    _need(ws is not None, "there is no workshop in the project")
+    room = ws.rooms[0]
+    if (room.roof, room.steel, room.pitch) != (roof, steel, W4_PITCH[roof]):
+        set_room(scene, room.id, roof=roof, pitch=W4_PITCH[roof], steel=steel)
+    have = [d["id"] for d in (get(scene).mezzanines or [])]
+    if mezzanine and not have:
+        add_mezzanine(scene, room.id, "back")
+    elif not mezzanine:
+        for mid in have:
+            remove_mezzanine(scene, mid)
+    have = [d["id"] for d in (get(scene).markings or [])]
+    if markings and not have:
+        for kind, pts, more in _w4_marks(scene):
+            add_marking(scene, kind, pts, **more)
+    elif not markings:
+        for kid in have:
+            remove_marking(scene, kid)
+
+
+def _w4_marks(scene) -> list:
+    """(kind, points, settings) of set_up_w4's markings, by the hall's roller door and the mill's place."""
+    ws = get(scene)
+    outline = W.layout(ws)[0].outline
+    xs = [p[0] for p in outline]
+    y0 = min(p[1] for p in outline) + 0.3           # the front wall's inside face
+    mx, my = room_middle(scene)
+    door = next(o for o in ws.openings if o.kind == "roller")
+    wall = next(w for w in ws.walls if w.id == door.wall)
+    (ax, ay), (bx, by) = ws.nodes[wall.a], ws.nodes[wall.b]
+    t = door.at / math.hypot(bx - ax, by - ay)
+    dx = min(max(ax + (bx - ax) * t, min(xs) + 3.0), max(xs) - 3.0)
+    zx0, zx1, zy0, zy1 = mx - 3.2, mx + 3.2, my - 3.0, my + 3.0
+    lane = zy0 - 1.2
+    return [("walkway", [[dx + 3.6, y0 + 0.2], [dx + 3.6, lane], [mx, lane]], {"width": 1.2}),
+            ("zone", [[zx0, zy0], [zx1, zy0], [zx1, zy1], [zx0, zy1]], {"line": 0.12}),
+            ("hatch", [[dx - 2.6, y0 + 0.1], [dx + 2.6, y0 + 0.1], [dx + 2.6, y0 + 1.6],
+                       [dx - 2.6, y0 + 1.6]], {})]
+
+
+W4_VIEWS = {"out": 30.0, "out_back": 30.0, "in": 17.0, "mezzanine": 22.0, "markings": 20.0}      # lens (mm) of w4_camera
+
+
+def w4_camera(scene, view: str, name: str = ""):
+    """A camera for the W4 hall (``set_up_w4``): "out" from high on the door's side, "out_back" from high behind it
+    (where a saw-tooth's glass faces), "in" from a corner looking up
+    into the roof, "mezzanine" at it from the floor, "markings" down onto the floor. The scene's camera is left as it
+    was."""
+    from mathutils import Vector
+    from . import cameras
+    keep = scene.camera
+    outline = W.layout(get(scene))[0].outline
+    x0, x1 = min(p[0] for p in outline), max(p[0] for p in outline)
+    y0, y1 = min(p[1] for p in outline), max(p[1] for p in outline)
+    mx, my = room_middle(scene)
+    eye, aim = {"out": ((x0 - 14.0, y0 - 19.0, 13.0), (mx - 4.0, my - 2.0, 3.0)),
+                "out_back": ((x0 - 14.0, y1 + 19.0, 13.0), (mx - 4.0, my + 2.0, 3.0)),
+                "in": ((x0 + 2.0, y0 + 2.0, 1.7), (x0 + 18.0, my + 3.0, 4.6)),
+                "mezzanine": ((mx - 13.0, y0 + 3.0, 2.6), (mx - 3.0, y1 - 3.0, 2.2)),
+                "markings": ((x0 + 3.0, y0 + 1.5, 5.5), (mx, my - 3.0, 0.0))}[view]
+    cam = cameras.add_camera(scene, "ISO", W4_VIEWS[view], name or f"Workshop {view}")
+    m = (Vector(aim) - Vector(eye)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = Vector(eye)
+    cam.rotation_mode = "XYZ"
+    cam.matrix_world = m
+    scene.camera = keep
+    return cam
+
+
+def check_w4(scene, roof: str = "pitched", steel: str = "none", mezzanine: bool = False,
+             markings: bool = False) -> str:
+    """What the W4 tour stops and PC check lines check after ``set_up_w4`` with the same arguments: the room's roof and
+    steel, the parts that show them, the mezzanine with its stair, the three markings, no stopping problem."""
+    ws = get(scene)
+    _need(ws is not None, error(scene) or "there is no workshop in the project")
+    room = ws.rooms[0]
+    _need((room.roof, room.steel) == (roof, steel),
+          f"the room has a {room.roof} roof with {room.steel} steel, not {roof} with {steel}")
+    stops = [p for p in checked(scene) if p.stops]
+    _need(not stops, "the workshop has a problem: " + (stops[0].sentence(_show) if stops else ""))
+    kinds = {k for part in W.parts(ws, detail=detail(scene)).values() for k in part.K}
+    said = [f"{roof} roof at {room.pitch:g}°"]
+    if roof == "sawtooth":
+        _need("roof_light" in kinds, "the saw-tooth roof has no glazed faces")
+    if steel != "none":
+        _need("steel" in kinds, "the roof has no steel under it")
+        said.append(steel)
+    n = len(ws.mezzanines or [])
+    _need(n == int(mezzanine), f"{n} mezzanines, not {int(mezzanine)}")
+    if mezzanine:
+        d = ws.mezzanines[0]
+        _need({"deck", "tread", "handrail"} <= kinds, "the mezzanine has no deck, stair treads or rails")
+        _need(len(d["stairs"]) == 1, f"the mezzanine has {len(d['stairs'])} stairs, not 1")
+        said.append(f"a mezzanine {d['length']:.1f} x {d['depth']:.1f} m at {d['deck']:.2f} m with a stair")
+    n = len(ws.markings or [])
+    _need(n == (3 if markings else 0), f"{n} floor markings, not {3 if markings else 0}")
+    if markings:
+        _need("marking" in kinds, "the floor markings are not drawn")
+        said.append("a walkway, a zone and a hatched area")
+    obs = objects(scene)
+    _need(len(obs) >= 6, f"only {len(obs)} parts of the workshop are in the scene")
+    return ", ".join(said)
 
 
 def _need(ok: bool, why: str) -> None:

@@ -181,8 +181,9 @@ def draw_every_step(sc) -> dict:
 # ---------------------------------------------------------------------------------------------------------------
 
 def test_the_table_of_set_ups():
-    assert list(ui_setup.SETUPS) == ["CNC", "MECH", "CRANE_MOBILE", "CRANE_CRAWLER", "CRANE_KNUCKLE", "CRANE_OTHER"]
-    # (task 0203: Set up a crane, four kinds)
+    assert list(ui_setup.SETUPS) == ["CNC", "MECH", "CRANE_MOBILE", "CRANE_CRAWLER", "CRANE_KNUCKLE", "CRANE_OTHER",
+                                       "VEHICLE"]
+    # (task 0203: Set up a crane, four kinds; task 0847a: a vehicle)
     kinds = bpy.types.Scene.bl_rna.properties["fresing"].fixed_type.properties["setup_kind"].enum_items
     assert [e.identifier for e in kinds] == list(ui_setup.SETUPS), "props.py and SETUPS list the same set-ups"
     for kind, (title, steps) in ui_setup.SETUPS.items():
@@ -199,7 +200,7 @@ def test_the_table_of_set_ups():
 def test_every_step_draws_on_an_empty_scene(tmp_path):
     sc = new_scene(tmp_path)
     drawn = draw_every_step(sc)
-    assert len(drawn) == 9 + 14 + 13 + 13 + 9          # CNC, mechanism, and the four crane kinds (task 0203)
+    assert len(drawn) == 9 + 14 + 13 + 13 + 9 + 5      # CNC, mechanism, the four crane kinds (task 0203), a vehicle (0847a)
     for (kind, k), seen in drawn.items():
         assert not ui_setup.is_done(bpy.context, kind, k), (kind, k)
         assert not seen["errors"], (kind, k, seen["errors"])
@@ -212,7 +213,7 @@ def test_every_step_draws_on_an_empty_scene(tmp_path):
     cls.draw_header(fake, bpy.context)
     cls.draw_header_preset(fake, bpy.context)
     assert not fake.layout.seen["errors"]
-    assert "9 of 9" in fake.layout.seen["labels"]      # the last kind drawn: Other crane, 9 steps (task 0203)
+    assert "5 of 5" in fake.layout.seen["labels"]      # the last kind drawn: a vehicle, 5 steps (task 0847a)
     assert not cls.poll(bpy.context), "the tab shows only in a Set-up window"
 
 
@@ -369,9 +370,9 @@ def test_the_window_button_in_a_background_run(tmp_path):
     assert sc.fresing.setup_kind == "MECH"
     assert ops_setup.setup_windows() == [] and not ops_setup.is_setup_window(None)
     assert not bpy.ops.fresing.setup_close.poll()
-    before = len(bpy.app.handlers.load_pre)
+    before = len(bpy.app.handlers.load_post)
     ops_setup.restore_tabs()                                    # nothing to do, nothing left behind
-    assert len(bpy.app.handlers.load_pre) == before and not ops_setup._STATE["busy"]
+    assert len(bpy.app.handlers.load_post) == before and not ops_setup._STATE["busy"]
     # a button that picks in the 3D view: only the listed ones, and a plain message without a view
     with pytest.raises(RuntimeError, match="not a button that picks"):
         bpy.ops.fresing.setup_in_view(op="wm.quit_blender")
@@ -467,44 +468,22 @@ def test_in_the_client_view_the_set_up_says_why_its_buttons_are_grey(tmp_path, m
     assert ui_setup.LOCKED_TEXT.endswith(seen["labels"][-1]), "at the bottom: the rows above stay where they are"
 
 
-class _Area:
-    def __init__(self, name):
-        self.name = name
+def areas_place(win):
+    from fresing_render.blender import areas
+    return areas.Place(win)
 
 
-class _Screen:
-    def __init__(self, areas):
-        self.areas = list(areas)
-
-
-class _Win:
-    def __init__(self, areas):
-        self.screen = _Screen(areas)
-
-
-class _FakeBpy:
-    """Just what ``ops_setup._tidy`` uses: the windows, an override, and Close area."""
-
-    def __init__(self, wins):
-        import contextlib
-        bpy_ = self
-        self.closed = []
-        self._area = None
-
-        class Ctx:
-            window_manager = type("WM", (), {"windows": wins})()
-
-            @staticmethod
-            @contextlib.contextmanager
-            def temp_override(window=None, screen=None, area=None):
-                bpy_._area, bpy_._screen = area, screen
-                yield
-
-        def area_close():
-            bpy_._screen.areas.remove(bpy_._area)
-            bpy_.closed.append(bpy_._area.name)
-        self.context = Ctx()
-        self.ops = type("Ops", (), {"screen": type("S", (), {"area_close": staticmethod(area_close)})()})()
+def _made_up(monkeypatch, wins, pieces=()):
+    """``ops_setup`` and ``areas`` on made-up windows (test_areas.py's); ``pieces`` as the job split them off."""
+    from fresing_render.blender import areas
+    from test_areas import Bpy
+    fake = Bpy(*wins)
+    monkeypatch.setattr(ops_setup, "bpy", fake)
+    monkeypatch.setattr(areas, "bpy", fake)
+    areas.forget()
+    for p in pieces:
+        areas._piece(p, areas.NEVER)
+    return fake
 
 
 @pytest.mark.parametrize("left, want", [(["main", "n1", "n2"], ["n2", "n1"]),   # both splits left behind
@@ -512,25 +491,54 @@ class _FakeBpy:
                                         (["main"], [])])                         # tidy already
 def test_a_dropped_window_job_closes_the_pieces_it_left(left, want, monkeypatch):
     """0328 row 25: Ctrl+V, X: the window's job was dropped and the main window stayed split."""
-    areas = {n: _Area(n) for n in ("main", "n1", "n2")}
-    win = _Win([areas[n] for n in left])
-    fake = _FakeBpy([win])
-    monkeypatch.setattr(ops_setup, "bpy", fake)
-    job = {"gen": ops_setup._STATE["gen"], "win": win, "pieces": [areas["n1"], areas["n2"]], "areas": 1}
+    from test_areas import Area, Win
+    areas = {n: Area(n) for n in ("main", "n1", "n2")}
+    win = Win(*[areas[n] for n in left])
+    fake = _made_up(monkeypatch, [win], (areas["n1"], areas["n2"]))
+    job = {"gen": ops_setup._STATE["gen"], "win": win, "pieces": [areas["n1"], areas["n2"]], "areas": 1,
+           "place": areas_place(win)}
     ops_setup._tidy(job)
     assert fake.closed == want and [a.name for a in win.screen.areas] == ["main"]
 
 
 def test_a_job_of_another_project_or_a_closed_window_is_left_alone(monkeypatch):
-    a = [_Area("main"), _Area("n1")]
-    win = _Win(a)
-    fake = _FakeBpy([])                                           # the window is gone
-    monkeypatch.setattr(ops_setup, "bpy", fake)
-    ops_setup._tidy({"gen": ops_setup._STATE["gen"], "win": win, "pieces": [a[1]], "areas": 1})
-    fake = _FakeBpy([win])
-    monkeypatch.setattr(ops_setup, "bpy", fake)
-    ops_setup._tidy({"gen": ops_setup._STATE["gen"] - 1, "win": win, "pieces": [a[1]], "areas": 1})
+    from test_areas import Area, Win
+    a = [Area("main"), Area("n1")]
+    win = Win(*a)
+    fake = _made_up(monkeypatch, [], a[1:])                       # the window is gone
+    ops_setup._tidy({"gen": ops_setup._STATE["gen"], "win": win, "pieces": [a[1]], "areas": 1,
+                     "place": areas_place(win)})
+    fake = _made_up(monkeypatch, [win], a[1:])
+    job = {"gen": ops_setup._STATE["gen"] - 1, "win": win, "pieces": [a[1]], "areas": 1, "place": areas_place(win)}
+    win.screen.session_uid += 1000                                # another project's screen at the old address
+    ops_setup._tidy(job)
     assert fake.closed == [] and len(win.screen.areas) == 2
+
+
+def test_a_project_opened_without_its_layout_leaves_no_split_window(monkeypatch):
+    """Preferences > Load UI off: the project is another one, the windows and the pieces in them are the same."""
+    from test_areas import Area, Win
+    a = [Area("main"), Area("n1")]
+    win = Win(*a)
+    fake = _made_up(monkeypatch, [win], a[1:])
+    ops_setup._tidy({"gen": ops_setup._STATE["gen"] - 1, "win": win, "pieces": [a[1]], "areas": 1,
+                     "place": areas_place(win)})
+    assert fake.closed == ["n1"]
+
+
+def test_a_split_that_fails_half_way_is_undone(monkeypatch):
+    """In Blender's Modeling workspace the asset shelf could not be switched off: every press split the view again."""
+    from test_areas import Area, Win
+    view = Area("main", width=1600, height=1000)
+    win = Win(view)
+    fake = _made_up(monkeypatch, [win])
+    fake.context.preferences = type("P", (), {"system": type("Y", (), {"ui_scale": 1.0})()})()
+    monkeypatch.setattr(ops_setup, "_watch_loads", lambda: None)
+    monkeypatch.setitem(ops_setup._STATE, "busy", False)
+    monkeypatch.setattr(ops_setup, "_narrow", lambda *a: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        ops_setup._open_window(win, view)
+    assert [a.name for a in win.screen.areas] == ["main"] and not ops_setup._STATE["busy"]
 
 
 def test_a_second_window_waits_while_one_is_being_made(monkeypatch):

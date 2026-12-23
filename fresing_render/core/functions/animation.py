@@ -21,11 +21,11 @@ fn(id="animation.weather_change", order=1580, task_ws=('animator', 'video'), sho
 
 # ----- 6 Animation -----
 fn(id="animation.add", order=2140, task_ws=('essentials', 'animator', 'builder', 'video'), title="Animation", family="animation", panel="FRESING_PT_animation", button="fresing.anim_add",
-   guide="animation", tour=("joint",), lesson="crane:7", since="0.2.10")
+   guide="animation", tour=("joint",), lesson="crane:9", since="0.2.10")
 fn(id="animation.joint_step", order=2150, task_ws=('essentials', 'animator', 'builder', 'video'), title="Move joint step", family="animation", panel="FRESING_PT_animation",
-   button="fresing.block_add", guide="animation", tour=("joint",), lesson="crane:8", since="0.2.10")
+   button="fresing.block_add", guide="animation", tour=("joint",), lesson="crane:10", since="0.2.10")
 fn(id="animation.build", order=2160, task_ws=('essentials', 'sales', 'animator', 'reviewer', 'builder', 'video'), title="Build & play", family="animation", panel="FRESING_PT_left_quick",
-   button="fresing.anim_build", guide="animation", tour=("joint",), pccheck=("animation.user_keys",), lesson="crane:9",
+   button="fresing.anim_build", guide="animation", tour=("joint",), pccheck=("animation.user_keys",), lesson="crane:11",
    since="0.2.10", changed="0.2.315")     # task 0278: only on the left panel; tasks 0330, 0387: keep the user's own keys
 fn(id="animation.graph_keys", order=2170, short="Edit keys", title="Edit keys in the Graph Editor (Full access)",
    family="animation", panel="FRESING_PT_animation", button="fresing.anim_graph", guide="own-keys",
@@ -76,6 +76,10 @@ fn(id="animation.screen_step", order=2305, task_ws=('animator', 'video'), short=
 fn(id="animation.lead_motion_step", order=2360, task_ws=('sales', 'animator', 'video'), short="Lead motion step", title="Lead motion step", family="animation",
    panel="FRESING_PT_animation", prop="lead", guide="lead-motion-step", tour=("lead_motions",),
    pccheck=("motion.lead_motion",), lesson="winch:12", since="0.2.236", changed="0.2.597", workspaces=_WORK + ("lifting",))
+fn(id="animation.there_and_back", order=2362, task_ws=('sales', 'animator', 'video'), short="And back again", title="And back again: the film's lead motions back in one click",
+   family="animation", panel="FRESING_PT_animation", button="fresing.lead_and_back", guide="there-and-back",
+   tour=("there_and_back",), pccheck=("motion.there_and_back",), since="0.2.649", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 60, "add every step again the other way round and type its percentages"))   # task 0852e
 fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder'), title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
    lesson="ws_reviewer:2", since="0.2.53", changed="0.2.331",
@@ -91,9 +95,9 @@ fn(id="animation.product_video", order=2460, task_ws=('sales', 'animator', 'vide
    pccheck=("animation.product_video",), since="0.2.81", changed="0.2.546",     # task 0566: a Time test; 0698: framing
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 # task 0513 (user tests V1, V2, V3): a quick look of the motion, a piece of the film, the time before every Make
-fn(id="animation.quick_look", order=2510, task_ws=('sales', 'animator', 'video'), short="Quick look", title="Quick look: the 3D view's drawing of the film as an MP4 in seconds",
+fn(id="animation.quick_look", order=2510, task_ws=('sales', 'animator', 'video'), short="Quick look", title="Quick look: the 3D view's drawing of the film as an MP4, with Cancel",
    family="animation", panel="FRESING_PT_make_anim", button="fresing.make_quick_look", guide="quick-look",
-   tour=("quicklook",), pccheck=("video.quick_look",), since="0.2.371")
+   tour=("quicklook",), pccheck=("video.quick_look",), since="0.2.371", changed="0.2.649")
 fn(id="animation.piece", order=2520, task_ws=('sales', 'animator', 'video'), short="Only a piece", title="Only a piece of the film: From – to in seconds",
    family="animation", panel="FRESING_PT_make_anim", prop="piece_on", guide="film-piece", tour=("quicklook",),
    since="0.2.371", changed="0.2.546")                    # task 0698: keeps the film's Time test

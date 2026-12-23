@@ -55,6 +55,7 @@ class Body:
     mass: float
     cog: tuple
     name: str = "load"
+    point: bool = False        # task 0813: a point (the lower end of a link that takes legs): it does not turn
 
 
 FIXED = -1           # task 0479: a leg's top (FIXED, world point) is a fixed point – a hoist's hook, a second crane's
@@ -169,12 +170,22 @@ class _System:
         n = len(self.bodies)
         self.R = [np.eye(3) for _ in range(n)]
         self.c = [c.copy() for c in self.rest]
+        self.exact = False                            # task 0813: the curvature worked out, not by differences
+        self.hold = None                              # task 0813: every body's heading held this stiffly (``solve``)
 
-    def yaw(self, x=None) -> float:
-        """The load's turn about the vertical from where it stood (a 2-leg sling leaves it free: task 0232's
+    def yaw(self, x=None, b: int = 0) -> float:
+        """Body ``b``'s (the load's) turn about the vertical from where it stood (a 2-leg sling leaves it free: task 0232's
         independent tester found the answer turning with the crane's heading)."""
-        R = self.R[0] if x is None else _rot(x[3:6]) @ self.R[0]
+        R = self.R[b] if x is None else _rot(x[6 * b + 3:6 * b + 6]) @ self.R[b]
         return math.atan2(R[1, 0] - R[0, 1], R[0, 0] + R[1, 1])
+
+    def yaw_slope(self, x=None, b: int = 0) -> np.ndarray:
+        """How ``yaw`` changes with a turn of body ``b`` about x, y, z (a tilted body: not about z alone)."""
+        R = self.R[b] if x is None else _rot(x[6 * b + 3:6 * b + 6]) @ self.R[b]
+        s, c = R[1, 0] - R[0, 1], R[0, 0] + R[1, 1]
+        ds = np.array([-R[2, 0], -R[2, 1], R[0, 0] + R[1, 1]])
+        dc = np.array([-R[2, 1], R[2, 0], R[0, 1] - R[1, 0]])
+        return (c * ds - s * dc) / max(1e-12, s * s + c * c)
 
     def point(self, end, R=None, c=None, x=None):
         if end is None:
@@ -202,6 +213,8 @@ class _System:
             s = float(sp.height) - float(self.point(sp.point, x=x)[2])
             if s > 0:
                 e += 0.5 * float(sp.stiffness) * s * s
+        if self.hold is not None:
+            return e + 0.5 * self.hold * sum(self.yaw(x, b) ** 2 for b in range(len(self.bodies)))
         return e + 0.5 * YAW * self.yaw(x) ** 2
 
     def gradient(self, x, held=None):
@@ -211,7 +224,11 @@ class _System:
         g = np.zeros(6 * n)
         for b in range(n):
             g[6 * b + 2] += self.w[b]
-        g[5] += YAW * self.yaw(x)
+        if self.hold is not None:
+            for b in range(n):
+                g[6 * b + 3:6 * b + 6] += self.hold * self.yaw(x, b) * self.yaw_slope(x, b)
+        else:
+            g[5] += YAW * self.yaw(x)
         for i, lg in enumerate(self.legs):
             P, Q = self.point(lg.top, x=x), self.point(lg.bottom, x=x)
             d = P - Q
@@ -244,6 +261,8 @@ class _System:
         only just tight (a load still on its supports) is stretched by less than the step, and the differences
         otherwise mix "tight" and "slack" and the search creeps for hundreds of steps."""
         n = x.size
+        if self.exact and not self.supports and not x.any():
+            return self._curvature()
         held = None
         if self.frozen:
             legs = set()
@@ -258,7 +277,51 @@ class _System:
             e = np.zeros(n)
             e[i] = _H
             H[:, i] = (self.gradient(x + e, held) - self.gradient(x - e, held)) / (2 * _H)
+        for b, bd in enumerate(self.bodies):
+            if bd.point:
+                H[range(6 * b + 3, 6 * b + 6), range(6 * b + 3, 6 * b + 6)] += 1.0
         return 0.5 * (H + H.T)
+
+    def _curvature(self) -> np.ndarray:
+        """The energy's second derivatives where the bodies are now, worked out (task 0813: a hang on two horns is
+        solved several times): what ``hessian`` finds by differences with ``frozen``, a hundredth of the time."""
+        n = len(self.bodies)
+        H = np.zeros((6 * n, 6 * n))
+        eye = np.eye(3)
+        for lg in self.legs:
+            P, Q = self.point(lg.top), self.point(lg.bottom)
+            d = P - Q
+            L = float(np.linalg.norm(d))
+            s = L - float(lg.length)
+            if s <= 0 or L < 1e-15:
+                continue
+            u = d / L
+            K = STIFF * (np.outer(u, u) + s / L * (eye - np.outer(u, u)))
+            f = STIFF * s * u
+            J, at = [], []
+            for end, sign, X in ((lg.top, 1.0, P), (lg.bottom, -1.0, Q)):
+                if end is None or end[0] == FIXED:
+                    continue
+                b = end[0]
+                rho = X - self.c[b]
+                J.append(sign * np.hstack([eye, -_skew(rho)]))
+                at.append(6 * b)
+                fr = np.outer(sign * f, rho)
+                H[6 * b + 3:6 * b + 6, 6 * b + 3:6 * b + 6] += 0.5 * (fr + fr.T) - float(np.trace(fr)) * eye
+            for Ja, a in zip(J, at):
+                for Jb, b in zip(J, at):
+                    H[a:a + 6, b:b + 6] += Ja.T @ K @ Jb
+        for b, bd in enumerate(self.bodies):
+            if bd.point:
+                H[range(6 * b + 3, 6 * b + 6), range(6 * b + 3, 6 * b + 6)] += 1.0
+            if self.hold is not None:
+                y = self.yaw_slope(None, b)
+                H[6 * b + 3:6 * b + 6, 6 * b + 3:6 * b + 6] += self.hold * np.outer(y, y)
+        if self.hold is None:
+            y = 0.5 * YAW * self.yaw_slope()          # (as the differences find it: the gradient has it about z alone)
+            H[3:6, 5] += y
+            H[5, 3:6] += y
+        return H
 
     def take(self, x):
         for b in range(len(self.bodies)):
@@ -315,7 +378,8 @@ def _start(sys: _System) -> None:
 
 
 def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400, start=None, supports=(),
-          several_hooks: bool = False, tol: float = 1e-10) -> Hang:
+          several_hooks: bool = False, tol: float = 1e-10, frozen: bool = False,
+          hold: float | None = None, exact: bool = False) -> Hang:
     """Hang the bodies from the hook point (world, m). Raises ValueError for input that cannot hang (no mass, a leg
     of no length, a body nothing holds).
 
@@ -323,7 +387,14 @@ def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400, start=None, s
     tops"; ``supports`` = ``Support`` s the bodies may rest on (they only push up); ``several_hooks`` = the load is held
     by several hooks (fixed tops): its notes are worded for that – a load tilted between two hooks is tilted on purpose,
     so nothing is said about the tilt or about lift points above the CoG, only whether it is steady; ``tol`` = the
-    largest force left unbalanced (per unit of the weight) at which the search stops."""
+    largest force left unbalanced (per unit of the weight) at which the search stops. ``frozen`` (task 0655e) = the
+    curvature is worked out with the legs that pull now (``_System.hessian``, as for supports): with more legs than
+    are needed, some only just tight, the search otherwise creeps for hundreds of steps. The same answer.
+
+    Task 0813: ``hold`` = how stiffly each body's heading is held (per unit of the weight): the legs of a double hook go
+    to two horns, which would turn the load until its lift points lie along them – on site the hook turns on its shank
+    instead. ``exact`` = the curvature worked out instead of found by differences: the same answer, several times
+    quicker."""
     bodies = list(bodies)
     legs = list(legs)
     supports = list(supports or ())
@@ -345,11 +416,13 @@ def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400, start=None, s
             raise ValueError(f"Nothing holds the {bodies[b].name}.")
     o = np.asarray(hook, float)                       # worked out round the hook (small numbers: less rounding)
     sh = lambda end: None if end is None else (end[0], np.asarray(end[1], float) - o)   # noqa: E731
-    sys = _System([Body(b.mass, tuple(np.asarray(b.cog, float) - o), b.name) for b in bodies],
+    sys = _System([Body(b.mass, tuple(np.asarray(b.cog, float) - o), b.name, b.point) for b in bodies],
                   [Leg(lg.name, sh(lg.top), sh(lg.bottom), lg.length) for lg in legs], np.zeros(3),
                   [Support(sp.name, sh(sp.point), float(sp.height) - float(o[2]), float(sp.stiffness))
                    for sp in supports])
-    sys.frozen = sys.frozen or bool(several_hooks)
+    sys.frozen = sys.frozen or bool(several_hooks) or bool(frozen)
+    sys.hold = None if hold is None else float(hold)
+    sys.exact = bool(exact)
     if start is None:
         _start(sys)
     else:
@@ -434,10 +507,13 @@ def _result(sys: _System, iterations: int, o, several_hooks: bool = False) -> Ha
     if several_hooks:
         return _result_several(sys, h, problems, notes)
     H = sys.hessian(x0)
+    for b, bd in enumerate(sys.bodies):               # a link none of whose legs pulls hangs freely: no word about it
+        if bd.point and not any(lg.taut for lg, own in zip(legs, sys.legs) if own.top is not None and own.top[0] == b):
+            H[range(6 * b, 6 * b + 3), range(6 * b, 6 * b + 3)] += 1.0
     lam = np.linalg.eigvalsh(H)
     neg = int(np.sum(lam < -FLAT))
     zero = int(np.sum(np.abs(lam) <= FLAT))
-    slack = [lg.name for lg in legs if not lg.taut]
+    slack = [lg.name for lg in legs if not lg.taut and not lg.name.startswith(LINK)]
     if slack:
         notes.append(f"Leg {slack[0]} is slack: it carries nothing." if len(slack) == 1 else
                      "Legs " + ", ".join(slack) + " are slack: they carry nothing.")
@@ -449,7 +525,7 @@ def _result(sys: _System, iterations: int, o, several_hooks: bool = False) -> Ha
         h.stable = False
         problems.append("The load would roll over: its CoG lies above its lift points, so the slightest push turns it "
                         "over. Lift it at points above its CoG, or with a spreader frame.")
-    elif zero > 1 and not any(sp.force > 0 for sp in h.supports):
+    elif zero > (1 if sys.hold is None else 0) and not any(sp.force > 0 for sp in h.supports):
         h.neutral = True
         notes.append("The load turns freely about the line between its lift points (its CoG lies on that line): "
                      "steady it with tag lines.")
@@ -493,6 +569,21 @@ def single(mass: float, cog, points, lengths, hook, names=None) -> Hang:
     return solve([Body(float(mass), tuple(cog), "load")], legs, hook)
 
 
+LINK = "\0link "             # a horn's link as a leg of the hang (its name; never shown)
+
+
+def on_tops(h: Hang, hook, names, bodies: int) -> Hang:
+    """Task 0813: a hang whose legs ``names`` hang from places of their own ON the hook (a double hook's horns, given as
+    ``fixed`` tops, or the links in them): they count as the legs at the hook, ``hook`` is the hook point. ``bodies``:
+    how many of the bodies are the load's own – the links' lower ends after them are left out."""
+    h.hook = np.asarray(hook, float)
+    h.poses, h.cogs, h.tilts = h.poses[:bodies], h.cogs[:bodies], h.tilts[:bodies]
+    h.legs = [lg for lg in h.legs if not lg.name.startswith(LINK)]
+    for lg in h.legs:
+        lg.at_hook = lg.name in names
+    return h
+
+
 def with_spreader(mass: float, cog, points, bottom_lengths, sp_mass: float, sp_cog, sp_top, sp_bottom, top_lengths,
                   hook, names=None, top_names=None) -> Hang:
     """A load under a spreader beam or frame: legs from the hook to the spreader's top padeyes (``sp_top``, lengths
@@ -527,21 +618,21 @@ def checks(h: Hang, mass: float, leg_wll: float | None = None, shackle_wll: floa
     spread = len(h.poses) > 1
     above = mass + (spreader_mass if spread else 0.0)
     n = len(hook_legs)
+    seen = [lg.bottom + (h.hook - lg.top) for lg in hook_legs]    # task 0813: legs on two horns, each from its own place
     if n == 1:
         lg = hook_legs[0]
         out.append(lifting.wll_use(lg.force, leg_wll, item=f"sling leg {lg.name}", angle=lg.angle, limits=limits))
     elif n == 2:
-        out.append(lifting.two_leg(above, hook_legs[0].bottom, hook_legs[1].bottom, h.hook, leg_wll=leg_wll,
-                                   limits=limits))
+        out.append(lifting.two_leg(above, seen[0], seen[1], h.hook, leg_wll=leg_wll, limits=limits))
     elif n in (3, 4):
-        out.append(lifting.multi_leg(above, [lg.bottom for lg in hook_legs], h.hook, leg_wll=leg_wll, mode=mode,
+        out.append(lifting.multi_leg(above, seen, h.hook, leg_wll=leg_wll, mode=mode,
                                      limits=limits))
     if spread:
         out.append(lifting.wll_use(mass * G, spreader_wll, item="spreader", limits=limits))
         for lg in h.legs:
             if not lg.at_hook:
-                out.append(lifting.wll_use(lg.force, leg_wll, item=f"sling leg {lg.name}", angle=lg.angle,
-                                           limits=limits))
+                out.append(lifting.wll_use(design_force(h, lg, mass, mode), leg_wll, item=f"sling leg {lg.name}",
+                                           angle=lg.angle, limits=limits))
     if shackle_wll is not None:
         for lg in h.legs:
             if spread and lg.at_hook:
@@ -553,14 +644,20 @@ def checks(h: Hang, mass: float, leg_wll: float | None = None, shackle_wll: floa
 
 def design_force(h: Hang, lg: LegResult, mass: float, mode: str = "rigid") -> float:
     """The force a leg (and its shackle) is planned for: its own force; on a 3- or 4-leg set to the hook the C3
-    rule's (``rigid``: two legs carry, T = (W/2)·L/h; ``equalised``: W/n·L/h; ``dnv``: x 1.25)."""
+    rule's (``rigid``: two legs carry, T = (W/2)·L/h; ``equalised``: W/n·L/h; ``dnv``: x 1.25). Task 0812: with three or more drops below a spreader two of them carry (W/2·L/h, never less
+    than its own force) – as the set's rating counts them (``lifting_set.rate``), whatever ``mode`` says."""
     hook_legs = [x for x in h.legs if x.at_hook]
     if lg.at_hook and len(hook_legs) in (3, 4) and len(h.poses) == 1:
-        dz = float(h.hook[2] - lg.bottom[2])
-        L = float(np.linalg.norm(h.hook - lg.bottom))
+        dz = float(lg.top[2] - lg.bottom[2])
+        L = float(np.linalg.norm(lg.top - lg.bottom))
         if dz > 0:
             if mode == "rigid":
                 return mass * G / 2.0 * L / dz
             share = mass * G / len(hook_legs) * L / dz
             return share * (lifting.SKEW_FACTOR_DNV if mode == "dnv" else 1.0)
+    drops = [x for x in h.legs if not x.at_hook]
+    if not lg.at_hook and len(h.poses) > 1 and len(drops) >= 3:
+        dz = float(lg.top[2] - lg.bottom[2])
+        if dz > 0:
+            return max(lg.force, mass * G / 2.0 * float(np.linalg.norm(lg.top - lg.bottom)) / dz)
     return lg.force

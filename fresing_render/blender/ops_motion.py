@@ -97,6 +97,7 @@ class FRESING_OT_report_select_new(bpy.types.Operator):
     """Select the parts that are new in this revision"""
 
     bl_idname = "fresing.report_select_new"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select new parts"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -215,8 +216,9 @@ def over_panel(context, event) -> bool:
                and r.width > 1 and r.height > 1 and _inside(r, event) for r in area.regions)
 
 
-def _raycast(context, event):
-    """Ray-cast from the mouse into the scene. Returns (object, polygon, location, normal) or None."""
+def _raycast(context, event, copies: bool = False):
+    """Ray-cast from the mouse into the scene. Returns (object, polygon, location, normal) or None. ``copies`` (task
+    0798): a pattern's light copy is answered as its empty – else as nothing (it has no parts to work on)."""
     from bpy_extras import view3d_utils
     area = context.area
     if area is None or area.type != "VIEW_3D":
@@ -229,8 +231,9 @@ def _raycast(context, event):
     origin = view3d_utils.region_2d_to_origin_3d(region, rv3d, coord)
     direction = view3d_utils.region_2d_to_vector_3d(region, rv3d, coord)
     depsgraph = context.evaluated_depsgraph_get()
-    hit, loc, normal, index, ob, _matrix = context.scene.ray_cast(depsgraph, origin, direction)
-    if not hit or ob is None:
+    from . import pattern
+    hit, loc, normal, index, ob, _matrix = pattern.cast(context.scene, depsgraph, origin, direction)
+    if not hit or ob is None or (ob.get(pattern.TAG) and not copies):
         return None
     ob = getattr(ob, "original", ob)
     return ob, index, loc, normal
@@ -582,6 +585,7 @@ class FRESING_OT_joint_value(bpy.types.Operator):
     """Set the joint to a value (0 = CAD position)"""
 
     bl_idname = "fresing.joint_value"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     bl_label = "Joint to value"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -684,6 +688,7 @@ class FRESING_OT_pose_apply(bpy.types.Operator):
     """Move everything to this pose"""
 
     bl_idname = "fresing.pose_apply"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     bl_label = "Use pose"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -729,6 +734,7 @@ class FRESING_OT_pose_reset(bpy.types.Operator):
     """Put every joint and subassembly back where the CAD file has it"""
 
     bl_idname = "fresing.pose_reset"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     bl_label = "Back to CAD position"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -1086,17 +1092,22 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
             return {"CANCELLED"}
         src = a.blocks_index
         nb = a.blocks.add()
+        b = a.blocks[src]                       # task 0809: add() may move the list, the step is taken again
         for key in b.bl_rna.properties.keys():
-            if key in ("rna_type",):
-                continue
+            if key in ("rna_type", "start_typed", "duration_typed"):    # other views of start / duration: setting
+                continue                                                 # one switches the rule it follows (0809)
             try:
                 setattr(nb, key, getattr(b, key))
             except (AttributeError, TypeError):
                 pass
+        nb.start_rule = "AT"                    # it starts where the original ends, not after the last step
         nb.start = animation.block_end(b)
         kind = steps.get(nb.kind)
         if kind is not None and kind.duplicate is not None:     # task 0585g: what the copy must not share
             kind.duplicate(context, a, a.blocks[src], nb)
+        # task 0851a: last – another setting's update may work the length out again (an Assembly sequence's part
+        # time gave every kind of step 0 s)
+        nb.duration = a.blocks[src].duration
         a.blocks_index = len(a.blocks) - 1
         animation.resolve_times(a)
         return {"FINISHED"}
@@ -1164,7 +1175,8 @@ class FRESING_OT_anim_build(bpy.types.Operator):
 
 
 class FRESING_OT_anim_fit_camera(bpy.types.Operator):
-    """Zoom the start camera out so the model stays in view during the whole animation"""
+    """Zooms the film's camera out so the model stays in view during the whole animation: the camera you look through,
+    or the one its start scene or Camera steps start from (named under Video)"""
 
     bl_idname = "fresing.anim_fit_camera"
     bl_label = "Fit camera to the whole motion"
@@ -1179,7 +1191,7 @@ class FRESING_OT_anim_fit_camera(bpy.types.Operator):
         scene = context.scene
         a = _active_anim(context)
         info = animation.bake(scene, a)
-        cam = bpy.data.objects.get(scene.fresing.anim_restore_camera)
+        cam = bpy.data.objects.get(scene.fresing.anim_restore_camera)     # (task 0852b: the one picked last)
         if a.start_shot and a.start_shot in scene.fresing.shots and scene.fresing.shots[a.start_shot].camera:
             cam = scene.fresing.shots[a.start_shot].camera
         if cam is None or cam.type != "CAMERA":
@@ -1933,6 +1945,7 @@ class FRESING_OT_queue_start(bpy.types.Operator):
     """Start rendering the queue in the background (keeps going when you close the app)"""
 
     bl_idname = "fresing.queue_start"
+    fr_try_gate = "starts the render queue"  # task 0777
     fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start queue"
 
@@ -1985,6 +1998,7 @@ class FRESING_OT_queue_start_later(bpy.types.Operator):
     """Start the queue by itself later: in a few hours or at a clock time (keep the app open until then)"""
 
     bl_idname = "fresing.queue_start_later"
+    fr_try_gate = "starts the render queue"  # task 0777
     fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start later"
 
@@ -2031,6 +2045,7 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
     """Start the queue now, without waiting for the delayed start time"""
 
     bl_idname = "fresing.queue_start_now"
+    fr_try_gate = "starts the render queue"  # task 0777
     fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start now"
 

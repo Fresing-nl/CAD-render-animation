@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 
-from ..checks import (CRANE_A, DATA, line, _check, _tandem_beam)  # noqa: F401
+from ..checks import (CRANE_A, DATA, line, _check, _small_output, _tandem_beam)  # noqa: F401
 
 
 LOADS = os.path.join(DATA, "test_loads.step")          # task 0231: the invented loads (pump skid, container)
@@ -253,6 +253,17 @@ def lifting_gear_window(ctx):
     drawn = [r.obj for r in ld.rig_objects if r.obj is not None]
     _check(len(drawn) >= 5, f"{len(drawn)} pieces of gear drawn on the IBC (2 shackles, 2 legs, the master link)")
     _check(abs(put.get("tilt", 99.0)) < 3.0, f"the IBC tilts {put.get('tilt')}° on the set")
+    # task 0833a: another contingency – the window works the set out again and says what the sheet's gear list says
+    from ...blender import gear_rating, lifting_plan
+    was, before = ld.contingency, gear_nodes.STATE["summary"]
+    ld.contingency = was + 0.25
+    gear_rating._TIMER["at"] = 0.0
+    gear_rating.settle()
+    now, sheet = gear_nodes.STATE["summary"], lifting_plan.gear_of(ld).summary
+    _check(now != before and f"× {was + 0.25:g})" in now, f"a contingency of {was + 0.25:g} is not in: {now}")
+    _check(now == sheet, f"the window says '{now}', the sheet's gear list '{sheet}'")
+    ld.contingency = was
+    gear_rating.settle()
     # a drop on a set of 41 nodes: a hook, a quad set, three branches of a shackle + quad set + legs, one leg
     G = LS.Graph()
     hook = G.add("crane_hook", wll=50.0)
@@ -370,6 +381,38 @@ def lifting_wrap_spreader(ctx):
     _cpu_still(ctx, scene, "lifting_wrap_spreader", "A box beam on two slings under the SB-10, on the AT-40's hook (processor, draft)")
     ctx.metric("card to Put on (2 clicks, spreader)", round(t_put, 2), "s")
     ctx.metric("hook + hang under the spreader", round(t_hang, 2), "s")
+    return msg
+
+
+@line("lifting.wrap_across", "One sling across two padeyes: a basket under a box beam, one end up to each padeye of the SB-10", "0.2.620",
+      what="Task 0655e: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without "
+           "the window – the card 'Beam + 2 slings round a part', sling B taken off, sling A made 6 m long and set to Hitch > "
+           "2 padeyes, its spot clicked on the beam's middle, Put on the load – then hung on the AT-40's hook: the beam "
+           "level (< 0.5°), the sling's two legs within 2 % of each other, no C4 row red; a small picture of it "
+           "(processor, draft)", order=248)
+def lifting_wrap_across(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ...blender.tour_sets import lifting_wrap_across as TA
+    from ...blender.tour_sets import lifting_wrap_spreader as TS
+    from ..checks import _cpu_still, _small_output
+    scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TW.WRAP_CRANE), (*TW.WRAP_CRANE_AT, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    lifting._update()
+    t0 = time.time()
+    _ld, put = TA.set_up_example(scene, c)
+    t_all = time.time() - t0
+    _check(put.rating.rating > 0, "Put on the load gave no rating")
+    msg = TA._check_lifting_wrap_across(scene)
+    _small_output(scene.fresing)
+    cam = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check wrap across", points=TS._points(scene))
+    scene.camera = cam
+    _cpu_still(ctx, scene, "lifting_wrap_across",
+               "A box beam in one sling across the SB-10's two padeyes, on the AT-40's hook (processor, draft)")
+    ctx.metric("card to hung on the hook (1 click, across)", round(t_all, 2), "s")
     return msg
 
 
@@ -958,6 +1001,137 @@ def lifting_make(ctx):
 
 
 
+@line("lifting.hooks", "Lifting plan: the cranes' hooks up close", "0.2.628",
+      what="Task 0807a: the AT-40 (single hook), the CC-300 (double hook) and the KB-50 (ball with a hook) placed from the "
+           "library: each has the hook for its load, a latch per hook, a sheave per loop of rope, a plate with its own "
+           "rated load, its seat on the hook point the plan counts with (within 3 mm) and steel all the way under it; the "
+           "test load on the AT-40's hook, a picture of it from close by", order=2620)
+def lifting_hooks(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build, cameras, lifting, logic, render
+    from ...blender import lifting_rig as RG
+    from ...lifting_model import classes as C
+    from ...lifting_model import hooks as H
+    scene = ctx.fresh(LOADS)
+    counts = {}
+    for k, name in enumerate(("CC-300", "KB-50", "AT-40")):
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, 9.0 + 30.0 * (2 - k), 0.0), math.pi)
+        lifting.apply_pose(scene, c, "Set up")
+        bpy.context.view_layer.update()
+        spec = H.spec_of(C.CLASSES[name])
+        by = {}
+        for o in logic.descendants(c.root):
+            if o.type == "MESH":
+                by.setdefault(str(o.get(build.PROP_NAME, "")), []).append(o)
+        n_latch, n_sheave = len(by.get("HOOK LATCH", ())), len(by.get("BLOCK SHEAVE", ()))
+        _check(n_latch == (2 if spec.kind == "double" else 1), f"{name}: {n_latch} latches on a {spec.kind} hook")
+        _check(n_sheave == spec.sheaves, f"{name}: {n_sheave} sheaves in the block, {spec.sheaves} needed")
+        hook = by["HOOK BLOCK HOOK"][0]
+        at, inv = Vector(lifting.hook_world(scene, c)), hook.matrix_world.inverted()
+        near = min(float((hook.matrix_world @ hook.closest_point_on_mesh(inv @ (at + Vector((0.0, 0.0, dz))))[1] - at).length)
+                   for dz in (0.0, 0.001))
+        _check(near < 0.003, f"{name}: the hook's seat is {near * 1000:.1f} mm from the hook point")
+        low = min(float((hook.matrix_world @ v.co).z) for v in hook.data.vertices)
+        _check(low < at.z - 0.02, f"{name}: no steel under the hook point")
+        counts[name] = sum(len(o.data.polygons) for n, obs in by.items() if H.in_block(n) for o in obs)
+    root = next(r for r in build.model_roots(scene) if lifting.crane_of_root(scene, r) is None)
+    part = next(o for o in logic.descendants(root) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    RG.find_named(scene, ld)
+    ld.leg_length = 4.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    RG.hang(scene, c, ld)
+    bpy.context.view_layer.update()
+    at = np.asarray(lifting.hook_world(scene, c), float)
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check hook")
+    pos, target = Vector(at + [1.2, -1.95, -0.2]), Vector(at + [0.0, 0.0, 0.35])
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_hooks.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_hooks", "The AT-40's hook block close by: striped yellow cheek plates with '40 t', a forged "
+                "steel hook with its latch, the slings of the pump skid in its bowl")
+    return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
+
+
+@line("lifting.in_hook", "Lifting plan: slings and links that hang in the hook", "0.2.650",
+      what="Task 0813: a 6 t box on four chains on the AT-40 (a master link with two links in the hook) and on two round "
+           "slings (their own eyes round the hook), and on four chains on the CC-300 (both horns of its double hook): "
+           "every leg from its link or eye to a shackle at the load, nothing cut by the hook's steel; a picture of the "
+           "AT-40's hook from close by", order=2625)
+def lifting_in_hook(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import cameras, lifting, render, sheet
+    from ...blender import lifting_rig as RG
+    from ...core import lifting_gear as GR
+    scene = ctx.fresh(LOADS)
+
+    def tree(ob):
+        from mathutils.bvhtree import BVHTree
+        from ...blender import lifting_wrap, logic
+        V, T = lifting_wrap.mesh_local(ob)
+        lod = ob.data.attributes.get("fr_lod")
+        keep = [p.value == 1 for p in lod.data] if lod is not None else [True] * len(T)
+        M = logic.world(ob)
+        return BVHTree.FromPolygons([M @ Vector(v) for v in V.tolist()], [t for t, k in zip(T.tolist(), keep) if k])
+
+    said, took = [], 0.0
+    for name, y, out, material, how in (("CC-300", 100.0, 9.0, "chain", "horns"), ("AT-40", 70.0, 6.0, "round", "eye"),
+                                        ("AT-40", 40.0, 6.0, "chain", "quad")):
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, y, 0.0), 0.0)
+        lifting.apply_pose(scene, c, "Set up")
+        ld = lifting.new_box(scene, (3.0, 2.0, 1.2), 6.0, location=(out, y, 0.0), name=f"Box {material} {name}")
+        lifting._update()
+        for a, b in (((-1.3, 0.0), (1.3, 0.0)) if material == "round" else
+                     ((-1.3, -0.8), (1.3, -0.8), (1.3, 0.8), (-1.3, 0.8))):
+            RG.add_point(scene, ld, ld.box, (out + a, y + b, 1.2))
+        ld.leg_length = 3.0
+        ld.sling = GR.sling_for(5000.0, len(ld.points), material).path
+        a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+        _check(a.ok, f"{name}: {a.reason}")
+        t0 = time.time()
+        RG.hang(scene, c, ld)
+        took = max(took, time.time() - t0)
+        bpy.context.view_layer.update()
+        r = RG.result(ld)
+        _check(r["how"] == how, f"{name} with {material}: the load hangs by '{r['how']}', not '{how}'")
+        said.append(f"{name}: {RG.check_hang(scene, c, ld)}; {RG.hook_words(r)}")
+        d = lifting.item_at(lifting.path_of(c)).data
+        m = sheet.Model(scene, lifting.sheet_of(d), root=c.root, prefix=lifting.prefix(c))
+        block = [(o.name, tree(o)) for o in m.by_name[d["rig"]["hook"]["assembly"]][0].children_recursive
+                 if o.type == "MESH"]
+        for g in (x.obj for x in ld.rig_objects if x.obj is not None):
+            t = tree(g)
+            hit = next((n for n, b in block if t.overlap(b)), None)
+            _check(hit is None, f"{name}: {g.name} runs through {hit}")
+    ctx.metric("hang on the hook", round(took * 1000.0), "ms")
+    at = Vector(lifting.hook_world(scene, c))
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check in the hook")
+    pos, target = at + Vector((1.3, 1.1, 0.0)), at + Vector((0.0, 0.0, -0.18))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_in_hook.png")
+    _small_output(scene.fresing, 480, 560)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_in_hook", "A steel link hangs in the AT-40's hook, round its steel; two smaller links hang in "
+                "it and carry two chains each")
+    return "; ".join(said)
+
+
 @line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "
       "model and checked with its own WLL", "0.2.471",
       what="Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept "
@@ -1022,3 +1196,47 @@ def lifting_own_gear_use(ctx):
     _check("own WLL" in refused, f"Hang on the hook was not refused for the overloaded lug ({refused or 'it hung'})")
     return (f"yoke hung with its own model, lugs {worst * 1000:.1f} mm from the legs, shares "
             + " / ".join(f"{x:.2f} t" for x in shares) + f"; off-centre refused: {refused[:60]}")
+
+
+@line("lifting.sling_table", "A company's own sling colours: a table saved to a folder, a sling given its size, the "
+      "look kept without the folder", "0.2.627",
+      what="Task 0657d: the invented table 'Example Lifting Ltd slings' saved as the table window saves it into a "
+           "temporary Lifting equipment folder; the pipe of test_wrap.step on two slings round it, sling A given the "
+           "table's 3.2 t blue row, Put on the load – drawn blue and 62 mm wide, sling B the EN 1492 green 2 t; the "
+           "project saved, the folder gone, the project opened again: the same colours and drawn slings", order=2600)
+def lifting_sling_table(ctx):
+    import bpy
+
+    from ...blender import lifting, lifting_wrap, sling_tables
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ...core import sling_draft as SD
+    lib = os.path.join(ctx.work, "Company slings", "Lifting equipment")
+    os.makedirs(lib, exist_ok=True)
+    SD.from_standard(TW.example_table()).save(lib)
+    old = lifting.user_folders, sling_tables.chosen
+    try:
+        lifting.user_folders = lambda: [lib]
+        sling_tables.chosen = lambda: ""
+        lifting.library(force=True)
+        table = sling_tables.in_use()
+        _check(table.name == TW.EXAMPLE_TABLE["name"], f"the table in use is '{table.name}'")
+        scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+        ld, put = TW.set_up_example(scene, hang=False, table=table)
+        _check(not put.blocked and len(put.objects) == 2, "Put on the load did not draw two slings")
+        look = TW.company_slings(scene)
+        TW._check_sling_table(scene)
+        path = os.path.join(ctx.work, "company slings.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        lifting.user_folders = lambda: []
+        lifting.library(force=True)
+        _check(sling_tables.in_use().builtin, "the table is still listed without its folder")
+        bpy.ops.wm.open_mainfile(filepath=path)
+        scene = bpy.context.scene
+        _check(TW.company_slings(scene) == look, "the slings lost their colour without the company's folder")
+        drawn = lifting_wrap.drawn(TW.summary(scene)["load"])
+        names = [m.name for o in drawn for m in o.data.materials if m is not None]
+        _check(any(TW.COMPANY_COLOUR in n for n in names), f"no drawn sling has the company's blue ({names[:4]})")
+        return TW._check_sling_table(scene)
+    finally:
+        lifting.user_folders, sling_tables.chosen = old
+        lifting.library(force=True)

@@ -287,7 +287,9 @@ def use_environment(context, item) -> str:
         _stamp([coll] + list(coll.all_objects), item)
     remove_environments(scene)
     if s.background in env.BUILT:
-        s.background = "SKY"                     # the built hall / sea goes: the two never overlap
+        from . import props
+        with props.keep_look():                  # task 0834f: not the user's click on a background
+            s.background = "SKY"                 # the built hall / sea goes: the two never overlap
     holder = _scene_collection(scene, ENV_COLLECTION)
     ob = bpy.data.objects.new(f"{ENV_EMPTY} {item.name}"[:63], None)
     ob.instance_type = "COLLECTION"
@@ -296,6 +298,8 @@ def use_environment(context, item) -> str:
     ob.hide_select = True                        # the room is not clicked by mistake while picking parts
     holder.objects.link(ob)
     _stamp([ob], item)
+    from . import surroundings
+    surroundings.ensure(scene, s)                # task 0638: the open ground makes way for the place's own floor
     return f"Surroundings: {item.name} (its floor under the machine)"
 
 

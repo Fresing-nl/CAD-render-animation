@@ -1,0 +1,17 @@
+[
+ {
+  "id": "hide-in-one-go",
+  "project": "/root/crash/big/Big ship.blend",
+  "steps": [
+   "open",
+   [
+    "wait",
+    4
+   ],
+   [
+    "py",
+    "import time\novr=override(); ovr.__enter__()\nobs=[o for o in scene.objects['ACCOMMODATION BLOCK'].children_recursive][:2000]\nfor o in scene.objects: o.hide_select=False\nr=[]\ndef T(n,f):\n    t=time.time(); x=f(); r.append((n,round(time.time()-t,2),x)); C.view_layer.update()\ndef sel():\n    bpy.ops.object.select_all(action='DESELECT')\n    for o in obs: o.select_set(True)\nT('hide_get only',lambda:sum(o.hide_get() for o in obs))\nT('hide_set only, no get',lambda:[o.hide_set(True) for o in obs][0])\nT('back',lambda:[o.hide_set(False) for o in obs][0])\nT('select',sel)\nT('op hide selected',lambda:str(bpy.ops.object.hide_view_set(unselected=False)))\nr.append(('hidden now',sum(o.hide_get() for o in obs)))\nT('op show all',lambda:str(bpy.ops.object.hide_view_clear(select=False)))\nn=len(obs)\nT('render only via loop',lambda:[setattr(o,'hide_render',True) for o in obs][0])\nT('viewport via loop',lambda:[setattr(o,'hide_viewport',True) for o in obs][0])\nT('viewport via foreach_set',lambda:(lambda a:(scene.objects.foreach_get('hide_viewport',a),scene.objects.foreach_set('hide_viewport',a))[1])([False]*len(scene.objects)))\novr.__exit__(None,None,None)\nnote=r"
+   ]
+  ]
+ }
+]

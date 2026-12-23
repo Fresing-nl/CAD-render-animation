@@ -42,7 +42,9 @@ class FRESING_OT_light_look(bpy.types.Operator):
         s.live_update = False                    # one rebuild, not one per setting
         try:
             for k, v in values.items():
-                setattr(s, k, v)
+                # task 0834f: the same background set again would count as a click on it (the outdoor Look)
+                if k != "background" or s.background != v:
+                    setattr(s, k, v)
         finally:
             s.live_update = live
         world.apply(scene, s)
@@ -56,6 +58,7 @@ class FRESING_OT_focus_pick(bpy.types.Operator):
     blurred. In pictures the spot moves with its part. Esc cancels"""
 
     bl_idname = "fresing.focus_pick"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Pick the sharp spot"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -119,6 +122,7 @@ class FRESING_OT_focus_clear(bpy.types.Operator):
     """Makes the middle of the machine the sharp spot again (instead of the spot you clicked)"""
 
     bl_idname = "fresing.focus_clear"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Sharp in the middle"
     bl_options = {"REGISTER", "UNDO"}
 

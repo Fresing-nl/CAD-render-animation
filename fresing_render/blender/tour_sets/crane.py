@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.581", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.649", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -259,6 +259,59 @@ def _check_lead_bars(scene):
     _check(not warn, "warnings: " + "; ".join(warn))
     return (f"2 bars: Boom up 0–50 %, Trolley out 50–100 %; at 50 % the boom is at {math.degrees(boom):.0f}°, the "
             f"trolley in; {len(lm.stops)} stops; no warnings")
+
+
+def _proposals_show(scene) -> None:
+    """Task 0780: three example cards, opened at the first one."""
+    from .. import panels
+    from .. import review_proposals as P
+    run = P.example(scene)
+    P.open_card(scene, P.waiting(run)[0]["id"])
+    panels.set_open("FRESING_PT_review", True)
+
+
+def _check_proposals(scene):
+    """Task 0780: the three cards wait, with what stands now, and the crane is as it was."""
+    from .. import review_proposals as P
+    cards = P.waiting()
+    _check(len(cards) == 3, f"{len(cards)} proposed changes wait, not 3")
+    _check(P.model() is not None and P.model()["waits"], "no card is open over the model")
+    _check(not any(c.text == "Trolley 5 t" for c in scene.fresing.callouts), "a card was written before Accept")
+    trolley = cards[2]["records"][0]
+    return f"3 cards wait; the trolley's furthest position is {P.words('slide_max', trolley['before'])} now"
+
+
+def _check_review(scene):
+    """Task 0779: the review – the list, the Boom's card, a test move that leaves nothing behind."""
+    import bpy
+
+    from .. import joints
+    from .. import review_marks as M
+    M.refresh(scene)
+    names = [r["name"] for r in M.S["rows"]]
+    _check("Boom" in names and names.index("Boom") < names.index("Trolley"),
+           "Review does not list the Boom before the Trolley that rides on it")
+    row = next(r for r in M.S["rows"] if r["name"] == "Boom" and r["kind"] == "joint")
+    M.go(bpy.context, row["key"])
+    try:
+        card = M.model(scene)
+        _check(card is not None and card["title"] == "Boom", "no card opened for the Boom")
+        if scene.fresing.anim_baked:
+            _check("is built" in card["no_move"], "a built film moves the boom, but its card does not say so")
+            return f"{len(names)} motions; the card says the built film holds the boom"
+        before = joints.get_value(joints.find(scene, "Boom"))
+        why = M.start_move(scene)
+        _check(not why, f"Test move: {why}")
+        mv = M.S["move"]
+        mv.to(mv.m["hi"])
+        there = joints.get_value(joints.find(scene, "Boom"))
+        M.stop_move()
+        _check(abs(there - before) > 0.1, "Test move did not move the boom")
+        _check(abs(joints.get_value(joints.find(scene, "Boom")) - before) < 1e-6,
+               "the boom is not back where it stood after Test move")
+        return f"{len(names)} motions; Test move took the boom to {math.degrees(there):.0f}° and back"
+    finally:
+        M.close()
 
 
 def _check_lead(scene):
@@ -1184,6 +1237,22 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.", where="Top bar > Lead motions; 6 Animation "
      "(Lead motion step)", since="0.2.236", changed="0.2.512", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip", order=460)
 
+stop("review", MOTION, HUB_SET, "Review the motions",
+     "In the left panel open Review: every motion of the crane, from the base outwards. Click Boom: its parts light up, "
+     "its row in 4 Motion is picked and its card opens over the model. Press Test move – the boom goes through its "
+     "whole motion and back. Click 'highest angle', type 20 and press Enter: the value is tried, Reset puts it back. "
+     "Checked – next marks the boom and opens the next motion; change the boom's limit in 4 Motion > Joints and the "
+     "mark falls off and says why.",
+     where="Left panel > Review; the card over the 3D view", since="0.2.631", shot="Tour view", check=_check_review,
+     order=462)
+
+stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
+     "In the left panel open Review and look under the list, at Proposed: three changes wait, and nothing is changed yet. "
+     "Click 'Hide COVER': the cover lights up and the card over the model says what would change. Press Accept – the "
+     "cover goes, and Ctrl+Z brings it and the card back. Skip leaves the crane as it is; Accept all takes the rest one "
+     "by one.", where="Left panel > Review > Proposed; the card over the 3D view", since="0.2.636", shot="Tour view",
+     setup=_proposals_show, check=_check_proposals, order=463)
+
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
      "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each "
      "one's own pace. Open Lead motions on the top bar > Edit lead motions… and pick 'Set up': its two bars are in the "
@@ -1265,8 +1334,9 @@ stop("shapes", OUT, HUB_SET, "Upright 9:16 and square 1:1",
 
 stop("quicklook", OUT, HUB_SET, "Quick look and a piece of film",
      "Make > Animation, the animation 'Queue video': 'Only a piece of the film' is on, From 0.1 s To 0.3 s, and the line "
-     "under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4 in seconds): an MP4 of only that piece, "
-     "drawn as the 3D view draws it, is in the Renders folder a few seconds later (Open beside the button plays it). "
+     "under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4, …; the two buttons under it pick Solid or Material preview): an MP4 of only that piece, "
+     "drawn as the 3D view draws it, is in the Renders folder a little later (Open beside the button plays it). Meanwhile "
+     "the row says 'Quick look 3 of 6, about 5 s left' and Cancel (or Esc) stops it. "
      "Render animation says 'about … on this PC' when it starts.",
      where="Make > Animation", animation="Queue video", setup=_quick_look_piece, check=_check_quick_look,
      since="0.2.371", order=1410)

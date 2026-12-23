@@ -18,6 +18,9 @@
 * **Lines:** ``{"e": event, "id": <run / record / note id>, "n", "t", "w", "by", "v", …}``; the record of a change
   (DESIGN §3 v3) is built and checked by ``run_body`` / ``record_body`` / ``set_body``: a value that is not plain
   (NaN, infinity, a text where a number belongs) is refused in words and nothing is written.
+* **Whose folder it is (task 0835h):** ``project.json`` also keeps the project file's size and time at the moment the
+  folder was made for it (``"file"``) – until the project is saved again its own stamp is not in the file yet, and this
+  is how it is known again (``same_file``). Save As copies the folder along under a new id (``copy_to``).
 * ``project.json`` that cannot be read: the lists still open (``head`` says ``broken``) and NOBODY counts as the
   project's owner until it can.
 """
@@ -29,6 +32,7 @@ import json
 import math
 import os
 import re
+import shutil
 import unicodedata
 import uuid
 
@@ -48,7 +52,7 @@ OPS = ("set", "make", "remove")
 SORTS = ("setting", "pose", "bookkeeping", "derived")
 STATES = ("proposed", "applied", "changed", "taken_back", "skipped", "choose", "stands")
 UNITS = ("deg", "mm", "m", "s", "%", "")
-HELPERS = ("rules", "lesson", "model:", "mcp:", "note:")
+HELPERS = ("rules", "lesson", "model:", "mcp:", "note:", "app:")      # "app:" = a function of the app (0754)
 LEVELS = ("stop_at_doubt", "each_step")
 MAX_UIDS = 5
 
@@ -63,6 +67,10 @@ def now() -> str:
 
 def new_id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:12]}"
+
+
+def new_project_id() -> str:
+    return uuid.uuid4().hex[:16]
 
 
 def new_writer() -> dict:
@@ -103,6 +111,117 @@ def folder_of(project_path: str) -> str:
     """``C:/work/crane.blend`` -> ``C:/work/crane_review``."""
     base = os.path.splitext(project_path)[0]
     return base + "_review"
+
+
+def fingerprint(project_path: str) -> dict | None:
+    """The project file as it lies on the disk now: its size and time (None: not there)."""
+    try:
+        st = os.stat(project_path)
+    except OSError:
+        return None
+    return {"size": st.st_size, "time": round(st.st_mtime, 3)}
+
+
+def same_file(noted, project_path: str) -> bool:
+    """The project file is still the one the folder was made for: same size, same time (2 s: some disks and copies
+    round it)."""
+    f = fingerprint(project_path)
+    if f is None or not isinstance(noted, dict):
+        return False
+    size, t = noted.get("size"), noted.get("time")
+    return size == f["size"] and isinstance(t, (int, float)) and not isinstance(t, bool) and abs(t - f["time"]) <= 2.0
+
+
+def _is_link(path: str) -> bool:
+    return os.path.islink(path) or getattr(os.path, "isjunction", lambda _p: False)(path)
+
+
+def same_place(a: str, b: str) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _copy_files(src: str, dst: str, skip=()) -> None:
+    """Every normal file and folder of ``src`` (links are never followed, half files of a writer never taken)."""
+    os.makedirs(dst)
+    for name in sorted(os.listdir(src)):
+        a, b = os.path.join(src, name), os.path.join(dst, name)
+        if name in skip or name.endswith(".part") or _is_link(a):
+            continue
+        if os.path.isdir(a):
+            _copy_files(a, b)
+        elif os.path.isfile(a):
+            shutil.copyfile(a, b)
+
+
+def copy_to(src: str, dst: str, who: dict, project: str, file=None, came_from: str = "") -> None:
+    """The review folder ``src`` copied whole to ``dst`` as the notes of ANOTHER project (id ``project``, its owner
+    ``who``); ``src`` stays as it is. Made beside ``dst`` under a passing name and renamed when it is whole: never half
+    a folder. Refused in words when it cannot be made; nothing is written over. ``came_from``: the id the project file
+    on the disk still carries (kept as "from" until its next save: ``settled``)."""
+    if _is_link(src) or not os.path.isdir(src):
+        raise Refused("the review folder is not there or is a link to another place")
+    if os.path.lexists(dst):
+        try:
+            if _is_link(dst):
+                raise OSError
+            os.rmdir(dst)                            # an empty folder of that name is no obstacle; anything else is
+        except OSError:
+            raise Refused(f"\"{os.path.basename(dst)}\" is there already") from None
+    tmp = f"{dst}.{uuid.uuid4().hex[:8]}.part"
+    try:
+        _copy_files(src, tmp, skip=("project.json",))
+        st = Store(tmp, who)
+        with open(st.head_file, "w", encoding="utf-8") as fh:
+            json.dump(dict(st._head(project, file), **({"from": came_from} if came_from else {})), fh)
+        os.rename(tmp, dst)
+    except OSError as exc:
+        raise Refused(f"the review folder could not be copied ({exc.strerror or exc})") from exc
+    finally:
+        if os.path.lexists(tmp):
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+def find_beside(folder: str, project: str) -> str:
+    """The review folder of project ``project`` lying next to ``folder`` under another name ('' = none): the newest."""
+    up = os.path.dirname(folder)
+    found = []
+    try:
+        names = os.listdir(up)
+    except OSError:
+        return ""
+    for name in names:
+        p = os.path.join(up, name)
+        if not name.endswith("_review") or os.path.normcase(p) == os.path.normcase(folder) or _is_link(p):
+            continue
+        head = os.path.join(p, "project.json")
+        try:
+            with open(head, encoding="utf-8") as fh:
+                d = json.load(fh)
+            if isinstance(d, dict) and d.get("project") == project:
+                found.append((os.path.getmtime(p), p))
+        except (OSError, ValueError, RecursionError):
+            continue
+    return max(found)[1] if found else ""
+
+
+def put_aside(folder: str) -> str:
+    """The folder renamed out of the way – "crane_review" -> "crane (old)_review", never over another. Returns the new
+    path; refused in words (a program holds a file of it open, a read-only place)."""
+    base = folder[:-len("_review")] if folder.endswith("_review") else folder
+    n = 1
+    while True:
+        to = f"{base} (old{'' if n == 1 else f' {n}'})_review"
+        if not os.path.lexists(to):
+            break
+        n += 1
+    try:
+        os.rename(folder, to)
+    except OSError as exc:
+        raise Refused(f"\"{os.path.basename(folder)}\" could not be renamed ({exc.strerror or exc})") from exc
+    return to
 
 
 def clean(text, limit: int = MAX_TEXT) -> str:
@@ -293,7 +412,9 @@ def read_lines(path: str, only=EVENTS, writer: str | None = None, left_out: list
             continue
         try:
             d = json.loads(row.decode("utf-8"), parse_constant=_no_constant)
-        except (ValueError, UnicodeDecodeError):
+            if b"\\u" in row:                       # half a character pair (\\ud800): no text a label can show
+                json.dumps(d, ensure_ascii=False).encode("utf-8")
+        except (ValueError, RecursionError):       # (UnicodeError is a ValueError; a line nested thousands deep)
             lo.append((name, i, "not readable"))
             continue
         if not isinstance(d, dict):
@@ -367,9 +488,10 @@ class Store:
             return "Not written: your review file is not a normal file"
         return ""
 
-    def make(self) -> dict:
+    def make(self, file=None) -> dict:
         """The folder, its sub-folders and ``project.json`` (written whole, then renamed into place – never half a
-        file; two writers making it at once: the one that lands counts, both read it back)."""
+        file; two writers making it at once: the one that lands counts, both read it back). ``file``: the project
+        file's ``fingerprint`` now."""
         why = self.problem()
         if why:
             raise Refused(why)
@@ -384,10 +506,10 @@ class Store:
             os.makedirs(os.path.join(self.folder, "in"), exist_ok=True)
             os.makedirs(os.path.join(self.folder, "pictures"), exist_ok=True)
             if not os.path.isfile(p):
-                pid = self.project_id or uuid.uuid4().hex[:16]
+                pid = self.project_id or new_project_id()
                 tmp = f"{p}.{self.who['id']}.part"
                 with open(tmp, "w", encoding="utf-8") as fh:
-                    json.dump({"review": FORMAT, "project": pid, "owner": self.who, "made": now()}, fh)
+                    json.dump(self._head(pid, file), fh)
                 try:
                     _place_new(tmp, p)
                 finally:
@@ -397,14 +519,55 @@ class Store:
             raise Refused(f"Not written: the review folder could not be made ({exc.strerror or exc})") from exc
         return self.head()
 
+    def _head(self, pid: str, file) -> dict:
+        d = {"review": FORMAT, "project": pid, "owner": self.who, "made": now()}
+        if file:
+            d["file"] = file
+        return d
+
+    def note_file(self, file) -> None:
+        """The user said that this folder is the open project's: its file's fingerprint goes into ``project.json``
+        (written whole, renamed over the old one)."""
+        h = self.head()
+        if not h.get("broken") and file:
+            self._write_head(dict(h, file=file))
+
+    def settled(self) -> None:
+        """The project file carries its own id now: what stood in for it ("file", "from") goes, so that another
+        project's file under this name is never taken for this one."""
+        h = self.head()
+        if not h.get("broken") and ("file" in h or "from" in h):
+            self._write_head({k: v for k, v in h.items() if k not in ("file", "from")})
+
+    def _write_head(self, d: dict) -> None:
+        if self.problem():
+            return
+        tmp = f"{self.head_file}.{self.who['id']}.part"
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(d, fh)
+            os.replace(tmp, self.head_file)
+        except OSError:                              # (read-only: asked again when it is opened unsaved next time)
+            if os.path.lexists(tmp):
+                os.remove(tmp)
+
+    def has_lines(self) -> bool:
+        """Somebody's notes lie in the folder – writers' files, a colleague's – also when its own file is gone."""
+        try:
+            if any(is_writer_file(n) for n in os.listdir(self.folder)):
+                return True
+            return any(n.endswith(NOTES_SUFFIX) for n in os.listdir(os.path.join(self.folder, "in")))
+        except OSError:
+            return False
+
     def head(self) -> dict:
         """The folder's own file; ``{"broken": True, "says": …}`` when it cannot be read."""
         try:
             with open(self.head_file, encoding="utf-8") as fh:
                 d = json.load(fh)
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             d = None
-        if not isinstance(d, dict) or not isinstance(d.get("project"), str):
+        if not isinstance(d, dict) or not isinstance(d.get("project"), str) or not d["project"].isascii():
             return {"broken": True, "says": "The review folder's own file could not be read – nobody counts as the "
                                             "project's owner until it can"}
         self.project_id = d["project"]

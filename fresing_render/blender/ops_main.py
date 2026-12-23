@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
-import sys
 import time
 
 import bpy
@@ -16,7 +14,7 @@ from ..core import render_time
 from ..core import rules as R
 from ..core.template import GroupLook, Scheme, Template
 from ..core.words import plural, verb
-from . import build, cameras, logic, render, ui_header, world
+from . import build, cameras, last_picture, logic, render, ui_header, world
 from ..core import units_text as ut
 
 # =============================================================================
@@ -46,6 +44,7 @@ class FRESING_OT_select_subassembly(bpy.types.Operator):
     """Select a subassembly with all its parts"""
 
     bl_idname = "fresing.select_subassembly"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select subassembly"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -103,6 +102,7 @@ class FRESING_OT_toggle_hide(bpy.types.Operator):
     """Show or hide a subassembly (also in renders). After Build it takes the built animation off: Build again"""
 
     bl_idname = "fresing.toggle_hide"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show / hide"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -124,6 +124,7 @@ class FRESING_OT_hide_selected(bpy.types.Operator):
     animation off: Build again"""
 
     bl_idname = "fresing.hide_selected"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Hide selected"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -131,9 +132,7 @@ class FRESING_OT_hide_selected(bpy.types.Operator):
         sel = list(context.selected_objects)
         _take_build_off(self, context)
         tree = logic.Tree(context.scene)
-        for ob in sel:
-            if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
-                logic.set_hidden(ob, True, tree)
+        logic.set_hidden_many([ob for ob in sel if ob.get(build.PROP_KIND) in build.MODEL_KINDS], True, tree)
         context.scene.fresing.bounds_valid = False
         return {"FINISHED"}
 
@@ -143,17 +142,15 @@ class FRESING_OT_show_all(bpy.types.Operator):
     animation off: Build again"""
 
     bl_idname = "fresing.show_all"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Show all"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
         _take_build_off(self, context)
         from .tree import ISO_HIDDEN
-        for ob in context.scene.objects:      # every object once, no recursion
-            if ob.get(build.PROP_KIND) in build.MODEL_KINDS and not ob.get(build.PROP_EXCLUDED):
-                logic.set_visible_flags(ob, False)
-                if ob.get("fr_hidden"):
-                    ob["fr_hidden"] = False
+        logic.show_every(context.scene)
+        for ob in context.scene.objects:
             if ISO_HIDDEN in ob:
                 del ob[ISO_HIDDEN]
         context.scene.fresing.isolated = ""
@@ -194,6 +191,7 @@ class FRESING_OT_select_small(bpy.types.Operator):
     """Selects every part smaller than Max size, so you can check them. Then press Remove selected"""
 
     bl_idname = "fresing.select_small"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select small parts"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -321,6 +319,7 @@ class FRESING_OT_group_select(bpy.types.Operator):
     """Selects every part of this group in the view, so you see where they are"""
 
     bl_idname = "fresing.group_select"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select parts"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -569,7 +568,8 @@ def _template_from_scene(scene) -> Template:
         "background", "background_color", "lighting", "light_rotation", "light_strength", "sun_elevation",
         "exposure", "floor", "floor_use_own_color", "floor_color",
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
-        "sky_weather")}
+        "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
+        + (("env_things",) if s.is_property_set("env_things") else ())}
     t.output = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
                                           "out_use_bleed", "out_bleed_mm", "out_file_type", "quality")}
     from . import decals
@@ -620,8 +620,12 @@ def apply_template(scene, t: Template) -> None:
         for gname, look in sch.looks.items():
             lk = target.looks.add()
             lk.group, lk.material, lk.color = gname, look.material, look.color
+    from . import props, states
     live = s.live_update
     s.live_update = False
+    keep, props.KEEP_LOOK[0] = props.KEEP_LOOK[0], True
+    if t.background.get("background") in states.OUTDOOR and "env_look" not in t.background:
+        s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
     if t.background and "sky_weather" not in t.background:
         s.sky_weather = "SUN"                # a template made before the weather existed: a sunny sky
     for k, v in t.background.items():
@@ -635,6 +639,7 @@ def apply_template(scene, t: Template) -> None:
         except (AttributeError, TypeError, ValueError):
             pass
     s.live_update = live
+    props.KEEP_LOOK[0] = keep
     if not t.rule_set:
         rule_sets.adopt(scene, f"From template '{t.name}'")
     logic.apply_rules(scene)
@@ -664,6 +669,7 @@ class FRESING_OT_template_export(bpy.types.Operator, ExportHelper):
     stickers on parts, as a template (.json) for the next project"""
 
     bl_idname = "fresing.template_export"
+    fr_try_gate = "writes the model out to a file"  # task 0777
     bl_label = "Save template"
     filename_ext = ".json"
     filter_glob: StringProperty(default="*.json", options={"HIDDEN"})
@@ -930,9 +936,12 @@ class FRESING_OT_camera_add(bpy.types.Operator):
                                     name=f"{label} (selection)" if on_selection else None, points=pts,
                                     margin=cameras.SPACE.get(s.view_space, 1.06))
         scene.camera = ob
-        area = next((a for a in context.screen.areas if a.type == "VIEW_3D"), None) if context.screen else None
-        if area is not None:                     # look through it straight away
-            area.spaces.active.region_3d.view_perspective = "CAMERA"
+        from . import ops_render_view
+        # task 0851a: the main view, as "Where I look now" reads (not for a script without a window of its own, as
+        # the test tour's build: its view stays as it is)
+        rv3d = ops_render_view.the_view(context)[2] if context.screen else None
+        if rv3d is not None:                     # look through it straight away
+            rv3d.view_perspective = "CAMERA"
         return {"FINISHED"}
 
 
@@ -951,6 +960,8 @@ class FRESING_OT_camera_activate(bpy.types.Operator):
         if ob is None:
             return {"CANCELLED"}
         context.scene.camera = ob
+        from . import animation
+        animation.camera_picked(context.scene, ob)      # task 0852b: the film uses the camera he picks
         area = next((a for a in context.screen.areas if a.type == "VIEW_3D"), None) if context.screen else None
         if area is not None:
             area.spaces.active.region_3d.view_perspective = "CAMERA"
@@ -1041,11 +1052,13 @@ _JOB: dict = {}               # the still that renders now: its scene, files, de
 
 
 def _on_render_complete(scene, *args):
-    _RENDER_STATE["done"] = True        # only a flag: saving happens on the main thread
+    _RENDER_STATE["done"] = True        # only a flag (this runs on the render's thread): saving happens on the main one
+    _RENDER_STATE.setdefault("t_end", time.time())
 
 
 def _on_render_cancel(scene, *args):
     _RENDER_STATE["cancelled"] = True
+    _RENDER_STATE.setdefault("t_end", time.time())
 
 
 def _on_render_stats(*args):
@@ -1080,7 +1093,34 @@ def _add_render_handlers():
 
 def running() -> bool:
     """True while one of the app's stills renders (Render image, Render this view, Make > Picture)."""
-    return bool(_JOB) and bpy.app.timers.is_registered(_poll)
+    return bool(_JOB) and (_JOB.get("ui", False) or bpy.app.timers.is_registered(_poll))
+
+
+LATE = 3.0                   # seconds after a render's end without its save: the next mouse move or key does it
+
+
+def tend() -> None:
+    """Called where the app draws the render's words (task 0822): a render still waits, but its timer is gone – start
+    the timer again (nothing is saved while drawing)."""
+    if _JOB.get("ui") and not bpy.app.timers.is_registered(_poll):
+        last_picture.log("the timer that saves the picture was gone: started again")
+        bpy.app.timers.register(_poll, first_interval=0.0)
+
+
+def look_after() -> bool:
+    """Called at the user's mouse moves, clicks and keys (``ops_settings.FRESING_OT_presence``): the save does not hang
+    on a timer alone. True when it saved a picture now (task 0822)."""
+    if not _JOB.get("ui") or time.time() - _RENDER_STATE.get("t_end", float("inf")) < LATE \
+            or bpy.app.is_job_running("RENDER"):
+        return False
+    last_picture.log(f"no timer came within {LATE:.0f} s after the render: saving now")
+    if bpy.app.timers.is_registered(_poll):
+        bpy.app.timers.unregister(_poll)
+    _JOB["said"] = True
+    _poll()
+    from . import quiet
+    quiet._render_info_tick()                            # Blender's text over the picture waits for a timer too
+    return True
 
 
 def time_left_words() -> str:
@@ -1090,10 +1130,17 @@ def time_left_words() -> str:
     return render_time.left_words(render_time.read(_RENDER_STATE.get("stats", "")).remaining)
 
 
-def _redraw() -> None:
+_BARS: dict = {}      # window -> its status bar's area, kept by its last draw while a render runs (no screen lists it)
+
+
+def _redraw(bar: bool = False) -> None:
+    """``bar``: the status bar too (no area of the screen) – its "Esc … stops it" stayed there after the render."""
     try:
         for win in bpy.context.window_manager.windows:
             for area in win.screen.areas:
+                area.tag_redraw()
+            area = _BARS.get(win.as_pointer()) if bar and win.screen.show_statusbar else None
+            if area is not None and area.type == "STATUSBAR":
                 area.tag_redraw()
     except (AttributeError, ReferenceError):
         pass
@@ -1103,6 +1150,9 @@ def _status_time(self, context):
     """Appended to the status bar: the time left of the app's still, next to Blender's own "Rendering… n % ✕"."""
     if not running():
         return
+    if context.area is not None and context.window is not None:
+        _BARS[context.window.as_pointer()] = context.area
+    tend()
     words = time_left_words()
     self.layout.label(text=(words[0].upper() + words[1:] + " – " if words else "") + "Esc over the picture, or ✕, stops it", icon="TIME")
 
@@ -1118,16 +1168,37 @@ def _on_load_pre(*_args):
 
 def _poll():
     """The timer that waits for the app's still (task 0444: instead of a modal handler)."""
+    if (_RENDER_STATE.get("done") and not _JOB.get("said") and _JOB and not bpy.app.is_job_running("RENDER")):
+        _JOB["said"] = True                              # task 0822: the window first says "Saving the picture…" – a
+        _redraw()                                        # big picture takes seconds to write
+        return 0.1
     try:
         return _poll_step()
     except Exception as exc:  # noqa: BLE001 - a timer that raises is gone for good: end the job and say why
         import traceback
         traceback.print_exc()
-        scene = bpy.data.scenes.get(_JOB.get("scene", ""))
+        scene = _job_scene()
         if scene is not None:
-            render_note(scene, f"Could not save the render: {exc}")
+            _not_saved(scene, last_picture.reason(exc))
         _end_job()
         return None
+
+
+def _job_scene():
+    """The scene that renders: by its session number (it may have been renamed meanwhile), else by name."""
+    n = _JOB.get("uid")
+    return next((sc for sc in bpy.data.scenes if n is not None and sc.session_uid == n),
+                bpy.data.scenes.get(_JOB.get("scene", "")))
+
+
+def _not_saved(scene, why: str, state: str = "unsaved") -> None:
+    """The picture is in memory and in no file: say so everywhere, keep what Save picture… needs."""
+    text = "Stopped – nothing saved" if state == "stopped" else f"Not saved: {why}"
+    scene.fresing.last_render = ""                       # the picture window must not name the earlier file as saved
+    render_note(scene, text)
+    last_picture.ended(scene, state, text, why=why, recipe=_JOB.get("recipe"), final=_JOB.get("final", ""),
+                       held=last_picture.count(scene) > _JOB.get("count", 0))
+    last_picture.log(text + f" ({_JOB.get('final', '')})")
 
 
 def _end_job() -> None:
@@ -1139,12 +1210,15 @@ def _end_job() -> None:
             after()
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: tidying after the render failed:", exc)
-    _redraw()
+    _redraw(bar=True)
+    _BARS.clear()
 
 
 def _poll_step():
-    scene = bpy.data.scenes.get(_JOB.get("scene", ""))
-    if scene is None:                                    # another project was opened meanwhile
+    scene = _job_scene()
+    if scene is None:                                    # another project was opened meanwhile, or the scene deleted
+        if _JOB:
+            last_picture.log(f"the scene is gone: not saved ({_JOB.get('final', '')})")
         _end_job()
         return None
     ended = _RENDER_STATE.get("done") or _RENDER_STATE.get("cancelled")
@@ -1166,32 +1240,51 @@ def _poll_step():
         return 0.5                                       # ended, but Blender still finishes its job (the denoiser …)
     s = scene.fresing
     st = render_time.read(_RENDER_STATE.get("stats", ""))
-    if _RENDER_STATE.get("cancelled") or not _RENDER_STATE.get("done") or st.cancelled:
+    rcp = _JOB.get("recipe")
+    if rcp is None:                                      # (tests hand a job over without one)
+        rcp = _JOB["recipe"] = render.recipe(scene, s)
+    try:
+        render.add_finishing(scene, rcp)                 # logo and labels while the render's camera is still there
+    except Exception as exc:  # noqa: BLE001 - the picture itself still counts
+        last_picture.log(f"no logo, labels or watermark on it: {exc!r}")
+    all_done = st.finished or (st.samples and st.sample >= st.samples)
+    if not ended and all_done and not st.cancelled:
+        last_picture.log("Blender did not tell that the render was done; its last line says so: saved")
+    elif not ended:
+        scene.render.film_transparent = s.background == "TRANSPARENT"
+        _not_saved(scene, "the render ended before it was done" if st.samples else "the render did not start")
+        _end_job()
+        return None
+    if _RENDER_STATE.get("cancelled") or st.cancelled:
         # Esc ends with render_cancel, the ✕ in the status bar with render_complete and a "Cancelled" line: both are
         # a stop – the half picture is not saved as if it were done
         scene.render.film_transparent = s.background == "TRANSPARENT"
-        render_note(scene, "Stopped – nothing saved")
-        s.last_render = ""                               # the picture window must not name the earlier file as saved
+        _not_saved(scene, "stopped", "stopped")
         _end_job()
         return None
-    img = bpy.data.images.get("Render Result")
-    target, final = _JOB["target"], _JOB["final"]
+    t0 = time.time()
     try:
-        img.save_render(target, scene=scene)
-        render.finish_still(scene, s, target, final)
+        final, refused = render.save_picture(scene, rcp, _JOB["final"])
     except Exception as exc:  # noqa: BLE001
-        render_note(scene, f"Could not save the render: {exc}")
+        _not_saved(scene, last_picture.reason(exc))
         _end_job()
         return None
+    scene.render.film_transparent = s.background == "TRANSPARENT"      # (on for the exact background colour)
     w, h = _JOB.get("size", (0, 0))
     render.remember_speed(_JOB.get("device", ""), render_time.speed_of(
         _JOB.get("t0", 0.0), _RENDER_STATE.get("first"), _RENDER_STATE.get("last"), w, h))
     note = render.saved_note(final)
+    if refused:                                          # task 0822: its own folder did not take it
+        note = (f"Saved to Pictures{os.sep}Fresing Render: {os.path.basename(final)} – "
+                f"\"{os.path.basename(os.path.dirname(_JOB['final']))}\" did not take it ({refused})")
     s.last_render = final
     from . import locations
     if locations.copy_also(scene, final):                # task 0272: "Also save a copy to"
         note += " (and a copy to " + locations.also_name() + ")"
     render_note(scene, note)
+    last_picture.ended(scene, "saved", note, path=final)
+    last_picture.log(f"saved in {time.time() - t0:.1f} s, "
+                     f"{time.time() - _RENDER_STATE.get('t_end', t0):.1f} s after the render: {final}")
     _fit_render_view(bpy.context)
     _end_job()
     return None
@@ -1283,7 +1376,7 @@ class RenderStill:
         _add_render_handlers()
         r = scene.render
         _JOB.clear()
-        _JOB.update(scene=scene.name, final=final, target=target, device=device, t0=time.time(),
+        _JOB.update(scene=scene.name, uid=scene.session_uid, ui=True, count=last_picture.count(scene), recipe=render.recipe(scene, s), final=final, target=target, device=device, t0=time.time(),
                     size=(r.resolution_x * r.resolution_percentage // 100,
                           r.resolution_y * r.resolution_percentage // 100))
         render_note(scene, render_time.running_words(device, None))
@@ -1292,12 +1385,14 @@ class RenderStill:
         except RuntimeError as exc:
             _end_job()
             render_note(scene, f"The render did not start: {exc}")
+            last_picture.say(scene, scene["fr_render_note"])
             self.report({"ERROR"}, scene["fr_render_note"])
             return {"CANCELLED"}
         if "CANCELLED" in res:
             _end_job()
             scene.render.film_transparent = s.background == "TRANSPARENT"
             render_note(scene, "The render did not start")
+            last_picture.say(scene, scene["fr_render_note"])
             return {"CANCELLED"}
         _JOB["after"] = self._after(scene)
         self._handed_over = True
@@ -1312,6 +1407,7 @@ class FRESING_OT_render(RenderStill, bpy.types.Operator):
     box that appears below"""
 
     bl_idname = "fresing.render"
+    fr_try_gate = "renders the model as it stands"  # task 0777
     fr_client_view = "renders a picture or a video – changes nothing in the model"
     bl_label = "Render image"
 
@@ -1344,22 +1440,22 @@ class FRESING_OT_render(RenderStill, bpy.types.Operator):
 
 
 class FRESING_OT_open_folder(bpy.types.Operator):
-    """Opens the folder where renders are saved, in Explorer"""
+    """Opens the folder of the last picture or video of this project, with the file selected. Nothing saved yet: the
+    folder where the first one will be"""
 
     bl_idname = "fresing.open_folder"
     fr_client_view = "opens a file or a folder – changes nothing"
     bl_label = "Open render folder"
 
     def execute(self, context):
-        s = context.scene.fresing
-        folder = render.default_output_dir(context.scene)
-        os.makedirs(folder, exist_ok=True)
-        if sys.platform == "win32":
-            os.startfile(folder)  # noqa: S606 - opening a folder for the user
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", folder])
-        else:
-            subprocess.Popen(["xdg-open", folder])
+        from . import files
+        path, line = last_picture.folder_to_show(context.scene)
+        if not path:
+            self.report({"WARNING"}, line)
+            return {"CANCELLED"}
+        msg = files.show_in_folder(path) if os.path.isfile(path) else files.open_path(path)
+        if msg or line:
+            self.report({"WARNING" if msg else "INFO"}, msg or line)
         return {"FINISHED"}
 
 

@@ -1,0 +1,8 @@
+test_mill.step J1 slide | mine moves SPINDLE HOUSING | proposed again: [('J1', 'Z.ASM', True)] | not made: [] | joints that move it: ['Mine']
+test_mill.step J2 slide | mine moves SADDLE | proposed again: [('J2', 'Y.ASM', True)] | not made: [] | joints that move it: ['Mine']
+test_mill.step J4 slide | mine moves TABLE | proposed again: [('J4', 'X.ASM', True)] | not made: [] | joints that move it: ['Mine']
+test_4axis.step J1 slide | mine moves SPINDLE HOUSING | proposed again: [('J1', 'SPINDLE HOUSING', True)] | not made: [('J1', "'SPINDLE HOUSING' already moves with joint 'Mine' and 'SPINDLE MOTOR' does not: add the joint to them one at a time")] | joints that move it: ['Mine']
+test_4axis.step J2 slide | mine moves SADDLE | proposed again: [('J2', 'SADDLE', True)] | not made: [('J2', "'SADDLE' already moves with joint 'Mine' and 'WAY COVER Y BACK 5' does not: add the joint to them one at a time")] | joints that move it: ['Mine']
+test_4axis.step J4 slide | mine moves TABLE | proposed again: [('J4', 'TABLE', True)] | not made: [('J2', "'TABLE' already moves with joint 'Mine' and 'SADDLE' does not: add the joint to them one at a time"), ('J4', "'TABLE' already moves with joint 'Mine' and 'HEADSTOCK' does not: add the joint to them one at a time")] | joints that move it: ['Mine']
+test_gantry.step J1 slide | mine moves CAROUSEL STAND | proposed again: [('J1', 'Y.ASM', True)] | not made: [('J1', "'CAROUSEL STAND' already moves with joint 'Mine' and 'Y.ASM' does not: add the joint to them one at a time")] | joints that move it: ['Mine']
+test_gantry.step J2 slide | mine moves CARRIAGE | proposed again: [('J2', 'X.ASM', True)] | not made: [] | joints that move it: ['Mine']

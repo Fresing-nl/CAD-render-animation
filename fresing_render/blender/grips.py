@@ -729,11 +729,13 @@ def track_removed(scene, key: str) -> list[str]:
         for i in reversed(idx):
             item = paths.find(scene, iname)
             c = item.contacts[i]
+            cname = c.name                       # task 0809: not read from ``c`` after the remove
             if c.squeeze_made:
                 _drop_made(scene, c.squeeze)
+            item = paths.find(scene, iname)
             with paths._quiet(item):
                 item.contacts.remove(i)
-            notes.append(f"Cable '{iname}': its grip in '{c.name}' is gone with the track")
+            notes.append(f"Cable '{iname}': its grip in '{cname}' is gone with the track")
         item = paths.find(scene, iname)
         paths._STATE["rest"].clear()
         paths._set_cad_wraps(scene, item)
@@ -838,8 +840,9 @@ def tensions(scene, item) -> list:
     except Exception:                                   # noqa: BLE001
         row = None
     rows = [r for r in (row or {}).get("stations", ()) if r["kind"] == "GRIP"]
-    if len(rows) == len(gs) and all(r["pull"] is not None and r["pull_in"] is not None for r in rows):
-        return [(c.name, r["pull_in"], r["pull"], r["held"] if r["held"] is not None else r["pull"] - r["pull_in"])
+    if len(rows) == len(gs) and all(r.get("past") or r["pull"] is not None and r["pull_in"] is not None for r in rows):
+        return [(c.name, 0.0, 0.0, 0.0) if r.get("past") else       # (task 0532g: the second end has run out of it)
+                (c.name, r["pull_in"], r["pull"], r["held"] if r["held"] is not None else r["pull"] - r["pull_in"])
                 for c, r in zip(gs, rows)]
     steps = G.tension_steps(float(top), float(item.back_tension), len(gs))
     return [(c.name, a, b, h) for c, (a, b, h) in zip(gs, steps)]

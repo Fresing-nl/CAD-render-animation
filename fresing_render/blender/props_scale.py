@@ -138,7 +138,9 @@ def apply_detail(scene) -> None:
     for ob in sur.props(scene):
         ensure_modifier(ob, scene)
     for ob in scene.objects:
-        if ob.type == "MESH" and WRAP_KEY in ob.keys() and ob.modifiers.get(MODIFIER) is not None:
+        if (ob.type == "MESH" and (WRAP_KEY in ob.keys() or "fr_rigging" in ob.keys()     # (0813: every sling, link)
+                                      or "fr_multi_gear" in ob.keys())
+                and ob.modifiers.get(MODIFIER) is not None):
             ensure_modifier(ob, scene)
 
 

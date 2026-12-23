@@ -91,8 +91,13 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       0154: Sideways, the Thrusters fold open).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
+  second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
+      (panel_second_end; as "panels", on test_lay.step, task 0532g).
   sea   the sea cable test model through the cut-away: the cable from the horn down to the seabed, the CPS set on it
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
+  vehicle  the test car on its wheels: steered, a wheel up, a wheel down (view_vehicle.jpg, task 0847a; as "render"). Its
+      Set-up window's picture (setup_vehicle_wheels.png) is ``car_2.png`` of tools/ui_test_vehicle.py.
+  ocean_floor   the same model close to the touch-down on the detailed ocean floor (view_ocean_floor.jpg, task 0805).
   tracks   the tensioner of the tracks test model after 0.42 m of cable with the top track lifted 0.08 m
       (view_tracks.jpg; Cycles on the processor, as "render").
   spools   the spooling test model after 5 m of wire and 8 m of cable have run: the drum with its level wind and the
@@ -1008,6 +1013,7 @@ if MODE == "panels":
                 mod("blender.ui")._OPEN_FOLDS = True
                 mod("blender.workspaces").set_tick(sc, "web", True)   # task 0336: the web family is off until used
                 w = sc.fresing.web3d
+                sc.fresing.sea.type = "NORTH_SEA"          # task 0407: Project's | Calm | Rough and Fine waves show
                 w.env_mode = "PROJECT"
                 mod("blender.web3d_env").fill_from_project(sc)
                 w.env_sea, w.env_haze, w.env_rain, w.env_clouds = True, True, True, "SOME"
@@ -1469,7 +1475,8 @@ elif MODE == "update":
     step(w_shot_help)
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
-              "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel"):
+              "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
+              "second_end_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1487,6 +1494,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
+                "second_end_panel": os.path.join(DATA, "test_lay.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
@@ -1592,6 +1600,30 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_sea_setup)
         _grab("panel_cable_sea", [("FRESING_PT_cables", False, True)])
+
+    elif MODE == "second_end_panel":
+        # task 0532g: the quadrant chosen in the list, the end held on it, in the pose it is held in
+        def _second_setup():
+            sc = bpy.context.scene
+            with override():
+                L = mod("blender.lessons.second_end")
+                L.arrange(sc)
+                mod("blender.second_end").comes_off(sc, L.cable(sc), L.OFF_AT)
+                L.pose(sc, {n: 0.0 for n, _k, _a in L.JOINTS})
+                mod("blender.second_end").add_later(sc, L.cable(sc), *L.click(sc))
+                mod("blender.states").apply_pose(sc, L.POSE)
+                bpy.context.view_layer.update()
+                q = L.quadrant_index(sc)
+                mod("blender.second_end").hold(sc, L.cable(sc), q)
+                L.cable(sc).contacts_index = q
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.0
+        step(_second_setup)
+        _grab("panel_second_end", [("FRESING_PT_cables", False, True)])
+        if os.environ.get("GUIDE_BOTH"):                    # (a check only: the row before anything is typed)
+            _grab("panel_second_end_none", [("FRESING_PT_cables", False, True)],
+                  lambda: mod("blender.second_end").forget(bpy.context.scene, bpy.context.scene.fresing.cables[0]))
 
     elif MODE == "vessel_work_panel":
         # task 0154: 5 Scene & Render > Vessel at work on the thrusters test model, Sideways, Thrusters open
@@ -3005,6 +3037,33 @@ def render_spools(full: bool = False):
     log("saved", os.path.basename(out), f"{os.path.getsize(out) // 1024} KB")
 
 
+def render_vehicle():
+    """Task 0847a: the invented test car set up, its front wheels steered, one wheel up and one down."""
+    import addon_utils
+    import numpy as np
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_car.step"), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    joints, cams, build, VR = mod("blender.joints"), mod("blender.cameras"), mod("blender.build"), mod("blender.vehicle_rig")
+    rig = mod("blender.ops_vehicle_rig").example(sc, build.model_roots(sc)[0])
+    for key, v in (("steer", 0.45), ("1L.travel", 0.06), ("1R.travel", -0.06)):
+        joints.set_value(VR.joint(sc, rig, key), v)
+    bpy.context.view_layer.update()
+    s.background, s.floor = "SKY", "VISIBLE"
+    s.floor_use_own_color, s.floor_color = True, (0.42, 0.42, 0.4)
+    s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 1100, 620, False, SCRATCH
+    pts = [(np.array(o.matrix_world) @ np.array([list(c) + [1.0] for c in o.bound_box]).T).T[:, :3]
+           for o in sc.objects if o.type == "MESH" and o.visible_get() and o.get(build.PROP_UID)]
+    sc.camera = cams.add_camera(sc, os.environ.get("VEHICLE_VIEW", "ISO"), 50.0, name="Guide vehicle",
+                                points=np.concatenate(pts))
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    out = os.path.join(OUT, "view_vehicle.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", out], check=True)
+    log("saved view_vehicle", f"{os.path.getsize(out) // 1024} KB")
+
+
 def render_tracks():
     """Task 0079: the tensioner of the tracks test model after 0.42 m of cable, the top track lifted 0.08 m."""
     import addon_utils
@@ -3045,9 +3104,9 @@ def render_tracks():
     log("saved view_tracks", f"{os.path.getsize(out) // 1024} KB")
 
 
-def render_sea():
+def render_sea(floor=False):
     """Task 0081: the sea cable test model through the cut-away after 8 m paid out: the cable from the horn down to
-    the seabed, the CPS set on the catenary."""
+    the seabed, the CPS set on the catenary. ``floor`` (task 0805): close to the touch-down, on Stones and boulders."""
     import addon_utils
     import numpy as np
     addon_utils.enable(pkg(), default_set=True)
@@ -3056,9 +3115,12 @@ def render_sea():
     s = sc.fresing
     joints, cams, paths, sea = mod("blender.joints"), mod("blender.cameras"), mod("blender.paths"), \
         mod("blender.paths_sea")
+    if floor:                                                  # (the sun look is dim 15 m down; a look sets the background)
+        bpy.ops.fresing.light_look(look="PRODUCT")
     s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "DETAILED", "CALM", 2.0
     s.sea_depth, s.sea_clarity = 15.0, 15.0
-    bpy.ops.fresing.light_look(look="SUN")
+    if not floor:
+        bpy.ops.fresing.light_look(look="SUN")
     sea.set_up_test_model(sc)
     it = paths.find(sc, sea.TEST_CABLE)
     joints.set_value(joints.find(sc, it.joint), 6.0, use_limits=False)
@@ -3073,19 +3135,32 @@ def render_sea():
     mod("blender.sea_cut").fit_now(sc)          # task 0532d: the cut-away fitted so this camera sees the touch-down
     mod("blender.sea_cut").redraw(sc)
     log("seen", f"{mod('blender.sea_cut').seen(sc):.3f}")
+    name = "view_ocean_floor" if floor else "view_sea_cutaway"
+    if floor:
+        from mathutils import Matrix, Vector
+        s.sea_floor_kind, s.sea_floor = "BOULDERS", True
+        eye, look = Vector((-14.0, -9.0, -8.0)), Vector((-23.0, 1.0, -15.0))
+        cam.matrix_world = Matrix.Translation(eye) @ (look - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        cam.data.lens = 26.0
     s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 1100, 620, False, SCRATCH
     mod("blender.render").apply_output(sc, s)
     t = time.time()
     assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
     log("render", f"{time.time() - t:.0f} s")
-    out = os.path.join(OUT, "view_sea_cutaway.jpg")
+    out = os.path.join(OUT, name + ".jpg")
     subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", out], check=True)
-    log("saved view_sea_cutaway", f"{os.path.getsize(out) // 1024} KB")
+    log("saved", name, f"{os.path.getsize(out) // 1024} KB")
 
 
-if MODE == "sea":
+if MODE in ("sea", "ocean_floor"):
     try:
-        render_sea()
+        render_sea(floor=MODE == "ocean_floor")
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "vehicle":
+    try:
+        render_vehicle()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

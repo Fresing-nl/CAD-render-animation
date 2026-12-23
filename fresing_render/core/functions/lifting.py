@@ -19,7 +19,7 @@ fn(id="lifting.first_use", order=1720, title="Lifting plan: the planning-aid lin
    workspaces=_LIFT)
 fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane from the lifting library", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
-   pccheck=("lifting.place",), lesson="ws_lifting:2", since="0.2.156", changed="0.2.536", workspaces=_LIFT)     # task 0687: much quicker beside a big model
+   pccheck=("lifting.place", "lifting.hooks"), lesson="ws_lifting:2", since="0.2.156", changed="0.2.628", workspaces=_LIFT)     # task 0687: much quicker beside a big model; 0807a: real hooks
 fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
    tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
@@ -42,8 +42,8 @@ fn(id="lifting.rig", order=1790, short="Lift points", title="Rigging: lift point
    tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang",), since="0.2.192", workspaces=_LIFT)
 fn(id="lifting.hang", order=1800, short="Hang on the hook", title="Hang the load on the hook: tilt, leg angles and forces, C2–C4",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.lifting_hang", guide="lifting-hang",
-   tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground"), since="0.2.192",
-   changed="0.2.354", workspaces=_LIFT)
+   tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground", "lifting.in_hook"),
+   since="0.2.192", changed="0.2.650", workspaces=_LIFT)
 fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope in its falls over head and block sheaves, line pull",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_reeve", guide="lifting-reeve",
    tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", workspaces=_LIFT)
@@ -63,6 +63,17 @@ fn(id="lifting.wrap_spreader", order=1823, short="From a spreader", title="Sling
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-spreader",
    tour=("lifting_wrap_spreader",), pccheck=("lifting.wrap_spreader",), since="0.2.590",
    workspaces=_LIFT)   # tasks 0655a–d
+
+fn(id="lifting.sling_table", order=1826, short="Sling colours", title="A company's own sling colours and sizes: a table "
+   "of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+   family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.sling_tables", guide="lifting-sling-table",
+   tour=("lifting_sling_table",), pccheck=("lifting.sling_table",), since="0.2.627", changed="0.2.644",
+   workspaces=_LIFT)   # tasks 0657a–d
+
+fn(id="lifting.wrap_across", order=1824, short="Two padeyes", title="One sling under a part, its two ends on two padeyes of "
+   "a spreader: a basket across two padeyes, level when both ends pull alike", family="lifting",
+   panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-across",
+   tour=("lifting_wrap_across",), pccheck=("lifting.wrap_across",), since="0.2.620", workspaces=_LIFT)   # task 0655e
 
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",

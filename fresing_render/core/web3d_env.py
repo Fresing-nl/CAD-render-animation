@@ -30,7 +30,7 @@ import time
 import numpy as np
 
 from . import web3d
-from .outputs import PAGE_FORMAT
+from .outputs import PAGE_FORMAT, PAGE_FORMAT_SEA
 
 THREE_VERSION = "0.180.0"
 THREE_FILE = "three-viewer.min.js"
@@ -42,6 +42,8 @@ PLAYER_FILE = "fr_player.js"         # task 0134: the player's controls (menu, p
 UNITS_FILE = "fr_units.js"           # task 0536i: numbers in the project's "Units for outputs" (twin of units.show)
 MEASURE_FILE = "fr_measure.js"       # task 0135: the measuring maths of the part tools
 TOOLS_FILE = "fr_tools.js"           # task 0135: the part tools (part info, measure, slice – 0218, fade the rest)
+DOORS_FILE = "fr_doors.js"           # task 0736: a workshop's doors (only in a page of a machine in its hall)
+SEA_FILE = "fr_sea.js"               # task 0407: the project's own ocean type (only in a page that draws one)
 MERGE_FILE = "fr_merge.js"           # task 0734: big models' still parts drawn together (few draw calls)
 SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, UNITS_FILE, MEASURE_FILE, MERGE_FILE, PAGE_FILE, PLAYER_FILE,
            TOOLS_FILE)   # in the page's order
@@ -98,6 +100,9 @@ def sea_fade(near: float, x, y):
 
 def sea_height(sea: dict, x, y, t):
     """Height of the water above its level at (x, y) metres from the sea's origin, time ``t`` s (the app's waves)."""
+    if sea.get("rows"):                    # task 0407: an ocean type
+        from . import web3d_sea
+        return web3d_sea.height(sea, x, y, t)
     x, y, t = (np.asarray(v, float) for v in (x, y, t))
     h = np.zeros(np.broadcast(x, y, t).shape)
     fades = sea.get("fade") or [[0.0, 0.0]] * len(sea["waves"])
@@ -148,7 +153,7 @@ def vessel_matrix(v: dict, t: float, mode: str = "") -> np.ndarray:
 
 def default_choice() -> dict:
     """Every item of the panel's fold, as a plain dict (the panel's ``env_*`` settings without the prefix)."""
-    return dict(sea=False, sea_state="CALM", vessel=False, sky=True, sky_source="PROJECT", sun_height=45.0,
+    return dict(sea=False, sea_state="CALM", sea_detail=True, vessel=False, sky=True, sky_source="PROJECT", sun_height=45.0,
                 sun_direction=0.0, clouds="NONE", haze=False, haze_strength=0.3, rain=False, rain_strength=0.5,
                 shadows=True, quality="BALANCED", auto=True)
 
@@ -342,11 +347,14 @@ def settings(choice: dict, model_min, model_max, sea: dict | None = None, vessel
         s.setdefault("radius", SEA_RADIUS)
         s.setdefault("rim", SEA_RIM)
         out["sea"] = s
+        if s.get("rows"):                  # task 0407: an ocean type – an older page's code cannot draw it
+            out["v"] = PAGE_FORMAT_SEA
         if vessel is not None:
             out["vessel"] = vessel
     if choice.get("rain"):
         out["rain"] = {"strength": float(choice.get("rain_strength", 0.5)),
-                       "spray": bool(out["sea"] is not None and out["sea"].get("state") == "ROUGH")}
+                       "spray": bool(out["sea"] is not None
+                                      and (out["sea"].get("state") == "ROUGH" or out["sea"].get("rough")))}
     block = light_block(light)
     if block is not None:
         out["light"] = block
@@ -359,7 +367,7 @@ def items_text(st: dict) -> str:
     """What is on the page, in words: 'sea (rough), vessel motion, sky, haze, rain, sun shadows'."""
     out = []
     if st.get("sea"):
-        out.append(f"sea ({st['sea'].get('state', 'CALM').lower()})")
+        out.append(f"sea ({st['sea'].get('title') or st['sea'].get('state', 'CALM').lower()})")
     if st.get("vessel"):
         out.append("vessel motion")
     under = st.get("under") or {}
@@ -712,9 +720,15 @@ def sky_luminance(pixels: np.ndarray) -> float:
 # the page
 # ---------------------------------------------------------------------------
 
-def _read(name: str) -> str:
+def _read(name: str, marked: tuple = ()) -> str:
+    """A script of the page. ``fr_page.js`` comes without its lines for a workshop or for parts the page bends (task
+    0736) – every page that needs neither is what it was before –, but for the marks named in ``marked``."""
     with open(os.path.join(web3d.WEB_DIR, name), encoding="utf-8") as fh:
-        return fh.read()
+        text = fh.read()
+    if name != PAGE_FILE:
+        return text
+    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE) if m not in marked]
+    return "".join(line for line in text.splitlines(keepends=True) if not any(m in line for m in out))
 
 
 def _inline(text: str) -> str:
@@ -838,6 +852,24 @@ def units_block(choice) -> dict:
     return choice.as_units()
 
 
+HALL_LINE = "// [hall]"              # task 0736: a line of fr_page.js only a page with a workshop needs
+BENT_LINE = "// [bent]"              # ... only one with parts the page bends (core/web3d_doors.py) needs
+SEA_LINE = "// [sea]"                # ... only one with the project's own ocean type (core/web3d_sea.py, 0407) needs
+
+
+def page_script(st: dict) -> str:
+    """``fr_page.js`` for a page with these settings: the lines marked ``HALL_LINE`` stay only with a workshop
+    (``st["hall"]``), those marked ``BENT_LINE`` and fr_doors.js only with parts the page bends (``st["bent"]``), those
+    marked ``SEA_LINE`` and fr_sea.js only with the project's own ocean type (``st["sea"]["rows"]``) – any other page is
+    what it was before tasks 0736 and 0407."""
+    ocean = bool((st.get("sea") or {}).get("rows"))
+    text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ())
+                 + ((SEA_LINE,) if ocean else ()))
+    if ocean:                                                    # task 0407 (the script extends fr_math.js: before it)
+        text = _read(SEA_FILE) + "\n" + text
+    return _read(DOORS_FILE) + "\n" + text if st.get("bent") else text
+
+
 def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, note: str = "",
               animated: bool = False) -> str:
     """The one-file page with surroundings: three.js, our code, the settings, the model and the pictures inline.
@@ -858,7 +890,7 @@ def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, no
     text = json.dumps(st, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     return _PAGE.format(hold=_HOLD, title=title_h, note=note, settings=text, data="\n".join(data),
                         three=_inline(_read(THREE_FILE)), math=_inline(_read(MATH_FILE)),
-                        tubes=_inline(_read(TUBES_FILE)), stock=_inline(_read(STOCK_FILE)), page=_inline(_read(PAGE_FILE)),
+                        tubes=_inline(_read(TUBES_FILE)), stock=_inline(_read(STOCK_FILE)), page=_inline(page_script(st)),
                         player=_inline(_read(PLAYER_FILE)), units=_inline(_read(UNITS_FILE)),
                         measure=_inline(_read(MEASURE_FILE)), merge=_inline(_read(MERGE_FILE)),
                         tools=_inline(_read(TOOLS_FILE)))
@@ -950,11 +982,62 @@ def tries_note(got: dict) -> str:
     return "; the page needed a second, longer opening" if got.get("tries", 1) > 1 else ""
 
 
+START_SECONDS = 120.0       # s: the browser's own first start on this PC (``wake``)
+_AWAKE: dict = {}           # browser -> s its first start took (this run of the app)
+_WAKE_PAGE = "data:text/html,<canvas id=c></canvas><script>c.getContext('webgl2')</script>"
+
+
+def wake(browser: str) -> float:
+    """Start the browser once, on an empty page, before the first real one: the seconds that took (0 = done before).
+    Task 0791: a PC that has not used the browser since it started reads it from the disk first – 2 to 42 s for the first
+    start on 54 fresh GitHub machines, at most 6 s for each page after it, and 4 times in 10 days more than the 45 s the
+    page had. So the start has a limit of its own, and a page's ``seconds`` are the page's."""
+    if browser in _AWAKE:
+        return 0.0
+    t0 = time.perf_counter()
+    try:
+        _run_browser(browser, _WAKE_PAGE, START_SECONDS, 1000)
+    except TimeoutError as exc:
+        raise RuntimeError(f"the browser itself did not start in {START_SECONDS:.0f} s{exc}") from exc
+    _AWAKE[browser] = time.perf_counter() - t0
+    return _AWAKE[browser]
+
+
 def _read_page_once(page_path: str, browser: str, query: str, seconds: float, budget: int) -> dict:
     browser = browser or find_browser()
     if not browser:
         raise RuntimeError("no Edge, Chrome or Chromium found")
+    wake(browser)
     url = pathlib.Path(os.path.abspath(page_path)).as_uri() + ("?" + query if query else "")
+    try:
+        dom, said, code = _run_browser(browser, url, seconds, budget)
+    except TimeoutError as exc:
+        raise RuntimeError(f"the browser did not finish in {seconds:.0f} s{exc}") from exc
+    m = re.search(r'data-fr-state="([^"]*)"', dom)
+    if m is None and "<html" not in dom:
+        raise RuntimeError(f"the browser showed nothing (exit code {code}){said}")
+    out = {"state": html.unescape(m.group(1)) if m else "loading", "light": None, "probe": None, "player": None,
+           "selftest": None, "tubes": None, "tools": None, "places": None}
+    for key, attr in (("light", "data-fr-light"), ("probe", "data-fr-probe"), ("player", "data-fr-player"),
+                      ("selftest", "data-fr-selftest"), ("tubes", "data-fr-tubes"), ("tools", "data-fr-tools"),
+                      ("places", "data-fr-places")):
+        m = re.search(attr + r'="([^"]*)"', dom)
+        if m:
+            try:
+                out[key] = json.loads(html.unescape(m.group(1)))
+            except ValueError:
+                pass
+    return out
+
+
+def _last_word(stderr: bytes | None) -> str:
+    """': <the browser's own last line>' or '' (task 0430)."""
+    said = [ln.strip() for ln in (stderr or b"").decode("utf-8", "replace").splitlines() if ln.strip()]
+    return f": {said[-1][:200]}" if said else ""
+
+
+def _run_browser(browser: str, url: str, seconds: float, budget: int) -> tuple[str, str, int]:
+    """(the page as written out, the browser's last word, exit code). TimeoutError when it does not end in time."""
     profile = tempfile.mkdtemp(prefix="fr_page_check_")        # its own profile: never the user's open browser
     head = [] if "headless-shell" in os.path.basename(browser) else ["--headless=new"]
     args = [browser, *head, f"--user-data-dir={profile}", "--use-angle=swiftshader",
@@ -979,29 +1062,12 @@ def _read_page_once(page_path: str, browser: str, query: str, seconds: float, bu
         if sys.platform == "win32":                             # the browser's helper processes too
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=flags)
         proc.kill()
-        proc.communicate()
-        raise RuntimeError(f"the browser did not finish in {seconds:.0f} s") from exc
+        _out, err = proc.communicate()
+        raise TimeoutError(_last_word(err)) from exc
     finally:
         for _ in range(5):                                      # helpers may hold the profile for a moment
             shutil.rmtree(profile, ignore_errors=True)
             if not os.path.exists(profile):
                 break
             time.sleep(0.5)
-    dom = stdout.decode("utf-8", "replace")
-    m = re.search(r'data-fr-state="([^"]*)"', dom)
-    if m is None and "<html" not in dom:
-        said = [ln.strip() for ln in (stderr or b"").decode("utf-8", "replace").splitlines() if ln.strip()]
-        why = f": {said[-1][:200]}" if said else ""          # task 0430: the browser's own last word
-        raise RuntimeError(f"the browser showed nothing (exit code {proc.returncode}){why}")
-    out = {"state": html.unescape(m.group(1)) if m else "loading", "light": None, "probe": None, "player": None,
-           "selftest": None, "tubes": None, "tools": None, "places": None}
-    for key, attr in (("light", "data-fr-light"), ("probe", "data-fr-probe"), ("player", "data-fr-player"),
-                      ("selftest", "data-fr-selftest"), ("tubes", "data-fr-tubes"), ("tools", "data-fr-tools"),
-                      ("places", "data-fr-places")):
-        m = re.search(attr + r'="([^"]*)"', dom)
-        if m:
-            try:
-                out[key] = json.loads(html.unescape(m.group(1)))
-            except ValueError:
-                pass
-    return out
+    return stdout.decode("utf-8", "replace"), _last_word(stderr), proc.returncode

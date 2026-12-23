@@ -36,6 +36,7 @@ TWINS: dict[str, tuple[str, str, str | None]] = {}
 KEY_OF: dict[str, str] = {}                 # a twin's name -> the stored setting it draws (the highlight)
 # (class name, stored key) -> twin name
 _NAMES: dict[tuple[str, str], str] = {}
+FORM_OF: dict[str, str] = {}      # a function window's values (a group made at its first opening) -> the class with the twins
 _F: dict = {}                     # (id(choice), kind, stored) -> (factor, unit word, imperial?)
 # a unit written in a stored setting's name or tooltip: left out of the twin's (the label says the unit)
 _UNIT_WORDS = r"(?:mm/min|mm/s²|mm/s|m/min|m/s|°/s²|°/min|mm|m|t|kN|rpm|knots|kg|°)"
@@ -167,6 +168,7 @@ def _cls_name(owner, key: str) -> str | None:
     if (cls, key) in _NAMES:
         return cls
     ident = getattr(getattr(owner, "bl_rna", None), "identifier", "")
+    ident = FORM_OF.get(ident, ident)
     return ident if (ident, key) in _NAMES else None
 
 

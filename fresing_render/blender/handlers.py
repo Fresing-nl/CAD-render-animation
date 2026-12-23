@@ -190,9 +190,13 @@ def _upgrade_steps():
     def faces_off(sc):
         sc.fresing.face_painting = False         # 'Paint faces' does not survive a reload
 
+    def film_camera(sc):
+        from . import animation
+        animation.after_load(sc)                 # task 0852b: nothing in the project's film changes
+
     # task 0350b: the old-project upgrades of Import and Looks are gone ("spindle run-up", "matrices", "part IDs",
     # "looks", "rule set"): before the baseline an older project only has to open (CLAUDE.md section 6)
-    return (("paint faces", faces_off),)
+    return (("paint faces", faces_off), ("film camera", film_camera))
 
 
 @persistent

@@ -37,6 +37,10 @@ data and writes it back; G3 puts hoists into assemblies. Nothing here is stored 
   copy** (``blender/lifting_wrap.filled``): the load's own set and a set saved to the library never carry them – the
   spot is the project's (``FRLiftWrap``). A set with both lift points and ends round a part, and an end round a part
   below a spreader, are refused for now (``wrap_refusals``).
+* **A basket across two padeyes** (task 0655e, format 1.1 – only an addition): a round sling or web sling right above an
+  end round a part whose ``hitch`` is basket may hang from TWO bottom padeyes of one spreader – two links in, each with
+  its end of the sling as ``in`` (0 / 1), straight from the padeyes or through a shackle of its own each. It is ONE
+  sling: ``rate`` counts it once. An older app reads such a file and says "Two ways meet again …" in plain words.
 * **A sling's size from a table** (task 0657a, format 1.1 – only additions): a ``round_sling`` / ``web_sling`` node may
   carry the row of a sling table it was picked from, stamped in (``core/sling_standard.stamp``): ``colour`` (an EN
   1492 name or "#RRGGBB"), ``width`` and ``thickness`` (mm), a web sling's ``eye`` (mm) and ``stripes``, and ``std`` =
@@ -358,7 +362,9 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
         ins, outs = g.ins(nid), g.outs(nid)
         if k in STARTS and ins:
             out.append(f"The {g.title(nid)} is a start: nothing hangs above it.")
-        if len(ins) > 1 and k not in MAX_INS:
+        if len(ins) > 1 and k in SLINGS_ACROSS:
+            out += _sling_across_problems(g, n, ins)
+        elif len(ins) > 1 and k not in MAX_INS:
             out.append(f"Two ways meet again at the {g.title(nid)} (from " + " and ".join(g.title(x['from'])
                        for x in ins) + "): a set that splits and joins again is not solved yet.")
         elif len(ins) > 1:
@@ -543,6 +549,59 @@ def max_ins(node: dict, lookup=None) -> int:
     return max(2, len(spreader_top(node, lookup)))
 
 
+ACROSS_FACTOR = 1.4                              # a basket across two padeyes until its hang gives its angles: the legs up
+                                                 # to 45° (EN 1492), not the parallel legs' 2.0 (task 0655e)
+SLINGS_ACROSS = ("round_sling", WEB_SLING)       # what may hang from two padeyes, one end each (task 0655e; no chain)
+
+
+def sling_ways(g: Graph, nid: str) -> list[tuple]:
+    """Task 0655e: the ways up from a sling to the spreader above it, one per link in (by ``in``): [(spreader id,
+    bottom padeye, [the connectors between, the one next to the sling first])]. A way that meets no spreader gives
+    (None, 0, [connectors])."""
+    out = []
+    for k in ins_in_order(g, nid):
+        between, seen = [], {nid}
+        a, port = k["from"], k.get("port")
+        while a is not None and a not in seen and g.kind(a) in CONNECTORS:
+            seen.add(a)
+            between.append(a)
+            up = g.ins(a)
+            a, port = (up[0]["from"], up[0].get("port")) if up else (None, None)
+        out.append((a, int(port or 0), between) if a is not None and g.kind(a) == "spreader" else (None, 0, between))
+    return out
+
+
+def across(g: Graph, nid: str) -> bool:
+    """True when the sling ``nid`` – or the sling right above the end ``nid`` – hangs from two padeyes (task 0655e)."""
+    if g.kind(nid) == ROUND_PART:
+        nid = g.parent(nid) or ""
+    return g.kind(nid) in SLINGS_ACROSS and len(g.ins(nid)) > 1
+
+
+def _sling_across_problems(g: Graph, n: dict, ins: list) -> list[str]:
+    """A sling with both its ends up (task 0655e): a basket round a part, two different bottom padeyes of ONE spreader,
+    each link naming its end of the sling."""
+    nid = n["id"]
+    who = g.title(nid)
+    kids_ = [g.node(c) or {} for c in g.children(nid)]
+    if len(ins) > 2:
+        return [f"The {who} has two ends: it hangs from two padeyes at most, not {len(ins)}."]
+    if any(c.get("kind") != ROUND_PART or c.get("hitch", "choke") != "basket" for c in kids_) or not kids_:
+        return [f"Two ways meet again at the {who} (from " + " and ".join(g.title(x['from']) for x in ins)
+                + "): only a basket round a part hangs from two padeyes, one end of the sling on each."]
+    ways = sling_ways(g, nid)
+    if any(w[0] is None for w in ways) or ways[0][0] != ways[1][0]:
+        return [f"The {who} hangs from two pieces: both its ends go up to bottom padeyes of one spreader."]
+    many = next((c for w in ways for c in w[2] if len(g.outs(c)) > 1), None)
+    if many is not None:
+        return [f"The {g.title(many)} holds one end of the {who} and something else: give that end a padeye of its own."]
+    if ways[0][1] == ways[1][1]:
+        return [f"Both ends of the {who} are on the same padeye of the {g.title(ways[0][0])}: put them on two."]
+    if sorted(str(x.get("in")) for x in ins) != ["0", "1"]:
+        return [f"The {who} hangs from two padeyes: say which end of the sling is on each ('in' 0 and 1)."]
+    return []
+
+
 def _hung_by_several(g: Graph, n: dict, ins: list) -> list[str]:
     """A frame hung by two or more (task 0545): legs only, no more than its top padeyes, each on its own one."""
     out = []
@@ -669,11 +728,12 @@ def flatten(graph, groups=None) -> Graph:
             idx = port if isinstance(port, int) else below.index(k)
             if idx < len(ends) and ends[idx] in end_parent:
                 a, p = end_parent[ends[idx]]
+                way_in = {"in": k["in"]} if "in" in k else {}      # which end of a sling / top padeye hangs there
                 if a == start:                            # an end straight under the group's start
                     for up in above:
-                        out.links.append({"from": up["from"], "to": k["to"]})
+                        out.links.append({**way_in, "from": up["from"], "to": k["to"]})
                     continue
-                out.links.append({**({"port": p} if p is not None else {}), "from": pre(a), "to": k["to"]})
+                out.links.append({**({"port": p} if p is not None else {}), **way_in, "from": pre(a), "to": k["to"]})
         _ = top_children
     return out
 
@@ -751,6 +811,7 @@ class Numbers:
     """A node's numbers, SI: WLL and masses in kg, lengths in m."""
     wll: float | None = None
     mass: float = 0.0
+    weighed: bool = True          # task 0833a: False = the item says no mass of its own (``mass`` is then 0)
     length: float = 0.0           # legs: the length that carries (shortened by whole links)
     nominal: float = 0.0          # legs: the length as made
     mass_per_m: float = 0.0
@@ -784,7 +845,8 @@ def numbers(node: dict, lookup=None) -> Numbers:
         else:
             if d.get("wll") is not None:
                 out.wll = float(d["wll"]) * 1000.0
-            out.mass = float(d.get("mass", 0.0))
+            out.mass = float(d.get("mass") or 0.0)
+            out.weighed = out.mass > 0.0
     except (TypeError, ValueError) as e:
         out.problems.append(f"{TITLES.get(k, k)}: {e}")
     return out
@@ -890,9 +952,68 @@ class Rating:
     problems: list = field(default_factory=list)
     groups: list = field(default_factory=list)   # (parent id, [leg ids], beta, factor, smallest leg WLL kg)
     limit: str = ""               # task 0689: what limits it when that is a group of alike legs ("the 4 chain legs")
+    not_checked: list = field(default_factory=list)     # task 0833a: what the rating could not count, in plain words
+    own: float = 0.0              # kg: the heavy pieces of the set (spreaders, hoists) counted for what hangs above them
 
     def row(self, nid: str) -> Row | None:
         return next((r for r in self.rows if r.node == nid), None)
+
+
+def _most(A, b) -> list | None:
+    """The largest each unknown can be in A·x = b, x ≥ 0, over every set of at most three of them that holds by itself."""
+    import itertools
+
+    import numpy as np
+    n = A.shape[1]
+    best = [None] * n
+    for k in (1, 2, 3):
+        for idx in itertools.combinations(range(n), k):
+            M = A[:, list(idx)]
+            if np.linalg.matrix_rank(M, tol=1e-6) < k:
+                continue
+            x = np.linalg.lstsq(M, b, rcond=None)[0]
+            if float(np.abs(M @ x - b).max()) > 5e-3 or float(x.min()) < -1e-9:
+                continue
+            for i, v in zip(idx, x):
+                best[i] = max(best[i] or 0.0, float(v))
+    return None if all(v is None for v in best) else [v or 0.0 for v in best]
+
+
+def _even(A, b) -> list | None:
+    """The most even x ≥ 0 with A·x = b (least squares; what would push goes slack); ``_most`` when none is found."""
+    import numpy as np
+    on = list(range(A.shape[1]))
+    while on:
+        x = np.linalg.lstsq(A[:, on], b, rcond=None)[0]
+        if float(np.abs(A[:, on] @ x - b).max()) > 5e-3:
+            break
+        if float(x.min()) >= -1e-9:
+            out = [0.0] * A.shape[1]
+            for i, v in zip(on, x):
+                out[i] = max(0.0, float(v))
+            return out
+        on.pop(int(np.argmin(x)))
+    return _most(A, b)
+
+
+def most_shares(points, centre, even: bool = False) -> list | None:
+    """Statics of a rigid load on 3 or more upright legs – the drops of a spreader (task 0833a): the largest share of the
+    load each can have to carry, whichever hang slack: every set of at most three that holds the load about ``centre``
+    (x, y of the CoG). Four with the CoG in the middle: 0.5 each ("two legs carry"); with the CoG beside it more.
+    ``even``: equalisers fitted, as even as the CoG allows. None: the centre lies outside the points."""
+    import numpy as np
+    P = np.asarray(points, float)[:, :2] - np.asarray(centre, float)[:2]
+    A = np.vstack([np.ones(len(P)), P.T / max(1e-9, float(np.abs(P).max()))])
+    return (_even if even else _most)(A, np.array([1.0, 0.0, 0.0]))
+
+
+def most_pulls(ups, even: bool = False) -> list | None:
+    """The same for legs to one hook: the largest pull of each leg per unit of the weight, from the balance of the forces
+    that meet at the hook. ``ups``: each leg's direction, from its bottom to the hook."""
+    import numpy as np
+    U = np.asarray(ups, float)
+    A = (U / np.linalg.norm(U, axis=1)[:, None]).T
+    return (_even if even else _most)(A, np.array([0.0, 0.0, 1.0]))
 
 
 def leg_groups(g: Graph) -> list[tuple[str, list[str]]]:
@@ -900,14 +1021,42 @@ def leg_groups(g: Graph) -> list[tuple[str, list[str]]]:
     out = []
     for n in g.nodes:
         legs = [c for c in g.children(n["id"]) if g.kind(c) in SLINGS]
+        if any(len(g.ins(c)) > 1 for c in legs):        # a basket across two padeyes: one sling of the spreader
+            legs = [c for c in legs if len(g.ins(c)) < 2]
+        if n.get("kind") == "spreader":
+            legs = list(dict.fromkeys(legs + [c for c in _across_below(g, n["id"])]))
         if legs:
             out.append((n["id"], legs))
     return out
 
 
+def _across_below(g: Graph, sid: str) -> list[str]:
+    """The slings that hang from two padeyes of the spreader ``sid`` (task 0655e), in the set's order."""
+    return [n["id"] for n in g.nodes if n.get("kind") in SLINGS_ACROSS and len(g.ins(n["id"])) > 1
+            and any(w[0] == sid for w in sling_ways(g, n["id"]))]
+
+
+def _drops(g: Graph, sid: str) -> dict:
+    """{child of the spreader ``sid``: its part of one drop}: 1, or a half for each of the two padeyes one sling hangs
+    from (task 0655e), per link to it – ``_drop_count`` is their number."""
+    half = {}
+    for x in _across_below(g, sid):
+        for w, k in zip(sling_ways(g, x), ins_in_order(g, x)):
+            if w[0] == sid:
+                half[w[2][-1] if w[2] else k["to"]] = 0.5
+    return {c: half.get(c, 1.0) for c in g.children(sid)}
+
+
+def _drop_count(g: Graph, sid: str) -> float:
+    """How many drops the spreader ``sid`` has: per link, as a basket hung straight on two padeyes is one child with two
+    halves (task 0816: the sum of ``_drops``' values counted it as half a drop)."""
+    part = _drops(g, sid)
+    return sum(part[c] for c in g.children(sid))
+
+
 def _shares(g: Graph) -> dict:
     """The part of the load through each node: a node's load splits equally over its children (the uniform view of
-    a set; the hang solver gives the real forces)."""
+    a set; the hang solver gives the real forces). A basket across two padeyes counts as one drop of its spreader."""
     sh = {}
     for s in g.starts():
         todo = [(s["id"], 1.0 / max(1, len(g.starts())))]
@@ -915,9 +1064,180 @@ def _shares(g: Graph) -> dict:
             x, v = todo.pop()
             sh[x] = sh.get(x, 0.0) + v
             ch = g.children(x)
+            part = _drops(g, x) if g.kind(x) == "spreader" else {}
+            whole = sum(part.get(c, 1.0) for c in ch)
             for c in ch:
-                todo.append((c, v / len(ch)))
+                todo.append((c, v * part.get(c, 1.0) / whole))
     return sh
+
+
+def _way_part(ways: int, method: str, multi: str) -> float:
+    """The part of its load one of ``ways`` ways down from a node (not a spreader) is planned for, before the leg's
+    angle: 3 or more on a rigid load – two carry; ``equalised`` an equal share, ``dnv`` that × 1.25 (as C3)."""
+    if ways < 3:
+        return 1.0 / max(1, ways)
+    if method == "trig" or multi == "rigid":
+        return 0.5
+    return (SKEW_DNV if multi == "dnv" else 1.0) / ways
+
+
+def _planned(g: Graph, method: str, multi: str) -> dict:
+    """Task 0812: the part of the load each node is PLANNED for – ``_shares``, but where three or more ways part each
+    way (and everything in it) carries what the "3 / 4 legs" rule gives it, not a third or a quarter: from a spreader
+    two drops carry. Never below ``_shares``. Where ways meet again (a frame hung by several legs) no more comes
+    together than was above them."""
+    out: dict = {}
+    above: dict = {}                                # node -> the nodes above it
+    todo = [n["id"] for n in g.nodes]
+    starts = [s["id"] for s in g.starts()]
+    while todo:
+        ready = [x for x in todo if all(k["from"] in out for k in g.ins(x))]
+        if not ready:                               # (a loop: ``problems`` refuses it before)
+            break
+        for x in ready:
+            ups = [k["from"] for k in g.ins(x)]
+            above[x] = set().union(*[above[u] | {u} for u in ups]) if ups else set()
+            v = 0.0 if ups else 1.0 / max(1, len(starts))
+            for u in ups:
+                ch = g.children(u)
+                if g.kind(u) == "spreader":
+                    part = _drops(g, u)
+                    n = _drop_count(g, u)
+                    v += out[u] * part.get(x, 1.0) * (0.5 if round(n) >= 3 else 1.0 / n)
+                else:
+                    v += out[u] * _way_part(len(ch), method, multi)
+            if len(ups) > 1:
+                both = set.intersection(*[above[u] | {u} for u in ups])
+                v = min([v] + [out[b] for b in both])
+            out[x] = v
+        todo = [x for x in todo if x not in out]
+    return out
+
+
+HEAVY = ("spreader", "hoist")      # task 0833a: their own mass hangs on everything above them
+
+
+def _above_shares(g: Graph, nid: str, method: str, multi: str) -> dict:
+    """Task 0833a: {node above ``nid``: the part of ``nid``'s own mass it is planned for} – ``_planned`` on the ways that
+    lead to it: one leg above a spreader carries all of its mass, each of two half."""
+    up = {nid}
+    todo = [nid]
+    while todo:
+        for k in g.ins(todo.pop()):
+            if k["from"] not in up:
+                up.add(k["from"])
+                todo.append(k["from"])
+    d = g.data()
+    d["nodes"] = [n for n in d["nodes"] if n.get("id") in up]
+    d["links"] = [k for k in d["links"] if k.get("from") in up and k.get("to") in up]
+    out = _planned(Graph(d), method, multi)
+    out.pop(nid, None)
+    return out
+
+
+def _is_piece(g: Graph, nid: str) -> bool:
+    """A shackle, hook, swivel, link, hoist – or a spreader with one drop – with one thing above and one below it: the
+    pull goes straight through it."""
+    return (g.kind(nid) in CONNECTORS + ("hoist", "spreader") and len(g.children(nid)) == 1 and len(g.ins(nid)) <= 1)
+
+
+def _way_leg(g: Graph, nid: str) -> tuple[str | None, list]:
+    """Down from ``nid`` through the pieces with one thing below them: (the sling met first, [the pieces above it]) –
+    a leg with a shackle, hook, swivel, link or hoist on top. None: no sling before the end or where ways part."""
+    x, between = nid, []
+    while x not in between and _is_piece(g, x):
+        between.append(x)
+        x = g.children(x)[0]
+    return (x if g.kind(x) in SLINGS and len(g.ins(x)) == 1 else None), between
+
+
+def _in_line(g: Graph) -> dict:
+    """Task 0824: {the top sling of a leg: [the slings below it in the same leg, from above]} – sling, shackle, sling …
+    with nothing parting between them. They all carry the leg's pull. Only legs of two slings or more. A ring that parts
+    below a sling ends the leg: the legs below that ring are a set of their own."""
+    below = {}
+    for n in g.nodes:
+        if n.get("kind") in SLINGS and len(g.children(n["id"])) == 1:
+            x, _between = _way_leg(g, g.children(n["id"])[0])
+            if x is not None:
+                below[n["id"]] = x
+    out = {}
+    for top in below:
+        if top in below.values():
+            continue
+        out[top], x = [], top
+        while x in below:
+            x = below[x]
+            out[top].append(x)
+    return out
+
+
+def _shackled_groups(g: Graph) -> list[tuple]:
+    """Tasks 0812 and 0816: the nodes two or more ways part at – a spreader: three or more, two drops hang straight and
+    each carries half –, with a leg that hangs from it through a shackle (or another piece): [(node, [every leg, in
+    order], [legs through a piece], {piece above a leg: that leg})]. Such legs are legs of that node as much as those
+    hung straight on it."""
+    out = []
+    for n in g.nodes:
+        ch = g.children(n["id"])
+        ways = round(_drop_count(g, n["id"])) if n.get("kind") == "spreader" else len(ch)
+        if ways < (3 if n.get("kind") == "spreader" else 2):
+            continue
+        legs, through, pieces = [], [], {}
+        for c in ch:
+            leg, between = _way_leg(g, c)
+            if leg is None:
+                continue
+            legs.append(leg)
+            if between:
+                through.append(leg)
+                pieces.update({b: leg for b in between})
+        if through:
+            out.append((n["id"], legs, through, pieces))
+    return out
+
+
+def two_shackled(graph, groups=None) -> bool:
+    """True for a set that was rated wrongly before task 0816: two ways part at a hook or a ring and a leg of them hangs
+    through a shackle (or another piece) – or two or more such legs part below another sling or a frame hung by several
+    (their shackles lost the angle), or a basket hangs straight on two padeyes beside other drops (counted as half a
+    drop). Since task 0824 also: a leg of two slings in line where ways part (the lower one lost the angle), and a basket
+    on two padeyes through shackles when its spreader hangs below a sling or by several (they lost the basket's angle). A hang kept
+    from then is out of date (``lifting_rig``)."""
+    g = flatten(graph, groups)
+    for top in _in_line(g):
+        p = g.parent(top)
+        while p is not None and _is_piece(g, p):
+            p = g.parent(p)
+        if g.method == "trig" or (p is not None and g.kind(p) != "spreader" and len(g.children(p)) > 1):
+            return True
+    if any(g.kind(n["id"]) in CONNECTORS and _sling_below(g, n["id"])
+           and any(g.kind(x) in SLINGS or len(g.ins(x)) > 1 for x in path_up(g, n["id"])) for n in g.nodes):
+        return True
+    for n in g.nodes:
+        ch = g.children(n["id"])
+        if n.get("kind") == "spreader" and len(ch) > 2 and len(set(ch)) < len(ch):
+            return True
+    for p, _legs, _through, pieces in _shackled_groups(g):
+        if any(g.kind(x) == "spreader" for x in pieces):        # one drop: a piece of the leg since task 0824
+            return True
+        if g.kind(p) != "spreader" and len(g.children(p)) == 2:
+            return True
+        if any(g.kind(x) in SLINGS or len(g.ins(x)) > 1 for x in [p] + path_up(g, p)):
+            return True
+    return False
+
+
+def _sling_below(g: Graph, nid: str) -> str | None:
+    """The sling hanging from two padeyes that the connector ``nid`` holds one end of (task 0655e), or None."""
+    x, seen = nid, set()
+    while x not in seen and g.kind(x) in CONNECTORS:
+        seen.add(x)
+        ch = g.children(x)
+        if len(ch) != 1:
+            return None
+        x = ch[0]
+    return x if g.kind(x) in SLINGS_ACROSS and len(g.ins(x)) > 1 else None
 
 
 def multi_factor(legs: int, beta: float, mode: str = "rigid") -> float | None:
@@ -943,7 +1263,8 @@ TWO_CARRY = "two legs carry (rigid load, as the plan's C3)"
 
 
 def rate(graph, angles=0.0, method: str | None = None, load: float | None = None, lookup=None, groups=None,
-         derate: dict | None = None, hitch: dict | None = None, multi: str = "rigid") -> Rating:
+         derate: dict | None = None, hitch: dict | None = None, multi: str = "rigid", pull: dict | None = None,
+         tops: dict | None = None) -> Rating:
     """The set's rating (kg) at its legs' angles and each node's need and use.
 
     ``angles``: one angle for every leg (degrees to the vertical), or {leg id: angle}. ``method``: "uniform" (EN) or
@@ -954,10 +1275,23 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
     end not named takes its hitch's own mode factor (``hitch_factor``: choke 0.8, basket 2.0 with parallel legs).
     ``multi`` (task 0689): the project's "3 / 4 legs" rule of the plan's C3 row – 3 or 4 legs at one node by the uniform
     method are rated ``multi_factor`` (rigid: two legs carry), so the window is never greener than the sheet.
+    ``pull`` (task 0833a): {leg id: its pull in the hang ÷ the weight below it} – with the CoG beside the middle one leg
+    pulls more than the tables' equal legs; no leg is rated for less than it pulls. ``tops`` (task 0833a): {spreader id:
+    the same for the hardest of its OWN top slings} – a spreader hung straight on the hook by slings that are no items
+    of the set (its ``top_length``): they are taken as the weakest sling of the set, as the plan's C2 row takes them.
+
+    Task 0833a: a spreader's and a hoist's own mass hangs on everything above it (``Rating.own``): the rating is what the
+    LOAD may weigh, a use counts both. Slings, shackles and rings are not counted (as the plan's rows). A heavy piece
+    without a mass and a piece without a WLL are named in ``Rating.not_checked``.
 
     A group of n legs under one node is rated factor(n, β) × its smallest leg WLL; the set's rating is the smallest
-    any group allows for its share of the load. Every other node must carry its share of that rating: a node above a
-    group the whole share through it, an item in a leg's way (a shackle, a hook at the end) that leg's rated share
+    any group allows for its share of the load. A leg that hangs through a shackle (or a hook, a hoist …) is a leg of the
+    node that shackle hangs on when two or more ways part there (tasks 0812, 0816: two shackled legs are rated as the
+    same two legs without shackles; under a spreader from three drops on), and everything in one of three or more
+    ways carries what that way is planned for (``_planned``). Slings in one line (sling – shackle – sling) are ONE leg
+    (task 0824): each carries the leg's pull at the largest angle given for any of them (the hang gives the lowest one's),
+    so the weaker one counts, wherever it hangs. Every other node must carry its share of that rating: a
+    node above a group the whole share through it, an item in a leg's way (a shackle, a hook at the end) that leg's rated share
     (the rating / factor) – as EN 818-4 rates end fittings by the leg. The rating is cut down to what the weakest
     item carries and that item is named."""
     g = flatten(graph, groups)
@@ -972,8 +1306,12 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
     bad = [f"{g.title(i)}: {p}" for i, nm in nums.items() for p in nm.problems]
     if bad:
         return Rating(None, method, None, bad[0], problems=bad)
+    if multi not in MULTI_MODES:
+        raise ValueError(f"Unknown 3 / 4 legs rule '{multi}': rigid, equalised or dnv.")
     shares = _shares(g)
+    plan = _planned(g, method, multi)               # task 0812: what each node is planned for (3 or more: two carry)
     lg = leg_groups(g)
+    shackled = _shackled_groups(g)
     hitch_words = []
     for leg_id, end, f in _wrapped_legs(g, hitch):
         if f is None:
@@ -982,7 +1320,12 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         nums[leg_id].wll = nums[leg_id].wll * f
         hitch_words.append(f"{g.title(leg_id)} {end.get('hitch', 'choke')} {f:.3g}")
 
+    line = _in_line(g)                              # task 0824: a leg's top sling -> the slings below it in the leg
+
     def beta(leg):
+        return max(_beta(x) for x in [leg] + line.get(leg, []))
+
+    def _beta(leg):
         if isinstance(angles, dict):
             return float(angles.get(leg, 0.0))
         return float(angles or 0.0)
@@ -991,17 +1334,35 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
     words, notes, grp = [], [], []
     leg_share = {}                                  # leg id -> rating multiplier of its rated share (1 / factor)
     groups_ = []
+    # rated below as legs of the node above; where two ways part also the leg hung straight on it: one sling of two
+    # legs, whichever of them is shackled (task 0816)
+    own = {x for p, legs, through, _b in shackled for x in (legs if len(g.children(p)) == 2 else through)}
+    pieces = {b: leg for _p, _l, _t, between in shackled for b, leg in between.items()}
+    own |= {x for below in line.values() for x in below}        # task 0824: part of the leg above, no leg of their own
     for parent, legs in lg:
+        if set(legs) <= own:
+            continue
         if g.kind(parent) == "spreader":
             # drops from a spreader's padeyes are single legs; on a rigid load with 3 or more of them, plan that two
             # carry (study 0180 C3, ``lifting.multi_leg`` 'rigid'), else an equal share
-            n = len(legs)
+            both = _across_below(g, parent)
+            n = round(_drop_count(g, parent)) if both else len(legs)
+            if both:
+                words.append(", ".join(f"{g.title(x)} across two padeyes" for x in both))
             for x in legs:
                 groups_.append((parent, [x], 0.5 if n >= 3 else 1.0 / n))
         else:
             groups_.append((parent, legs, None))
-    if multi not in MULTI_MODES:
-        raise ValueError(f"Unknown 3 / 4 legs rule '{multi}': rigid, equalised or dnv.")
+    for parent, legs, through, _between in shackled:
+        if g.kind(parent) == "spreader":
+            groups_ += [(parent, [x], 0.5) for x in through]
+        elif len(legs) == len(g.children(parent)) or len(g.children(parent)) == 2:
+            # every way is a leg: one sling of so many legs. One leg beside a way that is none (task 0816): rated as
+            # that leg without its shackle, as if it carried everything – up to 60° its pull is never more
+            groups_.append((parent, legs, None))
+        else:                                       # some ways are not legs: each leg by itself, at its way's part
+            groups_ += [(parent, [x], _way_part(len(g.children(parent)), method, multi)) for x in through]
+    pulled = set()                                  # task 0833a: legs that pull more in the hang than the tables give
     two = []                                        # groups whose rating "two legs carry" set (task 0689)
     for parent, legs, part in groups_:
         b = max(beta(x) for x in legs)
@@ -1011,21 +1372,33 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             if f is not None and fm is not None and fm < f - 1e-12:
                 two.append(parent)
             f = fm
+        if f is not None and part is not None and g.kind(parent) != "spreader":
+            f *= math.cos(math.radians(max(0.0, b)))        # a leg by itself in one of 3 or more ways: its pull
         wl = [nums[x].wll for x in legs]
         if f is None:
             return Rating(None, method, legs[0], f"A leg of the {g.title(parent)}'s sling stands {ut.deg(b, 1)} from the "
                           f"vertical: above {ut.angle(MAX_BETA)} a sling is not rated.", problems=[
                               f"A leg stands {ut.deg(b, 1)} from the vertical: above {ut.angle(MAX_BETA)} it is not rated."])
-        if any(w is None for w in wl):
+        if any(w is None for w in wl + [nums[y].wll for x in legs for y in line.get(x, ())]):
             return Rating(None, method, legs[0], "A leg has no WLL.", problems=["A leg has no WLL."])
         smallest = min(wl)
-        through = shares.get(parent, 1.0) * (part if part is not None else 1.0)
+        through = plan.get(parent, 1.0) * (part if part is not None else 1.0)
         r = f * smallest / through
         grp.append((parent, list(legs), b, f, smallest))
         for x in legs:
-            leg_share[x] = through / f
+            leg_share[x] = max(leg_share.get(x, 0.0), through / f)
+            for y in line.get(x, ()):               # a drop of a spreader hangs straight: its own planned share
+                planned = plan.get(y, 1.0) if g.kind(parent) == "spreader" else through
+                leg_share[y] = max(leg_share.get(y, 0.0), planned / f)
         if r < rating:
             rating = r
+        for x in legs:                              # task 0833a: never less than the hang says it pulls
+            one = [x] + line.get(x, [])             # slings in one line pull the same: the largest given for any of them
+            most = max((float(pull[y]) for y in one if y in pull), default=0.0) if pull else 0.0
+            for y in one:
+                if most > leg_share[y] * (1.0 + 1e-6):
+                    leg_share[y] = most
+                    pulled.add(y)
         if part is not None:
             if parent not in [x[0] for x in grp[:-1]]:
                 words.append(f"drops from the {g.title(parent)}: each a single leg"
@@ -1052,24 +1425,55 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         if k in SLINGS:
             mult[nid] = leg_share[nid]
             continue
+        # on top of one of 2 or more legs: that leg's pull (tasks 0812, 0816), also when the node they part at hangs below
+        # another sling or a frame itself – there never less than what that sling hands down
+        own_pull = leg_share[pieces[nid]] if nid in pieces else 0.0
+        sl = _sling_below(g, nid)
+        if sl is not None:                          # at one end of a basket across two padeyes: its leg's pull, also
+            #                                         when the spreader hangs below another sling (task 0824)
+            own_pull = plan.get(nid, 1.0) / max(0.1, math.cos(math.radians(beta(sl))))
         up = next((x for x in path_up(g, nid) if g.kind(x) in SLINGS or len(g.ins(x)) > 1), None)
         if up is not None and g.kind(up) not in SLINGS:
-            mult[nid] = shares.get(nid, 1.0)        # a frame hung by two, or below it: its share of the load (task 0545)
+            mult[nid] = max(own_pull, plan.get(nid, 1.0))       # a frame hung by two, or below it: its share of the load (task 0545)
             continue
         if up is not None:                          # in a leg's way below it: that leg's rated share
-            mult[nid] = leg_share[up] * shares.get(nid, 0.0) / max(1e-12, shares.get(up, 1.0))
+            mult[nid] = max(own_pull, leg_share[up] * plan.get(nid, 0.0) / max(1e-12, plan.get(up, 1.0)))
         else:                                       # above the legs: everything through it
-            mult[nid] = shares.get(nid, 1.0)
+            mult[nid] = own_pull or plan.get(nid, 1.0)
+    extra, own = _own_masses(g, nums, mult, plan, method, multi)
+    not_checked = _not_checked(g, nums, mult, extra)
+    if isinstance(angles, dict):                    # task 0833a: a leg beside another that nobody gave an angle (slings
+        #                                             above rings with legs of their own) is not simply upright
+        for parent, legs, _part in groups_:
+            if len(g.children(parent)) > 1 and g.kind(parent) != "spreader":
+                not_checked += [f"the angle of the {g.title(x)}" for x in legs
+                                if not any(y in angles for y in [x] + line.get(x, []))]
+    top_rows = []
+    if tops:                                        # task 0833a: a spreader's own top slings, as strong as the set's
+        have = [nums[n["id"]].wll for n in g.nodes if n.get("kind") in SLINGS and nums[n["id"]].wll]
+        for sid, ratio in tops.items():
+            if g.node(sid) is None:
+                continue
+            if any(e.get("kind") == ROUND_PART for e in g.ends()) or not have:
+                not_checked.append(f"the {g.title(sid)}'s own top slings have no WLL")     # as the plan's row says
+                continue
+            key = sid + TOP_SLINGS
+            mult[key] = plan.get(sid, 1.0) * float(ratio)
+            extra[key] = nums[sid].mass * float(ratio)
+            top_rows.append((key, sid, min(have)))
     rows = []
     worst, weakest = 0.0, None
-    for n in g.nodes:
-        nid = n["id"]
-        if nid not in mult:
-            continue
-        w = nums[nid].wll
+    over = None                                     # a piece the set's own mass alone overloads
+    for nid, title, w in ([(n["id"], g.title(n["id"]), nums[n["id"]].wll) for n in g.nodes if n["id"] in mult]
+                          + [(key, f"the {g.title(sid)}'s own top slings", w) for key, sid, w in top_rows]):
         if w is not None and nid in derate:
             w = w * float(derate[nid])
-        rows.append(Row(nid, g.title(nid), None, w, None, shares.get(nid, 0.0)))
+        rows.append(Row(nid, title, None, w, None, shares.get(nid, 0.0)))
+        if w is not None and extra.get(nid):        # what is left of it for the load
+            if w <= extra[nid] + 1e-9:
+                over = over or nid
+                continue
+            w = w - extra[nid]
         if w is not None and math.isfinite(rating):
             u = rating * mult[nid] / w
             if u > worst + 1e-12:
@@ -1078,6 +1482,11 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             u = mult[nid] / w                       # use per kg: the smallest WLL / share sets the rating
             if weakest is None or u > worst:
                 worst, weakest = u, nid
+    if over is not None:
+        row = next(r for r in rows if r.node == over)
+        text = (f"The {row.title.removeprefix('the ')} cannot carry the set's own mass above the load: "
+                f"{ut.t(extra[over] / 1000, 2)} on {ut.t((row.wll or 0.0) / 1000, 2)}.")
+        return Rating(None, method, over, text, rows=rows, problems=[text], not_checked=not_checked, own=own)
     if not lg:
         if weakest is None:
             return Rating(None, method, None, "No item of the set has a WLL.", rows=rows,
@@ -1085,34 +1494,112 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         rating = 1.0 / worst
         worst = 1.0
         words.append(f"no legs: the {g.title(weakest)} sets it")
+    top_key = {key: (sid, w) for key, sid, w in top_rows}
     if worst > 1.0 + 1e-9:
         rating = rating / worst
-        words.append(f"limited by the {g.title(weakest)} ({ut.t(nums[weakest].wll / 1000)}"
-                     + (f" × {derate[weakest]:.0%}" if weakest in derate else "") + f") to {ut.t(rating / 1000, 2)}")
+        if weakest in top_key:
+            sid, w = top_key[weakest]
+            words.append(f"limited by the {g.title(sid)}'s own top slings, taken as the set's weakest sling "
+                         f"({ut.t(w / 1000)}), to {ut.t(rating / 1000, 2)}")
+        else:
+            words.append(f"limited by the {g.title(weakest)} ({ut.t(nums[weakest].wll / 1000)}"
+                         + (f" × {derate[weakest]:.0%}" if weakest in derate else "")
+                         + (f", {ut.kg(extra[weakest])} of it for the set's own mass" if extra.get(weakest) else "")
+                         + f") to {ut.t(rating / 1000, 2)}")
     elif weakest is None:
         weakest = lg[0][1][0] if lg else None
     for r in rows:
-        r.need = rating * mult[r.node]
+        r.need = rating * mult[r.node] + extra.get(r.node, 0.0)
         if r.wll:
-            r.use = (r.need if load is None else load * mult[r.node]) / r.wll
+            r.use = (r.need if load is None else load * mult[r.node] + extra.get(r.node, 0.0)) / r.wll
     w = "; ".join(words + (["round a part: " + ", ".join(hitch_words)] if hitch_words else []))
     return Rating(rating, method, weakest, f"Rating {ut.t(rating / 1000, 2)}: {w}.", rows=rows, notes=notes,
-                  groups=grp, limit=_alike_legs(g, grp, two, weakest, nums))
+                  groups=grp, limit="" if weakest in top_key or _alone(weakest, pulled, grp, line, leg_share)
+                  else _alike_legs(g, grp, two, weakest, nums, line), not_checked=not_checked, own=own)
 
 
-def _alike_legs(g: Graph, grp: list, two: list, weakest, nums: dict) -> str:
+TOP_SLINGS = ":top"                 # a row of ``Rating.rows`` that is no node: "<spreader id>:top" (task 0833a)
+
+
+def _own_masses(g: Graph, nums: dict, mult: dict, plan: dict, method: str, multi: str) -> tuple[dict, float]:
+    """Task 0833a: ({node: kg of its WLL that the set's own heavy pieces below it take}, their mass together). Over a
+    sling round a part the spreader and what hangs above it carry the slings and shackles below it too, as the plan's
+    rows count them (``gear_window.spreader_carries``)."""
+    extra: dict = {}
+    own = 0.0
+    for n in g.nodes:
+        if n.get("kind") not in HEAVY:
+            continue
+        nid = n["id"]
+        below = 0.0
+        if n.get("kind") == "spreader":
+            under = [m["id"] for m in g.nodes if m["id"] != nid and nid in path_up(g, m["id"])]
+            if any(g.kind(x) == ROUND_PART for x in under):
+                below = sum(nums[x].mass for x in under if g.kind(x) not in END_KINDS + HEAVY)
+                if nid in mult:
+                    extra[nid] = extra.get(nid, 0.0) + below
+        m = nums[nid].mass + below
+        own += m
+        if m <= 0.0:
+            continue
+        for x, part in _above_shares(g, nid, method, multi).items():
+            if x in mult:
+                extra[x] = extra.get(x, 0.0) + m * part * mult[x] / max(1e-12, plan.get(x, 1.0))
+    return extra, own
+
+
+def _not_checked(g: Graph, nums: dict, mult: dict, extra: dict) -> list:
+    """Task 0833a: what a rating leaves out, one plain piece of a sentence each: a heavy piece without a mass (what hangs
+    above it carries more than counted) and a piece without a WLL."""
+    out = [f"the {g.title(n['id'])} has no mass" for n in g.nodes
+           if n.get("kind") in HEAVY and not nums[n["id"]].weighed]
+    return out + [f"the {g.title(x)} has no WLL" for x in mult if not nums[x].wll]
+
+
+def not_checked_words(items) -> str:
+    """'Not checked: the spreader has no mass; the shackle A has no WLL.' – '' for nothing."""
+    items = list(dict.fromkeys(items or []))
+    if not items:
+        return ""
+    more = f" and {len(items) - 3} more" if len(items) > 4 else ""
+    return "Not checked: " + "; ".join(items[:3] if more else items) + more
+
+
+def _alone(weakest, pulled: set, grp: list, line: dict, leg_share: dict) -> bool:
+    """Task 0833a: does this one leg pull harder in the hang than those beside it (over 1 %)? Then it is named, not "the
+    2 chain legs"."""
+    if weakest not in pulled:
+        return False
+    for _parent, tops, _b, _f, _w in grp:
+        for row in [tops] + [list(x) for x in zip(*[line.get(t, []) for t in tops])]:
+            if weakest in row and len(row) > 1:
+                return min(leg_share[x] for x in row) < 0.99 * leg_share[weakest]
+    return True
+
+
+def _alike_legs(g: Graph, grp: list, two: list, weakest, nums: dict, line: dict) -> str:
     """Task 0689 (review 0667 gear #2): when the weakest is a leg of a group of alike legs (same WLL), the group sets
     the rating, not that one leg – naming the first ("chain leg A") read wrong when the hang had left leg A slack.
-    Returns 'the 4 chain legs' (+ ', two carry'), or '' when one item is weaker than the rest."""
+    Returns 'the 4 chain legs' (+ ', two carry'), or '' when one item is weaker than the rest. In legs of slings in line
+    (task 0824) those at the same place: 'the 2 lower round slings'."""
     if weakest is None or g.kind(weakest) not in SLINGS:
         return ""
-    for parent, legs, _b, _f, smallest in grp:
-        if weakest not in legs or len(legs) < 2:
+    for parent, tops, _b, _f, smallest in grp:
+        legs, where = tops, ""
+        if weakest not in tops:                     # below another sling of its leg (task 0824): the ones beside it
+            k = next((line[x].index(weakest) for x in tops if weakest in line.get(x, ())), None)
+            if k is None:
+                continue
+            if any(len(line.get(x, ())) <= k for x in tops):
+                return ""
+            legs = [line[x][k] for x in tops]
+            where = "lower " if all(len(line[x]) == k + 1 for x in tops) else "middle "
+        if len(legs) < 2:
             continue
         if len({round(float(nums[x].wll or smallest), 6) for x in legs}) > 1:
             return ""
         word = TITLES.get(g.kind(weakest), "leg").lower()
-        return f"the {len(legs)} {word}s" + (", two carry" if parent in two else "")
+        return f"the {len(legs)} {where}{word}s" + (", two carry" if parent in two else "")
     return ""
 
 
@@ -1134,6 +1621,8 @@ def _wrapped_legs(g: Graph, hitch: dict | None) -> list:
         if leg is None or g.kind(leg) not in SLINGS:
             continue
         f = (hitch or {}).get(n["id"])
+        if f is None and across(g, leg):
+            f = ACROSS_FACTOR
         out.append((leg, n, float(f) if f is not None else hitch_factor(n, g.kind(leg))))
     return out
 

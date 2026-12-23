@@ -165,7 +165,7 @@ def test_apply_wraps_the_model_and_the_quay_but_not_the_water_and_takes_it_away(
     parts = {s.material.name for o in sc.objects if o.get("fr_kind") == "part" for s in o.material_slots}
     assert parts <= wrapped
     env = {m.get("fr_env") for m in bpy.data.materials if m.name in wrapped and m.get("fr_env")}
-    assert "concrete" in env and "water" not in env
+    assert "quay_used" in env and "water" not in env        # (task 0638: the real quay)
     assert not any(weather_look.is_wrapped(m) for m in bpy.data.materials if m.get("fr_env") == "water")
     assert weather_look.apply(sc, True) == 0                 # cheap: nothing to do
     ng = bpy.data.node_groups[weather_look.GROUP]

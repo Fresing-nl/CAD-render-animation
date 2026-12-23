@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import gear_layout as GL
 from ..core import gear_points as GP
 from ..core import lifting_set as LS
 from ..core import places
@@ -14,6 +15,7 @@ from . import gear_nodes as GN
 from . import gear_window as GW
 from . import ops_gear as OG
 from . import lifting
+from . import lifting_rig as RG
 from . import lifting_wrap as LW
 
 
@@ -112,14 +114,13 @@ class FRESING_PT_gear_words(bpy.types.Panel):
         if not g.nodes:
             layout.label(text=GP.NO_SET, icon="INFO")
             return
-        from . import lifting_rig as RG
         ends = LW.end_ids(g)                                 # task 0604d: slings round a part keep their spot on the load
         probs = LS.problems(LW.filled(g, ld) if ends else g, solving=True, lookup=RG.lookup(context.scene))
         for p in probs[:3]:
             _wrap(layout, context, p, icon="ERROR", alert=True)
         if not probs and GN.STATE.get("summary"):
-            icon, alert = GN.summary_look()
-            _wrap(layout, context, GN.STATE["summary"], icon=icon, alert=alert)
+            text, icon, alert = GN.summary_now()
+            _wrap(layout, context, text, icon=icon, alert=alert)
         ids = GP.numbered(g)
         have = GW.taken(ld)
         row = layout.row()
@@ -228,8 +229,13 @@ def draw_end(layout, context, ld, g, nid) -> None:
     head.label(text=(who + part) if wrap is not None else f"{who}: click the part on the right to pick the spot",
                icon="CON_CHILDOF")
     head.operator("fresing.gear_end_repick", icon="RESTRICT_SELECT_OFF").node = nid
-    two = col.split(factor=0.5, align=True)                        # hitch | wraps on one row
-    _choice(two, nid, "hitch", "Hitch", (("Choke", "choke"), ("Basket", "basket")), n.get("hitch", "choke"), 0.34)
+    two = col.split(factor=0.62, align=True)                       # hitch | wraps on one row
+    now = "across" if LS.across(g, nid) else n.get("hitch", "choke")
+    r = _choice(two, nid, "hitch", "Hitch", (("Choke", "choke"), ("Basket", "basket")), now, 0.274)
+    r = r.row(align=True)                                          # task 0655e: greyed when it cannot (the tooltip says why)
+    r.enabled = now == "across" or not GL.across_refusal(g, nid, RG.lookup())
+    op = r.operator("fresing.gear_end_set", text="2 padeyes", depress=now == "across")
+    op.node, op.key, op.value = nid, "hitch", "across"
     _choice(two, nid, "wraps", "Wraps", (("Once", "1"), ("Twice", "2")), str(n.get("wraps", 1)), 0.34)
     _degrees(col, nid, "turn", "Turn the plane", float(n.get("turn", 0.0) or 0.0), 0.17)
     at = n.get("choke_at")

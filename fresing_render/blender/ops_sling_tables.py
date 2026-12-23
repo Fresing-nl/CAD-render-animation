@@ -12,6 +12,11 @@ stamped with; a newer table is taken there with its own button, task 0657b).
   EN 1492 code – a new table started from it.
 * **Buttons** (their own operators, they change the draft only): pick a row, Add row, Remove row, Open a table, New
   table (from EN 1492), Save, Use this table.
+* **It asks before anything is lost** (task 0833c; ``_S["ask"]``, answered with ``fresing.sling_table_answer``): Save over
+  something else in the folder (Replace / Save under another name / Cancel), Open and Start from EN 1492 with changes no
+  file has (Go on without saving / Cancel). Closing the window and Edit… again keep such changes.
+* **Drawing writes nothing**: which folders can be written to is tried when the window opens and at a button
+  (``look_at_folders``), never in a draw.
 * **Settings > General > Sling colours and sizes**: which table is in use (``sling_table`` – Automatic = the first
   Company table, then Department, then Mine, else EN 1492; or one table; or EN 1492 itself) and Edit…
 * A refused row is marked in the list and its reason stands under it; **Save** is refused with every reason in words;
@@ -30,7 +35,8 @@ from ..core import sling_standard as SS
 from ..core.settings_pages import Section
 
 KEY = "sling_table"           # the setting, declared in sling_tables.py (task 0657b)
-_S: dict = {"draft": None, "message": "", "folder": "", "folders": [], "tables": None, "src": None}
+_S: dict = {"draft": None, "message": "", "folder": "", "folders": [], "tables": None, "src": None,
+            "ask": None, "bad": False, "can": {}}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -54,8 +60,12 @@ def in_use() -> SS.Standard:
 def table_by_id(sid: str) -> SS.Standard | None:
     if sid == SS.BUILTIN_ID:
         return SS.the_builtin()
-    hit = [t for t in tables() if t.id == sid]
-    return max(hit, key=lambda t: t.version) if hit else None
+    return SS.find(tables(), sid)
+
+
+def key_of(std: SS.Standard) -> str:
+    """The setting's / a menu line's text for a table (its id, with the name when two tables share it)."""
+    return SS.key_of(std, tables())
 
 
 def label_of(std: SS.Standard) -> str:
@@ -87,34 +97,61 @@ def start(table_id: str | None) -> SD.Draft:
     changed, the built-in EN 1492 code gives a new table started from it."""
     std = table_by_id(table_id) if table_id else in_use()
     if std is None or std.builtin:
-        d = SD.new_draft("My slings", SS.the_builtin())
-    else:
-        d = SD.from_standard(std)
-    _S.update(draft=d, message="", folder="")
-    return d
+        return new_table()
+    _S.update(draft=SD.from_standard(std), message="", bad=False, ask=None, folder=_folder_of(std))
+    return _S["draft"]
+
+
+def _folder_of(std: SS.Standard) -> str:
+    """The Lifting equipment folder a table lies in ('' when it is none of them, or cannot be written to): Save goes back
+    to where the table came from."""
+    import os
+    up = os.path.dirname(os.path.dirname(std.path)) if std.path else ""
+    return next((f[0] for f in save_folders() if f[2] and up and SD.L.same_path(f[0], up)), "")
 
 
 def new_table() -> SD.Draft:
-    d = SD.new_draft("My slings", SS.the_builtin())
-    _S.update(draft=d, message="")
-    return d
+    """A new table from the EN 1492 code, under a name nothing has yet ("My slings", "My slings 2" …)."""
+    _S.update(draft=SD.new_draft(SD.free_name("My slings", taken_names()), SS.the_builtin()), message="", bad=False,
+              ask=None)
+    return _S["draft"]
+
+
+def taken_names() -> set:
+    """Every name in use in the Lifting equipment folders."""
+    out = {t.name for t in tables()}
+    for f in save_folders():
+        out |= SD.names_in(f[0])
+    return out
+
+
+def look_at_folders() -> None:
+    """Try which folders can be written to (a small file made and taken away again): when the window opens and at a
+    button – never while it is drawn."""
+    _S["can"] = {}
+    for loc in _locs():
+        if loc.reach and loc.path not in _S["can"]:
+            _S["can"][loc.path] = SD.L.writable(loc.path)
+
+
+def _locs() -> list:
+    from . import locations
+    try:
+        return list(locations.folders("lifting"))
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def save_folders() -> list:
     """[(path, "Mine: path", writable)] of the Lifting equipment folders the table can go into: the ones that can be
-    written to first (Mine first), then the others marked read-only – picking one of those says so when saved."""
-    from . import locations
-    from ..core import locations as L
+    written to first (Mine first), then the others marked read-only – picking one of those says so when saved. What
+    ``look_at_folders`` found; a folder it did not see yet counts as writable (Save tries it for real)."""
     out, seen = [], []
-    try:
-        locs = locations.folders("lifting")
-    except Exception:  # noqa: BLE001
-        locs = []
-    for loc in sorted(locs, key=lambda x: 0 if x.level == "mine" else 1):
-        if not loc.reach or any(L.same_path(loc.path, s) for s in seen):
+    for loc in sorted(_locs(), key=lambda x: 0 if x.level == "mine" else 1):
+        if not loc.reach or any(SD.L.same_path(loc.path, s) for s in seen):
             continue
         seen.append(loc.path)
-        ok = L.writable(loc.path)
+        ok = _S["can"].get(loc.path, True)
         out.append((loc.path, f"{loc.badge}: {loc.path}" + ("" if ok else " (read-only)"), ok))
     out.sort(key=lambda o: 0 if o[2] else 1)
     return out
@@ -214,6 +251,24 @@ def _s_folder(_s, v):
         _S["folder"] = keys[int(v)]
 
 
+def _main_view(context) -> dict | None:
+    """The main window's 3D view as a context override, when the button was pressed in a page window (the Lifting gear
+    window, Fresing Settings): a window is made from a piece of the view it is opened from, and theirs are small
+    (task 0657d: from the gear window it came out 180 px high). None: open it from where we are."""
+    from . import ops_setup
+    if context.window is None or not ops_setup.is_page_window(context.window):
+        return None
+    for win in context.window_manager.windows:
+        if ops_setup.is_page_window(win) or ops_setup.tab_of(win) or win.screen.get(ops_setup.OUTPUT_MARK):
+            continue
+        views = [a for a in win.screen.areas if a.type == "VIEW_3D"]
+        if views:
+            area = max(views, key=lambda a: a.width * a.height)
+            region = next(r for r in area.regions if r.type == "WINDOW")
+            return {"window": win, "screen": win.screen, "area": area, "region": region}
+    return None
+
+
 class FRESING_OT_sling_tables(bpy.types.Operator):
     """Make your own sling colours and sizes: the WLL, colour, width and thickness of each round and web sling your company keeps, and the lengths. It is saved as a file in your Lifting equipment folder; a Fresing Settings choice says which table the Lifting gear window uses"""
     bl_idname = "fresing.sling_tables"
@@ -227,7 +282,7 @@ class FRESING_OT_sling_tables(bpy.types.Operator):
     name: StringProperty(
         name="Name", get=_g_name, set=_s_name, maxlen=100,
         description="The table's name, as your company calls it (it names the file and is shown in the Lifting gear "
-                    "window: 'From: <name> v3'). Change it to save a separate table")
+                    "window: 'From: <name> v3'). Change it to save a separate table: the old one stays as it is")
     kind: EnumProperty(
         name="Kind", items=KIND_ITEMS, get=_g_kind, set=_s_kind,
         description="Which sling the list below holds: round slings or web slings")
@@ -279,8 +334,13 @@ class FRESING_OT_sling_tables(bpy.types.Operator):
 
     def invoke(self, context, event):
         from . import form_window
-        start(self.start or None)
-        return form_window.open(self, context, width=820, height=860, title="Sling colours and sizes", confirm=None)
+        enter(self.start)
+        size = {"width": 820, "height": 860, "title": "Sling colours and sizes", "confirm": None}
+        main = _main_view(context)          # pressed in the gear window or Settings: not cut from their small areas
+        if main is None:
+            return form_window.open(self, context, **size)
+        with context.temp_override(**main):
+            return form_window.open(self, context, **size)
 
     def execute(self, context):
         return {"FINISHED"}
@@ -296,12 +356,64 @@ def _form_changed(context) -> None:
             area.tag_redraw()
 
 
+def say(message: str = "", bad: bool = False, ask: dict | None = None) -> None:
+    """The window's one line under Save: an answer, or a question (``ask``) with its buttons."""
+    _S.update(message=message, bad=bad, ask=ask)
+
+
+def _ask_leave(d: SD.Draft, what: str, table_id: str = "") -> None:
+    say(f"'{d.std.name}' has changes that are not saved. Go on without saving them?", True,
+        {"kind": "leave", "what": what, "table_id": table_id})
+
+
+def _open(what: str, table_id: str) -> None:
+    if what == "new":
+        new_table()
+    elif table_by_id(table_id) is None:
+        say("That table is not here now: look again in Fresing Settings > Locations.", True)
+    else:
+        start(table_id)
+
+
+def enter(table_id: str = "") -> None:
+    """The window opens (or comes to the front): on the table asked for – unless changes no file has are still there."""
+    look_at_folders()
+    d, std = _S["draft"], table_by_id(table_id) if table_id else None
+    if d is None or not d.dirty:
+        start(table_id or None)
+    elif std is not None and std.id != d.std.id:
+        _ask_leave(d, "open", table_id)
+    else:                                       # closed with changes no file has: they are still here
+        say("Your changes from before are still here – not saved yet.")
+
+
+def _save(over=None, beside: bool = False) -> None:
+    """Save the draft, or put the question of what is in its place into the window."""
+    from . import lifting, project_lock
+    d, by = draft(), project_lock.me()["user"]
+    look_at_folders()
+    try:
+        path = d.save_beside(folder(), taken_names(), by) if beside else d.save(folder(), over, by)
+    except SD.Conflict as exc:
+        say(str(exc), True, {"kind": "save", "conflict": exc})
+        return
+    except SD.DraftError as exc:
+        say(str(exc), True)
+        return
+    lifting.library(force=True)
+    tables(force=True)
+    say(f"Saved {d.std.name} v{d.std.version}: {path}")
+
+
 class _Button:
     """What the window's small buttons share (a mixin: a registered operator is never subclassed)."""
     bl_options = {"INTERNAL"}
 
-    def _done(self, context, message: str = ""):
-        _S["message"] = message
+    def _done(self, context, message: str = "", bad: bool = False):
+        say(message, bad)
+        return self._shown(context)
+
+    def _shown(self, context):
         _form_changed(context)
         return {"FINISHED"}
 
@@ -326,7 +438,7 @@ class FRESING_OT_sling_table_add(_Button, bpy.types.Operator):
         try:
             draft().add_row()
         except SD.DraftError as exc:
-            return self._done(context, str(exc))
+            return self._done(context, str(exc), True)
         return self._done(context)
 
 
@@ -339,7 +451,7 @@ class FRESING_OT_sling_table_remove(_Button, bpy.types.Operator):
         try:
             draft().remove_row()
         except SD.DraftError as exc:
-            return self._done(context, str(exc))
+            return self._done(context, str(exc), True)
         return self._done(context)
 
 
@@ -350,11 +462,13 @@ class FRESING_OT_sling_table_open(_Button, bpy.types.Operator):
     table_id: StringProperty(default="", options={"HIDDEN"}, description="The id of the table to open")
 
     def execute(self, context):
-        std = table_by_id(self.table_id)
-        if std is None:
-            return self._done(context, "That table is not here now: look again in Fresing Settings > Locations.")
-        start(self.table_id)
-        return self._done(context)
+        look_at_folders()
+        d = draft()
+        if d.dirty and table_by_id(self.table_id) is not None:
+            _ask_leave(d, "open", self.table_id)
+        else:
+            _open("open", self.table_id)
+        return self._shown(context)
 
 
 class FRESING_OT_sling_table_new(_Button, bpy.types.Operator):
@@ -363,8 +477,13 @@ class FRESING_OT_sling_table_new(_Button, bpy.types.Operator):
     bl_label = "Start from EN 1492"
 
     def execute(self, context):
-        new_table()
-        return self._done(context)
+        look_at_folders()
+        d = draft()
+        if d.dirty:
+            _ask_leave(d, "new")
+        else:
+            _open("new", "")
+        return self._shown(context)
 
 
 class FRESING_OT_sling_table_save(_Button, bpy.types.Operator):
@@ -373,15 +492,44 @@ class FRESING_OT_sling_table_save(_Button, bpy.types.Operator):
     bl_label = "Save"
 
     def execute(self, context):
-        d = draft()
-        try:
-            path = d.save(folder())
-        except SD.DraftError as exc:
-            return self._done(context, str(exc))
-        from . import lifting
-        lifting.library(force=True)
-        tables(force=True)
-        return self._done(context, f"Saved {d.std.name} v{d.std.version}: {path}")
+        _save()
+        return self._shown(context)
+
+
+ANSWERS = [
+    ("CANCEL", "Cancel", "Change nothing: your table stays in the window as it is"),
+    ("REPLACE", "Replace", "Write your table over what is in the folder now. What was there is gone"),
+    ("RENAME", "Save under another name", "Save your table beside it, as a table of its own with a number after its "
+     "name. What is in the folder stays as it is"),
+    ("LEAVE", "Go on without saving", "Leave the changes made in the window: they are gone"),
+]
+QUESTIONS = {"save": ("REPLACE", "RENAME", "CANCEL"), "leave": ("LEAVE", "CANCEL")}     # the buttons of each question
+
+
+class FRESING_OT_sling_table_answer(_Button, bpy.types.Operator):
+    """Answers the question under Save to"""
+    bl_idname = "fresing.sling_table_answer"
+    bl_label = "Answer"
+    answer: EnumProperty(
+        name="Answer", options={"HIDDEN"}, description="What to do",
+        items=ANSWERS)
+
+    @classmethod
+    def description(cls, context, properties):
+        return next(t for k, _n, t in ANSWERS if k == properties.answer)
+
+    def execute(self, context):
+        ask = _S["ask"] or {}
+        kind = ask.get("kind", "")
+        if kind == "save" and self.answer == "REPLACE":
+            _save(over=ask["conflict"])
+        elif kind == "save" and self.answer == "RENAME":
+            _save(beside=True)
+        elif kind == "leave" and self.answer == "LEAVE":
+            _open(ask["what"], ask["table_id"])
+        else:
+            say()
+        return self._shown(context)
 
 
 class FRESING_OT_sling_table_use(_Button, bpy.types.Operator):
@@ -395,7 +543,7 @@ class FRESING_OT_sling_table_use(_Button, bpy.types.Operator):
         from . import prefs
         p = prefs.get()
         if p is None:
-            return self._done(context, "The settings are not ready.")
+            return self._done(context, "The settings are not ready.", True)
         setattr(p, KEY, self.table_id)
         return self._done(context)
 
@@ -408,7 +556,7 @@ class FRESING_MT_sling_in_use(bpy.types.Menu):
         lay = self.layout
         now = chosen()
         for tid, text in [("", "Automatic (Company, then Department, then Mine, else EN 1492)")] + \
-                [(t.id, label_of(t)) for t in tables()] + [(SS.BUILTIN_ID, SS.BUILTIN_NAME)]:
+                [(key_of(t), label_of(t)) for t in tables()] + [(SS.BUILTIN_ID, SS.BUILTIN_NAME)]:
             op = lay.operator("fresing.sling_table_use", text=text,
                               icon="CHECKBOX_HLT" if tid == now else "CHECKBOX_DEHLT")
             op.table_id = tid
@@ -424,12 +572,13 @@ class FRESING_MT_sling_open(bpy.types.Menu):
         if not ts:
             lay.label(text="No table of yours yet: Start from EN 1492.")
         for t in ts:
-            lay.operator("fresing.sling_table_open", text=label_of(t)).table_id = t.id
+            lay.operator("fresing.sling_table_open", text=label_of(t)).table_id = key_of(t)
 
 
 CLASSES = (FRESING_OT_sling_tables, FRESING_OT_sling_table_pick, FRESING_OT_sling_table_add,
            FRESING_OT_sling_table_remove, FRESING_OT_sling_table_open, FRESING_OT_sling_table_new,
-           FRESING_OT_sling_table_save, FRESING_OT_sling_table_use, FRESING_MT_sling_in_use, FRESING_MT_sling_open)
+           FRESING_OT_sling_table_save, FRESING_OT_sling_table_answer, FRESING_OT_sling_table_use,
+           FRESING_MT_sling_in_use, FRESING_MT_sling_open)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 import time
 
 from ..checks import (CRANE_A, DATA, F, line, Q, SEQUENCE, _boom_joint, _check, _ob, _per_frame, _queue_job,
-                      _small_output, _update, _wait_queue)  # noqa: F401
+                      _small_output, _tandem_beam, _update, _wait_queue)  # noqa: F401
 
 
 CLASH = os.path.join(DATA, "test_clash.step")
@@ -691,6 +692,88 @@ def render_stop(ctx):
     return f"Esc and ✕ save nothing; saved; '{plan}'"
 
 
+@line("render.saved", "A finished picture is saved, or says why not", "0.2.635",
+      what="A folder that takes no files: the picture goes to the Fresing Render folder and the line says so. Both "
+           "refused: 'Not saved: …' in the picture's window, and Save picture… writes the same picture. Show in folder "
+           "finds it and makes no empty folder", order=1735)
+def render_saved(ctx):
+    import bpy
+
+    from ...blender import last_picture, ops_main, quiet, render
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = False
+    _small_output(s, 64, 36)
+    s.background, s.background_color = "COLOR", (0.8, 0.2, 0.1)
+    bpy.ops.fresing.camera_add()
+    top = os.path.join(ctx.work, "render_saved")
+    os.makedirs(top, exist_ok=True)
+    blocked = os.path.join(top, "a file, no folder")
+    with open(blocked, "w", encoding="utf-8") as f:
+        f.write("x")
+    keep = render.rescue_dir
+    try:
+        def finish(folder):
+            s.out_folder = folder
+            final, target, device = render.prepare_still(scene, s, "draft")
+            rcp = render.recipe(scene, s)
+            bpy.ops.render.render(scene=scene.name)
+            ops_main._RENDER_STATE.clear()
+            ops_main._JOB.clear()
+            ops_main._JOB.update(scene=scene.name, final=final, target=target, device=device, t0=time.time(),
+                                 recipe=rcp, size=(32, 18))
+            ops_main._on_render_complete(scene)
+            ops_main._poll_step()
+            return quiet.render_words(scene)
+        rescue = os.path.join(top, "rescue")
+        render.rescue_dir = lambda: rescue
+        words = finish(os.path.join(blocked, "sub"))
+        first = last_picture.path(scene)
+        _check(words[0].startswith("Saved: ") and os.path.dirname(first) == rescue and "did not take it" in
+               last_picture.note(scene), f"a folder that refuses: '{words[0]}', '{last_picture.note(scene)}'")
+        render.rescue_dir = lambda: os.path.join(blocked, "too")
+        words = finish(os.path.join(blocked, "sub"))
+        _check(words[0].startswith("Not saved: ") and last_picture.can_save(scene), f"both refused: '{words[0]}'")
+        by_hand = os.path.join(top, "by hand.png")
+        bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=by_hand)
+        _check(quiet.render_words(scene)[2] == by_hand, f"after Save picture…: {quiet.render_words(scene)}")
+
+        def pixels(path):
+            img = bpy.data.images.load(path, check_existing=False)
+            px = tuple(img.pixels)
+            bpy.data.images.remove(img)
+            return px
+        a, b = pixels(first), pixels(by_hand)
+        _check(len(a) == len(b) and max(abs(x - y) for x, y in zip(a, b)) < 0.03,
+               "Save picture… gives another picture than the normal save")
+        _check(last_picture.folder_to_show(scene)[0] == by_hand, "Show in folder does not find the last picture")
+        # task 0835b: that name is there – never over it unasked; open in another program (Windows): both are kept
+        finish(os.path.join(blocked, "sub"))
+        with open(by_hand, "rb") as fh:
+            before = fh.read()
+        bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=os.path.join(top, "by hand"))
+        with open(by_hand, "rb") as fh:
+            _check(fh.read() == before and last_picture.can_save(scene), "Save picture… wrote over a picture without asking")
+        with open(by_hand, "rb") as held:
+            bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=by_hand, over="REPLACE")
+            _check(held.read() == before, "a picture open in another program was changed")
+        second = last_picture.path(scene)
+        want = os.path.join(top, "by hand_002.png") if os.name == "nt" else by_hand
+        _check(second == want and len(pixels(second)) == len(b), f"replacing an open picture: '{second}', "
+               f"'{last_picture.note(scene)}'")
+        finish(os.path.join(blocked, "sub"))
+        deep = os.path.join(top, *["a folder with a rather long name of fifty letters"] * 6, "deep.png")
+        try:
+            bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=deep)
+            _check(os.path.isfile(last_picture.path(scene)), "a very long path: said to be saved, but it is not there")
+        except RuntimeError as exc:                      # (Windows without long paths: refused in words)
+            _check("too long" in str(exc) and last_picture.can_save(scene), f"a very long path: '{exc}'")
+    finally:
+        render.rescue_dir = keep
+        ops_main._JOB.clear()
+    return f"{words[0]} -> Save picture…"
+
+
 @line("render.eevee", "EEVEE: time per frame at HD", "0.2.4", requires=("import.crane",),
       what="Time test of a short motion at HD with Fast preview (EEVEE), in the background queue: two stills", order=1740)
 def render_eevee(ctx):
@@ -776,6 +859,46 @@ def video_labels(ctx):
     frames = len([f for f in os.listdir(job.output[:-4]) if f.endswith(".png")])
     _check(abs(seconds - frames / 24.0) < 0.15, f"the music is {seconds:.2f} s long, the video {frames / 24.0:.2f} s")
     return f"label drawn; video with music: {frames} frames, sound {seconds:.2f} s"
+
+
+@line("video.multi_lift", "Each crane's share over a video of a multi-crane lift", "0.2.616",
+      what="Two cranes lift a 12 t beam in a 10 s animation; two frames half way go through the background queue as an "
+           "MP4: a panel at the bottom left says 6.0 t · 50 % for each crane", order=1765)
+def video_multi_lift(ctx):
+    import numpy as np
+
+    from ...blender import animation, queue
+    from ...blender.tour_sets import multi_lift
+    from .. import runner
+    from ..tour import _movie_frames
+    scene, _ld, it, _t = _tandem_beam(ctx)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    a = multi_lift.film(scene, it, "PC check beam film")
+    animation.bake(scene, a)
+    mid = animation.frame_of(a, 4.5)
+    got = multi_lift.film_shares(scene, a, mid)
+    _check(len(got) == 2 and all(abs(t - 6.0) <= 0.1 and abs(p - 50) <= 1 for t, p in got),
+           f"half way the panel says {got}, not 6.0 t · 50 % for each crane")
+    a.piece_on = True
+    a.piece_from, a.piece_to = 4.5, 4.54
+    job = _queue_job(ctx, scene, "ANIMATION", animation=a.name, minutes=10)
+    _check(job.output.endswith(".mp4") and os.path.getsize(job.output) > 1000, "no MP4 video was made")
+    # the same frames made into a video without anything on it
+    # (a piece's video is named like the film's folder of frames + "_<from>-<to>s")
+    folder, plain = job.output[:-4].rsplit("_", 1)[0], os.path.join(ctx.work, "beam film plain.mp4")
+    h, w = runner.read_pixels(os.path.join(folder, f"frame_{job.piece_first:04d}.png")).shape[:2]
+    queue.encode_mp4(folder, plain, w, h, 25, first=job.piece_first, last=job.piece_last)
+    pics = [_movie_frames(p, [1], ctx.work) for p in (job.output, plain)]
+    if not all(pics):
+        raise RuntimeError("the finished MP4 could not be read back")
+    on, off = (p[0][..., :3] for p in pics)
+    d = np.abs(on - off).max(axis=2) > 0.12
+    h, w = d.shape
+    _check(d[h // 2:, :w // 2].mean() > 0.08, "the panel is not at the bottom left of the video")
+    _check(d[:h // 2].mean() < 0.01, "the video changed away from the panel too")
+    ctx.picture_pixels(on, "multi_lift_film", "Each crane's share over the video, half way", model_check=False)
+    return "half way: " + ", ".join(f"{t:.1f} t · {p} %" for t, p in got)
 
 
 @line("queue.frame_shown", "Queued picture of an animation frame = the view", "0.2.46", requires=("import.crane",),
@@ -908,12 +1031,13 @@ def queue_time_test(ctx):
 
 @line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.371", requires=("import.crane",),
       what="Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is "
-           "measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright "
-           "is 1080 × 1350", order=1810)
+           "measured before it starts; Quick look records the 3D view as an MP4, with its seconds a picture in Solid and "
+           "in Material preview (task 0852c); 4:5 upright "
+           "is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)", order=1810)
 def video_quick_look(ctx):
     import bpy
 
-    from ...blender import estimate, queue, quick_look
+    from ...blender import animation, cameras, estimate, queue, quick_look
     from ...core import estimate as E
     from ...core import presets
     size = presets.compute("upright", "hd")
@@ -924,6 +1048,10 @@ def video_quick_look(ctx):
     j = _boom_joint(scene)
     a = _short_animation(scene, "PC check piece", j.name, seconds=1.0, quality="draft")
     a.video, a.fps = "MP4", "25"
+    animation.bake(scene, a)                          # task 0852b: the camera picked after the Build is the film's
+    mine = cameras.add_camera(scene, "FRONT", name="PC check picked")
+    animation.bake(scene, a)
+    _check(scene.camera == mine, f"Build went back to '{scene.camera.name}' from the camera picked after it")
     a.piece_on = True
     a.piece_from, a.piece_to = 0.4, 0.5
     _check(queue.piece_of(a) == (11, 13), f"0.4 – 0.5 s is not frames 11 – 13: {queue.piece_of(a)}")
@@ -940,13 +1068,27 @@ def video_quick_look(ctx):
     frames = sorted(f for f in os.listdir(folder) if f.startswith("frame_") and f.endswith(".png"))
     _check(len(frames) == 3, f"{len(frames)} frames rendered for a piece of 3")
     words = f"piece {len(frames)} frames in {took:.0f} s (said: {E.words(secs)})"
-    if bpy.app.background or not bpy.context.window_manager.windows:
-        return words + "; Quick look skipped: no window in this run"
-    info = quick_look.make(bpy.context, a)
+    # a run without a window draws too, once the graphics card is started; where there is none (a Windows test machine)
+    # that is not tried
+    if bpy.app.background and not ctx.has_gpu and not (sys.platform == "linux" and os.environ.get("DISPLAY")):
+        return words + "; Quick look skipped: no graphics card and no window in this run"
+    if bpy.app.background:
+        import gpu
+        try:
+            gpu.init()
+        except Exception as exc:  # noqa: BLE001 - said in the report
+            return words + f"; Quick look skipped: the 3D view cannot be drawn in this run ({exc})"
+    info = quick_look.make(bpy.context, a, "SOLID", background=True)
     ctx.metric("quick look", info["seconds"], "s")
+    ctx.metric("quick look Solid", info["each"], "s/frame")
     _check(os.path.getsize(info["path"]) > 1000, "Quick look wrote no video")
     _check(info["frames"] == 3, f"Quick look recorded {info['frames']} frames, not the piece's 3")
-    return words + f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s"
+    words += f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s ({info['each']:.3f} s a picture in Solid"
+    if ctx.has_gpu:                                              # by the processor: 2 s a picture, 6 s to start
+        mat = quick_look.make(bpy.context, a, "MATERIAL", background=True)
+        ctx.metric("quick look Material", mat["each"], "s/frame")
+        words += f", {mat['each']:.3f} s in Material preview"
+    return words + ")"
 
 
 @line("video.email_clip", "Short clip for e-mail, labels and logo before the video", "0.2.384", requires=("import.crane",),

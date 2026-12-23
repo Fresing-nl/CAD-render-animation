@@ -322,7 +322,8 @@ def porous(mat) -> float:
         return 0.55
     env = mat.get("fr_env")
     if isinstance(env, str):
-        return POROUS.get(env, 0.3)
+        from . import outdoor_looks                  # task 0638: the ground, the quay
+        return POROUS.get(env, outdoor_looks.POROUS.get(env, 0.3))
     mid = mat.get("fr_material", "")
     if not mid:
         return 0.3

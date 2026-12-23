@@ -64,8 +64,10 @@ def floor(t, lk, c, p, age):
     map."""
     _u, _v, uv = t.uv()
     base = tuple(DARKER * x for x in lin(c))
-    return FL.used_floor(_NT(t), base, coating=bool(p.get("coating", False)), wear=_curve(WEAR, age),
-                         seed=SEED, vec=uv, fast=False, wear_map=FL.WEAR_IMAGE, dirt=_curve(DIRT, age))
+    more = {k: p[k] for k in ("stains", "patches", "clouds") if k in p}          # task 0820b: the worn, stained and patched concrete
+    return FL.used_floor(_NT(t), base, coating=bool(p.get("coating", False)), wear=_curve(WEAR, age) * p.get("wear", 1.0),
+                         seed=SEED, vec=uv, fast=False, wear_map=FL.WEAR_IMAGE, dirt=_curve(DIRT, age) * p.get("dirt", 1.0),
+                         **more)
 
 
 def marking(t, lk, c, p, age):

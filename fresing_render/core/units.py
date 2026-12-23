@@ -23,6 +23,7 @@ Files programs read (G-code, DXF, JSON, STEP, glTF, the 3D page's data) take ``m
     show(0.6921, "size", unit="ft_in")        -> "2′ 3 1/4″"
     show(12.5, "mass", stored="t", choice=IMPERIAL_CHOICE)  -> "27 558 lb"
     read("2 ft 3 1/4 in", "size")             -> 0.6921
+    show_fixed(2300, "power", stored="kW")    -> "2300 kW" (``FIXED``: the same in every system, task 0839c)
     read("1,500", "size")                     -> ReadError "1,500 – did you mean 1500 or 1.5? Type 1500 or 1.5"
     machine(12.5, 3)                          -> "12.500"
 """
@@ -198,6 +199,31 @@ STORED = {
 # angles keep their decimals (a position 0.00001 mm off is 0)
 SMALL_KINDS = frozenset(("mass", "force", "moment", "pressure", "speed", "sea_speed", "feed", "turning", "volume",
                          "acceleration"))
+
+
+# task 0839c: a vessel's numbers that are written the same way everywhere – no row in Settings > Units, no choice of
+# unit (``show_fixed`` / ``read_fixed``; the decimal sign is the user's). SI: watts, seconds, radians a second; ship
+# lengths are a number. The first unit of a kind is the one shown.
+FIXED: dict[str, dict[str, Unit]] = {
+    "power": _kind(
+        Unit("kW", "kW", 1000.0, 0, "kilowatts", ("kilowatt", "kilowatts")),
+        Unit("MW", "MW", 1e6, 2, "megawatts", ("megawatt", "megawatts")),
+        Unit("hp", "hp", 745.6998715822702, 0, "horsepower", ("bhp", "horsepower")),
+        Unit("pk", "PS", 735.49875, 0, "metric horsepower", ("pk", "cv")),
+    ),
+    "period": _kind(
+        Unit("s", "s", 1.0, 1, "seconds", ("sec", "second", "seconds")),
+        Unit("min", "min", 60.0, 1, "minutes", ("minute", "minutes")),
+    ),
+    "turn_rate": _kind(
+        Unit("deg_min", "°/min", math.pi / 180 / 60, 0, "degrees a minute", ("deg/min", "°/minute")),
+        Unit("deg_s", "°/s", math.pi / 180, 1, "degrees a second", ("deg/s",)),
+    ),
+    "ship_lengths": _kind(
+        Unit("L", "ship lengths", 1.0, 1, "ship lengths", ("ship length", "lengths", "length")),
+    ),
+}
+FIXED_TITLES = {"power": "power", "period": "time", "turn_rate": "turning on the spot", "ship_lengths": "ship lengths"}
 
 
 class ReadError(ValueError):
@@ -675,6 +701,46 @@ def read(text: str, kind: str, *, stored: str | None = None, choice: Choice | No
         raise ReadError(f"'{text.strip()}' is not a number")
     total *= sign
     return total / _stored_factor(kind, stored) if stored else total
+
+
+def show_fixed(value: float, kind: str, *, stored: str | None = None, choice: Choice | None = None,
+               decimals: int | None = None, trim: bool = False) -> str:
+    """``value`` of a ``FIXED`` kind as text: "2300 kW", "6.7 s", "720 °/min", "2.5 ship lengths". ``stored``: the
+    key of the unit it is stored in when that is not SI ("kW", "deg_min"). Not a number: "–"."""
+    if value is None:
+        return "–"
+    ch = choice if choice is not None else current()
+    u = next(iter(FIXED[kind].values()))
+    v = value if stored == u.key else value * (FIXED[kind][stored].factor if stored else 1.0) * u.scale
+    txt = _number(v, u.decimals if decimals is None else decimals, ch, trim)
+    word = "ship length" if u.key == "L" and txt == "1" else u.word
+    return txt if txt == "–" else f"{txt} {word}"
+
+
+def read_fixed(text: str, kind: str, *, stored: str | None = None, choice: Choice | None = None) -> float:
+    """Typed text of a ``FIXED`` kind -> SI (or ``stored``): one number, with or without its unit ("3000 hp"). Raises
+    ReadError with a plain reason."""
+    ch = choice if choice is not None else current()
+    t = " ".join(str(text).translate(_SPACES).split())
+    if not t:
+        raise ReadError("Type a number")
+    sign, pos = (-1.0 if t[0] == "-" else 1.0), 1 if t[0] in "+-" else 0
+    m = _PLAIN_NUM.match(t, pos)
+    if not m or not m.group(0):
+        raise ReadError(f"'{str(text).strip()}' is not a number")
+    word = t[m.end():].strip()
+    if word[:1] in tuple(".,0123456789+-") and word:
+        raise ReadError(_not_one_number(str(text)))
+    units = FIXED[kind]
+    u = next(iter(units.values()))
+    if word:
+        low = word.lower()
+        u = next((x for x in units.values() if low in {w.lower() for w in (x.key, x.word, *x.aliases)}), None)
+        if u is None:
+            raise ReadError(f"'{word}' is not a unit of {FIXED_TITLES[kind]} "
+                            f"(use {', '.join(x.word for x in units.values())})")
+    v = sign * _plain(m, ch, str(text))
+    return v if stored == u.key else v * u.factor / (units[stored].factor if stored else 1.0)
 
 
 def _divisor(digits: str, text: str) -> int:

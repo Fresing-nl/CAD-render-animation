@@ -15,11 +15,14 @@ fn(id="web.for_customer", order=1690, short="For the customer", title="For the c
    family="web", panel="FRESING_PT_web3d", prop="animation_shown", guide="for-the-customer", tour=("web3d",),
    pccheck=("outputs.customer",), since="0.2.400")
 fn(id="web.export", order=1990, task_ws=('sales', 'animator', 'video', 'houses'), title="Web 3D model", family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export",
-   guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small"), since="0.2.77", changed="0.2.296",
+   guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small", "web3d.look_size"), since="0.2.77", changed="0.2.647",
    manual_estimate=("use", 7200, "bake the materials, export a glTF and build a viewer page"))
 fn(id="web.surroundings", order=2000, task_ws=('sales', 'houses'), title="Web 3D model with surroundings", family="web", panel="FRESING_PT_web3d",
    prop="env_mode", guide="web3d-surroundings", tour=("web3d_env",), pccheck=("web3d.surroundings",),
    since="0.2.86", changed="0.2.556")
+fn(id="web.sea_type", order=2005, short="Sea on 3D page", title="Web 3D model: the project's own ocean type on the page", family="web",
+   panel="FRESING_PT_web3d", prop="env_sea_detail", guide="web3d-sea", tour=("web3d_sea",), pccheck=("web3d.sea",),
+   since="0.2.646")
 fn(id="web.marine_detail", order=2010, title="Web 3D model: Marine detail Normal / Fine", family="web", panel="FRESING_PT_web3d",
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", order=2020, task_ws=('sales', 'houses'), title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
@@ -44,8 +47,8 @@ fn(id="web.phone", order=2090, task_ws=('sales', 'houses'), short="Web 3D, phone
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-phone", tour=("web3d",),
    pccheck=("web3d.export",), since="0.2.140", changed="0.2.253")
 fn(id="web.film", order=2100, task_ws=('sales', 'animator', 'video'), short="Web 3D Film", title="Web 3D page: Film – the motion seen through the video's camera, with captions, labels and cards",
-   family="web", panel="FRESING_PT_web3d", prop="film_captions", guide="web3d-film", tour=("web3d",),
-   pccheck=("web3d.film",), since="0.2.194")
+   family="web", panel="FRESING_PT_web3d", prop="film_captions", guide="web3d-film", tour=("web3d", "lay_film"),
+   pccheck=("web3d.film", "app.lesson_lay_film"), lesson="lay_film:12", since="0.2.194")
 fn(id="web.lead_motions", order=2110, short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
    pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
@@ -55,6 +58,12 @@ fn(id="web.multi_lift", order=2115, short="Web 3D lift", title="Web 3D page: a m
 fn(id="web.hoist_rope", order=2117, short="Page hoist rope", title="Web 3D page: a crane's hoist rope in its falls – it follows the sliders, the animation and the Film",
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-hoist-rope", tour=("multi_lift_page",),
    pccheck=("web3d.multi_lift",), since="0.2.611")      # task 0613c
+fn(id="web.lifting", order=2118, short="Page lift gear", title="Web 3D page: the lifting gear – slings, chains, shackles, spreaders and box loads go along and move with the crane",
+   family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-lifting", tour=("lifting_page",),
+   pccheck=("web3d.lifting",), since="0.2.625")      # task 0735
+fn(id="web.workshop", order=2119, short="Page workshop", title="Web 3D page: the workshop round the machine – its doors open with the slider and in the animation",
+   family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-workshop", tour=("doors_page",),
+   pccheck=("web3d.workshop",), since="0.2.640")      # task 0736
 fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)

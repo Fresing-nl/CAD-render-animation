@@ -198,10 +198,10 @@ class _Picker:
         self._clicks = []                       # [(object name, polygon, location, normal)]
         self._hidden = []                       # the CAD part it will replace: hidden while clicking (it lies on the
         target = _replace_target(context, getattr(self, "replace", ""))      # fittings and brackets)
-        for p in (drawn.replace_targets(context.scene, target) if target is not None else []):
-            if p.visible_get():
-                logic.set_visible_flags(p, True)
-                self._hidden.append(p.name)
+        hide = [p for p in (drawn.replace_targets(context.scene, target) if target is not None else [])
+                if p.visible_get()]
+        logic.set_visible_flags_many(hide, True)
+        self._hidden += [p.name for p in hide]
         context.window.cursor_modal_set("EYEDROPPER")
         hover.start(context, self, "", refuse=_refuse(context.scene))
         _banner_on(context)
@@ -217,10 +217,8 @@ class _Picker:
     def _end(self, context) -> None:
         hover.end(self, context)
         _banner_off(context)
-        for name in getattr(self, "_hidden", []):
-            ob = context.scene.objects.get(name)
-            if ob is not None and not ob.get(build.PROP_EXCLUDED):
-                logic.set_visible_flags(ob, False)
+        back = [context.scene.objects.get(name) for name in getattr(self, "_hidden", [])]
+        logic.set_visible_flags_many([ob for ob in back if ob is not None and not ob.get(build.PROP_EXCLUDED)], False)
         self._hidden = []
         try:
             context.window.cursor_modal_restore()

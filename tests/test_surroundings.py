@@ -8,9 +8,9 @@ the machine stands on the floor, saved scenes / templates / the background queue
 import math
 import os
 import random
-import time
 
 import pytest
+import queue_wait
 
 from fresing_render.core import surroundings as S
 
@@ -189,6 +189,7 @@ def _pixels(path):
 
 @pytest.mark.parametrize("kind", S.BUILT)
 def test_each_surrounding_builds_and_renders(scene, kind, tmp_path):
+    from mathutils import Vector
     s = scene.fresing
     mn, mx = logic.cached_bounds(scene)
     for detail in ("SIMPLE", "DETAILED"):
@@ -203,7 +204,12 @@ def test_each_surrounding_builds_and_renders(scene, kind, tmp_path):
         assert abs(root.location.x - (mn[0] + mx[0]) / 2) < 1e-5
         floors = _env_objects(scene, "floor")
         if floors:
-            assert abs(_top_of(floors[0]) - mn[2]) < 0.006       # floor top (painted lines are 5 mm)
+            # floor top under the machine (painted lines are 5 mm; the land beside the quay has hills)
+            c = root.location
+            hit = [floors[0].evaluated_get(bpy.context.evaluated_depsgraph_get()).ray_cast(
+                floors[0].matrix_world.inverted() @ Vector((c.x + dx, c.y + dy, mn[2] + 1.0)), (0.0, 0.0, -1.0))
+                for dx, dy in ((0.31, 0.17), (-0.4, 0.23), (0.05, -0.6))]
+            assert all(ok and abs((floors[0].matrix_world @ p).z - mn[2]) < 0.006 for ok, p, _n, _i in hit), hit
         if kind in S.SEA_KINDS:
             sea = _env_objects(scene, "sea")[0]
             assert sea.data.materials[0].name.startswith(surroundings.MAT_PREFIX + "water")
@@ -529,10 +535,8 @@ def test_queue_renders_the_surroundings(scene, tmp_path):
     for job in s.queue:
         job.quality = "draft"
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "q.blend"))
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(scene) and time.time() - t0 < 900:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, scene)
     queue.sync(scene)
     st = [(x.label, x.status, x.message) for x in s.queue]
     assert all(x.status == "DONE" for x in s.queue), (st, queue.log_tail(qdir, 40))
@@ -551,3 +555,290 @@ def test_queue_renders_the_surroundings(scene, tmp_path):
         # the deck, not the white studio background of the scene the file was saved with
         # (frames are 8-bit sRGB; the still is a 16-bit PNG, which loads as linear values)
         assert 0.2 < px[:, :, :3].mean() < 0.85
+
+
+# ---------------------------------------------------------------------------
+# outdoors as a real place (task 0638)
+# ---------------------------------------------------------------------------
+
+REAL_SIZES = [(1.0, 0.6, 0.18), (6.4, 2.4, 2.0), (48.0, 9.0, 60.0)]
+
+
+@pytest.mark.parametrize("kind", ["GROUND", "DECK", "QUAY"])
+@pytest.mark.parametrize("detail", ["SIMPLE", "DETAILED"])
+@pytest.mark.parametrize("size", REAL_SIZES)
+def test_real_outdoors_keeps_machine_space_and_view_free(kind, detail, size):
+    lay = S.build(kind, size, detail, look="REAL")
+    kx, ky, kh = lay.keepout
+    for role, shapes in lay.parts.items():
+        for sh in shapes:
+            if role != "floor":
+                if isinstance(sh, S.Loft):                       # a ship's side runs round the machine: its points count
+                    p = np.concatenate([np.asarray(r, float) for r in sh.rings])
+                    bad = (np.abs(p[:, 0]) < kx) & (np.abs(p[:, 1]) < ky) & (p[:, 2] > 0.01) & (p[:, 2] < kh)
+                    assert not bad.any(), (role, sh.mat, p[bad][:3])
+                else:
+                    assert not S.overlaps_keepout(sh, lay.keepout), (role, sh.mat, S.footprint(sh))
+    # the same every time
+    a = S.build(kind, size, detail, look="REAL")
+    assert [S.footprint(s) for s in a.all_shapes()] == [S.footprint(s) for s in lay.all_shapes()]
+
+
+def _patch(lay):
+    return next(s for s in lay.parts["floor"] if isinstance(s, S.Patch))
+
+
+def _covers(patch, x, y):
+    """The heights of the ground's faces over a point."""
+    out = []
+    p = np.asarray(patch.pts, float)
+    for f in np.asarray(patch.faces):
+        q = p[f]
+        if q[:, 0].min() < x < q[:, 0].max() and q[:, 1].min() < y < q[:, 1].max():
+            out.append(float(q[:, 2].mean()))
+    return out
+
+
+def test_open_ground_leaves_the_terrain_free_and_meets_its_border():
+    hole = (-30.0, -20.0, 50.0, 40.0)
+    lay = S.build("GROUND", (6.4, 2.4, 2.0), "SIMPLE", look="REAL", hole=hole, rim=lambda x, y: 0.0 * x + 1.5)
+    patch = _patch(lay)
+    p = np.asarray(patch.pts, float)
+    c = p[np.asarray(patch.faces)].mean(axis=1)
+    inside = (c[:, 0] > hole[0]) & (c[:, 0] < hole[2]) & (c[:, 1] > hole[1]) & (c[:, 1] < hole[3])
+    assert not inside.any(), "ground over the terrain"
+    used = np.unique(np.asarray(patch.faces))
+    q = p[used]
+    on = (np.abs(q[:, 0] - hole[0]) < 1e-6) & (q[:, 1] >= hole[1]) & (q[:, 1] <= hole[3])
+    assert on.sum() >= 3 and np.allclose(q[on][:, 2], 1.5, atol=0.05), "the ground does not meet the terrain's border"
+    free = S.build("GROUND", (6.4, 2.4, 2.0), "SIMPLE", look="REAL")
+    assert _covers(_patch(free), 0.3, 0.4), "no ground under the machine"
+    assert np.abs(np.asarray(_patch(free).pts)[:, :2]).max() > 3000.0
+
+
+def test_open_ground_faces_look_up():
+    patch = _patch(S.build("GROUND", (6.4, 2.4, 2.0), "SIMPLE", look="REAL"))
+    p = np.asarray(patch.pts, float)[np.asarray(patch.faces)]
+    n = np.cross(p[:, 2] - p[:, 0], p[:, 3] - p[:, 1])
+    assert (n[:, 2] > 0).all()
+
+
+@pytest.mark.parametrize("length, beam", [(60.0, 14.0), (78.0, 17.0), (150.0, 30.0)])
+@pytest.mark.parametrize("bow", [-1, 1])
+def test_hull_is_one_closed_ship(length, beam, bow):
+    from fresing_render.core.ship_hull import MATS, Hull
+    h = Hull(length=length, beam=beam, bow=bow)
+    out = h.outline()
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(out, out[1:] + out[:1])) / 2
+    assert 0.7 * h.water_length * beam < area < h.water_length * beam, "the waterline is no ship's"
+    xs = [p[0] for p in out]
+    assert abs(max(xs) - min(xs) - h.water_length) < 0.01
+    assert max(abs(p[1]) for p in out) <= beam / 2 + 1e-6
+    assert h.half_beam(h.stern_x + bow * 0.5 * length, -h.freeboard) > 0.45 * beam
+    assert h.stem(h.foredeck) > h.stem(-h.freeboard), "the bow does not rake forward"
+    for sh in h.shapes(deck=False):
+        if isinstance(sh, S.Quad) and sh.mat.startswith("hull"):
+            assert S.quad_normal(sh)[0] * -bow > 0, "the transom looks into the ship"
+    for q in h.decks(MATS):
+        if q.mat == "deck_sea":
+            assert S.quad_normal(q)[2] > 0
+
+
+def test_quay_vessel_makes_way_for_a_big_model():
+    assert S.build("QUAY", (6.4, 2.4, 2.0), look="REAL").moored is not None
+    assert S.build("QUAY", (110.0, 22.0, 40.0), look="REAL").moored is None
+    over = S.build("QUAY", (6.4, 2.4, 2.0), look="REAL", hole=(-45.0, -35.0, 45.0, 35.0))      # a terrain over the water
+    assert over.moored is None
+
+
+def test_hull_sides_look_outwards_in_blender(scene):
+    s = scene.fresing
+    s.background = "DECK"
+    ship = _env_objects(scene, "structure")[0]
+    me = ship.data
+    mats = [m.name[len(surroundings.MAT_PREFIX):] if m else "" for m in me.materials]
+    n = len(me.polygons)
+    mi, nor, cen = np.empty(n, np.int32), np.empty(n * 3, np.float32), np.empty(n * 3, np.float32)
+    me.polygons.foreach_get("material_index", mi)
+    me.polygons.foreach_get("normal", nor)
+    me.polygons.foreach_get("center", cen)
+    nor, cen = nor.reshape(-1, 3), cen.reshape(-1, 3)
+    pick = np.isin(mi, [mats.index(k) for k in ("hull_red_sea", "hull_boot")]) & (np.abs(cen[:, 1]) > 1.0) \
+        & (np.abs(nor[:, 1]) > 0.3)
+    assert pick.sum() > 50
+    assert (nor[pick, 1] * np.sign(cen[pick, 1]) > 0).mean() > 0.99
+
+
+def test_a_new_project_gets_real_places_an_old_one_keeps_plain(scene):
+    """Real comes with a background picked; what an older project stored (no choice at all) stays plain."""
+    s = scene.fresing
+    assert not s.is_property_set("env_look")
+    s.background = "SKY"
+    assert s.env_look == "REAL" and surroundings.root_object()["fr_kind"] == "GROUND"
+    # an older project: the background is stored, the look is not
+    s.property_unset("env_look")
+    world.apply(scene, s)
+    assert s.env_look == "PLAIN" and not _env_objects(scene)
+    s.exposure = 0.3                                              # any other setting: still plain
+    assert not _env_objects(scene)
+    s.background = "QUAY"                                         # a click: the real quay
+    assert s.env_look == "REAL" and s.live_update
+    s.env_look = "PLAIN"                                          # the user's own choice stands
+    s.background = "DECK"
+    assert s.env_look == "PLAIN"
+
+
+def test_saved_scenes_keep_their_look(scene):
+    import json
+    s = scene.fresing
+    s.background = "DECK"
+    states.save_shot(scene, "Real ship")
+    shot = scene.fresing.shots["Real ship"]
+    assert json.loads(shot.world)["env_look"] == "REAL"
+    old = json.loads(shot.world)
+    del old["env_look"]                                           # as saved by an older version
+    states.apply_settings_json(scene, json.dumps(old))
+    assert s.background == "DECK" and s.env_look == "PLAIN"
+    states.apply_shot(scene, "Real ship")
+    assert s.env_look == "REAL"
+
+
+def test_a_saved_studio_scene_leaves_the_look_open(scene):
+    import json
+    s = scene.fresing
+    states.save_shot(scene, "Studio")
+    assert "env_look" not in json.loads(scene.fresing.shots["Studio"].world)
+    states.apply_shot(scene, "Studio")
+    s.background = "SKY"
+    assert s.env_look == "REAL"
+
+
+def test_open_ground_follows_the_terrain(scene):
+    from fresing_render.blender import maker_terrain
+    s = scene.fresing
+    s.background = "SKY"
+    before = surroundings.root_object()["fr_key"]
+    maker_terrain.make(scene, 200.0, 160.0)
+    root = surroundings.root_object()
+    assert root["fr_key"] != before
+    t = maker_terrain.current(scene)
+    x0, y0, x1, y1 = t.rect
+    floor = _env_objects(scene, "floor")[0]
+    me = floor.data
+    cen = np.empty(len(me.polygons) * 3, np.float32)
+    me.polygons.foreach_get("center", cen)
+    cen = cen.reshape(-1, 3) + np.array(floor.matrix_world.translation)
+    inside = (cen[:, 0] > x0 + 0.01) & (cen[:, 0] < x1 - 0.01) & (cen[:, 1] > y0 + 0.01) & (cen[:, 1] < y1 - 0.01)
+    assert not inside.any(), "the ground covers the terrain"
+    maker_terrain.remove(scene)
+    assert surroundings.root_object()["fr_key"] == before
+
+
+def test_vessel_motion_and_foam_read_the_real_hull(scene):
+    from fresing_render.blender import vessel_motion
+    s = scene.fresing
+    s.background = "DECK"
+    mn, mx = logic.cached_bounds(scene)
+    lay = S.build("DECK", tuple(float(v) for v in np.maximum(mx - mn, 0.05)), s.env_detail, s.water_level, look="REAL")
+    hull = vessel_motion.hull(scene)
+    root = surroundings.root_object()
+    assert abs(hull["length"] - lay.ship.water_length) < 0.01 and abs(hull["beam"] - lay.ship.beam) < 0.01
+    assert abs(hull["middle"][0] - root.location.x - lay.ship.middle[0]) < 0.01
+    lines = surroundings._measure_waterlines(scene, s, "DECK", root, -lay.ship.freeboard + root.location.z)
+    assert len(lines) == 1 and np.ptp(lines[0][:, 0]) == pytest.approx(lay.ship.water_length, abs=0.01)
+
+
+# ---------------------------------------------------------------------------
+# the ship and the quay, round 2 (task 0815)
+# ---------------------------------------------------------------------------
+
+def _count(lay, *mats):
+    return sum(1 for s in lay.all_shapes() if s.mat in mats)
+
+
+@pytest.mark.parametrize("detail", ["SIMPLE", "DETAILED"])
+@pytest.mark.parametrize("size", [(2.0, 1.0, 1.5), (12.0, 3.0, 40.0), (80.0, 12.0, 30.0)])
+def test_things_around_go_from_none_to_many_and_keep_clear(size, detail):
+    lays = [S.build("QUAY", size, detail, look="REAL", things=a) for a in (0.0, 0.6, 1.0)]
+    counts = [sum(1 for _ in lay.all_shapes()) for lay in lays]
+    assert counts[0] < counts[1] < counts[2]
+    assert _count(lays[0], "fence_wire", "weeds") == _count(lays[0], "weeds"), "0 % still has a fence"
+    assert _count(lays[1], "fence_wire") > 10
+    for lay in lays:
+        for role in ("structure", "contents"):
+            for sh in lay.parts[role]:
+                if not isinstance(sh, S.Loft):
+                    assert not S.overlaps_keepout(sh, lay.keepout), (sh.mat, S.footprint(sh))
+        for sh in lay.parts["contents"]:
+            if sh.mat in ("rubber", "wood", "cardboard", "fence_wire", "gate"):
+                assert not S.blocks_view(sh, lay), (sh.mat, S.footprint(sh))
+        q = lay.quay
+        assert q.qx > size[0] / 2 + 5 and q.land > size[1] / 2 + 5, "the quay does not fit the machine"
+
+
+def test_the_concrete_ends_broken_not_straight():
+    from fresing_render.core import quay_place as Q
+    p = Q.place_for(8.0, 4.0, 10.0, 60.0, 40.0)
+    strips = Q.broken_edge(p, 8.0)
+    back = strips[0][0][1::3]
+    assert np.ptp(back[:, 1]) > 3.0, "the back edge is a straight line"
+    assert back[:, 1].max() <= -p.land - 0.05 + 1e-9, "a hole in the quay itself"
+    for pts, quads in strips:
+        q = pts[quads]
+        n = np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1])
+        assert (n[::2, 2] > -1e-9).all(), "the edge's top looks down"
+    # the road runs on where the concrete ends, straight through the gate, then bends
+    assert float(p.road_at(p.fence_y)) == p.road_x
+    assert abs(float(p.road_at(p.fence_y - 200.0)) - p.road_x) > 5.0
+
+
+@pytest.mark.parametrize("bow", [-1, 1])
+def test_the_ship_wears_her_name_on_the_side_and_the_house_has_windows(bow):
+    from fresing_render.core.ship_hull import MATS, Hull
+    h = Hull(length=78.0, beam=17.0, bow=bow)
+    marks = [s for s in h.marks(MATS) if s.mat == MATS["mark"]]
+    assert len(marks) > 100
+    for sh in marks:
+        rings = sh.rings if isinstance(sh, S.Loft) else [sh.pts]
+        for x, y, z in (p for r in rings for p in r):
+            s = (x - h.stern_x) * h.bow
+            if s < 0:                                              # on the transom
+                continue
+            assert 0.0 < abs(y - h.y) - h.half_at(s, z - h.z) < 0.05, "a mark in the plating or in the air"
+    house = h.house(True)
+    assert sum(1 for s in house if s.mat == MATS["window"]) > 25
+    assert not {"spool", "carousel", "tensioner"} & {s.mat for s in house + [x for g in h.deck_gear() for x in g]}
+
+
+def test_the_ground_behind_the_quay_has_a_ditch_the_road_crosses():
+    lay = S.build("QUAY", (12.0, 3.0, 40.0), "DETAILED", look="REAL")
+    q = lay.quay
+    patch = next(s for s in lay.parts["floor"] if isinstance(s, S.Patch) and s.mat == "quay_land")
+    p = np.asarray(patch.pts, float)
+    near = np.abs(p[:, 1] - q.ditch_y) < 1.0
+    away = near & (np.abs(p[:, 0] - q.road_x) > 25.0) & (np.abs(p[:, 0] - q.road_x) < 60.0)
+    road = near & (np.abs(p[:, 0] - q.road_x) < 3.0)
+    assert away.any() and p[away, 2].min() < -0.8, "no ditch"
+    assert road.any() and p[road, 2].min() > -0.3, "the road falls into the ditch"
+
+
+def test_things_around_in_blender(scene):
+    import json
+    s = scene.fresing
+    s.background = "QUAY"
+    assert s.env_look == "REAL" and s.env_things == 60
+
+    def names():
+        return {m.name[len(surroundings.MAT_PREFIX):] for ob in surroundings._objects(scene) for m in ob.data.materials if m}
+    assert {"fence_wire", "ship_glass", "quay_land"} <= names()
+    states.save_shot(scene, "Busy quay")
+    assert json.loads(scene.fresing.shots["Busy quay"].world)["env_things"] == 60
+    s.env_things = 0
+    assert "fence_wire" not in names() and "ship_glass" in names()
+    states.apply_shot(scene, "Busy quay")
+    assert s.env_things == 60 and "fence_wire" in names()
+    s.env_look = "PLAIN"
+    assert not {"fence_wire", "ship_glass", "quay_land", "quay_used"} & names()
+    key = surroundings.root_object()["fr_key"]
+    s.env_things = 20                                              # a plain quay has no such row: nothing changes
+    assert surroundings.root_object()["fr_key"] == key

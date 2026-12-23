@@ -206,6 +206,10 @@ def problems(scene, it, fp: str | None = None) -> list:
         out.append("A crane's lead motion of the lift was changed by hand: Propose again to have it worked out.")
     if slider_of(scene, it) is None:
         out.append("The lift's slider joint is gone: Propose again.")
+    from . import lifting_multi_gear
+    if lifting_multi_gear.changed(it, _load(scene, it)):        # task 0813
+        out.append("The load's slings, leg lengths or lift points were changed: Propose again, the slings are drawn "
+                   "as they were.")
     return out
 
 
@@ -226,7 +230,7 @@ def core_crane(scene, row, load) -> MM.Crane:
     plan.rigging_kg = 0.0
     return MM.Crane(c.name, data, lifting.charts_of(c), world=np.array(lifting._rest_matrix(c.root)), plan=plan,
                     start=lifting.values(scene, c), limit=(row.limit / 100.0) if row.limit > 0 else None,
-                    limit_by=row.limit_by)
+                    limit_by=row.limit_by, drop=row.drop)
 
 
 def _rest_box(load):
@@ -247,6 +251,9 @@ def _rest_box(load):
 
 def _rest_world(ob):
     """The object's place without the lift's constraint (the constraint's empty is the identity at rest)."""
+    from . import vessel_motion
+    if vessel_motion.rig("pivot") is not None:           # task 0817: on a moving ship its motion comes off too
+        return vessel_motion.moved(ob).inverted() @ ob.matrix_world
     c = ob.constraints.get(T.CON)
     if c is None or c.target is None:
         return ob.matrix_world.copy()
@@ -274,10 +281,22 @@ def _rest_cog(load) -> np.ndarray:
     c = lifting.cog_world(load)
     if c is None:
         raise MM.LiftError("The load has no CoG: work it out again under Load.")
-    emp = _hang_empty_of_load(load)
-    if emp is not None:                                  # the marker rides on the load: take the lift's move off
-        c = np.array(emp.matrix_world.inverted() @ Vector(tuple(c)))
+    inv = _rest_inv(load)
+    if inv is not None:                                  # the marker rides on the load: take the lift's move off
+        c = np.array(inv @ Vector(tuple(c)))
     return np.asarray(c, float)
+
+
+def _rest_inv(load):
+    """now -> rest (Matrix) of the load: the lift's move off and, on a moving ship, the ship's (task 0817); None: neither."""
+    from . import lifting_rig as RG, vessel_motion
+    emp = _hang_empty_of_load(load)
+    if emp is not None:
+        return emp.matrix_world.inverted()
+    if vessel_motion.rig("pivot") is None:
+        return None
+    ob = next(iter(RG.top_objects(load)), None)
+    return vessel_motion.moved(ob).inverted() if ob is not None else None
 
 
 def _hang_empty_of_load(load):
@@ -296,8 +315,8 @@ def core_holds(scene, it, load) -> list:
         raise MM.LiftError(RG.WRAPS_MULTI)
     sling = RG.sling_of(load)
     L = RG.lengths(load, sling)
-    emp = _hang_empty_of_load(load)
-    inv = np.array(emp.matrix_world.inverted()) if emp is not None else np.eye(4)
+    inv = _rest_inv(load)
+    inv = np.array(inv) if inv is not None else np.eye(4)
     out = []
     by_name = {p.name: (p, L[i]) for i, p in enumerate(load.points)}
     for h in it.holds:
@@ -447,9 +466,16 @@ def propose(scene, it, poses) -> MM.Proposal:
     # ``_rest_cog``, the holds through the hang empty), as Check does. Taking it off first cost a scene update (~3 s on
     # 100,000 objects) and putting it back on a refusal another.
     lift = core_lift(scene, it, with_motions=False)
+    from . import lifting_multi_gear as MG
+    got = MG.before(scene, it, lift, _load(scene, it))     # task 0813: what each crane's legs hang in
+    drop = MG.drops(got, lift)
+    for c in lift.cranes:
+        c.drop = drop[c.key]
     pr = MM.propose(lift, poses)
+    for r in it.cranes:
+        r.drop = drop.get(r.crane, 0.0)
     t1 = time.perf_counter()
-    write(scene, it, lift, pr, poses)
+    write(scene, it, lift, pr, poses, got)
     TIMING.update(propose_s=t1 - t0, write_s=time.perf_counter() - t1)
     return pr
 
@@ -524,10 +550,10 @@ def _held_rows(scene, crane: str, lms: dict, name: str, pr: MM.Proposal) -> list
     return out
 
 
-def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
+def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses, gear: dict | None = None) -> None:
     """Write a proposal into the project – ONE scene update at its end (task 0688; a first Propose's new slider joint
     adds its own). The parts stay on their hang empties: ``drive`` writes the new table into the same drivers and
-    ``attach`` touches only a part not on its empty yet."""
+    ``attach`` touches only a part not on its empty yet. ``gear``: ``lifting_multi_gear.before``."""
     _remove_generated(scene, it, keep_slider=True)
     for k, vals in pr.start_values.items():                      # the joints where the lift starts (slew stops)
         lifting.set_values(scene, _crane(scene, k), vals)
@@ -564,6 +590,8 @@ def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
         from . import lifting_multi_sets as S
         S.draw_spreaders(scene, it)             # a gear-window set's spreaders, drawn at rest (bodies 1, 2 …)
         T.drive(scene, it, lift, pr, update=False)
+        from . import lifting_multi_gear as MG
+        MG.draw(scene, it, lift, gear, pr.start_values)      # task 0813: what hangs in the hooks, legs, shackles
     master.position = 0.0
     lead_motions.apply(scene, master, 0.0)
     lifting._update()
@@ -694,6 +722,16 @@ def crane_removed(scene, crane) -> None:
     for it in lifts(scene):
         if any(r.crane == crane.name for r in it.cranes):
             T.detach(scene, it)
+            from . import lifting_multi_gear
+            lifting_multi_gear.remove(it)       # task 0813: no slings left in the air
+
+
+def load_removed(scene, load) -> None:
+    """The load of a lift was taken out of the plan: its slings go, the lift says so."""
+    from . import lifting_multi_gear
+    for it in lifts(scene):
+        if it.load == load.name:
+            lifting_multi_gear.remove(it)
 
 
 def before_model_update(scene) -> None:

@@ -1,6 +1,7 @@
 """Task 0785: looks from words, without AI. The word table (``core/look_words``) in English, Dutch and German, and the
 two places that use it: the "Describe the looks" line of 3 Looks and the line in the import settings window."""
 
+import json
 import os
 
 import pytest
@@ -46,7 +47,7 @@ def test_a_part_word_nothing_answers_to_is_said():
 
 
 @pytest.mark.parametrize("text, words", [
-    ("not the guards yellow", "not understood"),
+    ("everything shiny grey", "nothing of this piece"),
     ("boom", "no colour or material"),
     ("yellow", "which parts"),
     ("RAL 9999 boom", "not a RAL"),
@@ -104,6 +105,136 @@ def test_a_colour_keeps_a_plastic_plastic_and_a_material_keeps_the_colour():
     assert L.merge(line, "steel_plate", "") == ("paint_satin", "RAL 5010")
     assert L.merge(L.Line("x", [], "powder_coat"), "paint_satin", "RAL 1023") == ("powder_coat", "RAL 1023")
     assert L.merge(L.Line("x", [], "chrome"), "paint_satin", "RAL 1023") == ("chrome", "")
+
+
+# ---- task 0835g: whole names, words that leave out, the last word --------------------------------------------------------
+
+BIG = ["MAIN FRAME", "WINDOW FRAME", "BOOM", "BOOM COVER", "MOTOR", "MOTOR GUARD", "GEARBOX COVER", "WHEEL", "WHEEL NUT",
+       "ADJUSTABLE FOOT", "COVER LEFT", "LADDER LEFT", "HYDRAULIC CYLINDER.BARREL", "HYDRAULIC CYLINDER.ROD",
+       "PIN OF CYLINDER", "BASE", "HOSE", "HOSE REEL", "TABLE", "ISO 4017 M16 x 50", "LINEAR RAIL", "HANDRAIL"]
+COVERS = {"BOOM COVER", "GEARBOX COVER", "COVER LEFT"}
+with open(os.path.join(HERE, "data", "look_sentences.json"), encoding="utf-8") as _fh:
+    WRITTEN = json.load(_fh)                            # by an agent that did not see the code
+
+
+def painted(text, rows=BIG):
+    got = L.plan(text, [L.Part(n, n) for n in rows])
+    return {k: ln.material or ln.colour for ln in got.lines for k in ln.keys}, got
+
+
+def test_there_are_sixty_sentences_in_three_languages():
+    assert [sum(r["lang"] == lang for r in WRITTEN) for lang in ("en", "nl", "de")] == [20, 20, 20]
+
+
+@pytest.mark.parametrize("row", WRITTEN, ids=lambda r: r["text"])
+def test_the_sixty_sentences(row):
+    got, plan = painted(row["text"])
+    assert {k: got.get(k) for k in row["paint"]} == row["paint"], plan.problems
+    assert not set(row["never"]) & set(got)
+    if "asks" in row:
+        assert bool([p for p in plan.problems if "piston rods" not in p]) == row["asks"], plan.problems
+
+
+@pytest.mark.parametrize("text, takes", [
+    ("window frames black", {"WINDOW FRAME"}), ("boom cover red", {"BOOM COVER"}),
+    ("cover of the boom red", {"BOOM COVER"}), ("motor guard RAL 1023", {"MOTOR GUARD"}),
+    ("wheel nuts black", {"WHEEL NUT"}), ("cylinder pins black", {"PIN OF CYLINDER"}),
+    ("cover left yellow", {"COVER LEFT"}), ("hose reel grey", {"HOSE REEL"}), ("tables yellow", {"TABLE"}),
+    ("don't paint the covers red", set()), ("don\u2019t paint the covers red", set()),
+    ("never paint the covers red", set()), ("leave the boom black", set()), ("covers unpainted", set()),
+    ("don't paint everything red", set()), ("everything shiny grey", set()), ("everything grey, not the flurb", set()),
+    ("covers red and not the boom cover", COVERS - {"BOOM COVER"}), ("covers red, not blue", COVERS),
+    ("don't paint the covers, boom cover red", {"BOOM COVER"}), ("all parts of the boom blue", {"BOOM"}),
+    ("covers blue, don't paint the covers red", COVERS),
+])
+def test_exactly_these_parts(text, takes):
+    assert set(painted(text)[0]) == takes
+
+
+@pytest.mark.parametrize("text, left", [
+    ("everything grey excluding the boom", {"BOOM"}), ("alles grijs op de giek na", {"BOOM"}),
+    ("alles grau bis auf boom", {"BOOM"}), ("all but the boom grey", {"BOOM"}),
+    ("everything grey, except the boom, the covers and the motor", {"BOOM", "MOTOR"} | COVERS),
+    ("everything except the boom, the covers and the motor grey", {"BOOM", "MOTOR"} | COVERS),
+    ("apart from the boom and the covers everything is grey", {"BOOM"} | COVERS),
+    ("leave the boom as it is, everything else grey", {"BOOM"}), ("all parts grey", set()),
+    ("die Abdeckungen bleiben wie sie sind, alles grau", COVERS),
+])
+def test_everything_but_these(text, left):
+    whole = set(painted("everything grey")[0])
+    got, plan = painted(text)
+    assert set(got) == whole - left
+    assert bool(plan.notes) == bool(left)               # what is left out is listed
+
+
+def test_the_order_of_the_pieces_does_not_matter():
+    a, b = painted("guards yellow, motors blue")[0], painted("motors blue, guards yellow")[0]
+    assert a == b == {"MOTOR GUARD": "RAL 1023", "MOTOR": "RAL 5010"}
+
+
+def test_a_name_no_part_has_is_taken_apart_and_said():
+    got, plan = painted("wheel nuts black", [n for n in BIG if n != "WHEEL NUT"])
+    assert "WHEEL" in got and plan.problems == ['no part is called "wheel nuts" – taken as wheel and nuts']
+    got, plan = painted("motors blue", ["MOTOR GUARD"])
+    assert got == {} and "MOTOR GUARD is something else" in plan.problems[0]
+
+
+def test_a_later_look_beats_an_exception_of_another_piece():
+    got, plan = painted("boom yellow, everything grey, except the boom")
+    assert got["BOOM"] == "RAL 1023" and got["BASE"] == "RAL 7037" and plan.notes == []
+
+
+# ---- task 0852k: rails, bare steel, the cabinet, the spindle (report 0830a, row 10) --------------------------------------
+
+MILL = ["ENCLOSURE", "DOOR RAIL", "SLIDING DOOR", "SLIDING DOOR RIGHT", "CONTROL PANEL", "BED", "COLUMN", "SADDLE",
+        "TABLE", "LINEAR RAIL X", "LINEAR RAIL Y", "LINEAR RAIL Z", "SPINDLE", "SPINDLE HOUSING", "SPINDLE MOTOR",
+        "SERVO MOTOR X", "CHIP TRAY"]
+with open(os.path.join(HERE, "data", "look_sentences_0852k.json"), encoding="utf-8") as _fh:
+    CUSTOMER = json.load(_fh)
+
+
+@pytest.mark.parametrize("row", CUSTOMER, ids=lambda r: r["text"])
+def test_the_twenty_sentences(row):
+    got, plan = painted(row["text"], MILL)
+    assert len(CUSTOMER) == 20
+    assert {k: got.get(k) for k in row["paint"]} == row["paint"], plan.problems
+    assert not set(row["never"]) & set(got)
+    assert bool(plan.problems) == row["asks"], plan.problems
+
+
+def test_what_stands_in_or_stays_behind_is_said():
+    said_ = {ln.subject: ln.says for ln in painted("cabinet grey, spindle chrome", MILL)[1].lines}
+    assert said_["cabinet"] == "no part is called cabinet: taken as ENCLOSURE"
+    assert said_["spindle"] == ("not taken along: SPINDLE HOUSING, SPINDLE MOTOR – write their names to paint them "
+                                "too")
+    plan = painted("everything grey except the cabinet", MILL)[1]
+    assert plan.notes == ["cabinet (no part is called cabinet: taken as ENCLOSURE): 1 part left as it is"]
+
+
+def test_a_cabinet_of_its_own_beats_the_enclosure():
+    assert set(painted("cabinet grey", ["ENCLOSURE", "ELECTRICAL CABINET"])[0]) == {"ELECTRICAL CABINET"}
+
+
+def test_without_a_part_called_spindle_the_others_are_taken_as_before():
+    assert set(painted("spindle chrome", ["SPINDLE HOUSING", "SPINDLE MOTOR"])[0]) == {"SPINDLE HOUSING",
+                                                                                      "SPINDLE MOTOR"}
+
+
+@pytest.mark.parametrize("text, look", [
+    ("frame galvanised steel", "galvanized"), ("frame stainless steel", "stainless_brushed"),
+    ("frame steel blue", "RAL 5011"), ("frame bare stainless steel", "stainless_brushed"),
+    ("frame steel", "steel_machined"), ("stalen frame rood", "RAL 3020"),
+])
+def test_steel_beside_another_look_is_not_a_look(text, look):
+    got, plan = painted(text, ["MAIN FRAME"])
+    assert got == {"MAIN FRAME": look} and plan.problems == []
+
+
+def test_steel_at_the_end_is_its_own_piece_beside_another_look():
+    got, _plan = painted("frame red and rails steel", ["MAIN FRAME", "LINEAR RAIL"])
+    assert got == {"MAIN FRAME": "RAL 3020", "LINEAR RAIL": "steel_machined"}
+    got, _plan = painted("steel frame and boom red", ["MAIN FRAME", "BOOM"])
+    assert got == {"MAIN FRAME": "RAL 3020", "BOOM": "RAL 3020"}
 
 
 # ---- in the app ---------------------------------------------------------------------------------------------------------
@@ -173,6 +304,16 @@ def test_words_typed_at_the_import_reach_the_model(app):
     assert "Looks from your words" in scene.fresing.last_message
     assert "hoses black: no part is called that" in scene.fresing.last_message
     assert W.take_notice() == ""
+
+
+def test_what_is_left_out_is_listed_and_said_at_the_import(app):
+    from fresing_render.blender import ops_looks_words as W
+    scene = crane("everything yellow except the boom")
+    assert look_of(scene, "PEDESTAL") == ("paint_satin", "RAL 1023")
+    assert look_of(scene, "BOOM") != ("paint_satin", "RAL 1023")
+    assert "Left out: boom: 1 part left as it is" in scene.fresing.last_message
+    W.preview(scene, "don't paint the boom red")
+    assert W.STATE["lines"] == [] and W.STATE["notes"] == ["boom: 1 part left as it is"]
 
 
 def test_an_import_without_words_changes_nothing(app):

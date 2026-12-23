@@ -1,0 +1,2187 @@
+{
+ "format": 1,
+ "tool": "tools/local_run.py",
+ "commit": "a92dbe23a10732280481ee5d33a549083c1429e0",
+ "finished": true,
+ "started": "2026-12-21T10:26:53+00:00",
+ "machine": {
+  "host": "vm",
+  "cpu": {
+   "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+   "cores": 4,
+   "threads": 4,
+   "usable_threads": 4
+  },
+  "memory_gb": 15.7,
+  "swap_gb": 0.0,
+  "gpus": [],
+  "wsl": false,
+  "kernel": "6.18.44-fc-v3140",
+  "os": "Ubuntu 24.04.5 LTS",
+  "disk_free_gb": 52.5,
+  "disk_total_gb": 252.0,
+  "filesystem": "ext4",
+  "python": "3.13.18",
+  "yardstick": 0.943
+ },
+ "options": {
+  "gpu": false,
+  "workers": 4,
+  "max_parallel": 1,
+  "timeout_min": 45.0,
+  "real_timeout_min": 10.0,
+  "min_free_gb": 2.0,
+  "keep": false,
+  "only": "",
+  "sample": true
+ },
+ "plan": {
+  "hash": "908335d3e1bd",
+  "summary": {
+   "target": 5.0,
+   "jobs": 153,
+   "linux_jobs": 132,
+   "windows_jobs": 18,
+   "longest_linux": 7.5,
+   "longest_windows": 6.0,
+   "wall": 8.3,
+   "linux_min": 676,
+   "windows_min": 84,
+   "longest": "Linux - real app r1"
+  },
+  "target_min": 5.0,
+  "pieces": [
+   {
+    "id": "r1",
+    "kind": "real",
+    "github": "Linux - real app r1",
+    "planned": 7.5,
+    "spec": {
+     "tests": "startupdate",
+     "pcc": "",
+     "what": "startupdate",
+     "checks": 13
+    }
+   },
+   {
+    "id": "r2",
+    "kind": "real",
+    "github": "Linux - real app r2",
+    "planned": 6.2,
+    "spec": {
+     "tests": "tourui",
+     "pcc": "",
+     "what": "tourui",
+     "checks": 36
+    }
+   },
+   {
+    "id": "r3",
+    "kind": "real",
+    "github": "Linux - real app r3",
+    "planned": 6.1,
+    "spec": {
+     "tests": "modalundo",
+     "pcc": "",
+     "what": "modalundo",
+     "checks": 213
+    }
+   },
+   {
+    "id": "1",
+    "kind": "pytest",
+    "github": "Linux - test suite 1",
+    "planned": 5.7,
+    "spec": {
+     "files": "tests/test_auto_joints.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "10",
+    "kind": "pytest",
+    "github": "Linux - test suite 10",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_rotary.py tests/test_click_pick_fast.py tests/test_crash_hunt_small_0684.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [3], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "11",
+    "kind": "pytest",
+    "github": "Linux - test suite 11",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_lessons_check.py tests/test_plan_terrain_0701.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [4], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "12",
+    "kind": "pytest",
+    "github": "Linux - test suite 12",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_lessons_independent.py tests/test_maker_simple.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [5], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "13",
+    "kind": "pytest",
+    "github": "Linux - test suite 13",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_flex_independent.py tests/test_screens_0579f.py tests/test_assets_0704.py tests/test_blender_switch.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [6], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "14",
+    "kind": "pytest",
+    "github": "Linux - test suite 14",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_lifting_reach_general.py tests/test_screen_video.py tests/test_ci_precheck_0464.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [7], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "15",
+    "kind": "pytest",
+    "github": "Linux - test suite 15",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_paths_independent.py tests/test_lead_bars_independent.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [8], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "16",
+    "kind": "pytest",
+    "github": "Linux - test suite 16",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_setup_crane.py tests/test_workshop_runway.py tests/test_liquid_independent.py tests/test_lifting_wrap.py tests/test_boxes.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "17",
+    "kind": "pytest",
+    "github": "Linux - test suite 17",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_heightmap_independent.py tests/test_sea_view_cut.py tests/test_lead_bars.py tests/test_import_freeze_0661.py tests/test_locations_independent.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "18",
+    "kind": "pytest",
+    "github": "Linux - test suite 18",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_lifting_pose_clash_at.py tests/test_import_options_independent.py tests/test_workspaces.py tests/test_lightmap.py tests/test_usage_blender.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "19",
+    "kind": "pytest",
+    "github": "Linux - test suite 19",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_render_kit.py tests/test_screens.py tests/test_decals.py tests/test_maker_water.py tests/test_update_window.py",
+     "shards": "{\"tests/test_render_kit.py\": {\"alone\": [\"tests/test_render_kit.py::test_kit_end_to_end_small_thor\", \"tests/test_render_kit.py::test_kit_end_to_end_small_press\"], \"i\": [1], \"k\": 3}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "2",
+    "kind": "pytest",
+    "github": "Linux - test suite 2",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_coolant_liquid_rotary_independent.py tests/test_claim_queue.py tests/test_house_snow.py tests/test_lead_motions_compose.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "20",
+    "kind": "pytest",
+    "github": "Linux - test suite 20",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_phase2.py tests/test_assets_light.py tests/test_camera_rebake_steps.py tests/test_project_files.py tests/test_words_0496.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [10], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "21",
+    "kind": "pytest",
+    "github": "Linux - test suite 21",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_workshop_crane_blender.py tests/test_paths_sea_independent.py tests/test_multi_window.py tests/test_queue_pc_safety.py tests/test_project_name_blender.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "22",
+    "kind": "pytest",
+    "github": "Linux - test suite 22",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_fast3axis_hole.py tests/test_flex.py tests/test_lifting_path_app.py tests/test_queue_safety.py",
+     "shards": "{\"tests/test_fast3axis_hole.py\": {\"alone\": [], \"i\": [1], \"k\": 2}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "23",
+    "kind": "pytest",
+    "github": "Linux - test suite 23",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_fast3axis_hole.py tests/test_import_settings_independent.py tests/test_joint_own_chain.py tests/test_lifting_ground_0660.py tests/test_blendkit.py tests/test_updates_blender.py",
+     "shards": "{\"tests/test_fast3axis_hole.py\": {\"alone\": [], \"i\": [2], \"k\": 2}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "24",
+    "kind": "pytest",
+    "github": "Linux - test suite 24",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_house_blender.py tests/test_paths_core.py tests/test_rule_sets.py tests/test_lifting_multi_app.py tests/test_units.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "25",
+    "kind": "pytest",
+    "github": "Linux - test suite 25",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_turbine_standin.py tests/test_maker_workshop.py tests/test_tracks_independent.py tests/test_maker_doors_page.py",
+     "shards": "{\"tests/test_site_turbine_standin.py\": {\"alone\": [\"tests/test_site_turbine_standin.py::test_standin_check_animation_has_no_clash[offshore]\"], \"i\": [1], \"k\": 2}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "26",
+    "kind": "pytest",
+    "github": "Linux - test suite 26",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_clash.py tests/test_maker_workshop_0624.py tests/test_drum_side_0409_independent.py tests/test_screens_window.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "27",
+    "kind": "pytest",
+    "github": "Linux - test suite 27",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_chips.py tests/test_workshop_independent.py tests/test_maker_presets.py tests/test_lead_dropdown.py tests/test_toolbox_independent.py tests/test_workshop_trace.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "28",
+    "kind": "pytest",
+    "github": "Linux - test suite 28",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_machining.py tests/test_queue_pc.py tests/test_roads_breakers.py tests/test_update_floor_0697.py tests/test_backups_0706.py tests/test_save_in_use.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "29",
+    "kind": "pytest",
+    "github": "Linux - test suite 29",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_web3d_own_bake.py tests/test_lifting_rigging.py tests/test_lifting_wrap_app.py tests/test_gear_nodes.py tests/test_asset_picker.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "3",
+    "kind": "pytest",
+    "github": "Linux - test suite 3",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_tour.py tests/test_weather_fx.py",
+     "shards": "{\"tests/test_tour.py\": {\"alone\": [], \"i\": [1], \"k\": 2}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "30",
+    "kind": "pytest",
+    "github": "Linux - test suite 30",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_runway_independent.py tests/test_cable_lay_0374_independent.py tests/test_updates.py tests/test_pccheck.py tests/test_panel_cache.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "31",
+    "kind": "pytest",
+    "github": "Linux - test suite 31",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_lifting_make_app_cc_a.py tests/test_workspaces_independent.py tests/test_model_update_names.py tests/test_toolbox.py tests/test_shape_hints.py tests/test_liquid_cache.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "32",
+    "kind": "pytest",
+    "github": "Linux - test suite 32",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_render_kit.py tests/test_clash_pool.py tests/test_welds_independent.py tests/test_render_pace_app.py tests/test_lifting_own.py",
+     "shards": "{\"tests/test_render_kit.py\": {\"alone\": [\"tests/test_render_kit.py::test_kit_end_to_end_small_thor\", \"tests/test_render_kit.py::test_kit_end_to_end_small_press\"], \"i\": [2], \"k\": 3}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "33",
+    "kind": "pytest",
+    "github": "Linux - test suite 33",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_lifting_make.py tests/test_web3d_read_page.py tests/test_hover.py tests/test_mesh_reader.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [9], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "34",
+    "kind": "pytest",
+    "github": "Linux - test suite 34",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_tour_lifting.py tests/test_copy_independent.py tests/test_ops_maker_workshop.py tests/test_flex_chain_core.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "35",
+    "kind": "pytest",
+    "github": "Linux - test suite 35",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_ci_tools.py tests/test_lessons.py tests/test_maker_cranes.py tests/test_lead_motions_composite.py tests/test_locations.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "36",
+    "kind": "pytest",
+    "github": "Linux - test suite 36",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_coolant_liquid_independent.py tests/test_paths.py tests/test_sea_types.py tests/test_web_setup.py tests/test_highlight.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "37",
+    "kind": "pytest",
+    "github": "Linux - test suite 37",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_lifting_pose_clash_cc_b.py tests/test_lessons_basics.py tests/test_idprops.py tests/test_film_piece.py tests/test_water_independent.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "38",
+    "kind": "pytest",
+    "github": "Linux - test suite 38",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_lifting_make_app_cc_b.py tests/test_lifting_shapes_independent_0603.py tests/test_clash_rim.py tests/test_queue_end_0703.py tests/test_toolbox_forward.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "39",
+    "kind": "pytest",
+    "github": "Linux - test suite 39",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_lifting_make_app_kb_b.py tests/test_air.py tests/test_flex_followups_0376.py tests/test_mesh_independent.py tests/test_step_meta.py tests/test_workshop_site.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "4",
+    "kind": "pytest",
+    "github": "Linux - test suite 4",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_tour.py tests/test_screen_models.py",
+     "shards": "{\"tests/test_tour.py\": {\"alone\": [], \"i\": [2], \"k\": 2}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "40",
+    "kind": "pytest",
+    "github": "Linux - test suite 40",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_lifting_pose_clash_kb.py tests/test_weather_independent.py tests/test_assets_use.py tests/test_app_search.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "41",
+    "kind": "pytest",
+    "github": "Linux - test suite 41",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_studio_cameras.py tests/test_surroundings.py tests/test_maker_doors.py tests/test_workshop.py tests/test_travel_check.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "42",
+    "kind": "pytest",
+    "github": "Linux - test suite 42",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_lightbake_break.py tests/test_lifting_pose_clash_cc_c.py tests/test_stress.py tests/test_render_pace_queue.py tests/test_dxf_read.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "5",
+    "kind": "pytest",
+    "github": "Linux - test suite 5",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_video_labels.py tests/test_lifting_wrap_rigging.py tests/test_weather_round2_independent.py tests/test_part_types.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "6",
+    "kind": "pytest",
+    "github": "Linux - test suite 6",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_assets_bring.py tests/test_lifting_own_independent.py tests/test_ui_maker_workshop.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [1], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "7",
+    "kind": "pytest",
+    "github": "Linux - test suite 7",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_tour_clash.py tests/test_liquid_speed.py tests/test_demo_cancel.py tests/test_gcode_core.py tests/test_backups_blender.py",
+     "shards": "{\"tests/test_tour_clash.py\": {\"alone\": [], \"i\": [1], \"k\": 2}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "8",
+    "kind": "pytest",
+    "github": "Linux - test suite 8",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_tour_clash.py tests/test_motion_fixes.py tests/test_weld_pool.py tests/test_terrain.py",
+     "shards": "{\"tests/test_tour_clash.py\": {\"alone\": [], \"i\": [2], \"k\": 2}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "9",
+    "kind": "pytest",
+    "github": "Linux - test suite 9",
+    "planned": 5.4,
+    "spec": {
+     "files": "tests/test_site_projects.py tests/test_lifting_multi_sheet_app.py tests/test_terrain_save_breakers.py tests/test_settings_blender.py",
+     "shards": "{\"tests/test_site_projects.py\": {\"alone\": [\"tests/test_site_projects.py::test_thor_loop_has_no_clash[8]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[1]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[3]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[4]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[6]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[9]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[0]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[5]\", \"tests/test_site_projects.py::test_thor_loop_has_no_clash[2]\"], \"i\": [2], \"k\": 10}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "43",
+    "kind": "pytest",
+    "github": "Linux - test suite 43",
+    "planned": 5.3,
+    "spec": {
+     "files": "tests/test_lifting_make_app_at_a.py tests/test_lifting_make_app_at_b.py tests/test_assets_caps.py tests/test_seq_mesh_0162_independent.py tests/test_weld_cad.py tests/test_client_pin.py tests/test_sling_draft.py tests/test_remove_independent.py tests/test_units_inventory.py tests/test_sea.py tests/test_user_guide.py tests/test_finishes_independent.py tests/test_sea_horizon.py tests/test_workshop_crane.py tests/test_maker_cranes_view.py tests/test_camera_path_curve.py tests/test_spool_standins.py tests/test_clips_cameras_0698.py tests/test_render_kit.py tests/test_xview_client.py tests/test_tracks_drive.py tests/test_joint_plus_way.py tests/test_lifting_remove_0337.py tests/test_maker_looks_openings.py tests/test_house_scene.py tests/test_small_fixes_0711.py tests/test_part_zoom.py tests/test_library_keep.py tests/test_panel_order.py tests/test_heightmesh.py tests/test_blade_erosion.py tests/test_view_nav.py",
+     "shards": "{\"tests/test_render_kit.py\": {\"alone\": [\"tests/test_render_kit.py::test_kit_end_to_end_small_thor\", \"tests/test_render_kit.py::test_kit_end_to_end_small_press\"], \"i\": [3], \"k\": 3}}",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "44",
+    "kind": "pytest",
+    "github": "Linux - test suite 44",
+    "planned": 5.3,
+    "spec": {
+     "files": "tests/test_lifting_cranes_own_poses.py tests/test_maker_cranes_page.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "45",
+    "kind": "pytest",
+    "github": "Linux - test suite 45",
+    "planned": 5.3,
+    "spec": {
+     "files": "tests/test_video.py tests/test_toolmarks_done.py tests/test_faces.py tests/test_importer.py tests/test_backups_core.py tests/test_gear_layout.py tests/test_workshop_0624.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "46",
+    "kind": "pytest",
+    "github": "Linux - test suite 46",
+    "planned": 5.3,
+    "spec": {
+     "files": "tests/test_site_turbine_standin.py tests/test_liquid.py tests/test_gcode.py tests/test_gear_pictures.py tests/test_joint_batch_size.py",
+     "shards": "{\"tests/test_site_turbine_standin.py\": {\"alone\": [\"tests/test_site_turbine_standin.py::test_standin_check_animation_has_no_clash[offshore]\"], \"i\": [2], \"k\": 2}}",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "47",
+    "kind": "pytest",
+    "github": "Linux - test suite 47",
+    "planned": 5.3,
+    "spec": {
+     "files": "tests/test_lifting_pose_clash_cc_a.py tests/test_moving_lowering.py tests/test_maker_doors_0699.py tests/test_lifting_multi_table.py tests/test_locations_blender.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "48",
+    "kind": "pytest",
+    "github": "Linux - test suite 48",
+    "planned": 5.3,
+    "spec": {
+     "files": "tests/test_cable_sea_side_0408_independent.py tests/test_lifting_multi_break.py tests/test_mesh_import_fixes.py tests/test_fixes_0120.py tests/test_lifting_wrap_spreader.py",
+     "shards": "",
+     "xdist": false,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "r4",
+    "kind": "real",
+    "github": "Linux - real app r4",
+    "planned": 5.3,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"heavy\", \"ids\": [\"heavy.video_eevee\"], \"with\": [\"heavy.scene\", \"heavy.import\"]}]",
+     "what": "heavy (1 lines)",
+     "checks": 3
+    }
+   },
+   {
+    "id": "49",
+    "kind": "pytest",
+    "github": "Linux - test suite 49",
+    "planned": 5.2,
+    "spec": {
+     "files": "tests/test_lifting_make_app_kb_d.py tests/test_tight_followers_independent.py tests/test_update_keeps_objects.py tests/test_spool_independent.py tests/test_web3d_env_blender.py tests/test_paths_free_end.py tests/test_web3d_lead_followers.py tests/test_hull_foam_models.py tests/test_joint_batch_chain.py tests/test_vessel_work_current.py tests/test_weather_sky.py tests/test_paste_across.py tests/test_compat_fields.py tests/test_customer.py tests/test_anim_bars.py tests/test_finishes.py tests/test_maker_roads.py tests/test_sea_detail.py tests/test_web3d_lead_blender.py tests/test_assets_small.py tests/test_maker_workshop_visible.py tests/test_decals_cache_0487.py tests/test_sea_realism.py tests/test_catenary_bight.py tests/test_lifting_hang.py tests/test_make_test_loads.py tests/test_units_org_blender.py tests/test_read_places.py tests/test_units_texts_lifting_a.py tests/test_weather_core.py tests/test_lifting_setup_independent.py tests/test_workshop_mezz.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "50",
+    "kind": "pytest",
+    "github": "Linux - test suite 50",
+    "planned": 5.2,
+    "spec": {
+     "files": "tests/test_lifting_make_app_kb_c.py tests/test_compat_projects.py tests/test_toolbox_blender.py tests/test_machining_fixes.py tests/test_email_clip.py tests/test_import_composite.py tests/test_split_bodies.py tests/test_lead_motions.py tests/test_mesh_update_changed_group.py tests/test_rebake_objects_gone.py tests/test_flex_core.py tests/test_own_gear_use.py tests/test_hide_viewport.py tests/test_lifting_ratings_0689_app.py tests/test_mesh_import.py tests/test_web3d_light_page.py tests/test_freeways_blender.py tests/test_maker_doors_motion.py tests/test_web3d_under_blender.py tests/test_keys_0497.py tests/test_lead_words_0695.py tests/test_screens_tour.py tests/test_stamps.py tests/test_air_core.py tests/test_export_mesh.py tests/test_queue_store.py tests/test_liquid_idle.py tests/test_about_blender.py tests/test_make_test_lay.py tests/test_sling_standard.py tests/test_hand_keys_core.py tests/test_lifting_picture_cache.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "51",
+    "kind": "pytest",
+    "github": "Linux - test suite 51 + packaged self-test",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_functions.py tests/test_plants_tab.py tests/test_assets_looks_pack.py tests/test_stress_ship.py tests/test_instructions_blender.py tests/test_flex_panel.py tests/test_xviews_drag_free.py tests/test_lifting_with_rest.py tests/test_maker_looks.py tests/test_merge_train_breaker.py tests/test_maker_0700.py tests/test_place_popups.py tests/test_web3d_sea_vessel_blender.py tests/test_roads.py tests/test_crane_check_job_0683.py tests/test_paths_wrap_moving.py tests/test_web3d_light_default.py tests/test_lifting_cranes.py tests/test_compat_review.py tests/test_mesh_faces.py tests/test_ground_photo_blender.py tests/test_click_pick.py tests/test_editors.py tests/test_first_setup.py tests/test_merge_driver.py tests/test_web3d_keys.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": true,
+     "skips": 1
+    }
+   },
+   {
+    "id": "52",
+    "kind": "pytest",
+    "github": "Linux - test suite 52",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_web3d_moving_break.py tests/test_flex_avoid.py tests/test_liquid_pool.py tests/test_workshop_crane_independent.py tests/test_render_view.py tests/test_pick_list.py tests/test_web3d_merge.py tests/test_paths_sea.py tests/test_sequence.py tests/test_tour_split.py tests/test_fade.py tests/test_clash_core.py tests/test_panels.py tests/test_gear_end_settings.py tests/test_maker_scatter.py tests/test_guide_source.py tests/test_paths_lay.py tests/test_clash_turning.py tests/test_mesh_update_moved_groups.py tests/test_served_cable_independent.py tests/test_welds_core.py tests/test_joint_drag.py tests/test_tagged.py tests/test_assets_view.py tests/test_auto_contacts.py tests/test_marine_looks.py tests/test_web_tools.py tests/test_web3d_units.py tests/test_units_texts_rest.py tests/test_web3d_env.py tests/test_web3d_stock.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "53",
+    "kind": "pytest",
+    "github": "Linux - test suite 53",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_coolant_liquid_rotary.py tests/test_web3d_bake_safe.py tests/test_grips.py tests/test_screen_step_independent.py tests/test_web3d.py tests/test_multi_window_break.py tests/test_units_0705_app.py tests/test_import_settings.py tests/test_make_test_sea.py tests/test_model_update.py tests/test_tube_mesh.py tests/test_product_video.py tests/test_spool_model.py tests/test_part_show.py tests/test_tracks.py tests/test_roads_mouth.py tests/test_sales.py tests/test_render_stop.py tests/test_tree_kept_on_click.py tests/test_clamps.py tests/test_scoped_core_0686.py tests/test_maker_looks_walls.py tests/test_queue_words.py tests/test_appicon.py tests/test_rest_hints_0694.py tests/test_plan.py tests/test_app_colour.py tests/test_search_window_0710.py tests/test_units_tooltips.py tests/test_workshop_doors.py tests/test_web3d_tubes_core.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "54",
+    "kind": "pytest",
+    "github": "Linux - test suite 54",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_toolpath.py tests/test_lifting_make_app_at_d.py tests/test_lightbake.py tests/test_people_blender_independent.py tests/test_lifting_plan.py tests/test_fewer_clicks_0767.py tests/test_sling_tables.py tests/test_lesson_lay.py tests/test_vessel_motion_types.py tests/test_model_update_cables.py tests/test_couplings.py tests/test_materials_look.py tests/test_screen_shape.py tests/test_screen_step_window.py tests/test_liquid_esc_flow.py tests/test_stamps_breaker.py tests/test_screens_core.py tests/test_measure_demo.py tests/test_workboat_hull.py tests/test_cut_normals.py tests/test_measure.py tests/test_paths_winch.py tests/test_output_time_test.py tests/test_settings_sections.py tests/test_watermark_logo.py tests/test_tree_cache.py tests/test_keys_right_click.py tests/test_tree_maps.py tests/test_first_start_view.py tests/test_online_access.py tests/test_workshop_mezz_view.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "55",
+    "kind": "pytest",
+    "github": "Linux - test suite 55",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_tc_person_blender_independent.py tests/test_weld_symbols_independent.py tests/test_lifting_multi_indep.py tests/test_tc_person_independent.py tests/test_rust_carbon_independent.py tests/test_cable_joint_place.py tests/test_round_axes_0761.py tests/test_lifting_reach_independent.py tests/test_assets_scene.py tests/test_material_picker.py tests/test_anim_keeps_edits.py tests/test_lifting_ground.py tests/test_cylinder_parts.py tests/test_queue_fixes.py tests/test_lifting_0380.py tests/test_people.py tests/test_hover_boxes.py tests/test_lifting_path_independent.py tests/test_catenary_current.py tests/test_toolmarks_moves.py tests/test_settings_assets.py tests/test_web_player.py tests/test_round_face_radius.py tests/test_workshop_site_independent.py tests/test_web3d_under.py tests/test_web3d_flick.py tests/test_lifting_shapes.py tests/test_units_texts_lifting.py tests/test_gpu_choice_blender.py tests/test_quiet.py tests/test_coolant_core.py tests/test_lifting_library.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 2
+    }
+   },
+   {
+    "id": "56",
+    "kind": "pytest",
+    "github": "Linux - test suite 56",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_update_reuse.py tests/test_vessel_work_independent.py tests/test_copy.py tests/test_screen_step.py tests/test_house_sun_light.py tests/test_gear_undo_0722.py tests/test_sling_tables_window.py tests/test_tc_person_blender.py tests/test_sea_change.py tests/test_web3d_welds_blender.py tests/test_demo_park_model.py tests/test_spool.py tests/test_web3d_panel.py tests/test_material_picker_independent.py tests/test_build_tagged_only.py tests/test_scene_format_fit.py tests/test_lifting_multi_sheet.py tests/test_tc_person.py tests/test_cnc_round.py tests/test_anim_xview.py tests/test_joint_table.py tests/test_part_types_blender.py tests/test_sea_cranes.py tests/test_real_faces_decals.py tests/test_scatter.py tests/test_hidden_inside.py tests/test_lifting_snap.py tests/test_fr_mark.py tests/test_lifting_sheet_0691.py tests/test_quiet_menus_0367.py tests/test_floor_wear_map.py tests/test_lifting_library_independent.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "57",
+    "kind": "pytest",
+    "github": "Linux - test suite 57",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_lifting_make_app_cc_c.py tests/test_lifting_multi_0688.py tests/test_auto_joints_score.py tests/test_web3d_stock_blender.py tests/test_flex_avoid_independent.py tests/test_local_run.py tests/test_undo_rule.py tests/test_tools.py tests/test_lifting_plan_independent.py tests/test_milling_shows.py tests/test_gear_window_wrap.py tests/test_liquid_lab.py tests/test_place_remove.py tests/test_gear_window.py tests/test_weld_cad_core.py tests/test_merge_train.py tests/test_material_labels.py tests/test_import_leave_out.py tests/test_paths_rollers.py tests/test_xviews_0696.py tests/test_clash_windows.py tests/test_client_view_lock3.py tests/test_step_times.py tests/test_web3d_film.py tests/test_lead_loops_0695.py tests/test_queue_words_0703.py tests/test_client_view_0388.py tests/test_quiet_client_0332.py tests/test_terrain_breakers.py tests/test_registration_0585e.py tests/test_lifting_reeve.py tests/test_workshop_marks.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "58",
+    "kind": "pytest",
+    "github": "Linux - test suite 58",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_lifting_make_app_cc_d.py tests/test_demo_vessel.py tests/test_sea_in_place.py tests/test_heightmesh_independent.py tests/test_clash_faster.py tests/test_maker_water_step.py tests/test_units_0705.py tests/test_build_any_frame.py tests/test_lifting_multi_sets.py tests/test_spool_full.py tests/test_paths_kept.py tests/test_paths_update_same.py tests/test_sea_bends.py tests/test_paths_seabed_speed.py tests/test_lifting_cranes_mobile.py tests/test_test_mill_overlaps_0399.py tests/test_maker_plan.py tests/test_polyhaven.py tests/test_maker_terrain.py tests/test_demo_kits.py tests/test_place.py tests/test_lifting_units_0536k.py tests/test_maker_doors_visible.py tests/test_facets.py tests/test_tour_versions.py tests/test_lessons_0713.py tests/test_own_material.py tests/test_learning_blender.py tests/test_weld_cad_independent.py tests/test_tracks_core.py tests/test_instructions_core.py tests/test_lifting_ratings_0689.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "59",
+    "kind": "pytest",
+    "github": "Linux - test suite 59",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_web3d_moving.py tests/test_paths_moving_independent.py tests/test_sea_s3_independent.py tests/test_web3d_keys_blender.py tests/test_waycover.py tests/test_ci_width_0752_independent.py tests/test_sea_cut_camera.py tests/test_import_speed_options_independent.py tests/test_paths_panel.py tests/test_cylinders.py tests/test_flex_drawn.py tests/test_toolpath_core.py tests/test_cable_looks.py tests/test_paths_shared.py tests/test_flex_kinds.py tests/test_lifting_cranes_knuckle.py tests/test_drum_side_0409.py tests/test_joint_show_lookups.py tests/test_camera_ride_rebake.py tests/test_setup_window.py tests/test_lifting_wrap_visible.py tests/test_looks_fixes.py tests/test_paths_swivel.py tests/test_machining_core.py tests/test_compat_blender.py tests/test_libraries.py tests/test_video_box_time_test.py tests/test_left_folds.py tests/test_workspaces_small_points.py tests/test_view_clip.py tests/test_lead_motions_core.py tests/test_pccheck_nights.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "60",
+    "kind": "pytest",
+    "github": "Linux - test suite 60",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_sea_after_build.py tests/test_spool_full_independent.py tests/test_vessel_motion.py tests/test_section.py tests/test_vessel_work.py tests/test_lay_stations.py tests/test_surroundings_first.py tests/test_import_again.py tests/test_lifting_zones.py tests/test_sea_cutaway.py tests/test_coolant.py tests/test_anim_edits_2.py tests/test_spool_0501.py tests/test_weather.py tests/test_look_adjust.py tests/test_spool_leave.py tests/test_joint_arrows_blender.py tests/test_plain_steel.py tests/test_queue_schemes.py tests/test_web3d_xview_blender.py tests/test_lightbake_sizes.py tests/test_guide_search.py tests/test_spool_core.py tests/test_start.py tests/test_workspaces_match_job.py tests/test_hover_ray_ties.py tests/test_workspaces_round3.py tests/test_app_layout.py tests/test_save_to_words.py tests/test_lifting_snap_independent.py tests/test_freeways.py tests/test_weld_gap.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "61",
+    "kind": "pytest",
+    "github": "Linux - test suite 61",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_maker_cranes_independent.py tests/test_lifting_make_app_at_c.py tests/test_house_independent.py tests/test_paths_moving.py tests/test_assets_check.py tests/test_lifting_zones_independent.py tests/test_sea_cut_fit.py tests/test_own_gear_independent.py tests/test_callers_own_chain.py tests/test_motion_extras_independent.py tests/test_live_undo_0682.py tests/test_site.py tests/test_camera_ride.py tests/test_xviews.py tests/test_swivel_model.py tests/test_vessel_motion_spec.py tests/test_outputs_format.py tests/test_web3d_units_app.py tests/test_cable_speed.py tests/test_user_keys.py tests/test_own_gear.py tests/test_web3d_faces_blender.py tests/test_client_view_looks_0518.py tests/test_units_fields.py tests/test_maker_looks_roofs.py tests/test_lifting_wrap_balance.py tests/test_about.py tests/test_old_cleanup_b.py tests/test_side_look.py tests/test_node_sockets.py tests/test_lifting_path.py tests/test_workshop_looks.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "62",
+    "kind": "pytest",
+    "github": "Linux - test suite 62",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_sea_detail_blender.py tests/test_web3d_light_calib_blender.py tests/test_web3d_0718.py tests/test_heightmap.py tests/test_flex_drawn_independent.py tests/test_pick_list_blender.py tests/test_web3d_multi_lift.py tests/test_weather_round2.py tests/test_import_speed_options.py tests/test_spool_0486.py tests/test_toolmarks.py tests/test_stacked_joints.py tests/test_lifting_reach.py tests/test_spool_settings.py tests/test_render_kit_pitch.py tests/test_screens_panel.py tests/test_ambientcg.py tests/test_anim_presets.py tests/test_sea_end_0693.py tests/test_grips_ui.py tests/test_anim_hold_0694.py tests/test_house_pinned.py tests/test_unscrew_blender.py tests/test_clash_tag.py tests/test_client_view_frozen.py tests/test_web3d_lead_composite.py tests/test_old_cleanup_a.py tests/test_catenary.py tests/test_make_test_thrusters.py tests/test_workspaces_came_save.py tests/test_lifting_hoist.py tests/test_pick_undo.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "63",
+    "kind": "pytest",
+    "github": "Linux - test suite 63",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_clash_small_points.py tests/test_sea_spec.py tests/test_find_in.py tests/test_builtin_models_clean.py tests/test_welds.py tests/test_lay_line_core.py tests/test_split_bodies_core.py tests/test_pccheck_split.py tests/test_flex_followups_independent.py tests/test_linkages.py tests/test_blender.py tests/test_doublearm.py tests/test_g43_fusion.py tests/test_make_test_moving.py tests/test_scatter_breakers.py tests/test_xviews_fixes.py tests/test_hall_floor.py tests/test_assets_install.py tests/test_weather_look.py tests/test_lifting_user_tests.py tests/test_colour_inventory.py tests/test_parts_list.py tests/test_still_crane_0692.py tests/test_gcode_accel.py tests/test_toolbox_v02.py tests/test_modes.py tests/test_apptools.py tests/test_settings_store.py tests/test_catenary_lay_down.py tests/test_house_sample_bake.py tests/test_site_cnc_cutting.py tests/test_assets_keep.py tests/test_assets_pack.py tests/test_assets_pin.py tests/test_assets_use_core.py tests/test_cache_prune.py tests/test_cnc_run.py tests/test_colours.py tests/test_compat.py tests/test_core.py tests/test_csv_out.py tests/test_cylinders_core.py tests/test_doublearm_core.py tests/test_estimate.py tests/test_fasteners.py tests/test_finish_layout.py tests/test_functions_split.py tests/test_gcode_rotary_core.py tests/test_gear_points.py tests/test_gear_words_0690.py tests/test_gpu_choice.py tests/test_grip_core.py tests/test_ground_looks.py tests/test_ground_photo.py tests/test_hub_progress.py tests/test_import_options.py tests/test_installed_apps.py tests/test_instructions_steps_0534.py tests/test_joint_arrows.py tests/test_keys_core.py tests/test_lead_strip.py tests/test_learning.py tests/test_lifting.py tests/test_lifting_gear_list.py tests/test_lifting_independent.py tests/test_lifting_set.py tests/test_lifting_set_independent.py tests/test_lifting_set_library.py tests/test_lifting_setup.py tests/test_lifting_shapes_independent.py tests/test_lifting_sheet_words.py tests/test_material_pictures.py tests/test_material_tags.py tests/test_meshopt.py tests/test_offshore_units.py tests/test_panel_title_rows.py tests/test_part_hash.py tests/test_paths_grip.py tests/test_pccheck_gpu_state.py tests/test_pccheck_web_pages.py tests/test_pick_level_row.py tests/test_project_name.py tests/test_render_pace.py tests/test_screen_models_core.py tests/test_settings_file.py tests/test_site_take.py tests/test_site_turbine.py tests/test_task0163_fixes.py tests/test_text_size_kept.py tests/test_texture_maps.py tests/test_toolbox_pinned.py tests/test_toolchange_core.py tests/test_tools_core.py tests/test_ui_colours.py tests/test_ui_colours_p1.py tests/test_ui_colours_p2.py tests/test_ui_colours_p3.py tests/test_undo_steps.py tests/test_uninstall_shortcut.py tests/test_units_org.py tests/test_units_store.py tests/test_units_texts_cables_sea.py tests/test_units_texts_cnc_motion.py tests/test_units_texts_lifting_b.py tests/test_units_texts_lifting_c.py tests/test_unregister_lock_first_0399.py tests/test_unscrew.py tests/test_usage.py tests/test_web3d_core.py tests/test_web3d_edges.py tests/test_web3d_lead.py tests/test_weld_symbols_core.py tests/test_window_place.py tests/test_winexe.py tests/test_winplace.py tests/test_workshop_draw.py tests/test_workshop_presets.py tests/test_workshop_sawtooth.py tests/test_workshop_steel.py tests/test_workshop_tools.py tests/test_xview_play.py tests/test_xviews_core.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "64",
+    "kind": "pytest",
+    "github": "Linux - test suite 64",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_lifting_drawing_independent.py tests/test_step_kinds_0585g.py tests/test_setup_crane_independent.py tests/test_sea_fixes_0702.py tests/test_from_project.py tests/test_weld_copy.py tests/test_ui_maker_mezz.py tests/test_toolchange.py tests/test_lifting_zones_app.py tests/test_site_turbine_parts.py tests/test_paths_settle.py tests/test_build_speed.py tests/test_import_popup_options.py tests/test_ops_maker_mezz.py tests/test_lifting_place_0687.py tests/test_lifting_cranes_fit.py tests/test_web3d_film_blender.py tests/test_assets_test_pack.py tests/test_label_fields.py tests/test_render_kit_redo.py tests/test_maker_looks_floors.py tests/test_engineer_small_points.py tests/test_props_scale.py tests/test_finishes_thick.py tests/test_form_window.py tests/test_house_keeps_looks.py tests/test_units_choice.py tests/test_lifting_drawing.py tests/test_guide_screens_check.py tests/test_linkages_core.py tests/test_water.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "65",
+    "kind": "pytest",
+    "github": "Linux - test suite 65",
+    "planned": 5.1,
+    "spec": {
+     "files": "tests/test_lifting_make_app_kb_a.py tests/test_coolant_liquid.py tests/test_part_rows.py tests/test_cable_renames.py tests/test_lifting_plan_app.py tests/test_cable_along_panel.py tests/test_practice_path.py tests/test_workshop_0624_independent.py tests/test_lifting_multi.py tests/test_lifting_cranes_crawler.py tests/test_flex_fit.py tests/test_people_independent.py tests/test_hand_keys.py tests/test_ui_maker_looks.py tests/test_paths_model.py tests/test_same_step_twice.py tests/test_joint_batch.py tests/test_queue_delayed.py tests/test_xview_trails.py tests/test_lifting_hang_independent.py tests/test_chips_core.py tests/test_client_view_4.py tests/test_hand_keys_pieces.py tests/test_kit_window.py tests/test_decals_core.py tests/test_rust_carbon.py tests/test_ops_maker_terrain.py tests/test_keys_tab.py tests/test_maker_map.py tests/test_workspaces_essentials.py tests/test_lifting_hoist_independent.py tests/test_places.py",
+     "shards": "",
+     "xdist": true,
+     "selftest": false,
+     "skips": 1
+    }
+   },
+   {
+    "id": "r5",
+    "kind": "real",
+    "github": "Linux - real app r5",
+    "planned": 5.1,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"tour.make_5\"], \"with\": []}]",
+     "what": "PC check (1 lines)",
+     "checks": 1
+    }
+   },
+   {
+    "id": "r10",
+    "kind": "real",
+    "github": "Linux - real app r10",
+    "planned": 5.0,
+    "spec": {
+     "tests": "decals",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.finishes\", \"tour.vessel\", \"tour.vessel_type\", \"tour.weather\", \"tour.weather_step\", \"tour.start_scene\", \"tour.night\", \"tour.wx_thunder\", \"tour.wx_sunrise\", \"tour.wx_sunset\", \"tour.wx_mist\", \"tour.wx_hail\", \"tour.wx_heat\", \"tour.painted\", \"tour.tracks\", \"tour.track_drive\", \"tour.swivel\", \"tour.multi_lift_page\", \"tour.overhead_crane\", \"tour.rotary5\", \"tour.web3d_env\"], \"with\": [\"tour.build\"], \"sets\": [\"finishes\", \"multi_lift\", \"painted\", \"rotary5\", \"swivel\", \"tracks\", \"vessel\", \"weather\", \"workshop_crane\"]}]",
+     "what": "tour (21 lines), decals",
+     "checks": 35
+    }
+   },
+   {
+    "id": "r11",
+    "kind": "real",
+    "github": "Linux - real app r11",
+    "planned": 5.0,
+    "spec": {
+     "tests": "jointfold",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.usebox\", \"tour.camera\", \"tour.camera_curve\", \"tour.lead_motions\", \"tour.cylinder\", \"tour.hoses\", \"tour.sea_cable\", \"tour.along\", \"tour.update\", \"tour.lifting_multi_window\", \"tour.crane_setup\", \"tour.maker_doors\", \"tour.liquid\", \"tour.turntable\", \"tour.labels\", \"tour.schemes\", \"tour.shapes\", \"tour.finishview\", \"tour.brochure\", \"tour.eachweather\", \"tour.workspace\", \"tour.make\", \"tour.render_view\", \"tour.parts_list\", \"tour.demo\", \"tour.panel_back\", \"tour.whole_model\", \"tour.blender_switch\", \"tour.start_here\", \"tour.keys\", \"tour.find_in\", \"tour.click_pick\", \"tour.pick_row\", \"tour.usage\", \"tour.settings\", \"tour.keys_tab\", \"tour.units_tab\", \"tour.search\", \"tour.colours\", \"tour.look\", \"tour.side_look\", \"tour.assets_update\", \"tour.update_window\", \"tour.assets_tab\", \"tour.libraries_tab\", \"tour.add_own\", \"tour.asset_picker\", \"tour.poly_haven\", \"tour.assets_use_new\", \"tour.locations\", \"tour.fr_mark\", \"tour.learn\", \"tour.lessons\"], \"with\": [\"tour.build\"], \"sets\": [\"crane\", \"crane_setup\", \"cylinder\", \"hoses\", \"liquid\", \"maker_doors\", \"multi_window\", \"sea_cable\", \"update\"]}]",
+     "what": "tour (53 lines), jointfold",
+     "checks": 65
+    }
+   },
+   {
+    "id": "r12",
+    "kind": "real",
+    "github": "Linux - real app r12",
+    "planned": 5.0,
+    "spec": {
+     "tests": "sitson",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.cut_look\", \"tour.maker_plan\", \"tour.maker_workshop\", \"tour.maker_workshop_inside\", \"tour.maker_workshop_looks\", \"tour.mechanism\", \"tour.chains\", \"tour.lifting_make\", \"tour.place\", \"tour.remove\", \"tour.film\", \"tour.operator\", \"tour.screen\", \"tour.screen_pause\", \"tour.screen_step\", \"tour.screen_shape\", \"tour.screen_ready\", \"tour.chips\", \"tour.realistic_mill\", \"tour.liquid4\"], \"with\": [\"tour.build\"], \"sets\": [\"chains\", \"film\", \"lifting_make\", \"linkage\", \"liquid4\", \"maker\", \"mill\", \"operator\", \"place\"]}]",
+     "what": "tour (20 lines), sitson",
+     "checks": 35
+    }
+   },
+   {
+    "id": "r13",
+    "kind": "real",
+    "github": "Linux - real app r13",
+    "planned": 5.0,
+    "spec": {
+     "tests": "importagain",
+     "pcc": "[{\"pcc\": \"heavy\", \"ids\": [\"heavy.import_stages\", \"heavy.import\", \"heavy.import_into_project\", \"heavy.part_show\", \"heavy.freeways\", \"heavy.milling_finish\", \"heavy.liquid\", \"heavy.liquid4\", \"heavy.playback\", \"heavy.vessel\", \"heavy.terrain\", \"heavy.maker_workshop\"], \"with\": [\"heavy.scene\"]}]",
+     "what": "heavy (12 lines), importagain",
+     "checks": 36
+    }
+   },
+   {
+    "id": "r6",
+    "kind": "real",
+    "github": "Linux - real app r6",
+    "planned": 5.0,
+    "spec": {
+     "tests": "units_fields",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.marine\", \"tour.fine_sea\", \"tour.spool\", \"tour.moving_cable\", \"tour.sea_bends\", \"tour.copies\", \"tour.tools\", \"tour.hand\", \"tour.cnc_round\", \"tour.atc\", \"tour.doublearm\", \"tour.queue\"], \"with\": [\"tour.build\"], \"sets\": [\"atc\", \"copies\", \"crane\", \"doublearm\", \"fine_sea\", \"marine\", \"moving_cable\", \"spool\", \"tools\"]}]",
+     "what": "tour (12 lines), units_fields",
+     "checks": 25
+    }
+   },
+   {
+    "id": "r7",
+    "kind": "real",
+    "github": "Linux - real app r7",
+    "planned": 5.0,
+    "spec": {
+     "tests": "workshopcrane",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.bodies\", \"tour.measure\", \"tour.size_export\", \"tour.waycover2\", \"tour.flex_avoid\", \"tour.flex_route\", \"tour.hose_clash\", \"tour.lay_line\", \"tour.lay_touchdown\", \"tour.lay_whole\", \"tour.lifting_place\", \"tour.lifting_cog\", \"tour.lifting_hook\", \"tour.lifting_rig\", \"tour.lifting_spreader\", \"tour.lifting_gear\", \"tour.lifting_own_gear\", \"tour.lifting_path\", \"tour.lifting_zones\", \"tour.lifting_plan\", \"tour.clash\", \"tour.paste_across\", \"tour.basics_place\", \"tour.basics_flight\", \"tour.toolpath\"], \"with\": [\"tour.build\"], \"sets\": [\"basics\", \"bodies\", \"clash\", \"flex_avoid\", \"lay\", \"lifting\", \"measure\", \"paste_across\", \"toolpath\", \"waycover2\"]}]",
+     "what": "tour (25 lines), workshopcrane",
+     "checks": 55
+    }
+   },
+   {
+    "id": "r8",
+    "kind": "real",
+    "github": "Linux - real app r8",
+    "planned": 5.0,
+    "spec": {
+     "tests": "partslist",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.props\", \"tour.looks\", \"tour.hall_floor\", \"tour.travel_check\", \"tour.ambientcg\", \"tour.blendkit\", \"tour.joint\", \"tour.step_bars\", \"tour.lead_bars\", \"tour.exploded_views\", \"tour.cables\", \"tour.vessel_work\", \"tour.mesh_import\", \"tour.sequence\", \"tour.exploded_stack\", \"tour.exploded_realistic\", \"tour.bolts_unscrew\", \"tour.xview_trails\", \"tour.assembly_instructions\", \"tour.copy\", \"tour.marks\", \"tour.still\", \"tour.blur\", \"tour.render_pace\", \"tour.quicklook\", \"tour.web3d\", \"tour.web3d_light\"], \"with\": [\"tour.build\"], \"sets\": [\"cables\", \"copy\", \"crane\", \"libraries\", \"marks\", \"mesh\", \"props\", \"sequence\", \"vessel_work\"]}]",
+     "what": "tour (27 lines), partslist",
+     "checks": 46
+    }
+   },
+   {
+    "id": "r9",
+    "kind": "real",
+    "github": "Linux - real app r9",
+    "planned": 5.0,
+    "spec": {
+     "tests": "cameracurve",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.decals\", \"tour.own_material\", \"tour.ralscheme\", \"tour.stack\", \"tour.fade\", \"tour.ride_whole\", \"tour.hand_key\", \"tour.explode\", \"tour.winch\", \"tour.sequenceframe\", \"tour.backtocad\", \"tour.people\", \"tour.gcode\", \"tour.accel\", \"tour.air\", \"tour.coolant\", \"tour.setup\", \"tour.startlater\", \"tour.emailclip\", \"tour.jobcards\", \"tour.house\", \"tour.house_toolbox\", \"tour.pick_list\"], \"with\": [\"tour.build\"], \"sets\": [\"air\", \"coolant\", \"crane\", \"decals\", \"gantry\", \"house\", \"people\", \"sequenceframe\", \"winch\"]}]",
+     "what": "tour (23 lines), cameracurve",
+     "checks": 40
+    }
+   },
+   {
+    "id": "r14",
+    "kind": "real",
+    "github": "Linux - real app r14",
+    "planned": 4.9,
+    "spec": {
+     "tests": "undorebake",
+     "pcc": "[{\"pcc\": \"heavy\", \"ids\": [\"heavy.scene\", \"heavy.work\", \"heavy.explode\", \"heavy.stills_cycles\", \"heavy.video_cycles\", \"heavy.halls\", \"heavy.milling\", \"heavy.clash\", \"heavy.weather\", \"heavy.web3d\", \"heavy.web3d_bake\", \"heavy.web3d_turn\", \"heavy.demo\", \"heavy.mesh\", \"heavy.spool\", \"heavy.roads\", \"heavy.plants\", \"heavy.welds\", \"heavy.crane_drag\"], \"with\": [\"heavy.import\"]}]",
+     "what": "heavy (19 lines), undorebake",
+     "checks": 24
+    }
+   },
+   {
+    "id": "r15",
+    "kind": "real",
+    "github": "Linux - real app r15",
+    "planned": 4.9,
+    "spec": {
+     "tests": "clash",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.welds\", \"tour.welds_cad\", \"tour.workspace_welding\", \"tour.served\", \"tour.outdoor_terrain\", \"tour.outdoor_photo\", \"tour.outdoor_plants\", \"tour.outdoor_plants_tab\", \"tour.roads\", \"tour.import_again\", \"tour.model_name\", \"tour.waycover\", \"tour.lifting_wrap\", \"tour.from_project\", \"tour.liquid5\", \"tour.finishing\"], \"with\": [\"tour.build\"], \"sets\": [\"crane\", \"from_project\", \"import\", \"lifting_wrap\", \"liquid5\", \"outdoor\", \"served\", \"waycover\", \"welds\"]}]",
+     "what": "tour (16 lines), clash",
+     "checks": 38
+    }
+   },
+   {
+    "id": "r16",
+    "kind": "real",
+    "github": "Linux - real app r16",
+    "planned": 4.9,
+    "spec": {
+     "tests": "callouts,renderview",
+     "pcc": "",
+     "what": "callouts, renderview",
+     "checks": 32
+    }
+   },
+   {
+    "id": "r17",
+    "kind": "real",
+    "github": "Linux - real app r17",
+    "planned": 4.9,
+    "spec": {
+     "tests": "renderstop,screens_window,liftingmulti,faces",
+     "pcc": "",
+     "what": "renderstop, screens_window, liftingmulti, faces",
+     "checks": 90
+    }
+   },
+   {
+    "id": "r18",
+    "kind": "real",
+    "github": "Linux - real app r18",
+    "planned": 4.9,
+    "spec": {
+     "tests": "studio,keys,linkage,blendkit",
+     "pcc": "",
+     "what": "studio, keys, linkage, blendkit",
+     "checks": 98
+    }
+   },
+   {
+    "id": "r19",
+    "kind": "real",
+    "github": "Linux - real app r19",
+    "planned": 4.9,
+    "spec": {
+     "tests": "quiet,forms,look,bigroute",
+     "pcc": "",
+     "what": "quiet, forms, look, bigroute",
+     "checks": 202
+    }
+   },
+   {
+    "id": "r20",
+    "kind": "real",
+    "github": "Linux - real app r20",
+    "planned": 4.9,
+    "spec": {
+     "tests": "materials,left,measure,doublearm,leadcomposite",
+     "pcc": "",
+     "what": "materials, left, measure, doublearm, leadcomposite",
+     "checks": 140
+    }
+   },
+   {
+    "id": "r21",
+    "kind": "real",
+    "github": "Linux - real app r21",
+    "planned": 4.9,
+    "spec": {
+     "tests": "leadmotions,layroute,demokits,leadstrip,route",
+     "pcc": "",
+     "what": "leadmotions, layroute, demokits, leadstrip, route",
+     "checks": 115
+    }
+   },
+   {
+    "id": "demo",
+    "kind": "demo",
+    "github": "Linux - test suite demo 1",
+    "planned": 4.8,
+    "spec": {
+     "files": "tests/test_demo_project.py tests/test_demo_project_park.py",
+     "skips": 1
+    }
+   },
+   {
+    "id": "r22",
+    "kind": "real",
+    "github": "Linux - real app r22",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"lifting.place\", \"looks.marine\", \"joints.rotate\", \"view.part_show\", \"cables.along\", \"gcode.acceleration\", \"animation.product_video\", \"project.in_use_save\", \"scene.sea\", \"weather.sunset\", \"outputs.customer\", \"queue.frame_shown\", \"queue.eevee\", \"app.click_pick\", \"place.remove\", \"anim.bars\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (16 lines)",
+     "checks": 17
+    }
+   },
+   {
+    "id": "r23",
+    "kind": "real",
+    "github": "Linux - real app r23",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"import.shapes\", \"lifting.multi_slider\", \"lifting.multi_sheet\", \"lifting.user_tests\", \"looks.adjust\", \"machining.waycover\", \"anim.presets\", \"motion.hover\", \"scene.sea_detail\", \"weather.step\", \"weather.sunrise\", \"web3d.welds\", \"scene.render_view_window\", \"scene.blur\", \"milling.shows_program\", \"milling.fast_map\", \"queue.schemes\", \"queue.one_queue\", \"app.first_start_view\", \"assets.small\", \"tour.make_4\", \"maker.terrain\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (22 lines)",
+     "checks": 23
+    }
+   },
+   {
+    "id": "r24",
+    "kind": "real",
+    "github": "Linux - real app r24",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"import.drop\", \"lifting.own_gear\", \"lifting.wrap\", \"decals.add\", \"looks.weld_gap\", \"motion.moving_cable\", \"model.update\", \"model.two_copies\", \"weather.snow\", \"weather.fog\", \"web3d.lead_motions\", \"web3d.multi_lift\", \"toolchange.person\", \"scene.views\", \"milling.air\", \"render.eevee\", \"assets.pack\", \"app.usage\", \"assets.picker\", \"assets.poly_haven\", \"maker.terrain_photo\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (21 lines)",
+     "checks": 22
+    }
+   },
+   {
+    "id": "r25",
+    "kind": "real",
+    "github": "Linux - real app r25",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"lifting.zones\", \"looks.plain_steel\", \"looks.served_cable\", \"workspace.essentials\", \"joints.sits_on\", \"view.part_rows\", \"cables.lay_route\", \"motion.swivel\", \"motion.toolchange\", \"machining.waycover_two\", \"animation.clash_model\", \"states.poses\", \"web3d.export\", \"scene.vessel_work\", \"scene.camera_names\", \"camera.curve\", \"render.cpu\", \"video.quick_look\", \"updates.check\", \"assets.ambientcg\", \"scene.plants\", \"scene.screen_step\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (22 lines)",
+     "checks": 23
+    }
+   },
+   {
+    "id": "r26",
+    "kind": "real",
+    "github": "Linux - real app r26",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"faces.painted\", \"looks.finishes\", \"rules.switch\", \"workspace.round3\", \"motion.paths\", \"cables.grip\", \"motion.hose_clash\", \"animation.clash_helpers\", \"motion.realistic\", \"weather.time\", \"web3d.units\", \"scene.hall\", \"video.finishing\", \"milling.chips\", \"queue.time_test\", \"place.copy_cable\", \"app.search\", \"assets.looks\", \"demo.cancel\", \"updates.window\", \"look.modes\", \"libraries.travel_check\", \"make.instructions\", \"maker.workshop\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (24 lines)",
+     "checks": 25
+    }
+   },
+   {
+    "id": "r27",
+    "kind": "real",
+    "github": "Linux - real app r27",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"lifting.hook\", \"lifting.gear_window\", \"panel.workspaces\", \"joints.stack\", \"motion.joint_arrows\", \"joints.cylinder\", \"project.newer\", \"scene.render_view\", \"video.labels\", \"app.view_nav\", \"maker.doors\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (11 lines)",
+     "checks": 12
+    }
+   },
+   {
+    "id": "r28",
+    "kind": "real",
+    "github": "Linux - real app r28",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"import.composite\", \"lifting.plan\", \"looks.picker\", \"panel.client_unlock\", \"motion.flex_kinds\", \"motion.sea_cable_current\", \"motion.gcode\", \"animation.sequence\", \"animation.hand_keys\", \"project.reopen\", \"project.read_only\", \"scene.sea_spec\", \"weather.rain\", \"weather.sea\", \"web3d.film\", \"files.model_name\", \"structure.move\", \"app.windows\", \"app.lessons\", \"tour.make_3\", \"maker.plan\", \"app.client_pin\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (22 lines)",
+     "checks": 23
+    }
+   },
+   {
+    "id": "r29",
+    "kind": "real",
+    "github": "Linux - real app r29",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"import.again\", \"lifting.hang\", \"lifting.wrap_spreader\", \"lifting.make\", \"looks.weld_cad\", \"motion.flex_avoid\", \"cables.big_part\", \"motion.track_drive\", \"gcode.round\", \"view.measure\", \"camera.path\", \"web3d.milling\", \"video.email_clip\", \"queue.words\", \"files.name\", \"app.pick_list\", \"structure.unlock_popup\", \"place.move\", \"place.paste_across\", \"app.settings\", \"settings.locations\", \"app.lesson_lay\", \"tour.make_6\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (23 lines)",
+     "checks": 24
+    }
+   },
+   {
+    "id": "r30",
+    "kind": "real",
+    "github": "Linux - real app r30",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"app.start\", \"gpu.device\", \"pc.gpu\", \"import.settings\", \"import.mesh\", \"lifting.multi_window\", \"lifting.reeve\", \"looks.own_material\", \"joints.show\", \"motion.flex\", \"animation.clash\", \"animation.sequence_frame\", \"motion.lead_bars\", \"animation.edits_kept\", \"model.update_keeps\", \"scene.ocean_types\", \"weather.thunderstorm\", \"web3d.under\", \"milling.marks\", \"render.gpu\", \"queue.video\", \"scene.sales\", \"render.pace\", \"queue.safe_end\", \"app.layout\", \"app.editors\", \"backups.makes_one\", \"backups.after_a_crash\", \"app.quiet\", \"app.keys\", \"app.menus\", \"app.start_here\", \"app.first_setup\", \"app.window_place\", \"app.tools\", \"app.licences\", \"app.fr_mark\", \"app.units\", \"settings.kept\", \"app.lesson_winch_film\", \"panel.folds\", \"panel.app_layout\", \"demo.kit\", \"online.allow\", \"updates.safe\", \"settings.colours\", \"libraries.start\", \"libraries.keep\", \"libraries.blendkit\", \"scene.screens_ready\"], \"with\": [\"import.crane\"]}]",
+     "what": "PC check (50 lines)",
+     "checks": 51
+    }
+   },
+   {
+    "id": "r31",
+    "kind": "real",
+    "github": "Linux - real app r31",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"import.machine\", \"import.split_bodies\", \"import.mesh_fbx\", \"lifting.gear_fold\", \"looks.materials\", \"view.find_in\", \"motion.spool\", \"cables.lay_line\", \"motion.tracks\", \"animation.user_keys\", \"motion.exploded_views\", \"scene.sea_horizon\", \"weather.mist\", \"house.toolbox\", \"web3d.small\", \"scene.vessel_on_type\", \"people.walk\", \"scene.format_fit\", \"milling.liquid\", \"assets.update\", \"app.learning\", \"maker.kept\", \"lifting.own_gear_use\"], \"with\": [\"import.mesh\"]}]",
+     "what": "PC check (23 lines)",
+     "checks": 24
+    }
+   },
+   {
+    "id": "r32",
+    "kind": "real",
+    "github": "Linux - real app r32",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"import.speed\", \"import.up_axis\", \"faces.undo\", \"lifting.ground\", \"looks.rust\", \"joints.mechanism\", \"motion.drawn\", \"motion.sea_cable\", \"motion.sea_bends\", \"motion.doublearm\", \"motion.fade\", \"web3d.surroundings\", \"scene.props\", \"scene.looks\", \"scene.turntable\", \"milling.toolpath\", \"place.copy\", \"panel.two\", \"app.view_heals\", \"maker.without_model\", \"app.switch\", \"scene.screens_shape\"], \"with\": []}]",
+     "what": "PC check (22 lines)",
+     "checks": 22
+    }
+   },
+   {
+    "id": "r33",
+    "kind": "real",
+    "github": "Linux - real app r33",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"import.crane\", \"lifting.path\", \"animation.back_to_cad\", \"couplings.motor\", \"view.size_export\", \"animation.together\", \"weather.hail\", \"weather.heat\", \"web3d.explode\", \"web3d.moving\", \"web3d.bake\", \"scene.vessel_motion\", \"milling.cut_look\", \"place.from_project\", \"settings.keys\", \"assets.use_new\", \"tour.make_1\", \"tour.go_shows\", \"make.parts_list\", \"scene.overhead_crane\", \"maker.looks\", \"scene.roads\", \"scene.screens_pause\"], \"with\": []}]",
+     "what": "PC check (23 lines)",
+     "checks": 23
+    }
+   },
+   {
+    "id": "r34",
+    "kind": "real",
+    "github": "Linux - real app r34",
+    "planned": 4.8,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"full\", \"ids\": [\"import.materials\", \"import.leave_out\", \"lifting.setup\", \"looks.welds\", \"looks.weld_symbols\", \"looks.cutaway\", \"milling.rotary\", \"motion.lead_motion\", \"anim.xview\", \"model.update_safe\", \"scene.sea_ground\", \"house.bake\", \"scene.hall_floor\", \"milling.cut\", \"milling.coolant\", \"milling.tools\", \"render.stop\", \"app.pick_row\", \"panel.side_look\", \"tour.make_2\", \"scene.plants_brush\", \"scene.screens\"], \"with\": []}]",
+     "what": "PC check (22 lines)",
+     "checks": 22
+    }
+   },
+   {
+    "id": "r35",
+    "kind": "real",
+    "github": "Linux - real app r35",
+    "planned": 4.8,
+    "spec": {
+     "tests": "ui1",
+     "pcc": "",
+     "what": "ui1",
+     "checks": 32
+    }
+   },
+   {
+    "id": "r36",
+    "kind": "real",
+    "github": "Linux - real app r36",
+    "planned": 4.8,
+    "spec": {
+     "tests": "applayout",
+     "pcc": "[{\"pcc\": \"tour\", \"ids\": [\"tour.materials\", \"tour.material_picker\", \"tour.look_adjust\", \"tour.group_parts\", \"tour.faces\", \"tour.cutaway\", \"tour.leave_out\", \"tour.drawn_hose\", \"tour.drawn_chain\", \"tour.drawn_cable\", \"tour.drawn_replace\", \"tour.flex_kinds\", \"tour.chain_types\", \"tour.lifting_wrap_spreader\", \"tour.productvideo\", \"tour.play_view\", \"tour.ready_made\", \"tour.sits_on\", \"tour.rotary4\", \"tour.liquid_pocket\", \"tour.liquid_slot\", \"tour.liquid_tilt\", \"tour.liquid_tray\", \"tour.liquid_slosh\", \"tour.liquid_wall\", \"tour.backups\"], \"with\": [\"tour.build\"], \"sets\": [\"cutaway\", \"faces\", \"flex_drawn\", \"leave_out\", \"lifting_wrap_spreader\", \"liquid_lab\", \"looks\", \"productvideo\", \"rotary4\", \"sits_on\"]}]",
+     "what": "tour (26 lines), applayout",
+     "checks": 46
+    }
+   },
+   {
+    "id": "r37",
+    "kind": "real",
+    "github": "Linux - real app r37",
+    "planned": 4.8,
+    "spec": {
+     "tests": "undo0683,steps",
+     "pcc": "",
+     "what": "undo0683, steps",
+     "checks": 33
+    }
+   },
+   {
+    "id": "r38",
+    "kind": "real",
+    "github": "Linux - real app r38",
+    "planned": 4.8,
+    "spec": {
+     "tests": "surroundings,stillcrane",
+     "pcc": "",
+     "what": "surroundings, stillcrane",
+     "checks": 25
+    }
+   },
+   {
+    "id": "r39",
+    "kind": "real",
+    "github": "Linux - real app r39",
+    "planned": 4.8,
+    "spec": {
+     "tests": "setupcrane,sales",
+     "pcc": "",
+     "what": "setupcrane, sales",
+     "checks": 52
+    }
+   },
+   {
+    "id": "r40",
+    "kind": "real",
+    "github": "Linux - real app r40",
+    "planned": 4.8,
+    "spec": {
+     "tests": "lifting,wrap,trackdrive",
+     "pcc": "",
+     "what": "lifting, wrap, trackdrive",
+     "checks": 72
+    }
+   },
+   {
+    "id": "r41",
+    "kind": "real",
+    "github": "Linux - real app r41",
+    "planned": 4.8,
+    "spec": {
+     "tests": "settings,maker_workshop_tab,freewaysundo,queuepc",
+     "pcc": "",
+     "what": "settings, maker_workshop_tab, freewaysundo, queuepc",
+     "checks": 122
+    }
+   },
+   {
+    "id": "r42",
+    "kind": "real",
+    "github": "Linux - real app r42",
+    "planned": 4.8,
+    "spec": {
+     "tests": "update,maker_mezz,paintundo,vessel",
+     "pcc": "",
+     "what": "update, maker_mezz, paintundo, vessel",
+     "checks": 131
+    }
+   },
+   {
+    "id": "r43",
+    "kind": "real",
+    "github": "Linux - real app r43",
+    "planned": 4.8,
+    "spec": {
+     "tests": "clickpick,setup,copy,leadfirst",
+     "pcc": "",
+     "what": "clickpick, setup, copy, leadfirst",
+     "checks": 129
+    }
+   },
+   {
+    "id": "r44",
+    "kind": "real",
+    "github": "Linux - real app r44",
+    "planned": 4.8,
+    "spec": {
+     "tests": "customer,leaddropdown,search,stressship",
+     "pcc": "",
+     "what": "customer, leaddropdown, search, stressship",
+     "checks": 80
+    }
+   },
+   {
+    "id": "r45",
+    "kind": "real",
+    "github": "Linux - real app r45",
+    "planned": 4.8,
+    "spec": {
+     "tests": "sea,viewnav,importsettings,waycover,wslisting",
+     "pcc": "",
+     "what": "sea, viewnav, importsettings, waycover, wslisting",
+     "checks": 111
+    }
+   },
+   {
+    "id": "r46",
+    "kind": "real",
+    "github": "Linux - real app r46",
+    "planned": 4.7,
+    "spec": {
+     "tests": "",
+     "pcc": "[{\"pcc\": \"heavy\", \"ids\": [\"heavy.stills_eevee\"], \"with\": [\"heavy.scene\", \"heavy.import\"]}]",
+     "what": "heavy (1 lines)",
+     "checks": 3
+    }
+   },
+   {
+    "id": "r47",
+    "kind": "real",
+    "github": "Linux - real app r47",
+    "planned": 4.7,
+    "spec": {
+     "tests": "lessoni,switch",
+     "pcc": "",
+     "what": "lessoni, switch",
+     "checks": 61
+    }
+   },
+   {
+    "id": "r48",
+    "kind": "real",
+    "github": "Linux - real app r48",
+    "planned": 4.7,
+    "spec": {
+     "tests": "paths,menus",
+     "pcc": "",
+     "what": "paths, menus",
+     "checks": 42
+    }
+   },
+   {
+    "id": "r49",
+    "kind": "real",
+    "github": "Linux - real app r49",
+    "planned": 4.7,
+    "spec": {
+     "tests": "surroundingshall,units,multisheet",
+     "pcc": "",
+     "what": "surroundingshall, units, multisheet",
+     "checks": 52
+    }
+   },
+   {
+    "id": "r50",
+    "kind": "real",
+    "github": "Linux - real app r50",
+    "planned": 4.7,
+    "spec": {
+     "tests": "pickundo,quicklook,cylinder",
+     "pcc": "",
+     "what": "pickundo, quicklook, cylinder",
+     "checks": 101
+    }
+   },
+   {
+    "id": "r51",
+    "kind": "real",
+    "github": "Linux - real app r51",
+    "planned": 4.7,
+    "spec": {
+     "tests": "backups,lessonb,anim_bars,locations",
+     "pcc": "",
+     "what": "backups, lessonb, anim_bars, locations",
+     "checks": 104
+    }
+   },
+   {
+    "id": "r52",
+    "kind": "real",
+    "github": "Linux - real app r52",
+    "planned": 4.7,
+    "spec": {
+     "tests": "highlight,cables,gcode,lock",
+     "pcc": "",
+     "what": "highlight, cables, gcode, lock",
+     "checks": 166
+    }
+   },
+   {
+    "id": "r53",
+    "kind": "real",
+    "github": "Linux - real app r53",
+    "planned": 4.7,
+    "spec": {
+     "tests": "gear,owngear,maker,rulesets",
+     "pcc": "",
+     "what": "gear, owngear, maker, rulesets",
+     "checks": 125
+    }
+   },
+   {
+    "id": "r54",
+    "kind": "real",
+    "github": "Linux - real app r54",
+    "planned": 4.7,
+    "spec": {
+     "tests": "partshow,spool,layout,assetpicker",
+     "pcc": "",
+     "what": "partshow, spool, layout, assetpicker",
+     "checks": 214
+    }
+   },
+   {
+    "id": "r55",
+    "kind": "real",
+    "github": "Linux - real app r55",
+    "planned": 4.7,
+    "spec": {
+     "tests": "toolbox,layline,flex,names",
+     "pcc": "",
+     "what": "toolbox, layline, flex, names",
+     "checks": 94
+    }
+   },
+   {
+    "id": "r56",
+    "kind": "real",
+    "github": "Linux - real app r56",
+    "planned": 4.7,
+    "spec": {
+     "tests": "clientpin,firstsetup,welds,colours",
+     "pcc": "",
+     "what": "clientpin, firstsetup, welds, colours",
+     "checks": 120
+    }
+   },
+   {
+    "id": "r57",
+    "kind": "real",
+    "github": "Linux - real app r57",
+    "planned": 4.7,
+    "spec": {
+     "tests": "maker_plants,gearnodes,panel,libraries",
+     "pcc": "",
+     "what": "maker_plants, gearnodes, panel, libraries",
+     "checks": 143
+    }
+   },
+   {
+    "id": "r58",
+    "kind": "real",
+    "github": "Linux - real app r58",
+    "planned": 4.7,
+    "spec": {
+     "tests": "maker_water,maker_0700,milling,findin",
+     "pcc": "",
+     "what": "maker_water, maker_0700, milling, findin",
+     "checks": 71
+    }
+   },
+   {
+    "id": "r59",
+    "kind": "real",
+    "github": "Linux - real app r59",
+    "planned": 4.7,
+    "spec": {
+     "tests": "multiwindow,sidelook,gear_end,place",
+     "pcc": "",
+     "what": "multiwindow, sidelook, gear_end, place",
+     "checks": 128
+    }
+   },
+   {
+    "id": "r60",
+    "kind": "real",
+    "github": "Linux - real app r60",
+    "planned": 4.7,
+    "spec": {
+     "tests": "picklist,lessonlay,screenshape,fromproject",
+     "pcc": "",
+     "what": "picklist, lessonlay, screenshape, fromproject",
+     "checks": 106
+    }
+   },
+   {
+    "id": "r61",
+    "kind": "real",
+    "github": "Linux - real app r61",
+    "planned": 4.7,
+    "spec": {
+     "tests": "splitbodies,video,clientkeys,workspaces2",
+     "pcc": "",
+     "what": "splitbodies, video, clientkeys, workspaces2",
+     "checks": 75
+    }
+   },
+   {
+    "id": "r62",
+    "kind": "real",
+    "github": "Linux - real app r62",
+    "planned": 4.7,
+    "spec": {
+     "tests": "surroundings_first,move,maker_doors,handkeys",
+     "pcc": "",
+     "what": "surroundings_first, move, maker_doors, handkeys",
+     "checks": 63
+    }
+   },
+   {
+    "id": "r63",
+    "kind": "real",
+    "github": "Linux - real app r63",
+    "planned": 4.7,
+    "spec": {
+     "tests": "viewheal,maker_workshop,usage,photo_ground",
+     "pcc": "",
+     "what": "viewheal, maker_workshop, usage, photo_ground",
+     "checks": 76
+    }
+   },
+   {
+    "id": "r64",
+    "kind": "real",
+    "github": "Linux - real app r64",
+    "planned": 4.7,
+    "spec": {
+     "tests": "liveundo,xviews,jointarrows,start",
+     "pcc": "",
+     "what": "liveundo, xviews, jointarrows, start",
+     "checks": 135
+    }
+   },
+   {
+    "id": "r65",
+    "kind": "real",
+    "github": "Linux - real app r65",
+    "planned": 4.7,
+    "spec": {
+     "tests": "lesson,ui2,drawn,uselooks",
+     "pcc": "",
+     "what": "lesson, ui2, drawn, uselooks",
+     "checks": 140
+    }
+   },
+   {
+    "id": "r66",
+    "kind": "real",
+    "github": "Linux - real app r66",
+    "planned": 4.7,
+    "spec": {
+     "tests": "projectlock,liftdrawing,maker_terrain,liftingmake",
+     "pcc": "",
+     "what": "projectlock, liftdrawing, maker_terrain, liftingmake",
+     "checks": 77
+    }
+   }
+  ],
+  "picked": [
+   "1",
+   "2",
+   "10",
+   "51",
+   "r1",
+   "r22",
+   "r36"
+  ],
+  "windows": [
+   {
+    "id": "wb1",
+    "github": "Windows - install b1: PC check Heavy (scaled down), 3 lines",
+    "planned": 6.0
+   },
+   {
+    "id": "wb2",
+    "github": "Windows - install b2: PC check Heavy (scaled down), 3 lines",
+    "planned": 5.4
+   },
+   {
+    "id": "wi",
+    "github": "Windows - install i: install, repair, icons, toolbox, self-test, uninstall",
+    "planned": 5.2
+   },
+   {
+    "id": "wp1",
+    "github": "Windows - install p1: PC check Full, 22 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp2",
+    "github": "Windows - install p2: PC check Full, 26 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp3",
+    "github": "Windows - install p3: PC check Full, 29 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp4",
+    "github": "Windows - install p4: PC check Full, 28 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp5",
+    "github": "Windows - install p5: PC check Full, 27 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp6",
+    "github": "Windows - install p6: PC check Full, 28 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp7",
+    "github": "Windows - install p7: PC check Full, 28 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp8",
+    "github": "Windows - install p8: PC check Full, 28 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp9",
+    "github": "Windows - install p9: PC check Full, 53 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wp10",
+    "github": "Windows - install p10: PC check Full, 28 lines",
+    "planned": 5.0
+   },
+   {
+    "id": "wb3",
+    "github": "Windows - install b3: PC check Heavy (scaled down), 1 lines",
+    "planned": 4.4
+   },
+   {
+    "id": "wb4",
+    "github": "Windows - install b4: PC check Heavy (scaled down), 1 lines",
+    "planned": 3.8
+   },
+   {
+    "id": "wb5",
+    "github": "Windows - install b5: PC check Heavy (scaled down), 14 lines",
+    "planned": 3.7
+   },
+   {
+    "id": "wb6",
+    "github": "Windows - install b6: PC check Heavy (scaled down), 18 lines",
+    "planned": 3.6
+   },
+   {
+    "id": "wu",
+    "github": "Windows - install u: the in-app update",
+    "planned": 2.2
+   }
+  ]
+ },
+ "pieces": {
+  "r1": {
+   "id": "r1",
+   "kind": "real",
+   "sub": "real",
+   "github": "Linux - real app r1",
+   "planned_min": 7.5,
+   "status": "passed",
+   "started": "2026-12-21T10:26:56+00:00",
+   "wall_s": 432.6,
+   "cpu_s": 1161.9,
+   "peak_pss_mb": 2535,
+   "peak_rss_mb": 3236,
+   "max_process_mb": 1423,
+   "written_mb": 1954,
+   "kept_mb": 5,
+   "running_with": 0,
+   "steps": [
+    {
+     "name": "real app",
+     "exit": 0,
+     "wall_s": 432.6,
+     "cpu_s": 1161.9,
+     "peak_pss_mb": 2535,
+     "peak_rss_mb": 3236,
+     "max_process_mb": 1423,
+     "written_mb": 1954,
+     "processes": 50,
+     "running_with": 0
+    }
+   ],
+   "cores_busy": 2.69,
+   "real": [
+    {
+     "title": "Real app: Start here after an update \u2013 What's new once with the right functions and test models, Make the tour makes only the new and changed sets, then nothing more shows (task 0583d: the second half of the start test; ui_test_start_update.py)",
+     "ok": true,
+     "detail": "14/14 passed",
+     "secs": 392
+    }
+   ],
+   "slot": 1
+  },
+  "1": {
+   "id": "1",
+   "kind": "pytest",
+   "sub": "pytest-plain",
+   "github": "Linux - test suite 1",
+   "planned_min": 5.7,
+   "status": "passed",
+   "started": "2026-12-21T10:34:08+00:00",
+   "wall_s": 184.0,
+   "cpu_s": 208.7,
+   "peak_pss_mb": 2247,
+   "peak_rss_mb": 2602,
+   "max_process_mb": 2096,
+   "written_mb": 421,
+   "kept_mb": 222,
+   "running_with": 0,
+   "steps": [
+    {
+     "name": "pytest",
+     "exit": 0,
+     "wall_s": 184.0,
+     "cpu_s": 208.7,
+     "peak_pss_mb": 2247,
+     "peak_rss_mb": 2602,
+     "max_process_mb": 2096,
+     "written_mb": 421,
+     "processes": 6,
+     "running_with": 0
+    },
+    {
+     "name": "verdict",
+     "exit": 0,
+     "wall_s": 0.0,
+     "cpu_s": 0.0,
+     "peak_pss_mb": 0,
+     "peak_rss_mb": 0,
+     "max_process_mb": 0,
+     "written_mb": 0,
+     "processes": 0,
+     "running_with": 0
+    }
+   ],
+   "cores_busy": 1.13,
+   "tests": {
+    "tests": 18,
+    "failed": 0,
+    "skipped": 0
+   },
+   "skips": [],
+   "slot": 1
+  },
+  "10": {
+   "id": "10",
+   "kind": "pytest",
+   "sub": "pytest-plain",
+   "github": "Linux - test suite 10",
+   "planned_min": 5.4,
+   "status": "passed",
+   "started": "2026-12-21T10:37:12+00:00",
+   "wall_s": 327.9,
+   "cpu_s": 406.3,
+   "peak_pss_mb": 3160,
+   "peak_rss_mb": 4188,
+   "max_process_mb": 1742,
+   "written_mb": 1624,
+   "kept_mb": 390,
+   "running_with": 0,
+   "steps": [
+    {
+     "name": "pytest",
+     "exit": 0,
+     "wall_s": 327.9,
+     "cpu_s": 406.3,
+     "peak_pss_mb": 3160,
+     "peak_rss_mb": 4188,
+     "max_process_mb": 1742,
+     "written_mb": 1624,
+     "processes": 24,
+     "running_with": 0
+    },
+    {
+     "name": "verdict",
+     "exit": 0,
+     "wall_s": 0.0,
+     "cpu_s": 0.0,
+     "peak_pss_mb": 0,
+     "peak_rss_mb": 0,
+     "max_process_mb": 0,
+     "written_mb": 0,
+     "processes": 0,
+     "running_with": 0
+    }
+   ],
+   "cores_busy": 1.24,
+   "tests": {
+    "tests": 43,
+    "failed": 0,
+    "skipped": 0
+   },
+   "skips": [],
+   "slot": 1
+  },
+  "2": {
+   "id": "2",
+   "kind": "pytest",
+   "sub": "pytest-plain",
+   "github": "Linux - test suite 2",
+   "planned_min": 5.4,
+   "status": "passed",
+   "started": "2026-12-21T10:42:41+00:00",
+   "wall_s": 266.0,
+   "cpu_s": 488.0,
+   "peak_pss_mb": 1315,
+   "peak_rss_mb": 1860,
+   "max_process_mb": 804,
+   "written_mb": 134,
+   "kept_mb": 80,
+   "running_with": 0,
+   "steps": [
+    {
+     "name": "pytest",
+     "exit": 0,
+     "wall_s": 266.0,
+     "cpu_s": 488.0,
+     "peak_pss_mb": 1315,
+     "peak_rss_mb": 1860,
+     "max_process_mb": 804,
+     "written_mb": 134,
+     "processes": 13,
+     "running_with": 0
+    },
+    {
+     "name": "verdict",
+     "exit": 0,
+     "wall_s": 0.0,
+     "cpu_s": 0.0,
+     "peak_pss_mb": 0,
+     "peak_rss_mb": 0,
+     "max_process_mb": 0,
+     "written_mb": 0,
+     "processes": 0,
+     "running_with": 0
+    }
+   ],
+   "cores_busy": 1.83,
+   "tests": {
+    "tests": 63,
+    "failed": 0,
+    "skipped": 0
+   },
+   "skips": [],
+   "slot": 1
+  },
+  "51": {
+   "id": "51",
+   "kind": "pytest",
+   "sub": "pytest-selftest",
+   "github": "Linux - test suite 51 + packaged self-test",
+   "planned_min": 5.1,
+   "status": "passed",
+   "started": "2026-12-21T10:47:07+00:00",
+   "wall_s": 223.2,
+   "cpu_s": 707.8,
+   "peak_pss_mb": 3330,
+   "peak_rss_mb": 4515,
+   "max_process_mb": 1417,
+   "written_mb": 1279,
+   "kept_mb": 963,
+   "running_with": 0,
+   "steps": [
+    {
+     "name": "pytest",
+     "exit": 0,
+     "wall_s": 118.2,
+     "cpu_s": 408.5,
+     "peak_pss_mb": 3330,
+     "peak_rss_mb": 4515,
+     "max_process_mb": 1417,
+     "written_mb": 242,
+     "processes": 30,
+     "running_with": 0
+    },
+    {
+     "name": "verdict",
+     "exit": 0,
+     "wall_s": 0.1,
+     "cpu_s": 0.0,
+     "peak_pss_mb": 0,
+     "peak_rss_mb": 0,
+     "max_process_mb": 0,
+     "written_mb": 0,
+     "processes": 0,
+     "running_with": 0
+    },
+    {
+     "name": "self-test",
+     "exit": 0,
+     "wall_s": 104.9,
+     "cpu_s": 299.3,
+     "peak_pss_mb": 1542,
+     "peak_rss_mb": 1750,
+     "max_process_mb": 891,
+     "written_mb": 1037,
+     "processes": 8,
+     "running_with": 0
+    },
+    {
+     "name": "self-test verdict",
+     "exit": 0,
+     "wall_s": 0.0,
+     "cpu_s": 0.0,
+     "peak_pss_mb": 0,
+     "peak_rss_mb": 0,
+     "max_process_mb": 0,
+     "written_mb": 0,
+     "processes": 0,
+     "running_with": 0
+    }
+   ],
+   "cores_busy": 3.17,
+   "tests": {
+    "tests": 583,
+    "failed": 0,
+    "skipped": 1
+   },
+   "skips": [
+    "tests.test_web3d_keys::test_filters_match_blenders_meshopt \u2013 Blender's meshopt bridge not found"
+   ],
+   "gpu_skips": [
+    "RESULT: ALL OK (3 skipped because FRESING_SELFTEST_NO_GPU=1)",
+    "[SKIP] Graphics card used: skipped: no graphics card",
+    "[SKIP] Graphics card: skipped: no graphics card",
+    "[SKIP] Render HD on graphics card: skipped: no graphics card"
+   ],
+   "slot": 1
+  },
+  "r22": {
+   "id": "r22",
+   "kind": "real",
+   "sub": "r-pccheck",
+   "github": "Linux - real app r22",
+   "planned_min": 4.8,
+   "status": "passed",
+   "started": "2026-12-21T10:50:52+00:00",
+   "wall_s": 186.8,
+   "cpu_s": 413.5,
+   "peak_pss_mb": 3182,
+   "peak_rss_mb": 3413,
+   "max_process_mb": 2551,
+   "written_mb": 1661,
+   "kept_mb": 4,
+   "running_with": 0,
+   "steps": [
+    {
+     "name": "real app",
+     "exit": 0,
+     "wall_s": 186.8,
+     "cpu_s": 413.5,
+     "peak_pss_mb": 3182,
+     "peak_rss_mb": 3413,
+     "max_process_mb": 2551,
+     "written_mb": 1661,
+     "processes": 12,
+     "running_with": 0
+    }
+   ],
+   "cores_busy": 2.21,
+   "real": [
+    {
+     "title": "PC check \u2013 piece 1: 16 lines",
+     "ok": true,
+     "detail": "17/17 passed",
+     "secs": 166
+    }
+   ],
+   "slot": 1
+  },
+  "r36": {
+   "id": "r36",
+   "kind": "real",
+   "sub": "r-tour",
+   "github": "Linux - real app r36",
+   "planned_min": 4.8,
+   "status": "passed",
+   "started": "2026-12-21T10:53:59+00:00",
+   "wall_s": 242.6,
+   "cpu_s": 599.2,
+   "peak_pss_mb": 1649,
+   "peak_rss_mb": 1903,
+   "max_process_mb": 1578,
+   "written_mb": 1689,
+   "kept_mb": 7,
+   "running_with": 0,
+   "steps": [
+    {
+     "name": "real app",
+     "exit": 0,
+     "wall_s": 242.6,
+     "cpu_s": 599.2,
+     "peak_pss_mb": 1649,
+     "peak_rss_mb": 1903,
+     "max_process_mb": 1578,
+     "written_mb": 1689,
+     "processes": 19,
+     "running_with": 0
+    }
+   ],
+   "cores_busy": 2.47,
+   "real": [
+    {
+     "title": "Real app: started without the app's layout (as Blender's crash box's Restart does) from a made-up install folder \u2013 the left panel's line, Open Fresing Render's command with --app-template, New project opens the Fresing start (ui_test_app_layout.py)",
+     "ok": true,
+     "detail": "19/19 passed",
+     "secs": 15
+    },
+    {
+     "title": "Test tour \u2013 piece 1: 26 lines",
+     "ok": true,
+     "detail": "27/27 passed",
+     "secs": 207
+    }
+   ],
+   "slot": 1
+  }
+ },
+ "sessions": [
+  {
+   "started": "2026-12-21T10:26:53+00:00",
+   "pieces": 7,
+   "max_parallel": 1,
+   "wall_s": 1868.0,
+   "machine_cpu": 0.596,
+   "peak_mem_gb": 4.18,
+   "base_mem_gb": 0.75,
+   "peak_swap_gb": 0.0,
+   "peak_disk_gb": 1.7,
+   "most_running": 1,
+   "sampler_cpu_s": 24.1,
+   "stopped": false
+  }
+ ]
+}

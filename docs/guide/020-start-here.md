@@ -388,7 +388,7 @@ about a newer backup when a project opens – stays a small popup that closes wh
 ### Locations: the folders the app reads from
 
 Every place the app takes things from – **STEP models, materials, logos, stickers, backgrounds (360° photos),
-templates, rule sets, workspaces, brand kits, lifting equipment, sea presets, environments and props** – can have
+templates, rule sets, workspaces, brand kits, lifting equipment, sea presets, vessels, environments and props** – can have
 **several folders**, each with a badge:
 
 - **Company** and **Department** folders come from a **set-up file** that whoever looks after the app at your firm
@@ -722,7 +722,8 @@ are hidden, so the window shows only what you need to look at your model and mak
 - **No "Adjust Last Operation" box** at the bottom left of the 3D view after a button (picking a workspace, Build & play
   …): it only offered the same choice again.
 - **After a render** (the blue **Render image** button or <kbd>F12</kbd>) the picture shows whole, fitted into its
-  window, and the window's top row says what was saved: **Saved: <file name>**, **Open**, **Show in folder**,
+  window, and the window's top row says what was saved: **Saved: <file name>** (or **Not saved** and why, with
+  **[Save picture…](#save-picture)**), **Open**, **Show in folder**,
   **Close** (and **View** / **Fit** to zoom) – in a narrow window as icons only, so every button stays whole. Blender's
   slots, view layer, passes and its *Frame / Time / Mem* line are not shown.
 - **No text over the 3D view** (Blender's *Camera Perspective* and *(1) Scene Collection | <part>*), and no

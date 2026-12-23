@@ -28,10 +28,14 @@ META = {
 
 import os
 import subprocess
+import sys
 import tempfile
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_quiet"))
 os.makedirs(OUT, exist_ok=True)
@@ -85,22 +89,26 @@ def shot(name):
     return path
 
 
-def mark_ok(tag):
-    """Task 0279: the Fr mark is drawn at the left of the top bar (a fresh drawing, with its picture) and shows green."""
+def mark_green(path):
+    """Green pixels at the top bar's left (a global area at the window's top left): the Fr mark's."""
     import numpy as np
-    t = mod("blender.ui_topbar")
-    n = STATE.get("mark_n", 0)
-    check(tag + ": the Fr mark drawn in place of Blender's logo", t.mark_shown() and t.DRAWN["mark"] > n
-          and t.DRAWN["icon"] > 0, str(t.DRAWN))
-    STATE["mark_n"] = t.DRAWN["mark"]
-    path = shot("mark_" + tag.replace(" ", "_").replace(">", ""))
     img = bpy.data.images.load(path, check_existing=False)
     w, h = img.size
     px = np.empty(w * h * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
     bpy.data.images.remove(img)
-    px = px.reshape(h, w, 4)[h - 30:h, 0:44, :3]          # the top bar (a global area) at the window's top left
-    green = int(((px[:, :, 1] > px[:, :, 0] + 0.12) & (px[:, :, 1] > px[:, :, 2] + 0.12)).sum())
+    px = px.reshape(h, w, 4)[h - 30:h, 0:44, :3]
+    return int(((px[:, :, 1] > px[:, :, 0] + 0.12) & (px[:, :, 1] > px[:, :, 2] + 0.12)).sum())
+
+
+def mark_ok(tag):
+    """Task 0279: the Fr mark is drawn at the left of the top bar (a fresh drawing, with its picture) and shows green."""
+    t = mod("blender.ui_topbar")
+    n = STATE.get("mark_n", 0)
+    check(tag + ": the Fr mark drawn in place of Blender's logo", t.mark_shown() and t.DRAWN["mark"] > n
+          and t.DRAWN["icon"] > 0, str(t.DRAWN))
+    STATE["mark_n"] = t.DRAWN["mark"]
+    green = mark_green(shot("mark_" + tag.replace(" ", "_").replace(">", "")))
     check(tag + ": the mark's green shows at the top bar's left", green >= 6, f"{green} green px")
 
 
@@ -169,6 +177,11 @@ def workspace(name):
 def show_all():
     with override():
         return bpy.ops.fresing.blender_all("EXEC_DEFAULT", True)
+
+
+def layout_set():
+    """The app's own timer that sets the tool header row and the redo panel after a switch has done its work."""
+    return not bpy.app.timers.is_registered(mod("blender.quiet")._tool_header_tick)
 
 
 def quiet_ok(tag, quiet=True):
@@ -605,6 +618,10 @@ def s_render_f12():
     sc.camera.location = (8.0, -8.0, 6.0)
     sc.camera.rotation_euler = (1.1, 0.0, 0.785)
     sc.fresing.quality = "draft"
+    # the checks are about F12, the saved file and the window, not the picture: at Draft's 48 samples it is over 80 s of
+    # processor time, and six tests at once on 4 cores did not finish it in 90 s (task 0791; the size stays Draft's)
+    draft = mod("blender.render").QUALITY
+    draft["draft"] = (4,) + tuple(draft["draft"][1:])
     STATE["windows"] = len(bpy.context.window_manager.windows)
     key("F12")                                                 # the app's Render image (lock.APP_KEYS)
     STATE["tries"] = 0
@@ -767,18 +784,12 @@ def s_mark_menu_open():
 @step
 def s_mark_off():
     t = mod("blender.ui_topbar")
+    if ui_wait.more("the top bar redrawn without the Fr mark", lambda: mark_green(shot("mark_off")) < 3):
+        return "again"
     check("... and nothing draws the Fr mark any more", t.DRAWN["mark"] == STATE["mark_off"], str(t.DRAWN))
     win, area, _r = view()
     win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=area.x + 200, y=area.y + 200)
-    import numpy as np
-    path = shot("mark_off")
-    img = bpy.data.images.load(path, check_existing=False)
-    w, h = img.size
-    px = np.empty(w * h * 4, dtype=np.float32)
-    img.pixels.foreach_get(px)
-    bpy.data.images.remove(img)
-    px = px.reshape(h, w, 4)[h - 30:h, 0:44, :3]
-    green = int(((px[:, :, 1] > px[:, :, 0] + 0.12) & (px[:, :, 1] > px[:, :, 2] + 0.12)).sum())
+    green = mark_green(shot("mark_off"))
     check("... and the top bar's left shows no green (Blender's logo)", green < 3, f"{green} green px")
     t.register_handlers()
     check("on again: the Fr mark is back", t.mark_shown())
@@ -804,6 +815,9 @@ _i = [0]
 def driver():
     if _i[0] >= len(STEPS):
         return None
+    # task 0791: "the redo panel back" was asked before the app's timer had run (a slow runner, 8 runs in 10 days)
+    if _i[0] and ui_wait.more("the view's rows set after a switch", layout_set):
+        return ui_wait.AGAIN
     fn = STEPS[_i[0]]
     try:
         r = fn()
@@ -811,6 +825,8 @@ def driver():
         log("ERROR in", fn.__name__, traceback.format_exc())
         check(fn.__name__, False, "exception")
         r = 0.5
+    if r == "again":                                  # a step that waits for the thing itself (ui_wait)
+        return ui_wait.AGAIN
     _i[0] += 1
     return r
 
