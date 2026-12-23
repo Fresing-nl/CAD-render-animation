@@ -12,7 +12,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Left the train
 
-- 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
 - 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
 - 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
@@ -42,3 +41,4 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 23 Dec 02:47 train 0.2.647 landed on main: tasks 0737, 0852b, 0851a (c987191)
 - 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
+- 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)

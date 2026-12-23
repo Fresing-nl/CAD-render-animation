@@ -96,7 +96,7 @@ slow wild lines, pictures far apart. The tester did not look again after the fix
 
 # 0839c – Nine kinds of vessel
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (23 Dec) · **Branch:** `claude/amazing-hamilton-j09xjs`
 **Area:** new `core/vessel_kinds.py`, one `Kind` line in `core/locations.py`, `core/units.py`, tests
 
 1. RIB, crew transfer vessel, harbour tug, multicat, platform supply vessel, cable-layer, barge, jack-up, yacht: length, beam, draught, tonnes, speed, turning circle, stopping way, thrusters, roll time. **Only numbers**; the shapes are 0837c's.
