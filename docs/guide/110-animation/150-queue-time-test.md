@@ -51,7 +51,12 @@ animation does).
   **Solid** with the time that takes: a click starts again in that look; otherwise a shorter piece of the film is the quicker way.
 
 It builds the animation first when it is not built yet, and **Ctrl+Z** takes that Build back. **Open** beside the button
-opens the last quick look. @@TIMES@@
+opens the last quick look. Measured on a 4-core test machine
+without a graphics card: the test crane 0.3 s a picture in Solid and 2.1 s in Material preview, an 11,500-part model
+3 s and 11 s. With a graphics card it is much quicker; the PC check's line "Quick look, a piece of the film" says the
+number for your PC.
+
+<img class="panel" src="img/quick_look.png" alt="Make > Animation twice: before Quick look, with Solid picked, and at picture 3 of 97 with Solid and Cancel under the progress">
 
 <a id="email-clip"></a>
 #### Short clip for e-mail

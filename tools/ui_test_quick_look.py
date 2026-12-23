@@ -17,7 +17,7 @@ ui_test_quick_look.log goes to $UITEST_OUT (default ~/fresing_ui_test_quick_look
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "quicklook",
-    "checks": 31,
+    "checks": 33,
     "run": "app",
     "about": ('Real app: Quick look records the 3D view as an MP4 in the Renders folder – the whole 4:5 film (540 px), '
               'then only the piece 0.5 – 1.5 s (exactly its frames), in seconds, the 3D view put back; a Draft video '
@@ -355,6 +355,33 @@ def s_long_done():
           s.last_message)
     mod("core.quick_look").LONG = S["long"]
     mod("blender.quick_look").pick_look(None)
+    with override():
+        bpy.ops.ed.undo_push(message="Ready")
+        bpy.context.scene.frame_set(9)
+        bpy.ops.ed.undo_push(message="Ready too")
+    click()
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_undo_menu():
+    if job() is not None and not job().progress and time.time() - S["t"] < 20:
+        return "again"
+    check("it runs when Undo is picked in the menu", job() is not None and 0 < job().progress < 1)
+    with override():
+        bpy.ops.ed.undo()                                 # Edit > Undo: Ctrl+Z itself is kept away while it runs
+    S["t"] = time.time()
+    return 0.2
+
+
+@step
+def s_undone():
+    if job() is not None and time.time() - S["t"] < 20:
+        return "again"
+    s = bpy.context.scene.fresing
+    check("an undo ends it with its words, no crash", job() is None and "Undo" in s.last_message
+          and not leftovers() and view_state()[1] == "MATERIAL", f"{s.last_message} {view_state()} {leftovers()}")
     return 0.3
 
 
