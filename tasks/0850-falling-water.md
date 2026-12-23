@@ -63,27 +63,34 @@ author's tests had passed.
   river's own surface, whatever kind was picked, and `words` says how to get a real step.
 - Hand-over for 0850b: `0850/FALLS-API.md`. No button, no version, no tour, no guide.
 
-**Tested and measured** (web machine, 4 cores, no graphics card; Cycles, 1600 x 900, 32 samples, frame 40)
+**Second round, after the owner's "Improve further" (23 Dec)** – the author went over the pictures at full size:
+
+- Stones in the lip were balls on a shelf: now broken pieces of the ledge set into it. Bank stones sit in the ground; none hangs over it.
+- The foot is lower and more broken, with bursts of spray haze where the water lands (most at 6 m and 10 m high: the big foot is no longer quiet).
+- Drops from fine to big, the fine ones slowed by the air: before, one size looked like sprinkles. No sharp blue patches in the pool; whiter and greener tongues
+  run down with the water.
+- The falls are worked out about twice as fast; Simple costs about 15 % less than it did at the start of this round.
+
+**Tested and measured** (web machine, 4 cores, no graphics card; Cycles, 1600 x 900, 32 samples, frame 40; second round)
 
 | Picture | Without falls | Detailed (goal) | Simple (goal) | Study |
 | --- | --- | --- | --- | --- |
-| Whole fall, 2 m | 131 – 135 s | 211 – 220 s = **1.6x** (2x) | 159 – 193 s = **1.3x** (1.5x) | 3.0x |
-| Weir (the 2 m fall in the back) | 81 – 92 s | 139 – 155 s = **1.7x** (2x) | 114 – 155 s = **1.5x** (1.5x; rounds 1.68, 1.50, 1.42, average 1.54) | 2.5x |
-| Foot, close by | 193 – 211 s | 314 – 357 s = **1.7x** (3x) | 236 – 239 s = **1.2x** (2x) | 7.3x |
+| Whole fall, 2 m | 232 s | 359 s = **1.6x** (2x) | 326 s = **1.4x** (1.5x) | 3.0x |
+| Weir (the 2 m fall in the back) | 151 s | 284 – 298 s = **1.9x** (2x) | 219 – 253 s = **1.6x** (1.5x; rounds 1.67, 1.45) | 2.5x |
+| Foot, close by | 343 s | 906 s = **2.6x** (3x) | 663 s = **1.9x** (2x) | 7.3x |
 
-  Ratios from processor time, the three kinds taking turns (weir 3 rounds, fall and foot 2): the machine's own speed drifts by a third within an
-  hour. **Simple at the weir is right on its goal, not safely under it.** The clips and the pictures of the 6 m fall, rapid, slope, gate and 10 x 30 m were
-  made before the water's material was made cheaper; the two materials side by side look the same.
+  Ratios from processor time, the three kinds taking turns (weir 2 rounds, fall and foot 1): the machine's own speed drifts within an hour, so the seconds
+  are not comparable with other days. **Simple at the weir is just over its goal** (1.56x on average): a plain white surface instead of the water already
+  costs about 70 % of it, so the material has little left to save. Detailed beside Simple: `0850/simple_weir.jpg`.
 
-- Ready: 2 m x 5 m fall and 1 m weir together 2.6 s in the scene (Simple 1.4 s); 6 m x 8 m 3.9 – 5.2 s (the higher while other renders ran);
-  the largest, 10 m x 30 m, about 6 s – **over the 5 s goal** from about 5 m x 30 m up.
+- Ready: 2 m x 5 m fall and 1 m weir together 2.6 – 3.5 s in the scene (Simple 1.9 – 3.3 s); 6 m x 8 m 3.0 s; the largest, 10 m x 30 m, 5.3 s – **just over the
+  5 s goal**.
 - EEVEE (drawn by the processor, 640 x 360): nothing black, the water is not thin. Its speed is for the owner's PC.
 - Undo and redo in the real Blender after every step, a level dragged until the fall is gone and back, save and open: all right (`tests/falls_undo_child.py`),
   plus random runs of 45 steps each: 9 by the tester on the first version, 2 more on the mended one, no fault.
-- New tests: `test_falls.py` 83, `test_maker_falls.py` 14.
+- New tests: `test_falls.py` 88, `test_maker_falls.py` 14.
 
-**Where it stops looking right:** 0.3 – 6 m high looks right close by and from afar. At 10 m x 30 m it is right from some 30 m away; the foot is a little
-quiet for that height. Below 0.8 m it is always a rapid. Above 10 m or 30 m the app says so in words.
+**Where it stops looking right:** 0.3 – 6 m high looks right close by and from afar. At 10 m x 30 m it is right from some 30 m away. Below 0.8 m it is always a rapid. Above 10 m or 30 m the app says so in words.
 
 **The independent tester** (a subagent that did not write the code) found eight things; mended, each with a test: a hole of 45 – 60 m² in a lake below a fall; a fall
 that jumped to the neighbouring drop when its own was dragged away; a wall of water on a long slope; an open slot beside a weir in a bend; the lower end
@@ -91,7 +98,7 @@ standing above a steep river; rocks floating beyond the terrain's edge; a damage
 two drops 1 – 2 m apart still show a water edge up to 23 cm high (was 75). Not changed: moving the river's first point works the falls out again
 (the ripples count from there).
 
-**Runs on GitHub:** lane runs only so far (5 finished: 4 green, the newest on the final app code; 1 red – the widest 10 m fall had more drops than its test allows, now at most 450,000; 1 cancelled by a newer push). No `[full run]` yet: after the owner's OK.
+**Runs on GitHub:** lane runs only so far (7 finished: 6 green, the newest on the final app code; 1 red – the widest 10 m fall had more drops than its test allows, now at most 450,000; 1 cancelled by a newer push). No `[full run]` yet: after the owner's OK.
 
 **Also mended:** `tests/water_undo_child.py` asked for the river to be drawn three times after an undo; it failed on `main` too.
 
