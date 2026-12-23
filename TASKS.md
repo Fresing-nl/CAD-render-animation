@@ -869,12 +869,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0866e | **Vessel kinds: legs, skegs, save and load, small boats** (0865a findings 9, 10, 14) | worker | Opus · Medium | open – **can start** (brief 23 Dec evening); before 0839e, 0843a | tasks/0866-fixes-from-review-0865a.md |
 | 0866f | **Floating things: a ship's waves in a current** (0865a finding 8) | worker | Opus · Medium | open – after 0840b (same file `core/floaters.py`) | tasks/0866-fixes-from-review-0865a.md |
 | 0866g | **Small ones: a missing wheel, the second end's lesson, "Vessel goes on by itself"** (0865a findings 11 – 13) | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0866-fixes-from-review-0865a.md |
-| 0867 | **Two tests that turn other tasks' runs red** – `tourui` split, the clock test, two slow files | worker | Sonnet · Medium | running (23 Dec) | tasks/0867-two-tests-that-stop-others.md |
 
 ## Done
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0867 | **Two tests that turn other tasks' runs red** – `tourui` makes three small sets (476 → 62 s), the hover speed test is steady, the sling test file takes a third less time; a slow hang solver in the app is reported; tasks/0867-two-tests-that-stop-others.md | train |
 | 0848 | **The new cranes go in together** – 0807b, c and d in one: all 12 cranes made again, one **Condition** (New · Slightly worn · Worn out) for any machine, one STEP writer; the 12 crane files 13.5 MB instead of 65; placing as fast as each branch by itself; a worn close shot takes 1.3 – 1.6 x a new one; the hooks of all 12 checked with every kind of sling; four faults of the independent tester fixed. Open: other machines with the same looks render slower while a worn one is in the project | 0.2.656 |
 | 0857a | **Ball ends for cylinders and rods** – a cylinder between two balls points any way, tie rods and stabilisers of one part with one click (Add rod); within 0.0013 mm on every frame; too long / too short said by name and mm; not certain = it asks; cylinders on pins bit for bit as before; the 3D page's sliders are up to 2 cm off where two joints move one end (`tasks/0857-more-joints-and-mechanisms.md`) | 0.2.655 |
 | 0862a | **Water that moves round things, the solver** – shallow water round parts that lies in the app's river with 0.0 mm at its edge, open and closed hulls, wheels, piles, cables, foam, spray, stirred-up soil, films that jump and replay the same; 19–25 ms a picture on the processor (web machine); its twin for the graphics card not tried on a real card; nothing to see in the app yet, 0862b puts it in; how to use it: tasks/0862/WATER-API.md; tasks/0862-water-that-moves.md | 0.2.655 |
