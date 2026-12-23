@@ -25,7 +25,7 @@ the picture, and the camera stays above the floor, the quay, the water or the hi
 
 - **From side**: where the camera starts, seen from above (-90° = the front). Turn the view to where you want it to start
   and click the eye button. The arrow beside it goes back to the move's own side.
-- **A part**: select a part or a subassembly and click **Use selected**. The camera then goes round that part, or in on
+- **A part** (Orbit, Loop, Push in, Pull out): select a part or a subassembly and click **Use selected**. The camera then goes round that part, or in on
   it, and goes along when the part moves. The **X** takes the whole model again.
 - **The last row** says how the move comes out: "Stays in the picture", or what to look at – for example that the camera comes close to
   the machine, or that the part is gone after a model update (then the move shows the whole model). Rest the mouse on it
