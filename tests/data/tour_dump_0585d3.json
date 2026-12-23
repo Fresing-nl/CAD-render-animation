@@ -6678,7 +6678,7 @@
    "group": "Look",
    "set": "moving_water",
    "title": "Water moves round a pile, a rock and a wheel",
-   "see": "Press Build & play. The river rises before the pile and the rock and flows round them, and the wheel that drives through throws drops and leaves foam behind it. No line shows where the moving water meets the river. Drag the pile with G in the river: the water follows while you drag. The first time through it works each picture out, so it plays slowly once; the bar in the panel shows how far it is.",
+   "see": "Press Build & play. The river rises before the pile and the rock and flows round them, and the wheel that drives through throws drops and leaves foam behind it. No line shows where the moving water meets the river. Select the pile, press on it and drag it in the river: the water follows while you drag. The first time through it works each picture out, so it plays slowly once; the bar in the panel shows how far it is.",
    "where": "5 Scene & Render > Moving water",
    "since": "next",
    "changed": "",
@@ -9635,7 +9635,7 @@
    }
   },
   "moving_water": {
-   "fp": "d193c83ef941dc74",
+   "fp": "70f11f29add4333d",
    "added": "next",
    "changed": "",
    "models": [
@@ -9646,7 +9646,7 @@
    ],
    "stops": {
     "moving_water": {
-     "fp": "903f974d64c7c180",
+     "fp": "cbb5764ced9f13d7",
      "since": "next",
      "changed": ""
     }

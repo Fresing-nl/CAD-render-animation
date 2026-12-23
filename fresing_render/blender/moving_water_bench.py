@@ -66,7 +66,7 @@ def set_up(scene) -> dict:
     foot = float(t.height(*AT_PILE)) - 1.0
     pile = parts.make(scene, "pipe", {"dn": 600, "a": 4600, "run": "straight", "ends": "none"},
                       Matrix.Translation((*AT_PILE, foot)) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), name="Pile")
-    wheel = parts.make(scene, "wheel", {"d": 2000 * R, "w": 1000 * WIDE, "style": "solid"},
+    wheel = parts.make(scene, "wheel", {"d": 2000 * R, "w": 1000 * WIDE, "style": "truck"},
                        Matrix.Translation((AT_WHEEL, FROM_Y, 3.0)), name="Wheel")
     bpy.context.view_layer.update()
     lie(pile, Vector((*AT_PILE, foot)), upright=True)
