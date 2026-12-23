@@ -310,8 +310,10 @@ def test_a_tool_that_leaves_the_ground():
     drive(s, 10)                                                        # (and in again: that is another cut)
     assert not all(f.tiles[k] is old[k] for k in old)
     S = np.stack([t[0] for t in old.values()])
-    steep = max(np.abs(np.diff(S, axis=1)).max(), np.abs(np.diff(S, axis=2)).max()) / f.cell
-    assert steep < math.tan(math.radians(f.soil.slope)) * 1.2           # nothing is left standing
+    slope = math.tan(math.radians(f.soil.slope))
+    for k, more in ((4, 1.15), (1, 1.4)):                               # nothing is left standing (one cell: a crumb's worth)
+        steep = max(np.abs(S[:, k:] - S[:, :-k]).max(), np.abs(S[..., k:] - S[..., :-k]).max()) / (k * f.cell)
+        assert steep < slope * more
 
 
 def test_a_jump_cuts_nothing_on_the_way():
@@ -352,6 +354,145 @@ def test_a_pipe_under_the_ground_loosens_it():
     S = grid(f, 1.5)
     assert 0.02 < S.max() < 0.2 and S.min() > -0.05                     # it rises a little, no trench to the sky
     assert abs(s.amount()) < 1e-3 * moved(f)
+
+
+# ---- what the independent tester found ------------------------------------------------------------------------------
+
+
+def inside(sim, tool):
+    """How far the soil stands into a tool, per cell it covers: 0 = up to its underside."""
+    i0, j0, lo, top = tool._zlo
+    S = sim.f.read(i0, j0, lo.shape[1], lo.shape[0])[0]
+    m = np.isfinite(lo) & (S < top)                                     # (soil may lie on it)
+    return (S - lo)[m]
+
+
+@pytest.mark.parametrize("kind,h", (("Wet sand", 0.6), ("Clay", 2.0)))
+def test_a_step_in_the_terrain_stands(kind, h):
+    """It fell down along its whole length, 50 m in 2 s, once a tool came near."""
+    f = soil.Field(kind, base=lambda x, y: np.where(x > 1, h, 0.0))
+    s = soil.Sim(f, [soil.Tool(*box(0.6, 0.8, 1, (0, 0, -0.2)))])
+    drive(s, 50)
+    for _ in range(50):
+        s.step([None], 0.04)
+    assert max(abs(k[1]) for k in f.tiles) <= 3 and abs(s.amount()) < 1e-4
+    x, y = np.full(9, 1.3), np.linspace(2, 10, 9)
+    assert f.at(x, y) == pytest.approx(h) and f.at(x, -y) == pytest.approx(h)
+
+
+def test_a_tool_pushes_no_soil_into_another():
+    s = soil.Sim(soil.Field("Dry sand"), trencher())
+    drive(s, 60)
+    assert all((inside(s, t) > 0.03).mean() < 0.01 for t in s.tools)
+    for way in (lambda i: (at(-1.5 + i * 0.03), at(1.5 - i * 0.03)), lambda i: (at(i * 0.03, -0.3), at(i * 0.03, 0.3))):
+        s = soil.Sim(soil.Field("Dry sand"), [soil.Tool(*box(0.5, 0.5, 1, (0, 0, -0.3))) for _ in "ab"])
+        for i in range(39):
+            s.step(way(i), 0.04)
+        assert all((inside(s, t) > 0.05).mean() < 0.01 for t in s.tools)
+        assert abs(s.amount()) < 1e-4
+
+
+def test_soil_runs_over_a_low_blade():
+    """It stood as a wall a metre above it."""
+    for top in (0.2, 0.5):
+        f = soil.Field("Dry sand")
+        s = soil.Sim(f, [soil.Tool(*box(0.15, 3, 0.3 + top, (0, 0, -0.3)))])
+        drive(s, 100)
+        assert top - 0.1 < max(float(f.at([x], [0.0])[0]) for x in np.arange(3.05, 3.4, 0.025)) < top + 0.2
+        assert np.ptp(f.at(np.arange(1.0, 2.0, 0.025), np.zeros(40))) < 0.06      # and lies even behind it
+
+
+def test_soil_lies_in_an_open_channel():
+    """No comb of slots inside it."""
+    parts = [box(0.6, 0.6, 0.03, (0, 0, -0.3)), box(0.03, 0.6, 0.4, (-0.285, 0, -0.3)), box(0.03, 0.6, 0.4, (0.285, 0, -0.3))]
+    n = np.cumsum([0] + [len(v) for v, _t in parts])
+    s = soil.Sim(soil.Field("Dry sand"), [soil.Tool(np.concatenate([v for v, _t in parts]),
+                                                    np.concatenate([t + k for (_v, t), k in zip(parts, n)]))])
+    drive(s, 60)
+    x = np.arange(1.77 - 0.1, 1.77 + 0.2, 0.025)
+    S = s.f.at(x, 0 * x)
+    assert np.abs(np.diff(S)).max() < 0.05 and S.min() > -0.25
+
+
+def test_a_dredge_head_under_the_ground_takes_the_soil():
+    f = soil.Field("Dry sand")
+    s = soil.Sim(f, [soil.Tool(*box(0.3, 0.3, 0.3, (0, 0, -0.45)), takes=1.0)])
+    for _ in range(150):
+        s.step([at(0)], 0.04)
+    assert s.taken > 0.2 and f.at([0.0], [0.0])[0] == pytest.approx(-0.45, abs=0.03) and f.at([0.4], [0.0])[0] < -0.1
+
+
+@pytest.mark.parametrize("kind,deg", (("Dry sand", 40), ("Wet sand", 45), ("Mud", 10)))
+def test_a_steep_hill_stays_a_hill(kind, deg):
+    """What was dug runs down and stops; nothing eats its way up."""
+    f = soil.Field(kind, base=lambda x, y: y * math.tan(math.radians(deg)))
+    s = soil.Sim(f, [soil.Tool(*box(0.6, 0.6, 1, (0, 0, -0.3)))])
+    drive(s, 40, after=200)
+    ys = [k[1] for k, t in f.tiles.items() if np.abs(t[0] - f.undug(*k)).max() > 1e-3]
+    assert -9 <= min(ys) and max(ys) <= 1 and len(f.tiles) < 45
+
+
+def test_no_single_cell_stays_a_pit():
+    f = soil.Field("Wet sand")
+    s = soil.Sim(f, trencher())
+    drive(s, 200, after=60)
+    S = f.read(-40, -80, 320, 160)[0]
+    c = S[1:-1, 1:-1]
+    ring = np.min([S[1 + a:159 + a, 1 + b:319 + b] for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b], 0)
+    assert (ring - c).max() < 0.03
+
+
+def test_a_part_drawn_far_from_its_origin():
+    v, t = box(0.6, 0.6, 1, (0, 0, -0.3))
+    got = []
+    for o in (0.0, 1000.0):
+        f = soil.Field("Dry sand")
+        s = soil.Sim(f, [soil.Tool(v + np.array((o, 0, 0)), t)])
+        drive(s, 10, start=(-o, 0))
+        s.step([at(5 - o)], 0.04)
+        assert f.at([2.5], [0.0])[0] == 0 and f.at([5.0], [0.0])[0] == pytest.approx(-0.3, abs=0.01)
+        got.append(grid(f, 1.0))
+    assert np.abs(got[0] - got[1]).max() < 1e-3
+
+
+def test_half_a_turn_in_one_picture():
+    f = soil.Field("Clay")
+    s = soil.Sim(f, [soil.Tool(*box(0.7, 0.1, 0.6, (0.7, 0, -0.2)), takes=1.0)])
+    s.step([at(0)], 0.04)
+    s.step([at(0, yaw=math.pi)], 0.04)
+    side = f.at([0.0, 0.0], [0.7, -0.7])
+    assert side.min() < -0.15 and side.max() == 0                       # over one side, whichever
+
+
+def test_tools_belong_to_their_sim():
+    t = soil.Tool(*share())
+    a, b, c = (soil.Sim(soil.Field("Dry sand"), [q]) for q in (t, t, soil.Tool(*share())))
+    for i in range(20):
+        a.step([at(i * 0.03)], 0.04)
+        b.step([at(5 - i * 0.05)], 0.04)
+        c.step([at(i * 0.03)], 0.04)
+    assert np.array_equal(grid(a.f, 2.0), grid(c.f, 2.0)) and t.last is None
+
+
+def test_answers_in_words():
+    with pytest.raises(ValueError, match="No soil is called 'sand'"):
+        soil.Field("sand")
+    assert soil.Field(3).soil.name == "Gravel"
+    with pytest.raises(ValueError, match="face without its corners"):
+        soil.Tool(np.zeros((3, 3)), [(0, 1, 5)])
+    assert soil.cell_for([(np.zeros((0, 3)), False), (share()[0], False)]) == 0.025
+    f = soil.Field("Dry sand", hard=lambda x, y: x * float("nan"))      # no height there: none
+    s = soil.Sim(f, [soil.Tool(*share(), takes=float("nan"))])
+    for dt in (float("nan"), float("inf"), 0.04):
+        s.step([at(0)], dt)
+    assert f.at([0.0], [0.0])[0] < -0.7 and s.taken == 0
+
+
+def test_a_film_without_a_movement_is_the_ground_at_the_start():
+    film = soil.Film(soil.Sim(soil.Field("Dry sand"), [soil.Tool(*share())]), [[at(i * 0.03)] for i in range(10)])
+    assert film.work(9) and film.sim.f.tiles
+    film.change([])
+    assert film.work(0) and not film.sim.f.tiles
 
 
 # ---- what the user sets ----------------------------------------------------------------------------------------------

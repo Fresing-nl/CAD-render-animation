@@ -31,22 +31,27 @@ Without a film: `sim.step([M, …], dt)` moves every tool to its place and retur
 - `field.tiles[(tx, ty)] = (S, L, D, top)`: `TILE` = 40 cells square. Only tiles where soil moved are there; everywhere
   else the ground is `field.undug(tx, ty)`. **The arrays are never changed in place**: `is` says whether a tile changed,
   so draw only the tiles whose tuple is another one than last time (what `step` returns, or compare after `work`).
-- `S` = the soil's height. The tool is not in it: under a tool S is the tool's underside. `L` = how much of the top is
+- `S` = the soil's height. The tool is not in it: under a tool S is the tool's underside (every tool of the `Sim` counts for all of them;
+  soil runs over a low one and lies on it). `L` = how much of the top is
   loose (dug, fallen, heaped) → 0861c's look: loose soil lighter, rougher. `D` belongs to "falls in again".
 
 ## Tools
 
 - `Tool(verts, tris, press, takes, cell, name)`. Open, thin and tiny meshes work; normals do not matter much (a point
-  lies 0.1 mm inside its face). An empty mesh or broken points raise `ValueError` with a sentence for the user.
-- **Matrices without a scale**: work the scale into `verts`. None (or a broken matrix) = the tool is away (hidden, faded).
+  lies 0.1 mm inside its face). An empty mesh, a face
+  without its corners or broken points raise `ValueError` with a sentence for the user. Its origin may lie anywhere.
+- A `Sim` keeps where its tools stand to itself: the same `Tool` may go into two of them. `sim.tools` = its copies.
+- **Matrices without a scale**: work the scale into `verts` (a scale in the matrix is not noticed, the cut gets holes). None (or a broken matrix) = the tool is away (hidden, faded).
 - `press=True`: wheels, tracks, skids: part of what is under them is packed instead of pushed aside.
 - `takes` 0 … 1: the share of the soil in its way that is gone (dredge head, suction pipe). At 1 soil runs in to it in
-  a funnel. `sim.taken` = m³ taken, as firm soil.
+  a funnel, also when the head is wholly under the ground. `sim.taken` = m³ taken, as firm soil.
 - A tool that goes farther than 1.5 m (or its own size, if larger) in one picture has **jumped**: it is lowered into the
   ground where it arrives, nothing between is cut. Slower, the whole way is cut, however few pictures there are (up to
-  24 hops of 3 cells a picture).
+  24 hops of 3 cells a picture). A part that turns goes round its axis between two pictures, up to half a turn.
 - A tool that goes under the ground (its top lower than 12 cm over the undug ground, with soil above it) loosens what is
   above it instead of digging a trench to the sky.
+- Hollow parts (a channel, a bucket): soil runs into them and lies inside, but a height map has one height per place – it
+  is not lifted along. That is 0861e.
 
 ## The film
 
@@ -55,7 +60,8 @@ Without a film: `sim.step([M, …], dt)` moves every tool to its place and retur
   `limit_mb` (600) every second one goes. A jump back costs at most a few steps, a jump ahead the pictures between.
 - `work(k, budget)` does at least one picture a call and stops when the budget is spent. Do it in a timer, with the
   picture number in the panel ("The sand is worked out: picture 120 of 400").
-- `change(path)` after a Build: keeps everything before the first changed picture, returns its number.
+- `change(path)` after a Build: keeps everything before the first changed picture, returns its number. An empty path =
+  the ground as it was at the start.
 - A changed soil, cell, `falls`, shape or terrain = a new `Field` + `Sim` + `Film`.
 - **Nothing here belongs in the project**: it is worked out again from the choices (soil, parts that move the ground,
   takes away, falls in again, hard ground). A saved .blend or a queue job works it out again from picture 0; what that
@@ -66,12 +72,14 @@ Without a film: `sim.step([M, …], dt)` moves every tool to its place and retur
 | Setting | Here | Words |
 | --- | --- | --- |
 | Soil | `Field(soil)`: a name of `soil.SOILS`, numbered as 0795: 0 Dry sand · 1 Wet sand · 2 Clay · 3 Gravel · 4 Mud | – |
-| Falls in again | `falls` 0 … 1, `falls_time` s | 0 = stays open; 1 = flat again when the time is over, at the same pace all along |
-| Hard ground below | `hard`: a height or a function (x, y) | never cut; higher than the ground = that place is not soil |
+| Falls in again | `falls` 0 … 1, `falls_time` s | 0 = stays open; 1 = flat again (to a few cm) about when the time is over, at the same pace all along; what a dredge took does not come back |
+| Hard ground below | `hard`: a height or a function (x, y) | never cut; higher than the ground = that place is not soil; not a number = none there |
 | Takes soil away | `Tool.takes` | – |
 
 Slopes (degrees): dry sand 33, wet sand 38, gravel 38, clay 45, mud 6. Wet sand stands upright to about 0.45 m, clay to
-1.6 m, then the wall breaks along a line that is not straight. Loose soil takes 0 – 25 % more room.
+1.6 m, then the wall breaks along a line that is not straight. **The terrain itself never
+slides by itself**: a cliff or a hill steeper than its soil's slope stands until a tool digs it; what is dug there runs down
+the hill for as long as the hill is that steep (over a minute, and that costs time). Loose soil takes 0 – 25 % more room.
 
 ## Crumbs
 
@@ -80,7 +88,19 @@ Worked out from when each came off, so a jump shows the same ones. z is less `z0
 
 ## Cost (4-core web machine, processor time, 23 Dec 2026)
 
-@@COST@@
+"Scaled" = on the yardstick of `tests/steady.py`, so a slow moment of the machine does not count. One picture at 25 a second:
+
+| What | ms a picture |
+| --- | --- |
+| Trencher (V share 0.8 m deep + two skids, 2.5 cm cells, 0.75 m/s), any of the five soils, trench 5 m long | 16 – 20 |
+| The same at 45° | 21 – 22 |
+| 12 m of trench behind it | 17 |
+| 1 m/s · 2 m/s · 5 m/s | 17 · 29 · 47 (over 25: more ground a picture) |
+| Share alone, 5 cm cells, 3 m/s, **1 km** of trench | 10 at the start, 5 – 10 at the end; the ground 13 MB |
+
+The prototype of study 0795 took 30 – 58 ms. A film of 30 s (750 pictures) is worked out in 15 – 20 s. The first picture
+that puts a tool into the ground, a jump, and an auger with many faces cost 40 – 200 ms. Pure clock time on the web machine
+swings by 2 x.
 
 Nothing runs while nothing moves. No helper processes or threads: threads made it slower (small arrays).
 
@@ -88,6 +108,11 @@ Nothing runs while nothing moves. No helper processes or threads: threads made i
 
 Order each picture: parts → ground → water. The water reads the ground with `read` / `at`. Wet tracks are 0861c's look;
 to turn dry sand into wet sand for the slopes needs a kind per cell: not here (open point).
+
+## Seen and left (for 0861c / f)
+
+Heaps are a little eight-sided (5 – 8 %); fine ribs across the bottom of a trench in wet sand and clay; mud keeps 6 – 7° of
+slope and creeps for 12 – 15 s; a thin layer of loose soil (0.15 of a cell) stays where it lies.
 
 ## Left out on purpose
 

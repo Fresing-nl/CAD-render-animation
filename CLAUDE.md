@@ -2755,3 +2755,6 @@ the release → Delete); the next run on `main` publishes it again.
 - **A modal operator hears only its own window** (task 0852c): Esc and Ctrl+Z pressed in the Make window never reached a
   job started in the main one. Quick look puts a small listener in every other window (`fresing.quick_look_keys`), and
   ends itself when Undo is picked in the Edit menu (`undo_pre`: the old scene references are dead).
+- **NumPy's `@` on big arrays starts threads that wait for each other when several programs calculate at once** (task 0861a,
+  the pytest workers: a 25 ms picture took seconds). Many points times one small matrix: write the three products out
+  (`core/soil._along`), or run with `OPENBLAS_NUM_THREADS=1`.
