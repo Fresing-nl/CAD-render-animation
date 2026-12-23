@@ -398,7 +398,9 @@ class Underfoot(D.Surface):
         size = 64
         while i < n:
             j = min(n, i + max(size, least))
-            got, _who = self.ground.under(P[i:j].reshape(-1, 2), z + self.climb)
+            got, who = self.ground.under(P[i:j].reshape(-1, 2), z + self.climb)
+            if self.ground.floor > z + 0.6:                       # beside ground that lies lower: the floor is no step up
+                got = np.where(who == -2, z, got)
             got = got.reshape(-1, k)
             far = np.abs(got.mean(1) - z) > 0.5 * self.climb      # the look starts anew before the level can change
             stop = int(np.argmax(far)) if far.any() else j - i

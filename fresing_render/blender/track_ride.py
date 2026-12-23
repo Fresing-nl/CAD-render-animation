@@ -766,6 +766,7 @@ def set_up(scene, rig):
     old_names = {k: j.name for k, j in joints_of(scene, rig).items()}
     before = rig.made
     back_to_start(scene, rig)
+    sp = _scaled(scene, rig, sp)
     if before or old_names:
         take_off(scene, rig, with_item=False)
         rig = rigs(scene)[i]
@@ -954,8 +955,49 @@ def _give_back(scene, j, top) -> None:
 def incomplete(scene, rig) -> bool:
     if not is_made(rig):
         return False
-    want = {f"s{n}.tilt" for n in range(len(spec(rig)["sets"]))}
-    return not want <= set(joints_of(scene, rig))
+    want = set()
+    for n, q in enumerate(spec(rig)["sets"]):
+        want |= {f"s{n}.lift", f"s{n}.tilt"} | ({f"s{n}.side"} if float(q.get("side", S.SIDE)) > 0 else set())
+        want |= {f"s{n}.t{k}.run" for k, t in enumerate(q["tracks"]) if track_item(scene, t.get("key", "")) is not None}
+    js = joints_of(scene, rig)
+    return any(k not in js or not joints.is_valid(js[k]) for k in want)
+
+
+def scale_of(scene, rig, sp: dict | None = None) -> float:
+    """How much larger the machine is drawn than when it was measured (1 = the same)."""
+    sp = sp or spec(rig)
+    ob = body(scene, rig, sp)
+    if ob is None or not sp.get("frame"):
+        return 1.0
+    M = np.array(logic.world(ob), float)[:3, :3] @ frame(sp)[:3, :3]
+    k = float(np.linalg.norm(M, axis=0).mean())
+    return k if abs(k - 1.0) > 1e-3 else 1.0
+
+
+def _scaled(scene, rig, sp: dict) -> dict:
+    """The text of a machine that was made larger or smaller, in the metres it has now."""
+    k = scale_of(scene, rig, sp)
+    if k == 1.0:
+        return sp
+    sp = copy.deepcopy(sp)
+    F = frame(sp)
+    F[:3, :3] /= k
+    sp["frame"] = [float(v) for v in F.ravel()]
+    for q in sp["sets"]:
+        q["pivot"] = [round(v * k, 5) for v in q["pivot"]]
+        for t in q["tracks"]:
+            t["y"], t["half"] = t["y"] * k, t["half"] * k
+            t["shape"] = [[x * k, z * k] for x, z in t["shape"]]
+    return sp
+
+
+def trouble(scene, rig) -> str:
+    """What makes a Build of this machine wrong, in words ('' = nothing)."""
+    if incomplete(scene, rig):
+        return "A joint of it is gone: press Set it up again in its set-up"
+    if scale_of(scene, rig) != 1.0:
+        return "It was made larger or smaller: press Set it up again in its set-up"
+    return next((n.text for n in notes(scene, rig) if n.bad), "")
 
 
 def why_not(scene, rig) -> str:
@@ -968,6 +1010,8 @@ def why_not(scene, rig) -> str:
         return "Changed: Set it up again"
     if incomplete(scene, rig):
         return "A joint is gone: Set it up again"
+    if scale_of(scene, rig) != 1.0:
+        return "Its size changed: Set it up again"
     from . import animation
     if animation.has_keys(scene):
         return "Animation built: stop it first"
@@ -1041,7 +1085,9 @@ def ground_under(scene, rig, ground) -> T.Raster:
     head = max(HEAD, min(0.3 * math.hypot(a, b), 3.0 * _height(rig))) + 0.5       # (a storey of the raster is 1 m: ± 0.5)
 
     def cast(xy, z):
-        return ground.under(xy, z + head)[0]
+        h, who = ground.under(xy, z + head)
+        # nothing there: the floor counts, but not one far over the machine (it stands on ground that lies lower)
+        return np.where((who == -2) & (ground.floor > z + 1.1), np.nan, h)
     return T.Raster(cast)
 
 
@@ -1079,7 +1125,8 @@ def places(item, track, surface, z=None):
     W = np.array(logic.world(ob), float)
     N = DR.standing(item, W)
     own = np.linalg.inv(place_now(scene, rig)) @ W               # the thing's coordinates -> the machine's
-    return ride.place @ own @ np.linalg.inv(N), []
+    say = trouble(scene, rig)
+    return ride.place @ own @ np.linalg.inv(N), [f"'{rig.name}': {say}"] if say else []
 
 
 def after_drive(k, b, item, ob, track, f0) -> None:
@@ -1093,8 +1140,10 @@ def after_drive(k, b, item, ob, track, f0) -> None:
     label = animation.block_label(b)
 
     def put(j, values):
-        now = k.jstate.get(j.name, 0.0) if _is_run(j) else 0.0
-        DR.joint_keys(k, j, label, f0, values + now)             # (a track goes on from where the last step left it)
+        now = k.jstate.get(j.name, 0.0) if _is_run(j) else 0.0    # (a track goes on from where the last step left it)
+        new = j.name not in k.jkeys
+        if DR.joint_keys(k, j, label, f0, values + now) and new and f0 > 1 and not _is_run(j):
+            k.jkeys[j.name][0] = (1, float(values[0]), "CONSTANT", "AUTO")      # it stands on its ground before it goes
     _keys(k.scene, rig, got[1], put)
     k.driven.setdefault(("tracks", rig.uid), []).append((f0, f0 + len(track) - 1, label))
     _say(k, rig, got[1], f0, item.name)
@@ -1170,6 +1219,9 @@ def bake_joints(scene, k, frames: int) -> None:
             heading = np.unwrap(np.arctan2(P[:, 1, 0], P[:, 0, 0]))
             ride = ride_along(scene, rig, ground, P[:, :2, 3], heading, P[:, 2, 3])
         RIDES[j.name] = (rig.uid, ride)
+        say = trouble(scene, rig)
+        if say:
+            k.warnings.append(f"'{rig.name}': {say}")
         F = at[j.frame.name]
         L = np.linalg.inv(F) @ ride.place @ np.linalg.inv(rel)
         B = swing._local(scene, j.motion, js, frames)
@@ -1197,6 +1249,7 @@ class _Quiet:
         from . import drive as DR
         from . import ground_drag as GD
         self.ground = GD.Ground(scene, DR.moving(scene) | set(GD.members(scene, [rig.top])))
+        self.floor = self.ground.floor
 
     def under(self, xy, start):
         return self.ground.under(xy, start)

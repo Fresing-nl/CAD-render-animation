@@ -361,7 +361,10 @@ def words(spec: dict, ride: T.Ride, first: int = 1, fps: float = 25.0) -> list:
         elif what == "side":
             out.append(f"'{s['name']}' is at the end of its side tilt ({ut.angle(math.degrees(s.get('side', SIDE)))}) {at}")
         elif what == "air":
-            out.append(f"'{s['name']}' hangs in the air {at}: the ground is up to {ut.mm(most)} below it")
+            out.append(f"'{s['name']}' hangs in the air {at}" + (f": the ground is up to {ut.mm(most)} below it" if most < 2.0
+                                                                 else ": there is no ground under it in reach"))
+        elif what == "hangs":
+            out.append(f"A track of '{s['name']}' hangs up to {ut.mm(most)} over the ground {at}: the set cannot tilt so far")
         else:
             out.append(f"'{s['name']}' is at the end of its {'stroke' if level else 'play at the pivot'} ({ut.mm(most)}) {at}")
     return out
