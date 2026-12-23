@@ -38,6 +38,21 @@
 4. Test it for real: check, save, open in a **second** Blender with another `PYTHONHASHSEED`, no line; then move a container, line.
 5. Look for other `hash()` results that are saved (`grep`), and list them in the report.
 
+## Report (0852a, 23 Dec 2026)
+
+**Fixed.** A lift project opened again no longer says "Changed since the check".
+
+- **Fault repeated first:** check, save, open in a second program with another `PYTHONHASHSEED`: "changed" (the new test failed before the fix).
+- **Cause, as read:** `lifting_zones._walk` ended in Python's `hash()`, saved in the project. Now a `blake2b` digest over the same numbers (-0.0 counts as 0.0).
+- **Cameras, lights, empties:** left out, unless a mesh hangs below (a model's root still counts). A moved obstacle, model root or load part still shows the line (tested).
+- **Projects saved before:** the line once, then not again after a new check.
+- **Test:** `tests/test_lifting_check_reopen.py` (two seeds, each a second program; the app's *Add camera*; Quay surroundings). In the Blender Python module, not the Blender program.
+- **Cost of the walk** (web machine, 12,189 made-up objects, not the stress model): 196 ms before, 180 ms after.
+- **Other `hash()` results:** none saved. `xviews.py`, `estimate.py`, `review_motions.py`, `review_things.py`, `lifting_plan.py`, `ground_drag.py`, `machining.py`, `round_parts.py` and `maker_plan.py` compare them within one run only.
+- **Left open (read in the code, not tried):** the fingerprint also holds the crane file's date (`lifting._key`), so an app update that rewrites the built-in crane files would show the line once after each update. Not in this task's files.
+- **Runs:** one `[full run]` (51202948598), green. `test_drag_is_no_slower_with_the_plan` is over its limit on the web machine with old and new code alike (old 2 of 3 runs, new 1 of 3); green on GitHub.
+- **Model and effort:** Sonnet, the right choice for this.
+
 ---
 
 # 0852b – The film uses the camera you see
