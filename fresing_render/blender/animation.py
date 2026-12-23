@@ -1974,8 +1974,10 @@ def _shot_camera(scene, a):
     return cam if cam is not None and cam.name in scene.objects else None
 
 
-def _camera_steps(a) -> list:
-    return sorted((b for b in a.blocks if b.enabled and b.kind == "CAMERA"), key=lambda b: b.start) if a else []
+def _camera_steps(a, by_time: bool = True) -> list:
+    """The Camera steps that are switched on, in the order they start (or as they stand in the list)."""
+    out = [b for b in a.blocks if b.enabled and b.kind == "CAMERA"] if a is not None else []
+    return sorted(out, key=lambda b: b.start) if by_time else out
 
 
 def chosen_camera(scene):
@@ -2145,9 +2147,9 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
 def _cameras_of(scene, anim) -> list:
     """The start camera and every camera a Move to / Cut step goes to."""
     out = [scene.camera] if scene.camera is not None and scene.camera.type == "CAMERA" else []
-    for b in anim.blocks:
+    for b in _camera_steps(anim, by_time=False):
         cam = b.ride_camera if b.camera_mode == "RIDE" else b.camera if b.camera_mode in ("CUT", "MOVE") else None
-        if b.enabled and b.kind == "CAMERA" and cam is not None and cam.type == "CAMERA" and cam not in out:
+        if cam is not None and cam.type == "CAMERA" and cam not in out:
             out.append(cam)
     return out
 
