@@ -633,6 +633,11 @@ fresing_render/            the Blender extension (Python package)
                            Set-up (beams, jacks), C5 / C6 from the file's masses + CoGs (`Supports`), backward stability
                            above the chart's counterweight, C2–C4 from the hang –; `search` = keys + grid + golden
                            section → each check's worst moment, `every` = frame by frame; `propose` = the lift's steps)
+                           lifting_ship.py (task 0858a: a crane on a ship's deck, NumPy, no Blender – ``Deck`` = how a point on her moves
+                           (``still`` / ``sailing`` / ``fixed``), ``active`` / ``passive`` = the winch and the gas-spring unit worked
+                           out in time (never assumed to keep up), ``swing_lead``, ``Slewing`` = range + no-go areas over 360°;
+                           ``work_out(lift)`` → ``Numbers``, ``rows(lift, …)`` → the rows C11–C16 of ``lifting.py``; a missing
+                           input is "not checked"; hand-over note tasks/0858/SHIP-API.md)
                            lifting_pictures.py (task 0544: the gear pictures – `key_of` = the settings that change a
                            picture, `parts_of` = the shapes + colours (steel greys; only a round sling has its EN 1492-2
                            colour), the view and lights, `raster` = a NumPy drawer for a Blender without graphics,
@@ -713,6 +718,11 @@ fresing_render/            the Blender extension (Python package)
                            machine – ``plan(lo, hi, choices)`` → an ordinary workshop dict with a runway crane, ``RULES`` =
                            one rule set per ``size``; ``contents`` / ``yard`` = what only the background adds, for any room;
                            the record ``ws.more["background"]`` holds the settings as made: ``touched`` = the user changed it)
+                           workshop_gen.py + workshop_kinds.py (task 0860a: a kind, a size and a number → an ordinary workshop –
+                           ``make``, ``again`` (everything / looks / things), ``changed`` = what was changed by hand, ``WISHES`` = what the
+                           user can fix; **the rules of a version are frozen once on ``main``**: a better rule is a new version
+                           beside the old one; the record in ``ws.more["generated"]``, loose things in ``ws.more["things"]``;
+                           hand-over note tasks/0860/GEN-API.md)
                            workshop_doors.py (task 0622a: doors that open without Blender – ``door_of`` = an opening's
                            choices in its ``more`` (hand, style, swing, hood), ``frame`` = the door's frame in its wall,
                            ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
