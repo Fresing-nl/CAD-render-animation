@@ -123,6 +123,14 @@ test that picks Open sea on a ship and counts on the level at the keel has to se
 Runs: a second `[full run]` was red from that (and one hung piece in `test_gear_rating_0833a_app.py`, which did not
 recur), a third was green after one re-run of the "test tour – make" job (10-minute limit).
 
+**Sent back a second time (23 Dec, `props.py` again)** and merged: `main`'s `props.keep_look()` (0834f) stands before
+`_background_changed`; a background the app sets itself therefore gets no suggestion. While checking the red
+"test tour – make" a fault of this task showed: the first pick of Open sea built the sea **twice** (writing the level
+built it, then the pick did). Now once (`QUIET_LEVEL` in `props.py`, test added): on the web machine the pick takes
+0.8 s instead of 1.7 s on the workboat with Simple surroundings (3.2 s, Detailed: one build). The full run is green
+after a re-run of "test tour – make", over its 10-minute limit on an AMD EPYC 7763 runner – the same as another
+branch without this change that hour; that test needs a split.
+
 # 0851d – Tracks say what was clicked
 
 **Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
