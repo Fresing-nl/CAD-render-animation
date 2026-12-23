@@ -52,7 +52,7 @@ NOT_LOAD = "Not the load – click a part of the load (the parts of 8 Lifting pl
 NOTHING = "Nothing under the mouse – click a part of the load"
 DIRS = np.array([(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z], float)
 DIRS /= np.linalg.norm(DIRS, axis=1)[:, None]
-_MESH: dict = {}                        # {(mesh name, verts, polys): (V local, T)} – the part meshes read
+_MESH: dict = {}                        # {(*build.mesh_id, verts, polys): (V local, T)} – the part meshes read
 _SPOT: dict = {}                        # {(mesh name, verts, polys, spot): the spot is off the part} (task 0689)
 
 
@@ -83,7 +83,7 @@ def point_of(ld, nid: str):
 def mesh_local(ob):
     """(V, T) of a part's mesh in its own coordinates (m), read once per mesh (``foreach_get``)."""
     me = ob.data
-    key = (me.name, len(me.vertices), len(me.polygons))
+    key = (*build.mesh_id(me), len(me.vertices), len(me.polygons))
     hit = _MESH.get(key)
     if hit is not None:
         return hit
@@ -840,7 +840,7 @@ def check_spots(ld) -> list:
             out.append(LW.spot_words(name, gone=True))
             continue
         me = p.obj.data
-        key = (me.name, len(me.vertices), len(me.polygons), tuple(round(float(x), 7) for x in p.co))
+        key = (*build.mesh_id(me), len(me.vertices), len(me.polygons), tuple(round(float(x), 7) for x in p.co))
         far = _SPOT.get(key)
         if far is None:                     # task 0689 (review 0667 slings #4): once per mesh and spot, not per redraw
             V, T = mesh_local(p.obj)

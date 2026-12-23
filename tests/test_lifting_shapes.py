@@ -39,7 +39,7 @@ def test_every_item_is_a_valid_closed_mesh(name):
 def test_triangle_counts_are_stable():
     counts = {k: m.triangles for k, m in SH.items().items()}
     assert counts["chain link 10 mm"] == 352
-    assert counts["bow shackle 4.75 t, safety pin"] == 1822
+    assert counts["bow shackle 4.75 t, safety pin"] == 1878
     assert counts["manual chain hoist CH-5"] == 612
 
 

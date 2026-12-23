@@ -1073,8 +1073,8 @@ class Shackle:
     @property
     def bow(self) -> float:
         """The bow's inside radius at its crown (``lifting_shapes.shackle``'s outline there)."""
-        _p, jaw, inside, bar = self.size
-        return max(0.3 * jaw, HW.bow_radius(jaw, inside, bar))
+        jaw = self.size[1]
+        return max(0.3 * jaw, HW.bow_radius(*self.size))
 
 
 def shackle_at(pin_at, towards, size: tuple, axis=None) -> Shackle:

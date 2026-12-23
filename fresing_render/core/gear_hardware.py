@@ -155,7 +155,8 @@ def crisp(m: SH.Mesh, sharp: float = SHARP) -> SH.Mesh:
     b = tri[np.repeat(first[v] - np.r_[0, np.cumsum(many)[:-1]], many) + np.arange(len(a))]
     ok = np.einsum("ij,ij->i", F[a // 3], F[b]) > math.cos(math.radians(sharp))
     a, b = a[ok], b[ok]
-    N = np.stack([np.bincount(a, A[b, k], len(v)) for k in range(3)], 1)
+    big = np.linalg.norm(A, axis=1)                             # (a big face counts for more than its area: flat stays flat)
+    N = np.stack([np.bincount(a, A[b, k] * big[b], len(v)) for k in range(3)], 1)
     m.attrs["corner"] = N / np.maximum(np.linalg.norm(N, axis=1), 1e-30)[:, None]
     return m
 
@@ -247,6 +248,7 @@ def thread(d: float, length: float, lv: int = NEAR, look: int = FITTING, turns: 
 def bolt(d: float, grip: float, lv: int = NEAR, nut: bool = True) -> SH.Mesh:
     """A hexagon bolt ``d`` through ``grip`` of steel (ISO 4014 / 4032: 1.5 d across the flats, head 0.62 d, nut 0.85 d):
     along z, the head's underside at 0, the shank down to the nut at ``-grip`` and a little out of it."""
+    grip = max(grip, 0.01 * d)
     parts = [hexagon(1.5 * d, 0.62 * d, lv).moved(SH._at(0, 0, 0.16 * d)), washer(d, lv)]
     if nut:
         end = -grip - 1.25 * d
@@ -387,6 +389,8 @@ def tag(text: str, size: float, lv: int = NEAR) -> SH.Mesh:
     if lv == NEAR and text:
         for s in (0, math.pi):
             m = letters(text, 0.17 * size, 0.012 * size)
+            if m is None:
+                break
             f = min(1.0, 0.74 * size / float(np.ptp(m.verts[:, 0])))
             parts.append(m.moved(SH.rot((0, 0, 1), s, (0, 0, zh + c[1])) @ np.diag([f, 1, f, 1]) @ SH._at(0, -t / 2, 0)))
     m = _whole(parts)
@@ -397,6 +401,8 @@ def tag(text: str, size: float, lv: int = NEAR) -> SH.Mesh:
 def stripes(length: float, height: float, pitch: float = 0.0, proud: float = 0.0004) -> SH.Mesh:
     """Dark warning stripes at 45° over a field ``length`` x ``height`` in the x-z plane (middle 0), lying ``proud`` on
     the paint towards -y: the paint under them is the other colour."""
+    if min(length, height) < 1e-6:
+        return SH.Mesh(np.zeros((0, 3)), np.zeros((0, 3), np.int64), {}, {"corner": np.zeros((0, 3))}, np.zeros(0, np.int8))
     p = pitch or 0.62 * height
     L, h = length / 2, height / 2
     out = []
@@ -419,7 +425,7 @@ def stripes(length: float, height: float, pitch: float = 0.0, proud: float = 0.0
         if len(q) < 3:
             continue
         c = np.array(q)
-        if np.ptp(c[:, 0]) * np.ptp(c[:, 1]) < 0.01 * p * p:
+        if np.ptp(c[:, 0]) * np.ptp(c[:, 1]) < 0.01 * p * min(p, length):
             continue
         out.append(loft(np.array([np.stack([c[:, 0], np.full(len(c), y), c[:, 1]], 1) for y in (0.0, -proud)]), look=INK))
     return crisp(SH.join(*out))
@@ -428,22 +434,36 @@ def stripes(length: float, height: float, pitch: float = 0.0, proud: float = 0.0
 # ---------------------------------------------------------------------------------------------------------------------
 # shackles
 
-def bow_radius(jaw: float, inside: float, bar_d: float) -> float:
-    """The inside radius of a bow shackle's crown (m)."""
-    xe, top = (jaw + bar_d) / 2, inside + bar_d / 2
-    return min(1.42 * xe, max(0.62 * top, 1.02 * xe)) - bar_d / 2
+EYE = 1.05                         # a shackle's eyes: their radius ÷ the pin's Ø
+FOOT = 0.86                        # up to this much of the eye the bar stands straight: the bolt's head and nut lie on it
 
 
-def _bow_way(jaw: float, inside: float, bar_d: float, style: str, eye: float, lv: int) -> np.ndarray:
+@lru_cache(maxsize=256)
+def bow_radius(pin: float, jaw: float, inside: float, bar_d: float) -> float:
+    """The inside radius of a bow shackle's crown (m): wide as they are made, narrower on a short shackle, so that the bar
+    never bends tighter than it is thick."""
+    xe, top, b = (jaw + bar_d) / 2, inside + bar_d / 2, bar_d / 2
+    most = min(1.42 * xe, max(0.62 * top, 1.02 * xe))
+    for R in np.linspace(most, min(xe, most), 24):
+        P = _bow_way(jaw, inside, bar_d, "bow", EYE * pin, NEAR, float(R))
+        a, c = np.diff(P[:-1], axis=0), np.diff(P[1:], axis=0)
+        la, lc = np.linalg.norm(a, axis=1), np.linalg.norm(c, axis=1)
+        turn = np.abs(np.arctan2(a[:, 0] * c[:, 1] - a[:, 1] * c[:, 0], np.einsum("ij,ij->i", a, c)))
+        if (turn * 1.25 * b < 0.5 * (la + lc)).all():
+            break
+    return float(R) - b
+
+
+def _bow_way(jaw: float, inside: float, bar_d: float, style: str, eye: float, lv: int, R: float) -> np.ndarray:
     """The middle line of a shackle's bar from the one eye's underside round the bow to the other's (x, z)."""
     xe, top = (jaw + bar_d) / 2, inside + bar_d / 2
     near = lv == NEAR
-    foot = [(-xe, eye * f) for f in ((-0.99, -0.94, -0.82, -0.62, -0.35, 0.0, 0.45) if near else (-0.985, -0.6, 0.45))]
-    R = bow_radius(jaw, inside, bar_d) + bar_d / 2
+    foot = [(-xe, eye * f) for f in ((-0.99, -0.94, -0.82, -0.62, -0.35, 0.0, 0.45, FOOT) if near else (-0.985, -0.6, 0.45, FOOT))]
     if style == "bow" and top - R > 0.25 * R:                      # a round bow, wider than the jaw
         zc, dip = top - R, math.radians(26.0)
-        if zc - R * math.sin(dip) < 0.55 * eye:
-            dip = math.asin(max(0.0, min(1.0, (zc - 0.55 * eye) / R)))
+        low = (FOOT + 0.35) * eye
+        if zc - R * math.sin(dip) < low:
+            dip = math.asin(max(-0.5, min(1.0, (zc - low) / R)))
         a = np.linspace(math.pi + dip, math.pi / 2, 14 if near else 4)
         arc = np.stack([R * np.cos(a), zc + R * np.sin(a)], 1)
         head = np.array([math.sin(a[0]), -math.cos(a[0])])
@@ -485,8 +505,8 @@ def shackle(pin: float, jaw: float, inside: float, bar_d: float, style: str = "b
     hexagon nut and a split pin, or a screw pin with a collar and an eye. The frame of ``lifting_shapes.shackle``."""
     near = lv == NEAR
     b = bar_d / 2
-    eye = 1.05 * pin                                                 # the eyes' radius
-    P = _bow_way(jaw, inside, bar_d, style, eye, lv)
+    eye = EYE * pin                                                  # the eyes' radius
+    P = _bow_way(jaw, inside, bar_d, style, eye, lv, bow_radius(pin, jaw, inside, bar_d) + b)
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     z = np.minimum(s, s[-1] - s) + P[0, 1]                           # the way from the pin's middle, both sides alike
     q, end = 0.45 * eye, max(2.3 * eye, 1.2 * eye + b)
@@ -499,7 +519,7 @@ def shackle(pin: float, jaw: float, inside: float, bar_d: float, style: str = "b
                  ends=(0.01 * eye, 0.01 * eye))]
     face = jaw / 2 + bar_d                                           # the eyes' outsides
     r = pin / 2
-    gap = 0.02 * pin
+    gap = min(0.02 * pin, 0.0003)                                    # (head and nut lie on the eyes, a hair off)
     nr = 18 if near else 6
     if pin_kind == "safety":
         nut, end = 0.66 * pin, face + 1.22 * pin
