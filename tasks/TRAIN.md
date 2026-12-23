@@ -15,16 +15,8 @@ task 0800 · claude/serene-wozniak-zvdq5s · aad94e8943061068bad10905bc65d24d9b6
 task 0854a · claude/ecstatic-franklin-6hc7un · 4966486a0c7923740d1a2aff685eadf8c7a2af06 · run 51312455185 · no version · queued 23 Dec 12:15
 task 0856a · claude/quirky-pascal-qd7u54 · 2dc0f199d1c34575d15cc16e6e2b9aba3c1cf6a5 · run 51314773150 · no version · queued 23 Dec 12:15
 
-## On the train
-
-train 0.2.653 · train/0.2.653 · 1648178f2c8763360be37bd09270858a9987694f · tasks 0836a, 0851b, 0629d · started 23 Dec 11:52 · re-runs 1
-task 0836a · claude/gifted-thompson-9ph15u · b593f1943e92a56fe8a6d80e365fd787ba9c55fd · run 51302187230 · queued 23 Dec 11:17
-task 0851b · claude/adoring-galileo-au1rgy · 7c230eaf6d263d9e84d123f1e00d047c1a9f54c6 · run 51302031985 · queued 23 Dec 11:22
-task 0629d · claude/cad-render-task-0629-x9uqew · eb1d7134fc30c53468447796ee236a55c4b97b5f · run 51307722697 · queued 23 Dec 11:34
-
 ## Left the train
 
-- 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
 - 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
 - 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
 - 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
@@ -54,3 +46,4 @@ task 0629d · claude/cad-render-task-0629-x9uqew · eb1d7134fc30c53468447796ee23
 - 23 Dec 11:16 train 0.2.651 landed on main: tasks 0639a (0d32ec3)
 - 23 Dec 11:17 task 0626a sent back: a conflict with main in fresing_render/blender/workshop_crane.py – merge main into your branch, push, queue again
 - 23 Dec 11:50 train 0.2.652 landed on main: tasks 0845b, 0839b, 0846c, 0849 (89a9288)
+- 23 Dec 12:24 train 0.2.653 landed on main: tasks 0836a, 0851b, 0629d (fe47ac9)
