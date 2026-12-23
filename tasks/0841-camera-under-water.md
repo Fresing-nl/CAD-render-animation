@@ -52,15 +52,20 @@ evening is merged in. Not queued, no `[full run]` yet.
 - **Quicker:** Cycles' setting "biased" volumes is on while the camera is in the water and put back after it: 56 -> 39 s for the same picture
   (47 dB); the net of light in three ways instead of four.
 
-| Same view (under the stern, 400 x 225, 16 samples, one core each, four at a time) | Time | x today's sea |
-| --- | --- | --- |
-| Today's sea (before this task) | 17.2 / 17.4 s | 1 |
-| As the ocean type | 30.5 s | 1.8 |
-| Clear | 32.6 s | 1.9 |
-| Deep blue, with sunbeams | 34.3 s | 2.0 |
-| Plain | 34.4 s | 2.0 |
+- **The mirror fades too:** what the surface shows from below had hardly any of the water's colour (a sandy ceiling over blue water);
+  mirrored rays now lose as much as straight ones. No extra time (32.8 s with, 34.7 s without).
 
-A second view (from the sunny side): 16.3 s today, 29.8 s As the ocean type = 1.8 x. One run each (today's sea twice): +- 5 %.
+| Same view (North Sea, beside the hull, 400 x 225, 10 samples, each program on its own core, web machine, no graphics card) | Time | x today's sea |
+| --- | --- | --- |
+| Today's sea (before this task), three runs | 12.5 / 12.9 / 14.3 s | 1 |
+| As the ocean type, two runs | 22.2 / 27.7 s | 1.7 – 2.1, middle 1.9 |
+| Clear | 20.8 s | 1.6 |
+| Bright turquoise, with sunbeams | 23.8 s | 1.8 |
+| Deep blue, with sunbeams | 26.3 s | 2.0 |
+| Plain | 26.4 s | 2.0 |
+
+Runs differ by +- 10 %; the brief's limit is 1.9, so there is no room left. EEVEE (real Blender, 4 samples): draws the looks and the
+sunbeams; speed on a graphics card not measured. Looked at too: night, half in half out, the floor at 10 m.
 These replace the times of rounds 1 and 2 below.
 
 **Round 2 – a choice of looks (owner, 23 Dec: "There should be different options to choose from … to fit different animation types

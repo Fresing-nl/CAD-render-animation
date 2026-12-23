@@ -181,6 +181,21 @@ def test_every_look_reaches_the_water(scene):
     assert lights["PLAIN"] > lights["CLEAR"] > lights["REAL"]                 # Plain does not get darker with depth
 
 
+def test_a_mirrored_thing_fades_like_one_seen_straight_on(scene):
+    """The surface from below is a mirror: its picture of the floor had hardly any of the water's colour."""
+    ob = _sea(scene)
+    _look(scene, -6.0)
+    ng = ob.data.materials[0].node_tree.nodes[underwater.NODE].node_tree
+    absorb = next(n for n in ng.nodes if n.bl_idname == "ShaderNodeVolumeAbsorption")
+    seen, todo = set(), [absorb.inputs["Density"]]
+    while todo:
+        for link in todo.pop().links:
+            seen.add((link.from_node.bl_idname, link.from_socket.name))
+            todo.extend(link.from_node.inputs)
+    ways = {name for node, name in seen if node == "ShaderNodeLightPath"}
+    assert {"Is Camera Ray", "Is Glossy Ray", "Is Transmission Ray", "Is Shadow Ray", "Is Diffuse Ray"} <= ways
+
+
 def test_cycles_way_through_the_water_is_put_back(scene):
     _sea(scene)
     c = scene.cycles

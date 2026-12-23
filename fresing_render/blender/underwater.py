@@ -29,7 +29,7 @@ from ..core import underwater as U
 from ..core import weather as weather_core
 from . import live_made
 
-VERSION = 5
+VERSION = 6
 SEA = "FR Sea"
 GROUP = "FR under water"
 NODE, OUT, OUT_E = "fr_uw", "fr_uw_out", "fr_uw_out_eevee"
@@ -163,8 +163,11 @@ def _group():
 
     # the water: a straight look loses all of it, the daylight on its way less (and red first). The glow goes with
     # what is taken away, or a mirrored ray would shine LIGHT_SHARE times too bright (the study's pale far sea)
-    density = b.math("MULTIPLY", gin["Absorb"], b.ramp(lp["Is Camera Ray"], 0.0, 1.0, U.LIGHT_SHARE, 1.0))
-    seen = lp["Is Camera Ray"]
+    # what the lens sees in a mirror (the surface from below) or through a wave fades as what it sees straight on
+    light = b.math("MAXIMUM", lp["Is Shadow Ray"], lp["Is Diffuse Ray"])
+    mirrored = b.math("MULTIPLY", b.math("MAXIMUM", lp["Is Glossy Ray"], lp["Is Transmission Ray"]), b.math("SUBTRACT", 1.0, light))
+    seen = b.math("MAXIMUM", lp["Is Camera Ray"], mirrored)
+    density = b.math("MULTIPLY", gin["Absorb"], b.ramp(seen, 0.0, 1.0, U.LIGHT_SHARE, 1.0))
     absorb = b.new("ShaderNodeVolumeAbsorption")
     kept = b.vec("ADD", b.vec("SCALE", gin["Keep"], scale=b.math("SUBTRACT", 1.0, seen)), b.vec("SCALE", gin["Tint"], scale=seen))
     b.put(absorb.inputs["Color"], kept)
