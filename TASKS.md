@@ -863,8 +863,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level, bucket that lifts soil** | worker | Opus · High | open – after 0861d; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861f | **Sand and soil that move: The quick drawing trick for milling and coolant** | worker | Opus · High | open – after 0861b; brief later (lead) | tasks/0861-sand-that-moves.md |
-| 0862a | **Water that moves round things: The solver, no Blender** | worker | Opus · High | running (23 Dec; branch `claude/great-pascal-b1f2cj`) | tasks/0862-water-that-moves.md |
-| 0862b | **Water that moves round things: The tick "Moves the water", in the app** | worker | Opus · High | open – after 0862a; brief later (lead) | tasks/0862-water-that-moves.md |
+| 0862b | **Water that moves round things: The tick "Moves the water", in the app** | worker | Opus · High | open – 0862a is done; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862c | **Water that moves round things: The look: foam, ripples, spray** | worker | Opus · Medium | open – after 0862b; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | worker | Opus · Medium | open – after 0862b, 0847c; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | open – after 0862b, 0839b; brief later (lead) | tasks/0862-water-that-moves.md |
@@ -888,6 +887,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0862a | **Water that moves round things, the solver** – shallow water round parts that lies in the app's river with 0.0 mm at its edge, open and closed hulls, wheels, piles, cables, foam, spray, stirred-up soil, films that jump and replay the same; 19–25 ms a picture on the processor (web machine); its twin for the graphics card not tried on a real card; nothing to see in the app yet, 0862b puts it in; how to use it: tasks/0862/WATER-API.md; tasks/0862-water-that-moves.md | train (no version) |
 | 0834f | **An older project keeps its background** – a visit to the Client view, a house bake, a brochure picture or a proposed shot's light no longer turns it Real; "Floor lower by" leaves no step round a terrain (`tasks/0834-places-keep-together.md`) | train |
 | 0839c | **Nine kinds of vessel, as numbers** – RIB, crew transfer vessel, tug, multicat, supply vessel, cable-layer, barge, jack-up, yacht: weight = the water she pushes away (within 0.5 %), roll stability stored, keel apart from the hull; a hull's waterline read from its mesh (public ship within 0.5 cm); own vessels in Locations; turning, stopping and side speed are estimates, nobody publishes them; the panel comes with 0839e; tasks/0839/KINDS-API.md, tasks/0839-vessels-that-sail.md | train |
 | 0852c | **Quick look with progress and Cancel** – "Quick look 120 of 526, about 2 min left", Cancel, Esc; longer than 2 min it says so and offers Solid; Solid by itself without a graphics card, the look is picked beside the button; cancelled = the older film stays; "Fast preview" says when it is slow here; graphics card not measured (PC check line "Quick look"); tasks/0852-a-film-to-send.md | train |

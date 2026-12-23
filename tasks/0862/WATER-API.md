@@ -112,7 +112,7 @@ Per cell for sand and wet tracks: `patch.depth()` (m), `patch.uc`, `patch.vc` (m
 | the same at 5 cm (280 x 260) · 40 x 16 m at 10 cm (400 x 160) | 85 – 125 · 60 – 72 ms | – |
 | A 6 m hull that pitches and rolls at once, shape readings included | 39 ms a picture on average, 89 at most | – |
 | `picture()` · `lay()` at that size · first reading of a shape, then per picture | 2.6 · 25 · ~10, ~1 ms | – |
-| The card's twin against the processor (software card): height · speed · foam | 0.0006 mm · 0.03 mm/s · 0.000003 | – |
+| The card's twin against the processor (software card): height · speed · foam | 0.0006 mm · 0.03 mm/s · 0.000003 (the tester's 18 cases: at most 0.4 mm) | – |
 | Border against the river's mesh | 0.00002 mm | 0.0 mm |
 | Closed box with a wheel racing round and 5,000 drops: water gone or come | 2 parts in 100 million | 0 |
 | Dam break (30 cm on a dry bed), mean error | 3 mm | Ritter |
