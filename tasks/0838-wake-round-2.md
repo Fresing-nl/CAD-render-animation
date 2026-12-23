@@ -158,7 +158,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0838b – The sea draws the new wake
 
-**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** running (23 Dec); lands after 0804 · **Branch:** `claude/practical-wright-wan6gi`
+**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** done (23 Dec 2026), on the merge train · **Branch:** `claude/practical-wright-wan6gi`
 **Area:** new `blender/wake.py`; one hook in `surroundings.py` (`_wake_shader` / `_water_shader`), `blender/vessel_work.py` (`water_nodes`, `drift_nodes`: the Kelvin and trail part), the slider in `ui_vessel_motion.py` > Vessel at work, `props.py` (adds at the end), `fields.json`, PC check line, functions entry
 
 1. The material reads 0838a's map or its closed form; one new keyed number (the way sailed), beside today's speed channel.
@@ -207,7 +207,9 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 
 **Tested:** `tests/test_wake_nodes.py` (the nodes against the core's numbers, live and from the map), `tests/test_wake_app.py`, a PC-check line `scene.wake`, 0838a's two test files unchanged. The recorded Build of 0585g got the five new keys `fr_wk_…`; nothing else in it changed.
 
-**GitHub:** two full runs. The first (51295774542) was red: three recorded lists / the guide search had not followed the change, and `tourui` ran out of time. The second (51299195565) was green, 14.7 min.
+**The owner's OK** on the pictures: 23 Dec, late evening. Then `main` merged (0804, 0839b, 0840b and others): both sides kept, the recorded lists written again, Trail is number 1172 in the function list.
+
+**GitHub:** full runs: two before the OK, one after the merge. The first (51295774542) was red: three recorded lists / the guide search had not followed the change, and `tourui` ran out of time. The second (51299195565) was green, 14.7 min.
 
 **Open points**
 - **The calm lane** beyond the turquoise is hardly to be seen from the bridge in these pictures; in the settings it is one number (`blender/wake.py`, `CALM`).
