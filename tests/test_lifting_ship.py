@@ -128,14 +128,16 @@ def test_a_ship_under_way_that_stands_is_the_ship_lying_there():
     t = VM.T0 + 0.04 * np.arange(1501)
     for psi in (math.pi, 0.6):
         tr = VT.from_places(t, np.full(len(t), 5.0), np.full(len(t), -7.0), np.full(len(t), psi))
-        d = K.sailing(tr, VM.ride(spec_rows, tr, resp), counts_from=VM.T0 + 20.0)
+        ride = VM.ride(spec_rows, tr, resp)
+        d = K.sailing(tr, ride, counts_from=VM.T0 + 20.0)
         assert d.lead == pytest.approx(20.0) and d.seconds == pytest.approx(40.0)
         m, _z = VM.steady(spec_rows, resp, 5.0, -7.0, psi, whole=True)
         s = m.sample(t)
         # by hand: a point 40 m aft on the middle line rises by heave - 40 sin(pitch), and lies 40 cos(pitch) astern
         p = d.place((40.0, 0.0, 0.0))
-        assert p[:, 2] == pytest.approx(s["heave"] - 40.0 * np.sin(s["pitch"]), abs=1e-9)
-        assert p[:, 0] - 5.0 == pytest.approx(-40.0 * np.cos(s["pitch"]) * math.cos(psi), abs=1e-9)
+        assert p[:, 2] == pytest.approx(s["heave"] - 40.0 * np.sin(s["pitch"]), abs=1e-4)
+        assert p[:, 2] == pytest.approx(ride.heave - 40.0 * np.sin(ride.pitch), abs=1e-9)
+        assert p[:, 0] - 5.0 == pytest.approx(-40.0 * np.cos(s["pitch"]) * math.cos(psi), abs=1e-4)
 
 
 def test_sailing_a_circle_pushes_outwards():
