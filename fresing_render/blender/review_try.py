@@ -259,7 +259,7 @@ def settle(scene) -> None:
     them to – ``lead_motions.follow`` is what Go to pose and the lead slider use)."""
     lead_motions = _app()[3]
     bpy.context.view_layer.update()
-    if len(scene.fresing.mechanisms) or len(getattr(scene.fresing, "flexes", ())):
+    if len(scene.fresing.mechanisms) or len(scene.fresing.loops) or len(getattr(scene.fresing, "flexes", ())):
         try:
             lead_motions.follow(scene)
         except Exception as exc:  # noqa: BLE001

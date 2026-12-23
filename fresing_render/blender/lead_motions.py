@@ -138,7 +138,8 @@ def _joint_problem(scene, name: str) -> str:
         return "missing"
     if j.follows:
         return f"follows {j.follows}"
-    return ""
+    from . import loops
+    return "worked out by its ring" if loops.is_worked(j) else ""          # task 0857f
 
 
 def child_problem(scene, lm, r) -> str:
@@ -204,8 +205,9 @@ def left_out_owned(scene, lm, lib=None) -> list:
 
 
 def free_joints(scene) -> list:
-    """The joints a lead motion can list: every joint that does not follow another one."""
-    return [j for j in scene.fresing.joints if not j.follows and j.motion is not None]
+    """The joints a lead motion can list: every joint that does not follow another one and no closed ring works out."""
+    from . import loops
+    return [j for j in scene.fresing.joints if not j.follows and j.motion is not None and not loops.is_worked(j)]
 
 
 def current(scene, names=None) -> dict:
@@ -629,6 +631,9 @@ def add_row(scene, lm, joint_name: str):
         raise RuntimeError("Pick a joint from the list")
     if j.follows:
         raise RuntimeError(f"'{j.name}' follows '{j.follows}' and moves with it: add '{j.follows}' instead")
+    from . import loops
+    if loops.is_worked(j):                                   # task 0857f
+        raise RuntimeError(loops.why_not(scene, j))
     v0 = joints.get_value(j)
     if j.use_limits:
         lo, hi = joints.limits(j)

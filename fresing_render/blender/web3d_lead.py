@@ -59,7 +59,7 @@ def _held(scene):
 def _follow(scene) -> None:
     """Mechanisms follow the joints now (in the app their handler does; here also with no window)."""
     from . import linkages
-    if len(getattr(scene.fresing, "mechanisms", [])):
+    if len(getattr(scene.fresing, "mechanisms", [])) or len(scene.fresing.loops):
         linkages.refresh_all(scene)
     bpy.context.view_layer.update()
 
@@ -325,12 +325,32 @@ def read(job) -> dict | None:
             and len([n for n in cylinders.tops_above(scene, c) if n in ids]) > 1]
     if near:
         job.result["lead_near"] = near
+    rings = rings_near(scene, set(ids))              # task 0857f
+    if rings:
+        job.result["lead_rings"] = rings
     block = {"joints": joints_out, "motions": motions}
     lifts = lift_blocks(scene, put)                  # task 0613a: each multi-crane lift's share bars
     if lifts:
         block["lifts"] = lifts
     job.gltf.doc.setdefault("extras", {})["fr_lead"] = block      # for other viewers (Fresing Viewer)
     return dict(block, t=float(job.lead_time))
+
+
+def rings_near(scene, names=None) -> list:
+    """task 0857f: what holds a closed ring together (names) whose place two or more of the page's sliders share. Each clip
+    moves the ring exactly; two on top of each other only nearly. ``names``: the page's joints (None: all the wanted
+    lead motions')."""
+    from . import joints, lead_motions, loops
+    if not loops.active(scene):
+        return []
+    if names is None:
+        names = {j.name for lm in wanted(scene) for j in lead_motions.usable(scene, lm)}
+    out = []
+    for r in loops.plan(scene).rings:
+        tops = {getattr(joints.driver_of(scene, scene.fresing.joints[n]), "name", n) for n in r.lp._used}
+        if len(tops & set(names)) > 1:
+            out += r.ties
+    return out
 
 
 def lift_blocks(scene, put) -> list:

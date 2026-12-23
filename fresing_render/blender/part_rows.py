@@ -366,6 +366,13 @@ def _thruster(scene, it, i) -> dict:
     return _joint(scene, it.joint)
 
 
+def _loop(scene, it, i) -> list:
+    """task 0857f: the two parts that stay together, or the rod between them."""
+    from . import loops
+    c = loops.rod_of(scene, it) if it.kind == "ROD" else None
+    return _cylinder(scene, c, i) if c is not None else _objs(it.a, it.b)
+
+
 def _drive(scene, it, i) -> list:
     from . import drive
     return _objs(drive.thing_of(scene, it))
@@ -421,6 +428,7 @@ ROWS = (
     Row("found", "FRSceneSettings", "found", "found_index", "groups", _found),
     Row("welds", "FRWeldSettings", "items", "index", "welds", _weld, _weld_label, "welds.py"),
     Row("cylinders", "FRSceneSettings", "cylinders", "cylinders_index", "joints", _cylinder),
+    Row("loops", "FRSceneSettings", "loops", "loops_index", "joints", _loop, lambda it, i: it.rod or it.name),
     Row("lead", "FRSceneSettings", "lead_motions", "lead_index", "lead", _lead),
     Row("lead_rows", "FRLeadMotion", "rows", "rows_index", "lead", _lead_row,
         lambda it, i: (it.child if it.kind == "LEAD" else it.joint) or f"Row {i + 1}"),

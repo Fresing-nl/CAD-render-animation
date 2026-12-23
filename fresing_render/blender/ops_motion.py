@@ -593,7 +593,8 @@ class FRESING_OT_joint_value(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return _valid_joint(context) and not _active_joint(context).follows
+        from . import loops
+        return _valid_joint(context) and not _active_joint(context).follows and not loops.is_worked(_active_joint(context))
 
     @classmethod
     def description(cls, context, properties):
@@ -993,9 +994,9 @@ class FRESING_OT_anim_remove(bpy.types.Operator):
 def first_free_joint(scene, anim):
     """Task 0480b (0305 point 4): the first joint in 4 Motion's order that no step of ``anim`` moves yet (a joint that
     follows another is left out: a step on it moves nothing), or None when every joint has a step."""
-    from . import paths
+    from . import loops, paths
     used = {b.joint for b in anim.blocks if b.joint and getattr(steps.get(b.kind), "picks_joint", False)}
-    return next((j for j in scene.fresing.joints if not j.follows and j.name not in used
+    return next((j for j in scene.fresing.joints if not j.follows and not loops.is_worked(j) and j.name not in used
                  and not paths.is_cable_joint(scene, j)), None)        # (a cable's speed is a Run motor step)
 
 

@@ -268,6 +268,9 @@ def arm_joint(scene, c):
             return None, f"'{j.name}' (drives '{mech.name}') follows '{j.follows}': it cannot be driven by the cylinder"
         if joints.is_motor(j):
             return None, f"'{j.name}' (drives '{mech.name}') is a motor: it cannot be driven by a cylinder"
+        from . import loops
+        if loops.is_worked(j):                # task 0857f
+            return None, loops.why_not(scene, j) + ": this cylinder only follows"
         return j, ""
     mover = _mover_above(c.pin.parent)
     if mover is None:
@@ -282,6 +285,9 @@ def arm_joint(scene, c):
         return None, "The joint that moves the rod's pin is broken: remove it and add it again"
     if j.follows:
         return None, f"'{j.name}' follows '{j.follows}': it cannot be driven by the cylinder too"
+    from . import loops
+    if loops.is_worked(j):                    # task 0857f
+        return None, loops.why_not(scene, j) + ": this cylinder only follows"
     if joints.is_motor(j):
         return None, f"'{j.name}' is a motor: it cannot be driven by a cylinder"
     if _mover_above(c.frame.parent) is not _mover_above(j.frame.parent):
@@ -974,6 +980,9 @@ def rename(scene, c, old: str) -> None:
         for b in anim.blocks:
             if b.cylinder == old:
                 b.cylinder = c.name
+    for t in scene.fresing.loops:                        # task 0857f: a rod in a closed ring
+        if t.rod == old:
+            t.rod = c.name
 
 
 def show(scene, visible: bool) -> None:

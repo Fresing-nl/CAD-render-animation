@@ -2619,6 +2619,10 @@ class Job:
             names = ", ".join(f"'{n}'" for n in self.result["lead_near"])
             self.result["text"] += (f" · the ball ends of {names} fit while one joint moves; with several joints moved "
                                     "by the sliders they can be some mm to cm off (the animation and the film are exact)")
+        if self.result.get("lead_rings"):               # task 0857f
+            names = ", ".join(f"'{n}'" for n in self.result["lead_rings"])
+            self.result["text"] += (f" · the closed ring of {names} is exact while one joint moves; with several joints "
+                                    "moved by the sliders it can stand open (the animation and the film are exact)")
         if self.result.get("left_out"):                 # task 0735: by name, what the page cannot show
             self.result["text"] += f" · not on the page: {'; '.join(self.result['left_out'])}"
         if self.result.get("film_bytes"):               # task 0252

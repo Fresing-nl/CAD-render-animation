@@ -52,14 +52,16 @@ def _unique(collection, base: str) -> str:
 def capture_pose(scene, pose, joints=None, places: bool = True, objs=None) -> None:
     """Store the current joint values and free moves into a pose item.
 
-    Only joints that move by themselves: a joint that follows another one gets its place from it.
+    Only joints that move by themselves: a joint that follows another one gets its place from it, one that a closed ring
+    works out from its ring (task 0857f).
     Task 0686: ``joints`` = the names of the joints to store (one crane's; None: every joint); ``places`` False = no
     free moves read (a model's own pose); ``objs`` = the free moves of these objects only."""
+    from . import loops
     want = None if joints is None else set(joints)
     pose.joints.clear()
     pose.places.clear()
     for j in scene.fresing.joints:
-        if j.follows or (want is not None and j.name not in want):
+        if j.follows or loops.is_worked(j) or (want is not None and j.name not in want):
             continue
         v = pose.joints.add()
         v.joint = j.name
@@ -108,9 +110,10 @@ def pose_targets(scene, pose) -> tuple[dict, dict]:
 
 
 def apply_pose_data(scene, pose, joints_only: bool = False) -> None:
+    from . import loops
     values, deltas = pose_targets(scene, pose)
     for j in scene.fresing.joints:
-        if j.name in values and not j.follows:       # (a pose saved before it followed another joint)
+        if j.name in values and not j.follows and not loops.is_worked(j):    # (a pose saved before it followed another)
             joints.set_value(j, values[j.name])
     from . import linkages
     linkages.refresh_all(scene)                     # mechanisms follow their drive joint (also with no 3D view)

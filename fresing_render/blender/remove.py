@@ -383,7 +383,7 @@ def remove(scene, objs) -> dict:
                 continue
             model = reimport._model_objects_of(root, tree)
             st = reimport._State(root, root, None)
-            st.cyl_specs, st.mech_specs, st.specs = reimport._take_apart(scene, root)
+            st.cyl_specs, st.mech_specs, st.specs, st.loop_specs = reimport._take_apart(scene, root)
             kept = [o for o in model if o.name not in gone_names]
             goners = [o for o in model if o.name in gone_names]
             mapping = {_uid(o): _uid(o) for o in kept if _uid(o)}

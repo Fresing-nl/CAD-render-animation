@@ -10,7 +10,7 @@ def label(b) -> str:
 
 
 def bake(k, b, f0, f1) -> None:
-    from .. import animation, joints, states
+    from .. import animation, joints, loops, states
     s = k.s
     pose = s.poses.get(b.pose)
     if pose is None:
@@ -19,7 +19,7 @@ def bake(k, b, f0, f1) -> None:
     values, deltas = states.pose_targets(k.scene, pose)
     jstate, ostate, ident = k.jstate, k.ostate, k.ident
     for j in s.joints:
-        if j.follows:                       # (a pose saved before it followed another joint)
+        if j.follows or loops.is_worked(j):     # (a pose saved before it followed another joint or came into a ring)
             continue
         if j.name in values and abs(values[j.name] - jstate[j.name]) > 1e-9:
             k.joint_move(j, jstate[j.name], joints.clamp(j, values[j.name]), f0, f1, b.easing)
