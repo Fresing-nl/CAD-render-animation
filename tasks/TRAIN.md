@@ -9,13 +9,15 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.651 · train/0.2.651 · 477b771a2413aaa491469db8ebac1dbec783f583 · tasks 0639a, 0845b · started 23 Dec 10:24
 task 0639a · claude/trusting-hamilton-s79rl7 · cad99bc5e921641cb4150724e2a2fc38b4952edf · run 51290157521 · queued 23 Dec 10:00
 task 0845b · claude/peaceful-galileo-ewc0f8 · 8ac405d1104a3b0c0ed44e9773938a4f1f5a73d6 · run 51290428751 · queued 23 Dec 10:02
-task 0846c · claude/laughing-cori-4jg5i1 · 619b98838872ffb2aeaac547ecbef2dc2dbb98c1 · run 51291479438 · queued 23 Dec 10:08
 
 ## Left the train
 
-- 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
 - 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
 - 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
 - 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
@@ -45,3 +47,4 @@ task 0846c · claude/laughing-cori-4jg5i1 · 619b98838872ffb2aeaac547ecbef2dc2db
 - 23 Dec 10:03 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
 - 23 Dec 10:03 task 0849 sent back: a conflict with main in fresing_render/blender/ops_video.py, fresing_render/blender/quick_look.py – merge main into your branch, push, queue again
 - 23 Dec 10:23 train 0.2.650 landed on main: tasks 0813, 0846b, 0804, 0853 (6f00e76)
+- 23 Dec 10:24 task 0846c sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, THIRD-PARTY-NOTICES.md) – wait for that run, then queue again
