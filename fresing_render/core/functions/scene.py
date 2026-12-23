@@ -183,16 +183,16 @@ fn(id="scene.roads_pin", order=1516.6, title="Roads: pin the road's height at a 
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0629c
 fn(id="scene.road_crossings", order=1516.8, title="Roads: a road drawn over another makes a crossing with round corners and stop lines",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.road_draw", guide="roads-crossings",
-   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="next", short="Crossings",
+   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Crossings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.roundabout", order=1516.9, title="Roads: a roundabout on a crossing, a side road or open ground, its size dragged in the view",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.roundabout_draw", guide="roads-roundabouts",
-   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="next", short="Roundabouts",
+   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Roundabouts",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "model a roundabout with its island, kerbs and markings and shape the ground to it"))   # task 0629d
 fn(id="scene.road_country", order=1516.95, title="Roads: how junctions look per country - cycle paths, zebras, islands, signs, driving side",
    family="scene", panel="FRESING_PT_maker_window", prop="road_country", guide="roads-country",
-   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="next", short="Road country",
+   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Road country",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "look up a country's markings and signs, model and place them at every junction"))   # task 0629d
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
@@ -273,7 +273,7 @@ fn(id="scene.night", order=1640, task_ws=('animator', 'video', 'houses'), short=
    workspaces=("offshore", "education"))
 fn(id="scene.vehicle_lamps", order=1645, task_ws=('animator', 'video', 'houses'), short="Vehicle lamps", title="Lamps of vehicles and ships that work", family="scene",
    panel="FRESING_PT_weather", prop="lamp_lights", guide="vehicle-lamps", tour=("vehicle_lamps",),
-   pccheck=("scene.vehicle_lamps",), since="next", workspaces=("offshore", "education"))     # task 0836a
+   pccheck=("scene.vehicle_lamps",), since="0.2.653", workspaces=("offshore", "education"))     # task 0836a
 fn(id="scene.camera", order=1650, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Camera views", family="scene", panel="FRESING_PT_camera", button="fresing.camera_add",
    text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views", "scene.camera_names"), lesson="crane:7", since="0.2.12", changed="0.2.597")
 fn(id="scene.shots", order=1655, task_ws=('sales', 'quick', 'animator', 'video'), short="Three shots", title="Propose three shots by the rules of a good picture", family="scene", panel="FRESING_PT_camera",

@@ -6632,7 +6632,7 @@
 "scene.road_junctions"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.653",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -6662,7 +6662,7 @@
 "scene.road_junctions"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.653",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -6696,7 +6696,7 @@
 "scene.road_junctions"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.653",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7269,7 +7269,7 @@
 "scene.vehicle_lamps"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.653",
 "changed": "",
 "workspaces": [
 "offshore",

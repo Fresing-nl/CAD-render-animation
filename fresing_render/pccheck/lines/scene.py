@@ -3087,7 +3087,7 @@ def roads_edit_line(ctx):
     return f"joined, let go and joined again; refused: \"{words}\"; a drag {drag:.2f} s"
 
 
-@line("scene.road_junctions", "Outdoor > Roads: two roads that cross, and a roundabout", "next",
+@line("scene.road_junctions", "Outdoor > Roads: two roads that cross, and a roundabout", "0.2.653",
       what="The Roads step (task 0629d) through its own functions, on the test crane's terrain, as in the "
            "Netherlands: a street drawn over a street makes a crossing (four arms, red cycle paths, green corner islands, "
            "zebras), a third one over it is made a roundabout (flower bed, lorry strip, cycle path round it, signs). Every "
@@ -3576,7 +3576,7 @@ def place_pattern(ctx):
             f"{work:.1f} s ({len(scene.objects) - n0} objects)")
 
 
-@line("scene.vehicle_lamps", "Vehicle lamps", "next",
+@line("scene.vehicle_lamps", "Vehicle lamps", "0.2.653",
       what="A truck, its trailer and a van (boxes) at night: headlamps light the road, stop lamps come on with "
            "Braking, indicators flash, a side light at sea is gone from the other side; Few, Normal and All; rendered "
            "small (processor, draft)", order=2630)

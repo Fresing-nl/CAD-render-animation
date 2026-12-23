@@ -5542,7 +5542,7 @@
   {
    "id": "scene.road_junctions",
    "title": "Outdoor > Roads: two roads that cross, and a roundabout",
-   "since": "next",
+   "since": "0.2.653",
    "modes": [
     "full"
    ],
@@ -5670,7 +5670,7 @@
   {
    "id": "scene.vehicle_lamps",
    "title": "Vehicle lamps",
-   "since": "next",
+   "since": "0.2.653",
    "modes": [
     "full"
    ],
