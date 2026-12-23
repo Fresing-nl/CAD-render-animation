@@ -36,6 +36,6 @@ The picture that explains the machine: the earth cut open along the way it goes,
 3. What is under the ground (chain, guide, cables) is seen whole: the cut goes in front of it, never through it, unless asked.
 4. **Depth marks:** a scale in metres and one dimension line "to the cable", which follows the depth while it changes. Font and colours of the app's labels.
 5. Without live sand it works too: a still terrain and a slot of given size.
-6. Cycles and EEVEE, the queue and a saved scene give the same picture. Works on a beach with the sea beside it.
+6. Cycles and EEVEE, the queue and a saved scene give the same picture. **Works on a beach and under the sea** (owner, 23 Dec: the machine drives from the beach into the water): sea and ground cut open together along one plane, water above, layers below, no gap and no flicker where the water line crosses the cut.
 
 **Done when:** three stills and a clip of 5 s for the owner's OK (**"WAITING FOR YOU:"**), then `[full run]` · tour stop, guide.
