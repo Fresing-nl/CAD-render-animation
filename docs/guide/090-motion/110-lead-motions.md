@@ -107,7 +107,8 @@ row is a **bar** in the strip at the bottom of the window – joint rows too –
   (a click that makes a slider jump still gets a bar), a wait becomes a pause, and Seconds for ▶ becomes how long you
   recorded. It replaces the bars – it asks first.
 - **Make the way back**: a new lead motion "… – back" whose 0 % is this one at 100 % – at first the same way reversed,
-  so you can reorder its bars (outriggers in last).
+  so you can reorder its bars (outriggers in last). It is a second slider, not a step of the film: for the film's way
+  back see [And back again](#there-and-back).
 - **Stops**: named places on its slider (Stowed 0 %, Transport 40 %, Working 100 %): **Add stop at Now**, **Stops at the
   bar ends** (one where each bar ends – rename them), the X removes one. A Lead motion step in 6 Animation can go to a
   stop.

@@ -1218,6 +1218,42 @@ def scene_shots(ctx):
     return f"three shots in {seconds:.1f} s; the motion fills " + " and ".join(f"{100 * f:.0f} %" for f in fills)
 
 
+@line("scene.shots_film", "The proposed shots cut in the film", "next",
+      what="The enclosed test mill's film – doors, table, spindle, and back – with Use these in the film: the whole "
+           "machine first, close while the spindle moves (it is in the picture then, not behind a door), then from the "
+           "side; a film with Camera steps is not changed without asking; the close shot rendered with the doors open",
+      order=1528)
+def scene_shots_film(ctx):
+    import bpy
+
+    from ...blender import animation, shot_proposals as SP
+    from ...blender.tour_sets import film_shots as F
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    F.set_up(scene)
+    _check(bpy.ops.fresing.lead_and_back() == {"FINISHED"}, "And back again added nothing")
+    a = scene.fresing.animations[F.FILM_ANIM]
+    SP.forget()
+    try:
+        t0 = time.perf_counter()
+        SP.propose(scene)
+        seconds = time.perf_counter() - t0
+        _check(bpy.ops.fresing.shots_to_film() == {"FINISHED"}, "Use these in the film did not run")
+        n = len(a.blocks)
+        try:
+            again = bpy.ops.fresing.shots_to_film()
+        except RuntimeError:
+            again = {"CANCELLED"}
+        _check(again == {"CANCELLED"} and len(a.blocks) == n, "a film with Camera steps was changed without asking")
+        animation.bake(scene, a)
+        words = F._check_cuts(scene)
+        scene.frame_set(1 + round(6.0 * int(a.fps)))
+        _small_output(scene.fresing)
+        _cpu_still(ctx, scene, "shots_film", "The film at 6 s: the close shot sees the spindle between the open doors")
+    finally:
+        SP.forget()
+    return f"three shots in {seconds:.1f} s; {words}"
+
+
 @line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.330",
       what="Social story 9:16 after a 16:9 camera view: the camera moves back so the whole crane is in the picture; "
            "a saved scene's Use says its picture size and weather", order=1530)

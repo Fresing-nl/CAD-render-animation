@@ -35,7 +35,7 @@ def _check_shots(scene):
     middle = (points.min(axis=0) + points.max(axis=0)) / 2.0
     fills, views = [], []
     for c, kind in zip(cams, ("hero", "other", "detail")):
-        _check(R.TITLES[kind] in c.name, f"'{c.name}' is not the {R.TITLES[kind]}")
+        _check(SP.kind_of(c) == kind, f"'{c.name}' is not the {kind} shot")
         if kind == "detail":
             mark = cameras.focus_marker(c)
             _check(mark is not None, f"'{c.name}' has no sharp spot")
@@ -52,6 +52,6 @@ def _check_shots(scene):
 
 
 stop("shots", OUT, "shots", "Three shots proposed",
-     "The gantry from three cameras the app chose by its own rules: a three-quarter view (you look through it now), the "
-     "other side, and a close-up. Click each in the camera list: the whole machine stays inside the picture in the "
+     "The gantry from three cameras the app chose by its own rules: the whole machine (you look through it now), its "
+     "other side, and a close-up; each name says what the shot is for. Click each in the camera list: the whole machine stays inside the picture in the "
      "first two.", where="5 Scene & Render > Camera > Propose three shots", check=_check_shots, since="0.2.615", order=1325)

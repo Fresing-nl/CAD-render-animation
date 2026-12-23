@@ -21,6 +21,8 @@ Metres and degrees. Azimuth as the app's light (``core.studio.side_words``): 0 =
   S8 framing          The machine fills 70–85 % of the picture (the direction that is full first), over its WHOLE
                       motion: ``framing`` + ``check_framing`` measure it on the finished camera.
   S9 sharpness        A little blur only behind a detail.
+  S10 purpose         Each shot is there for something and says it (task 0852e): the whole machine; how far it goes, seen
+                      across its travel (within 35° of square to it); close, what moves.
   A1–A5               Pacing, for later camera moves: ``motion_seconds``, ``orbit_seconds``, the holds.
 """
 from __future__ import annotations
@@ -38,7 +40,10 @@ from . import ral, studio
 from . import surroundings as env
 
 KINDS = ("hero", "other", "detail")
-TITLES = {"hero": "three-quarter", "other": "other side", "detail": "detail"}
+# what a shot is for (task 0852e): (when the machine moves, when nothing moves)
+PURPOSE = {"hero": ("Whole machine", "Whole machine"),
+           "other": ("From the side: how far it goes", "Whole machine, the other side"),
+           "detail": ("Close: what moves", "Close: a detail")}
 
 STUDIO_LOOKS = ("PRODUCT", "DARK", "STUDIO", "WHITE")
 SKY_LOOKS = ("SUN", "OVERCAST")
@@ -50,6 +55,8 @@ BIG_M = 4.0                      # S7: over this a machine is "big"
 FILL = (0.70, 0.85)              # S8
 FILL_TOL = 0.01
 OFF_FRONT = (25.0, 45.0)         # S1
+OFF_ACROSS = (10.0, 35.0)        # S10: how far off square to the travel the side shot stands (a little depth)
+APART = 60.0                     # S10: … and how far round from the first shot, so the two differ
 DETAIL_LENS = (85.0, 135.0)
 DETAIL_DOWN = (5.0, 20.0)
 DETAIL_SIDE = (0.08, 0.25)       # a detail frames this share of the machine's longest side
@@ -90,6 +97,8 @@ class Model:
     project: str = ""                            # its part names: the seed
     place: str = ""                              # the place the project already stands in ('' = a studio: free)
     front_az: float = 270.0
+    moves: bool = False                          # something on it moves (a film, or lead motions)
+    travel_az: float | None = None               # which way its longest travel goes, seen from above (None: up, or none)
 
     @property
     def height(self) -> float:
@@ -122,6 +131,11 @@ class Shot:
     place: str                   # COLOR | TRANSPARENT | a place of core.surroundings | OWN
     background: str              # '#RRGGBB' for COLOR, else ''
     blur: str                    # NONE | LITTLE
+    moves: bool = False          # it is there to show a movement (S10)
+
+    @property
+    def purpose(self) -> str:
+        return PURPOSE[self.kind][0 if self.moves else 1]
 
     def key(self):
         """What makes two shots look alike or not."""
@@ -270,8 +284,22 @@ def _light(rng, taste: Taste, looks) -> str:
     return rng.choices(looks, weights)[0]
 
 
+def across(m: Model, first_az: float, off: float) -> float:
+    """S10: where the side shot stands: ``off`` degrees off square to the longest travel, ``APART`` or more round from
+    the first shot, as near the front as that allows."""
+    lo, hi = OFF_ACROSS
+    spots = [(m.travel_az + q + s * o) % 360.0 for o in (off, hi, lo) for q in (90.0, -90.0) for s in (1, -1)]
+    good = [a for a in spots if _apart(a, first_az) >= APART - 1e-6]
+    if not good:
+        return max(spots, key=lambda a: _apart(a, first_az))
+    return min(good, key=lambda a: round(_apart(a, m.front_az), 6))
+
+
 def _shot(kind: str, m: Model, rng, taste: Taste, side: int, place: str, light: str, beside: Shot | None = None):
     az = (m.front_az + side * rng.uniform(*OFF_FRONT)) % 360.0
+    if kind == "other" and m.travel_az is not None:
+        az = across(m, beside.azimuth, rng.uniform(*OFF_ACROSS))
+        side = 1 if (az - m.front_az + 180.0) % 360.0 - 180.0 >= 0.0 else -1
     share = down = 0.0
     if kind == "detail":
         down = rng.uniform(*DETAIL_DOWN)
@@ -290,7 +318,8 @@ def _shot(kind: str, m: Model, rng, taste: Taste, side: int, place: str, light: 
         key_az, key_el = az - side * rng.uniform(35.0, 70.0), rng.uniform(25.0, 45.0)
     ground = background_for(m.paint, rng, taste.dark + (0.6 if light == "DARK" else 0.0)) if place == "COLOR" else ""
     return Shot(kind, round(az, 2), round(share, 4), round(down, 1), lens, round(rng.uniform(0.71, 0.84), 3), light,
-                round(key_az % 360.0, 1), round(key_el, 1), place, ground, "LITTLE" if kind == "detail" else "NONE")
+                round(key_az % 360.0, 1), round(key_el, 1), place, ground, "LITTLE" if kind == "detail" else "NONE",
+                m.moves)
 
 
 # ------------------------------------------------------------------------------------------------ the checks
@@ -302,6 +331,11 @@ def check(shot: Shot, m: Model) -> list:
     """Which rules a shot breaks, in words (empty: none). S8 is measured on the camera: ``check_framing``."""
     bad = []
     off = _apart(shot.azimuth, m.front_az)
+    if shot.kind == "other" and m.travel_az is not None:
+        square = min(_apart(shot.azimuth, m.travel_az + 90.0), _apart(shot.azimuth, m.travel_az - 90.0))
+        if square > OFF_ACROSS[1] + 0.05:
+            bad.append(f"S10: {square:.0f}° off square to the travel")
+        off = OFF_FRONT[0]
     if shot.kind != "detail":
         if not OFF_FRONT[0] - 0.05 <= off <= OFF_FRONT[1] + 0.05:
             bad.append(f"S1: {off:.0f}° off the front")
@@ -479,6 +513,41 @@ def motion_seconds(far_end_travel_m: float, part_size_m: float) -> float:
     """A2: how long a motion takes on film – far end at most 0.6 m/s (0.25 for a part under 1 m), at least 1.5 s."""
     v = 0.6 if part_size_m >= 1.0 else 0.25
     return round(max(1.5, min(10.0, far_end_travel_m / v * 1.6)), 1)     # 1.6: a smooth start and stop
+
+
+SHORTEST = 1.5                   # A5: no shot of a film is shorter (s)
+
+
+def cuts(moves, length: float, has=KINDS) -> list:
+    """Task 0852e, "Use these in the film": [(s, kind)] – the whole machine first, close while the close thing moves,
+    from the side for what comes after (nothing after: for a movement of the way there). ``moves``: (start, end, is it
+    the close thing) in s; ``has``: the kinds of shots there are. No shot is shorter than ``SHORTEST``."""
+    wide = [k for k in ("hero", "other") if k in has]
+    if not wide:
+        return [(0.0, "detail")] if "detail" in has else []
+    out = [(0.0, wide[0])]
+    after = wide[-1]
+    near: list = []
+    for a, b, close in sorted(moves):
+        if close and "detail" in has:
+            if near and a - near[-1][1] < SHORTEST:
+                near[-1][1] = max(near[-1][1], b)
+            else:
+                near.append([a, b])
+    for a, b in near:
+        a, b = max(a, out[-1][0] + SHORTEST), min(b, length)
+        if b - a < SHORTEST:
+            continue
+        out.append((a, "detail"))
+        if length - b >= SHORTEST:
+            out.append((b, after))
+    if len(wide) == 2 and not any(k == "other" for _t, k in out):
+        end = out[1][0] if len(out) > 1 else length
+        starts = [a for a, _b, _c in sorted(moves) if SHORTEST <= a <= end - SHORTEST]
+        at = starts[0] if starts else end / 2.0
+        if end - at >= SHORTEST and at >= SHORTEST:
+            out.insert(1, (at, "other"))
+    return [(round(t, 2), k) for t, k in out]
 
 
 def orbit_seconds(angle_deg: float, slow: bool = False) -> float:

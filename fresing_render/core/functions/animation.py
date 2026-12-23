@@ -76,6 +76,10 @@ fn(id="animation.screen_step", order=2305, task_ws=('animator', 'video'), short=
 fn(id="animation.lead_motion_step", order=2360, task_ws=('sales', 'animator', 'video'), short="Lead motion step", title="Lead motion step", family="animation",
    panel="FRESING_PT_animation", prop="lead", guide="lead-motion-step", tour=("lead_motions",),
    pccheck=("motion.lead_motion",), lesson="winch:12", since="0.2.236", changed="0.2.597", workspaces=_WORK + ("lifting",))
+fn(id="animation.there_and_back", order=2362, task_ws=('sales', 'animator', 'video'), short="And back again", title="And back again: the film's lead motions back in one click",
+   family="animation", panel="FRESING_PT_animation", button="fresing.lead_and_back", guide="there-and-back",
+   tour=("there_and_back",), pccheck=("motion.there_and_back",), since="next", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 60, "add every step again the other way round and type its percentages"))   # task 0852e
 fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder'), title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
    lesson="ws_reviewer:2", since="0.2.53", changed="0.2.331",

@@ -1754,6 +1754,22 @@
    "code": "b69c21e7acac5150"
   },
   {
+   "id": "motion.there_and_back",
+   "title": "And back again: a film's way back in one click",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Three lead motions out on the enclosed test mill, one click for the way back: the last one out is the first one back, nothing jumps, the built film ends where it began, a second click adds nothing",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "there_and_back",
+   "code": "4f4d41067d90bdc0"
+  },
+  {
    "id": "motion.lead_bars",
    "title": "Lead motions: bars on the slider",
    "since": "0.2.478",
@@ -2904,6 +2920,22 @@
    "limit": 0.0,
    "fn": "scene_shots",
    "code": "a1dbd9aecd3b8610"
+  },
+  {
+   "id": "scene.shots_film",
+   "title": "The proposed shots cut in the film",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The enclosed test mill's film – doors, table, spindle, and back – with Use these in the film: the whole machine first, close while the spindle moves (it is in the picture then, not behind a door), then from the side; a film with Camera steps is not changed without asking; the close shot rendered with the doors open",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_shots_film",
+   "code": "0dd394014939c5b4"
   },
   {
    "id": "scene.format_fit",
@@ -7022,6 +7054,7 @@
   "scene_sea_horizon",
   "scene_sea_spec",
   "scene_shots",
+  "scene_shots_film",
   "scene_turntable",
   "scene_vessel_motion",
   "scene_vessel_on_type",
@@ -7041,6 +7074,7 @@
   "steps_together",
   "structure_move",
   "structure_unlock_popup",
+  "there_and_back",
   "toolchange_person",
   "tour_go_shows",
   "tour_make_1",
@@ -7201,6 +7235,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
@@ -7273,6 +7308,7 @@
    "scene.views",
    "scene.camera_names",
    "scene.shots",
+   "scene.shots_film",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -7714,6 +7750,7 @@
     "view.measure",
     "view.size_export",
     "motion.lead_motion",
+    "motion.there_and_back",
     "motion.lead_bars",
     "motion.review",
     "motion.proposals",
@@ -7786,6 +7823,7 @@
     "scene.views",
     "scene.camera_names",
     "scene.shots",
+    "scene.shots_film",
     "scene.format_fit",
     "scene.blur",
     "scene.turntable",
@@ -8177,6 +8215,8 @@
     "tour.still",
     "tour.blur",
     "tour.shots",
+    "tour.there_and_back",
+    "tour.shots_in_film",
     "tour.turntable",
     "tour.finishing",
     "tour.labels",
@@ -8343,6 +8383,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.there_and_back",
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
@@ -8415,6 +8456,7 @@
    "scene.views",
    "scene.camera_names",
    "scene.shots",
+   "scene.shots_film",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",

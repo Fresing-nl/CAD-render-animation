@@ -248,6 +248,8 @@
  ["grid of pallets", ["pattern"]],
  ["show each crane's load in the video", ["lift-shares"]],
  ["suggest a good camera angle", ["propose-shots"]],
+ ["cut between cameras in the film", ["shots-in-film"]],
+ ["there and back again in one click", ["there-and-back"]],
  ["make a saw-tooth roof", ["workshop-sawtooth"]],
  ["trusses under the roof of the hall", ["workshop-steel"]],
  ["add a mezzanine with a stair", ["workshop-mezzanine"]],

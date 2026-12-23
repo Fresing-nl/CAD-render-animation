@@ -2286,6 +2286,23 @@ def lead_bars(ctx):
     return f"bars 0–60 / 60–100 %; a drag step {max(times):.2f} ms; the way back starts where it ends"
 
 
+@line("motion.there_and_back", "And back again: a film's way back in one click", "next",
+      what="Three lead motions out on the enclosed test mill, one click for the way back: the last one out is the first "
+           "one back, nothing jumps, the built film ends where it began, a second click adds nothing", order=924)
+def there_and_back(ctx):
+    import bpy
+
+    from ...blender import animation
+    from ...blender.tour_sets import film_shots as F
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    F.set_up(scene)
+    a = scene.fresing.animations[F.FILM_ANIM]
+    _check(bpy.ops.fresing.lead_and_back() == {"FINISHED"} and len(a.blocks) == 6, "And back again did not add 3 steps")
+    _check(bpy.ops.fresing.lead_and_back() == {"CANCELLED"} and len(a.blocks) == 6, "a second click added more steps")
+    animation.bake(scene, a)
+    return F._check_back(scene)
+
+
 @line("motion.review", "Review: the motions checked one by one", "0.2.631",
       what="The crane's motions in the review's order; the Boom's card opened, its test move run (the model exactly back), "
            "another highest angle tried and put back, every motion checked, the Boom marked – and the mark falls off "
