@@ -834,14 +834,13 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – after 0858d; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | open – after 0858a; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
-| 0859a | **A library of parts you can resize: The frame** | worker | Opus · High | running (23 Dec, branch `claude/nice-babbage-pc4qre`) | tasks/0859-parts-you-can-resize.md |
-| 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859f | **A library of parts you can resize: Motors, bearings, gears, chains, cylinders, with their motion** | worker | Opus · High | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
-| 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – after 0859a; brief later (lead) | tasks/0859-parts-you-can-resize.md |
+| 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
+| 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
+| 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
+| 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
+| 0859f | **A library of parts you can resize: Motors, bearings, gears, chains, cylinders, with their motion** | worker | Opus · High | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
+| 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
+| 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – 0859a is done; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | open – after 0859b; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | open – after 0859b and the sets so far; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0860a | **A generator for workshops and yards: The generator, no Blender** | worker | Opus · High | open – **can start** | tasks/0860-workshop-generator.md |
@@ -883,6 +882,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0859a | **The frame of the parts library** – beam, bolt, pipe, wheel and gear pair from sizes read from a source, as real parts with joints, fixed to a machine, copied, out as STEP; another size 0.26 – 0.30 s in a 25,000-object ship (more or fewer parts, or another gear ratio: 1.6 – 2.5 s); a new kind = one new file, proved by a tester with three of its own; nothing in the app yet (0859b); tasks/0859/PARTS-API.md, tasks/0859-parts-you-can-resize.md | no version |
 | 0849 | **A video is only "made" when it can be played** – made beside its place, read back whole, then put in place; the older film stays until then; every frame checked, broken ones rendered again; the room said before; a full disk stops the job with the reason and it goes on later; PDFs, lists and copies whole or not there (before: a full disk gave a 307 kB piece of a 1.6 MB film, called made); not tried on Windows with a full disk | 0.2.652 |
 | 0846c | **Drive along a path** – a machine, a vehicle or a prop goes along a path drawn on the ground: drag points in the view with no button first, stops and speed dots, the real line where it cannot follow, the Drive step; the view code is shared with ships' lines (tasks/0846/APP-API.md); tasks/0846-the-drive-tool.md | 0.2.652 |
 | 0834f | **An older project keeps its background** – a visit to the Client view, a house bake, a brochure picture or a proposed shot's light no longer turns it Real; "Floor lower by" leaves no step round a terrain (`tasks/0834-places-keep-together.md`) | 0.2.649 |

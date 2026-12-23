@@ -25,7 +25,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0859a – The frame
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/nice-babbage-pc4qre`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/nice-babbage-pc4qre`
 **Area:** new `core/parts/` (`__init__.py`, `shapes.py`, `rolling.py`), new `blender/parts.py`, one hook in `reimport.py`, `fields.json`, tests, `tasks/0859/PARTS-API.md`. **Not:** panels and the Assets window (b)
 
 1. **A kind is one small file:** how it reads what is typed, its settings with real sizes, its arrows, its joints, its shape. c – h each add one file and run side by side, so this contract must hold without touching a shared file.
@@ -77,4 +77,8 @@ was drawn twice. Its random scene runs were repeated after the fixes: 576 steps,
 - Threads are plain cylinders; keyways above a 50 mm shaft and a wheel's own proportions follow no table.
 
 **Tests:** `tests/test_parts.py` (scene, one real Ctrl+Z in Blender), `tests/test_parts_kinds.py` (runs over every kind by itself), the neighbours
-of every file touched. Model · effort: Opus · High – right for it. Subagents: one, the tester. RUNS
+of every file touched. Model · effort: Opus · High – right for it. Subagents: one, the tester.
+**Runs on GitHub:** one `[full run]` (51315796593), after merging `main` (one conflict in `vessel_motion.py`, settled by hand). Two of its
+jobs were red the first time for reasons outside this task and were run again alone: the test tour's real-app test did not finish in its
+10 minutes (it took 9 – 10 minutes in three other tasks' green runs that morning: **it needs splitting**), and one timing check of the
+welcome test ("About opens in a window of its own").
