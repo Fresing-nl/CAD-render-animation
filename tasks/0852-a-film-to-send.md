@@ -83,7 +83,7 @@
 
 # 0852e – There and back; shots that say what they are for
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** **done** (train) · **Branch:** the session's
 **Area:** `blender/steps/lead.py`, the + beside a slider in the Lead motions menu, `core/shot_rules.py`, `blender/shot_proposals.py`, tests, guide, one lesson line
 
 1. **"And back again":** one click after the film's steps of one or more lead motions adds the same steps the other way round, in reverse order, starting where the last one ends (*From where it is*, To 0 %). No red "jumps" line. Later edits of the first half do not change the second half; say so in the tooltip.
@@ -91,6 +91,42 @@
 3. **Shots with a purpose:** each of the three proposals says what it is for: "Whole machine", "Close: what moves", "From the side: how far it goes". The close one is judged with the machine **open**, at the moment most of the moving part is seen: in one test the half-open door hid the spindle.
 4. **"Use these in the film":** two or three kept shots become Camera steps with cuts at the moments that fit: the whole first, close when the close thing moves. Everything can be changed afterwards. Nothing is added to a film that already has Camera steps without asking.
 5. Pictures of the proposals on three models before and after, for the report.
+
+### Report 0852e (23 Dec 2026)
+
+**Faults repeated first** (old code): a film's way back had to be made step by step, and *Make the way back* made a
+second slider; the close shot was judged on the machine as it stands – on the test gantry the spindle was cut off at the
+picture's edge, on the enclosed mill the doors hid it. The tests of the button, the purposes and the cuts could not be
+run on the old code: what they call did not exist; the pictures below are the before.
+
+**What changed**
+- **And back again** (`fresing.lead_and_back`): in the Lead motions drop-down and in a Lead motion step's box. The way
+  out mirrored in time, each step *from where it is*; what is back already is left out; a second click adds nothing.
+  Its tooltip says that later edits of the way out leave the way back; *Make the way back*'s tooltip points here.
+- **Shots with a purpose:** "whole machine", "how far it goes" (across the longest travel), "close: what moves"; the full
+  sentence is under the camera list (in the list "from the side: how far it goes" was cut off). A machine without
+  movements keeps "other side" and "a detail".
+- **The close shot** poses the machine at the moments of its film (or its lead motions) and takes the side that sees
+  most of the part; what the film moves last goes first. The machine is put back exactly.
+- **Use these in the film** (`fresing.shots_to_film`): whole first, close while that part moves, then from the side; no
+  shot under 1.5 s. A film with Camera steps asks before it replaces them.
+- Tour set "There and back, three shots" (2 stops, 0 clashes), 2 PC-check lines, 2 function entries, guide + 4 pictures,
+  one line in the film lesson.
+
+**Pictures** (before left, after right; every lead motion at 100 %): ![](0852/img/e_before_after.jpg)
+
+**Measured (web machine, 4 cores, no graphics card):** Propose on the small test models 0.02–0.08 s → 0.1–0.9 s. On the
+invented ship with 24,900 objects: without movements 7.4 → 6.8 s, with four moving joints 26 → 32 s (both timed at
+the same moment on one machine, so rough; most of it was there before).
+
+**Runs:** one lane run and two full runs. Lane: the new tour stops stood in the wrong group, and the lead-strip test met a window size left by another test in its job (it now forgets it first). First full run: two frozen lists (the step dump differs from before in the one new button only). Second: green after one re-run of a failed job (`test_local_run`, which measures processor use and has nothing to do with this task).
+
+**Open**
+- A G-code film that is not built yet is not read for the close shot (it is then "a detail"): Build first.
+- Propose on a very big moving model is slow (above); three quarters of it is older than this task.
+- Not tried by hand on Windows.
+
+**Model/effort:** Opus · Medium was right.
 
 ---
 
