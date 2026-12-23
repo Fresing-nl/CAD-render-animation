@@ -36,34 +36,42 @@ Put a camera under the ship and it looks like the sea: the bright window overhea
 
 ## Report
 
-**Status 23 Dec 2026:** built, with six looks; waits for the owner's OK to them (`tasks/0841/looks.jpg`). `main` with 0805's floor is
-merged in. Not queued, no `[full run]` yet.
+**Status 23 Dec 2026, evening:** round 3 built; waits for the owner's OK (`tasks/0841/looks_hull.jpg`, `looks_sun.jpg`). `main` of 23 Dec
+evening is merged in. Not queued, no `[full run]` yet.
+
+**Round 3 – better pictures and sliders (owner, 23 Dec: "Can be better. and sliders to adjust different settings easily")**
+- **Ten sliders** under **Adjust the look under water** (`core/underwater.SLIDERS`, saved as `sea_uw_*`, in %): See further, Brightness,
+  Contrast, Green – blue, Colour strength, Dark at depth, Glow of the sun, Sunbeams, Dancing light, Floating bits. A look sets them
+  (as an ocean type does); "changed" and **Back to the look as made**. A slider changes numbers only, nothing is built. A saved scene
+  keeps the look and the sliders. The two ticks of round 1 (Dancing light, Light shafts) are now sliders: 0 = off; Sunbeams 0 in As the
+  ocean type (the owner's "shafts off"), on in Deep blue and Bright turquoise.
+- **Better light:** a glow towards the sun; the water's own colour travels further than red, so a thing turns blue-green before it is
+  gone and a hull stays readable in North Sea water; a finer, softer net of dancing light.
+- **Sunbeams made anew:** thin strips of glow along the sunlight instead of a volume; a ray towards the sun (Blender's Raycast shader
+  node) ends a beam where a hull is in its way. The old shafts cost 1.6 x and shone through the hull.
+- **Quicker:** Cycles' setting "biased" volumes is on while the camera is in the water and put back after it: 56 -> 39 s for the same picture
+  (47 dB); the net of light in three ways instead of four.
+
+| Same view (under the stern, 400 x 225, 16 samples, one core each, four at a time) | Time | x today's sea |
+| --- | --- | --- |
+| Today's sea (before this task) | 17.2 / 17.4 s | 1 |
+| As the ocean type | 30.5 s | 1.8 |
+| Clear | 32.6 s | 1.9 |
+| Deep blue, with sunbeams | 34.3 s | 2.0 |
+| Plain | 34.4 s | 2.0 |
+
+A second view (from the sunny side): 16.3 s today, 29.8 s As the ocean type = 1.8 x. One run each (today's sea twice): +- 5 %.
+These replace the times of rounds 1 and 2 below.
 
 **Round 2 – a choice of looks (owner, 23 Dec: "There should be different options to choose from … to fit different animation types
 and styles")**
-- New drop-down **Look under water** under Water clarity: As the ocean type (from the start, the picture of round 1), Clear, Deep
-  blue, Bright turquoise, Murky green, Plain. A look = numbers in `core/underwater.LOOKS` (colour, sight, daylight kept, brightness
-  up / down, darkening with depth, dancing light, floating bits). Stored by number: new ones at the end.
-- A saved scene keeps its look (`states.WORLD_KEYS`), so one film can use several; Build says so when it puts another back.
-- The line "A hull shows up to … away" counts the look. The ticks Dancing light and Light shafts stay the user's.
-- Tour stop `under_water_looks`, PC-check line extended, guide table with `img/under_water_looks.jpg`.
+- Drop-down **Look under water** under Water clarity: As the ocean type (from the start), Clear, Deep blue, Bright turquoise, Murky
+  green, Plain (`core/underwater.LOOKS`). Stored by number: new ones at the end. The line "A hull shows up to … away" counts the look.
+- Tour stop `under_water_looks`, PC-check line extended, guide sections `under-water` and `under-water-sliders`.
+- 0805's floor seen from under water: right in light and colour. Its stones and plants are only made with the cut-away, so a camera
+  under water sees the bare ground: a follow-up for the ocean-floor lane.
 
-| Look (same view, 640 x 360, 40 samples, one core each, three at a time) | Render time |
-| --- | --- |
-| As the ocean type | 278 s |
-| Clear | 306 s |
-| Deep blue | 317 s |
-| Bright turquoise | 290 s |
-| Murky green | 289 s |
-| Plain | 355 s |
-
-- As the ocean type is what it was: the same view before and after differs by noise only (PSNR 58 dB). Clearer looks cost more (the
-  light runs further): Plain 1.28 x the standard look, so with the 1.85 x below about **2.4 x today's view – over the 1.9 limit**; Clear about
-  2.0 x, Deep blue about 2.1 x (worked out from the two measurements, not measured against today's view).
-- 0805's floor seen from under water: right in light and colour (`fl10` in two looks). Its stones and plants are only made with the
-  cut-away, so a camera under water sees the bare ground: a follow-up for the ocean-floor lane.
-- The looks in EEVEE were not rendered.
-- `tests/test_tour.py`: the sanity limit on the number of stops went from 260 to 300 (`main` stood at exactly 260).
+**Round 1**
 
 **What changed**
 - New `core/underwater.py` (numbers, no Blender) and `blender/underwater.py` (the look). A camera under the surface switches it on
@@ -103,7 +111,7 @@ softer lines); the others after it.
   shadows kept it from finishing; the sheet casts none in EEVEE now. Speed on the owner's RTX 3090 is not measured.
 
 **Open points**
-- Light shafts are drawn, not worked out: they also shine through a hull. Work lights light the hull, but show no beams in the water.
+- Sunbeams are drawn from the sun's place, not worked out from the waves. Work lights light the hull, but show no beams in the water.
 - At night a line one pixel high, about 3 of 255 steps brighter, stays at the horizon; cause not found (not the far
   sea's wall, the floor or the sky).
 - The 3D view turned by hand under the surface, not through the camera, shows the sheet as before.

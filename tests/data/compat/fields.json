@@ -10700,12 +10700,6 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
-  "FRSceneSettings.sea_dancing_light": {
-   "default": true,
-   "file": "blender/props.py",
-   "kind": "choice",
-   "type": "BOOLEAN"
-  },
   "FRSceneSettings.sea_depth": {
    "default": 30.0,
    "file": "blender/props.py",
@@ -10755,12 +10749,6 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
-  "FRSceneSettings.sea_light_shafts": {
-   "default": false,
-   "file": "blender/props.py",
-   "kind": "choice",
-   "type": "BOOLEAN"
-  },
   "FRSceneSettings.sea_moving": {
    "default": true,
    "file": "blender/props.py",
@@ -10791,6 +10779,66 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRSceneSettings.sea_uw_beams": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_bits": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_bright": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_contrast": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_dance": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_deep": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_glow": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_hue": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_sight": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.sea_uw_strong": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRSceneSettings.setup_kind": {
    "default": "CNC",
@@ -14785,6 +14833,12 @@
    ],
    "kind": "derived"
   },
+  "fr_beam": {
+   "files": [
+    "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bed_box_": {
    "files": [
     "blender/ocean_floor.py"
@@ -15830,6 +15884,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -17619,6 +17674,12 @@
    ],
    "kind": "derived"
   },
+  "fr_much": {
+   "files": [
+    "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
   "fr_multi": {
    "files": [
     "blender/multi_window.py",
@@ -17703,6 +17764,12 @@
     "pccheck/lines/app.py",
     "pccheck/lines/lifting.py",
     "pccheck/lines/scene.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_no": {
+   "files": [
+    "blender/underwater.py"
    ],
    "kind": "derived"
   },
@@ -18674,6 +18741,13 @@
    ],
    "kind": "derived"
   },
+  "fr_sea_under": {
+   "files": [
+    "blender/ui_sea.py",
+    "core/functions/scene.py"
+   ],
+   "kind": "name"
+  },
   "fr_sea_weather": {
    "files": [
     "blender/surroundings.py"
@@ -19410,6 +19484,12 @@
    ],
    "kind": "derived"
   },
+  "fr_trough": {
+   "files": [
+    "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
   "fr_try": {
    "files": [
     "core/review_try.py"
@@ -19644,6 +19724,12 @@
    "kind": "derived"
   },
   "fr_uw_role": {
+   "files": [
+    "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_uw_vol": {
    "files": [
     "blender/underwater.py"
    ],

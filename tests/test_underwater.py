@@ -123,22 +123,37 @@ def test_settings_reach_the_water(scene):
     bpy.context.view_layer.update()
     assert node.inputs["Light"].default_value > deep
     assert node.inputs["Dance"].default_value == pytest.approx(1.0)
-    s.sea_dancing_light = False
-    assert underwater.sea_object().data.materials[0].node_tree.nodes[underwater.NODE].inputs["Dance"].default_value == 0.0
-    assert underwater._helper("shafts") is None                               # off from the start
-    s.sea_light_shafts = True
-    assert not underwater._helper("shafts").hide_render
-    s.sea_light_shafts = False
-    assert underwater._helper("shafts") is None or underwater._helper("shafts").hide_render
+
+
+def _inputs():
+    return underwater.sea_object().data.materials[0].node_tree.nodes[underwater.NODE].inputs
 
 
 def test_the_looks_numbers():
     assert [k.key for k in U.LOOKS] == ["REAL", "CLEAR", "CINEMA", "BRIGHT", "MURKY", "PLAIN"]      # stored by number
     real = U.look("REAL")
-    assert (real.keep, real.down, real.up, real.clear, real.bright, real.deep, real.dance, real.specks, real.colour) == \
-        (U.RED, U.LOOK[0], U.LOOK[2], 1.0, 1.0, 1.0, 1.0, 1.0, None)
-    assert U.clarity_of("REAL", 12.0) == 12.0 and U.clarity_of("CLEAR", 12.0) == 36.0
-    assert U.clarity_of("MURKY", 30.0) == 11.0 and U.clarity_of("MURKY", 6.0) == 6.0
+    assert real.values == U.USUAL and (real.keep, real.colour) == (U.RED, None) and U.USUAL["beams"] == 0.0
+    for k in U.LOOKS:                                                         # a look stands inside its sliders' range
+        assert set(k.values) == set(U.USUAL)
+        assert all(x.lo <= k.values[x.key] <= x.hi for x in U.SLIDERS), k.key
+        assert not U.changed(k.key, k.values) and U.changed(k.key, {**k.values, "hue": 7.0})
+    assert U.clarity_of("REAL", 12.0, 100.0) == 12.0 and U.clarity_of("REAL", 12.0, 300.0) == 36.0
+    assert U.clarity_of("MURKY", 30.0, 100.0) == 11.0 and U.clarity_of("MURKY", 6.0, 100.0) == 6.0
+    assert U.slope(100.0) == pytest.approx((U.LOOK[0], U.LOOK[2])) and U.slope(0.0) == pytest.approx((U.LOOK[1],) * 2)
+    assert U.slope(200.0)[0] > 0.0
+
+
+def test_the_colour_sliders():
+    c = sea_core.UNDERWATER
+    light = lambda v: 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]                        # noqa: E731
+    assert U.tuned(c, 0.0, 100.0) == pytest.approx(c)
+    green, blue, grey = U.tuned(c, -100.0, 100.0), U.tuned(c, 100.0, 100.0), U.tuned(c, 0.0, 0.0)
+    assert green[1] / green[2] > 2.0 * c[1] / c[2] and blue[2] / blue[1] > 2.0 * c[2] / c[1]
+    assert max(grey) == pytest.approx(min(grey))
+    for v in (green, blue, grey, U.tuned(c, 40.0, 200.0)):                    # another colour, not another brightness
+        assert light(v) == pytest.approx(light(c), rel=1e-6) and min(v) >= 0.0
+    t = U.tint(c)
+    assert t[0] == 0.0 and max(t) <= U.TINT and t[2] >= t[1] > 0.0            # red goes first
 
 
 def test_every_look_reaches_the_water(scene):
@@ -149,20 +164,84 @@ def test_every_look_reaches_the_water(scene):
     seen, lights = {}, {}
     for k in U.LOOKS:
         s.sea_under_look = k.key
+        assert underwater.values(s) == pytest.approx(k.values)                # the look sets the sliders
         bpy.context.view_layer.update()
-        mat = underwater.sea_object().data.materials[0]
-        i = mat.node_tree.nodes[underwater.NODE].inputs
-        want = k.colour or U.colour(mat.get("fr_scatter"))
-        assert tuple(i["Colour"].default_value)[:3] == pytest.approx([c * k.bright for c in want])
-        assert i["Absorb"].default_value == pytest.approx(sea_core.absorption(U.clarity_of(k.key, s.sea_clarity)))
-        assert i["Dance"].default_value == pytest.approx(k.dance) and many.integer == round(U.SPECKS * k.specks)
+        i, v = _inputs(), k.values
+        want = U.tuned(k.colour or U.colour(underwater.sea_object().data.materials[0].get("fr_scatter")), v["hue"], v["strong"])
+        assert tuple(i["Colour"].default_value)[:3] == pytest.approx([c * v["bright"] / 100.0 for c in want], rel=1e-4)
+        assert i["Absorb"].default_value == pytest.approx(sea_core.absorption(U.clarity_of(k.key, s.sea_clarity, v["sight"])))
+        assert i["Dance"].default_value == pytest.approx(v["dance"] / 100.0)
+        assert i["Glow"].default_value == pytest.approx(U.GLOW * v["glow"] / 100.0, rel=1e-4)
+        assert many.integer == round(U.SPECKS * v["bits"] / 100.0)
         assert tuple(i["Keep"].default_value) == pytest.approx(k.keep)
+        beams = underwater._helper("beams")
+        assert (beams is not None and not beams.hide_render) == (v["beams"] > 0.0)
         seen[k.key], lights[k.key] = tuple(i["Colour"].default_value), i["Light"].default_value
     assert len(set(seen.values())) == 6
     assert lights["PLAIN"] > lights["CLEAR"] > lights["REAL"]                 # Plain does not get darker with depth
-    s.sea_dancing_light = False                                               # the tick stays the user's
-    s.sea_under_look = "CINEMA"
-    assert underwater.sea_object().data.materials[0].node_tree.nodes[underwater.NODE].inputs["Dance"].default_value == 0.0
+
+
+def test_cycles_way_through_the_water_is_put_back(scene):
+    _sea(scene)
+    c = scene.cycles
+    for was in (False, True):
+        _look(scene, 15.0)
+        c.volume_biased = was
+        _look(scene, -6.0)
+        assert c.volume_biased
+        _look(scene, 15.0)
+        assert c.volume_biased == was and underwater.WAS not in scene
+    c.volume_biased = False
+    _look(scene, -6.0)
+    scene.fresing.background = "COLOR"
+    assert not c.volume_biased and underwater.WAS not in scene
+
+
+def test_a_slider_changes_numbers_only(scene):
+    """Moving a slider builds nothing: no new node, no new object (beams once, at their first use)."""
+    ob = _sea(scene)
+    _look(scene, -6.0)
+    s = scene.fresing
+    s.sea_uw_beams = 100.0
+    mat = ob.data.materials[0]
+    was = (len(mat.node_tree.nodes), len(bpy.data.objects), len(bpy.data.meshes), len(bpy.data.materials), len(bpy.data.node_groups))
+    for k in U.SLIDERS:
+        for v in (k.lo, k.hi):
+            setattr(s, k.prop, v)
+    assert underwater.sea_object() == ob and ob.data.materials[0] == mat
+    assert was == (len(mat.node_tree.nodes), len(bpy.data.objects), len(bpy.data.meshes), len(bpy.data.materials), len(bpy.data.node_groups))
+    assert U.changed(s.sea_under_look, underwater.values(s))
+    assert bpy.ops.fresing.under_look_reset() == {"FINISHED"}
+    assert not U.changed(s.sea_under_look, underwater.values(s)) and underwater._helper("beams").hide_render
+
+
+def test_sunbeams_hang_round_the_camera_along_the_sun(scene):
+    _sea(scene)
+    _look(scene, -6.0, x=40.0, y=10.0)
+    s = scene.fresing
+    s.sea_uw_beams = 100.0
+    bpy.context.view_layer.update()
+    ob = underwater._helper("beams")
+    me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    assert len(me.polygons) == U.BEAMS and scene.cycles.transparent_max_bounces >= underwater.STEPS
+    way = Vector(underwater._sun_way(scene))
+    mark = me.attributes["fr_beam"].data
+    for f in me.polygons[:40]:
+        top = [me.vertices[i].co for i in f.vertices if mark[i].vector[1] < 0.5]
+        low = [me.vertices[i].co for i in f.vertices if mark[i].vector[1] > 0.5]
+        assert len(top) == len(low) == 2
+        a, b = (top[0] + top[1]) / 2, (low[0] + low[1]) / 2
+        assert (a - b).normalized().dot(way) > 0.9999 and abs(a.z) < 1e-3      # from the surface down, along the light
+        assert max(abs(a.x + ob.location.x - 40.0), abs(a.y + ob.location.y - 10.0)) < U.BEAM_REACH + 1e-3
+    end = ob.data.materials[0].node_tree.nodes["fr_trough"].outputs[0]
+    was = end.default_value
+    s.water_level += 2.0                                                      # the beams end at the water where it is now
+    _look(scene, -6.0, x=40.0, y=10.0)
+    ob = underwater._helper("beams")
+    assert ob.data.materials[0].node_tree.nodes["fr_trough"].outputs[0].default_value == pytest.approx(was + 2.0, abs=1e-3)
+    s.sky_weather = "OVERCAST"
+    bpy.context.view_layer.update()
+    assert ob.data.materials[0].node_tree.nodes["fr_much"].outputs[0].default_value == 0.0
 
 
 def test_a_look_changes_nothing_above_the_water(scene):
@@ -183,9 +262,15 @@ def test_a_saved_scene_keeps_its_look(scene):
     for key in ("CINEMA", "PLAIN"):
         s.sea_under_look = key
         states.save_shot(scene, key)
+    s.sea_under_look = "CINEMA"
+    s.sea_uw_hue, s.sea_uw_beams = 30.0, 40.0
+    states.save_shot(scene, "Mine")
     states.apply_shot(scene, "CINEMA")
-    assert s.sea_under_look == "CINEMA"
-    assert [c[1] for c in states.start_scene_changes(scene, "PLAIN")] == ["Look under water"]      # said beside the setting
+    assert s.sea_under_look == "CINEMA" and not U.changed("CINEMA", underwater.values(s))
+    states.apply_shot(scene, "Mine")                                          # the sliders as they stood too
+    assert s.sea_uw_hue == 30.0 and s.sea_uw_beams == 40.0
+    assert "Look under water" in [c[1] for c in states.start_scene_changes(scene, "PLAIN")]      # said beside the setting
+    assert {c[1] for c in states.start_scene_changes(scene, "CINEMA")} == {"Green – blue", "Sunbeams"}
 
 
 def test_another_ocean_type_keeps_the_look(scene):

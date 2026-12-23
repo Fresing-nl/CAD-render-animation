@@ -40,8 +40,8 @@ def _check_look(scene):
 
 
 stop("under_water_looks", LOOK, "under_water", "Six looks under water",
-     "The same view in the look Deep blue: dark blue below, bright above, the hull and thrusters clear. Pick the others under "
-     "Look under water: Clear, Bright turquoise, Murky green, Plain (for explaining) and As the ocean type. This saved "
+     "The same view in the look Deep blue: dark blue below, bright above, sunbeams, the hull and thrusters clear. Pick the others under "
+     "Look under water: Clear, Bright turquoise, Murky green, Plain (for explaining) and As the ocean type. Open Adjust the look under water and drag a slider: the picture follows. This saved "
      "scene keeps its own look; Go to another stop and it is back to the ocean type's.",
      where="5 Scene & Render > Background & surroundings", since="next", check=_check_look, order=290.55)
 

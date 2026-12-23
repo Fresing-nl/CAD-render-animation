@@ -347,6 +347,24 @@ def _world_changed(self, context):
             print("Fresing Render: background update failed:", exc)
 
 
+def _under_look_picked(self, context):
+    from . import underwater
+    underwater.look_picked(self)
+
+
+def _under_slider_moved(self, context):
+    from . import underwater
+    underwater.moved(self)
+
+
+def _under_slider(key: str):
+    """One slider of the look under water (task 0841, ``core.underwater.SLIDERS``)."""
+    k = next(k for k in _underwater.SLIDERS if k.key == key)
+    return FloatProperty(name=k.name, default=k.usual, min=k.lo, max=k.hi, precision=0, step=100, subtype="PERCENTAGE",
+                         update=_under_slider_moved,
+                         description=f"Only for a camera under water. {k.about}")
+
+
 @_one_rebake
 def _sea_cutaway_changed(self, context):
     """The cut-away went on or off. Task 0148: when a part reaches below the seabed (the water level over the machine's
@@ -8333,18 +8351,21 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "
                     "40 m (100 to 130 ft) very clear water. Things further away behind the water fade into the water's colour")
     sea_under_look: EnumProperty(
-        name="Look under water", default="REAL", update=_world_changed,
+        name="Look under water", default="REAL", update=_under_look_picked,
         items=[(k.key, k.name, k.about, i) for i, k in enumerate(_underwater.LOOKS)],
         description="Only for a camera under water: the style of the picture, on top of the ocean type and Water clarity. "
-                    "Pick the one that fits your film; a saved scene keeps its own. The sea seen from above stays the same")
-    sea_dancing_light: BoolProperty(
-        name="Dancing light", default=True, update=_world_changed,
-        description="Only for a camera under water: the waves throw a moving net of light on the seabed and the hull. "
-                    "Off: even light, a little faster to render")
-    sea_light_shafts: BoolProperty(
-        name="Light shafts (slow)", default=False, update=_world_changed,
-        description="Only for a camera under water: beams of sunlight in the water, best seen looking towards the sun. "
-                    "The picture takes about twice as long to render")
+                    "Pick the one that fits your film, then change it with the sliders under Adjust the look; a saved scene "
+                    "keeps its own. The sea seen from above stays the same")
+    sea_uw_sight: _under_slider("sight")
+    sea_uw_bright: _under_slider("bright")
+    sea_uw_contrast: _under_slider("contrast")
+    sea_uw_hue: _under_slider("hue")
+    sea_uw_strong: _under_slider("strong")
+    sea_uw_deep: _under_slider("deep")
+    sea_uw_glow: _under_slider("glow")
+    sea_uw_beams: _under_slider("beams")
+    sea_uw_dance: _under_slider("dance")
+    sea_uw_bits: _under_slider("bits")
     sea_cutaway: BoolProperty(
         name="Cut-away behind the stern", default=False, update=_sea_cutaway_changed,
         description="Takes a box of water away behind the stern so you see the cable hang down to the seabed. "

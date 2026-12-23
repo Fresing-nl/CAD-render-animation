@@ -1756,7 +1756,7 @@
    "group": "Look",
    "set": "under_water",
    "title": "Six looks under water",
-   "see": "The same view in the look Deep blue: dark blue below, bright above, the hull and thrusters clear. Pick the others under Look under water: Clear, Bright turquoise, Murky green, Plain (for explaining) and As the ocean type. This saved scene keeps its own look; Go to another stop and it is back to the ocean type's.",
+   "see": "The same view in the look Deep blue: dark blue below, bright above, sunbeams, the hull and thrusters clear. Pick the others under Look under water: Clear, Bright turquoise, Murky green, Plain (for explaining) and As the ocean type. Open Adjust the look under water and drag a slider: the picture follows. This saved scene keeps its own look; Go to another stop and it is back to the ocean type's.",
    "where": "5 Scene & Render > Background & surroundings",
    "since": "next",
    "changed": "",
@@ -8563,7 +8563,7 @@
    }
   },
   "under_water": {
-   "fp": "1cc49d40b641a8dd",
+   "fp": "dbdeb8286df1c099",
    "added": "next",
    "changed": "",
    "models": [
@@ -8579,7 +8579,7 @@
      "changed": ""
     },
     "under_water_looks": {
-     "fp": "1fd3dbc19defd7e6",
+     "fp": "adda5d7332e247a9",
      "since": "next",
      "changed": ""
     },

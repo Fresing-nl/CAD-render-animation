@@ -426,7 +426,11 @@ def scene_under_water(ctx):
         node = underwater.sea_object().data.materials[0].node_tree.nodes[underwater.NODE]
         seen.add((tuple(round(v, 4) for v in node.inputs["Colour"].default_value), round(node.inputs["Absorb"].default_value, 4)))
     _check(len(seen) == 6, f"only {len(seen)} of the 6 looks under water differ")
+    for k in underwater.U.SLIDERS:                                              # every slider reaches the water
+        setattr(scene.fresing, k.prop, k.hi)
+    _check(underwater.U.changed("PLAIN", underwater.values(scene.fresing)), "the sliders did not move")
     scene.fresing.sea_under_look = "REAL"
+    _check(not underwater.U.changed("REAL", underwater.values(scene.fresing)), "a look does not put its sliders back")
     scene.camera = cams["half"]
     _update()
     underwater.check_text(scene)

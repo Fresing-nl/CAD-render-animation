@@ -58,7 +58,6 @@ def draw(layout, col, context, s, bg: str) -> None:
     r = col.row()                                  # task 0841: always there
     r.active = False
     r.label(text=clarity_words(s))
-    draw_start_scene(col, context, ["sea_under_look"])
     if bg == "SEA":
         col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
         from .ui import _shows
@@ -69,6 +68,7 @@ def draw(layout, col, context, s, bg: str) -> None:
     r = col.row(heading="Waves")
     r.prop(s, "sea_foam", text="Foam")
     r.prop(s, "sea_moving", text="Moving")
+    _draw_under(layout, context, s)
     if custom:
         return
     hint(layout, context, T.words(sea_settings.values(context.scene)))     # wraps: never cut off
@@ -78,6 +78,23 @@ def draw(layout, col, context, s, bg: str) -> None:
         wrap(layout, context, lines[0], icon="ERROR")
     else:
         hint(layout, context, "Every number is one a real sea can have.")
+
+
+def _draw_under(layout, context, s) -> None:
+    """Task 0841: the sliders of the look under water; a look puts them where it wants them."""
+    from . import underwater as BU
+    from .ops_scene import draw_start_scene
+    from .ui import fold, split_props
+    changed = under.changed(s.sea_under_look, BU.values(s))
+    body = fold(layout, "fr_sea_under", "Adjust the look under water", "OPTIONS", state="changed" if changed else "")
+    if body:
+        col = split_props(body)
+        for k in under.SLIDERS:
+            col.prop(s, k.prop, text=k.name, slider=True)
+        r = body.row()
+        r.enabled = changed
+        r.operator("fresing.under_look_reset", icon="LOOP_BACK")
+    draw_start_scene(layout, context, ["sea_under_look", *(k.prop for k in under.SLIDERS)])
 
 
 def clarity_words(s) -> str:
@@ -197,10 +214,6 @@ def _draw_more(layout, context, s) -> None:
     col.prop(sea, "foam_fade", text="Foam fade (s)")
     col.prop(sea, "height_scale", text="Height x")
     col.prop(sea, "quality", text="Quality")
-    r = col.row(heading="Camera under water")      # task 0841: the look itself comes by itself
-    r.active = under.look(s.sea_under_look).dance > 0.0            # the look Plain has none
-    r.prop(s, "sea_dancing_light", text="Dancing light")
-    col.prop(s, "sea_light_shafts", text="Light shafts (slow)")
     _draw_fine(body, context)
     pr = body.column(align=True)
     pr.menu("FRESING_MT_sea_presets", text="Use a sea preset", icon="PRESET")

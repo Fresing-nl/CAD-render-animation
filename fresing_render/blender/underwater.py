@@ -29,12 +29,14 @@ from ..core import underwater as U
 from ..core import weather as weather_core
 from . import live_made
 
-VERSION = 2
+VERSION = 5
 SEA = "FR Sea"
 GROUP = "FR under water"
 NODE, OUT, OUT_E = "fr_uw", "fr_uw_out", "fr_uw_out_eevee"
 KEY = "fr_uw"                                  # on the sea object: 1 while its look from inside is on
-ROLE = "fr_uw_role"                            # on the objects made here: wall / specks / shafts / fog
+ROLE = "fr_uw_role"                            # on the objects made here: wall / specks / beams / fog
+WAS = "fr_uw_vol"                              # on the scene while the look is on: Cycles' way through volumes before
+STEPS = 128                                    # see-through steps a ray may take (as a hall's, ``surroundings``)
 LIGHT, DAY = "fr_bed_light", "fr_bed_light_day"      # task 0805's light on the floor; what it was before the dive
 STATS = {"on": 0, "off": 0}
 
@@ -114,7 +116,8 @@ def _group():
                               ("Time", "Float", 0.0), ("Drift", "Vector", (0.0, 0.0, 0.0)), ("Absorb", "Float", 0.25),
                               ("Colour", "Color", (*sea_core.UNDERWATER, 1.0)), ("Light", "Float", 1.0),
                               ("Dance", "Float", 1.0), ("Keep", "Vector", U.RED), ("Down", "Float", U.LOOK[0]),
-                              ("Up", "Float", U.LOOK[2])):
+                              ("Up", "Float", U.LOOK[2]), ("Tint", "Vector", (0.0, 0.0, 0.0)),
+                              ("Sun", "Vector", (0.0, 0.0, 1.0)), ("Glow", "Float", 0.0)):
         s = ng.interface.new_socket(name, in_out="INPUT", socket_type="NodeSocket" + kind)
         if value is not None:
             s.default_value = value
@@ -161,15 +164,19 @@ def _group():
     # the water: a straight look loses all of it, the daylight on its way less (and red first). The glow goes with
     # what is taken away, or a mirrored ray would shine LIGHT_SHARE times too bright (the study's pale far sea)
     density = b.math("MULTIPLY", gin["Absorb"], b.ramp(lp["Is Camera Ray"], 0.0, 1.0, U.LIGHT_SHARE, 1.0))
+    seen = lp["Is Camera Ray"]
     absorb = b.new("ShaderNodeVolumeAbsorption")
-    red = b.vec("SCALE", gin["Keep"], scale=b.math("SUBTRACT", 1.0, lp["Is Camera Ray"]))
-    b.put(absorb.inputs["Color"], red)
+    kept = b.vec("ADD", b.vec("SCALE", gin["Keep"], scale=b.math("SUBTRACT", 1.0, seen)), b.vec("SCALE", gin["Tint"], scale=seen))
+    b.put(absorb.inputs["Color"], kept)
     b.put(absorb.inputs["Density"], density)
+    # a colour that travels further gathers its glow over a longer way: weaker per metre, or the far water changed colour
     glow = b.new("ShaderNodeEmission")
-    b.put(glow.inputs["Color"], gin["Colour"])
+    less = b.vec("SUBTRACT", (1.0, 1.0, 1.0), b.vec("SCALE", gin["Tint"], scale=seen))
+    b.put(glow.inputs["Color"], b.vec("MULTIPLY", gin["Colour"], less))
     up = b.math("MULTIPLY", b.sep(geo["Incoming"])["Z"], -1.0)          # 1 looking straight up, -1 straight down
     look = b.math("MULTIPLY_ADD", b.ramp(up, -1.0, 0.0, 1.0, 0.0), b.math("SUBTRACT", gin["Down"], U.LOOK[1]), U.LOOK[1])
     look = b.math("MULTIPLY_ADD", b.ramp(up, 0.0, 1.0), b.math("SUBTRACT", gin["Up"], U.LOOK[1]), look)
+    look = b.math("MULTIPLY_ADD", _lobe(b, geo["Incoming"], gin["Sun"]), gin["Glow"], look)
     b.put(glow.inputs["Strength"], b.math("MULTIPLY", b.math("MULTIPLY", density, gin["Light"]), look))
     add = b.new("ShaderNodeAddShader")
     b.put(add.inputs[0], absorb.outputs[0])
@@ -187,6 +194,12 @@ def _group():
     return ng
 
 
+def _lobe(b, incoming, sun):
+    """0 … 1.4: how much a look towards the sun gathers more of its light (small things in water throw it forwards)."""
+    to = b.math("MAXIMUM", b.math("MULTIPLY", b.vec("DOT_PRODUCT", incoming, sun), -1.0), 0.0)
+    return b.math("MULTIPLY_ADD", b.math("POWER", to, 14.0), 1.0, b.math("MULTIPLY", b.math("POWER", to, 3.0), 0.4))
+
+
 FOAM_VEIL = 0.55                               # how much a white cap hides from below
 
 
@@ -196,18 +209,19 @@ def _net(b, gin, lp):
     c = U.NET
     co = b.new("ShaderNodeTexCoord").outputs["Object"]
     pos = b.vec("ADD", co, b.vec("SCALE", gin["Drift"], scale=gin["Time"]))
-    warp = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
+    # the surface is as good as flat: x, y and the clock as the third way (four ways cost a fifth of the picture)
+    flat = b.sep(pos)
+    pos = b.comb(flat["X"], flat["Y"], 0.0)
+    warp = b.new("ShaderNodeTexNoise", noise_dimensions="3D")
     warp.inputs["Scale"].default_value = 0.35
-    b.put(warp.inputs["Vector"], pos)
-    b.put(warp.inputs["W"], b.math("MULTIPLY", gin["Time"], 0.1))
+    b.put(warp.inputs["Vector"], b.vec("ADD", pos, b.comb(0.0, 0.0, b.math("MULTIPLY", gin["Time"], 0.29))))
     w = c["warp"]
     pos = b.vec("ADD", pos, b.vec("MULTIPLY_ADD", warp.outputs["Color"], (w, w, 0.0), (-w / 2, -w / 2, 0.0)))
     lines = None
     for cell, off in ((c["cell"], 0.0), (c["cell2"], 7.3)):
-        v = b.new("ShaderNodeTexVoronoi", voronoi_dimensions="4D", feature="DISTANCE_TO_EDGE")
+        v = b.new("ShaderNodeTexVoronoi", voronoi_dimensions="3D", feature="DISTANCE_TO_EDGE")
         v.inputs["Scale"].default_value = 1.0 / cell
-        b.put(v.inputs["Vector"], pos)
-        b.put(v.inputs["W"], b.math("MULTIPLY_ADD", gin["Time"], c["evolve"], off))
+        b.put(v.inputs["Vector"], b.vec("ADD", pos, b.comb(0.0, 0.0, b.math("MULTIPLY_ADD", gin["Time"], c["evolve"] * cell, off))))
         line = b.math("POWER", b.ramp(v.outputs["Distance"], 0.0, c["line"] / cell, 1.0, 0.0), c["soft"])
         lines = line if lines is None else b.math("MAXIMUM", lines, b.math("MULTIPLY", line, 0.7))
     far = lp["Ray Length"]
@@ -274,7 +288,7 @@ def detach(mat) -> None:
         if n is None:
             continue
         if name == NODE:
-            for k in ("Light", "Dance"):
+            for k in ("Light", "Dance", "Glow"):
                 _undrive(n.inputs[k])
         nt.nodes.remove(n)
 
@@ -320,17 +334,43 @@ def _drive(sock, expr: str, scene) -> None:
     weather_sky.drive(sock, "default_value", expr, scene, extra={"cz": "camera.matrix_world[3][2]"} if "cz" in expr else None)
 
 
+def values(s) -> dict:
+    """The look's sliders as they stand now (%)."""
+    return {k.key: float(getattr(s, k.prop)) for k in U.SLIDERS}
+
+
 def clarity(s) -> float:
     """How clear (m) the water is for a camera in it: Water clarity as the look takes it."""
-    return U.clarity_of(s.sea_under_look, s.sea_clarity)
+    return U.clarity_of(s.sea_under_look, s.sea_clarity, s.sea_uw_sight)
+
+
+_FILLING = [False]
+
+
+def look_picked(s) -> None:
+    """A look puts the sliders where it wants them."""
+    _FILLING[0] = True
+    try:
+        own = U.look(s.sea_under_look).values
+        for k in U.SLIDERS:
+            if abs(getattr(s, k.prop) - own[k.key]) > 1e-4:
+                setattr(s, k.prop, own[k.key])
+    finally:
+        _FILLING[0] = False
+    moved(s)
+
+
+def moved(s) -> None:
+    """A slider moved: only the look's numbers change, nothing is built (a live 3D view follows the mouse)."""
+    if not _FILLING[0] and s.live_update:
+        _live(s.id_data, None, True)
 
 
 def _light_words(scene, level: float) -> tuple:
     """(the light in the water at the camera's depth, the share of direct sun): expressions for the drivers."""
     from . import surroundings, weather
     s = scene.fresing
-    look = U.look(s.sea_under_look)
-    k = U.LIGHT_SHARE * sea_core.absorption(clarity(s)) * look.deep
+    k = U.LIGHT_SHARE * sea_core.absorption(clarity(s)) * s.sea_uw_deep / 100.0
     depth = f"exp({k:.5f} * min(cz - {level:.3f}, 0))"
     if weather.sky_on(scene):
         c = 1.0 - sea_core.OVERCAST_LIGHT
@@ -344,45 +384,56 @@ def _numbers(scene, ob, node) -> None:
     """The project's settings into the look (no new nodes)."""
     s, mat = scene.fresing, ob.data.materials[0]
     light, sun = _light_words(scene, float(ob.matrix_world.translation.z))
-    look = U.look(s.sea_under_look)
-    own = look.colour or U.colour(mat.get("fr_scatter"))
-    colour = (*(c * look.bright for c in own), 1.0)
+    look, v = U.look(s.sea_under_look), values(s)
+    water = U.tuned(look.colour or U.colour(mat.get("fr_scatter")), v["hue"], v["strong"])
+    colour = (*(c * v["bright"] / 100.0 for c in water), 1.0)
+    down, up = U.slope(v["contrast"])
     _put(node.inputs["Absorb"], sea_core.absorption(clarity(s)))
     _put(node.inputs["Keep"], look.keep)
-    _put(node.inputs["Down"], look.down)
-    _put(node.inputs["Up"], look.up)
+    _put(node.inputs["Tint"], U.tint(water))
+    _put(node.inputs["Down"], down)
+    _put(node.inputs["Up"], up)
     _put(node.inputs["Colour"], colour)
+    way = _sun_way(scene)
+    _put(node.inputs["Sun"], way)
     _drive(node.inputs["Light"], light, scene)
-    if s.sea_dancing_light and look.dance > 0.0:
-        _drive(node.inputs["Dance"], f"{sun} * {look.dance:g}", scene)
-    else:
-        _undrive(node.inputs["Dance"])
-        _put(node.inputs["Dance"], 0.0)
+    for name, k in (("Dance", v["dance"] / 100.0), ("Glow", U.GLOW * v["glow"] / 100.0)):
+        if k > 0.0:
+            _drive(node.inputs[name], f"{sun} * {k:g}", scene)
+        else:
+            _undrive(node.inputs[name])
+            _put(node.inputs[name], 0.0)
     rows = json.loads(mat.get("fr_waves", "[]"))
     d = (-rows[0][1] * U.NET["drift"], -rows[0][2] * U.NET["drift"], 0.0) if rows else (0.0, 0.0, 0.0)
     _put(node.inputs["Drift"], d)
     bits = bpy.data.node_groups.get("FR under water specks")
     many = bits.nodes.get("fr_many") if bits is not None else None
-    if many is not None and many.integer != round(U.SPECKS * look.specks):
-        many.integer = round(U.SPECKS * look.specks)
-    for role in ("wall", "shafts", "fog"):
+    if many is not None and many.integer != round(U.SPECKS * v["bits"] / 100.0):
+        many.integer = round(U.SPECKS * v["bits"] / 100.0)
+    for role in ("wall", "beams", "fog"):
         o = _helper(role)
         m = o.data.materials[0] if o is not None and len(o.data.materials) else None
         g = m.node_tree.nodes.get("fr_glow") if m is not None else None
         if g is None:
             continue
-        _put(g.inputs["Color"], colour)
+        if role != "beams":
+            _put(g.inputs["Color"], colour)
         k = m.node_tree.nodes["fr_light"].outputs[0]
         _drive(k, light, scene)
         a = m.node_tree.nodes.get("fr_absorb")
         if a is not None:
             _put(a.outputs[0], sea_core.absorption(clarity(s)))
-        turn = m.node_tree.nodes.get("fr_sun")
-        if turn is not None:
-            _sun_way(scene, turn)
+        if role == "beams":
+            _put(g.inputs["Color"], (*U.beam_colour(water), 1.0))
+            nodes = m.node_tree.nodes
+            _drive(nodes["fr_much"].outputs[0], f"{sun} * {U.BEAM_GLOW * v['beams'] / 100.0:g}", scene)
+            _put(nodes["fr_trough"].outputs[0], float(ob.matrix_world.translation.z) - U.trough(rows))
+            for i, w in enumerate(way):
+                for tree in (nodes, o.modifiers[0].node_group.nodes):
+                    _put(tree["fr_sun"].inputs[i], w)
 
 
-# ---- the few objects: the far wall, the specks, the shafts, EEVEE's fog ------------------------------------------
+# ---- the few objects: the far wall, the specks, the sunbeams, EEVEE's fog ------------------------------------------
 
 
 def _collection():
@@ -396,7 +447,7 @@ def _helper(role: str):
 
 
 def helpers() -> list:
-    return [o for o in map(_helper, ("wall", "specks", "shafts", "fog")) if o is not None]
+    return [o for o in map(_helper, ("wall", "specks", "beams", "fog")) if o is not None]
 
 
 def _kept(kind: str, name: str, *args):
@@ -521,7 +572,7 @@ def _make_specks(col, level, x, y):
     mat.node_tree.nodes.clear()
     p = b.new("ShaderNodeBsdfPrincipled")
     b.put(b.new("ShaderNodeOutputMaterial").inputs["Surface"], p.outputs[0])
-    p.inputs["Base Color"].default_value, p.inputs["Roughness"].default_value = (0.55, 0.58, 0.5, 1.0), 0.8
+    p.inputs["Base Color"].default_value, p.inputs["Roughness"].default_value = (0.24, 0.25, 0.21, 1.0), 0.9
     ob = _new("specks", _mesh("specks", [], [], mat), col, level, x, y)
     h = U.SPECK_REACH
 
@@ -569,8 +620,8 @@ def _make_specks(col, level, x, y):
     _geometry("specks", ob, build)
 
 
-def _sun_way(scene, node) -> None:
-    """The way to the sun as light runs under water, into the shafts' node."""
+def _sun_way(scene) -> tuple:
+    """The way to the sun as light runs under water."""
     from . import weather
     if weather.sky_on(scene):
         el = float(scene.get(weather_core.prop("sun_el"), 45.0))
@@ -582,50 +633,111 @@ def _sun_way(scene, node) -> None:
         rot, e = math.radians(scene.fresing.light_rotation), math.radians(max(scene.fresing.sun_elevation, 3.0))
         x, y = math.sin(rot), math.cos(rot)                # the sky's own turn
     w = U.sun_height(e)
-    for i, v in enumerate((x * math.cos(w), y * math.cos(w), math.sin(w))):
-        _put(node.inputs[i], v)
+    return x * math.cos(w), y * math.cos(w), math.sin(w)
 
 
-def _make_shafts(scene, col, level, x, y):
-    """Light shafts: a box of glow round the camera in streaks along the sunlight – drawn, not worked out."""
-    mat, b, glow, light = _material("shafts")
-    sx, sy, sz = U.SHAFT_BOX
+def _make_beams(scene, col, level, x, y):
+    """Sunbeams: strips of glow round the camera, along the sunlight, their flat side to the camera. Thin sheets, not a
+    volume: a picture hardly takes longer. A ray towards the sun (in the shader) ends a beam where a hull is in its way."""
+    mat, b, glow, light = _material("beams")
     sun = b.new("ShaderNodeCombineXYZ")
     sun.name = "fr_sun"
-    P = b.new("ShaderNodeNewGeometry").outputs["Position"]
-    along = b.vec("SCALE", sun.outputs[0], scale=b.vec("DOT_PRODUCT", P, sun.outputs[0]))
-    n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.0 / U.SHAFT_CELL, 3.0
+    much, trough = b.new("ShaderNodeValue"), b.new("ShaderNodeValue")
+    much.name, trough.name = "fr_much", "fr_trough"
     clock = b.new("ShaderNodeValue")
     clock.name = "fr_time"
-    b.put(n.inputs["Vector"], b.vec("SUBTRACT", P, along))
-    b.put(n.inputs["W"], b.math("MULTIPLY", clock.outputs[0], 0.3))
-    streak = b.ramp(n.outputs["Fac"], 0.55, 0.75)
-    deep = b.math("SUBTRACT", b.sep(P)["Z"], level)
-    fade = b.math("MULTIPLY", b.ramp(deep, -12.0, -0.5), b.ramp(b.new("ShaderNodeCameraData").outputs["View Distance"],
-                                                                0.35 * sx, 0.5 * sx, 1.0, 0.0))
-    sigma = b.new("ShaderNodeValue")
-    sigma.name = "fr_absorb"
-    power = b.math("MULTIPLY", b.math("MULTIPLY", light, sigma.outputs[0]), 3.0 * U.SHAFTS)
-    b.put(glow.inputs["Strength"], b.math("MULTIPLY", b.math("MULTIPLY", streak, fade), power))
-    out = b.new("ShaderNodeOutputMaterial", target="CYCLES")
-    b.put(out.inputs["Volume"], glow.outputs[0])
+    geo = b.new("ShaderNodeNewGeometry").outputs
+    own = b.sep(b.new("ShaderNodeAttribute", attribute_name="fr_beam").outputs["Vector"])      # across, along, its own number
+    across, along, own_no = own["X"], own["Y"], own["Z"]
+    # soft at both sides, with finer streaks in it that wander with the waves
+    side = b.math("SUBTRACT", 1.0, b.math("POWER", b.math("ABSOLUTE", b.math("MULTIPLY_ADD", across, 2.0, -1.0)), 1.5))
+    n = b.new("ShaderNodeTexNoise", noise_dimensions="2D")
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.0, 2.0
+    b.put(n.inputs["Vector"], b.comb(b.math("MULTIPLY_ADD", across, 3.0, b.math("MULTIPLY", own_no, 40.0)),
+                                     b.math("MULTIPLY", clock.outputs[0], 0.35), 0.0))
+    streak = b.math("MULTIPLY", b.math("MULTIPLY", side, side), b.ramp(n.outputs["Fac"], 0.35, 0.7))
+    fade = b.math("MULTIPLY", b.ramp(along, 0.0, 0.06), b.math("POWER", b.math("SUBTRACT", 1.0, along), 1.4))
+    dist = b.new("ShaderNodeCameraData").outputs["View Distance"]
+    fade = b.math("MULTIPLY", fade, b.ramp(dist, 1.5, 6.0, smooth=True))
+    ray = b.new("ShaderNodeRaycast")
+    b.put(ray.inputs["Position"], geo["Position"])
+    b.put(ray.inputs["Direction"], sun.outputs[0])
+    under = b.math("SUBTRACT", trough.outputs[0], b.sep(geo["Position"])["Z"])         # up to the deepest trough, not the sheet
+    b.put(ray.inputs["Length"], b.math("MAXIMUM", b.math("DIVIDE", under, b.sep(sun.outputs[0])["Z"]), 0.001))
+    free = b.math("SUBTRACT", 1.0, ray.outputs["Is Hit"])
+    lobe = b.math("MULTIPLY_ADD", _lobe(b, geo["Incoming"], sun.outputs[0]), 1.3, 0.45)
+    k = b.math("MULTIPLY", b.math("MULTIPLY", streak, fade), b.math("MULTIPLY", free, lobe))
+    b.put(glow.inputs["Strength"], b.math("MULTIPLY", k, b.math("MULTIPLY", light, much.outputs[0])))
+    add = b.new("ShaderNodeAddShader")
+    b.put(add.inputs[0], glow.outputs[0])
+    b.put(add.inputs[1], b.new("ShaderNodeBsdfTransparent").outputs[0])
+    b.put(b.new("ShaderNodeOutputMaterial").inputs["Surface"], add.outputs[0])
+    if hasattr(mat, "surface_render_method"):
+        mat.surface_render_method = "BLENDED"
     from . import surroundings
     surroundings._time_driver(clock.outputs[0], "default_value", scene, 1.0)
-    ob = _new("shafts", _mesh("shafts", [], [], mat), col, level, x, y)
+    ob = _new("beams", _mesh("beams", [], [], mat), col, level, x, y)
+    h = U.BEAM_REACH
 
     def build(b):
-        c = b.sep(_camera_place(b))
-        cube = b.new("GeometryNodeMeshCube")
-        cube.inputs["Size"].default_value = (sx, sy, sz)
-        move = b.new("GeometryNodeTransform")
-        b.put(move.inputs["Geometry"], cube.outputs[0])
-        b.put(move.inputs["Translation"], b.comb(c["X"], c["Y"], -0.15 - sz / 2))
+        def rnd(lo, hi, seed, kind="FLOAT"):
+            n = b.new("FunctionNodeRandomValue", data_type=kind)
+            for s in (s for s in n.inputs if s.enabled):
+                if s.name in ("Min", "Max", "Seed"):
+                    s.default_value = {"Min": lo, "Max": hi, "Seed": seed}[s.name]
+            return next(s for s in n.outputs if s.enabled)
+        sun = b.new("ShaderNodeCombineXYZ")
+        sun.name = "fr_sun"
+        cam = _camera_place(b)
+        flat = b.vec("MULTIPLY", cam, (1.0, 1.0, 0.0))
+        pts = b.new("GeometryNodePoints")
+        pts.inputs["Count"].default_value = U.BEAMS
+        # they stay where they are in the sea; the box of them goes with the camera
+        rel = b.vec("SUBTRACT", b.vec("WRAP", b.vec("SUBTRACT", rnd((0.0,) * 3, (2 * h, 2 * h, 0.0), 3, "FLOAT_VECTOR"), flat),
+                                      (2 * h, 2 * h, 1.0), (0.0,) * 3), (h, h, 0.0))
+        put = b.new("GeometryNodeSetPosition")
+        b.put(put.inputs["Geometry"], pts.outputs[0])
+        b.put(put.inputs["Position"], b.vec("ADD", rel, flat))
+        strip = b.new("GeometryNodeMeshGrid")
+        for i, v in enumerate((1.0, 1.0, 2, 2)):
+            strip.inputs[i].default_value = v
+        P = b.sep(b.new("GeometryNodeInputPosition").outputs[0])
+        mark = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT_VECTOR", domain="POINT")
+        mark.inputs["Name"].default_value = "fr_beam"
+        b.put(mark.inputs["Geometry"], strip.outputs["Mesh"])
+        b.put(mark.inputs["Value"], b.comb(b.math("ADD", P["X"], 0.5), b.math("SUBTRACT", 0.5, P["Y"]), 0.0))
+        hang = b.new("GeometryNodeTransform")                  # its top at the point
+        hang.inputs["Translation"].default_value = (0.0, -0.5, 0.0)
+        b.put(hang.inputs["Geometry"], mark.outputs[0])
+        turn = b.new("FunctionNodeAxesToRotation", primary_axis="Y", secondary_axis="X")
+        mid = b.vec("SUBTRACT", b.new("GeometryNodeInputPosition").outputs[0], cam)
+        b.put(turn.inputs[0], sun.outputs[0])
+        b.put(turn.inputs[1], b.vec("CROSS_PRODUCT", sun.outputs[0], mid))
+        inst = b.new("GeometryNodeInstanceOnPoints")
+        b.put(inst.inputs["Points"], put.outputs[0])
+        b.put(inst.inputs["Instance"], hang.outputs[0])
+        b.put(inst.inputs["Rotation"], turn.outputs[0])
+        long = rnd(*U.BEAM_LENGTH, 6)
+        b.put(inst.inputs["Scale"], b.comb(rnd(*U.BEAM_WIDTH, 5), long, 1.0))
+        no = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT", domain="INSTANCE")
+        no.inputs["Name"].default_value = "fr_no"
+        b.put(no.inputs["Geometry"], inst.outputs[0])
+        b.put(no.inputs["Value"], rnd(0.0, 1.0, 8))
+        real = b.new("GeometryNodeRealizeInstances")
+        b.put(real.inputs[0], no.outputs[0])
+        both = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT_VECTOR", domain="POINT")
+        both.inputs["Name"].default_value = "fr_beam"
+        read = b.new("GeometryNodeInputNamedAttribute", data_type="FLOAT_VECTOR")
+        read.inputs[0].default_value = "fr_beam"
+        num = b.new("GeometryNodeInputNamedAttribute", data_type="FLOAT")
+        num.inputs[0].default_value = "fr_no"
+        b.put(both.inputs["Geometry"], real.outputs[0])
+        b.put(both.inputs["Value"], b.vec("ADD", read.outputs[0], b.comb(0.0, 0.0, num.outputs[0])))
         paint = b.new("GeometryNodeSetMaterial")
         paint.inputs["Material"].default_value = mat
-        b.put(paint.inputs["Geometry"], move.outputs[0])
+        b.put(paint.inputs["Geometry"], both.outputs[0])
         return paint.outputs[0]
-    _geometry("shafts", ob, build)
+    _geometry("beams", ob, build)
 
 
 def _remove(ob) -> None:
@@ -653,8 +765,8 @@ def _ensure_helpers(scene, ob) -> None:
     for role, make in (("wall", _make_wall), ("fog", _make_fog), ("specks", _make_specks)):
         if _helper(role) is None:
             make(col, at.z, at.x, at.y)
-    if scene.fresing.sea_light_shafts and _helper("shafts") is None:
-        _make_shafts(scene, col, at.z, at.x, at.y)
+    if scene.fresing.sea_uw_beams > 0.0 and _helper("beams") is None:
+        _make_beams(scene, col, at.z, at.x, at.y)
     under_waves = U.trough(json.loads(ob.data.materials[0].get("fr_waves", "[]")))
     for o in helpers():
         to = (at.x, at.y, at.z - (under_waves if o.get(ROLE) == "wall" else 0.0))
@@ -662,15 +774,33 @@ def _ensure_helpers(scene, ob) -> None:
             o.location = to
 
 
+def _even_water(scene, on: bool) -> None:
+    """Cycles walks through the water in one step while the look is on: it is the same everywhere. Its own way (from
+    Blender 5) feels its way along it and took 1.4 x as long for the same picture. Put back as it was afterwards."""
+    c = getattr(scene, "cycles", None)
+    if c is None or not hasattr(c, "volume_biased"):
+        return
+    if on and WAS not in scene:
+        scene[WAS] = int(c.volume_biased)
+        _set(c, "volume_biased", True)
+    elif not on and WAS in scene:
+        _set(c, "volume_biased", bool(scene[WAS]))
+        del scene[WAS]
+
+
 def _show(scene, on: bool) -> None:
+    _even_water(scene, on)
     shown = bool(scene.fresing.env_show_in_view)
     eevee = scene.render.engine != "CYCLES"
-    want = {"wall": on, "specks": on, "fog": on and eevee, "shafts": on and bool(scene.fresing.sea_light_shafts)}
+    want = {"wall": on, "specks": on, "fog": on and eevee, "beams": on and scene.fresing.sea_uw_beams > 0.0}
     for role, w in want.items():
         o = _helper(role)
         if o is not None:
             _set(o, "hide_render", not w)
             _set(o, "hide_viewport", not (w and shown))
+    c = getattr(scene, "cycles", None)
+    if want["beams"] and c is not None and c.transparent_max_bounces < STEPS:
+        c.transparent_max_bounces = STEPS                      # a look passes many beams (Cycles shows black when it runs out)
     col = _collection()
     for o in (col.objects if col is not None else ()):
         role = o.get("fr_env")
@@ -740,6 +870,7 @@ def sync(scene, depsgraph=None, settings: bool = False) -> bool:
     if ob is None:
         for o in helpers():
             _remove(o)
+        _even_water(scene, False)
         return False
     if not ob.users_scene or scene not in ob.users_scene:
         return False
@@ -864,10 +995,25 @@ def check_text(scene) -> str:
     have = {o[ROLE] for o in helpers()}
     if not {"wall", "specks"} <= have:
         raise RuntimeError("the water's far wall or its specks are missing")
-    if _helper("shafts") is not None and not scene.fresing.sea_light_shafts:
-        raise RuntimeError("the light shafts are drawn though their tick is off")
+    beams = _helper("beams")
+    if (beams is not None and not beams.hide_render) != (scene.fresing.sea_uw_beams > 0.0):
+        raise RuntimeError("the sunbeams do not follow their slider")
     depth = ob.matrix_world.translation.z - scene.camera.matrix_world.translation.z
-    return f"the camera is {depth:.1f} m under the still water; a hull is seen to about {U.seen_to(scene.fresing.sea_clarity):.0f} m"
+    return f"the camera is {depth:.1f} m under the still water; a hull is seen to about {U.seen_to(clarity(scene.fresing)):.0f} m"
+
+
+class FRESING_OT_under_look_reset(bpy.types.Operator):
+    """Puts every slider back where the picked look under water has it"""
+    bl_idname = "fresing.under_look_reset"
+    bl_label = "Back to the look as made"
+    bl_options = {"REGISTER", "UNDO", "INTERNAL"}
+
+    def execute(self, context):
+        look_picked(context.scene.fresing)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_under_look_reset,)
 
 
 def _handlers():
