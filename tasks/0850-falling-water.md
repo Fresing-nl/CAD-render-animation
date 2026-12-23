@@ -54,7 +54,7 @@ author's tests had passed.
 
 - `core/falls.py` (no Blender): works out rock, water surfaces and the start of every drop for a waterfall, a weir or a rapid from the river's own drop
   (`water.Fall`), the terrain and a few choices. `blender/maker_falls.py`: puts them in the scene and follows the river. `blender/maker_falls_look.py`: the nodes
-  that play the drops, foam and mist from the scene's time, and the materials. `maker_water.py`: three hooks and the hole in the river's own mesh.
+  that play the drops, foam and mist from the scene's time, and the materials (the pool's and the falling water's patterns each worked out only where they show, plain for shadows). `maker_water.py`: three hooks and the hole in the river's own mesh.
 - **The even rain is gone:** thick torn ropes, thin places and holes that wander; the foot heaves and boils, splashes off the stones, foam rafts drift down the
   river. The weir and its foam are one surface without a line between them.
 - Stones in the lip and at the foot, dark wet rock, concrete weir with side walls, a gate and piers (one per 6 m). Same number = same rocks.
@@ -65,7 +65,15 @@ author's tests had passed.
 
 **Tested and measured** (web machine, 4 cores, no graphics card; Cycles, 1600 x 900, 32 samples, frame 40)
 
-(render times: follow when the last renders are done)
+| Picture | Without falls | Detailed (goal) | Simple (goal) | Study |
+| --- | --- | --- | --- | --- |
+| Whole fall, 2 m | 131 – 135 s | 211 – 220 s = **1.6x** (2x) | 159 – 193 s = **1.3x** (1.5x) | 3.0x |
+| Weir (the 2 m fall in the back) | 81 – 92 s | 139 – 155 s = **1.7x** (2x) | 114 – 155 s = **1.5x** (1.5x; rounds 1.68, 1.50, 1.42, average 1.54) | 2.5x |
+| Foot, close by | 193 – 211 s | 314 – 357 s = **1.7x** (3x) | 236 – 239 s = **1.2x** (2x) | 7.3x |
+
+  Ratios from processor time, the three kinds taking turns (weir 3 rounds, fall and foot 2): the machine's own speed drifts by a third within an
+  hour. **Simple at the weir is right on its goal, not safely under it.** The clips and the pictures of the 6 m fall, rapid, slope, gate and 10 x 30 m were
+  made before the water's material was made cheaper; the two materials side by side look the same.
 
 - Ready: 2 m x 5 m fall and 1 m weir together 2.6 s in the scene (Simple 1.4 s); 6 m x 8 m 3.9 – 5.2 s (the higher while other renders ran);
   the largest, 10 m x 30 m, about 6 s – **over the 5 s goal** from about 5 m x 30 m up.
@@ -83,7 +91,7 @@ standing above a steep river; rocks floating beyond the terrain's edge; a damage
 two drops 1 – 2 m apart still show a water edge up to 23 cm high (was 75). Not changed: moving the river's first point works the falls out again
 (the ripples count from there).
 
-**Runs on GitHub:** (follows)
+**Runs on GitHub:** lane runs only so far (5 finished: 4 green, the newest on the final app code; 1 red – the new saved fields were not marked and the river's undo check, below; 1 cancelled by a newer push). No `[full run]` yet: after the owner's OK.
 
 **Also mended:** `tests/water_undo_child.py` asked for the river to be drawn three times after an undo; it failed on `main` too.
 
