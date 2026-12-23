@@ -957,6 +957,8 @@ class FRESING_OT_camera_activate(bpy.types.Operator):
         if ob is None:
             return {"CANCELLED"}
         context.scene.camera = ob
+        from . import animation
+        animation.camera_picked(context.scene, ob)      # task 0852b: the film uses the camera he picks
         area = next((a for a in context.screen.areas if a.type == "VIEW_3D"), None) if context.screen else None
         if area is not None:
             area.spaces.active.region_3d.view_perspective = "CAMERA"
