@@ -40,6 +40,7 @@ FILM_OFF = "The animation was taken off: Build & play again"
 NEAR = 1.0                          # m outside a building's walls that still count as its floor for a click
 _KEPT: dict = {}                    # {root's name: (its own matrix – a ship's motion is not in it –, its lowest point)}
 MEASURED = [0]                      # how often a machine was measured (tests)
+STAYS: set = set()                  # ids of buildings whose floor stays in the change under way (``maker_site.move``)
 
 
 def forget(*names) -> None:
@@ -148,6 +149,8 @@ def heights(scene, wanted=None, fresh: bool = True) -> dict:
         ask = []
         for r in wanted:
             got = _KEPT.get(r.name) if keep else None
+            if keep and (got is None or not _same(r.matrix_basis, got[0])):
+                got = _built_with(scene, r)
             if got is not None and _same(r.matrix_basis, got[0]):
                 out[r.name] = got[1]
             else:
@@ -161,6 +164,36 @@ def heights(scene, wanted=None, fresh: bool = True) -> dict:
     return out
 
 
+def before_build(scene) -> dict:
+    """The machines' heights as they stand now, just before a Build keys them, for its record (``animation.
+    stand_before``): asked while the film is built, also after the project was opened again. Not on a moving ship."""
+    from . import vessel_motion
+    try:
+        mine = roots(scene)
+        if not mine or any(True for _ in vessel_motion._constraints(scene)):
+            return {}
+        zs = _measure(scene, mine)
+    except Exception as e:  # noqa: BLE001 – a Build never stops for it
+        print(f"Fresing Render: the machine's height was not found ({e})")
+        return {}
+    out = {}
+    for r in mine:
+        if r.name in zs:
+            _KEPT[r.name] = (r.matrix_basis.copy(), zs[r.name])
+            out[r.name] = [[float(v) for row in r.matrix_basis for v in row], float(zs[r.name])]
+    return out
+
+
+def _built_with(scene, root) -> tuple | None:
+    """What the Build's record knows of the machine's height: (its matrix then, its lowest point), or None."""
+    from . import animation
+    got = animation.stand_before(scene).get(root.name)
+    if not got or len(got[0]) != 16:
+        return None
+    m = got[0]
+    return Matrix([m[0:4], m[4:8], m[8:12], m[12:16]]), float(got[1])
+
+
 def level_for(zs, now: float | None = None) -> float | None:
     """The floor for machines at the heights ``zs``: ``now`` when one of them stands on it already, else the lowest."""
     zs = list(zs)
@@ -172,6 +205,24 @@ def level_for(zs, now: float | None = None) -> float | None:
 
 
 # -------------------------------------------------------------------------------------------------- the floor round it
+
+GROUND_PARTS = ("floor ", "apron", "yard", "markings")      # workshop parts a machine stands on as on the ground
+
+
+def on_a_thing(root) -> bool:
+    """Is the machine still where a drag stood it on something – a lorry, a roof, another machine? No floor goes up to
+    that height. (The ground and a building's own floor are no such thing.)"""
+    from . import ground_drag, maker_terrain, maker_workshop as MW
+    d = ground_drag.stored(root)
+    if not d.get("on") or not ground_drag.stands_there(root, d):
+        return False
+    for n in d["on"]:
+        ob = bpy.data.objects.get(n) if n else None
+        if ob is not None and not maker_terrain.is_tile(ob) \
+                and not str(ob.get(MW.TAG) or "").startswith(GROUND_PARTS):
+            return True
+    return False
+
 
 def _holds(b, points) -> list:
     """The machines (roots) of ``points`` that stand in the building."""
@@ -197,7 +248,7 @@ def settle(scene, was, ws) -> list:
         return []                                        # (what cannot be read is said by the workshop's own check)
     for b in now:
         inside = _holds(b, points)
-        if not inside:
+        if not inside or b.id in STAYS:
             continue
         had = [o for o in before if any(r in inside for r in _holds(o, points))]
         levels = [ws.room(r).level for r in b.rooms if any(q.id == r for q in ws.rooms)]
@@ -205,7 +256,7 @@ def settle(scene, was, ws) -> list:
         if level:                                        # it stood in it before: that floor stays, a new room joins it
             to = level[0]
         else:
-            to = level_for(heights(scene, inside).values(), b.level)
+            to = level_for(heights(scene, [r for r in inside if not on_a_thing(r)]).values(), b.level)
         if to is None or all(abs(z - to) <= 1e-6 for z in levels):
             continue
         S.set_level(ws, b, max(-S.LEVEL_MOST, min(S.LEVEL_MOST, to)))
@@ -283,9 +334,9 @@ def under(scene, lo, hi) -> float | None:
 def off_floor(scene, b, inside=None) -> float:
     """How far the machine in the building stands off its floor (m, + above; 0 = on it, or none in it). One put on
     something else by a drag stands on that. From what is kept: a page may ask."""
-    from . import ground_drag, maker_site
+    from . import maker_site
     inside = maker_site.machines_in(scene, b) if inside is None else inside
-    mine = [r for r in inside if build.held_on(r) is None and not ground_drag.stands_there(r)]
+    mine = [r for r in inside if build.held_on(r) is None and not on_a_thing(r)]
     if not mine or maker_site._follows_the_machine(maker_site.MW.get(scene)):
         return 0.0
     zs = heights(scene, mine, fresh=False)
@@ -293,6 +344,27 @@ def off_floor(scene, b, inside=None) -> float:
         return 0.0
     off = min((z - b.level for z in zs.values()), key=abs)
     return 0.0 if abs(off) <= TOL else off
+
+
+def others_off(scene, b) -> list:
+    """[(root, how far off)] of the machines in a building that are not on its floor while another one is: each has to be
+    put down by itself. One that hangs over another machine (a load on a hook, a thing on a lorry) is meant so."""
+    from . import maker_looks_floors as LF, maker_site
+    inside = [r for r in maker_site.machines_in(scene, b) if build.held_on(r) is None]
+    if len(inside) < 2 or maker_site._follows_the_machine(maker_site.MW.get(scene)):
+        return []
+    zs = heights(scene, inside, fresh=False)
+    points = {r.name: p for r, p in maker_site._machine_points(scene)}
+    out = []
+    for r in inside:
+        z = zs.get(r.name)
+        if z is None or abs(z - b.level) <= TOL or on_a_thing(r):
+            continue
+        boxes = [(o, LF.kept_box(o)) for o in inside if o != r]
+        if z > b.level and any(box and W._point_in(LF.outline(o, box), *points[r.name]) for o, box in boxes):
+            continue
+        out.append((r, z - b.level))
+    return out
 
 
 # ----------------------------------------------------------------------------------------------------- moving a machine

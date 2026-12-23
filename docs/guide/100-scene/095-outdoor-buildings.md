@@ -30,7 +30,8 @@ round it. The same drag works on the **Workshop** tab: press on a wall or in a r
 drums. Its floor always lies under the machine's feet and the ground is fitted to that floor: a building you put round a
 machine on a hill gets its floor there. That is why **Floor level** is grey for it. If a machine of an older project hangs
 over its floor or stands in it, the row at the bottom says how far: pick the building and press **Fit to the ground**, and
-the floor goes under the machine. A building cannot stand inside another one; the page says which one is in the way.
+the floor goes under the machine. With two machines in one building the row names the one that is off the floor: select it and press **Put on the
+floor** ([2 Structure > Place](#place)). A building cannot stand inside another one; the page says which one is in the way.
 
 **A built animation** ends when you add or remove a building with doors, or move the one with the machine. The row at the
 bottom then says "The animation was taken off: Build & play again".

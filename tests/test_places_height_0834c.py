@@ -447,3 +447,57 @@ def _spool_scene(folder):
 def _box(sc):
     PL = mod("place")
     return PL.bounds_many(sc, [MW.machine_roots(sc)[0]])[0]
+
+
+# ------------------------------------------------------------------------------------- put down with a film; on something
+
+def test_put_on_the_floor_takes_the_film_off_only_when_it_moves():
+    import test_places_height_break_0834c as B
+    sc, (m,) = B.new_scene(("leg",))
+    b = MS.add(sc, "hall", 0.0, 0.0)
+    PL, AN = mod("place"), mod("animation")
+    B.film(sc, 12)
+    assert PL.put_on_floor(sc, [m]) == 0.0 and AN.has_keys(sc)                 # it stands there: the film stays
+    AN.clear_keys(sc)
+    PL.move(sc, [m], Matrix.Translation((0.0, 0.0, 0.7)))
+    B.film(sc, 12)
+    assert PL.put_on_floor(sc, [m]) == pytest.approx(-0.7, abs=1e-5) and not AN.has_keys(sc)
+    assert abs(low(m) - MS.building(sc, b).level) < MM
+
+
+def test_no_floor_goes_up_to_a_machine_on_a_roof_or_a_load_over_another():
+    import test_places_height_break_0834c as B
+    sc, (m,) = B.new_scene(("plain",), hills=0)
+    s = MS.add(sc, "shed", -30.0, 0.0)
+    mod("place").move(sc, [m], Matrix.Translation((-30.0, 0.0, 6.0)))            # over the roof, then dragged there
+    B.drag(sc, m, -30.0, 0.2)
+    assert low(m) > 2.0 and MF.on_a_thing(m)
+    assert MF.off_floor(sc, MS.building(sc, s)) == 0.0 and not [p for p in MS.problems(sc) if "hangs" in p]
+    MW.set_room(sc, MS.building(sc, s).rooms[0], eaves=2.7)
+    assert MS.building(sc, s).level == 0.0
+    # a load hangs over the machine on purpose; beside it, it is said with what to do
+    sc, (a, b) = B.new_scene(("plain", "plain"), hills=0)
+    h = MS.add(sc, "hall", 0.0, 0.0)
+    b.location = (0.3, 0.2, 3.0)
+    bpy.context.view_layer.update()
+    MF.forget()
+    assert MF.others_off(sc, MS.building(sc, h)) == [] and MS.problems(sc) == []
+    b.location = (6.0, 0.0, 3.0)
+    bpy.context.view_layer.update()
+    MF.forget()
+    line = [p for p in MS.problems(sc) if "hangs" in p]
+    assert len(line) == 1 and "Put on the floor" in line[0] and "3.00 m over the Hall's floor" in line[0]
+
+
+def test_the_heights_before_a_build_are_there_in_an_opened_project(tmp_path):
+    import test_places_height_break_0834c as B
+    sc, (m,) = B.new_scene(("leg",), hills=0)
+    B.film(sc, 1)
+    f = str(tmp_path / "film é.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=f)
+    bpy.ops.wm.open_mainfile(filepath=f)
+    MF.forget()
+    sc = bpy.context.scene
+    m = MW.machine_roots(sc)[0]
+    sc.frame_set(20)
+    assert mod("animation").has_keys(sc) and MF.heights(sc)[m.name] == pytest.approx(0.0, abs=1e-5)

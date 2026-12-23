@@ -737,9 +737,10 @@ def _pad_z(scene, now: float | None, keep=None) -> float:
     from . import maker_site as MS
     try:
         mine = [r for r in MF.roots(scene) if keep is None or r in keep]
-        held = [b for b in MS.buildings(scene) if any(r in mine for r in MS.machines_in(scene, b))]
-        if held:
-            return float(held[0].level)
+        held = {r.name: b for b in MS.buildings(scene) for r in MS.machines_in(scene, b) if r in mine}
+        mine = [r for r in mine if r.name not in held]
+        if not mine and held:
+            return float(next(iter(held.values())).level)
         z = MF.level_for(MF.heights(scene, mine).values(), now)
     except Exception as e:  # noqa: BLE001 – a machine that cannot be measured: the pad stays at its height
         print(f"Fresing Render: the machine's height was not found ({e})")
@@ -748,16 +749,19 @@ def _pad_z(scene, now: float | None, keep=None) -> float:
 
 
 def _elsewhere(scene, now: float | None) -> list:
-    """Machines a drag stood on other ground (up a hill, on a lorry) while another one stands on the pad: the pad is not
-    for them."""
+    """Machines a drag stood on other ground (up a hill, on a lorry) or that stand on a building's floor at another
+    height, while another one stands on the pad: the pad is not for them."""
     from . import ground_drag
     from . import machine_floor as MF
+    from . import maker_site as MS
     mine = MF.roots(scene)
     if len(mine) < 2:
         return []
     zs = MF.heights(scene, mine)
-    there = {r.name for r in mine if ground_drag.stands_there(r)}
-    to = MF.level_for([z for n, z in zs.items() if n not in there] or zs.values(), now)
+    held = {r.name for b in MS.buildings(scene) for r in MS.machines_in(scene, b)}
+    there = held | {r.name for r in mine if ground_drag.stands_there(r)}
+    to = MF.level_for([z for n, z in zs.items() if n not in there] or [z for n, z in zs.items() if n not in held]
+                      or zs.values(), now)
     out = [r for r in mine if r.name in there and abs(zs.get(r.name, to) - to) > MF.TOL]
     return out if len(out) < len(mine) else []
 
@@ -931,6 +935,25 @@ def fit_pad(scene) -> bool:
     return True
 
 
+def on_pad(scene, held=()) -> list:
+    """The world rects (x0, y0, x1, y1) of the machines that stand on the pad in the open (``held``: the names of those
+    in a building): there the pad counts, whatever ground a building beside them wants (task 0834c). Nothing is measured."""
+    t = current(scene)
+    st = t.stamp(PAD) if t is not None else None
+    if st is None:
+        return []
+    local = _stored_boxes(collection(scene))
+    out = []
+    for r in _roots(scene):
+        lb = local.get(r.name)
+        if lb is None or r.name in held:
+            continue
+        lo, hi = _move_box(r.matrix_world, lb[0], lb[1])
+        if all(st.rect[i] - 0.01 <= lo[i] and hi[i] <= st.rect[i + 2] + 0.01 for i in (0, 1)):
+            out.append((float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])))
+    return out
+
+
 def pad_follows(scene) -> bool:
     """Task 0630b: the machine moved with its building – the pad (when there is one) goes where the models' boxes, as
     measured before, now lie (nothing is measured again), at its building's floor (task 0834c). False: nothing to do."""
@@ -975,7 +998,9 @@ def pad_step(scene) -> float:
     try:
         local = _stored_boxes(collection(scene))
         mine = [r for r in MF.roots(scene) if local.get(r.name) is not None]
-        if not mine or any(r in mine for b in MS.buildings(scene) for r in MS.machines_in(scene, b)):
+        held = {r.name for b in MS.buildings(scene) for r in MS.machines_in(scene, b)}
+        mine = [r for r in mine if r.name not in held]
+        if not mine:
             return 0.0
         zs = MF.heights(scene, mine, fresh=False)
     except Exception:  # noqa: BLE001 – a question of the page never breaks it

@@ -1197,10 +1197,11 @@ def apply_chain(scene, chain) -> list:
     return made
 
 
-def new_from(scene, ws: W.Workshop) -> dict:
-    """A whole new workshop (Simple page, walls from a layer, a preset, a saved one): stored, then built whole."""
+def new_from(scene, ws: W.Workshop, before: W.Workshop | None = None) -> dict:
+    """A whole new workshop (Simple page, walls from a layer, a preset, a saved one): stored, then built whole.
+    ``before``: the workshop it was added to, whose floors stay."""
     was = _claims(get(scene))
-    _settle(scene, None, ws)                              # task 0834c: its floor under the machine
+    _settle(scene, before, ws)                            # task 0834c: its floor under the machine
     put(scene, ws)
     built = build(scene, was_claims=was)
     _plan_follows(scene)

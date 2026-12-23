@@ -398,7 +398,7 @@ def use(scene, saved: P.Saved | W.Workshop, how: str = "replace", where: str = "
                  "sha256": str(src.get("sha256") or "")}
         scene.fresing.maker.source = json.dumps(stamp, separators=(",", ":"))
     t1 = time.perf_counter()
-    MW.new_from(scene, ws)                               # (the project's own Shell / Full is kept – DESIGN §3)
+    MW.new_from(scene, ws, MW.get(scene) if adding else None)     # (the project's own Shell / Full is kept – DESIGN §3)
     t2 = time.perf_counter()
     if plan and isinstance(saved, P.Saved) and saved.plan and saved.plan_bytes and not adding:
         try:

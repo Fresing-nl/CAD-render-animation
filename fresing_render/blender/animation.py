@@ -302,7 +302,8 @@ BUILT = "fr_anim_built"            # on the scene while built: JSON {"obs": [obj
 #                                    data names], "n": the scene's object count after the Build, "sure": the list is
 #                                    whole, "light": the restore needs only "bases" {name: its matrix_basis before the
 #                                    Build, 16 numbers} and "vis" {name: hidden before the Build}, "uids" {name: part
-#                                    id} of those, "fade": [faded names]}
+#                                    id} of those, "fade": [faded names], "stand": see
+#                                    ``stand_before``}
 CLEAN = "fr_anim_clean"            # on the scene: no object of it carries a Build's tag (set by Clear keys)
 GRAPH_LIST = "fr_graph_shown_list"  # on the scene: JSON [names] the Graph Editor's helpers shown (``show_for_graph``)
 CLEAR_STATS: dict = {}             # the last Clear keys: objects looked at, from a record, light restore (tests)
@@ -439,13 +440,19 @@ def built_objects(scene, rec=None):
     return list(named.values()), cams
 
 
-def _write_record(scene, light: bool, bases: dict, vis: dict, fade_names, by_name: dict) -> None:
+def stand_before(scene) -> dict:
+    """{machine's root: [its matrix_basis (16), its lowest point]} from before the Build (``machine_floor``), {} when
+    nothing is built or an older app built it."""
+    return _record(scene).get("stand") or {}
+
+
+def _write_record(scene, light: bool, bases: dict, vis: dict, fade_names, by_name: dict, stand=None) -> None:
     noted = _NOTED[-1] if _NOTED else {"obs": set(), "cams": set()}
     uids = {n: by_name[n][build.PROP_UID] for n in set(bases) | set(vis)
             if n in by_name and isinstance(by_name[n].get(build.PROP_UID), str)}
     rec = {"obs": sorted(noted["obs"] | set(fade_names)), "cams": sorted(noted["cams"]), "sure": True,
            "n": object_count(scene), "light": bool(light), "bases": bases, "vis": vis, "uids": uids,
-           "fade": sorted(fade_names)}
+           "fade": sorted(fade_names), "stand": stand or {}}
     scene[BUILT] = json.dumps(rec)
     _NAMED.pop(scene.name, None)
 
@@ -2415,6 +2422,8 @@ def _bake(scene, anim) -> dict:
         states.capture_visibility(scene, s.anim_restore_visibility)
     s.anim_restore_camera = scene.camera.name if scene.camera else ""
     s.anim_restore_saved = True
+    from . import machine_floor
+    stand = machine_floor.before_build(scene)      # task 0834c: how high each machine stands, asked while it is built
 
     if anim.start_shot:
         before = states.settings_json(s, ("weather",))
@@ -2728,7 +2737,7 @@ def _bake(scene, anim) -> dict:
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
-    _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name)   # task 0498: what this Build tagged
+    _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name, stand)   # task 0498: what this Build tagged
     ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name
     by_joint = {j.name: uid for uid, j in ids.values()}
     wins = {f'J:{by_joint[n]}:["{joints.VALUE}"]:0': sorted(w) for n, w in jwin.items() if n in by_joint}
