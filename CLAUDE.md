@@ -488,6 +488,9 @@ fresing_render/            the Blender extension (Python package)
                            sea_types.py (task 0402: the 11 ocean types – North Sea … Severe North Sea storm – as
                            values of the sea's controls, Simple 7 / More 18 (``CONTROLS``), ``spec_of`` = the Spec drawn,
                            "(changed)", white caps calibrated on the Spec's own foam field, Sea presets ``.frsea``),
+                           floaters.py (task 0840a: things that float – ``Bodies(specs)`` boxes cut into cells, ``Sea`` =
+                           ``sea.Drawn`` + wind + floor, ``Sim`` → places per frame, all bodies at once; exact cut at the
+                           waterline, ``lying`` = how deep it lies, lines, hits; hand-over note tasks/0840/FLOAT-API.md),
                            machining.py (milling: bit shapes, straight segments, Manifold booleans, tiles),
                            decal_geometry.py (where a decal lies: flat or wrapped round a cylinder),
                            decal_art.py (text, CE mark, warning signs, arrows, type plate drawn as masks),
