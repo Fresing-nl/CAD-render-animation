@@ -97,7 +97,8 @@ first) and click **Continue**. A new revision keeps the model's choices; a colou
 is named in the update report.
 
 **Describe the looks** (optional): words such as `frame RAL 5010, cylinders chrome` give those parts their look on
-this import; **Use last words** puts in what you typed last (see [Describe the looks](#looks-words)).
+this import, without a list first: the message after the import says what was left out or not understood. **Use last
+words** puts in what you typed last (see [Describe the looks](#looks-words)).
 
 <a id="import-options"></a>
 ### Import options – leave out small parts, bolts or sub-assemblies; very large models
