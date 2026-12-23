@@ -171,8 +171,9 @@ def click_down(sc, x, y, root):
     return drawn.spot(ob, i, loc, n)
 
 
-def scene_of_two(tmp_path, second_vessel):
-    """Two barges side by side, a hose from one deck to the other; the second one is a vessel of its own or stands still."""
+def scene_of_two(tmp_path, second):
+    """Two barges side by side, a hose from one deck to the other; the second one is a vessel of its own, floats (task 0840b) or
+    stands still."""
     import sail_scenes as S
     from fresing_render.blender import vessel_sail as VS
     sc = S.empty()
@@ -185,7 +186,11 @@ def scene_of_two(tmp_path, second_vessel):
     S.sea(sc)
     sc.fresing.sea_state = "ROUGH"
     sc.fresing.vessel.enabled = True                     # ``a`` is the scene's own vessel: the one the page moves
-    if second_vessel:
+    if second == "floats":
+        from fresing_render.blender import floaters
+        floaters.add(sc, [b], watertight=True, weight_mode="TYPED", weight=400000.0, start="RELEASE",
+                     release=1.0)                        # (let go in the film: before it rides, then it swims)
+    elif second == "a vessel of its own":
         VS.add(sc, [b], "Berta")
         assert VS.own(sc) is not None
     else:
@@ -197,9 +202,9 @@ def scene_of_two(tmp_path, second_vessel):
     return sc, name, a, b
 
 
-@pytest.mark.parametrize("second", ["stands still", "a vessel of its own"])
+@pytest.mark.parametrize("second", ["stands still", "a vessel of its own", "floats"])
 def test_a_hose_from_a_ship_to(tmp_path, second):
-    sc, name, a, b = scene_of_two(tmp_path, second != "stands still")
+    sc, name, a, b = scene_of_two(tmp_path, second)
 
     def still(project):
         animation.clear_keys(sc)
@@ -217,5 +222,9 @@ def test_a_hose_from_a_ship_to(tmp_path, second):
     page, it = got["pages"][0], flex.find(sc, name)
     went = {k: max(float(np.linalg.norm(page.ship(o, page.start + x, True)[:3, 3])) for x in R.LATER)
             for k, o in (("a", it.a_part), ("b", it.b_part))}
-    assert went["a"] > 0.05 and went["b"] == 0.0 and page.extras(it.part)["fr_tube"]["rg"] == ["STILL"], went
-    check(f"hose from a ship to {'another vessel' if second != 'stands still' else 'a thing that stands still'}", got, 3)
+    if second == "floats":              # (until task 0844b the page shows it at its place on a still sea, with the ship)
+        assert went["a"] > 0.05 and went["b"] > 0.05, went
+    else:
+        assert went["a"] > 0.05 and went["b"] == 0.0 and page.extras(it.part)["fr_tube"]["rg"] == ["STILL"], went
+    check("hose from a ship to " + {"stands still": "a thing that stands still", "floats": "a thing that floats",
+                                    "a vessel of its own": "another vessel"}[second], got, 3)

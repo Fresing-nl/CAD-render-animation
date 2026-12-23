@@ -8,7 +8,8 @@ constraints on it and on everything above it), never from its kind:
   world) stands still, like one marked Still;
 * a wire, cable or hose is carried where it **touches** something: each wheel, fitting, clip, drum it lies on carries the
   piece lying on it, the seabed carries what lies on the seabed. Between two that move alike it goes with both; between
-  two that do not (the ship and the quay, two vessels, a stern and the seabed) it goes over from one to the other.
+  two that do not (the ship and the quay, two vessels, a ship and a thing that floats, a stern and the seabed) it goes
+  over from one to the other.
 
 **Why the points need turning back.** The export reads the model on a still sea (``vessel_motion.at_rest``) and the page puts
 its own ship motion on top. The shapes of drawn things do not come to rest with the model: they are what Build worked
@@ -59,6 +60,13 @@ def _cons(ob):
         yield con
 
 
+def _water(ob):
+    """The constraint with which the water holds ``ob`` itself (task 0840b, ``floaters``), now or later, or None."""
+    from . import floaters
+    con = ob.constraints.get(floaters.CON)
+    return con if con is not None and con.target is not None else None
+
+
 def carried(ob) -> bool:
     """Something – a ship, a lift – carries ``ob``."""
     while ob is not None:
@@ -82,6 +90,11 @@ def added(ob, rested: bool = True, kept: dict | None = None) -> np.ndarray:
         return kept[ob.name]
     moving, rest, x = np.eye(4), np.eye(4), ob
     while x is not None:
+        held = _water(x)                    # (what floats goes with the water alone; muted while the model is at rest)
+        if held is not None and held.influence > 0.5:
+            if rested:
+                moving = moving @ _world(held.target) @ np.linalg.inv(_world(x))
+            break
         for con in _cons(x):
             t = _world(con.target)
             moving = moving @ (added(con.target, rested, kept) @ t)
@@ -99,8 +112,19 @@ def names(ob) -> tuple:
     out = []
     while ob is not None:
         out += [con.target.name for con in _cons(ob)]
+        held = _water(ob)
+        out += [held.target.name] if held is not None else []
         ob = build.above(ob)
     return tuple(out)
+
+
+def floats(ob) -> bool:
+    """The water holds ``ob`` or something it is on."""
+    while ob is not None:
+        if _water(ob) is not None:
+            return True
+        ob = build.above(ob)
+    return False
 
 
 def _pivot(scene, ob):
@@ -255,7 +279,8 @@ class Rides:
 
     def _ground(self, r: Ride) -> int:
         """The seabed (and what a cable was let go on): under a ship it goes with her way."""
-        under = next((c.ob for c in r.carriers if c.ob is not None and names(c.ob)), None)
+        under = next((c.ob for c in r.carriers if c.ob is not None and names(c.ob) and not floats(c.ob)),
+                     None)
         return r.number(under, "STILL", (GROUND,) if under is not None else ())
 
     def _cable(self, it, drawn) -> None:
