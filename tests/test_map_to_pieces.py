@@ -29,6 +29,7 @@ from fresing_render.core import real_place as RP  # noqa: E402
 from fresing_render.core import real_shapes as P  # noqa: E402
 from fresing_render.core import real_tables as TB  # noqa: E402
 from fresing_render.core import real_water as PW  # noqa: E402
+from fresing_render.core import road_junctions as J  # noqa: E402
 from fresing_render.core import roads as R  # noqa: E402
 from fresing_render.core import scatter as S  # noqa: E402
 from fresing_render.core import terrain as T  # noqa: E402
@@ -589,3 +590,28 @@ def test_a_coast_drawn_the_wrong_way_round_is_turned_by_the_heights():
         m.way([(200, -40), (-200, -40)], natural="coastline")      # the sea on its right: the north
     pl = nasty.make(draw, lambda X, Y: np.where(Y > -40, 12.0, -3.0) + 0.0 * X)
     assert "wrong way round" in nasty.said(pl) and nasty.wet(pl, 0, -150) and not nasty.wet(pl, 0, 100)
+
+
+@pytest.mark.parametrize("kind", ["crossing", "roundabout"])
+def test_a_terrain_with_a_junction_opens_to_the_same_ground(kind):
+    """Task 0629d's crossings and roundabouts lie over the roads: worked out tile by tile = in one pass over everything."""
+    t = T.Terrain.new(192, 192)
+    t.hills(amp=4.0, scale=60, seed=5, keep_flat=0)
+    R.add(t, R.new("street", [(-60, -8), (0, 0), (60, 6)], id="A"))
+    R.add(t, R.new("road", [(10, -60), (4, 0), (10, 60)], id="B"), cross=True)
+    if kind == "roundabout":
+        J.move(t, "Crossing 1", kind=kind)
+    was = t.h.copy(), t.shares.copy()
+    ny, nx = t.shape
+    t._refresh((slice(0, ny), slice(0, nx)))                 # one pass, every stamp asked for every point
+    whole = t.h.copy(), t.shares.copy()
+    t.refresh_all()
+    back = T.from_store(T.store_text(t))
+    for h, w in (was, (t.h, t.shares), (back.h, back.shares)):
+        assert np.array_equal(h, whole[0]) and np.array_equal(w, whole[1])
+    X, Y = t.grid((slice(0, ny), slice(0, nx)))
+    every = np.ones(X.shape)
+    for st in t.stamps:
+        k = st.keep(X, Y, 1.0)
+        every = every if k is None else every * k
+    assert np.array_equal(t.keep(X, Y, 1.0), every)

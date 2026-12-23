@@ -218,6 +218,10 @@ class Stamp:
         bounds – when ``rect`` meets it; most return None. Paint never calls it."""
         return None
 
+    def on_ground(self, t) -> None:
+        """Task 0629d: called once when the stamp is put on a terrain or comes back with one, before its shape is asked –
+        for a stamp whose shape follows from other stamps (a road junction from its roads). Default: nothing."""
+
     def check(self) -> None:
         """Raise ``TerrainError`` in plain words when a setting is impossible; ``add_stamp`` / ``move_stamp`` call it
         (a refused ``move_stamp`` keeps the old settings)."""
@@ -450,6 +454,8 @@ class Terrain:
             raise TerrainError(f"This terrain is too large for this computer's memory ({ny * nx:,} points)") from None
         self.dirty: set = set()
         self.version = 0
+        for st in self.stamps:
+            st.on_ground(self)
         self._work_out(self.tile_ids())
         self.dirty = set(self.tile_ids())
 
@@ -664,6 +670,7 @@ class Terrain:
             raise TerrainError(f"There is already a '{st.id}' on this terrain")
         _checked(st)
         self.stamps.append(st)
+        st.on_ground(self)
         self.refresh_areas(st.areas())
         return st
 

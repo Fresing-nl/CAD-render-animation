@@ -71,10 +71,10 @@ class FRESING_OT_spool_add(_Op, bpy.types.Operator):
             return ("Makes the cable chosen in Cables and paths come off a carousel: click the turntable. The app "
                     "reads the coil, makes the carousel turn with the cable speed and draws the top layer getting "
                     "smaller turn by turn")
-        return ("Makes the cable chosen in Cables and paths come off a winch or reel drum: click the drum's barrel. "
-                "The app reads the drum and how much cable is on it, makes it turn with the cable speed and draws "
-                "the wraps coming off layer by layer. Only the drum turns – barrel, flanges, shaft –, never the winch's "
-                "frame or motor")
+        return ("Makes the cable chosen in Cables and paths come off a winch or reel drum: click the drum, or the wire "
+                "on it. The app reads the drum and how much cable is on it, makes it turn with the cable speed and draws "
+                "the wraps coming off layer by layer. The whole drum turns as one – barrel, flanges, shaft, wire –, "
+                "never the winch's frame or motor")
 
     def _cable(self, context) -> str:
         return self.cable or cable_for(context)
@@ -145,6 +145,9 @@ class FRESING_OT_spool_add(_Op, bpy.types.Operator):
             return _refuse(context, self, exc)
         text, _icon = spool.status(context.scene, sp, write=True)
         _say(context, self, f"'{spool.label(sp)}': {text}")
+        if sp.kind == "DRUM" and sp.made_joint:         # task 0845b: a brake disc, a motor nobody named …: asked
+            from . import ops_winch
+            ops_winch.ask_later(context, sp.joint)
         return {"FINISHED"}
 
 

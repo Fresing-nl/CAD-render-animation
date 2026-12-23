@@ -172,8 +172,8 @@ def test_a_finished_file_takes_the_place_of_the_older_one_in_one_go(tmp_path, mo
     monkeypatch.setattr(os, "replace", held)
     made.write_bytes(b"newer")
     out = quick_look._put(str(made), str(path))
-    assert out.endswith("film_quick_look_2.mp4") and open(out, "rb").read() == b"newer" and path.read_bytes() == b"new"
-    assert not (tmp_path / "film_quick_look.mp4.part").exists()
+    assert out.endswith("film_quick_look_002.mp4") and open(out, "rb").read() == b"newer" and path.read_bytes() == b"new"
+    assert sorted(p.name for p in tmp_path.iterdir() if p.name.startswith(".fr") or p.name.endswith(".part")) == []
 
 
 def test_the_film_goes_through_the_camera_you_see(film, monkeypatch, tmp_path):

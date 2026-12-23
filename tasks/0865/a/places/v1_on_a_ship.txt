@@ -1,0 +1,8 @@
+ship moves the car: [-0.028 -0.038 -0.394] tilt 0.89
+deck, rough, frame 77: worst part against the land set-up 0.001 mm, worst joint value 0.00e+00; joints 33/33; notes []
+   other frames, seen from the car: 0.0007 mm
+   back: top basis moved [0. 0. 0.]
+ship moves the car: [-0.    -0.     0.166] tilt 1.51
+sea + turned 40 deg and moved: worst part against the land set-up 0.001 mm, worst joint value 0.00e+00; joints 33/33; notes []
+   other frames, seen from the car: 0.0013 mm
+   back: top basis moved [4. 3. 0.]

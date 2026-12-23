@@ -1,0 +1,8 @@
+maps made in 3.6 s
+x   -240 depth  11.3 m: the box's water 4 std 1.27 m, the drawn 4 std 1.09 m, apart up to 0.83 m
+x   -100 depth   6.7 m: the box's water 4 std 1.40 m, the drawn 4 std 1.24 m, apart up to 0.73 m
+x      0 depth   3.3 m: the box's water 4 std 1.39 m, the drawn 4 std 0.95 m, apart up to 1.28 m
+x     40 depth   2.0 m: the box's water 4 std 1.42 m, the drawn 4 std 0.87 m, apart up to 1.13 m
+x     70 depth   1.0 m: the box's water 4 std 1.73 m, the drawn 4 std 0.54 m, apart up to 1.21 m
+x     85 depth   0.5 m: the box's water 4 std 1.80 m, the drawn 4 std 0.27 m, apart up to 1.28 m
+box put at x = 70 ends at [78.73 -0.09  1.74] ground there -0.71 clamped 0

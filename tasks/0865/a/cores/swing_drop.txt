@@ -1,0 +1,7 @@
+(pivot, length, fps: 'float', style: 'Style', hold=None, start=None) -> 'np.ndarray'
+fps 24.0: swing up to 7.63 deg; let go at [22.17 21.1   4.09] v [-4.15  5.76 -0.02], one frame later [-4.15  5.76 -0.22]; ends [ 9.78 42.43 -0.23], turned [11.7  0.8  1.3]
+    run on from 10 s against in one go: 1.2434497875801753e-14
+fps 25.0: swing up to 7.63 deg; let go at [22.17 21.1   4.09] v [-4.15  5.76 -0.02], one frame later [-4.15  5.76 -0.22]; ends [ 9.8  42.42 -0.23], turned [11.7  0.7  1.6]
+    run on from 10 s against in one go: 1.4210854715202004e-14
+fps 60.0: swing up to 7.63 deg; let go at [22.17 21.1   4.09] v [-4.15  5.77 -0.02], one frame later [-4.15  5.77 -0.1 ]; ends [ 9.76 42.41 -0.23], turned [11.7  0.8  0.2]
+    run on from 10 s against in one go: 2.842170943040401e-14
