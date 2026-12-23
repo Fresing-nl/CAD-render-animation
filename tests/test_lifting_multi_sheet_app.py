@@ -64,6 +64,8 @@ def test_the_set_is_written_for_a_load_in_a_multi_crane_lift():
     d = MP.data(sc, it)
     assert d.events[0][1] == "Beam free of the ground"                    # the user's name for the event
     assert [c.limit_by for c in d.cranes] == ["J. Smit", "J. Smit"]
+    from fresing_render.blender import gear_rating
+    assert gear_rating.SEVERAL_PLAN in d.words                             # task 0833a: the slings are not rated, said
     assert d.views and all(len(v.cranes) == 2 and v.cranes[0].groups and v.load for v in d.views)
     assert _fingerprint(sc, it) == before                                  # nothing in the project changed
     # the DXF: one plan and one side view per event, read back as the single sheet's are

@@ -9,23 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0815 · claude/sleepy-lovelace-grotoy · 44f34eb20a1d1d7e08a9b08f10cfd41031c971f1 · run 51175860712 · queued 22 Dec 23:08
-
-## On the train
-
-train no version · train/no-version-22-Dec-2304 · 3865f298d66e19f673a0625cab51d78ba6bea9ba · tasks 0770 · started 22 Dec 23:04 · re-runs 1
-task 0770 · claude/ecstatic-turing-umwhx3 · 4082114a984142cfb48033cbd8cccf22dfb63d81 · run 51171354243 · no version · queued 22 Dec 22:58
+task 0842a · claude/tender-mayer-go85w7 · 0efef0c237461ff8166fba39e304826dcabc33e3 · run 51202405222 · no version · queued 23 Dec 01:21
+task 0834a · claude/busy-knuth-p2ejw5 · f3642c93d8e11ebe6274990025d83946657fd93b · run 51197269305 · queued 23 Dec 01:21
+task 0532g · claude/zen-rubin-zit66o · 98bba8d4c3f10a290a841a06967a65201b9ba1b5 · run 51204477902 · queued 23 Dec 01:35
+task 0407 · claude/optimistic-goodall-iwiqaz · 848a29527e1650b6d58d678eb22226aee3e61e17 · run 51203002490 · queued 23 Dec 01:37
+task 0851c · claude/modest-knuth-hap0o2 · 2adfe2a13d5d228f77185bce55c69dd72cfad4ce · run 51204247421 · queued 23 Dec 01:42
+task 0846a · claude/awesome-hamilton-0zsy9j · b15e1f9657648176ca98e09623ed2d62dff45eae · run 51208002438 · no version · queued 23 Dec 01:48
+task 0737 · claude/lucid-keller-yu46rr · 989ea3e755f96ecd65adbc6f537a56b45b1ba6fc · run 51209560319 · queued 23 Dec 01:56
+task 0852c · claude/affectionate-pasteur-0g3kmk · 3913ec20631b5448e09bdb4a1e67b44ad7c3785b · run 51210190408 · queued 23 Dec 01:57
 
 ## Left the train
 
-- 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
-- 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
-- 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
-- 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
-- 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
-- 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
-- 22 Dec 10:07 task 0797 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
-- 22 Dec 10:07 task 0798 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 22 Dec 10:31 train 0.2.626 red in run 51018481613 (no test named in the logs), no single task named: the next train takes at most 2
 - 22 Dec 10:47 train 0.2.626 landed on main: tasks 0630b, 0812 (22d514a)
 - 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
@@ -48,3 +42,11 @@ task 0770 · claude/ecstatic-turing-umwhx3 · 4082114a984142cfb48033cbd8cccf22df
 - 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
 - 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
 - 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
+- 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)
+- 22 Dec 23:58 train 0.2.641 landed on main: tasks 0815 (75dd3f4)
+- 23 Dec 00:50 train 0.2.642 landed on main: tasks 0835c, 0835b, 0835a, 0803a, 0834d (f1689bd)
+- 23 Dec 01:22 train 0.2.643 landed on main: tasks 0820b, 0835j, 0835h, 0835g, 0838a, 0845a (fae7322)
+- 23 Dec 01:23 task 0813 sent back: a conflict with main in fresing_render/blender/lifting_rig.py – merge main into your branch, push, queue again
+- 23 Dec 01:41 train 0.2.644 landed on main: tasks 0833c, 0835e, 0839a, 0832, 0834g (6b81c4c)
+- 23 Dec 01:42 task 0835i sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
+- 23 Dec 02:00 train 0.2.645 landed on main: tasks 0851d, 0805, 0833a, 0852a, 0840a (ad70e35)

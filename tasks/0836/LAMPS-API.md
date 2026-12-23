@@ -2,7 +2,8 @@
 
 For 0826, 0836b – f (vehicles), 0837 (ships), 0807 (crane trucks) and the workshop's machines.
 **State 22 Dec 2026:** the code is on branch `claude/gifted-thompson-9ph15u` (`fresing_render/core/lamps.py`,
-`fresing_render/blender/lamps.py`), not merged yet. Names, keys and calls below stay; brightness and beams are still tuned.
+`fresing_render/blender/lamps.py`), not merged yet. Names, keys and calls below stay. Look at it: the test tour's stop
+"Vehicle lamps at night"; examples of whole vehicles and a ship in plain boxes: `blender/lamps_bench.py`.
 
 ## In short
 
@@ -24,6 +25,10 @@ R = mirrored(L)                       # y -> -y: "dipped.R"; left indicators bec
 - **`at`** = the middle of its glass, **`aim`** = the way it shines, in the coordinates of the mesh it is part of: metres,
   z up. Which way the vehicle points does not matter; the lamp's own aim decides.
 - **Side lights, masthead, stern light, beacon:** `aim` is level: the ship's forward direction (stern and towing light: aft).
+- **Road lamps: z = 0 of the mesh is the road.** The headlamps' beams in mist end just above it.
+- **`core.lamps.places(lamp_list, half_width)`** says in words which lamp sits where UN R48 does not allow it (height,
+  distance from the side, distance between the two); `core.lamps.check(lamp_list)` what cannot work at all. Put both
+  in your vehicle's test.
 - **An indicator says its side:** `function="left"` or `"right"` (hazard switches both on).
 - Names are the model's own, once per mesh, without ":". At most 72 lamps in one mesh.
 - A brake and tail lamp in one glass = two lamps on two groups of faces.
@@ -65,7 +70,8 @@ lamps.dress(mesh, [L, R], keys)       # materials + three face attributes (fr_la
 | `stop`, `rear_fog`, `reversing` | stop, fogr, reverse | | | `window` | window |
 | `reflector_white / _amber / _red`, `tape_white / _yellow / _red` | none: they shine when a light hits them | | | | |
 
-Another function than the kind's: `Lamp(..., function="ram")` (the white one between two red ones). Another colour:
+Another function than the kind's: `Lamp(..., function="ram")` (the white one between two red ones); a second masthead
+light only for towing: `function="tow"`; two red ones for "not under command": `function="nuc"`. Another colour:
 `colour=(r, g, b)`.
 
 ## Switching
@@ -88,3 +94,27 @@ lamps.key_state(root, "BRAKING", frame=50)    # the state from a frame on, as ke
 - **Instances** (hundreds on a road from one point cloud): the lamps read `fr_lamp_low` … and `fr_lamp_seed` from the
   instancer's attributes first, then from the object. An instance has the lamps' own glow, no halo and no real light.
 - Deleting a vehicle: delete `root` with everything below it (halo and lights hang there).
+- **On the 3D page** each vehicle's lamps glow by its own state and light nothing; give your module `WEB_PARTS` as for
+  any object of the app.
+
+## The rules, as read on 22 Dec 2026
+
+- **Road:** UN Regulation No. 48, EU Official Journal L 14, 16.1.2019 –
+  <https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:42019X0057>. Colours 5.15 and 2.29; places 6.1 – 6.21
+  (`core.lamps.PLACE`, mm above the road / from the side / between the two); dipped beam's edge 1.0 – 1.5 % down
+  (6.2.6.1.2); indicators 90 ± 30 flashes a minute, all on one side together (6.5); daytime lamps off when the
+  headlamps are on (6.19.7.3). Side markers and side reflectors: the first at most 3 m from the front, at most 3 m
+  apart, the last at most 1 m from the rear (6.17.4.3, 6.18.4.3). One rear fog lamp: on the side away from the kerb (6.11.4.1).
+- **Sea:** COLREG 1972, United Nations Treaty Series vol. 1050 –
+  <https://treaties.un.org/doc/Publication/UNTS/Volume%201050/volume-1050-I-15824-English.pdf>. Arcs 21: masthead 225°,
+  side lights 112.5° each from right ahead, stern and towing 135°. Annex I (ships of 20 m and more): masthead light at
+  least 6 m above the hull, or the ship's breadth when that is more, 12 m is enough; a second one, needed from 50 m
+  length, 4.5 m higher and at least half the ship's length behind; side lights at most ¾ of the height of the forward
+  masthead light; lights in a vertical line at least 2 m apart. **This is the text of 1972; later amendments of Annex I
+  were not read** (some distances were changed since).
+- **Beacon:** UN Regulation No. 65, the text of 1986, UNTS vol. 1428 –
+  <https://treaties.un.org/doc/Publication/UNTS/Volume%201428/volume-1428-I-4789-English.pdf>: amber, 2 – 4 flashes a
+  second (annex 5), a turning one goes clockwise seen from above (5.4). Later revisions were not read.
+- Deck floods, work and search lights, cab and
+  windows follow no rule here.
+- Amber and red are stronger in the rules than a screen can show: the app has the same hue, as strong as a screen can.

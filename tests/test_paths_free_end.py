@@ -258,7 +258,9 @@ def test_on_a_frame_that_swings_the_end_rides_with_the_chute_and_leaves_where_it
         assert d[k] < 3e-3, (deg, d[k])                              # the cable passes where the chute ends …
         rel = pts[k:] - c
         flat = rel - np.outer(rel @ ax, ax)
-        assert np.linalg.norm(flat[-1]) > r + 0.05, deg              # … and from there runs off it, not round it
+        # … and from there runs straight off it, not round it (task 0845a: read from the first click, its last point
+        # is the free end; before, this looked at the start post)
+        assert np.linalg.norm(flat[-1]) == pytest.approx(math.hypot(r, paths.FREE_DROP), abs=5e-3), deg
 
 
 # ---------------------------------------------------------------------------------------------------------------------

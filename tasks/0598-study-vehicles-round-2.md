@@ -1,6 +1,6 @@
 # 0598 – Study: vehicles round 2 – on 0571's terrain, one drive / path tool shared with the vessels (findings only)
 
-**Who:** worker · **Status:** done 10 Dec – findings; waits for the owner's picks · **Branch:** `claude/pensive-ritchie-qk6q77` (prototype, never merged)
+**Who:** worker · **Status:** done 10 Dec – findings; **picked 22 Dec** (all ★, V0 – V10) → tasks **0846a – f** (the drive tool) and **0847a – f** (vehicles) · **Branch:** `claude/pensive-ritchie-qk6q77` (prototype, never merged)
 **Started by:** lead, 10 Dec 2026 (owner 19:25: "… 0306 with 0571's terrain and a drive / path recorder shared with
 0312 …") · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0598-study-vehicles-round-2.md`, `tasks/0598/`,
@@ -14,6 +14,12 @@ changes this study); the Fresing 400; real makes' vehicles or logos (invented te
 **Running beside it (10 Dec 19:3x):** **0597** vessels round 2 (plugs its vessel model into the tool you design) ·
 **0599** people round 2 · 0583d (CI files), 0585c / 0585d3 (operators, tour sets), 0525 (Settings) · studies 0594 /
 0595 / 0596.
+
+## The owner's picks (22 Dec 2026)
+
+`0598 pick: bumps=both, curve=spline, take=exact, pad=xbox, kinds=car-truck-crane, tyres=E, blur=offer, start=now; build V0 V1 V2 V3 V4 V5 V6 V7 V8 V9 V10` · note: "Later potentionally also controllers like steering wheel(i have logitech g920)"
+
+V0 0846a · V1 0847a · V2 0846b · V3 0846c · V4 0846d · V5 0847c · V6 0847d · V7 0847b · V8 0846e · V9 0847e · V10 0847f · the steering wheel 0846f (later).
 
 ## For the lead who writes V0 – V10 (22 Dec 2026)
 

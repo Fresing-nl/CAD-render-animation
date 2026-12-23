@@ -19,9 +19,11 @@ between them (see [A tensioner that grips the cable](#grip)).
 1. In 4 Motion > **Tracks and belts**, press **Add track**. A wheel must be round all the way: a click through a pulley's hole that lands on the plate behind it is refused. A new Run motor step starts together with the other motor steps.
 2. Click the wheels round the loop in the 3D view, one by one: the sprockets, the idlers and the support rollers.
    Press **Enter**. The status bar at the bottom says what to click next.
-3. Click **one link** of the chain. The app finds all the others by name in the same subassembly.
+3. Click **one link** of the chain. The app finds all the others by name in the same subassembly. Before you click,
+   the words by the status bar say what a click would take: **Link: 22 like it**, or **Not a link** with the reason.
+   A click on something else is refused, names the part and waits for the next click.
 4. If the links carry pads or back plates, click one pad and one plate. Each clicked part's copies come along. Press
-   **Enter**. (No pads? Press **Enter** at once.)
+   **Enter**. Until a pad is clicked it says **No pad yet**: press **Enter** at once only for a track without pads.
 5. The track gets a line in the list. **Esc** or a right click cancels at any step.
 
 The app reads the chain's pins from the round hinge faces of the links, lays the loop round the wheels and puts
@@ -32,7 +34,8 @@ gets one made by the app.
 
 By default a track runs with the **cable** of **Cables and paths** that passes through it (its joint), so the pads
 grip the cable without slipping. With no cable the app makes a slide joint "Track <name>" whose value is the
-metres of chain that have gone round.
+metres of chain that have gone round. If a cable runs close by all the same, the panel says **Grips no cable:
+nearest … away**: press **Follow this cable** and the track runs with it (clear **Follows** to undo it).
 
 - **Speed**: change the joint that drives the track: any slide joint, or the joint of one of its own wheels.
 - **Follows**: let the track follow a joint of the machine itself – see below.

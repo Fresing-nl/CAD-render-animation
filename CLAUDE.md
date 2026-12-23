@@ -310,6 +310,14 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      branch"). **Before every new train it looks at `main`'s own run** (the newest commit of `main` that has one): red →
      its failed jobs are re-run once; still red → **no new train** (one line under "Left the train", `--queued` says "NO
      NEW TRAIN") until `main`'s run is green – the fix goes in by the claim path below.
+     **It tries again by itself (task 0835j):** `main` moved while it took the claim or landed → once more in the same
+     step; a step that still got nowhere (GitHub not reached, an error) starts the next one itself, at most 5 in a row.
+     **A piece GitHub stopped at its 15 minutes** is named (with the test it was in) and run once more; stopped again, the
+     tasks wait again in front, not halved (their next train stopped so too: then it halves). **The same test failed on
+     trains with no task in common** → the log says **"looks like main or the test, not the tasks"** and the tasks wait
+     again in front; failed with them again: trains with no task in common failed on it since the last landing =
+     **"NO NEW TRAIN"** until `main` has new code (the fix by the claim path) or a step by hand (below); else they are
+     judged as always. GitHub refused a train's branch three times in a row → the next try is an hour later, or by hand.
      **The lists every task writes again settle themselves (task 0792):** one list, `tools/shared_lists.py` `LISTS`, says
      which and how – the dumps of the tour, the PC check and the function list are **written again** from the merged
      code (their own `--write` commands, ~20 s side by side); guide questions, `docs/SEARCH-WORDS.md`, `fields.json`,
@@ -339,7 +347,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   permission to push to `main` (the "running" line and `--queue` push `tasks/` files there). **A step by hand** (tasks
   wait, nothing woke the train): github.com → the repository → Actions → "Merge train" → Run workflow → untick "Dry
   run" → Run workflow; or `gh api -X POST repos/Fresing-nl/CAD-render-animation/actions/workflows/merge-train.yml/dispatches
-  -f ref=main -F 'inputs[dry]=false'`. A step that has nothing to do changes nothing.
+  -f ref=main -F 'inputs[dry]=false'`. A step that has nothing to do changes nothing; one by hand also takes off a
+  "NO NEW TRAIN" set by a test that failed whatever tasks rode.
 
   **The claim path stays the fallback** – for the lead, for the fix of a red `main` while the train waits, and for a
   brief that says "claim path" in so many words. The train waits while a claim is held or a session waits in
@@ -467,6 +476,9 @@ fresing_render/            the Blender extension (Python package)
                            vessel deck, the vessel at the quay, later the drydock),
                            open_ground.py (task 0638: the ground to the horizon – a mesh with a hole where the terrain lies,
                            its border's heights met, lower under a workshop, hills at the rim –, rows of trees),
+                           quay_place.py (task 0815: what stands on and behind the real quay – ``Place`` = where the road,
+                           ditch and drain run, read by the shapes AND the ground's look (``fr_quay`` on the floor object) –,
+                           the broken edge, fence, gate, vehicles, trees; ``things`` 0 … 1 = "Things around"),
                            studio.py (light looks, light in words, blur and turntable numbers),
                            sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
                            = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
@@ -476,6 +488,9 @@ fresing_render/            the Blender extension (Python package)
                            sea_types.py (task 0402: the 11 ocean types – North Sea … Severe North Sea storm – as
                            values of the sea's controls, Simple 7 / More 18 (``CONTROLS``), ``spec_of`` = the Spec drawn,
                            "(changed)", white caps calibrated on the Spec's own foam field, Sea presets ``.frsea``),
+                           floaters.py (task 0840a: things that float – ``Bodies(specs)`` boxes cut into cells, ``Sea`` =
+                           ``sea.Drawn`` + wind + floor, ``Sim`` → places per frame, all bodies at once; exact cut at the
+                           waterline, ``lying`` = how deep it lies, lines, hits; hand-over note tasks/0840/FLOAT-API.md),
                            machining.py (milling: bit shapes, straight segments, Manifold booleans, tiles),
                            decal_geometry.py (where a decal lies: flat or wrapped round a cylinder),
                            decal_art.py (text, CE mark, warning signs, arrows, type plate drawn as masks),
@@ -504,6 +519,13 @@ fresing_render/            the Blender extension (Python package)
                            `bpy`; FRESING_CLASH_HELPERS=<n>; jobs one at a time, ticks, Stop kills),
                            vessel_motion.py (task 0085: heave / pitch / roll from the sea's own waves + a long swell;
                            hull averaging, a damped roll at its natural period, scaled so each sea state has its table),
+                           drive_curve.py (task 0839a: the C2 curve through a path's points by metres – place, direction, bend,
+                           ``locate``, ``too_tight``; for everything that drives, nothing about ships), vessel_track.py (task
+                           0839a: ``sail(points, ship, current)`` → ``Trip`` → ``track(times)``: her pivot on the line, never
+                           tighter than she can, stops, astern, steered into a current; ``notes`` in words),
+                           vessel_motion.py ``ride`` / ``ride_trip`` (task 0839a: the same hull met by the waves along a track –
+                           still = today's sums, straight = the encounter frequency –, her way before the film worked out,
+                           far away only the waves drawn there; hand-over note tasks/0839/TRACK-API.md),
                            weld_pool.py (task 0368: helper processes for the welds – the finder's contacts / measures
                            and the beads + heat zones as jobs, the master works jobs too, a failing or hanging helper
                            hands its jobs back; started as liquid_pool's; FRESING_WELD_HELPERS=<n>),
@@ -662,6 +684,12 @@ fresing_render/            the Blender extension (Python package)
                            stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
                            ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
                            lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
+                           workshop_sets.py / workshop_fittings.py (task 0820b: seven sets of looks that belong together –
+                           ``apply(ws, set, number, rooms)`` writes the ordinary choices; what has no choice of its own (steel,
+                           frame, lamp colour, ceiling, one building's age) goes into ``Room.more["looks"]``; ``number`` =
+                           Shuffle, pinned: never change a table or ``_step`` without a new way to read old numbers; fittings =
+                           the parts "rails <wall>" and "solar <room>" two looks bring; in Blender ``maker_looks.put_set`` /
+                           ``shuffle_set``, the recipes in ``maker_looks_more_walls / _roofs / _floors``)
                            ground_catch.py + ground_place.py (task 0797: a thing dragged over the background – ``ground_catch`` = faces and
                            edges that catch, typed distances, 0756's rules for any outline; ``ground_place`` = put
                            down on what is under it: ``Underside`` (feet + hull), ``settle`` upright or leaning on ≥ 3
@@ -678,6 +706,9 @@ fresing_render/            the Blender extension (Python package)
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
                            pieces"), the counts for the Import settings)
+                           swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
+                           ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
+                           Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -751,6 +782,13 @@ fresing_render/            the Blender extension (Python package)
                            `ready` / `stand_in` / `on_ready`; made in a timer step on the graphics card (never blocks the UI),
                            PNGs in `<cache_root>/gear_pictures/v<SHAPES_VERSION>/`, an own item's model read by the import's
                            reader in its own process (`ImportJob`, draft) and keyed by its content hash
+    gear_rating.py         task 0833a: the ONE input of a set's rating – ``of(load)`` (mass × contingency, the hang's angles
+                           and pulls at rest or on the hook, hitches, side pull, own top slings) for the window
+                           (`gear_nodes.solve`), the sheet's gear list (`lifting_plan.gear_of`) and Put on; ``verdict`` = the
+                           summary line + its state (a tick only when nothing is assumed or not checked), ``beside`` = the hook's own WLL and
+                           the CoG beside the middle of 3+ legs (`lifting_set.most_shares`); results kept under
+                           ``key`` (what they were made from), ``fresh`` / ``again`` / ``settle`` = never an old number; a new
+                           thing that changes a rating goes into ``of`` AND ``key``. By hand: tests/gear_hand_0833a.py
     gear_window.py         task 0546: the **Lifting gear window** (mark `fr_gear`, made like an output window): four areas –
     ops_gear.py ui_gear.py the cards strip (toolbar region of a 3D view, `ui_gear.FRESING_PT_gear_cards`), 0545's canvas
                            (`gear_nodes`), the words under it and the load's own 3D view (`parts(win)`); picking lifting
@@ -1043,6 +1081,12 @@ fresing_render/            the Blender extension (Python package)
                            by T = target @ source⁻¹ (a follower of a joint outside keeps its leader, its ratio's sign
                            turned when its axis points back); the window ``fresing.use_setup_on`` in ops_copy.py;
                            test model test_same_parts.step from tools/make_test_same_parts.py (``set_up_test_model``)
+    swing.py               loads that swing on the hook (task 0803a): ``FRJoint.swing`` / ``swing_top`` on a hoist joint; Build
+                           writes keys on ONE object, the hoist joint's frame (its delta rotation + location; the joint, its
+                           value and its limits stay as they are), after the parts' keys and before the camera, hoses and
+                           cables; where the rope hangs from comes from the joints' keys (``_from_keys``), or from a pass
+                           through the frames when a ship, a mechanism or a cylinder moves the crane; ``straight`` = the
+                           loads hang straight for a moment (the 3D page's sliders)
     sequence.py            Assembly sequence step (task 0100): the parts of a subassembly (hoses, chain links left
                            out; parts a joint puts on another part ride along), their places at the step's start
                            (``_WorldAt`` sets the earlier steps' joints and moves for a moment), keys as Go to pose writes
@@ -1280,7 +1324,8 @@ tools/                     shared_lists.py (task 0792: the ONE list of the files
                            merge_train.py (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
                            `--step` run by .github/workflows/merge-train.yml with the GitHub App "Fresing merge train",
                            waiting list tasks/TRAIN.md; the way every task merges since task 0584e: `--queue`
-                           after the report push, `--queued` for the lead; it watches main's own run (M2)),
+                           after the report push, `--queued` for the lead; it watches main's own run (M2); task 0835j:
+                           lost races tried again, stopped pieces, ``judge`` = the tasks' fault or main's),
                            stamps.py (task 0584c: `stamp` = what the train writes; `--land` = the same after a claim
                            (the claim path, the fallback) – merge main, write every version number,
                            `"next"` stamps, tour sets' `changed=`, changes/ → CHANGELOG, one commit + push; `--check`,
@@ -2587,6 +2632,9 @@ the release → Delete); the next run on `main` publishes it again.
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
   (`push`, `workflow_run`); a timer is only a last net.
+- **GitHub's list of a run's jobs has only the last attempt** (task 0835j; `filter=latest` is its default): what an
+  earlier attempt did is under `runs/<id>/attempts/<n>/jobs`. And a job stopped at its time limit is "cancelled", not
+  "failure" – its log holds the threads' places of `tools/ci_shard.py`, which look like tracebacks and blame nobody.
 - **Never open a window in the same call that adds joints (or any list rows)** (task 0779): the side panel's buttons
   still point at the rows as they lay before the list grew, and opening a window before they are drawn again stopped
   Blender every time (Ctrl+V with 4 Motion > Joints open, on `main` since 0293). Open it from a timer
@@ -2621,3 +2669,9 @@ the release → Delete); the next run on `main` publishes it again.
 - **The status bar is no area of the screen either** (task 0822): words appended to it stayed after the render ended;
   `screen.show_statusbar = …` does not draw it again. Keep `context.area` from its own draw and tag that
   (`ops_main._BARS`), only while its window is open. And `render_complete` handlers run on the render's own thread.
+- **A cable drawn in the app stands in the world; the wheels it runs over ride on the ship** (task 0845a). No joint lies
+  between them, so `flex._movers` gave both the same empty answer and Build took them as one body: wheels were "touched" in
+  60 – 67 % of the frames and turned that much too little. Whoever compares two places while a vessel moves asks
+  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A test at sea runs at least 10 s: in the first
+  5 s the ship hardly moves and the old code passed. And a cable's reading may start at either end: the payout happens at
+  its first point, so a wire drawn from a winch is read from the click (`read_cad(starts=)`).

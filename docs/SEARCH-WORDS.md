@@ -27,6 +27,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
 | hall, shed, building, factory hall, walls, wall, draw walls, draw the walls of my hall | #workshop |
+| parked cars, vans, forklift on the quay, fence, clutter, empty quay, fewer, fewer things, less on the quay | #quay-things |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
@@ -130,6 +131,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | select other, part behind, behind another part, hidden part, part behind another, alt click, select menu, select the part behind | #pick-from-list |
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
+| seabed, sea floor, sea bottom, stones, boulders, gravel, mud, rock, seaweed, shells, scour | #ocean-floor |
 | on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | review, check my joints, does every joint move right, go through all joints, checked mark, tick off motions, test move, mark fell off, what did I check already, motions checklist | #review-motions |

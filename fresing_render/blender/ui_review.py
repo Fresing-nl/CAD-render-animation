@@ -125,6 +125,12 @@ class FRESING_PT_review(LeftPanel, bpy.types.Panel):
         ui.big(row, "fresing.review_check", text=f"Check all {plural(len(S['rows']), 'motion')}",
                icon="VIEWZOOM").only = ""
         layout.operator("fresing.review_next_open", text="Go to the next unchecked", icon="FORWARD")
+        if S.get("no_store") and S["choices"]:                  # whose notes are these: asked until it is answered
+            box = layout.box()
+            ui.wrap(box, context, S["no_store"], icon="ERROR")
+            for action, words in S["choices"]:
+                box.operator("fresing.review_notes", text=words).action = action
+            return
         ui.hint(layout, context, S["no_store"] if S.get("no_store") else
                 "Checked marks lie beside the project, in its review folder")
 

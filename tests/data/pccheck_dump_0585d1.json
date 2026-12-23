@@ -420,7 +420,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_gear_window",
-   "code": "baae77d99c1fb558"
+   "code": "daae2c111b5ec1ba"
   },
   {
    "id": "lifting.wrap",
@@ -1288,6 +1288,22 @@
    "limit": 0.0,
    "fn": "cables_lay_line",
    "code": "cd1e5bef43b0e966"
+  },
+  {
+   "id": "cables.wheels_at_sea",
+   "title": "A lay line's wheels turn the same on a moving ship as on a still one",
+   "since": "0.2.643",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model set up as in 'cables.lay_line' and built twice, without and with 'Move with the sea' at 100 %: at every frame each roller, the guide sheave and the carousel stand at the same angle, within 0.1° (before task 0845a the rollers turned up to 445° too little)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_wheels_at_sea",
+   "code": "11ea99177b04a580"
   },
   {
    "id": "cables.lay_route",
@@ -2202,6 +2218,22 @@
    "code": "5e721376e7ed80d2"
   },
   {
+   "id": "scene.ocean_floor",
+   "title": "The detailed ocean floor under a cable",
+   "since": "0.2.645",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another picture, no glowing sand, and how much longer it takes (task 0805)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_ocean_floor",
+   "code": "3b6ce22c0dc4b8bb"
+  },
+  {
    "id": "weather.time",
    "title": "Weather: time of day, sunrise to night",
    "since": "0.2.88",
@@ -2753,13 +2785,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); then Look: Plain gives the shapes of before",
+   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); Things around at 0 % takes the fence and the vehicles away (task 0815); then Look: Plain gives the shapes of before",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_outdoor_look",
-   "code": "fc2482de94be9c64"
+   "code": "4fdb0553f47b18eb"
   },
   {
    "id": "scene.props",
@@ -3260,7 +3292,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "render_saved",
-   "code": "09a1c3f358278204"
+   "code": "a3c5f7afc7b67d17"
   },
   {
    "id": "render.eevee",
@@ -3827,13 +3859,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away. Task 0787: six support rollers all called SUPPORT.ASM under a carousel, at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio",
+   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away. Task 0787: six support rollers all called SUPPORT.ASM under a carousel, at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio. Task 0835c: the turned roller's lowest and highest limit swap, and a second look lists nothing twice",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_use_setup_on",
-   "code": "f44732d82f9b4168"
+   "code": "fa44edfec56fd871"
   },
   {
    "id": "place.pattern",
@@ -6810,6 +6842,7 @@
   "cables_grip",
   "cables_lay_line",
   "cables_lay_route",
+  "cables_wheels_at_sea",
   "camera_curve",
   "camera_path",
   "couplings_motor",
@@ -7010,6 +7043,7 @@
   "scene_hall",
   "scene_hall_floor",
   "scene_looks",
+  "scene_ocean_floor",
   "scene_ocean_types",
   "scene_outdoor_look",
   "scene_props",
@@ -7172,6 +7206,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.wheels_at_sea",
    "cables.lay_route",
    "motion.lay_window",
    "cables.grip",
@@ -7229,6 +7264,7 @@
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
+   "scene.ocean_floor",
    "weather.time",
    "weather.rain",
    "weather.snow",
@@ -7685,6 +7721,7 @@
     "motion.sea_cable_current",
     "motion.sea_bends",
     "cables.lay_line",
+    "cables.wheels_at_sea",
     "cables.lay_route",
     "motion.lay_window",
     "cables.grip",
@@ -7742,6 +7779,7 @@
     "scene.sea_detail",
     "scene.sea_horizon",
     "scene.sea_ground",
+    "scene.ocean_floor",
     "weather.time",
     "weather.rain",
     "weather.snow",
@@ -8076,6 +8114,7 @@
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
+    "tour.sea_floor",
     "tour.lay_window",
     "tour.lay_touchdown",
     "tour.lay_whole",
@@ -8314,6 +8353,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.wheels_at_sea",
    "cables.lay_route",
    "motion.lay_window",
    "cables.grip",
@@ -8371,6 +8411,7 @@
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
+   "scene.ocean_floor",
    "weather.time",
    "weather.rain",
    "weather.snow",

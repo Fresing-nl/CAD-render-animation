@@ -10,6 +10,7 @@ from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProp
                        IntProperty, PointerProperty, StringProperty)
 
 from ..core import materials_lib, places, presets
+from ..core.ocean_floor import FLOORS as _FLOORS_SEA
 from ..core import rules as R
 from ..core import studio
 from ..core import surroundings as env
@@ -987,6 +988,16 @@ class FRJoint(bpy.types.PropertyGroup):
                ("jack", "Jack", "Lowers an outrigger jack or stabiliser leg (+ = down)"),
                ("track", "Track", "A crawler track's wheel"),
                ("travel", "Travel", "Drives the whole crane along the ground")])
+    # task 0803a: the load on this hoist swings, worked out at Build (blender/swing.py); None = as before
+    swing: EnumProperty(name="Load swings", default="NONE",
+                        description="How much the load on this hook swings when the crane starts, stops or turns. "
+                                    "Worked out when you press Build", items=[
+                            ("NONE", "None", "The load always hangs straight"),
+                            ("CALM", "Calm", "A good crane driver: a small swing that soon dies out"),
+                            ("LIVELY", "Lively", "A clear swing that goes on for a while")])
+    swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
+                             description="How far above the joint's start the rope comes off its sheave: the point "
+                                         "the load swings about")
 
 
 class FRPoseJoint(bpy.types.PropertyGroup):
@@ -7835,6 +7846,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("REAL", "Real", "A real place: a gravel pad, grass and fields to the horizon; a ship with a bow and a "
                                 "house; a used quay with a vessel alongside. It leaves a terrain of the Outdoor tab "
                                 "free", 1)])
+    env_things: IntProperty(
+        name="Things on the quay", default=60, min=0, max=100, subtype="PERCENTAGE", update=_world_changed,
+        description="How much stands on the real quay: vehicles, pallets, a fence with a gate, light poles. They keep "
+                    "clear of the machine and of the camera's side. 0 leaves only the quay, the ship and the sheds")
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",
@@ -7852,6 +7867,27 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
+    sea_floor: BoolProperty(
+        name="Detailed ocean floor", default=False, update=_world_changed,
+        description="Draws the seabed in the cut-away as a real one: sand waves, coarser patches, hollows, shells, "
+                    "stones and seaweed, clear under the cable and round the piles. Off: the plain sand of older "
+                    "projects, the fastest to render")
+    sea_floor_kind: EnumProperty(
+        name="Ocean floor", default="SAND", update=_world_changed,
+        description="What the seabed is made of. Pick what lies at the site; the cable and the piles stay clear",
+        items=[(f.key, f.title, f.what) for f in _FLOORS_SEA.values()])
+    sea_floor_much: FloatProperty(
+        name="How much lies on it", default=0.5, min=0.0, max=1.0, subtype="FACTOR", update=_world_changed,
+        description="How many stones, shells and plants lie on the ocean floor. Halfway is usual for this floor, 0 is "
+                    "bare ground")
+    sea_floor_left: BoolProperty(
+        name="Things people left behind", default=False, update=_world_changed,
+        description="Puts old anchors, a piece of rope or chain, a tyre and a lobster pot here and there on the "
+                    "ocean floor")
+    sea_floor_shuffle: IntProperty(
+        name="Shuffle", default=0, min=0, max=99, update=_world_changed,
+        description="Lays the same ocean floor out in another way: other patches, stones and plants in other places. "
+                    "The same number always gives the same floor")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "

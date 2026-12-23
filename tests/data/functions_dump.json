@@ -2604,7 +2604,7 @@
 ],
 "lesson": "",
 "since": "0.2.601",
-"changed": "0.2.608",
+"changed": "0.2.642",
 "workspaces": [
 "cnc",
 "offshore",
@@ -2664,7 +2664,7 @@
 ],
 "lesson": "",
 "since": "0.2.594",
-"changed": "",
+"changed": "0.2.644",
 "workspaces": [
 "cnc",
 "offshore",
@@ -3020,7 +3020,7 @@
 ],
 "lesson": "",
 "since": "0.2.614",
-"changed": "",
+"changed": "0.2.643",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4589,11 +4589,12 @@
 "pccheck": [
 "scene.vessel_motion",
 "scene.vessel_on_type",
+"cables.wheels_at_sea",
 "app.lesson_ship_at_sea"
 ],
 "lesson": "ship_at_sea:3",
 "since": "0.2.65",
-"changed": "0.2.479",
+"changed": "0.2.643",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5339,11 +5340,35 @@
 ],
 "lesson": "",
 "since": "0.2.625",
-"changed": "",
+"changed": "0.2.641",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Real outdoors"
+},
+{
+"id": "scene.quay_things",
+"title": "Things around: how much stands on the real quay",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_scene_more",
+"button": "",
+"text": "",
+"prop": "env_things",
+"guide": "quay-things",
+"tour": [
+"outdoor_look"
+],
+"pccheck": [
+"scene.outdoor_look"
+],
+"lesson": "",
+"since": "0.2.641",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Things around"
 },
 {
 "id": "scene.light",
@@ -6734,6 +6759,33 @@
 "short": ""
 },
 {
+"id": "scene.ocean_floor",
+"title": "Detailed ocean floor",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "sea_floor",
+"guide": "ocean-floor",
+"tour": [
+"sea_floor"
+],
+"pccheck": [
+"scene.ocean_floor"
+],
+"lesson": "",
+"since": "0.2.645",
+"changed": "",
+"workspaces": [
+"offshore",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
 "id": "scene.weather",
 "title": "Weather & time",
 "family": "scene",
@@ -7133,7 +7185,7 @@
 ],
 "lesson": "",
 "since": "0.2.635",
-"changed": "",
+"changed": "0.2.642",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -7623,7 +7675,7 @@
 ],
 "lesson": "",
 "since": "0.2.627",
-"changed": "",
+"changed": "0.2.644",
 "workspaces": [
 "lifting"
 ],

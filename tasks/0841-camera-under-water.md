@@ -1,6 +1,6 @@
 # 0841 – The camera under water
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start**; its hook in `surroundings.py` goes in last, after 0805 and 0815 · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec); its hook in `surroundings.py` goes in last, after 0805 and 0815 · **Branch:** the session's
 **Started by:** owner, 22 Dec 2026 (0597 picks: group F; "shafts off")
 **Area:** new `blender/underwater.py`, one hook in `world.py`, one in `surroundings.py`, rows in the sea's More fold, `props.py` (adds), functions, tour, PC check, guide
 **Not:** what lies on the floor (0805) · floors and plants of other seas (0828) · foam and wet band where water meets steel (0646)

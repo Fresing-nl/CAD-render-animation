@@ -1,0 +1,88 @@
+# 0851 – From file to film: the small stops (0851a – e)
+
+**Started by:** lead, 23 Dec 2026, from 0830c's report (`tasks/0830-a-customers-film.md`, fix groups C3 – C7). Both testers lost their time here, not on the cable. The owner makes such films for customers from January.
+**Private vessel:** no. Test on 0830c's invented workboat (`tasks/0830/c/make_customer_step.py`) and the public test models.
+
+| Part | Title | Model · effort | Starts |
+| --- | --- | --- | --- |
+| **a** | Cameras and film steps (C4) | Sonnet · Medium | **now** |
+| **b** | One Time test, one length (C5) | Sonnet · Medium | **now** |
+| **c** | The ship floats (C6) | Opus · Medium | **now** |
+| **d** | Tracks say what was clicked (C7) | Sonnet · Medium | **now** |
+| **e** | Drawing the wire says the right thing (C3) | Opus · Medium | brief later (lead) – after 0845b (same files) |
+
+a – d have files of their own and run side by side. **Each:** a test that failed before · one green `[full run]`, `changes/<part>.md`, guide text where a button changed, report, queued. A row that cannot be repeated in the real app is written down as "not repeated", not "fixed".
+
+---
+
+# 0851a – Cameras and film steps
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `blender/cameras.py`, `FRESING_OT_camera_add` in `ops_main.py`, the camera list in `ui.py` (5 Scene & Render), `blender/steps/camera.py`, `FRESING_OT_block_duplicate` in `ops_motion.py`
+
+1. **"Where I look now" keeps exactly his view** (row 9; owner 22 Dec: "Keep exactly my view", also with *Whole model* on). **Find the cause first:** by reading, `add_from_view` already takes the view and never asks *Whole model*. Suspects: it takes the FIRST 3D view of the window, not the main one; the picture's shape against the view's; something that frames afterwards. *Render this view* (`ops_render_view.py`, `core/view_camera.py`) already works out a camera that shows what the view shows: use that, no second way.
+   Done when what stood at the edges of the view stands in the picture, at 16:9, square and upright, in perspective and without.
+2. **A second camera comes as Cut to** (row 10). The first Camera step stays as it is; steps in saved projects do not change.
+3. **A copied step keeps its length** (row 11: 0.0 s today). Every step kind, also one whose length follows a rule. Task 0809's two typed fields (`start_typed`, `duration_typed`) stay left out of the copy.
+4. **Names after what is in the picture** (row 15): "Camera 3 – HULL" for the hoist and for the stern view says nothing. When the name found is the biggest part or one a camera already has, take the next smaller thing in the middle of the picture. Names already given stay.
+5. **The camera list keeps its height** (row 20): a new camera does not move the buttons under it away from the mouse.
+
+**Not:** the film moves of study 0675 (waits for the owner's picks), Propose three shots.
+
+---
+
+# 0851b – One Time test, one length
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `blender/ui_video.py`, `ui_motion.py`, `estimate.py`, `FRESING_OT_output_time_test` in `ops_scene.py`, the lessons' render step. **Not:** `blender/queue.py`, 0849 works there
+
+1. **Two buttons called "Time test (2 frames)"** (row 6): the upper one made a new 55 s product video, made it the active film and timed that. Each button names its film ("Time test: Hoist film"), and the product video's one is only there when a product video is; it never makes or changes the active film without saying so first.
+2. **One length everywhere** (row 18): Finishing said 23.0 s, Video 20.0 s, the estimate 501 of 576 frames, because the title card counted in one place only. One function gives the film's length and frames, cards included; every line that shows them asks it.
+3. **A lesson's renders do not wait in his queue** (row 21, "2 waiting" in a new project): find out what leaves them there. A lesson that ends or is left takes its own jobs out; his own jobs are never touched. If that needs `queue.py`, say so in the report and leave it.
+
+---
+
+# 0851c – The ship floats
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `core/draught.py` (no Blender), `props._background_changed`, the Water level row in `ui_sea.py`, tour or PC check line, guide. **Not:** `blender/surroundings.py` (0805, 0804 and 0838b stand in line there; it reads `water_level` already)
+
+Today a boat put on the open sea stands ON the water, and no word about it. **Owner, 22 Dec: "Suggest a water level".**
+
+1. Picking a sea background for the first time, with Water level never touched: when the model looks like a hull, the app sets Water level to **a third of the hull's height** and says so under the row: "Suggested: 2.1 m, a third of the hull. Type the real draught."
+2. **The hull's height, not the ship's:** up to the main deck, without house, masts and cranes. How it was read goes in the report, with the number for the workboat, the public demo ship and three other models.
+3. **What is no hull stays at 0:** a machine, a crane, a turbine on its pile, a frame. When unsure: no suggestion.
+4. Never over a value he typed or a project that already has a sea, never on the vessel deck or the quay, and one Ctrl+Z takes it back together with the background.
+5. A cable, hoses or vessel motion made before: they follow as after typing the level by hand.
+6. Read `tasks/0839/TRACK-API.md` and `tasks/0840-things-that-float.md` first: 0840b will know the real floating depth from the weight. One function gives the suggestion, so 0840b can put a better number in.
+
+---
+
+# 0851d – Tracks say what was clicked
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `blender/ops_tracks.py`, `core/tracks.py`, `ui_tracks.py`
+
+1. **"A track needs at least 3 links; 1 was found"** on a good track (row 13, both testers, not repeated by function call: the click hit something else). The message names the part that was clicked and what was wanted: "FRAME PLATE is no link: only one part like it. Click one link of the chain." The tool stays on that step, the wheels stay picked.
+2. While picking, the hover text says beforehand what a click would take: "Link: 22 like it", or "Not a link".
+3. **A missed pad** (row 14): the track is not made silently with 0 pads. Before Enter: "No pad yet: click one, or Enter for a track without pads."
+4. **A track beside a cable that takes a speed of its own** says why ("Grips no cable: nearest one 85 mm away") and offers *Follow this cable*.
+
+---
+
+## Report – 0851d (tracks say what was clicked)
+
+**23 Dec 2026 · Sonnet · Medium (right) · branch claude/dazzling-edison-03211j · web machine, no graphics card.**
+
+**Changed**
+- A click that is no link names the part and why ("'BASE FRAME' is no link: only one part like it. Click one link of the chain."), stays on that step, wheels stay picked. Also for too few copies that hinge together and an open chain. A call from a script gets the same sentence.
+- While picking a link the text says "Link: 22 like it · NAME" or "Not a link – …". A click on a chain link in the pad step is refused (it used to be dropped without a word: one way to end with 0 pads).
+- Until a pad is clicked: "No pad yet: click one, or press Enter for a track without pads."; the result says "(no pads)".
+- A track with a speed of its own and a cable within 2 m: the panel says "Grips no cable: nearest N mm away" and shows **Follow this cable** (sets Follows); the result says the same.
+
+**Tested:** three new tests in `tests/test_tracks.py`, red on the old code; the track and grip tests 106 pass; the real app with simulated clicks on the test tensioner (wrong part, good link, Enter without pads) and the panel with the new button. One full run, green (16 min).
+
+**Row 13:** the testers' own click was not repeated; a click on a one-off part with two holes gave their sentence on the old code. **Row 14:** not repeated with a mouse as they did it; covered as above.
+
+**Open:** no PC-check or tour line added (words and one button on an existing function). The distance is from the pads' faces to the cable's surface at the pose shown.
+
