@@ -61,12 +61,12 @@ def _check_drive_dots(scene):
     return f"{len(ln.dots)} dots, {label}, {ln.foot}"
 
 
-stop("drive", MOTION, "drive", "Drive along a path: a trolley up the hill",
+stop("drive", MOTION, "drive", "Drive: a trolley up the hill",
      "Press Build & play. The tool trolley drives off the pad, stands still for 2 s at its stop, goes on faster and leans "
      "with the hillside. The Drive step took its length from the path.",
      where=places.where("FRESING_PT_drive"), animation=DRIVE_ANIM, play=True, since="next", check=_check_drive, order=987)
 
-stop("drive_dots", MOTION, "drive", "Drive along a path: change it in the view",
+stop("drive_dots", MOTION, "drive", "Drive: change it in the view",
      "The path lies on the ground with its dots. Press on a point and drag it, press on the line for a new point, turn the "
      "wheel over the green speed dot, right-click for a stop. Every change is one Ctrl+Z.",
      where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="next", check=_check_drive_dots, order=988)

@@ -768,12 +768,14 @@ def test_more_path_after_a_loop_stays_on_the_loop():
 def test_a_bend_radius_typed_in_mm_does_not_freeze_the_app():
     """1000 typed (mm meant): the line is worked out while the view is drawn, so it must stay quick."""
     import time
+
+    import steady
     scene, _ = fresh()
     item = DR.add(scene, trolley(scene), [(0, 0), (8, 4), (-13, 12), (-2, 1), (12, -12)])
     item.radius = 1000.0
-    t0 = time.thread_time()
+    t0 = steady.start(time.thread_time)
     DD.line_of(scene, item, True)
-    assert time.thread_time() - t0 < 1.5
+    assert steady.since(t0) < 1.5                                    # 0.5 s on the 4-core web machine; 20 s before
 
 
 def test_deleting_down_to_two_points():
