@@ -1840,7 +1840,7 @@ def stress_joint_show(ctx):
 
 
 @stress_line("stress.free_way", "Stress model: how far a joint goes until something touches", 10, 30,
-             requires=("stress.build",),
+             requires=("stress.build",), since="next",
              what="Find the limits (task 0852j) for every joint of the model that has one to find: the doors, the crane's slew, "
                   "its 28 m lattice boom, the hoist, the davit – each against all other parts. Nothing is changed",
              shows="How long the button takes on a big model: reading the parts (the window waits) and the work (it does not)",
