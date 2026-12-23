@@ -25,7 +25,7 @@ Ten halls on an estate look like ten different halls, inside and outside, and a 
 
 # 0820a – New shapes: roofs, steel, stairs, fronts (no button)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0624d merged · **Area:** `core/workshop.py`, `core/workshop_steel.py`, `core/workshop_mezz.py`, tests
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (branch `claude/clever-faraday-i5pshy`, merge train) · **Area:** `core/workshop.py`, `core/workshop_steel.py`, `core/workshop_mezz.py`, tests
 
 1. **Roofs:** round (barrel), hipped, a raised strip with windows along the ridge, butterfly, pitched with two different slopes; several spans side by side with valley gutters.
 2. **Roof steel:** three more trusses (N, W and curved), beams with holes, timber arches, concrete beams. 0623's cranes still find the room under it (`workshop_steel.ceiling`).
@@ -48,7 +48,7 @@ Ten halls on an estate look like ten different halls, inside and outside, and a 
 
 # 0820c – Many buildings: measure, then make it quick
 
-**Who:** worker · **Model:** Opus · effort High (performance work) · **Status:** open – waits: 0820a, 0820b · **Area:** `blender/maker_workshop.py`, `blender/maker_site.py`, new `core/workshop_far.py`
+**Who:** worker · **Model:** Opus · effort High (performance work) · **Status:** open – can start (0820a, 0820b merged) · **Area:** `blender/maker_workshop.py`, `blender/maker_site.py`, new `core/workshop_far.py`
 
 1. **Measure first**, before anything is changed: 1, 20 and 200 buildings (a real estate of 1 km² had 178, study 0636) on a terrain with the Heavy machine: build, one change, turning the view, memory, project size, one render. Then the inside of one hall: what do lamps, glass, roof steel, looks and light bounces each cost?
 2. **Repair the largest costs**, in that order. Likely ones, to prove or drop: a light outside version for buildings nobody stands in; shared looks and shared doors and windows; roof steel and lamps left out where no camera can see in; closed halls without light inside; only the building that changed is made again.
@@ -65,9 +65,119 @@ The new kinds in the lists that exist, a **Set** list with small pictures and **
 
 ---
 
-## Report – 0820a (each part adds its own section below)
+## Design – 0820a (what 0820b – d can call)
 
-_Not started._
+Everything is a **choice in the workshop's settings**; a missing one means "as before". No button yet (0820d).
+
+| What | Setting | Values |
+| --- | --- | --- |
+| Roof | `Room.roof` | + `barrel`, `hipped`, `monitor` (windows along the ridge), `butterfly`, `uneven` (two slopes) |
+| Where the ridge of `uneven` lies | `Room.ridge_at` (+ `saw_flip`) | `third`, `quarter` |
+| Roofs side by side | `Room.spans` | 1 – 12, for pitched, barrel, hipped, monitor, uneven (`workshop_roofs.SPANNED`) |
+| Gutters and downpipes | `Room.gutters` | `standard`, `none`, `round`, `hoppers` |
+| Beams under the roof | `Room.steel` | + `truss_n`, `truss_w`, `truss_curved`, `cellular`, `timber`, `concrete` |
+| Mezzanine | `deck_kind` · `rail_kind` · `support` | `plate` `grating` `concrete` · `tubes` `glass` `mesh` · `columns` `wall` |
+| Its stair | `kind` · `side` | `straight` `quarter` `spiral` `ladder` · `left` `right` |
+| Outside a door (`Opening.more`) | `canopy` · `dock` · `steps` | `none` `flat` `glass` · `none` `ramp` `yard` · `none` `front` `left` `right` |
+| A window (`Opening.more`) | `style` | `window`, `band`, `front` |
+
+- **Files:** `core/workshop_roofs.py` (the roof's cross-section `Profile`, its faces, gutters), `workshop_steel.py`,
+  `workshop_mezz.py`, `core/workshop_outside.py` (parts `canopy` / `dock` / `steps <opening id>`), hooks in
+  `workshop.py` (`ADDONS`, `changes`) and `workshop_site.py` (a dock lowers the ground before it).
+- **Helpers for 0820d's buttons:** `workshop_mezz.walkway(ws, room, side, stair=)`, `workshop_outside.along(ws, wall,
+  "band" | "front")`, `workshop_outside.add_annex(ws, wall, depth, height)`.
+- **New surface kinds:** `timber` (0820b's look `glulam`), `concrete` (`precast`), `rubber`, in `workshop_looks.py`.
+- **Height under the roof:** `workshop_steel.ceiling(ws, room, x, y)` and `lowest(...)` answer for every new kind; cranes and lamps
+  read them.
+- To take a canopy, dock or steps away, store `"none"` (do not drop the key): the change then also names the gutters.
+- A dock's sunk ramp shows only where the building stands on a terrain (the ground is lowered by the building's stamp).
+
+## Report – 0820a
+
+**Built** (settings only, no button – 0820d; the list is under "Design – 0820a"): five roofs, several spans side by side
+with valley gutters, gutters and downpipes in four kinds, six kinds of roof beams, three stairs, decks, railings and
+walkways on brackets, canopies, loading docks (ramp or lowered yard, leveller, bumpers, shelter), outside steps, bands of
+windows, glass fronts, a low annex. New: `core/workshop_roofs.py`, `core/workshop_outside.py`. Pictures:
+`tasks/0820a/1_roofs.jpg` … `4_outside.jpg`, made by `tasks/0820a/pictures.py`. **The owner's OK:
+23 Dec 2026 ("Shapes are OK, and close the saw-tooth gap everywhere").**
+
+**Checked** (4-core web machine)
+- Older workshops: 107 workshops and 288 mezzanine cases gave the same parts, points, sentences and terrain stamps as
+  `main`'s code, bit for bit; the tester compared 150 more. After that **one change on purpose**, the saw-tooth roof's edge
+  (below): of the 107, the 22 with a saw-tooth roof differ, in their roof parts only; the 216 mezzanine cases under other
+  roofs are still the same.
+- Closed: 52 variants and 300 random halls without an error, a bad face or a slit of light; the tester about 2,500 more, from
+  2 x 2 m to 200 x 80 m, turned, L / T / U, curved, a room in a room.
+- Wrong values in saved data: a sentence, never a crash (21 bad values on every new setting, 360 damaged files).
+- Tests: `tests/test_workshop_0820.py` and `tests/test_workshop_0820_independent.py`.
+
+**Costs** (40 x 20 m hall, full detail; build time of the part alone in ms on the yardstick of `tests/steady.py`)
+
+| Kind | Triangles | ms | | Kind | Triangles | ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| *Roof pitched (today)* | 336 | 1.5 | | *Beams rafters (today)* | 360 | 2.3 |
+| *Roof saw-tooth (today)* | 80 | 0.7 | | *Beams trusses (today)* | 1,672 | 3.5 |
+| Round | 404 | 1.4 | | N truss | 1,480 | 3.7 |
+| Hipped | 652 | 2.0 | | W truss | 1,544 | 3.7 |
+| Windows along the ridge | 756 | 1.6 | | Curved truss | 2,216 | 7.6 |
+| Butterfly | 224 | 1.0 | | Beams with holes | 2,152 | 5.3 |
+| Two slopes | 336 | 1.3 | | Timber arches | 1,000 | 4.9 |
+| Pitched, 3 spans | 784 | 2.2 | | Concrete beams | 312 | 2.6 |
+| *Mezzanine, straight stair (today)* | 912 | 1.2 | | Deck of grating | 1,718 | 2.7 |
+| Quarter turn | 1,174 | 1.5 | | Deck of concrete | 880 | 1.3 |
+| Spiral stair | 1,386 | 1.7 | | Glass railing | 852 | 1.3 |
+| Cage ladder | 1,148 | 1.4 | | Mesh railing | 2,778 | 3.7 |
+| Two docks on one ramp | 536 | 1.7 | | Canopy | 72 | 0.8 |
+
+Dearest beside its neighbour: the mesh railing (3 x the tubes), then the hipped roof and the roof with windows (about 2 x).
+
+**The closer look** (the owner, 23 Dec: "take a closer look and see if you can make more improvements"): 25 close-ups with
+coloured steel showed what the small sheets had hidden. Put right: the open side of the spiral stair's landing; a black post
+at a quarter stair's turn; columns running up through timber and concrete beams (the beams lie on them now, concrete beams on
+concrete columns); open bar ends at the truss joints; a valley gutter that lay on the roof as a closed bar; a glass canopy
+without an edge. Added: knee rails and posts on the new stairs, a frame under their landings, a denser ladder cage joined to the
+deck's railing, a dock's yellow stripes and wheel guides; a glass front keeps clear of a canopy.
+
+**The saw-tooth roof of task 0624** (the owner's yes, 23 Dec): its edge board ran straight where the roof bends to its level
+overhang and left a black wedge at the gable ends. Closed on every saw-tooth roof. A project saved before keeps its drawn roof
+until something makes that roof again (nothing is rebuilt when a project opens).
+
+**Sources:** in the docstrings of `workshop_roofs.py`, `workshop_steel.py`, `workshop_mezz.py`, `workshop_outside.py`. This
+session's network opened none of the pages: the sizes are read from search summaries. Not found, so chosen by us: the size of a
+raised ridge and of valley gutters, the butterfly's slopes, the ladder's rung spacing, the spiral's post, the 3 m depth of a
+goods door's canopy.
+
+**Subagents:** one looked up the sources; one that did not write the code tried to break it (rule for new geometry). It found 20
+faults, mostly things outside standing in each other. All the high and medium ones are put right, with its tests; one test
+(a building turned half round) was rewritten to turn the building as the app does.
+
+**GitHub runs:** lane runs while building; full run 51186385247 red three times, only in `crashstart` (0832's); with
+`main` merged in, 51279738322 green – the merge had put two looks called "glulam" side by side (0820b's and this task's), found by
+a test before the push and settled; one more `[full run]` for the closer look, stopped by the next push; the last one, with the
+saw-tooth edge, 51315236646 green: first red only in the real-app test `tourui`, stopped at its 10 minutes on a machine
+about 1.3 x slower from its first step (its job took 9.9 min in the green run before), green when that piece ran again.
+`tourui` nearly filled its 10 minutes (task 0867 splits it now).
+
+**Sent back by the merge train** (23 Dec, 14:21; `tests/test_tour_split.py`, three trains): not a fault of the halls.
+`tests/test_there_and_back.py` (0852e) loaded the tour set `film_shots` before the tour, so its two stops were registered
+twice, and `test_tour_split.py` failed when both ran in one process; this task's new test files changed which files share a
+machine. Shown with `main`'s two files alone. Repaired there, with a guard test (`test_no_test_loads_a_set_file_before_the_tour`).
+`main` merged in, `TASKS.md` settled; full run 51428210927 green (the first try).
+
+**Left open**
+1. Older, not touched (older workshops must stay as they are): rafters and trusses under one pitched roof with a turned ridge
+   stick out of the walls (up to tens of metres); a plain mezzanine has two posts in one place at its corners, which show
+   black in a picture; truss webs go through a saw-tooth's window at 85 degrees; a building's level change does not name a mezzanine outside its rooms.
+2. A downpipe's slanting top piece can cross the corner of a window right under the eaves.
+3. A roof with windows along the ridge and a wide overhang shows a 14 cm gap from below the overhang; no light gets in.
+4. A dock's sunk ramp shows only on a terrain. A yard drawn over it is refused in words, not cut open.
+5. A door with a raised sill stands on its sill only when it has outside steps; without them it is drawn on the floor, as before.
+6. `move_building` now turns a ridge set in degrees with the building (it stayed behind before).
+7. Looks: timber beams take 0820b's `glulam`; `precast` (concrete beams and columns) and `rubber` (docks) are this task's, in
+   `workshop_looks.py`. For 0820d: the lists in `props.py`; store `"none"` to take a canopy, dock or steps away.
+8. `tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on this web machine on `main`'s code too.
+
+**Model and effort:** Opus · High was right (new geometry).
 
 ## Report – 0820b
 
