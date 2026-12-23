@@ -45,6 +45,12 @@ def draw(layout, col, context, s, bg: str) -> None:
         UF.prop(col, s, "water_level", text="Water level")
         UF.prop(col, s, "sea_depth", text="Water depth")
         _cable_depths(col, context)
+        col.prop(s, "sea_floor", text="Detailed ocean floor")
+        if s.sea_floor:
+            col.prop(s, "sea_floor_kind", text="Ocean floor")
+            col.prop(s, "sea_floor_much", text="How much lies on it", slider=True)
+            col.prop(s, "sea_floor_shuffle", text="Shuffle")
+            col.prop(s, "sea_floor_left", text="Things people left behind")
     UF.prop(col, s, "sea_clarity", text="Water clarity")
     r = col.row()                                  # task 0841: always there
     r.active = False

@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 
-from ..checks import (CRANE_A, DATA, line, MILL, PATHS, WAYCOVER, _boom_joint, _check, _cpu_still, _ob, _per_frame,
+from ..checks import (CRANE_A, DATA, line, MILL, PATHS, SEA_CABLE, WAYCOVER, _boom_joint, _check, _cpu_still, _ob, _per_frame,
                       _queue_job, _small_output, _update)  # noqa: F401
 
 
@@ -615,6 +615,44 @@ def scene_sea_ground(ctx):
     return f"rendered in {info['seconds']} s"
 
 
+@line("scene.ocean_floor", "The detailed ocean floor under a cable", "0.2.645",
+      what="The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies "
+           "on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
+           "picture, no glowing sand, and how much longer it takes (task 0805)", order=1175)
+def scene_ocean_floor(ctx):
+    from ...blender import ocean_floor, paths, paths_sea
+    from ...blender import tour
+    from ...core.ocean_floor import FLOORS
+    from ..runner import read_pixels
+    scene = ctx.fresh(SEA_CABLE)
+    s = scene.fresing
+    s.out_format, s.out_custom_w, s.out_custom_h = "custom", 960, 540          # (a draft of it: half of this)
+    s.background, s.env_detail, s.sea_state = "SEA", "SIMPLE", "CALM"
+    s.water_level, s.sea_depth, s.sea_clarity = 2.0, 15.0, 15.0
+    made = paths_sea.set_up_test_model(scene)
+    s.sea_cut_auto = s.sea_cutaway = True
+    from ...blender import cameras
+    cam = cameras.add_camera(scene, "ISO")
+    cam.matrix_world = paths_sea.view_matrix(scene, paths.find(scene, made["cable"]))
+    cam.data.lens = 30.0
+    scene.camera = cam
+    plain = _cpu_still(ctx, scene, "ocean_floor_off", "The plain sand (switch off)", model_check=False)
+    s.sea_floor = True
+    check = next(st for st in tour.STOPS if st.id == "sea_floor")
+    for kind in FLOORS:
+        s.sea_floor_kind = kind
+        bed = next(o for o in scene.objects if o.name.startswith("FR Sea: seabed"))
+        _check(bed.data.materials[0].name.startswith(ocean_floor.ground_material(kind).name), f"{kind}: not its ground")
+    check.setup(scene)
+    said = check.check(scene)
+    info = _cpu_still(ctx, scene, "ocean_floor", "Stones and boulders on the detailed ocean floor (processor, draft)",
+                      model_check=False)
+    a, b = (read_pixels(os.path.join(ctx.work, f"{k}.png"))[..., :3] for k in ("ocean_floor_off", "ocean_floor"))
+    _check(float(abs(a - b).mean()) > 0.005, "the detailed floor looks like the plain sand")
+    ctx.metric("ocean_floor_s", info["seconds"], "s")
+    return f"{said}; rendered in {info['seconds']} s (plain sand {plain['seconds']} s)"
+
+
 @line("house.bake", "House from House Planner: import, bake, export", "0.2.92",
       what="The made-up sample house (sample-house.hpscene): File > Import > House Planner scene, then Bake and export "
            "of one moment (summer morning, 4 samples, no photo); the package's structure is checked (files, page "
@@ -879,6 +917,42 @@ def scene_hall(ctx):
     _small_output(s)
     info = _cpu_still(ctx, scene, "hall", "CNC hall (processor, draft)", model_check=False)
     return f"rendered in {info['seconds']} s"
+
+
+@line("scene.bg_workshop", "Surroundings: workshop with overhead crane", "0.2.651",
+      what="Task 0639a: the test mill, Background on Workshop with overhead crane: a hall of the Surroundings maker made "
+           "round it (its floor at the mill's lowest point), a crane whose hook comes 2 m over the mill, the end door "
+           "open, Lift and move from the door to over the mill; rendered small (processor, draft); then another "
+           "background: the hall, its crane and doors are gone and the mill never moved", order=1453)
+def scene_bg_workshop(ctx):
+    from ...blender import bg_workshop, maker_cranes, maker_workshop, workshop_crane
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    at = [tuple(r.matrix_world.translation) for r in maker_workshop.machine_roots(scene)]
+    n = len(s.joints), len(s.lead_motions)
+    t0 = time.perf_counter()
+    s.background = bg_workshop.KIND
+    ctx.metric("pick the workshop", time.perf_counter() - t0, "s")
+    bg_workshop.set_up_test(scene)
+    told = bg_workshop.check_test(scene)
+    _check(at == [tuple(r.matrix_world.translation) for r in maker_workshop.machine_roots(scene)], "the mill moved")
+    root = next(iter(maker_cranes.roots(scene).values()))
+    lm = s.lead_motions[-1]
+    lm.position = 100.0
+    _update()
+    hook, want = workshop_crane.hook_point(scene, root), maker_cranes.lift_points(scene, "k1")[1]
+    _check((hook - want).length < 0.02, "Lift and move does not end over the mill")
+    lm.position = bg_workshop.VIEW_AT
+    _update()
+    _small_output(s, 640, 360)
+    info = _cpu_still(ctx, scene, "bg_workshop", "The mill in a workshop: a yellow overhead crane, red welding curtains, a "
+                      "steel rack, benches (processor, draft)", model_check=False)
+    t0 = time.perf_counter()
+    s.background = "COLOR"
+    ctx.metric("pick another background", time.perf_counter() - t0, "s")
+    _check(not maker_workshop.has_workshop(scene) and not maker_cranes.roots(scene), "the hall or its crane stayed")
+    _check((len(s.joints), len(s.lead_motions)) == n, "joints or a lead motion of the hall stayed")
+    return f"{told}; rendered in {info['seconds']} s"
 
 
 @line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.475",
@@ -1238,6 +1312,42 @@ def scene_shots(ctx):
     finally:
         SP.forget()
     return f"three shots in {seconds:.1f} s; the motion fills " + " and ".join(f"{100 * f:.0f} %" for f in fills)
+
+
+@line("scene.shots_film", "The proposed shots cut in the film", "0.2.649",
+      what="The enclosed test mill's film – doors, table, spindle, and back – with Use these in the film: the whole "
+           "machine first, close while the spindle moves (it is in the picture then, not behind a door), then from the "
+           "side; a film with Camera steps is not changed without asking; the close shot rendered with the doors open",
+      order=1528)
+def scene_shots_film(ctx):
+    import bpy
+
+    from ...blender import animation, shot_proposals as SP
+    from ...blender.tour_sets import film_shots as F
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    F.set_up(scene)
+    _check(bpy.ops.fresing.lead_and_back() == {"FINISHED"}, "And back again added nothing")
+    a = scene.fresing.animations[F.FILM_ANIM]
+    SP.forget()
+    try:
+        t0 = time.perf_counter()
+        SP.propose(scene)
+        seconds = time.perf_counter() - t0
+        _check(bpy.ops.fresing.shots_to_film() == {"FINISHED"}, "Use these in the film did not run")
+        n = len(a.blocks)
+        try:
+            again = bpy.ops.fresing.shots_to_film()
+        except RuntimeError:
+            again = {"CANCELLED"}
+        _check(again == {"CANCELLED"} and len(a.blocks) == n, "a film with Camera steps was changed without asking")
+        animation.bake(scene, a)
+        words = F._check_cuts(scene)
+        scene.frame_set(1 + round(6.0 * int(a.fps)))
+        _small_output(scene.fresing)
+        _cpu_still(ctx, scene, "shots_film", "The film at 6 s: the close shot sees the spindle between the open doors")
+    finally:
+        SP.forget()
+    return f"three shots in {seconds:.1f} s; {words}"
 
 
 @line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.330",

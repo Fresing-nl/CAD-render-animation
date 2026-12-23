@@ -5,8 +5,8 @@
 
 | Part | Title | Starts |
 | --- | --- | --- |
-| **a** | Core: how it floats | **now** (new files only) |
-| **b** | In the app: this part floats | after a |
+| **a** | Core: how it floats | done |
+| **b** | In the app: this part floats | **now** |
 | **c** | Hits, a passing ship's waves | after b; ships that sail also after 0839b |
 
 **Goal:** a container, buoy, pallet or part lies in the water, rolls and drifts as a real one does, and a ship that touches it pushes it away.
@@ -19,7 +19,7 @@
 
 # 0840a – Core: how it floats
 
-**Who:** worker · **Model:** Opus · effort High (solver) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (solver) · **Status:** done (23 Dec) · **Branch:** the session's
 **Area:** new `core/floaters.py`, tests, `tasks/0840/FLOAT-API.md`. No Blender file, no version
 
 1. All bodies in one go; the water read as it is drawn (`sea.Drawn`), also in shallow water and with a current.
@@ -30,11 +30,61 @@
 6. Cost at most the study's 0.6 ms per body per frame.
 7. A subagent that did not write it tries to break it.
 
+## Report 0840a (22 Dec 2026)
+
+**Result: containers, buoys, pallets and parts float, roll, drift, sink and hang on a line; the study's false drift is
+mended, not braked away.** New: `core/floaters.py`, `tests/test_floaters.py`, `tasks/0840/FLOAT-API.md` (for 0840b / c).
+No Blender file, no version, nothing the owner sees yet. All numbers: web machine, 4 cores.
+
+| Point | Asked | Now | Study |
+| --- | --- | --- | --- |
+| Roll, 20 ft container with 10 t cargo, Beaufort 4, 95 % of the time | ±11° ± 1° | 11.3° / 10.5° (24 containers spread over the sea, seeds 107 / 7); 10.0° / 10.3° (one container, 20 min, measured before the tester's round) | – |
+| Drift without wind or current | < 0.15 m/s | 0.10 m/s (North Sea type 0.12) | 0.28 |
+| Pallet in a regular wave (the water itself: 0.029 m/s) | as the water | 0.024 – 0.032 | about half |
+| Too heavy | lies on the floor | lies flat, to a mm, on level and sloping ground | 28 mm in it |
+| Tied | stays near | line stretches 3 – 6 cm at most in still water, 2 m in the test's sea with 12 m/s wind | – |
+| Still sea | ends still | moves less than 1e-6 m in 30 s when it lies still; thrown in, it calms | |
+| Cost per body per frame | ≤ 0.6 ms | 100 bodies 0.38, 1000 bodies 0.37, 10 bodies 0.52; one alone 2.4 – 3.0 | 0.60; alone 1.9 |
+
+**Why the container drifted too fast.** Not the waves: the study summed the pressure over 54 rectangles of the box's
+skin and guessed how wet a rectangle at the waterline is. Its false push fell from 100 to 46 to 27 N with 3, 6 and 12
+rectangles a side (3.96 s wave of 0.12 m), and to about 0 with all damping off. Now the wet part of a box is cut out
+exactly, in closed form. What drift is left is real: the mean push equals the power the wave loses divided by its speed
+(138 N against 148 N head-on at the container's own period).
+**Why the pallet was too slow.** Half of the water's own drift (Stokes) is lost when depth is counted from the wavy
+surface; that half is now added in closed form. The flat 60 s brake became friction per m² of wet skin.
+
+**The independent tester** (a subagent that did not write it) found 6 clear faults and 8 smaller ones while all 44 of my
+tests passed; mended, with a test each: numbers ran out of room metres deep under very short waves (Glassy, Harbour,
+Fjord: a sinking block stopped the Build); the roll damping depended on which way the part's own axes point; `lying`
+depended on the other bodies; small and thin things lay in the ground, on an edge; a line on a light float stretched
+2.8 m; a hit before the first step made momentum from nothing; a passing ship's waves gave a false drift; a spinning
+body gained energy in the air; and others. A second round on the
+mended code: 13 of the 14 held, the last but for sharp steps; one new fault mended (long things crept 1 mm/s on the
+ground).
+
+**Left open**
+- Side-on at its own roll period the mean push is 57 N where the lost power says 42 N (0.1 m wave): on the high side, far
+  below a wall's 305 N. The drift stays well inside the 0.15 m/s.
+- The container in a long regular wave drifts at 0.5 – 0.75 of the water's own speed (0.015 – 0.022 m/s).
+- The roll holds for a box of this size and weight; `eddy` (3) was set on it and is a guess for other shapes.
+- Ground is felt by the 8 corners only and is no wall: quay walls, ships and bodies against each other are 0840c.
+- **Not this task's:** `core/sea.py` `Drawn.velocity` does not fade very short waves with depth in water that has a
+  depth (Fjord 3 m down: 0.13 m/s where it should be about 0). Nothing in the app calls it today; `floaters` has its own.
+
+- What leans on a sharp step in the ground rattles; slopes are fine (the note says so; walls are 0840c).
+- Waves handed over for a passing ship drift the container ~0.007 m/s off the same wave in the sea.
+- **For the lead, not this task's:** in the full run the job "Linux - test suite 65" took 14.0 of its 15 min (planned
+  5.3; `test_lifting_make_app_at_c.py` 159 s and `test_lifting_make_app_kb_b.py` 153 s in it): it may go red by time.
+
+**Runs:** 1, the full run 51202488008, green at the first go (22 min). **Model:** Opus · High – right for this: the drift took the time, each second-order piece had to be found
+and checked by itself.
+
 ---
 
 # 0840b – This part floats
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0840a · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (23 Dec) (read `tasks/0840/FLOAT-API.md`) · **Branch:** the session's
 **Area:** new `blender/floaters.py`, `ops_floaters.py`, `ui_floaters.py` (5 Scene & Render, beside Vessel motion), `props.py` (adds), functions, tour, PC check with a Heavy line (100 bodies), guide
 
 1. Right-click a part, sub-assembly or prop > **Let it float**. The weight comes from its material and size, or he types it; the panel says how deep it will lie, or that it sinks.

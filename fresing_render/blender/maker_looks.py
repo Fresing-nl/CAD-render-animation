@@ -47,12 +47,14 @@ VERSION = 1                         # the recipes' version, stored on each mater
 AGE = WL.AGE
 FAMILIES = ("maker_looks_walls", "maker_looks_roofs", "maker_looks_openings", "maker_looks_floors",
             "maker_looks_steel",      # task 0624a: the chequer plate of mezzanines and stairs
-            "maker_looks_yards")      # task 0630b: aprons and yards
+            "maker_looks_yards",      # task 0630b: aprons and yards
+            "maker_looks_more_walls", "maker_looks_more_roofs", "maker_looks_more_floors")          # task 0820b
 GATE = True                         # the camera-ray gate (DESIGN §5)
 UNGATED = ("glass", "glass_opal", "rooflight", "glow", "marking")
 NO_SAMPLING = ("glow",)             # looks bright, lights nothing (0620's lamps light the room)
 STAND_IN = {"brick": None, "concrete_panel": (0.58, 0.57, 0.54), "concrete_plinth": (0.58, 0.57, 0.54),
-            "floor": None, "bitumen": (0.2, 0.2, 0.2), "fibre_cement": (0.52, 0.52, 0.49)}
+            "floor": None, "bitumen": (0.2, 0.2, 0.2), "fibre_cement": (0.52, 0.52, 0.49),
+            "half_paint": (0.78, 0.78, 0.75)}
 INSIDE = ("wall_in", "dado", "roof_in")             # no rain on these: only the foot gets dirty
 LIGHT_KINDS = ("glass", "roof_light", "lamp_glow")     # kept real in the plain baseline (they let light in)
 SLOTS_CHANGED = [0]                 # meshes that got a new material slot from ``after`` (each a relations rebuild)
@@ -305,6 +307,7 @@ def material(res: "WL.Resolved", age: str = "used", plain: bool = False):
         lk = res.look
         nums = dict(lk.numbers)
         nums["_inside"] = res.kind in INSIDE
+        nums["_kind"] = res.kind
         colour = res.colour or STAND_IN.get(res.recipe) or W.KIND_COLOUR[res.kind]
         shader = recipes()[res.recipe](t, lk, colour, nums, AGE[age])
         if GATE and res.recipe not in UNGATED:
@@ -365,10 +368,32 @@ def look(kind: str, choice: str):
 
 
 def part_look(name: str, kind: str, choice: str):
-    """``maker_workshop.PART_LOOKS``'s hook (task 0630b): the look of an apron or a yard – what ``after`` would give."""
+    """``maker_workshop.PART_LOOKS``'s hook (task 0630b): the look of an apron or a yard – what ``after`` would give.
+    Task 0820b: also of a part of a building with looks of its own (a set), and of the solar panels."""
     if name.startswith(("yard ", "apron ")):
         return material(WL.outside(kind, choice), _weather_now())
+    ctx = _context()
+    if ctx is not None and kind in W.KIND_INDEX and ours(choice) and (name.startswith("solar ") or ctx.own_of(name)):
+        r = ctx.face(name, kind, choice)
+        return material(r, r.age or _weather_now())
     return None
+
+
+_CTX: dict = {"ws": None, "ctx": None}
+
+
+def _context():
+    """The ``WL.Context`` of the scene's workshop, made once per stored workshop (every slot of every part asks it)."""
+    try:
+        from . import maker_workshop as MW
+        ws = MW.get(bpy.context.scene)
+    except Exception:                                    # no scene now
+        return None
+    if ws is None:
+        return None
+    if _CTX["ws"] is not ws:
+        _CTX.update(ws=ws, ctx=WL.Context(ws))
+    return _CTX["ctx"]
 
 
 def _ours_or_stand_in(m) -> bool:
@@ -387,7 +412,8 @@ def apply(ob, part_name: str, part: "W.Part", ctx: "WL.Context", age: str = "use
     pairs = list(zip(part.K, part.M))
     slots = list(dict.fromkeys(pairs))
     out = part_name.startswith(("yard ", "apron "))      # task 0630b: their surfaces are no floor's choice
-    want = [material(ctx.face(part_name, k, m), age) if out or ours(m) else None for k, m in slots]
+    faces = [ctx.face(part_name, k, m) if out or ours(m) else None for k, m in slots]
+    want = [material(r, r.age or age) if r is not None else None for r in faces]     # task 0820b: a building's own age
     have = list(me.materials)
     new = [m for m in dict.fromkeys(w for w in want if w is not None) if m not in have]
     for m in new:                                     # a slot of its own: Blender rebuilds relations once
@@ -431,10 +457,10 @@ def _keys_of(me) -> list:
         return []
 
 
-def dress(ob, age: str) -> bool:
+def dress(ob, age: str, own: dict | None = None) -> bool:
     """Task 0725 (0666 B 0621a-1 / -2): a door piece in the weather ``age`` – each face the look of its (kind, choice)
     as ``maker_workshop.write_mesh`` stored them (``FACE_KEYS``, ``FACE_KEY``), at this weather. A face the user gave
-    a material of their own keeps it. True when a slot had to be added."""
+    a material of their own keeps it. ``own`` (task 0820b): what the door's building says of its own (its frames' colour). True when a slot had to be added."""
     from . import maker_workshop as MW
     me = ob.data
     n = len(me.polygons)
@@ -446,8 +472,8 @@ def dress(ob, age: str) -> bool:
     att.data.foreach_get("value", k)
     if k.min() < 0 or k.max() >= len(keys):
         return False
-    want = [material(WL.resolve(kind, choice), age) if kind in W.KIND_INDEX and ours(choice) else None
-            for kind, choice in keys]
+    want = [material(WL.dress(WL.resolve(kind, choice), own or {}, choice), age)
+            if kind in W.KIND_INDEX and ours(choice) else None for kind, choice in keys]
     have = list(me.materials)
     new = [m for m in dict.fromkeys(w for w in want if w is not None) if m not in have]
     for m in new:
@@ -481,32 +507,47 @@ def _worn(ob, age: str) -> bool:
     return any(mats[i] is not None and "fr_ws_key" in mats[i] and mats[i].get("fr_ws_age") != age for i in used)
 
 
-def doors_follow(scene, age: str) -> int:
+def doors_follow(scene, age: str, ctx: "WL.Context | None" = None) -> int:
     """Task 0725: every door of the workshop in its weather – also a door made later (the hook runs after every
-    build). Only a piece that wears another weather is touched. Returns how many pieces changed."""
+    build). Only a piece that wears another weather is touched – or one whose building has looks of its own (task
+    0820b: ``ctx``). Returns how many pieces changed."""
+    from . import maker_doors
     n = 0
     for ob in door_pieces(scene):
-        if _worn(ob, age):
-            dress(ob, age)
+        oid = str(ob.get(maker_doors.KEY_TAG, "")).partition("/")[0]
+        own = ctx.own_of(f"opening {oid} leaf") if ctx is not None else {}
+        a = own.get("age") or age
+        if own or _worn(ob, a):
+            dress(ob, a, own)
             n += 1
     return n
 
 
+DRESSED: list = []                  # task 0639a: [fn(scene, ws)] – run when the parts and doors have their looks
+
+
 def after(scene, ws, names) -> None:
+    _after(scene, ws, names)
+    if ws is not None:
+        for fn in DRESSED:
+            fn(scene, ws)
+
+
+def _after(scene, ws, names) -> None:
     """``maker_workshop.AFTER``'s hook: the parts just made get the looks of their places (and the weather); the
     doors follow the weather (task 0725)."""
     import time
     from . import maker_workshop as MW
     t0 = time.perf_counter()
+    ctx = WL.Context(ws) if ws is not None else None
     if ws is not None:
-        doors_follow(scene, ws.weather if ws.weather in AGE else "used")
+        doors_follow(scene, ws.weather if ws.weather in AGE else "used", ctx)
     obs = MW.objects(scene)
     names = set(names) & set(obs)
     if not names or ws is None:
         return
     parts = W.parts(ws, detail=MW.detail(scene), only=names)
     t1 = time.perf_counter()
-    ctx = WL.Context(ws)
     age = ws.weather if ws.weather in AGE else "used"
     added = 0
     for name, part in parts.items():
@@ -529,11 +570,49 @@ def set_weather(scene, weather: str) -> None:
     if weather not in W.WEATHERS:
         raise MW.WorkshopError(f"The weather is one of {', '.join(W.WEATHERS)}, not \"{weather}\".")
     ws = MW.copy(scene)
-    if ws.weather == weather:
+    if not WL.forget_ages(ws) and ws.weather == weather:       # task 0820b: every building follows the one setting
         return
     ws.weather = weather
     MW.put(scene, ws)
     restyle(scene)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# sets of looks (task 0820b, core/workshop_sets.py)
+# ----------------------------------------------------------------------------------------------------------------------
+
+def put_set(scene, set_id: str, number: int = 0, rooms=None) -> dict:
+    """Give the workshop – or one building of it, ``rooms`` = its room ids – a set of looks: walls, roof, floor, doors,
+    steel colour, lamps and age in one change. Returns the ``core/workshop_sets.variant`` used. One undo step is the
+    caller's (a button's)."""
+    from ..core import workshop_sets as WS
+    from . import maker_workshop as MW
+    ws = MW.copy(scene)
+    was = set(W.part_names(ws, detail=MW.detail(scene)))
+    v = WS.apply(ws, set_id, number, rooms)
+    _rebuild(scene, ws, was, rooms)
+    return v
+
+
+def shuffle_set(scene, rooms=None) -> int:
+    """Another hall of the same set (``core/workshop_sets.shuffle``): the next number. Returns it."""
+    from ..core import workshop_sets as WS
+    from . import maker_workshop as MW
+    ws = MW.copy(scene)
+    was = set(W.part_names(ws, detail=MW.detail(scene)))
+    n = WS.shuffle(ws, rooms)
+    _rebuild(scene, ws, was, rooms)
+    return n
+
+
+def _rebuild(scene, ws, was: set, rooms) -> None:
+    """The parts of the dressed rooms made again (sheet or brick: other flashings; other lamps; rails, solar panels)."""
+    from . import maker_workshop as MW
+    det = MW.detail(scene)
+    names = set()
+    for r in ws.rooms if rooms is None else [ws.room(i) for i in rooms]:
+        names |= W.changes(ws, detail=det, room=r.id)
+    MW.rebuild(scene, ws, names, was)
 
 
 def hook() -> None:

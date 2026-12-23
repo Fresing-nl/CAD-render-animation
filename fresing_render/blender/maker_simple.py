@@ -171,6 +171,7 @@ def door_row(ws: W.Workshop, count: int) -> str:
     hall = r.eaves > 3.0 + W.EPS and slot * 0.7 >= 2.5
     lost = 0
     spans = []
+    posts = _column_spans(ws, wall)
     for i in range(count):
         at = slot * (i + 0.5)
         if hall:
@@ -184,16 +185,53 @@ def door_row(ws: W.Workshop, count: int) -> str:
         if width < 0.6 or height < 1.0:
             lost += 1
             continue
+        at = _between(at, width, HOOD if hall else 0.0, posts, spans, along)
         ws.add_opening(wall.id, at, kind, width=width, height=height)
         spans.append((at - width / 2, at + width / 2))
     if hall and spans:                                  # one personnel door beside the first roller door
         at = spans[0][1] + 1.2
         right = spans[1][0] if len(spans) > 1 else along - 0.5
+        off = _between(at, W.OPENINGS["door"].width, LEAF, posts, spans, along)
+        at = off if off + 0.5 < right - 0.3 else at
         if at + 0.5 < right - 0.3:
             ws.add_opening(wall.id, at, "door")
         else:
             lost += 1
     return f"{lost} door{'s' if lost != 1 else ''} did not fit." if lost else ""
+
+
+HOOD = 0.16             # m: a roller door's roll and guides stand this far past its opening
+LEAF = 0.08             # m: an open leaf with its handle stands this far past its opening
+
+
+def _column_spans(ws: W.Workshop, wall) -> list:
+    """Task 0834a: the stretches (from, to) of ``wall``, measured from its corner a, that a column of the hall stands
+    in front of."""
+    import math
+    r = ws.rooms[0]
+    ax, ay = ws.nodes[wall.a]
+    bx, by = ws.nodes[wall.b]
+    n = math.hypot(bx - ax, by - ay) or 1.0
+    dx, dy = (bx - ax) / n, (by - ay) / n
+    h, b = W._section(r.column_section, r.eaves)[:2]
+    b += 0.16                                                      # (its base plate)
+    return [(s - b / 2, s + b / 2) for x, y, _top in W.column_points(ws, r.id)
+            for s, off in [((x - ax) * dx + (y - ay) * dy, abs((y - ay) * dx - (x - ax) * dy))]
+            if off < wall.thickness / 2 + h + 0.05]
+
+
+def _between(at: float, width: float, more: float, posts: list, spans: list, along: float) -> float:
+    """Task 0834a: the place nearest ``at`` where a door ``width`` wide (its gear reaches ``more`` past it) has no
+    column in front of it and stays clear of the doors at ``spans`` and of the wall's ends; ``at`` when there is
+    none."""
+    half = width / 2 + more + 0.02
+    if not any(a < at + half and b > at - half for a, b in posts):
+        return at
+    free = [x for a, b in posts for x in (a - half - 1e-6, b + half + 1e-6)
+            if x - half > 0.3 and x + half < along - 0.3
+            and not any(p < x + half and q > x - half for p, q in posts)
+            and not any(p < x + half + 0.3 and q > x - half - 0.3 for p, q in spans)]
+    return round(min(free, key=lambda x: abs(x - at)), 3) if free else at
 
 
 def _length(ws: W.Workshop, wall) -> float:
@@ -204,19 +242,22 @@ def _length(ws: W.Workshop, wall) -> float:
 
 
 def hall_background_off(scene) -> bool:
-    """The one-click hall background (Factory, CNC, Assembly, Warehouse) is replaced by the plain colour – the
+    """The one-click hall background (Factory, CNC, Assembly, Warehouse, Workshop with overhead crane) is replaced by the plain colour – the
     workshop is the surroundings now. True when it was on."""
     s = scene.fresing
-    if s.background in S.HALL_KINDS:
+    if s.background in S.INDOOR_KINDS:
+        from . import bg_workshop
+        bg_workshop.let_go(scene)                     # (task 0639a: the workshop just made is not the background's)
         s.background = "COLOR"
         return True
     return False
 
 
 def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched", pitch: float = 10.0,
-         doors: int = 2, crane: bool = False) -> str:
+         doors: int = 2, crane: bool = False, own_eaves: bool = False) -> str:
     """The workshop of the Simple page, built whole – with ``crane`` an overhead crane in it by the hall's size (task
-    0623b, the owner's Q7). Returns the line the page shows."""
+    0623b, the owner's Q7), clear of its doors (task 0834a: ``core.workshop_runway.fit_new``; ``own_eaves``: the user
+    typed the eaves height, so it stays). Returns the line the page shows."""
     ws = W.rectangle(width, depth, eaves=eaves, roof=roof, pitch=pitch, name="Workshop", doors=False)
     lost = door_row(ws, doors)
     _round_the_model(scene, ws, width, depth)
@@ -225,13 +266,15 @@ def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched",
         raise MW.WorkshopError(stops[0].sentence(MW._show))
     from . import ui_maker_mezz
     ui_maker_mezz.new_steel(ws)                       # task 0624b: a new workshop starts with its roof steel (Q2)
+    crane_line = _crane_in(ws, not own_eaves) if crane else ""
+    eaves = ws.rooms[0].eaves
     MW.new_from(scene, ws)
     off = hall_background_off(scene)
     from ..core import units
     line = (f"Made a workshop of {units.show(width, 'distance')} by {units.show(depth, 'distance')}, "
             f"eaves {units.show(eaves, 'distance')}.")
     if crane:
-        line += " " + _crane(scene)
+        line += " " + crane_line
     if off:
         line += " The one-click hall background is off now – the workshop is the surroundings."
     if lost:
@@ -239,15 +282,29 @@ def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched",
     return line
 
 
-def _crane(scene) -> str:
-    """Task 0623b: one overhead crane in the new hall, by its size; the words for the page's line."""
+def _crane_in(ws: W.Workshop, raise_eaves: bool) -> str:
+    """Task 0834a: one overhead crane by the hall's size put into the workshop just worked out (not yet in the scene),
+    clear of its doors; the words for the page's line – with what was changed for it, or what is still in the way."""
     from . import ops_maker_cranes as K
-    ws = MW.get(scene)
-    try:
-        cid = K.add_by_size(scene, ws.rooms[0].id)
-    except (W.WorkshopError, IndexError, AttributeError) as exc:
-        return f"No crane: {' '.join(str(exc).split())}"
-    p = K.placed_of(scene, cid)
+    from ..core import workshop_runway as R
+    from ..core import units
+    p, how = R.fit_new(ws, ws.rooms[0].id, lambda w, along: K.by_size(w, w.rooms[0].id, along), raise_eaves)
+    line = _crane_words(p)
+    if how == "cross":
+        line += " Its runway runs across the hall, on the other two walls, to stay clear of the doors."
+    elif how == "eaves":
+        line += (f" The eaves are {units.show(ws.rooms[0].eaves, 'distance')} high now, so the runway passes over the "
+                 f"doors.")
+    elif how == "doors":
+        line += " The doors are in the end walls, to stay clear of its runway."
+    elif p is not None and p.made:
+        bad = R.door_problems(p)
+        if bad:
+            line += " " + bad[0].sentence(MW._show)
+    return line
+
+
+def _crane_words(p) -> str:
     if p is None or not p.made:
         why = p.problems[0].sentence(MW._show) if p is not None and p.problems else ""
         return ("The crane cannot stand in this hall: " + why) if why else "The crane cannot stand in this hall."
@@ -255,6 +312,21 @@ def _crane(scene) -> str:
     from ..core import units
     return (f"With a {c.capacity_t:g} t {'single' if c.girders == 1 else 'double'}-girder crane, span "
             f"{units.show(c.span, 'distance')}.")
+
+
+def _crane(scene) -> str:
+    """Task 0623b: one overhead crane in the hall that stands (a ready-made one), by its size; the words for the
+    page's line."""
+    from . import ops_maker_cranes as K
+    ws = MW.get(scene)
+    try:
+        cid = K.add_by_size(scene, ws.rooms[0].id)
+    except (W.WorkshopError, IndexError, AttributeError) as exc:
+        return f"No crane: {' '.join(str(exc).split())}"
+    p = K.placed_of(scene, cid)
+    from ..core import workshop_runway as R
+    bad = R.door_problems(p) if p is not None and p.made else []
+    return _crane_words(p) + (" " + bad[0].sentence(MW._show) if bad else "")
 
 
 def _round_the_model(scene, ws, width: float, depth: float) -> None:
@@ -289,7 +361,8 @@ class FRESING_OT_ws_make(bpy.types.Operator):
             if f.start == "PRESET":                        # task 0625b: a ready-made hall or a saved workshop
                 said, line = OMP.make(context.scene, f)
             else:
-                line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors, f.crane)
+                line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors, f.crane,
+                            own_eaves=f.is_property_set("eaves"))
         except (W.WorkshopError, OMP.P.PresetError, OSError) as exc:
             SAID["line"] = " ".join(str(exc).split())
             SAID["text"] = MW.state(context.scene).workshop

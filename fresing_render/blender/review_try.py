@@ -30,6 +30,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import time
 
@@ -482,6 +483,37 @@ def _open_one(scene) -> dict | None:
     return read_try(scene)
 
 
+_SHARED: dict = {}                   # (the try's mark, a scene's session id) -> does that scene show the tried thing
+
+
+def _shares(owner, scene, raw) -> bool:
+    """Does ``scene`` show the objects a try of the scene ``owner`` moves (Blender's New Scene > Linked Copy)? The
+    joints' helpers, the cylinders' and mechanisms' frames; a try has one answer per scene, looked up once."""
+    key = (raw, scene.session_uid, len(scene.objects))      # (parts linked in or taken out: looked up again)
+    if key not in _SHARED:
+        s = owner.fresing
+        mine = [x for j in s.joints for x in (j.frame, j.motion)] + \
+               [getattr(c, "frame", None) for lst in (s.cylinders, s.mechanisms) for c in lst]
+        names = {o.name for o in mine if o is not None}
+        if len(_SHARED) > 50:
+            _SHARED.clear()
+        _SHARED[key] = any(o.name in names and o.library is None for o in scene.objects)
+    return _SHARED[key]
+
+
+def _seen_from(scene) -> tuple:
+    """(the scene that holds the open try, the try) as ``scene`` sees it: its own, or one of another scene that shares
+    the parts – they stand at the tried value here too (task 0835h). (None, None) = no try to wait for."""
+    t = _open_one(scene)
+    if t is not None:
+        return scene, t
+    if len(bpy.data.scenes) > 1:
+        for other in _scenes_with_try():
+            if other != scene and hasattr(other, "fresing") and _shares(other, scene, other[STAMP]):
+                return other, read_try(other)
+    return None, None
+
+
 def _no_save_running(scene) -> None:
     """A try is never opened, applied or reset while its project is being written (another add-on's save handler)."""
     _drop_stale()
@@ -500,23 +532,26 @@ def blocked(scene=None) -> str:
     scene = scene if scene is not None else getattr(bpy.context, "scene", None)
     if scene is None:
         return ""
-    t = _open_one(scene)
+    owner, t = _seen_from(scene)
     if t is None:
         return ""
+    there = "" if owner == scene else f" in the scene '{owner.name}'"
     if t.get("broken"):
-        return "A try is open whose mark cannot be read – Reset it"
+        return f"A try is open{there} whose mark cannot be read – Reset it"
+    if there:
+        return f"A try is open{there}, which shares these parts: {C.line(t, _name_now(owner, t))} – Apply or Reset it there"
     return C.blocked_line(t, _name_now(scene, t))
 
 
 def try_on(scene, kind: str, id: str = "", name: str = "", field: str = "") -> str:
     """'Boom highest angle is being tried (80°)' when a try is open on that value (``field`` '' = on ANY value of that
     thing), else '' – the question every other writer asks before it writes, makes, removes or copies the thing."""
-    t = _open_one(scene) if scene is not None else None
+    owner, t = _seen_from(scene) if scene is not None else (None, None)
     if t is None:
         return ""
     if t.get("broken"):
         return "A try is open whose mark cannot be read – Reset it"
-    return C.on(t, kind, id, name, field, _name_now(scene, t))
+    return C.on(t, kind, id, name, field, _name_now(owner, t))
 
 
 def gate(scene, what: str) -> None:
@@ -898,6 +933,23 @@ def _after_save(failed: bool = False) -> None:
         _say("The file could not be written – the open try stands as it was")
 
 
+@contextlib.contextmanager
+def taken_out():
+    """For a file the app writes past Blender's save (a Copy for another project, task 0835h): every open try out of the
+    project while it is written, exactly as at a save, and standing again after it. ``TryRefused`` when an old value
+    cannot be put back: then nothing is to be written."""
+    if not _scenes_with_try():
+        yield
+        return
+    _on_save_pre()
+    try:
+        if _scenes_with_try():
+            raise TryRefused("a try is open whose old value cannot be put back: Apply or Reset it, then copy again")
+        yield
+    finally:
+        _after_save()
+
+
 @persistent
 def _on_save_post(*_args):
     _after_save()
@@ -996,7 +1048,7 @@ def _what(op) -> str:
 def refuse(op, context) -> bool:
     """True (said, with Apply / Reset offered) when a try is open – the call the app's own buttons make first."""
     scene = getattr(context, "scene", None)
-    if not isinstance(scene, bpy.types.Scene) or (STAMP not in scene and not _FRAMES):
+    if not isinstance(scene, bpy.types.Scene) or not (_FRAMES or _scenes_with_try()):
         return False
     line = blocked(scene)
     if not line:
@@ -1019,6 +1071,8 @@ def offer(context, text: str) -> None:
     def draw(menu, _ctx):
         col = menu.layout.column()
         col.label(text=text)
+        if STAMP not in _ctx.scene:                          # (another scene's try: applied or reset there)
+            return
         row = col.row()
         row.operator("fresing.review_try_apply", text="Apply")
         row.operator("fresing.review_try_reset", text="Reset")

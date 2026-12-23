@@ -1246,10 +1246,12 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.prop(a, "out_resolution", text="Size")
         col.prop(a, "out_format", text="Shape")
         col.prop(a, "video", text="File")
-        col.prop(a, "quality", text="Quality")
+        from . import quick_look                                 # task 0852c: where Fast preview is the slow one
+        quick_look.draw_quality(col, a)
         secs = animation.length_seconds(a)
         frames = animation.frame_of(a, secs)
         box.label(text=f"{secs:.1f} s · {frames} frames", icon="TIME")
+        box.label(text=animation.camera_words(scene, a, ui._chars_per_line(context, 40)), icon="VIEW_CAMERA")  # 0852b
         from . import ui_video                                          # task 0559: progress, Stop, the offer
         ui_video.draw_time_test(box, context, a)
         gap(box, size=0.5)

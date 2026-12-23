@@ -117,14 +117,14 @@ class Case:
         before = len(self.lines())
         out = open(os.path.join(self.dir, "out.txt"), "a", encoding="utf-8")
         p = subprocess.Popen([self.blender, *args], env=self.env, stdout=out, stderr=out)
-        end, quiet = time.time() + 90, None
+        end, quiet = time.time() + 150, None          # (a start may wait 45 s for the app, task 0832)
         while time.time() < end:
             time.sleep(0.25)
             new = self.lines()[before:]
             busy = p.poll() is None or any(_alive(x["pid"]) for x in new)
             quiet = None if busy else (quiet or time.time())
-            waits = 10 if any(x.get("auto") == "yes" for x in new) or (new and new[-1]["what"] == "start") else 3
-            if quiet and time.time() - quiet > waits:         # (a start it made shows after a few seconds)
+            waits = 30 if new and new[-1]["what"] == "start" else 3      # gone without an end: it is starting again
+            if quiet and time.time() - quiet > waits:         # (a start it made shows after some seconds)
                 break
         new = self.lines()[before:]
         for x in new:                                          # only what this test started
@@ -143,13 +143,14 @@ def reopened(got) -> bool:
     """Two starts: the one without the layout, then the app's own with it; the second one ran to its end."""
     s = starts(got)
     return (len(s) == 2 and s[0]["template"] == "" and s[1]["template"] == "fresing_render"
-            and [x["pid"] for x in got if x["what"] == "end"] == [s[1]["pid"]])
+            and [x["pid"] for x in got if x["what"] == "end"] == [s[1]["pid"]] and not last(got).get("note"))
 
 
 def stayed(got) -> bool:
     s = starts(got)
     e = [x for x in got if x["what"] == "end"]
-    return len(s) == 1 and len(e) == 1 and e[0]["template"] == "" and e[0]["missing"] and e[0]["auto"] == "no"
+    return len(s) == 1 and len(e) == 1 and e[0]["template"] == "" and e[0]["missing"] and e[0]["auto"] == "no" \
+        and not e[0].get("note")
 
 
 def last(got) -> dict:

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.642"
+__version__ = "0.2.651"
 
 _modules = []
 
@@ -277,6 +277,8 @@ def register():
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
+    from .blender import ocean_floor
+    ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
@@ -291,6 +293,8 @@ def register():
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import auto_joints
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
+    from .blender import vehicle_rig
+    vehicle_rig.register()                   # task 0847a: what was read of a vehicle is dropped on load / undo
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -299,6 +303,8 @@ def register():
     review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_review
     ops_review.register()                    # task 0779: the review's list, card, keys and handlers
+    from .blender import helper
+    helper.register()                        # task 0835h: a helper's conversation ends with its project
     from .blender import review_proposals
     review_proposals.register()              # task 0780: a helper's cards follow undo, saving and loading
     from .blender import ops_setup_crane
@@ -433,11 +439,15 @@ def unregister():
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import auto_joints
     auto_joints.unregister()                 # task 0754
+    from .blender import vehicle_rig
+    vehicle_rig.unregister()                 # task 0847a
     from .blender import review_things
     review_things.unregister()               # task 0776
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
     from .blender import ops_review
+    from .blender import helper
+    helper.unregister()                      # task 0835h
     from .blender import review_proposals
     review_proposals.unregister()            # task 0780
     ops_review.unregister()                  # task 0779
@@ -445,6 +455,8 @@ def unregister():
     review_motions.unregister()              # task 0778
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import ocean_floor
+    ocean_floor.unregister()
     maker_scatter.unregister()
     maker_map.unregister()
     maker_terrain.unregister()

@@ -21,7 +21,7 @@ STORE = "fresing_look_words.json"
 STORE_ENV = "FRESING_LOOK_WORDS_STORE"     # tests: another file (also in a background Blender)
 MAX_WORDS = 1000
 
-# the preview of the words in the 3 Looks line: {"text", "lines": [str], "problems": [str]}
+# the preview of the words in the 3 Looks line: {"text", "lines": [str], "problems": [str], "notes": [str]}
 STATE: dict = {}
 NOTICE: list = []           # what the import's words did, taken by the import's message
 
@@ -99,7 +99,8 @@ def line_text(line) -> str:
     names = ", ".join(sorted(set(line.names))[:3])
     more = ", …" if len(set(line.names)) > 3 else ""
     asm = (f", {line.by_assembly} of them for the sub-assembly they sit in" if line.by_assembly else "")
-    return f"{line.subject} – {plural(len(line.keys), 'part')} – {look}  ({names}{more}{asm})"
+    says = f". {line.says[0].upper()}{line.says[1:]}" if line.says else ""
+    return f"{line.subject} – {plural(len(line.keys), 'part')} – {look}  ({names}{more}{asm}){says}"
 
 
 def _group_for(s, material: str, colour: str):
@@ -114,7 +115,8 @@ def _group_for(s, material: str, colour: str):
 
 
 def apply_words(scene, text: str, root=None) -> dict:
-    """Give the parts the looks the words say. Returns {"parts": n, "problems": [str], "lines": [str], "own": n}."""
+    """Give the parts the looks the words say. Returns {"parts": n, "problems": [str], "notes": [str] (what
+    the words leave as it is), "lines": [str], "own": n}."""
     got, by_key = plan(scene, text, root)
     s = scene.fresing
     n, own = 0, 0
@@ -148,7 +150,9 @@ def apply_words(scene, text: str, root=None) -> dict:
         problems.append(f"{plural(own, 'part')} {verb(own, 'keeps', 'keep')} your own Blender material")
     if painted:
         problems.append(f"painted faces on {plural(painted, 'part')} keep their own look")
-    return {"parts": n, "problems": problems, "lines": [line_text(ln) for ln in got.lines], "own": own}
+    return {"parts": n, "problems": problems, "notes": list(got.notes),
+            "lines": [line_text(ln) for ln in got.lines], "own": own,
+            "says": [f"{ln.subject}: {ln.says}" for ln in got.lines if ln.says]}
 
 
 def preview(scene, text: str) -> None:
@@ -156,7 +160,8 @@ def preview(scene, text: str) -> None:
     if scene is None or not text.strip():
         return
     got, _by_key = plan(scene, text)
-    STATE.update(text=text, lines=[line_text(ln) for ln in got.lines], problems=list(got.problems))
+    STATE.update(text=text, lines=[line_text(ln) for ln in got.lines], problems=list(got.problems),
+                 notes=list(got.notes))
 
 
 def after_import(scene, root, words: str) -> None:
@@ -167,6 +172,10 @@ def after_import(scene, root, words: str) -> None:
     res = apply_words(scene, words, root)
     keep_words(words)
     note = f"Looks from your words: {plural(res['parts'], 'part')}"
+    if res["says"]:
+        note += f". {'; '.join(res['says'])}"
+    if res["notes"]:
+        note += f". Left out: {'; '.join(res['notes'])}"
     if res["problems"]:
         note += f". Not understood: {'; '.join(res['problems'])}"
     NOTICE.append(note)
@@ -202,6 +211,8 @@ def draw(layout, context) -> None:
     box = layout.box()
     for line in STATE["lines"]:
         wrap(box, context, line, icon="MATERIAL", inset=12)
+    for line in STATE["notes"]:
+        wrap(box, context, "Left out: " + line, icon="REMOVE", inset=12)
     if STATE["problems"]:
         wrap(box, context, "Not understood: " + "; ".join(STATE["problems"]), icon="ERROR", inset=12)
     if STATE["lines"]:

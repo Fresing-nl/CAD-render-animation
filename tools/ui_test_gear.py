@@ -18,7 +18,7 @@ back, Ctrl+Shift+Z, Put on the load, Take off), the Client view (look only), Clo
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "gear",
-    "checks": 51,
+    "checks": 53,
     "run": "app",
     "about": ('Real app: the Lifting gear window (task 0546) – opened and laid out (timed), a hole lit by hovering, a '
               'refused click with its words, four holes picked by clicks, one Ctrl+Z per point, a marker selects its '
@@ -660,6 +660,14 @@ def s_strip4():
 def s_put():
     have = GW().taken(the_load())
     check("the spreader's four points picked on the skid", len(have) == 4, len(have))
+    # task 0833a: the skid's CoG lies beside the middle, so one 3.15 t drop carries 65 % of it: the set lifts 4.87 t, as the
+    # plan says – at 6 t it is red, at 4.5 t amber (before, the window said amber at 6 t)
+    op("gear_put_on")
+    check("6 t is more than the set carries: red, in words", GW().state_of(the_load()) == "bad"
+          and "less than the load's 6.00 t" in GW().put_words(the_load())[0][0], GW().put_words(the_load())[:1])
+    the_load().mass_t = 4.5
+    check("another mass: the words of the last Put on are old", GW().put_words(the_load()) == [GW().OLD_PUT],
+          GW().put_words(the_load())[:1])
     t = time.perf_counter()
     r = op("gear_put_on")
     R["times"]["put_on_s"] = round(time.perf_counter() - t, 2)

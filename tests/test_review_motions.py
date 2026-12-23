@@ -438,6 +438,12 @@ KNOWN = {
     # ^ test_atc: the program's tool change takes Z to −422 mm, 472 mm from the Z rails (50 mm at the start)
     "workshop_crane": [('joint "Overhead crane bridge"', "left_behind", "'Runway conductor line'")],
     # ^ the workshop's conductor line: 9 mm from the bridge at the start, 146 mm at the lead motion's 6061 mm
+    "second_end": [('joint "Quadrant across"', "left_behind", "'QUADRANT PEDESTAL'"),
+                   ('joint "Quadrant aft"', "left_behind", "'QUADRANT PEDESTAL'"),
+                   ('joint "Quadrant up"', "left_behind", "'QUADRANT PEDESTAL'"),
+                   ('joint "Quadrant up"', "clash_on_the_way", "'QUADRANT' goes")],
+    # ^ the quadrant leaves its stand on deck for the seabed; straight down from there it would go through the hull – the
+    # film takes it aft over the stern first (0 clashes: tests/test_tour_clash.py)
 }
 
 

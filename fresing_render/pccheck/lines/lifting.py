@@ -253,6 +253,17 @@ def lifting_gear_window(ctx):
     drawn = [r.obj for r in ld.rig_objects if r.obj is not None]
     _check(len(drawn) >= 5, f"{len(drawn)} pieces of gear drawn on the IBC (2 shackles, 2 legs, the master link)")
     _check(abs(put.get("tilt", 99.0)) < 3.0, f"the IBC tilts {put.get('tilt')}° on the set")
+    # task 0833a: another contingency – the window works the set out again and says what the sheet's gear list says
+    from ...blender import gear_rating, lifting_plan
+    was, before = ld.contingency, gear_nodes.STATE["summary"]
+    ld.contingency = was + 0.25
+    gear_rating._TIMER["at"] = 0.0
+    gear_rating.settle()
+    now, sheet = gear_nodes.STATE["summary"], lifting_plan.gear_of(ld).summary
+    _check(now != before and f"× {was + 0.25:g})" in now, f"a contingency of {was + 0.25:g} is not in: {now}")
+    _check(now == sheet, f"the window says '{now}', the sheet's gear list '{sheet}'")
+    ld.contingency = was
+    gear_rating.settle()
     # a drop on a set of 41 nodes: a hook, a quad set, three branches of a shackle + quad set + legs, one leg
     G = LS.Graph()
     hook = G.add("crane_hook", wll=50.0)
@@ -1050,6 +1061,75 @@ def lifting_hooks(ctx):
     ctx.picture(path, "lifting_hooks", "The AT-40's hook block close by: striped yellow cheek plates with '40 t', a forged "
                 "steel hook with its latch, the slings of the pump skid in its bowl")
     return "; ".join(f"{n} {k:,} triangles" for n, k in counts.items())
+
+
+@line("lifting.in_hook", "Lifting plan: slings and links that hang in the hook", "0.2.650",
+      what="Task 0813: a 6 t box on four chains on the AT-40 (a master link with two links in the hook) and on two round "
+           "slings (their own eyes round the hook), and on four chains on the CC-300 (both horns of its double hook): "
+           "every leg from its link or eye to a shackle at the load, nothing cut by the hook's steel; a picture of the "
+           "AT-40's hook from close by", order=2625)
+def lifting_in_hook(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import cameras, lifting, render, sheet
+    from ...blender import lifting_rig as RG
+    from ...core import lifting_gear as GR
+    scene = ctx.fresh(LOADS)
+
+    def tree(ob):
+        from mathutils.bvhtree import BVHTree
+        from ...blender import lifting_wrap, logic
+        V, T = lifting_wrap.mesh_local(ob)
+        lod = ob.data.attributes.get("fr_lod")
+        keep = [p.value == 1 for p in lod.data] if lod is not None else [True] * len(T)
+        M = logic.world(ob)
+        return BVHTree.FromPolygons([M @ Vector(v) for v in V.tolist()], [t for t, k in zip(T.tolist(), keep) if k])
+
+    said, took = [], 0.0
+    for name, y, out, material, how in (("CC-300", 100.0, 9.0, "chain", "horns"), ("AT-40", 70.0, 6.0, "round", "eye"),
+                                        ("AT-40", 40.0, 6.0, "chain", "quad")):
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", name), (0.0, y, 0.0), 0.0)
+        lifting.apply_pose(scene, c, "Set up")
+        ld = lifting.new_box(scene, (3.0, 2.0, 1.2), 6.0, location=(out, y, 0.0), name=f"Box {material} {name}")
+        lifting._update()
+        for a, b in (((-1.3, 0.0), (1.3, 0.0)) if material == "round" else
+                     ((-1.3, -0.8), (1.3, -0.8), (1.3, 0.8), (-1.3, 0.8))):
+            RG.add_point(scene, ld, ld.box, (out + a, y + b, 1.2))
+        ld.leg_length = 3.0
+        ld.sling = GR.sling_for(5000.0, len(ld.points), material).path
+        a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+        _check(a.ok, f"{name}: {a.reason}")
+        t0 = time.time()
+        RG.hang(scene, c, ld)
+        took = max(took, time.time() - t0)
+        bpy.context.view_layer.update()
+        r = RG.result(ld)
+        _check(r["how"] == how, f"{name} with {material}: the load hangs by '{r['how']}', not '{how}'")
+        said.append(f"{name}: {RG.check_hang(scene, c, ld)}; {RG.hook_words(r)}")
+        d = lifting.item_at(lifting.path_of(c)).data
+        m = sheet.Model(scene, lifting.sheet_of(d), root=c.root, prefix=lifting.prefix(c))
+        block = [(o.name, tree(o)) for o in m.by_name[d["rig"]["hook"]["assembly"]][0].children_recursive
+                 if o.type == "MESH"]
+        for g in (x.obj for x in ld.rig_objects if x.obj is not None):
+            t = tree(g)
+            hit = next((n for n, b in block if t.overlap(b)), None)
+            _check(hit is None, f"{name}: {g.name} runs through {hit}")
+    ctx.metric("hang on the hook", round(took * 1000.0), "ms")
+    at = Vector(lifting.hook_world(scene, c))
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check in the hook")
+    pos, target = at + Vector((1.3, 1.1, 0.0)), at + Vector((0.0, 0.0, -0.18))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_in_hook.png")
+    _small_output(scene.fresing, 480, 560)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_in_hook", "A steel link hangs in the AT-40's hook, round its steel; two smaller links hang in "
+                "it and carry two chains each")
+    return "; ".join(said)
 
 
 @line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "

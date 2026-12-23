@@ -1,5 +1,7 @@
 # 0795 – Study: sand and soil that move – trenching, digging, backfill, live in the 3D view
 
+**PICKED by the owner, 23 Dec 2026: all ★ → 0861.**
+
 **Who:** worker + the owner's PC · **Model:** Opus · effort High (a new solver, live) · **Status:** done – findings (the owner's two tests still open) · **Branch:** claude/festive-galileo-n1bzhb (prototype, never merged)
 **Started by:** lead, 22 Dec 2026 (owner: "realistic dirt movement … if enabled" · "How realistic does it actually look and how fast is it to run? and need easy setup in app for user" · "the best would be to get it running in realtime in the 3d preview")
 **Area:** findings + prototype: `tasks/0795-*.md`, `tasks/0795/`; prototype on its own branch only. No app code on `main`.

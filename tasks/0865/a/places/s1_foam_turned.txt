@@ -1,0 +1,3 @@
+RIB 8.4 x 1.8 10 kn, belt at the middle of the side (m): {0: 0.6, 15: 0.75, 30: 0.83, 45: 0.86, 60: 0.83, 90: 0.85}
+barge 60 x 12 10 kn, belt at the middle of the side (m): {0: 2.59, 15: 3.5, 30: 3.95, 45: 3.96, 60: 3.89, 90: 4.8}
+ship 120 x 27 10 kn, belt at the middle of the side (m): {0: 4.03, 15: 4.01, 30: 3.99, 45: 3.97, 60: 3.96, 90: 7.54}

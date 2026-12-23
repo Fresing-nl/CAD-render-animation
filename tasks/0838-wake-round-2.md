@@ -44,7 +44,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0838a – The wake's core
 
-**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** running (22 Dec) · **Branch:** `claude/sleepy-planck-4x2zkw`
+**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** done (22 Dec) · **Branch:** `claude/sleepy-planck-4x2zkw`
 **Area:** new `fresing_render/core/wake.py`, new `tests/test_wake.py`, `tasks/0838/WAKE-API.md`. No Blender file, no version (`--no-version`)
 **Not:** `core/vessel_work.py`, `core/sea.py`, `surroundings.py` · the vessel's line itself (0839a owns `core/vessel_track.py`)
 
@@ -58,15 +58,63 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 8. **A subagent that did not write it tries to break it** (brute force against the map: bends, loops, stops, astern).
 
 **Done when:**
-- [ ] the prototype's NumPy tests pass on the new module, plus those of 3 and 6
-- [ ] map of 10 minutes at 10 knots ≤ 0.2 s, a bend ≤ 0.6 s, a loop ≤ 3 s on the web machine
-- [ ] one green `[full run]`; report
+- [x] the prototype's NumPy tests pass on the new module, plus those of 3 and 6
+- [x] map of 10 minutes at 10 knots ≤ 0.2 s, a bend ≤ 0.6 s, a loop ≤ 3 s on the web machine
+- [x] one green `[full run]`; report
+
+## Report 0838a
+
+**Chat / date:** worker (Claude Code on the web), 22 Dec 2026. Opus · High: right for this (new geometry; the first version had faults only a second pair of eyes found).
+
+**What changed:** new `core/wake.py` (NumPy only, nothing in the app uses it yet), `tests/test_wake.py` (47 tests), `tests/test_wake_independent.py` (24, by the tester), `tasks/0838/WAKE-API.md` (the contract: an early text is on `main`, the final one comes with the train). No version.
+
+- The track, "Ahead" with its lead-in, the closed form for one straight course, the passage map with its cache folder, all fields. Constants with their source or "by eye" beside them.
+- 0839a's `Track` fits as it is: `wake.track(t, x, y, psi, u, v, current=)`.
+
+**Decided beyond the brief** (all in WAKE-API.md):
+
+| What | Why |
+| --- | --- |
+| Which two passages a place keeps: those that went **over** it (first and last), else the two nearest | "First and last within 150 m" left no white behind her on 3 survey legs or in a figure of eight |
+| Read the map twice, Linear and Closest; where they differ by more than a point, Closest counts | Else a hairline of foam where two passages meet (the prototype had it) |
+| The picture lies turned along her course; a third picture `wide` only when her width changes (drifting, turning over) | Size; drifting sideways |
+| Her direction = the mean of 10 s, the trail point swings over in no less than 10 s | A ship holding her place: shakes of 6 cm/s "sailed" 1,900 m and the trail jumped 60 m |
+| The calm lane ends between 10 and 15 min (x Trail); lead-in 15 min | A trail needs an end |
+| Propeller churn only above 0.5 – 2 kn | A cap of churn stood past the place where she turned back; lying still is 0838c's |
+
+**Tested and measured** (web machine, 4 cores; the invented 120 m ship)
+
+| | Goal | Measured |
+| --- | --- | --- |
+| Map, 10 min at 10 kn, straight | 0.2 s | 0.08 – 0.10 s |
+| … gently winding | – | 0.21 s |
+| A bend | 0.6 s | 0.22 s |
+| A loop (two layers) | 3 s | 0.6 s |
+| 30 min winding (ship; a RIB at 30 kn) | – | 1.2 s |
+| 30 min of circles, RIB | – | 6.4 s |
+| Closed form against map | 2 cm, 0.1 s | under 0.01 mm, 0.0001 s (60 set-ups, by the tester, before its findings were fixed; held to the goal by both test files since) |
+| Map against brute force in and beside bends (3 tracks, 1,200 places) | – | at most 0.15 m, 0.16 s, 0.8 m of way |
+| Waves below Froude 0.45 | today's | within 0.1 mm |
+
+**The subagent** (did not write the module; its own brute force): 7 findings, 11 of its 24 tests failed. Fixed: the missing white (3 legs 30 % → 0, 8 legs 74 % → 0.6 %, figure of eight 47 % → 0 where she passes at most twice), the holding ship, a damaged cache picture that stopped the Build, time and way skewed along the straight leg after a bend (up to 7 m), missing input refused in words, left-overs in the cache folder. One of its tests was changed: its figure of eight came back to the start a third time, so the film ends just before. Not fixed: the coarse edges below.
+
+**GitHub:** one `[full run]` (51192645493) and one lane run before it. The full run had one red piece, `heavy.web3d_turn` ("the browser opened no debugging connection", nothing to do with this task); that one job run again was green (3.6 min).
+
+**Open points**
+
+- **For 0838b:** the study's nodes (`shader2.py`) need the two readings, `beam` / `lead` per place and Trail. `fields()` is the reference to compare with. Not looked at in Blender, only drawn from NumPy.
+- **For 0838b / the lead – more than two legs close together:** her waves use the same two passages, so with three or more legs within 150 m of each other the V stops about 1½ leg spacings to the side, with an edge. A third layer would mend it and costs only the films that need it. Judge it on a picture.
+- **Narrow boats:** the map has 2 m a point. A RIB that passes within a few metres of her own trail gets coarse edges: on a widening spiral 16 % of the seconds have less than half their white. Straight or ordinary bends are not touched.
+- **Turning back:** where she stops and goes astern the older trail ends in a fairly hard edge (over about 4 m); 0838c's wash will lie there.
+- A hold with shakes of 0.4 m/s for 30 min (far more than a real one) takes 8 s to map and still adds way.
+- For the guide (0838e): "first and last" holds only where she sails over the **same water** three times.
+- For CLAUDE.md, section 3 (lead): `wake.py (task 0838a: the water behind a vessel – track, passage map, fields; tasks/0838/WAKE-API.md)`.
 
 ---
 
 # 0804 – Two faults in today's sea
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0805, 0815 (same file) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec 2026), on the merge train; lands before 0838b · **Branch:** the session's
 **Area:** `core/sea.py` (`hull_foam_width`, `_strength`), the sea's mesh and shading in `blender/surroundings.py`, tests
 
 1. **Fine parallel lines in the water near a low camera.** Repeat: `tasks/0597/wake/render_final.py --moire`, `trials/moire_full_*.jpg`. Known: the same with 24 and 96 samples, at Low and Medium; about 8 pixels apart; they run to the camera's foot. Suspect: the sea mesh's own lines in the shading. **Prove the cause first** (other cell sizes, smooth or flat, bump off, one wave), then mend it at Low, Medium and High.
@@ -74,11 +122,43 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 3. **"Bow: from the hull"** reads a small boat with outboards the wrong way round. Mend it, or ask in the panel when the two ends are nearly alike.
 4. Before / after pictures at 100 %, close to the water, by day and overcast.
 
+## Report 0804
+
+**Chat / date:** worker (Claude Code on the web), 23 Dec 2026. Opus · Medium in the brief. No subagent.
+
+**1 – The fine lines: not the sea's mesh.** One thing changed at a time, same picture (stern, low camera, Low): finer mesh, flat shading, no hull foam, no waves on the mesh – the lines stay. Without the ship's own **divergent waves** (the short ones of her V) they are gone. Close to her track those were 0.7 m long at 10 kn and drawn with slope 0.78, while water breaks at 0.44; about 8 pixels each in a 2560 px picture. Mended in two places:
+- `core/vessel_work.DIVERGENT_FROM` (0.35, 0.75), was (0.1, 0.4): the shortest ones start further from her track. `core/wake.py` (0838a) reads the same constant.
+- They fade by the **picture's own pixels** (`KELVIN_SEEN`: whole from 35 pixels a wave, gone below 13), was by distance only. It reads `fr_pixel_angle`, so a 4K picture shows more of them than a small one.
+
+**2 – The foam belt** follows each hull's length and beam (`core/sea.hull_foam_share`). Width each side at Beaufort 2:
+
+| Hull | 0 / 10 / 20 kn now | before |
+| --- | --- | --- |
+| RIB, 8.4 x 1.8 m | 0.26 / 0.78 / 1.31 m | 1.7 / 5.2 / 8.7 m |
+| Crew boat, 19.5 x 4 m | 0.47 / 1.44 / 2.4 m | 1.7 / 5.2 / 8.7 m |
+| Ship, 120 x 27 m | exactly as before | |
+
+**3 – "Bow: From the hull"**: when both ends are nearly equally wide (within 15 %) the shoulders decide. The RIB now reads the right way round; the ship, the vessel deck, the crew boat and hulls alike at both ends read as before. The tooltip says to pick the bow by hand when the ends are alike.
+
+**4 – Pictures** in `tasks/0804/img/` (left before, right after): `lines_low_day`, `lines_low_overcast`, `lines_medium_day`, `lines_high_day_new` (after only), `side_low_day`, `belt_rib_day`, `belt_rib_overcast`, `belt_crew_day`.
+
+**An older project** with a moving vessel gets its sea made again with the new belt and waves; a sea without a sailing vessel is not touched.
+
+**Tested:** `tests/test_sea_faults_0804.py` (9 tests; 8 fail on the code before), 3 cases more in `test_vessel_work_current.py`. GitHub: one `[full run]` (51285660314), green at the first go, no lane runs. Render times before / after the same within scatter (22.7 / 23.0 s, 47.7 / 49.4 s, 42.8 / 42.6 s; web machine, 4 cores, no graphics card).
+
+**Not checked:** EEVEE (the web machine cannot start it) and anything on the owner's PC.
+
+**Open points**
+- **For 0838b:** use `KELVIN_SEEN` with `fr_pixel_angle` in the new wave nodes too, or the lines come back.
+- **For 0838b / d:** a hard light stripe beside the RIB is the outer edge of the old V of waves. It was there before; the narrower belt no longer hides it. Today's waves are also not capped by a boat's length (`wake.py` does that).
+- Faint broad streaks at 1 kn, seen only with the contrast raised, are the sea's own crossing waves; left alone.
+- `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` fails on the web machine with the real Blender, on `main`'s code just the same (check `undo_core`), so not from this task. GitHub **skips** it (no real Blender at that path in the pytest jobs), so no run shows it: for the lead, a small task in the maker lane.
+
 ---
 
 # 0838b – The sea draws the new wake
 
-**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** open – waits: 0838a, 0805, 0815 · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** running (23 Dec); lands after 0804 · **Branch:** `claude/practical-wright-wan6gi`
 **Area:** new `blender/wake.py`; one hook in `surroundings.py` (`_wake_shader` / `_water_shader`), `blender/vessel_work.py` (`water_nodes`, `drift_nodes`: the Kelvin and trail part), the slider in `ui_vessel_motion.py` > Vessel at work, `props.py` (adds at the end), `fields.json`, PC check line, functions entry
 
 1. The material reads 0838a's map or its closed form; one new keyed number (the way sailed), beside today's speed channel.

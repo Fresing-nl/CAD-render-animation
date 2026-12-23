@@ -365,7 +365,7 @@ def _sheet_pdf(info: Info, steps: list, paper: str) -> bytes:
                 y -= 2.0
                 continue
             grows = []
-        notes = [(gr.problem or gr.summary, bool(gr.problem))]
+        notes = [(gr.problem or gr.summary, bool(gr.problem) or gr.over)]
         if over:
             notes.append((f"{over} item{'s' if over != 1 else ''} over {'their' if over != 1 else 'its'} WLL (red).",
                           True))
