@@ -821,7 +821,12 @@ fresing_render/            the Blender extension (Python package)
                            prop as a layer's source; task 0814: the shapes are grown by core/plant_shapes.py
                            (every leaf on a twig) – a changed shape or material = raise `SHAPES_VERSION` / `MAT_VERSION`:
                            `renew_shapes` gives an older file the new ones, places kept; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
-                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants
+                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants; task 0818a: a **region** of the
+                           world (`set_region`) gives every plant layer its plants (core/plant_regions.py: `region_at(lat,
+                           lon)` from data/plant_regions.npz, no network; `mix`, `pick` = what a map says), grown by
+                           core/plant_ways.py (16 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
+                           core/plant_sets/<set>.py (found by name); versions switch by size in the picture; how to add a
+                           kind: tasks/0818/PLANT-API.md; look: tools/plant_sheet.py; the grid: tools/make_plant_regions.py
     maker_terrain_overlay.py  task 0732: when a terrain stroke is written – ``Writing``: at every mouse point, or (a write
                            with its scene update takes 60 ms or more: ~11,000 parts and up) when the mouse rests 0.25 s and at
                            the end, with ``Skin`` drawn over the maker's view until then (numbers only, nothing in bpy.data); an
@@ -2593,6 +2598,11 @@ the release → Delete); the next run on `main` publishes it again.
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
   like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
   stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
+- **Measure where the parts are, not at the world's origin** (task 0835i): the gap between two faces a hair out of
+  parallel, taken from their planes' distances to the origin, was wrong by that hair x the model's distance – at 5 m a
+  2.0 mm gap read 1.89 and Find joints… gave other rows. A size drawn exactly at a limit is decided by the places' 32-bit
+  rounding: give a limit a named slack, and work in the model's own coordinates (`auto_joints.Reading.local`: the file's
+  places, 64 bits). A test of "the same everywhere" also turns the model: a turn finds what a move does not.
 - **A live update (a depsgraph or frame handler) runs after the last undo step: it never gives an object a NEW
   datablock** (task 0682, crash hunt 0670 C3 / C4). The hoses' and cables' live update made a new shapes mesh whenever
   the number of points changed (a Build, Stop, a via point): undo kept the shapes object as it was in memory, pointing
