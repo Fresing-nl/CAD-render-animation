@@ -337,6 +337,22 @@ def way_round(name: str, promises, done: dict) -> list:
 
 # ---------------------------------------------------------------------------------------------- rod and stroke
 
+def ball_rod(name: str, strokes, joint: str = "", kind: str = "ROTATE") -> dict:
+    """Task 0857a: a rod of one part between two balls over the motion. ``strokes`` = [(the joint's value, the distance
+    between the balls less the rod's own length (m))]: it must stay 0."""
+    from . import ball_ends as B
+    strokes = [(v, s) for v, s in strokes if math.isfinite(s)]
+    if not strokes:
+        return fine("rod_stroke", f"'{name}': no motion to check")
+    v, s = max(strokes, key=lambda x: abs(x[1]))
+    nums = {"least_mm": round(min(x for _v, x in strokes) * 1000, 2), "most_mm": round(max(x for _v, x in strokes) * 1000, 2)}
+    over = B.beyond(s, 0.0, True)
+    if over:
+        at = f" when '{joint}' is at {show(kind, v)}" if joint else ""
+        return check("rod_stroke", PROBLEM, B.reach_words(name, over, True, at), (), nums)
+    return fine("rod_stroke", f"'{name}' reaches both its balls all the way")
+
+
 def rod_stroke(cyl: str, full: float, strokes, joint: str = "", kind: str = "ROTATE") -> dict:
     """``strokes`` = [(the arm joint's value, how far the rod is out (m))] over the motion. The rod must stay between
     0 (fully in) and ``full`` (the cylinder's stroke)."""

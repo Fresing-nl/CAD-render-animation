@@ -1142,7 +1142,7 @@ def load_of_object(scene, ob, tree=None):
 
 def _solid_of(ob) -> LD.Solid:
     me = ob.data
-    key = getattr(me, "session_uid", id(me))
+    key = build.mesh_id(me)
     got = _SOLID.get(key)
     if got is not None and got[0] == len(me.polygons):
         return got[1]

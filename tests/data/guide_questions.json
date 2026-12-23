@@ -76,6 +76,8 @@
  ["side panel gone", ["panel-gone"]],
  ["self test", ["self-test"]],
  ["cylnder", ["cylinders"]],
+ ["tie rod", ["ball-ends"]],
+ ["cylinder with ball ends", ["ball-ends"]],
  ["weater", ["weather"]],
  ["hydrualic", ["cylinders", "how-hydraulic-cylinder"]],
  ["materail picker", ["material-picker"]],

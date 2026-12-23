@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.655 – 23 Dec 2026 – Ball ends for cylinders and rods (task 0857a)
+
+- **4 Motion > Cylinders**: a cylinder can have a **ball at both ends** instead of pins. Then it points any way – under a
+  platform that tilts two ways, on a gangway. Pick the barrel and the rod as before, press **Add cylinder** and click the
+  two balls (or the sockets they sit in). One ball and one pin: the app asks which you want.
+- **Add rod**: a rod of **one part** between two balls – a tie rod, a stabiliser, a steering rod. Click the rod; its balls
+  and the parts they sit in are found by themselves.
+- A rod or cylinder with ball ends turns the shortest way from how it was drawn: it never spins about its own line.
+- Too long or too short is said with its name and by how many millimetres: in the list, on its row, after **Build
+  animation** (with the frame) and in **Review**.
+- Your cylinders on pins stay exactly as they were.
+
 ## 0.2.654 – 23 Dec 2026 – Painted grounds that run into each other (0800) · A ship floats (0851c)
 
 ### Painted grounds that run into each other (task 0800)

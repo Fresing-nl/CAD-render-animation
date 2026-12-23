@@ -273,7 +273,7 @@ class Thing:
 
     def _underside(self, M) -> tuple:
         key = (tuple(sorted(o.name for o in self.objs)), len(self.shapes),
-               tuple((getattr(s[0].data, "session_uid", 0), len(getattr(s[0].data, "vertices", ())))
+               tuple((build.mesh_id(s[0].data) if s[0].data is not None else 0, len(getattr(s[0].data, "vertices", ())))
                      for s in self.shapes),
                np.round(M, 5).tobytes() if len(M) < 20000 else np.round(M[::7], 5).tobytes())
         key = hash(key)
@@ -510,7 +510,7 @@ _BVH: dict = {}
 
 
 def _bvh(me):
-    k = (me.session_uid, len(me.polygons))
+    k = (build.mesh_id(me), len(me.polygons))
     if k not in _BVH:
         from mathutils.bvhtree import BVHTree
         if len(_BVH) > 60:
@@ -1061,7 +1061,7 @@ class Drag:
             o.update_tag(refresh={"OBJECT"})
 
     def _world0(self, o, D):
-        P = Matrix.Identity(4) if o.parent is None else o.parent.matrix_world @ o.matrix_parent_inverse
+        P = place._pw(o)
         return P.inverted() @ D @ P @ self.start[o.name]
 
     def put_back(self) -> None:

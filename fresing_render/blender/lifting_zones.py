@@ -324,8 +324,9 @@ def _walk(scene) -> tuple:
                 up = up.parent
         a, b, c, d = ob.matrix_basis                                       # turned or scaled in place counts too
         places += (*a, *b, *c, *d)
+        shape = ob.data.name.split(".")[0].encode() if mesh and "fr_part_key" in ob else b""          # (0859a)
         rows.append((None if mesh else ob, name.encode() + b"\0",
-                     _REST(ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if mesh else -1)))
+                     _REST(ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if mesh else -1) + shape))
     COUNT["walk"] += 1
     at = (np.round(np.array(places, dtype="<f8"), 5) + 0.0).tobytes()      # (+ 0.0: -0 is 0)
     data = b"".join(n + at[i * _PLACE:(i + 1) * _PLACE] + rest for i, (empty, n, rest) in enumerate(rows)

@@ -178,8 +178,9 @@ def make_cylinders(scene, m: Model) -> int:
         rod = [m.one(n) for n in c["rod"]]
         bp, rp = c["barrel_pin"], c["rod_pin"]
         cylinders.create(scene, barrel, rod, (m.point(bp["point"]), m.direction(bp["axis"]), barrel[0]),
-                         (m.point(rp["point"]), m.direction(rp["axis"]), rod[0]),
-                         barrel_carrier=m.one(bp["carrier"]), rod_carrier=m.one(rp["carrier"]), name=m.jn(c["name"]))
+                         (m.point(rp["point"]), m.direction(rp["axis"]), (rod or barrel)[0]),
+                         barrel_carrier=m.one(bp["carrier"]), rod_carrier=m.one(rp["carrier"]), name=m.jn(c["name"]),
+                         ends=c.get("ends", "PINS"), one_part=bool(c.get("one_part")))
     return len(m.sheet.get("cylinders", []))
 
 

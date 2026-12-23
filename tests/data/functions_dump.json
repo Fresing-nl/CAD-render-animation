@@ -527,6 +527,7 @@
 "learn.show_me",
 "learn.window",
 "looks.light_look",
+"machines.ball_ends",
 "machines.cylinder",
 "machines.mechanism",
 "machines.vehicles",
@@ -859,6 +860,7 @@
 "looks.picker",
 "looks.rule_sets",
 "looks.rules",
+"machines.ball_ends",
 "machines.chains",
 "machines.cylinder",
 "machines.hoses",
@@ -3783,6 +3785,34 @@
 ],
 "headline": false,
 "short": ""
+},
+{
+"id": "machines.ball_ends",
+"title": "Ball ends and rods of one part: point any way",
+"family": "machines",
+"panel": "FRESING_PT_cylinders",
+"fold": "",
+"button": "fresing.cylinder_rod_add",
+"text": "",
+"prop": "",
+"guide": "ball-ends",
+"tour": [
+"ball_ends"
+],
+"pccheck": [
+"joints.ball_ends"
+],
+"lesson": "",
+"since": "0.2.655",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"an aim constraint per rod and a check that it keeps its length"
+],
+"headline": false,
+"short": "Ball ends"
 },
 {
 "id": "machines.mechanism",

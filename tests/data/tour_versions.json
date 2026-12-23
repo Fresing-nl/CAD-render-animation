@@ -11,6 +11,11 @@
    "changed": "0.2.361",
    "fp": "5356586f2959cdcb"
   },
+  "ball_ends": {
+   "added": "0.2.655",
+   "changed": "",
+   "fp": "196fc0c9d3ece64f"
+  },
   "basics": {
    "added": "0.2.349",
    "changed": "0.2.349",

@@ -10,10 +10,10 @@ import math
 
 import bpy
 
-from . import animation, build, cylinders, joint_show, joints, linkages, queue, ui, workspaces
+from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, queue, ui, workspaces
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
-from ..core import units
+from ..core import ball_ends, units
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
@@ -609,13 +609,16 @@ class FRESING_UL_cylinders(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
         row.prop(item, "name", text="", emboss=False,
-                 icon="CON_STRETCHTO" if item.mode == "DRIVE" else "CON_LOCKTRACK")
+                 icon="CON_STRETCHTO" if item.mode == "DRIVE" else "SPHERE" if item.ends == "BALLS" else "CON_LOCKTRACK")
         sub = row.row()
         sub.alignment = "RIGHT"
         if cylinders.is_valid(item):
             stroke = cylinders.stroke_now(context.scene, item)
             sub.alert = cylinders.outside_stroke(item, stroke)
-            sub.label(text=_mm(stroke))
+            if item.one_part:                                # task 0857a: no stroke – does it reach both its balls?
+                sub.label(text=ball_ends.short_words(cylinders.reach_over(item, stroke)) or "fits")
+            else:
+                sub.label(text=_mm(stroke))
         else:
             sub.label(text="(broken)", icon="ERROR")
 
@@ -639,12 +642,14 @@ class FRESING_PT_cylinders(_Panel, bpy.types.Panel):
         steps(layout, context, [f"Click the barrel (in the view or {where('structure')}; Shift+click for several), "
                                 "press Add selected under Barrel",
                                 "Click the rod (one part or several), press Add selected under Rod",
-                                "Add cylinder, then click the barrel's pin and the rod's pin"],
+                                "Add cylinder, then click the barrel's pin and the rod's pin – or the balls, when "
+                                "it has ball ends",
+                                "A rod of one part between two balls (a tie rod, a stabiliser): Add rod, then click it"],
               key="fr_how_cylinders", used=bool(s.cylinders))
         gap(layout)
         draw_cyl_picks(layout, context)
         gap(layout)
-        big(layout, "fresing.cylinder_add", "Add cylinder (then click the 2 pins)", "CON_STRETCHTO")
+        big(layout, "fresing.cylinder_add", "Add cylinder (then click its 2 ends)", "CON_STRETCHTO")
         # task 0495: the reason sits next to the button, in a row that is always there (the panel stays still)
         from .ops_cylinders import add_reason
         why = add_reason(context)
@@ -652,8 +657,9 @@ class FRESING_PT_cylinders(_Panel, bpy.types.Panel):
             both = bool(s.cyl_pick_barrel and s.cyl_pick_rod)      # missing a pick is a hint, a conflict a problem
             wrap(layout, context, why, icon="ERROR" if both else "INFO", inset=12, alert=both)
         else:
-            hint(layout, context, "Ready: press Add cylinder, then click the barrel's pin and the rod's pin",
+            hint(layout, context, "Ready: press Add cylinder, then click the barrel's pin or ball and the rod's",
                  inset=12)
+        layout.operator("fresing.cylinder_rod_add", text="Add rod (one part, 2 balls: click it)", icon="SPHERE")
 
         if not s.cylinders:
             return
@@ -679,6 +685,10 @@ class FRESING_PT_cylinders(_Panel, bpy.types.Panel):
 def _draw_cylinder(context, layout, scene, cyl) -> None:
     box = layout.box()
     box.label(text=cyl.name, icon="CON_STRETCHTO")
+    if cyl.one_part:
+        _draw_rod(context, box, scene, cyl)
+        _draw_cylinder_setup(context, layout, cyl)
+        return
     row = box.row(align=True)
     row.operator("fresing.cylinder_mode", text="Follows the arm", depress=cyl.mode == "FOLLOW").mode = "FOLLOW"
     row.operator("fresing.cylinder_mode", text="Drives the arm", depress=cyl.mode == "DRIVE").mode = "DRIVE"
@@ -688,11 +698,15 @@ def _draw_cylinder(context, layout, scene, cyl) -> None:
     # the panel stays still (task 0290): "beyond its stroke" sits on the stroke row, never on a line of its own
     beyond = cylinders.outside_stroke(cyl, stroke)
     why = "The rod is out further than its stroke allows (or in further): check the arm's limits, or the lengths below"
+    note = "Beyond stroke"
+    if beyond and cyl.ends == "BALLS":                       # task 0857a: by how much, and which way
+        note = ball_ends.short_words(cylinders.reach_over(cyl, stroke)).capitalize()
+        why = f"{cylinders.reach_problem(cyl, stroke)}. Check the joints' limits, or the lengths below"
     if cyl.mode == "DRIVE" and j is not None:
         row = box.row(align=True)
         row.scale_y = BIG
         row.prop(cyl, "stroke", text="Stroke")
-        limits_note(row, beyond, "Beyond stroke", why)
+        limits_note(row, beyond, note, why)
         row = box.row(align=True)
         for t, text in (("IN", "Fully in"), ("CAD", "CAD"), ("OUT", "Fully out")):
             row.operator("fresing.cylinder_stroke", text=text).target = t
@@ -701,7 +715,7 @@ def _draw_cylinder(context, layout, scene, cyl) -> None:
     else:
         row = box.row(align=True)
         row.label(text=f"Stroke {_mm(stroke)} of {_mm(cyl.full_stroke)}", icon="CON_LOCKTRACK")
-        limits_note(row, beyond, "Beyond stroke", why, keep=False)
+        limits_note(row, beyond, note, why, keep=False)
         if cyl.mode == "DRIVE" or j is None:
             wrap(box, context, reason, icon="ERROR" if cyl.mode == "DRIVE" else "INFO", alert=cyl.mode == "DRIVE",
                  inset=12)
@@ -714,28 +728,54 @@ def _draw_cylinder(context, layout, scene, cyl) -> None:
     sub = row.row()
     sub.alignment = "RIGHT"
     sub.label(text="measured" if cyl.measured else "rough guess", icon="CHECKMARK" if cyl.measured else "QUESTION")
-    wrap(box, context, f"Pin to pin now: {_mm(cylinders.length_now(cyl))}", inset=12)
+    wrap(box, context, f"{'Ball to ball' if cyl.ends == 'BALLS' else 'Pin to pin'} now: "
+                       f"{_mm(cylinders.length_now(cyl))}", inset=12)
+    _draw_cylinder_setup(context, layout, cyl)
 
+
+def _draw_rod(context, box, scene, cyl) -> None:
+    """A rod of one part (task 0857a): whether it reaches both its balls, on a row that is always there."""
+    over = cylinders.reach_over(cyl, cylinders.stroke_now(scene, cyl))
+    row = box.row(align=True)
+    row.label(text=f"Rod of {_mm(cylinders.length_cad(cyl))}" + ("" if over else ": it fits"), icon="SPHERE")
+    limits_note(row, bool(over), ball_ends.short_words(over).capitalize(),
+                f"{cylinders.reach_problem(cyl, cylinders.stroke_now(scene, cyl))}. Something that moves its ends does "
+                "not move them together: check the joints, or let one follow the other", keep=False)
+    hint(box, context, "It follows the two parts its ends sit in", inset=12)
+
+
+def _draw_cylinder_setup(context, layout, cyl) -> None:
+    balls = cyl.ends == "BALLS"
     body = fold(layout, "fr_cylinder_setup", "Set-up: parts and pins", icon="PREFERENCES")
     if body:
-        for role, text, objs in (("BARREL", "Barrel", cylinders.barrel_objs(cyl)),
-                                 ("ROD", "Rod", cylinders.rod_objs(cyl)),
-                                 ("STAGES", "Stages", cylinders.stage_objs(cyl))):
+        roles = (("BARREL", "Barrel", cylinders.barrel_objs(cyl)), ("ROD", "Rod", cylinders.rod_objs(cyl)),
+                 ("STAGES", "Stages", cylinders.stage_objs(cyl)))
+        if cyl.one_part:
+            roles = (("BARREL", "Rod", cylinders.barrel_objs(cyl)),)
+        for role, text, objs in roles:
             pick_item(body, context, text, objs, ("fresing.cylinder_parts", {"action": role}),
                       ("fresing.cylinder_parts", {"action": "DROP", "role": role}),
                       ("fresing.cylinder_parts", {"action": "NO_STAGES"}) if role == "STAGES" else None,
                       keep_one=role != "STAGES", empty="none")
         gap(body, size=0.5)
-        for action, text, ob in (("BARREL_PIN", "Barrel pin", cyl.frame.parent), ("ROD_PIN", "Rod pin", cyl.pin.parent)):
+        what = ("First ball", "Other ball") if cyl.one_part else ("Barrel ball", "Rod ball") if balls else ("Barrel pin",
+                                                                                                         "Rod pin")
+        for action, text, ob in (("BARREL_PIN", what[0], cyl.frame.parent), ("ROD_PIN", what[1], cyl.pin.parent)):
             row = body.row()
             sub = row.row(align=True)
             sub.ui_units_x = 5.4
             sub.operator("fresing.cylinder_parts", text=text, icon="RESTRICT_SELECT_OFF").action = action
             wrap(row, context, ob.get(build.PROP_NAME, ob.name) if ob is not None else "-", inset=135)
         hint(body, context, "These buttons use the selected parts")
+        if balls:
+            hint(body, context, f"It turns the shortest way from how it was drawn on '{cylinders.label(cyl.frame.parent)}': "
+                                "it does not spin about its own line")
+            turned = ball_ends.turn_words(cyl.name, ball_pick.turned_now(cyl))
+            if turned:
+                wrap(body, context, turned, icon="ERROR", alert=True, inset=12)
         gap(body, size=0.5)
         row = body.row(align=True)
-        row.operator("fresing.cylinder_pins", text="Pins again", icon="EYEDROPPER")
+        row.operator("fresing.cylinder_pins", text="Ends again" if balls else "Pins again", icon="EYEDROPPER")
         row.operator("fresing.cylinder_parts", text="Select parts", icon="RESTRICT_SELECT_OFF").action = "SELECT"
 
 
