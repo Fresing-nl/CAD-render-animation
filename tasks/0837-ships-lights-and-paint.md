@@ -52,6 +52,8 @@ One green `[full run]` each, `changes/<part>.md`, pictures for the owner's OK be
 
 Queued with `--as-merged`: the check names 26 rows, all this task's own changes since the first merge – 23 settings renamed `FRShip` → `FRShipLook`, `FRSceneSettings.ship` pointing at them, the tour title shortened, `scene.ship` added to the Client view's hidden list. Compared with main: every saved field and hidden function of main is there.
 
+**Sent back a second time (23 Dec 22:02) and queued again:** the exhibition stand (0643) stores its settings at the same places as the ship (saved scenes, templates, queue, the layout's call, guide pictures); both kept, `scene.ship` moved to order 1454 in the function list (1459 was the stand's). Third `[full run]` on dfae4936 (51453495116): green at the first try.
+
 **Model and effort:** Opus · Medium was right for paint and set-ups; the first cranes show that drawn things need a close-up look at each part, not only pictures of the whole ship.
 
 **Open**
