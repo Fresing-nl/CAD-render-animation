@@ -33,6 +33,7 @@ import math
 import bpy
 import numpy as np
 
+from ..core import finishes as fin_core
 from ..core import units_text as ut
 from ..core import vessel_work as core
 
@@ -651,8 +652,14 @@ def _kelvin_nodes(b, u, v, V, hl, dist, turn=None):
     lam_t = b.math("DIVIDE", 2 * math.pi, k0)
     lam_d = b.math("DIVIDE", lam_t, b.math("MULTIPLY_ADD", td, td, 1.0))
 
-    def pixel(lam):                       # a wave smaller than about a pixel fades out (as the sea's own waves)
-        return b.ramp(dist, b.math("MULTIPLY", lam, 150.0), b.math("MULTIPLY", lam, 400.0), 1.0, 0.0)
+    # task 0804: a wave only some pixels long in the picture fades out – the size of a pixel from the scene's
+    # ``fr_pixel_angle`` (picture size and lens, ``cameras.update_pixel_angle``), so a small picture has no moiré either
+    pa = b.new("ShaderNodeAttribute", attribute_type="VIEW_LAYER", attribute_name=fin_core.PIXEL_PROP).outputs["Fac"]
+    pa = b.math("MULTIPLY_ADD", b.math("LESS_THAN", pa, 1e-9), fin_core.PIXEL_ANGLE, pa)       # (not set yet)
+    px = b.math("MAXIMUM", b.math("MULTIPLY", dist, pa), 1e-9)
+
+    def pixel(lam):
+        return b.ramp(b.math("DIVIDE", lam, px), *core.KELVIN_SEEN)
     near = b.math("SQRT", b.math("DIVIDE", core.KELVIN_NEAR, b.math("ADD", xp, core.KELVIN_NEAR)))
     far = b.math("EXPONENT", b.math("DIVIDE", b.math("MULTIPLY", xp, -1.0),
                                     b.math("MULTIPLY_ADD", V, core.KELVIN_FADE[1], core.KELVIN_FADE[0])))

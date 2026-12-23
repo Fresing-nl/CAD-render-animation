@@ -9,22 +9,18 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0639a · claude/trusting-hamilton-s79rl7 · cad99bc5e921641cb4150724e2a2fc38b4952edf · run 51290157521 · queued 23 Dec 10:00
+task 0845b · claude/peaceful-galileo-ewc0f8 · 8ac405d1104a3b0c0ed44e9773938a4f1f5a73d6 · run 51290428751 · queued 23 Dec 10:02
+task 0839b · claude/gracious-faraday-pg95no · 86b7029ac4a480b98fd13e194f7dd7584c977f8f · run 51290936372 · queued 23 Dec 10:33
+task 0846c · claude/laughing-cori-4jg5i1 · 2795e9368ea1170b94ef04fedda879414e16021e · run 51298203235 · queued 23 Dec 10:47
+task 0626a · claude/confident-rubin-r5mrty · a342822a76060b4fcea4fce69976bdeec4604271 · run 51178315631 · no version · queued 23 Dec 10:51
 
 ## On the train
 
-train no version · train/no-version-23-Dec-0837 · e48f40edc5b5c5d04a627a3f98b70a5d2e7b4c07 · tasks 0818a · started 23 Dec 08:37
-task 0818a · claude/determined-johnson-1qa911 · 58e13e41dc4f9ca21b2b1b026a743a035bd6d8d4 · run 51194599420 · no version · queued 23 Dec 08:36
+next train: at most 1 task (a red train named no task)
 
 ## Left the train
 
-- 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
-- 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
-- 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
-- 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
-- 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
-- 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
-- 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
-- 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
 - 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
 - 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)
 - 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
@@ -47,3 +43,11 @@ task 0818a · claude/determined-johnson-1qa911 · 58e13e41dc4f9ca21b2b1b026a743a
 - 23 Dec 02:47 train 0.2.647 landed on main: tasks 0737, 0852b, 0851a (c987191)
 - 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
+- 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)
+- 23 Dec 09:33 train 0.2.648 landed on main: tasks 0835i (b6dafdc)
+- 23 Dec 10:02 train 0.2.649 landed on main: tasks 0852e, 0852k, 0847a, 0834f, 0839c, 0852c (883d9bd)
+- 23 Dec 10:03 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
+- 23 Dec 10:03 task 0849 sent back: a conflict with main in fresing_render/blender/ops_video.py, fresing_render/blender/quick_look.py – merge main into your branch, push, queue again
+- 23 Dec 10:23 train 0.2.650 landed on main: tasks 0813, 0846b, 0804, 0853 (6f00e76)
+- 23 Dec 10:24 task 0846c sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, THIRD-PARTY-NOTICES.md) – wait for that run, then queue again
+- 23 Dec 10:57 train 0.2.651 (tasks 0639a, 0845b) red in run 51297712679 (tests/test_tour.py::test_every_stop_is_complete), no single task named: the next train takes at most 1

@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 from fresing_render.core import vessel_work as W
+from fresing_render.core.finishes import PIXEL_ANGLE, PIXEL_PROP
 
 KN = W.KNOT
 
@@ -161,12 +162,15 @@ class _Node:
 class Num:
     """``surroundings._NB``'s calls (math, vec, comb, sep, ramp, new for the channels) on NumPy arrays."""
 
-    def __init__(self, channels: dict):
-        self.ch = channels
+    def __init__(self, channels: dict, pixel: float = 0.0):
+        self.ch, self.pixel = channels, pixel
 
     def new(self, kind, **props):
         assert kind == "ShaderNodeAttribute", kind
         name = props["attribute_name"]
+        if name == PIXEL_PROP:                      # task 0804: the size of a pixel (0 = the scene has none yet)
+            assert props["attribute_type"] == "VIEW_LAYER"
+            return _Node({"Fac": np.asarray(self.pixel, float)})
         assert name.startswith(W.PREFIX)
         return _Node({"Fac": np.asarray(self.ch[name[len(W.PREFIX):]], float)})
 
@@ -199,6 +203,8 @@ class Num:
                 return np.sin(a)
             if op == "EXPONENT":
                 return np.exp(a)
+            if op == "LESS_THAN":
+                return (a < b).astype(float)
             if op == "GREATER_THAN":
                 return (a > b).astype(float)
             if op == "SIGN":
@@ -258,6 +264,32 @@ def test_kelvin_nodes_are_core_kelvin_at(kn, cur):
     xb = hl - u if cur is None else W.turned_stern(hl - u, v, W.water_frame(kn, *cur)[1])[0]
     keep = xb > 1e-3
     assert np.allclose(h[keep], (want * on)[keep], atol=1e-9)
+
+
+@pytest.mark.parametrize("pixel,width", [(0.0, None), (1.2 / 2560, 2560), (1.2 / 640, 640)])
+def test_a_wave_only_some_pixels_long_is_not_drawn(pixel, width):
+    """Task 0804: the lines near a low camera. The nodes 60 m from a 30 mm lens, at two picture sizes: a wave shorter
+    than ``KELVIN_SEEN[0]`` pixels is gone, one longer than ``KELVIN_SEEN[1]`` is whole."""
+    vw = _vw()
+    kn, hl, dist = 10.0, 60.0, 60.0
+    ta = np.linspace(0.02, 0.3, 200)
+    xb = 120.0
+    b = Num({"ahead": kn}, pixel)
+    V = b.new("ShaderNodeAttribute", attribute_name=W.prop("ahead")).outputs["Fac"]
+    got = vw._kelvin_nodes(b, np.full_like(ta, hl - xb), ta * xb, V, hl, dist)
+    lam_t = W.wavelength(kn)
+    lam_d = lam_t / (1.0 + W.kelvin_roots(ta)[1] ** 2)
+    px = dist * (pixel or PIXEL_ANGLE)
+    # the transverse waves alone (17 m: whole at every size here), and all of them
+    k0 = 9.81 / (kn * W.KNOT) ** 2
+    tt = W.kelvin_roots(ta)[0]
+    env = W.kelvin_envelope(xb, kn) * W.smoothstep(0.0, W.KELVIN_EDGE, 1.0 - 8.0 * ta * ta)
+    long_only = env * (1.0 - W.DIVERGENT) * np.cos(k0 * np.sqrt(1.0 + tt * tt) * xb * (1.0 + ta * tt))
+    every = W.kelvin(xb, ta * xb, kn)
+    short, whole = lam_d < W.KELVIN_SEEN[0] * px, lam_d > W.KELVIN_SEEN[1] * px
+    assert short.any() and whole.any() and lam_t > W.KELVIN_SEEN[1] * px
+    assert np.allclose(got[short], long_only[short], atol=1e-6), width
+    assert np.allclose(got[whole], every[whole], atol=1e-6), width
 
 
 @pytest.mark.parametrize("cur", [None, (0.0, 0.0), (-1.0, 0.0), (0.4, -1.2)])

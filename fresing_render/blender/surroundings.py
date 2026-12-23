@@ -262,6 +262,8 @@ def _settings_key(s, kind: str) -> dict:
             hole = _hole_key(s.id_data)
             if hole:
                 key["hole"] = hole
+                if abs(s.floor_offset) > 1e-6:   # task 0834f: the hole's rim is measured from the floor's height
+                    key["gap"] = round(float(s.floor_offset), 4)
         if kind == "GROUND" and _sinks(s.id_data):
             key["sinks"] = _sinks(s.id_data)
     if kind in S.SEA_KINDS:
@@ -286,6 +288,7 @@ def _settings_key(s, kind: str) -> dict:
                 key["spray"] = [round(sw[0], 2), round(sw[1][0], 3), round(sw[1][1], 3)]
         if _max_speed(s) > 0:                     # task 0154: the hull foam's reach (the speed itself: a channel)
             key["speed"] = round(_max_speed(s), 2)
+            key["belt"] = 2                       # task 0804: the hull foam by the hull's size, no fine lines
         work = _work().sea_key(s.id_data)        # task 0154: the vessel sails / its thrusters run somewhere
         cur = {k: work.pop(k) for k in ("cur", "trail") if k in work}     # task 0403: the current turns the wake –
         if work:                                                          # only the water's material (in place)
@@ -389,7 +392,7 @@ def ensure(scene, s, replace: bool = False) -> None:
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
 
 
-SEA_ONLY_KEYS = ("sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
+SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
                  "fine", "fade", "wcur", "bed")
 SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways")
 
@@ -2627,7 +2630,9 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     name = (f"{MAT_PREFIX}water {label}{f' b{bft:.1f} d{toward:.0f}' if state == 'WIND' and not spec_key else ''}"
             f"{' foam' if foam else ''}{' moving' if moving else ''}{' weather' if weather else ''}"
             f"{' wake' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
-            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
+            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}"
+            f"{' k2' if work and work.get('ahead') else ''}"      # task 0804: the ship's waves without the fine lines
+            f"{' cut' if cut else ''}"
             f"{' fine ' + fine['key'] if fine else ''}"
             f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}")
     mat = bpy.data.materials.get(name)
@@ -3028,7 +3033,9 @@ def _hull_foam_rings(outlines, width: float, bow_sign: float = -1.0) -> tuple:
 
 def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0) -> tuple:
     """(points, quads, ``fr_d``, ``fr_u``) of the hull foam strip (``_hull_foam_mesh``)."""
-    ring = _resample(outline, 1.0)
+    length, beam = (float(v) for v in np.ptp(outline, axis=0))
+    width = width * sea_core.hull_foam_share(length, beam)          # task 0804: each hull's own size (the shader only
+    ring = _resample(outline, min(1.0, max(length, beam) / 40.0))   # reads the share of the reach, the same for all)
     n = len(ring)
     nxt, prv = np.roll(ring, -1, axis=0), np.roll(ring, 1, axis=0)
     tang = nxt - prv
@@ -3439,6 +3446,22 @@ def _build_spray(s, col, root, sea_ob, own, bft_sea, toward, outline, near, deta
 # ---- the sea itself ----------------------------------------------------------
 
 
+def _shoulders(outline: np.ndarray, at_max: bool) -> float:
+    """The mean width of a (convex) waterline from 10 to 35 % of its length in from one end (task 0804)."""
+    x, y = outline[:, 0], outline[:, 1]
+    lo, hi = float(x.min()), float(x.max())
+    share = np.linspace(0.10, 0.35, 26)
+    at = hi - share * (hi - lo) if at_max else lo + share * (hi - lo)
+    x2, y2 = np.roll(x, -1), np.roll(y, -1)
+    out = []
+    for v in at:
+        cross = (x - v) * (x2 - v) <= 0.0
+        cross &= x != x2
+        ys = y[cross] + (v - x[cross]) / (x2[cross] - x[cross]) * (y2[cross] - y[cross])
+        out.append(float(np.ptp(ys)) if len(ys) else 0.0)
+    return float(np.mean(out))
+
+
 def _end_width(outline: np.ndarray, at_max: bool, reach: float = 3.0) -> float:
     """How wide the waterline is near one end (within ``reach`` m of its lowest or highest x)."""
     xs = outline[:, 0]
@@ -3449,6 +3472,7 @@ def _end_width(outline: np.ndarray, at_max: bool, reach: float = 3.0) -> float:
     return float(near[:, 1].max() - near[:, 1].min())
 
 
+SHOULDER = 1.04                     # this much wider in from one end: that end is the stern
 BOW_KEY = "fr_bow_az"               # on the surroundings' root: the bow's azimuth read from the hull at the sea's build
 
 
@@ -3480,7 +3504,8 @@ def _need_bow(s) -> bool:
 def stern_side(s, outline) -> int:
     """+1: the stern is the waterline's end at the highest x (the wake trails to +x, the bow at -x – as before task
     0082); -1: the stern is at the lowest x. Weather & time > Bow: +x / -x as set; From the hull: the wider end is the
-    stern (a bow narrows), a hull about as wide at both ends keeps +1."""
+    stern (a bow narrows). Ends about as wide – task 0804: a small boat, whose outboards make the stern's end narrow
+    too – are told apart by the fuller shoulder further in (``_shoulders``); a hull alike there too keeps +1."""
     bow = getattr(getattr(s, "weather", None), "bow", "AUTO")
     if bow == "POS_X":
         return -1
@@ -3489,7 +3514,9 @@ def stern_side(s, outline) -> int:
     lo, hi = _end_width(outline, False), _end_width(outline, True)
     if lo > 1.15 * hi:
         return -1
-    return 1
+    if hi > 1.15 * lo:
+        return 1
+    return -1 if _shoulders(outline, False) > SHOULDER * _shoulders(outline, True) else 1
 
 
 def _foam_rings(scene, s, kind: str, root, level: float, outline) -> list:

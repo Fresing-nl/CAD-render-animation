@@ -1,5 +1,7 @@
 # 0676 – Study: looks with no set-up – a realism audit of every default (findings only)
 
+**PICKED by the owner, 23 Dec 2026: all ★ → 0855.**
+
 **Who:** worker · **Status:** open – can start (brief on `main` 13 Dec 23:5x) · **Branch:** `task/0676-looks-with-no-set-up`
 **Started by:** lead, 13 Dec 2026 23:5x (owner 23:42: "a lot of tasks, prep tasks and studies to start now overnight … better to do more studies than too few") · **Model:** Opus · High
 **Area:** findings only. Pushes to `main` touch only `tasks/0676-looks-with-no-set-up.md`, `tasks/0676/`, `tasks/0676_page/` and this task's `TASKS.md` row, each `[skip ci]`. No version, no claim, no `[full run]`; a prototype lives on the task branch only and is never merged.
