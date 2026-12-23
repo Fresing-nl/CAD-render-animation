@@ -28,6 +28,7 @@ The three write rules
 
 from __future__ import annotations
 
+import math
 import struct
 from dataclasses import dataclass, field, replace
 
@@ -83,10 +84,13 @@ def frame_of(seconds: float, fps: int) -> int:
     return FIRST + int(round(max(0.0, seconds) * fps))
 
 
-def frames_of(start: float, duration: float, fps: int) -> tuple[int, int]:
+def frames_of(start: float, duration: float, fps: int, keyed: bool = False) -> tuple[int, int]:
     """The frames Build puts a step's start and end on. Blender keeps both numbers in 32 bits: 28.2 + 1.5 s end just
-    past a half frame there, and exactly on it in 64 bits – one frame of difference."""
+    past a half frame there, and exactly on it in 64 bits – one frame of difference. ``keyed``: its last key lies at
+    the very moment (a program, a sequence), so what follows starts on the next whole frame."""
     a, d = struct.unpack("2f", struct.pack("2f", start, duration))
+    if keyed:
+        return frame_of(a, fps), max(frame_of(a, fps), FIRST + math.ceil((max(0.0, a) + d) * fps - 1e-3))
     return frame_of(a, fps), frame_of(a + d, fps)
 
 
@@ -119,7 +123,12 @@ def related(a: Span, b: Span) -> bool:
 
 def meet(a: Span, b: Span) -> bool:
     """Do two related steps overlap in time in a way Build cannot play?"""
-    if not related(a, b) or min(a.f1, b.f1) <= max(a.f0, b.f0):
+    if not related(a, b):
+        return False
+    if a.instant or b.instant:                                 # a cut in the middle breaks the other off
+        cut, o = (a, b) if a.instant else (b, a)
+        return o.f0 < cut.f1 < o.f1
+    if min(a.f1, b.f1) <= max(a.f0, b.f0):
         return False
     if a.role == b.role == STATE and a.f1 == b.f1:
         return not ((covers(a, b) and b.f0 > a.f0) or (covers(b, a) and a.f0 > b.f0))
@@ -201,7 +210,7 @@ def drop(spans, new: Span, frame: int, length: int = 0, mode: str = FILL) -> Pla
         lo = lowest(me, was.values())
         if lo >= frame:
             return _refuse(NO_ROOM)
-        if old is not None and not old.instant:                # the key keeps the move it had
+        if old is not None and not old.instant and old.f1 > old.f0:      # the key keeps the move it had
             lo = max(lo, old.f0)
         elif mode == OWN:
             lo = max(lo, frame - max(1, length))
@@ -248,7 +257,7 @@ def bounds(spans, index: int) -> tuple[int, int | None]:
         if o.index == index or not related(me, o):
             continue
         if me.role == STATE:
-            if o.f1 < me.f1:
+            if o.f1 < me.f1 or (o.role == PLAY and o.f1 == me.f1 > o.f0):      # (a cut as an orbit ends)
                 lo = max(lo, o.f1 + (0 if me.instant and o.role == PLAY else 1))
             elif o.role == PLAY and o.f0 >= me.f1:
                 hi = min(hi or o.f0, o.f0)

@@ -47,7 +47,14 @@ def _role(scene, b) -> str:
 def _check(scene, b) -> str:
     if not b.lead:
         return "pick a lead motion first"
-    return "" if scene.fresing.lead_motions.get(b.lead) is not None else f"there is no lead motion '{b.lead}'"
+    lm = scene.fresing.lead_motions.get(b.lead)
+    if lm is None:
+        return f"there is no lead motion '{b.lead}'"
+    from ...core import lead_motions as core
+    from .. import lead_motions
+    if b.lead_stop and core.stop_named(lead_motions.to_core(lm), b.lead_stop) is None:
+        return f"'{b.lead}' has no stop '{b.lead_stop}'"
+    return ""
 
 
 TIME_LINE = OnTimeLine(_role, ("motion",), check=_check)

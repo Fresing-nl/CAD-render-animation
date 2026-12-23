@@ -34,8 +34,32 @@ def _check(scene, b) -> str:
     return "" if b.gcode_file else "choose its G-code file first"
 
 
-def _read(scene, b) -> None:
-    from .. import gcode
+def _read(scene, b, before) -> None:
+    """Its length from where the axes stand when it starts, as Build reads it (``gcode.prepare``): a pose or a program
+    before it moved the head."""
+    import bpy
+
+    from .. import gcode, joints
+    bpy.context.view_layer.update()                            # (the machine is read from where its parts stand)
+    try:
+        mach = gcode.Machine(scene)
+    except gcode.SetupError:
+        mach = None
+    if mach is not None:
+        anim = gcode._anim_of(scene, b)
+        jstate = {j.name: joints.get_value(j) for j in scene.fresing.joints if not j.follows}
+        for x in before:
+            if x.kind != "GCODE":
+                gcode._walk(scene, x, jstate)
+            elif x.gcode_file:
+                start, rot = gcode.step_start(mach, jstate)
+                try:
+                    prog, _note = gcode.read_program(scene, x, mach, start=start, rot=rot)
+                except FileNotFoundError:
+                    continue
+                gcode._end_state(scene, mach, gcode.core.Schedule(prog, gcode.timing(scene, anim, x, mach)), jstate)
+        b[gcode.FROM] = {j.name: float(jstate.get(j.name, joints.get_value(j)))
+                         for j in mach.joints + [ax.joint for ax in mach.axes.values()]}
     gcode.step_changed(scene, b, path=False)
 
 

@@ -209,8 +209,8 @@ def make_crane(folder: str):
         put(sc, *values)
         states.save_pose(sc, name)
     put(sc, 0.0, 0.0)
-    for name in ("Front", "Side"):
-        cameras.add_camera(sc, "ISO", name=name)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(sc, way, name=name)
     a = sc.fresing.animations.add()
     a.name, a.fps, a.tail = "Key states", "25", 0.0
     sc.fresing.animations_index = 0
@@ -575,11 +575,144 @@ def test_a_pose_and_an_exploded_view(tmp_path):
     assert got.ok and got.start == 4.0 and got.changed == {1: (4.04, 6.0)}, got
     assert not build(sc, a)
     assert X.worst(X.at(sc, 151), half) < 1e-5
+    assert ks.move(sc, a, 1, 8.0).ok                            # dragged off the pose it arrived with: from 0 %
+    assert (a.blocks[1].xview_from, a.blocks[1].start) == (0, 6.0)
+    assert ks.move(sc, a, 1, 6.04).ok and ks.drop(sc, a, ks.view(v.name, 50.0), 6.0).ok
+    ks.remove(sc, a, next(k.index for k in ks.keys(sc, a) if k.end == pytest.approx(6.04)))
+    assert [(k.kind, round(k.end, 2)) for k in ks.keys(sc, a)] == [("XVIEW", 2.0), ("POSE", 4.0), ("POSE", 6.0),
+                                                                  ("XVIEW", 6.0)]
+    a.blocks.move(3, 1)
     ks.remove(sc, a, 2)                                         # only the pose that arrives with it is left
     assert a.blocks[1].xview_from == 100
     assert not build(sc, a)
     assert X.worst(X.at(sc, 51), exploded) < 1e-5 and X.worst(X.at(sc, 52), exploded) < 1e-3     # no jump
     assert X.worst(X.at(sc, 151), half) < 1e-5
+
+
+# ---- what the independent tester found (each failed before)
+
+def camera_at(sc, seconds, name):
+    sc.frame_set(1 + int(round(seconds * 25)))
+    at = sc.camera.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.translation
+    return (at - cam(sc, name).matrix_world.translation).length < 1e-4
+
+
+def camera_step(a, mode, camera, start, duration):
+    b = a.blocks.add()
+    b.kind, b.camera_mode, b.camera, b.start, b.duration = "CAMERA", mode, camera, start, duration
+    return b
+
+
+def test_a_cut_between_two_frames_stays_before_the_move_after_it(crane):
+    sc, a = crane
+    camera_step(a, "CUT", cam(sc, "Front"), 2.005, 0.0)
+    camera_step(a, "MOVE", cam(sc, "Front"), 2.005, 1.995)
+    camera_step(a, "MOVE", cam(sc, "Side"), 4.0, 2.0)
+    assert ks.remove(sc, a, 1).ok
+    assert not build(sc, a)
+    assert camera_at(sc, 2.0, "Front") and camera_at(sc, 6, "Side")
+    a.blocks.clear()                                            # the cut lower in the list than the move
+    camera_step(a, "MOVE", cam(sc, "Side"), 4.0, 2.0)
+    camera_step(a, "CUT", cam(sc, "Front"), 2.0, 0.0)
+    camera_step(a, "MOVE", cam(sc, "Front"), 2.0, 2.0)
+    assert ks.remove(sc, a, 2).ok
+    assert not build(sc, a)
+    assert camera_at(sc, 6, "Side")
+
+
+def test_to_the_end_never_runs_over_what_comes_after(crane):
+    sc, a = crane
+    ks.drop(sc, a, ks.pose("Lifted"), 6.0)
+    turn = a.blocks.add()
+    turn.kind, turn.camera_mode, turn.length_rule = "CAMERA", "ORBIT", "WHOLE"
+    camera_step(a, "CUT", cam(sc, "Side"), 6.0, 0.0)
+    animation.resolve_times(a)
+    assert turn.duration == 6.0
+    got = ks.drop(sc, a, ks.pose("Home"), 10.0)
+    assert (a.blocks[1].duration, a.blocks[1].length_rule) == (6.0, "OWN") and "stays where it was" in got.said[0]
+    assert ks.drop(sc, a, ks.camera(cam(sc, "Front")), 8.0).ok
+
+
+def test_a_replaced_key_keeps_nothing_of_the_old_state(crane):
+    sc, a = crane
+    b = tour._joint_step(a, "Boom", 0.0, 2.0, 0.5)
+    b.use_from, b.from_angle, b.name, b.start_rule = False, 0.2, "My lift", "AFTER"
+    saw = ks.preview(sc, a, ks.joint(sc, "Boom", 0.3), 2.0)
+    got = ks.drop(sc, a, ks.joint(sc, "Boom", 0.3), 2.0)
+    assert saw == got and got.replaced and got.said == ["The label “My lift” is gone with the old one"]
+    b = a.blocks[0]
+    assert len(a.blocks) == 1 and b.use_from and not b.name and b.start_rule == "AFTER"
+    assert (b.start, b.duration, round(b.to_angle, 5)) == (0.0, 2.0, 0.3)
+
+
+def test_a_wrong_setting_leaves_nothing_behind(crane):
+    sc, a = crane
+    for thing in (ks.Thing("WEATHER", {"wx_preset": "FROGS"}), ks.Thing("POSE", {"nothing": 1}),
+                  ks.Thing("CAMERA", {"camera": "Side"}), ks.Thing("WEATHER", {}, float("nan"))):
+        for call in (ks.preview, ks.drop):
+            with pytest.raises(ValueError):
+                call(sc, a, thing, 2.0)
+    assert not len(a.blocks)
+    assert ks.drop(sc, a, ks.Thing("WEATHER", {"wx_preset": "THUNDERSTORM"}), 2.0).ok
+    for t in (float("inf"), float("nan"), 1e9):
+        assert ks.drop(sc, a, ks.pose("Home"), t).refused and ks.move(sc, a, 0, t).refused
+    assert ks.drop(sc, a, ks.orbit(1.0, 0.0), 2.0).refused == "Camera: it needs a length to play"
+
+
+def test_taking_the_only_step_off_a_built_film_says_so(crane):
+    sc, a = crane
+    ks.drop(sc, a, ks.pose("Lifted"), 3.0)
+    build(sc, a)
+    ks.remove(sc, a, 0)
+    assert not len(a.blocks) and animation.is_stale(sc)
+
+
+def test_a_move_that_stops_says_where(crane):
+    sc, a = crane
+    ks.drop(sc, a, ks.pose("Lifted"), 3.0)
+    ks.drop(sc, a, ks.pose("Home"), 6.0)
+    assert ks.preview_move(sc, a, 0, 8.0).said == ["It stops at its neighbour on the time line"]
+    assert ks.preview_move(sc, a, 0, 0.0).said[0].startswith("A move needs a moment")
+    assert ks.preview_move(sc, a, 0, 4.0).said == []
+
+
+def test_a_program_is_read_from_where_the_axes_stand(tmp_path):
+    """The length at the drop is the one Build works out, and the pose after it starts on the next whole frame."""
+    import test_gcode as G
+    from mathutils import Vector
+
+    from fresing_render.blender import gcode
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    gcode._CACHE.clear()
+    gcode._INFO.clear()
+    sc = bpy.context.scene
+    sc.fresing.out_folder = str(tmp_path)
+    assert bpy.ops.fresing.import_step(filepath=G.GANTRY, quality="draft") == {"FINISHED"}
+    for name, asm, d in (("Y", "Y.ASM", (0, 1, 0)), ("X", "X.ASM", (1, 0, 0)), ("Z", "Z.ASM", (0, 0, 1))):
+        o = G.ob(sc, asm)
+        joints.create(sc, "SLIDE", [o], o.matrix_world.translation, Vector(d), name=name)
+    G.set_up(sc)
+    for name, x in (("Away", 0.15), ("Home", 0.0)):
+        joints.set_value(joints.find(sc, "X"), x)
+        states.save_pose(sc, name)
+    a = sc.fresing.animations.add()
+    a.name, a.fps, a.tail = "Program", "25", 0.0
+    sc.fresing.animations_index = 0
+    path = tmp_path / "run.nc"
+    path.write_text("G21 G90 G94\nG1 X30 F1500\nG1 Y20.3\nM30\n")
+    ks.drop(sc, a, ks.pose("Away"), 2.0)
+    run = ks.drop(sc, a, ks.program(str(path)), 3.0)
+    assert run.ok, run.refused
+    after = ks.drop(sc, a, ks.pose("Home"), run.end + 2.0)
+    assert after.ok and after.start >= run.end - 1e-3
+    warnings = build(sc, a)
+    assert not [w for w in warnings if "at the same time" in w], warnings
+    assert a.blocks[1].start + a.blocks[1].duration == pytest.approx(run.end, abs=2e-3)
+    got = ks.drop(sc, a, ks.pose("Home"), 1.0)                  # before the state the program starts from: no word
+    assert not [x for x in got.said if "starts from another place" in x]
+    got = ks.drop(sc, a, ks.pose("Home"), 2.0)
+    assert [x for x in got.said if "starts from another place" in x]
 
 
 def test_a_drop_costs_little(crane):

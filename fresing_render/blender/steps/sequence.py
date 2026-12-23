@@ -103,7 +103,7 @@ def _check(scene, b) -> str:
     return "" if b.target_uid else "pick a subassembly first"
 
 
-def _read(scene, b) -> None:
+def _read(scene, b, before) -> None:
     from .. import sequence
     sequence.count(scene, b)
 

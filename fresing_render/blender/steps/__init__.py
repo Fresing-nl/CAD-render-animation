@@ -58,8 +58,9 @@ class OnTimeLine:
     check: Optional[Callable] = None    # (scene, b) -> why it cannot be put on the time line ("" = it can)
     link: Optional[Callable] = None     # (scene, b, above, write) -> does it start as ``above`` (its track's steps that
     #                                     end before it, first to last) leaves it? ``write``: make it so
-    read: Optional[Callable] = None     # (scene, b): put the length that follows from its program or parts into
-    #                                     ``b.duration`` (kinds whose ``Kind.length`` is not LASTS)
+    read: Optional[Callable] = None     # (scene, b, before): put the length that follows from its program or parts
+    #                                     into ``b.duration`` (kinds whose ``Kind.length`` is not LASTS); ``before`` =
+    #                                     the switched-on steps that start earlier, in time
 
     @staticmethod
     def _of(value, scene, b):
