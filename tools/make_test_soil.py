@@ -103,7 +103,8 @@ def excavator() -> G.Asm:
         parts.append(side([(lx + 60.0, lz + 45.0), (lx + 40.0, lz - 5.0), (lx - 190.0, lz + 75.0), (lx - 30.0, lz + 80.0)], y, y + 50.0))
     ears = [side([(cx - 90, cz - 60), (cx - 60, cz + 75), (cx + 60, cz + 75), (cx + 130, cz - 40), (cx + 130, cz + 5 - 90),
                   (cx - 60, cz + 5 - 90)], y, y + 30.0) for y in (-135.0, 105.0)]
-    a.add(G.Part("BUCKET", bored(G.fuse(*parts, *ears), (cx, cz)), STEEL))
+    room = G.cyl(95.0, 208.0, (cx, -104.0, cz), (0.0, 1.0, 0.0))                    # the arm's end turns in it
+    a.add(G.Part("BUCKET", bored(G.fuse(G.cut(G.fuse(*parts), room), *ears), (cx, cz)), STEEL))
     for n, (x, z), y in (("BOOM PIN", (bx, bz), 250.0), ("ARM PIN", (ax, az), 210.0), ("BUCKET PIN", (cx, cz), 145.0)):
         a.add(G.Part(n, G.cyl(40.0, 2 * y, (x, -y, z), (0.0, 1.0, 0.0)), STEEL))
     return a
