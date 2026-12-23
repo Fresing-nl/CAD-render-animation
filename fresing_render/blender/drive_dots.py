@@ -93,6 +93,11 @@ def at_of(ln: DriveLine, row: float) -> tuple:
     return i, float(np.interp(row, k, ln.place[k]))
 
 
+def _end(p) -> int:
+    """The point a piece ends at: a loop's is its first one."""
+    return 0 if p.closed else len(p.points) - 1
+
+
 def _dots(ln: DriveLine, drive: D.Drive, item) -> list:
     unit = DR.unit_of(item)
     out: list = []
@@ -101,9 +106,9 @@ def _dots(ln: DriveLine, drive: D.Drive, item) -> list:
         if p.kind != "drive":
             continue
         for j in range(len(p.points)):
-            if j == 0 and any(len(D._joined(drive, a, len(drive.pieces[a].points) - 1)) > 1 and
-                              math.hypot(*(drive.pieces[a].points[-1] - p.points[0])) <= E.SAME
-                              for a in range(i) if drive.pieces[a].kind == "drive" and not drive.pieces[a].closed):
+            if j == 0 and any(len(D._joined(drive, a, _end(drive.pieces[a]))) > 1 and
+                              math.hypot(*(drive.pieces[a].points[_end(drive.pieces[a])] - p.points[0])) <= E.SAME
+                              for a in range(i) if drive.pieces[a].kind == "drive"):
                 continue                                         # the place where the piece before it ended has its dot
             n += 1
             wait = E.wait_at(drive, i, j)
@@ -219,7 +224,7 @@ class DriveWork(V.Work):
         d = D.move_point(self.drive, i, j, at[:2])
         d.extra = dict(d.extra)
         first = next(k for k, p in enumerate(d.pieces) if p.kind == "drive")
-        if (i, j) == (first, 0) and len(at) > 2:
+        if (i, j) == (first, 0) and len(at) > 2 and self.item.ride != DR.LEVEL:
             d.extra["z"] = round(float(at[2]), 4)
         self.name = "Move a path's point"
         return self._is(d, dot.id)
@@ -328,7 +333,8 @@ def line_of(scene, item, active: bool) -> DriveLine | None:
     if got is None or got["key"] != key:
         got = {"key": key, "line": None, "gen": hover._B["gen"], "why": ""}
         try:
-            if DR.thing_of(scene, item) is not None:
+            got["why"] = DR.problem(scene, item)
+            if not got["why"]:
                 got["line"] = make_line(scene, item, DR.read(item), DR.surface_of(scene, item), track=DR.track_of(scene, item))
         except (ValueError, RuntimeError) as exc:
             got["why"] = str(exc)

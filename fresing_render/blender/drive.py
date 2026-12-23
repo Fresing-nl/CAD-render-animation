@@ -197,7 +197,19 @@ def measured(item) -> dict:
         got = json.loads(item.measured) if item.measured else {}
     except ValueError:
         got = {}
-    return {**EMPTY, **got} if isinstance(got, dict) else dict(EMPTY)
+    out = dict(EMPTY)
+    for k, plain in EMPTY.items() if isinstance(got, dict) else ():
+        v = got.get(k)
+        if _numbers(v, np.size(plain) if k != "gap" else 0):
+            out[k] = v
+    return out
+
+
+def _numbers(v, n: int) -> bool:
+    """``v`` is a list of ``n`` finite numbers (``n`` 0: one number) – what a damaged project may not hold."""
+    one = [v] if n == 0 else v
+    return isinstance(one, list) and (n == 0 or len(one) == n) and all(
+        isinstance(q, (int, float)) and not isinstance(q, bool) and math.isfinite(q) for q in one)
 
 
 def _axes(W) -> tuple:
@@ -276,22 +288,40 @@ def _climb(height: float) -> float:
 
 def standing(item, W) -> np.ndarray:
     """(4, 4) from the thing's own coordinates to where it stands: x ahead, y left, z up, 0 at the middle of its feet.
-    ``W`` = any world matrix of it (only its scale counts)."""
+    ``W`` = any world matrix of it (only its scale counts; a mirrored thing has its left on the other hand)."""
     m = measured(item)
     f, up = _level(item.front, m["up"])
     N = np.eye(4)
-    N[:3, :3] = np.stack([f, np.cross(up, f), up]) * _axes(W)[1]
+    left = np.cross(up, f) * (-1.0 if np.linalg.det(np.array(W, float)[:3, :3]) < 0.0 else 1.0)
+    N[:3, :3] = np.stack([f, left, up]) * _axes(W)[1]
     N[:3, 3] = -N[:3, :3] @ np.asarray(m["ref"], float)
     return N
 
 
 def _home(it) -> Matrix | None:
-    """The place a built animation keeps for this drive's thing (``FRDrive.home``: 16 numbers, while built)."""
+    """The place a built animation keeps for this drive's thing (``FRDrive.home``, while built: 16 numbers and how its
+    turn is written, ``rotation_mode``)."""
     try:
         m = json.loads(it.home) if it.home else None
     except ValueError:
         return None
-    return Matrix([m[i:i + 4] for i in (0, 4, 8, 12)]) if isinstance(m, list) and len(m) == 16 else None
+    return Matrix([m[i:i + 4] for i in (0, 4, 8, 12)]) if isinstance(m, list) and _numbers(m[:16], 16) else None
+
+
+def _home_mode(it) -> str:
+    """The rotation mode kept with the place, or ""."""
+    try:
+        m = json.loads(it.home) if it.home else None
+    except ValueError:
+        return ""
+    modes = ("QUATERNION", "AXIS_ANGLE", "XYZ", "XZY", "YXZ", "YZX", "ZXY", "ZYX")
+    return m[16] if isinstance(m, list) and len(m) == 17 and m[16] in modes else ""
+
+
+def driven_names() -> set:
+    """The things a built animation moves along their paths now (their place is kept in ``home``)."""
+    return {it.thing.name for sc in bpy.data.scenes for it in getattr(getattr(sc, "fresing", None), "drives", ())
+            if it.home and it.thing is not None}
 
 
 def _keeper(scene, ob):
@@ -386,21 +416,38 @@ class Underfoot(D.Surface):
         return self.walk(np.stack([np.ravel(x), np.ravel(y)], -1)[:, None, :])[:, 0].reshape(np.shape(x))
 
 
-def start_height(scene, item, drive=None) -> float:
-    """The height its path starts at: where it was clicked, else where the thing stands."""
+def start_height(scene, item, drive=None, ground=None) -> float:
+    """The height its path starts at: where it was clicked, else where the thing stands – also when the clicked floor is no
+    longer there and the thing stands at the path's start (floor and thing were raised together). A thing that keeps its
+    height goes at the height it stands at, wherever its path was clicked."""
     drive = drive or read(item)
     z = drive.extra.get("z")
-    if z is not None:
-        return float(z)
+    z = float(z) if _numbers(z, 0) else None
     ob = thing_of(scene, item)
-    return home_place(scene, item, ob)[2] - measured(item)["gap"] if ob is not None else 0.0
+    if ob is None:
+        return z or 0.0
+    x, y, foot, _h = home_place(scene, item, ob)
+    m = measured(item)
+    own = foot - m["gap"]
+    if z is None or item.ride == LEVEL:
+        return own
+    if abs(own - z) > KERB and ground is not None:
+        first = next((p.points[0] for p in drive.pieces if len(p.points)), None)
+        if first is not None and math.hypot(first[0] - x, first[1] - y) < max(m["size"][0], 0.5):
+            up, P = _climb(m["size"][2]), np.array([first], float)
+            there, who = ground.under(P, z + up)
+            here, mine = ground.under(P, own + up)
+            if abs(float(there[0]) - z) > KERB or (who[0] == -2 and mine[0] != -2 and abs(float(here[0]) - own) <= KERB):
+                return own                                       # (-2: nothing there but the empty scene's own floor)
+    return z
 
 
 def surface_of(scene, item, ground=None, drive=None):
     kind = (drive or read(item)).kind
     if kind in SURFACES:
         return SURFACES[kind](scene, item)
-    return Underfoot(ground or _ground(scene, item), start_height(scene, item, drive), _climb(measured(item)["size"][2]))
+    ground = ground or _ground(scene, item)
+    return Underfoot(ground, start_height(scene, item, drive, ground), _climb(measured(item)["size"][2]))
 
 
 # --------------------------------------------------------------------------------------------------- the plan
@@ -488,7 +535,8 @@ def problem(scene, item, name: str = "") -> str:
     if thing_of(scene, item) is None:
         return f"what '{item.name}' moved is gone – pick another thing for it"
     try:
-        read(item)
+        if not any(p.kind == "drive" for p in read(item).pieces):
+            return f"'{item.name}' has no path – draw a new one"
     except ValueError as exc:
         return str(exc)
     return ""
@@ -539,20 +587,26 @@ def bake(k, b, f0, _f1) -> None:
     if ob.name in k.okeys and not mine:
         k.warnings.append(f"'{label}': another step moves '{shown_name(ob)}' too; the drive takes over")
         k.okeys.pop(ob.name)
-    for g0, g1, other, end in mine:
+    for g0, g1, other, *_end in mine:
         if g0 < last and f0 < g1:
             k.warnings.append(f"'{other}' and '{label}' both drive '{shown_name(ob)}' at the same time; '{label}' takes over")
     if mine and f0 >= mine[-1][1]:
         away = float(np.linalg.norm(G[0, :3, 3] - mine[-1][3]))
+        c, s = G[0, :2, 0] @ mine[-1][4], G[0, 1, 0] * mine[-1][4][0] - G[0, 0, 0] * mine[-1][4][1]
+        turned = abs(math.degrees(math.atan2(s, c)))
         if away > 0.1:
             k.warnings.append(f"'{label}' starts {D.length_text(away)} from where '{mine[-1][2]}' ended: it jumps there")
+        elif turned > 10.0:
+            k.warnings.append(f"'{label}' looks {turned:.0f}° another way than '{mine[-1][2]}' did at its end: it turns there "
+                              "at once")
     if _keeper(k.scene, ob) is None:
-        item.home = json.dumps([v for row in ob.matrix_basis for v in row])
+        item.home = json.dumps([v for row in ob.matrix_basis for v in row] + [ob.rotation_mode])
     with vessel_motion.at_rest(k.scene):
         P = _parent_world(ob)
         N = standing(item, np.array(ob.matrix_world, float))
     rest = np.array(build.rest_basis(ob), float)
     delta = np.linalg.inv(P @ rest) @ G @ N
+    delta = _as_keyed(ob, rest, delta)
     rows = [Matrix(m) for m in delta.tolist()]
     keys = k.okeys.setdefault(ob.name, [])
     keys[:] = [q for q in keys if q[0] < f0]
@@ -562,11 +616,45 @@ def bake(k, b, f0, _f1) -> None:
     keys[-1] = (last, rows[-1], "CONSTANT", "AUTO")
     if not ob.get(build.PROP_ROOT) and ob.get(build.PROP_KIND) in build.MODEL_KINDS:
         k.ostate[ob.name] = rows[-1]                     # a later step that moves this part starts from here
-    mine.append((f0, last, label, G[-1, :3, 3]))
+    mine.append((f0, last, label, G[-1, :3, 3], G[-1, :2, 0]))
     k.last_key = max(k.last_key, last)
     for fn in BAKE_HOOKS.get(read(item).kind, ()):
         fn(k, b, item, ob, track, f0)
     STATS.update(keys=len(keys), frames=len(track))
+
+
+def _as_keyed(ob, rest, delta) -> np.ndarray:
+    """Build keys a place as location + turn, read from ``rest @ delta``: a mirrored size must not end up in the turn, and
+    Blender's own Delta Transform comes on top of the keys."""
+    if min(ob.scale) * min(ob.delta_scale) >= 0 and min(ob.scale) >= 0 and not any(ob.delta_location) \
+            and tuple(ob.delta_rotation_quaternion) == (1.0, 0.0, 0.0, 0.0):
+        return delta
+    B = np.einsum("ij,njk->nik", rest, delta)
+    B[:, :3, :3] *= np.sign([a * b or 1.0 for a, b in zip(ob.scale, ob.delta_scale)])[None, None, :]
+    B[:, :3, :3] = np.einsum("ji,njk->nik", np.array(ob.delta_rotation_quaternion.to_matrix(), float), B[:, :3, :3])
+    B[:, :3, 3] -= np.array(ob.delta_location, float)
+    return np.linalg.inv(rest) @ B
+
+
+def after(scene, _anim, _blocks, warnings) -> None:
+    """Something that drives while what it hangs on moves too: its path was worked out for a carrier that stands still."""
+    names = driven_names()
+    for name in sorted(names):
+        ob = scene.objects.get(name)
+        up = ob.parent if ob is not None else None
+        while up is not None:
+            if up.name in names or _moves(up):
+                what = "the joint above it" if up.get(build.PROP_KIND) in build.JOINT_KINDS else f"'{shown_name(up)}'"
+                warnings.append(f"'{shown_name(ob)}' hangs on {what}, which moves in this animation too and carries it off "
+                                "its path")
+                break
+            up = up.parent
+
+
+def _moves(ob) -> bool:
+    from . import swing
+    return any(np.ptp([q.co[1] for q in c.keyframe_points]) > 1e-6 for c in swing._curves(ob)
+               if len(c.keyframe_points) > 1 and not c.data_path.startswith("hide"))
 
 
 def joint_keys(k, joint, label: str, f0: int, values) -> bool:
@@ -595,8 +683,11 @@ def joint_keys(k, joint, label: str, f0: int, values) -> bool:
 def cleared(scene) -> None:
     """Stop, or Build's own clear: everything that drove stands where it stood."""
     for it in items(scene):
-        m = _home(it)
-        if m is not None and it.thing is not None:
+        m, mode = _home(it), _home_mode(it)
+        if it.home and it.thing is not None:
+            m = m if m is not None else it.thing.matrix_basis.copy()
+            if mode:
+                it.thing.rotation_mode = mode
             it.thing.matrix_basis = m
         if it.home:
             it.home = ""

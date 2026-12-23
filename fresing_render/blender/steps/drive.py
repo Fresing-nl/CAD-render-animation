@@ -21,6 +21,11 @@ def bake(k, b, f0, f1) -> None:
     drive.bake(k, b, f0, f1)
 
 
+def after(scene, anim, blocks, warnings) -> None:
+    from .. import drive
+    drive.after(scene, anim, blocks, warnings)
+
+
 def cleared(scene) -> None:
     from .. import drive
     drive.cleared(scene)
@@ -41,5 +46,5 @@ def add(context, a, b) -> None:
 
 KINDS = (Kind("DRIVE", 18, "Drive", "Moves a machine, a vehicle or a prop along its path over the ground, at the speeds and "
               "with the stops set in 4 Motion > Drive along a path. The path gives the step its length", "AUTO",
-              motion=True, length="PROGRAM", label_of=label, prepare=prepare, bake=bake, draw=draw, add=add,
+              motion=True, length="PROGRAM", label_of=label, prepare=prepare, bake=bake, draw=draw, add=add, after=after,
               cleared=cleared),)

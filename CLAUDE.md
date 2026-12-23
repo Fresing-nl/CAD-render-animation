@@ -2698,6 +2698,7 @@ the release → Delete); the next run on `main` publishes it again.
 - **A cable drawn in the app stands in the world; the wheels it runs over ride on the ship** (task 0845a). No joint lies
   between them, so `flex._movers` gave both the same empty answer and Build took them as one body: wheels were "touched" in
   60 – 67 % of the frames and turned that much too little. Whoever compares two places while a vessel moves asks
-  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A test at sea runs at least 10 s: in the first
+  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A machine that drives along a path carries its parts the
+  same way, with no joint in between: `ride` names it too while an animation is built (task 0846c). A test at sea runs at least 10 s: in the first
   5 s the ship hardly moves and the old code passed. And a cable's reading may start at either end: the payout happens at
   its first point, so a wire drawn from a winch is read from the click (`read_cad(starts=)`).

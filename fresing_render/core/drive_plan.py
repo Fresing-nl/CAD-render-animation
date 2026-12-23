@@ -723,7 +723,7 @@ def _run_wide(cv: Curve, p: Piece, lim: Limits, model, v, i0: int, start, tight)
         slow = min(slow, math.sqrt(lim.a_lat * lim.r_min))
     slow = max(slow, 0.3)
     look = 0.35 * lim.r_min
-    ds = 0.02
+    ds = max(0.02, 0.0005 * lim.r_min)                            # (a circle of 40 m and more: coarser steps, or it takes minutes)
     n = len(ss)
     x, y, c, k = start
     k = max(-kmax - dho[i0], min(kmax - dho[i0], k))
