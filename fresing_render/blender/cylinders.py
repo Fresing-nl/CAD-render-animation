@@ -19,6 +19,12 @@ joint that moves the rod pin (the arm's) turns to match – worked out exactly f
 barrel pin, rod pin (``core.cylinders.Drive``). The joint keeps its own value (angle or distance): poses,
 saved scenes, the render queue and model updates need nothing new; a "Move cylinder" animation step
 writes the joint's value on every frame from the stroke.
+
+Ball ends (task 0857a, ``FRCylinder.ends`` = BALLS): the same empties, but the barrel points any way. It has no Locked
+Track; a Damped Track takes its X to the other ball by the shortest turn from how it was drawn on the part its ball sits
+in, so it never spins about its own line (a second one takes away the first one's 32-bit rounding: 0.005 mm on a 3 m rod
+without it, below 0.001 with it). A **rod of one part** (``one_part``) is the "barrel" alone: its parts hang on the
+barrel empty, the rod empty is only the mark of its other end, it has no stroke and follows only.
 """
 
 from __future__ import annotations
@@ -28,9 +34,10 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
+from ..core import ball_ends as B
 from ..core import cylinders as C
 from ..core.words import plural
-from . import build, joints, logic, own_chain
+from . import ball_pick, build, joints, logic, own_chain
 from ..core import units
 
 KIND_FRAME, KIND_BARREL, KIND_ROD, KIND_PIN, KIND_STAGE = build.CYLINDER_KINDS
@@ -138,10 +145,55 @@ def stroke_now(scene, c) -> float:
             return drive(scene, c, j).length_at(joints.get_value(j)) - c.closed_length
         except RuntimeError:
             pass
-    return length_now(c) - c.closed_length
+    return length_now(c) - (length_cad(c) if c.one_part else c.closed_length)
+
+
+def reach_over(c, stroke: float) -> float:
+    """Ball ends: how far the balls are out of its reach (m; > 0 too far apart, < 0 too near, 0 it fits)."""
+    return B.beyond(stroke, c.full_stroke, c.one_part)
+
+
+def reach_problem(c, stroke: float, at: str = "") -> str:
+    """Ball ends: "'TIE ROD' is 3.2 mm too short: …" ('' when it fits)."""
+    return B.reach_words(c.name, reach_over(c, stroke), c.one_part, at)
+
+
+MOMENTS = 24                  # after a Build: so many moments of the film are looked at
+
+
+def after_build(scene, frames: int) -> list[str]:
+    """What a Build says about ball ends: a rod too long or too short somewhere in the film, and one turned nearly right
+    round, with the name, how much and at which frame. ``MOMENTS`` frames, evenly spread; nothing at all is read in a
+    project without ball ends."""
+    names = [c.name for c in scene.fresing.cylinders if c.ends == "BALLS" and is_valid(c)]
+    if not names or frames < 1:
+        return []
+    from . import clash
+    here = (scene.frame_current, scene.frame_subframe)
+    n = min(MOMENTS, frames)
+    worst, turn = {}, {}
+    with clash._Guard():
+        try:
+            for f in sorted({1 + round(i * (frames - 1) / max(1, n - 1)) for i in range(n)}):
+                scene.frame_set(f)
+                for name in names:
+                    c = find(scene, name)
+                    over = reach_over(c, length_now(c) - (length_cad(c) if c.one_part else c.closed_length))
+                    if abs(over) > abs(worst.get(name, (0.0, 0))[0]):
+                        worst[name] = (over, f)
+                    a = ball_pick.turned_now(c)
+                    if a > turn.get(name, (0.0, 0))[0]:
+                        turn[name] = (a, f)
+        finally:
+            scene.frame_set(here[0], subframe=here[1])
+    out = [B.reach_words(name, over, find(scene, name).one_part, f" at frame {f}") for name, (over, f) in worst.items()]
+    out += [f"{B.turn_words(name, a)} (frame {f})" for name, (a, f) in turn.items() if B.turn_words(name, a)]
+    return out
 
 
 def outside_stroke(c, stroke: float) -> bool:
+    if c.ends == "BALLS":
+        return reach_over(c, stroke) != 0.0
     return stroke < -1e-5 or stroke > c.full_stroke + 1e-5
 
 
@@ -162,10 +214,28 @@ def _mover_above(ob):
     return None
 
 
+def tops_above(scene, c) -> list:
+    """The names of the joints whose values move an end of ``c`` (followers as their leader), each once (task 0857a)."""
+    out = []
+    for ob in (c.frame.parent, c.pin.parent):
+        m = _mover_above(ob)
+        while m is not None:
+            j = next((x for x in scene.fresing.joints if x.motion == m), None)
+            if j is not None:
+                top = joints.chain_map(scene, j)[0] if j.follows else j
+                name = (top or j).name
+                if name not in out:
+                    out.append(name)
+            m = _mover_above(m.parent)
+    return out
+
+
 def arm_joint(scene, c):
     """(joint, '') – the joint the stroke drives: the one that moves the rod pin – or (None, reason)."""
     if not is_valid(c):
         return None, "This cylinder is broken (one of its markers was deleted): remove it and add it again"
+    if c.one_part:
+        return None, "A rod of one part has no stroke: it only follows the two parts its ends sit in"
     from . import linkages
     mech = linkages.cylinder_mechanism(scene, c)
     if mech is not None:                      # pins on a mechanism's links (task 0014): drive its input joint
@@ -193,6 +263,8 @@ def arm_joint(scene, c):
     if _mover_above(c.frame.parent) is not _mover_above(j.frame.parent):
         return None, (f"The barrel's pin does not stay put relative to '{j.name}': drive mode needs the barrel's "
                       "pin on the part the arm turns on")
+    if c.ends == "BALLS":                     # balls point any way: the triangle need not be flat (core Drive's dz)
+        return j, ""
     _o, pin_axis = frame_axis(c)
     _jo, j_axis = joints.axis_world(j)
     if j.kind == "ROTATE" and not C.parallel(pin_axis, j_axis):
@@ -217,7 +289,7 @@ def drive(scene, c, j=None) -> C.Drive:
     mech = linkages.cylinder_mechanism(scene, c)
     if mech is not None and linkages.input_joint(scene, mech) == j:
         return linkages.Drive(scene, mech, c.frame.matrix_world.translation.copy(), c.frame.parent,
-                              c.pin.matrix_world.translation.copy(), c.pin.parent)
+                              c.pin.matrix_world.translation.copy(), c.pin.parent, aside=c.ends == "BALLS")
     fw = j.frame.matrix_world.inverted()
     mw = j.motion.matrix_world.inverted()
     b = fw @ c.frame.matrix_world.translation               # barrel pin: fixed relative to the joint's frame
@@ -374,13 +446,15 @@ def joint_conflict(scene, objs, base, joint=None) -> str:
     return ""
 
 
-def check_parts(scene, barrel, rod, stages=(), cylinder=None) -> str:
-    """'' when these can make a cylinder, else the reason."""
+def check_parts(scene, barrel, rod, stages=(), cylinder=None, one_part: bool = False) -> str:
+    """'' when these can make a cylinder (``one_part``: ``barrel`` is a rod of one part), else the reason."""
     if not barrel:
-        return "Pick the barrel first: select it, then press Barrel"
-    if not rod:
+        return "Click the rod first" if one_part else "Pick the barrel first: select it, then press Barrel"
+    if one_part and (rod or stages):
+        return "A rod of one part has no barrel and no stages"
+    if not rod and not one_part:
         return "Pick the rod first: select it, then press Rod"
-    groups = (("barrel", barrel), ("rod", rod), ("stage", stages))
+    groups = (("rod" if one_part else "barrel", barrel), ("rod", rod), ("stage", stages))
     seen = {}
     for role, objs in groups:
         for ob in objs:
@@ -566,8 +640,62 @@ def _new_empty(name, kind, collection, size, display, cyl_name):
     return ob
 
 
+def _circle(scene, parts, carriers) -> str:
+    """The cylinder that closes a circle: what ``carriers`` hang on, up through other cylinders, is one of ``parts``
+    ('' none). Blender could not work out which of the two comes first."""
+    names = {o.name for o in parts}
+    todo, seen = [(ob, "") for ob in carriers], set()
+    while todo:
+        ob, via = todo.pop()
+        while ob is not None and ob.name not in seen:
+            seen.add(ob.name)
+            if ob.name in names:
+                return via
+            if ob.get(build.PROP_KIND) in (KIND_BARREL, KIND_ROD, KIND_STAGE):
+                other = find(scene, ob.get(PROP, ""))
+                if other is not None:
+                    via = other.name
+                    todo.append((other.pin, via))
+            ob = ob.parent
+    return ""
+
+
+def _check_circle(scene, parts, carriers) -> None:
+    other = _circle(scene, parts, carriers)
+    if other:
+        raise RuntimeError(f"A circle: one end would sit on '{other}', and '{other}' sits on this one. Let one of the "
+                           "two sit on a part that does not move with the other")
+
+
+def _aim(aim, pin, ends: str) -> None:
+    """What points the barrel at the other end."""
+    if ends == "BALLS":
+        for text in ("Aim at the rod pin", "Aim at the rod pin (what is left)"):
+            con = aim.constraints.new("DAMPED_TRACK")
+            con.name = text
+            con.target = pin
+            con.track_axis = "TRACK_X"
+        return
+    con = aim.constraints.new("LOCKED_TRACK")
+    con.name = "Aim at the rod pin"
+    con.target = pin
+    con.track_axis = "TRACK_X"
+    con.lock_axis = "LOCK_Z"
+
+
+def _ball_frames(pb: Vector, pr: Vector) -> tuple[Matrix, Matrix]:
+    """Where the two ends of a ball-ended cylinder stand (world): X from ball to ball."""
+    if (pr - pb).length < 1e-3:
+        raise RuntimeError("Both ends are at the same place: click the ball at one end, then the ball at the other")
+    fw = Matrix(B.frame(tuple(pb), tuple(pr))).transposed().to_4x4()
+    fw.translation = pb
+    pw = fw.copy()
+    pw.translation = pr
+    return fw, pw
+
+
 def _build(scene, name: str, barrel, rod, stages, frame_world: Matrix, pin_world: Matrix, barrel_carrier,
-           rod_carrier):
+           rod_carrier, ends: str = "PINS", one_part: bool = False):
     """Make the empties and hang the parts on them (call in the CAD pose). Returns the new item."""
     s = scene.fresing
     show = s.show_joints
@@ -583,11 +711,7 @@ def _build(scene, name: str, barrel, rod, stages, frame_world: Matrix, pin_world
     _place(aim, frame, frame_world, frame_world)
     rod_e = _new_empty(f"Cylinder {name} (rod)", KIND_ROD, collection, size * 2, "PLAIN_AXES", name)
     _place(rod_e, aim, frame_world @ Matrix.Translation((length, 0.0, 0.0)), frame_world)
-    con = aim.constraints.new("LOCKED_TRACK")
-    con.name = "Aim at the rod pin"
-    con.target = pin
-    con.track_axis = "TRACK_X"
-    con.lock_axis = "LOCK_Z"
+    _aim(aim, pin, ends)
     con = rod_e.constraints.new("COPY_LOCATION")
     con.name = "Eye on the rod pin"
     con.target = pin
@@ -614,6 +738,9 @@ def _build(scene, name: str, barrel, rod, stages, frame_world: Matrix, pin_world
     c["name"] = name
     c["_old_name"] = name
     c.frame, c.pin, c.barrel_empty, c.rod_empty = frame, pin, aim, rod_e
+    if ends == "BALLS":                       # (an older cylinder and one on pins store nothing new)
+        c.ends = "BALLS"
+        c.one_part = bool(one_part)
     for ob in barrel:
         joints._attach(ob, aim, frame_world)
         c.barrel.add().obj = ob
@@ -629,19 +756,34 @@ def _build(scene, name: str, barrel, rod, stages, frame_world: Matrix, pin_world
 
 
 def create(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages=(), barrel_carrier=None,
-           rod_carrier=None):
+           rod_carrier=None, ends: str = "PINS", one_part: bool = False):
     """A new cylinder. ``barrel_pin`` / ``rod_pin``: (origin, direction, clicked object) in the current pose,
-    world space – the clicks on the two pins. Returns (cylinder, notes); RuntimeError with the reason."""
+    world space – the clicks on the two pins. ``ends`` "BALLS": the origins are the balls' middles (the directions do
+    not matter); ``one_part``: ``barrel`` is a rod of one part, ``rod`` stays empty (always with ball ends).
+    Returns (cylinder, notes); RuntimeError with the reason."""
     barrel = [ob for ob in barrel if ob is not None]
     rod = [ob for ob in rod if ob is not None]
     stages = [ob for ob in stages if ob is not None]
-    reason = check_parts(scene, barrel, rod, stages)
+    reason = check_parts(scene, barrel, rod, stages, one_part=one_part)
     if reason:
         raise RuntimeError(reason)
     (ob_, db_, ref_b), (or_, dr_, ref_r) = barrel_pin, rod_pin
     return create_local(scene, barrel, rod, (joints._local_axis(ref_b, ob_, db_), ref_b),
                         (joints._local_axis(ref_r, or_, dr_), ref_r), name=name, stages=stages,
-                        barrel_carrier=barrel_carrier, rod_carrier=rod_carrier)
+                        barrel_carrier=barrel_carrier, rod_carrier=rod_carrier, ends=ends, one_part=one_part)
+
+
+def create_rod(scene, objs, end_a, end_b, name: str = ""):
+    """A rod of one part (a tie rod, a stabiliser) between two ball ends. ``end_a`` / ``end_b``: (its middle, the part
+    it sits in, or None: looked for), world space, the pose shown. The end on the part that stands still comes first:
+    how the rod is drawn there says which way up it stays. Returns (cylinder, notes)."""
+    ends = [end_a, end_b]
+    if end_a[1] is not None and end_b[1] is not None and _mover_above(end_a[1]) is not None and _mover_above(end_b[1]) is None:
+        ends.reverse()
+    up = Vector((0, 0, 1))
+    a, b = ((Vector(p), up, on if on is not None else objs[0]) for p, on in ends)
+    return create(scene, objs, [], a, b, name=name, ends="BALLS", one_part=True, barrel_carrier=ends[0][1],
+                  rod_carrier=ends[1][1])
 
 
 def pose_objs(c):
@@ -672,14 +814,15 @@ def pin_click(origin, direction, ref):
 
 
 def create_local(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages=(), barrel_carrier=None,
-                 rod_carrier=None):
+                 rod_carrier=None, ends: str = "PINS", one_part: bool = False):
     """As create(), the pins given as (axis matrix in the clicked part's own coordinates, clicked part)."""
     barrel = [ob for ob in barrel if ob is not None]
     rod = [ob for ob in rod if ob is not None]
     stages = [ob for ob in stages if ob is not None]
-    reason = check_parts(scene, barrel, rod, stages)
+    reason = check_parts(scene, barrel, rod, stages, one_part=one_part)
     if reason:
         raise RuntimeError(reason)
+    balls = one_part or ends == "BALLS"
     parts = barrel + rod + stages
     (local_b, ref_b), (local_r, ref_r) = barrel_pin, rod_pin
     notes = []
@@ -694,6 +837,14 @@ def create_local(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages
                 ob = given
             elif ref is not None and not _inside(ref, parts):
                 ob = ref
+            elif balls:
+                own = ball_pick.of_objs(parts)
+                k = B.nearest(tuple(point), own, B.SAME)
+                ob = ball_pick.sits_in(scene, tuple(point), own[k].radius if k >= 0 else 0.0, parts)
+                if ob is None:
+                    which = "one end of the rod" if one_part else f"the {role}'s ball"
+                    raise RuntimeError(f"Could not tell which part holds {which}: click the socket or the hole in the "
+                                       "part it sits in (not the ball itself)")
             else:
                 ob = find_carrier(scene, point, axis, parts)
             if ob is None and role == "barrel":
@@ -703,12 +854,24 @@ def create_local(scene, barrel, rod, barrel_pin, rod_pin, name: str = "", stages
             if ob is None:
                 raise RuntimeError("Could not tell which part holds the rod's pin: click the pin, or the hole in "
                                    "the part the rod is fixed to (not the rod's own eye)")
+            if balls:
+                _check_circle(scene, parts, (ob,))
             if _inside(ob, parts):
                 raise RuntimeError(f"The {role}'s pin cannot sit on '{label(ob)}': that is part of the cylinder")
             return ob
 
         bc = carrier(barrel_carrier, ref_b, pb, nb, "barrel")
         rc = carrier(rod_carrier, ref_r, pr, nb, "rod")
+        if balls:
+            _check_circle(scene, parts, (bc, rc))
+            fw, pw = _ball_frames(pb, pr)
+            name = unique_name(scene, name or (label(barrel[0]) if one_part else default_name(barrel, rod)))
+            c = _build(scene, name, barrel, rod, stages, fw, pw, bc, rc, ends="BALLS", one_part=one_part)
+            estimate(scene, c)
+            if _mover_above(rc) is _mover_above(bc):
+                notes.append(f"Nothing moves it yet: add a joint for '{label(rc)}' or '{label(bc)}', the "
+                             f"{'rod' if one_part else 'cylinder'} then follows it")
+            return c, notes
         angle = math.degrees(C.angle_between_lines(nb, nr))
         if angle > math.degrees(C.PARALLEL_TOL):
             notes.append(f"The two pins are {units.show(math.radians(angle), 'angle', mdec=1)} out of parallel: the cylinder follows, but its eyes "
@@ -743,6 +906,9 @@ def default_name(barrel, rod) -> str:
 
 def estimate(scene, c) -> bool:
     """Closed length and full stroke read from the parts (call in the CAD pose). True when measured."""
+    if c.one_part:                            # no travel: its own length, as drawn
+        c["closed_length"], c["full_stroke"], c["measured"] = length_cad(c), 0.0, True
+        return True
     fw = c.frame.matrix_world.copy()
     t = C.estimate_travel(_triangles(barrel_objs(c) + stage_objs(c), fw), _triangles(rod_objs(c), fw),
                           length_cad(c))
@@ -801,9 +967,16 @@ def to_spec(c, root=None) -> dict:
     ``joints.spec_key``). Call in the CAD pose."""
     def uids(objs):
         return [joints.spec_key(ob, root) for ob in objs]
+    on_ball = [-1.0, -1.0]                    # task 0857a: how far each end is from the ball it was found on (m; -1 none)
+    if c.ends == "BALLS":
+        for i, (e, objs) in enumerate(((c.frame, barrel_objs(c)), (c.pin, barrel_objs(c) if c.one_part else rod_objs(c)))):
+            p, found = tuple(logic.world(e).translation), ball_pick.of_objs(objs)
+            k = B.nearest(p, found, B.SAME)
+            if k >= 0:
+                on_ball[i] = float((Vector(tuple(found[k].centre)) - Vector(p)).length)
     return {
         "name": c.name, "mode": c.mode, "closed": c.closed_length, "full": c.full_stroke,
-        "measured": bool(c.measured),
+        "measured": bool(c.measured), "ends": c.ends, "one_part": bool(c.one_part), "on_ball": on_ball,
         "barrel": uids(barrel_objs(c)), "rod": uids(rod_objs(c)), "stages": uids(stage_objs(c)),
         "barrel_carrier": joints.spec_key(c.frame.parent, root),
         "rod_carrier": joints.spec_key(c.pin.parent, root),
@@ -866,8 +1039,26 @@ def before_model_update(scene, root=None) -> list[dict]:
     return specs
 
 
-def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
-    """Build the cylinders again on the new revision (after the joints). Returns notes for the report."""
+def _new_ball(p: Vector, was: float, objs, length: float, name: str, end: str, notes: list) -> Vector:
+    """A model update: the ball of ``objs`` that was at ``p`` in the old revision (``was`` m beside it; < 0: that end was
+    no ball of its own), where the new one draws it."""
+    if was < 0:
+        return p
+    found = ball_pick.of_objs(objs)
+    k = B.nearest(tuple(p), found, 0.25 * length)
+    if k < 0:
+        return p
+    q = Vector(tuple(found[k].centre))
+    if (q - p).length <= was + 1e-5:
+        return p
+    notes.append(f"'{name}': its ball in '{end}' moved {B.mm((q - p).length)} in the new revision: it turns about "
+                 "the new place")
+    return q
+
+
+def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, new_revision: bool = False) -> list[str]:
+    """Build the cylinders again on the new revision (after the joints). Returns notes for the report.
+    ``new_revision``: the parts were read from a new file, so a ball may be drawn at another place."""
     notes = []
     for sp in specs:
         if sp.get("broken"):
@@ -878,7 +1069,12 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
         def objs(key):
             return [o for o in (by_uid.get(u) for u in sp.get(key, [])) if o is not None]
         barrel, rod, stages = objs("barrel"), objs("rod"), objs("stages")
-        if not barrel or not rod:
+        one_part = bool(sp.get("one_part"))
+        balls = one_part or sp.get("ends") == "BALLS"
+        if one_part and not barrel:
+            notes.append(f"Rod '{sp['name']}' removed: it is no longer in the model")
+            continue
+        if not one_part and (not barrel or not rod):
             notes.append(f"Cylinder '{sp['name']}' removed: its barrel or rod is no longer in the model")
             continue
         lost = len(sp["barrel"]) + len(sp["rod"]) + len(sp.get("stages", [])) - len(barrel) - len(rod) - len(stages)
@@ -899,20 +1095,31 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
                 if rc is None:
                     notes.append(f"Cylinder '{sp['name']}' removed: the part its rod's pin was in is gone")
                     continue
-                reason = check_parts(scene, barrel, rod, stages)
+                reason = check_parts(scene, barrel, rod, stages, one_part=one_part)
                 if reason:
                     raise RuntimeError(reason)
-                # the pins may have moved in the new revision: aim the frame at the rod pin again
-                axis = fw.to_3x3() @ Vector((0, 0, 1))
-                pr = Vector(C.into_plane(tuple(pw.translation), tuple(fw.translation), tuple(axis)))
-                fw = _frame_matrix(fw.translation.copy(), pr, axis)
-                pw = fw.copy()
-                pw.translation = pr
+                if balls:
+                    pb, pr = fw.translation.copy(), pw.translation.copy()
+                    if new_revision:
+                        L, was = (pr - pb).length, sp.get("on_ball") or (-1.0, -1.0)
+                        pb = _new_ball(pb, was[0], barrel, L, sp["name"], label(bc), notes)
+                        pr = _new_ball(pr, was[1], barrel if one_part else rod, L, sp["name"], label(rc), notes)
+                    _check_circle(scene, barrel + rod + stages, (bc, rc))
+                    fw, pw = _ball_frames(pb, pr)
+                else:
+                    # the pins may have moved in the new revision: aim the frame at the rod pin again
+                    axis = fw.to_3x3() @ Vector((0, 0, 1))
+                    pr = Vector(C.into_plane(tuple(pw.translation), tuple(fw.translation), tuple(axis)))
+                    fw = _frame_matrix(fw.translation.copy(), pr, axis)
+                    pw = fw.copy()
+                    pw.translation = pr
                 name = unique_name(scene, sp["name"])
-                c = _build(scene, name, barrel, rod, stages, fw, pw, bc, rc)
+                c = _build(scene, name, barrel, rod, stages, fw, pw, bc, rc, "BALLS" if balls else "PINS", one_part)
                 c["closed_length"] = sp["closed"]
                 c["full_stroke"] = sp["full"]
                 c["measured"] = sp.get("measured", False)
+                if one_part:
+                    estimate(scene, c)                    # its own length in this revision
                 _carry_id(scene, c, sp.get("id"))         # task 0776
         except RuntimeError as exc:
             notes.append(f"Cylinder '{sp['name']}' could not be rebuilt: {exc}")
@@ -943,15 +1150,17 @@ def rebuild(scene, c, **changes) -> object:
         fw, pw = logic.world(c.frame), logic.world(c.pin)
         idx = next(i for i, x in enumerate(scene.fresing.cylinders) if x.name == name)
         # check before taking it apart (its own parts may be picked again)
-        reason = check_parts(scene, barrel, rod, stages, cylinder=c)
+        reason = check_parts(scene, barrel, rod, stages, cylinder=c, one_part=c.one_part)
         if reason:
             raise RuntimeError(reason)
+        if sp["ends"] == "BALLS":
+            _check_circle(scene, barrel + rod + stages, (bc, rc))
         for ob, role in ((bc, "barrel"), (rc, "rod")):
             if ob is None or _inside(ob, barrel + rod + stages):
                 raise RuntimeError(f"The {role}'s pin cannot sit on '{label(ob) if ob else '-'}': pick a part "
                                    "outside the cylinder")
         _dissolve(scene, c)
-        c = _build(scene, name, barrel, rod, stages, fw, pw, bc, rc)
+        c = _build(scene, name, barrel, rod, stages, fw, pw, bc, rc, sp["ends"], sp["one_part"])
         c["closed_length"] = sp["closed"]
         c["full_stroke"] = sp["full"]
         c["measured"] = sp["measured"]

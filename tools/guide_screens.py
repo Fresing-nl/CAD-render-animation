@@ -29,6 +29,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
 
   cutaway  the crane with a hatched cut through its pedestal and boom (cutaway.jpg, task 0086; as "decals").
 
+  ball_ends   4 Motion > Cylinders with ball ends and rods of one part (task 0857a; as "panels").
+
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
 
   clash  6 Animation > Clash check (task 0065) on the clash test model, checked and its row clicked, and the two
@@ -2221,6 +2223,26 @@ elif MODE == "clash":
         save_png(im[int(h * 0.455):int(h * 0.535), int(w * 0.15):int(w * 0.80)], "view_clash")
         return 0.5
     step(_clash_view_shot)
+
+elif MODE == "ball_ends":
+    # task 0857a: 4 Motion > Cylinders on the ball ends' test model, the platform tilted, the tie rod's row picked
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_ball_ends_a.step")))
+    step(_wait_import)
+
+    def _ball_setup():
+        sc = bpy.context.scene
+        mod("blender.ball_pick").set_up_test_model(sc)
+        J = mod("blender.joints")
+        for name, deg in (("Tilt sideways", 6), ("Tilt forward", 4), ("Steer", 12)):
+            J.set_value(J.find(sc, name), math.radians(deg))
+        sc.fresing.cylinders_index = sc.fresing.cylinders.find("Tie rod")
+        select_only()
+        show_only([("FRESING_PT_cylinders", False, True)])
+        wiggle()
+        return 2.5
+    step(_ball_setup)
+    step(lambda: (shoot_sidebar("panel_4_ball_ends"), 0.5)[1])
 
 elif MODE == "people_panel":
     # task 0157: 6 Animation > People with the example set up on the crane, Anna selected, her third step selected

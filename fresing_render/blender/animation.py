@@ -2242,6 +2242,8 @@ def bake(scene, anim) -> dict:
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
+        from . import cylinders
+        info["warnings"] += cylinders.after_build(scene, info["frames"])     # task 0857a: ball ends out of reach
         return info
     finally:
         clamps.drop_pending()

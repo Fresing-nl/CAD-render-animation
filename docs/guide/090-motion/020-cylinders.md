@@ -46,13 +46,41 @@ cylinder). A cylinder that pushes a carriage on a slide works the same way.
 - When drive mode is not possible, the reason is shown in red (for example: nothing moves the rod's pin
   yet, or the arm's joint does not turn about the pins' direction).
 
+<a id="ball-ends"></a>
+#### Ball ends: a cylinder or rod that points any way
+
+<img class="panel" src="img/panel_4_ball_ends.png" alt="Cylinders: three cylinders with ball ends, a drag link and a tie rod of one part">
+
+On two pins a cylinder swings one way only. With a **ball at both ends** it points any way: under a platform that tilts
+sideways *and* forwards, on a gangway, between two parts that both move.
+
+- **A cylinder with ball ends:** pick its barrel and rod as above, press **Add cylinder** and click a **ball** (or the
+  socket it sits in) at both ends. Two balls: ball ends. Two pins: pins. **One of each, or a rounded shape that may not
+  be a ball**: a small menu asks which you mean.
+- **A rod of one part** (a tie rod, a drag link, a stabiliser): press **Add rod** and click the rod. Its two balls and the
+  parts they sit in are found by themselves. A rod drawn with its lock nuts or ball studs as a subassembly goes along
+  as a whole. A rod has no stroke: it only follows.
+
+**Which way up:** the rod turns the shortest way from how it was drawn, seen from the part its first end sits on. So it
+never spins about its own line, and a label on the barrel stays on top. More than about 170° from how it was drawn there
+is no shortest way any more; the app warns.
+
+**Too long or too short** is always said, with the name and by how many millimetres: in the list and under it while you
+move the joints, after **Build animation** (with the frame) and in **Review**. The rod then stays on its first ball and
+points at the other one; it is never stretched. For a steering, the second wheel must turn by the linkage's own table, not
+one to one – see [Couplings](#couplings).
+
+**On the web 3D page** the animation and the film are exact. With **sliders**, a cylinder whose end is moved by two
+different joints fits while one of them moves; with both moved it can be some millimetres to centimetres off. The line
+under Export… says when a model has one.
+
 A rod out further than its stroke allows shows a short red **Beyond stroke** on the Stroke row.
 
 **Set-up** (the fold): the barrel's, rod's and stages' parts, each with **Add selected** and **×** per part (the
 stroke is read again from all of them; the barrel and the rod keep at least one); **Stages** for a telescopic
 cylinder (select its sections between the barrel and the rod, then press Add selected: each section slides out
 the same share of the travel); which part holds each pin (select the part, then **Barrel pin** or **Rod pin**); **Pins again**
-(click both pins again); **Select parts**. The cylinder's pin markers show and hide with **Show joint
+(click both ends again; clicking two balls turns a cylinder on pins into one with ball ends, and back); **Select parts**. The cylinder's pin markers show and hide with **Show joint
 arrows in the view**.
 
 Cylinders stay through a model update (1 Import) and in saved projects, also when the PC does not allow

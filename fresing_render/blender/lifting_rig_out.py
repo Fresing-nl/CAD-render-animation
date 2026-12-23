@@ -102,6 +102,10 @@ def cylinders_out(scene, root, problems: list) -> list:
         out.append({"name": c.name,
                     "barrel": [_unique_name(scene, o, problems) for o in cylinders.barrel_objs(c)],
                     "rod": [_unique_name(scene, o, problems) for o in cylinders.rod_objs(c)], **pins})
+        if c.ends == "BALLS":                               # task 0857a (read by ``sheet.make_cylinders``)
+            out[-1]["ends"] = "BALLS"
+        if c.one_part:
+            out[-1]["one_part"] = True
     return out
 
 

@@ -1276,7 +1276,7 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     cylinders, gcode, linkages, machining, waycover = _set_up_hooks()
     notes = joints.rebuild_from_specs(scene, st.specs or [], by_uid)
     notes += linkages.rebuild_from_specs(scene, st.mech_specs or [], by_uid)  # after the joints: their input joint
-    notes += cylinders.rebuild_from_specs(scene, st.cyl_specs or [], by_uid)  # after the joints: drive mode needs them
+    notes += cylinders.rebuild_from_specs(scene, st.cyl_specs or [], by_uid, new_revision=True)  # after the joints: drive mode needs them
     notes += machining.after_model_update(scene, mapping, by_uid)
     notes += gcode.after_model_update(scene, mapping, by_uid)
     notes += waycover.after_joints_rebuilt(scene, mapping, by_uid)           # way covers (task 0034, 0035)
