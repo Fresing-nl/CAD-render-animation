@@ -65,6 +65,9 @@ class Reading:
         name = {ob.name: str(ob.get(build.PROP_NAME) or ob.name) for ob in parts}
         bends = {n: W.gives_way(n) for n in set(name.values())}
         self.left = sum(1 for ob in parts if ob.name in out or bends[name[ob.name]])
+        mine = [ob for ob in parts if ob.name in moving and ob.name not in out]
+        if mine and all(bends[name[ob.name]] for ob in mine):
+            raise RuntimeError("Nothing to look at: what this joint moves bends or folds (a rope, a hose, a cover)")
         parts = [ob for ob in parts if ob.name not in out and not bends[name[ob.name]]]
         a, b = [ob for ob in parts if ob.name in moving], [ob for ob in parts if ob.name not in moving]
         if not a:

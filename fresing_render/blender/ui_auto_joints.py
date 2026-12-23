@@ -111,7 +111,7 @@ def _loose(layout, context) -> None:
     if not rows:
         return
     gap(layout)
-    body = fold(layout, "fr_find_loose", F.loose_title(rows), icon="QUESTION", closed=False)
+    body = fold(layout, "find_loose", F.loose_title(rows), icon="QUESTION", closed=False)
     if not body:
         return
     hint(body, context, F.LOOSE_NOTE)

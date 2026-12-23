@@ -145,6 +145,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | seabed, sea floor, sea bottom, stones, boulders, gravel, mud, rock, seaweed, shells, scour | #ocean-floor |
 | on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
+| find limits, joint limits, min and max, end stop, how far, free way, travel of an axis, anschlag, eindstop, slaglengte | #joint-limits |
 | review, check my joints, does every joint move right, go through all joints, checked mark, tick off motions, test move, mark fell off, what did I check already, motions checklist | #review-motions |
 | try a limit, try another value, what if, test a limit without changing, put the old value back, apply or reset | #review-try |
 | accept a change, proposed by claude, what does the ai want to change, skip a proposal, accept all, ai changes my project | #review-proposed |

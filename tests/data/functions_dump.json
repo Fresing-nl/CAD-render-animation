@@ -514,6 +514,7 @@
 "joints.couplings",
 "joints.find",
 "joints.hover",
+"joints.limits",
 "joints.move",
 "joints.rotate",
 "joints.sits_on",
@@ -841,6 +842,7 @@
 "joints.couplings",
 "joints.find",
 "joints.hover",
+"joints.limits",
 "joints.move",
 "joints.rotate",
 "joints.sits_on",
@@ -3365,18 +3367,44 @@
 "prop": "",
 "guide": "find-joints",
 "tour": [
-"find_joints"
+"find_joints",
+"find_joints_left"
 ],
 "pccheck": [
-"joints.find"
+"joints.find",
+"joints.find_left"
 ],
 "lesson": "crane:3",
 "since": "0.2.623",
-"changed": "0.2.648",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Find joints"
+},
+{
+"id": "joints.limits",
+"title": "Find the limits: how far a joint goes until something touches",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.free_way",
+"text": "Find the limits",
+"prop": "",
+"guide": "joint-limits",
+"tour": [
+"joint_limits"
+],
+"pccheck": [
+"joints.limits"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Find the limits"
 },
 {
 "id": "joints.rotate",

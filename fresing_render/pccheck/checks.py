@@ -41,6 +41,7 @@ BODIES_B = os.path.join(DATA, "test_bodies_b.step")    # (its next revision: a b
 BALL_ENDS = os.path.join(DATA, "test_ball_ends_a.step")  # task 0857a: a platform on ball cylinders, a steering
 SAME_PARTS = os.path.join(DATA, "test_same_parts.step")  # task 0769: 4 same winches (one odd), 6 same rollers
 MILL = os.path.join(DATA, "test_mill.step")
+MILL_CABINET = os.path.join(DATA, "test_mill_cabinet.step")
 DECALS = os.path.join(DATA, "test_decals_a.step")
 WELDMENT = os.path.join(DATA, "test_weldment.step")
 GANTRY = os.path.join(DATA, "test_gantry.step")

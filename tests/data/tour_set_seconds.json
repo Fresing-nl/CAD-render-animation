@@ -80,6 +80,7 @@
  "lifting_wrap_across": 3.4,
  "water": 4.0,
  "findjoints": 1.5,
+ "free_way": 3.0,
  "maker_presets": 4.0,
  "outdoor_buildings": 4.0,
  "road_junctions": 3.0,

@@ -77,6 +77,23 @@ def joints_find(ctx):
     return check_crane(ctx.fresh(CRANE_A))
 
 
+@line("joints.find_left", "Find joints: what touches nothing, and how far each one goes", "next",
+      what="The mill in its enclosure: the release button goes along with the spindle, both sliding doors are proposed as a "
+           "guess, five parts that touch nothing are listed, and the spindle goes down until its end mill meets the table",
+      order=527)
+def joints_find_left(ctx):
+    from ...blender.tour_sets.free_way import check_found
+    return check_found(ctx.fresh(MILL_CABINET))
+
+
+@line("joints.limits", "Joints: Find the limits", "next",
+      what="How far the mill's Z goes until something touches becomes its Min and Max (−92 … 420 mm), with 5 mm left when "
+           "that is ticked", order=528)
+def joints_limits(ctx):
+    from ...blender.tour_sets.free_way import check_limits
+    return check_limits(ctx.fresh(MILL_CABINET))
+
+
 @line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "0.2.543",
       what="A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
       order=535)

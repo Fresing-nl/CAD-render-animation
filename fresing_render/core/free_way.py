@@ -322,11 +322,12 @@ def _crosses(kind, T, U, n, t0, t1, sign) -> np.ndarray:
     return np.flatnonzero((np.minimum(np.minimum(h0, h1), h2) <= room) & (np.maximum(np.maximum(h0, h1), h2) >= -room))
 
 
-def _may_touch(kind, TA, TB, nA, nB, t0, t1) -> np.ndarray:
-    """Which pairs can touch while A moves on by t0 … t1 (each pair its own): not those of which one stays on one side of
-    the other's plane the whole time. Indices."""
-    one = _crosses(kind, TA, TB[:, 0], nB, t0, t1, 1.0)
-    return one[_crosses(kind, TB[one], TA[one, 0], nA[one], t0[one], t1[one], -1.0)]
+def _may_touch(kind, PA, PB, nA, nB, x, y, t0, t1) -> np.ndarray:
+    """Which pairs (triangle ``x`` of A, ``y`` of B) can touch while A moves on by t0 … t1 (each pair its own): not those of
+    which one stays on one side of the other's plane the whole time. Indices."""
+    one = _crosses(kind, PA[x], PB[y, 0], nB[y], t0, t1, 1.0)
+    x, y = x[one], y[one]
+    return one[_crosses(kind, PB[y], PA[x, 0], nA[x], t0[one], t1[one], -1.0)]
 
 
 def _corners_on_faces(kind, V, T, n, lo, hi, back: bool) -> tuple:
@@ -553,9 +554,12 @@ class _OneWay:
                 x, y = a[k:k + SOLVE], b[k:k + SOLVE]
                 lo, hi = self._when(bA, bB, x, y, t0, min(t1, self.best.way))
                 keep = np.flatnonzero(lo <= hi)
+                x, y, lo, hi = x[keep], y[keep], lo[keep], hi[keep]
+                keep = _may_touch(self.kind, PA, PB, nA, nB, x, y, lo, hi)      # (one in fifteen is left)
                 x, y = x[keep], y[keep]
-                got.append((lo[keep], np.full(len(x), i), np.full(len(x), j), PA[x], PB[y], nA[x], nB[y], hi[keep]))
-                size += len(x)
+                if len(x):
+                    got.append((lo[keep], np.full(len(x), i), np.full(len(x), j), PA[x], PB[y], nA[x], nB[y], hi[keep]))
+                    size += len(x)
             if size > full:
                 self._nearest_first(got)
                 got, size, full = [], 0, min(2 * full, SOLVE)
@@ -591,8 +595,7 @@ class _OneWay:
 
     def _solve(self, got) -> None:
         self.stop()
-        keep = _may_touch(self.kind, got[3], got[4], got[5], got[6], got[0], got[7])
-        lo, i, j, PA, PB, nA, nB, hi = [c[keep] for c in got]
+        lo, i, j, PA, PB, nA, nB, hi = got
         pair, t, pa, pb = _touches(self.kind, PA, PB, nA, nB, lo, hi)
         if not len(pair):
             return

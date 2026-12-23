@@ -216,6 +216,7 @@
  ["new version of the step file", ["update-model", "how-new-revision"]],
  ["make the arm rotate", ["move-joints", "motion", "how-move-a-part"]],
  ["let the app find the joints by itself", ["find-joints"]],
+ ["how far can a joint go before it hits something", ["joint-limits"]],
  ["hydraulic cylinder rod follows", ["cylinders", "how-hydraulic-cylinder"]],
  ["parts hitting each other", ["clash", "how-clash-check"]],
  ["measure distance between two parts", ["measure", "how-measure"]],

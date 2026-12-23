@@ -986,6 +986,38 @@
    "code": "108c463b64b7b0f0"
   },
   {
+   "id": "joints.find_left",
+   "title": "Find joints: what touches nothing, and how far each one goes",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The mill in its enclosure: the release button goes along with the spindle, both sliding doors are proposed as a guess, five parts that touch nothing are listed, and the spindle goes down until its end mill meets the table",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_find_left",
+   "code": "d286dd040cc0fff4"
+  },
+  {
+   "id": "joints.limits",
+   "title": "Joints: Find the limits",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "How far the mill's Z goes until something touches becomes its Min and Max (−92 … 420 mm), with 5 mm left when that is ticked",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_limits",
+   "code": "a9b51b4116d902bf"
+  },
+  {
    "id": "joints.stack",
    "title": "Joints: slide riding on a rotate (stack)",
    "since": "0.2.10",
@@ -6814,6 +6846,24 @@
    "code": "8c466fc875f1af1f"
   },
   {
+   "id": "stress.free_way",
+   "title": "Stress model: how far a joint goes until something touches",
+   "since": "0.2.234",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "Find the limits (task 0852j) for every joint of the model that has one to find: the doors, the crane's slew, its 28 m lattice boom, the hoist, the davit – each against all other parts. Nothing is changed",
+   "expected": 10,
+   "shows": "How long the button takes on a big model: reading the parts (the window waits) and the work (it does not)",
+   "not_shown": "Find joints… itself on this model",
+   "limit": 30,
+   "fn": "stress_free_way",
+   "code": "3583e5845c5be24c"
+  },
+  {
    "id": "stress.part_show",
    "title": "Stress model: a list row shows its parts",
    "since": "0.2.404",
@@ -7223,6 +7273,8 @@
   "joints_ball_ends",
   "joints_cylinder",
   "joints_find",
+  "joints_find_left",
+  "joints_limits",
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
@@ -7549,6 +7601,8 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.find_left",
+   "joints.limits",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -8091,6 +8145,8 @@
     "workspace.round3",
     "joints.rotate",
     "joints.find",
+    "joints.find_left",
+    "joints.limits",
     "joints.stack",
     "joints.sits_on",
     "joints.show",
@@ -8605,6 +8661,8 @@
     "tour.maker_doors",
     "tour.doors_page",
     "tour.find_joints",
+    "tour.find_joints_left",
+    "tour.joint_limits",
     "tour.operator",
     "tour.screen",
     "tour.screen_pause",
@@ -8758,6 +8816,8 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.find_left",
+   "joints.limits",
    "joints.stack",
    "joints.sits_on",
    "joints.show",

@@ -12,7 +12,7 @@ from . import auto_joints, free_way, joints, longjob
 
 def _active(context):
     s = context.scene.fresing if context.scene is not None else None
-    return s.joints[s.active_joint] if s is not None and 0 <= s.active_joint < len(s.joints) else None
+    return s.joints[s.joints_index] if s is not None and 0 <= s.joints_index < len(s.joints) else None
 
 
 def _redraw(context) -> None:
