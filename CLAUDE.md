@@ -689,6 +689,10 @@ fresing_render/            the Blender extension (Python package)
                            depth, round islands and breakwaters by Fresnel's knife edge), breaking, white water, run-up, the
                            fade into the open sea; ``Maps.height`` = what the scene must draw, ``save`` / ``load`` = the cache
                            file, ``key`` = its name; hand-over note tasks/0842/SHORE-API.md)
+                           coast.py (task 0873a: a typical beach – ``Coast`` = the choices, ``make`` → an ordinary ``Terrain`` (heights,
+                           paint), ``height(x, y)`` = one function on the terrain and beyond it, land – gap – dunes – beach – bars –
+                           bed; ``line(depth)`` = straight from the field through the gap into the sea; z 0 = the dry beach under
+                           the machine, the sea lies towards +y; the docstring says which numbers are guesses)
                            soil.py (task 0861a: the live ground that moving parts cut, push and heap, no Blender – ``Field`` (soil, cell,
                            hard ground, "falls in again") in tiles that come as a tool goes, never changed in place, ``Tool``
                            (any mesh; ``press``, ``takes``), ``Sim.step(places, dt)``, ``amount()`` = the soil's books (0),
@@ -913,6 +917,11 @@ fresing_render/            the Blender extension (Python package)
                            and Lift and move, a changed or used one stays; ``after`` (the maker changed something: contents
                            follow in place), ``dressed`` = the camera's side cut away: the group "FR hall cut-away" at the
                            end of each look, on only for objects with ``fr_hall_c`` / ``fr_hall_r``
+    maker_coast.py         task 0873a: the beach in the scene – the Outdoor tab's own terrain, roads (``FARM_ID``, ``WAY_ID``) and plant
+    ops_maker_coast.py     layers; its choices as JSON ``fr_coast`` on the terrain's collection; ``set_water`` (looks where the sea
+                           lies, puts it right), ``put_machine``; "FR coast beyond" = the coast to look at round the terrain
+                           (derived, emptied in a save); hooks ``maker_terrain.BEFORE_REMOVE``, ``maker_water.WET_ALSO`` (wet
+                           sand); ``set_up_test`` = tour set outdoor_beach, PC check maker.beach
     maker_scatter.py       task 0628b: plants on the terrain (core/scatter.py's layers) – the collection "FR plants" (its
     ops_maker_scatter.py   JSON in `fr_scatter`), one point object per layer (tag `fr_scatter_layer`, points written only
                            for the layers whose tiles changed: `maker_terrain.AFTER_UPDATE` → `on_tiles`), the "FR

@@ -15418,6 +15418,18 @@
    ],
    "kind": "derived"
   },
+  "fr_coast": {
+   "files": [
+    "blender/maker_coast.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_coast_beyond": {
+   "files": [
+    "blender/maker_coast.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cog": {
    "files": [
     "blender/lifting.py",
@@ -15938,6 +15950,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"

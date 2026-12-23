@@ -6398,6 +6398,40 @@
 "short": "Terrain"
 },
 {
+"id": "scene.beach",
+"title": "Beach…: dunes, dry and wet beach, sand bars and the sea bed, with the sea in it",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.coast_make",
+"text": "",
+"prop": "",
+"guide": "outdoor-beach",
+"tour": [
+"outdoor_beach"
+],
+"pccheck": [
+"maker.beach"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"shape, paint and plant a beach by hand and lay the sea in it"
+],
+"headline": false,
+"short": "Beach"
+},
+{
 "id": "scene.terrain_brushes",
 "title": "Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
 "family": "scene",
