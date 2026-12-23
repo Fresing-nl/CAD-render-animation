@@ -19,7 +19,7 @@ task 0643 · claude/sharp-franklin-tdvl1f · a12a646b8866e4dff6e14882d70866202f3
 
 ## On the train
 
-train no version · train/no-version-23-Dec-1350 · 743e1b682231ffe08f131babd01512ed519f47cf · tasks 0820a · started 23 Dec 13:50
+train no version · train/no-version-23-Dec-1350 · 743e1b682231ffe08f131babd01512ed519f47cf · tasks 0820a · started 23 Dec 13:50 · re-runs 1
 task 0820a · claude/clever-faraday-i5pshy · 7b84a70cb97161196fe618303771aee8c2a60dcd · run 51315236646 · no version · queued 23 Dec 12:37
 
 ## Left the train
