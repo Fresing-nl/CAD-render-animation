@@ -1,0 +1,7 @@
+0 {'clip': 0, 'lo': 0.0, 'hi': 0.5, 'apply': 0, 'kind': 'ROTATE', 'parts': 10}
+1 {'clip': 1, 'lo': 0.0, 'hi': 0.05000000074505806, 'apply': 1, 'kind': 'SLIDE', 'parts': 9}
+[('Steer', 100)] steer 0.5 travel 0.0 worst mm [(0.04, 'Front R Tyre'), (0.03, 'Front R Upright'), (0.03, 'Front R Rim'), (0.02, 'Steering wheel'), (0.02, 'Front L Upright')]
+[('Left up', 100)] steer 0.0 travel 0.05 worst mm [(0.03, 'Front L Upper arm'), (0.01, 'Front L Upright'), (0.01, 'Front L Tyre'), (0.01, 'Front L Tie rod'), (0.01, 'Front L Spring')]
+[('Steer', 50), ('Left up', 50)] steer 0.25 travel 0.025 worst mm [(2.42, 'Front L Tie rod'), (0.08, 'Front R Tyre'), (0.07, 'Front R Rim'), (0.06, 'Steering rack'), (0.06, 'Front R Upright')]
+[('Steer', 100), ('Left up', 100)] steer 0.5 travel 0.05 worst mm [(9.53, 'Front L Tie rod'), (0.04, 'Front R Tyre'), (0.03, 'Front R Upright'), (0.03, 'Front R Rim'), (0.03, 'Front L Upper arm')]
+[('Left up', 100), ('Steer', 100)] steer 0.5 travel 0.05 worst mm [(9.53, 'Front L Tie rod'), (0.04, 'Front R Tyre'), (0.03, 'Front R Upright'), (0.03, 'Front R Rim'), (0.03, 'Front L Upper arm')]

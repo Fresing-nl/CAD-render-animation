@@ -1,0 +1,2 @@
+00:02.197  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+sea 8 s, rows 0
