@@ -228,7 +228,9 @@ the real app's `splitbodies` green on the web machine. One `[full run]`, green t
   doubts read differently (gone on test_atc and test_tracks, one more on linkage_a and _b). Real app: findjoints 13/13.
 - **Speed, web machine, the 11,228-part stress model.** The search itself about 5 % slower (8.0 – 8.5 s → 8.4 – 9.1 s,
   best of 4, noisy machine), a whole look as before (11 – 13 s); Make reads the model once more: ~0.7 s there.
-- **Runs:** one `[full run]`, green the first time (run 51197486934, 172 jobs, 31 min).
+- **Runs:** two `[full run]`s: the first green (51197486934, 31 min); the train then sent the task back for a conflict in
+  `CLAUDE.md` (every task adds its lesson at the end of the same list) – `main` merged, both sides kept, no code
+  conflict; the second green too (51278019482, 177 jobs, 21 min). The lesson now stands in the middle of the list, so it should not clash again.
 - **Model · effort:** Opus · High – right: the cause was not known, and the first two rules for the limit were wrong. No
   subagent (not asked for; the sweep over all models did the breaking). No new tour stop or PC-check line: a fix of a
   function that has both.
