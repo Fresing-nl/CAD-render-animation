@@ -127,7 +127,7 @@
     "test_cams.step"
    ],
    "build": "build_cams",
-   "added": "next",
+   "added": "0.2.659",
    "changed": ""
   },
   {
@@ -2813,7 +2813,7 @@
    "title": "Cam, Geneva wheel, planets",
    "see": "Left: one turning shaft lifts the green rod by its cam (up, a rest, down) and turns the blue Geneva wheel a quarter once a turn; the wheel stands still in between. Middle: the green carrier turns with the sun, and faster while the blue ring turns too. Right: the pusher slides on, the steel bolt stops at the plate and waits for it.",
    "where": "4 Motion > Joints",
-   "since": "next",
+   "since": "0.2.659",
    "changed": "",
    "shot": "",
    "animation": "One shaft, many moves",
@@ -7508,7 +7508,7 @@
   },
   "cams": {
    "fp": "8797aea089f864d9",
-   "added": "next",
+   "added": "0.2.659",
    "changed": "",
    "models": [
     "test_cams.step"
@@ -7519,7 +7519,7 @@
    "stops": {
     "cams": {
      "fp": "8be2794a19571c6f",
-     "since": "next",
+     "since": "0.2.659",
      "changed": ""
     }
    }

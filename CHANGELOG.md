@@ -5,6 +5,34 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.659 – 23 Dec 2026 – The water remembers where the vessel sailed (0838b) · Cams, Geneva wheels, planetary gears and stops (0857b)
+
+### The water remembers where the vessel sailed (task 0838b)
+
+- **The wake behind a sailing vessel is new**: white water with the lace of the white caps, then milky turquoise, then a
+  calm lane with smaller waves and no white caps, as far back as about ten minutes of sailing. It takes the colour of the
+  sea you picked.
+- **Trail**, a new slider under **Speed** in 5 Scene & Render > Vessel at work: how long the water keeps the trail
+  (0–200%). It works at once, also on a built animation.
+- **A vessel that slows down, stops or sails on in a video** leaves the right water behind her: the trail stays where she
+  sailed, and her waves lie down after a stop instead of standing still.
+- **Her own waves** (the V behind the bow) now bend and lie as real ship waves do (many were drawn much
+  too short), and the hard light stripe along the edge of the V is gone.
+- The new wake replaces the old one, also in projects you already have. Speeds, steps and thrusters stay as they are.
+
+### Cams, Geneva wheels, planetary gears and stops (task 0857b)
+
+- **4 Motion > Joints**, a joint that follows another: besides **By a ratio** there is now **By a curve**. Press **Ready
+  shape…** for a cam with a rest, a Geneva step, a valve lift or a sine, or type your own points. It moves smoothly and never
+  shoots past a point.
+- **Repeats each turn**: a cam on a turning shaft does its lift at every turn, a Geneva wheel goes on step by step.
+- **Also follows**: a joint can follow two others at once, each with its own ratio – planet carriers, differentials.
+- **Stops at its limits**: a follower waits at its limit while the other joint goes on, and comes along again on the way
+  back. Off for the joints you already have.
+- They work with motors, animation steps, lead motions, poses, cylinders and mechanisms, copies and on the web 3D page.
+  Joints that follow each other in a circle are refused in words.
+- New in the test tour: **Cam, Geneva wheel, planets**.
+
 ## 0.2.658 – 23 Dec 2026 – Cables: rollers, free ends and the length of a lay line (task 0835d)
 
 - **4 Motion > Cables and paths:** a roller or sheave now turns by the cable that really runs over it at each moment –

@@ -36,6 +36,11 @@
    "changed": "0.2.475",
    "fp": "24577d2ad56bfc90"
   },
+  "cams": {
+   "added": "0.2.659",
+   "changed": "",
+   "fp": "8797aea089f864d9"
+  },
   "chains": {
    "added": "0.2.78",
    "changed": "0.2.215",

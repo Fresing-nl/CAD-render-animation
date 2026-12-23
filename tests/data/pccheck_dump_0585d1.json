@@ -1132,7 +1132,7 @@
   {
    "id": "joints.follow_curve",
    "title": "Follow by a curve, by two joints, and stop at a limit",
-   "since": "next",
+   "since": "0.2.659",
    "modes": [
     "full"
    ],
@@ -2926,7 +2926,7 @@
   {
    "id": "scene.wake",
    "title": "The wake: live, through a stop, the Trail slider",
-   "since": "next",
+   "since": "0.2.659",
    "modes": [
     "full"
    ],

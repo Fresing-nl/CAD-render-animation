@@ -41,7 +41,7 @@ fn(id="joints.move", short="Move a joint", order=800, task_ws=('essentials', 'sa
 fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="Follow a curve",
    title="Follow by a curve (cam, Geneva wheel), follow two joints, stop at a limit", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_by", guide="follow-curve", tour=("cams",),
-   pccheck=("joints.follow_curve",), since="next",
+   pccheck=("joints.follow_curve",), since="0.2.659",
    manual_estimate=("use", 1200, "a driver with a formula per cam, keys for every turn, and none that stops at a limit"))
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),

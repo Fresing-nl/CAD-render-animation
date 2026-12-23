@@ -267,7 +267,7 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
-@line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "next",
+@line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "0.2.659",
       what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
            "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
       order=587)

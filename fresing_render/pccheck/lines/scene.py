@@ -947,7 +947,7 @@ def scene_float(ctx):
     return f"{said}; {moved}"
 
 
-@line("scene.wake", "The wake: live, through a stop, the Trail slider", "next",
+@line("scene.wake", "The wake: live, through a stop, the Trail slider", "0.2.659",
       what="A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail "
            "(white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a "
            "map that is gone from the cache folder is made again. One small picture just after the stop (processor, "

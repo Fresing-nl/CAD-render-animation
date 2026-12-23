@@ -3560,7 +3560,7 @@
 "joints.follow_curve"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.659",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -4804,7 +4804,7 @@
 ],
 "lesson": "ship_at_sea:4",
 "since": "0.2.127",
-"changed": "next",
+"changed": "0.2.659",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4827,7 +4827,7 @@
 "scene.wake"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.659",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

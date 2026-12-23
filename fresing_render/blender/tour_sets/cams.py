@@ -11,7 +11,7 @@ import math
 from ..tour import Build, MOTION, _animation, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("cams", "Cams, Geneva, planets", "test_cams.step", added="next", order=117)
+@tour_set("cams", "Cams, Geneva, planets", "test_cams.step", added="0.2.659", order=117)
 def build_cams(b: Build):
     from .. import follow_example
     sc = b.scene
@@ -57,4 +57,4 @@ stop("cams", MOTION, "cams", "Cam, Geneva wheel, planets",
      "once a turn; the wheel stands still in between. Middle: the green carrier turns with the sun, and faster while the "
      "blue ring turns too. Right: the pusher slides on, the steel bolt stops at the plate and waits for it.",
      where="4 Motion > Joints", animation="One shaft, many moves", play=True, check=_check_cams, auto="clip",
-     since="next", order=497)
+     since="0.2.659", order=497)
