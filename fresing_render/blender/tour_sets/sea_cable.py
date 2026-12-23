@@ -151,3 +151,54 @@ stop("along", MOTION, "sea_cable", "Bend and pull along the cable",
      "cut-away behind the stern.",
      where="4 Motion > Cables and paths > Along the cable", shot="Tour: into the sea", since="0.2.588",
      check=_check_along, order=681)
+
+
+def _sea_floor_setup(scene):
+    """Task 0805: the detailed ocean floor on, stones and boulders, a little more than usual on it."""
+    s = scene.fresing
+    s.sea_floor_kind, s.sea_floor_much, s.sea_floor_left, s.sea_floor = "BOULDERS", 0.6, True, True
+    _update()
+
+
+def _check_sea_floor(scene):
+    """Stones and boulders lie on the bed round the cable, none on its way, and the ground there is flat."""
+    import bpy
+    import numpy as np
+
+    from .. import paths_sea, surroundings
+    s = scene.fresing
+    _check(s.sea_floor and s.sea_floor_kind == "BOULDERS", "the detailed ocean floor is not on")
+    _update()
+    it = next(iter(paths_sea.sea_cables(scene)), None)
+    _check(it is not None, "the cable into the sea is missing")
+    tdp = np.array(paths_sea.tdp_world(scene, it)[1])
+    u = np.array(it.sea_dir)[:2] / np.linalg.norm(np.array(it.sea_dir)[:2])
+    side = np.array((-u[1], u[0]))
+    deps = bpy.context.evaluated_depsgraph_get()
+    rows = []
+    for i in deps.object_instances:
+        if i.is_instance and i.object.name.startswith("FR floor"):
+            m = np.array(i.matrix_world)
+            rows.append((abs(float((m[:2, 3] - tdp[:2]) @ side)), float(np.linalg.norm(m[:3, 0]))))
+    _check(len(rows) > 20, f"only {len(rows)} things lie on the ocean floor")
+    free = min(d - 0.5 * size for d, size in rows if size < 3.0)
+    _check(free > 0.5 * it.diameter, f"a stone lies {free:.2f} m from the cable's middle line")
+    bed = next(o for o in bpy.data.objects if o.get(surroundings.TAG) == "seabed").evaluated_get(deps)
+    co = np.empty(len(bed.data.vertices) * 3, np.float32)
+    bed.data.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    at = np.array(bed.matrix_world.translation)
+    near = np.abs((co[:, :2] + at[:2] - tdp[:2]) @ side) < 0.5
+    near &= np.abs((co[:, :2] + at[:2] - tdp[:2]) @ u) < 15.0
+    _check(near.any() and float(np.abs(co[near, 2]).max()) < 0.002, "the ground under the cable is not flat")
+    return f"{len(rows)} stones, plants and lost things on the bed, the nearest {free:.2f} m from the cable's middle line"
+
+
+stop("sea_floor", MOTION, "sea_cable", "A detailed ocean floor",
+     "The seabed in the cut-away is a real one: stones and boulders half sunk in the sand, each in its small hollow, "
+     "gravel and shells between them, kelp and other weed on them, here and there an old anchor or a tyre. The strip under the cable is "
+     "clear and flat. In Background & surroundings, under Water depth, switch Detailed ocean floor off for the plain "
+     "sand, or pick Sand, Gravel and stones, Mud or Rock. (Rendered view, or Render image: the 3D view draws the "
+     "boulders only.)",
+     where="5 Scene & Render > Background & surroundings", shot="Tour: into the sea", since="next",
+     check=_check_sea_floor, setup=_sea_floor_setup, order=682)
