@@ -65,7 +65,7 @@ fn(id="machines.tracks", order=1030, task_ws=('builder',), title="Tracks and bel
    changed="0.2.338")
 fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'builder'), title="Set up a vehicle: wheels, steering, suspension",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_setup", guide="vehicles-on-wheels",
-   tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="next")
+   tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="0.2.649")
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
    pccheck=("motion.track_drive",), since="0.2.374")

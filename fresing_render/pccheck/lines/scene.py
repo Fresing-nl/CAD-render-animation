@@ -1256,7 +1256,7 @@ def scene_shots(ctx):
     return f"three shots in {seconds:.1f} s; the motion fills " + " and ".join(f"{100 * f:.0f} %" for f in fills)
 
 
-@line("scene.shots_film", "The proposed shots cut in the film", "next",
+@line("scene.shots_film", "The proposed shots cut in the film", "0.2.649",
       what="The enclosed test mill's film – doors, table, spindle, and back – with Use these in the film: the whole "
            "machine first, close while the spindle moves (it is in the picture then, not behind a door), then from the "
            "side; a film with Camera steps is not changed without asking; the close shot rendered with the doors open",

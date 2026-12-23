@@ -4151,7 +4151,7 @@
 "motion.vehicles"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.649",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -7136,7 +7136,7 @@
 ],
 "lesson": "",
 "since": "0.2.615",
-"changed": "next",
+"changed": "0.2.649",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -7163,7 +7163,7 @@
 "scene.shots_film"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.649",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -9540,7 +9540,7 @@
 "motion.there_and_back"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.649",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -9937,7 +9937,7 @@
 ],
 "lesson": "",
 "since": "0.2.371",
-"changed": "next",
+"changed": "0.2.649",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

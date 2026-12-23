@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, OUT, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("shots", "Three shots", "test_gantry.step", added="0.2.615", order=654)
+@tour_set("shots", "Three shots", "test_gantry.step", added="0.2.615", changed="0.2.649", order=654)
 def build_shots(b: Build):
     from .. import shot_proposals as SP
     sc = b.scene

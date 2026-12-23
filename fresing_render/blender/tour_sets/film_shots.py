@@ -35,7 +35,7 @@ def set_up(scene) -> None:
     _update()
 
 
-@tour_set("film_shots", "There and back, three shots", "test_mill_cabinet.step", added="next", order=656)
+@tour_set("film_shots", "There and back, three shots", "test_mill_cabinet.step", added="0.2.649", order=656)
 def build_film_shots(b: Build):
     """Three steps out, And back again, the three proposed shots of that film, Use these in the film, built."""
     import bpy
@@ -106,10 +106,10 @@ def _check_cuts(scene):
 stop("there_and_back", MOTION, "film_shots", "There and back again",
      "The doors open, the table comes forward, the spindle goes down – and all of it goes back the other way round, the "
      "spindle first, the doors last. The way back is one click: And back again.",
-     where="6 Animation > a Lead motion step > And back again", animation=FILM_ANIM, check=_check_back, since="next",
+     where="6 Animation > a Lead motion step > And back again", animation=FILM_ANIM, check=_check_back, since="0.2.649",
      order=1043)
 stop("shots_in_film", MOTION, "film_shots", "Three shots in the film",
      "The film opens on the whole machine, cuts close when the spindle moves, and ends from the side while the table and "
      "the doors go back. The cuts are ordinary Camera steps.",
-     where="5 Scene & Render > Camera > Use these in the film", animation=FILM_ANIM, check=_check_cuts, since="next",
+     where="5 Scene & Render > Camera > Use these in the film", animation=FILM_ANIM, check=_check_cuts, since="0.2.649",
      order=1044)

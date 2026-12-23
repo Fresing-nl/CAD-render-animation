@@ -1359,7 +1359,7 @@ def motion_tracks(ctx):
     return note
 
 
-@line("motion.vehicles", "A car and a truck set up on their wheels", "next",
+@line("motion.vehicles", "A car and a truck set up on their wheels", "0.2.649",
       what="The invented test car and test truck, each set up from its shapes alone as the Set-up window does: four wheels on two "
            "axles, double wishbones, trailing arms and rigid axles found; the car drives 5 m along a curve with its wheels "
            "rolling and goes back to where it stood; then an animation steers and lifts the wheels, every wheel in its place",
@@ -2416,7 +2416,7 @@ def lead_bars(ctx):
     return f"bars 0–60 / 60–100 %; a drag step {max(times):.2f} ms; the way back starts where it ends"
 
 
-@line("motion.there_and_back", "And back again: a film's way back in one click", "next",
+@line("motion.there_and_back", "And back again: a film's way back in one click", "0.2.649",
       what="Three lead motions out on the enclosed test mill, one click for the way back: the last one out is the first "
            "one back, nothing jumps, the built film ends where it began, a second click adds nothing", order=924)
 def there_and_back(ctx):

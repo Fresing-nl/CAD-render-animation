@@ -1452,7 +1452,7 @@
   {
    "id": "motion.vehicles",
    "title": "A car and a truck set up on their wheels",
-   "since": "next",
+   "since": "0.2.649",
    "modes": [
     "full"
    ],
@@ -1804,7 +1804,7 @@
   {
    "id": "motion.there_and_back",
    "title": "And back again: a film's way back in one click",
-   "since": "next",
+   "since": "0.2.649",
    "modes": [
     "full"
    ],
@@ -3020,7 +3020,7 @@
   {
    "id": "scene.shots_film",
    "title": "The proposed shots cut in the film",
-   "since": "next",
+   "since": "0.2.649",
    "modes": [
     "full"
    ],

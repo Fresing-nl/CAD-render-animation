@@ -18,7 +18,7 @@ RPM = 20.0                        # about 0.75 m/s at the car's tyres
 SECONDS = 2.0                     # (short: the clash check looks at every wheel between every two frames)
 
 
-@tour_set("vehicles", "Vehicles on their wheels", "test_car.step", "test_truck.step", added="next", order=265)
+@tour_set("vehicles", "Vehicles on their wheels", "test_car.step", "test_truck.step", added="0.2.649", order=265)
 def build_vehicles(b: Build):
     from mathutils import Vector
 
@@ -96,12 +96,12 @@ stop("vehicle_car", MOTION, "vehicles", "A car on its wheels",
      "and the steering wheel turns with them. The front left and the rear right wheel go up while the other two go down: in "
      "front the two arms per wheel swing, behind one arm per wheel. 4 Motion > Vehicles on their wheels has Forward, Steer "
      "and a slider per wheel; Forward drives it a real distance along its curve.",
-     where=places.where("FRESING_PT_vehicles"), animation=CAR_ANIM, play=True, since="next", models=("car",),
+     where=places.where("FRESING_PT_vehicles"), animation=CAR_ANIM, play=True, since="0.2.649", models=("car",),
      check=lambda scene: check_vehicle(scene, "Test car"), auto="clip", order=672)
 
 stop("vehicle_truck", MOTION, "vehicles", "A truck on rigid axles",
      "The test truck the same way: each axle goes from wheel to wheel in one piece, so it tilts when one wheel goes up and the "
      "other down. The front wheels steer at their kingpins, the track rod between them; at the back two tyres on each side "
      "roll as one wheel.",
-     where=places.where("FRESING_PT_vehicles"), animation=TRUCK_ANIM, play=True, since="next", models=("truck",),
+     where=places.where("FRESING_PT_vehicles"), animation=TRUCK_ANIM, play=True, since="0.2.649", models=("truck",),
      check=lambda scene: check_vehicle(scene, "Test truck"), auto="clip", order=674)
