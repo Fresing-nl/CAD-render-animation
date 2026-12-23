@@ -1011,6 +1011,7 @@ if MODE == "panels":
                 mod("blender.ui")._OPEN_FOLDS = True
                 mod("blender.workspaces").set_tick(sc, "web", True)   # task 0336: the web family is off until used
                 w = sc.fresing.web3d
+                sc.fresing.sea.type = "NORTH_SEA"          # task 0407: Project's | Calm | Rough and Fine waves show
                 w.env_mode = "PROJECT"
                 mod("blender.web3d_env").fill_from_project(sc)
                 w.env_sea, w.env_haze, w.env_rain, w.env_clouds = True, True, True, "SOME"

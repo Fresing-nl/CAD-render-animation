@@ -1238,6 +1238,11 @@ fresing_render/            the Blender extension (Python package)
                            end card -> the page's `ST.films[0]`; core/web3d_film.py = pose in three's world, thinning
                            between cuts, delta-int JSON, `sample` = what fr_page.js plays; the Film button and the
                            overlays in fr_player.js; `set_up_test` (crane: ride, path, cut, aim) for tests + PC check
+                           **the project's own ocean type on the page (task 0407)**: core/web3d_sea.py = its numbers
+                           (`block`: 64 rows with their own periods, crest push, white caps, colours) and the short waves'
+                           loop (`detail`); its twin web/fr_sea.js (change both) draws them; fr_page.js lines marked
+                           `// [sea]` go only into a page that has `sea.rows` – such a page is format 2, any other stays
+                           byte for byte
                            web3d_doors.py (task 0736): the **workshop on the page** (its parts = `maker_workshop.WEB_PARTS`) – a roller
                            curtain, a sectional's panels and an overhead crane's hoist rope are ONE mesh each that the page bends
                            itself (`_FR_DOOR` per point; formula in core/web3d_doors.py, its twin web/fr_doors.js – change both);

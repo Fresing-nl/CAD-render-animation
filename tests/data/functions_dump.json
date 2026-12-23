@@ -8247,6 +8247,30 @@
 "short": ""
 },
 {
+"id": "web.sea_type",
+"title": "Web 3D model: the project's own ocean type on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_sea_detail",
+"guide": "web3d-sea",
+"tour": [
+"web3d_sea"
+],
+"pccheck": [
+"web3d.sea"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Sea on 3D page"
+},
+{
 "id": "web.marine_detail",
 "title": "Web 3D model: Marine detail Normal / Fine",
 "family": "web",
