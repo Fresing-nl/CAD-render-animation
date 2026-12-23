@@ -77,6 +77,40 @@ def test_an_arm_turns_until_it_meets_a_post():
     assert w.minus.way == pytest.approx(2 * math.pi - math.pi + by_hand, abs=2e-4)   # the other side, the same way round
 
 
+def turned(axis: int, deg: float, at=(0, 0, 0)):
+    M, c, s = np.eye(4), math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    a, b = (axis + 1) % 3, (axis + 2) % 3
+    M[a, a], M[a, b], M[b, a], M[b, b] = c, -s, s, c
+    M[:3, 3] = at
+    return M
+
+
+def cube(x, y, z):
+    return box((-x / 2, -y / 2, -z / 2), (x / 2, y / 2, z / 2))
+
+
+@pytest.mark.parametrize("a, Ma, b, Mb, first, last", [
+    (cube(0.2, 0.2, 0.05), turned(1, 30), cube(0.02, 0.2, 0.2), turned(0, 45, (0.3, -0.19, 0.04)), 0.226, 0.2347),
+    (cube(0.2, 0.02, 0.1), turned(2, 45), cube(0.02, 0.05, 0.1), turned(0, 0, (0.3, -0.07, 0.07)), 0.310, 0.3225)])
+def test_two_tilted_boxes_whose_edges_cross(a, Ma, b, Mb, first, last):
+    """Edges that cross go into each other beside the point where they met: the way ended up to 75 mm too late, 24 mm deep
+    in the other box (found by the independent test, which measured where the clash check sees the clash begin)."""
+    w = go(FW.SLIDE, X, [a], [b], [Ma, Mb])
+    assert first <= w.plus.way <= last
+
+
+def test_an_arm_against_a_post_behind_it():
+    """200.5° instead of 197.8°, 22 mm deep in the post."""
+    w = go(FW.TURN, Z, [box((-0.05, -0.05, 0), (0.5, 0.05, 0.05))], [box((-0.5, -0.4, -0.05), (-0.1, -0.2, 0.05))])
+    assert 196.5 <= math.degrees(w.plus.way) <= 197.85
+
+
+def test_parts_that_stand_in_each_other_and_go_deeper():
+    """2 mm in each other as drawn: turning on it goes deeper at once, without touching anything new."""
+    w = go(FW.TURN, Z, [box((0, -0.02, 0), (1, 0.02, 0.05))], [box((0.5, 0.018, -0.01), (0.6, 0.1, 0.06))])
+    assert w.plus.way < 0.01 and w.minus.way > 5.0
+
+
 def test_a_scaled_and_a_mirrored_part_count_in_their_real_size():
     twice, flip = np.diag([2.0, 1, 1, 1]), np.diag([-1.0, 1, 1, 1])
     wall = box((0.35, 0, 0), (0.4, 0.2, 0.2))
@@ -126,7 +160,8 @@ def test_free_all_round_and_held_give_no_limits():
 
 
 @pytest.mark.parametrize("name, yes", [("STOCK 200x200x40", True), ("Werkstück", True), ("WORKPIECE_2", True),
-                                       ("FINISHED PART", True), ("STOCKER ARM", False), ("BLANKET", False)])
+                                       ("FINISHED PART", True), ("STOCKER ARM", False), ("BLANKET", False),
+                                       ("WORKPIECE CLAMP", False), ("STOCK RACK 2", False)])
 def test_what_a_cutter_may_go_into(name, yes):
     assert W.is_workpiece(name) == yes
     assert W.through(["END MILL D10", "SPINDLE"], ["TABLE", name]) == ({(0, 1)} if yes else set())
@@ -135,14 +170,15 @@ def test_what_a_cutter_may_go_into(name, yes):
 
 @pytest.mark.parametrize("name, yes", [("WAY COVER Y FRONT 5", True), ("HOSE 1/2", True), ("FALTENBALG X", True),
                                        ("CABLE CHAIN", True), ("BELLOWS COUPLING", False), ("COVER PLATE", False),
-                                       ("TABLE", False)])
+                                       ("TABLE", False), ("WIRE ROPE DRUM", False), ("HOIST ROPE GUIDE v3", False),
+                                       ("WAY COVER BRACKET", False), ("WIRE ROPE 20mm", True), ("WIRE ROPE SHEAVE Ø500", False)])
 def test_what_gives_way(name, yes):
     assert W.gives_way(name) == yes
 
 
 def _part(name, lo, hi):
     v, t = box(lo, hi)
-    return AC.Part(name, name, AC.from_blender_like(v.astype(np.float32), t.astype(np.int32)), np.eye(4))
+    return AC.Part(name, name, AC.from_blender_like(v.astype(np.float32), t.astype(np.int32), np.arange(0, 13, 2)), np.eye(4))
 
 
 def test_a_slide_ends_where_its_rail_ends():
@@ -153,3 +189,13 @@ def test_a_slide_ends_where_its_rail_ends():
     w = W.with_guides(W.Ways(FW.SLIDE, W.Side(), W.Side(0.3, "BLOCK", "WALL")), parts, X, [(0, 1)])
     assert w.plus.hit == "WALL"                                                   # what comes first counts
     assert W.with_guides(W.Ways(FW.SLIDE), parts, X, [(0, 2)]).free               # a drawer's box is no rail
+
+
+def test_a_plain_cabinet_with_two_sliding_doors():
+    """Nothing else moves: the cabinet stands, both doors are a guess (it was listed as "touches nothing", with one door)."""
+    from fresing_render.core import auto_joints as AJ
+    f = AJ.find([_part("FLOOR", (0, 0, 0), (2, 1, .05)), _part("SIDE L", (0, 0, .05), (.05, 1, 1.5)),
+                 _part("SIDE R", (1.95, 0, .05), (2, 1, 1.5)), _part("TOP", (0, 0, 1.5), (2, 1, 1.55)),
+                 _part("BACK", (.05, .95, .05), (1.95, 1, 1.5)), _part("DOOR RAIL", (0, -.05, 1.5), (2, 0, 1.55)),
+                 _part("DOOR L", (.5, -.03, .06), (1, -.01, 1.495)), _part("DOOR R", (1, -.03, .06), (1.5, -.01, 1.495))])
+    assert sorted(p.moving for p in f.proposals) == [(6,), (7,)] and not f.loose

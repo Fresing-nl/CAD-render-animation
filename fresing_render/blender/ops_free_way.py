@@ -78,16 +78,15 @@ class FRESING_OT_free_way(bpy.types.Operator):
         if not free_way.ready():
             return {"PASS_THROUGH"}
         context.window_manager.event_timer_remove(self._timer)
-        name, wrong = free_way.take()
-        j = context.scene.fresing.joints.get(name)
+        scene, j, wrong = free_way.take()                # (the scene it began in: another may be shown by now)
         if wrong == "stopped":
             self.report({"INFO"}, "Stopped. The limits stay as they were")
+        elif wrong == "gone":
+            self.report({"WARNING"}, "The joint is gone: nothing was set")
         elif wrong:
             self.report({"ERROR"}, f"It did not work: {wrong}")
-        elif j is None or not joints.is_valid(j):
-            self.report({"WARNING"}, "The joint is gone: nothing was set")
         else:
-            return self._set(context.scene, j)
+            return self._set(scene, j)
         return {"CANCELLED"}
 
 

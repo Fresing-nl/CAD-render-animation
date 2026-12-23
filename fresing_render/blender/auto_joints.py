@@ -982,15 +982,18 @@ def _one(scene, f, p, did, res, fn) -> None:
 
 
 def _set_limits(scene, did: dict) -> int:
-    """The free ways as the limits of the joints just made. How many got some."""
+    """The free ways as the limits of the joints just made, within the strokes of the cylinders. How many got some."""
+    from . import free_way
     n = 0
     for rid, (kind, name) in did.items():
         w = _S["ways"].get(rid)
         if not OPTIONS["limits"] or kind != "joint" or w is None:
             continue
-        lim = w.limits(gap())
         j = scene.fresing.joints.get(name)
-        if lim is None or j is None:
+        if j is None:
+            continue
+        lim = free_way.in_stroke(scene, j, w).limits(gap())
+        if lim is None:
             continue
         joints.set_limits(j, *lim)
         n += 1

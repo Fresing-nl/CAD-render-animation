@@ -138,8 +138,8 @@ For a joint you already have, the app works out from the shapes how far it goes 
 
 "Nothing in the way" on one side: that side keeps the limit it has (a slide without one gets 10 m). A spindle that turns all
 the way round gets none. Left out are parts that give way or move by themselves – cylinders, the links of a mechanism,
-hoses, cables, drag chains, way covers, joints that follow this one –, and a cutter may go into its workpiece. A cylinder's
-stroke is not looked at: see its own box. The limits hold for how everything else stands **now**: move another joint and
+hoses, cables, drag chains, way covers, joints that follow this one –, and a cutter may go into its workpiece. Where a
+cylinder moves the part, the joint also ends where its stroke does. The limits hold for how everything else stands **now**: move another joint and
 click again.
 
 **Two or more joints on one subassembly**

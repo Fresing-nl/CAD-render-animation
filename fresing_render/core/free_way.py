@@ -46,6 +46,8 @@ LOOK = (slice(0, 1), slice(1, 4), slice(4, 8), slice(8, None))      # … in the
 SLOW = 12 * MM                              # it takes longer than this to get too deep: the way ends there, not at the touch
 DENSE = 5_000                               # triangle pairs of two parts: the same is asked before they are solved
 MANY = 40                                   # touches of two parts at once: how deep they stand in each other is looked up first
+LADDER = np.array([1.5, 4.0, 9.0, 18.0, 35.0, 70.0, 140.0, 280.0, 600.0, 1200.0, 2500.0, 5000.0, 10000.0]) * MM
+AFTER = 8                                   # … and after at most so many of its touches in a window: a pair is measured whole
 GRAIN = 1.0 * MM                            # touches of two parts closer than this are one
 
 
@@ -468,6 +470,7 @@ class _OneWay:
         self.tris: dict = {}
         self.start = start                                               # pair -> how deep in each other at the start
         self.best = End()
+        self.met: dict = {}                                              # pair -> [(when, how far from the axis)] of its touches
 
     def run(self, tell) -> End:
         kind = self.kind
@@ -505,6 +508,7 @@ class _OneWay:
             soon = soon if kind == SLIDE else np.where((A.b[i] - A.a[i]) + (B.b[j] - B.a[j]) + soon % FULL >= FULL, 0.0, soon % FULL)
             order = np.argsort(soon, kind="stable")
             self._window(i[order], j[order], soon[order], t0, t1)
+            self._measure(t0, t1)
             if kind == SLIDE and not np.any(B.b[J] - A.a[I] > t1):
                 break
             t0 = t1
@@ -557,6 +561,9 @@ class _OneWay:
                 x, y, lo, hi = x[keep], y[keep], lo[keep], hi[keep]
                 keep = _may_touch(self.kind, PA, PB, nA, nB, x, y, lo, hi)      # (one in fifteen is left)
                 x, y = x[keep], y[keep]
+                if t0 <= 0 and len(x) and (i, j) not in self.met and lo[keep].min() <= 0 and self._start(i, j, False) > 0:
+                    far = float(np.minimum(bA.hi[x, 0], bB.hi[y, 0]).max())          # in each other where they stand
+                    self.met[(i, j)] = [(np.zeros(1), np.full(1, far))]
                 if len(x):
                     got.append((lo[keep], np.full(len(x), i), np.full(len(x), j), PA[x], PB[y], nA[x], nB[y], hi[keep]))
                     size += len(x)
@@ -600,6 +607,12 @@ class _OneWay:
         if not len(pair):
             return
         i, j, t = i[pair], j[pair], np.maximum(t, 0.0)
+        code = i * len(self.names[1]) + j
+        order = np.argsort(code, kind="stable")
+        c, one = np.unique(code[order], return_index=True)
+        r = np.hypot(pa[:, 0], pa[:, 1])
+        for k, sel in zip(c.tolist(), np.split(order, one[1:])):
+            self.met.setdefault(divmod(k, len(self.names[1])), []).append((t[sel], r[sel]))
         # touches of two parts at one place are one
         key = np.concatenate([np.stack([i, j], 1), np.round(pa / GRAIN).astype(np.int64)], 1)
         order = np.lexsort((t,))
@@ -660,6 +673,67 @@ class _OneWay:
                     w = np.linalg.inv(self.F) @ np.append(where, 1.0)
                     self.best = End(at, int(i[x]), int(j[x]), tuple(w[:3].tolist()), float(r[x]))
                 alive[x] = False
+
+    def _measure(self, t0, t1) -> None:
+        """The pairs that touched so far, measured whole by the clash check's own ``narrow`` at some moments of this window:
+        two edges that cross go into each other beside the point where they met, and a pair that stood in each other from
+        the start goes deeper without a new touch – ``_tracks`` follows single points and sees neither."""
+        A, B = self.box
+        met = []
+        for pair, got in self.met.items():
+            if len(got) > 1:
+                self.met[pair] = got = [tuple(np.concatenate(c) for c in zip(*got))]
+            met.append((float(got[0][0].min()), pair))
+        for first, (i, j) in sorted(met):
+            if first >= self.best.way:
+                break
+            self.stop()
+            t, r = self.met[(i, j)][0]
+            per = 1.0 if self.kind == SLIDE else max(float(r.max()), MM)
+            top = min(t1, self.best.way)
+            if self.kind == SLIDE:
+                top = min(top, float(B.b[j] - A.a[i]))                   # it has passed
+            new = t[(t >= t0) & (t < top)]
+            if len(new) > AFTER:
+                new = np.sort(new)[np.linspace(0, len(new) - 1, AFTER).astype(int)]
+            back = FULL - LADDER[:6] / per if self.kind == TURN and first <= 0 else ()      # all the way round, to its own start
+            at = np.concatenate([back, first + LADDER / per, new + 3 * MM / per, new + SLOW / per, [top - 0.2 * MM / per]])
+            at = np.sort(at[(at > max(t0, first)) & (at < top)])
+            if len(at):
+                at = at[np.append(True, np.diff(np.round(at * per / (2 * MM))) > 0)]
+            low = max(t0, first)
+            for m in at.tolist():
+                if m >= self.best.way:
+                    break
+                if not self._clash(i, j, m):
+                    low = m
+                    continue
+                high = m
+                while (high - low) * per > 0.1 * MM:
+                    mid = 0.5 * (low + high)
+                    if self._clash(i, j, mid):
+                        high = mid
+                    else:
+                        low = mid
+                near = np.flatnonzero((t <= high) & (t >= high - SLOW / per))       # the touch it began with, when that is near
+                x = int(near[np.argmin(t[near])]) if len(near) else int(np.argmin(np.abs(t - low)))
+                end = float(t[x]) if len(near) else low
+                if end < self.best.way:
+                    self.best = End(end, i, j, (), float(r[x]))
+                break
+
+    def _clash(self, i: int, j: int, t: float) -> bool:
+        """Whether two parts are a clash with the moving side moved on by ``t``."""
+        a, b = self.store[self.names[0][i]], self.store[self.names[1][j]]
+        M = np.eye(4)
+        if self.kind == SLIDE:
+            M[2, 3] = t
+        else:
+            c, s = math.cos(t), math.sin(t)
+            M[:2, :2] = [[c, -s], [s, c]]
+        rel = np.linalg.inv(M @ self.M[0][i]) @ self.M[1][j]
+        deep = clash_pairs.narrow(a, b, rel)[0]
+        return deep > clash.DEPTH and all(deep > clash.allowed_depth(self._start(i, j, fine)) for fine in (False, True))
 
     def _deep(self, side: int, part, p, T) -> np.ndarray:
         """How deep points of the one side, moved by T (n, s) against the other side's parts (``side``), lie in them."""

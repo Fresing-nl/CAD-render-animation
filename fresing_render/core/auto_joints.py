@@ -669,6 +669,8 @@ def find(parts: list, chosen=None) -> Finding:
     for i in in_doors:
         touched.add(U.find(i))
     left = [r for r in roots if r not in touched]
+    if left and in_doors and len(left) == len(roots) - len({U.find(i) for i in in_doors}):
+        left.remove(max(left, key=lambda r: U.vol[U.find(r)]))              # only the doors move: this is what stands
     loose = LP.put(near, U, left, _movers(roots, edges_now()[2], U), in_doors) if left and len(roots) > 1 else []
     if loose:
         k = sum(len(x.parts) for x in loose)

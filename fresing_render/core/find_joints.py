@@ -24,8 +24,8 @@ ASK = "Find joints…"
 FUNCTION = "joints.find"                # the function list's id
 SHAPES_TOO = "the shapes say so too"      # core/auto_joints.py's words where names and shapes give the same joint
 TICKED, DOUBT, OFF = "ticked", "doubt", "off"       # a row's state: the arrow's and the row's colour
-LIMITS_NOTE = ("Make sets how far each one goes as its Min and Max. It is read from the shapes as they stand: a cylinder's "
-               "stroke or a stop that is not drawn is not known")
+LIMITS_NOTE = ("Make sets how far each one goes as its Min and Max, from the shapes and a cylinder's stroke. A stop that is "
+               "not drawn is not known")
 LOOSE_NOTE = ("They go with the part nearest to them. Wrong? After Make select the part and press Add or Remove in the "
               "joint's Set-up")
 LOOSE_SHOWN = 8                         # so many of the parts that touch nothing are listed

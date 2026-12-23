@@ -64,6 +64,28 @@ def _rides(parts, names: set) -> set:
     return {ob.name for ob in parts if ob.name in names or memo.get(ob.name)}
 
 
+def strokes(scene, j) -> list:
+    """[(lowest, highest value of ``j``, name)] of the cylinders between what ``j`` moves and what stands still."""
+    from . import cylinders
+    out = []
+    for c in scene.fresing.cylinders:
+        if c.full_stroke <= 0.0 or not cylinders.is_valid(c):
+            continue
+        arm, _why = cylinders.arm_joint(scene, c)
+        if arm is None or arm.name != j.name:
+            continue
+        with contextlib.suppress(RuntimeError):
+            lo, hi = cylinders.drive(scene, c, j).values_for_range(c.closed_length, c.closed_length + c.full_stroke)
+            out.append((lo, hi, c.name))
+    return out
+
+
+def in_stroke(scene, j, w: W.Ways) -> W.Ways:
+    for lo, hi, name in strokes(scene, j):
+        w = w.within(lo, hi, name, joints.get_value(j))
+    return w
+
+
 class Reading:
     """The joint and the parts as they stand now, ready for the thread. RuntimeError with the reason when there is
     nothing to work out."""
@@ -73,6 +95,7 @@ class Reading:
         self.scene, self.joint = scene.name, j.name
         self.kind = FW.TURN if j.kind == "ROTATE" else FW.SLIDE
         self.at = joints.get_value(j)
+        self.strokes = strokes(scene, j)
         parts = clash.objects(scene)
         moving = _rides(parts, {j.motion.name})
         out = _rides(parts, gives(scene, j))
@@ -90,6 +113,7 @@ class Reading:
         self.store = MeshStore()
         with logic.awake(scene):
             o, d = joints.axis_world(j)
+            self.per = j.frame.matrix_world.to_3x3().col[2].length or 1.0          # metres per unit of its value
             self.origin, self.direction = np.array(o, np.float64), np.array(d, np.float64)
             read: dict = {}
 
@@ -113,9 +137,10 @@ class Reading:
         """What it may slide on: (parts, pairs) of the parts that lie against each other, for the thread."""
         from ..core import auto_contacts as AC
         from . import auto_joints
+        self.size = AC.scale_of(np.array(a[0].matrix_world, np.float64))       # contacts are looked for in the drawn size
         lo, hi = [], []
         for ob in (*a, *b):
-            M = np.array(ob.matrix_world, np.float64)
+            M = self._drawn(ob)
             box = np.array(ob.bound_box, np.float64) @ M[:3, :3].T + M[:3, 3]
             lo.append(box.min(axis=0) * 1000.0)
             hi.append(box.max(axis=0) * 1000.0)
@@ -127,8 +152,13 @@ class Reading:
             if ob.data.name not in shapes:
                 shapes[ob.data.name] = auto_joints.shape_of(ob.data)
             parts[i] = AC.Part(ob.name, str(ob.get(build.PROP_NAME) or ob.name), shapes[ob.data.name],
-                               np.array(ob.matrix_world, np.float64))
+                               self._drawn(ob))
         return parts, pairs
+
+    def _drawn(self, ob) -> np.ndarray:
+        M = np.array(ob.matrix_world, np.float64)
+        M[:3] /= self.size
+        return M
 
     def _on_guides(self, w):
         from ..core import auto_contacts as AC
@@ -137,11 +167,14 @@ class Reading:
             return w
         n = len(self.moving)
         found_ = W.guiding(AC.contacts(parts, pairs=pairs), self.direction, set(range(n)), set(range(n, len(parts))))
-        return W.with_guides(w, parts, self.direction, found_)
+        return W.with_guides(w.sized(self.size), parts, self.direction, found_).sized(1.0 / self.size)
 
     def work(self, stop=None, tell=None) -> W.Ways:
         w = FW.free_way(self.kind, self.origin, self.direction, self.moving, self.still, self.store, stop, tell, self.skip)
-        return self._on_guides(W.Ways(self.kind, W.side(w.minus, *self.names), W.side(w.plus, *self.names)))
+        w = self._on_guides(W.Ways(self.kind, W.side(w.minus, *self.names), W.side(w.plus, *self.names))).sized(self.per)
+        for lo, hi, name in self.strokes:
+            w = w.within(lo, hi, name, self.at)
+        return w
 
 
 def check(scene, j) -> str:
@@ -165,23 +198,35 @@ def find(scene, j) -> W.Ways:
         raise RuntimeError(why)
     r = Reading(scene, j)
     w = r.work()
-    _S["found"][(scene.name, j.name)] = (w, r.at, r.left)
+    _keep(j, w, r)
     return w
+
+
+def _state(j) -> tuple:
+    return (j.motion.session_uid if j.motion is not None else 0, bool(j.use_limits), *(round(v, 6) for v in joints.limits(j) or ()))
+
+
+def _keep(j, w, r) -> None:
+    _S["found"][(j.id_data.name, j.name)] = (w, r.at, r.left, _state(j))
 
 
 def apply(scene, j, leave: float = 0.0) -> str:
     """Set what was found as ``j``'s limits (the undo step is the caller's). Returns the line for the status."""
-    w, at, _left = _S["found"][(scene.name, j.name)]
+    key = (scene.name, j.name)
+    w, at, left, _was = _S["found"][key]
     lim = w.limits(leave, at, joints.limits(j) if j.use_limits else None)
     if lim is None:
         return f"'{j.name}': {w.text(at=at)}. " + ("Its limits stay as they were" if j.use_limits else "It got no limits")
     joints.set_limits(j, *lim)
+    _S["found"][key] = (w, at, left, _state(j))
     return f"Limits of '{j.name}': {w.text(leave, at)}"
 
 
 def found(scene, j):
-    """(Ways, the value the joint stood at, how many parts were left out) of the last look at ``j``, or None."""
-    return _S["found"].get((scene.name, j.name))
+    """(Ways, the value the joint stood at, how many parts were left out) of the last look at ``j``, or None: another
+    joint of that name, or its limits are others by now (typed, undone)."""
+    got = _S["found"].get((scene.name, j.name))
+    return got[:3] if got is not None and got[3] == _state(j) else None
 
 
 # ------------------------------------------------------------------------------------------------ the job
@@ -230,15 +275,19 @@ def ready() -> bool:
 
 
 def take() -> tuple:
-    """The finished job: (joint name, '' or what went wrong; "stopped"). The answer is kept for ``apply``."""
+    """The finished job: (its scene, the joint, '' or what went wrong: "stopped", "gone"). The answer is kept for ``apply``."""
     job, _S["job"] = _S["job"], None
     if job is None or job["stop"]:
-        return "", "stopped"
+        return None, None, "stopped"
     r = job["reading"]
+    scene = bpy.data.scenes.get(r.scene)
+    j = scene.fresing.joints.get(r.joint) if scene is not None else None
     if job["result"] is None:
-        return r.joint, job["error"] or "it gave no answer"
-    _S["found"][(r.scene, r.joint)] = (job["result"], r.at, r.left)
-    return r.joint, ""
+        return scene, j, job["error"] or "it gave no answer"
+    if j is None or not joints.is_valid(j):
+        return scene, None, "gone"
+    _keep(j, job["result"], r)
+    return scene, j, ""
 
 
 def left_words(n: int) -> str:

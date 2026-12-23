@@ -11,7 +11,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.blender import auto_joints as A  # noqa: E402
-from fresing_render.blender import free_way, joints  # noqa: E402
+from fresing_render.blender import build, free_way, joints  # noqa: E402
 from fresing_render.core import find_joints as F  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -117,6 +117,67 @@ def test_a_mechanisms_drive_keeps_its_own_limits():
     assert m.name in free_way.check(scene, j)
     with pytest.raises(RuntimeError):
         free_way.find(scene, j)
+
+
+def test_a_cylinders_stroke_ends_the_way():
+    """The boom could turn 197° by its shapes; its 730 mm luffing cylinder reaches 37.6°."""
+    import math
+
+    from fresing_render.blender import cylinders
+    scene = project("crane_a")
+    A.look(scene)
+    A.make(scene)
+    j = next(j for j in scene.fresing.joints if j.kind == "ROTATE")
+    c = scene.fresing.cylinders[0]
+    lo, hi = cylinders.drive(scene, c, j).values_for_range(c.closed_length, c.closed_length + c.full_stroke)
+    assert joints.limits(j) == pytest.approx((lo, hi), abs=2e-3) and math.degrees(hi - lo) < 60      # Make
+    for mode in ("FOLLOW", "DRIVE"):
+        cylinders.set_mode(scene, c, mode)
+        joints.set_limits(j, -1.0, 3.0)
+        w = free_way.find(scene, j)
+        assert w.minus.why == w.plus.why == "stroke" and c.name in w.text()
+        free_way.apply(scene, j, 0.005)                                         # (no 5 mm at the end of a stroke)
+        assert joints.limits(j) == pytest.approx((lo, hi), abs=2e-3)
+
+
+@pytest.mark.parametrize("size", (2.0, 0.5))
+def test_a_model_scaled_after_its_joints_were_made(size):
+    """The limits are in the joint's own values, as before the scaling: they were wrong by the scale."""
+    scene = project("mill")
+    A.look(scene)
+    A.OPTIONS["limits"] = False
+    A.make(scene)
+    j = next(j for j in scene.fresing.joints if j.name.startswith("Z.ASM"))
+    was = free_way.find(scene, j).text()
+    next(o for o in scene.objects if o.get(build.PROP_ROOT)).scale = (size,) * 3
+    bpy.context.view_layer.update()
+    w = free_way.find(scene, j)
+    assert w.text() == was
+    assert w.limits(0.005)[0] == pytest.approx(-0.06 + 0.005 / size, abs=2e-4)   # 5 mm in the room
+
+
+def test_what_was_found_goes_with_its_joint():
+    """The line under the button: not for another joint of that name, nor when the limits are others by now."""
+    scene = project("mill")
+    A.look(scene)
+    A.OPTIONS["limits"] = False
+    A.make(scene)
+    j = next(j for j in scene.fresing.joints if j.name.startswith("Z.ASM"))
+    free_way.find(scene, j)
+    free_way.apply(scene, j)
+    assert free_way.found(scene, j) is not None
+    joints.set_limits(j, 0.0, 0.1)
+    assert free_way.found(scene, j) is None
+    # the job ends while another scene is shown: it is set on the joint it began with
+    free_way.start(scene, j)
+    free_way._S["job"]["thread"].join(60)
+    other = bpy.data.scenes.new("Another")
+    try:
+        got, jj, wrong = free_way.take()
+        assert got == scene and jj == j and wrong == "" and got != other
+        assert "SPINDLE meets STOCK" in free_way.apply(got, jj)
+    finally:
+        bpy.data.scenes.remove(other)
 
 
 def test_what_sits_on_the_joints_parts_goes_along():

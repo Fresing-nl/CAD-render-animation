@@ -36,12 +36,14 @@ WORKPIECE = re.compile(r"(?<![A-Z])(STOCK|WORK ?PIECE|BLANK|BILLET|RAW PART|WERK
 @dataclass
 class Side:
     """How far it goes one way. ``why``: "" (a contact), "guide" (the end of what it slides on), "width" (a door's own
-    width). ``mover`` / ``hit``: the names of the two parts (guide: ``hit`` = the guide)."""
+    width), "stroke" (a cylinder is all the way in or out). ``mover`` / ``hit``: the names of the two parts (guide: ``hit`` =
+    the guide; stroke: the cylinder). ``size``: metres per unit of the joint's value (a model scaled after the joint was made)."""
     way: float = math.inf
     mover: str = ""
     hit: str = ""
     why: str = ""
     radius: float = 0.0
+    size: float = 1.0
 
     @property
     def open(self) -> bool:
@@ -51,11 +53,13 @@ class Side:
         """The way with ``gap`` (m) left before the two parts meet (the end of a guide needs none)."""
         if self.open or not gap or self.why:
             return self.way
-        return max(0.0, self.way - (gap if kind == FW.SLIDE else gap / max(self.radius, 0.001)))
+        return max(0.0, self.way - (gap / self.size if kind == FW.SLIDE else gap / max(self.radius, 0.001)))
 
     def words(self) -> str:
         if self.why == "guide":
             return f"the end of {self.hit}"
+        if self.why == "stroke":
+            return f"the stroke of {self.hit}"
         if self.why == "width":
             return "its own width"
         return f"{self.mover} meets {self.hit}" if self.hit else "nothing in the way"
@@ -67,6 +71,18 @@ class Ways:
     kind: str
     minus: Side = field(default_factory=Side)
     plus: Side = field(default_factory=Side)
+
+    def sized(self, k: float) -> "Ways":
+        """The same ways of a slide in units of ``k`` metres."""
+        if self.kind != FW.SLIDE or k == 1.0:
+            return self
+        return replace(self, **{n: replace(s, way=s.way / k, size=s.size * k)
+                                for n, s in (("minus", self.minus), ("plus", self.plus))})
+
+    def within(self, lo: float, hi: float, name: str, at: float = 0.0) -> "Ways":
+        """Not past what the cylinder ``name`` can reach: ``lo`` … ``hi`` in the joint's values; it stands at ``at``."""
+        ends = [Side(max(0.0, v), hit=name, why="stroke") for v in (at - lo, hi - at)]
+        return replace(self, minus=min(self.minus, ends[0], key=lambda s: s.way), plus=min(self.plus, ends[1], key=lambda s: s.way))
 
     def flipped(self) -> "Ways":
         return replace(self, minus=self.plus, plus=self.minus)
@@ -122,13 +138,26 @@ def side(end, moving_names, still_names) -> Side:
     return Side(end.way, moving_names[end.mover], still_names[end.hit], "", end.radius)
 
 
+HOLDS = {"DRUM", "SHEAVE", "PULLEY", "WHEEL", "ROLLER", "GUIDE", "BRACKET", "FLANGE", "HOUSING", "CLAMP", "VICE", "VISE", "RACK",
+         "STAND", "TABLE", "FRAME", "PLATE", "MOUNT", "SUPPORT", "HOLDER", "WINCH", "ANCHOR", "SOCKET", "BLOCK", "TRAY", "BOX", "FIXTURE",
+         "PALLET", "CONVEYOR", "CHUCK", "BASE", "STOP", "RAIL", "COLUMN", "CARRIER", "TROMMEL", "SCHIJF", "BEUGEL", "FLENS", "HUIS",
+         "HOUDER", "KLEM", "TAFEL", "STEUN", "GELEIDING", "LIER", "REK", "SEILTROMMEL", "KABELTROMMEL", "ROLLE", "SCHEIBE", "HALTER",
+         "FLANSCH", "GEHAEUSE", "GEHÄUSE", "HALTERUNG", "KLEMME", "TISCH", "FUEHRUNG", "FÜHRUNG", "WINDE", "GESTELL"}
+
+
+def _holds(name: str) -> bool:
+    """The name's last word is a solid thing that only holds or guides the other: "WIRE ROPE DRUM", "WORKPIECE CLAMP"."""
+    words = re.findall(r"[^\W\d_]{3,}", str(name).upper())
+    return bool(words) and words[-1] in HOLDS
+
+
 def is_cutter(name: str) -> bool:
     from . import auto_names
-    return auto_names.role(name) == "tool"
+    return auto_names.role(name) == "tool" and not _holds(name)
 
 
 def is_workpiece(name: str) -> bool:
-    return bool(WORKPIECE.search(str(name).upper().replace("_", " ")))
+    return bool(WORKPIECE.search(str(name).upper().replace("_", " "))) and not _holds(name)
 
 
 GIVES = re.compile(r"WAY ?COVER|BAANAFDEKKING|TELES[CK]O[A-Z]* ?(?:COVER|ABDECK|AFDEK)|BELLOWS(?! ?(?:CUP|COUPLING|SEAL))|FALTENBALG|"
@@ -138,8 +167,8 @@ GIVES = re.compile(r"WAY ?COVER|BAANAFDEKKING|TELES[CK]O[A-Z]* ?(?:COVER|ABDECK|
 def gives_way(name: str) -> bool:
     """A part that bends, folds or is moved by the app itself: it does not stand in a joint's way."""
     from . import part_types
-    return bool(GIVES.search(str(name).upper().replace("_", " "))) or \
-        part_types.own_type(str(name)) in ("hose", "cable", "cable_chain")
+    return not _holds(name) and (bool(GIVES.search(str(name).upper().replace("_", " "))) or
+                                 part_types.own_type(str(name)) in ("hose", "cable", "cable_chain"))
 
 
 def through(moving_names, still_names) -> set:
