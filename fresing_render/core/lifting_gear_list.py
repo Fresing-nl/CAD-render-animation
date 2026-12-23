@@ -39,6 +39,7 @@ class Gear:
     problem: str = ""            # the window's problem sentence (empty: rated)
     summary: str = ""            # 'Rating 6.0 t · load 1.1 t'
     mass: float = 0.0            # kg, the whole set
+    over: bool = False           # task 0833a: the summary says a red thing (over the rating, a hitch that is not rated)
 
 
 def clean(text) -> str:
@@ -123,10 +124,12 @@ def wrap_label(base: str, end: dict, factor, across: bool = False) -> str:
 
 
 def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = None, lookup=None,
-         hitch: dict | None = None, multi: str = "rigid") -> Gear:
+         hitch: dict | None = None, multi: str = "rigid", rating=None, words=None) -> Gear:
     """The set's list. ``angles`` / ``load_kg`` as ``lifting_set.rate``'s (the window's: the Put-on angles, the load's
     mass); ``name`` overrides the set's own. ``hitch`` (task 0604e): {end id: factor} of the slings round a part as
-    the hang worked them out (``lifting_set.rate``'s) – each such sling is listed with its hitch and factor."""
+    the hang worked them out (``lifting_set.rate``'s) – each such sling is listed with its hitch and factor.
+    Task 0833a: ``rating()`` gives the ``lifting_set.Rating`` instead and ``words(rating)`` its (summary line, state) –
+    ``blender/gear_rating``'s, the same the window shows."""
     g0 = LS.as_graph(graph)
     out = Gear(name=clean(name) or set_name(g0))
     g = LS.flatten(g0)
@@ -134,7 +137,8 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
     r = None
     if g.nodes and not probs:
         try:
-            r = LS.rate(g, angles=angles, load=load_kg, lookup=lookup, hitch=hitch, multi=multi)   # task 0689
+            r = rating() if rating is not None else LS.rate(g, angles=angles, load=load_kg, lookup=lookup, hitch=hitch,
+                                                            multi=multi)   # task 0689
         except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
             probs = [f"Not rated: {exc}"]
     if r is not None and not r.rating:
@@ -144,6 +148,11 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
         out.summary = f"Rating {UT.t(r.rating / 1000, 2)}" + (f" · load {UT.t(load_kg / 1000)}" if load_kg else "")
         if LS.weakest_words(r):
             out.summary += " · " + LS.weakest_words(r)
+        if words is not None:
+            out.summary, st = words(r)
+            out.over = st == "bad"
+        elif r.not_checked:
+            out.summary += " · " + LS.not_checked_words(r.not_checked)
     wrapped = {leg: (end, f) for leg, end, f in LS._wrapped_legs(g, hitch)}
     groups: dict = {}
     for n in g.nodes:
@@ -162,7 +171,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
         elif row is not None:
             use = row.use if load_kg else None
         elif k in LS.STARTS and wll and load_kg:      # a hook: its own use of its own WLL (the window does the same)
-            use = load_kg / wll
+            use = (load_kg + (r.own if r is not None else 0.0)) / wll
         key = (k, lab, round(wll, 3) if wll else None)
         it = groups.get(key)
         if it is None:

@@ -5,6 +5,45 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.645 – 23 Dec 2026 – A detailed ocean floor (0805) · Lifting: the gear window, the gear list and the plan say the same (0833a) · Add track says what was clicked (0851d) · The lift's check stays valid after reopening (0852a)
+
+### A detailed ocean floor (task 0805)
+
+- **5 Scene & Render > Background & surroundings**, open sea, under Water depth: **Detailed ocean floor**. The seabed in
+  the cut-away is a real one now, and it changes every few metres: smooth sand, ripples, gravel, shell banks, dark
+  patches, clay. On it lie pebbles, shells and stones of all shapes and colours, bits of wood and dead weed, and four
+  kinds of seaweed (kelp, bushy brown weed, red weed, green turf) grow on the boulders and on bare rock, each down to its own
+  depth.
+- Pick the floor – **Sand, Gravel and stones, Stones and boulders, Mud** or **Rock** – and **how much lies on it**. Tick
+  **Things people left behind** for old anchors, rope, chain, a fishing net, an oil drum, a crate and more, here and there.
+- **Shuffle** lays the same floor out in another way.
+- The cable's way and the ground round everything that stands on the seabed stay clear by themselves, also while the
+  cable is laid. A pile stands in the hollow the current digs round it.
+- New projects have it on. Your older projects keep their plain sand until you tick it.
+- The sand in the cut-away no longer glows orange: the seabed gets the light that is left at its depth.
+
+### Lifting: the gear window, the gear list and the plan say the same (task 0833a)
+
+- **The Lifting gear window** (its dots, its % and the line under the canvas) **and the plan sheet's gear list** now rate a set with the plan's own numbers: the load's mass x its contingency, each sling's real angle and pull, its hitch round a part, a shackle pulled sideways. 6 t with 1.3 contingency on two 5 t slings says 111 % and red in all three; the window said 86 % before.
+- **A spreader's or hoist's own mass counts** for every sling, hook and link above it, and a spreader's own top slings are rated too.
+- **Said beside the rating, in amber or red:** the crane hook's own WLL, and 3 or 4 legs with the centre of gravity beside the middle, where one leg can have to carry more than "two legs carry".
+- **Never an old tick:** change the mass, the contingency, the 3 / 4 legs rule, the set or the load's place and the numbers are worked out again, also with the window closed. **Put on the load** says when its words are old.
+- **"Not checked" in plain words, without a tick,** for a piece without a WLL, a spreader without a mass, points not picked yet, a set on two hooks – and, on the sheets of a multi-crane lift, for its slings and shackles.
+- Some sets you made before may now show a higher % or red: nothing in your project changed, the rating counts what it left out.
+
+### Add track says what was clicked (task 0851d)
+
+- A click that is not a link of the chain now names the part ("'FRAME PLATE' is no link: only one part like it") and waits for the next click. Your wheels stay picked.
+- Before you click, the words say what a click would take: "Link: 22 like it", or "Not a link".
+- Until a pad is clicked it says "No pad yet", and the result says "(no pads)" when the track is made without.
+- A track with its own speed beside a cable says so, with a button **Follow this cable**.
+
+### The lift's check stays valid after reopening (task 0852a)
+
+- **Check along the path** is no longer "Changed since the check" just because you closed and opened the project.
+- Adding or moving a camera, a light or an empty helper does not make the check out of date any more. A moved obstacle, model or load still does.
+- A lift project checked before this update shows the line once: press **Check along the path** again.
+
 ## 0.2.644 – 23 Dec 2026 – Sling tables: units, and no lost work (0833c) · Map links and height files (0834g) · One part again keeps or names everything (0835e)
 
 ### Sling tables: units, and no lost work (task 0833c)

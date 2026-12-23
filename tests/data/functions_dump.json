@@ -6759,6 +6759,33 @@
 "short": ""
 },
 {
+"id": "scene.ocean_floor",
+"title": "Detailed ocean floor",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "sea_floor",
+"guide": "ocean-floor",
+"tour": [
+"sea_floor"
+],
+"pccheck": [
+"scene.ocean_floor"
+],
+"lesson": "",
+"since": "0.2.645",
+"changed": "",
+"workspaces": [
+"offshore",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
 "id": "scene.weather",
 "title": "Weather & time",
 "family": "scene",

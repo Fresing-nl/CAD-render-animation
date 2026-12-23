@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.644"
+__version__ = "0.2.645"
 
 _modules = []
 
@@ -275,6 +275,8 @@ def register():
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
+    from .blender import ocean_floor
+    ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
@@ -447,6 +449,8 @@ def unregister():
     review_motions.unregister()              # task 0778
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import ocean_floor
+    ocean_floor.unregister()
     maker_scatter.unregister()
     maker_map.unregister()
     maker_terrain.unregister()
