@@ -84,7 +84,7 @@ and checked by itself.
 
 # 0840b – This part floats
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (23 Dec) (read `tasks/0840/FLOAT-API.md`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running – built, waits for the owner's OK on the pictures (23 Dec) (read `tasks/0840/FLOAT-API.md`) · **Branch:** the session's
 **Area:** new `blender/floaters.py`, `ops_floaters.py`, `ui_floaters.py` (5 Scene & Render, beside Vessel motion), `props.py` (adds), functions, tour, PC check with a Heavy line (100 bodies), guide
 
 1. Right-click a part, sub-assembly or prop > **Let it float**. The weight comes from its material and size, or he types it; the panel says how deep it will lie, or that it sinks.
@@ -93,6 +93,42 @@ and checked by itself.
 4. It can start hanging in a crane and be let go in the film; from then on it floats.
 5. A small ring of foam and a wet band, cheap, off for more than 20 bodies.
 6. **Pictures and a 10 s clip for the owner's OK:** container, buoy, pallet, at Beaufort 2 and 5.
+
+## Report 0840b (draft – waits for the owner's OK)
+
+**What there is now**
+- Right-click a part, a sub-assembly or a prop > **Let it float**, or 5 Scene & Render > **Let it float** (list, how deep it lies
+  or that it sinks, weight from its material or typed, Watertight, In the water / Let go later, Line, foam and wet band, what
+  the film costs or "build again"). A right-click on a prop used to count as empty space; it now has its own menu.
+- How: each thing gets an empty at its centre of gravity and one constraint ("FR float"). The thing's own place, joints and
+  steps stay as they are; taking it out of the water puts it back exactly. Live it lies on the drawn waves; Build runs 0840a's
+  `Sim` and keys the empty, thinned. Let go = the constraint comes on at that frame, with the speed it had.
+- A live update writes places only; it never makes or takes out a datablock, so Ctrl+Z is safe (0810's rule).
+- New: `core/float_body.py`, `blender/floaters.py`, `float_wet.py`, `float_example.py`, `ops_floaters.py`, `ui_floaters.py`,
+  tour set "float" (2 stops), PC-check lines `scene.float` and Heavy `heavy.float`, the test model `test_float.step`, guide
+  section "Let it float".
+- Beside it: clicks and the hover look through the foam and the wet band; the sea is drawn again when a floating part leaves
+  the model's outline (a foam sheet stood where it had been); the guide's contents lines are 1 px closer (chapter 5 no
+  longer fitted one screen).
+
+**Tested:** 12 + 13 pytest tests, the tour set (0 clashes), the real app (right-click on a part and a prop, a click through the
+wet band, Build, Stop, delete, Ctrl+Z all the way back and redo, twice). A model update keeps a part floating; on a moving
+ship a thing lets go of the deck.
+
+**Measured** (web machine, 4 cores, no graphics card)
+- Film of 10 s with container, buoy and pallet: worked out in 1.9 s, 41 kB (Beaufort 2) and 54 kB (Beaufort 5).
+- 100 things: put in the water 0.9 s, one step of the time line 0.13 s before a Build and 0.07 s after it; a 10 s film 17 s, 23,828 keys,
+  1.7 MB. The 17 s is 0840a's core.
+- Drift: 0.6 m/s at Beaufort 2 (the North Sea type's own current), pallet 0.95 and container 0.77 m/s at Beaufort 5.
+
+**Left open**
+- Things go through each other and through a ship or quay: 0840c.
+- The waves do not feel the thing; the buoy's line is not drawn.
+- The tour test `ui_test_tour.py` needs ~9 of its 10 minutes and ran out of them once on a slow runner (green when run
+  again); `test_gear_rating_0833a_app.py` has no recorded time and took a piece past 15 minutes once. For the lead.
+
+**Runs:** 3 full runs so far – see the end of the task.
+**Model:** Opus · Medium – right.
 
 ---
 
