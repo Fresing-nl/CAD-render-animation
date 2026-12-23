@@ -163,7 +163,7 @@ def strip(builtins: list, used_keys: list, items_by_key: dict, n: int = 5, n_bui
 
 # the panels' strips: a cell is narrow, so a built-in has a short name there (the tooltip has the whole one)
 SHORT = {"SEA": "Sea", "DECK": "Deck", "QUAY": "Quay", "FACTORY": "Factory", "CNC": "CNC hall",
-         "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "PERSON": "Person", "CONTAINER": "Container",
+         "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "SHOWROOM": "Stand", "PERSON": "Person", "CONTAINER": "Container",
          "PALLET": "Pallet", "BARRIER": "Barrier", "IBC": "IBC tank", "GAS_RACK": "Gas rack",
          "TOOL_TROLLEY": "Trolley"}
 

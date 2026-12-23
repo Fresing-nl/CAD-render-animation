@@ -21,7 +21,7 @@ SIZE = 256                   # one size: the window's cells and the strip scale 
 KINDS = ("environment", "prop")
 
 # what one picture of a layout shows (``surroundings.build``): the roles drawn, the machine's stand-in
-ENV_ROLES = ("floor", "structure", "contents", "shell")      # not "lights" (emitters), not "high" (trusses over it)
+ENV_ROLES = ("floor", "structure", "contents", "shell", "rim", "back", "side", "brand")      # not "lights" (emitters), not "high" (trusses over it)
 MACHINE = (3.0, 2.0, 2.5)    # the machine the layout is made round (m), drawn as a pale box in the middle
 MACHINE_RGB = (0.70, 0.75, 0.82)
 DETAIL = {"WAREHOUSE": "SIMPLE"}   # its ~10,000 detailed shelf boxes took 1 s to draw; the simple racks read the same
@@ -68,6 +68,9 @@ _C = {
     "trolley_grey": (0.40, 0.42, 0.45), "trolley_red": (0.70, 0.12, 0.10), "warning_yellow": (0.95, 0.78, 0.10),
     "tape": (0.95, 0.78, 0.10), "reflective": (0.85, 0.86, 0.80), "shoulder_black": (0.10, 0.10, 0.11),
     "shoulder_green": (0.15, 0.45, 0.22), "shoulder_maroon": (0.45, 0.10, 0.12), "shoulder_white": (0.90, 0.90, 0.88),
+    # the exhibition stand (task 0643): white, in a quiet blue – the real one has the brand kit's colours
+    "st_floor.white": (0.84, 0.85, 0.86), "st_wall.white": (0.90, 0.905, 0.91), "st_frame.white": (0.80, 0.81, 0.82),
+    "st_edge": (0.15, 0.32, 0.52), "st_band": (0.15, 0.32, 0.52), "st_box": (0.10, 0.22, 0.38), "st_led": (0.98, 0.97, 0.92),
     # the person
     "skin_1": (0.85, 0.66, 0.54), "lips": (0.65, 0.35, 0.33), "eye_dark": (0.12, 0.10, 0.10), "hair_dark": (0.20, 0.15, 0.12),
     "helmet_yellow": (0.96, 0.80, 0.12), "cloth_navy": (0.14, 0.20, 0.36), "cloth_navy_dark": (0.10, 0.14, 0.26),

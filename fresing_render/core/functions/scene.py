@@ -24,6 +24,11 @@ fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick',
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
    prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
    changed="0.2.551")     # task 0702: swapped in place
+fn(id="scene.showroom", order=1456, task_ws=('sales', 'quick', 'video'),
+   title="Exhibition stand: the machine on a stand in the company's colours, its logo on the wall", short="Exhibition stand",
+   family="scene", panel="FRESING_PT_scene", prop="env_stand_style", guide="showroom", tour=("showroom",),
+   pccheck=("scene.showroom",), since="next",
+   manual_estimate=("use", 2400, "model an exhibition stand with walls, lights and a logo round a machine"))   # task 0643
 fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
    short="Real outdoors", family="scene", panel="FRESING_PT_scene", prop="env_look", guide="outdoor-look",
    tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625",

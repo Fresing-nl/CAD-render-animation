@@ -3,7 +3,7 @@
 
 The 3D view sees as far as the scene reaches (the sea, the wind park), so nothing far away is cut off.
 
-**Background** says where the machine stands. The list has four groups:
+**Background** says where the machine stands. The list has five groups:
 
 - **Studio**: **Solid colour**, **None (transparent)** (a PNG for slides) or **Sky** (daylight with
   sun).
@@ -21,6 +21,7 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
 - **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
   sun.
 - **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.
+- **Showroom**: **Exhibition stand** – a stand in your company's colours, see [Exhibition stand](#showroom).
 
 The offshore and workshop surroundings are made by the app itself and grow with the machine. The
 machine's lowest point stands on the floor, deck or quay, centred; the machine itself is not moved.
@@ -114,6 +115,31 @@ choices.
 The **warehouse**'s racks are made of a few different bays – boxes, wrapped loads, crates, bins, drums, stacks of
 empty pallets, fuller and emptier – put together so that no two bays next to each other are the same. The same
 project always gets the same warehouse.
+
+<a id="showroom"></a>
+#### Exhibition stand
+
+One click puts the machine on a stand at a trade fair, ready for a sales picture: choose **Background: Exhibition
+stand**. The stand is made round your machine: a raised floor with a coloured edge, a back wall and a wall on the left, a
+light frame above and room to walk round. It fits machines from about 1 m to 40 m; a bigger one stands on the hall's
+floor without walls.
+
+<img class="panel" src="img/scene_showroom.png" alt="The test crane on a dark exhibition stand with the logo on the wall">
+
+- **Style**: **Clean white**, **Dark with light lines** or **Wood and plants**.
+- **Brand kit**: whose colours and logo the stand has. It starts with this project's own kit (**6 Animation > Brand kit &
+  logo**); the list also has your saved kits. The first colour is the band on the walls, the second the edge of the
+  floor. The logo stands on a light box, with the contact line small under it; without a logo the kit's name is written
+  there. A project without a kit shows Fresing's, and a line says so.
+- **Things around** (off at the start): a counter with a person behind it, two stools and a leaflet stand.
+
+The logo goes where it shows best past the machine, seen from the app's own camera views (**Low** first). A logo that
+would not stand out from the first colour gets a white or dark plate behind it. The light behind the logo does not
+change with **Brightness** and **Exposure**, so its colours stay your brand's; only very strong red, orange and yellow come out
+a little softer than on paper.
+
+A wall never hides the machine: seen from behind, it is not drawn. The logo is kept in the project, so the stand looks
+the same on a PC without the kit.
 
 <a id="ocean-types"></a>
 #### Ocean types

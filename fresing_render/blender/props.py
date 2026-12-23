@@ -12,6 +12,7 @@ from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProp
 from ..core import materials_lib, places, presets
 from ..core.ocean_floor import FLOORS as _FLOORS_SEA
 from ..core import rules as R
+from ..core import showroom as _showroom
 from ..core import studio
 from ..core import surroundings as env
 from ..core import vessel_motion as vessel_core
@@ -317,6 +318,12 @@ def _world_changed(self, context):
             world.apply(context.scene, self)
         except Exception as exc:  # never break the UI over a preview update
             print("Fresing Render: background update failed:", exc)
+
+
+def _stand_brand_changed(self, context):
+    """Task 0643: the exhibition stand wears the project's own kit: changed colours and logo show on its walls."""
+    if self.background == "SHOWROOM" and not self.env_stand_kit:
+        _world_changed(self, context)
 
 
 @_one_rebake
@@ -7671,23 +7678,26 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="Shows only the stored models whose name or folder holds these words")
 
     # ---- brand kit and finishing (task 0018) ----
-    brand_name: StringProperty(name="Brand kit", default="",
+    brand_name: StringProperty(name="Brand kit", update=_stand_brand_changed, default="",
                                description="The name of the brand kit this project uses (the company: logo, "
                                            "colours, font and contact line)")
-    brand_logo: StringProperty(name="Logo", subtype="FILE_PATH",
+    brand_logo: StringProperty(name="Logo", update=_stand_brand_changed, subtype="FILE_PATH",
                                description="The company logo as a PNG or JPG picture (a PNG with a see-through "
                                            "background is best)")
-    brand_color1: FloatVectorProperty(name="Card colour", subtype="COLOR", size=3, min=0.0, max=1.0,
+    brand_color1: FloatVectorProperty(name="Card colour", update=_stand_brand_changed, subtype="COLOR",
+                                      size=3, min=0.0, max=1.0,
                                       default=(0.0075, 0.0144, 0.0273),
                                       description="The background of the title card and the end card")
-    brand_color2: FloatVectorProperty(name="Text colour", subtype="COLOR", size=3, min=0.0, max=1.0,
+    brand_color2: FloatVectorProperty(name="Text colour", update=_stand_brand_changed, subtype="COLOR",
+                                      size=3, min=0.0, max=1.0,
                                       default=(1.0, 1.0, 1.0),
                                       description="The colour of the text on the title card and the end card")
-    brand_font: StringProperty(name="Font", subtype="FILE_PATH",
+    brand_font: StringProperty(name="Font", update=_stand_brand_changed, subtype="FILE_PATH",
                                description="A font file (.ttf or .otf) for the cards, captions and watermark. "
                                            "Empty: Blender's own font")
-    brand_contact: StringProperty(name="Contact line", description="The line under the logo on the end card, e.g. "
-                                                                   "the website and e-mail address")
+    brand_contact: StringProperty(name="Contact line", update=_stand_brand_changed,
+                                  description="The line under the logo on the end card, e.g. the website and e-mail "
+                                              "address")
     still_logo: EnumProperty(
         name="Logo on images", default="NONE",
         description="Puts the brand kit's logo in a corner of every still image you render",
@@ -7884,6 +7894,16 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         name="Things on the quay", default=60, min=0, max=100, subtype="PERCENTAGE", update=_world_changed,
         description="How much stands on the real quay: vehicles, pallets, a fence with a gate, light poles. They keep "
                     "clear of the machine and of the camera's side. 0 leaves only the quay, the ship and the sheds")
+    env_stand_style: EnumProperty(                # task 0643
+        name="Style", default="WHITE", update=_world_changed,
+        description="How the exhibition stand looks. The logo and the colours come from the brand kit",
+        items=list(_showroom.STYLE_ITEMS))
+    env_stand_kit: StringProperty(
+        name="Stand's brand kit", default="", update=_world_changed,
+        description="The brand kit on the stand's walls. Empty: the kit this project uses for its videos and logos")
+    env_stand_things: BoolProperty(
+        name="Things around", default=False, update=_world_changed,
+        description="Puts a counter, two stools, a leaflet stand and one person on the stand, beside the machine")
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",

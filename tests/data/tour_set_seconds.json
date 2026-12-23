@@ -79,5 +79,6 @@
  "water": 4.0,
  "findjoints": 1.5,
  "maker_presets": 4.0,
- "outdoor_buildings": 4.0
+ "outdoor_buildings": 4.0,
+ "stand": 3.0
 }

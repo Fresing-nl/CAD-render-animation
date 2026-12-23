@@ -2826,6 +2826,22 @@
    "code": "310b07430a2dff3b"
   },
   {
+   "id": "scene.showroom",
+   "title": "Surroundings: an exhibition stand in the brand kit's colours",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the exhibition stand (task 0643): the three styles built, the kit's logo on the wall, the counter with a person, rendered small (processor, draft); back on Solid colour nothing of the stand is left",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_showroom",
+   "code": "908524b7d81af212"
+  },
+  {
    "id": "scene.outdoor_look",
    "title": "Outdoors: open ground, a real ship, a quay in use",
    "since": "0.2.625",
@@ -7105,6 +7121,7 @@
   "scene_sea_horizon",
   "scene_sea_spec",
   "scene_shots",
+  "scene_showroom",
   "scene_turntable",
   "scene_vessel_motion",
   "scene_vessel_on_type",
@@ -7353,6 +7370,7 @@
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
+   "scene.showroom",
    "scene.outdoor_look",
    "scene.props",
    "toolchange.person",
@@ -7871,6 +7889,7 @@
     "scene.vessel_work",
     "scene.hall",
     "scene.hall_floor",
+    "scene.showroom",
     "scene.outdoor_look",
     "scene.props",
     "toolchange.person",
@@ -8123,6 +8142,7 @@
     "tour.maker_hall",
     "tour.maker_mezzanine",
     "tour.maker_markings",
+    "tour.showroom",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -8507,6 +8527,7 @@
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
+   "scene.showroom",
    "scene.outdoor_look",
    "scene.props",
    "toolchange.person",
