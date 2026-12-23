@@ -693,7 +693,9 @@ fresing_render/            the Blender extension (Python package)
                            hard ground, "falls in again") in tiles that come as a tool goes, never changed in place, ``Tool``
                            (any mesh; ``press``, ``takes``), ``Sim.step(places, dt)``, ``amount()`` = the soil's books (0),
                            ``Film`` = a jump gives what playing gives, to the bit; looks right, is no calculation;
-                           hand-over note tasks/0861/SOIL-API.md; pictures: tasks/0861/make_sheet.py)
+                           hand-over note tasks/0861/SOIL-API.md; pictures: tasks/0861/make_sheet.py; task 0869a: ``Slot`` = a
+                           part that digs a deep, narrow slot: walls that stand, shut behind it by metres (never by time), heaps;
+                           ``Field.walls`` = where to draw them, ``Field.profile`` = bottom, walls, disturbed soil, also when shut)
                            workshop.py (task 0618: the workshop maker's geometry – a workshop is ONE settings dict
                            (corners, walls, rooms' settings, openings, columns; ``to_data`` / ``from_data``, ``FORMAT``);
                            rooms = the closed faces of the wall graph (``sync_rooms``), mitred corners, walls cut round

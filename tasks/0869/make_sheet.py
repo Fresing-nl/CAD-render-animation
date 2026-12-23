@@ -179,7 +179,7 @@ def square(font):
             ("Dry sand", soil.Slot(up=0.4, heaps="right"), "40 % comes up, one side"),
             ("Dry sand", soil.Slot(up=0.3, heaps="away"), "30 % taken away")]
     w = (2 * W + 10) // 3
-    im = Image.new("RGB", (2 * W + 10, 2 * 420), "white")
+    im = Image.new("RGB", (2 * W + 10, 2 * 440), "white")
     dr = ImageDraw.Draw(im)
     for k, (kind, slot, words) in enumerate(rows):
         s, _shapes = machine(kind, slot, straight(22) + [(22, 0, 0, 0)] * 100, width=slot.width or 1.0)
