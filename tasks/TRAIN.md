@@ -15,7 +15,7 @@ task 0629d · claude/cad-render-task-0629-x9uqew · eb1d7134fc30c53468447796ee23
 
 ## On the train
 
-train 0.2.652 · train/0.2.652 · af576ae5f48bedcd3976e0bedee3b67ceee8e65d · tasks 0845b, 0839b, 0846c, 0849 · started 23 Dec 11:17
+train 0.2.652 · train/0.2.652 · af576ae5f48bedcd3976e0bedee3b67ceee8e65d · tasks 0845b, 0839b, 0846c, 0849 · started 23 Dec 11:17 · re-runs 1
 task 0845b · claude/peaceful-galileo-ewc0f8 · 8ac405d1104a3b0c0ed44e9773938a4f1f5a73d6 · run 51290428751 · queued 23 Dec 10:02
 task 0839b · claude/gracious-faraday-pg95no · 86b7029ac4a480b98fd13e194f7dd7584c977f8f · run 51290936372 · queued 23 Dec 10:33
 task 0846c · claude/laughing-cori-4jg5i1 · 2795e9368ea1170b94ef04fedda879414e16021e · run 51298203235 · queued 23 Dec 10:47
