@@ -718,6 +718,11 @@ fresing_render/            the Blender extension (Python package)
                            machine – ``plan(lo, hi, choices)`` → an ordinary workshop dict with a runway crane, ``RULES`` =
                            one rule set per ``size``; ``contents`` / ``yard`` = what only the background adds, for any room;
                            the record ``ws.more["background"]`` holds the settings as made: ``touched`` = the user changed it)
+                           workshop_gen.py + workshop_kinds.py (task 0860a: a kind, a size and a number → an ordinary workshop –
+                           ``make``, ``again`` (everything / looks / things), ``changed`` = what was changed by hand, ``WISHES`` = what the
+                           user can fix; **the rules of a version are frozen once on ``main``**: a better rule is a new version
+                           beside the old one; the record in ``ws.more["generated"]``, loose things in ``ws.more["things"]``;
+                           hand-over note tasks/0860/GEN-API.md)
                            workshop_doors.py (task 0622a: doors that open without Blender – ``door_of`` = an opening's
                            choices in its ``more`` (hand, style, swing, hood), ``frame`` = the door's frame in its wall,
                            ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
