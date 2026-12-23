@@ -10,6 +10,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from ..core.words import plural
+
 R = 0.55                        # the wheel, m
 WIDE = 0.36
 AT_PILE, AT_ROCK, AT_WHEEL = (-1.0, 22.1), (8.6, 22.7), 3.6     # the river flows along +x there
@@ -156,7 +158,7 @@ def check(scene) -> str:
     if high < 0.05:
         raise ValueError(f"the water moves only {high * 1000:.0f} mm up and down")
     dx = min(x.patch.dx for x in rt.areas) * 100
-    return (f"{got} parts in {len(rt.areas)} windows of {dx:g} cm, waves over {high * 1000:.0f} mm, foam {foam:.2f}, "
+    return (f"{plural(got, 'part')} in {plural(len(rt.areas), 'window')} of {dx:g} cm cells, waves over {high * 1000:.0f} mm, foam {foam:.2f}, "
             f"{gap:.3f} mm at the edge")
 
 
