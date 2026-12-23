@@ -715,6 +715,12 @@ fresing_render/            the Blender extension (Python package)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
+                           hull_read.py + vessel_kinds.py (task 0839c: ``Hull(points, triangles)`` = a hull read by signed rays –
+                           solids that touch or overlap count once, a hollow hull is filled – → ``Water``: waterline, weight,
+                           the body's draught and what hangs ``below``, KB, BM, two hulls; ``KINDS`` = nine typical vessels
+                           whose weight is the water they push away, ``gm`` stored and the roll period worked out, ``ship`` →
+                           ``vessel_track.Ship``, ``from_model`` = the nearest kinds, own kinds ``.frvessel`` in Locations >
+                           Vessels; sources and hand-over note tasks/0839/KINDS-API.md),
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
