@@ -5254,13 +5254,7 @@ def _rel_from(item, slots, mats: dict) -> np.ndarray:
 def follows_one_of(scene, item, leaders: set) -> bool:
     """Does the cable's speed joint follow (directly or down a chain of followers) one of the joints ``leaders``?"""
     j = joints.find(scene, item.joint) if item.joint else None
-    seen = set()
-    while j is not None and j.follows and j.name not in seen:
-        seen.add(j.name)
-        if j.follows in leaders:
-            return True
-        j = joints.find(scene, j.follows)
-    return False
+    return j is not None and joints.follows_any(scene, j, leaders)
 
 
 def _moved_by_one_of(scene, item, leaders: set) -> bool:
@@ -5278,14 +5272,8 @@ def _moved_by_one_of(scene, item, leaders: set) -> bool:
         j = joints.find(scene, name)
         if j is None:
             continue
-        if j.name in leaders:
+        if j.name in leaders or joints.follows_any(scene, j, leaders):
             return True
-        seen = set()
-        while j is not None and j.follows and j.name not in seen:
-            seen.add(j.name)
-            if j.follows in leaders:
-                return True
-            j = joints.find(scene, j.follows)
     return False
 
 
@@ -5335,19 +5323,9 @@ def _affected(scene, item, leaders: set) -> list:
         j = joints.find(scene, name)
         if j is None:
             continue
-        if j.name in leaders or follows_one_of_joint(scene, j, leaders):
+        if j.name in leaders or joints.follows_any(scene, j, leaders):
             keep.append(name)
     return sorted(keep, key=lambda n: depth[n])
-
-
-def follows_one_of_joint(scene, j, leaders: set) -> bool:
-    seen = set()
-    while j is not None and j.follows and j.name not in seen:
-        seen.add(j.name)
-        if j.follows in leaders:
-            return True
-        j = joints.find(scene, j.follows)
-    return False
 
 
 def _local(kind: str, value: np.ndarray) -> np.ndarray:
@@ -5402,13 +5380,25 @@ def _after_tight(scene, its, tight, can, written: dict, first: int, frames: int,
         j = need[name]
         if j is None or j.motion is None:
             continue
-        top, fmap = (j, None) if j.name in leaders else joints.chain_map(scene, j)
-        if top is None or top.name not in written:
-            continue
-        values, saw = written[top.name]
-        k = min(len(values), len(saw), frames)
-        v_new = np.asarray(values[:k] if fmap is None else [float(fmap(x)) for x in values[:k]], dtype=float)
-        v_old = np.asarray(saw[:k] if fmap is None else [float(fmap(x)) for x in saw[:k]], dtype=float)
+        if j.name not in leaders and len(joints.tops(scene, j)) > 1:        # task 0857b: a second joint moves it too
+            tops = [t.name for t in joints.tops(scene, j)]
+            k = min([frames] + [min(len(v) for v in written[n]) for n in tops if n in written])
+            rest = {n: joints.played(scene, joints.find(scene, n), np.arange(first, first + k)) for n in tops
+                    if n not in written}
+            if any(v is None for v in rest.values()):
+                continue
+            v_new, v_old = (joints.worked_out(scene, j, {**rest, **{
+                n: np.asarray(written[n][i][:k], dtype=float) for n in tops if n in written}}) for i in (0, 1))
+            if v_new is None:
+                continue
+        else:
+            top, fmap = (j, None) if j.name in leaders else joints.chain_map(scene, j)
+            if top is None or top.name not in written:
+                continue
+            values, saw = written[top.name]
+            k = min(len(values), len(saw), frames)
+            v_new = np.asarray(values[:k] if fmap is None else [float(fmap(x)) for x in values[:k]], dtype=float)
+            v_old = np.asarray(saw[:k] if fmap is None else [float(fmap(x)) for x in saw[:k]], dtype=float)
         if float(np.abs(v_new - v_old).max(initial=0.0)) <= 0.0:
             continue
         C = np.linalg.inv(_local(j.kind, v_old)) @ _local(j.kind, v_new)

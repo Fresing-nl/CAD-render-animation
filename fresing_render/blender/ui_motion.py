@@ -343,7 +343,8 @@ def _draw_move_only(context, layout, s):
     box = layout.box()
     box.label(text=j.name, icon=joint_icon(j))
     if j.follows:
-        wrap(box, context, f"Follows '{j.follows}': move that joint", icon="LINKED", inset=12)
+        wrap(box, context, f"Follows {joints.leader_words(j)}: move that joint" if not j.follows2 else
+             f"Follows {joints.leader_words(j)}: move one of those", icon="LINKED", inset=12)
         return
     row = box.row(align=True)
     row.scale_y = BIG
@@ -499,15 +500,8 @@ def _draw_coupling(context, box, s, j, lead) -> None:
             wrap(box, context, f"Follows '{lead.name}' by a table: its drum or carousel '{owner}' works it out "
                                f"({where('spools')})", icon="INFO", inset=12)
         elif lead is not None:
-            # the unit is the label: "mm per turn" (of the joint picked right above)
-            col.prop(j, "couple_ratio", text=joints.ratio_unit(lead.kind, j.kind))
-            if j.kind == "ROTATE":
-                col.prop(j, "couple_offset_angle", text="Offset")
-            else:
-                col.prop(j, "couple_offset_dist", text="Offset")
-            note = _ratio_hint(lead, j)
-            if note:
-                wrap(box, context, note, icon="INFO", inset=12)
+            from . import ui_follow                    # task 0857b: ratio or curve, a second joint, the stop
+            ui_follow.draw(context, box, s, j, lead, _ratio_hint(lead, j))
         else:
             wrap(box, context, f"'{j.follows}' is not there any more: pick another joint, or Moves by itself",
                  icon="ERROR", alert=True, inset=12)
@@ -1076,7 +1070,7 @@ def _follower_note(context, box, scene, j) -> bool:
     if j is None or not j.follows:
         return False
     top = joints.driver_of(scene, j)
-    who = f"'{top.name}'" if top is not None else "the joint it follows"
+    who = " or ".join(f"'{t.name}'" for t in joints.tops(scene, j)) if top is not None else "the joint it follows"
     wrap(box, context, f"'{j.name}' follows another joint and moves with it: pick {who} here instead",
          icon="ERROR", alert=True, inset=12)
     return True

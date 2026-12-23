@@ -407,7 +407,7 @@ def shape(kind: str, size: float = 20.0, start: float = 0.0, moving: float = 90.
         lam = math.sin(math.pi / n)
         step = math.copysign(360.0 / n, size or 1.0)
         pts = []
-        for a in np.linspace(-half, half, 2 * max(6, math.ceil(half / 3.0)) + 1):
+        for a in np.linspace(-half, half, 2 * max(20 if n == 3 else 12, math.ceil(half / 3.0)) + 1):
             r = math.radians(a)
             turned = math.degrees(math.atan2(lam * math.sin(r), 1.0 - lam * math.cos(r)))
             pts.append((s + half + float(a), step * (0.5 + turned * n / 360.0)))

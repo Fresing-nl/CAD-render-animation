@@ -814,12 +814,92 @@ def value_of(scene, j):
 
 
 def cannot(scene, j) -> str:
-    """'' or why ``j`` stands still although it follows: too much at once, in words."""
+    """'' or why ``j``'s chain cannot have its curve, second leader or stop: too much at once (it stands still), or the
+    app keeps its ratio itself; in words."""
     if not j.follows or not has_more(scene, j):
         return ""
     sig = _signature(scene, j)
     v = _work_out(sig) if sig is not None else None
-    return str(v) if isinstance(v, FC.TooMuch) else ""
+    return str(v) if isinstance(v, FC.TooMuch) else _plain_only(scene, j)
+
+
+def _plain_only(scene, j) -> str:
+    """'' or whose speed or wheel ``j`` is: the app works out its ratio, and reads it as one."""
+    s, n = scene.fresing, j.name
+    if j.couple_table:
+        return f"'{n}' follows by a table that the app works out: it takes no curve, second joint or stop"
+    for it in s.cables:
+        if it.joint == n:
+            return (f"'{n}' is the speed of the cable '{it.name}': it moves by itself or follows by a plain ratio, "
+                    "without a curve, a second joint or a stop")
+        if any(c.joint == n and (c.coupled or c.made_joint) for c in it.contacts):
+            return f"'{n}' turns with the cable '{it.name}', at the ratio the app keeps: it takes only that"
+    for it in s.tracks:
+        if n in (it.joint, it.drive):
+            return (f"'{n}' is the speed of the track '{it.name}': it moves by itself or follows by a plain ratio, "
+                    "without a curve, a second joint or a stop")
+        if any(w.joint == n and (w.coupled or w.made_joint) for w in it.wheels):
+            return f"'{n}' turns with the track '{it.name}', at the ratio the app keeps: it takes only that"
+    for c in s.waycovers:
+        if any(sec.joint == n for sec in c.sections):
+            return f"'{n}' is a section of a way cover: the app works out its share of the travel"
+    return ""
+
+
+def played(scene, j, frames) -> np.ndarray | None:
+    """``j``'s value at each of ``frames`` from the keys of the joints that move it (one without keys stands where it
+    is); None when it cannot be worked out."""
+    from . import animation
+    frames = np.asarray(frames, dtype=float)
+    path, values = f'["{VALUE}"]', {}
+    names = [t.name for t in tops(scene, j)]
+    if not names:
+        return None
+    for n in names:
+        m = find(scene, n).motion
+        if m is None or m.animation_data is not None and any(d.data_path == path for d in m.animation_data.drivers):
+            return None
+        cb = animation._bag(m)
+        fc = next((c for c in cb.fcurves if c.data_path == path), None) if cb is not None else None
+        v = np.array([fc.evaluate(f) for f in frames]) if fc is not None else \
+            np.full(len(frames), float(m.get(VALUE, 0.0)))
+        lim = m.id_properties_ui(VALUE).as_dict()            # (Blender holds a keyed value between these)
+        values[n] = np.clip(v, lim.get("min", -np.inf), lim.get("max", np.inf))
+    if not j.follows:
+        return values[names[0]]
+    if has_more(scene, j):
+        v = worked_out(scene, j, values)
+        return None if v is None else np.broadcast_to(np.asarray(v, dtype=float), frames.shape)
+    top, f = chain_map(scene, j)
+    return None if top is None else np.asarray(f(values[top.name]), dtype=float)
+
+
+def reach_of(scene, j, ranges: dict) -> tuple | None:
+    """(lowest, highest value) of ``j`` while the joints that move it go anywhere in ``ranges`` ({name: (lo, hi)}; one
+    not named stands where it is); None when it cannot be worked out."""
+    names = [t.name for t in tops(scene, j)]
+    if not names:
+        return None
+    box = {n: sorted(ranges.get(n) or (get_value(find(scene, n)),) * 2) for n in names}
+    if len(names) == 1:
+        f = map_from(scene, j, names[0])
+        if f is None:
+            return None
+        lo, hi = box[names[0]]
+        if f.is_table:
+            return FC.Fn(f.xs, f.ys, f.repeat).range_over(lo, hi)
+        a, b = float(f(lo)), float(f(hi))
+        return min(a, b), max(a, b)
+    rng = np.random.default_rng(857)                      # (two joints at once: tried at many places and the corners)
+    share = np.concatenate([np.array(np.meshgrid(*[(0.0, 1.0)] * len(names))).reshape(len(names), -1).T,
+                            rng.random((4000, len(names)))])
+    v = worked_out(scene, j, {n: box[n][0] + share[:, i] * (box[n][1] - box[n][0]) for i, n in enumerate(names)})
+    return None if v is None else (float(np.min(v)), float(np.max(v)))
+
+
+def leader_words(j) -> str:
+    """"'Boom'", or "'Sun' and 'Ring'" with a second leader: for the texts that say what ``j`` follows."""
+    return f"'{j.follows}' and '{j.follows2}'" if j.follows2 else f"'{j.follows}'"
 
 
 def worked_out(scene, j, values: dict | None = None):
@@ -1000,6 +1080,8 @@ def set_second(scene, j, name: str, ratio: float | None = None) -> None:
 
 def set_hold(scene, j, on: bool) -> None:
     """``j`` stops at its limits while its leader goes on (or goes past them again, as without)."""
+    if on and j.follows and j.couple_table:
+        raise RuntimeError(_plain_only(scene, j))
     _change_more(scene, j, lambda: _set_raw(j, hold_at_limits=bool(on)))
 
 
@@ -1278,7 +1360,8 @@ def set_follows(scene, j, name: str, ratio: float | None = None, offset_value: f
         _set_curve(j, (), False)                    # (its points were degrees or mm of another kind of joint)
     if j.follows2 == name:
         _set_raw(j, follows2="", ratio2=1.0)
-    if ratio is not None:
+    if ratio is not None:                       # (a plain coupling asked for: nothing beside it, task 0857b)
+        put_more(j, None)
         _set_raw(j, couple_ratio=float(ratio))
     if offset_value is not None:
         _set_raw(j, **{"couple_offset_angle" if j.kind == "ROTATE" else "couple_offset_dist": float(offset_value)})
