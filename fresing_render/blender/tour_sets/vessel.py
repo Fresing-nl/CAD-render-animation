@@ -15,7 +15,7 @@ from ..tour import (  # noqa: F401
 VESSEL_PROPS = ("PERSON", "IBC")          # beside the 8 m test crane on the deck
 
 
-@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.566", order=470)
+@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.646", order=470)
 def build_vessel(b: Build):
     from mathutils import Vector
 
@@ -186,5 +186,5 @@ stop("web3d_sea", OUT, "vessel", "Your own sea on the 3D page",
      "close by, short waves run over the big ones (they appear about a second after the page); it still rains, now with "
      "spray at the bow. In Surroundings on "
      "the page the sea says Project's; Fine waves is the tick for the short ones.",
-     where="5 Scene & Render > Web 3D model > Surroundings on the page", since="next", check=_check_web3d_env,
+     where="5 Scene & Render > Web 3D model > Surroundings on the page", since="0.2.646", check=_check_web3d_env,
      setup=_storm_page, order=1485)

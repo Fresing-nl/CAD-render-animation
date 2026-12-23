@@ -1386,6 +1386,22 @@
    "code": "3f87e2f9d0cd1425"
   },
   {
+   "id": "cables.second_end",
+   "title": "One cable to its second end: off the carousel, over the quadrant, down and let go",
+   "since": "0.2.646",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The workboat with its lay line: after 5 m paid out the cable's second end comes off the carousel, which then stands still; it runs through the line, the quadrant comes up under the cable, holds the end at 27.9 m paid out, takes it down 20 m of water and lets it go; it settles in 3 s. One cable all the way: a path at every frame, its length the same from the off on, the end on one spot of the quadrant, no jump, and the app moves the vessel on by itself so nothing piles up or is pulled straight (task 0532g)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_second_end",
+   "code": "59da9c5dd1a7b48a"
+  },
+  {
    "id": "motion.moving_cable",
    "title": "A cable on a moving part: kept tight, hung on, let go, settles",
    "since": "0.2.95",
@@ -2716,7 +2732,7 @@
   {
    "id": "web3d.sea",
    "title": "Web 3D model: the project's own ocean type on the page",
-   "since": "next",
+   "since": "0.2.646",
    "modes": [
     "full"
    ],
@@ -4371,13 +4387,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The lesson of task 0772 step by step with Do it for me: the cable end into the sea, the lift wire kept tight, the end let go and settling on the seabed, a pulley reached only when the frame has tilted, built; the practice path ticks it",
+   "what": "The lesson step by step with Do it for me: the cable's second end comes off the carousel, the quadrant is added as a wheel it reaches later, holds the end, goes down, lets go; it settles, built; the practice path ticks it (task 0772; on one cable since task 0532g)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lesson_second_end",
-   "code": "a11418d501057324"
+   "code": "580a98c89caa52be"
   },
   {
    "id": "app.lesson_lay_film",
@@ -6858,6 +6874,7 @@
   "cables_grip",
   "cables_lay_line",
   "cables_lay_route",
+  "cables_second_end",
   "cables_wheels_at_sea",
   "camera_curve",
   "camera_path",
@@ -7229,6 +7246,7 @@
    "cables.grip",
    "cables.big_part",
    "cables.along",
+   "cables.second_end",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
@@ -7745,6 +7763,7 @@
     "cables.grip",
     "cables.big_part",
     "cables.along",
+    "cables.second_end",
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
@@ -8379,6 +8398,7 @@
    "cables.grip",
    "cables.big_part",
    "cables.along",
+   "cables.second_end",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",

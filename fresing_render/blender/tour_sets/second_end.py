@@ -12,7 +12,7 @@ SECOND_END_ANIM = "Second end"              # = lessons/second_end.ANIM
 SHOT = "Tour: second end"
 
 
-@tour_set("second_end", "The second end over the quadrant (lesson)", "test_lay.step", added="0.2.621", order=231)
+@tour_set("second_end", "The second end over the quadrant (lesson)", "test_lay.step", added="0.2.621", changed="0.2.646", order=231)
 def build_second_end(b: Build):
     import numpy as np
 
@@ -70,5 +70,5 @@ stop("second_end", MOTION, "second_end", "The second end over the quadrant",
      "The cable's second end leaves the carousel – which then stands still –, runs over the guide sheave, through both "
      "tensioners and over the stern chute. The quadrant comes up under the cable, holds the end and takes it down to the "
      "seabed; there it lets go, the end lies down flat in the bend it had, and the quadrant comes up empty.",
-     where="4 Motion > Cables and paths", animation=SECOND_END_ANIM, play=True, since="0.2.621", changed="next",
+     where="4 Motion > Cables and paths", animation=SECOND_END_ANIM, play=True, since="0.2.621", changed="0.2.646",
      check=_check_second_end, auto="clip", order=731)

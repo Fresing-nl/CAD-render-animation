@@ -4311,7 +4311,7 @@
 "app.lesson_second_end"
 ],
 "lesson": "second_end:2",
-"since": "next",
+"since": "0.2.646",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -5582,7 +5582,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "next",
+"changed": "0.2.646",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8263,7 +8263,7 @@
 "web3d.sea"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.646",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

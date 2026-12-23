@@ -955,7 +955,7 @@ def web3d_surroundings(ctx):
     return f"{out['text']}; on the page: {out.get('env_items', '')}; {note}"
 
 
-@line("web3d.sea", "Web 3D model: the project's own ocean type on the page", "next",
+@line("web3d.sea", "Web 3D model: the project's own ocean type on the page", "0.2.646",
       what="Task 0407: the crane on the open sea of type Storm with vessel motion, saved as a web 3D page: the page "
            "holds the type's 64 waves with its colours and white caps, its water is as high as the app's own sea "
            "within 1 cm at 1,000 points over five moments, the ship's motion is the app's, the short waves' picture is "

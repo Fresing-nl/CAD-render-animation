@@ -290,7 +290,7 @@
    ],
    "build": "build_second_end",
    "added": "0.2.621",
-   "changed": ""
+   "changed": "0.2.646"
   },
   {
    "id": "lay_film",
@@ -550,7 +550,7 @@
    ],
    "build": "build_vessel",
    "added": "0.2.65",
-   "changed": "0.2.566"
+   "changed": "0.2.646"
   },
   {
    "id": "fine_sea",
@@ -3301,7 +3301,7 @@
    "see": "The cable's second end leaves the carousel – which then stands still –, runs over the guide sheave, through both tensioners and over the stern chute. The quadrant comes up under the cable, holds the end and takes it down to the seabed; there it lets go, the end lies down flat in the bend it had, and the quadrant comes up empty.",
    "where": "4 Motion > Cables and paths",
    "since": "0.2.621",
-   "changed": "next",
+   "changed": "0.2.646",
    "shot": "",
    "animation": "Second end",
    "at": 0.0,
@@ -5495,12 +5495,33 @@
    "select": [],
    "check": "_check_web3d_env",
    "auto": "still",
-   "setup": null,
+   "setup": "_custom_sea",
    "live": false,
    "makes": true
   },
   {
    "number": 217,
+   "id": "web3d_sea",
+   "group": "Output",
+   "set": "vessel",
+   "title": "Your own sea on the 3D page",
+   "see": "The sea is the Storm type now. Go saves the crane on the deck as a web 3D model again (about 20 s). Press Open page in 5 Scene & Render > Web 3D model: the page's sea is the storm of your project – high waves with sharp crests, its dark water and white caps on the steep ones, and the deck rolls and heaves as in the app. Seen close by, short waves run over the big ones (they appear about a second after the page); it still rains, now with spray at the bow. In Surroundings on the page the sea says Project's; Fine waves is the tick for the short ones.",
+   "where": "5 Scene & Render > Web 3D model > Surroundings on the page",
+   "since": "0.2.646",
+   "changed": "",
+   "shot": "",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_web3d_env",
+   "auto": "still",
+   "setup": "_storm_page",
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 218,
    "id": "web3d_light",
    "group": "Output",
    "set": "crane",
@@ -5521,7 +5542,7 @@
    "makes": true
   },
   {
-   "number": 218,
+   "number": 219,
    "id": "house",
    "group": "Output",
    "set": "house",
@@ -5542,7 +5563,7 @@
    "makes": false
   },
   {
-   "number": 219,
+   "number": 220,
    "id": "house_toolbox",
    "group": "Output",
    "set": "house",
@@ -5563,7 +5584,7 @@
    "makes": false
   },
   {
-   "number": 220,
+   "number": 221,
    "id": "workspace",
    "group": "Output",
    "set": "crane",
@@ -5584,7 +5605,7 @@
    "makes": false
   },
   {
-   "number": 221,
+   "number": 222,
    "id": "make",
    "group": "Output",
    "set": "crane",
@@ -5605,7 +5626,7 @@
    "makes": false
   },
   {
-   "number": 222,
+   "number": 223,
    "id": "render_view",
    "group": "Output",
    "set": "crane",
@@ -5626,7 +5647,7 @@
    "makes": false
   },
   {
-   "number": 223,
+   "number": 224,
    "id": "parts_list",
    "group": "Output",
    "set": "crane",
@@ -5647,7 +5668,7 @@
    "makes": false
   },
   {
-   "number": 224,
+   "number": 225,
    "id": "demo",
    "group": "Output",
    "set": "crane",
@@ -5668,7 +5689,7 @@
    "makes": false
   },
   {
-   "number": 225,
+   "number": 226,
    "id": "panel_back",
    "group": "Output",
    "set": "crane",
@@ -5689,7 +5710,7 @@
    "makes": false
   },
   {
-   "number": 226,
+   "number": 227,
    "id": "whole_model",
    "group": "Output",
    "set": "crane",
@@ -5710,7 +5731,7 @@
    "makes": false
   },
   {
-   "number": 227,
+   "number": 228,
    "id": "blender_switch",
    "group": "Output",
    "set": "crane",
@@ -5731,7 +5752,7 @@
    "makes": false
   },
   {
-   "number": 228,
+   "number": 229,
    "id": "start_here",
    "group": "Output",
    "set": "crane",
@@ -5752,7 +5773,7 @@
    "makes": false
   },
   {
-   "number": 229,
+   "number": 230,
    "id": "keys",
    "group": "Output",
    "set": "crane",
@@ -5773,7 +5794,7 @@
    "makes": false
   },
   {
-   "number": 230,
+   "number": 231,
    "id": "find_in",
    "group": "Output",
    "set": "crane",
@@ -5794,7 +5815,7 @@
    "makes": false
   },
   {
-   "number": 231,
+   "number": 232,
    "id": "click_pick",
    "group": "Output",
    "set": "crane",
@@ -5815,7 +5836,7 @@
    "makes": false
   },
   {
-   "number": 232,
+   "number": 233,
    "id": "pick_row",
    "group": "Output",
    "set": "crane",
@@ -5836,7 +5857,7 @@
    "makes": false
   },
   {
-   "number": 233,
+   "number": 234,
    "id": "pick_list",
    "group": "Output",
    "set": "crane",
@@ -5857,7 +5878,7 @@
    "makes": false
   },
   {
-   "number": 234,
+   "number": 235,
    "id": "usage",
    "group": "Output",
    "set": "crane",
@@ -5878,7 +5899,7 @@
    "makes": false
   },
   {
-   "number": 235,
+   "number": 236,
    "id": "settings",
    "group": "Output",
    "set": "crane",
@@ -5899,7 +5920,7 @@
    "makes": false
   },
   {
-   "number": 236,
+   "number": 237,
    "id": "keys_tab",
    "group": "Output",
    "set": "crane",
@@ -5920,7 +5941,7 @@
    "makes": false
   },
   {
-   "number": 237,
+   "number": 238,
    "id": "units_tab",
    "group": "Output",
    "set": "crane",
@@ -5941,7 +5962,7 @@
    "makes": false
   },
   {
-   "number": 238,
+   "number": 239,
    "id": "search",
    "group": "Output",
    "set": "crane",
@@ -5962,7 +5983,7 @@
    "makes": false
   },
   {
-   "number": 239,
+   "number": 240,
    "id": "colours",
    "group": "Output",
    "set": "crane",
@@ -5983,7 +6004,7 @@
    "makes": false
   },
   {
-   "number": 240,
+   "number": 241,
    "id": "look",
    "group": "Output",
    "set": "crane",
@@ -6004,7 +6025,7 @@
    "makes": false
   },
   {
-   "number": 241,
+   "number": 242,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -6025,7 +6046,7 @@
    "makes": false
   },
   {
-   "number": 242,
+   "number": 243,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -6046,7 +6067,7 @@
    "makes": false
   },
   {
-   "number": 243,
+   "number": 244,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -6067,7 +6088,7 @@
    "makes": false
   },
   {
-   "number": 244,
+   "number": 245,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -6088,7 +6109,7 @@
    "makes": false
   },
   {
-   "number": 245,
+   "number": 246,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -6109,7 +6130,7 @@
    "makes": false
   },
   {
-   "number": 246,
+   "number": 247,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -6130,7 +6151,7 @@
    "makes": false
   },
   {
-   "number": 247,
+   "number": 248,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -6151,7 +6172,7 @@
    "makes": false
   },
   {
-   "number": 248,
+   "number": 249,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -6172,7 +6193,7 @@
    "makes": false
   },
   {
-   "number": 249,
+   "number": 250,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -6193,7 +6214,7 @@
    "makes": false
   },
   {
-   "number": 250,
+   "number": 251,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -6214,7 +6235,7 @@
    "makes": false
   },
   {
-   "number": 251,
+   "number": 252,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -6235,7 +6256,7 @@
    "makes": false
   },
   {
-   "number": 252,
+   "number": 253,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -6256,7 +6277,7 @@
    "makes": false
   },
   {
-   "number": 253,
+   "number": 254,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -6277,7 +6298,7 @@
    "makes": false
   },
   {
-   "number": 254,
+   "number": 255,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -7426,7 +7447,7 @@
   "second_end": {
    "fp": "8add035bf84473f7",
    "added": "0.2.621",
-   "changed": "",
+   "changed": "0.2.646",
    "models": [
     "test_lay.step"
    ],
@@ -7437,7 +7458,7 @@
     "second_end": {
      "fp": "aed5b65b6291bc6a",
      "since": "0.2.621",
-     "changed": "next"
+     "changed": "0.2.646"
     }
    }
   },
@@ -8021,9 +8042,9 @@
    }
   },
   "vessel": {
-   "fp": "7103aa3783170c63",
+   "fp": "b8b034fc63e9174f",
    "added": "0.2.65",
-   "changed": "0.2.566",
+   "changed": "0.2.646",
    "models": [
     "test_crane_a.step"
    ],
@@ -8032,7 +8053,8 @@
     "_check_vessel_type",
     "_check_web3d_env",
     "_custom_sea",
-    "_north_sea"
+    "_north_sea",
+    "_storm_page"
    ],
    "stops": {
     "vessel": {
@@ -8046,9 +8068,14 @@
      "changed": ""
     },
     "web3d_env": {
-     "fp": "3dd8426a6173ea39",
+     "fp": "165eb53346834b0c",
      "since": "0.2.86",
      "changed": "0.2.370"
+    },
+    "web3d_sea": {
+     "fp": "4b3fbbf31339c565",
+     "since": "0.2.646",
+     "changed": ""
     }
    }
   },
@@ -9944,6 +9971,10 @@
     "vessel"
    ],
    [
+    "tour.web3d_sea",
+    "vessel"
+   ],
+   [
     "tour.web3d_light",
     "crane"
    ],
@@ -10314,6 +10345,7 @@
    "tour.jobcards",
    "tour.web3d",
    "tour.web3d_env",
+   "tour.web3d_sea",
    "tour.web3d_light",
    "tour.house",
    "tour.house_toolbox",
@@ -10570,6 +10602,7 @@
    "jobcards",
    "web3d",
    "web3d_env",
+   "web3d_sea",
    "web3d_light",
    "house",
    "house_toolbox",

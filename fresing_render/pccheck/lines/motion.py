@@ -1211,7 +1211,7 @@ def cables_along(ctx):
             f"chute top {v['chute']:.2f}, hang-off {hang['pull']:.2f}, touch-down {tdp['pull']:.2f} kN")
 
 
-@line("cables.second_end", "One cable to its second end: off the carousel, over the quadrant, down and let go", "next",
+@line("cables.second_end", "One cable to its second end: off the carousel, over the quadrant, down and let go", "0.2.646",
       what="The workboat with its lay line: after 5 m paid out the cable's second end comes off the carousel, which then "
            "stands still; it runs through the line, the quadrant comes up under the cable, holds the end at 27.9 m paid "
            "out, takes it down 20 m of water and lets it go; it settles in 3 s. One cable all the way: a path at every "
