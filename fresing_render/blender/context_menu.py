@@ -448,7 +448,8 @@ class FRESING_OT_view_menu(bpy.types.Operator):
         if scene is None or getattr(scene, "fresing", None) is None:
             return False
         from .maker_roads_view import point_under
-        if point_under(context):                # task 0629c: a right click on a road's point pins its height
+        from . import drive_view
+        if point_under(context) or drive_view.under(context):    # task 0629c / 0846c: a road's point, a path has its own
             return False
         try:                                    # a Blender user who chose right-click select keeps Blender's
             kc = context.window_manager.keyconfigs.active

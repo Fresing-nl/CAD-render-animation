@@ -25,7 +25,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0859a – The frame
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/nice-babbage-pc4qre`
 **Area:** new `core/parts/` (`__init__.py`, `shapes.py`, `rolling.py`), new `blender/parts.py`, one hook in `reimport.py`, `fields.json`, tests, `tasks/0859/PARTS-API.md`. **Not:** panels and the Assets window (b)
 
 1. **A kind is one small file:** how it reads what is typed, its settings with real sizes, its arrows, its joints, its shape. c – h each add one file and run side by side, so this contract must hold without touching a shared file.

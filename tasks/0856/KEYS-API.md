@@ -27,7 +27,7 @@ ks.remove(scene, anim, r.index)                     # Home's move starts at 3 s 
 | `move(scene, anim, index, t)` | a state's end, anything else's start; never past a neighbour |
 | `remove(scene, anim, index)` | also tidies a camera path's line and a sequence's trail lines |
 | `keys(scene, anim)` | every switched-on step as the bars draw it: `index, kind, label, role, track, start, end, instant, held, .at` |
-| `sized(scene, anim, thing)` | the thing with its length read (a G-code program, an Assembly sequence). **A drag calls it once at its start** and passes the answer to `preview` / `drop`; `drop` reads it once more at its moment, because a program starts from where the axes stand there – it may end a little earlier or later than the ghost |
+| `sized(scene, anim, thing)` | the thing with its length read (a G-code program, an Assembly sequence, a drive). **A drag calls it once at its start** and passes the answer to `preview` / `drop`; `drop` reads it once more at its moment, because a program starts from where the axes stand there – it may end a little earlier or later than the ghost |
 
 `Result`: `ok`, `refused` (words for the user), `index`, `role`, `track`, `start`, `end`, `replaced`, `changed`
 {row: (start, end)} of every other bar that changes, `said` (sentences to show), `free` (seconds there are, when it is
@@ -37,7 +37,7 @@ too long).
 `drop` / `move` at every mouse move – that is what the previews are for.
 
 **Things:** `pose`, `home` (Back to CAD, whole), `camera(cam, cut=None)`, `orbit`, `view(name, percent)`,
-`lead_to(name, percent / stop)`, `lead_whole(scene, name, back)`, `joint(scene, name, value)`, `program(path)`,
+`drive(name)`, `lead_to(name, percent / stop)`, `lead_whole(scene, name, back)`, `joint(scene, name, value)`, `program(path)`,
 `show(ob, hide)`, `fade(ob, out)`. Every other kind: `Thing("WEATHER", {"wx_preset": "THUNDERSTORM"})` – the kind's id and the
 fields of `FRAnimBlock` that differ from a new step's. A field a step does not have, or a value it cannot take, is a fault
 of the caller: `ValueError`, before anything is written.
@@ -57,6 +57,7 @@ Each file in `blender/steps/` says it with `Kind(time_line=OnTimeLine(role, trac
 | Camera: Cut to, Move to | a state | `("camera",)` |
 | Camera: Orbit, Ride along, Fly a path, Watch part | plays | `("camera",)` |
 | Explode to view | a state | `("xview", view)` |
+| Drive | plays | `("drive", the thing)` – two paths of one thing are one track |
 | Assembly sequence | plays | `("parts", subassembly)` |
 | Weather & time / Vessel at work | a state | `("weather",)` / `("vessel",)` |
 | Fade out, Fade in | a state, 1 s of its own | `("fade", subassembly)` |
@@ -65,8 +66,7 @@ Each file in `blender/steps/` says it with `Kind(time_line=OnTimeLine(role, trac
 A new kind without `time_line` is refused in words (`'Dance' does not say how it sits on the time line …`); in a list
 it is left alone, and a drop beside it says so. A kind whose length follows from something (a program, parts) also
 gives `read=` – `read(scene, b, before)`, `before` = the steps that start earlier –: it puts that length into the step's
-`duration`. **The Drive step (task 0846c) is not on `main` yet** and
-needs its line when it is: it plays, on `("drive", b.drive)`, and `read` calls `drive.retime`.
+`duration`.
 
 ## The rules
 
@@ -109,15 +109,15 @@ needs its line when it is: it plays, on `("drive", b.drive)`, and `read` calls `
 
 | Call | Its own time, median (longest) |
 | --- | --- |
-| preview | 0.5 ms (0.8) |
-| drop a pose | 0.8 ms (1.0) |
-| drop a camera move | 1.3 ms (2.7) |
-| drop a camera cut | 2.0 ms (2.6) |
-| move a key | 1.6 ms (2.4) |
-| drop on a key (replace) | 1.7 ms (3.1) |
-| remove | 1.5 ms (2.4) |
+| preview | 0.8 ms (2.0) |
+| drop a pose | 1.4 ms (2.0) |
+| drop a camera move | 2.0 ms (2.1) |
+| drop a camera cut | 2.6 ms (2.8) |
+| move a key | 2.3 ms (2.7) |
+| drop on a key (replace) | 1.9 ms (2.0) |
+| remove | 1.9 ms (2.0) |
 
-The scene is never walked. **A camera cut costs one full scene update (0.14 s at 25,000 parts) after the call**, because
+The scene is never walked. **A camera cut costs one full scene update (0.14 – 0.18 s at 25,000 parts) after the call**, because
 Blender works the whole scene out when a setting with an `update=` is written (`camera_mode`, a changed rule); the same
 holds for the + button today. A pose, a view, a camera move, a drag: none.
 

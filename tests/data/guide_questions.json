@@ -29,6 +29,7 @@
  ["boulders and mud on the sea floor", ["ocean-floor"]],
  ["update", ["updates"]],
  ["wire rope drum", ["drums", "learn-drums"]],
+ ["only the wire turns, the drum stands still", ["drum-turns"]],
  ["joint", ["motion", "move-joints"]],
  ["label arrow", ["labels"]],
  ["stl export", ["export-mesh"]],
@@ -133,6 +134,8 @@
  ["open the garage door in the animation", ["maker-doors"]],
  ["place the machine in the workshop", ["workshop-machine"]],
  ["add an overhead crane to my workshop", ["maker-cranes"]],
+ ["background workshop with overhead crane", ["bg-workshop-crane"]],
+ ["welding bays and steel rack round my machine", ["bg-workshop-crane"]],
  ["the crane runway goes across the door", ["maker-cranes"]],
  ["crane runway rail height", ["maker-cranes", "overhead-crane"]],
  ["where is this part used", ["find-in"]],
@@ -274,5 +277,10 @@
  ["lower the cable end with the quadrant", ["second-end", "learn-second-end"]],
  ["the second end comes off the carousel", ["second-end", "learn-second-end"]],
  ["put a car on its wheels", ["vehicles-on-wheels"]],
- ["set up the suspension of a truck", ["vehicles-on-wheels"]]
+ ["set up the suspension of a truck", ["vehicles-on-wheels"]],
+ ["what if the disk is full", ["queue", "image-size"]],
+ ["room on the disk for a long render", ["queue"]],
+ ["let a truck drive along a path", ["drive-path"]],
+ ["draw a path on the ground", ["drive-path"]],
+ ["how long does the drive take", ["drive-step"]]
 ]

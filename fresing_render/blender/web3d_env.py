@@ -128,6 +128,9 @@ def vessel_modes(scene) -> dict:
     if not vm.effective(scene):
         return {}
     owners = vm.modes(scene)                 # task 0817: and how the load of a lift moves (with its crane)
+    if len(vm.settings(scene).ships):        # task 0839b: the page moves the scene's own vessel only
+        from . import vessel_sail
+        owners = vessel_sail.page_modes(scene, owners)
     if not any(owners.values()):
         return {}
     out = {}

@@ -622,8 +622,11 @@ def remove_objects(scene) -> None:
             pass
     if coll is None:
         return
-    for ob in list(coll.objects):
-        _drop(ob)
+    obs = list(coll.objects)                          # task 0639a: together (one by one 0.12 s each beside 11,000 parts)
+    MADE_OR_DROPPED[0] += len(obs)
+    datas = {ob.data for ob in obs if ob.data is not None}
+    bpy.data.batch_remove(obs)
+    bpy.data.batch_remove([d for d in datas if d.users == 0])
     bpy.data.collections.remove(coll)
     state(scene).collection = None
 

@@ -523,7 +523,17 @@ def doors_follow(scene, age: str, ctx: "WL.Context | None" = None) -> int:
     return n
 
 
+DRESSED: list = []                  # task 0639a: [fn(scene, ws)] – run when the parts and doors have their looks
+
+
 def after(scene, ws, names) -> None:
+    _after(scene, ws, names)
+    if ws is not None:
+        for fn in DRESSED:
+            fn(scene, ws)
+
+
+def _after(scene, ws, names) -> None:
     """``maker_workshop.AFTER``'s hook: the parts just made get the looks of their places (and the weather); the
     doors follow the weather (task 0725)."""
     import time

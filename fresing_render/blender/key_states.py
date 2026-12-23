@@ -89,6 +89,11 @@ def program(path: str, **settings) -> Thing:
     return Thing("GCODE", {"easing": "LINEAR", "gcode_file": path, **settings})
 
 
+def drive(name: str) -> Thing:
+    """A thing along its path (4 Motion > Drive along a path); its length is the plan's."""
+    return Thing("DRIVE", {"drive": name})
+
+
 def show(ob, hide: bool = False) -> Thing:
     return Thing("HIDE" if hide else "SHOW", _target(ob))
 

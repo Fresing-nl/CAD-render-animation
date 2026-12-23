@@ -532,6 +532,7 @@ fresing_render/            the Blender extension (Python package)
                            vessel_motion.py ``ride`` / ``ride_trip`` (task 0839a: the same hull met by the waves along a track –
                            still = today's sums, straight = the encounter frequency –, her way before the film worked out,
                            far away only the waves drawn there; hand-over note tasks/0839/TRACK-API.md),
+                           thin_keys.py (task 0839b: ``thin(t, v, tol)`` = the few keys that keep a curve within tol),
                            weld_pool.py (task 0368: helper processes for the welds – the finder's contacts / measures
                            and the beads + heat zones as jobs, the master works jobs too, a failing or hanging helper
                            hands its jobs back; started as liquid_pool's; FRESING_WELD_HELPERS=<n>),
@@ -682,6 +683,10 @@ fresing_render/            the Blender extension (Python package)
                            workshop_draw.py (task 0620a: the Workshop tab's rules without Blender – ``Chain`` = Draw
                            walls' clicks → walls (snaps, close, T-joints, side), ``pick`` = what a click picks,
                            ``doors_from_layer`` = door lines along / across a wall on a door layer → openings)
+                           bg_workshop.py (task 0639a: the background "Workshop with overhead crane" worked out round a
+                           machine – ``plan(lo, hi, choices)`` → an ordinary workshop dict with a runway crane, ``RULES`` =
+                           one rule set per ``size``; ``contents`` / ``yard`` = what only the background adds, for any room;
+                           the record ``ws.more["background"]`` holds the settings as made: ``touched`` = the user changed it)
                            workshop_doors.py (task 0622a: doors that open without Blender – ``door_of`` = an opening's
                            choices in its ``more`` (hand, style, swing, hood), ``frame`` = the door's frame in its wall,
                            ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
@@ -846,6 +851,11 @@ fresing_render/            the Blender extension (Python package)
                            `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623),
                            `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`); task 0624a: `add_/set_/remove_mezzanine`, `_stair`, `_marking` (no button
                            yet; a walkway change remakes the floor's wear map, `maker_looks_floors.walkways`)
+    bg_workshop.py         task 0639a: that background in the scene – ONE hall, the maker's own; the background's root
+                           carries the hall's id (``fr_bg_hall``): ``leave`` takes an unchanged hall away with its crane, doors
+                           and Lift and move, a changed or used one stays; ``after`` (the maker changed something: contents
+                           follow in place), ``dressed`` = the camera's side cut away: the group "FR hall cut-away" at the
+                           end of each look, on only for objects with ``fr_hall_c`` / ``fr_hall_r``
     maker_scatter.py       task 0628b: plants on the terrain (core/scatter.py's layers) – the collection "FR plants" (its
     ops_maker_scatter.py   JSON in `fr_scatter`), one point object per layer (tag `fr_scatter_layer`, points written only
                            for the layers whose tiles changed: `maker_terrain.AFTER_UPDATE` → `on_tiles`), the "FR
@@ -1029,6 +1039,11 @@ fresing_render/            the Blender extension (Python package)
                            ``joints.axis_from_hit``), ``start``/``on_event``/``prompt``/``pick``/``end`` for a click
                            picker's modal; two draw handlers (POST_VIEW face + axis, POST_PIXEL text), nothing in
                            bpy.data; used by ops_motion (Add joint / Set axis), ops_cylinders, ops_doublearm
+    vessel_sail.py         several vessels, each on its line (task 0839b; tasks/0839/SCENE-API.md): the list ``scene.fresing.vessel.ships``
+                           (empty = vessel_motion's one vessel, untouched), who goes along (``assign``: given, else what she
+                           carries), a rig per vessel – sines before Build, thinned keys after (``bake``, ``refine`` = far from the
+                           camera only the waves drawn there) –, ``problems`` = what cannot follow, said before Build; ask
+                           ``vessel_motion.rig_of(ob)`` which rig moves an object, never ``rig("pivot")`` alone
     vessel_motion.py       vessel motion at sea (task 0085): a rig of empties ("FR Vessel", "FR Vessel pivot") whose
                            channels are a driver giving the time in seconds + built-in sine modifiers (no Python, any
                            fps); model roots, deck objects and props get a Child Of "FR vessel motion" (set_inverse_pending
@@ -1062,6 +1077,12 @@ fresing_render/            the Blender extension (Python package)
                            = (cos φ, sin φ, length along the cable) and the object's ``fr_cable_pay`` (metres paid out
                            + 2.0, a simple-expression driver on the cable joint) and ``fr_cable_look``; ``pattern`` =
                            the same formula in plain Python for the tests
+    winch.py ops_winch.py  task 0845b: which parts turn with a drum – ``look`` = the round parts on the clicked part's axis
+                           that touch (sure / unsure with a guess / still, by shape, place and name), ``take`` = they go on ONE
+                           joint (the drum's own is kept, the cable's gives way), ``Undo``; the window "What turns with the
+                           drum?" (``fresing.drum_turns``, asked from a timer); ``say_old`` = an older Build's split winch said
+                           once; ``spool.add`` puts everything back when it fails (``spool._Before``); test_winch.step from
+                           tools/make_test_winch.py
     spool.py               drums and carousels (task 0080): a cable of paths.py starts on a spool (``a_kind`` SPOOL); the
                            spool's joint and its layer followers (level wind ACROSS, loading arm ARM, guide swivel ALONG)
                            follow the cable joint "by table" (``joints.set_table``); the rope on it is an object of its
@@ -1115,6 +1136,13 @@ fresing_render/            the Blender extension (Python package)
                            (``<config>/fresing_taste.json``); nothing new is stored in the project but cameras
                            Task 0852e: each shot has a purpose (``Shot.purpose``); the close one is judged with the machine open (``Motion``
                            = the moments of the film, ``_closest``); ``to_film`` = Use these in the film (``shot_rules.cuts``)
+    drive.py drive_view.py drive_dots.py ops_drive.py ui_drive.py  task 0846c: things that go along a path over the ground
+                           (``scene.fresing.drives``; 4 Motion > Drive along a path; the step kind ``steps/drive.py``): ``drive.py`` =
+                           the thing (its feet's middle follows the path), the ground walked along the way (``Underfoot``), the
+                           plan → a key per frame at Build, its own place kept in ``FRDrive.home`` for Stop, hooks for kinds of
+                           vehicles; ``drive_view.py`` = lines and dots in the view with no button first, for ANY lane (a
+                           ``Source``: hover, press-drag, wheel, X, right click, one undo step per edit); ``drive_dots.py`` = the
+                           drives' ``Source``. Hand-over note tasks/0846/APP-API.md
     ground_drag.py ops_ground_drag.py  task 0797: Drag over the ground – ``what_moves`` (the top of what is selected; a locked
                            part offers its machine), ``Ground`` = everything shown it can stand on (terrain heights + one BVH
                            per mesh, only what the drag passes), ``Drag`` (``put`` = one mouse step, nothing written before
@@ -2748,7 +2776,8 @@ the release → Delete); the next run on `main` publishes it again.
 - **A cable drawn in the app stands in the world; the wheels it runs over ride on the ship** (task 0845a). No joint lies
   between them, so `flex._movers` gave both the same empty answer and Build took them as one body: wheels were "touched" in
   60 – 67 % of the frames and turned that much too little. Whoever compares two places while a vessel moves asks
-  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A test at sea runs at least 10 s: in the first
+  `vessel_motion.ride(ob)` for both and compares in the ship's own frame. A machine that drives along a path carries its parts the
+  same way, with no joint in between: `ride` names it too while an animation is built (task 0846c). A test at sea runs at least 10 s: in the first
   5 s the ship hardly moves and the old code passed. And a cable's reading may start at either end: the payout happens at
   its first point, so a wire drawn from a winch is read from the click (`read_cad(starts=)`).
 - **The 3D view's drawing, picture by picture** (task 0852c): `render.opengl` called once per frame starts EEVEE anew each

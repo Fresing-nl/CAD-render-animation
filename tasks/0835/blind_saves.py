@@ -17,12 +17,12 @@ for i in range(1,41):
     im=bpy.data.images.new("n",320,240); im.pixels.foreach_set(rng.random(320*240*4,dtype=np.float32)); im.filepath_raw=os.path.join(fr,f"frame_{i:04d}.png"); im.file_format="PNG"; im.save(); bpy.data.images.remove(im)
 good=Q.encode_mp4(fr,os.path.join(tmp,"good.mp4"),320,240,25,last=40); say("video with room:",os.path.getsize(good))
 fill(300)
-f2=os.path.join(small,"f"); os.makedirs(f2)
+f2=os.path.join(small,"f"); os.makedirs(f2); old=os.path.join(small,"film.mp4"); open(old,"wb").write(b"old")
 for i in range(1,41): os.symlink(os.path.join(fr,f"frame_{i:04d}.png"),os.path.join(f2,f"frame_{i:04d}.png"))
 try:
     out=Q.encode_mp4(f2,os.path.join(small,"film.mp4"),320,240,25,last=40); data=open(out,"rb").read()
     say("video on a full disk: says made; bytes",len(data),"index (moov) in it:",b"moov" in data)
-except BaseException as e: say("video on a full disk: refused:",repr(e)[:200])
+except BaseException as e: say("video on a full disk: refused:",repr(e)[:200],"left:",sorted(os.listdir(small)),"older one:",open(old,"rb").read())
 # a queued frame
 sc=bpy.context.scene; sc.render.engine="CYCLES"; sc.cycles.samples=1; sc.cycles.use_denoising=False
 sc.render.resolution_x,sc.render.resolution_y=600,400
@@ -36,7 +36,7 @@ try:
     try: RR.picture_file.check(f); ok="whole"
     except Exception as e: ok=repr(e)
     say("queue frame: counted as done; bytes",os.path.getsize(f),ok)
-except BaseException as e: say("queue frame: refused:",repr(e)[:200])
+except BaseException as e: say("queue frame: refused:",repr(e)[:200],"left:",sorted(os.listdir(small)))
 # project copy (backup)
 bpy.data.meshes.new("big").vertices.add(200000); bpy.data.meshes["big"].use_fake_user=True
 bpy.data.meshes["big"].vertices.foreach_set("co",rng.random(600000,dtype=np.float32))

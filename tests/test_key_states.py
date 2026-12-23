@@ -294,7 +294,7 @@ def test_the_same_pose_twice_is_a_hold(crane):
 def test_every_kind_says_what_it_is_and_a_silent_one_is_refused(crane):
     from fresing_render.blender.steps import Kind
     sc, a = crane
-    assert [k.id for k in steps.all() if k.time_line is None and k.id != "DRIVE"] == []      # (0846c lands beside this)
+    assert [k.id for k in steps.all() if k.time_line is None] == []
     assert [k.id for k in steps.all() if k.time_line is not None and k.length != steps.LASTS
             and k.time_line.read is None] == []
     steps.register(Kind("SILENT", 999, "Dance", "", "DOT"))
@@ -713,6 +713,25 @@ def test_a_program_is_read_from_where_the_axes_stand(tmp_path):
     assert not [x for x in got.said if "starts from another place" in x]
     got = ks.drop(sc, a, ks.pose("Home"), 2.0)
     assert [x for x in got.said if "starts from another place" in x]
+
+
+def test_a_drive_plays_its_path_and_is_never_cut(crane):
+    from fresing_render.blender import drive as DR, surroundings
+    sc, a = crane
+    assert ks.drop(sc, a, ks.drive("Nope"), 1.0).refused == "Drive: the drive 'Nope' is gone – pick one"
+    thing = surroundings.add_prop(sc, "TOOL_TROLLEY")
+    bpy.context.view_layer.update()
+    there = DR.add(sc, thing, [(0, 0), (4, 0), (8, 3)]).name
+    back = DR.add(sc, thing, [(8, 3), (4, 0), (0, 0)]).name
+    ks.drop(sc, a, ks.pose("Lifted"), 3.0)
+    got = ks.drop(sc, a, ks.drive(there), 1.0)
+    seconds = DR.track_of(sc, DR.get(sc, there), 25).seconds
+    assert got.ok and got.role == "PLAY" and got.end - got.start == pytest.approx(seconds, abs=1e-3)
+    inside = ks.drop(sc, a, ks.drive(back), 2.0)                 # another path of the same thing
+    assert not inside.ok and "plays from 1 s" in inside.refused
+    assert ks.drop(sc, a, ks.drive(back), got.end + 0.5).ok
+    assert ks.drop(sc, a, ks.pose("Home"), 5.0).ok               # the crane meanwhile: another track
+    assert not [w for w in build(sc, a) if "same time" in w or "takes over" in w]      # (its path's own words stay)
 
 
 def test_a_drop_costs_little(crane):
