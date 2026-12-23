@@ -861,6 +861,9 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
         from . import ops_looks_words                         # task 0785
         ops_looks_words.draw(layout, context)
         gap(layout)
+        from . import ops_condition                           # task 0807b
+        ops_condition.draw_looks(layout, context)
+        gap(layout)
         wrap(layout, context, "Material groups: pick one, then set its material", icon="MATERIAL")
         row = layout.row()
         row.template_list("FRESING_UL_groups", "", s, "groups", s, "groups_index",

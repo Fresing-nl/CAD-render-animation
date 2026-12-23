@@ -1114,6 +1114,22 @@
    "code": "a2bd7386ab62f75b"
   },
   {
+   "id": "joints.ball_ends",
+   "title": "Ball ends: cylinders and rods that point any way",
+   "since": "0.2.655",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A platform tilts two ways on three cylinders with ball ends (one telescopic), a steering works a drag link and a tie rod of one part: every ball stays in its socket, and a rod that does not fit is said in mm",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_ball_ends",
+   "code": "f183af1d06be79e0"
+  },
+  {
    "id": "joints.mechanism",
    "title": "Mechanisms: scissor lift height, slider-crank",
    "since": "0.2.26",
@@ -2218,6 +2234,22 @@
    "limit": 0.0,
    "fn": "scene_sea",
    "code": "7ca736a410cc6d7c"
+  },
+  {
+   "id": "scene.sea_floats",
+   "title": "Surroundings: a ship floats",
+   "since": "0.2.654",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The open sea picked for a test workboat: Water level suggested as a third of the hull's height; the crane stays at 0",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_sea_floats",
+   "code": "ce818d8b990eeef7"
   },
   {
    "id": "scene.sea_spec",
@@ -5412,6 +5444,22 @@
    "code": "b8b16449a4f7d6b6"
   },
   {
+   "id": "maker.ground_edges",
+   "title": "Surroundings maker: painted grounds run into each other",
+   "since": "0.2.654",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the render and not in a saved project. Rendered small (processor, draft) from a person's height: judge sand between lumps of mud, mud in the rock's cracks, grass ending in tufts – no straight lines, no stair steps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_ground_edges",
+   "code": "4413d3a31a53144a"
+  },
+  {
    "id": "scene.plants",
    "title": "Surroundings maker: trees, bushes, rocks and grass painted on the ground",
    "since": "0.2.569",
@@ -5684,6 +5732,54 @@
    "code": "e01dc9e267655322"
   },
   {
+   "id": "lifting.mobile_look",
+   "title": "Lifting plan: the mobile cranes up close",
+   "since": "0.2.656",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807b: the AT-40 and the AT-500 placed side by side: each complete (cabs with glass, bumper, outriggers with their pads on the ground, a sheave in the boom head for every loop of rope, the rope's fixed end beside them), different as real ones are (the AT-500 with eight axles, stacked counterweight plates and guy masts on its boom), the hook under the boom head; a picture of the AT-500's boom head and cabs",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_mobile_look",
+   "code": "73cc209af19324d1"
+  },
+  {
+   "id": "lifting.crawlers",
+   "title": "Lifting plan: a crawler crane up close",
+   "since": "0.2.656",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant bar still between its ropes; it drives 1 m with its shoes standing still on the ground; a picture of its upper works from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_crawlers",
+   "code": "b0c536dbe5e4c7c5"
+  },
+  {
+   "id": "looks.condition",
+   "title": "New, Slightly worn, Worn out: a whole machine",
+   "since": "0.2.656",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, a chrome rod not at all; a small picture is rendered; New gives back every look exactly",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_condition",
+   "code": "24a8d03773af325d"
+  },
+  {
    "id": "scene.vehicle_lamps",
    "title": "Vehicle lamps",
    "since": "0.2.653",
@@ -5698,6 +5794,22 @@
    "limit": 0.0,
    "fn": "scene_vehicle_lamps",
    "code": "6aae4dcd9dd6f804"
+  },
+  {
+   "id": "lifting.truck_cranes",
+   "title": "Lifting plan: the knuckle-boom cranes on a truck up close",
+   "since": "0.2.656",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807d: the KB-20 and the KB-200 placed from the library, set up: a truck with cab, glass, mirrors, tanks, mudguards, a bed with sides and tyres, a crane with hoses, extension cylinders and control levers; every pad on the ground, both cylinders' rods still in their barrels with the boom up, a picture from the side",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_truck_cranes",
+   "code": "64723ed13d0a3054"
   },
   {
    "id": "heavy.scene",
@@ -6920,6 +7032,7 @@
   "ACCEL_INI",
   "AIR_POCKET",
   "ATC",
+  "BALL_ENDS",
   "BODIES_A",
   "BODIES_B",
   "CHECKS_FILE",
@@ -7123,6 +7236,7 @@
   "import_split_bodies",
   "import_up_axis",
   "joint_arrows",
+  "joints_ball_ends",
   "joints_cylinder",
   "joints_find",
   "joints_mechanism",
@@ -7136,6 +7250,7 @@
   "libraries_keep",
   "libraries_start",
   "libraries_travel_check",
+  "lifting_crawlers",
   "lifting_gear_fold",
   "lifting_gear_window",
   "lifting_ground",
@@ -7144,6 +7259,7 @@
   "lifting_hooks",
   "lifting_in_hook",
   "lifting_make",
+  "lifting_mobile_look",
   "lifting_multi_sheet",
   "lifting_multi_slider",
   "lifting_multi_window",
@@ -7155,6 +7271,7 @@
   "lifting_reeve",
   "lifting_setup",
   "lifting_sling_table",
+  "lifting_truck_cranes",
   "lifting_user_tests",
   "lifting_wrap",
   "lifting_wrap_across",
@@ -7163,6 +7280,7 @@
   "line",
   "look_modes",
   "looks_adjust",
+  "looks_condition",
   "looks_cutaway",
   "looks_finishes",
   "looks_marine",
@@ -7184,6 +7302,7 @@
   "maker_buildings",
   "maker_crane",
   "maker_doors",
+  "maker_ground_edges",
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
@@ -7305,6 +7424,7 @@
   "scene_sales",
   "scene_sea",
   "scene_sea_detail",
+  "scene_sea_floats",
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
@@ -7454,6 +7574,7 @@
    "view.part_rows",
    "view.find_in",
    "joints.cylinder",
+   "joints.ball_ends",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -7523,6 +7644,7 @@
    "motion.fade",
    "motion.hover",
    "scene.sea",
+   "scene.sea_floats",
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.sea_detail",
@@ -7716,6 +7838,7 @@
    "maker.roofs",
    "maker.mezzanine",
    "maker.terrain_photo",
+   "maker.ground_edges",
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
@@ -7733,7 +7856,11 @@
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
-   "scene.vehicle_lamps"
+   "lifting.mobile_look",
+   "lifting.crawlers",
+   "looks.condition",
+   "scene.vehicle_lamps",
+   "lifting.truck_cranes"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7990,6 +8117,7 @@
     "view.part_rows",
     "view.find_in",
     "joints.cylinder",
+    "joints.ball_ends",
     "joints.mechanism",
     "motion.flex",
     "motion.drawn",
@@ -8059,6 +8187,7 @@
     "motion.fade",
     "motion.hover",
     "scene.sea",
+    "scene.sea_floats",
     "scene.sea_spec",
     "scene.ocean_types",
     "scene.sea_detail",
@@ -8252,6 +8381,7 @@
     "maker.roofs",
     "maker.mezzanine",
     "maker.terrain_photo",
+    "maker.ground_edges",
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
@@ -8269,7 +8399,11 @@
     "looks.words",
     "lifting.hooks",
     "lifting.in_hook",
-    "scene.vehicle_lamps"
+    "lifting.mobile_look",
+    "lifting.crawlers",
+    "looks.condition",
+    "scene.vehicle_lamps",
+    "lifting.truck_cranes"
    ],
    "heavy": [
     "heavy.scene",
@@ -8348,6 +8482,7 @@
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
+    "tour.outdoor_edges",
     "tour.outdoor_photo",
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
@@ -8392,6 +8527,7 @@
     "tour.explode",
     "tour.exploded_views",
     "tour.cylinder",
+    "tour.ball_ends",
     "tour.mechanism",
     "tour.waycover",
     "tour.waycover2",
@@ -8454,6 +8590,7 @@
     "tour.lifting_plan",
     "tour.crane_setup",
     "tour.lifting_make",
+    "tour.condition",
     "tour.clash",
     "tour.sequence",
     "tour.exploded_stack",
@@ -8649,6 +8786,7 @@
    "view.part_rows",
    "view.find_in",
    "joints.cylinder",
+   "joints.ball_ends",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -8718,6 +8856,7 @@
    "motion.fade",
    "motion.hover",
    "scene.sea",
+   "scene.sea_floats",
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.sea_detail",
@@ -8911,6 +9050,7 @@
    "maker.roofs",
    "maker.mezzanine",
    "maker.terrain_photo",
+   "maker.ground_edges",
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
@@ -8928,7 +9068,11 @@
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
-   "scene.vehicle_lamps"
+   "lifting.mobile_look",
+   "lifting.crawlers",
+   "looks.condition",
+   "scene.vehicle_lamps",
+   "lifting.truck_cranes"
   ]
  }
 }

@@ -369,9 +369,10 @@ def cheek_stripes(outline, z: Sizes, low: float, t: float, free):
 # ---------------------------------------------------------------------------------------------------------------------
 # the rope's end
 
-def socket(d: float, pin, light: bool = False) -> list:
+def socket(d: float, pin, light: bool = False, reach: float = 1.7) -> list:
     """A wedge socket on a rope of Ø d: the origin is where the drawn rope ends, coming from +z. Its pin lies along y
-    at ``pin`` (x, z below 0). Rows: the socket, its wedge, the rope's dead end round the wedge, a clip, the pin."""
+    at ``pin`` (x, z below 0). Rows: the socket, its wedge, the rope's dead end round the wedge, a clip, the pin
+    (its head sticks out ``reach`` x d on the -y side)."""
     px, pz = float(pin[0]), float(pin[1])
     rl = 1.75 * d                                                  # the rope's middle round the wedge
     zl = max(-2.6 * d, pz + rl + 2.0 * d) if pz < -(rl + 2.2 * d) else -0.4 * d
@@ -388,8 +389,8 @@ def socket(d: float, pin, light: bool = False) -> list:
            g.cyl(rl + 0.6 * d, 1.2 * d, (xm, -0.6 * d, zl), (0, 1, 0))]
     body = g.cut(K.one(basket, arm), *way, g.cyl(0.72 * d + 0.3, 4 * half, (px, -2 * half, pz), (0, 1, 0)))
     rows = [(Part("ROPE WEDGE SOCKET", K.largest(body), K.STEEL), eye),
-            (Part("ROPE SOCKET PIN", g.fuse(g.cyl(0.72 * d, 2 * half + 3.4 * d, (px, -half - 1.7 * d, pz), (0, 1, 0)),
-                                            g.cyl(1.1 * d, 0.5 * d, (px, -half - 1.7 * d, pz), (0, 1, 0))), K.STEEL), eye)]
+            (Part("ROPE SOCKET PIN", g.fuse(g.cyl(0.72 * d, 2 * half + (1.7 + reach) * d, (px, -half - reach * d, pz), (0, 1, 0)),
+                                            g.cyl(1.1 * d, min(0.5, 0.9 * reach) * d, (px, -half - reach * d, pz), (0, 1, 0))), K.STEEL), eye)]
     out = mouth + 3.2 * d
     if light:
         return rows + [(Part("WIRE ROPE END", g.cyl(0.5 * d, out - mouth, (2 * xm, 0, mouth)), K.ROPE), eye)]
@@ -460,12 +461,17 @@ def fixed_point(s: Spec, light: bool = False) -> list:
     d = s.rope_d
     y = (s.heads + 1) / 2 * s.head_pitch
     up = 8.2 * d
+    if 0.86 * s.head_r < 4.9 * d + 3.0:                            # a thick rope on small sheaves: no room for a socket
+        r_ax = max(1.4 * d, 0.16 * s.head_r)                       # beside the axle – a plate the rope ends on
+        plate = D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, 0), 1.1 * d), y - 0.6 * d, y + 0.6 * d)
+        plate = g.cut(plate, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)))
+        return [(Part("ROPE ANCHOR PLATE", plate, K.BOOM_YELLOW), np.eye(4))]
     M = g.T(-s.head_r, y, 0) @ g.Rot((0, 1, 0), 180.0)             # the rope comes from below
-    rows = [(p, M) for p, _m in socket(d, (0.0, -up), light)]
+    rows = [(p, M) for p, _m in socket(d, (0.0, -up), light, reach=0.1)]      # (a flat head: the last sheave runs beside it)
     half = 1.45 * d
     t = 0.7 * d
     r_ax = max(1.4 * d, 0.16 * s.head_r)
-    link = [D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, up), 1.6 * d), y0, y0 + t) for y0 in (y - half - 0.2 * d - t,)]
+    link = [D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, up), 1.6 * d), y0, y0 + t) for y0 in (y + half + 0.2 * d,)]
     link = g.cut(link[0], g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)),
                  g.cyl(0.72 * d + 0.3, 8 * d, (-s.head_r, y - 4 * d, up), (0, 1, 0)))
     rows.append((Part("ROPE ANCHOR PLATE", link, K.BOOM_YELLOW), np.eye(4)))

@@ -817,6 +817,8 @@ def remove(scene, crane) -> dict:
     col = bpy.data.collections.get(flex.COLLECTION)     # made by the hoist rope / tracks; made again when needed
     if col is not None and not col.all_objects and not col.children:
         bpy.data.collections.remove(col)
+    from . import condition
+    condition.tidy()                               # task 0807b: a worn crane's look out of materials others use
     L = plan(scene)
     idx = next(i for i, c in enumerate(L.cranes) if c.name == name)
     L.cranes.remove(idx)
@@ -1140,7 +1142,7 @@ def load_of_object(scene, ob, tree=None):
 
 def _solid_of(ob) -> LD.Solid:
     me = ob.data
-    key = getattr(me, "session_uid", id(me))
+    key = build.mesh_id(me)
     got = _SOLID.get(key)
     if got is not None and got[0] == len(me.polygons):
         return got[1]

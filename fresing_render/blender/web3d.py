@@ -379,7 +379,7 @@ def _value(v):
         return str(v)
 
 
-def _node_text(node) -> str:
+def _node_text(node, memo: dict | None = None) -> str:
     parts = [node.bl_idname]
     for p in node.bl_rna.properties:
         ident = p.identifier
@@ -395,15 +395,23 @@ def _node_text(node) -> str:
                 continue
         parts.append(f"{ident}={_value(v)}")
     if node.type == "GROUP" and node.node_tree is not None:
-        parts.append(f"tree={signature_tree(node.node_tree)}")
+        parts.append(f"tree={signature_tree(node.node_tree, memo)}")
     return "|".join(parts)
 
 
-def signature_tree(nt) -> str:
-    text = ";".join(sorted(_node_text(n) + ">" + ",".join(f"{l.from_node.name}.{l.from_socket.identifier}"
-                                                          for i in n.inputs for l in i.links)
-                           for n in nt.nodes))
-    return hashlib.sha1(text.encode()).hexdigest()[:16]
+def signature_tree(nt, memo: dict | None = None) -> str:
+    """A hash of a node group. ``memo`` (the caller's, as in ``signature``) keeps it: each output of a group node asks
+    again. The links are read once: ``socket.links`` goes over all links of the tree at every call (task 0807d)."""
+    memo = {} if memo is None else memo
+    key = ("tree", nt.name_full)
+    if key in memo:
+        return memo[key]
+    fed: dict = {}
+    for l in nt.links:
+        fed.setdefault(l.to_node.name, []).append(f"{l.to_socket.identifier}<{l.from_node.name}.{l.from_socket.identifier}")
+    text = ";".join(sorted(_node_text(n, memo) + ">" + ",".join(sorted(fed.get(n.name, ()))) for n in nt.nodes))
+    memo[key] = hashlib.sha1(text.encode()).hexdigest()[:16]
+    return memo[key]
 
 
 def signature(sock, memo: dict | None = None) -> str:
@@ -413,7 +421,7 @@ def signature(sock, memo: dict | None = None) -> str:
     if key in memo:
         return memo[key]
     node = sock.node
-    parts = [_node_text(node), "out=" + sock.identifier]
+    parts = [_node_text(node, memo), "out=" + sock.identifier]
     for inp in node.inputs:
         if not inp.enabled and not inp.is_linked:
             continue
@@ -485,15 +493,15 @@ class Look:
                           "metal": float(getattr(mat, "metallic", 0.0))}
             return
         memo: dict = {}
+        from . import condition
         for ch, name in SOCKETS.items():
             sock = b.inputs.get(name)
             if sock is None:
                 continue
-            if sock.is_linked:
-                link = sock.links[0]
-                if not link.is_muted:
-                    self.src[ch] = ("decal:" + mat.name if decal else "") + KIND[ch] + ":" + \
-                        signature(link.from_socket, memo)
+            if sock.is_linked and not sock.links[0].is_muted:
+                fed, sock = condition.before(sock)      # task 0848: a worn machine's look without the wear (its own tone
+                if fed is not None:                     # comes from ``web_tone``: a flat tile knows no part)
+                    self.src[ch] = ("decal:" + mat.name if decal else "") + KIND[ch] + ":" + signature(fed, memo)
                     continue
             if ch in ("normal", "coat_normal"):
                 continue
@@ -502,7 +510,10 @@ class Look:
 
         def num(name, default=0.0):
             s = b.inputs.get(name)
-            return float(s.default_value) if s is not None and not s.is_linked else default
+            if s is not None and s.is_linked:
+                fed, s = condition.before(s)
+                return default if fed is not None else float(s.default_value)
+            return float(s.default_value) if s is not None else default
 
         if mat is not None and mat.get("fr_file_material") and "color" in self.src:
             found = _file_picture(b)
@@ -724,6 +735,9 @@ def _bake_material(src_mat, socket_name: str, kind: str, image, flatten: bool = 
     (node name, output identifier) to show instead of a Principled input (task 0369: a heat zone's cover)."""
     m = src_mat.copy()
     m.name = BAKE_NAME
+    if m.get("fr_condition_on"):
+        from . import condition
+        condition.unwire(m)
     nt = m.node_tree
     if source is not None:
         nd = nt.nodes[source[0]]
@@ -1887,6 +1901,8 @@ class Job:
         self._nodes = []                       # (object, node index)
         triangles = 0
         everything = [(ob, False) for ob in parts] + [(ob, True) for ob in marks]
+        from . import condition
+        worn: dict = {}
         from . import animation as _an
         labels = part_labels(scene, animated=bool(self.animation and _an.has_keys(scene)))
         for k, (ob, is_decal) in enumerate(everything):
@@ -1910,6 +1926,9 @@ class Job:
             else:
                 mats = tuple(mat_index.get(look_key(ob, s.material), -1) if s.material is not None else -1
                              for s in ob.material_slots) or (-1,)
+                tone = condition.web_tone(ob)          # task 0848: a worn machine: its looks in its parts' tones
+                if tone is not None:
+                    mats = tuple(self._toned(i, tone, worn) if i >= 0 else i for i in mats)
             if not weld:
                 key = (me.name_full, mats, is_decal, own[2] if own is not None else "")   # 0189: shared bakes
             if own is not None and key not in mesh_of:
@@ -1991,6 +2010,17 @@ class Job:
                            drawn=self._drawn.counts())
         self._write_faces()
         yield 1.0
+
+    def _toned(self, index: int, tone: tuple, made: dict) -> int:
+        """Task 0848: a look in a worn part's tone (made once per look and tone)."""
+        if (index, tone) not in made:
+            from . import condition
+            mat = condition.web_material(self.gltf.doc["materials"][index], tone)
+            mat["name"] = f"Look {len(self.gltf.doc['materials']) + 1}" if self.hide_names else f"{mat['name']} (worn)"
+            made[index, tone] = self.gltf.material(mat)
+            if index in self._coords:
+                self._coords[made[index, tone]] = self._coords[index]
+        return made[index, tone]
 
     def _material(self, lk: Look, label: str, tiles: dict, flat: dict, cache: dict) -> dict:
         def get(ch, default):
@@ -2585,6 +2615,10 @@ class Job:
             from ..core.words import plural
             self.result["text"] += (f" · {plural(len(self.result['ropes_left']), 'hoist rope')} not on the page: the "
                                     "crane's superstructure or sheaves are hidden")
+        if self.result.get("lead_near"):                # task 0857a
+            names = ", ".join(f"'{n}'" for n in self.result["lead_near"])
+            self.result["text"] += (f" · the ball ends of {names} fit while one joint moves; with several joints moved "
+                                    "by the sliders they can be some mm to cm off (the animation and the film are exact)")
         if self.result.get("left_out"):                 # task 0735: by name, what the page cannot show
             self.result["text"] += f" · not on the page: {'; '.join(self.result['left_out'])}"
         if self.result.get("film_bytes"):               # task 0252

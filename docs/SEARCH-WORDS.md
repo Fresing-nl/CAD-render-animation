@@ -15,6 +15,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 
 | people type | it means |
 | --- | --- |
+| lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
 | good camera, best camera, best angle, camera angle, suggest a camera, camera suggestion, composition, automatic camera | #propose-shots |
@@ -32,7 +33,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | parked cars, vans, forklift on the quay, fence, clutter, empty quay, fewer, fewer things, less on the quay | #quay-things |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
-| gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
+| gravel, grass, sand, asphalt, mud, ground texture, paint the ground, border between grounds, edge, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
 | road, street, kerb, pavement, sidewalk, path, lane, track, driveway, junction | #outdoor-roads, #roads-join, #roads-pin |
 | crossroads, intersection, stop line, roads cross | #roads-crossings |
@@ -53,6 +54,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
+| tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
 | linkage, scissor, four bar, lever | #mechanisms |
 | bellows, telescopic cover, chip cover | #way-covers |
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
@@ -120,6 +122,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | imperial, inch, inches, feet, foot, metric, millimetres, decimal comma, comma, knots, kn, kt, company units, department units, standard units, copy to mine, unit in brackets, in my units | #units, #units-organisation, #setup-units |
 | exhibition, trade fair, fair stand, booth, showroom, stand, messe, messestand, beurs, beursstand, logo on the wall | #showroom |
 | worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |
+| make the machine look old, old machine, aged, weathered, old crane, rusty crane, dirty crane, used crane, worn crane, crane condition, crane age, dirty rope, rusty rope, worn paint, faded paint | #condition |
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
 | collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
 | rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |

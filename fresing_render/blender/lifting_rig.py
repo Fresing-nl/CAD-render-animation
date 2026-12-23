@@ -1387,8 +1387,7 @@ def _hang(scene, crane, load, h, used) -> object:
     hook_ob = _hook_motion(scene, crane)
     _detach(load)
     _delete_drawn(load)
-    lifting._update()
-    emp = load.hang
+    emp = load.hang                    # (one update for both, below: with a detailed crane each costs 30 – 40 ms, task 0848)
     if emp is None or emp.name not in bpy.data.objects:
         emp = bpy.data.objects.new(HANG + load.name, None)
         emp.empty_display_type = "PLAIN_AXES"

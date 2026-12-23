@@ -287,12 +287,15 @@ def _one_rebake(fn):
 @_one_rebake
 def _sea_water_changed(self, context):
     """Water depth or water level changed: the surroundings, then a cable into the sea lies on the new seabed (0081)."""
+    if QUIET_LEVEL[0]:              # task 0851c: the app's own suggestion: the background's pick does both itself
+        return
     _world_changed(self, context)
     if context is not None and context.scene is not None and len(context.scene.fresing.cables):
         from . import paths_sea
         paths_sea.water_changed(context.scene)
 
 
+QUIET_LEVEL = [False]        # task 0851c: a water level written while a background is picked: the sea is made once
 KEEP_LOOK = [False]          # a saved scene or an old project's own background is put back: its look stays as it is
 
 
@@ -307,6 +310,7 @@ def keep_look():
         KEEP_LOOK[0] = keep
 
 
+@_one_rebake
 def _background_changed(self, context):
     """Task 0638: the first background picked in a project gives the outdoor ones their real look. A project saved
     before has none stored: it keeps the plain shapes until a background is picked in it (a new project, a click)."""
@@ -318,7 +322,19 @@ def _background_changed(self, context):
             self.env_look = "REAL"
         finally:
             self.live_update = live
+    level = self.water_level
+    if not KEEP_LOOK[0]:
+        from . import draught               # task 0851c: a hull gets a water level suggested on its first sea
+        QUIET_LEVEL[0] = True
+        try:
+            draught.background_picked(self)
+        finally:
+            QUIET_LEVEL[0] = False
     _world_changed(self, context)
+    if self.water_level != level and context is not None and context.scene is not None \
+            and len(context.scene.fresing.cables):
+        from . import paths_sea
+        paths_sea.water_changed(context.scene)     # … and a cable into the sea follows the new level
 
 
 @_one_rebake
@@ -1111,6 +1127,13 @@ class FRCylinder(bpy.types.PropertyGroup):
         name="Stroke", unit="LENGTH", get=_stroke_get, set=_stroke_set, soft_min=0.0,
         description="How far the rod is out (0 = fully in). Drag it or type a number: the arm moves to "
                     "match, within the cylinder's stroke")
+    # task 0857a: ball ends, and a rod of one part between two of them
+    ends: EnumProperty(name="Ends", default="PINS", items=[
+        ("PINS", "Pins", "It turns about the pin at each end, in one plane"),
+        ("BALLS", "Balls", "A ball at each end: it points any way, and does not spin about its own line")])
+    one_part: BoolProperty(
+        name="Rod of one part", default=False,
+        description="A tie rod or stabiliser: one part between two ball ends, with no barrel and no stroke")
 
 
 # ---- mechanisms (task 0014) ----
@@ -8301,6 +8324,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
+    water_suggested: FloatProperty(default=0.0, options={"HIDDEN"})   # task 0851c: the level the app put in (0 = none)
+    water_keel: FloatProperty(default=0.0, options={"HIDDEN"})        # … and how much of it lies under the keel
     sea_floor: BoolProperty(
         name="Detailed ocean floor", default=False, update=_world_changed,
         description="Draws the seabed in the cut-away as a real one: sand waves, coarser patches, hollows, shells, "

@@ -24,7 +24,7 @@ import subprocess
 import sys
 import threading
 
-from . import step_reader
+from . import packed, step_reader
 
 READER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "step_reader.py")
 MESH_READER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mesh_reader.py")
@@ -40,7 +40,7 @@ def is_mesh(path: str) -> bool:
 
 
 def cache_key(step_path: str, quality: str, options: dict | None = None) -> str:
-    st = os.stat(step_path)
+    st = os.stat(packed.on_disk(step_path))
     raw = f"{os.path.abspath(step_path)}|{st.st_size}|{int(st.st_mtime)}|{quality}|v{step_reader.CACHE_VERSION}"
     if options:                                           # mesh files: units, up axis, split (STEP: none, as before)
         raw += f"|{st.st_mtime_ns}|" + json.dumps(options, sort_keys=True)   # a rewrite within the same second too

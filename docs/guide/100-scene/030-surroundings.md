@@ -39,7 +39,11 @@ Their settings appear under the choice:
   as many as measured at sea (hardly any at Beaufort 3, a few per cent at 6, much more in a gale; foam streaks
   along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel – round each floating model (a second boat gets its own); things that stand on the seabed (monopiles, jacket legs, a park marked as scenery or Still in Vessel motion) get none.
   **Waves**: **Foam** (white caps and hull foam), **Moving** waves in videos (off: the sea stands still).
-  **Water level** (open sea only) raises or lowers the water. **Water depth**: down to the seabed (it shows through
+  **Water level** (open sea only) raises or lowers the water, counted from the model's lowest point. **A ship
+  floats:** the first time you pick the open sea for a model shaped like a hull, the app puts in a third of the
+  hull's height (keel to main deck; house, masts and cranes do not count; anything hanging under the keel comes on
+  top) and says so under the row: type the real draught over it. A machine, a crane or a frame stays at 0, a level
+  you typed is never changed, and **Ctrl+Z** takes the sea and the level back together. **Water depth**: down to the seabed (it shows through
   the cut-away; a cable into the sea lies on it). **Cut-away behind the stern** and **Water clarity**: see
   [Into the sea](#into-the-sea).
 - **Detail**: **Simple** (fewer things around the machine, renders fastest) or **Detailed** (more

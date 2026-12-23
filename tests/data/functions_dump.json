@@ -281,6 +281,7 @@
 "learn.question",
 "learn.show_me",
 "learn.window",
+"looks.condition",
 "looks.decals",
 "looks.light_look",
 "looks.materials",
@@ -398,6 +399,7 @@
 "learn.question",
 "learn.show_me",
 "learn.window",
+"looks.condition",
 "looks.find",
 "looks.light_look",
 "looks.materials",
@@ -527,6 +529,7 @@
 "learn.show_me",
 "learn.window",
 "looks.light_look",
+"machines.ball_ends",
 "machines.cylinder",
 "machines.mechanism",
 "machines.vehicles",
@@ -860,6 +863,7 @@
 "looks.picker",
 "looks.rule_sets",
 "looks.rules",
+"machines.ball_ends",
 "machines.chains",
 "machines.cylinder",
 "machines.hoses",
@@ -2932,6 +2936,30 @@
 "short": ""
 },
 {
+"id": "looks.condition",
+"title": "New, Slightly worn, Worn out: a whole machine with faded paint, dust and rust where it starts",
+"family": "looks",
+"panel": "FRESING_PT_looks",
+"fold": "",
+"button": "fresing.condition",
+"text": "",
+"prop": "",
+"guide": "condition",
+"tour": [
+"condition"
+],
+"pccheck": [
+"looks.condition"
+],
+"lesson": "",
+"since": "0.2.656",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Condition"
+},
+{
 "id": "looks.picker",
 "title": "Material picker: pictures, filters, this project's list, your own and your company's materials",
 "family": "looks",
@@ -3761,6 +3789,34 @@
 ],
 "headline": false,
 "short": ""
+},
+{
+"id": "machines.ball_ends",
+"title": "Ball ends and rods of one part: point any way",
+"family": "machines",
+"panel": "FRESING_PT_cylinders",
+"fold": "",
+"button": "fresing.cylinder_rod_add",
+"text": "",
+"prop": "",
+"guide": "ball-ends",
+"tour": [
+"ball_ends"
+],
+"pccheck": [
+"joints.ball_ends"
+],
+"lesson": "",
+"since": "0.2.655",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"an aim constraint per rod and a check that it keeps its length"
+],
+"headline": false,
+"short": "Ball ends"
 },
 {
 "id": "machines.mechanism",
@@ -5387,6 +5443,7 @@
 ],
 "pccheck": [
 "scene.sea",
+"scene.sea_floats",
 "scene.hall",
 "scene.sea_spec"
 ],
@@ -6381,11 +6438,15 @@
 "text": "",
 "prop": "",
 "guide": "terrain-paint",
-"tour": [],
-"pccheck": [],
+"tour": [
+"outdoor_edges"
+],
+"pccheck": [
+"maker.ground_edges"
+],
 "lesson": "",
 "since": "0.2.474",
-"changed": "0.2.537",
+"changed": "0.2.654",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7610,11 +7671,14 @@
 ],
 "pccheck": [
 "lifting.place",
-"lifting.hooks"
+"lifting.hooks",
+"lifting.mobile_look",
+"lifting.crawlers",
+"lifting.truck_cranes"
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.628",
+"changed": "0.2.656",
 "workspaces": [
 "lifting"
 ],

@@ -123,7 +123,7 @@ def _support_of(ob) -> np.ndarray:
     """``support`` of a part's points, world: worked out once per mesh in the mesh's own space (a bolt used 400 times
     once) and put in place – the corners of its outline stay corners when it is moved, turned or scaled."""
     me = ob.data
-    key = getattr(me, "session_uid", None) or me.name
+    key = build.mesh_id(me)
     n = len(me.vertices)
     got = _SUPPORT.get(key)
     if got is None or got[0] != n:

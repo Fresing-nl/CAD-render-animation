@@ -343,6 +343,12 @@ class BuildingStamp(T.Stamp):
     yards: tuple = ()                  # task 0630b: ((outline, plane), …) of the paved yards near it: their slabs lie on
     #                                    top, this building's flat ground never comes through them
 
+    keep_near = True
+
+    @property
+    def tight(self) -> bool:
+        return not self.yards              # (a yard beside it is kept under its slab as far as the yard goes)
+
     @property
     def order(self) -> int:
         """After roads and yards, before the machine's pad (90) – the building the machine stands in after it."""
@@ -434,6 +440,7 @@ class YardStamp(T.Stamp):
     slope: float = 3.0
     id: str = "yard"
     order = ORDER_YARD
+    keep_near = True
 
     def z(self, X, Y):
         c, gx, gy = self.plane
