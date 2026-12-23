@@ -2810,7 +2810,7 @@
    "id": "track_make",
    "group": "Motion",
    "set": "made_chains",
-   "title": "Make a track: from two wheels or a plain block",
+   "title": "Make a track",
    "see": "A simple concept machine. Its two tracks stand where the model has only plain blocks: shoes with three bars, links, rollers, a sprocket whose teeth fit between the links. Beside it a frame with two discs got a rubber track. All three run round; none of it is in the STEP file.",
    "where": "4 Motion > Tracks and belts",
    "since": "next",
@@ -2831,7 +2831,7 @@
    "id": "digging_chain_make",
    "group": "Motion",
    "set": "made_chains",
-   "title": "Make a digging chain: it grows with the boom",
+   "title": "Make a digging chain",
    "see": "At the front a digging chain with teeth left, middle and right and a scraper bar on every sixth link runs round the boom. The boom tilts down and slides 1 m out: the chain stays on both wheels and gets more links, each as long as before. At the back a second chain with one tooth a link.",
    "where": "4 Motion > Tracks and belts",
    "since": "next",
@@ -7528,7 +7528,7 @@
    }
   },
   "made_chains": {
-   "fp": "658beb073c56a931",
+   "fp": "28dcb0c77fc27b79",
    "added": "next",
    "changed": "",
    "models": [
@@ -7539,12 +7539,12 @@
    ],
    "stops": {
     "track_make": {
-     "fp": "a802998dfe9812b9",
+     "fp": "91ae7a43c3675d95",
      "since": "next",
      "changed": ""
     },
     "digging_chain_make": {
-     "fp": "08281c9deec49a12",
+     "fp": "0243616abea81656",
      "since": "next",
      "changed": ""
     }

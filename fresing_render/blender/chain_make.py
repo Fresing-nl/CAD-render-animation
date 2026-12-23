@@ -530,8 +530,7 @@ def _state(item) -> dict:
 
 
 def _keep_state(item, st: dict) -> None:
-    st = dict(st)
-    st["frame"] = np.asarray(st["frame"], dtype=float).ravel().tolist()
+    st = {**st, "frame": np.asarray(st["frame"], dtype=float).ravel().tolist()}
     with flex._quiet(item.make):
         item.make.state = json.dumps(st)
 
@@ -546,7 +545,7 @@ def _read(scene, item) -> None:
         with joints._batch(scene, objs=[ob]):
             M = _np(joints.world_of(scene, ob))
             st = _read_block(ob, M)
-        st["frame"] = np.linalg.inv(M) @ st["frame"]
+        st = {**st, "frame": np.linalg.inv(M) @ st["frame"]}
         with flex._quiet(item):
             item.carrier = ob
             item.normal = tuple(T._unit(st["frame"][:3, 2]))
@@ -568,9 +567,7 @@ def _read(scene, item) -> None:
                         + "".join(f" {w.name}: {w.note}." for w in item.wheels if w.note))
         boom = _read_boom(scene, item, st["frame"], st["names"])
         Cw = _np(joints.world_of(scene, carrier))
-    st["frame"] = np.linalg.inv(Cw) @ st["frame"]
-    st["boom"] = boom
-    st["moved_by"] = _signature(scene, item)
+    st = {**st, "frame": np.linalg.inv(Cw) @ st["frame"], "boom": boom, "moved_by": _signature(scene, item)}
     with flex._quiet(item):
         item.carrier = carrier
         item.normal = tuple(T._unit(st["frame"][:3, 2]))

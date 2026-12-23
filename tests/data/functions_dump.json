@@ -4228,7 +4228,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Make a track"
 },
 {
 "id": "machines.digging_chain",
@@ -4252,7 +4252,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Digging chain"
 },
 {
 "id": "machines.vehicles",

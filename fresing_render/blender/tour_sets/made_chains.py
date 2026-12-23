@@ -55,7 +55,7 @@ def _check_made(scene, names, longer=False):
     return f"{len(names)} tracks run; drawn to {worst * 1000:.4f} mm"
 
 
-stop("track_make", MOTION, "made_chains", "Make a track: from two wheels or a plain block",
+stop("track_make", MOTION, "made_chains", "Make a track",
      "A simple concept machine. Its two tracks stand where the model has only plain blocks: shoes with three bars, links, "
      "rollers, a sprocket whose teeth fit between the links. Beside it a frame with two discs got a rubber track. All "
      "three run round; none of it is in the STEP file.",
@@ -63,7 +63,7 @@ stop("track_make", MOTION, "made_chains", "Make a track: from two wheels or a pl
      check=lambda scene: _check_made(scene, ("Track left", "Track right", "Spare track")), auto="clip", since="next",
      order=497)
 
-stop("digging_chain_make", MOTION, "made_chains", "Make a digging chain: it grows with the boom",
+stop("digging_chain_make", MOTION, "made_chains", "Make a digging chain",
      "At the front a digging chain with teeth left, middle and right and a scraper bar on every sixth link runs round the "
      "boom. The boom tilts down and slides 1 m out: the chain stays on both wheels and gets more links, each as long as "
      "before. At the back a second chain with one tooth a link.",
