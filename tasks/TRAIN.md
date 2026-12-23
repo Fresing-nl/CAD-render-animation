@@ -17,19 +17,8 @@ task 0849 · claude/wizardly-ramanujan-4ikr32 · 9367b4a1d6629fb961d0e1816b7c9e1
 task 0853 · claude/wonderful-euler-53reci · 64e2a3654802fe4e7984a989106771c04f386bba · run 51285481871 · no version · queued 23 Dec 09:44
 task 0639a · claude/trusting-hamilton-s79rl7 · cad99bc5e921641cb4150724e2a2fc38b4952edf · run 51290157521 · queued 23 Dec 10:00
 
-## On the train
-
-train 0.2.649 · train/0.2.649 · 7bbc1f4731e866060152880bb23e98748e00d91e · tasks 0852e, 0852k, 0847a, 0834f, 0839c, 0852c · started 23 Dec 09:35 · re-runs 1
-task 0852e · claude/amazing-knuth-fzzswo · 463ad846654622e6520cbfd50850e4c4d2cac0c7 · run 51278569842 · queued 23 Dec 09:04
-task 0852k · claude/wizardly-hopper-np2sqg · 0b9cac1989b123068f43f0b468f8cd727fa7aa6c · run 51279365544 · queued 23 Dec 09:08
-task 0847a · claude/eager-goodall-x4mxwz · e3becea48e1ccf2ae915d4698ac027837ed9c533 · run 51278030279 · queued 23 Dec 09:12
-task 0834f · claude/beautiful-clarke-nb9ete · 28a090bd53f70a648f74b4ec79b69394c279340e · run 51281222340 · queued 23 Dec 09:18
-task 0839c · claude/amazing-hamilton-j09xjs · dc88ce2e399722a19517a002e79d13544668654c · run 51281424727 · queued 23 Dec 09:21
-task 0852c · claude/affectionate-pasteur-0g3kmk · c0e0d7ac0bd689a9ca14d264c4d2c0ffc55e5205 · run 51278592573 · queued 23 Dec 09:23
-
 ## Left the train
 
-- 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
 - 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
 - 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
 - 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
@@ -59,3 +48,4 @@ task 0852c · claude/affectionate-pasteur-0g3kmk · c0e0d7ac0bd689a9ca14d264c4d2
 - 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
 - 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)
 - 23 Dec 09:33 train 0.2.648 landed on main: tasks 0835i (b6dafdc)
+- 23 Dec 10:02 train 0.2.649 landed on main: tasks 0852e, 0852k, 0847a, 0834f, 0839c, 0852c (883d9bd)
