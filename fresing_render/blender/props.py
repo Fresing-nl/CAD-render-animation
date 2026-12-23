@@ -8783,6 +8783,13 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="Shows the animation's steps as bars on the time line under the 3D view. Drag a bar to move its "
                     "step, drag its right end to change how long it lasts, drag the small handle at its left end to "
                     "play only that step")
+    bars_view: EnumProperty(                    # task 0856c; Moves is what a project from before it opens with
+        name="Drawn as", default="MOVES", items=[
+            ("MOVES", "Moves", "The time line shows every step as a bar from its start to its end", 0),
+            ("STATES", "States", "The time line shows what is reached: a key with its name at the moment a pose, a "
+                                 "camera or a view is there, the move to it before it. Drag a key and the moves round "
+                                 "it follow; Ctrl + drag puts the same state there again; X takes it away", 1)],
+        description="How the time line draws the animation's steps. The steps themselves stay the same")
     anim_restore_saved: BoolProperty(default=False)
     anim_restore_pose: PointerProperty(type=FRPose)
     anim_restore_visibility: PointerProperty(type=FRVisSet)

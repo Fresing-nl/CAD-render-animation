@@ -1275,6 +1275,10 @@ fresing_render/            the Blender extension (Python package)
                            property ``fr_ground`` (JSON), ``changed`` / ``stand_again``; ops: the press-and-drag (CLICK_DRAG
                            in the select tools' keymaps; passes on what is not its own), ``Hold`` = the plain Python state the
                            drawing reads (Blender frees an operator by itself), ``set_up_test`` = tour + PC check
+    anim_bars.py           the steps on the time line (task 0480d Moves; task 0856c States = keys): core/anim_bars.py places, hits and
+    ops_anim_bars.py       previews them, ``anim_bars`` draws, ``ops_anim_bars`` has the mouse (``KeyDrag`` writes once, at the release);
+    name_sheet.py          the ghost bar for a drag from elsewhere: tasks/0856/BARS-API.md; ``name_sheet`` = many names in one draw call
+                           (``blf.draw`` costs 0.14 ms a name without a graphics card)
     parts.py               task 0859a: a library part in the scene = a model root with its choices only (``fr_part``: kind, version,
                            settings): ``make / change / attach / let_go / turn / to_step``; a resize writes the SAME mesh under a new name
                            (a new mesh = 1.6 s at 25k parts): keep per-mesh results under ``build.mesh_id(me)``, never ``session_uid``
@@ -2945,3 +2949,8 @@ the release → Delete); the next run on `main` publishes it again.
 - **NumPy's `@` on big arrays starts threads that wait for each other when several programs calculate at once** (task 0861a,
   the pytest workers: a 25 ms picture took seconds). Many points times one small matrix: write the three products out
   (`core/soil._along`), or run with `OPENBLAS_NUM_THREADS=1`.
+- **A film with markers: Blender asks the keymap "Markers" before "Dopesheet" in the lower ~40 px of the time line** (task
+  0856c, found by its independent tester): Build makes a marker per step, so a press on the second row of bars never
+  arrived and X asked "Delete selected markers?". A key over the time line goes in both keymaps. And a modal operator's
+  event handler clears its own state in every way out, errors too, and only when that state is still its own (another
+  window's drag may have begun).
