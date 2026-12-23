@@ -774,6 +774,11 @@ fresing_render/            the Blender extension (Python package)
                            unedited piece keeps its recording and is played by its own clock), ``Planner`` = one row per
                            frame in steps that can be stopped, "exact" / "piloted" / ``towed``, ``redrive`` = a stretch
                            again; a kind of vehicle = a ``Model`` + ``drive_models.register``)
+                           land_lay.py (task 0870a: cables on land – ``lay(poses, cables, guide, ground, depth)`` → ``Lay`` / ``Laid``: 1–8
+                           cables from the ground over a driving machine through one guide into its slot, still in the world
+                           (``at(f)``, ``mark(metres)``, ``turn``, ``drawn``, ``tightest``), ``stiff_line`` = a cable on a bottom with
+                           corners, ``lanes`` = the places in the guide; looks right, no forces; hand-over note
+                           tasks/0870/LAY-API.md)
                            moving_water.py + moving_water_things.py (task 0862a: water that moves round things in the app's rivers and
                            ponds – ``lay`` = a ``Patch`` of shallow water whose border lies on the river's own mesh, asleep = the
                            river; ``Thing`` = a mesh, how much of every cell it takes up; ``picture`` = height, foam, cloud, spray;
