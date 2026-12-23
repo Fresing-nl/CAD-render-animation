@@ -330,6 +330,24 @@ def test_a_stop_on_the_way_and_backwards_are_one_line():
     assert len([p for p in w.drive.pieces if p.kind == "drive"]) == 1
 
 
+def test_every_kind_of_vehicle_drives_the_same_path_and_the_panel_draws_it():
+    """Task 0846b's vehicles come into the panel by themselves (``drive_models.kinds``)."""
+    from unittest.mock import MagicMock
+    from fresing_render.blender import panels, ui_drive
+    kinds = drive_models.kinds()
+    assert {"glide", "car", "truck"} <= set(kinds)
+    for kind in kinds:
+        scene, _ = fresh()
+        item = DR.add(scene, trolley(scene), [(0, 0), (20, 0), (40, 12), (70, 12)])
+        DR.set_kind(scene, item, kind)
+        a, b, got = built(scene, item)
+        end = foot(scene, item, got["frames"])
+        assert math.hypot(end[0, 3] - 70, end[1, 3] - 12) < 0.2, kind
+        fake = MagicMock()
+        panels.body_of(ui_drive.FRESING_PT_drive)(fake, bpy.context)
+        assert DR.slides(item) == (kind in ("crane", "tracked")), kind
+
+
 def test_refusals_leave_the_line_as_it_was():
     scene, _ = fresh()
     item = DR.add(scene, trolley(scene), [(0, 0), (5, 0)])

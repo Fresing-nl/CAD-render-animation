@@ -183,8 +183,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.627",
-   "fp": "0e3b2fedbee8e6c9"
+   "changed": "0.2.650",
+   "fp": "ab60a9a27aa6d1f7"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -283,8 +283,8 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "0.2.616",
-   "fp": "d7553df8c9294ff9"
+   "changed": "0.2.650",
+   "fp": "5a5ab31c36ba5382"
   },
   "multi_window": {
    "added": "0.2.591",

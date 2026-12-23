@@ -27,8 +27,8 @@ You need no button first. The path shows while the panel is open, or while the t
 | Turn the wheel over a stop | How long it stands there |
 
 **Shift** with the wheel makes small steps. Every change is one Ctrl+Z. A dot you click shows its value in the panel: type
-it there when you know it exactly. **Turn dot here** is there for things without wheels, which can look another way than
-they go.
+it there when you know it exactly. **Turn dot here** is there for a vehicle that can look another way than it goes: a
+crane with crab steering, a tracked machine.
 
 <img class="wide" src="img/view_drive.png" alt="A trolley's path over the terrain: the mouse over a point, the trolley's outline there, a box that says how far and when">
 
@@ -40,8 +40,10 @@ says how wide it runs. Move the points apart, or make **Bend radius** smaller.
 
 **Its settings**
 
+- **Drives as**: a thing without wheels goes along every bend you draw; a car, a truck, a forklift, a crane on wheels or a
+  tracked machine steers as the real one does, with its own turning circle.
 - **Speed**: how fast it goes where no speed dot says otherwise, in km/h (mph in Imperial).
-- **Bend radius**: the tightest bend it can drive.
+- **Bend radius**: the tightest bend it can drive (a thing without wheels; a vehicle has its own).
 - **On the ground**: **Leans with it**, **Stays upright**, or **Keeps its height** for a load that hangs.
 - **Turn the front 90°**: when it drives sideways. Press until the point of the outline is at its front.
 - **Use selected**: gives the path to another thing.

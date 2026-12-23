@@ -158,7 +158,7 @@ class Planner:
 def plan(drive: Drive, model, fps: float = 25.0, surface: Surface | None = None, cruise: float | None = None,
          start: State | None = None, max_seconds: float | None = None) -> Track:
     """The drive as the thing will really move, one row per frame. ``cruise`` = the speed where the drive says none (m/s;
-    60 % of the top speed). ``start`` = already moving when the film starts. ValueError = refused, in words."""
+    None: the kind's own ``cruise``, else 60 % of the top speed). ``start`` = already moving when the film starts. ValueError = refused, in words."""
     p = Planner(drive, model, fps, surface, cruise, start, max_seconds)
     while not p.step(1e9):
         pass
@@ -174,7 +174,7 @@ def _run(gen_or_rows):
 
 def _plan(job, drive, model, fps, surface, cruise, start, max_seconds):
     lim = model.limits(0.0)
-    ctx = Ctx(model, surface, cruise if cruise else 0.6 * lim.u_max, [], start, first_heading=_first_heading(drive, model),
+    ctx = Ctx(model, surface, cruise or getattr(model, "cruise", 0.0) or 0.6 * lim.u_max, [], start, first_heading=_first_heading(drive, model),
               max_seconds=max_seconds, moving=start is not None)
     done, which = [], []
     n = len(drive.pieces)
@@ -489,6 +489,11 @@ def _yaw_top(lim: Limits) -> float:
     return lim.yaw_max if lim.can_spin and math.isfinite(lim.yaw_max) and lim.yaw_max > 0 else math.inf
 
 
+def _yaw_most(p: Piece, lim: Limits) -> float:
+    """The same on a piece that was driven: as fast as the person had it turn – not what a path that is rough where it creeps adds."""
+    return max(_yaw_top(lim), min(_pull(p)[4], 1.5 * _yaw_top(lim)))
+
+
 def speeds(p: Piece, cv: Curve, model, want: np.ndarray, v0: float, v1: float, grip=None, slope=None) -> tuple:
     """(the speed at every point of the curve, the same without speeding up and braking): what is asked, lowered for bends,
     for steering that takes time, for the turning circle at speed, then no faster than it can speed up and brake. ``v0``,
@@ -510,7 +515,10 @@ def speeds(p: Piece, cv: Curve, model, want: np.ndarray, v0: float, v1: float, g
         first_bad = np.where(ok.all(1), len(us) - 1, np.argmin(ok, 1) - 1)
         cap = np.minimum(cap, us[np.maximum(first_bad, 0)])
     flat = np.minimum(np.minimum(want, top), np.maximum(cap, floor))
-    yaw = max(_yaw_top(lim), pull[4])
+    own = getattr(model, "bend_speed", None)                      # a crawler: its outer track is the one at top speed
+    if own is not None:
+        flat = np.minimum(flat, own(kap))
+    yaw = 1.05 * _yaw_most(p, lim) if p.pull is not None else _yaw_top(lim)
     if math.isfinite(yaw) and model.follows != "piloted":
         flat = np.minimum(flat, yaw / np.maximum(kap, 1e-9))
     return _eased(flat, np.diff(cv.ss), model, p, v0, v1, slope), flat
@@ -661,9 +669,12 @@ def _exact_rows(path, back, lim, model, slope, cv, p) -> Rows:
         ds = np.hypot(np.diff(x), np.diff(y))
     if slope is not None:                                         # the speed is along the ground, the track on the plane
         v = v / np.sqrt(1.0 + np.interp(s, cv.ss, slope) ** 2)
-    if len(v) > 2:                                                # it never stands on the way
-        v[1:-1] = np.maximum(v[1:-1], 1e-3)
-    t = np.r_[0.0, np.cumsum(2.0 * ds / np.maximum(v[1:] + v[:-1], 1e-6))]
+    if len(v) > 2:                                                # it never stands on the way, nor spins round there
+        v[1:-1] = np.maximum(v[1:-1], np.minimum(1e-3, _yaw_most(p, lim) / np.maximum(np.abs(kap[1:-1]), 1e-9)))
+    dt = 2.0 * ds / np.maximum(v[1:] + v[:-1], 1e-6)
+    if math.isfinite(_yaw_top(lim)):                              # into a bend of a few millimetres it takes the time to turn
+        dt = np.maximum(dt, np.abs(np.diff(course + ho)) / _yaw_most(p, lim))
+    t = np.r_[0.0, np.cumsum(dt)]
     a = np.zeros((len(t), len(ROW)))
     a[:, 0], a[:, 1], a[:, 2], a[:, 3] = t, x, y, course + back + ho
     a[:, R["u"]] = v * np.cos(back + ho)
@@ -677,6 +688,10 @@ def _exact_rows(path, back, lim, model, slope, cv, p) -> Rows:
     if "side" in model.axes:
         most = getattr(model, "crab_max", 0.0) or math.pi / 2
         a[:, R["side"]] = np.clip(-ho / most, -1.0, 1.0)
+    own = getattr(model, "controls_at", None)                     # as its own ``step`` would have to be driven to go like this
+    if own is not None:
+        for name, val in own(a[:, R["u"]], a[:, R["v"]], a[:, R["r"]], kap).items():
+            a[:, R[name]] = np.clip(val, -1.0, 1.0)
     a[:, R["ap_go"]:R["ap_spin"] + 1] = a[:, R["go"]:R["spin"] + 1]
     a[:, R["s"]], a[:, R["off"]] = s, off
     e = a[-1]

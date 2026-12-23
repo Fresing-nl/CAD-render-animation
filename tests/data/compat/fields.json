@@ -8090,6 +8090,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRMultiLiftCrane.drop": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMultiLiftCrane.limit": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -16659,7 +16665,8 @@
    "files": [
     "blender/assets_scene.py",
     "blender/props_scale.py",
-    "pccheck/assets_test_pack.py"
+    "pccheck/assets_test_pack.py",
+    "pccheck/lines/lifting.py"
    ],
    "kind": "derived"
   },
@@ -16961,17 +16968,36 @@
    ],
    "kind": "name"
   },
+  "fr_multi_gear": {
+   "files": [
+    "blender/lifting_multi_gear.py",
+    "blender/props_scale.py"
+   ],
+   "kind": "derived"
+  },
   "fr_multi_lift": {
    "files": [
     "blender/lifting_multi_table.py"
    ],
    "kind": "name"
   },
+  "fr_multi_of": {
+   "files": [
+    "blender/lifting_multi_gear.py"
+   ],
+   "kind": "derived"
+  },
   "fr_multi_spreader": {
    "files": [
     "blender/lifting_multi_sets.py"
    ],
    "kind": "name"
+  },
+  "fr_multi_wide": {
+   "files": [
+    "blender/lifting_multi_gear.py"
+   ],
+   "kind": "derived"
   },
   "fr_n_own": {
    "files": [
@@ -17549,6 +17575,7 @@
    "files": [
     "blender/lifting_rig.py",
     "blender/lifting_zones.py",
+    "blender/props_scale.py",
     "blender/tour_sets/lifting.py"
    ],
    "kind": "derived"

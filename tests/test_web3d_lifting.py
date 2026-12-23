@@ -102,7 +102,7 @@ def test_every_piece_is_on_the_page_once_with_its_name(lift):
              "wraps_spreader": ("Wrap", "Spreader", "Sling", "Master link"),
              "wraps_across": ("Wrap", "Spreader", "Sling", "Master link"),
              "own": ("Load box", "Shackle", "Sling", "Master link", "Spreader"),
-             "two_cranes": ("Load box", "Multi spreader")}[lift["what"]]
+             "two_cranes": ("Load box", "Multi spreader", "Multi gear")}[lift["what"]]
     assert {k for k in kinds if any(n.startswith(k) for n in names)} == set(kinds)
     assert core.problems(open(lift["out"]["path"], "rb").read()) == []
 
@@ -203,7 +203,7 @@ def test_the_export_leaves_the_project_as_it_was(lift):
 def test_what_is_not_drawn_is_said_by_name(lift):
     text = lift["out"]["text"]
     if lift["what"] == "two_cranes":
-        assert "not on the page: the slings and shackles of Beam on its set" in text
+        assert "not on the page: the shackles of Beam on its set (its slings go along as plain lines)" in text
     else:
         assert "not on the page" not in text
 

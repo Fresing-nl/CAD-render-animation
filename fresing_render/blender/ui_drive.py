@@ -80,8 +80,11 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
             return
         if len(drive_models.kinds()) > 1:
             split = layout.split(factor=0.4)
-            split.label(text="Drives as")
-            split.menu("FRESING_MT_drive_kind", text=drive.preset or drive_models.title(drive.kind))
+            name = split.row()
+            name.alignment = "RIGHT"
+            name.label(text="Drives as")
+            known = drive.kind in drive_models.kinds()
+            split.menu("FRESING_MT_drive_kind", text=(drive.preset or drive_models.title(drive.kind)) if known else "Pick one")
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":

@@ -5292,8 +5292,8 @@ class FRWeather(bpy.types.PropertyGroup):
                     "(walking pace or slower) or lies still")
     bow: EnumProperty(
         name="Bow", default="AUTO", update=_weather_changed,
-        items=(("AUTO", "From the hull", "The end where the hull is narrower at the waterline is the bow (a hull as "
-                                          "wide at both ends keeps the bow at -x)"),
+        items=(("AUTO", "From the hull", "The end where the hull is narrower at the waterline is the bow (a hull "
+                                          "alike at both ends keeps the bow at -x: pick it here)"),
                ("POS_X", "+x", "The bow points to +x: the wake trails behind the stern at -x"),
                ("NEG_X", "-x", "The bow points to -x: the wake trails behind the stern at +x")),
         description="Which way the vessel's bow points: the wake trails behind the stern, the bow throws up the "
@@ -5420,8 +5420,8 @@ class FRLiftPoint(bpy.types.PropertyGroup):
     co: FloatVectorProperty(size=3, description="The lift point in the part's own coordinates (m)")
     length: FloatProperty(
         name="Leg", default=0.0, min=0.0, soft_max=30.0, unit="LENGTH", update=_lift_rig_changed,
-        description="This leg's length, m (hook to the shackle's pin). 0 = the sling set's leg length. Hang on the "
-                    "hook again after a change")
+        description="This leg's length, m (from what it hangs in on the hook to the shackle's pin). 0 = the sling set's "
+                    "leg length. Hang on the hook again after a change")
     named: BoolProperty(default=False, description="Found by its part's name (a padeye, a corner casting)")
     # task 0546: a point picked in the Lifting gear window – the hole it was picked in and the set's node it belongs to
     node: StringProperty(default="", description="The lift point of the Lifting gear set this point belongs to (its "
@@ -5502,8 +5502,8 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                              description="A spreader beam or lifting frame between the hook and the load ('' = none)")
     leg_length: FloatProperty(
         name="Leg length", default=3.0, min=0.1, soft_max=30.0, unit="LENGTH", update=_lift_rig_changed,
-        description="The sling legs' length, m (hook – or the spreader's bottom padeye – to the shackle's pin). "
-                    "Longer legs stand steeper and carry less each")
+        description="The sling legs' length, m (from the hook, the link in it or the spreader's bottom padeye to the "
+                    "shackle's pin). Longer legs stand steeper and carry less each")
     top_length: FloatProperty(
         name="Top legs", default=3.0, min=0.1, soft_max=30.0, unit="LENGTH", update=_lift_rig_changed,
         description="With a spreader: the legs from the hook to its top padeyes, m")
@@ -5535,6 +5535,9 @@ class FRMultiLiftCrane(bpy.types.PropertyGroup):
     start: StringProperty(name="Start", default="",
                           description="The start (crane hook) of the load's Lifting gear set this crane's hook is: the "
                                       "lift points below it are held by this crane. Empty: the hold rows say it")
+    drop: FloatProperty(name="Legs start under the hook", default=0.0, min=0.0, unit="LENGTH", options={"HIDDEN"},
+                        description="How far under the hook point this crane's legs start, m: the link in the hook. "
+                                    "Measured on the hook at Propose")
 
 
 class FRMultiLiftHold(bpy.types.PropertyGroup):

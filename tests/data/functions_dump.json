@@ -7584,11 +7584,12 @@
 ],
 "pccheck": [
 "lifting.hang",
-"lifting.ground"
+"lifting.ground",
+"lifting.in_hook"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.354",
+"changed": "0.2.650",
 "workspaces": [
 "lifting"
 ],

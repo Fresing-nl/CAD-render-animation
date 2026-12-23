@@ -2633,7 +2633,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_multi_lift",
-   "code": "c9112e6b41bf16a7"
+   "code": "a67fb9039aa5bf52"
   },
   {
    "id": "web3d.lifting",
@@ -2649,7 +2649,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_lifting",
-   "code": "2d8880f2ab456c4f"
+   "code": "01d1bf0e2a04ed26"
   },
   {
    "id": "web3d.workshop",
@@ -5588,6 +5588,22 @@
    "code": "7cf17a1bc92a1d30"
   },
   {
+   "id": "lifting.in_hook",
+   "title": "Lifting plan: slings and links that hang in the hook",
+   "since": "0.2.650",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0813: a 6 t box on four chains on the AT-40 (a master link with two links in the hook) and on two round slings (their own eyes round the hook), and on four chains on the CC-300 (both horns of its double hook): every leg from its link or eye to a shackle at the load, nothing cut by the hook's steel; a picture of the AT-40's hook from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_in_hook",
+   "code": "e01dc9e267655322"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -7010,6 +7026,7 @@
   "lifting_hang",
   "lifting_hook",
   "lifting_hooks",
+  "lifting_in_hook",
   "lifting_make",
   "lifting_multi_sheet",
   "lifting_multi_slider",
@@ -7588,7 +7605,8 @@
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
-   "lifting.hooks"
+   "lifting.hooks",
+   "lifting.in_hook"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8113,7 +8131,8 @@
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
-    "lifting.hooks"
+    "lifting.hooks",
+    "lifting.in_hook"
    ],
    "heavy": [
     "heavy.scene",
@@ -8759,7 +8778,8 @@
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
-   "lifting.hooks"
+   "lifting.hooks",
+   "lifting.in_hook"
   ]
  }
 }
