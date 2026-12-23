@@ -84,7 +84,7 @@ and checked by itself.
 
 # 0840b – This part floats
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (read `tasks/0840/FLOAT-API.md`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (23 Dec) (read `tasks/0840/FLOAT-API.md`) · **Branch:** the session's
 **Area:** new `blender/floaters.py`, `ops_floaters.py`, `ui_floaters.py` (5 Scene & Render, beside Vessel motion), `props.py` (adds), functions, tour, PC check with a Heavy line (100 bodies), guide
 
 1. Right-click a part, sub-assembly or prop > **Let it float**. The weight comes from its material and size, or he types it; the panel says how deep it will lie, or that it sinks.
