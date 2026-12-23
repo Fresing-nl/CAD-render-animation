@@ -828,6 +828,11 @@ def _list_rows(scene, P: _Part):
     for i, it in each(s.cylinders):
         if P.holds(*cylinders.members(it)):
             hit([("cylinders", i)], it, i)
+    # closed rings: the two parts that stay together, or the rod between them
+    for i, it in each(s.loops):
+        got = _loop(scene, it, i)
+        if P.holds(*(got["main"] if isinstance(got, dict) else got)):
+            hit([("loops", i)], it, i)
     # lead motions: the first row that moves the part (else the lead motion itself)
     from . import lead_motions
     for i, lm in each(s.lead_motions):
