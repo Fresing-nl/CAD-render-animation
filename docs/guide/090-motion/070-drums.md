@@ -24,12 +24,23 @@ while the carousel turns, and the loading arm swings along with the turn being p
    lights up and its name shows ("Drum: WINCH DRUM"). **Esc** or a right click cancels. When the app makes the drum's
    joint, **only the drum turns** – the barrel and the round parts on its axis (flanges, coil, shaft) –, never the
    winch's frame or motor, also when the barrel sits in the winch with them (not a sub-assembly of its own). A click on
-   a flange or on the wound wire finds the barrel; a click on a wire with no drum under it says so ("… is the wire,
-   not the drum: click the drum's barrel"). **Remove** leaves the winch as it was.
+   a flange or on the wound wire finds the barrel. When the drum or the wire already turns with a joint, that joint is
+   kept and the rest goes on it: a winch has **one** joint and turns one angle. A click on a wire with no drum under it
+   says so ("… is the wire, not the drum"): hide the wire (right-click it > **Hide**), click the drum below it.
+   **Remove** leaves the winch as it was, and so does an **Add drum** that does not work out.
    The cable keeps its path and its end: no **From CAD cable again** is needed after **Add drum**.
 5. The drum or carousel gets a line in the list. The app reads its size from the model: the radius of the first
    layer and the width between the flanges (a drum), the inner and outer radius of the coil (a carousel). It reads
    how much cable is on it from where the CAD cable leaves it.
+
+<a id="drum-turns"></a>
+**What turns with the drum.** The app finds the drum's parts by the axis they share: barrel, flanges, shaft, their bolts
+and the wound wire – also when you **Draw a cable route** from a wire that is a part of its own. The frame, the motor and
+the bearings stand still. When it is not sure of a part – a brake disc, a coupling, a housing on the axis – a window
+**What turns with the drum?** lists those parts with a tick for the app's guess and selects them in the 3D view: tick what
+turns, press **OK**. To change it later: choose the drum in the list and press **What turns…** under "Turns with joint…".
+An animation built by an earlier version, where only the wire turned, says so once when you open the project: press **Add drum**, click the
+drum, and build the animation again.
 
 From now on the app draws the cable on the drum or carousel itself; the CAD solid of the rope or the coil is hidden.
 **Every layer is cable**: one cable from where it is fixed at the core or the flange, layer on layer – on a drum with

@@ -6,7 +6,8 @@ import bpy
 from mathutils import Vector
 
 from ..core import units_text as ut
-from . import build, vessel_motion
+from ..core.words import plural
+from . import build, vessel_motion, vessel_sail
 
 
 def _redraw(context) -> None:
@@ -181,5 +182,112 @@ class FRESING_OT_vessel_waves_from(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _vessel_items(self, context):
+    """The vessels of the list as menu items (task 0839b); kept, so Blender does not lose the texts."""
+    global _VESSELS
+    _VESSELS = [("ASHORE", "Stands still", "It stays where it is when the vessels sail"),
+                ("NONE", "By where it stands", "It goes along with the vessel it stands on")]
+    if context is not None and context.scene is not None:
+        _VESSELS += [(sh.uid, sh.name, "It goes along with this vessel") for sh in vessel_sail.ships(context.scene)]
+    return _VESSELS
+
+
+_VESSELS: list = []
+
+
+def _any_picked(context) -> list:
+    objs = list(context.selected_objects)
+    if context.active_object is not None and context.active_object not in objs:
+        objs.append(context.active_object)
+    return objs
+
+
+class FRESING_OT_ship_add(bpy.types.Operator):
+    """Makes the selected model a vessel of its own: it lies on the water where it is, rolls with the waves there and can
+    sail along a line. What stands on it goes along. With nothing selected on the Vessel deck, the deck and the machine on
+    it become the vessel"""
+
+    bl_idname = "fresing.ship_add"
+    bl_label = "Add a vessel"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        if context.scene.fresing.background not in vessel_motion.KINDS:
+            cls.poll_message_set("Vessels need water: pick the Open sea or the Vessel deck under Background & surroundings")
+            return False
+        return True
+
+    def execute(self, context):
+        before = len(vessel_sail.ships(context.scene))
+        try:
+            sh = vessel_sail.add(context.scene, _any_picked(context))
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        if len(vessel_sail.ships(context.scene)) == before:
+            self.report({"INFO"}, f"'{sh.name}' is a vessel already")
+            return {"FINISHED"}
+        h = vessel_sail.hull(context.scene, sh)
+        self.report({"INFO"}, f"'{sh.name}' is a vessel now" + (f": {ut.m(h.length, 0)} long, {ut.m(h.beam, 1)} wide"
+                                                               if h is not None else ""))
+        _redraw(context)
+        return {"FINISHED"}
+
+
+class FRESING_OT_ship_remove(bpy.types.Operator):
+    """Takes the vessel picked in the list off it. Its model and everything on it stay where they are; its line is gone"""
+
+    bl_idname = "fresing.ship_remove"
+    bl_label = "Remove the vessel"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        v = vessel_motion.settings(context.scene)
+        return 0 <= v.ships_index < len(v.ships)
+
+    def execute(self, context):
+        v = vessel_motion.settings(context.scene)
+        vessel_sail.remove(context.scene, v.ships[v.ships_index].uid)
+        _redraw(context)
+        return {"FINISHED"}
+
+
+class FRESING_OT_ship_goes_with(bpy.types.Operator):
+    """Says what the selected models, props or lights go along with when the vessels sail: one of the vessels, or nothing
+    (they stand still). Without a choice a thing goes along with the vessel it stands on"""
+
+    bl_idname = "fresing.ship_goes_with"
+    bl_label = "Goes along with"
+    bl_options = {"REGISTER", "UNDO"}
+
+    vessel: bpy.props.EnumProperty(name="Goes along with", items=_vessel_items,
+                                   description="The vessel the selection goes along with, or nothing")
+
+    @classmethod
+    def poll(cls, context):
+        return len(vessel_motion.settings(context.scene).ships) > 0
+
+    def execute(self, context):
+        objs = _any_picked(context)
+        if any(ob.type == "CAMERA" for ob in objs):
+            self.report({"WARNING"}, "A camera rides on a vessel with a Camera step set to Ride along (6 Animation)")
+            objs = [ob for ob in objs if ob.type != "CAMERA"]
+        if not objs:
+            self.report({"WARNING"}, "Select a model or a prop first: click it in the view")
+            return {"CANCELLED"}
+        hung = next((ob for ob in objs if not ob.get(build.PROP_KIND) and vessel_sail.hangs_on(ob) is not None), None)
+        n = vessel_sail.give(context.scene, objs, "" if self.vessel == "NONE" else self.vessel)
+        vessel_motion.changed(context.scene)
+        if hung is not None and not n:
+            on = vessel_sail.hangs_on(hung)
+            self.report({"WARNING"}, f"'{hung.name}' hangs on '{on.get(build.PROP_NAME, on.name)}' and goes where that goes")
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"{plural(n, 'thing')} changed" if n else "Nothing changed")
+        _redraw(context)
+        return {"FINISHED"}
+
+
 CLASSES = (FRESING_OT_vessel_pivot_pick, FRESING_OT_vessel_still_add, FRESING_OT_vessel_still_remove,
-           FRESING_OT_vessel_waves_from)
+           FRESING_OT_vessel_waves_from, FRESING_OT_ship_add, FRESING_OT_ship_remove, FRESING_OT_ship_goes_with)

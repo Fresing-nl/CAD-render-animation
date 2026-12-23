@@ -1,0 +1,19 @@
+jack-up, legs 0 m under her {}: waterline z 5.16, L 134.0, draught 5.16, below 0.0, weight 28325 t, fullness 1.0000; problems() []
+    saved and loaded: below 0.0, weight 28325, fullness 1.000; notes []; problems() []
+jack-up, legs 0 m under her {'z': 4.0}: waterline z 4.00, L 134.0, draught 4.00, below 0.0, weight 21976 t, fullness 1.0000; problems() []
+    saved and loaded: below 0.0, weight 21976, fullness 1.000; notes []; problems() []
+jack-up, legs 3 m under her {}: waterline z 5.16, L 134.0, draught 5.16, below 3.0, weight 28522 t, fullness 1.0070; problems() []
+    saved and loaded: below 3.0, weight 28522, fullness 0.850; notes ['Fullness: cannot be used, taken from “Jack-up”.']; problems() ['At this draught she pushes away 24\xa0076 t of water, but she weighs 28\xa0522 t.']
+jack-up, legs 3 m under her {'z': 4.0}: waterline z 4.00, L 134.0, draught 4.00, below 3.0, weight 22174 t, fullness 1.0090; problems() []
+    saved and loaded: below 3.0, weight 22174, fullness 0.850; notes ['Fullness: cannot be used, taken from “Jack-up”.']; problems() ['At this draught she pushes away 18\xa0680 t of water, but she weighs 22\xa0174 t.']
+jack-up, legs 30 m under her {}: waterline z 5.16, L 134.0, draught 5.16, below 30.0, weight 30302 t, fullness 1.0698; problems() []
+    saved and loaded: below 0.0, weight 30302, fullness 0.850; notes ['Keel or thrusters below the hull: cannot be used, taken from “Jack-up”.', 'Fullness: cannot be used, taken from “Jack-up”.']; problems() ['At this draught she pushes away 24\xa0076 t of water, but she weighs 30\xa0302 t.']
+jack-up, legs 30 m under her {'z': 4.0}: waterline z 4.00, L 134.0, draught 4.00, below 30.0, weight 23954 t, fullness 1.0900; problems() []
+    saved and loaded: below 0.0, weight 23954, fullness 0.850; notes ['Keel or thrusters below the hull: cannot be used, taken from “Jack-up”.', 'Fullness: cannot be used, taken from “Jack-up”.']; problems() ['At this draught she pushes away 18\xa0680 t of water, but she weighs 23\xa0954 t.']
+legs 30 m under her, their tops at 12 m, no weight typed: waterline z -24.84 (her bottom is 0), weight 340 t, draught 5.16, below 0.0, problems() [], notes 1
+legs 30 m under her, their tops at 20 m, no weight typed: waterline z -24.84 (her bottom is 0), weight 340 t, draught 5.16, below 0.0, problems() [], notes 1
+legs 30 m under her, their tops at 30 m, no weight typed: waterline z -24.84 (her bottom is 0), weight 340 t, draught 5.16, below 0.0, problems() [], notes 1
+legs 30 m under her, their tops at 40 m, no weight typed: waterline z 5.16 (her bottom is 0), weight 30302 t, draught 5.16, below 30.0, problems() [], notes 1
+legs 30 m under her, their tops at 60 m, no weight typed: waterline z -24.84 (her bottom is 0), weight 340 t, draught 5.16, below 0.0, problems() [], notes 1
+pontoon 60 x 16 with a skeg {'z': 2.0}: waterline z 2.00, L 60.0, draught 2.00, below 1.2, weight 1971 t, fullness 1.0017; problems() []
+    saved and loaded: below 1.2, weight 1971, fullness 0.900; notes ['Fullness: cannot be used, taken from “Barge under tow”.']; problems() ['At this draught she pushes away 1771 t of water, but she weighs 1971 t.']

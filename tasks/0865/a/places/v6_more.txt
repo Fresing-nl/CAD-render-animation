@@ -1,0 +1,23 @@
+== Place after driving
+driven 3 m: [('Test car', 'ok', 'forward', 3.0, 'away', True, 'top', [2.7980000972747803, 1.3960000276565552, 0.0])] joints 33 | Imported test_car.step (from cache: file unchanged since last import)
+placed: [('Test car', 'ok', 'forward', 3.0, 'away', True, 'top', [10.336999893188477, 3.1080000400543213, 0.0])] joints 33 | Imported test_car.step (from cache: file unchanged since last import)
+  own places kept 0.001 mm
+1 m further: [('Test car', 'ok', 'forward', 4.0, 'away', True, 'top', [10.222999572753906, 4.1479997634887695, 0.0])] joints 33 | Imported test_car.step (from cache: file unchanged since last import)
+  went 1.046 m
+back to start: [('Test car', 'ok', 'forward', 0.0, 'away', False, 'top', [10.0, -0.0, 0.0])] joints 33 | Imported test_car.step (from cache: file unchanged since last import)
+== saved scene / pose
+  saved scenes ['Away']
+  notes []
+saved scene used: [('Test car', 'ok', 'forward', 0.0, 'away', False, 'top', [0.0, 0.0, 0.0])] joints 33 | Imported test_car.step (from cache: file unchanged since last import)
+  against the saved 3.094 m
+== hidden wheel
+  hidden while driving vs never hidden 0.0 mm; while hidden 0.0
+== copied, pasted in another project
+{'FINISHED'}
+{'FINISHED'}
+pasted beside a truck: [('Test truck', 'ok', 'forward', 0.0, 'away', False, 'top', [0.0, 0.0, 0.0]), ('Test car', 'ok', 'forward', 0.0, 'away', False, 'top', [2.7980000972747803, 1.3960000276565552, 0.0])] joints 51 | Pasted 'Test car' from an unsaved project: 33 parts, 33 joints, 1 vehicle on its wheels. Ctrl+Z takes it away
+  car went 2.089 m, truck moved 0.0
+== model update of a driven car, same file
+updated: [('Test car', 'ok', 'forward', 3.0, 'away', True, 'top', [2.7980000972747803, 1.3960000276565552, 0.0])] joints 33 | Imported test_car.step (from cache: file unchanged since last import)
+  places 0.002 mm of 33 parts
+back to start: [('Test car', 'ok', 'forward', 0.0, 'away', False, 'top', [0.0, 0.0, 0.0])] joints 33 | Imported test_car.step (from cache: file unchanged since last import)
