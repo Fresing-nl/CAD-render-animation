@@ -51,7 +51,7 @@ Beside the overhead crane a workshop or yard can have a pillar jib, a wall jib, 
 
 ## Report – 0626a (0626b adds its own section below)
 
-**State:** built and tested, full run green; the pictures wait for the owner's OK, then queue with `--no-version`.
+**State:** done – built and tested, full run green, the owner's OK on the nine pictures (23 Dec); queued with `--no-version`.
 
 **What was made (no button yet – 0626b):** four new kinds beside the overhead crane: **pillar jib**, **wall jib**, **gantry**
 (rails or tyres, one or two girders, cantilevers on either side) and **semi-gantry**. Shapes, sizes, rig and zones in the new
