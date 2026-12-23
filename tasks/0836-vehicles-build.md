@@ -95,7 +95,9 @@ one place get about the same width. Without the light tree every picture had twi
 **Known limits.** EEVEE does not keep the beams in front of far foggy hills (Cycles does). Road beams in mist take z = 0
 of the lamp's mesh as the road. A camera cut by a timeline marker reaches the lamps' distance one frame later.
 
-**Runs:** @runs
+**Pictures:** `tasks/img/0836a_lamps.jpg` (day, dusk, night, work, reflectors, rain, mist, ship from the left / right / behind / in mist; plain boxes).
+
+**Runs:** lane run 51196325082 red (the tour stop stood after another chapter's stops: order 1810 → 285), lane run 51279421492 after merging main green (36 jobs, 13.4 min). Full run: @runs
 **Model / effort:** Opus · High – right: light, two engines, exact flashing without scripts.
 
 ---
