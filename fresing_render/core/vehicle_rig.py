@@ -181,37 +181,53 @@ def heading(spec: dict, at, curve: float) -> float:
 def largest_steer(spec: dict) -> float:
     """The Steer value at which the innermost steered wheel stands at the vehicle's largest angle."""
     most = float(spec.get("max_steer") or MAX_STEER)
-    at = [centre(d) for i, _s, d in stations(spec) if i in steered(spec)]
+    st = steered(spec)
+    at = [(spec["axles"][i], s) for i, s, _d in stations(spec) if i in st]
     if not at or steer_base(spec) < 1e-6:
         return 0.0
 
     def worst(v):
         c = curve_of(spec, v)
-        return max(abs(heading(spec, p, s * c)) for p in at for s in (1.0, -1.0))
+        return max(abs(wheel_turn(spec, a, s, sg * c)[1]) for a, s in at for sg in (1.0, -1.0))
     lo, hi = 0.0, min(most, math.radians(80.0))
     if worst(hi) <= most:
         return hi
-    for _ in range(60):
+    for _ in range(40):
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if worst(mid) <= most else (lo, mid)
     return lo
 
 
 def knuckle_angle(pin, wheel_axis, want: float) -> float:
-    """The turn about the (leaning) king pin that makes the wheel roll in direction ``want``."""
+    """The turn about the (leaning) king pin that makes the wheel roll in direction ``want`` (from where it rolls as
+    the CAD has it): the turned axis must be square to that direction, which gives two answers – the one nearer."""
     pin, a0 = unit(pin), unit(wheel_axis)
-    zero = math.atan2(-a0[0], a0[1])
-
-    def head(phi):
-        a = turn(pin, phi) @ a0
-        return math.atan2(-a[0], a[1]) - zero
-    lo, hi = want - 0.35, want + 0.35
-    if (head(lo) - want) * (head(hi) - want) > 0:
+    h = want + math.atan2(-a0[0], a0[1])
+    u = np.array([math.cos(h), math.sin(h), 0.0])
+    c = float(pin @ a0) * float(pin @ u)
+    a, b = float(a0 @ u) - c, float(np.cross(pin, a0) @ u)
+    n = math.hypot(a, b)
+    if n < 1e-9 or abs(c) > n:
         return want
-    for _ in range(60):
-        mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if head(mid) < want else (lo, mid)
-    return (lo + hi) / 2
+    mid, off = math.atan2(b, a), math.acos(-c / n)
+    near = lambda v: want + math.remainder(v - want, 2 * math.pi)       # noqa: E731
+    return min(near(mid + off), near(mid - off), key=lambda v: abs(v - want))
+
+
+def wheel_turn(spec: dict, axle: dict, side: str, curve: float) -> tuple:
+    """(turn about the king pin, rolling direction, the wheel's centre then) of a steered wheel on a curve. The centre
+    swings round the king pin as the wheel steers, and the direction is asked where it then stands."""
+    d = axle["sides"][side]
+    w, (p, pin), ax = centre(d), king_pin(axle, side), roll_axis(d)
+    c0, phi, h = np.append(w, 1.0), 0.0, 0.0
+    for _ in range(40):
+        h = heading(spec, w, curve)
+        now = knuckle_angle(pin, ax, h)
+        w = (turn_about(p, pin, now) @ c0)[:3]
+        if abs(now - phi) < 1e-10:
+            break
+        phi = now
+    return now, h, w
 
 
 def king_pin(axle: dict, side: str) -> tuple:
@@ -459,9 +475,7 @@ def plan(spec: dict) -> list:
 
 
 def _phi(spec, axle, side, xs) -> np.ndarray:
-    d = axle["sides"][side]
-    _p, pin = king_pin(axle, side)
-    return np.array([knuckle_angle(pin, roll_axis(d), heading(spec, centre(d), curve_of(spec, float(v)))) for v in xs])
+    return np.array([wheel_turn(spec, axle, side, curve_of(spec, float(v)))[0] for v in xs])
 
 
 def _axle(spec, i, axle, out, xs) -> None:
@@ -689,6 +703,15 @@ def _track_rod(spec, i, axle, out, xs) -> None:
                      name=nm))
 
 
+def unusable(joints: list) -> str:
+    """Why a plan's tables cannot be made ('' = they can) – asked before anything in the project is touched."""
+    for j in joints:
+        if j.xs is not None and (len(j.xs) < 2 or len(j.xs) != len(j.ys) or np.any(np.diff(j.xs) <= 0) or
+                                 not np.all(np.isfinite(j.ys))):
+            return f"{j.name}: its way cannot be worked out. Look at Up and Down and at its parts in step 4"
+    return ""
+
+
 def tidy(joints: list) -> list:
     """The plan without joints that move nothing at all: a follower with no parts and nothing riding on it."""
     out = list(joints)
@@ -726,9 +749,10 @@ def roll_step(spec: dict, steer: float, ds: float) -> tuple:
     st = set(steered(spec))
     rolls = {}
     for i, s, d in stations(spec):
-        w = centre(d)
+        w, h = centre(d), 0.0
+        if i in st:
+            _phi_now, h, w = wheel_turn(spec, spec["axles"][i], s, c)
         v = np.array([1.0 - c * w[1], c * (w[0] - xc)])
-        h = heading(spec, w, c) if i in st else 0.0
         rolls[key(i, s, "roll")] = float(v @ np.array([math.cos(h), math.sin(h)])) * ds / radius(d)
     return M, rolls
 
@@ -741,6 +765,9 @@ class Note:
     text: str
     bad: bool = False
     axle: int = -1
+
+
+DRAG = 0.05                     # sideways share of an axle's way at full lock that is worth a word
 
 
 def check(spec: dict) -> list:
@@ -761,6 +788,10 @@ def check(spec: dict) -> list:
             out.append(Note(f"{name} axle: a rigid axle needs a wheel on both sides", True, i))
         elif kind == RIGID and not (a.get("beam") or {}).get("parts"):
             out.append(Note(f"{name} axle: the axle itself was not found. Click it and press Use clicked", True, i))
+        if ss and kind != NONE and max(map(abs, travel_of(a, ss[0]))) < 1e-4:
+            out.append(Note(f"{name} axle: Up and Down are both 0. Take None as its suspension, or let it go up and down",
+                            True, i))
+            continue
         for s in ss:
             words = wheel_words(spec, i, s)
             d = a["sides"][s]
@@ -785,12 +816,40 @@ def check(spec: dict) -> list:
         out.append(Note("No axle steers: the vehicle drives straight on"))
     elif steer_base(spec) < 0.05:
         out.append(Note("The steered axles stand on the line the vehicle turns about: untick one of them", True))
+    elif not any(n.bad for n in out):
+        c, xc, st = curve_of(spec, largest_steer(spec)), turn_line(spec), steered(spec)
+        for i, a in enumerate(spec["axles"]):
+            slip = abs(c * (axle_x(a) - xc)) if i not in st and sides_of(a) else 0.0
+            if slip > DRAG:
+                out.append(Note(f"{axle_name(spec, i)} axle does not steer: in the tightest curve its tyres slide "
+                                f"sideways ({slip * 100:.0f} %)", False, i))
+    return out
+
+
+ROLE_KEYS = ("knuckle", "lower_arm", "upper_arm", "arm", "damper_low", "damper_high", "spring", "tie_rod")
+
+
+def soften(spec: dict) -> list:
+    """After wheels or parts are gone (a model update, a Remove): axles without wheels go, an axle whose suspension does
+    not fit any more goes simply up and down, a lone steered axle steers no more. Returns what was changed, in words."""
+    out: list = []
+    spec["axles"] = [a for a in spec["axles"] if sides_of(a)]
+    for n in [n for n in check(spec) if n.bad and n.axle >= 0]:
+        a = spec["axles"][n.axle]
+        if a.get("suspension", NONE) in (NONE, SIMPLE):
+            continue
+        a["suspension"] = SIMPLE
+        out.append(f"the {axle_name(spec, n.axle).lower()} axle now goes simply up and down ({n.text})")
+    if steered(spec) and steer_base(spec) < 0.05:
+        for a in spec["axles"]:
+            a["steered"] = False
+        out.append("it cannot steer any more")
     return out
 
 
 def _all_parts(d: dict) -> set:
     out = set(d["wheel"]["parts"])
-    for r in ("knuckle", "lower_arm", "upper_arm", "arm", "damper_low", "damper_high", "spring", "tie_rod"):
+    for r in ROLE_KEYS:
         out.update(d.get(r) or [])
     return out
 
@@ -805,8 +864,7 @@ def part_lists(spec: dict) -> list:
         for s in sides_of(a):
             d = a["sides"][s]
             out.append(d["wheel"]["parts"])
-            out += [d[r] for r in ("knuckle", "lower_arm", "upper_arm", "arm", "damper_low", "damper_high", "spring",
-                                   "tie_rod") if d.get(r)]
+            out += [d[r] for r in ROLE_KEYS if d.get(r)]
     for k in ("steering_wheel", "rack"):
         if (spec.get(k) or {}).get("parts"):
             out.append(spec[k]["parts"])
@@ -838,8 +896,20 @@ def problems(spec) -> list:
     def nums(v, n):
         return isinstance(v, (list, tuple)) and len(v) == n and all(
             isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in v)
-    if "frame" in spec and not nums(spec["frame"], 16):
-        out.append("frame: 16 numbers are needed")
+
+    def ids(v, some=False):
+        return isinstance(v, list) and all(isinstance(x, str) for x in v) and (bool(v) or not some)
+
+    def direction(v):
+        return nums(v, 3) and sum(x * x for x in v) > 1e-12
+    if "frame" in spec:
+        if not nums(spec["frame"], 16):
+            out.append("frame: 16 numbers are needed")
+        elif abs(np.linalg.det(np.reshape(spec["frame"], (4, 4)).astype(float))) < 1e-9:
+            out.append("frame: these 16 numbers are not a place")
+    for k in ("max_steer",):
+        if spec.get(k) is not None and not nums([spec[k]], 1):
+            out.append(f"{k}: a number is needed")
     if not isinstance(spec.get("axles"), list) or not spec["axles"]:
         return out + ["axles: a list with at least one axle is needed"]
     for i, a in enumerate(spec["axles"], 1):
@@ -852,19 +922,34 @@ def problems(spec) -> list:
             out.append(f"axle {i}: travel needs two numbers (down, up)")
         if "M" in a["sides"] and len(a["sides"]) > 1:
             out.append(f"axle {i}: a middle wheel stands alone")
+        beam = a.get("beam")
+        if beam is not None and not (isinstance(beam, dict) and all(ids(v) for v in beam.values())):
+            out.append(f"axle {i}: beam needs lists of part ids")
         for s, d in a["sides"].items():
             if s not in SIDES:
                 out.append(f"axle {i}: side '{s}' is not L, R or M")
                 continue
             w = d.get("wheel") if isinstance(d, dict) else None
-            if not isinstance(w, dict) or not nums(w.get("at"), 3) or not w.get("parts") or \
-                    not isinstance(w.get("r"), (int, float)) or not w["r"] > 0:
+            if not isinstance(w, dict) or not nums(w.get("at"), 3) or not nums([w.get("r")], 1) or not w["r"] > 0:
                 out.append(f"axle {i} {s}: a wheel needs parts, at (3 numbers) and r")
                 continue
-            for n, p in (d.get("points") or {}).items():
-                if not nums(p, 3):
+            if not ids(w.get("parts"), some=True):
+                out.append(f"axle {i} {s}: this wheel has no parts")
+            if "axis" in w and not direction(w["axis"]):
+                out.append(f"axle {i} {s}: the wheel's axis needs 3 numbers")
+            if not isinstance(d.get("points", {}), dict):
+                out.append(f"axle {i} {s}: points needs names with 3 numbers each")
+                continue
+            for n, p in d.get("points", {}).items():
+                if not (direction(p) if n.endswith("axis") else nums(p, 3)):
                     out.append(f"axle {i} {s}: point {n} needs 3 numbers")
+            for n in ROLE_KEYS:
+                if d.get(n) is not None and not ids(d[n]):
+                    out.append(f"axle {i} {s}: {n} needs a list of part ids")
     sw = spec.get("steering_wheel")
-    if sw and not (sw.get("parts") and nums(sw.get("at"), 3) and nums(sw.get("axis"), 3)):
+    if sw and not (isinstance(sw, dict) and ids(sw.get("parts"), some=True) and nums(sw.get("at"), 3) and
+                   direction(sw.get("axis"))):
         out.append("steering_wheel: parts, at and axis are needed")
+    if "rack" in spec and not (isinstance(spec["rack"], dict) and ids(spec["rack"].get("parts", []))):
+        out.append("rack: parts is needed (leave rack out when there is none)")
     return out

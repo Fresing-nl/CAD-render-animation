@@ -51,8 +51,9 @@ from fresing_render.blender import vehicle_rig
 rig = vehicle_rig.set_up(scene, top, spec, name="Crew van")      # top = the object that carries the whole vehicle
 ```
 
-One joint batch, no undo step of its own (the caller's). `RuntimeError` with the reason in words. Only `top`'s own
-parts are read and written.
+One joint batch, no undo step of its own (the caller's). `RuntimeError` with the reason in words – then nothing was changed,
+also when it stopped half-way. Only `top`'s own parts are read and written; your `spec` stays as it is (the app adds `round`, `sig`,
+`joints`, `left_out` to its own copy). Set up again: a vehicle that was driven stays where it is.
 
 ## 2. The joints
 
@@ -82,6 +83,11 @@ V.largest_steer(spec)              # the Steer joint's limit
 M, rolls = V.roll_step(spec, steer, ds)   # drive ds metres: the vehicle's 4 x 4 move in its own frame, {roll key: rad}
 F = vehicle_rig.frame(rig)         # 4 x 4: vehicle frame -> top's own coordinates
 ```
+
+**Sliding:** steered wheels and the axles on the turning line roll clean. An axle that does not steer and stands off that line (a
+tandem, a 4-axle vehicle with one steered axle) is dragged sideways in a curve by `|curve * (axle_x - turn_line)|`; the check says how much.
+With four or more axles, the finder proposes the first two as steered when they stand close together. A steered wheel's centre swings round its king pin
+(`V.wheel_turn(spec, axle, side, curve)` → turn, direction, centre). The numbers hold at the CAD height of the wheels.
 
 A path's drive keys three things: the **top object** (new basis = `basis @ F @ M @ F.inverted()`), `steer`, and every roll.
 Rolls of a curve are exact per piece of constant curvature; add up pieces. Backwards = a negative `ds`.

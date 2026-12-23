@@ -857,7 +857,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 hoses = hoses or bool(one["_flex"])
                 if one.get("_rigs"):        # task 0847a
                     from . import vehicle_rig
-                    vehicle_rig.copy_to(scene, one["_rigs"], one["_uids"], one["_by_uid"], list(one["names_j"].values()))
+                    vehicle_rig.copy_to(scene, one["_rigs"], one["_uids"], one["_by_uid"], one["names_j"])
             _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
             welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:

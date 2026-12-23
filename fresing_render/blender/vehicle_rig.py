@@ -19,6 +19,7 @@ What other tasks may use: ``tasks/0847/RIG-API.md``.
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import uuid
@@ -34,11 +35,13 @@ from ..core.words import plural
 from . import build, joints, logic
 
 TAG = "fr_rig"                  # on a joint's motion: "<rig uid>:<key>"
-OWN = "fr_rig_own"              # … of a joint of the user's own that turns a wheel: +1 / -1 (its sense)
+OWN = "fr_rig_own"              # … of a joint of the user's own that turns a wheel: +1 / -1 (its sense); 2 / -2: it had no
+                                # limits and turns without end as long as the vehicle has it
 SEAT = "fr_rig_seat"            # … what it sat on before: "part:<uid>" / "joint:<name>" / ""
 OWNER = "vehicle:"              # the tables' owner: "vehicle:<name>" (the joint's panel shows it)
 MOST = 6000                     # parts below one top the finder reads
 LIFTED = 1.6                    # a level up belongs to the vehicle while it is at most this much longer than its wheels say
+SAID: list = []                 # what the last ``set_up`` did to joints of the user's own, in words (its button shows it)
 _FOUND: dict = {}               # rig uid -> (top's name, number of parts, Found): read once a session
 
 
@@ -111,7 +114,7 @@ def is_made(rig) -> bool:
 
 def _core(text: str) -> dict:
     d = _load(text)
-    for k in ("round", "sig", "left_out", "name"):
+    for k in ("round", "sig", "left_out", "name", "joints"):
         d.pop(k, None)
     return d
 
@@ -143,7 +146,7 @@ def joint(scene, rig, key: str):
 
 def roll_sign(j) -> float:
     """+1, or -1 for a wheel's joint of the user's own that turns the other way."""
-    return float(j.motion.get(OWN, 1)) if j is not None and j.motion is not None else 1.0
+    return math.copysign(1.0, float(j.motion.get(OWN, 1))) if j is not None and j.motion is not None else 1.0
 
 
 def set_roll(scene, rig, key: str, rad: float) -> None:
@@ -173,18 +176,33 @@ def read(top) -> tuple:
     if len(obs) > MOST:
         raise RuntimeError(f"'{_name(top)}' holds {len(obs):,} parts: click the vehicle's own sub-assembly")
     memo: dict = {}
-    T = np.array(_cad_world(top, memo), float)
+    L = _level_turn(top, memo)
+    T = L @ np.array(_cad_world(top, memo), float)
     shapes, parts, trees = {}, [], {}
     for ob in obs:
         if ob.data.name not in shapes:
             shapes[ob.data.name] = shape_of(ob.data)
-        parts.append(AC.Part(_uid(ob), _name(ob), shapes[ob.data.name], np.array(_cad_world(ob, memo), float)))
+        parts.append(AC.Part(_uid(ob), _name(ob), shapes[ob.data.name], L @ np.array(_cad_world(ob, memo), float)))
         up, p = [], build.logical_parent(ob)
         while p is not None and p != top:
             up.append(p.name)
             p = build.logical_parent(p)
         trees[_uid(ob)] = up
     return parts, trees, T
+
+
+def _level_turn(top, memo: dict) -> np.ndarray:
+    """4 x 4: the turn that puts the model's own up (the axis of its root nearest to the world's) straight up – a model that
+    was tilted after the import (it stands on a slope) is read as the CAD has it."""
+    from .auto_joints import _cad_world
+    root = build.model_root_of(top) or top
+    R = np.array(_cad_world(root, memo), float)[:3, :3]
+    R = R / np.maximum(np.linalg.norm(R, axis=0), 1e-12)
+    k = int(np.argmax(np.abs(R[2])))
+    up = R[:, k] * math.copysign(1.0, R[2, k])
+    out = np.eye(4)
+    out[:3, :3] = np.array(Vector(up).rotation_difference(Vector((0, 0, 1))).to_matrix())
+    return out
 
 
 def _keep(rig, found) -> None:
@@ -308,8 +326,13 @@ def look_like(rig) -> str:
     return f"{plural(n, 'wheel')} on {plural(len(sp['axles']), 'axle')}" if n else "no wheels found"
 
 
+TOP_GONE = "The vehicle's own sub-assembly is no longer in the model"
+
+
 def level(scene, rig, up: bool) -> None:
     """One level up, or down to the sub-assembly below that holds most of the parts."""
+    if rig.top is None:
+        raise RuntimeError(TOP_GONE)
     if up:
         to = build.logical_parent(rig.top)
         if to is None:
@@ -381,7 +404,11 @@ def _keys_below(rig, objs: list) -> list:
 def use_part(scene, rig, i: int, side: str, role: str, objs: list) -> None:
     """The clicked parts are this role's (``core.vehicle_find.use_parts``)."""
     sp = draft(rig)
-    F.use_parts(_at(rig, sp), sp, i, side, role, _keys_below(rig, objs))
+    keys = _keys_below(rig, objs)
+    for k, s, d in V.stations(sp):
+        if set(keys) & set(d["wheel"]["parts"]):
+            raise RuntimeError(f"That is the {V.wheel_words(sp, k, s).lower()} wheel itself: click the part that holds it")
+    F.use_parts(_at(rig, sp), sp, i, side, role, keys)
     write(rig, sp)
 
 
@@ -470,15 +497,23 @@ def names_of(rig, keys: list) -> list:
 def notes(scene, rig) -> list:
     """The Check: ``core.vehicle_rig.check`` + what the scene says (joints of the user's own that move these parts)."""
     sp = draft(rig)
-    out = V.check(sp)
     if rig.top is None:
-        return [V.Note("The vehicle's own sub-assembly is no longer in the model", True)]
+        return [V.Note(TOP_GONE, True)]
+    wrong = V.problems(sp) if sp["axles"] else []
+    if wrong:
+        return [V.Note(w, True) for w in wrong]
+    out = V.check(sp)
+    out += [V.Note(_shared_words(n), True) for n in _shared(scene, rig.top, sp)]
     try:
         own, other = _user_joints(scene, rig, sp)
     except RuntimeError as exc:
         return out + [V.Note(str(exc), True)]
     for _key, (name, _sign, _rest) in own.items():
-        out.append(V.Note(f"Joint '{name}' already turns a wheel: it stays, with its name and its steps"))
+        j = joints.find(scene, name)
+        stops = j is not None and j.use_limits and not joints.is_motor(j)
+        out.append(V.Note(f"Joint '{name}' already turns a wheel: it stays, with its name and its steps" +
+                          (". It has limits: there its wheel stops and slides. Take them off to drive further" if stops
+                           else "")))
     for name in other:
         out.append(V.Note(f"Joint '{name}' moves parts of this vehicle: the vehicle's own joints take them over"))
     return out
@@ -551,13 +586,68 @@ def _seat_text(scene, j) -> str:
     return f"part:{_uid(p)}" if p is not None and _uid(p) else ""
 
 
-def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None):
-    """Make the vehicle's joints on ``top`` from a spec (or ``rig``'s draft); made before: made again, names and values
-    kept. Returns the rig. RuntimeError with the reason in words – then nothing was changed."""
+def _shared(scene, top, sp: dict) -> list:
+    """The names of other vehicles of the same model that have parts of this one (two imports of one file have the same
+    part ids)."""
+    mine, root = V.all_parts(sp), build.model_root_of(top)
+    return [r.name for r in rigs(scene) if r.top is not None and r.top != top and is_made(r) and
+            build.model_root_of(r.top) == root and mine & V.all_parts(spec(r))]
+
+
+def _shared_words(name: str) -> str:
+    return f"Vehicle '{name}' already has these wheels or arms: change that one, or remove its set-up first"
+
+
+def _give_back(scene, j, top, gone=()) -> None:
+    """A wheel's joint of the user's own, inside a batch: back on what it sat on before, without the vehicle's marks."""
+    kind, _s, what = str(j.motion.get(SEAT) or "").partition(":")
+    seat = None
+    if kind == "joint":
+        b = joints.find(scene, what)
+        seat = b.motion if b is not None and b.name not in gone and TAG not in b.motion else None
+    elif kind == "part":
+        seat = _by_uid(top, what)
+    _reseat(scene, j, seat or next((build.logical_parent(m) for m in joints.members(j)), top))
+    if abs(float(j.motion.get(OWN, 1))) > 1.5:
+        joints._set_raw(j, is_motor=False)
+    for k in (TAG, OWN, SEAT):
+        if k in j.motion:
+            del j.motion[k]
+
+
+def _stopped(scene, uid: str, aside: dict, old: dict, was: dict) -> None:
+    """The making of the joints stopped half-way: what is there of them goes, and a vehicle that was set up before is made
+    again from the text its joints had."""
+    rig = by_uid(scene, uid)
+    before, data = rig.made, rig.data
+    js = [j.name for j in scene.fresing.joints if j.motion is not None and str(j.motion.get(TAG) or "").startswith(uid + ":")
+          and j.name in aside.values()]
+    riders = [(r.name, k) for k, n in aside.items() if n in js for r in joints.riders(scene, joints.find(scene, n))
+              if r.name not in aside.values()]
+    with joints._batch(scene, objs=[rig.top]):
+        for name, _k in riders:
+            _reseat(scene, joints.find(scene, name), rig.top)
+    if js:
+        joints.remove_many(scene, js)
+    if not before:
+        take_off(scene, by_uid(scene, uid), with_item=False)
+        return
+    rig = set_up(scene, rig.top, _load(before), rig=by_uid(scene, uid), _again=(old, was, riders))
+    rig.data = data
+
+
+def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None, _again=None):
+    """Make the vehicle's joints on ``top`` from a spec (or ``rig``'s draft); made before: made again, names, values and
+    where it was driven to are kept. Returns the rig. RuntimeError with the reason in words – then nothing was changed."""
     from . import animation
+    if top is None:
+        raise RuntimeError(TOP_GONE)
+    SAID.clear()
     if rig is None:
         rig = of_top(scene, top)
-    sp = spec_ if spec_ is not None else draft(rig) if rig is not None else {}
+    sp = copy.deepcopy(spec_) if spec_ is not None else draft(rig) if rig is not None else {}
+    if spec_ is None and not sp.get("axles"):
+        raise RuntimeError("No wheels are ticked")
     bad = V.problems(sp)
     if bad:
         raise RuntimeError(bad[0])
@@ -568,13 +658,16 @@ def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None):
         plan = V.tidy(V.plan(sp))
     except V.NoFit as exc:
         raise RuntimeError(str(exc)) from exc
+    why = V.unusable(plan)
+    if why:
+        raise RuntimeError(why)
+    for n in _shared(scene, top, sp):
+        raise RuntimeError(_shared_words(n))
     parts = {_uid(o): o for o in parts_below(top)}
     lost = [k for k in V.all_parts(sp) if k not in parts]
     if lost:
         raise RuntimeError(f"{plural(len(lost), 'part')} of this vehicle {'is' if len(lost) == 1 else 'are'} not below "
                            f"'{_name(top)}'")
-    if rig is not None:
-        back_to_start(scene, rig)
     fresh = rig is None
     if fresh:
         rig = _add(scene, top, name or str(sp.get("name") or ""))
@@ -594,8 +687,13 @@ def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None):
     if animation.has_keys(scene):
         animation.clear_keys(scene)
     uid, rig_i = rig.uid, list(rigs(scene)).index(rig)
-    old = {k: j.name for k, j in joints_of(scene, rig).items() if OWN not in j.motion}
+    had = joints_of(scene, rig)
+    old = {k: j.name for k, j in had.items() if OWN not in j.motion}
+    mine = {j.name: joints.get_value(j) for j in had.values() if OWN in j.motion}
     was = {k: joints.get_value(joints.find(scene, n)) for k, n in old.items()}
+    _sync(rig)
+    away = (rig.trip, rig.get("gone", 0.0), list(rig.start)) if rig.trip else None
+    back_to_start(scene, rig)
     aside = {}                                          # the joints made before step aside: the new ones take their names
     for k, n in old.items():
         j = joints.find(scene, n)
@@ -604,7 +702,62 @@ def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None):
         _aside_followers(scene, n, aside[k], set(old.values()))
     made: dict = {}
     f = Matrix(np.array(sp.get("frame") or np.eye(4).ravel(), float).reshape(4, 4).tolist())
+    try:
+        _make(scene, rig_i, top, sp, plan, parts, own, old if _again is None else {**_again[0], **old}, aside, made, f)
+        if _again is not None:
+            with joints._batch(scene, objs=[top]):
+                for n, k in _again[2]:
+                    _reseat(scene, joints.find(scene, n), made[k][1] if k in made else top)
+    except Exception as exc:  # noqa: BLE001 - whatever stops it, no half set-up stays
+        if _again is not None:
+            raise
+        said = str(exc) or type(exc).__name__
+        _stopped(scene, uid, aside, old, was)
+        rig = by_uid(scene, uid)
+        for n, v in mine.items():
+            joints.set_value(joints.find(scene, n), v)
+        if away:
+            _put_away(rig, away)
+        if fresh:
+            rigs(scene).remove(rig_i)
+            scene.fresing.vehicle_rigs_index = max(0, len(rigs(scene)) - 1)
+        joints._update(scene)
+        raise RuntimeError(f"The vehicle could not be set up: {said}. Nothing was changed") from exc
+    if aside:
+        joints.remove_many(scene, list(aside.values()))
+        joints.refresh_couplings(scene, names=[made[k][0] for k in made if k in old])
+    for k, v in (was if _again is None else {**was, **_again[1]}).items():
+        if k in made and k not in own and k in ("steer",) + tuple(p.key for p in plan if not p.leader):
+            joints.set_value(joints.find(scene, made[k][0]), v)
+    for n, v in mine.items():
+        joints.set_value(joints.find(scene, n), v)
+    rig = rig_of(scene, rig_i)
+    if away:
+        _put_away(rig, away)
+    if "round" not in sp:                               # a library vehicle's text: its wheels are the list
+        sp["round"] = [dict(d["wheel"], parts=list(d["wheel"]["parts"]), on=True, why="", gap=0.0,
+                            w=d["wheel"].get("w") or 0.2, axis=d["wheel"].get("axis") or [0.0, 1.0, 0.0])
+                       for _i, _s, d in V.stations(sp)]
+    sp.setdefault("frame", [float(x) for x in np.eye(4).ravel()])
+    sp["joints"] = sorted(made)
+    _leave_out(scene, rig, sp, parts)
+    found = _signatures(rig, sp)
+    if found:
+        sp["sig"] = found
+    write(rig, sp)
+    rig.made = rig.data
+    joints._update(scene)
+    return rig
+
+
+def _make(scene, rig_i: int, top, sp: dict, plan: list, parts: dict, own: dict, old: dict, aside: dict, made: dict, f) -> None:
+    """The joints of a plan (``made``: key -> (name, motion), filled as they come); ``aside``: the ones made before."""
+    uid = rig_of(scene, rig_i).uid
     with joints._batch(scene, objs=[top, *(parts[k] for k in V.all_parts(sp))]):
+        for j in list(joints_of(scene, rig_of(scene, rig_i)).values()):
+            if OWN in j.motion and j.name not in {n for n, _s, _r in own.values()}:       # its wheel is no longer ticked
+                SAID.append(f"joint '{j.name}' is on its own again")
+                _give_back(scene, j, top)
         T = joints.world_of(scene, top) @ f
         R = T.to_3x3()
         for p in plan:
@@ -618,7 +771,11 @@ def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None):
                 if rest:
                     joints.add_members(scene, j, [parts[k] for k in sorted(rest)])
                     j = joints.find(scene, jname)
-                j.motion[OWN] = sign
+                free = not j.use_limits and not joints.is_motor(j)
+                j.motion[OWN] = sign * (2.0 if free or abs(float(j.motion.get(OWN, 1))) > 1.5 else 1.0)
+                if free:
+                    joints._set_raw(j, is_motor=True)
+                    joints.apply_limits(j, 10.0, clamp=False)
             else:
                 j = joints.create(scene, p.kind, [parts[k] for k in p.parts], T @ Vector(p.at), R @ Vector(p.axis),
                                   name=old.get(p.key) or f"{rig_of(scene, rig_i).name} {p.name}", base=base, ref=base,
@@ -637,26 +794,13 @@ def set_up(scene, top, spec_: dict | None = None, name: str = "", rig=None):
             for r in joints.riders(scene, joints.find(scene, n)):
                 if r.name not in aside.values():
                     _reseat(scene, r, made[k][1] if k in made else top)
-    if aside:
-        joints.remove_many(scene, list(aside.values()))
-        joints.refresh_couplings(scene, names=[made[k][0] for k in made if k in old])
-    for k, v in was.items():
-        if k in made and k not in own and k in ("steer",) + tuple(p.key for p in plan if not p.leader):
-            joints.set_value(joints.find(scene, made[k][0]), v)
-    rig = rig_of(scene, rig_i)
-    if "round" not in sp:                               # a library vehicle's text: its wheels are the list
-        sp["round"] = [dict(d["wheel"], parts=list(d["wheel"]["parts"]), on=True, why="", gap=0.0,
-                            w=d["wheel"].get("w") or 0.2, axis=d["wheel"].get("axis") or [0.0, 1.0, 0.0])
-                       for _i, _s, d in V.stations(sp)]
-    sp.setdefault("frame", [float(x) for x in np.eye(4).ravel()])
-    _leave_out(scene, rig, sp, parts)
-    found = _signatures(rig, sp)
-    if found:
-        sp["sig"] = found
-    write(rig, sp)
-    rig.made = rig.data
-    joints._update(scene)
-    return rig
+                    if k not in made:
+                        SAID.append(f"joint '{r.name}' sat on '{old[k]}', which is gone: it sits on the vehicle now")
+            if k not in made:
+                for r in scene.fresing.joints:
+                    if r.follows == old[k] and r.name not in aside.values():
+                        SAID.append(f"joint '{r.name}' followed '{old[k]}', which is gone: it moves by itself now")
+                        joints._set_raw(r, follows=n)   # (goes free with it)
 
 
 def rig_of(scene, i: int):
@@ -731,18 +875,7 @@ def take_off(scene, rig, with_item: bool = True) -> None:
     if names or own:
         with joints._batch(scene, objs=[o for o in [top, *obs] if o is not None]):
             for n in own:
-                j = joints.find(scene, n)
-                kind, _s, what = str(j.motion.get(SEAT) or "").partition(":")
-                seat = None
-                if kind == "joint":
-                    b = joints.find(scene, what)
-                    seat = b.motion if b is not None and b.name not in out else None
-                elif kind == "part":
-                    seat = _by_uid(top, what)
-                _reseat(scene, j, seat or next((build.logical_parent(m) for m in joints.members(j)), top))
-                for k in (TAG, OWN, SEAT):
-                    if k in j.motion:
-                        del j.motion[k]
+                _give_back(scene, joints.find(scene, n), top, out)
             for n in sorted(names, key=lambda n: joints.depth(scene, joints.find(scene, n))):    # the lowest first
                 j = joints.find(scene, n)
                 pair = [j.motion, j.frame]
@@ -787,13 +920,20 @@ def why_not(scene, rig) -> str:
     if not is_made(rig):
         return "Press Set it up first"
     if rig.top is None:
-        return "The vehicle's own sub-assembly is no longer in the model"
+        return TOP_GONE
     if is_stale(rig):
         return "Something was changed: press Set it up again"
+    if incomplete(scene, rig):
+        return "A joint of it was removed: press Set it up again"
     from . import animation
     if animation.has_keys(scene):
         return "An animation is built: stop it to move the vehicle by hand"
     return ""
+
+
+def incomplete(scene, rig) -> bool:
+    """One of its joints was removed in the joint list."""
+    return is_made(rig) and not set(_load(rig.made).get("joints") or ()) <= set(joints_of(scene, rig))
 
 
 def _trip(rig) -> np.ndarray:
@@ -801,6 +941,41 @@ def _trip(rig) -> np.ndarray:
         return np.array(json.loads(rig.trip), float).reshape(4, 4) if rig.trip else np.eye(4)
     except ValueError:
         return np.eye(4)
+
+
+def _m(m) -> np.ndarray:
+    return np.array(m, float).reshape(4, 4)
+
+
+def _near(a, b) -> bool:
+    """The same place, as far as Blender's 32-bit numbers can say so."""
+    return bool(np.abs(a - b).max() < 1e-4 + 2e-6 * np.abs(b).max())
+
+
+def _was_put_back(rig) -> bool:
+    """Something else (a pose, Undo's own pose) put a driven vehicle back where its drive began."""
+    if not rig.trip or rig.top is None:
+        return False
+    now, start = _m(rig.top.matrix_basis), _m(list(rig.start))
+    return _near(now, start) and not _near(now, start @ _trip(rig))
+
+
+def _sync(rig) -> None:
+    """The drive so far fits where the vehicle stands: put back by a pose = nothing driven; moved by hand = its start
+    moves along."""
+    if not rig.trip or rig.top is None:
+        return
+    if _was_put_back(rig):
+        rig.trip, rig["gone"] = "", 0.0
+        return
+    now, D = _m(rig.top.matrix_basis), _trip(rig)
+    if not _near(now, _m(list(rig.start)) @ D):
+        rig.start = (now @ np.linalg.inv(D)).ravel().tolist()
+
+
+def _put_away(rig, away: tuple) -> None:
+    rig.trip, rig["gone"], rig.start = away
+    rig.top.matrix_basis = Matrix((_m(list(rig.start)) @ _trip(rig)).tolist())
 
 
 def drive(scene, rig, ds: float) -> None:
@@ -812,10 +987,12 @@ def drive(scene, rig, ds: float) -> None:
     M, rolls = V.roll_step(sp, steer, ds)
     f = np.array(sp.get("frame") or np.eye(4).ravel(), float).reshape(4, 4)
     D = f @ M @ np.linalg.inv(f)
+    _sync(rig)
     if not rig.trip:
         rig.start = [x for row in rig.top.matrix_basis for x in row]
-    rig.top.matrix_basis = rig.top.matrix_basis @ Matrix(D.tolist())
-    rig.trip = json.dumps((_trip(rig) @ D).ravel().tolist())
+    D = _trip(rig) @ D
+    rig.trip = json.dumps(D.ravel().tolist())
+    rig.top.matrix_basis = Matrix((_m(list(rig.start)) @ D).tolist())      # (from the start: many small steps add up exactly)
     rig["gone"] = float(rig.get("gone", 0.0)) + ds
     for k, a in rolls.items():
         if k in js:
@@ -823,7 +1000,7 @@ def drive(scene, rig, ds: float) -> None:
 
 
 def forward_get(rig) -> float:
-    return float(rig.get("gone", 0.0))
+    return 0.0 if _was_put_back(rig) else float(rig.get("gone", 0.0))
 
 
 def forward_set(rig, value: float) -> None:
@@ -831,7 +1008,7 @@ def forward_set(rig, value: float) -> None:
 
 
 def is_away(rig) -> bool:
-    return bool(rig.trip)
+    return bool(rig.trip) and not _was_put_back(rig)
 
 
 def back_to_start(scene, rig) -> None:
@@ -840,13 +1017,8 @@ def back_to_start(scene, rig) -> None:
     if not rig.trip:
         return
     if rig.top is not None:
-        start = Matrix([list(rig.start)[4 * i:4 * i + 4] for i in range(4)])
-        D = Matrix(_trip(rig).tolist())
-        now = rig.top.matrix_basis
-        if all(abs((start @ D)[r][c] - now[r][c]) < 1e-3 for r in range(4) for c in range(4)):
-            rig.top.matrix_basis = start
-        else:
-            rig.top.matrix_basis = now @ D.inverted()
+        _sync(rig)
+        rig.top.matrix_basis = Matrix(_m(list(rig.start)).tolist())
         for k, j in joints_of(scene, rig).items():
             if k.endswith(".roll"):
                 joints.set_value(j, 0.0)
@@ -947,9 +1119,10 @@ def _update_one(scene, rig, to) -> list[str]:
     for (i, s), (words, keys) in before.items():
         if keys and all(k in lost for k in keys):
             del sp["axles"][i]["sides"][s]
-            out.append(f"Vehicle '{rig.name}': the {words.lower()} wheel is not in the new model any more")
+            out.append(f"Vehicle '{rig.name}': the {words.lower()} wheel is not in the model any more")
     sp["round"] = [w for w in sp.get("round") or [] if w["parts"]]
     if not made:
+        out += [f"Vehicle '{rig.name}': {w}" for w in V.soften(sp)]
         write(rig, sp)
         return out
     m = _load(rig.made)
@@ -980,8 +1153,9 @@ def _update_one(scene, rig, to) -> list[str]:
         F.use_parts(found, sp, 0, "", "steering_wheel", list(sw["parts"]))
     elif sw and not sw["parts"]:
         sp.pop("steering_wheel")
+    out += [f"Vehicle '{rig.name}': {w}" for w in V.soften(sp)]
     write(rig, sp)
-    if not any(V.sides_of(a) for a in sp["axles"]):
+    if not sp["axles"]:
         name = rig.name
         take_off(scene, rig)
         return out + [f"Vehicle '{name}' has no wheels left: its set-up was taken off"]
@@ -1011,8 +1185,9 @@ def for_copy(scene, names: set, joint_names: list, left: list, onto: bool = Fals
     return out
 
 
-def copy_to(scene, one_rigs: list, uids: dict, by_uid_new: dict, joint_names: list, rename=None) -> list:
-    """The vehicles of a paste (``for_copy``'s data) on the copied parts: new rows, their joints tagged for them."""
+def copy_to(scene, one_rigs: list, uids: dict, by_uid_new: dict, names_j: dict, rename=None) -> list:
+    """The vehicles of a paste (``for_copy``'s data) on the copied parts: new rows, their joints tagged for them.
+    ``names_j``: a joint's name -> its copy's."""
     made = []
     for r in one_rigs:
         top = by_uid_new.get(uids.get(r["top_uid"], ""))
@@ -1030,11 +1205,15 @@ def copy_to(scene, one_rigs: list, uids: dict, by_uid_new: dict, joint_names: li
         for k in spec(rig).get("left_out") or ():
             if k in by:
                 clash.leave_out(by[k])
-        for n in joint_names:
+        for n in names_j.values():
             j = joints.find(scene, n)
             t = str(j.motion.get(TAG) or "") if j is not None and j.motion is not None else ""
             if t.startswith(r["uid"] + ":"):
                 j.motion[TAG] = f"{rig.uid}:{t.split(':', 1)[1]}"
+                kind, _s, what = str(j.motion.get(SEAT) or "").partition(":")
+                if kind:                                # what the user's own joint goes back on is a copy too
+                    what = (names_j if kind == "joint" else uids).get(what, "")
+                    j.motion[SEAT] = f"{kind}:{what}" if what else ""
                 if j.couple_table:
                     joints._set_raw(j, couple_table=OWNER + rig.name)
         made.append(rig.uid)

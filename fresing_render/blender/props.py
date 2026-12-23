@@ -7674,7 +7674,7 @@ class FRVehicleRig(bpy.types.PropertyGroup):
     most: FloatProperty(name="Largest angle", subtype="ANGLE", min=math.radians(5.0), max=math.radians(75.0), step=100,
                         precision=0, **_vehicle("get_most", "set_most"),
                         description="How far the inner front wheel turns at full lock")
-    ratio: FloatProperty(name="Steering ratio", min=0.0, soft_min=1.0, soft_max=30.0, step=50, precision=1,
+    ratio: FloatProperty(name="Steering ratio", min=1.0, soft_max=30.0, step=50, precision=1,
                          **_vehicle("get_ratio", "set_ratio"),
                          description="Turns of the steering wheel for one turn of the front wheels. A car has about 15, a "
                                      "truck about 20")

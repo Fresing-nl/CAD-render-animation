@@ -177,7 +177,7 @@ def _steering(layout, context):
     if rig is None:
         return
     sp = VR.draft(rig)
-    wrap(layout, context, "Tick the axles that steer. Each wheel gets its own angle, so none slides in a curve.",
+    wrap(layout, context, "Tick the axles that steer. Each of their wheels gets its own angle, so it does not slide in a curve.",
          icon="INFO")
     col = layout.column(align=True)
     for i, a in enumerate(rig.axles):
@@ -232,6 +232,8 @@ def _suspension(layout, context):
             break
         a = sp["axles"][i]
         kind = a.get("suspension", V.NONE)
+        if not V.sides_of(a):
+            continue
         box = layout.box()
         row = box.row(align=True)
         split = row.split(factor=0.34, align=True)

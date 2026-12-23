@@ -242,8 +242,9 @@ def test_wheels_point_square_to_one_centre(read):
             c = V.curve_of(s, st)
             O = np.array([V.turn_line(s), 1.0 / c])
             for i, side, d in V.stations(s):
-                a = V.place(js, {"steer": st})[f"{i + 1}{side}.roll"][:3, :3] @ V.Y        # the wheel's axle line
-                to = O - V.centre(d)[:2]
+                P = V.place(js, {"steer": st})[f"{i + 1}{side}.roll"]
+                a = P[:3, :3] @ V.Y                                             # the wheel's axle line …
+                to = O - (P @ np.append(V.centre(d), 1.0))[:2]                  # … from where its centre stands now
                 assert abs(np.cross(V.unit(np.append(a[:2], 0)), V.unit(np.append(to, 0)))[2]) < 1e-3
                 inner.append(abs(math.atan2(-a[0], a[1])))
         assert max(inner) == pytest.approx(V.MAX_STEER, abs=1e-3)
@@ -272,7 +273,8 @@ def test_rolling_does_not_slide(read):
         N = M @ step
         for i, side, d in V.stations(s):
             k = V.key(i, side, "roll")
-            p = np.append(V.centre(d), 1.0)
+            w = V.wheel_turn(s, s["axles"][0], side, c)[2] if i == 0 else V.centre(d)     # (it swung round its king pin)
+            p = np.append(w, 1.0)
             length[k] = length.get(k, 0.0) + float(np.linalg.norm((N @ p - M @ p)[:3])) * V.radius(d) ** -1
             rolls[k] = rolls.get(k, 0.0) + r[k]
         M = N

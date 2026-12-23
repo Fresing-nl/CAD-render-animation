@@ -329,3 +329,19 @@ def test_a_model_update_fits_the_joints_again(tmp_path):
     set_all(scene, rig, {"2L.travel": 0.0, "steer": 0.0})
     at = (rig.top.matrix_world @ VR.frame(rig)).inverted() @ j.frame.matrix_world.translation
     assert at.x == pytest.approx(x - 0.10, abs=2e-4)
+
+
+def test_only_the_vehicles_own_chain_is_posed():
+    """Beside a big model only the vehicle's parts are read and written: its joints are made without the whole model's CAD
+    pose (measured beside 25,000 parts: 3.3 s; a whole pose there is several times that)."""
+    scene = fresh()
+    assert bpy.ops.fresing.import_step(filepath=TRUCK, quality="draft") == {"FINISHED"}
+    rig = VR.pick_body(scene, [part(scene, "Body")])
+    others = [o for o in build.iter_parts(scene) if build.model_root_of(o) != rig.top]
+    assert len(others) > 20
+    was = {o.name: (o.parent, np.array(o.matrix_world)) for o in others}
+    rig = VR.set_up(scene, rig.top, rig=rig)
+    assert joints.BATCH_STATS[-1]["chain"]
+    rig.forward = 2.0
+    bpy.context.view_layer.update()
+    assert all(o.parent == was[o.name][0] and (np.array(o.matrix_world) == was[o.name][1]).all() for o in others)

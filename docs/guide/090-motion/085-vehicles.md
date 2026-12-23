@@ -38,7 +38,8 @@ pipette of its line (**Use clicked**), or pick **Up and down (simple)** – that
 
 **Try it**
 
-- **Forward** drives the vehicle: its wheels roll, and it follows its steering. No wheel slides.
+- **Forward** drives the vehicle: its wheels roll, and it follows its steering. No wheel slides – an axle that does not steer on a vehicle with
+  three or more axles does, a little, in a tight curve, as on a real one; the check says how much.
 - **Steer** turns the front wheels, each with its own angle, and the steering wheel with them.
 - One slider per wheel moves it up and down.
 - **Back to start** puts the vehicle back where it stood, its wheels straight.
@@ -51,10 +52,12 @@ to drive by hand.
 
 **Good to know**
 
-- Changed something in the steps? Press **Set it up again**: the joints keep their names and values.
+- Changed something in the steps? Press **Set it up again**: the joints keep their names and values, and the vehicle stays where you
+  drove it.
 - Copy the vehicle and the copy drives too. After a [model update](#update-model) the set-up stays; a wheel that is gone from the new
-  model is named.
-- A wheel you turned with a joint of your own keeps that joint. **Remove** (the minus beside the list) gives it back.
+  model is named, and an axle whose arms are gone goes simply up and down.
+- A wheel you turned with a joint of your own keeps that joint. **Remove** (the minus beside the list) gives it back. Has that joint
+  limits? Then its wheel stops there: take them off to drive further.
 - Springs ride along with the arm or the axle; they do not get shorter yet, and the clash check leaves them out.
 - Left and right wheels need slightly different turns, so a tie rod's inner end can stand a few millimetres off the steering
   rack at full lock.

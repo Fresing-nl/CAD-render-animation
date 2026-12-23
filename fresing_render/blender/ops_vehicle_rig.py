@@ -240,7 +240,8 @@ class FRESING_OT_vehicle_make(_OnRig, bpy.types.Operator):
         had = VR.is_made(rig)
         rig = VR.set_up(scene, rig.top, rig=rig)
         n = len(VR.joints_of(scene, rig))
-        return f"{rig.name} is set up {'again ' if had else ''}with {plural(n, 'joint')}: try it"
+        said = "".join(f" – {w}" for w in VR.SAID)
+        return f"{rig.name} is set up {'again ' if had else ''}with {plural(n, 'joint')}: try it{said}"
 
 
 class FRESING_OT_vehicle_remove(_OnRig, bpy.types.Operator):

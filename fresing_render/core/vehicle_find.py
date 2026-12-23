@@ -474,6 +474,8 @@ def carry(new: dict, old: dict) -> dict:
         was = next((b for w, b in before if w == wheels_of(a)), None)
         if was is not None:
             new["axles"][i] = dict(was, name=a["name"])
+    if len(new["axles"]) == 1:
+        new["axles"][0]["steered"] = False
     for k in ("steering_wheel", "rack", "max_steer", "coupling", "hitch", "name"):
         if old.get(k):
             new[k] = old[k]
@@ -550,9 +552,11 @@ def spec_of(found: Found, name: str = "Vehicle") -> dict:
     free = [p for p in ps if p.i not in rolling]
     out = {"format": V.FORMAT, "name": name, "frame": [float(x) for x in found.frame.ravel()], "axles": []}
     rows = axles(found.wheels)
+    xs = [float(np.mean([w.at[0] for w in row.values()])) for row in rows]
+    two = len(rows) > 3 and xs[0] - xs[1] < xs[1] - xs[2]               # (two front axles close together: both steer)
     for i, row in enumerate(rows):
-        a = {"name": "Front" if i == 0 else "Rear" if i == len(rows) - 1 else f"Axle {i + 1}", "steered": i == 0 and
-             len(rows) > 1, "suspension": V.NONE, "sides": {}}
+        a = {"name": "Front" if i == 0 else "Rear" if i == len(rows) - 1 else f"Axle {i + 1}", "steered": len(rows) > 1 and
+             (i == 0 or i == 1 and two), "suspension": V.NONE, "sides": {}}
         for s, w in row.items():
             a["sides"][s] = {"wheel": {"parts": [ps[k].key for k in w.parts], "at": _lst(w.at), "r": round(w.r, 6),
                                        "w": round(w.w, 6), "axis": _lst(w.axis), "twin": w.twin}, "points": {}}

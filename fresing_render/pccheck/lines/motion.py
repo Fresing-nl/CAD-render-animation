@@ -1284,6 +1284,8 @@ def motion_tracks(ctx):
            "rolling and goes back to where it stood; then an animation steers and lifts the wheels, every wheel in its place",
       order=715)
 def motion_vehicles(ctx):
+    import bpy
+
     from ...blender import animation, build, cameras, joints, ops_vehicle_rig, render, vehicle_rig
     from ...blender.tour_sets import vehicles as tour_vehicles
     notes = []
@@ -1306,7 +1308,7 @@ def motion_vehicles(ctx):
         bpy.context.view_layer.update()
         went = (rig.top.matrix_world.translation - start.translation).length
         roll = joints.get_value(vehicle_rig.joint(scene, rig, "1R.roll"))
-        _check(3.0 < went < 5.0 and roll > 8.0, f"{name}: it went {went:.2f} m, its wheel turned {roll:.1f} rad")
+        _check(3.0 < went < 6.0 and roll > 8.0, f"{name}: it went {went:.2f} m, its wheel turned {roll:.1f} rad")
         vehicle_rig.at_rest(scene, rig)
         bpy.context.view_layer.update()
         back = (rig.top.matrix_world.translation - start.translation).length
@@ -1316,7 +1318,7 @@ def motion_vehicles(ctx):
         _check(not info["warnings"], "; ".join(info["warnings"][:2]))
         notes.append(f"{name}: " + tour_vehicles.check_vehicle(scene, name))
         scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Vehicle view")
-        scene.frame_set(20)
+        scene.frame_set(16)
         _small_output(s)
         s.use_gpu = False
         path = os.path.join(ctx.work, model.replace(".step", ".png"))

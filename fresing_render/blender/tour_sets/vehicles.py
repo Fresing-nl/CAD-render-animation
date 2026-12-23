@@ -15,7 +15,7 @@ from ..tour import Build, MOTION, _animation, _camera, _check, _joint_step, _loo
 CAR_ANIM, TRUCK_ANIM = "Car on its wheels", "Truck on its wheels"
 BESIDE = 6.0                      # m from the car to the truck
 RPM = 20.0                        # about 0.75 m/s at the car's tyres
-SECONDS = 2.5                     # (short: the clash check looks at every wheel between every two frames)
+SECONDS = 2.0                     # (short: the clash check looks at every wheel between every two frames)
 
 
 @tour_set("vehicles", "Vehicles on their wheels", "test_car.step", "test_truck.step", added="next", order=265)
@@ -44,10 +44,10 @@ def animate_scene(scene, rig, name: str, shot: str = ""):
     a = _animation(Build(scene, "", ""), name, shot)
     js = VR.joints_of(scene, rig)
     steer = js["steer"].name
-    for at, long, to in ((0.0, 0.75, 25.0), (0.75, 1.25, -25.0), (2.0, 0.5, 0.0)):
+    for at, long, to in ((0.0, 0.6, 25.0), (0.6, 1.0, -25.0), (1.6, 0.4, 0.0)):
         _joint_step(a, steer, at, long, math.radians(to))
     for key, sign in (("1L.travel", 1.0), ("2R.travel", 1.0), ("1R.travel", -1.0), ("2L.travel", -1.0)):
-        for at, long, to in ((0.25, 0.5, 0.05), (0.75, 1.25, -0.05), (2.0, 0.5, 0.0)):
+        for at, long, to in ((0.2, 0.4, 0.05), (0.6, 1.0, -0.05), (1.6, 0.4, 0.0)):
             _joint_step(a, js[key].name, at, long, sign * to, slide=True)
     for key, j in js.items():
         if key.endswith(".roll"):
@@ -72,7 +72,7 @@ def check_vehicle(scene, name: str) -> str:
     keys = [j.key for j in plan if not j.leader]
     T = np.array(rig.top.matrix_world, float) @ np.array(VR.frame(rig), float)
     off = most = high = roll = 0.0
-    for f in range(scene.frame_start, scene.frame_end + 1, 6):
+    for f in sorted({*range(scene.frame_start, scene.frame_end + 1, 5), scene.frame_end}):
         scene.frame_set(f)
         _update()
         js = VR.joints_of(scene, rig)
@@ -85,7 +85,7 @@ def check_vehicle(scene, name: str) -> str:
             roll = max(roll, abs(joints.get_value(js[k])))
             high = max(high, abs(values[V.key(i, s, "travel")]))
         most = max(most, abs(values["steer"]))
-    _check(most > math.radians(24) and high > 0.045 and roll > 4.9, "the wheels hardly moved")
+    _check(most > math.radians(24) and high > 0.045 and roll > 3.9, "the wheels hardly moved")
     _check(off < 3e-4, f"a wheel stands {off * 1000:.2f} mm off its place")
     return (f"steered {math.degrees(most):.0f}°, wheels {high * 1000:.0f} mm up and down, rolled {roll:.0f} rad, every wheel "
             f"in its place to {off * 1000:.2f} mm")
