@@ -505,6 +505,8 @@ fresing_render/            the Blender extension (Python package)
                            air.py (air blast, task 0039: the jet and the wall jet where it meets a surface; the chips
                            in chips.py feel it, lying chips are picked up again as copies),
                            cylinders.py (cylinder geometry: stroke <-> arm angle, travel read from the parts),
+                           ball_ends.py (task 0857a: ball ends of cylinders and rods – a ball fitted in round faces (``sure``
+                           from 18 % of its surface), the socket of the same middle and size, the words too long / too short),
                            lift_overlay.py (task 0613d: each crane's share over a video – a panel bottom left as
                            ``finish_layout`` items; ``runs`` = frames where nothing shown changes, one strip each),
                            callouts.py (labels with lines: where boxes go, fades, the line; picture cards; music plan),
@@ -784,6 +786,11 @@ fresing_render/            the Blender extension (Python package)
     joints.py states.py    joints (drivers), stacks, couplings and motors; poses, visibility sets, saved scenes
     cylinders.py           cylinders: barrel aims at the rod pin, rod eye on its pin (constraints), drive mode,
                            telescopic stages; ops_cylinders.py; panel 4 Motion > Cylinders in ui_motion.py
+                           Task 0857a: ``FRCylinder.ends`` BALLS = two DAMPED_TRACK (the second takes the first one's rounding
+                           away; the shortest turn from the drawn line, no spin), ``one_part`` = a rod without a stroke;
+                           ``reach_problem`` / ``after_build`` = too long / short in words; blender/ball_pick.py = what a click
+                           on an end means (BALL / PIN / UNSURE = it asks), ``rod_ends`` = a rod's two sockets by themselves,
+                           the test model's set-up (test_ball_ends_a/_b.step from tools/make_test_ball_ends.py)
     vehicle_rig.py ops_vehicle_rig.py ui_vehicle_rig.py  task 0847a: **vehicles on their wheels** – core/vehicle_find.py
                            (wheels, axles, arms from the shapes alone: ``find`` → ``spec``; ``again`` / ``carry`` for a
                            change or a model update), core/vehicle_rig.py (the ONE text of a vehicle, checks in words, the
@@ -2758,6 +2765,10 @@ the release → Delete); the next run on `main` publishes it again.
   (15 Dec 2026 evening: branch runs 75 – 110 min while `main`'s 145 jobs started within seconds). Judge GitHub's limit
   only by jobs nothing of ours holds back (`ci_precheck.never_held`, single jobs). Jobs waiting on `needs` are not
   listed at all until their needs are done.
+- **A menu opened from a modal operator on the mouse button going DOWN is answered by the same click going up** (task
+  0857a, seen only in the real app): the release lands on the menu's row under the mouse. Keep the modal running and open
+  the menu at the RELEASE (`ops_cylinders.button_up`). And in a real-app test never move the view in the step that sends
+  a click: the click is worked off after the step, in the new view.
 - `cameras.add_camera` fits a camera's far clip to the machine (at least 100 m): on the maker's terrain a small machine's
   camera cut buildings off behind a slanting line (task 0630b; it looked like broken walls). `surroundings.fix_clip` now
   counts the terrain; it runs when a camera is added and when a terrain is made or grown.

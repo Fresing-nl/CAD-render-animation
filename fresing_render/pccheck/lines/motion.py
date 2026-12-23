@@ -237,6 +237,36 @@ def joints_cylinder(ctx):
     return f"eye on its pin to {err * 1000:.3f} mm; stroke 300 mm → arm {math.degrees(got):.2f}°"
 
 
+@line("joints.ball_ends", "Ball ends: cylinders and rods that point any way", "next",
+      what="A platform tilts two ways on three cylinders with ball ends (one telescopic), a steering works a drag link and "
+           "a tie rod of one part: every ball stays in its socket, and a rod that does not fit is said in mm", order=585)
+def joints_ball_ends(ctx):
+    import math
+
+    from ...blender import ball_pick, cylinders, joints
+    from ..checks import BALL_ENDS
+    scene = ctx.fresh(BALL_ENDS)
+    ball_pick.set_up_test_model(scene)
+    worst = 0.0
+    for side, fwd, steer in ((12, 9, 20), (-12, 10, -20), (0, -13, 25)):
+        for name, a in (("Tilt sideways", side), ("Tilt forward", fwd), ("Steer", steer)):
+            joints.set_value(joints.find(scene, name), math.radians(a))
+        _update()
+        got = ball_pick.test_errors(scene)
+        _check(len(got) == 5, f"{len(got)} cylinders and rods, not 5")
+        worst = max(worst, max(got.values()))
+    _check(worst < 0.01, f"a ball is {worst:.3f} mm out of its socket")
+    c = cylinders.find(scene, "Tie rod")
+    _check(not cylinders.reach_problem(c, cylinders.stroke_now(scene, c)), "the tie rod does not fit, but it should")
+    joints.set_follows(scene, joints.find(scene, "Knuckle right"), "Knuckle left")     # one to one: it cannot fit
+    joints.set_value(joints.find(scene, "Steer"), math.radians(25))
+    _update()
+    c = cylinders.find(scene, "Tie rod")
+    said = cylinders.reach_problem(c, cylinders.stroke_now(scene, c))
+    _check("'Tie rod' is" in said and "mm too" in said, f"a rod that does not fit is not said ({said!r})")
+    return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
+
+
 @line("joints.mechanism", "Mechanisms: scissor lift height, slider-crank", "0.2.26",
       what="A 3-stage scissor lift is made from its arms (pins found by themselves): the platform goes to 1.5 m "
            "and every arm follows; a slider-crank's piston sits where the formula says", order=590)

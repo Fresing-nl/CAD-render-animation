@@ -318,7 +318,7 @@ def fields(scene, kind: str, ref) -> list:
                 add("couple_ratio", j.couple_ratio)
                 add("couple_offset_angle" if j.kind == "ROTATE" else "couple_offset_dist",
                     j.couple_offset_angle if j.kind == "ROTATE" else j.couple_offset_dist)
-    elif kind == "cylinder":
+    elif kind == "cylinder" and not ref.one_part:           # (task 0857a: a rod of one part has one length, its own)
         add("full_stroke", ref.full_stroke)
         add("closed_length", ref.closed_length)
     elif kind == "lead":

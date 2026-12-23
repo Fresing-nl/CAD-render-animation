@@ -228,7 +228,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
         if parts and all(o.name in names for o in parts) and all(_inside(o, names) for o in carriers):
             cyl.append(c.name)
         elif any(o.name in names for o in parts) or any(_inside(o, names) for o in carriers):
-            left.append(f"Cylinder '{c.name}' has a part or pin outside the copy: not copied")
+            left.append(f"{'Rod' if c.one_part else 'Cylinder'} '{c.name}' has a part or "
+                        f"{'ball end' if c.ends == 'BALLS' else 'pin'} outside the copy: not copied")
     out["_cylinders"] = cyl
     mech = []
     for m in s.mechanisms:

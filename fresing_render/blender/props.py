@@ -1120,6 +1120,13 @@ class FRCylinder(bpy.types.PropertyGroup):
         name="Stroke", unit="LENGTH", get=_stroke_get, set=_stroke_set, soft_min=0.0,
         description="How far the rod is out (0 = fully in). Drag it or type a number: the arm moves to "
                     "match, within the cylinder's stroke")
+    # task 0857a: ball ends, and a rod of one part between two of them
+    ends: EnumProperty(name="Ends", default="PINS", items=[
+        ("PINS", "Pins", "It turns about the pin at each end, in one plane"),
+        ("BALLS", "Balls", "A ball at each end: it points any way, and does not spin about its own line")])
+    one_part: BoolProperty(
+        name="Rod of one part", default=False,
+        description="A tie rod or stabiliser: one part between two ball ends, with no barrel and no stroke")
 
 
 # ---- mechanisms (task 0014) ----

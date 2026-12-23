@@ -2585,6 +2585,10 @@ class Job:
             from ..core.words import plural
             self.result["text"] += (f" · {plural(len(self.result['ropes_left']), 'hoist rope')} not on the page: the "
                                     "crane's superstructure or sheaves are hidden")
+        if self.result.get("lead_near"):                # task 0857a
+            names = ", ".join(f"'{n}'" for n in self.result["lead_near"])
+            self.result["text"] += (f" · the ball ends of {names} fit while one joint moves; with several joints moved "
+                                    "by the sliders they can be some mm to cm off (the animation and the film are exact)")
         if self.result.get("left_out"):                 # task 0735: by name, what the page cannot show
             self.result["text"] += f" · not on the page: {'; '.join(self.result['left_out'])}"
         if self.result.get("film_bytes"):               # task 0252
