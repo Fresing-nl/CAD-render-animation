@@ -824,12 +824,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | open – after 0856a; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856f | **Put things on the time line, pose to pose: More rows** | worker | Sonnet · Medium | open – after 0856d; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856g | **Put things on the time line, pose to pose: More kinds: saved scene, visibility, labels, picture cards, music** | worker | Opus · Medium | open – after 0856a; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
-| 0857a | **Joints and mechanisms the app cannot do yet: Ball ends for cylinders and rods** | worker | Opus · High | **running** (branch `claude/affectionate-hawking-d3uy8r`) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
-| 0857c | **Joints and mechanisms the app cannot do yet: Ready joints in one click** | worker | Opus · Medium | open – after 0857a, 0857b; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
+| 0857c | **Joints and mechanisms the app cannot do yet: Ready joints in one click** | worker | Opus · Medium | open – after 0857b; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857d | **Joints and mechanisms the app cannot do yet: The solver for loops, no Blender** | worker | Opus · High | **running** (23 Dec, claude/amazing-keller-pcksj0) | tasks/0857-more-joints-and-mechanisms.md |
-| 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – after 0857a; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | open – after 0857a, 0857d; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
+| 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – can start once 0857a is merged; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
+| 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | open – after 0857d; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857g | **Joints and mechanisms the app cannot do yet: Swashplate** | worker | Opus · Medium | open – after 0857f; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0858a | **Cranes on a ship's deck: The sums** | worker | Opus · High | open – **can start** | tasks/0858-cranes-on-ships.md |
 | 0858b | **Cranes on a ship's deck: Kinds and set-up** | worker | Opus · High | open – after 0858a, 0813; brief later (lead) | tasks/0858-cranes-on-ships.md |
@@ -888,6 +887,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0857a | **Ball ends for cylinders and rods** – a cylinder between two balls points any way, tie rods and stabilisers of one part with one click (Add rod); within 0.0013 mm on every frame; too long / too short said by name and mm; not certain = it asks; cylinders on pins bit for bit as before; the 3D page's sliders are up to 2 cm off where two joints move one end (`tasks/0857-more-joints-and-mechanisms.md`) | train |
 | 0834f | **An older project keeps its background** – a visit to the Client view, a house bake, a brochure picture or a proposed shot's light no longer turns it Real; "Floor lower by" leaves no step round a terrain (`tasks/0834-places-keep-together.md`) | train |
 | 0839c | **Nine kinds of vessel, as numbers** – RIB, crew transfer vessel, tug, multicat, supply vessel, cable-layer, barge, jack-up, yacht: weight = the water she pushes away (within 0.5 %), roll stability stored, keel apart from the hull; a hull's waterline read from its mesh (public ship within 0.5 cm); own vessels in Locations; turning, stopping and side speed are estimates, nobody publishes them; the panel comes with 0839e; tasks/0839/KINDS-API.md, tasks/0839-vessels-that-sail.md | train |
 | 0852c | **Quick look with progress and Cancel** – "Quick look 120 of 526, about 2 min left", Cancel, Esc; longer than 2 min it says so and offers Solid; Solid by itself without a graphics card, the look is picked beside the button; cancelled = the older film stays; "Fast preview" says when it is slow here; graphics card not measured (PC check line "Quick look"); tasks/0852-a-film-to-send.md | train |

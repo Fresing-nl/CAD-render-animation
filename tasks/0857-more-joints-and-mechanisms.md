@@ -24,7 +24,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0857a – Ball ends for cylinders and rods
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** the session's
 **Area:** new `core/ball_ends.py`; `blender/cylinders.py`, `ops_cylinders.py`, the Cylinders box in `ui_motion.py`; `props.py` (`FRCylinder.ends`, `.one_part`), tests, a test model from the study's bench
 
 1. A cylinder whose ends are **balls** instead of pins points any way. Today's are up to 2.9° off under a platform that tilts two ways. Aim: both balls within 0.001 mm on every frame.
@@ -40,9 +40,9 @@ Parts without a section below are briefed by the lead when they can start; the s
 ## Report (0857a)
 
 **What there is now**
-- 4 Motion > Cylinders: a click on a ball (or its socket) at both ends makes a cylinder with **ball ends**, a pin or a hole a cylinder on pins as before. One of each, or a small piece of a ball: a menu asks. **Add rod**: one click on a tie rod, its two balls and the parts they sit in are found by themselves. No switch in the panel: "Pins again" with two balls turns a cylinder on pins into one with balls, and back.
+- 4 Motion > Cylinders: a click on a ball (or its socket) at both ends makes a cylinder with **ball ends**, a pin or a hole a cylinder on pins as before. One of each, a small piece of a ball, or a round shape with no socket round it: a menu asks. **Add rod**: one click on a tie rod, its two balls and the parts they sit in are found by themselves. No switch in the panel: "Pins again" with two balls turns a cylinder on pins into one with balls, and back.
 - **The rule of the way up:** the rod turns the shortest way from how it was drawn, seen from the part of its first end (for a rod: the end on the part that stands still). It never spins about its own line.
-- **Too long / too short** with the name and the mm: list, row, after Build animation (24 moments of the film, with the frame) and Review.
+- **Too long / too short** with the name and the mm: list, row, after Build animation (24 moments of the film and every step's start, middle and end; with the frame) and Review.
 - How: two DAMPED_TRACK constraints instead of today's LOCKED_TRACK; no Python while playing. One alone was 0.005 mm off at 3 m, the second takes that rounding away; a third adds nothing.
 - Works: telescopic stages, drive mode (one joint below the end; under two tilts it says why not), lead motions, copy, Use this set-up on…, model update (a moved ball is said in mm), clash check (tour animation: 0 clashes), save and reopen, crane sheet, queue (nothing of it runs in Python).
 - **3D page:** the animation and the film are exact. The sliders put each joint's own motion on top of the other's: a cylinder moved by two joints was 1.3 mm off at 3° + 3°, 5.3 at 6° + 6°, 21 at 12° + 12° (page's sum worked out, test model). The line under Export… names such cylinders.
@@ -50,7 +50,25 @@ Parts without a section below are briefed by the lead when they can start; the s
 **Measured** (4-core web machine, test model, balls fitted from the parts' own points)
 - 60 random poses, tilts ±12° both ways, steering ±25°: worst 0.0013 mm (cylinders 0.0009 / 0.0013 / 0.0008, drag link 0.0009, tie rod 0.0008). **So "within 0.001 mm" is met to 32-bit rounding, not strictly**: Blender's stored places alone are 0.0011 off in the CAD pose once the parts are set up. About 0.004 mm at 40 m from the origin.
 
-@@TESTER@@
+**The independent tester** (a subagent that did not write the code; `tests/test_ball_ends_independent.py`). The geometry held everywhere: ends on one line and through 180°, ends that meet (0 – 0.01 mm), root turned, mirrored and upside down, 20 s at sea, chains of three rods, drive mode, Build twice, undo, copy, clash 0 rows. **Cylinders on pins: bit for bit as at b9de4d06a** (constraints, drivers, places, saved numbers). Its six faults, all mended:
+1. Add rod took the rod's whole sub-assembly along, neighbours too, without a word. Now only what sits on the rod's own line, named in the message.
+2. A round pin head counted as a ball. Now a ball counts only with a socket round it; else it asks.
+3. After a model update a ball outside its socket, gone, or moved far was not said. Now it is, with the mm.
+4. Pins turned into balls kept the wrong stroke. Now it is read again, unless the user typed it.
+5. A short misfit in a long film was not said by Build. Now it also looks at every step's start, middle and end (at most 96 frames).
+6. Two unclear notes.
+
+**The real-app test** (`tools/ui_test_ball_ends.py`, 13 checks) found one more: the question menu was answered by letting go of the click that opened it. It now opens when the button comes up.
+
+**Open**
+- OpenCascade's mesher once gave a whole ball instead of a cut one (106 – 122 % of a ball's surface) where the cut crossed the ball's seam. The test model draws around it; a supplier's file could show it. An importer matter, not touched.
+- A rod marked "Level" by hand under Vessel motion leaves its balls by 4 – 9 mm, unsaid.
+- A ball seat drawn as a cone or a plain hole asks at Add cylinder (Add rod finds it).
+- For 0857e: `cylinders.create(..., ends="BALLS")`, `create_rod`, `ball_pick.rod_ends`, `reach_problem`, `tops_above`.
+
+**Model · effort:** Opus · High, right for this. **Subagents:** one (the tester). **Runs:** two full runs: the first red on a tour title of 48 characters (at most 32; my fault, `test_tour.py` as a whole was not run locally), the second green after its two red pieces were run again twice. Neither red piece was this task's:
+- **`tourui`** ran out of its 600 s in four runs looked at (two of them other branches): three on an AMD EPYC 7763, one on an Intel Xeon 8573C. This task's code took 369 s in one run and 583 s in its green one; other branches 461 – 534 s. The new tour set adds one small project (~4 s). **It is at its limit and will turn other runs red: it needs a split.**
+- **`test_gear_window_wrap.py::test_the_hover_shows…`** checks clock time (limit 20 ms): 27 ms in two runs on GitHub, 2.4 – 5 ms on the web machine with and without this task; it passed in the first run on the same code. It should be written steady (`tests/steady.py`).
 
 ---
 
