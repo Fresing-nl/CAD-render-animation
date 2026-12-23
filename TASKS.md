@@ -754,7 +754,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834f | **An older project keeps its background** (0829b F5) | worker | Sonnet · Medium | open – can start (0805, 0815 merged) | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
-| 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | open – after 0845b (same file `paths.py`) | tasks/0835-app-and-motion-fixes.md |
+| 0835d | **Cables: rollers under a dragged cable, free ends, the Lay line's length** (0829c C4) | worker | Opus · High | open – can start | tasks/0835-app-and-motion-fixes.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – after 0848 | tasks/0835-app-and-motion-fixes.md |
 | 0835i | **Find joints… the same wherever the model stands** (0829c C9) | worker | Opus · High | built, full run green; sent back by the train 23 Dec (CLAUDE.md): merge `main`, then queue again | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835d, f, i | tasks/0835-app-and-motion-fixes.md |
@@ -787,7 +787,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0838b | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
-| 0845b | **The whole winch turns, not only its wire** (0830c rows 2, 3) | worker | Opus · High | running (23 Dec, branch claude/peaceful-galileo-ewc0f8) | tasks/0845-winches-turn-right.md |
 | 0846b | **How each kind drives: car, truck, rear steer, crab, tracked, trailer** (V2) | worker | Opus · Medium | open – can start | tasks/0846-the-drive-tool.md |
 | 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | open – can start; shares `drive_view.py` with 0839e | tasks/0846-the-drive-tool.md |
 | 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846b, c | tasks/0846-the-drive-tool.md |
@@ -826,6 +825,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0845b | **The whole winch turns, not only its wire** – a wire drawn from a winch turns drum, flanges, shaft and wire with one joint, frame and motor stand (0830c's workboat, load up 1.5 m: 337.3° on both, 321.4° on both after Add drum; before, the drum stood still); asks "What turns with the drum?" when unsure; Add drum that fails puts everything back, the built film too; an older film says once what to do (web machine; not tried on Windows by hand); tasks/0845-winches-turn-right.md | train |
 | 0834a | **The overhead crane keeps clear of the doors** – runway, brackets, columns and the crane over its whole travel against every door, shut, open and between; the Simple page's hall comes out right by itself; Add crane twice = two on one runway; Runs along / across the hall. 500 random halls: 149 called clear, 0 with a crane part in a door (`tasks/0834-places-keep-together.md`) | 0.2.646 (23 Dec) |
 | 0842a | **Waves on a shore, core** – waves turn, grow, break and run up on the terrain's own coast, and go round islands, headlands and breakwaters; 1 km² in 8–11 s on one core (web machine); nothing to see yet, 0842b draws it; tasks/0842-waves-on-a-shore.md | – |
 | 0840a | **Things that float, the core** – containers, buoys, pallets and parts float, roll, drift, sink and hang on a line, all in one go (`core/floaters.py`; nothing to see in the app yet): the container rolls within ±11° at Beaufort 4, drifts 0.10 m/s without wind (the study 0.28: a rough cut at the waterline, mended), 0.4 ms per body per frame (web machine); how to use it: tasks/0840/FLOAT-API.md; tasks/0840-things-that-float.md | – |
