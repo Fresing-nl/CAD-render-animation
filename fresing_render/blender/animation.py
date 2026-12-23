@@ -1905,6 +1905,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
         for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
             if kind.cleared is not None:
                 kind.cleared(scene)
+        from . import soil
+        soil.after_clear(scene)                    # task 0861b: the live ground follows the parts by hand again
         from . import linkages
         linkages.refresh_all(scene, force=True)    # the links kept the place of the last frame shown
     if restore and was_baked and update:
@@ -2762,6 +2764,8 @@ def _bake(scene, anim) -> dict:
         bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
     #                                       fits, as after the update a Build does before its steps)
     scene.frame_set(1)
+    from . import soil
+    warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
     if scene.camera is not None:
         scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice
     fit_timeline(scene)
