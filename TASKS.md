@@ -827,7 +827,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0857a | **Joints and mechanisms the app cannot do yet: Ball ends for cylinders and rods** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
 | 0857b | **Joints and mechanisms the app cannot do yet: Follow by a curve, two leaders, stops** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
 | 0857c | **Joints and mechanisms the app cannot do yet: Ready joints in one click** | worker | Opus · Medium | open – after 0857a, 0857b; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0857d | **Joints and mechanisms the app cannot do yet: The solver for loops, no Blender** | worker | Opus · High | open – **can start** | tasks/0857-more-joints-and-mechanisms.md |
+| 0857d | **Joints and mechanisms the app cannot do yet: The solver for loops, no Blender** | worker | Opus · High | **running** (23 Dec, claude/amazing-keller-pcksj0) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – after 0857a; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | open – after 0857a, 0857d; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857g | **Joints and mechanisms the app cannot do yet: Swashplate** | worker | Opus · Medium | open – after 0857f; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
