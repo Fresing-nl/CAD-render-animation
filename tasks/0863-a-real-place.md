@@ -78,10 +78,38 @@ Read first: `tasks/0801/PLACE-API.md`, `tasks/0802/HEIGHT-API.md`, and what the 
 
 # 0863e – The real sun for a place and a date
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/quirky-meitner-ixrqe1`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (on the merge train) · **Branch:** `claude/quirky-meitner-ixrqe1`
 **Area:** new `blender/place_sun.py`, one row in Background & surroundings, `props.py` (adds), tests, guide. The sums are there: `core/geo.py`, `core/sun.py`
 
 Tick **Real sun for this place**: paste a map link or type coordinates, a date and a clock time → the sun's height, side, colour and strength. A north arrow in the 3D view that can be turned. Summer time by itself. The sun below the horizon: dusk, then night, said in words. The time can run along a film (from 14:00 to 18:00). Off = today's sun, also in older projects. Nothing reaches the network.
+
+**Report** (23 Dec 2026)
+
+- **What the owner sees:** 5 Scene & Render > Background & surroundings (Sky, Open sea, Vessel deck, Quayside) has the row
+  **Real sun for this place**: Place (a pasted link or coordinates; two buttons when the numbers can be read in two ways),
+  Date, Time, a line that says where the sun stands (day, dusk, dawn, night), sunrise and sunset; **Time runs in the film** with
+  Until; the fold Clock and north (time zone proposed from the place, summer time by itself, north, the arrow). The arrow
+  with the N on the ground is dragged with the mouse, one Ctrl+Z per edit.
+- **How:** the sky is Weather & time's (colour, strength, dusk, night, floodlights, exposure). The tick switches it on and off
+  again; the user's own weather, its hour and its north are kept apart and come back. New `core/place_sun.py`,
+  `blender/place_sun.py`, `blender/ui_place_sun.py`; 18 new saved fields on `FRWeather` (`real_…`), recorded; off by default.
+- **Checked:** `tests/test_place_sun.py` (59: clocks, the skipped hour, across midnight and New Year, polar day and night, the
+  tick on and off gives the same world, saved scenes, save and open, a film frame by frame, no network module in the new
+  files); the real app with the mouse (`tools/ui_test_real_sun.py`, 11 checks); PC-check line `weather.real_sun` (9 s on the
+  web machine), tour stop "Real sun for a place and date".
+- **Numbers:** Rotterdam's harbour, 21 June 2027: 61.4° at 14:00, −9.0° at 23:30. The app's own sums (0801); not compared again
+  with an outside almanac here.
+- **Left open:** the moon is not the real one; mountains and buildings on the horizon are not known; the time zone is a guess
+  from the longitude outside Europe, North America and south-east Australia (the panel says so); the web 3D page's own sky
+  follows neither Weather & time nor the real sun (as before this task). The slider beside a time shows hours as a decimal
+  number (23:30 = 23.50).
+- **For 0863c:** `place_sun.set_place(scene, lat, lon)`, then `weather.real_sun = True`; the terrain's +y is true north, so north
+  stays 90. **For 0863h:** `core.place_sun.from_settings(w).moment(hour)` = the moment in UTC.
+- **Model:** Opus · Medium was right. No subagents. **Runs:** two full runs. 51449501634: three pieces red, all from this task's paperwork (the tour stop's title over 32
+  letters, the guide text in a file of its own instead of the section's, the step dump not written again). 51459752028 with
+  `main` 0.2.658 merged in: green after one job was run again.
+- **Seen, not from this task:** the real-app test `startupdate` (What's new after an update) stopped at its 10 minutes in the
+  second run; its job took 6 – 11 min on eight runs that evening (0583d recorded 475 s). It needs a split or fewer sets soon.
 
 ---
 
