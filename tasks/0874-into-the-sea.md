@@ -10,7 +10,7 @@ Neutral and invented, as all of 0868 – 0874. Each piece exists or is being bui
 2. **The sea moves round legs and tracks.** 0862a's water lies in rivers and ponds; here it lies in the app's sea with its waves, without a seam at its edge. If that cannot be had in this task: foam rings, wash and ripples round what stands in the water, and it is said so plainly in the report.
 3. **Digging under water:** the live ground works on through the water line; the slot fills with water where it lies below the sea; a cloud round the tool that drifts and thins. Dry sand above, wet sand below, without a line.
 4. **Wet and dry on the machine:** wet up to where the water and the waves came, drying slowly after it comes out; sand on the tracks when asked.
-5. **How deep can it go:** one plain line on the drive: deepest water on this way, the room left between deck and water, and the place where a wave of the chosen sea first touches the deck. It looks at shapes; **it is no stability or strength calculation**, and says so.
+5. **How deep can it go** (tried at 2, 6 and 10 m of water)**:** one plain line on the drive: deepest water on this way, the room left between deck and water, and the place where a wave of the chosen sea first touches the deck. It looks at shapes; **it is no stability or strength calculation**, and says so.
 6. The camera above water, at the water line and below it; the sea's cut-away shows tracks, tool and slot under water.
 7. Build, jump, queue, a saved scene and a second PC give the same film.
 
