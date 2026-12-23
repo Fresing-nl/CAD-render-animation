@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -92,5 +92,25 @@ def add(context, a, b) -> None:
         b.to_stroke = c.full_stroke if now < c.full_stroke / 2 else 0.0
 
 
+def _arm(scene, b):
+    """(the joint the cylinder moves, "") or (None, why not)."""
+    from .. import cylinders
+    c = scene.fresing.cylinders.get(b.cylinder) if b.cylinder else None
+    if c is None:
+        return None, f"there is no cylinder '{b.cylinder}'" if b.cylinder else "pick a cylinder first"
+    return cylinders.arm_joint(scene, c)
+
+
+def _track(scene, b) -> tuple:
+    j, _why = _arm(scene, b)
+    return ("motion", j.name) if j is not None else ()
+
+
+def _check(scene, b) -> str:
+    return _arm(scene, b)[1]
+
+
+TIME_LINE = OnTimeLine(STATE, _track, check=_check)
+
 KINDS = (Kind("CYLINDER", 6, "Move cylinder", "Moves a cylinder's rod in or out (stroke from - to); the arm moves with "
-              "it", "CON_STRETCHTO", motion=True, label_of=label, bake=bake, draw=draw, add=add),)
+              "it", "CON_STRETCHTO", motion=True, label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)

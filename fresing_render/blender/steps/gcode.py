@@ -3,7 +3,7 @@ program's own time (``gcode.prepare`` before the loop, ``gcode.bake_step`` per s
 
 from __future__ import annotations
 
-from . import Kind
+from . import PLAY, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -30,6 +30,12 @@ def add(context, a, b) -> None:
     b.easing = "LINEAR"
 
 
+def _check(scene, b) -> str:
+    return "" if b.gcode_file else "choose its G-code file first"
+
+
+TIME_LINE = OnTimeLine(PLAY, ("motion",), check=_check)
+
 KINDS = (Kind("GCODE", 8, "Run G-code program", "Moves the CNC machine's X, Y and Z joints (and its spindle) exactly as a "
               "CNC program would (set the machine up in 4 Motion > CNC machine)", "FILE_SCRIPT", motion=True,
-              length="PROGRAM", label_of=label, bake=bake, draw=draw, add=add),)
+              length="PROGRAM", label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)

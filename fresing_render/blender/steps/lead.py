@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import PLAY, STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -39,6 +39,19 @@ def add(context, a, b) -> None:
     b.easing = "SMOOTH"
 
 
+def _role(scene, b) -> str:
+    """From where it is → a stop or a % = a state; from a typed % to a % = the whole motion, played."""
+    return STATE if b.lead_use_from else PLAY
+
+
+def _check(scene, b) -> str:
+    if not b.lead:
+        return "pick a lead motion first"
+    return "" if scene.fresing.lead_motions.get(b.lead) is not None else f"there is no lead motion '{b.lead}'"
+
+
+TIME_LINE = OnTimeLine(_role, ("motion",), check=_check)
+
 KINDS = (Kind("LEAD", 15, "Lead motion", "Moves a whole function of the machine – one of its lead motions (Boom up, "
               "Outriggers) – from one slider position to another: every joint in it moves, each in its own part of the "
-              "slider", "CON_ACTION", label_of=label, bake=bake, draw=draw, add=add),)
+              "slider", "CON_ACTION", label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
