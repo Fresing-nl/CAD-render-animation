@@ -209,7 +209,7 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 
 **The owner's OK** on the pictures: 23 Dec, late evening. Then `main` merged (0804, 0839b, 0840b and others): both sides kept, the recorded lists written again, Trail is number 1172 in the function list.
 
-**GitHub:** full runs: two before the OK, one after the merge. The first (51295774542) was red: three recorded lists / the guide search had not followed the change, and `tourui` ran out of time. The second (51299195565) was green, 14.7 min.
+**GitHub:** full runs: two before the OK, one after the merge. The first (51295774542) was red: three recorded lists / the guide search had not followed the change, and `tourui` ran out of time. The second (51299195565) was green, 14.7 min. The one after the merge (51445699216) was green at the first go, 42.6 min, much of it waiting for runners.
 
 **Open points**
 - **The calm lane** beyond the turquoise is hardly to be seen from the bridge in these pictures; in the settings it is one number (`blender/wake.py`, `CALM`).
