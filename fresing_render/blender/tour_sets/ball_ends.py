@@ -51,7 +51,7 @@ def _check_ball_ends(scene):
     return f"5 cylinders and rods, every ball in its socket to {worst:.4f} mm"
 
 
-stop("ball_ends", MOTION, "ball_ends", "Ball ends: cylinders and rods that point any way",
+stop("ball_ends", MOTION, "ball_ends", "Ball ends: they point any way",
      "The platform tilts sideways and forwards at once and its three cylinders follow with a ball at both ends (the one "
      "at the front is telescopic). Beside it an arm swings up and down and pushes a drag link; the two steering arms "
      "swing sideways, with a tie rod between them. Every ball stays in its cup.",

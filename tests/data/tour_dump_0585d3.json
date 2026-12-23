@@ -2593,7 +2593,7 @@
    "id": "ball_ends",
    "group": "Motion",
    "set": "ball_ends",
-   "title": "Ball ends: cylinders and rods that point any way",
+   "title": "Ball ends: they point any way",
    "see": "The platform tilts sideways and forwards at once and its three cylinders follow with a ball at both ends (the one at the front is telescopic). Beside it an arm swings up and down and pushes a drag link; the two steering arms swing sideways, with a tie rod between them. Every ball stays in its cup.",
    "where": "4 Motion > Cylinders",
    "since": "next",
@@ -7167,7 +7167,7 @@
    }
   },
   "ball_ends": {
-   "fp": "afb7bf4423d4fb0f",
+   "fp": "196fc0c9d3ece64f",
    "added": "next",
    "changed": "",
    "models": [
@@ -7178,7 +7178,7 @@
    ],
    "stops": {
     "ball_ends": {
-     "fp": "63c336dd3676fe72",
+     "fp": "b7e60ee77578376d",
      "since": "next",
      "changed": ""
     }
