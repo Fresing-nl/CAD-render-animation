@@ -8,7 +8,7 @@ A machine drives over land. Cables lie on the ground before it, come up over the
 | --- | --- | --- | --- |
 | **a** | The laid cable, no Blender | Opus · High | **now** |
 | **b** | In the app: from the ground, into the ground | Opus · High | a, 0835d (`paths.py`) |
-| **c** | A cable lifted from a rack onto a quadrant, no Blender | Opus · High | **now** |
+| **c** | A cable lifted from a rack onto a quadrant, no Blender | Opus · High | **done** |
 | **d** | In the app: lift, lay in, let go | Opus · High | b, c |
 
 ---
@@ -48,7 +48,7 @@ A machine drives over land. Cables lie on the ground before it, come up over the
 
 # 0870c – A cable lifted from a rack onto a quadrant (no Blender)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/friendly-volta-gzj5hz`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (no version) · **Branch:** `claude/friendly-volta-gzj5hz`
 **Area:** new `core/cable_lift.py`, `tests/test_cable_lift.py`, `tasks/0870/LIFT-API.md`
 
 A cable lies over a storage rack. A crane takes it at one or more points, carries it over, and lays it in the groove of a quadrant.
@@ -62,6 +62,44 @@ A cable lies over a storage rack. A crane takes it at one or more points, carrie
 
 It looks right; it is no calculation of forces. **An independent tester:** a very short lift, two hooks at different heights, a lifting point near the end, a rack higher than the quadrant, a stop half way.
 **Done when:** the checks are tests · 300 pictures under 10 s · LIFT-API, pictures from the numbers.
+
+### Report (23 Dec 2026)
+
+**What there is:** `fresing_render/core/cable_lift.py` (NumPy only), the hand-over note for d `tasks/0870/LIFT-API.md`, the picture sheet `tasks/0870/lift.jpg` (made from the numbers by `tasks/0870/make_lift_sheet.py`), 93 tests (`tests/test_cable_lift.py`, `tests/test_cable_lift_independent.py`; about 35 s together). Nothing in the app yet, so no version, no guide text, no tour stop. **It looks right; it is no calculation of forces.**
+
+| Asked | Measured (4-core web machine, 150 mm cable of about 30 m) |
+| --- | --- |
+| Length the same within 0.1 % | 0.02 %; no random film over 0.1 % |
+| Stiff, no kink, too tight a bend is said | the bend at the hook is 1.5 m and more; a limit makes the cable stiffer there, and what still is tighter is said with metre and picture |
+| At most 1.5 x the hook | 1.44 – 1.48 x; the hook stands still = nothing moves, to the last bit |
+| Never through a support or a cable | up to 1 mm in the ordinary films; now and then 5 – 16 mm at a groove's rim for a picture, said from 10 mm |
+| Ends as `paths.py` draws it | exactly on it |
+| Same film, also from the middle | to the last bit (on one computer) |
+| 300 pictures under 10 s | 2 – 3 s; a thin cable 5 – 6 s |
+
+**The independent tester** (a subagent that did not write the code: about 90 scenes by hand, 480 random ones) found faults while all 37 of my own tests were green; 13 of its 44 tests failed. Mended, each with a test:
+- held at its very end the cable lay 6 m from the path and nothing was said;
+- a jump of up to 20 mm in the last picture;
+- beside a laid cable at less than 0.45 m (d's main case) it ended 0.6 m off – it is right now at 0.4 m;
+- a hook that hands the cable over in the air carried it beside itself;
+- a path shorter than the cable was never quite reached;
+- the cable's tip went into the deck unseen;
+- a stiffness or friction that is no number gave an empty film; other wrong input an unreadable error;
+- untrue sentences ("give it more length" when the hook goes under the deck).
+
+Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 after. The rest are films of 30 – 60 pictures (a second or two for a whole lift) or cables of 20 – 40 mm, and `words()` says it. With cables of 80 mm and more and 100 pictures and more, none of the random films of seeds 110 – 480 missed the path. I ran the tester's scenes again myself; it did not check the mended version. One of its limits I changed: the film where only the cable's far end is held may rub 12 mm on the rim (was 4), and must say where to hold it instead.
+
+**For d (0870d)**
+- Hold the cable at the top of the quadrant, or at two places round it; far from there it climbs over "by itself" and `words()` names the metre to take.
+- Lay the farthest quadrant first: lying ends are not lifted over a cable that is in between.
+- Give a lift 100 pictures or more, and let the hook go on for a few pictures after it lets go: the last few mm settle then.
+
+**Left open**
+- Supports stand still during the film (no quadrant on a moving crane; on a ship work in the ship's frame).
+- Thin cables (20 – 40 mm) are the least sure: they may end up to a few cm off, said in words, and another computer can give a slightly different film on the way.
+- Forces, twist and a cable that touches itself are not in it.
+
+**Runs:** 1 lane run and 1 full run (51451740021). **Model:** Opus · High – right: a new solver, and the tester's findings needed the most work.
 
 ---
 
