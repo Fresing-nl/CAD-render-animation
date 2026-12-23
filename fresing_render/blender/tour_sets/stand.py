@@ -34,7 +34,7 @@ def _check_stand(scene):
            f"{float(root['fr_seen']):.0%} of the logo's place shows past the crane"
 
 
-stop("showroom", LOOK, "stand", "The machine on an exhibition stand",
+stop("showroom", LOOK, "stand", "The crane on an exhibition stand",
      "The crane on a dark exhibition stand: a gloss floor with a coloured edge, two walls with lines of light and a band in "
      "the brand kit's first colour, the kit's logo on a light box with the web address under it, a light frame above, and a "
      "counter with a person, two stools and a leaflet stand. Choose another Style or Brand kit: the stand changes at once. "

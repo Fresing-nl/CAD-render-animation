@@ -2051,7 +2051,7 @@
    "id": "showroom",
    "group": "Look",
    "set": "stand",
-   "title": "The machine on an exhibition stand",
+   "title": "The crane on an exhibition stand",
    "see": "The crane on a dark exhibition stand: a gloss floor with a coloured edge, two walls with lines of light and a band in the brand kit's first colour, the kit's logo on a light box with the web address under it, a light frame above, and a counter with a person, two stools and a leaflet stand. Choose another Style or Brand kit: the stand changes at once. Turn the view behind a wall: the wall is not drawn, so the crane stays in sight.",
    "where": "5 Scene & Render > Background & surroundings > Background: Exhibition stand",
    "since": "next",
@@ -8521,7 +8521,7 @@
    }
   },
   "stand": {
-   "fp": "3bcfe21f1f3b874f",
+   "fp": "a4c2e766366d5229",
    "added": "next",
    "changed": "",
    "models": [
@@ -8532,7 +8532,7 @@
    ],
    "stops": {
     "showroom": {
-     "fp": "d4a715a7d5904cce",
+     "fp": "245474f3d3219d5d",
      "since": "next",
      "changed": ""
     }
