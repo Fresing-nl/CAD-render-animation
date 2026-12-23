@@ -18,16 +18,8 @@ task 0867 · claude/lucid-volta-8bmvbr · 104e44ca8c528a7908f938a7a22876b0bc8b47
 task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
 task 0854b · claude/elegant-hopper-n9brl7 · c1191bbc0f3aaf7e0f6cf1f8b5d15df19fe49826 · run 51446765187 · queued 24 Dec 00:11
 
-## On the train
-
-train 0.2.659 · train/0.2.659 · 27e89d193ccb68c87f60fe9c4cebcb09a9eeb219 · tasks 0857b, 0870a, 0838b · started 23 Dec 23:48
-task 0857b · claude/serene-lovelace-858flx · 99ec41b59f92267a17cb1484a54b2ff52b502f56 · run 51440095011 · queued 23 Dec 23:04
-task 0870a · claude/gifted-lovelace-v8uvd6 · 08afd9477888034f833cc0e652afaf4250f8d6a0 · run 51441953330 · no version · queued 23 Dec 23:06
-task 0838b · claude/practical-wright-wan6gi · da28d35bb8fff85e2f294564a06139c2ae02be95 · run 51445699216 · queued 23 Dec 23:30
-
 ## Left the train
 
-- 23 Dec 10:03 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
 - 23 Dec 10:03 task 0849 sent back: a conflict with main in fresing_render/blender/ops_video.py, fresing_render/blender/quick_look.py – merge main into your branch, push, queue again
 - 23 Dec 10:23 train 0.2.650 landed on main: tasks 0813, 0846b, 0804, 0853 (6f00e76)
 - 23 Dec 10:24 task 0846c sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, THIRD-PARTY-NOTICES.md) – wait for that run, then queue again
@@ -57,3 +49,4 @@ task 0838b · claude/practical-wright-wan6gi · da28d35bb8fff85e2f294564a06139c2
 - 23 Dec 23:48 task 0846d waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/blender/props.py, which are not on main yet
 - 23 Dec 23:48 task 0866a waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py, which are not on main yet
 - 23 Dec 23:48 task 0857f waits for the next train: a conflict with task(s) 0857b, 0870a, 0838b in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py, which are not on main yet
+- 24 Dec 00:21 train 0.2.659 landed on main: tasks 0857b, 0870a, 0838b (a5e2427)
