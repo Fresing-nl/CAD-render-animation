@@ -9,21 +9,18 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0835d · claude/elegant-clarke-qki2yq · 992213a5d4edea5dbdbcfe5ba6865f3ced726870 · run 51433101583 · queued 23 Dec 22:08
-
-## On the train
-
-train no version · train/no-version-23-Dec-2208 · 872d707eb508c129efec85192835d22e84446339 · tasks 0860g · started 23 Dec 22:08
-task 0860g · claude/exciting-cerf-of74uv · e5914ca737f660d678e8bd640c79530348d8896e · run 51435255551 · no version · queued 23 Dec 22:07
+task 0846d · claude/hopeful-ritchie-1vqe8t · ed07568391d98452d6cb199cc0cb326bfde1a0b7 · run 51440057142 · queued 23 Dec 23:11
+task 0866a · claude/happy-hawking-ge0ool · dab3066f4ac5563bf837f88737599046b6512616 · run 51444254069 · queued 23 Dec 23:23
+task 0857f · claude/practical-curie-azigr6 · 83ea4f82bb33d9de88f2adb703d4954c7afd5528 · run 51444806506 · queued 23 Dec 23:34
+task 0863b · claude/fervent-mccarthy-r0v9rf · 0fd167be1f4450de5838dd8b64ffbffe213d3967 · run 51445754293 · no version · queued 23 Dec 23:46
+task 0856c · claude/peaceful-ramanujan-lnyyce · 01753d86eba60908916ada3e8a889713b92432b8 · run 51450030709 · queued 24 Dec 00:05
+task 0867 · claude/lucid-volta-8bmvbr · 104e44ca8c528a7908f938a7a22876b0bc8b4774 · run 51450043626 · no version · queued 24 Dec 00:07
+task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
+task 0854b · claude/elegant-hopper-n9brl7 · c1191bbc0f3aaf7e0f6cf1f8b5d15df19fe49826 · run 51446765187 · queued 24 Dec 00:11
+task 0837b · claude/happy-knuth-4pvngw · dfae493608636f55f46b4162b41de3f5826fa162 · run 51453495116 · queued 24 Dec 00:22
 
 ## Left the train
 
-- 23 Dec 02:48 task 0852e sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
-- 23 Dec 02:48 task 0851b sent back: a conflict with main in tests/data/steps_0585g/dump.json.gz – merge main into your branch, push, queue again
-- 23 Dec 08:57 train no version landed on main: tasks 0818a (c399eed)
-- 23 Dec 09:33 train 0.2.648 landed on main: tasks 0835i (b6dafdc)
-- 23 Dec 10:02 train 0.2.649 landed on main: tasks 0852e, 0852k, 0847a, 0834f, 0839c, 0852c (883d9bd)
-- 23 Dec 10:03 task 0851c sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
 - 23 Dec 10:03 task 0849 sent back: a conflict with main in fresing_render/blender/ops_video.py, fresing_render/blender/quick_look.py – merge main into your branch, push, queue again
 - 23 Dec 10:23 train 0.2.650 landed on main: tasks 0813, 0846b, 0804, 0853 (6f00e76)
 - 23 Dec 10:24 task 0846c sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, THIRD-PARTY-NOTICES.md) – wait for that run, then queue again
@@ -48,3 +45,9 @@ task 0860g · claude/exciting-cerf-of74uv · e5914ca737f660d678e8bd640c79530348d
 - 23 Dec 21:46 task 0837b waits for the next train: a conflict with task(s) 0840b in fresing_render/blender/props.py, which are not on main yet
 - 23 Dec 22:01 train 0.2.657 landed on main: tasks 0840b, 0643 (1476bb8)
 - 23 Dec 22:02 task 0837b sent back: a conflict with main in fresing_render/blender/ops_main.py, fresing_render/blender/props.py, fresing_render/blender/queue.py – merge main into your branch, push, queue again
+- 23 Dec 22:42 task 0860g sent back: train no version (tasks 0860g) red in run 51438700401 (realapp:liftdrawing) – fix, push, wait for green, queue again
+- 23 Dec 23:41 train 0.2.658 landed on main: tasks 0835d, 0858a, 0860a (a47f8d8)
+- 23 Dec 23:48 task 0846d waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/blender/props.py, which are not on main yet
+- 23 Dec 23:48 task 0866a waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py, which are not on main yet
+- 23 Dec 23:48 task 0857f waits for the next train: a conflict with task(s) 0857b, 0870a, 0838b in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py, which are not on main yet
+- 24 Dec 00:21 train 0.2.659 landed on main: tasks 0857b, 0870a, 0838b (a5e2427)
