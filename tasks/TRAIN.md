@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.656 · train/0.2.656 · d9ca8113608361e4b02b9de462b9e29929d19f66 · tasks 0848 · started 23 Dec 17:54
 task 0848 · claude/adoring-carson-pmdg4r · 213e592524d51f308b7c55f25c448efe58128849 · run 51383965369 · queued 23 Dec 17:53
 
 ## Left the train
