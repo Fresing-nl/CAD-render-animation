@@ -315,7 +315,7 @@ class FRESING_OT_quick_look_solid(bpy.types.Operator):
 
 
 class FRESING_OT_quick_look_look(bpy.types.Operator):
-    """What the Quick look draws"""
+    """Picks what the Quick look draws: plain shapes in their colours, or the materials with a simple light"""
     bl_idname = "fresing.quick_look_look"
     bl_label = "Look of the Quick look"
     bl_options = {"INTERNAL"}
