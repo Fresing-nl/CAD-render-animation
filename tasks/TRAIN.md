@@ -23,17 +23,8 @@ task 0866e · claude/practical-meitner-3lvdwb · 6b553e6d19382ce38de7a3eb14dc3b5
 task 0834e · claude/busy-darwin-x7j9eo · 541d40d2332473b684484bcfb6381f9d2f1a6789 · run 51656386922 · queued 24 Dec 21:23
 task 0859b · claude/nice-cori-vdnre9 · 20b10ba07ac7e083f605c7288151e217cbfe2486 · run 51656197725 · queued 24 Dec 21:23
 
-## On the train
-
-train 0.2.666 · train/0.2.666 · 3fcf6d748c6be71eaa26438994c79fd6dbd8b629 · tasks 0880b, 0871, 0626a, 0863e · started 24 Dec 20:56
-task 0880b · claude/festive-tesla-a3f3ex · 93a26c0ac2f08bcffde9224b864495a610624c0e · run 51634457762 · no version · queued 24 Dec 18:45
-task 0871 · claude/laughing-hamilton-440ab2 · 91d62e920d28cd42e5d3c5700dbe8cd95340cbd3 · run 51628743819 · queued 24 Dec 18:46
-task 0626a · claude/confident-rubin-r5mrty · 47af906ba32fb48b53d2c08b3711ce91a471f3a6 · run 51629758850 · no version · queued 24 Dec 18:47
-task 0863e · claude/quirky-meitner-ixrqe1 · e6120a217fcc35d3b1bddbaad1848a8674a6bbb2 · run 51628821933 · queued 24 Dec 18:47
-
 ## Left the train
 
-- 24 Dec 01:51 train 0.2.661 (tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c) red in run 51472597851 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 3
 - 24 Dec 02:24 train 0.2.661 landed on main: tasks 0869a, 0837b, 0873b (01bfe4b)
 - 24 Dec 02:25 task 0856e waits for the next train: a conflict with task(s) 0834c, 0868b, 0870c in CLAUDE.md, which are not on main yet
 - 24 Dec 02:50 train 0.2.662 (tasks 0834c, 0868b, 0870c, 0859f, 0852j) red in run 51482991762 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_chain_make.py::test_eight_tracks_and_a_chain_run_within_five_milliseconds_a_picture, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 2
@@ -63,3 +54,4 @@ task 0863e · claude/quirky-meitner-ixrqe1 · e6120a217fcc35d3b1bddbaad1848a8674
 - 24 Dec 20:52 train 0.2.665 landed on main: tasks 0825a, 0880c, 0860g, 0841, 0857f (e24cead)
 - 24 Dec 20:56 task 0861b sent back: a conflict with main in fresing_render/blender/copy.py, tests/test_find_in.py, tests/test_part_rows.py – merge main into your branch, push, queue again
 - 24 Dec 20:56 task 0862b sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
+- 24 Dec 21:29 train 0.2.666 landed on main: tasks 0880b, 0871, 0626a, 0863e (2260e2e)
