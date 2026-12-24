@@ -37,7 +37,7 @@ task 0875a · claude/sleepy-sagan-rgbssv · 8b7d7526e0ab6cc5b0d0f60cd9b51efe0af7
 
 ## On the train
 
-train 0.2.663 · train/0.2.663 · 4c7a0588c5b7e1f7977d81e034e0abbc2aaf0749 · tasks 0834c, 0833e · started 24 Dec 19:26
+train 0.2.663 · train/0.2.663 · 4c7a0588c5b7e1f7977d81e034e0abbc2aaf0749 · tasks 0834c, 0833e · started 24 Dec 19:26 · re-runs 1
 task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
 task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
 
