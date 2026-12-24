@@ -60,7 +60,8 @@ DEEP = 0.05              # m: farther in each other than this at the start: they
 SHOW = 0.02              # m: farther in than this counts as squeezed
 NEAR = 3.0               # m: obstacle edges kept at hand round a body
 ROUNDS = 12
-SLACK = 1e-8             # how stiff a contact is, for things squeezed with no room and contacts that say the same
+SLACK = 1e-8             # how much a contact gives: next to nothing (contacts that say the same share the push) …
+GIVE = 3e-3              # … and how much it gives where there is no room
 SOFT = 0.25              # share of what they lie in each other that is taken out per step
 
 
@@ -715,7 +716,8 @@ def _distance(layers, q, reach: float = 0.5):
                 if (nx.low if sign > 0 else nx.top).distance(q[m:m + 1, :2])[0][0] >= 0.0:
                     break
             depth = (end - z[m]) * sign
-            if depth < -gap[m]:
+            # (a corner pressed far in sideways, by a ship on the other side, does not go over the top all at once)
+            if depth < (-gap[m] if depth < DEEP else -0.3 * gap[m]):
                 gap[m], way[m] = -depth, (0.0, 0.0, float(sign))
     return gap, way
 
@@ -808,6 +810,9 @@ class Hits:
     def _around(self, o, i, x):
         """The lines and edges of obstacle ``o`` round a place ``x`` (its own coordinates)."""
         ob, r = self.obstacles[o], self.radius[i] + NEAR
+        inside = min(float(e.distance(x[None, :2])[0][0]) for l in ob.layers for e in (l.low, l.top) if len(e))
+        if inside < 0.0:                                             # (over a wide quay: its nearest line is far off)
+            r = 2.0 * r - inside
         layers = []
         for l in ob.layers:
             low = l.low.take(l.low.near(x[:2], r))
@@ -926,8 +931,9 @@ class Hits:
                 far = np.maximum(np.maximum(ob.box[0] - xy, xy - ob.box[1]), 0.0)
                 far = math.sqrt(float(far @ far)) - r
                 if far < 1.0:
-                    far = min(math.sqrt(float(l._far(xy[None])[2].min()))
-                              for y in ob.layers for l in ((y.low,) if y.straight else (y.low, y.top)) if len(l)) - r
+                    far = min(math.hypot(max(min(float(e.distance(xy[None])[0][0]) for e in (y.low, y.top) if len(e)), 0.0),
+                                         max(y.z0 - x[i, 2], x[i, 2] - y.z1, 0.0))
+                              for y in ob.layers if len(y.low) or len(y.top)) - r
                 if far > 1.0:
                     self._from[o, i], self._room[o, i] = x[i], far - 0.5
                     self._seen.add((i, o))
@@ -1040,18 +1046,28 @@ class Hits:
         goal = np.where(c.gap > 0.0, -c.gap / dt, 0.0)
         hit = (vn < -BOUNCE_FROM) & (c.gap + vn * dt < 0.0)
         goal = np.where(hit, np.maximum(goal, -BOUNCE * vn), goal)
-        L = _pushes(W, fast, goal, FRICTION)
+        L, tight = _pushes(W, fast, goal, FRICTION)
         dv = H @ L
+        # the fastest there is; a hit makes nobody much faster. Where it would, there was as good as no room
+        most = max([float(np.sqrt((c.v ** 2).sum(-1)).max())] + [
+            float(np.sqrt((v0[6 * q:6 * q + 3] ** 2).sum()) + self.radius[i] * np.sqrt((v0[6 * q + 3:6 * q + 6] ** 2).sum()))
+            for q, i in enumerate(who)])
+        if not tight and any(float(np.sqrt(((v0 + dv)[6 * q:6 * q + 3] ** 2).sum())) > 2.0 * most + 0.3 for q in range(len(who))):
+            L, tight = _pushes(W, fast, goal, FRICTION, GIVE)
+            dv, tight = H @ L, True
         for q, i in enumerate(who):
             if held[i]:
                 continue
             v, w = v0[6 * q:6 * q + 3] + dv[6 * q:6 * q + 3], v0[6 * q + 3:6 * q + 6] + dv[6 * q + 3:6 * q + 6]
+            if tight:
+                v = v * min(1.0, most / max(math.sqrt(float(v @ v)), 1e-12))
+                w = w * min(1.0, most / self.radius[i] / max(math.sqrt(float(w @ w)), 1e-12))
             s.vel[i], s.turn[i] = v, s.R[i].T @ w
         # what they lie in each other goes out as a shift
         deep = np.maximum(-c.gap - SLOP, 0.0)
         if (deep > 0.0).any():
             k = np.arange(0, 3 * K, 3)
-            L2 = _pushes(W[np.ix_(k, k)], np.zeros(K), np.minimum(SOFT * deep, 0.02), None)
+            L2 = _pushes(W[np.ix_(k, k)], np.zeros(K), np.minimum(SOFT * deep, 0.02), None)[0]
             dx = H[:, k] @ L2
             for q, i in enumerate(who):
                 if held[i]:
@@ -1080,13 +1096,14 @@ class Hits:
                     self.squeezed[i] = (first, -float(c.gap[k]), names)
 
 
-def _least(W, q, on=None):
+def _least(W, q, on=None, slack=None):
     """L >= 0 with ``W L + q`` >= 0 and one of the two 0 in every row: exactly, by trying which rows push (``on``: a first
-    guess). Where no L does it (squeezed with no room), the L that leaves the least."""
+    guess). Where no L does it (squeezed with no room), one that leaves the least, with pushes no larger than that takes.
+    Also gives which rows push and whether there was no room."""
     K = len(q)
     s = 1.0 / np.sqrt(np.maximum(np.diag(W), 1e-15))
     M, p = W * s[:, None] * s, q * s
-    M[np.arange(K), np.arange(K)] += SLACK
+    M[np.arange(K), np.arange(K)] += slack or SLACK
     small = 1e-9 * max(float(np.abs(p).max()), 1e-12)
     on = np.zeros(K, bool) if on is None else on.copy()
     x = np.zeros(K)
@@ -1121,14 +1138,18 @@ def _least(W, q, on=None):
             x[j] = 0.0
             on[j] = False
         x = y
-    return x * s, on
+    if slack is None and SLACK * float(x.max(initial=0.0)) > 1e-3 * float(np.abs(p).max(initial=0.0)):
+        # pushes against each other that would grow for ever: the same with contacts that give a little
+        return (*_least(W, q, None, GIVE)[:2], True)
+    return x * s, on, False
 
 
-def _pushes(W, fast, goal, friction):
+def _pushes(W, fast, goal, friction, slack=None):
     """The pushes that bring the speeds ``fast + W L`` to at least ``goal``. With ``friction`` every third row is a push,
-    the two after it slide along the face: the two kinds are worked out in turn until they no longer change."""
+    the two after it slide along the face: the two kinds are worked out in turn until they no longer change. Also gives whether
+    there was no room for that."""
     if friction is None:
-        return _least(W, fast - goal)[0]
+        return _least(W, fast - goal)[::2]
     K = len(goal)
     L = np.zeros(3 * K)
     k = np.arange(0, 3 * K, 3)
@@ -1136,7 +1157,7 @@ def _pushes(W, fast, goal, friction):
     d = np.maximum(np.diag(W), 1e-15)
     slides = np.delete(np.arange(3 * K), k)
     for _ in range(ROUNDS):
-        new, on = _least(N, fast[k] + W[np.ix_(k, slides)] @ L[slides] - goal, on)
+        new, on, tight = _least(N, fast[k] + W[np.ix_(k, slides)] @ L[slides] - goal, on, slack)
         same = np.abs(new - L[k]).max() <= 1e-4 * np.abs(new).max()
         L[k] = new
         if same:
@@ -1151,5 +1172,5 @@ def _pushes(W, fast, goal, friction):
                 u += W[:, i + 1] * (x - L[i + 1]) + W[:, i + 2] * (y - L[i + 2])
                 L[i + 1], L[i + 2] = x, y
     else:
-        L[k] = _least(N, fast[k] + W[np.ix_(k, slides)] @ L[slides] - goal, on)[0]
-    return L
+        L[k] = _least(N, fast[k] + W[np.ix_(k, slides)] @ L[slides] - goal, on, slack)[0]
+    return L, tight
