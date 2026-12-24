@@ -1201,6 +1201,56 @@ def check_junctions(scene) -> str:
     return "; ".join(faces) + f"; largest step at a seam {seam_step(scene):.2f} mm"
 
 
+# task 0629e: a diamond on a motorway beside the test crane, its side road drawn on to the crane, a lane over the motorway
+M_AT = (-120.0, -200.0)
+
+
+def set_up_interchange(scene, form: str = "diamond", speed: int = 80, lane: bool = True) -> list:
+    """The tour's / PC check's interchange on the test terrain, beside the crane: the page's own functions – the shape put
+    down (the ground grows for it), a road drawn on from one of its ends. Returns the interchanges."""
+    from . import ops_maker_roads as OR
+    t = MT.current(scene) or MT.set_up_test(scene)
+    OR.set_country(scene, "NL")
+    x, y = _rel(t, (M_AT,))[0]
+    iid, _did = OR.place_interchange(scene, form, (x, y), 0.0, speed)
+    if lane:
+        iv = OR.interchange(scene, iid)
+        p = min((p for p in iv.ports() if not p.motorway), key=lambda p: -p.at[1], default=None)
+        if p is not None:
+            OR.draw(scene, "road", [p.at, (p.at[0] + 6.0 * p.out[0] + 30.0, p.at[1] + 60.0 * p.out[1])], iid)
+    return interchanges(scene)
+
+
+def interchange_view(scene, wide: float = 130.0) -> np.ndarray:
+    """The points a camera frames to show the middle of the interchange (tour, PC check)."""
+    iv = interchanges(scene)[0]
+    lay = iv.layout()
+    P = [lay.world(u, v) for u in (-wide, wide) for v in (-0.8 * wide, 0.8 * wide)]
+    return np.array([(float(p[0]), float(p[1]), float(iv.plane(p[0], p[1])) + h) for p in P for h in (0.0, 8.0)])
+
+
+def check_interchange(scene) -> str:
+    """The tour stop's number: what stands there, in words; raises in words when something is wrong."""
+    t = MT.current(scene)
+    ivs = interchanges(scene)
+    if len(ivs) != 1:
+        raise RuntimeError(f"there are {len(ivs)} interchanges instead of 1")
+    iv = ivs[0]
+    ob = _ribbon_map(collection(scene)).get(iv.id)
+    if ob is None or _empty(ob):
+        raise RuntimeError(f"{iv.id} is not drawn")
+    on = [r for r in roads(scene) if iv.id in r.joins]
+    miss, up = ground_missing(scene, most=1500), ground_through(scene, 1500)
+    if miss:
+        raise RuntimeError(f"{miss} of 1,500 places under the roads have neither ground nor road")
+    if up >= 0.0:
+        raise RuntimeError(f"the ground comes {up:.1f} mm above a road")
+    words = I.problems(t, iv)
+    from ..core.words import plural
+    return (f"{I.SHAPES[iv.form]}: {len(iv.ports())} ends, {plural(len(on), 'road')} drawn on; {len(ob.data.polygons):,} faces; "
+            f"{plural(len(words), 'problem line')}")
+
+
 def ground_through(scene, per_road: int = 4000, seed: int = 7) -> float:
     """How far (mm) the ground as drawn – the tiles after their holes – comes above a ribbon anywhere under it: rays
     straight down at ``per_road`` random points on each ribbon (inside its edge by 5 cm, and 1.5 cells in from a
@@ -1262,18 +1312,41 @@ def ground_through(scene, per_road: int = 4000, seed: int = 7) -> float:
         Y = g.C[1] + rng.uniform(-g.core, g.core, per_road)
         on = g.cover(X, Y, 0.05)
         fall(BVHTree.FromObject(ob, dg), Vector(ob.location), X[on], Y[on])
+    for iv in I.interchanges(t):                         # task 0629e: beside its bridges and guard rails too
+        ob = have.get(iv.id)
+        if ob is None or _empty(ob):
+            continue
+        rt, ro = BVHTree.FromObject(ob, dg), Vector(ob.location)
+        lay = iv.layout()
+        for s in lay.strips:
+            n = max(20, int(per_road * (s.span[1] - s.span[0]) / 6000.0))
+            q = rng.uniform(s.span[0] + 0.05, s.span[1] - (free_end(iv, s) * t.step * 1.5 + 0.05), n)
+            q = np.maximum(q, s.span[0] + free_end(iv, s) * t.step * 1.5)
+            w = rng.uniform(-1.0, 1.0, n)
+            o = np.where(w >= 0, w * (s.of("left", q) - 0.05), w * (s.of("right", q) - 0.05))
+            P = s.place(q, o)
+            on = iv.cover(P[:, 0], P[:, 1], 0.05)
+            fall(rt, ro, P[on, 0], P[on, 1])
     return round(worst * 1000.0, 1) if worst > -1e9 else -1e9
 
 
-def ground_missing(scene, inset: float = 0.02) -> int:
+def free_end(iv, s) -> float:
+    """1 for a strip that ends at one of the interchange's own ends (a ground face across it stays when no road goes on)."""
+    return 1.0 if s.kind != "slip" else 0.0
+
+
+def ground_missing(scene, inset: float = 0.02, most: int = 0) -> int:
     """How many rays find no ribbon over a hidden ground face (a hole in the ground): straight down at every hidden
-    face's middle and ``inset`` m in from each of its corners, against every ribbon. 0 = nothing missing."""
+    face's middle and ``inset`` m in from each of its corners, against every ribbon. 0 = nothing missing. ``most``: that
+    many faces picked evenly out of all hidden ones (a big ground)."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get()
     rib = [(BVHTree.FromObject(ob, dg), Vector(ob.location)) for ob in ribbons(scene) if not _empty(ob)]
     down = Vector((0.0, 0.0, -1.0))
     miss = 0
+    every = max(1, hidden_count(scene) // most) if most else 1
+    seen = 0
     for tob in MT.tiles(scene):
         me = tob.data
         a = me.attributes.get(HIDE) if me is not None else None
@@ -1282,7 +1355,9 @@ def ground_missing(scene, inset: float = 0.02) -> int:
         v = np.zeros(len(me.polygons), bool)
         a.data.foreach_get("value", v)
         to = Vector(tob.location)
-        for fi in np.nonzero(v)[0]:
+        hid = np.nonzero(v)[0]
+        first, seen = (-seen) % every, seen + len(hid)
+        for fi in hid[first::every]:
             poly = me.polygons[int(fi)]
             c = poly.center
             pts = [c] + [c + (me.vertices[vi].co - c) * (1.0 - inset / max((me.vertices[vi].co - c).length, 1e-9))

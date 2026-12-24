@@ -1275,18 +1275,9 @@ def make_crossings(t: T.Terrain, road: R.Road) -> list:
 
 
 def bridge(t: T.Terrain, up: R.Road, down: R.Road) -> None:
-    """Task 0629e: ``up`` passes over ``down`` from now on (inside ``roads._change``; the heights follow in ``roads._commit``).
-    Where ``up`` is too short for a bridge ``down`` goes over it instead."""
-    for a, b in ((up, down), (down, up)):
-        was = a.over, a.decks
-        a.over = (*a.over, b.id)
-        try:
-            R.bridges(t, a)
-            return
-        except T.TerrainError as e:
-            a.over, a.decks = was
-            why = e if a is up else why
-    raise why
+    """Task 0629e: ``up`` passes over ``down`` from now on (inside ``roads._change``; the heights follow in ``roads._commit``)."""
+    up.over = (*up.over, down.id)
+    R.bridges(t, up)                                 # (refused in words where it is too short for one)
 
 
 def to_bridge(t: T.Terrain, jid: str, top: str | None = None) -> tuple:

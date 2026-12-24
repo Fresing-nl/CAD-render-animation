@@ -762,7 +762,15 @@ def port_for(t: T.Terrain, iv: Interchange, road: R.Road, k: int, strict: bool, 
                                          p.motorway for p in ports) and not fits else
                                      f"'{iv.id}' has no free end for this road")
             return None
-        i = min(free, key=lambda i: float(np.hypot(*(np.array(ports[i].at) - end))))
+        far = [float(np.hypot(*(np.array(p.at) - end))) for p in ports]
+        i = min(free, key=lambda i: far[i])
+        if far[i] > min(far) + 1e-6:                         # the end meant is another one
+            j = int(np.argmin(far))
+            why = (f"is for {'a motorway' if ports[j].motorway else 'an ordinary road'}" if ports[j].motorway != big
+                   else "has a road already")
+            if strict:
+                raise T.TerrainError(f"This end of '{iv.id}' {why}")
+            return None
     p = ports[i]
     sg = 1.0 if k == 0 else -1.0
     z = iv.port_z(p)
@@ -872,10 +880,12 @@ def _cut(t: T.Terrain, iv: Interchange, r: R.Road, s: float) -> list:
     for k, z in r.pins:
         if s - a < ln.knot_s[k] < s + b:
             raise T.TerrainError(f"A height of '{r.id}' is pinned where the interchange would lie: let go of it first")
-    if any(d[0] < s + b and d[1] > s - a for d in r.decks) or any(
-            r.id in o.over and any(abs(float(r.locate(h[None, 0], h[None, 1], far=1e9)[0][0]) - s) < max(a, b)
-                                   for h in R._segments_cross(R._thin(o), R._thin(r))) for o in R.roads(t)):
-        raise T.TerrainError(f"There is a bridge over '{r.id}' where the interchange would lie: move that road first")
+    if any(d[0] < s + b and d[1] > s - a for d in r.decks):
+        raise T.TerrainError(f"'{r.id}' is on a bridge where the interchange would lie: put it further away")
+    for o in R.roads(t):
+        if r.id in o.over and any(abs(float(r.locate(h[None, 0], h[None, 1], far=1e9)[0][0]) - s) < max(a, b)
+                                  for h in R._segments_cross(R._thin(o), R._thin(r))):
+            raise T.TerrainError(f"'{o.id}' passes over '{r.id}' where the interchange would lie: move or remove '{o.id}' first")
     base, out = R._settings(r), []
     base.update(nodes=(), decks=(), own=())
     ks = ln.knot_s
