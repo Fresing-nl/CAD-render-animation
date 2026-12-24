@@ -92,7 +92,7 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
 
 # 0858g – The passive unit as gear (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (0858a merged; 0825a waits for the owner's OK and changes other lines of the same shapes) · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** running (24 Dec) · **Branch:** `claude/pensive-meitner-ymkqn6`
 **Area:** `core/lifting_gear.py` (one more kind), its shape in a new `core/gear_swell.py`, the gear window's list and node, tests, one tour line, guide
 
 A passive heave unit hangs between hook and load: a gas spring that softens the ship's motion.
