@@ -51,7 +51,7 @@ Beside the overhead crane a workshop or yard can have a pillar jib, a wall jib, 
 
 ## Report – 0626a (0626b adds its own section below)
 
-**State:** done – built and tested, full run green, the owner's OK on the nine pictures (23 Dec); queued with `--no-version`.
+**State:** done – built and tested, full run green, the owner's OK on the nine pictures (23 Dec); queued with `--no-version`, sent back once, queued again 24 Dec.
 
 **What was made (no button yet – 0626b):** four new kinds beside the overhead crane: **pillar jib**, **wall jib**, **gantry**
 (rails or tyres, one or two girders, cantilevers on either side) and **semi-gantry**. Shapes, sizes, rig and zones in the new
@@ -74,9 +74,16 @@ changing a wall jib's capacity, or a jib into a gantry, **deleted a joint the us
 changed in place. Found while fixing it, older than this task (0617): **removing** a crane sent a load on its hook to the
 origin and left a broken joint – fixed for every kind.
 
-**GitHub:** 2 runs. The first push was meant as a lane run but ran in full mode (red: a tall gantry over the triangle limit and
+**GitHub:** 4 runs (the last two after the train sent it back, see below). The first push was meant as a lane run but ran in full mode (red: a tall gantry over the triangle limit and
 two older tests that used "GANTRY" as their example of an unknown kind). The `[full run]` 51178315631 was green first time,
 170 jobs, 19.7 min.
+
+**Sent back by the train (23 Dec), done again 24 Dec:** 0639a had made removing a crane quicker (everything in one go) in the
+same lines of `blender/workshop_crane.py`. Merged: its one-go removal stays, the user's own joints come off first in one step
+(nothing to do = no extra scene update). Notes on the new module: `tasks/layout/0626a.md`.
+The first full run after it (51620486217) had one piece stopped at GitHub's 15 minutes: this task's own check "no part through
+another" was too long for a slow runner. It is three times faster now (same findings in 15,312 comparisons with the old way,
+200 cranes a kind as before), in a file of its own, and the files' times are recorded. The next `[full run]`, 51629758850, was green: 175 jobs, 47.9 min (GitHub had few machines free that evening).
 
 **Pictures:** `tasks/0626/1_pillar_small.jpg` … `9_gantry_tyres.jpg` (`tools/workshop_crane_kinds_pictures.py`).
 
