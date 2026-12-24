@@ -129,15 +129,17 @@ real app `cameracurve` 16 / 16 locally. Together with 0854b (merged on trial onl
 it flies three points, not an arc. Independent tester: none; the second AI's review follows the merge.
 
 **Not done – for the lead**
-- **Make it a curve for a ready-made move.** 0854b's report leaves it to 0854d; this brief does not name it, and 0854b was
-  not on `main` yet. Proposal: with 0854e, which owns those files next. The round part is ready (`P.arc_places` works on
+- **Make it a curve for a ready-made move.** 0854b's report leaves it to 0854d; this brief does not name it, and 0854b came
+  onto `main` only after this was built. Proposal: with 0854e, which owns those files next. The round part is ready (`P.arc_places` works on
   any places). Still to solve: the move's own lens (a curve with one lens all the way takes the start camera's), the
   framing of a 1:1 / 4:5 / 9:16 film (only done while the film has a ready-made step), a move that goes along with its part, the last frame of a Loop, and where it looks (Hero and Crane look
   above or below the middle; Slide straight ahead has no match under Look).
 - **Seen in the code, not fixed:** Esc in Edit in the view puts the points back without their zoom and roll
   (`camera_path.snapshot` keeps the places only).
 
-**GitHub:** `[full run]` 51650822385 (one code push; result below when it has finished).
+**GitHub:** one `[full run]`, 51650822385, green. One job in it ran twice: real app r34, the lifting plan drawing's time per
+step (22.5 ms against 20) on a runner that needed 632 ms to draw one; nothing of this task. The same test stopped the trains
+0.2.663 and 0.2.664: its limit needs a look.
 
 **Model and effort:** Opus · Medium – right.
 
