@@ -792,8 +792,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | open – after 0835d, 0870b (same file `paths.py`; brief 23 Dec evening) | tasks/0851-from-file-to-film-fixes.md |
 | 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
-| 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | **running** (24 Dec, branch `claude/intelligent-johnson-esfys5`) | tasks/0852-a-film-to-send.md |
-| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after 0852g (same file `estimate.py`; answer 1: ★) | tasks/0852-a-film-to-send.md |
+| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – **can start** once 0852g is on `main` (answer 1: ★) | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | open – **can start** (answer 3: ★) | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | open – **can start** (0813 merged; brief 23 Dec; answer 4: ★) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
@@ -891,6 +890,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0852g | **A film to send: the queue does what you think** – Stop now stops only the running job; a stopped or failed one waits for **Render again**, Start queue leaves it out and says so; the first picture says "picture 1 · 40 %"; a rough time first in the Time test; every tested film's row says how long it takes, the queue "Ready about 05:40"; tasks/0852-a-film-to-send.md | train |
 | 0873b | **The real Dutch coast, no Blender** – land every 0.5 m and sea bed every 20 m as one ground without a step, from open data; harbour walls upright, gaps filled and said, average tides of 33 gauges; 1 km² = ~2 MB to fetch, 1.9 s; tried on three real squares; nothing in the app yet (0863b, c); tasks/0873/COAST-NL.md, tasks/0873-dutch-coast.md | no version |
 | 0867 | **Two tests that turn other tasks' runs red** – `tourui` makes three small sets (476 → 62 s), the hover speed test is steady, the sling test file takes a third less time; a slow hang solver in the app is reported; tasks/0867-two-tests-that-stop-others.md | 0.2.660 |
 | 0856c | **Put things on the time line, pose to pose: Keys on the bars** – the time line drawn as **Moves** or **States**: a pose, camera or exploded view is a key with its name; drag it in time and the moves round it follow, Ctrl + drag = the same again, X takes it off, a ghost shows it before you let go; ten random films edited by drags play their states; the independent tester's faults put right; 1.7 ms a redraw with 60 steps beside 25,000 objects (web machine). Open: no room for bars in the default time line at 1920 × 1080 (0856f); not tried on Windows; the ghost bar for 0856d: `tasks/0856/BARS-API.md`; tasks/0856-pose-to-pose-time-line.md | 0.2.660 |
