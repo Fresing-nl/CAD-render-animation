@@ -801,7 +801,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
 | 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | **sent back by the train** – built, `claude/elegant-hopper-n9brl7`: the step dump lost a row; the session goes on (lead, 24 Dec) | tasks/0854-ready-camera-moves.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – after 0854b; brief later (lead) | tasks/0854-ready-camera-moves.md |
-| 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | open – **can start** | tasks/0854-ready-camera-moves.md |
+| 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | running – `claude/epic-dirac-coyjl6` | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
@@ -822,9 +822,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – after 0858d; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | running (24 Dec) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
-| 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | **running** (24 Dec, `claude/nice-cori-vdnre9`) | tasks/0859-parts-you-can-resize.md |
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
-| 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | **running** (24 Dec, `claude/gallant-lamport-jnn63w`) | tasks/0859-parts-you-can-resize.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | **running** (24 Dec, branch `claude/trusting-ride-75jitb`) | tasks/0859-parts-you-can-resize.md |
 | 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
