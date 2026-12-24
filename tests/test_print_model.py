@@ -135,3 +135,10 @@ def test_the_crane_s_files_hold_in_32_bits(crane):
         V, T = ps.as_mesh(p.solid.transform(np.asarray(p.turn, float)[:3]))
         W, at = np.unique((V - V.min(0)).astype(np.float32), axis=0, return_inverse=True)
         assert closed(W, at.ravel()[np.asarray(T)]), p.name
+
+
+def test_the_result_window_draws_before_anything_was_made():
+    """Another project, or a new start: nothing was made yet (the PC check's app.windows line found it)."""
+    from fresing_render.blender import ops_print_model as op
+    from fresing_render.blender import ui_settings
+    op.draw_result(ui_settings._Any(), __import__("bpy").context, None, "")

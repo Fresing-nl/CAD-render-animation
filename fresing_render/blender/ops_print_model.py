@@ -323,8 +323,11 @@ class FRESING_OT_print_result(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def draw_result(layout, context, got: dict, folder: str) -> None:
+def draw_result(layout, context, got: dict | None, folder: str) -> None:
     col = layout.column()
+    if got is None:                                            # nothing made since the app started
+        ui.hint(col, context, "Nothing was made yet: File > Model for 3D printing…")
+        return
     grams = sum(p["grams"] for p in got["pieces"])
     col.label(text=f"{plural(len(got['pieces']), 'piece')} on {plural(got['beds'], 'bed')}, about {grams:.0f} g", icon="CHECKMARK")
     if got["wrong"]:
