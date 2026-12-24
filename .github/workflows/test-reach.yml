@@ -1,0 +1,111 @@
+# Task 0877b, on trial: "a test only has to run again when something it uses has changed" – every test still runs.
+# After every full run of "Tests" (any branch) this turns what the tests used into the records the next runs are held
+# against (artifact reach-records, 10 days), and writes down each red result the skipping would have kept as green.
+# Once a week, or by hand: the list of those. All of it is tools/test_reach.py; it changes nothing and pushes nothing.
+#
+# It takes only data from the run (its artifacts, its files as text): no code of a branch runs here.
+name: Test reach
+
+run-name: ${{ github.event_name == 'workflow_run' && format('Test reach of {0}', github.event.workflow_run.head_branch) || 'Test reach - the list' }}
+
+on:
+  push:                                # TEMPORARY (task 0877b, before the merge): collect the run named in this file
+    branches: [claude/compassionate-ride-oj6fu0]
+    paths: [tasks/0877b-run.txt]
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+  schedule:
+    - cron: "23 4 * * 1"               # Monday morning: the list of the last 7 days
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "The list of the last … days"
+        type: string
+        default: "7"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  look:
+    name: Was it a full run?
+    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      full: ${{ steps.look.outputs.full }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?name=reach-plan" --jq .total_count)
+          echo "full=$([ "$n" -gt 0 ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"
+
+  collect:
+    name: Records of the run
+    needs: look
+    if: ${{ needs.look.outputs.full == 'yes' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: What each test used, and what the skipping would have missed
+        env:
+          RUN: ${{ github.event.workflow_run.id }}
+        run: python tools/test_reach.py collect --run "$RUN" --out "$RUNNER_TEMP/out"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reach-records
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 10
+
+  tried:                               # TEMPORARY (task 0877b)
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: time python tools/test_reach.py collect --run "$(cat tasks/0877b-run.txt)" --out "$RUNNER_TEMP/out"
+      - run: ls -l "$RUNNER_TEMP/out"; base64 -w 4000 "$RUNNER_TEMP/out/reach-records.zip" | sed 's/^/B64 /'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reach-records
+          path: ${{ runner.temp }}/out/
+          compression-level: 0
+          retention-days: 10
+
+  week:
+    name: The weekly list
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DAYS: ${{ inputs.days || '7' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - run: python tools/test_reach.py week --days "$DAYS"
