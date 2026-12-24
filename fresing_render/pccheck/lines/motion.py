@@ -1384,6 +1384,54 @@ def cables_second_end(ctx):
     return note
 
 
+@line("motion.track_sets", "A machine on track sets over a ramp and a beach", "next",
+      what="The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the "
+           "Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a "
+           "rough beach, no track more than 3 cm in or off the ground, and Stop puts it back",
+      order=716)
+def motion_track_sets(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, ops_track_ride, render, track_ride
+    scene = ctx.fresh(os.path.join(DATA, "test_tracksets.step"))
+    s = scene.fresing
+    t0 = time.time()
+    rig, _item, a, _b = ops_track_ride.set_up_test(scene, build.model_roots(scene)[0])
+    ctx.metric("set up the machine, its ground and its drive", time.time() - t0, "s")
+    sets = track_ride.spec(rig)["sets"]
+    _check([(len(q["tracks"]), q["from"]) for q in sets] == [(2, "pin")] * 4, f"found: {track_ride.S.count_words(track_ride.spec(rig))}")
+    start = rig.top.matrix_world.copy()
+    rig.forward = 1.0
+    bpy.context.view_layer.update()
+    went = (rig.top.matrix_world.translation - start.translation).length
+    _check(abs(went - 1.0) < 1e-4, f"Forward 1 m moved it {went:.3f} m")
+    track_ride.back_to_start(scene, rig)
+    bpy.context.view_layer.update()
+    back = (rig.top.matrix_world.translation - start.translation).length
+    _check(back < 1e-5, f"Back to start leaves it {back * 1000:.2f} mm off")
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the drive", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = ops_track_ride.test_check(scene, rig)
+    _check(got["sinks"] < 0.03 and got["hangs"] < 0.03,
+           f"a track sinks {got['sinks'] * 1000:.0f} mm or hangs {got['hangs'] * 1000:.0f} mm: at most 30 mm")
+    _check(got["went"] > 18.0 and got["tilt"] > 4.0, f"it went {got['went']:.1f} m, its sets tilt {got['tilt']:.1f}°")
+    scene.frame_set(int(scene.frame_end * 0.6))
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_tracksets.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "track_sets", "A machine on four track sets on a rough beach (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    back = (rig.top.matrix_world.translation - start.translation).length
+    _check(back < 1e-4, f"Stop leaves it {back * 1000:.2f} mm off")
+    return (f"went {got['went']:.1f} m, sets tilt up to {got['tilt']:.1f}°, tracks at most {got['sinks'] * 1000:.0f} mm in and "
+            f"{got['hangs'] * 1000:.0f} mm off the ground")
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
@@ -1541,54 +1589,6 @@ def motion_vehicles(ctx):
         render.render_still(scene, s, "draft", filepath=path)
         ctx.picture(path, model.replace(".step", ""), f"{name}: steered left, a wheel up, a wheel down (processor, draft)")
     return "; ".join(notes)
-
-
-@line("motion.track_sets", "A machine on track sets over a ramp and a beach", "next",
-      what="The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the "
-           "Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a "
-           "rough beach, no track more than 3 cm in or off the ground, and Stop puts it back",
-      order=716)
-def motion_track_sets(ctx):
-    import bpy
-
-    from ...blender import animation, build, cameras, ops_track_ride, render, track_ride
-    scene = ctx.fresh(os.path.join(DATA, "test_tracksets.step"))
-    s = scene.fresing
-    t0 = time.time()
-    rig, _item, a, _b = ops_track_ride.set_up_test(scene, build.model_roots(scene)[0])
-    ctx.metric("set up the machine, its ground and its drive", time.time() - t0, "s")
-    sets = track_ride.spec(rig)["sets"]
-    _check([(len(q["tracks"]), q["from"]) for q in sets] == [(2, "pin")] * 4, f"found: {track_ride.S.count_words(track_ride.spec(rig))}")
-    start = rig.top.matrix_world.copy()
-    rig.forward = 1.0
-    bpy.context.view_layer.update()
-    went = (rig.top.matrix_world.translation - start.translation).length
-    _check(abs(went - 1.0) < 1e-4, f"Forward 1 m moved it {went:.3f} m")
-    track_ride.back_to_start(scene, rig)
-    bpy.context.view_layer.update()
-    back = (rig.top.matrix_world.translation - start.translation).length
-    _check(back < 1e-5, f"Back to start leaves it {back * 1000:.2f} mm off")
-    t0 = time.time()
-    info = animation.bake(scene, a)
-    ctx.metric("build the drive", time.time() - t0, "s")
-    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
-    got = ops_track_ride.test_check(scene, rig)
-    _check(got["sinks"] < 0.03 and got["hangs"] < 0.03,
-           f"a track sinks {got['sinks'] * 1000:.0f} mm or hangs {got['hangs'] * 1000:.0f} mm: at most 30 mm")
-    _check(got["went"] > 18.0 and got["tilt"] > 4.0, f"it went {got['went']:.1f} m, its sets tilt {got['tilt']:.1f}°")
-    scene.frame_set(int(scene.frame_end * 0.6))
-    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
-    _small_output(s)
-    s.use_gpu = False
-    path = os.path.join(ctx.work, "test_tracksets.png")
-    render.render_still(scene, s, "draft", filepath=path)
-    ctx.picture(path, "track_sets", "A machine on four track sets on a rough beach (processor, draft)")
-    animation.clear_keys(scene)
-    bpy.context.view_layer.update()
-    back = (rig.top.matrix_world.translation - start.translation).length
-    _check(back < 1e-4, f"Stop leaves it {back * 1000:.2f} mm off")
-    return (f"went {got['went']:.1f} m, sets tilt up to {got['tilt']:.1f}°, tracks at most {got['sinks'] * 1000:.0f} mm in and "
-            f"{got['hangs'] * 1000:.0f} mm off the ground")
 
 
 @line("motion.track_drive", "A belt that follows a motor", "0.2.374",
