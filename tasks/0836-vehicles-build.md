@@ -162,7 +162,11 @@ series on the page read; Germany, Austria and Switzerland were not described the
 - For 0836g: the drafts are all there is until c1 or e1 lands, so Random says "No vehicle fits what is held" unless a draft is held by its id.
 
 **GitHub runs:** one lane run (two red pieces: my test file left the app switched on, mended; the test tour over its 10 minutes on a slow machine, known), a second lane run (only the test tour, over its time again),
-and one full run (51621980046, waited about 20 minutes for free machines). Model: Opus · High; one subagent read web pages, nothing else.
+and one full run (51621980046: green at the first try, 58 minutes, most of it waiting for free machines).
+**Queued with `--as-merged`,** because the check named two files of my merge of `main`; nothing is lost. `tests/data/steps_0585g/dump.json.gz` is `main`'s own, byte for byte: this
+branch never changed it, its older copy came from `main` 0.2.651 through 0836a's branch; written again from the merged code it comes out the same (420 records, 0 different).
+`tests/data/compat/fields.json`: `fr_wake_map` names one file more than on `main` (`pccheck/lines/scene.py`, which does use it), found by `compat_fields.py --record`.
+ Model: Opus · High; one subagent read web pages, nothing else.
 
 ---
 
