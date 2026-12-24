@@ -270,6 +270,7 @@ def test_another_sea_and_back_to_none(scene):
 
 def test_the_water_with_extra_nodes_is_the_water_made_new(scene):
     """The surf's nodes put into the sea's water (and taken out again) give what a new tree has."""
+    from fresing_render.blender import underwater
     ob = shore.sea_of(scene)
     mat = ob.data.materials[0]
 
@@ -279,6 +280,7 @@ def test_the_water_with_extra_nodes_is_the_water_made_new(scene):
                       for k in nt.links)
 
     def state(m):
+        underwater.detach(m)                                         # (0841's look from inside: nodes of its own)
         order = list(m["fr_order"])
         nt = m.node_tree
         assert sorted(order) == sorted(n.name for n in nt.nodes)
@@ -297,6 +299,35 @@ def test_the_water_with_extra_nodes_is_the_water_made_new(scene):
     mat.node_tree.nodes.clear()
     surroundings._build_tree(mat, mat.node_tree, build)
     assert state(mat) == grown
+
+
+def test_the_look_from_under_water_goes_with_the_shore(scene):
+    """Task 0841 puts nodes of its own into the same water: they come and go beside the surf's, also over new maps."""
+    from fresing_render.blender import underwater
+    ob = shore.sea_of(scene)
+    mat = ob.data.materials[0]
+    cam, up = scene.camera, scene.camera.location.z
+
+    def own():
+        return sorted(n.name for n in mat.node_tree.nodes)
+    underwater.detach(mat)
+    plain = own()
+    cam.location.x, cam.location.z = -40.0, surroundings.waterline(scene) - 1.5
+    bpy.context.view_layer.update()
+    assert underwater.sync(scene)
+    node = mat.node_tree.nodes[underwater.NODE]
+    assert node.inputs["Above"].is_linked and node.inputs["Normal"].is_linked and node.inputs["Foam"].is_linked
+    t = MT.current(scene)
+    t.base[:, 60:] += 0.3
+    t.refresh_all()
+    MT.update(scene)
+    assert shore_maps.sync(scene) and underwater.sync(scene)
+    assert mat.node_tree.nodes.get(underwater.NODE) is not None and drawn(scene)["here"].sum() > 5000
+    cam.location.z = up
+    bpy.context.view_layer.update()
+    assert not underwater.sync(scene)
+    underwater.detach(mat)
+    assert own() == plain
 
 
 def _foam_picture(roller, folder):
