@@ -232,6 +232,7 @@ def s_lesson():
     sc = bpy.context.scene
     if sc.fresing.model_count == 0:
         return "wait"
+    sc.fresing.bars_view = "MOVES"                             # (a new project starts in States: ui_test_key_bars.py)
     mod("blender.lesson").run(sc, "crane", until=10)           # the lesson up to its animation's step (Build is ours)
     a = anim().active(sc)
     check("the crane lesson's animation", a is not None and a.name == "Boom up" and len(a.blocks) == 1,

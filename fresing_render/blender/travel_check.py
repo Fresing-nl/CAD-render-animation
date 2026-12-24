@@ -121,6 +121,10 @@ def items(scene, target: str) -> list:
         rv = review_things.travel_item(scene)
         if rv is not None:
             out.append(rv)
+    from . import place_fetch                       # task 0863b: a real place's folder and credit
+    pl = place_fetch.travel_item(scene)
+    if pl is not None:
+        out.append(pl)
     return out
 
 

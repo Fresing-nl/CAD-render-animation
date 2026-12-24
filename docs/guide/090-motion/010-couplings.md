@@ -24,14 +24,62 @@ drives a whole mechanism – and one animation step moves it all.
 - **Telescope**: add the second section's joint to a section that already moves with the first one
   (it rides on it, see above), then **Follows a joint** picks the first section by itself. With
   ratio 1 the second section goes twice as far.
-- Two joints that follow each other are refused, with the reason in red under the field.
+- Joints that follow each other in a circle are refused, with the reason in red under the field.
 - A following joint is not moved by hand, by poses or by animation steps: move the joint it follows.
   Poses only store the joints that move by themselves.
 - Its **Limits** do not stop it: they warn – a short red **Beyond limits** on its Distance / Angle row (rest the
   mouse on it for the whole text) – and so does Build & play. The rows under it do not move, so the field you are
-  dragging stays where it is.
+  dragging stays where it is. To make it really stop there, tick **Stops at its limits** (below).
 - **Moves by itself** ends the coupling; the joint stays where it is. The leading joint shows
   "Drives '…'".
+
+<a id="follow-curve"></a>
+**By a curve: cams, Geneva wheels, valves, latches**
+
+<img class="panel" src="img/panel_4_follow_curve.png" alt="A tappet that follows its shaft by a curve: a cam that lifts 40 mm, rests and goes down, again at every turn">
+
+Not everything moves evenly with its leader. A cam lifts a tappet, holds it up and lets it down; a Geneva wheel stands
+still and then takes a quarter turn.
+
+1. Let the joint follow as above, then press **By a curve** instead of **By a ratio**. The curve starts with the ratio
+   you had, so nothing jumps.
+2. The leader turns? Press **Ready shape…** and pick one: **Cam with a rest**, **Geneva step**, **Valve lift** or
+   **Sine**. Type how far it moves and where in the turn, then **Use it**.
+3. Or type your own points in the list: left where the leader stands, right where this joint stands then. **+** adds a
+   point between the picked one and the next, **−** takes it away. The joint goes smoothly from point to point and never
+   shoots past one: two points at the same height are a rest.
+4. **Repeats each turn**: tick it for a cam on a shaft that keeps turning. After a whole turn the curve starts again –
+   and when its last point is higher than its first (a Geneva wheel) it goes on from there, turn after turn. Without
+   it the joint waits beyond the first and the last point.
+
+**Offset** still shifts the whole curve. When the points cannot work (two at the same place, a repeating curve longer than a
+turn) the line under the list says so in red, and the joint keeps its last good curve until they do.
+
+**Two leaders at once**
+
+<img class="panel" src="img/panel_4_follow_two.png" alt="A planet carrier that follows the sun and the ring: 0.2857 and 0.7143 turns per turn">
+
+Pick a second joint in **Also follows** and type its own ratio. The two moves are added up. That is how a planetary gear
+and a differential work:
+
+| Part | Follows | Ratio | Also follows | Ratio |
+| --- | --- | --- | --- | --- |
+| Planet carrier | sun gear | S ÷ (S + R) | ring gear | R ÷ (S + R) |
+| Axle cage of a differential | left wheel | 0.5 | right wheel | 0.5 |
+
+S and R are the teeth of the sun and the ring. A planet that rides on the carrier follows the same two joints: −c and +c,
+with c = S × R ÷ (P × (S + R)) and P its own teeth.
+
+**It stops at its limit**
+
+Tick **Limits**, type them, then tick **Stops at its limits**: the joint goes along until it reaches one, waits there while
+the leader goes on, and comes along again on the way back – a bolt against its stop, a telescope section that is fully
+out. Without the tick it goes on past the limit and warns, as before. A joint in an older project keeps moving as it did.
+
+Curves, second leaders and stops work everywhere a ratio does: with motors, animation steps, poses, lead motions,
+cylinders and mechanisms behind them, copies, a model update and the web 3D page. A joint that gets too much at once – more
+than two curves added up, or a curve of a curve with two leaders – is refused in words: give one of them to a joint of its
+own.
 
 **Motors**
 

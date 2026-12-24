@@ -36,6 +36,10 @@ types (turns per turn, mm per mm, mm per turn, degrees per mm); ``c`` is the
 offset. Chains A -> B -> C work (B's value is driven, C reads it); loops are refused.
 A follower is never moved by hand, by poses or by animation steps; its limits only
 warn. The structure is changed in the CAD pose with the coupling drivers muted.
+Task 0857b: a follower can also follow by a curve through points (``FRJoint.curve``), add a second leader
+(``follows2`` x ``ratio2``) and stop at its limits (``hold_at_limits``); ``core/follow_curve.Value`` works the whole
+chain out as at most two sums of leaders, each through one driver curve (linear keys, a Cycles modifier when it
+repeats): the arrow's own channel and its delta channel. Without one of the three nothing is written differently.
 
 Motors: a rotate joint marked "Motor" has no limits and turns without end; the
 "Run motor" animation step turns it at a speed (rpm) for a while.
@@ -44,12 +48,15 @@ Motors: a rotate joint marked "Motor" has no limits and turns without end; the
 from __future__ import annotations
 
 import contextlib
+import functools
+import json
 import math
 
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from ..core import follow_curve as FC
 from . import build
 
 VALUE = "fr_value"
@@ -258,6 +265,9 @@ def get_value(j) -> float:
     if j.follows:
         fc = _coupling_fcurve(j)
         if fc is not None and not fc.mute:
+            if has_more(j.id_data, j):
+                v = worked_out(j.id_data, j)
+                return v if v is not None else float(j.motion.get(VALUE, 0.0))
             top, f = chain_map(j.id_data, j)
             if top is not None and top.motion is not None:
                 return float(f(float(top.motion.get(VALUE, 0.0))))
@@ -348,6 +358,10 @@ def apply_limits(j, model_size: float = 10.0, clamp: bool = True) -> None:
     cur = get_value(j)
     if clamp and not following and j.use_limits and (cur < lo or cur > hi):
         set_value(j, cur)
+    if following and j.hold_at_limits:               # task 0857b: the limits are in its drivers
+        fc = _coupling_fcurve(j)
+        if fc is not None and not fc.mute:
+            write_coupling(j.id_data, j)
 
 
 def set_limits(j, lo: float, hi: float) -> None:
@@ -386,8 +400,50 @@ def leader(scene, j):
 
 
 def followers(scene, j) -> list:
-    """Joints that follow ``j`` directly."""
-    return [x for x in scene.fresing.joints if x.follows and x.follows == j.name]
+    """Joints that follow ``j`` directly (also as their second leader, task 0857b)."""
+    return [x for x in scene.fresing.joints if x.follows and (x.follows == j.name or x.follows2 == j.name)]
+
+
+def leaders(scene, j) -> list:
+    """The joints ``j`` follows directly: none, one, or two (task 0857b)."""
+    if not j.follows:
+        return []
+    return [x for x in (scene.fresing.joints.get(n) for n in (j.follows, j.follows2) if n) if x is not None]
+
+
+def follows_any(scene, j, names) -> bool:
+    """Does ``j`` follow one of the joints ``names``, directly or down a chain, by either leader?"""
+    todo, seen = [j], set()
+    while todo:
+        x = todo.pop()
+        if x.name in seen or not x.follows:
+            continue
+        seen.add(x.name)
+        if x.follows in names or x.follows2 and x.follows2 in names:
+            return True
+        todo += leaders(scene, x)
+    return False
+
+
+def tops(scene, j) -> list:
+    """The joints that move by themselves and move ``j`` (``j`` itself when it follows none; more than one with a second
+    leader); empty when a leader is gone or the chain loops."""
+    out, todo, done = [], [(j, frozenset())], set()
+    while todo:
+        x, above = todo.pop(0)
+        if x.name in above:
+            return []
+        if x.name in done:
+            continue
+        done.add(x.name)
+        if not x.follows:
+            out.append(x)
+            continue
+        mine = leaders(scene, x)
+        if len(mine) < 1 + bool(x.follows2):
+            return []
+        todo += [(y, above | {x.name}) for y in mine]
+    return out
 
 
 def all_followers(scene, j) -> list:
@@ -437,9 +493,10 @@ def offset(j) -> float:
     return float(j.couple_offset_angle if j.kind == "ROTATE" else j.couple_offset_dist)
 
 
-def expression(k: float, c: float) -> str:
-    """The driver expression: plain arithmetic, so Blender evaluates it without Python."""
-    e = f"a * {float(k)!r}"
+def expression(k, c: float) -> str:
+    """The driver expression: plain arithmetic, so Blender evaluates it without Python (``k`` a list: a x the first + b
+    x the second …)."""
+    e = " + ".join(f"{n} * {float(v)!r}" for n, v in zip("abcdefgh", k if isinstance(k, list) else [k]))
     if c > 0:
         e += f" + {float(c)!r}"
     elif c < 0:
@@ -458,25 +515,37 @@ def follow_check(scene, j, name: str) -> str:
         return f"There is no joint called '{name}'"
     if not is_valid(lead):
         return f"'{name}' is broken (its arrow was deleted): remove it first"
-    chain = [name]
-    x = lead
-    while x is not None and x.follows:
-        if x.follows == j.name:
-            via = " → ".join(f"'{n}'" for n in chain[1:])
-            through = f" (through {via})" if via else ""
-            return (f"'{name}' already follows '{j.name}'{through}: two joints cannot follow each other. "
-                    f"Let one of them move by itself")
-        if x.follows in chain:
-            break                                   # an old loop further up: not this joint's doing
-        chain.append(x.follows)
-        x = find(scene, x.follows)
+    came = {name: ""}                                # joint -> the one that follows it, on the way up from ``name``
+    todo = [lead]
+    while todo:
+        x = todo.pop(0)
+        if not x.follows:
+            continue
+        for up in (x.follows, x.follows2):
+            if up == j.name:
+                chain, n = [], x.name
+                while n and n != name:
+                    chain.insert(0, n)
+                    n = came[n]
+                via = " → ".join(f"'{n}'" for n in chain)
+                through = f" (through {via})" if via else ""
+                return (f"'{name}' already follows '{j.name}'{through}: two joints cannot follow each other. "
+                        f"Let one of them move by itself")
+            y = find(scene, up) if up and up not in came else None    # (an old loop further up: not this joint's doing)
+            if y is not None:
+                came[up] = x.name
+                todo.append(y)
     return ""
 
 
 def chain_affine(scene, j):
     """(top, K, C): ``j``'s value = K * top's value + C, through its whole chain of leaders (the
     ratios and offsets of a chain combine into one straight line). top is None when a leader is
-    gone or the chain loops; ``j`` itself (K 1, C 0) when it moves by itself."""
+    gone or the chain loops; ``j`` itself (K 1, C 0) when it moves by itself. No straight line of one joint (a table, a
+    curve, two leaders, a stop): None too."""
+    if has_more(scene, j):
+        top, m = chain_map(scene, j)
+        return (top, m.k, m.c) if top is not None and not m.is_table else (None, 1.0, 0.0)
     k, c = 1.0, 0.0
     x, seen = j, set()
     while x.follows:
@@ -506,10 +575,11 @@ TABLE = "fr_table"
 class Map:
     """A chain of couplings as one function of the top joint's value: a straight line (``xs`` None: k, c) or a
     piecewise-straight table (``xs``, ``ys``, straight on beyond its ends)."""
-    __slots__ = ("k", "c", "xs", "ys")
+    __slots__ = ("k", "c", "xs", "ys", "repeat")
 
-    def __init__(self, k: float = 1.0, c: float = 0.0, xs=None, ys=None):
+    def __init__(self, k: float = 1.0, c: float = 0.0, xs=None, ys=None, repeat: bool = False):
         self.k, self.c, self.xs, self.ys = float(k), float(c), xs, ys
+        self.repeat = repeat                        # task 0857b: the table is one round, again and again
 
     @property
     def is_table(self) -> bool:
@@ -518,13 +588,15 @@ class Map:
     def __call__(self, x):
         if self.xs is None:
             return self.k * np.asarray(x, dtype=float) + self.c if np.ndim(x) else self.k * float(x) + self.c
+        if self.repeat:
+            return FC.Fn(self.xs, self.ys, True)(x)
         return interp(self.xs, self.ys, x)
 
     def then(self, k: float, c: float) -> "Map":
         """This map followed by y -> k * y + c."""
         if self.xs is None:
             return Map(k * self.k, k * self.c + c)
-        return Map(xs=self.xs, ys=k * self.ys + c)
+        return Map(xs=self.xs, ys=k * self.ys + c, repeat=self.repeat)
 
 
 def interp(xs, ys, x):
@@ -554,7 +626,17 @@ def table_of(j):
 
 def chain_map(scene, j):
     """(top, Map): ``j``'s value as a function of the value of the joint at the top of its chain. top is None when a
-    leader is gone, the chain loops, a table is missing or a chain holds two tables."""
+    leader is gone, the chain loops, a table is missing or a chain holds two tables – and when two joints that move by
+    themselves move it (``tops``, ``driven_value``, ``map_from``: task 0857b)."""
+    if has_more(scene, j):
+        v = value_of(scene, j)
+        if v is None:
+            return None, Map()
+        names = v.tops() or [t.name for t in tops(scene, j)[:1]]
+        parts = v.merged()
+        if len(names) != 1 or len(parts) != 1:
+            return None, Map()
+        return find(scene, names[0]), _map_of(parts[0], names[0])
     steps = []                                      # from j up: ("ratio", k, c) or ("table", xs, ys)
     x, seen = j, set()
     while x.follows:
@@ -600,12 +682,508 @@ def chain_map(scene, j):
 
 def has_table(scene, j) -> bool:
     """Is a table somewhere in ``j``'s chain of leaders?"""
-    x, seen = j, set()
-    while x is not None and x.follows and x.name not in seen:
-        if x.couple_table:
-            return True
+    return any(x.couple_table for x in _chain(scene, j))
+
+
+# ---------------------------------------------------------------------------
+# a curve, a second leader, a stop at the limits (task 0857b)
+# ---------------------------------------------------------------------------
+
+SECOND = ("delta_rotation_euler", "delta_location")     # the arrow's second channel, for what does not fit in one curve
+MORE_TOPS = 6                                           # a driver's expression holds 255 characters
+
+
+def _chain(scene, j) -> list:
+    """``j`` and every joint it follows, by either leader, that is itself a follower."""
+    out, todo, seen = [], [j], set()
+    while todo:
+        x = todo.pop()
+        if x.name in seen or not x.follows:
+            continue
         seen.add(x.name)
-        x = leader(scene, x)
+        out.append(x)
+        todo += leaders(scene, x)
+    return out
+
+
+def holds(j) -> bool:
+    """Does this follower stop at its limits?"""
+    return bool(j.follows and j.hold_at_limits and j.use_limits and not is_motor(j))
+
+
+def by_curve(j) -> bool:
+    return bool(j.follows and len(j.curve) and not j.couple_table)
+
+
+def has_more(scene, j) -> bool:
+    """Is there a curve, a second leader or a stop in ``j``'s chain? Without one everything is as before task 0857b."""
+    return any(x.follows2 or len(x.curve) and not x.couple_table or holds(x) for x in _chain(scene, j))
+
+
+def curve_points(j) -> list:
+    """[(leader's value, this joint's value)] as typed (degrees / mm)."""
+    n = len(j.curve)
+    x, y = np.empty(n, dtype=np.float32), np.empty(n, dtype=np.float32)
+    j.curve.foreach_get("x", x)
+    j.curve.foreach_get("y", y)
+    return [(float(a), float(b)) for a, b in zip(x, y)]
+
+
+def round_of(j, lead) -> float:
+    """What one round of ``j``'s curve is, in the leader's degrees / mm: a turn, or all its points."""
+    if lead is None or lead.kind == "ROTATE":
+        return 360.0
+    xs = [p[0] for p in curve_points(j)]
+    return max(max(xs) - min(xs), 0.0) if len(xs) > 1 else 0.0
+
+
+def _repeats(j, lead) -> bool:
+    return bool(j.curve_repeat) and round_of(j, lead) > FC.CLOSE
+
+
+_PER = {"ROTATE": math.degrees(1.0), "SLIDE": 1000.0}      # what the user reads per rad / m
+
+
+@functools.lru_cache(maxsize=512)
+def _curve_fn(points: tuple, repeat: bool, turn: float, lead_kind: str, kind: str) -> "FC.Fn":
+    """The points as a function in internal units (rad / m)."""
+    return FC.smooth(points, repeat, turn).of(_PER[lead_kind]).then(1.0 / _PER[kind])
+
+
+def _signature(scene, j):
+    """All that decides ``j``'s value, leaders before followers, as one tuple – or None when a leader is gone, a table
+    is missing or the chain loops."""
+    out, at, on = [], {}, set()
+
+    def add(x) -> bool:
+        if x.name in at:
+            return True
+        if x.name in on or x.motion is None:
+            return False
+        if not x.follows:
+            at[x.name] = len(out)
+            out.append((x.name,))
+            return True
+        on.add(x.name)
+        mine = leaders(scene, x)
+        if len(mine) < 1 + bool(x.follows2) or not all(add(y) for y in mine):
+            return False
+        lead = mine[0]
+        if x.couple_table:
+            t = x.motion.get(TABLE)
+            if table_of(x) is None:
+                return False
+            how = ("table", tuple(float(v) for v in t))
+        elif len(x.curve):
+            how = ("curve", tuple(curve_points(x)), _repeats(x, lead), round_of(x, lead), lead.kind, x.kind)
+        else:
+            how = ("ratio", factor(lead.kind, x.kind, x.couple_ratio))
+        second = (at[mine[1].name], factor(mine[1].kind, x.kind, x.ratio2)) if len(mine) > 1 else None
+        at[x.name] = len(out)
+        out.append((at[lead.name], how, second, offset(x), limits(x) if holds(x) else None))
+        return True
+
+    return tuple(out) if add(j) else None
+
+
+@functools.lru_cache(maxsize=2048)
+def _work_out(sig):
+    """The ``core.follow_curve.Value`` of a signature, checked that Blender can draw it; or the ``TooMuch`` it raised."""
+    vals = []
+    try:
+        for e in sig:
+            if len(e) == 1:
+                vals.append(FC.Value({e[0]: 1.0}))
+                continue
+            lead, how, second, c, lim = e
+            v = vals[lead]
+            if how[0] == "ratio":
+                v = v.scaled(how[1])
+            elif how[0] == "table":
+                v = v.through(FC.Fn(how[1][0::2], how[1][1::2]))
+            else:
+                v = v.through(_curve_fn(*how[1:]))
+            if second is not None:
+                v = v.plus(vals[second[0]].scaled(second[1]))
+            v = v.scaled(1.0, c)
+            if lim is not None:
+                try:
+                    v = v.through(FC.held(*lim))
+                    v.channels()
+                except FC.TooMuch as exc:
+                    raise FC.TooMuch(f"With the stop at its limits: {exc}") from exc
+            vals.append(v)
+        if any(len(p.ks) > MORE_TOPS for p in vals[-1].channels()):
+            raise FC.TooMuch(f"More than {MORE_TOPS} joints would move this one: let some of them follow each other")
+    except FC.TooMuch as exc:
+        return exc
+    return vals[-1]
+
+
+def value_of(scene, j):
+    """``j``'s value from the joints that move by themselves (``core.follow_curve.Value``), or None when it cannot be
+    worked out (``cannot`` says why)."""
+    sig = _signature(scene, j)
+    v = _work_out(sig) if sig is not None else None
+    return None if isinstance(v, FC.TooMuch) else v
+
+
+def cannot(scene, j) -> str:
+    """'' or why ``j``'s chain cannot have its curve, second leader or stop: too much at once (it stands still), or the
+    app keeps its ratio itself; in words."""
+    if not j.follows or not has_more(scene, j):
+        return ""
+    sig = _signature(scene, j)
+    v = _work_out(sig) if sig is not None else None
+    return str(v) if isinstance(v, FC.TooMuch) else _plain_only(scene, j)
+
+
+def _plain_only(scene, j) -> str:
+    """'' or whose speed or wheel ``j`` is: the app works out its ratio, and reads it as one."""
+    s, n = scene.fresing, j.name
+    if j.couple_table:
+        return f"'{n}' follows by a table that the app works out: it takes no curve, second joint or stop"
+    for it in s.cables:
+        if it.joint == n:
+            return (f"'{n}' is the speed of the cable '{it.name}': it moves by itself or follows by a plain ratio, "
+                    "without a curve, a second joint or a stop")
+        if any(c.joint == n and (c.coupled or c.made_joint) for c in it.contacts):
+            return f"'{n}' turns with the cable '{it.name}', at the ratio the app keeps: it takes only that"
+    for it in s.tracks:
+        if n in (it.joint, it.drive):
+            return (f"'{n}' is the speed of the track '{it.name}': it moves by itself or follows by a plain ratio, "
+                    "without a curve, a second joint or a stop")
+        if any(w.joint == n and (w.coupled or w.made_joint) for w in it.wheels):
+            return f"'{n}' turns with the track '{it.name}', at the ratio the app keeps: it takes only that"
+    for c in s.waycovers:
+        if any(sec.joint == n for sec in c.sections):
+            return f"'{n}' is a section of a way cover: the app works out its share of the travel"
+    return ""
+
+
+def played(scene, j, frames) -> np.ndarray | None:
+    """``j``'s value at each of ``frames`` from the keys of the joints that move it (one without keys stands where it
+    is); None when it cannot be worked out."""
+    from . import animation
+    frames = np.asarray(frames, dtype=float)
+    path, values = f'["{VALUE}"]', {}
+    names = [t.name for t in tops(scene, j)]
+    if not names:
+        return None
+    for n in names:
+        m = find(scene, n).motion
+        if m is None or m.animation_data is not None and any(d.data_path == path for d in m.animation_data.drivers):
+            return None
+        cb = animation._bag(m)
+        fc = next((c for c in cb.fcurves if c.data_path == path), None) if cb is not None else None
+        v = np.array([fc.evaluate(f) for f in frames]) if fc is not None else \
+            np.full(len(frames), float(m.get(VALUE, 0.0)))
+        lim = m.id_properties_ui(VALUE).as_dict()            # (Blender holds a keyed value between these)
+        values[n] = np.clip(v, lim.get("min", -np.inf), lim.get("max", np.inf))
+    if not j.follows:
+        return values[names[0]]
+    if has_more(scene, j):
+        v = worked_out(scene, j, values)
+        return None if v is None else np.broadcast_to(np.asarray(v, dtype=float), frames.shape)
+    top, f = chain_map(scene, j)
+    return None if top is None else np.asarray(f(values[top.name]), dtype=float)
+
+
+def reach_of(scene, j, ranges: dict) -> tuple | None:
+    """(lowest, highest value) of ``j`` while the joints that move it go anywhere in ``ranges`` ({name: (lo, hi)}; one
+    not named stands where it is); None when it cannot be worked out."""
+    names = [t.name for t in tops(scene, j)]
+    if not names:
+        return None
+    box = {n: sorted(ranges.get(n) or (get_value(find(scene, n)),) * 2) for n in names}
+    if len(names) == 1:
+        f = map_from(scene, j, names[0])
+        if f is None:
+            return None
+        lo, hi = box[names[0]]
+        if f.is_table:
+            return FC.Fn(f.xs, f.ys, f.repeat).range_over(lo, hi)
+        a, b = float(f(lo)), float(f(hi))
+        return min(a, b), max(a, b)
+    rng = np.random.default_rng(857)                      # (two joints at once: tried at many places and the corners)
+    share = np.concatenate([np.array(np.meshgrid(*[(0.0, 1.0)] * len(names))).reshape(len(names), -1).T,
+                            rng.random((4000, len(names)))])
+    v = worked_out(scene, j, {n: box[n][0] + share[:, i] * (box[n][1] - box[n][0]) for i, n in enumerate(names)})
+    return None if v is None else (float(np.min(v)), float(np.max(v)))
+
+
+def leader_words(j) -> str:
+    """"'Boom'", or "'Sun' and 'Ring'" with a second leader: for the texts that say what ``j`` follows."""
+    return f"'{j.follows}' and '{j.follows2}'" if j.follows2 else f"'{j.follows}'"
+
+
+def worked_out(scene, j, values: dict | None = None):
+    """``j``'s value with the joints that move by themselves at ``values`` (name -> rad / m or an array; else as they
+    stand now); None when it cannot be worked out."""
+    v = value_of(scene, j)
+    if v is None:
+        return None
+    values = values or {}
+    return v({n: values[n] if n in values else get_value(find(scene, n)) for n in v.tops()})
+
+
+def map_from(scene, j, top_name: str) -> Map | None:
+    """``j``'s value as a function of the one joint ``top_name`` while the others stand as they do now; None when that
+    joint does not move it, or not as one curve."""
+    if not has_more(scene, j):
+        top, m = chain_map(scene, j)
+        return m if top is not None and top.name == top_name else None
+    v = value_of(scene, j)
+    if v is None or top_name not in v.tops():
+        return None
+    now = {n: get_value(find(scene, n)) for n in v.tops() if n != top_name}
+
+    def rest(ks):
+        return sum(k * now[n] for n, k in ks if n != top_name)
+    one = FC.Value({top_name: v.ks.get(top_name, 0.0)}, v.c + rest(v.ks.items()))
+    for inner, f in v.curves:
+        k = dict(inner).get(top_name, 0.0)
+        one = one.plus(FC.Value({}, 0.0, ((((top_name, 1.0),), f.of(k, rest(inner))),)) if k else
+                       FC.Value({}, f(rest(inner))))
+    parts = one.merged()
+    return _map_of(parts[0], top_name) if len(parts) == 1 else None
+
+
+def _map_of(part, name: str) -> Map:
+    if part.fn is None:
+        return Map(part.ks.get(name, 0.0), part.c)
+    return Map(xs=part.fn.xs, ys=part.fn.ys, repeat=part.fn.repeat)
+
+
+def _part_driver(fc, scene, part, bias: float) -> None:
+    """One driver: the sum of ``part``'s joints, through its curve; ``bias`` added and taken off again (see BIAS)."""
+    names = list(part.ks) or [tops(scene, find(scene, fc.id_data["fr_joint"]))[0].name]
+    ks = [part.ks.get(n, 0.0) for n in names]
+    if part.fn is None:
+        _scripted(fc, [find(scene, n).motion for n in names], expression(ks, part.c + bias))
+        if bias:
+            _unbias(fc, 1.0)
+        return
+    f = part.fn
+    if f.repeat and f.rise:                          # (only with a second curve: ``channels`` takes it out else)
+        f = f.begun(0.381966)                        # see below: its seam lies where no whole turn or round number does
+    gap = float(np.diff(f.xs).min())                 # Blender merges keys closer than 0.01: read the sum larger
+    # … and takes a place within 1e-4 of a key for the key: 1e-7 rad / m of the joint's own at x 1000
+    s = next((q for q in (1e3, 1e4, 1e5, 1e6) if gap * q >= KEY_GAP), 1e6)
+    _scripted(fc, [find(scene, n).motion for n in names], expression([k * s for k in ks], part.c * s + BIAS))
+    x = f.xs * s
+    keep = np.concatenate([[True], (np.diff(x[:-1]) >= KEY_GAP) & (x[-1] - x[1:-1] >= KEY_GAP), [True]])
+    _linear_keys(fc, x[keep] + BIAS, f.ys[keep] + bias)
+    if f.repeat:                                     # (Blender wants it first of the modifiers)
+        m = fc.modifiers.new("CYCLES")
+        # ("with offset" now and then counts the round and the place in it from two sides at the seam: a whole round wrong)
+        m.mode_before = m.mode_after = "REPEAT_OFFSET" if f.rise else "REPEAT"
+        m.cycles_before = m.cycles_after = 0
+    _take_off(fc, bias)
+
+
+def _write_more(scene, j) -> bool:
+    """The drivers of a joint with a curve, a second leader or a stop in its chain (``_write_one`` took the old ones
+    off). False when it cannot be worked out."""
+    v = value_of(scene, j)
+    if v is None:
+        return False
+    parts = v.channels()
+    path, index = _channel(j.kind)
+    _part_driver(j.motion.driver_add(path, index), scene, parts[0], BIAS)
+    fc = j.motion.driver_add(COUPLING_PATH)
+    if len(parts) == 1:
+        _part_driver(fc, scene, parts[0], 0.0)
+        return True
+    _part_driver(j.motion.driver_add("delta_" + path, index), scene, parts[1], BIAS)
+    _scripted(fc, [j.motion] * 2, "a + b", (f"{path}[{index}]", f"delta_{path}[{index}]"))
+    return True
+
+
+def more_of(j) -> dict:
+    """The curve, second leader and stop of ``j`` as plain data ({} when it has none of them)."""
+    out: dict = {}
+    if len(j.curve):
+        out["curve"] = [[x, y] for x, y in curve_points(j)]
+        out["repeat"] = bool(j.curve_repeat)
+    if j.follows2:
+        out["follows2"], out["ratio2"] = j.follows2, float(j.ratio2)
+    if j.hold_at_limits:
+        out["hold"] = True
+    return out
+
+
+def put_more(j, more: dict | None) -> None:
+    """``more_of`` back onto ``j`` ({} or None: none of them). The drivers are the caller's (``write_coupling``)."""
+    more = more or {}
+    _set_curve(j, more.get("curve") or (), more.get("repeat", False))
+    _set_raw(j, follows2=str(more.get("follows2", "")), ratio2=float(more.get("ratio2", 1.0)),
+             hold_at_limits=bool(more.get("hold", False)))
+
+
+def _set_curve(j, points, repeat: bool) -> None:
+    n = len(points)
+    if len(j.curve) != n:
+        j.curve.clear()
+        for _ in range(n):
+            j.curve.add()
+    if n:
+        j.curve.foreach_set("x", np.array([p[0] for p in points], dtype=np.float32))
+        j.curve.foreach_set("y", np.array([p[1] for p in points], dtype=np.float32))
+    j.curve_index = min(max(j.curve_index, 0), max(n - 1, 0))
+    _set_raw(j, curve_repeat=bool(repeat))
+
+
+_STATE = ("follows", "couple_table", "couple_ratio", "couple_offset_angle", "couple_offset_dist", "use_limits",
+          "rot_min", "rot_max", "slide_min", "slide_max")
+GOOD = "_good_follow"                                   # a joint's settings as they last could be worked out (JSON)
+
+
+def _state(j) -> dict:
+    """All that decides how ``j`` follows, as plain data."""
+    return {**{k: getattr(j, k) for k in _STATE}, "more": more_of(j)}
+
+
+def _put_state(j, was: dict) -> None:
+    _set_raw(j, **{k: was[k] for k in _STATE})
+    put_more(j, was["more"])
+
+
+def _too_much(scene, j) -> str:
+    """'' or why ``j`` stands still: its chain is more than Blender's curves can do."""
+    sig = _signature(scene, j) if j.follows and has_more(scene, j) else None
+    v = _work_out(sig) if sig is not None else None
+    return str(v) if isinstance(v, FC.TooMuch) else ""
+
+
+def _refusal(scene, j, stood=()) -> str:
+    """'' or why ``j``, or a joint behind it that is not in ``stood``, cannot follow as set now."""
+    for x in (j, *all_followers(scene, j)):
+        why = cannot(scene, x) if x.name not in stood else ""
+        if why:
+            return why if x == j else f"'{x.name}' follows '{j.name}': {why}"
+    return ""
+
+
+def _try(scene, j, change) -> None:
+    """RuntimeError in words when ``change()`` (settings only, no drivers) gives a chain that cannot be worked out.
+    ``j`` is as before in any case."""
+    was = _state(j)
+    stood = {x.name for x in (j, *all_followers(scene, j)) if cannot(scene, x)}
+    try:
+        change()
+        why = _refusal(scene, j, stood)
+    finally:
+        _put_state(j, was)
+    if why:
+        raise RuntimeError(why)
+
+
+def _note_good(scene, j) -> None:
+    """Remember how ``j`` and all above it follow while it can be worked out: what a refused number goes back to."""
+    if not has_more(scene, j) or value_of(scene, j) is None:
+        return
+    for x in _chain(scene, j):
+        now = json.dumps(_state(x))
+        if x.get(GOOD) != now:
+            x[GOOD] = now
+
+
+def typed(scene, j) -> None:
+    """A number of ``j``'s coupling was typed in the panel (its ratio, offset, a point, a limit it stops at). One that
+    ``j`` or a joint behind it cannot take goes back to the last one that worked, with the reason in red."""
+    from . import animation
+    why = _refusal(scene, j)
+    if why and j.get(GOOD):
+        was = json.loads(j[GOOD])
+        if was["follows"] == j.follows and was["couple_table"] == j.couple_table:
+            _put_state(j, was)
+            j["_follow_error"] = why
+            write_coupling(scene, j)
+            return
+    if j.get("_follow_error"):
+        j["_follow_error"] = ""
+    if not in_batch(scene) and animation.has_keys(scene) and has_more(scene, j):
+        animation.clear_keys(scene)                     # (what Build worked out behind it is no longer right)
+    write_coupling(scene, j)
+
+
+def _change_more(scene, j, change) -> None:
+    """``change()`` alters ``j``'s curve, second leader or stop: kept when ``j`` and all that follow it can be worked
+    out, else put back and RuntimeError in words. A built animation is taken off first."""
+    _try(scene, j, change)
+    from . import animation
+    if not in_batch(scene) and animation.has_keys(scene):
+        animation.clear_keys(scene)
+    change()
+    write_coupling(scene, j)
+    apply_limits(j, _model_size(scene))
+    if not in_batch(scene):
+        _update(scene)
+
+
+def _needs_leader(j) -> None:
+    if not j.follows:
+        raise RuntimeError(f"'{j.name}' moves by itself: let it follow a joint first")
+    if j.couple_table:
+        raise RuntimeError(f"'{j.name}' follows '{j.follows}' by a table that the app works out: it takes no curve and "
+                           "no second joint")
+
+
+def set_curve(scene, j, points, repeat: bool = False) -> None:
+    """``j`` follows its leader by the smooth curve through ``points`` [(leader's value, ``j``'s value)] in degrees / mm;
+    no points: by its ratio again. ``repeat``: again every turn of the leader (a sliding leader: every time it has gone
+    past all points). Raises RuntimeError with the reason when it cannot."""
+    points = [(float(x), float(y)) for x, y in points]
+    if points:
+        _needs_leader(j)
+        if len(points) > FC.MOST_POINTS:
+            raise RuntimeError(f"A curve has {FC.MOST_POINTS} points at most: this one has {len(points)}")
+        if not all(math.isfinite(v) for p in points for v in p):
+            raise RuntimeError("One of the points is not a number")
+        if any(abs(v) > FC.BIGGEST for p in points for v in p):
+            raise RuntimeError(f"A point lies further than {FC.BIGGEST:.0f}° or mm away: type a smaller number")
+    _change_more(scene, j, lambda: _set_curve(j, points, repeat))
+
+
+def second_check(scene, j, name: str) -> str:
+    """'' when ``j`` may follow the joint ``name`` as its second leader, else the reason."""
+    if name and name == j.follows:
+        return f"'{j.name}' follows '{name}' already: pick another joint, or change the ratio above"
+    return follow_check(scene, j, name)
+
+
+def set_second(scene, j, name: str, ratio: float | None = None) -> None:
+    """``j`` also follows the joint ``name``: what that one gives (x ``ratio``, as typed) is added. '' = no second one.
+    Raises RuntimeError with the reason when not allowed."""
+    if name:
+        _needs_leader(j)
+        why = second_check(scene, j, name)
+        if why:
+            raise RuntimeError(why)
+        lead, old = find(scene, name), find(scene, j.follows2) if j.follows2 else None
+        if ratio is None:
+            ratio = float(j.ratio2) if old is not None and old.kind == lead.kind else default_ratio(lead.kind, j.kind)
+    _change_more(scene, j, lambda: _set_raw(j, follows2=name, ratio2=float(ratio if ratio is not None else 1.0)))
+
+
+def set_hold(scene, j, on: bool) -> None:
+    """``j`` stops at its limits while its leader goes on (or goes past them again, as without)."""
+    if on and j.follows and j.couple_table:
+        raise RuntimeError(_plain_only(scene, j))
+    _change_more(scene, j, lambda: _set_raw(j, hold_at_limits=bool(on)))
+
+
+def _lose_leader(scene, f, name: str) -> bool:
+    """The joint ``name`` that ``f`` follows is going: ``f`` stays where it is. True when it moves by itself from now
+    on; False when only its second leader goes (what that one gave stays as part of the offset)."""
+    if f.follows == name or f.follows2 != name:
+        _free(scene, f)
+        return True
+    gave = factor(find(scene, name).kind, f.kind, f.ratio2) * get_value(find(scene, name))
+    _set_raw(f, follows2="", ratio2=1.0,
+             **{"couple_offset_angle" if f.kind == "ROTATE" else "couple_offset_dist": offset(f) + gave})
+    write_coupling(scene, f)
     return False
 
 
@@ -631,11 +1209,15 @@ def set_table(scene, j, name: str, xs, ys, owner: str) -> None:
     lead = find(scene, name)
     if has_table(scene, lead) or any(x.couple_table for x in all_followers(scene, j)):
         raise RuntimeError(f"'{j.name}' cannot follow '{name}' by a table: a table is in that chain already")
+    if has_more(scene, lead):                       # (task 0857b: a drum on a curve goes on for ever, or not evenly)
+        raise RuntimeError(f"'{j.name}' cannot follow '{name}' by a table: '{name}' follows by a curve, two joints or "
+                           "a stop. Pick a joint that moves by itself, or follows by a plain ratio")
     from . import animation
     if not in_batch(scene) and animation.has_keys(scene):
         animation.clear_keys(scene)
     from . import idprops
     idprops.store_array(j.motion, TABLE, np.column_stack([xs, ys]).reshape(-1), dtype=np.float64)
+    put_more(j, None)
     _set_raw(j, follows=name, couple_table=str(owner), couple_ratio=1.0, couple_offset_angle=0.0,
              couple_offset_dist=0.0)
     write_coupling(scene, j)
@@ -671,19 +1253,28 @@ def _table_driver(fc, source, m: Map, bias: float) -> None:
     additive generator takes ``bias`` off again."""
     xs, ys, k = table_keys(m.xs, m.ys)
     _scripted(fc, source, expression(k, BIAS))
+    _linear_keys(fc, xs + BIAS, ys + bias)
+    _take_off(fc, bias)
+
+
+def _linear_keys(fc, xs, ys) -> None:
     kp = fc.keyframe_points
     kp.clear()                                      # (a new driver curve may come with keys of its own)
     n = len(xs)
     kp.add(n)
     co = np.empty(2 * n, dtype=np.float32)
-    co[0::2] = xs + BIAS
-    co[1::2] = ys + bias
+    co[0::2] = xs
+    co[1::2] = ys
     kp.foreach_set("co", co)
     lin = bpy.types.Keyframe.bl_rna.properties["interpolation"].enum_items["LINEAR"].value
     kp.foreach_set("interpolation", np.full(n, lin, dtype=np.int32))
     kp.foreach_set("handle_left", co)
     kp.foreach_set("handle_right", co)
     fc.extrapolation = "LINEAR"
+
+
+def _take_off(fc, bias: float) -> None:
+    """An additive generator that takes ``bias`` off again."""
     if bias:
         g = fc.modifiers.new("GENERATOR")
         g.mode = "POLYNOMIAL"
@@ -706,7 +1297,21 @@ def _coupling_fcurves(j) -> list:
     fc = ad.drivers.find(path, index=index)
     if fc is not None and fc.driver.type == "SCRIPTED":
         out.append(fc)
+    fc = ad.drivers.find("delta_" + path, index=index)     # task 0857b: a second curve
+    if fc is not None:
+        out.append(fc)
     return out
+
+
+def _drop_second(j) -> None:
+    """The arrow's second channel empty again (task 0857b)."""
+    ad = j.motion.animation_data
+    if ad is None:
+        return
+    for path in SECOND:
+        if ad.drivers.find(path, index=2) is not None:
+            j.motion.driver_remove(path, 2)
+            getattr(j.motion, path)[2] = 0.0
 
 
 def _coupling_fcurve(j):
@@ -723,19 +1328,21 @@ def _remove_coupling_driver(j) -> None:
         pass
 
 
-def _scripted(fc, source, expr: str) -> None:
+def _scripted(fc, source, expr: str, paths=()) -> None:
+    """``expr`` of a, b … = the values of ``source`` (one object, or a list with a letter each)."""
     for m in list(fc.modifiers):                    # (Blender may add an identity generator)
         fc.modifiers.remove(m)
     drv = fc.driver
     drv.type = "SCRIPTED"
     for v in list(drv.variables):
         drv.variables.remove(v)
-    var = drv.variables.new()
-    var.name = "a"
-    var.type = "SINGLE_PROP"
-    var.targets[0].id_type = "OBJECT"
-    var.targets[0].id = source
-    var.targets[0].data_path = COUPLING_PATH
+    for i, ob in enumerate(source if isinstance(source, list) else [source]):
+        var = drv.variables.new()
+        var.name = "abcdefgh"[i]
+        var.type = "SINGLE_PROP"
+        var.targets[0].id_type = "OBJECT"
+        var.targets[0].id = ob
+        var.targets[0].data_path = paths[i] if paths else COUPLING_PATH
     drv.expression = expr
 
 
@@ -747,7 +1354,14 @@ def _write_one(scene, j) -> bool:
     if j.motion is None:
         return True
     _remove_coupling_driver(j)
-    top, m = chain_map(scene, j) if j.follows else (j, Map())
+    _drop_second(j)
+    more = has_more(scene, j)
+    if more and value_of(scene, j) is not None:             # task 0857b: a curve, a second leader, a stop
+        j.motion.driver_remove(*_channel(j.kind))
+        _write_more(scene, j)
+        j.motion.update_tag()
+        return True
+    top, m = (None, Map()) if more else chain_map(scene, j) if j.follows else (j, Map())
     if not j.follows or top is None or top.motion is None:
         path, index = _channel(j.kind)
         ad = j.motion.animation_data
@@ -780,8 +1394,11 @@ def write_coupling(scene, j) -> bool:
     """Make the drivers of ``j`` and of every joint that follows it (through it) match their settings.
     Returns False when ``j`` follows a joint that is missing (it then moves by its own value)."""
     ok = _write_one(scene, j)
-    for x in all_followers(scene, j):
+    behind = all_followers(scene, j)
+    for x in behind:
         _write_one(scene, x)
+    for x in (j, *behind):
+        _note_good(scene, x)
     return ok
 
 
@@ -789,8 +1406,8 @@ def _set_raw(j, **values) -> None:
     """Set joint settings without their update callbacks (no re-check, no driver rebuild)."""
     for k, v in values.items():
         j[k] = v
-        if k == "follows":
-            j["_old_follows"] = v           # the panel's callback goes back to this one when refused
+        if k in ("follows", "follows2"):
+            j["_old_" + k] = v              # the panel's callback goes back to this one when refused
 
 
 def _free(scene, j) -> None:
@@ -798,6 +1415,8 @@ def _free(scene, j) -> None:
     v = get_value(j)
     _set_raw(j, follows="")
     _drop_table(j)
+    if len(j.curve) or j.follows2:                # (nothing without a leader; the tick at the limits stays)
+        put_more(j, {"hold": j.hold_at_limits})
     write_coupling(scene, j)                     # its own drivers, and those of the joints behind it
     set_value(j, v, use_limits=False)
     apply_limits(j, _model_size(scene), clamp=False)
@@ -813,6 +1432,29 @@ def set_follows(scene, j, name: str, ratio: float | None = None, offset_value: f
     reason = follow_check(scene, j, name)
     if reason:
         raise RuntimeError(reason)
+    old = leader(scene, j)
+    lead = find(scene, name) if name else None
+
+    def change():                                   # (settings only: tried first, so a refusal changes nothing)
+        if lead is None:
+            _set_raw(j, follows="", couple_table="")
+            put_more(j, {"hold": j.hold_at_limits})
+            return
+        same = old is not None and old.kind == lead.kind and not j.couple_table
+        _set_raw(j, couple_table="")                # (a ratio from now on; the table's owner writes it again)
+        if not same:
+            _set_raw(j, couple_ratio=default_ratio(lead.kind, j.kind), couple_offset_angle=0.0, couple_offset_dist=0.0)
+            _set_curve(j, (), False)                # (its points were degrees or mm of another kind of joint)
+        if j.follows2 == name:
+            _set_raw(j, follows2="", ratio2=1.0)
+        if ratio is not None:                       # (a plain coupling asked for: nothing beside it, task 0857b)
+            put_more(j, None)
+            _set_raw(j, couple_ratio=float(ratio))
+        if offset_value is not None:
+            _set_raw(j, **{"couple_offset_angle" if j.kind == "ROTATE" else "couple_offset_dist": float(offset_value)})
+        _set_raw(j, follows=name)
+    if name or j.follows:
+        _try(scene, j, change)
     from . import animation
     if not in_batch(scene) and animation.has_keys(scene):      # (a batch's CAD pose took them off)
         animation.clear_keys(scene)
@@ -822,19 +1464,8 @@ def set_follows(scene, j, name: str, ratio: float | None = None, offset_value: f
         if not in_batch(scene):              # a batch updates once at its end (task 0093)
             _update(scene)
         return
-    old = leader(scene, j)
-    lead = find(scene, name)
-    if j.couple_table:                              # a ratio from now on (the table's owner writes it again)
-        _drop_table(j)
-        old = None
-    if old is None or old.kind != lead.kind:
-        _set_raw(j, couple_ratio=default_ratio(lead.kind, j.kind), couple_offset_angle=0.0,
-                 couple_offset_dist=0.0)
-    if ratio is not None:
-        _set_raw(j, couple_ratio=float(ratio))
-    if offset_value is not None:
-        _set_raw(j, **{"couple_offset_angle" if j.kind == "ROTATE" else "couple_offset_dist": float(offset_value)})
-    _set_raw(j, follows=name)
+    change()
+    _drop_table(j)
     write_coupling(scene, j)
     apply_limits(j, _model_size(scene))
     if not in_batch(scene):
@@ -856,7 +1487,7 @@ def refresh_couplings(scene, names=None, update: bool = True) -> list[str]:
         while grew:                                  # the followers of the named joints, down their chains
             grew = False
             for j in js:
-                if j.name not in want and j.follows in want:
+                if j.name not in want and j.follows and (j.follows in want or j.follows2 in want):
                     want.add(j.name)
                     grew = True
         js = [j for j in js if j.name in want]
@@ -865,12 +1496,27 @@ def refresh_couplings(scene, names=None, update: bool = True) -> list[str]:
             warnings.append(f"Joint '{j.name}' followed '{j.follows}', which is gone or not possible any more: "
                             "it moves by itself now")
             _set_raw(j, follows="")
+            put_more(j, {"hold": j.hold_at_limits})
+        elif j.follows and j.follows2 and second_check(scene, j, j.follows2):       # task 0857b
+            warnings.append(f"Joint '{j.name}' also followed '{j.follows2}', which is gone or not possible any more: "
+                            f"it follows only '{j.follows}' now")
+            _set_raw(j, follows2="", ratio2=1.0)
+    while True:                                      # task 0857b: a leader went, or became another type: the first one
+        stuck = next((x for x in js if _too_much(scene, x)   # of a chain that this leaves with too much at once
+                      and not any(_too_much(scene, y) for y in leaders(scene, x))), None)
+        if stuck is None:
+            break
+        warnings.append(f"Joint '{stuck.name}' cannot follow {leader_words(stuck)} any more ({_too_much(scene, stuck)}): "
+                        "it moves by itself now")
+        _set_raw(stuck, follows="")
+        put_more(stuck, {"hold": stuck.hold_at_limits})
     for j in js:
         if j.motion is None:
             continue
         _write_one(scene, j)
         if j.follows:
             apply_limits(j, size)
+            _note_good(scene, j)
     if update:
         _update(scene)
     return warnings
@@ -880,6 +1526,9 @@ def driven_value(scene, j, values: dict | None = None) -> float:
     """The value ``j`` has when the joints that move by themselves are at ``values`` (name -> value;
     a joint not in it: its current value). Works without the scene being updated."""
     values = values or {}
+    if has_more(scene, j):
+        v = worked_out(scene, j, values)
+        return get_value(j) if v is None else v
     top, m = chain_map(scene, j)
     if top is None:                                 # a leader is gone: the driver is stale too
         return get_value(j)
@@ -911,6 +1560,8 @@ def _mute_couplings(scene, mute: bool, only=None) -> list[str]:
         if mute:
             path, index = _channel(j.kind)
             getattr(j.motion, path)[index] = 0.0
+            if len(fcs) > 2:
+                getattr(j.motion, "delta_" + path)[index] = 0.0
         changed.append(j.motion.name)
         j.motion.update_tag()
     return changed
@@ -2047,8 +2698,7 @@ def remove_many(scene, names, gone=(), keep=()) -> list[str]:
         if n in keep:
             continue
         for f in followers(scene, find(scene, n)):
-            if f.name not in out and f.name not in freed:
-                _free(scene, f)
+            if f.name not in out and f.name not in freed and _lose_leader(scene, f, n):
                 freed.append(f.name)
     slow, empties = [], []
     for n in names:
@@ -2085,9 +2735,8 @@ def remove(scene, j, refresh: bool = True) -> list[str]:
         animation.clear_keys(scene)
         _update(scene)
     name = j.name
-    freed = [x.name for x in followers(scene, j)]
-    for fname in freed:                            # before the leader's motion goes: keep their place
-        _free(scene, find(scene, fname))
+    freed = [x.name for x in followers(scene, j)]  # before the leader's motion goes: keep their place
+    freed = [n for n in freed if _lose_leader(scene, find(scene, n), name)]
     j = find(scene, name)
     # task 0488a: only the chains it touches – its arrow, what it moves, the joints riding on it and what it sits on
     # (``chain_reason`` sends a joint not at 0, a follower, keys … the old whole-model way; a broken joint too)
@@ -2240,6 +2889,8 @@ def set_kind(scene, j, kind: str) -> None:
     """Switch between rotate and slide. Couplings of this joint (as follower or leader) start again
     from the usual ratio of the new combination: the old number meant something else."""
     old_kind = j.kind
+    if kind == old_kind and j.follows:               # (its value is its leader's, its drivers are right: task 0857b)
+        return
     with cad_pose(scene, objs=[j.motion]):
         j.kind = kind
         _add_driver(j.motion, kind)
@@ -2257,11 +2908,15 @@ def set_kind(scene, j, kind: str) -> None:
         touched = ([j] if j.follows else []) + followers(scene, j)
         for x in touched:
             lead = leader(scene, x)
-            if lead is not None:
+            two = scene.fresing.joints.get(x.follows2) if x.follows2 else None
+            if two is not None and (x == j or two == j):         # task 0857b
+                _set_raw(x, ratio2=default_ratio(two.kind, x.kind))
+            if lead is not None and (x == j or lead == j):
+                _set_curve(x, (), False)
                 _set_raw(x, couple_ratio=default_ratio(lead.kind, x.kind), couple_offset_angle=0.0,
                          couple_offset_dist=0.0)
-        if touched:
-            refresh_couplings(scene)
+        if touched and (said := refresh_couplings(scene)):
+            scene.fresing.last_message = said[0]
 
 
 def rename(scene, j, old: str) -> None:
@@ -2283,6 +2938,8 @@ def rename(scene, j, old: str) -> None:
     for x in scene.fresing.joints:                # followers name their leader (the driver needs no change)
         if x.follows and x.follows == old:
             _set_raw(x, follows=j.name)
+        if x.follows2 and x.follows2 == old:
+            _set_raw(x, follows2=j.name)
     from . import gcode
     gcode.renamed_joint(scene, old, j.name)        # the CNC machine's axes (task 0026)
     from . import waycover                        # the way cover keeps following the same joints (task 0034)
@@ -2294,6 +2951,9 @@ def rename(scene, j, old: str) -> None:
     tracks.joint_renamed(scene, old, j.name)
     from . import lead_motions                    # lead motions' rows (task 0309)
     lead_motions.joint_renamed(scene, old, j.name)
+    for x in scene.fresing.joints:                # task 0857b: what a refused number goes back to names its leaders
+        if x.get(GOOD):
+            _note_good(scene, x)
 
 
 def reset_all(scene) -> None:
@@ -2394,6 +3054,7 @@ def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[di
             "tags": {k: j.motion[k] for k in SPEC_TAGS if j.motion is not None and k in j.motion},
             # task 0776: the joint's lasting id (review links, hand keys) – a model update builds it again with it
             "id": _id_of(j),
+            **({"more": more_of(j)} if more_of(j) else {}),     # task 0857b: a curve, a second leader, a stop
         })
     return out
 
@@ -2610,6 +3271,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             from . import idprops
             idprops.store_array(jj.motion, TABLE, np.asarray(sp["table"], dtype=float), dtype=np.float64)
             _set_raw(jj, couple_table=sp["table_owner"])
+        put_more(jj, sp.get("more"))                    # task 0857b (a second leader that is gone: refresh_couplings)
     for name, v in values.items():          # values last: every joint was built in the CAD pose
         jj = _find_last(scene, name)
         if jj is not None:

@@ -153,6 +153,8 @@
  ["put the machine on a trade fair booth", ["showroom"]],
  ["grass to the horizon", ["outdoor-look"]],
  ["fewer things on the quay", ["quay-things"]],
+ ["paint the ship red", ["ship-setup"]],
+ ["ship with a helideck", ["ship-setup"]],
  ["tensioner squeeze the cable", ["grip"]],
  ["choke a sling round a pipe", ["lifting-wrap"]],
  ["beam with two slings round it hung from a spreader", ["lifting-wrap-spreader"]],
@@ -297,5 +299,11 @@
  ["draw a path on the ground", ["drive-path"]],
  ["how long does the drive take", ["drive-step"]],
  ["turn the headlights on", ["vehicle-lamps"]],
- ["how many lamps light the ground", ["vehicle-lamps"]]
+ ["how many lamps light the ground", ["vehicle-lamps"]],
+ ["move a pose to another time on the time line", ["keys-on-the-time-line"]],
+ ["what are the diamonds on the time line", ["keys-on-the-time-line"]],
+ ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]],
+ ["make a cam lift a valve", ["follow-curve"]],
+ ["planetary gear", ["follow-curve"]],
+ ["a joint that stops at its limit while the other goes on", ["follow-curve"]]
 ]

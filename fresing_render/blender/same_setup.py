@@ -531,7 +531,7 @@ def summary(r: dict) -> list:
         lines.append("Ratio not worked out – the source's kept, check it: " + ", ".join(unsure[:6])
                      + (f" and {len(unsure) - 6} more" if len(unsure) > 6 else ""))
     for key, says in (("asked", "Which way it goes cannot be known from where it stands – as on the source, check it: "),
-                      ("tables", "Follows by a table made for the source's way, check it: ")):
+                      ("tables", "Follows by a table, a curve or two joints made for the source's way, check it: ")):
         got = list(dict.fromkeys(r.get(key, ())))
         if got:
             lines.append(says + ", ".join(got[:6]) + (f" and {len(got) - 6} more" if len(got) > 6 else ""))
@@ -695,6 +695,19 @@ def asked(way: dict) -> list:
     return [n for n, (sign, _scale) in way.items() if sign is None]
 
 
+def _stretch(sp: dict, scale: float) -> float:
+    """A spec that follows by a curve (task 0857b): the curve x ``scale`` round its value with the leader at 0, which
+    stays (in rad / m, returned)."""
+    more = sp.get("more") or {}
+    if not more.get("curve"):
+        return 0.0
+    from ..core import follow_curve as FC
+    pts = more["curve"]
+    c = float(FC.exact(pts, 0.0, False))
+    sp["more"] = dict(more, curve=[[x, c + scale * (y - c)] for x, y in pts])
+    return math.radians(c) if sp["kind"] == "ROTATE" else c / 1000.0
+
+
 def _turn_round(specs: dict, flipped: set, r: dict) -> None:
     """The source's specs ({name on the source: spec}) of one target whose joints in ``flipped`` go the other way: the
     ratio changes sign (a table is turned over), the value with the leader at 0 stays as on the source and the lowest and
@@ -711,6 +724,9 @@ def _turn_round(specs: dict, flipped: set, r: dict) -> None:
         else:
             c = float(sp.get("offset_angle" if sp["kind"] == "ROTATE" else "offset_dist", 0.0) or 0.0)
             sp["ratio"] = -float(sp.get("ratio", 1.0))
+            c += _stretch(sp, -1.0)
+            if (sp.get("more") or {}).get("follows2"):       # which way its second leader takes it: said, not guessed
+                r["tables"].append(n)
         about[n] = c
     todo = list(flipped)
     while todo:
@@ -721,7 +737,8 @@ def _turn_round(specs: dict, flipped: set, r: dict) -> None:
         for m, q in specs.items():
             if q.get("follows") != n or m in about:
                 continue
-            if q.get("table"):                  # made for one direction of its leader: said, not guessed
+            if q.get("table") or (q.get("more") or {}).get("curve") or (q.get("more") or {}).get("follows2"):
+                # made for one direction of its leader: said, not guessed
                 r["tables"].append(m)
                 about[m] = 0.0
                 continue
@@ -879,6 +896,7 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
                 r["unsure"].append(names_j[n])
             elif scale != 1.0:
                 own[n]["ratio"] = float(own[n].get("ratio", 1.0)) * scale
+                _stretch(own[n], scale)
             if sign == -1 or (sign is None and (other_way or {}).get(d["name"])):
                 flipped.add(n)
         n_tab = len(r["tables"])
@@ -906,6 +924,8 @@ def _put_on(scene, source, one, chosen, way, other_way, r) -> None:
                 sp["base"] = None
             if sp.get("follows") and sp["follows"] in names_j:
                 sp["follows"] = names_j[sp["follows"]]
+            if (sp.get("more") or {}).get("follows2") in names_j:              # task 0857b
+                sp["more"] = dict(sp["more"], follows2=names_j[sp["more"]["follows2"]])
             if sp.get("follows") and sp.get("table_owner") and sp.get("table"):
                 sp["table_owner"] = copy.next_name(sp["table_owner"], ())
             tags = dict(sp.get("tags") or {})

@@ -7,7 +7,7 @@
 
 # 0869a – A deep, narrow trench (no Blender)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** **running** (23 Dec), beside 0861b (0861b does not write `core/soil.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** **done** (23 Dec 2026; no version, nothing in the app yet) · **Branch:** the session's
 **Area:** `core/soil.py`, `tests/test_soil.py`, `tasks/0861/SOIL-API.md`
 
 0861a's sand slides to its slope. A slot 1 m wide and 8 m deep would become a crater about 25 m wide. A real chain trencher keeps the slot narrow: soil stays in it, stirred, or a box holds the walls; behind the machine it falls shut.
@@ -21,6 +21,49 @@
 
 **An independent tester:** a slot across a slope, one that crosses itself, a turn, standing still, the tool pulled out straight up, two machines behind each other.
 **Done when:** the checks are tests · a sheet of pictures from the numbers · SOIL-API brought up to date, with the lines 0861b needs to offer it.
+
+## Report 0869a (23 Dec 2026)
+
+**What there is:** `soil.Slot`, a part that digs a deep, narrow slot. The walls stand upright, the slot falls shut behind the
+part by the **metres** it goes on (never by time), a share of the soil comes up to heaps on both sides, one side, or is taken
+away. `Field.profile(x, y)` = bottom, walls, disturbed and undisturbed soil at any place, also where the slot is shut (0869b).
+`Field.walls` = where to draw the walls, so they are straight in a bend too. Pictures: `tasks/0869/sheet.jpg`, made from the
+numbers by `tasks/0869/make_sheet.py`. The note with what 0861b needs: `tasks/0861/SOIL-API.md`, "A deep, narrow slot".
+It looks right; it is no calculation of depth, forces or stability (said on the sheet, in the code and in the note).
+
+| Asked | Measured (4-core web machine) |
+| --- | --- |
+| Up to 10 m deep, 0.3 – 3 m wide, every soil, walls upright | 8 × 1, 10 × 0.3 and 5 × 3 m in all five soils |
+| Shut · open · a share between; books to 0.1 % | sand, gravel, mud shut within 6 m (setting), clay stays open, 0 – 100 % between; books within 0.01 % |
+| What comes up | 10 % by itself (8 m of dry sand: a dip of about 0.4 m); both sides, left, right, away |
+| Depth changes while it goes | down, 4 m, then 8 m, up: the long cut on the sheet |
+| 200 m of slot 8 m deep: ≤ 25 ms a picture, < 200 MB | 6 – 13 ms from the first metre to the last; ground 5 MB, kept states 60 – 110 MB (limit 150) |
+| Dearest case | clay, 10 m deep and 0.3 m wide: 15 – 20 ms |
+| A jump gives what playing gives | to the bit, also with four parts, blades and random jumps |
+| 0861a's tests | all 71 pass |
+
+**Tests:** `tests/test_soil_slot.py`, 92. **Independent tester** (a subagent that did not write the code: slope, crossing itself, turns,
+standing still, pulled straight up, two machines behind each other, and more). It found eight faults and some small things,
+while all 61 of the author's tests passed. Mended, each with a test that failed before:
+1. mud: a second slot beside the first left places without a height;
+2. soil a blade pushed into an open slot stood there upright; now it runs level;
+3. a digging part thinner than a cell left bars standing across the slot;
+4. "nearly shut" (about 93 %) was shut in one spot and open in the next;
+5. a part that jumped shut its old slot at one stroke;
+6. lifting the boom on the spot shut the slot behind it;
+7. settings that are no numbers were taken; 8. two legs of one part dug all the ground between them.
+Also: walls across an old shut slot, and heaps of a leaning part. Its own random runs were done again on the mended code: clean.
+
+**Left open**
+- Walls are always upright, never leaning. Driving back counts as metres too.
+- Clay slots that cross spill their heaps into each other. That is meant; look at it once in the app.
+- At 10 cm cells the crawlers' prints are coarse. With much soil coming up (40 %) the hollow gets wide: right, the soil is gone.
+- In a bend of 4 m radius a few drawn faces of the outer wall fold a little; not seen in a picture.
+- `test_soil.py`'s 25 ms check for the V share in clay at 45° has no room: 20 – 23 ms on main's own code, over 25 when the machine
+  is busy (seen 2× with this code, 1× with main's). It may go red by chance; the limit or the share's cost wants a look (0861f).
+
+**Runs:** one small lane run; one `[full run]` (51449155803, 52 min, GitHub short of runners): 158 jobs green, real app `setupcrane` red once ("AT-40: the Set-up window is open (0 windows)", 31/32; no app file uses `soil.py`), that job run again: green.
+**Model · effort:** Opus · High; right for the solver (the tester's round changed how soil gets into a slot). One subagent (the tester).
 
 ---
 
