@@ -162,7 +162,7 @@ series on the page read; Germany, Austria and Switzerland were not described the
 - For 0836g: the drafts are all there is until c1 or e1 lands, so Random says "No vehicle fits what is held" unless a draft is held by its id.
 
 **GitHub runs:** one lane run (two red pieces: my test file left the app switched on, mended; the test tour over its 10 minutes on a slow machine, known), a second lane run (only the test tour, over its time again),
-FULLRUN
+and one full run (51621980046, waited about 20 minutes for free machines). Model: Opus · High; one subagent read web pages, nothing else.
 
 ---
 
